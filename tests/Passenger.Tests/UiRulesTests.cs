@@ -1008,7 +1008,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             [
                 new(Passenger.Core.Words.Verbatim("main"), Passenger.Core.Words.Verbatim("greenhouse"), new Passenger.Vcs.WorktreeInfo(folder, null, "refs/heads/main", IsMain: true), Here: true),
                 new(Passenger.Core.Words.Verbatim(branch), Passenger.Core.Words.Verbatim(worktree), new Passenger.Vcs.WorktreeInfo(Path.Combine(folder, worktree), null, $"refs/heads/{branch}", IsMain: false), Here: false),
-            ]), branch, worktree);
+            ], _ => Task.FromResult<IReadOnlyList<Passenger.App.Vcs.WorktreeRow>?>(null)), branch, worktree);
             string choice = "Check out feature/checkout-redesign as a new branch";
             string beside = "tracking origin/feature/checkout-redesign-order-summary";
             Shown("A choice popup", new Passenger.App.Vcs.ChoicePopup(Passenger.Core.Words.Verbatim("Check Out"), Passenger.Core.Words.Verbatim("A branch"),

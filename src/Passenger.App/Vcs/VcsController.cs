@@ -2174,6 +2174,8 @@ public sealed class VcsController : IDisposable
         }
         using Working? held = work;
         GitResult added = await git!.AddWorktreeAsync(plan);
+        // A worktree made moves no branch, so the refresh alone would tell no list of worktrees to read again.
+        knownHistory = null;
         await RefreshAsync();
         return added.Succeeded
             ? Report(true, VcsWords.CheckedOutInWorktree(Words.Verbatim(plan.Branch), Words.Verbatim(PathNames.Shown(plan.Folder, null))))
@@ -2206,6 +2208,8 @@ public sealed class VcsController : IDisposable
             }
         }
         GitResult forgot = await repository.ForgetWorktreeAsync(worktree.Folder);
+        // A worktree forgotten moves no branch, so the refresh alone would tell no list of worktrees to read again.
+        knownHistory = null;
         await RefreshAsync();
         Words gone = VcsWords.WorktreeGone(worktree.Gone is not null ? "forgot" : went is null ? "trashed" : "trashedAt",
             Words.Verbatim(went is null ? string.Empty : PathNames.Shown(went.At, null)), Words.Verbatim(worktree.Name));

@@ -54,8 +54,8 @@ public partial class MainWindow
 
     /// <summary>Open Worktree…: the repository's worktrees to choose from, each by what it has checked out with its folder's
     /// name beside it, this window's first and marked so; another chosen opens through <see cref="OpenWorktree"/>, in a
-    /// window of its own where asked (<see cref="WorktreesPopup.InNewWindow"/>). Null, said, with no other worktree or the
-    /// action under way.</summary>
+    /// window of its own where asked (<see cref="WorktreesPopup.InNewWindow"/>), and its Delete removes the one chosen as
+    /// Remove Worktree… does, the rest read again. Null, said, with no other worktree or the action under way.</summary>
     public async Task<WorktreesPopup?> ShowWorktreesAsync()
     {
         VcsController vcs = session.Vcs;
@@ -74,8 +74,19 @@ public partial class MainWindow
         {
             return null;
         }
-        WorktreesPopup popup = new(TitleOf(AppActions.Worktrees), [.. worktrees.Where(w => w.Gone is null)
-            .Select(w => new WorktreeRow(ToolWindows.BranchesPanel.CheckedOut(w), ToolWindows.BranchesPanel.Named(w, worktrees), w, vcs.Shows(w)))]);
+        WorktreesPopup popup = new(TitleOf(AppActions.Worktrees), Listed(worktrees), async chosen =>
+        {
+            if (vcs != session.Vcs)
+            {
+                return null;
+            }
+            if (ToolWindows.BranchesPanel.WhyNotRemove(chosen.Worktree, vcs, WhyNotRemoveWorktree) is { } kept)
+            {
+                Refuse(kept);
+                return null;
+            }
+            return await RemoveWorktreeAsync(chosen.Worktree) ? Listed(await vcs.WorktreesAsync()) : null;
+        });
         popups.Show(popup, chosen =>
         {
             if (chosen is { Here: false })
@@ -84,6 +95,9 @@ public partial class MainWindow
             }
         });
         return popup;
+
+        IReadOnlyList<WorktreeRow> Listed(IReadOnlyList<WorktreeInfo> read) => [.. read.Where(w => w.Gone is null)
+            .Select(w => new WorktreeRow(ToolWindows.BranchesPanel.CheckedOut(w), ToolWindows.BranchesPanel.Named(w, read), w, vcs.Shows(w)))];
     }
 
     /// <summary>The one way a worktree opens (Open Worktree…, the branches panel's Open, New Worktree…): showing what this
@@ -109,8 +123,8 @@ public partial class MainWindow
     }
 
     /// <summary>Remove Worktree…: once the person agrees, told what goes to the Trash with its folder (its changes no commit
-    /// holds, the files git ignores there), the folder moved there and the worktree forgotten by git.</summary>
-    public async Task RemoveWorktreeAsync(WorktreeInfo worktree)
+    /// holds, the files git ignores there), the folder moved there and the worktree forgotten by git; whether they agreed.</summary>
+    public async Task<bool> RemoveWorktreeAsync(WorktreeInfo worktree)
     {
         VcsController vcs = session.Vcs;
         int? changes = await vcs.WorktreeChangesAsync(worktree);
@@ -121,10 +135,18 @@ public partial class MainWindow
             : changes is int changed and > 0
                 ? branch is null ? VcsWords.TrashWorktree(worktree.Name, folder, changed) : VcsWords.TrashWorktreeBranchStays(worktree.Name, folder, changed, branch)
                 : branch is null ? VcsWords.TrashCommittedWorktree(worktree.Name, folder) : VcsWords.TrashCommittedWorktreeBranchStays(worktree.Name, folder, branch);
-        if (await ConfirmAsync(VcsWords.RemoveWorktreeTitle, text, VcsWords.RemoveAnswer, null))
+        if (!await ConfirmAsync(VcsWords.RemoveWorktreeTitle, text, VcsWords.RemoveAnswer, null) || vcs != session.Vcs)
         {
-            await vcs.RemoveWorktreeAsync(worktree);
+            return false;
         }
+        // A window may have opened the worktree while the question stood.
+        if (ToolWindows.BranchesPanel.WhyNotRemove(worktree, vcs, WhyNotRemoveWorktree) is { } kept)
+        {
+            Refuse(kept);
+            return false;
+        }
+        await vcs.RemoveWorktreeAsync(worktree);
+        return true;
     }
 
     /// <summary>Why a worktree cannot be removed while a window of this Passenger shows it; null where none does.</summary>

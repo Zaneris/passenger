@@ -17,20 +17,30 @@ public sealed record WorktreeRow(Words Label, Words Detail, WorktreeInfo Worktre
 /// <summary>Open Worktree…: a search box over the repository's worktrees, this window's first, its name strong behind a
 /// tick and its mark in the chosen mark's colour, and the next one chosen as it opens; narrowed as every choice popup narrows
 /// (<see cref="ChoicePopup.Narrowed"/>). Enter or a double-click takes the one chosen, <see cref="ApartKey"/> takes it for
-/// a window of its own (<see cref="InNewWindow"/>), as the search's hint says, Escape gives up. Both Enters are its own
+/// a window of its own (<see cref="InNewWindow"/>), <see cref="RemoveKey"/> removes it and leaves the rest listed
+/// (<see cref="RemoveAsync"/>), as the search's hint says, Escape gives up. Both Enters are its own
 /// (<see cref="IOwnKeys"/>), so no keymap runs them while it has the keys.</summary>
 public sealed class WorktreesPopup : SearchPopup<WorktreeRow>, IOwnKeys
 {
-    private readonly IReadOnlyList<WorktreeRow> worktrees;
+    private readonly Func<WorktreeRow, Task<IReadOnlyList<WorktreeRow>?>> remove;
+    private IReadOnlyList<WorktreeRow> worktrees;
+    private bool removing;
 
     /// <summary>The key that takes the choice for a window of its own.</summary>
     public static readonly Keystroke ApartKey = new(Key.Enter, Keystroke.Command);
 
+    /// <summary>The key that removes the choice while nothing is searched for. Not Backspace, the Mac's delete key, which
+    /// is pressed in passing too easily to throw a worktree away.</summary>
+    public static readonly Keystroke RemoveKey = new(Key.Delete, KeyModifiers.None);
+
     /// <param name="title">The action's title, as the registry has it.</param>
-    public WorktreesPopup(Words title, IReadOnlyList<WorktreeRow> worktrees)
-        : base(title, VcsWords.WorktreesHint(KeyWords.Of(ApartKey)), PopupFrame.Medium)
+    /// <param name="remove">Removes a worktree once the person agrees: the worktrees left to list, or null where nothing
+    /// was removed (refused, saying why, or not agreed to).</param>
+    public WorktreesPopup(Words title, IReadOnlyList<WorktreeRow> worktrees, Func<WorktreeRow, Task<IReadOnlyList<WorktreeRow>?>> remove)
+        : base(title, VcsWords.WorktreesHint(keys: KeyWords.Of(ApartKey), remove: KeyWords.Of(RemoveKey)), PopupFrame.Medium)
     {
-        this.worktrees = [.. worktrees.OrderByDescending(w => w.Here)];
+        this.remove = remove;
+        this.worktrees = worktrees;
         QueryChanged();
     }
 
@@ -39,18 +49,61 @@ public sealed class WorktreesPopup : SearchPopup<WorktreeRow>, IOwnKeys
 
     protected override void QueryChanged()
     {
-        IReadOnlyList<WorktreeRow> found = ChoicePopup.Narrowed(worktrees, Query, w => w.Label, w => w.Detail);
+        IReadOnlyList<WorktreeRow> found = Found();
         Show(found, VcsWords.NoWorktreeMatches, Query.Length == 0 && found is [{ Here: true }, _, ..] ? 1 : 0);
+    }
+
+    private IReadOnlyList<WorktreeRow> Found() => ChoicePopup.Narrowed([.. worktrees.OrderByDescending(w => w.Here)], Query, w => w.Label, w => w.Detail);
+
+    /// <summary>Nothing is taken while a worktree is being removed: the one chosen may be the one going.</summary>
+    public override void Choose()
+    {
+        if (!removing)
+        {
+            base.Choose();
+        }
+    }
+
+    /// <summary>Removes the worktree chosen, one at a time: once it is gone the popup lists those left, the row that came
+    /// into its place chosen; one kept (refused, or not agreed to) leaves the list as it was.</summary>
+    public async Task RemoveAsync()
+    {
+        if (removing || Selected is not { } chosen)
+        {
+            return;
+        }
+        removing = true;
+        try
+        {
+            if (await remove(chosen) is { } left)
+            {
+                int at = Rows.ToList().IndexOf(chosen);
+                worktrees = left;
+                Show(Found(), VcsWords.NoWorktreeMatches, at);
+            }
+        }
+        finally
+        {
+            removing = false;
+        }
     }
 
     protected override bool TakesKey(KeyEventArgs e)
     {
+        if (Keystroke.From(e) == RemoveKey && Query.Length == 0)
+        {
+            IdeErrors.Observe(RemoveAsync());
+            return true;
+        }
         if (Keystroke.From(e) != ApartKey)
         {
             return false;
         }
-        InNewWindow = true;
-        Choose();
+        if (!removing)
+        {
+            InNewWindow = true;
+            Choose();
+        }
         return true;
     }
 

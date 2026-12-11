@@ -2705,9 +2705,9 @@ Klicken, um {branch} im Git-Fenster mit {upstream} zu vergleichen</target>
         <note>Open Worktree's work while it reads the repository's worktrees.</note>
       </trans-unit>
       <trans-unit id="WorktreesHint">
-        <source>Open a worktree; {keys} opens it in a new window</source>
-        <target state="translated" state-qualifier="leveraged-mt">Einen Worktree öffnen; {keys} öffnet ihn in einem neuen Fenster</target>
-        <note>Open Worktree's hint in its search field: Enter opens the worktree chosen where Open project in says, and {keys} (Command+Enter on a Mac, Ctrl+Enter elsewhere) always opens it in a new window.</note>
+        <source>Open a worktree; {keys} for a new window, {remove} to remove it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Worktree öffnen; {keys} für ein neues Fenster, {remove} zum Entfernen</target>
+        <note>Open Worktree's hint in its search field: Enter opens the worktree chosen where Open project in says, and {keys} (Command+Enter on a Mac, Ctrl+Enter elsewhere) always opens it in a new window; {remove} (the Delete key, ⌦ on a Mac) removes the worktree chosen, asked first, while the field is empty.</note>
       </trans-unit>
       <trans-unit id="NoWorktreeMatches">
         <source>No worktree matches</source>

@@ -371,12 +371,16 @@ public sealed class BranchesPanel : DockPanel
 
     /// <summary>Why a working tree cannot be removed: the main one holds the repository itself, git keeps a locked one, and
     /// one a window shows is closed there first.</summary>
-    private Words? WhyNotRemove(WorktreeInfo worktree) => worktree switch
+    private Words? WhyNotRemove(WorktreeInfo worktree) => WhyNotRemove(worktree, vcs, WhyNotRemoveWorktree);
+
+    /// <summary>Why a working tree cannot be removed, as its row here and Open Worktree… refuse it: a repository's own
+    /// reasons, then <paramref name="elsewhere"/>'s, another window showing it.</summary>
+    public static Words? WhyNotRemove(WorktreeInfo worktree, VcsController vcs, Func<WorktreeInfo, Words?>? elsewhere) => worktree switch
     {
         { IsMain: true } => ToolWindowWords.MainWorktree(worktree.Name),
         { Locked: { } reason } => reason.Length > 0 ? ToolWindowWords.WorktreeLockedFor(worktree.Name, Words.Verbatim(reason)) : ToolWindowWords.WorktreeLocked(worktree.Name),
         _ when vcs.Shows(worktree) => ToolWindowWords.WorktreeShownRemove(worktree.Name),
-        _ => WhyNotRemoveWorktree?.Invoke(worktree),
+        _ => elsewhere?.Invoke(worktree),
     };
 
     /// <summary>A working tree's folder as its row here and Open Worktree… name it: its name, told apart from another of the
