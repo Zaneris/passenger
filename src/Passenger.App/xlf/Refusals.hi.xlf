@@ -3042,6 +3042,11 @@ Godot का हेडलेस एडिटर
         <target state="translated" state-qualifier="leveraged-mt">यह टाइप अब कोड में नहीं है</target>
         <note>Adding a class diagram type's related types where the code no longer declares it.</note>
       </trans-unit>
+      <trans-unit id="DiagramUnsaved">
+        <source>The class diagram has no file yet: Save Diagram As writes one</source>
+        <target state="translated" state-qualifier="leveraged-mt">क्लास डायग्राम की अभी कोई फ़ाइल नहीं है: डायग्राम इस रूप में सहेजें एक लिखता है</target>
+        <note>Opening a class diagram's .cd as text where the diagram is new and not yet saved.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

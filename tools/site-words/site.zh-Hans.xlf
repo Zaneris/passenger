@@ -9,7 +9,7 @@
       </trans-unit>
       <trans-unit id="24c3b0e9c9cc">
         <source>A free, open-source C# and .NET IDE for Windows, macOS and Linux: step back debugging, Hot Reload, a profiler, database tools, a Windows Forms designer, and tools your AI coding agent can use.</source>
-        <target state="translated" state-qualifier="leveraged-mt">一款免费、开源的 C# 与 .NET IDE，支持 Windows、macOS 和 Linux：后退调试、热重载、性能探查器、数据库工具、Windows 窗体设计器，以及供你的 AI 编码代理使用的工具。</target>
+        <target state="translated" state-qualifier="leveraged-mt">一款免费、开源的 C# 与 .NET IDE，支持 Windows、macOS 和 Linux：后退调试、热重载、性能探查器、数据库工具、Windows 窗体设计器，以及供你的 AI 编码智能体使用的工具。</target>
         <note>index: meta description 1</note>
       </trans-unit>
       <trans-unit id="1b1d0c48e3fd">
@@ -59,7 +59,7 @@
       </trans-unit>
       <trans-unit id="f8fdbb95317a">
         <source>MCP server for coding agents</source>
-        <target state="translated" state-qualifier="leveraged-mt">面向编码代理的 MCP 服务器</target>
+        <target state="translated" state-qualifier="leveraged-mt">面向编码智能体的 MCP 服务器</target>
         <note>index: JSON-LD featureList 9</note>
       </trans-unit>
       <trans-unit id="8126ae758bd1">
@@ -159,7 +159,7 @@
       </trans-unit>
       <trans-unit id="3d9e43485a12">
         <source>AI agents</source>
-        <target state="translated" state-qualifier="leveraged-mt">AI 代理</target>
+        <target state="translated" state-qualifier="leveraged-mt">AI 智能体</target>
         <note>index: a 10 (and 9 more pages)</note>
       </trans-unit>
       <trans-unit id="d6eafe823591">
@@ -189,7 +189,7 @@
       </trans-unit>
       <trans-unit id="8233330a07a3">
         <source>Step back through a debug session to what led to the bug, see which code a stop won't run, change the code while it runs, on your machine or a phone, see where the time and memory go, query and edit your databases, and design your windows as you type. Your coding agent can use all of it too.</source>
-        <target state="translated" state-qualifier="leveraged-mt">在调试会话中后退，找到引发 bug 的源头；看清某次中断不会运行哪些代码；在代码运行时修改它，无论是在你的电脑上还是手机上；看清时间和内存花在了哪里；查询和编辑数据库；边输入边设计窗口。你的编码代理也能使用这一切。</target>
+        <target state="translated" state-qualifier="leveraged-mt">在调试会话中后退，找到引发 bug 的源头；看清某次中断不会运行哪些代码；在代码运行时修改它，无论是在你的电脑上还是手机上；看清时间和内存花在了哪里；查询和编辑数据库；边输入边设计窗口。你的编码智能体也能使用这一切。</target>
         <note>index: p 1</note>
       </trans-unit>
       <trans-unit id="11506c59ef23">
@@ -449,7 +449,7 @@
       </trans-unit>
       <trans-unit id="f1627e1bb7c9">
         <source>Your AI agent in the IDE</source>
-        <target state="translated" state-qualifier="leveraged-mt">IDE 里的 AI 代理</target>
+        <target state="translated" state-qualifier="leveraged-mt">IDE 里的 AI 智能体</target>
         <note>index: strong 10</note>
       </trans-unit>
       <trans-unit id="180256afc4ed">
@@ -609,7 +609,7 @@
       </trans-unit>
       <trans-unit id="f20504554079">
         <source>A running MAUI or Avalonia app's controls in the Live Visual Tree, each with its properties, and your coding agent sees and taps the app where it runs.</source>
-        <target state="translated" state-qualifier="leveraged-mt">运行中的 MAUI 或 Avalonia 应用的控件显示在实时可视化树中，各带属性；你的编码代理也能在应用运行的地方看到它并点按它。</target>
+        <target state="translated" state-qualifier="leveraged-mt">运行中的 MAUI 或 Avalonia 应用的控件显示在实时可视化树中，各带属性；你的编码智能体也能在应用运行的地方看到它并点按它。</target>
         <note>index: p 25</note>
       </trans-unit>
       <trans-unit id="15d65429910d">
@@ -659,7 +659,7 @@
       </trans-unit>
       <trans-unit id="c8622a522ebc">
         <source>Live metrics, the Requests window and your agent's telemetry read a .NET 11 program from its start, where an older one is first left a few seconds, and a memory snapshot reads a .NET 11 program's heap.</source>
-        <target state="translated" state-qualifier="leveraged-mt">实时指标、“请求”窗口和代理的遥测从 .NET 11 程序启动时就开始读取，而较旧的程序要先运行几秒；内存快照也能读取 .NET 11 程序的堆。</target>
+        <target state="translated" state-qualifier="leveraged-mt">实时指标、“请求”窗口和智能体的遥测从 .NET 11 程序启动时就开始读取，而较旧的程序要先运行几秒；内存快照也能读取 .NET 11 程序的堆。</target>
         <note>index: p 30</note>
       </trans-unit>
       <trans-unit id="53499b1daf4d">
@@ -869,12 +869,12 @@
       </trans-unit>
       <trans-unit id="c295fe1aa660">
         <source>Ask your AI agent, and it uses the whole IDE</source>
-        <target state="translated" state-qualifier="leveraged-mt">向你的 AI 代理提出要求，它会用上整个 IDE</target>
+        <target state="translated" state-qualifier="leveraged-mt">向你的 AI 智能体提出要求，它会用上整个 IDE</target>
         <note>index: h2 8</note>
       </trans-unit>
       <trans-unit id="6ff52d8329f4">
         <source>Connect Claude Code, Codex, GitHub Copilot, Antigravity or another AI coding agent to Passenger, and it debugs, tests and tries your app as you would, instead of guessing from the text. It asks you before it changes anything in your window.</source>
-        <target state="translated" state-qualifier="leveraged-mt">把 Claude Code、Codex、GitHub Copilot、Antigravity 或其他 AI 编码代理连接到 Passenger，它就会像你一样调试、测试并试用你的应用，而不是根据文本猜测。在更改你窗口中的任何内容之前，它都会先问你。</target>
+        <target state="translated" state-qualifier="leveraged-mt">把 Claude Code、Codex、GitHub Copilot、Antigravity 或其他 AI 编码智能体连接到 Passenger，它就会像你一样调试、测试并试用你的应用，而不是根据文本猜测。在更改你窗口中的任何内容之前，它都会先问你。</target>
         <note>index: p 54</note>
       </trans-unit>
       <trans-unit id="82e309572e64">
@@ -919,7 +919,7 @@
       </trans-unit>
       <trans-unit id="6334a21cc136">
         <source>Connect your agent</source>
-        <target state="translated" state-qualifier="leveraged-mt">连接你的代理</target>
+        <target state="translated" state-qualifier="leveraged-mt">连接你的 AI 智能体</target>
         <note>index: a 18 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="c5bc2b70e9ec">
@@ -929,12 +929,12 @@
       </trans-unit>
       <trans-unit id="bcb09c7c8d56">
         <source>Passenger is an MCP server, the standard way agents use tools, so any agent that can add one works with it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger 是一个 MCP 服务器，这是代理使用工具的标准方式，因此任何能添加 MCP 服务器的代理都能与它配合使用。</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 是一个 MCP 服务器，这是智能体使用工具的标准方式，因此任何能添加 MCP 服务器的智能体都能与它配合使用。</target>
         <note>index: p 63</note>
       </trans-unit>
       <trans-unit id="c739618b78ec">
         <source>A coding agent in Passenger's terminal driving the Avalonia app it builds over MCP: it starts the app under the debugger, finds its Water button, clicks it and reads the plants' moisture back, while the Live Visual Tree shows the button it clicked and the Properties window its details</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger 终端中的编码代理通过 MCP 驱动它正在构建的 Avalonia 应用：在调试器下启动应用，找到 Water 按钮并点击，再读回植物的湿度，同时实时可视化树显示它点击的按钮，“属性”窗口显示其详细信息</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 终端中的编码智能体通过 MCP 驱动它正在构建的 Avalonia 应用：在调试器下启动应用，找到 Water 按钮并点击，再读回植物的湿度，同时实时可视化树显示它点击的按钮，“属性”窗口显示其详细信息</target>
         <note>index: img alt 8 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="d2d6cea0179f">
@@ -1544,7 +1544,7 @@
       </trans-unit>
       <trans-unit id="93b9a643062d">
         <source>Agents for the whole team</source>
-        <target state="translated" state-qualifier="leveraged-mt">全团队共享的代理</target>
+        <target state="translated" state-qualifier="leveraged-mt">全团队共享的 AI 智能体</target>
         <note>index: dt 7</note>
       </trans-unit>
       <trans-unit id="bd2cdd43c966">
@@ -1594,7 +1594,7 @@
       </trans-unit>
       <trans-unit id="7fe980cdcc26">
         <source>Passenger is young (0.5.3), and its own development runs through it every day: the coding agents that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass on all three. Each release's notes say what it does and its known limits, so you can judge for your own projects.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger 还很年轻（0.5.3），但它自己的开发每天都在它上面进行：编写其大部分代码的编码代理正是通过它的 MCP 服务器工作。它的测试驱动整个 IDE，用真实的按键和点击操作窗口，覆盖 macOS、Windows 和 Linux；只有核心测试在三个系统上都通过，版本才会发布。每个版本的说明都会写明它能做什么、有哪些已知限制，方便你为自己的项目做判断。</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 还很年轻（0.5.3），但它自己的开发每天都在它上面进行：编写其大部分代码的编码智能体正是通过它的 MCP 服务器工作。它的测试驱动整个 IDE，用真实的按键和点击操作窗口，覆盖 macOS、Windows 和 Linux；只有核心测试在三个系统上都通过，版本才会发布。每个版本的说明都会写明它能做什么、有哪些已知限制，方便你为自己的项目做判断。</target>
         <note>index: p 121</note>
       </trans-unit>
       <trans-unit id="6707ed22cdf8">
@@ -1649,12 +1649,12 @@
       </trans-unit>
       <trans-unit id="fbd45fb333a7">
         <source>Can my AI coding agent use it?</source>
-        <target state="translated" state-qualifier="leveraged-mt">我的 AI 编码代理能用它吗？</target>
+        <target state="translated" state-qualifier="leveraged-mt">我的 AI 编码智能体能用它吗？</target>
         <note>index: summary 8</note>
       </trans-unit>
       <trans-unit id="81a591d0f3f6">
         <source>Yes: Claude Code, Codex, GitHub Copilot, Antigravity and any agent that can add an MCP server use Passenger's tools. &lt;a href="/agents#setup"&gt;Set it up&lt;/a&gt; in a minute.</source>
-        <target state="translated" state-qualifier="leveraged-mt">能：Claude Code、Codex、GitHub Copilot、Antigravity 以及任何能添加 MCP 服务器的代理都能使用 Passenger 的工具。一分钟即可&lt;a href="/agents#setup"&gt;完成设置&lt;/a&gt;。</target>
+        <target state="translated" state-qualifier="leveraged-mt">能：Claude Code、Codex、GitHub Copilot、Antigravity 以及任何能添加 MCP 服务器的智能体都能使用 Passenger 的工具。一分钟即可&lt;a href="/agents#setup"&gt;完成设置&lt;/a&gt;。</target>
         <note>index: p 127</note>
       </trans-unit>
       <trans-unit id="8a107f139f4d">
@@ -1929,7 +1929,7 @@
       </trans-unit>
       <trans-unit id="b650b75a21b5">
         <source>The status bar's messages, a refusal or a failure at once, each stage of a long operation and what it came to, and a notification or an agent's question as it comes, each heard once, your keys staying where they were.</source>
-        <target state="translated" state-qualifier="leveraged-mt">状态栏的消息、拒绝或失败（立即播报）、长时间操作的每个阶段及其结果、通知或代理的提问（到达时播报），每条只播报一次，你的按键焦点保持不变。</target>
+        <target state="translated" state-qualifier="leveraged-mt">状态栏的消息、拒绝或失败（立即播报）、长时间操作的每个阶段及其结果、通知或智能体的提问（到达时播报），每条只播报一次，你的按键焦点保持不变。</target>
         <note>accessibility: dd 1</note>
       </trans-unit>
       <trans-unit id="557fe004f344">
@@ -2134,12 +2134,12 @@
       </trans-unit>
       <trans-unit id="fdff5aa58714">
         <source>Passenger: a whole C# IDE for your AI coding agent</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger：为你的 AI 编码代理提供完整的 C# IDE</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger：为你的 AI 编码智能体提供完整的 C# IDE</target>
         <note>agents: title 1</note>
       </trans-unit>
       <trans-unit id="971360e85523">
         <source>Your AI coding agent debugs, tests, profiles and tries your C# app through Passenger, free. Connect Claude Code, Codex, GitHub Copilot, Antigravity or any MCP agent.</source>
-        <target state="translated" state-qualifier="leveraged-mt">你的 AI 编码代理可以通过 Passenger 免费调试、测试、探查并试用你的 C# 应用。连接 Claude Code、Codex、GitHub Copilot、Antigravity 或任何 MCP 代理。</target>
+        <target state="translated" state-qualifier="leveraged-mt">你的 AI 编码智能体可以通过 Passenger 免费调试、测试、探查并试用你的 C# 应用。连接 Claude Code、Codex、GitHub Copilot、Antigravity 或任何 MCP 智能体。</target>
         <note>agents: meta description 1</note>
       </trans-unit>
       <trans-unit id="e68ee04dff59">
@@ -2154,17 +2154,17 @@
       </trans-unit>
       <trans-unit id="449630030429">
         <source>For AI coding agents</source>
-        <target state="translated" state-qualifier="leveraged-mt">面向 AI 编码代理</target>
+        <target state="translated" state-qualifier="leveraged-mt">面向 AI 编码智能体</target>
         <note>agents: p 1</note>
       </trans-unit>
       <trans-unit id="3c28b6c2e345">
         <source>Give your AI agent a whole C# IDE, free</source>
-        <target state="translated" state-qualifier="leveraged-mt">免费为你的 AI 代理提供完整的 C# IDE</target>
+        <target state="translated" state-qualifier="leveraged-mt">免费为你的 AI 智能体提供完整的 C# IDE</target>
         <note>agents: h1 1</note>
       </trans-unit>
       <trans-unit id="c25103d39e7e">
         <source>Connect Claude Code, Codex, GitHub Copilot, Antigravity or another AI coding agent to Passenger, and it works as you do: it debugs, runs the tests, profiles and tries the app it changed, instead of guessing from the text.</source>
-        <target state="translated" state-qualifier="leveraged-mt">把 Claude Code、Codex、GitHub Copilot、Antigravity 或其他 AI 编码代理连接到 Passenger，它就会像你一样工作：调试、运行测试、探查并试用它修改过的应用，而不是根据文本猜测。</target>
+        <target state="translated" state-qualifier="leveraged-mt">把 Claude Code、Codex、GitHub Copilot、Antigravity 或其他 AI 编码智能体连接到 Passenger，它就会像你一样工作：调试、运行测试、探查并试用它修改过的应用，而不是根据文本猜测。</target>
         <note>agents: p 2</note>
       </trans-unit>
       <trans-unit id="7f87cd4d90b7">
@@ -2174,17 +2174,17 @@
       </trans-unit>
       <trans-unit id="e34e58c34274">
         <source>It connects over MCP, the standard way agents use tools, so any agent that can add an MCP server works with it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">它通过 MCP 连接，这是代理使用工具的标准方式，因此任何能添加 MCP 服务器的代理都能与它配合使用。</target>
+        <target state="translated" state-qualifier="leveraged-mt">它通过 MCP 连接，这是智能体使用工具的标准方式，因此任何能添加 MCP 服务器的智能体都能与它配合使用。</target>
         <note>agents: p 4</note>
       </trans-unit>
       <trans-unit id="7824d6123389">
         <source>What you can ask your AI agent</source>
-        <target state="translated" state-qualifier="leveraged-mt">你可以让 AI 代理做什么</target>
+        <target state="translated" state-qualifier="leveraged-mt">你可以让 AI 智能体做什么</target>
         <note>agents: h2 1</note>
       </trans-unit>
       <trans-unit id="dca5233b8101">
         <source>Ask in your own words. Your agent does the work through Passenger, in the window you have open, and asks you before it changes anything there.</source>
-        <target state="translated" state-qualifier="leveraged-mt">用你自己的话提出要求。你的代理会通过 Passenger，在你打开的窗口中完成工作，并在更改其中任何内容之前先问你。</target>
+        <target state="translated" state-qualifier="leveraged-mt">用你自己的话提出要求。你的智能体会通过 Passenger，在你打开的窗口中完成工作，并在更改其中任何内容之前先问你。</target>
         <note>agents: p 5</note>
       </trans-unit>
       <trans-unit id="0f4cf4f3527a">
@@ -2229,22 +2229,22 @@
       </trans-unit>
       <trans-unit id="bc0138082196">
         <source>The quickest way in: Passenger finds the AI agents installed on your computer and offers to connect them in one click, for this project or everywhere. Settings | Agents lists them, and shows what it changes before it does.</source>
-        <target state="translated" state-qualifier="leveraged-mt">最快的方法：Passenger 会找到你的计算机上安装的 AI 代理，并提议一键连接它们，可以只针对此项目，也可以用于所有位置。“设置” | “代理”会列出它们，并在更改之前显示要更改的内容。</target>
+        <target state="translated" state-qualifier="leveraged-mt">最快的方法：Passenger 会找到你的计算机上安装的 AI 智能体，并提议一键连接它们，可以只针对此项目，也可以用于所有位置。“设置” | “AI 智能体”会列出它们，并在更改之前显示要更改的内容。</target>
         <note>agents: p 22</note>
       </trans-unit>
       <trans-unit id="81346514c847">
         <source>To set one up by hand, Settings | Agents shows each agent's setup with your copy's own path filled in, each with a Copy button. The agent starts Passenger from where it is installed:</source>
-        <target state="translated" state-qualifier="leveraged-mt">如需手动设置，“设置” | “代理”会显示每种代理的设置，并填好你这份副本的路径，每项都带“复制”按钮。代理会从 Passenger 的安装位置启动它：</target>
+        <target state="translated" state-qualifier="leveraged-mt">如需手动设置，“设置” | “AI 智能体”会显示每种智能体的设置，并填好你这份副本的路径，每项都带“复制”按钮。智能体会从 Passenger 的安装位置启动它：</target>
         <note>agents: p 23</note>
       </trans-unit>
       <trans-unit id="cb971e354ca0">
         <source>Installed for everyone on Linux, it is &lt;code&gt;/usr/local/bin/passenger-ide&lt;/code&gt;. Any other agent that can add an MCP server connects the same way: the command, then &lt;code&gt;--mcp-attach&lt;/code&gt;.</source>
-        <target state="translated" state-qualifier="leveraged-mt">在 Linux 上为所有人安装时，路径是 &lt;code&gt;/usr/local/bin/passenger-ide&lt;/code&gt;。任何其他能添加 MCP 服务器的代理都以同样方式连接：先写命令，再写 &lt;code&gt;--mcp-attach&lt;/code&gt;。</target>
+        <target state="translated" state-qualifier="leveraged-mt">在 Linux 上为所有人安装时，路径是 &lt;code&gt;/usr/local/bin/passenger-ide&lt;/code&gt;。任何其他能添加 MCP 服务器的智能体都以同样方式连接：先写命令，再写 &lt;code&gt;--mcp-attach&lt;/code&gt;。</target>
         <note>agents: p 24</note>
       </trans-unit>
       <trans-unit id="f45fcfc99f34">
         <source>In a JSON file on Windows, write each &lt;code&gt;\&lt;/code&gt; of Passenger.exe's path as &lt;code&gt;\\&lt;/code&gt;. Where an agent starts Passenger outside your project's folder, name the folder after &lt;code&gt;--mcp-attach&lt;/code&gt;, as Claude Desktop's setup does.</source>
-        <target state="translated" state-qualifier="leveraged-mt">在 Windows 上的 JSON 文件中，把 Passenger.exe 路径里的每个 &lt;code&gt;\&lt;/code&gt; 都写成 &lt;code&gt;\\&lt;/code&gt;。如果代理在你的项目文件夹之外启动 Passenger，请像 Claude Desktop 的设置那样，在 &lt;code&gt;--mcp-attach&lt;/code&gt; 后面写明文件夹。</target>
+        <target state="translated" state-qualifier="leveraged-mt">在 Windows 上的 JSON 文件中，把 Passenger.exe 路径里的每个 &lt;code&gt;\&lt;/code&gt; 都写成 &lt;code&gt;\\&lt;/code&gt;。如果智能体在你的项目文件夹之外启动 Passenger，请像 Claude Desktop 的设置那样，在 &lt;code&gt;--mcp-attach&lt;/code&gt; 后面写明文件夹。</target>
         <note>agents: p 25</note>
       </trans-unit>
       <trans-unit id="4f2266f30087">
@@ -2309,7 +2309,7 @@
       </trans-unit>
       <trans-unit id="8fbf1e04b6dc">
         <source>For Grok Build's terminal agent, which gives a call 100 minutes, run:</source>
-        <target state="translated" state-qualifier="leveraged-mt">对于 Grok Build 的终端代理（它给每次调用 100 分钟），请运行：</target>
+        <target state="translated" state-qualifier="leveraged-mt">对于 Grok Build 的终端智能体（它给每次调用 100 分钟），请运行：</target>
         <note>agents: p 35</note>
       </trans-unit>
       <trans-unit id="4135c276f754">
@@ -2329,12 +2329,12 @@
       </trans-unit>
       <trans-unit id="3e51cbb0816e">
         <source>In T3 Code's Settings | Tools, or in &lt;code&gt;~/.t3/userdata/settings.json&lt;/code&gt;, Passenger reaches every agent T3 Code runs but Pi and Muse Code:</source>
-        <target state="translated" state-qualifier="leveraged-mt">写在 T3 Code 的 Settings | Tools 中，或 &lt;code&gt;~/.t3/userdata/settings.json&lt;/code&gt; 中，Passenger 就会提供给 T3 Code 运行的每个代理，Pi 和 Muse Code 除外：</target>
+        <target state="translated" state-qualifier="leveraged-mt">写在 T3 Code 的 Settings | Tools 中，或 &lt;code&gt;~/.t3/userdata/settings.json&lt;/code&gt; 中，Passenger 就会提供给 T3 Code 运行的每个智能体，Pi 和 Muse Code 除外：</target>
         <note>agents: p 39</note>
       </trans-unit>
       <trans-unit id="b1afbe4daa1c">
         <source>T3 Code keeps no time limit for a call, so each agent's own applies. For long builds and test runs, set Passenger up in each agent instead, as above: T3 Code's sessions load each agent's own setup as it is.</source>
-        <target state="translated" state-qualifier="leveraged-mt">T3 Code 不为调用设置自己的时间限制，因此适用各代理自己的限制。对于耗时较长的生成和测试运行，请改为按上面的方式在每个代理中设置 Passenger：T3 Code 的会话会原样加载各代理自己的设置。</target>
+        <target state="translated" state-qualifier="leveraged-mt">T3 Code 不为调用设置自己的时间限制，因此适用各智能体自己的限制。对于耗时较长的生成和测试运行，请改为按上面的方式在每个智能体中设置 Passenger：T3 Code 的会话会原样加载各智能体自己的设置。</target>
         <note>agents: p 40</note>
       </trans-unit>
       <trans-unit id="55e8e93ff5d4">
@@ -2349,7 +2349,7 @@
       </trans-unit>
       <trans-unit id="6f8139be4c78">
         <source>When the program is an Avalonia app, or a WPF, WinUI or Windows Forms app on Windows, the agent sees it as a person testing it would: a picture of each window, the tree of its controls with their text and state, and clicks, typing, keys and scrolling sent to the window, which never takes your focus or moves your pointer. It reads the app's binding errors and can break on a property's change.</source>
-        <target state="translated" state-qualifier="leveraged-mt">当程序是 Avalonia 应用，或 Windows 上的 WPF、WinUI 或 Windows 窗体应用时，代理会像测试人员一样看待它：每个窗口的画面、控件树及其文本和状态，以及发往窗口的点击、输入、按键和滚动，而且从不抢走你的焦点，也不移动你的指针。它还会读取应用的绑定错误，并能在属性变化时中断。</target>
+        <target state="translated" state-qualifier="leveraged-mt">当程序是 Avalonia 应用，或 Windows 上的 WPF、WinUI 或 Windows 窗体应用时，智能体会像测试人员一样看待它：每个窗口的画面、控件树及其文本和状态，以及发往窗口的点击、输入、按键和滚动，而且从不抢走你的焦点，也不移动你的指针。它还会读取应用的绑定错误，并能在属性变化时中断。</target>
         <note>agents: p 41</note>
       </trans-unit>
       <trans-unit id="c5bdcdc1356c">
@@ -2474,12 +2474,12 @@
       </trans-unit>
       <trans-unit id="8d1a17ff2c50">
         <source>The agent joins the Passenger window you have open over the folder it works in. Its breakpoints and stops show in your editor, its runs in your Run window, and the status bar names what it is doing. Set it up before Passenger is even running: the agent has its tools from the start, and its first call opens the folder in Passenger, starting it if need be. It never joins a window on another folder, and its tools reach only the folder you have open and, once you trust it, the projects its solution names beside it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">代理会加入你在它工作的文件夹上打开的那个 Passenger 窗口。它设置的断点和中断会显示在你的编辑器中，它的运行显示在你的“运行”窗口中，状态栏会显示它正在做什么。甚至在 Passenger 启动之前就可以完成设置：代理一开始就拥有工具，它的第一次调用会在 Passenger 中打开该文件夹，必要时启动 Passenger。它绝不会加入打开着其他文件夹的窗口，其工具只能访问你打开的文件夹，以及在你信任该文件夹后，其解决方案在旁边列出的项目。</target>
+        <target state="translated" state-qualifier="leveraged-mt">智能体会加入你在它工作的文件夹上打开的那个 Passenger 窗口。它设置的断点和中断会显示在你的编辑器中，它的运行显示在你的“运行”窗口中，状态栏会显示它正在做什么。甚至在 Passenger 启动之前就可以完成设置：智能体一开始就拥有工具，它的第一次调用会在 Passenger 中打开该文件夹，必要时启动 Passenger。它绝不会加入打开着其他文件夹的窗口，其工具只能访问你打开的文件夹，以及在你信任该文件夹后，其解决方案在旁边列出的项目。</target>
         <note>agents: p 45</note>
       </trans-unit>
       <trans-unit id="e112d95c1647">
         <source>The window asks before it lets an agent in, through a socket in your own user's folder: Allow, Don't allow, or Always for this folder (or turn on Settings | Agents | Enable MCP Server). Either way, Passenger asks you before each call of a tool that changes anything, runs code in a paused program or opens another folder in your window, showing what the agent gave it: Allow Once for that call, or Allow for This Session for every call of that tool until the agent disconnects. An agent about to make several changes can ask once for every tool, which Allow for This Session lets it use unasked until it disconnects; Deny keeps each tool asking. A question nobody answers closes after two minutes, and the agent is told so.</source>
-        <target state="translated" state-qualifier="leveraged-mt">窗口在让代理进入之前会先询问，通过你本人用户文件夹中的套接字进行：允许、不允许，或始终针对此文件夹（也可以打开“设置” | “代理” | “启用 MCP 服务器”）。无论哪种方式，在每次调用会修改内容、在暂停的程序中运行代码或在你的窗口中打开其他文件夹的工具之前，Passenger 都会先问你，并显示代理传入的内容：“允许一次”只针对这次调用，“在此会话中允许”针对该工具此后的每次调用，直到代理断开。打算进行多项修改的代理可以一次性请求所有工具，“在此会话中允许”会让它在断开前无需再询问即可使用；“拒绝”则让每个工具继续询问。无人回答的问题会在两分钟后关闭，并告知代理。</target>
+        <target state="translated" state-qualifier="leveraged-mt">窗口在让智能体进入之前会先询问，通过你本人用户文件夹中的套接字进行：允许、不允许，或始终针对此文件夹（也可以打开“设置” | “AI 智能体” | “启用 MCP 服务器”）。无论哪种方式，在每次调用会修改内容、在暂停的程序中运行代码或在你的窗口中打开其他文件夹的工具之前，Passenger 都会先问你，并显示智能体传入的内容：“允许一次”只针对这次调用，“在此会话中允许”针对该工具此后的每次调用，直到智能体断开。打算进行多项修改的智能体可以一次性请求所有工具，“在此会话中允许”会让它在断开前无需再询问即可使用；“拒绝”则让每个工具继续询问。无人回答的问题会在两分钟后关闭，并告知智能体。</target>
         <note>agents: p 46</note>
       </trans-unit>
       <trans-unit id="d9f8f88ac2b2">
@@ -2489,7 +2489,7 @@
       </trans-unit>
       <trans-unit id="2a545a6eabfd">
         <source>The agent starts a Passenger of its own with no window, over a folder or solution, for work it does alone. It asks nothing, so it suits an agent you leave to work while you're away.</source>
-        <target state="translated" state-qualifier="leveraged-mt">代理会在某个文件夹或解决方案上启动一个没有窗口、属于它自己的 Passenger，用于独立完成的工作。它不会询问任何事情，适合你不在时让代理自行工作。</target>
+        <target state="translated" state-qualifier="leveraged-mt">智能体会在某个文件夹或解决方案上启动一个没有窗口、属于它自己的 Passenger，用于独立完成的工作。它不会询问任何事情，适合你不在时让智能体自行工作。</target>
         <note>agents: p 47</note>
       </trans-unit>
       <trans-unit id="2ffe32962f8a">
@@ -2499,7 +2499,7 @@
       </trans-unit>
       <trans-unit id="ce31b474c342">
         <source>A call that takes a while (a build, a test run, a debug session waiting for a stop) tells the agent what it is doing every 10 seconds when the agent asks for progress, so an agent that gives up on a silent call waits on.</source>
-        <target state="translated" state-qualifier="leveraged-mt">耗时的调用（生成、测试运行、等待中断的调试会话）在代理请求进度时，会每 10 秒告诉它正在做什么，这样遇到无声调用就会放弃的代理也会继续等待。</target>
+        <target state="translated" state-qualifier="leveraged-mt">耗时的调用（生成、测试运行、等待中断的调试会话）在智能体请求进度时，会每 10 秒告诉它正在做什么，这样遇到无声调用就会放弃的智能体也会继续等待。</target>
         <note>agents: p 48</note>
       </trans-unit>
       <trans-unit id="fd3877468d88">
@@ -2974,12 +2974,12 @@
       </trans-unit>
       <trans-unit id="9c23b86829e0">
         <source>Your agent, read-only</source>
-        <target state="translated" state-qualifier="leveraged-mt">你的代理，只读访问</target>
+        <target state="translated" state-qualifier="leveraged-mt">你的 AI 智能体，只读访问</target>
         <note>databases: h3 12</note>
       </trans-unit>
       <trans-unit id="63df7d306644">
         <source>Through Passenger's &lt;a href="/agents"&gt;MCP server&lt;/a&gt;, a coding agent lists the connections, reads a schema and runs a query, and is refused any statement that would change data, and any connection an agent wrote into your files until you've connected it yourself.</source>
-        <target state="translated" state-qualifier="leveraged-mt">通过 Passenger 的 &lt;a href="/agents"&gt;MCP 服务器&lt;/a&gt;，编码代理可以列出连接、读取架构和运行查询，任何会修改数据的语句都会被拒绝；代理写入你文件中的连接，在你亲自连接之前，它也无法连接。</target>
+        <target state="translated" state-qualifier="leveraged-mt">通过 Passenger 的 &lt;a href="/agents"&gt;MCP 服务器&lt;/a&gt;，编码智能体可以列出连接、读取架构和运行查询，任何会修改数据的语句都会被拒绝；智能体写入你文件中的连接，在你亲自连接之前，它也无法连接。</target>
         <note>databases: p 15</note>
       </trans-unit>
       <trans-unit id="06141bd6cfbd">
@@ -3304,12 +3304,12 @@
       </trans-unit>
       <trans-unit id="904608059bc8">
         <source>Your coding agent</source>
-        <target state="translated" state-qualifier="leveraged-mt">你的编码代理</target>
+        <target state="translated" state-qualifier="leveraged-mt">你的编码智能体</target>
         <note>debugging: h3 23</note>
       </trans-unit>
       <trans-unit id="c181f030919e">
         <source>An agent sets breakpoints, steps back and forward, reads the code a stop won't run and the snapshots taken, through Passenger's &lt;a href="/agents"&gt;MCP server&lt;/a&gt;.</source>
-        <target state="translated" state-qualifier="leveraged-mt">代理可以通过 Passenger 的 &lt;a href="/agents"&gt;MCP 服务器&lt;/a&gt;设置断点、前进和后退、读取某次中断不会运行的代码以及已捕获的快照。</target>
+        <target state="translated" state-qualifier="leveraged-mt">智能体可以通过 Passenger 的 &lt;a href="/agents"&gt;MCP 服务器&lt;/a&gt;设置断点、前进和后退、读取某次中断不会运行的代码以及已捕获的快照。</target>
         <note>debugging: p 30</note>
       </trans-unit>
       <trans-unit id="2a88bd2d2bab">
@@ -3529,7 +3529,7 @@
       </trans-unit>
       <trans-unit id="1a105f3366a4">
         <source>A breakpoint on a line or an attribute of a MAUI or WPF page's XAML stops where that element is made or that property set, and an Avalonia, WPF or WinUI binding that fails is a row in Problems. Your coding agent sees and uses the app as a person testing it would, through Passenger's &lt;a href="/agents"&gt;MCP server&lt;/a&gt;.</source>
-        <target state="translated" state-qualifier="leveraged-mt">在 MAUI 或 WPF 页面 XAML 的某一行或某个属性上设置的断点，会在该元素被创建或该属性被设置时中断；失败的 Avalonia、WPF 或 WinUI 绑定会成为“问题”中的一行。你的编码代理可以通过 Passenger 的 &lt;a href="/agents"&gt;MCP 服务器&lt;/a&gt;，像测试人员一样查看和使用应用。</target>
+        <target state="translated" state-qualifier="leveraged-mt">在 MAUI 或 WPF 页面 XAML 的某一行或某个属性上设置的断点，会在该元素被创建或该属性被设置时中断；失败的 Avalonia、WPF 或 WinUI 绑定会成为“问题”中的一行。你的编码智能体可以通过 Passenger 的 &lt;a href="/agents"&gt;MCP 服务器&lt;/a&gt;，像测试人员一样查看和使用应用。</target>
         <note>designers: p 20</note>
       </trans-unit>
       <trans-unit id="0176c757e569">
@@ -3809,12 +3809,12 @@
       </trans-unit>
       <trans-unit id="8c1e3f1a4456">
         <source>For your coding agent</source>
-        <target state="translated" state-qualifier="leveraged-mt">面向你的编码代理</target>
+        <target state="translated" state-qualifier="leveraged-mt">面向你的编码智能体</target>
         <note>godot: h3 16</note>
       </trans-unit>
       <trans-unit id="10aa813be2cd">
         <source>An agent plays and debugs the game through Passenger's MCP server: its tree, values, clicks and keys, a picture of its frame with no window on your screen, and the scenes of your open Godot editor changed, each change one step of Godot's Undo.</source>
-        <target state="translated" state-qualifier="leveraged-mt">代理可以通过 Passenger 的 MCP 服务器玩和调试游戏：它的树、值、点击和按键，不在你的屏幕上开窗口就能获取帧画面，还能修改你打开的 Godot 编辑器中的场景，每次修改都是 Godot 撤消中的一步。</target>
+        <target state="translated" state-qualifier="leveraged-mt">智能体可以通过 Passenger 的 MCP 服务器玩和调试游戏：它的树、值、点击和按键，不在你的屏幕上开窗口就能获取帧画面，还能修改你打开的 Godot 编辑器中的场景，每次修改都是 Godot 撤消中的一步。</target>
         <note>godot: p 20</note>
       </trans-unit>
       <trans-unit id="f64fe5da2a33">
@@ -4024,12 +4024,12 @@
       </trans-unit>
       <trans-unit id="196a5a5752aa">
         <source>Agents keep English</source>
-        <target state="translated" state-qualifier="leveraged-mt">代理仍用英语</target>
+        <target state="translated" state-qualifier="leveraged-mt">AI 智能体仍用英语</target>
         <note>languages: h3 5</note>
       </trans-unit>
       <trans-unit id="3ff8aa84a8d6">
         <source>Your coding agent reads Passenger's answers in English, and logs stay in English, so a log you share reads the same to everyone. The consoles show Passenger's own lines in your language.</source>
-        <target state="translated" state-qualifier="leveraged-mt">你的编码代理以英语读取 Passenger 的回答，日志也保持英语，这样你分享的日志对每个人来说都一样。控制台会以你的语言显示 Passenger 自己的输出行。</target>
+        <target state="translated" state-qualifier="leveraged-mt">你的编码智能体以英语读取 Passenger 的回答，日志也保持英语，这样你分享的日志对每个人来说都一样。控制台会以你的语言显示 Passenger 自己的输出行。</target>
         <note>languages: p 8</note>
       </trans-unit>
       <trans-unit id="081a79b0f853">
@@ -4314,7 +4314,7 @@
       </trans-unit>
       <trans-unit id="73d19b189a4c">
         <source>DB Deck for your databases, a Windows Forms designer, tests that rerun as you edit, and eleven languages, with your coding agent driving it all.</source>
-        <target state="translated" state-qualifier="leveraged-mt">用数据库工作台管理数据库，还有 Windows 窗体设计器、边编辑边重跑的测试和十一种语言，这一切都可以交给你的编码代理来操作。</target>
+        <target state="translated" state-qualifier="leveraged-mt">用数据库工作台管理数据库，还有 Windows 窗体设计器、边编辑边重跑的测试和十一种语言，这一切都可以交给你的编码智能体来操作。</target>
         <note>social-card: p 1</note>
       </trans-unit>
       <trans-unit id="078be6f76791">

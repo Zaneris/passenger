@@ -862,6 +862,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Çalışan bir yapılandırmayı yeniden başlatmak için durdurmadan önce sor</target>
         <note>Settings row label: AskBeforeRerun.</note>
       </trans-unit>
+      <trans-unit id="ProfileAsyncOperationsLabel">
+        <source>Profile async operations</source>
+        <target state="translated" state-qualifier="leveraged-mt">Zaman uyumsuz işlemlerin profilini oluştur</target>
+        <note>Settings row label: ProfileAsyncOperations, whether Profile and Attach Profiler take in the runtime's task events, which the Performance Profiler's Async page shows.</note>
+      </trans-unit>
+      <trans-unit id="ProfileAsyncOperationsNote">
+        <source>Profile and Attach Profiler time each async operation from its first await to its end, with its awaits and what it awaited, which the Performance Profiler's Async page shows. The runtime then writes an event and its stack at every await and continuation: on a busy server that makes the program several times slower, and the other pages show that writing too (its time among the hot spots, its wrappers among the allocations), which is why it is off at first. A run started with it off has no Async page; the page offers to turn it on for the next.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Profil Oluştur ve Profil Oluşturucuyu İliştir, zaman uyumsuz işlemlerin her birinin süresini ilk await’inden sonuna kadar, await’leri ve neyi beklediğiyle birlikte ölçer; Performans Profil Oluşturucu’nun Zaman Uyumsuz sayfası bunları gösterir. Çalışma zamanı bu durumda her await ve devamlılıkta bir olay ve onun çağrı yığınını yazar: yoğun bir sunucuda bu, programı birkaç kat yavaşlatır ve diğer sayfalar da bu yazmayı gösterir (süresi sıcak noktalar arasında, sarmalayıcıları ayırmalar arasında); bu yüzden başlangıçta kapalıdır. Bu kapalıyken başlatılan bir çalıştırmanın Zaman Uyumsuz sayfası olmaz; sayfa bir sonraki için açmayı önerir.</target>
+        <note>Settings row note: ProfileAsyncOperations. Profile and Attach Profiler are actions' titles; Async is the Performance Profiler window's tab.</note>
+      </trans-unit>
       <trans-unit id="AskBeforeRerunNote">
         <source>Run, Debug or Profile of a configuration that runs stops what runs of it, then starts it again. On, you are asked first: Stop and Rerun, Stop alone, or Cancel, which leaves it running. The question's Don't ask again turns this off; off, it starts again at once. An agent's start never asks.</source>
         <target state="translated" state-qualifier="leveraged-mt">Çalışan bir yapılandırmanın Çalıştır, Hata Ayıkla veya Profil Oluştur komutu, onun çalışanlarını durdurur, sonra yeniden başlatır. Açıkken önce size sorulur: Durdur ve Yeniden Çalıştır, yalnızca Durdur ya da onu çalışır bırakan İptal. Sorunun Bir daha sorma seçeneği bunu kapatır; kapalıyken hemen yeniden başlar. Bir ajanın başlatması asla sormaz.</target>
@@ -1816,6 +1826,11 @@
         <source>debugger step into library libraries framework external code user code decompile decompiled source link symbols jmc</source>
         <target state="translated" state-qualifier="leveraged-mt">hata ayıklayıcı içine adımla kitaplık kitaplıklar çerçeve dış kod kullanıcı kodu kaynak koda dönüştür source link semboller jmc yalnızca kendi kodum</target>
         <note>Settings' search: the words that find the row “Just My Code”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="ProfileAsyncOperationsWords">
+        <source>profiler profile async await task tasks operations awaits continuation</source>
+        <target state="translated" state-qualifier="leveraged-mt">profiler profile async await task tasks operations awaits continuation profil oluşturucu zaman uyumsuz işlem işlemler görev görevler bekleme devamlılık süre ölçme</target>
+        <note>Settings' search: the words that find the row “Profile async operations”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="RecordCallsWords">
         <source>debugger step back debugging timeline record recording calls moments history past</source>

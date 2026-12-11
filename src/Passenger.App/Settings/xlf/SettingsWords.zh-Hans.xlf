@@ -862,9 +862,19 @@
         <target state="translated" state-qualifier="leveraged-mt">停止正在运行的配置以重新启动之前询问</target>
         <note>Settings row label: AskBeforeRerun.</note>
       </trans-unit>
+      <trans-unit id="ProfileAsyncOperationsLabel">
+        <source>Profile async operations</source>
+        <target state="translated" state-qualifier="leveraged-mt">探查异步操作</target>
+        <note>Settings row label: ProfileAsyncOperations, whether Profile and Attach Profiler take in the runtime's task events, which the Performance Profiler's Async page shows.</note>
+      </trans-unit>
+      <trans-unit id="ProfileAsyncOperationsNote">
+        <source>Profile and Attach Profiler time each async operation from its first await to its end, with its awaits and what it awaited, which the Performance Profiler's Async page shows. The runtime then writes an event and its stack at every await and continuation: on a busy server that makes the program several times slower, and the other pages show that writing too (its time among the hot spots, its wrappers among the allocations), which is why it is off at first. A run started with it off has no Async page; the page offers to turn it on for the next.</source>
+        <target state="translated" state-qualifier="leveraged-mt">“探查”和“附加探查器”会为每个异步操作从第一个 await 到结束计时，连同其各次 await 及其等待的内容，并显示在性能探查器的“异步”页中。此时运行时会在每次 await 和延续时写入一个事件及其调用堆栈：在繁忙的服务器上，这会使程序慢上数倍，其他页面也会显示这些写入（热点中有它的时间，分配中有它的包装器），这就是它初始为关闭的原因。在关闭此项时开始的运行没有“异步”页；该页会提供为下一次运行开启它的选项。</target>
+        <note>Settings row note: ProfileAsyncOperations. Profile and Attach Profiler are actions' titles; Async is the Performance Profiler window's tab.</note>
+      </trans-unit>
       <trans-unit id="AskBeforeRerunNote">
         <source>Run, Debug or Profile of a configuration that runs stops what runs of it, then starts it again. On, you are asked first: Stop and Rerun, Stop alone, or Cancel, which leaves it running. The question's Don't ask again turns this off; off, it starts again at once. An agent's start never asks.</source>
-        <target state="translated" state-qualifier="leveraged-mt">对正在运行的配置执行“运行”“调试”或“探查”时，会先停止其正在运行的部分，然后重新启动。开启时会先询问你：“停止并重新运行”、仅停止，或“取消”（保持运行）。问题中的“不再询问”会关闭此设置；关闭后会立即重新启动。代理发起的启动从不询问。</target>
+        <target state="translated" state-qualifier="leveraged-mt">对正在运行的配置执行“运行”“调试”或“探查”时，会先停止其正在运行的部分，然后重新启动。开启时会先询问你：“停止并重新运行”、仅停止，或“取消”（保持运行）。问题中的“不再询问”会关闭此设置；关闭后会立即重新启动。智能体发起的启动从不询问。</target>
         <note>Settings row note: AskBeforeRerun.</note>
       </trans-unit>
       <trans-unit id="ConsoleBufferKbLabel">
@@ -1064,7 +1074,7 @@
       </trans-unit>
       <trans-unit id="McpServerNote">
         <source>Agents started with passenger --mcp-attach can use this window without asking to: read and change files, build, run and debug, use Git, NuGet and the terminal. Off, the window asks before letting each agent in. Either way, the window asks before each call of a tool that changes anything beyond saving, stopping and stepping, unless you allowed that tool, or every tool at the agent's request, for the agent's session.</source>
-        <target state="translated" state-qualifier="leveraged-mt">使用 passenger --mcp-attach 启动的代理无需请求即可使用此窗口：读取和更改文件，生成、运行和调试，使用 Git、NuGet 和终端。关闭后，窗口会在允许每个代理接入之前询问。无论哪种情况，在调用会更改保存、停止和单步执行之外任何内容的工具之前，窗口都会询问，除非你已在该代理的会话中允许该工具，或应代理的请求允许了所有工具。</target>
+        <target state="translated" state-qualifier="leveraged-mt">使用 passenger --mcp-attach 启动的 AI 智能体无需请求即可使用此窗口：读取和更改文件，生成、运行和调试，使用 Git、NuGet 和终端。关闭后，窗口会在允许每个智能体接入之前询问。无论哪种情况，在调用会更改保存、停止和单步执行之外任何内容的工具之前，窗口都会询问，除非你已在该智能体的会话中允许该工具，或应智能体的请求允许了所有工具。</target>
         <note>Settings row note: McpServer.</note>
       </trans-unit>
       <trans-unit id="TraceProtocolsLabel">
@@ -1074,7 +1084,7 @@
       </trans-unit>
       <trans-unit id="TraceProtocolsNote">
         <source>Every message to and from the C# language server, the debugger and the test runner is written to lsp.log, dap.log and vstest.log in the logs folder ({place}), and each agent's MCP call, with what it waited on and for how long, to mcp.log.</source>
-        <target state="translated" state-qualifier="leveraged-mt">与 C# 语言服务器、调试器和测试运行程序之间往来的每条消息都会写入日志文件夹（“{place}”）中的 lsp.log、dap.log 和 vstest.log，每个代理的 MCP 调用及其等待的内容和时长写入 mcp.log。</target>
+        <target state="translated" state-qualifier="leveraged-mt">与 C# 语言服务器、调试器和测试运行程序之间往来的每条消息都会写入日志文件夹（“{place}”）中的 lsp.log、dap.log 和 vstest.log，每个智能体的 MCP 调用及其等待的内容和时长写入 mcp.log。</target>
         <note>Settings row note: TraceProtocols; {place} is where the action that shows the logs is in the menus (Help | Show Log in Finder).</note>
       </trans-unit>
       <trans-unit id="LogEveryProgramLabel">
@@ -1114,7 +1124,7 @@
       </trans-unit>
       <trans-unit id="ChangesAtCheckoutNote">
         <source>What checking out a branch or a commit does with changes not yet committed: you are asked, or they are brought along, or stashed, then unstashed as the branch they were left on is checked out again, or left in the stash list. Where the branch checked out changes a file they change too, git cannot bring them, and you are asked. The question's Don't ask again sets this. An agent's checkout brings them unless it asks for a stash.</source>
-        <target state="translated" state-qualifier="leveraged-mt">签出分支或提交时如何处理尚未提交的更改：询问你；或带上它们；或储藏它们，并在再次签出它们所在的分支时应用储藏；或留在储藏列表中。签出的分支也更改了它们所更改的文件时，git 无法带上它们，此时会询问你。问题中的“不再询问”会设置此项。代理的签出会带上它们，除非代理要求储藏。</target>
+        <target state="translated" state-qualifier="leveraged-mt">签出分支或提交时如何处理尚未提交的更改：询问你；或带上它们；或储藏它们，并在再次签出它们所在的分支时应用储藏；或留在储藏列表中。签出的分支也更改了它们所更改的文件时，git 无法带上它们，此时会询问你。问题中的“不再询问”会设置此项。智能体的签出会带上它们，除非智能体要求储藏。</target>
         <note>Settings row note: ChangesAtCheckout.</note>
       </trans-unit>
       <trans-unit id="SoundCuesNever">
@@ -1269,7 +1279,7 @@
       </trans-unit>
       <trans-unit id="WhenDebuggerStopsNote">
         <source>What a breakpoint, an exception or a step's end does while you are in another program, such as the app you debug: Passenger's window comes to the front, or, where the system keeps that program in front, asks for your attention ({os, select, mac {its Dock icon bounces} other {its taskbar button flashes}}), as Ask for attention always does. An agent's debugging never brings the window forward.</source>
-        <target state="translated" state-qualifier="leveraged-mt">你在其他程序（如正在调试的应用）中时，断点、异常或单步结束的处理方式：Passenger 的窗口来到前台；或者，在系统让该程序保持在前台时，请求你的注意（{os, select, mac {其程序坞图标会跳动} other {其任务栏按钮会闪烁}}），就像“请求注意”始终做的那样。代理的调试从不将窗口置于前台。</target>
+        <target state="translated" state-qualifier="leveraged-mt">你在其他程序（如正在调试的应用）中时，断点、异常或单步结束的处理方式：Passenger 的窗口来到前台；或者，在系统让该程序保持在前台时，请求你的注意（{os, select, mac {其程序坞图标会跳动} other {其任务栏按钮会闪烁}}），就像“请求注意”始终做的那样。智能体的调试从不将窗口置于前台。</target>
         <note>Settings row note: WhenDebuggerStops.</note>
       </trans-unit>
       <trans-unit id="GodotExecutableNote">
@@ -1817,6 +1827,11 @@
         <target state="translated" state-qualifier="leveraged-mt">仅我的代码 调试器 逐语句 库 框架 外部代码 用户代码 反编译 已反编译 符号</target>
         <note>Settings' search: the words that find the row “Just My Code”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
+      <trans-unit id="ProfileAsyncOperationsWords">
+        <source>profiler profile async await task tasks operations awaits continuation</source>
+        <target state="translated" state-qualifier="leveraged-mt">profiler profile async await task tasks operations awaits continuation 探查器 探查 异步 等待 任务 操作 延续 计时</target>
+        <note>Settings' search: the words that find the row “Profile async operations”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
       <trans-unit id="RecordCallsWords">
         <source>debugger step back debugging timeline record recording calls moments history past</source>
         <target state="translated" state-qualifier="leveraged-mt">debugger step back debugging timeline record recording calls moments history past 调试器 后退 时间线 记录 调用 历史</target>
@@ -1929,7 +1944,7 @@
       </trans-unit>
       <trans-unit id="TraceProtocolsWords">
         <source>trace log lsp dap json-rpc language server debugger adapter vstest tests messages verbose mcp agent calls</source>
-        <target state="translated" state-qualifier="leveraged-mt">跟踪 日志 语言服务器 调试器 适配器 测试 消息 详细 代理 调用</target>
+        <target state="translated" state-qualifier="leveraged-mt">跟踪 日志 语言服务器 调试器 适配器 测试 消息 详细 智能体 代理 调用</target>
         <note>Settings' search: the words that find the row “Trace protocol messages”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="LogEveryProgramWords">
@@ -3084,7 +3099,7 @@
       </trans-unit>
       <trans-unit id="AgentsPage">
         <source>Agents</source>
-        <target state="translated" state-qualifier="leveraged-mt">代理</target>
+        <target state="translated" state-qualifier="leveraged-mt">AI 智能体</target>
         <note>Settings: the name of the page Agents in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="ToolDisabledChoice">
@@ -3159,12 +3174,12 @@
       </trans-unit>
       <trans-unit id="NoAgentFolders">
         <source>None: a window asks before it lets an agent in</source>
-        <target state="translated" state-qualifier="leveraged-mt">无：窗口会在允许代理接入前询问</target>
+        <target state="translated" state-qualifier="leveraged-mt">无：窗口会在允许智能体接入前询问</target>
         <note>Settings | Agents | Folders agents join unasked: what the empty list says.</note>
       </trans-unit>
       <trans-unit id="AgentFoldersLabel">
         <source>Folders agents join unasked</source>
-        <target state="translated" state-qualifier="leveraged-mt">代理无需询问即可接入的文件夹</target>
+        <target state="translated" state-qualifier="leveraged-mt">智能体无需询问即可接入的文件夹</target>
         <note>Settings row label: Folders agents join unasked (Agents).</note>
       </trans-unit>
       <trans-unit id="AgentFoldersWords">
@@ -3174,22 +3189,22 @@
       </trans-unit>
       <trans-unit id="AgentFoldersNote">
         <source>Always for this folder, in the question a window asks an agent, puts its folder here: agents then join that folder's window without the question. Remove takes it back once you choose OK or Apply, and an agent on its window is asked again at its next call.</source>
-        <target state="translated" state-qualifier="leveraged-mt">在窗口向代理提出的问题中勾选“始终针对此文件夹”，会把其文件夹放到这里：此后代理无需询问即可接入该文件夹的窗口。“移除”会在你选择“确定”或“应用”后撤回，该窗口中的代理会在其下次调用时再次被询问。</target>
+        <target state="translated" state-qualifier="leveraged-mt">在窗口向智能体提出的问题中勾选“始终针对此文件夹”，会把其文件夹放到这里：此后智能体无需询问即可接入该文件夹的窗口。“移除”会在你选择“确定”或“应用”后撤回，该窗口中的智能体会在其下次调用时再次被询问。</target>
         <note>Settings row note: Folders agents join unasked.</note>
       </trans-unit>
       <trans-unit id="SetUpAnAgent">
         <source>Set up an agent</source>
-        <target state="translated" state-qualifier="leveraged-mt">设置代理</target>
+        <target state="translated" state-qualifier="leveraged-mt">设置智能体</target>
         <note>Settings | Agents: the heading over each agent's setup.</note>
       </trans-unit>
       <trans-unit id="SetUpAnAgentSays">
         <source>Each runs this copy of Passenger, by its own path, with --mcp-attach. An agent has Passenger's tools from its start; its first call joins the window open on the folder it works in, or opens that folder in Passenger, starting it if need be, in a window you see. That window asks you before it lets the agent in and before the agent first makes each kind of change, saving, stopping and stepping aside, and a call waits 2 minutes at most for each answer, telling the agent so.</source>
-        <target state="translated" state-qualifier="leveraged-mt">每项设置都按此 Passenger 副本自身的路径并带 --mcp-attach 运行它。代理从启动起就拥有 Passenger 的工具；其首次调用会接入在其工作文件夹上打开的窗口，或在 Passenger 中打开该文件夹（必要时启动 Passenger），窗口对你可见。该窗口会在允许代理接入之前，以及代理首次进行每种更改（保存、停止和单步执行除外）之前询问你，每次调用最多等待 2 分钟答复，并将此告知代理。</target>
+        <target state="translated" state-qualifier="leveraged-mt">每项设置都按此 Passenger 副本自身的路径并带 --mcp-attach 运行它。智能体从启动起就拥有 Passenger 的工具；其首次调用会接入在其工作文件夹上打开的窗口，或在 Passenger 中打开该文件夹（必要时启动 Passenger），窗口对你可见。该窗口会在允许智能体接入之前，以及智能体首次进行每种更改（保存、停止和单步执行除外）之前询问你，每次调用最多等待 2 分钟答复，并将此告知智能体。</target>
         <note>Settings | Agents | Set up an agent: the first paragraph under the heading.</note>
       </trans-unit>
       <trans-unit id="SetUpAnAgentAlone">
         <source>For an agent working on its own, put --mcp and the folder in place of --mcp-attach: a Passenger of the agent's own, with no window, which asks nothing.</source>
-        <target state="translated" state-qualifier="leveraged-mt">对于独立工作的代理，请用 --mcp 和文件夹代替 --mcp-attach：这样代理会有一个专属的、没有窗口的 Passenger，它不会询问任何问题。</target>
+        <target state="translated" state-qualifier="leveraged-mt">对于独立工作的智能体，请用 --mcp 和文件夹代替 --mcp-attach：这样智能体会有一个专属的、没有窗口的 Passenger，它不会询问任何问题。</target>
         <note>Settings | Agents | Set up an agent: the second paragraph under the heading.</note>
       </trans-unit>
       <trans-unit id="SetupWords">
@@ -3324,7 +3339,7 @@
       </trans-unit>
       <trans-unit id="GrokBuildTerminalNote">
         <source>Run it in {shell} for Grok Build's terminal agent, which gives a call 100 minutes.</source>
-        <target state="translated" state-qualifier="leveraged-mt">在 {shell} 里运行它，供 Grok Build 的终端代理使用，该代理给每次调用 100 分钟。</target>
+        <target state="translated" state-qualifier="leveraged-mt">在 {shell} 里运行它，供 Grok Build 的终端智能体使用，该智能体给每次调用 100 分钟。</target>
         <note>Settings | Agents | Grok Build in a terminal: the note over its command, {shell} the shell it is written for or RunInTerminal.</note>
       </trans-unit>
       <trans-unit id="GrokBuildTerminalWords">
@@ -3364,7 +3379,7 @@
       </trans-unit>
       <trans-unit id="T3CodeNote">
         <source>In T3 Code's Settings, Tools, or ~/.t3/userdata/settings.json, it reaches every agent T3 Code runs but Pi and Muse Code. T3 Code keeps no time limit for a call, so each agent's own applies. For long builds and test runs, set Passenger up in each agent instead, as above: T3 Code's sessions load each agent's own setup as it is.</source>
-        <target state="translated" state-qualifier="leveraged-mt">在 T3 Code 的 Settings 中的 Tools 下，或在 ~/.t3/userdata/settings.json 中，它会提供给 T3 Code 运行的每个代理，Pi 和 Muse Code 除外。T3 Code 不为调用设置自己的时间限制，因此适用各代理自己的限制。对于耗时较长的构建和测试运行，请改为按上方所示在每个代理中设置 Passenger：T3 Code 的会话会原样加载各代理自己的设置。</target>
+        <target state="translated" state-qualifier="leveraged-mt">在 T3 Code 的 Settings 中的 Tools 下，或在 ~/.t3/userdata/settings.json 中，它会提供给 T3 Code 运行的每个智能体，Pi 和 Muse Code 除外。T3 Code 不为调用设置自己的时间限制，因此适用各智能体自己的限制。对于耗时较长的构建和测试运行，请改为按上方所示在每个智能体中设置 Passenger：T3 Code 的会话会原样加载各智能体自己的设置。</target>
         <note>Settings | Agents | T3 Code: the note over its configuration; Settings and Tools are T3 Code's own words for the page.</note>
       </trans-unit>
       <trans-unit id="T3CodeWords">
@@ -4076,12 +4091,12 @@
       </trans-unit>
       <trans-unit id="OfferAgentsLabel">
         <source>Offer to connect installed agents</source>
-        <target state="translated" state-qualifier="leveraged-mt">提议连接已安装的代理</target>
+        <target state="translated" state-qualifier="leveraged-mt">提议连接已安装的 AI 智能体</target>
         <note>Settings row label: OfferAgents.</note>
       </trans-unit>
       <trans-unit id="OfferAgentsNote">
         <source>When a trusted folder with .NET projects opens, Passenger looks for the AI agents installed on this computer, by their commands and their own settings files, and offers once to connect those that aren't. It reads those files alone and sends nothing anywhere. Off, Passenger doesn't look, and this page lists no agents.</source>
-        <target state="translated" state-qualifier="leveraged-mt">打开包含 .NET 项目的受信任文件夹时，Passenger 会通过代理的命令及其自己的设置文件查找此计算机上安装的 AI 代理，并提议一次连接尚未连接的代理。它只读取这些文件，不向任何地方发送任何内容。关闭后，Passenger 不再查找，此页面也不会列出任何代理。</target>
+        <target state="translated" state-qualifier="leveraged-mt">打开包含 .NET 项目的受信任文件夹时，Passenger 会根据命令和各自的设置文件查找此计算机上安装的 AI 智能体，并提议一次连接尚未连接的智能体。它只读取这些文件，不向任何地方发送任何内容。关闭后，Passenger 不再查找，此页面也不会列出任何智能体。</target>
         <note>Settings row note: OfferAgents.</note>
       </trans-unit>
     </body>

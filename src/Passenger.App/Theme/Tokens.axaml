@@ -100,7 +100,7 @@
             <SolidColorBrush x:Key="Passenger.Hover" Color="#14A6C2FF" />
             <SolidColorBrush x:Key="Passenger.Selected" Color="#24A6C2FF" />
             <SolidColorBrush x:Key="Passenger.RowSelected" Color="#1B3366" />
-            <SolidColorBrush x:Key="Passenger.ChosenMark" Color="#5B8DFF" read:Mark="Panel Frame Popup List Hover RowSelected Selected Selected/Frame Selected/Popup Tab.Active Stripe.Selected" />
+            <SolidColorBrush x:Key="Passenger.ChosenMark" Color="#5B8DFF" read:Mark="Panel Frame Popup List Hover RowSelected Selected Selected/Frame Selected/Popup Tab.Active Stripe.Selected Editor.Background" />
             <SolidColorBrush x:Key="Passenger.Accent" Color="#2F6BF2" read:Mark="Panel" />
             <SolidColorBrush x:Key="Passenger.AccentHover" Color="#2A5FD9" />
             <SolidColorBrush x:Key="Passenger.AccentPressed" Color="#1D51CA" />

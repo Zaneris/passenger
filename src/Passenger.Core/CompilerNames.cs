@@ -37,6 +37,11 @@ public static partial class CompilerNames
     /// <summary>Whether a type is one the compiler keeps closures in, a lambda's or a local function's.</summary>
     public static bool IsClosure(string type) => Kind(type, out _) == 'c';
 
+    /// <summary>The method a state machine the compiler made of an async method or an iterator is of, as the compiler
+    /// names that method ("LoadAsync" of <c>&lt;LoadAsync&gt;d__1</c>, a lambda's own name of one made of a lambda); null for
+    /// a type of any other kind.</summary>
+    public static string? MachineOf(string type) => Kind(type, out int close) == 'd' ? type[1..close] : null;
+
     /// <summary>A method as the code names it, in the type its code is written in (the closures it is kept in left out) with
     /// its parameters as given: a lambda by the method it is written in (Basket.Total.lambda(int p)), a local function by
     /// that method and its own name, top-level statements and what is written in them as such.</summary>

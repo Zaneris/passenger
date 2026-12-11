@@ -432,13 +432,19 @@ public partial class MainWindow : IdeWindow
 
     /// <summary>Opens a file as a person opened it (<paramref name="opened"/>), a Windows Forms form's file showing its design
     /// or its code by how (<see cref="ShowFormAsOpened"/>), a database file of the folder opened whole shown in DB Deck
-    /// (<see cref="ShowDatabaseFileAsync"/>); null once it is open, else why not, which the status bar says too.</summary>
+    /// (<see cref="ShowDatabaseFileAsync"/>), a class diagram's in the Dependency Map (<see cref="ShowDiagramFileAsync"/>);
+    /// null once it is open, else why not, which the status bar says too.</summary>
     public Words? OpenFile(string path, Navigation.OpenedAs? opened)
     {
         string full = PathNames.Canonical(Path.IsPathRooted(path) || session.Folder is not { } open ? path : Path.Combine(open, path));
         if (opened == Navigation.OpenedAs.Whole && MayShowInDatabase(full))
         {
             IdeErrors.Observe(ShowDatabaseFileAsync(full));
+            return null;
+        }
+        if (opened == Navigation.OpenedAs.Whole && MayShowAsDiagram(full))
+        {
+            IdeErrors.Observe(ShowDiagramFileAsync(full));
             return null;
         }
         return OpenInEditor(full, opened);

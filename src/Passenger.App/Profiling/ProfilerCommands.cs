@@ -18,7 +18,8 @@ namespace Passenger.App.Profiling;
 /// of a process in the Live Visual Tree, the editors, whose text a control's XAML place is read in, the choice of a
 /// .NET program in a running container (Attach to Process's dialog), and such a program made ready to profile:
 /// Passenger's tools put in its container, its id there, and the place it is recorded at; and a tab of the Terminal
-/// window a program runs in, shown, for a configuration that uses the terminal.</summary>
+/// window a program runs in, shown, for a configuration that uses the terminal; and whether a run records the runtime's
+/// task events for the Async page, as Settings says at its start, and that setting changed as Settings changes it.</summary>
 public sealed record ProfilerParts(
     Func<ProjectSession> Session,
     Func<BuildRunController> Builds,
@@ -38,7 +39,9 @@ public sealed record ProfilerParts(
     Action<string> ShowInFileManager,
     Func<Words, Words, Words, Task<bool>> Confirm,
     Func<RunConfiguration, string?, Task<Words?>>? ProfileAspire = null,
-    Func<string, System.Diagnostics.ProcessStartInfo, Task<TerminalRun>>? InTerminal = null);
+    Func<string, System.Diagnostics.ProcessStartInfo, Task<TerminalRun>>? InTerminal = null,
+    Func<bool>? RecordsAsync = null,
+    Action<bool>? RecordAsync = null);
 
 /// <summary>The window's profiler: Profile builds and starts the chosen configuration under the sampling profiler (an
 /// Avalonia app with the inspector in it, which records its frames), or Attach Profiler profiles the program Run or Debug
@@ -65,6 +68,9 @@ public sealed class ProfilerCommands
     private readonly ProfilerParts parts;
     private readonly ToolWindow window;
     private ProfilerView? view;
+
+    /// <summary>Whether a run begun now records the runtime's task events, which the Async page reads.</summary>
+    private bool Tasks => parts.RecordsAsync?.Invoke() ?? false;
 
     /// <summary>The folder's snapshots as last listed, which the view lists as it is built.</summary>
     private (string Folder, IReadOnlyList<SnapshotFile> Files)? listed;
@@ -108,6 +114,11 @@ public sealed class ProfilerCommands
         {
             WhyNot = _ => Session.Profiling is not { } run ? NoneProfiling : Held(ToTakeHeap) ?? run.WhyNoHeap,
         });
+        // The setting, which each run takes as it begins.
+        parts.Actions.Add(new IdeAction(AppActions.ProfileAsyncOperations, ActionTitles.ProfileAsyncOperations, ActionGroups.Run, _ => parts.RecordAsync?.Invoke(!Tasks))
+        {
+            IsChecked = _ => Tasks,
+        });
     }
 
     /// <summary>The Performance Profiler tool window's view, built as it is first shown or asked for: each profile's start,
@@ -117,6 +128,7 @@ public sealed class ProfilerCommands
     private ProfilerView Make()
     {
         ProfilerView made = view = new ProfilerView();
+        made.AsyncPage.RecordsNow = () => Tasks;
         made.StopRequested += (_, _) => IdeErrors.Observe(SnapshotAsync());
         made.ActionRequested += (_, action) =>
         {
@@ -365,7 +377,7 @@ public sealed class ProfilerCommands
                 // A game of GDScript alone runs no .NET code to sample: Godot's own profiler's frames are the whole run.
                 (tab, running) = inTerminal ? await StartInTerminalAsync(chosen.Name, launched, target, stop.Token)
                     : (null, launched.ScriptsAlone ? await ProfilingSession.StartFramesAsync(target, SnapshotFolder, pump)
-                        : await ProfilingSession.StartAsync(target, SnapshotFolder, SocketFolders.Own(State.StateStore.DefaultRoot), pump, stop.Token));
+                        : await ProfilingSession.StartAsync(target, SnapshotFolder, SocketFolders.Own(State.StateStore.DefaultRoot), pump, stop.Token, Tasks));
             }
             starting = null;
             if (game is not null)
@@ -483,7 +495,7 @@ public sealed class ProfilerCommands
             // Through Godot's console wrapper, the game is the process the wrapper starts.
             await GodotConsole.FollowAsync(tab, launched.Program, program);
             return (tab, launched.ScriptsAlone ? ProfilingSession.AttachFrames(tab.Debuggee, target.Name, SnapshotFolder)
-                : await ProfilingSession.AttachAsync(tab.Debuggee, target.Name, SnapshotFolder, stop, resume: true));
+                : await ProfilingSession.AttachAsync(tab.Debuggee, target.Name, SnapshotFolder, stop, resume: true, Tasks));
         }
         catch (LaunchException unfollowed)
         {
@@ -681,11 +693,12 @@ public sealed class ProfilerCommands
             parts.Dock.Show(ToolWindowIds.Profiler);
             string snapshots = SnapshotFolder;
             string file = FileName(service.Name);
+            bool tasks = Tasks;
             using (BackgroundWork.Scope())
             {
                 recording = program.Recorded is { } place
-                    ? await ProfilingSession.AttachAsync(program.Id, file, snapshots, place, resume: true, stop)
-                    : await BackgroundWork.Run(() => ProfilingSession.AttachAsync(program.Id, file, snapshots, stop, resume: true), stop);
+                    ? await ProfilingSession.AttachAsync(program.Id, file, snapshots, place, resume: true, stop, tasks)
+                    : await BackgroundWork.Run(() => ProfilingSession.AttachAsync(program.Id, file, snapshots, stop, resume: true, tasks), stop);
             }
         }
         catch (OperationCanceledException) when (stop.IsCancellationRequested)
@@ -795,14 +808,26 @@ public sealed class ProfilerCommands
             ProfilingSession running;
             Godot.GodotGame? game = target.Elsewhere is null ? profiled.Games.FirstOrDefault(g => g.ProcessId == target.ProcessId) : null;
             Action unfollow = SayPauses(work, target.ProcessId, target.Elsewhere?.Container, target.Name, ToProfile);
+            bool tasks = Tasks;
             try
             {
                 using (BackgroundWork.Scope())
                 {
+                    if (tasks && target.Elsewhere is null && game is not { ScriptsAlone: true })
+                    {
+                        // The task events wait out the program's start, which the debugger may have paused it in meanwhile.
+                        await ProgramStarts.WaitOutAsync(target.ProcessId,
+                            UiThread.Marshal<TimeSpan>(due => work.Say(new ProgramStarting(due).Saying(target.Name, ProfilerWords.RecordingAsyncOperations))), work.Stopping);
+                        if (Paused(target) is { } pausedSince)
+                        {
+                            View.Stopped(pausedSince);
+                            return pausedSince;
+                        }
+                    }
                     // A game of GDScript alone runs no .NET code to sample: Godot's own profiler's frames are the whole run.
                     running = target.Elsewhere is not null ? await AttachElsewhereAsync(target, snapshotFolder, work)
                         : game is { ScriptsAlone: true } ? ProfilingSession.AttachFrames(target.ProcessId, target.File, snapshotFolder)
-                        : await ProfilingSession.AttachAsync(target.ProcessId, target.File, snapshotFolder, work.Stopping);
+                        : await ProfilingSession.AttachAsync(target.ProcessId, target.File, snapshotFolder, work.Stopping, tasks: tasks);
                 }
             }
             catch (Exception failed) when (failed is ProfilingException || failed is OperationCanceledException && work.IsStopped)
@@ -881,7 +906,7 @@ public sealed class ProfilerCommands
             (DotnetProcess found, ProfilePlace place) = await parts.InContainer(target.Elsewhere!, target.Paths ?? ContainerPaths.None,
                 UiThread.Marshal<Words>(said => work.Say(said)), work.Stopping);
             work.Say(ProfilingWords.Recording(target.Name));
-            return await ProfilingSession.AttachAsync(found.Id, target.File, snapshotFolder, place, target.Resume, work.Stopping);
+            return await ProfilingSession.AttachAsync(found.Id, target.File, snapshotFolder, place, target.Resume, work.Stopping, Tasks);
         }
         catch (OperationCanceledException) when (work.IsStopped)
         {

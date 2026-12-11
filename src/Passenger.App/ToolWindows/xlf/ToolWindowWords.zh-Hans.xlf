@@ -129,7 +129,7 @@
       </trans-unit>
       <trans-unit id="AgentShell">
         <source>Agent Shell</source>
-        <target state="translated" state-qualifier="leveraged-mt">代理 Shell</target>
+        <target state="translated" state-qualifier="leveraged-mt">智能体 Shell</target>
         <note>The name of the Terminal tab an attached agent's commands run in.</note>
       </trans-unit>
       <trans-unit id="ShellUnstarted">

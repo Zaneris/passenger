@@ -862,6 +862,16 @@
         <target state="translated" state-qualifier="leveraged-mt">ਚੱਲ ਰਹੀ ਕੌਨਫਿਗਰੇਸ਼ਨ ਨੂੰ ਮੁੜ ਸ਼ੁਰੂ ਕਰਨ ਲਈ ਰੋਕਣ ਤੋਂ ਪਹਿਲਾਂ ਪੁੱਛੋ</target>
         <note>Settings row label: AskBeforeRerun.</note>
       </trans-unit>
+      <trans-unit id="ProfileAsyncOperationsLabel">
+        <source>Profile async operations</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਐਸਿੰਕ ਆਪਰੇਸ਼ਨ ਪ੍ਰੋਫਾਈਲ ਕਰੋ</target>
+        <note>Settings row label: ProfileAsyncOperations, whether Profile and Attach Profiler take in the runtime's task events, which the Performance Profiler's Async page shows.</note>
+      </trans-unit>
+      <trans-unit id="ProfileAsyncOperationsNote">
+        <source>Profile and Attach Profiler time each async operation from its first await to its end, with its awaits and what it awaited, which the Performance Profiler's Async page shows. The runtime then writes an event and its stack at every await and continuation: on a busy server that makes the program several times slower, and the other pages show that writing too (its time among the hot spots, its wrappers among the allocations), which is why it is off at first. A run started with it off has no Async page; the page offers to turn it on for the next.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪ੍ਰੋਫਾਈਲ ਕਰੋ ਅਤੇ ਪ੍ਰੋਫਾਈਲਰ ਅਟੈਚ ਕਰੋ ਹਰ ਐਸਿੰਕ ਆਪਰੇਸ਼ਨ ਦਾ ਸਮਾਂ ਉਸਦੇ ਪਹਿਲੇ await ਤੋਂ ਅੰਤ ਤੱਕ ਮਾਪਦੇ ਹਨ, ਉਸਦੇ await ਅਤੇ ਉਸਨੇ ਕਿਸਦੀ ਉਡੀਕ ਕੀਤੀ, ਇਨ੍ਹਾਂ ਸਭ ਸਮੇਤ, ਜਿਸਨੂੰ ਪਰਫਾਰਮੈਂਸ ਪ੍ਰੋਫਾਈਲਰ ਦਾ ਐਸਿੰਕ ਪੰਨਾ ਦਿਖਾਉਂਦਾ ਹੈ। ਤਦ ਰਨਟਾਈਮ ਹਰ await ਅਤੇ ਕੰਟੀਨਿਊਏਸ਼ਨ ’ਤੇ ਇੱਕ ਇਵੈਂਟ ਅਤੇ ਉਸਦਾ ਕਾਲ ਸਟੈਕ ਲਿਖਦਾ ਹੈ: ਰੁੱਝੇ ਸਰਵਰ ’ਤੇ ਇਸ ਨਾਲ ਪ੍ਰੋਗਰਾਮ ਕਈ ਗੁਣਾ ਹੌਲੀ ਹੋ ਜਾਂਦਾ ਹੈ, ਅਤੇ ਬਾਕੀ ਪੰਨੇ ਵੀ ਇਹ ਲਿਖਣਾ ਦਿਖਾਉਂਦੇ ਹਨ (ਹੌਟ ਸਪੌਟ ਵਿੱਚ ਇਸਦਾ ਸਮਾਂ, ਐਲੋਕੇਸ਼ਨ ਵਿੱਚ ਇਸਦੇ ਰੈਪਰ), ਇਸੇ ਲਈ ਇਹ ਸ਼ੁਰੂ ਵਿੱਚ ਬੰਦ ਹੈ। ਇਸਦੇ ਬੰਦ ਹੁੰਦਿਆਂ ਸ਼ੁਰੂ ਹੋਏ ਰਨ ਵਿੱਚ ਐਸਿੰਕ ਪੰਨਾ ਨਹੀਂ ਹੁੰਦਾ; ਪੰਨਾ ਅਗਲੇ ਰਨ ਲਈ ਇਸਨੂੰ ਚਾਲੂ ਕਰਨ ਦੀ ਪੇਸ਼ਕਸ਼ ਕਰਦਾ ਹੈ।</target>
+        <note>Settings row note: ProfileAsyncOperations. Profile and Attach Profiler are actions' titles; Async is the Performance Profiler window's tab.</note>
+      </trans-unit>
       <trans-unit id="AskBeforeRerunNote">
         <source>Run, Debug or Profile of a configuration that runs stops what runs of it, then starts it again. On, you are asked first: Stop and Rerun, Stop alone, or Cancel, which leaves it running. The question's Don't ask again turns this off; off, it starts again at once. An agent's start never asks.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਚੱਲ ਰਹੀ ਕੌਨਫਿਗਰੇਸ਼ਨ ਦਾ ਚਲਾਓ, ਡੀਬੱਗ ਕਰੋ ਜਾਂ ਪ੍ਰੋਫਾਈਲ ਕਰੋ ਉਸ ਦੇ ਚੱਲ ਰਹੇ ਨੂੰ ਰੋਕਦਾ ਹੈ, ਫਿਰ ਉਸ ਨੂੰ ਮੁੜ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ। ਚਾਲੂ ਹੋਣ 'ਤੇ, ਪਹਿਲਾਂ ਤੁਹਾਨੂੰ ਪੁੱਛਿਆ ਜਾਂਦਾ ਹੈ: ਰੋਕੋ ਅਤੇ ਮੁੜ ਚਲਾਓ, ਸਿਰਫ਼ ਰੋਕੋ, ਜਾਂ ਰੱਦ ਕਰੋ, ਜੋ ਉਸ ਨੂੰ ਚੱਲਦਾ ਛੱਡਦਾ ਹੈ। ਸਵਾਲ ਦਾ “ਦੁਬਾਰਾ ਨਾ ਪੁੱਛੋ” ਇਸ ਨੂੰ ਬੰਦ ਕਰਦਾ ਹੈ; ਬੰਦ ਹੋਣ 'ਤੇ, ਇਹ ਤੁਰੰਤ ਮੁੜ ਸ਼ੁਰੂ ਹੁੰਦਾ ਹੈ। ਏਜੰਟ ਦੀ ਸ਼ੁਰੂਆਤ ਕਦੇ ਨਹੀਂ ਪੁੱਛਦੀ।</target>
@@ -1816,6 +1826,11 @@
         <source>debugger step into library libraries framework external code user code decompile decompiled source link symbols jmc</source>
         <target state="translated" state-qualifier="leveraged-mt">ਡੀਬੱਗਰ ਸਟੈੱਪ ਇਨਟੂ ਲਾਇਬ੍ਰੇਰੀ ਫ੍ਰੇਮਵਰਕ ਯੂਜ਼ਰ ਕੋਡ ਡੀਕੰਪਾਈਲ ਸਿੰਬਲ</target>
         <note>Settings' search: the words that find the row “Just My Code”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="ProfileAsyncOperationsWords">
+        <source>profiler profile async await task tasks operations awaits continuation</source>
+        <target state="translated" state-qualifier="leveraged-mt">profiler profile async await task tasks operations awaits continuation ਪ੍ਰੋਫਾਈਲਰ ਪ੍ਰੋਫਾਈਲ ਐਸਿੰਕ ਟਾਸਕ ਆਪਰੇਸ਼ਨ ਉਡੀਕ ਸਮਾਂ ਕੰਟੀਨਿਊਏਸ਼ਨ</target>
+        <note>Settings' search: the words that find the row “Profile async operations”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="RecordCallsWords">
         <source>debugger step back debugging timeline record recording calls moments history past</source>

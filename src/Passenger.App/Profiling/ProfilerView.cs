@@ -56,6 +56,7 @@ public enum ProfilerPage
     HotSpots,
     FlameGraph,
     Frames,
+    Async,
     Allocations,
     Collections,
     Memory,
@@ -64,9 +65,9 @@ public enum ProfilerPage
 
 /// <summary>The profiler's tool window: while a run goes, its time and Get Snapshot (which ends the run and leaves the
 /// program going) and Kill; then the snapshot as a call tree by thread with the hot path opened, the hot spots by their
-/// own time, a flame graph, or an Avalonia app's frames (<see cref="FramesView"/>). A double-click on a method goes to its
-/// source. The Memory page shows the heap (<see cref="MemoryView"/>); the Snapshots page lists the open folder's earlier
-/// runs.</summary>
+/// own time, a flame graph, an Avalonia app's frames (<see cref="FramesView"/>), or the async operations
+/// (<see cref="AsyncView"/>). A double-click on a method goes to its source. The Memory page shows the heap
+/// (<see cref="MemoryView"/>); the Snapshots page lists the open folder's earlier runs.</summary>
 public sealed class ProfilerView : DockPanel
 {
     private readonly TreeRows<CallRow> rows = [];
@@ -88,6 +89,7 @@ public sealed class ProfilerView : DockPanel
     private readonly FramesView frames;
     private readonly GameFramesView game;
     private readonly Panel framesPage;
+    private readonly AsyncView tasks;
     private readonly Button heap;
     private readonly FlameGraph flame;
     private readonly ScrollViewer flameScroll;
@@ -152,6 +154,9 @@ public sealed class ProfilerView : DockPanel
         game = new GameFramesView { IsVisible = false };
         game.FrameOpened += (_, frame) => IdeErrors.Observe(OpenFrameAsync(frame));
         framesPage = new Panel { Children = { frames, game } };
+        tasks = new AsyncView();
+        tasks.MethodOpened += (_, method) => Open(method.Traced!, method.Code);
+        tasks.ActionRequested += (_, action) => ActionRequested?.Invoke(this, action);
         flame = new FlameGraph();
         flameScroll = new ScrollViewer { Content = flame, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
         kept = new ListBox
@@ -185,8 +190,8 @@ public sealed class ProfilerView : DockPanel
         stop.Click += (_, _) => StopRequested?.Invoke(this, EventArgs.Empty);
         kill = new Button { [ShownWords.ContentProperty] = ProfilingWords.Kill, IsVisible = false };
         kill.Click += (_, _) => KillRequested?.Invoke(this, EventArgs.Empty);
-        Words[] titles = [ProfilingWords.CallTreeTab, ProfilingWords.HotSpotsTab, ProfilingWords.FlameGraphTab, ProfilingWords.FramesTab, ProfilingWords.AllocationsTab, ProfilingWords.GcTab,
-            ProfilingWords.MemoryTab, ProfilingWords.SnapshotsTab];
+        Words[] titles = [ProfilingWords.CallTreeTab, ProfilingWords.HotSpotsTab, ProfilingWords.FlameGraphTab, ProfilingWords.FramesTab, ProfilingWords.AsyncTab, ProfilingWords.AllocationsTab,
+            ProfilingWords.GcTab, ProfilingWords.MemoryTab, ProfilingWords.SnapshotsTab];
         foreach (ProfilerPage page in Enum.GetValues<ProfilerPage>())
         {
             // Named for a screenshot's --click-name: ProfilerHotSpots, ProfilerMemory and the rest.
@@ -211,10 +216,11 @@ public sealed class ProfilerView : DockPanel
         Children.Add(offer);
         timeline = new Timeline();
         timeline.Chosen += (_, stretch) => IdeErrors.Observe(ChooseAsync(stretch));
+        tasks.Marked += (_, stretches) => timeline.Marked = Page == ProfilerPage.Async ? stretches : [];
         timelineBand = new Border { [DockProperty] = Dock.Top, BorderThickness = Hairlines.Below, Child = timeline, IsVisible = false, Padding = new Thickness(0, Gaps.Tight) };
         timelineBand.Bind(Border.BorderBrushProperty, timelineBand.GetResourceObservable(TokenKeys.Divider));
         Children.Add(timelineBand);
-        Children.Add(new Panel { Children = { tree, spots, flameScroll, framesPage, allocations, garbage, memory, keptPage, placeholder } });
+        Children.Add(new Panel { Children = { tree, spots, flameScroll, framesPage, tasks, allocations, garbage, memory, keptPage, placeholder } });
         ticking = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
         ticking.Tick += (_, _) => ShownWords.Set(status, TextBlock.TextProperty, ProfilingWords.ProfilingFor(running, Durations.Words(elapsed?.Invoke() ?? TimeSpan.Zero)));
         ShowPage(ProfilerPage.CallTree);
@@ -226,6 +232,9 @@ public sealed class ProfilerView : DockPanel
 
     /// <summary>The Frames page: an Avalonia app's frames and their layout by control.</summary>
     public FramesView FramesPage => frames;
+
+    /// <summary>The Async page: the run's async operations and what they awaited.</summary>
+    public AsyncView AsyncPage => tasks;
 
     /// <summary>The Frames page of a Godot game's run: its frames as Godot measured them, joined with the C# samples.</summary>
     public GameFramesView GamePage => game;
@@ -539,6 +548,7 @@ public sealed class ProfilerView : DockPanel
         }
         // A run of a game's frames alone has no samples for the pages of calls to show.
         ShowPageLater(snapshot.FramesAlone && current is ProfilerPage.CallTree or ProfilerPage.HotSpots or ProfilerPage.FlameGraph ? ProfilerPage.Frames : current);
+        tasks.Show(snapshot);
         types.ItemsSource = snapshot.Allocations;
         types.SelectedIndex = snapshot.Allocations.Count > 0 ? 0 : -1;
         ShowBackTraces();
@@ -737,7 +747,7 @@ public sealed class ProfilerView : DockPanel
     {
         Page = page;
         pages.Choice = page;
-        Control[] views = [tree, spots, flameScroll, framesPage, allocations, garbage, memory, keptPage];
+        Control[] views = [tree, spots, flameScroll, framesPage, tasks, allocations, garbage, memory, keptPage];
         bool shown = false;
         for (int i = 0; i < views.Length; i++)
         {
@@ -753,6 +763,8 @@ public sealed class ProfilerView : DockPanel
         placeholder.IsVisible = !shown;
         // The run's timeline goes with its views, not with the list of runs; the Frames page has its frames' own.
         timelineBand.IsVisible = timeline.Snapshot is not null && page is not (ProfilerPage.Snapshots or ProfilerPage.Frames);
+        // The chosen operation's runs are marked while its page is shown.
+        timeline.Marked = page == ProfilerPage.Async ? tasks.Chosen?.Node.Stretches ?? [] : [];
     }
 
     private Words Share(int samples) => Snapshot is { Samples: > 0 } shot ? Numbers.Percent(100.0 * samples / shot.Samples, 1).PaddedLeft(6) : Words.Verbatim(string.Empty);

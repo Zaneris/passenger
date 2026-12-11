@@ -794,6 +794,66 @@
         <target state="translated" state-qualifier="leveraged-mt">Rutas de retención principales</target>
         <note>A tab of an object set on the profiler's Memory page: the distinct paths from a GC root that keep most of its objects alive.</note>
       </trans-unit>
+      <trans-unit id="AsyncTab">
+        <source>Async</source>
+        <target state="translated" state-qualifier="leveraged-mt">Async</target>
+        <note>A Profiler window's tab: the program's async operations, each from its first await to its end, and what it awaited.</note>
+      </trans-unit>
+      <trans-unit id="AsyncOperationColumn">
+        <source>Async operation</source>
+        <target state="translated" state-qualifier="leveraged-mt">Operación asincrónica</target>
+        <note>The Profiler's Async page: the column naming each async method, or what it awaited under it.</note>
+      </trans-unit>
+      <trans-unit id="LongestColumn">
+        <source>Longest</source>
+        <target state="translated" state-qualifier="leveraged-mt">Más larga</target>
+        <note>The Profiler's Async page: the column of each operation's longest run, from its first await to its end.</note>
+      </trans-unit>
+      <trans-unit id="AsyncInAllColumn">
+        <source>In all</source>
+        <target state="translated" state-qualifier="leveraged-mt">En total</target>
+        <note>The Profiler's Async page: the column of each operation's runs' time added up.</note>
+      </trans-unit>
+      <trans-unit id="RunsColumn">
+        <source>Runs</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ejecuciones</target>
+        <note>The Profiler's Async page: the column counting each operation's runs, or each awaited thing's awaits.</note>
+      </trans-unit>
+      <trans-unit id="RunningColumn">
+        <source>Running</source>
+        <target state="translated" state-qualifier="leveraged-mt">En ejecución</target>
+        <note>The Profiler's Async page: the column of the time an operation's runs ran on a thread (its continuations).</note>
+      </trans-unit>
+      <trans-unit id="AwaitingColumn">
+        <source>Awaiting</source>
+        <target state="translated" state-qualifier="leveraged-mt">En espera</target>
+        <note>The Profiler's Async page: the column of the time an operation's runs spent awaiting rather than running.</note>
+      </trans-unit>
+      <trans-unit id="AsyncSummary">
+        <source>{runs, plural, one {{runs, number} run} other {{runs, number} runs}} of {operations, plural, one {{operations, number} async operation} other {{operations, number} async operations}}, each timed from its first await to its end{unended, plural, =0 {} one {; {unended, number} had not ended when the trace did} other {; {unended, number} had not ended when the trace did}}{lost, plural, =0 {} one {; the runtime dropped {lost, number} event from the trace, so a run or an await may be missing} other {; the runtime dropped {lost, number} events from the trace, so runs or awaits may be missing}}. Choosing one marks its runs on the timeline; opening one shows what it awaited, in turn.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{runs, plural, one {{runs, number} ejecución} many {{runs, number} de ejecuciones} other {{runs, number} ejecuciones}} de {operations, plural, one {{operations, number} operación asincrónica} many {{operations, number} de operaciones asincrónicas} other {{operations, number} operaciones asincrónicas}}, cada una medida desde su primer await hasta su final{unended, plural, =0 {} one {; {unended, number} no había terminado cuando terminó la traza} other {; {unended, number} no habían terminado cuando terminó la traza}}{lost, plural, =0 {} one {; el runtime descartó {lost, number} evento de la traza, así que puede faltar una ejecución o un await} many {; el runtime descartó {lost, number} de eventos de la traza, así que pueden faltar ejecuciones o await} other {; el runtime descartó {lost, number} eventos de la traza, así que pueden faltar ejecuciones o await}}. Al elegir una, se marcan sus ejecuciones en la escala de tiempo; al abrirla, se muestra por orden lo que esperó.</target>
+        <note>The line over the Profiler's Async page: how many runs of how many async operations (methods) the stretch shown holds, how many were still going as the trace ended, and how many events the runtime dropped (its buffers full).</note>
+      </trans-unit>
+      <trans-unit id="AsyncNotListed">
+        <source>Methods compiled as runtime async (.NET 11's runtime-async=on, as .NET 11's own libraries are) give the runtime no task events, so they are not listed: a task one returns shows as a task the runtime names no operation of.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Los métodos compilados como runtime async (runtime-async=on de .NET 11, como las propias bibliotecas de .NET 11) no dan al runtime eventos de tareas, así que no se enumeran: una tarea que devuelve uno de ellos se muestra como una tarea de la que el runtime no nombra ninguna operación.</target>
+        <note>The Profiler's Async page, under its summary: which async methods it cannot list, and why. runtime-async=on is a compiler switch, written as it is.</note>
+      </trans-unit>
+      <trans-unit id="NoAsyncOperations">
+        <source>{why, select, off {{setting} was off when this run began, so its async operations were not recorded} other {No async operations were recorded: the program awaited no task that had yet to finish, or its trace holds no task events}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{why, select, off {{setting} estaba desactivado cuando comenzó esta ejecución, así que sus operaciones asincrónicas no se grabaron} other {No se grabó ninguna operación asincrónica: el programa no esperó ninguna tarea que aún no hubiera terminado, o su traza no contiene eventos de tareas}}</target>
+        <note>The Profiler's Async page where it lists nothing; {why} is off where the run began with the setting Profile async operations off, {setting} that setting's place in Settings ("Settings › Build, Run and Debug › Run › Profile async operations").</note>
+      </trans-unit>
+      <trans-unit id="AwaitedUnnamedTask">
+        <source>A task the runtime names no operation of: I/O's, a lock's, a runtime-async method's</source>
+        <target state="translated" state-qualifier="leveraged-mt">Una tarea de la que el runtime no nombra ninguna operación: de E/S, de un bloqueo, de un método runtime async</target>
+        <note>A row of the Profiler's Async page: what an async operation awaited, a task the runtime's events name nothing of.</note>
+      </trans-unit>
+      <trans-unit id="AwaitedNoTask">
+        <source>No task: a ValueTask's own source (a socket's, a pipe's, a channel's) or another awaitable</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ninguna tarea: el origen propio de un ValueTask (de un socket, una canalización, un canal) u otro tipo que admite await</target>
+        <note>A row of the Profiler's Async page: what an async operation awaited where the runtime told of no task, as a ValueTask a socket gives.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

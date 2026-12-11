@@ -14,6 +14,13 @@ Search the [issues](https://github.com/Zaneris/passenger/issues) first: it may b
 
 A security problem goes to the maintainer privately rather than into a public issue: see [SECURITY.md](SECURITY.md).
 
+## Questions and ideas
+
+A question about using Passenger, an idea not yet ready for an issue, or a wish to help with something goes to
+[Discussions](https://github.com/Zaneris/passenger/discussions): Q&A for questions, Ideas for what Passenger could do,
+General for the rest. Issues are where work is agreed: an idea that takes shape there becomes an issue, and an issue
+that turns out to be a question becomes a discussion.
+
 ## Proposing a feature or a larger change
 
 Open an issue before starting anything larger than a fix, so the change and its scope are agreed before the work. An
