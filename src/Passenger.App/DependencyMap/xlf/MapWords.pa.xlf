@@ -312,6 +312,131 @@
         <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ ਹੋਰ ਲੇਅਰ ਨਹੀਂ</target>
         <note>What a layer may use where its rules let it use none, at the end of a broken use's words.</note>
       </trans-unit>
+      <trans-unit id="NotADiagram">
+        <source>The file is no class diagram: its root element is not ClassDiagram</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਫ਼ਾਈਲ ਕਲਾਸ ਡਾਇਗ੍ਰਾਮ ਨਹੀਂ ਹੈ: ਇਸ ਦਾ ਰੂਟ ਐਲੀਮੈਂਟ ClassDiagram ਨਹੀਂ ਹੈ</target>
+        <note>A .cd file whose XML holds no class diagram.</note>
+      </trans-unit>
+      <trans-unit id="DiagramUnread">
+        <source>{file} could not be read as a class diagram: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ਨੂੰ ਕਲਾਸ ਡਾਇਗ੍ਰਾਮ ਵਜੋਂ ਨਹੀਂ ਪੜ੍ਹਿਆ ਜਾ ਸਕਿਆ: {why}</target>
+        <note>A .cd file that could not be read; {why} the reason.</note>
+      </trans-unit>
+      <trans-unit id="CompartmentFields">
+        <source>Fields</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਫੀਲਡ</target>
+        <note>A type's compartment in a class diagram listing its fields, constants and enum members.</note>
+      </trans-unit>
+      <trans-unit id="CompartmentProperties">
+        <source>Properties</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪ੍ਰਾਪਰਟੀ</target>
+        <note>A type's compartment in a class diagram listing its properties.</note>
+      </trans-unit>
+      <trans-unit id="CompartmentMethods">
+        <source>Methods</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਮੈਥਡ</target>
+        <note>A type's compartment in a class diagram listing its methods, constructors and operators.</note>
+      </trans-unit>
+      <trans-unit id="CompartmentEvents">
+        <source>Events</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਵੈਂਟ</target>
+        <note>A type's compartment in a class diagram listing its events.</note>
+      </trans-unit>
+      <trans-unit id="KindCompartment">
+        <source>compartment</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਖੰਡ</target>
+        <note>A node's kind: a type's members of one kind in a class diagram (Fields, Methods).</note>
+      </trans-unit>
+      <trans-unit id="TypesMissing">
+        <source>No longer in the code: {names}. The diagram keeps {count, plural, one {it} other {them}} until removed</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਹੁਣ ਕੋਡ ਵਿੱਚ ਨਹੀਂ: {names}। ਹਟਾਏ ਜਾਣ ਤੱਕ ਡਾਇਗ੍ਰਾਮ {count, plural, one {ਇਸ ਨੂੰ} other {ਇਨ੍ਹਾਂ ਨੂੰ}} ਰੱਖਦਾ ਹੈ</target>
+        <note>A class diagram's banner over the types its file shows that the code no longer declares, by name.</note>
+      </trans-unit>
+      <trans-unit id="NotInCode">
+        <source>not in the code</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੋਡ ਵਿੱਚ ਨਹੀਂ</target>
+        <note>A class diagram's type the code no longer declares, beside its name in the tree and its box.</note>
+      </trans-unit>
+      <trans-unit id="NewDiagram">
+        <source>New class diagram</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਨਵਾਂ ਕਲਾਸ ਡਾਇਗ੍ਰਾਮ</target>
+        <note>The title of a class diagram not yet saved as a .cd file.</note>
+      </trans-unit>
+      <trans-unit id="DiagramHeading">
+        <source>Class diagram: {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਲਾਸ ਡਾਇਗ੍ਰਾਮ: {name}</target>
+        <note>The bar over a class diagram in the Dependency Map: its file's name, or New class diagram.</note>
+      </trans-unit>
+      <trans-unit id="DiagramFileType">
+        <source>Class diagrams</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਲਾਸ ਡਾਇਗ੍ਰਾਮ</target>
+        <note>The kind of file Save Diagram As offers in the system's panel.</note>
+      </trans-unit>
+      <trans-unit id="DiagramSaved">
+        <source>The class diagram is saved as {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਲਾਸ ਡਾਇਗ੍ਰਾਮ {file} ਵਜੋਂ ਸੰਭਾਲਿਆ ਗਿਆ</target>
+        <note>Save Diagram As once it wrote the file.</note>
+      </trans-unit>
+      <trans-unit id="DiagramNotSaved">
+        <source>The class diagram was not saved: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਲਾਸ ਡਾਇਗ੍ਰਾਮ ਨਹੀਂ ਸੰਭਾਲਿਆ ਗਿਆ: {why}</target>
+        <note>Save Diagram As where the file could not be written.</note>
+      </trans-unit>
+      <trans-unit id="DiagramChanged">
+        <source>Change {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ਬਦਲੋ</target>
+        <note>The command of global Undo a class diagram's change is, by its file's name: Undo Change Shapes.cd.</note>
+      </trans-unit>
+      <trans-unit id="NoBaseToAdd">
+        <source>{type} has no base type in the solution's code that the diagram lacks</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸੋਲਿਊਸ਼ਨ ਦੇ ਕੋਡ ਵਿੱਚ {type} ਦਾ ਅਜਿਹਾ ਕੋਈ ਬੇਸ ਟਾਈਪ ਨਹੀਂ ਜੋ ਡਾਇਗ੍ਰਾਮ ਵਿੱਚ ਨਾ ਹੋਵੇ</target>
+        <note>Add Base Types to Diagram where there is none to add.</note>
+      </trans-unit>
+      <trans-unit id="NoDerivedToAdd">
+        <source>No type in the solution's code derives from {type} that the diagram lacks</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸੋਲਿਊਸ਼ਨ ਦੇ ਕੋਡ ਵਿੱਚ ਅਜਿਹਾ ਕੋਈ ਟਾਈਪ {type} ਤੋਂ ਡਿਰਾਈਵਡ ਨਹੀਂ ਜੋ ਡਾਇਗ੍ਰਾਮ ਵਿੱਚ ਨਾ ਹੋਵੇ</target>
+        <note>Add Derived Types to Diagram where there is none to add.</note>
+      </trans-unit>
+      <trans-unit id="NoHeldToAdd">
+        <source>{type} holds no type of the solution's code that the diagram lacks</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} ਸੋਲਿਊਸ਼ਨ ਦੇ ਕੋਡ ਦਾ ਅਜਿਹਾ ਕੋਈ ਟਾਈਪ ਨਹੀਂ ਰੱਖਦਾ ਜੋ ਡਾਇਗ੍ਰਾਮ ਵਿੱਚ ਨਾ ਹੋਵੇ</target>
+        <note>Add Held Types to Diagram where none of its fields and properties holds one to add.</note>
+      </trans-unit>
+      <trans-unit id="TypesAdded">
+        <source>{count, plural, one {# type} other {# types}} added to the class diagram</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਲਾਸ ਡਾਇਗ੍ਰਾਮ ਵਿੱਚ {count, plural, one {# ਟਾਈਪ ਜੋੜਿਆ ਗਿਆ} other {# ਟਾਈਪ ਜੋੜੇ ਗਏ}}</target>
+        <note>What adding types to a class diagram came to.</note>
+      </trans-unit>
+      <trans-unit id="NoTypeHere">
+        <source>No type at the caret nor in the file to show in a class diagram</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਲਾਸ ਡਾਇਗ੍ਰਾਮ ਵਿੱਚ ਦਿਖਾਉਣ ਲਈ ਨਾ ਕਰਸਰ 'ਤੇ ਅਤੇ ਨਾ ਫ਼ਾਈਲ ਵਿੱਚ ਕੋਈ ਟਾਈਪ ਹੈ</target>
+        <note>Show in Class Diagram where neither the caret nor the file is in a type.</note>
+      </trans-unit>
+      <trans-unit id="DiagramEmpty">
+        <source>The class diagram shows no type</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਲਾਸ ਡਾਇਗ੍ਰਾਮ ਕੋਈ ਟਾਈਪ ਨਹੀਂ ਦਿਖਾਉਂਦਾ</target>
+        <note>A class diagram with no type, in place of its picture.</note>
+      </trans-unit>
+      <trans-unit id="MemberTyped">
+        <source>{type} · {access}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} · {access}</target>
+        <note>A class diagram member's row after its name: its type and its access (public, private), as C# writes them.</note>
+      </trans-unit>
+      <trans-unit id="MemberTip">
+        <source>{name}: {type}, {access}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name}: {type}, {access}</target>
+        <note>A class diagram member's tip: its name, type and access.</note>
+      </trans-unit>
+      <trans-unit id="NoDiagramFile">
+        <source>{file} could not be read as a class diagram: it is not there, or holds no text</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ਨੂੰ ਕਲਾਸ ਡਾਇਗ੍ਰਾਮ ਵਜੋਂ ਨਹੀਂ ਪੜ੍ਹਿਆ ਜਾ ਸਕਿਆ: ਉਹ ਮੌਜੂਦ ਨਹੀਂ, ਜਾਂ ਉਸ ਵਿੱਚ ਕੋਈ ਟੈਕਸਟ ਨਹੀਂ</target>
+        <note>A .cd file that is gone, or binary, as Show in Class Diagram opens it.</note>
+      </trans-unit>
+      <trans-unit id="TypeShown">
+        <source>{type} is shown in the class diagram</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} ਕਲਾਸ ਡਾਇਗ੍ਰਾਮ ਵਿੱਚ ਦਿਖਾਇਆ ਗਿਆ ਹੈ</target>
+        <note>What Show in Class Diagram came to: the type it shows, chosen there.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

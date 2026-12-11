@@ -610,3 +610,5 @@ where the word alone could leave it in doubt.
 | past stop | arrêt passé |  | DebuggingWords, GoingOnFromLiveStop |
 | plot (a column across calls) | tracer; tracé |  | ToolWindowWords, PlotColumn |
 | display (X's, which a window opens on); desktop session; X forwarding | affichage; session de bureau; transfert X |  | CommandLineWords, NoDisplaySet |
+| class diagram (a .cd file, shown in the Dependency Map) | diagramme de classes |  | MapWords, DiagramHeading |
+| compartment (a type's box's group of fields, properties, methods or events) | compartiment |  | MapWords, KindCompartment |

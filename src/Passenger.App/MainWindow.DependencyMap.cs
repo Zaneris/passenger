@@ -28,9 +28,17 @@ public partial class MainWindow
             dependencyMap.GoToRequested += (_, node) => GoToMapNode(node);
             dependencyMap.Failed += (_, why) => Refuse(why);
             dependencyMap.ActionRequested += (_, action) => Request(action);
+            dependencyMap.DiagramChangeRequested += (_, change) =>
+            {
+                if (dependencyMap.Diagram is { } diagram)
+                {
+                    IdeErrors.Observe(ChangeDiagramAsync(diagram, [change]));
+                }
+            };
             return dependencyMap;
         }, Docking.ToolAnchor.BottomLeft)
         {
+            Chosen = () => dependencyMap?.Chosen,
             Serves = ToolWindowServes.EveryFolder,
             InEditorAtFirst = true,
         });
@@ -51,6 +59,7 @@ public partial class MainWindow
         {
             WhyNot = _ => session.CSharp is null ? Refusals.CSharpNotRunningSentence : dependencyMap is not { HasRead: true } ? Refusals.NoDependencyMapRead : null,
         });
+        AddClassDiagram();
     }
 
     /// <summary>Opens the Dependency Map window on the place a context names: the Explorer's project or C# file, the editor's

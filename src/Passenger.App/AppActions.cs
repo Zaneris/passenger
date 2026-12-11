@@ -833,6 +833,16 @@ public static class AppActions
     public const string ShowDependencyMap = "app.showDependencyMap";
     // Every level the Dependency Map shows read again from the code: no key of Rider's.
     public const string DependencyMapReadAgain = "app.dependencyMap.readAgain";
+    // A class diagram in the Dependency Map: the type at the caret, the Explorer's file or the map's node shown in one (a
+    // .cd file opened as one), its chosen type's bases, derived types and held types added, it removed, the diagram saved
+    // as a .cd and closed: no keys of Rider's.
+    public const string ShowInClassDiagram = "app.showInClassDiagram";
+    public const string DiagramAddBases = "app.dependencyMap.diagramAddBases";
+    public const string DiagramAddDerived = "app.dependencyMap.diagramAddDerived";
+    public const string DiagramAddHeld = "app.dependencyMap.diagramAddHeld";
+    public const string DiagramRemove = "app.dependencyMap.diagramRemove";
+    public const string DiagramSaveAs = "app.dependencyMap.diagramSaveAs";
+    public const string DiagramClose = "app.dependencyMap.diagramClose";
     public const string CalculateCodeMetrics = "app.code.calculateCodeMetrics";
     public const string ShowStructure = "app.showStructure";
     public const string ShowSyntaxTree = "app.showSyntaxTree";

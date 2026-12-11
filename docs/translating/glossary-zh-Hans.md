@@ -592,3 +592,5 @@ takes it off by that character); never …… or ...
 | past stop | 过去的停止点 |  | DebuggingWords GoingOnFromLiveStop |
 | plot (a column across calls) | 绘制 |  | ToolWindowWords PlotColumn |
 | display (X's, which a window opens on); desktop session; X forwarding | X 显示; 桌面会话; X 转发 |  | CommandLineWords, NoDisplaySet |
+| class diagram (a .cd file, shown in the Dependency Map) | 类图 |  | MapWords, DiagramHeading |
+| compartment (a type's box's group of fields, properties, methods or events) | 分区 |  | MapWords, KindCompartment |
