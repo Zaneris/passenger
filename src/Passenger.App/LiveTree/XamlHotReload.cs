@@ -252,7 +252,7 @@ public sealed class XamlHotReload(LiveApp app, Func<string, TextSnapshot?> texts
             {
                 Heard = before,
                 Class = XamlFile.ClassAttribute(Passenger.Xaml.Syntax.XmlTree.Parse(declared))?.Value,
-                Whole = code.Remade.Contains(file.Path, PathNames.Comparer) || MarkupChanged(file.Before, file.Text) ? true : null,
+                Whole = code.Remade.Contains(file.Path, PathNames.Comparer) || MarkupChanged(file.Before, file.Text) || await ExtensionsChangedAsync(project, file) ? true : null,
             };
             try
             {
@@ -355,6 +355,13 @@ public sealed class XamlHotReload(LiveApp app, Func<string, TextSnapshot?> texts
             return found;
         }
     }
+
+    /// <summary>Whether a .NET MAUI XAML file's change sets, changes or takes out a C# extension property, which MAUI's patch
+    /// of an open page passes over without a word (<see cref="Passenger.Xaml.Features.MauiPatches"/>), so the page is made
+    /// again; both texts read against the project off the window's thread, none where no project reads the file.</summary>
+    private static async Task<bool> ExtensionsChangedAsync(XamlProject? project, HotReloadMarkup file) => project is not null
+        && await BackgroundWork.Run(() => Passenger.Xaml.Features.MauiPatches.PassesOver(Xaml.XamlDocument.Read(file.Path, file.Before, project, null),
+            Xaml.XamlDocument.Read(file.Path, file.Text, project, null)));
 
     /// <summary>A file's text in a .NET MAUI app's update the app took: what it holds from now, its edits since the next's.</summary>
     private void Took(HotReloadMarkup file)

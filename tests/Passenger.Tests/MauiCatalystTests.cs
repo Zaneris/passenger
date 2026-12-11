@@ -127,6 +127,43 @@ public sealed class MauiCatalystTests : McpRig
         }
     }
 
+    /// <summary>The MAUI app's Mac Catalyst head built whole on MAUI's packages at the version Passenger's own tests take, whose
+    /// source generator sets a C# extension property, run on this Mac with Hot Reload: an edit setting one on its label, which
+    /// MAUI's patch of the open page passes over, makes the page again, the label as wide as the property asks.</summary>
+    [AvaloniaFact]
+    public void A_maui_apps_mac_catalyst_head_run_with_hot_reload_takes_a_csharp_extension_property_set_in_its_xaml_by_making_its_page_again()
+    {
+        using IDisposable hang = Limits.BeginHang();
+        (string folder, string project) = Prepared("maui-catalyst-extension", whole: true, maui: AvaloniaApp.Metadata("MauiVersion"));
+        string code = PathNames.Canonical(Path.GetDirectoryName(project)!);
+        File.WriteAllText(Path.Combine(code, "LabelExtensions.cs"), LabelExtensions);
+        MainWindow window = Ui.OpenFolder(folder);
+        window.ApplySettings(window.Settings with { HotReload = true });
+        try
+        {
+            Chosen(window);
+            Ui.Launched(window, window.RunAsync(), "the Mac Catalyst head's build and its opening with Hot Reload", Slow);
+            Ui.WaitFor(() => window.Session.RunApp is { State: LiveAppState.Connected } && window.Debugger.Running.Count == 1,
+                () => $"the app's inspector to connect and the debugger to attach for Hot Reload; the inspector is {window.Session.RunApp?.State.ToString() ?? "not made"} "
+                    + $"({window.Session.RunApp?.Problem}): {Ui.Said(window)}\n{Output(window)}", Slow);
+            LiveApp app = window.Session.RunApp!;
+            Assert.True(app.Framework.StartsWith("MAUI 11.", StringComparison.Ordinal), $"The app was taken for {app.Framework}");
+            window.OpenFile(Path.Combine(code, "MainPage.xaml"));
+            Typing.Replace(window, "Text=\"Hello, World!\"", "Text=\"Hello, World!\" Wide=\"300\"");
+            MauiApp.XamlApplied(window, "a C# extension property set on the label", Slow);
+            Assert.True(window.Debugger.LastApplied!.Said.English.Contains("MainPage made again", StringComparison.Ordinal),
+                $"The page was not made again for a C# extension property, which MAUI's patch passes over: {window.Debugger.LastApplied.Said}");
+            MauiApp.Shows(window, app, "Hello, World!", "the label as wide as its extension property sets it", ("WidthRequest", "300"));
+            Ui.Run(window, AppActions.Stop);
+            Ui.WaitFor(() => window.Runner.Ended.IsCompleted, "the run to end once stopped");
+        }
+        finally
+        {
+            window.Close();
+            TestFolders.Delete(folder);
+        }
+    }
+
     /// <summary>The tests of the project <c>dotnet new maccatalysttest</c> makes run in its app on this Mac, and one is debugged there.</summary>
     [AvaloniaFact]
     public void A_device_test_projects_tests_run_and_are_debugged_as_a_mac_catalyst_app_on_this_mac()
@@ -472,15 +509,36 @@ public sealed class MauiCatalystTests : McpRig
         return null;
     }
 
+    /// <summary>A static class of a C# extension block in a namespace the app maps to MAUI's own: a Label's width by a name
+    /// of its own, which MAUI's generator sets from 11.0.20.</summary>
+    private const string LabelExtensions = """
+        [assembly: XmlnsDefinition("http://schemas.microsoft.com/dotnet/2021/maui", "MauiApp1.Extensions")]
+
+        namespace MauiApp1.Extensions;
+
+        public static class LabelExtensions
+        {
+            extension(Label label)
+            {
+                public double Wide
+                {
+                    get => label.WidthRequest;
+                    set => label.WidthRequest = value;
+                }
+            }
+        }
+
+        """;
+
     /// <summary>The MAUI template's Mac Catalyst head in a folder of its own, with an update handler that says each type an
     /// update changed, its build keeping .NET's assemblies <paramref name="whole"/> or trimming them as the template's does,
-    /// the code MAUI's generator writes of its XAML mapped to the XAML (<paramref name="lineInfo"/>), or a skip saying why it
-    /// cannot be made or run here.</summary>
-    private static (string Folder, string Project) Prepared(string name, bool whole, bool lineInfo = false)
+    /// the code MAUI's generator writes of its XAML mapped to the XAML (<paramref name="lineInfo"/>), on MAUI's packages at
+    /// <paramref name="maui"/> where given, or a skip saying why it cannot be made or run here.</summary>
+    private static (string Folder, string Project) Prepared(string name, bool whole, bool lineInfo = false, string? maui = null)
     {
         Relayed();
         string folder = PathNames.Canonical(TestFolders.Create(name));
-        (string project, string? unmade) = Ui.AwaitPumped(Waiting.Apart(() => MauiApp.CreateMacCatalystHeadAsync(folder)), "dotnet new maui and the Mac Catalyst head's restore", Slow);
+        (string project, string? unmade) = Ui.AwaitPumped(Waiting.Apart(() => MauiApp.CreateMacCatalystHeadAsync(folder, maui)), "dotnet new maui and the Mac Catalyst head's restore", Slow);
         if (unmade is not null)
         {
             TestFolders.Delete(folder);
