@@ -80,7 +80,8 @@ public sealed class Timeline : Control
         }
     }
 
-    /// <summary>The stretches marked over the rows, in milliseconds as the trace's: the runs of what a page has chosen.</summary>
+    /// <summary>The stretches marked over the rows, in milliseconds as the trace's and in the order they began: the runs of
+    /// what a page has chosen.</summary>
     public IReadOnlyList<AsyncStretch> Marked
     {
         get => marked;
@@ -394,7 +395,7 @@ public sealed class Timeline : Control
                 return;
             }
             List<(double From, double To)> laid = [];
-            foreach (AsyncStretch run in timeline.marked.OrderBy(s => s.FromMs))
+            foreach (AsyncStretch run in timeline.marked)
             {
                 double from = timeline.X(run.FromMs, width);
                 double to = Math.Max(from + 1, timeline.X(run.ToMs, width));
