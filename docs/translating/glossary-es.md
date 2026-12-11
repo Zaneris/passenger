@@ -520,3 +520,5 @@ them with the Git word after it in a title: *Enviar (push)*, *Extraer (pull)*, *
 | past stop | detención pasada |  | DebuggingWords, GoingOnFromLiveStop |
 | plot (a column across calls) | trazar; trazado |  | ToolWindowWords, PlotColumn |
 | display (X's, which a window opens on); desktop session; X forwarding | pantalla; sesión de escritorio; reenvío de X |  | CommandLineWords, NoDisplaySet |
+| class diagram (a .cd file, shown in the Dependency Map) | diagrama de clases |  | MapWords, DiagramHeading |
+| compartment (a type's box's group of fields, properties, methods or events) | compartimento |  | MapWords, KindCompartment |

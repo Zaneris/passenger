@@ -441,3 +441,5 @@ but keep each exact case the English has (`=0 {ファイルが見つかりませ
 | production (a connection) | 本番環境, 本番 (a tag) |  | DatabaseWords, ProductionTag |
 | Offset (the memory view's column) | Offset | yes | DebuggerWords, MemoryHeading: kept for the columns' alignment |
 | display (X's, which a window opens on); desktop session; X forwarding | ディスプレイ; デスクトップ セッション; X 転送 |  | CommandLineWords, NoDisplaySet |
+| class diagram (a .cd file, shown in the Dependency Map) | クラス図 |  | MapWords, DiagramHeading |
+| compartment (a type's box's group of fields, properties, methods or events) | コンパートメント |  | MapWords, KindCompartment |

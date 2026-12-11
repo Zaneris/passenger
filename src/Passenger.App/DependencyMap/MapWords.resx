@@ -260,4 +260,104 @@
     <value>no other layer</value>
     <comment>What a layer may use where its rules let it use none, at the end of a broken use's words.</comment>
   </data>
+  <data name="NotADiagram" xml:space="preserve">
+    <value>The file is no class diagram: its root element is not ClassDiagram</value>
+    <comment>A .cd file whose XML holds no class diagram.</comment>
+  </data>
+  <data name="DiagramUnread" xml:space="preserve">
+    <value>{file} could not be read as a class diagram: {why}</value>
+    <comment>A .cd file that could not be read; {why} the reason.</comment>
+  </data>
+  <data name="CompartmentFields" xml:space="preserve">
+    <value>Fields</value>
+    <comment>A type's compartment in a class diagram listing its fields, constants and enum members.</comment>
+  </data>
+  <data name="CompartmentProperties" xml:space="preserve">
+    <value>Properties</value>
+    <comment>A type's compartment in a class diagram listing its properties.</comment>
+  </data>
+  <data name="CompartmentMethods" xml:space="preserve">
+    <value>Methods</value>
+    <comment>A type's compartment in a class diagram listing its methods, constructors and operators.</comment>
+  </data>
+  <data name="CompartmentEvents" xml:space="preserve">
+    <value>Events</value>
+    <comment>A type's compartment in a class diagram listing its events.</comment>
+  </data>
+  <data name="KindCompartment" xml:space="preserve">
+    <value>compartment</value>
+    <comment>A node's kind: a type's members of one kind in a class diagram (Fields, Methods).</comment>
+  </data>
+  <data name="TypesMissing" xml:space="preserve">
+    <value>No longer in the code: {names}. The diagram keeps {count, plural, one {it} other {them}} until removed</value>
+    <comment>A class diagram's banner over the types its file shows that the code no longer declares, by name.</comment>
+  </data>
+  <data name="NotInCode" xml:space="preserve">
+    <value>not in the code</value>
+    <comment>A class diagram's type the code no longer declares, beside its name in the tree and its box.</comment>
+  </data>
+  <data name="NewDiagram" xml:space="preserve">
+    <value>New class diagram</value>
+    <comment>The title of a class diagram not yet saved as a .cd file.</comment>
+  </data>
+  <data name="DiagramHeading" xml:space="preserve">
+    <value>Class diagram: {name}</value>
+    <comment>The bar over a class diagram in the Dependency Map: its file's name, or New class diagram.</comment>
+  </data>
+  <data name="DiagramFileType" xml:space="preserve">
+    <value>Class diagrams</value>
+    <comment>The kind of file Save Diagram As offers in the system's panel.</comment>
+  </data>
+  <data name="DiagramSaved" xml:space="preserve">
+    <value>The class diagram is saved as {file}</value>
+    <comment>Save Diagram As once it wrote the file.</comment>
+  </data>
+  <data name="DiagramNotSaved" xml:space="preserve">
+    <value>The class diagram was not saved: {why}</value>
+    <comment>Save Diagram As where the file could not be written.</comment>
+  </data>
+  <data name="DiagramChanged" xml:space="preserve">
+    <value>Change {file}</value>
+    <comment>The command of global Undo a class diagram's change is, by its file's name: Undo Change Shapes.cd.</comment>
+  </data>
+  <data name="NoBaseToAdd" xml:space="preserve">
+    <value>{type} has no base type in the solution's code that the diagram lacks</value>
+    <comment>Add Base Types to Diagram where there is none to add.</comment>
+  </data>
+  <data name="NoDerivedToAdd" xml:space="preserve">
+    <value>No type in the solution's code derives from {type} that the diagram lacks</value>
+    <comment>Add Derived Types to Diagram where there is none to add.</comment>
+  </data>
+  <data name="NoHeldToAdd" xml:space="preserve">
+    <value>{type} holds no type of the solution's code that the diagram lacks</value>
+    <comment>Add Held Types to Diagram where none of its fields and properties holds one to add.</comment>
+  </data>
+  <data name="TypesAdded" xml:space="preserve">
+    <value>{count, plural, one {# type} other {# types}} added to the class diagram</value>
+    <comment>What adding types to a class diagram came to.</comment>
+  </data>
+  <data name="NoTypeHere" xml:space="preserve">
+    <value>No type at the caret nor in the file to show in a class diagram</value>
+    <comment>Show in Class Diagram where neither the caret nor the file is in a type.</comment>
+  </data>
+  <data name="DiagramEmpty" xml:space="preserve">
+    <value>The class diagram shows no type</value>
+    <comment>A class diagram with no type, in place of its picture.</comment>
+  </data>
+  <data name="MemberTyped" xml:space="preserve">
+    <value>{type} · {access}</value>
+    <comment>A class diagram member's row after its name: its type and its access (public, private), as C# writes them.</comment>
+  </data>
+  <data name="MemberTip" xml:space="preserve">
+    <value>{name}: {type}, {access}</value>
+    <comment>A class diagram member's tip: its name, type and access.</comment>
+  </data>
+  <data name="NoDiagramFile" xml:space="preserve">
+    <value>{file} could not be read as a class diagram: it is not there, or holds no text</value>
+    <comment>A .cd file that is gone, or binary, as Show in Class Diagram opens it.</comment>
+  </data>
+  <data name="TypeShown" xml:space="preserve">
+    <value>{type} is shown in the class diagram</value>
+    <comment>What Show in Class Diagram came to: the type it shows, chosen there.</comment>
+  </data>
 </root>

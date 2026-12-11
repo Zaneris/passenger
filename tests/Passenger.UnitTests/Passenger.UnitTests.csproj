@@ -497,6 +497,11 @@
     <Compile Include="../../src/Passenger.Roslyn.Extension/ListedNames.cs" Link="Roslyn/ListedNames.cs" />
     <Compile Include="../../src/Passenger.App/DependencyMap/MapGraph.cs" Link="App/MapGraph.cs" />
     <Compile Include="../../src/Passenger.App/DependencyMap/MapLayout.cs" Link="App/MapLayout.cs" />
+    <Compile Include="../../src/Passenger.Roslyn.Extension/DiagramReads.cs" Link="Roslyn/DiagramReads.cs" />
+    <Compile Include="../../src/Passenger.App/DependencyMap/ClassDiagramFile.cs" Link="App/ClassDiagramFile.cs" />
+    <Compile Include="../../src/Passenger.App/DependencyMap/MapDiagram.cs" Link="App/MapDiagram.cs" />
+    <AdditionalFiles Include="../../src/Passenger.App/DependencyMap/MapWords.resx" WordsNamespace="Passenger.App.DependencyMap" />
+    <EmbeddedResource Include="../../src/Passenger.App/DependencyMap/MapWords.resx" LogicalName="Passenger.App.DependencyMap.MapWords.resources" WordsNamespace="Passenger.App.DependencyMap" />
     <Compile Include="../../src/Passenger.App/Theme/Gaps.cs" Link="App/Gaps.cs" />
   </ItemGroup>
 

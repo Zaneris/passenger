@@ -226,6 +226,8 @@ public partial class MainWindow
         {
             dependencyMap?.CodeMoved();
         }
+        // The class diagram's .cd written: shown again as it now stands.
+        DiagramFilesChanged(changes.Paths, every: changes.Lost);
         // The folder's layer rules written, made or deleted: read again, and every open C# file checked against them.
         if (changes.Lost || changes.Paths.Any(p => Path.GetFileName(p) == Roslyn.Extension.LayerRules.FileName))
         {

@@ -845,11 +845,15 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         "references; with a node's id, a project's namespaces, a namespace's types or a type's members. Each edge goes from a " +
         "node to the id of what it uses (a namespace's to a namespace, a type's or member's to a type or member), counted by " +
         "kind: calls, inherits, implements, fieldType, parameterType, attribute, uses, references; broken where it breaks the " +
-        "folder's layer rules (passenger-layers.json).")]
+        "folder's layer rules (passenger-layers.json). A .cd for node: its class diagram.")]
     public Task<DependencyLevel> Dependencies(string? node = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
         await SettledServer(cancel);
         CSharp.CSharpService csharp = Session.CSharp ?? throw new RefusedException(Refusals.CSharpNotRunningSentence);
+        if (node is not null && DependencyMap.ClassDiagramFile.Is(node))
+        {
+            return HeldDependencies(await DiagramAsync(csharp, Resolve(node)));
+        }
         if (node is not null && Roslyn.Extension.DependencyIds.Read(node) is null)
         {
             throw new ArgumentException($"No node '{node}': a node's id is one a dependencies answer gave", nameof(node));
@@ -860,6 +864,42 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         DependencyEdgeInfo[] edges = [.. found.Edges.Select(e => new DependencyEdgeInfo(e.From, e.To[^1], e.Kinds, e.Broken ? true : null))];
         return HeldDependencies(new DependencyLevel(nodes, edges));
     });
+
+    /// <summary>A .cd's class diagram as dependencies answers it: each type, then its members, and its lines.</summary>
+    private async Task<DependencyLevel> DiagramAsync(CSharp.CSharpService csharp, string file)
+    {
+        Passenger.App.Editors.OpenTexts texts = Editors.Texts();
+        string text = await BackgroundWork.Run(() => texts.Text(file)) ?? throw new RefusedException(DependencyMap.MapWords.NoDiagramFile(Core.Words.Verbatim(Relative(file))));
+        DependencyMap.MapDiagram diagram;
+        try
+        {
+            diagram = new DependencyMap.MapDiagram(file, text);
+        }
+        catch (Exception unread) when (unread is System.Xml.XmlException or MalformedException)
+        {
+            throw new RefusedException(DependencyMap.MapWords.DiagramUnread(Core.Words.Verbatim(Relative(file)), RefusedException.Of(unread)), unread);
+        }
+        diagram.Take((await csharp.DiagramAsync(diagram.Asked)).Types);
+        List<DependencyNodeInfo> nodes = [];
+        DependencyNodeInfo Info(DependencyMap.MapNode node, string? detail) => new(node.Id, node.Name, node.Kind, node.Given.Path is { } path ? Relative(path) : null,
+            node.Given.Path is { } at && node.Given.At is { } place ? ServerPlaces.PositionOf(Editors, at, new LspPosition(place.Line, place.Character)).Line + 1 : null, null)
+        {
+            Detail = detail,
+            Missing = diagram.IsMissing(node) ? true : null,
+        };
+        foreach (DependencyMap.MapNode type in diagram.Graph.Roots)
+        {
+            nodes.Add(Info(type, null));
+            foreach (DependencyMap.MapNode member in (type.Children ?? []).SelectMany(c => c.Children ?? []))
+            {
+                if (diagram.MemberOf(member) is { } listed)
+                {
+                    nodes.Add(Info(member, listed.Type is { } typed ? $"{listed.Access} {typed}" : listed.Access));
+                }
+            }
+        }
+        return new DependencyLevel(nodes, [.. diagram.Lines.Select(l => new DependencyEdgeInfo(l.From, l.To, new Dictionary<string, int> { [l.Kind] = 1 }) { Many = l.Many ? true : null })]);
+    }
 
     /// <summary>dependencies' answer held within <see cref="AgentAnswers.MostCharacters"/>: its nodes and edges whole where
     /// they fit, else each list given its share of the room (<see cref="AgentAnswers.Shares"/>), its first entries whole and
@@ -5207,11 +5247,22 @@ public sealed record HierarchyEntry(string? Name, string? Detail, string Path, i
 public sealed record DependencyLevel(IReadOnlyList<DependencyNodeInfo> Nodes, IReadOnlyList<DependencyEdgeInfo> Edges, string? More = null);
 
 /// <summary>A node of the map: its id, name and kind, where it is written, and whether a level stands below it.</summary>
-public sealed record DependencyNodeInfo(string Id, string Name, string Kind, string? Path, int? Line, bool? Opens);
+public sealed record DependencyNodeInfo(string Id, string Name, string Kind, string? Path, int? Line, bool? Opens)
+{
+    /// <summary>A class diagram's member's access and type.</summary>
+    public string? Detail { get; init; }
+
+    /// <summary>A class diagram's type the code no longer declares.</summary>
+    public bool? Missing { get; init; }
+}
 
 /// <summary>An edge of the map: the node that uses, the id of what it uses, how many uses of each kind, and whether it breaks
 /// the folder's layer rules (none where it doesn't).</summary>
-public sealed record DependencyEdgeInfo(string From, string To, IReadOnlyDictionary<string, int> Kinds, bool? Broken = null);
+public sealed record DependencyEdgeInfo(string From, string To, IReadOnlyDictionary<string, int> Kinds, bool? Broken = null)
+{
+    /// <summary>A class diagram's association holding a collection.</summary>
+    public bool? Many { get; init; }
+}
 
 /// <summary>A build's answer: MSBuild's last lines only when it failed, since a build that succeeded has nothing in them
 /// an agent acts on (output of build has them).</summary>

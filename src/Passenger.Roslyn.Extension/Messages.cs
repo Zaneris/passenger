@@ -89,6 +89,7 @@ public static class Handlers
     public const string Dependencies = "Passenger.Roslyn.Extension.Dependencies";
     public const string CodeMetrics = "Passenger.Roslyn.Extension.CodeMetrics";
     public const string DependencyAt = "Passenger.Roslyn.Extension.DependencyAt";
+    public const string ClassDiagram = "Passenger.Roslyn.Extension.ClassDiagram";
     public const string LayerChecks = "Passenger.Roslyn.Extension.LayerChecks";
     public const string TestDoublesOffered = "Passenger.Roslyn.Extension.TestDoublesOffered";
     public const string CreateFake = "Passenger.Roslyn.Extension.CreateFake";
@@ -109,7 +110,7 @@ public static class Handlers
         ComponentClass, GeneratedTexts, GeneratedNamed, GeneratedListed, PartialHalf, GeneratedParts, GeneratedDocuments, JsInteropCalls, GodotCode, GodotNames, GodotPaths, GodotKindStrings, GodotNameStrings, GodotFix, ToolkitRenames, GeneratedMembers,
         MauiExpressionCompletion, MauiExpressionSymbol, MauiXamlChecks, MauiExpressionUses, MauiExpressionHover, XamlCodeCompletion, XamlCodeSymbol, XamlCodeChecks, XamlCodeHover, XamlCodeUses,
         XamlCodeRename, XamlCodeSignatures,
-        CompletionCall, RenameSuggestions, StepBindings, EditorConfigKeys, EditorConfigValues, Signposts, CodeClones, ExtractClones, Dependencies, DependencyAt, LayerChecks,
+        CompletionCall, RenameSuggestions, StepBindings, EditorConfigKeys, EditorConfigValues, Signposts, CodeClones, ExtractClones, Dependencies, DependencyAt, ClassDiagram, LayerChecks,
         TestDoublesOffered, CreateFake, FillArguments, ExpressionType, SymbolReference, TypeFits, InspectAt, ValueFlow, Inspections, RunInspection,
     ];
 }

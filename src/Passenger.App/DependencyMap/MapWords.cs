@@ -28,6 +28,7 @@ public static partial class MapWords
         "field" => KindField,
         "event" => KindEvent,
         "symbol" => KindSymbol,
+        MapDiagram.CompartmentKind => KindCompartment,
         _ => Words.Verbatim(kind),
     };
 
@@ -56,4 +57,17 @@ public static partial class MapWords
         DependencyKinds.Attribute => AttributesShown,
         _ => UsesShown,
     };
+
+    /// <summary>A class diagram's compartment by the name a .cd writes it; one no resource names, as the file names it.</summary>
+    public static Words Compartment(string name) => name switch
+    {
+        MapDiagram.Fields => CompartmentFields,
+        MapDiagram.Properties => CompartmentProperties,
+        MapDiagram.Methods => CompartmentMethods,
+        MapDiagram.Events => CompartmentEvents,
+        _ => Words.Verbatim(name),
+    };
+
+    /// <summary>A node's name as the map says it: a class diagram's compartment's in words, any other as the code names it.</summary>
+    public static Words NameOf(MapNode node) => node.Kind == MapDiagram.CompartmentKind ? Compartment(node.Name) : Words.Verbatim(node.Name);
 }

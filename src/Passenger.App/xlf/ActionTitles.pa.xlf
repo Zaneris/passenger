@@ -2852,6 +2852,41 @@
         <target state="translated" state-qualifier="leveraged-mt">Unity ਐਡੀਟਰ ਕੰਸੋਲ ਦਿਖਾਓ</target>
         <note>The title of the action app.unity.console, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="ShowInClassDiagram">
+        <source>Show in Class Diagram</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਲਾਸ ਡਾਇਗ੍ਰਾਮ ਵਿੱਚ ਦਿਖਾਓ</target>
+        <note>The title of the action app.showInClassDiagram, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DiagramAddBases">
+        <source>Add Base Types to Diagram</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਬੇਸ ਟਾਈਪ ਡਾਇਗ੍ਰਾਮ ਵਿੱਚ ਜੋੜੋ</target>
+        <note>The title of the action app.dependencyMap.diagramAddBases, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DiagramAddDerived">
+        <source>Add Derived Types to Diagram</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਡਿਰਾਈਵਡ ਟਾਈਪ ਡਾਇਗ੍ਰਾਮ ਵਿੱਚ ਜੋੜੋ</target>
+        <note>The title of the action app.dependencyMap.diagramAddDerived, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DiagramAddHeld">
+        <source>Add Held Types to Diagram</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਰੱਖੇ ਗਏ ਟਾਈਪ ਡਾਇਗ੍ਰਾਮ ਵਿੱਚ ਜੋੜੋ</target>
+        <note>The title of the action app.dependencyMap.diagramAddHeld: the types the chosen type's fields and properties hold.</note>
+      </trans-unit>
+      <trans-unit id="DiagramRemove">
+        <source>Remove from Diagram</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਡਾਇਗ੍ਰਾਮ ਤੋਂ ਹਟਾਓ</target>
+        <note>The title of the action app.dependencyMap.diagramRemove, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DiagramSaveAs">
+        <source>Save Diagram As…</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਡਾਇਗ੍ਰਾਮ ਇਸ ਵਜੋਂ ਸੰਭਾਲੋ…</target>
+        <note>The title of the action app.dependencyMap.diagramSaveAs, which asks where to write a .cd file.</note>
+      </trans-unit>
+      <trans-unit id="DiagramClose">
+        <source>Close Diagram</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਡਾਇਗ੍ਰਾਮ ਬੰਦ ਕਰੋ</target>
+        <note>The title of the action app.dependencyMap.diagramClose: the Dependency Map shows the whole map again.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

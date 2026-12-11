@@ -3022,6 +3022,21 @@ Las bases de datos que designan sus archivos</target>
         <target state="translated" state-qualifier="leveraged-mt">Solo la persona conecta un agente a Passenger o lo desconecta, lo que cambia la configuración propia del agente: pídaselo, en {place}</target>
         <note>An attached agent's input into the question that connects or disconnects an AI agent, or into the question offering to connect the agents found: only the person answers it. {place} is the Settings page, as Settings | Agents.</note>
       </trans-unit>
+      <trans-unit id="NoDiagramShown">
+        <source>No class diagram is shown: Show in Class Diagram opens one</source>
+        <target state="translated" state-qualifier="leveraged-mt">No se muestra ningún diagrama de clases: Mostrar en diagrama de clases abre uno</target>
+        <note>An action of a class diagram where the Dependency Map shows none.</note>
+      </trans-unit>
+      <trans-unit id="NoDiagramTypeChosen">
+        <source>No type of the class diagram is chosen</source>
+        <target state="translated" state-qualifier="leveraged-mt">No se eligió ningún tipo del diagrama de clases</target>
+        <note>An action on a class diagram's type where none is chosen.</note>
+      </trans-unit>
+      <trans-unit id="DiagramTypeNotInCode">
+        <source>The type is no longer in the code</source>
+        <target state="translated" state-qualifier="leveraged-mt">El tipo ya no está en el código</target>
+        <note>Adding a class diagram type's related types where the code no longer declares it.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

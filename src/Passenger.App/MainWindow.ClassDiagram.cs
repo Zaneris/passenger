@@ -1,0 +1,377 @@
+using Passenger.App.DependencyMap;
+using Passenger.App.Editors;
+using Passenger.App.Workspace;
+using Passenger.Core;
+using Passenger.Editor;
+using Passenger.Lsp;
+using Passenger.Roslyn.Extension;
+using Passenger.Text;
+using Passenger.Xaml.Features;
+
+namespace Passenger.App;
+
+/// <summary>A class diagram in the Dependency Map: Show in Class Diagram shows the type at the caret, the Explorer's C# file's
+/// or the map's chosen node's in the diagram shown (a new one where none is), or opens a .cd file as one; its chosen type's
+/// bases, derived types or held types are added by one action each. Every change is made to the diagram's text: an unsaved
+/// diagram's in memory, a .cd's as one command of global Undo, written as Class Designer writes it and keeping all else of
+/// the file. The diagram follows its file as it changes, in an editor or on disk.</summary>
+public partial class MainWindow
+{
+    private Func<Task<string?>>? pickDiagramSave;
+
+    /// <summary>The class diagram read again from its file once a change to it rests.</summary>
+    private Debounce? diagramFollowing;
+
+    /// <summary>Asks the person where to save the class diagram; null where they chose nowhere.</summary>
+    public Func<Task<string?>> PickDiagramSave
+    {
+        get => pickDiagramSave ?? PickDiagramSaveAsync;
+        set => pickDiagramSave = value;
+    }
+
+    /// <summary>The kinds of type added beside a diagram's chosen type.</summary>
+    private enum Related
+    {
+        Bases,
+        Derived,
+        Held,
+    }
+
+    private void AddClassDiagram()
+    {
+        diagramFollowing = new Debounce(Passenger.App.Editors.TypingPauses.DependencyMap, FollowDiagramFileAsync);
+        Editors.Opened += (_, document) =>
+        {
+            if (document.Path is { } path && ClassDiagramFile.Is(path))
+            {
+                document.Text.Changed += (_, _) =>
+                {
+                    if (dependencyMap?.Diagram is { Path: { } shown } && PathNames.Same(shown, path))
+                    {
+                        diagramFollowing.Restart();
+                    }
+                };
+            }
+        };
+        actions!.Add(new IdeAction(AppActions.ShowInClassDiagram, ActionTitles.ShowInClassDiagram, ActionGroups.Ide, context => IdeErrors.Observe(ShowInClassDiagramAsync(context)))
+        {
+            WhyNot = _ => session.CSharp is null ? Refusals.CSharpNotRunningSentence : null,
+            Menus = [new MenuPlace("Navigate", 2, 12)],
+        });
+        AddDiagramAction(AppActions.DiagramAddBases, ActionTitles.DiagramAddBases, () => AddRelatedAsync(AppActions.DiagramAddBases, Related.Bases));
+        AddDiagramAction(AppActions.DiagramAddDerived, ActionTitles.DiagramAddDerived, () => AddRelatedAsync(AppActions.DiagramAddDerived, Related.Derived));
+        AddDiagramAction(AppActions.DiagramAddHeld, ActionTitles.DiagramAddHeld, () => AddRelatedAsync(AppActions.DiagramAddHeld, Related.Held));
+        AddDiagramAction(AppActions.DiagramRemove, ActionTitles.DiagramRemove, RemoveFromDiagramAsync);
+        AddDiagramAction(AppActions.DiagramSaveAs, ActionTitles.DiagramSaveAs, SaveDiagramAsAsync);
+        AddDiagramAction(AppActions.DiagramClose, ActionTitles.DiagramClose, () =>
+        {
+            DependencyMapWindow.CloseDiagram();
+            return Task.CompletedTask;
+        });
+    }
+
+    private void AddDiagramAction(string id, Words title, Func<Task> run) => actions!.Add(new IdeAction(id, title, ActionGroups.Ide, _ => IdeErrors.Observe(run()))
+    {
+        WhyNot = _ => id is AppActions.DiagramAddBases or AppActions.DiagramAddDerived or AppActions.DiagramAddHeld && session.CSharp is null
+            ? Refusals.CSharpNotRunningSentence : dependencyMap is null ? Refusals.NoDiagramShown : dependencyMap.WhyNotDiagram(id),
+    });
+
+    /// <summary>Show in Class Diagram: a .cd (the Explorer's, else the editor's) opened as the diagram shown; else the type
+    /// the map's chosen node is or is in, the Explorer's C# file's first, or the one at the editor's caret, added to the
+    /// diagram shown (a new one where none is) and chosen there; null once shown, else why not, refused.</summary>
+    public async Task<Words?> ShowInClassDiagramAsync(ActionContext context)
+    {
+        if (session.CSharp is not { } csharp)
+        {
+            return Refused(Refusals.CSharpNotRunningSentence);
+        }
+        bool fromMap = context.ToolWindow?.Id == ToolWindowIds.DependencyMap;
+        string? file = fromMap ? null : context.ExplorerRow is { } row ? row.Path : context.File?.Path;
+        if (file is not null && ClassDiagramFile.Is(file))
+        {
+            return await OpenDiagramAsync(file);
+        }
+        if (!csharp.IsReady)
+        {
+            return Refused(csharp.Unready(MapWords.TheDependencyMap));
+        }
+        OpenDocument? shown = Editors.Active;
+        int caret = Editors.CodeEditor.Selections.Primary.Caret;
+        using Working? work = actions!.Work.Begin(AppActions.ShowInClassDiagram, MapWords.Reading);
+        if (work is null)
+        {
+            return Refused(actions.Work.Busy(AppActions.ShowInClassDiagram));
+        }
+        try
+        {
+            string? id = fromMap
+                ? context.Row is MapNode chosen ? DependencyMapView.TypeIdOf(chosen) : null
+                : (context.ExplorerRow is { } explorer ? await MapPathOfAsync(csharp, explorer) : await MapPathAtCaretAsync(csharp, shown, caret))?.LastOrDefault(i => DependencyIds.Read(i) is { Level: 2 });
+            DiagramFound found = id is null ? new DiagramFound([], []) : await csharp.DiagramAsync([new DiagramTypeAsked(null, Id: id)]);
+            if (found.Types is not [{ } type])
+            {
+                work.Tell(false, MapWords.NoTypeHere);
+                return Refused(MapWords.NoTypeHere);
+            }
+            ShowToolWindow(ToolWindowIds.DependencyMap);
+            DependencyMapView view = DependencyMapWindow;
+            if (view.Diagram is null)
+            {
+                await view.ShowDiagramAsync(new MapDiagram(null, ClassDiagramFile.Empty("\r\n")), DiagramTypesAsync);
+            }
+            Words? refused = await AddToDiagramAsync(view.Diagram!, [type], beside: null, above: false);
+            if (refused is null)
+            {
+                ChooseInDiagram(type.Name);
+            }
+            work.Tell(refused is null, refused ?? MapWords.TypeShown(Words.Verbatim(type.Shown)));
+            return refused;
+        }
+        catch (LanguageServerFailed failed)
+        {
+            work.Tell(false, failed.Why);
+            return Refused(failed.Why);
+        }
+    }
+
+    /// <summary>A .cd file opened as the class diagram shown, its types asked of the code; null once shown, else why not.</summary>
+    public async Task<Words?> OpenDiagramAsync(string path)
+    {
+        OpenTexts texts = Editors.Texts();
+        string? text = await BackgroundWork.Run(() => texts.Text(path));
+        if (ReadDiagram(path, text) is not { } diagram)
+        {
+            return MapWords.NoDiagramFile(Words.Verbatim(Path.GetFileName(path)));
+        }
+        ShowToolWindow(ToolWindowIds.DependencyMap);
+        return await DependencyMapWindow.ShowDiagramAsync(diagram, DiagramTypesAsync);
+    }
+
+    /// <summary>A diagram of a .cd's text; none, said, where the text is none or no class diagram.</summary>
+    private MapDiagram? ReadDiagram(string path, string? text)
+    {
+        if (text is null)
+        {
+            Refuse(MapWords.NoDiagramFile(Words.Verbatim(Path.GetFileName(path))));
+            return null;
+        }
+        try
+        {
+            return new MapDiagram(path, text);
+        }
+        catch (Exception unread) when (unread is System.Xml.XmlException or MalformedException)
+        {
+            Refuse(MapWords.DiagramUnread(Words.Verbatim(Path.GetFileName(path)), RefusedException.Of(unread)));
+            return null;
+        }
+    }
+
+    /// <summary>A class diagram's types asked of the server running now, refused while it is not ready.</summary>
+    private async Task<DiagramFound> DiagramTypesAsync(IReadOnlyList<DiagramTypeAsked> asked)
+    {
+        if (session.CSharp is not { IsReady: true } csharp)
+        {
+            throw new RefusedException(session.CSharp?.Unready(MapWords.TheDependencyMap) ?? Refusals.CSharpNotRunningSentence);
+        }
+        return await csharp.DiagramAsync(asked);
+    }
+
+    /// <summary>The class diagram's file read again where it changed from the text shown.</summary>
+    private async Task FollowDiagramFileAsync()
+    {
+        if (dependencyMap?.Diagram is not { Path: { } path } shown)
+        {
+            return;
+        }
+        OpenTexts texts = Editors.Texts();
+        string? text = await BackgroundWork.Run(() => texts.Text(path));
+        if (dependencyMap.Diagram != shown || text is null || text == shown.Text || ReadDiagram(path, text) is not { } read)
+        {
+            return;
+        }
+        await dependencyMap.ShowDiagramAsync(read);
+    }
+
+    /// <summary>The class diagram's file changed on disk (or every file may have): read again once it rests.</summary>
+    private void DiagramFilesChanged(IEnumerable<string> paths, bool every)
+    {
+        if (dependencyMap?.Diagram is { Path: { } shown } && (every || paths.Any(p => PathNames.Same(p, shown))))
+        {
+            diagramFollowing?.Restart();
+        }
+    }
+
+    /// <summary>Types added to a class diagram beside one of its types (above it, or under it), each as wide as its members
+    /// need, the first of a new diagram at its top left; those it shows already passed over. Null once added, else why not.</summary>
+    private async Task<Words?> AddToDiagramAsync(MapDiagram diagram, IReadOnlyList<DiagramType> types, MapNode? beside, bool above)
+    {
+        DependencyMapView view = DependencyMapWindow;
+        HashSet<string> there = [.. diagram.File.Shapes.Select(s => s.Name), .. diagram.Found.OfType<DiagramType>().Select(t => t.Name)];
+        List<DiagramType> adding = [.. types.Where(t => !there.Contains(t.Name)).DistinctBy(t => t.Name)];
+        if (adding.Count == 0)
+        {
+            return null;
+        }
+        MapBox? from = beside is not null && view.Picture.Boxes.TryGetValue(beside, out MapBox box) ? box : null;
+        List<double> widths = [.. adding.Select(view.Picture.WidthFor)];
+        IReadOnlyList<(double X, double Y)> places = ClassDiagramLayout.PlacesBeside([.. view.Picture.Boxes.Where(b => b.Key.Parent is null).Select(b => b.Value)], from, widths, above);
+        IReadOnlyList<DiagramChange> changes = [.. adding.Select((t, i) => new DiagramChange.Add(ElementOf(t.Kind), t.Name, places[i].X, places[i].Y,
+            widths[i] / ClassDiagramFile.Inch, t.File))];
+        return await ChangeDiagramAsync(diagram, changes);
+    }
+
+    /// <summary>A .cd's element for a type of a kind.</summary>
+    private static string ElementOf(string kind) => kind switch
+    {
+        "interface" => "Interface",
+        "struct" => "Struct",
+        "enum" => "Enum",
+        "delegate" => "Delegate",
+        _ => "Class",
+    };
+
+    /// <summary>The diagram's type of a name chosen, in the tree and the picture.</summary>
+    private void ChooseInDiagram(string name)
+    {
+        DependencyMapView view = DependencyMapWindow;
+        if (view.Diagram is { } diagram && diagram.File.Shapes.Select((s, i) => (s, i)).FirstOrDefault(s => s.s.Name == name || diagram.Found[s.i]?.Name == name) is ({ } shape, _)
+            && view.Graph[MapDiagram.IdOf(shape.Name)] is { } node)
+        {
+            view.Choose(node, fromPicture: false);
+        }
+    }
+
+    /// <summary>Changes made to a class diagram's text, the names of the types the code renamed or moved written with them:
+    /// an unsaved diagram's in memory, a .cd's as one command of Undo, and the diagram shown again from it. Null once made,
+    /// else why not, refused, the diagram shown again as it was.</summary>
+    private async Task<Words?> ChangeDiagramAsync(MapDiagram diagram, IReadOnlyList<DiagramChange> changes)
+    {
+        DependencyMapView view = DependencyMapWindow;
+        IReadOnlyList<DiagramChange> all = [.. diagram.Followed, .. changes];
+        Words? refused;
+        try
+        {
+            if (diagram.Path is not { } path)
+            {
+                return await view.ShowDiagramAsync(new MapDiagram(null, ClassDiagramFile.Changed(diagram.Text, all)));
+            }
+            refused = await Assist.ApplyFileChangesAsync(MapWords.DiagramChanged(Words.Verbatim(Path.GetFileName(path))),
+                [new XamlFileChange(path, text => [TextEdit.Between(text, ClassDiagramFile.Changed(text, all))])]);
+            if (refused is null)
+            {
+                await FollowDiagramFileAsync();
+                return null;
+            }
+        }
+        catch (Exception unread) when (unread is System.Xml.XmlException or MalformedException)
+        {
+            refused = MapWords.DiagramUnread(Words.Verbatim(DependencyMapView.DiagramName(diagram)), RefusedException.Of(unread));
+        }
+        Refuse(refused);
+        if (view.Diagram == diagram)
+        {
+            await view.ShowDiagramAsync(diagram);
+        }
+        return refused;
+    }
+
+    /// <summary>Add Base Types, Add Derived Types or Add Held Types to Diagram: the solution's types the chosen type derives
+    /// from (under it), that derive from it (above it, as what uses a type stands above it) or that its fields and
+    /// properties hold (under it), those the diagram lacks, added.</summary>
+    private async Task AddRelatedAsync(string action, Related related)
+    {
+        DependencyMapView view = DependencyMapWindow;
+        if (session.CSharp is not { } csharp || view.Diagram is not { } diagram || view.DiagramType() is not { } node || diagram.FoundOf(node) is not { } type)
+        {
+            return;
+        }
+        using Working? work = actions!.Work.Begin(action, MapWords.Reading);
+        if (work is null)
+        {
+            Refuse(actions.Work.Busy(action));
+            return;
+        }
+        try
+        {
+            IReadOnlyList<string> names = related switch
+            {
+                Related.Bases => type.Bases,
+                Related.Held => [.. type.Members.Select(m => m.Holds).OfType<string>().Distinct(StringComparer.Ordinal)],
+                _ => (await csharp.DiagramAsync([new DiagramTypeAsked(type.Name)], derivedOf: type.Name)).Derived,
+            };
+            HashSet<string> there = [.. diagram.File.Shapes.Select(s => s.Name), .. diagram.Found.OfType<DiagramType>().Select(t => t.Name)];
+            List<string> adding = [.. names.Where(n => !there.Contains(n))];
+            if (adding.Count == 0)
+            {
+                Words none = related switch
+                {
+                    Related.Bases => MapWords.NoBaseToAdd(Words.Verbatim(type.Shown)),
+                    Related.Held => MapWords.NoHeldToAdd(Words.Verbatim(type.Shown)),
+                    _ => MapWords.NoDerivedToAdd(Words.Verbatim(type.Shown)),
+                };
+                work.Tell(false, none);
+                Refuse(none);
+                return;
+            }
+            DiagramFound found = await csharp.DiagramAsync([.. adding.Select(n => new DiagramTypeAsked(n))]);
+            List<DiagramType> types = [.. found.Types.OfType<DiagramType>()];
+            if (await AddToDiagramAsync(diagram, types, node, above: related == Related.Derived) is { } refused)
+            {
+                work.Tell(false, refused);
+                return;
+            }
+            Words added = MapWords.TypesAdded(types.Count);
+            Say(added);
+            work.Tell(true, added);
+        }
+        catch (LanguageServerFailed failed)
+        {
+            work.Tell(false, failed.Why);
+            Refuse(failed.Why);
+        }
+    }
+
+    /// <summary>Remove from Diagram: the chosen type taken out of the class diagram, its code left as it is.</summary>
+    private async Task RemoveFromDiagramAsync()
+    {
+        DependencyMapView view = DependencyMapWindow;
+        if (view.Diagram is { } diagram && view.DiagramType() is { } node && diagram.ShapeOf(node) is { } shape)
+        {
+            await ChangeDiagramAsync(diagram, [new DiagramChange.Remove(shape.Name)]);
+        }
+    }
+
+    /// <summary>Save Diagram As: the class diagram written where the person names, as one step of Undo where that is the
+    /// folder's, then shown as that file's.</summary>
+    private async Task SaveDiagramAsAsync()
+    {
+        if (dependencyMap?.Diagram is not { } diagram || await PickDiagramSave() is not { } path)
+        {
+            return;
+        }
+        string text;
+        try
+        {
+            text = ClassDiagramFile.Changed(diagram.Text, diagram.Followed);
+        }
+        catch (Exception unread) when (unread is System.Xml.XmlException or MalformedException)
+        {
+            Refuse(MapWords.DiagramNotSaved(RefusedException.Of(unread)));
+            return;
+        }
+        if (await ExportAsync(MapWords.DiagramChanged(Words.Verbatim(Path.GetFileName(path))), path, text) is { } refused)
+        {
+            Refuse(MapWords.DiagramNotSaved(refused));
+            return;
+        }
+        OpenTexts texts = Editors.Texts();
+        if (ReadDiagram(path, await BackgroundWork.Run(() => texts.Text(path))) is { } saved && dependencyMap.Diagram == diagram)
+        {
+            await dependencyMap.ShowDiagramAsync(saved);
+        }
+        Say(MapWords.DiagramSaved(Words.Verbatim(Folder is { } folder ? PathNames.Shown(path, folder) : path)));
+    }
+
+    private async Task<string?> PickDiagramSaveAsync() => await Pickers.SaveAsync(this, ActionTitles.DiagramSaveAs.TrimmedEnd('…'), "ClassDiagram.cd", "cd",
+        Pickers.Type(MapWords.DiagramFileType, ["*" + ClassDiagramFile.Extension]), Folder);
+}

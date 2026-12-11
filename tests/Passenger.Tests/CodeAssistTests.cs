@@ -149,6 +149,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Flow.StepApart("signposts above each type and member count what uses and implements it, a press shows them and Settings turns them off", () => new CodeAssistTests(project), t => t.Signposts_above_each_type_and_member_count_what_uses_and_implements_it_a_press_shows_them_and_settings_turns_them_off());
         Flow.StepApart("a function's cognitive complexity shows in its signpost in its colour, a press showing what each line adds", () => new CodeAssistTests(project), t => t.Complexity_signposts_toggle_the_increments_at_the_line_ends_and_follow_edits());
         Flow.StepApart("the dependency map opens at the caret and reads its nodes and edges as the compiler binds them", () => new CodeAssistTests(project), t => t.The_dependency_map_opens_at_the_caret_and_reads_its_nodes_and_edges_as_the_compiler_binds_them());
+        Flow.StepApart("a class diagram in the map lists its types' members and lines, adds derived and held types, saves as a .cd and reopens as saved, and keeps a Visual Studio .cd whole but for a move",
+            () => new CodeAssistTests(project), t => t.A_class_diagram_lists_its_types_members_and_lines_adds_related_types_saves_as_a_cd_and_keeps_a_visual_studio_cd_whole_but_for_a_move());
     }
 
     /// <summary>Reformat Code of a method, on save as one step of Undo or turned off, changes only its own file and
@@ -4420,6 +4422,129 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         AnswersOutOfTurn();
 
         static string? TipOf(Control row) => row.GetVisualDescendants().Prepend(row).OfType<Control>().Select(c => ToolTip.GetTip(c)).OfType<string>().FirstOrDefault();
+    }
+
+    /// <summary>Show in Class Diagram at Figure lists its methods in their compartment with their types; Add Derived Types
+    /// adds Disc joined to it by inheritance, Add Held Types the Point Disc holds an array of, by a collection's line; a .cd
+    /// saved, closed and opened again shows the diagram as it was. Visual Studio's .cd opens with its types where it places
+    /// them, the one no longer in the code said, and a type dragged changes its file in that place alone; an agent's
+    /// dependencies reads the diagram.</summary>
+    private void A_class_diagram_lists_its_types_members_and_lines_adds_related_types_saves_as_a_cd_and_keeps_a_visual_studio_cd_whole_but_for_a_move()
+    {
+        MainWindow window = project.Open("Figures.cs");
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        // Disc made to hold Points, which the diagram shows as a collection's line.
+        const string corners = " public Point[] Corners = new Point[0];";
+        Ui.PlaceAfter(editor, "public double Radius { get; set; }");
+        window.KeyTextInput(corners);
+        Ui.Settle();
+        Ui.PlaceAfter(editor, "class Fig");
+        Hearing heard = ActionWork.Hear();
+        Assert.Null(window.Actions.Run(AppActions.ShowInClassDiagram)?.Shown);
+        heard.Ran();
+        Ui.Await(heard.DoneAsync(default), "Show in Class Diagram's work to end");
+        Assert.Equal((false, "Figure is shown in the class diagram"), (heard.Outcome?.Failed, heard.Outcome?.Said.English));
+        DependencyMapView map = window.DependencyMapWindow;
+        Ui.WaitFor(() => map.Diagram is { Read: true } && !map.IsReading, () => $"the class diagram read, not {map.Said}");
+        Assert.Equal(["Figure class", "  Methods compartment", "    Perimeter() method · double · public", "    Describe(string) method · string · public"], Rows());
+        Assert.Equal("Figure", map.Chosen?.Name);
+        Assert.True(map.Picture.Boxes.ContainsKey(map.Graph.Roots[0].Children![0].Children![0]), "Perimeter's row stands in the picture");
+
+        // Its derived types, then what Disc holds, each added by one action and joined to what it was added beside.
+        Run(AppActions.DiagramAddDerived, "1 type added to the class diagram");
+        map.Choose(map.Graph.Roots.Single(r => r.Name == "Disc"), fromPicture: false);
+        Run(AppActions.DiagramAddHeld, "1 type added to the class diagram");
+        Assert.Equal(["Figure", "Disc", "Point"], map.Graph.Roots.Select(r => r.Name));
+        Assert.Equal(["Disc -> Figure: inherits", "Corners -> Point: fieldType many"], Lines());
+        Assert.Contains("    Corners field · Point[] · public", Rows());
+        Assert.Null(map.MissingSaid);
+
+        // Saved as a .cd in the project's folder, where an agent's tools reach, put away, and opened again as it was.
+        string folder = Directory.CreateDirectory(project.PathOf("Diagrams")).FullName;
+        string saved = Path.Combine(folder, "Figures.cd");
+        window.PickDiagramSave = () => Task.FromResult<string?>(saved);
+        window.Actions.Run(AppActions.DiagramSaveAs);
+        Ui.WaitFor(() => map.Diagram?.Path is { } at && PathNames.Same(at, saved) && File.Exists(saved), () => $"the diagram saved as {saved}");
+        Dictionary<string, Rect> placed = Placed();
+        string[] rows = Rows();
+        window.Actions.Run(AppActions.DiagramClose);
+        Ui.WaitFor(() => map.Diagram is null, "the diagram closed");
+        Ui.Await(window.OpenDiagramAsync(saved), "Figures.cd opened");
+        Ui.WaitFor(() => map.Diagram is { Read: true } && !map.IsReading, "Figures.cd read");
+        Ui.Settle();
+        Assert.Equal(rows, Rows());
+        Assert.Equal(placed, Placed());
+
+        // A .cd as Visual Studio writes it: its types where it places them, the one no longer in the code said.
+        string designed = "﻿<?xml version=\"1.0\" encoding=\"utf-8\"?>\r\n<ClassDiagram MajorVersion=\"1\" MinorVersion=\"1\">\r\n"
+            + "  <Comment CommentText=\"Shapes &amp; more\">\r\n    <Position X=\"6.5\" Y=\"0.5\" Height=\"0.75\" Width=\"1.7\" />\r\n  </Comment>\r\n"
+            + "  <Class Name=\"Square\">\r\n    <Position X=\"2.5\" Y=\"0.5\" Width=\"1.5\" />\r\n    <TypeIdentifier>\r\n"
+            + "      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>\r\n      <FileName>Shapes.cs</FileName>\r\n    </TypeIdentifier>\r\n  </Class>\r\n"
+            + "  <Class Name=\"Hexagon\">\r\n    <Position X=\"4.5\" Y=\"0.5\" Width=\"1.5\" />\r\n    <TypeIdentifier>\r\n"
+            + "      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>\r\n      <FileName>Hexagon.cs</FileName>\r\n    </TypeIdentifier>\r\n  </Class>\r\n"
+            + "  <Interface Name=\"IShape\">\r\n    <Position X=\"0.5\" Y=\"0.5\" Width=\"1.5\" />\r\n    <TypeIdentifier>\r\n"
+            + "      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>\r\n      <FileName>Shapes.cs</FileName>\r\n    </TypeIdentifier>\r\n  </Interface>\r\n"
+            + "  <Font Name=\"Segoe UI\" Size=\"9\" />\r\n</ClassDiagram>";
+        string shapes = Path.Combine(folder, "Shapes.cd");
+        File.WriteAllBytes(shapes, Encoding.UTF8.GetBytes(designed));
+        Ui.Await(window.OpenDiagramAsync(shapes), "Shapes.cd opened");
+        Ui.WaitFor(() => map.Diagram is { Read: true } && !map.IsReading, "Shapes.cd read");
+        Ui.Settle();
+        MapNode square = map.Graph.Roots.Single(r => r.Name == "Square");
+        MapNode shape = map.Graph.Roots.Single(r => r.Name == "IShape");
+        Assert.Equal((ClassDiagramLayout.Margin + 240, ClassDiagramLayout.Margin + 48, 144.0), (map.Picture.Boxes[square].X, map.Picture.Boxes[square].Y, map.Picture.Boxes[square].Width));
+        Assert.Equal((ClassDiagramLayout.Margin + 48, ClassDiagramLayout.Margin + 48), (map.Picture.Boxes[shape].X, map.Picture.Boxes[shape].Y));
+        Assert.Equal(["Hexagon"], map.Diagram!.Missing);
+        Assert.Equal("No longer in the code: Hexagon. The diagram keeps it until removed", map.MissingSaid);
+        Assert.Contains("Hexagon class · not in the code", Rows());
+        Assert.Equal(["Square -> IShape: implements"], Lines());
+
+        // Square dragged half an inch to the right: its place in the file changes, and nothing else.
+        Rect box = map.Picture.Shown(square)!.Value;
+        Point from = map.Picture.TranslatePoint(new Point(box.X + (box.Width / 2), box.Y + (10 * map.Picture.Zoom)), window)!.Value;
+        Ui.Drag(window, from, from + new Vector(48 * map.Picture.Zoom, 0));
+        string moved = designed.Replace("<Position X=\"2.5\" Y=\"0.5\" Width=\"1.5\" />", "<Position X=\"3\" Y=\"0.5\" Width=\"1.5\" />", StringComparison.Ordinal);
+        // Its mark of UTF-8 kept too, which ReadAllText leaves out.
+        byte[] expected = Encoding.UTF8.GetBytes(moved);
+        Ui.WaitFor(() => File.ReadAllBytes(shapes).AsSpan().SequenceEqual(expected), () => $"Shapes.cd with Square moved half an inch and nothing else changed, not:\n{File.ReadAllText(shapes)}");
+        Ui.WaitFor(() => map.Diagram?.File.Shapes.Single(s => s.Name == "Square").Place?.X == 3, "the diagram following its file");
+
+        // An agent reads the diagram's types, members and lines.
+        Passenger.App.Mcp.DependencyLevel level = Ui.Await(new Passenger.App.Mcp.PassengerTools(window).Dependencies(shapes), "an agent's read of Shapes.cd");
+        Assert.Equal(["Square class", "Sides property public int", "Hexagon class missing", "IShape interface", "Sides property public int"],
+            level.Nodes.Select(n => $"{n.Name} {n.Kind}{(n.Detail is { } detail ? $" {detail}" : string.Empty)}{(n.Missing == true ? " missing" : string.Empty)}"));
+        Assert.Equal([$"{MapDiagram.IdOf("Square")} -> {MapDiagram.IdOf("IShape")}: implements"], level.Edges.Select(e => $"{e.From} -> {e.To}: {string.Join(", ", e.Kinds.Keys)}"));
+
+        window.Actions.Run(AppActions.DiagramClose);
+        Directory.Delete(folder, recursive: true);
+        window.OpenFile(project.PathOf("Figures.cs"));
+        int at = editor.Document.Snapshot.ToString().IndexOf(corners, StringComparison.Ordinal);
+        editor.Select(new TextRange(at, corners.Length));
+        Ui.Press(window, "BACK");
+        Ui.Settle();
+        window.Close();
+
+        void Run(string action, string told)
+        {
+            Hearing work = ActionWork.Hear();
+            Assert.Equal((string?)null, window.Actions.Run(action)?.Shown);
+            work.Ran();
+            Ui.Await(work.DoneAsync(default), $"{action}'s work to end");
+            Assert.Equal((false, told), (work.Outcome?.Failed, work.Outcome?.Said.English));
+            Ui.WaitFor(() => map.Diagram is { Read: true } && !map.IsReading, () => $"the class diagram read after {action}");
+            Ui.Settle();
+        }
+
+        string[] Rows() => [.. map.Rows.Select(r => $"{new string(' ', r.Depth * 2)}{MapWords.NameOf(r.Node).Shown} {r.Node.Kind}{RowDetail(r.Node)}")];
+
+        string RowDetail(MapNode node) => map.Diagram?.MemberOf(node) is { } member ? $" · {member.Type} · {member.Access}"
+            : map.Diagram?.IsMissing(node) == true ? " · not in the code" : string.Empty;
+
+        string[] Lines() => [.. map.Diagram!.Lines.Select(l => $"{Name(l.From)} -> {Name(l.To)}: {l.Kind}{(l.Many ? " many" : string.Empty)}")];
+
+        string Name(string id) => map.Graph[id]?.Name ?? id;
+
+        Dictionary<string, Rect> Placed() => map.Graph.Roots.ToDictionary(r => r.Name, r => map.Picture.Boxes[r] is var b ? new Rect(b.X, b.Y, b.Width, b.Height) : default);
     }
 
     /// <summary>A map's answers taken as they stand when they come: an older read of the projects after a newer one passed

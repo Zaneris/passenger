@@ -504,3 +504,5 @@ Microsoft's Turkish would not write.
 | Vim mode's own errors | E-numbers kept, words Passenger's own |  | never Vim's own Turkish catalog |
 | Applications folder (macOS); Finder | Uygulamalar klasörü; Finder |  | macOS's own Turkish name for the folder; UpdatesWords, Translocated |
 | display (X's, which a window opens on); desktop session; X forwarding | ekran; masaüstü oturumu; X yönlendirmesi |  | CommandLineWords, NoDisplaySet |
+| class diagram (a .cd file, shown in the Dependency Map) | sınıf diyagramı |  | MapWords, DiagramHeading |
+| compartment (a type's box's group of fields, properties, methods or events) | bölme |  | MapWords, KindCompartment |
