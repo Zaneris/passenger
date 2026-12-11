@@ -43,13 +43,71 @@ public partial class FindBar : UserControl
 
     /// <summary>A row's parts laid out by the shared row that wraps (ToolFlow): its field first, <see cref="FieldWidth"/> wide
     /// where there is room and down to its typing room where not, what follows it after it, or on a row below.</summary>
-    private static void Flowing(Panel row, Control field, double typing, params Control[] after)
+    private static Flowed Flowing(Panel row, Control field, double typing, params Control[] after)
     {
         row.Children.Clear();
         ToolWindows.ToolFlow.SetFills(field, new ToolWindows.ToolLayout.Fills(typing, FieldWidth));
         ToolWindows.ToolFlow flow = new() { Spacing = Gaps.Normal, Children = { field } };
         flow.Children.AddRange(after);
         row.Children.Add(flow);
+        return new Flowed(field, typing, after, flow.Spacing);
+    }
+
+    /// <summary>A row <see cref="Flowing"/> laid out: its field, the least it types in, and what follows it.</summary>
+    private sealed record Flowed(Control Field, double Typing, Control[] After, double Spacing)
+    {
+        /// <summary>The room what follows the field takes beside it, measured as it would stand.</summary>
+        public double AfterWidth()
+        {
+            double width = 0;
+            foreach (Control part in After.Where(p => p.IsVisible))
+            {
+                part.Measure(Size.Infinity);
+                width += Spacing + part.DesiredSize.Width;
+            }
+            return width;
+        }
+
+        /// <summary>The field up to <paramref name="most"/> wide, and what follows it on a row below in a bar narrower than
+        /// <paramref name="breaksUnder"/>.</summary>
+        public void Hold(double most, double breaksUnder)
+        {
+            ToolWindows.ToolLayout.Fills fills = new(Typing, Math.Max(Typing, most));
+            if (Field.GetValue(ToolWindows.ToolFlow.FillsProperty) != fills)
+            {
+                ToolWindows.ToolFlow.SetFills(Field, fills);
+            }
+            if (After.Length > 0 && After[0].GetValue(ToolWindows.ToolFlow.BreaksUnderProperty) != breaksUnder)
+            {
+                ToolWindows.ToolFlow.SetBreaksUnder(After[0], breaksUnder);
+            }
+        }
+    }
+
+    /// <summary>The query's row and the replacement's.</summary>
+    private readonly Flowed queryRow;
+    private readonly Flowed replaceRow;
+
+    /// <summary>While both rows show, the query's and the replacement's fields stand at one width, so their right edges line
+    /// up whatever follows each: as wide as the wider of what follows them leaves, and both alone on their rows, what
+    /// follows each on a row below, where the bar has too little room for either field and the wider beside it.</summary>
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        double room = availableSize.Width - BarPadding.Left - BarPadding.Right;
+        if (!ReplaceRow.IsVisible || double.IsInfinity(room))
+        {
+            queryRow.Hold(FieldWidth, 0);
+            replaceRow.Hold(FieldWidth, 0);
+        }
+        else
+        {
+            double after = Math.Max(queryRow.AfterWidth(), replaceRow.AfterWidth());
+            double both = Math.Max(queryRow.Typing, replaceRow.Typing) + after;
+            double width = Math.Min(FieldWidth, room - after);
+            queryRow.Hold(width, both);
+            replaceRow.Hold(width, both);
+        }
+        return base.MeasureOverride(availableSize);
     }
 
     private CodeEditor? editor;
@@ -111,8 +169,8 @@ public partial class FindBar : UserControl
         ShownWords.Set(ReplaceButton, ContentControl.ContentProperty, EditorWords.ReplaceOne);
         ShownWords.Set(ReplaceAllButton, ContentControl.ContentProperty, EditorWords.ReplaceAll);
         // In a narrow pane (a console, a diff) each field keeps room to type in, what follows it taking a row below.
-        Flowing(QueryRow, QueryRoom, QueryPadding.Left + TypingRoom + QueryPadding.Right, CountRow, ToolWindows.ToolFlow.Spring(), CloseButton);
-        Flowing(ReplaceRow, ReplaceWith, FieldInsets.Padding.Left + TypingRoom + FieldInsets.Padding.Right, ReplaceButtons);
+        queryRow = Flowing(QueryRow, QueryRoom, QueryPadding.Left + TypingRoom + QueryPadding.Right, CountRow, ToolWindows.ToolFlow.Spring(), CloseButton);
+        replaceRow = Flowing(ReplaceRow, ReplaceWith, FieldInsets.Padding.Left + TypingRoom + FieldInsets.Padding.Right, ReplaceButtons);
         IsVisible = false;
         OptionToggles.Give(MatchCase, OptionToggles.MatchCase);
         OptionToggles.Give(WholeWords, OptionToggles.Words);
