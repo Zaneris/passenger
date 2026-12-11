@@ -6,6 +6,7 @@ using System.Reflection.PortableExecutable;
 using Passenger.Debugger.ExpressionEvaluator.Cil;
 using Passenger.Debugger.Interop;
 using ZLinq;
+using Passenger.Core;
 using Passenger.Dap;
 
 namespace Passenger.Debugger;
@@ -609,7 +610,11 @@ public partial class ModuleMetadataReader : IDisposable
     {
         try
         {
-            SetPdbProvider(_peReader!.ReadEmbeddedPortablePdbDebugDirectoryData(embeddedPdbEntry));
+            if (PortablePdbs.Embedded(_peReader!, embeddedPdbEntry) is not { } embedded)
+            {
+                return false;
+            }
+            SetPdbProvider(embedded);
             SymbolsFrom = Embedded;
             return true;
         }

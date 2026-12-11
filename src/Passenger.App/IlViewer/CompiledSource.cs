@@ -95,8 +95,7 @@ internal sealed record CompiledSource(string Text, IReadOnlyList<CompiledSection
         try
         {
             using AssemblyImage image = new(request.Assembly, PEStreamOptions.PrefetchEntireImage);
-            if (!image.Reader.TryOpenAssociatedPortablePdb(request.Assembly, OpenShared, out MetadataReaderProvider? provider, out _)
-                || provider is null)
+            if (!PortablePdbs.TryOpenAssociated(image.Reader, request.Assembly, OpenShared, out MetadataReaderProvider? provider))
             {
                 return Say(IlWords.NoPdb);
             }

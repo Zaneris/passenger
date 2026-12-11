@@ -1,18 +1,24 @@
+using System.Buffers.Binary;
 using System.IO.Compression;
+using System.Reflection;
+using System.Reflection.Metadata;
+using System.Reflection.Metadata.Ecma335;
+using System.Reflection.PortableExecutable;
 using System.Text;
 using Passenger.Core;
 
 namespace Passenger.UnitTests.Core;
 
 /// <summary>What comes packed from outside Passenger unpacks only to the most its reader takes: a packed stream, a zip's
-/// entry and a PDB's embedded text, however few bytes they are packed in.</summary>
+/// entry, a PDB's embedded text and a module's embedded PDB, however few bytes they are packed in.</summary>
 public sealed class UnpackingTests
 {
     [Fact]
     public void What_comes_packed_unpacks_only_to_the_most_its_reader_takes() => Cases.All(
         ("A packed stream unpacks to its most and the read past it is refused naming it", A_packed_stream_unpacks_to_its_most_and_the_read_past_it_is_refused_naming_it),
         ("A zips entry saying it unpacks past the most is refused unopened and one within it reads whole", A_zips_entry_saying_it_unpacks_past_the_most_is_refused_unopened_and_one_within_it_reads_whole),
-        ("An embedded text saying it inflates past the most or inflating past what it says is read as none", An_embedded_text_saying_it_inflates_past_the_most_or_inflating_past_what_it_says_is_read_as_none));
+        ("An embedded text saying it inflates past the most or inflating past what it says is read as none", An_embedded_text_saying_it_inflates_past_the_most_or_inflating_past_what_it_says_is_read_as_none),
+        ("A modules embedded PDB saying it unpacks past the most is read as none unmade", A_modules_embedded_PDB_saying_it_unpacks_past_the_most_is_read_as_none_unmade));
 
     /// <summary>A gzipped stream of 8 MB of one byte, packed in some kilobytes, reads to the most whole and refuses the read
     /// that would pass it, never having given a byte past the most.</summary>
@@ -75,6 +81,47 @@ public sealed class UnpackingTests
         long before = GC.GetAllocatedBytesForCurrentThread();
         Assert.Null(PortablePdbs.EmbeddedBytes(int.MaxValue, deflated));
         Assert.True(GC.GetAllocatedBytesForCurrentThread() - before < 64 << 10, "An embedded text saying it inflates to 2 GB was made room for before it was refused");
+    }
+
+    /// <summary>A module whose embedded PDB says it unpacks to 2 GB is read as embedding none, by the debugger's read and by
+    /// the search beside it alike, where the library would make room for it all; the same module saying what it holds opens
+    /// its PDB.</summary>
+    private void A_modules_embedded_PDB_saying_it_unpacks_past_the_most_is_read_as_none_unmade()
+    {
+        byte[] module = Module();
+        byte[] vast = [.. module];
+        int header = vast.AsSpan().IndexOf("MPDB"u8);
+        BinaryPrimitives.WriteInt32LittleEndian(vast.AsSpan(header + 4), int.MaxValue);
+
+        using (PEReader said = new(new MemoryStream(module, writable: false)))
+        {
+            DebugDirectoryEntry entry = said.ReadDebugDirectory().Single(e => e.Type == DebugDirectoryEntryType.EmbeddedPortablePdb);
+            using MetadataReaderProvider? embedded = PortablePdbs.Embedded(said, entry);
+            Assert.NotNull(embedded?.GetMetadataReader().DebugMetadataHeader);
+            Assert.True(PortablePdbs.TryOpenAssociated(said, "/nowhere/Shop.dll", _ => null, out MetadataReaderProvider? found), "A module's embedded PDB within the most was not found");
+            found.Dispose();
+        }
+        using PEReader past = new(new MemoryStream(vast, writable: false));
+        Assert.Null(PortablePdbs.Embedded(past, past.ReadDebugDirectory().Single(e => e.Type == DebugDirectoryEntryType.EmbeddedPortablePdb)));
+        Assert.False(PortablePdbs.TryOpenAssociated(past, "/nowhere/Shop.dll", _ => null, out _), "A module's embedded PDB saying it unpacks to 2 GB was opened");
+    }
+
+    /// <summary>A module of no code with its portable PDB embedded, as a build with DebugType embedded makes one.</summary>
+    private static byte[] Module()
+    {
+        MetadataBuilder metadata = new();
+        metadata.AddModule(0, metadata.GetOrAddString("Shop.dll"), metadata.GetOrAddGuid(Guid.NewGuid()), default, default);
+        metadata.AddAssembly(metadata.GetOrAddString("Shop"), new Version(1, 0, 0, 0), default, default, default, AssemblyHashAlgorithm.None);
+        metadata.AddTypeDefinition(default, default, metadata.GetOrAddString("<Module>"), default, MetadataTokens.FieldDefinitionHandle(1), MetadataTokens.MethodDefinitionHandle(1));
+        BlobBuilder pdb = new();
+        PortablePdbBuilder symbols = new(new MetadataBuilder(), metadata.GetRowCounts(), default);
+        BlobContentId id = symbols.Serialize(pdb);
+        DebugDirectoryBuilder debug = new();
+        debug.AddCodeViewEntry("Shop.pdb", id, symbols.FormatVersion);
+        debug.AddEmbeddedPortablePdbEntry(pdb, symbols.FormatVersion);
+        BlobBuilder image = new();
+        new ManagedPEBuilder(PEHeaderBuilder.CreateLibraryHeader(), new MetadataRootBuilder(metadata), new BlobBuilder(), debugDirectoryBuilder: debug).Serialize(image);
+        return image.ToArray();
     }
 
     /// <summary>A stream of so many bytes of one value, gzipped.</summary>

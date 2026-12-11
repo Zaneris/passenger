@@ -1,22 +1,25 @@
 namespace Passenger.Tests;
 
 /// <summary>What Passenger unpacks from outside its own release (a workbook, a package, an extension, a PDB's embedded text,
-/// a feed's gzipped answer, Godot's templates) is unpacked only through Core's held ways, Streams.Unpacking and ZipEntries,
-/// each held to the most its reader takes, so a few packed bytes that unpack without end cost no more than that.</summary>
+/// a module's embedded PDB, a feed's gzipped answer, Godot's templates) is unpacked only through Core's held ways,
+/// Streams.Unpacking, ZipEntries and PortablePdbs, each held to the most its reader takes, so a few packed bytes that
+/// unpack without end cost no more than that.</summary>
 [Collection(Beside.Name)]
 [SameOnEverySystem]
 public sealed class ArchiveRulesTests
 {
-    /// <summary>A packed stream unpacked or an archive read: a decompressing stream, Zstandard's decoder, a zip, a tar, or
-    /// HttpClient unpacking an answer itself.</summary>
-    private const string Unpacks = @"CompressionMode\.Decompress|\bZstandard(Decoder|Stream)\b|\bZipArchive(Entry)?\b|\bZipFile\b|\bTar(Reader|File)\b|\bAutomaticDecompression\b";
+    /// <summary>A packed stream unpacked or an archive read: a decompressing stream, Zstandard's decoder, a zip, a tar,
+    /// HttpClient unpacking an answer itself, or System.Reflection.Metadata unpacking a module's embedded PDB.</summary>
+    private const string Unpacks = @"CompressionMode\.Decompress|\bZstandard(Decoder|Stream)\b|\bZipArchive(Entry)?\b|\bZipFile\b|\bTar(Reader|File)\b|\bAutomaticDecompression\b"
+        + @"|\bReadEmbeddedPortablePdbDebugDirectoryData\b|\bTryOpenAssociatedPortablePdb\b";
 
     /// <summary>The files of src that unpack apart from the held ways, each with why it may.</summary>
     private static readonly (string File, string Why)[] Homes =
     [
         ("src/Passenger.Core/Streams.cs", "the held way for a packed stream"),
         ("src/Passenger.Core/ZipEntries.cs", "the held way for a zip's entries"),
-        ("src/Passenger.Core/PortablePdbs.cs", "inflates an embedded text into the length its blob says, at most MostEmbedded, framework-free for the extension"),
+        ("src/Passenger.Core/PortablePdbs.cs", "inflates an embedded text into the length its blob says, at most MostEmbedded, and opens a module's "
+            + "embedded PDB only once what it says it unpacks to is checked against MostEmbeddedPdb, framework-free for the extension and the WPF inspector"),
         ("src/Passenger.Workspace/GodotBinaryResource.cs", "decodes a resource's blocks into a buffer of the length its header says, at most MostStream"),
         ("src/Passenger.App/Endpoints/EndpointClient.cs", "reads at most MostRead of what HttpClient unpacks"),
         ("src/Passenger.App/Containers/ContainerFilesPane.cs", "reads the tar docker cp writes, packed by nothing, its entry held to Largest"),
@@ -41,7 +44,7 @@ public sealed class ArchiveRulesTests
         List<string> found = SourceFiles.Lines(Unpacks, homes: [.. Homes.Select(h => h.File)]);
         Assert.True(found.Count == 0, "These unpack a stream or read an archive held to no most, so a few packed bytes may unpack until Passenger "
             + "runs out of memory or disk: read a zip through ZipEntries (each entry opened with the most its reader takes), unpack a "
-            + $"stream through Streams.Unpacking:\n{string.Join('\n', found)}");
+            + $"stream through Streams.Unpacking, open a module's PDB through PortablePdbs:\n{string.Join('\n', found)}");
     }
 
     /// <summary>Every home named still unpacks, so one that no longer does is taken off the list rather than left to let a

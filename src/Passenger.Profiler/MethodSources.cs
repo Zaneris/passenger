@@ -133,7 +133,7 @@ public sealed class MethodSources : IDisposable
         try
         {
             pe = new PEReader(File.OpenRead(module));
-            pe.TryOpenAssociatedPortablePdb(module, path => File.Exists(path) ? File.OpenRead(path) : null, out MetadataReaderProvider? pdb, out _);
+            PortablePdbs.TryOpenAssociated(pe, module, path => File.Exists(path) ? File.OpenRead(path) : null, out MetadataReaderProvider? pdb);
             return (pe, pdb);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or BadImageFormatException or InvalidOperationException)

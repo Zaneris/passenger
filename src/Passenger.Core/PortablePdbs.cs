@@ -1,12 +1,15 @@
+using System.Diagnostics.CodeAnalysis;
 using System.IO.Compression;
 using System.Reflection.Metadata;
+using System.Reflection.PortableExecutable;
 using System.Text;
 
 namespace Passenger.Core;
 
 /// <summary>What a build's portable PDB embeds of its sources: the code a source generator wrote is embedded whole, so the
-/// code a program runs is read there as its build made it. Framework-free, since Passenger's extension inside Roslyn's
-/// server compiles it in.</summary>
+/// code a program runs is read there as its build made it; and a module's own portable PDB, beside it or embedded in it,
+/// one embedded opened only once what it says it unpacks to is held to <see cref="MostEmbeddedPdb"/>. Framework-free, since
+/// Passenger's extension inside Roslyn's server and the WPF inspector compile it in.</summary>
 public static class PortablePdbs
 {
     /// <summary>The kind of custom debug information that holds a document's embedded text.</summary>
@@ -15,6 +18,14 @@ public static class PortablePdbs
     /// <summary>The most a document's embedded text unpacks to, 64 MB: as large as the editor opens a file as text
     /// (<c>OpenDocument.LargestText</c>). A PDB from a package or a symbol server saying more is read as embedding none.</summary>
     public const int MostEmbedded = 64 * 1024 * 1024;
+
+    /// <summary>The most a module's embedded PDB unpacks to, 256 MB, where the largest portable PDB a package carries is a few
+    /// megabytes: System.Reflection.Metadata makes room for all a module says before it unpacks a byte, so one saying more is
+    /// read as embedding none.</summary>
+    public const int MostEmbeddedPdb = 256 * 1024 * 1024;
+
+    /// <summary>The signature before an embedded PDB's length and its deflated bytes, "MPDB".</summary>
+    private const uint EmbeddedPdbSignature = 0x4244504D;
 
     /// <summary>Each document of the PDB at <paramref name="pdb"/> whose name <paramref name="named"/> takes and whose text it
     /// embeds, by its name as the PDB records it; none where the PDB is not there, is being written, or is no portable one.</summary>
@@ -76,5 +87,71 @@ public static class PortablePdbs
         using DeflateStream deflate = new(new MemoryStream(rest), CompressionMode.Decompress);
         deflate.ReadExactly(inflated);
         return deflate.ReadByte() < 0 ? inflated : null;
+    }
+
+    /// <summary>A module's embedded portable PDB, opened from its debug directory's <paramref name="entry"/>; null where the
+    /// entry says it unpacks past <see cref="MostEmbeddedPdb"/>.</summary>
+    public static MetadataReaderProvider? Embedded(PEReader module, DebugDirectoryEntry entry) =>
+        UnpacksPast(module, entry) ? null : module.ReadEmbeddedPortablePdbDebugDirectoryData(entry);
+
+    /// <summary>A module's portable PDB as System.Reflection.Metadata finds it, the file beside it its CodeView entry names,
+    /// else the one embedded; where that says it unpacks past <see cref="MostEmbeddedPdb"/>, the file beside it alone, of the
+    /// module's id. <paramref name="open"/> gives a file's stream, null where it is not there.</summary>
+    public static bool TryOpenAssociated(PEReader module, string path, Func<string, Stream?> open, [NotNullWhen(true)] out MetadataReaderProvider? provider)
+    {
+        IReadOnlyList<DebugDirectoryEntry> entries = module.ReadDebugDirectory();
+        if (!entries.Any(e => UnpacksPast(module, e)))
+        {
+            return module.TryOpenAssociatedPortablePdb(path, open, out provider, out _) && provider is not null;
+        }
+        provider = null;
+        foreach (DebugDirectoryEntry entry in entries.Where(e => e.IsPortableCodeView))
+        {
+            CodeViewDebugDirectoryData named = module.ReadCodeViewDebugDirectoryData(entry);
+            // The path is the building system's, either separator its own.
+            string beside = Path.Combine(Path.GetDirectoryName(path) ?? string.Empty, named.Path[(named.Path.LastIndexOfAny(['/', '\\']) + 1)..]);
+            if (open(beside) is not { } stream)
+            {
+                continue;
+            }
+            MetadataReaderProvider read = MetadataReaderProvider.FromPortablePdbStream(stream);
+            bool same = false;
+            try
+            {
+                same = read.GetMetadataReader().DebugMetadataHeader is { } header && new BlobContentId(header.Id) == new BlobContentId(named.Guid, entry.Stamp);
+            }
+            finally
+            {
+                if (!same)
+                {
+                    read.Dispose();
+                }
+            }
+            if (same)
+            {
+                provider = read;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>Whether an embedded PDB's entry says it unpacks past <see cref="MostEmbeddedPdb"/>, read where
+    /// System.Reflection.Metadata reads it (a loaded image's at its address, a file's at its place in the file); an entry it
+    /// cannot read there, or of another kind, is left to the library, which refuses one it cannot read itself.</summary>
+    private static bool UnpacksPast(PEReader module, DebugDirectoryEntry entry)
+    {
+        if (entry.Type != DebugDirectoryEntryType.EmbeddedPortablePdb || entry.DataSize < 8 || !module.IsEntireImageAvailable)
+        {
+            return false;
+        }
+        PEMemoryBlock image = module.GetEntireImage();
+        int at = module.IsLoadedImage ? entry.DataRelativeVirtualAddress : entry.DataPointer;
+        if (at < 0 || at > image.Length - 8)
+        {
+            return false;
+        }
+        BlobReader header = image.GetReader(at, 8);
+        return header.ReadUInt32() == EmbeddedPdbSignature && header.ReadInt32() is < 0 or > MostEmbeddedPdb;
     }
 }

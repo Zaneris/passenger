@@ -31,6 +31,8 @@
     <Compile Include="../Passenger.Inspector/Connection.cs" Link="Connection.cs" />
     <Compile Include="../Passenger.Core/JsonLines.cs" Link="JsonLines.cs" />
     <Compile Include="../Passenger.Core/ApartThreads.cs" Link="ApartThreads.cs" />
+    <!-- A module's own PDB opened as Passenger opens one, what an embedded one unpacks to checked first. -->
+    <Compile Include="../Passenger.Core/PortablePdbs.cs" Link="PortablePdbs.cs" />
     <!-- The system's command key, which an agent's primary holds. -->
     <Compile Include="../Passenger.Core/CommandKey.cs" Link="CommandKey.cs" />
     <!-- The serve loop, the request switch and the words both inspectors answer in, and where the debugger stops them. -->

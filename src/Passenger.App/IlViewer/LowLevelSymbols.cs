@@ -111,8 +111,8 @@ internal static class LowLevelSymbols
     private static FileLink? SourceOf(PEReader image, CompiledSymbol symbol)
     {
         if (symbol.Token.Kind != HandleKind.MethodDefinition
-            || !image.TryOpenAssociatedPortablePdb(symbol.Assembly, path => FoundPaths.File(path) is { } pdb ? OpenShared(pdb) : null,
-                out MetadataReaderProvider? provider, out _) || provider is null)
+            || !PortablePdbs.TryOpenAssociated(image, symbol.Assembly, path => FoundPaths.File(path) is { } pdb ? OpenShared(pdb) : null,
+                out MetadataReaderProvider? provider))
         {
             return null;
         }

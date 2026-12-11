@@ -159,7 +159,7 @@ internal static class Sources
         {
             using FileStream stream = File.OpenRead(location);
             using PEReader pe = new(stream);
-            if (!pe.TryOpenAssociatedPortablePdb(location, path => File.Exists(path) ? File.OpenRead(path) : null, out MetadataReaderProvider? provider, out _) || provider is null)
+            if (!PortablePdbs.TryOpenAssociated(pe, location, path => File.Exists(path) ? File.OpenRead(path) : null, out MetadataReaderProvider? provider))
             {
                 return documents;
             }
