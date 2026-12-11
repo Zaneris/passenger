@@ -145,6 +145,9 @@ public static class AppActions
     // Get Memory Snapshot of the program being profiled: no key of Rider's.
     public const string MemorySnapshot = "app.profiler.memorySnapshot";
 
+    // Profile async operations on or off, the setting's, from the Async page or Find Action: no key of Rider's.
+    public const string ProfileAsyncOperations = "app.profiler.asyncOperations";
+
     // The Live Visual Tree of an app being debugged: no key of Rider's or Visual Studio's.
     public const string ShowLiveTree = "app.showLiveTree";
     public const string SelectElement = "app.liveTree.selectElement";

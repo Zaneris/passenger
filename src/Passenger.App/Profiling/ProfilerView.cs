@@ -156,6 +156,7 @@ public sealed class ProfilerView : DockPanel
         framesPage = new Panel { Children = { frames, game } };
         tasks = new AsyncView();
         tasks.MethodOpened += (_, method) => Open(method.Traced!, method.Code);
+        tasks.ActionRequested += (_, action) => ActionRequested?.Invoke(this, action);
         flame = new FlameGraph();
         flameScroll = new ScrollViewer { Content = flame, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
         kept = new ListBox

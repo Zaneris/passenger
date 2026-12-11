@@ -38,7 +38,7 @@ public sealed class AsyncRow(AsyncNode node, int depth) : Observable, ITreeRow
 /// runs timed from its first await to its end, the longest first, with how much of that they ran and awaited; opened, what
 /// they awaited in turn, each awaited method's own runs under it, so the slowest reads down to the await that made it slow.
 /// Choosing a row marks its stretches on the timeline; opening a method goes to its code. Methods compiled as runtime
-/// async give no task events, which the page says.</summary>
+/// async give no task events, which the page says; a run begun with Profile async operations off offers to turn it on.</summary>
 public sealed class AsyncView : DockPanel
 {
     private const double NumberWidth = 92;
@@ -65,11 +65,25 @@ public sealed class AsyncView : DockPanel
         table.SelectionChanged += (_, _) => Marked?.Invoke(this, Chosen?.Node.Stretches ?? []);
         shown = new BandOverTable(new StackPanel { Children = { summary, unlisted } }, titles, table);
         placeholder = FramesTable.Placeholder(NoneRecorded(null));
+        placeholder.ActionRequested += (_, action) =>
+        {
+            ActionRequested?.Invoke(this, action);
+            placeholder.Offer(RecordsNow?.Invoke() == false ? action : null, ActionTitles.ProfileAsyncOperations);
+        };
         Children.Add(new Panel { Children = { shown, placeholder } });
     }
 
     /// <summary>A method's row opened: its code.</summary>
     public event EventHandler<AsyncMethod>? MethodOpened;
+
+    /// <summary>An action its empty state's link asks for: Profile async operations turned on.</summary>
+    public event EventHandler<string>? ActionRequested;
+
+    /// <summary>Whether a run begun now records the task events, as Settings says; the page offers to turn them on while not.</summary>
+    public Func<bool>? RecordsNow { get; set; }
+
+    /// <summary>What the page says in place of operations offers, or null while it offers nothing.</summary>
+    public string? Offered => placeholder.IsVisible ? placeholder.Offered : null;
 
     /// <summary>Why a run lists no async operations: one begun with Profile async operations off (<paramref name="recorded"/>
     /// false) names that setting's place; any other recorded none, or its trace holds no task events.</summary>
@@ -102,6 +116,7 @@ public sealed class AsyncView : DockPanel
         shown.IsVisible = operations.Count > 0;
         placeholder.IsVisible = operations.Count == 0;
         placeholder.Say(NoneRecorded(snapshot.AsyncRecorded));
+        placeholder.Offer(snapshot.AsyncRecorded == false && RecordsNow?.Invoke() == false ? AppActions.ProfileAsyncOperations : null, ActionTitles.ProfileAsyncOperations);
         ShownWords.Set(summary, TextBlock.TextProperty, operations.Count == 0 ? Words.Verbatim(string.Empty)
             : ProfilingWords.AsyncSummary(operations.Sum(o => o.Count), operations.Count, operations.Sum(o => o.Unended), snapshot.LostEvents));
         foreach (AsyncNode operation in operations)

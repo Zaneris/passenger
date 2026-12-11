@@ -403,7 +403,8 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Waits>, IDisposa
         }
     }
 
-    /// <summary>The Async page of a run whose request awaits a slow call through two async methods: the request is its longest
+    /// <summary>The Async page of a run whose request awaits a slow call through two async methods: a run begun with Profile
+    /// async operations off, as it is at first, says so and turns it on from its link; the next run's request is its longest
     /// operation, mostly awaiting, opened down the awaits that held it, through the two methods to Task.Delay, the slow call,
     /// which is chosen; a row chosen marks its run on the timeline, and a drag across the timeline before the two methods
     /// began narrows the page to what ran then; Enter on the request's row opens its code at its first line.</summary>
@@ -449,10 +450,22 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Waits>, IDisposa
             Ui.Launched(window, window.ProfileAsync(), "the build and the start", TimeSpan.FromMinutes(3));
             Ui.WaitFor(() => window.ProfilerView.Snapshot is not null, "the program's end to show its snapshot", TimeSpan.FromMinutes(2));
             Passenger.App.Profiling.ProfilerView view = window.ProfilerView;
-            Snapshot whole = view.Snapshot!;
+            Snapshot unrecorded = view.Snapshot!;
             view.ShowPage(Passenger.App.Profiling.ProfilerPage.Async);
             Ui.Settle();
             Passenger.App.Profiling.AsyncView page = view.AsyncPage;
+            Assert.True(unrecorded.AsyncRecorded == false && page.Rows.Count == 0 && page.Offered is not null,
+                $"A run begun with Profile async operations off, as it is at first, does not say so and offer to turn it on: {page.Placeholder} (offered: {page.Offered})");
+            Ui.Click(page.GetVisualDescendants().OfType<Button>().Single(b => b.Name == AppActions.ProfileAsyncOperations));
+            Ui.Settle();
+            Assert.True(window.Settings.ProfileAsyncOperations && page.Offered is null,
+                $"The Async page's link left Profile async operations {(window.Settings.ProfileAsyncOperations ? "on" : "off")}, offering {page.Offered}");
+
+            Ui.Launched(window, window.ProfileAsync(), "the second start", TimeSpan.FromMinutes(3));
+            Ui.WaitFor(() => view.Snapshot is { } next && next != unrecorded, "the second run's end to show its snapshot", TimeSpan.FromMinutes(2));
+            Snapshot whole = view.Snapshot!;
+            view.ShowPage(Passenger.App.Profiling.ProfilerPage.Async);
+            Ui.Settle();
             string Listed() => string.Join("; ", page.Rows.Select(r => $"{new string(' ', r.Depth)}{r.Name.English} {r.Node.LongestMs:F0} ms, awaiting {r.Node.AwaitingMs:F0}"));
             Assert.True(whole.AsyncRecorded == true, $"The run recorded no task events, though Profile async operations is on: {page.Placeholder}");
 
@@ -501,6 +514,7 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Waits>, IDisposa
         }
         finally
         {
+            window.ApplySettings(window.Settings with { ProfileAsyncOperations = false });
             window.Close();
         }
     }

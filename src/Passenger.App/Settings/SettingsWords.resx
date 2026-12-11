@@ -705,7 +705,7 @@
     <comment>Settings row label: ProfileAsyncOperations, whether Profile and Attach Profiler take in the runtime's task events, which the Performance Profiler's Async page shows.</comment>
   </data>
   <data name="ProfileAsyncOperationsNote" xml:space="preserve">
-    <value>Profile and Attach Profiler time each async operation from its first await to its end, with its awaits and what it awaited, which the Performance Profiler's Async page shows. The runtime then writes an event and its stack at every await and continuation: on a busy server that makes the program several times slower, and the other pages show that writing too (its time among the hot spots, its wrappers among the allocations), so turn it off to profile those. A run started with it off has no Async page. On at first.</value>
+    <value>Profile and Attach Profiler time each async operation from its first await to its end, with its awaits and what it awaited, which the Performance Profiler's Async page shows. The runtime then writes an event and its stack at every await and continuation: on a busy server that makes the program several times slower, and the other pages show that writing too (its time among the hot spots, its wrappers among the allocations), which is why it is off at first. A run started with it off has no Async page; the page offers to turn it on for the next.</value>
     <comment>Settings row note: ProfileAsyncOperations. Profile and Attach Profiler are actions' titles; Async is the Performance Profiler window's tab.</comment>
   </data>
   <data name="AskBeforeRerunNote" xml:space="preserve">

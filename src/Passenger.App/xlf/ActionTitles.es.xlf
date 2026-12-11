@@ -1797,6 +1797,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Silenciar puntos de interrupción</target>
         <note>The title of the action app.debug.muteBreakpoints, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="ProfileAsyncOperations">
+        <source>Profile Async Operations</source>
+        <target state="translated" state-qualifier="leveraged-mt">Generar perfiles de operaciones asincrónicas</target>
+        <note>The title of the action app.profiler.asyncOperations, as Find Action, the Profiler's Async page and its tips show it; checked while Profile and Attach Profiler record each async operation, the setting of that name, from the next run on.</note>
+      </trans-unit>
       <trans-unit id="JustMyCode">
         <source>Just My Code</source>
         <target state="translated" state-qualifier="leveraged-mt">Solo mi código</target>

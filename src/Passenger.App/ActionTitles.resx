@@ -1448,6 +1448,10 @@
     <value>Mute Breakpoints</value>
     <comment>The title of the action app.debug.muteBreakpoints, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="ProfileAsyncOperations" xml:space="preserve">
+    <value>Profile Async Operations</value>
+    <comment>The title of the action app.profiler.asyncOperations, as Find Action, the Profiler's Async page and its tips show it; checked while Profile and Attach Profiler record each async operation, the setting of that name, from the next run on.</comment>
+  </data>
   <data name="JustMyCode" xml:space="preserve">
     <value>Just My Code</value>
     <comment>The title of the action app.debug.justMyCode, as the menus, Find Action and its tips show it; checked while steps and stops keep to the user's own code. Just My Code is the feature's name.</comment>

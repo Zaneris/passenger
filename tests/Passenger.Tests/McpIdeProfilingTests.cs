@@ -114,6 +114,7 @@ public sealed class McpIdeProfilingTests : McpRig, IClassFixture<RestoredFolders
 
             """);
         await using McpClient client = await Start(["--mcp", Folder], languageServer: false);
+        await Call(client, McpTools.SettingsSet, new() { ["changes"] = new Dictionary<string, object> { ["profileAsyncOperations"] = true } });
         JsonElement profiled = await Call(client, McpTools.Profile);
         JsonElement operations = profiled.GetProperty("async");
         JsonElement request = operations.GetProperty("longest")[0];
@@ -150,7 +151,7 @@ public sealed class McpIdeProfilingTests : McpRig, IClassFixture<RestoredFolders
             + "static class Spin\n{\n    public static long Turn(long turns) => turns + 1;\n}\n");
         const string Held = "is paused in the debugger: continue it to profile";
         await using McpClient client = await Start(["--mcp", Folder], languageServer: false);
-        // Timed against the program's breakpoints: the task events wait out a program's start, which its first seconds are.
+        // Timed against the program's breakpoints, so with no task events, whose wait for the program's start would meet them.
         await Call(client, McpTools.SettingsSet, new() { ["changes"] = new Dictionary<string, object> { ["profileAsyncOperations"] = false } });
         await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 2 });
         await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 6 });

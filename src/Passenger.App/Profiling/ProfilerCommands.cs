@@ -19,7 +19,7 @@ namespace Passenger.App.Profiling;
 /// .NET program in a running container (Attach to Process's dialog), and such a program made ready to profile:
 /// Passenger's tools put in its container, its id there, and the place it is recorded at; and a tab of the Terminal
 /// window a program runs in, shown, for a configuration that uses the terminal; and whether a run records the runtime's
-/// task events for the Async page, as Settings says at its start.</summary>
+/// task events for the Async page, as Settings says at its start, and that setting changed as Settings changes it.</summary>
 public sealed record ProfilerParts(
     Func<ProjectSession> Session,
     Func<BuildRunController> Builds,
@@ -40,7 +40,8 @@ public sealed record ProfilerParts(
     Func<Words, Words, Words, Task<bool>> Confirm,
     Func<RunConfiguration, string?, Task<Words?>>? ProfileAspire = null,
     Func<string, System.Diagnostics.ProcessStartInfo, Task<TerminalRun>>? InTerminal = null,
-    Func<bool>? RecordsAsync = null);
+    Func<bool>? RecordsAsync = null,
+    Action<bool>? RecordAsync = null);
 
 /// <summary>The window's profiler: Profile builds and starts the chosen configuration under the sampling profiler (an
 /// Avalonia app with the inspector in it, which records its frames), or Attach Profiler profiles the program Run or Debug
@@ -113,6 +114,11 @@ public sealed class ProfilerCommands
         {
             WhyNot = _ => Session.Profiling is not { } run ? NoneProfiling : Held(ToTakeHeap) ?? run.WhyNoHeap,
         });
+        // The setting, which each run takes as it begins.
+        parts.Actions.Add(new IdeAction(AppActions.ProfileAsyncOperations, ActionTitles.ProfileAsyncOperations, ActionGroups.Run, _ => parts.RecordAsync?.Invoke(!Tasks))
+        {
+            IsChecked = _ => Tasks,
+        });
     }
 
     /// <summary>The Performance Profiler tool window's view, built as it is first shown or asked for: each profile's start,
@@ -122,6 +128,7 @@ public sealed class ProfilerCommands
     private ProfilerView Make()
     {
         ProfilerView made = view = new ProfilerView();
+        made.AsyncPage.RecordsNow = () => Tasks;
         made.StopRequested += (_, _) => IdeErrors.Observe(SnapshotAsync());
         made.ActionRequested += (_, action) =>
         {
