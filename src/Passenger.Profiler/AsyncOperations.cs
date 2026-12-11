@@ -172,12 +172,14 @@ public sealed class AsyncNode
     /// <summary>Whether any of its runs awaited, so opening it shows what: known without working out what.</summary>
     public bool AwaitsAny { get; }
 
-    /// <summary>Its runs' stretches, or its awaits', in time.</summary>
-    public IReadOnlyList<AsyncStretch> Stretches =>
+    /// <summary>Its runs' stretches, or its awaits', in the order they start: made the first time they are asked for.</summary>
+    public IReadOnlyList<AsyncStretch> Stretches => stretches ??=
     [
         .. taken.Select(at => Kind == AwaitedKind.Operation ? new AsyncStretch(record.Runs[at].StartMs, record.Runs[at].EndMs)
             : new AsyncStretch(record.Awaits[at].FromMs, record.Awaits[at].ToMs)).OrderBy(s => s.FromMs),
     ];
+
+    private IReadOnlyList<AsyncStretch>? stretches;
 
     /// <summary>What its runs awaited, by what it was, in the turn they first awaited it, the most time first where two came
     /// at once; none for what is no operation.</summary>
@@ -384,7 +386,7 @@ internal sealed class AsyncReader(Func<TraceEvent, ReadOnlySpan<int>> stackOf, I
         {
             byName[operation] = named = methods.Count;
             string machine = operation.StartsWith(AsyncPrefix, StringComparison.Ordinal) ? operation[AsyncPrefix.Length..] : string.Empty;
-            methods.Add(new AsyncMethod(machine.Length > 0 && Inner(machine) is { } inner ? inner : operation, null, null, null));
+            methods.Add(new AsyncMethod(CompilerNames.MachineOf(machine) ?? operation, null, null, null));
         }
         return named;
     }
@@ -407,26 +409,10 @@ internal sealed class AsyncReader(Func<TraceEvent, ReadOnlySpan<int>> stackOf, I
     private static (string Name, Words? Written) Named(string frame, string machine)
     {
         string type = frame[..frame.IndexOf("+" + machine, StringComparison.Ordinal)];
-        string method = Inner(machine) ?? machine;
+        string method = CompilerNames.MachineOf(machine) ?? machine;
         return method.StartsWith('<') && ProfiledNames.Written($"{type}.{method}()") is { } written
             ? (written.English, written)
             : ($"{type.Replace('+', '.')}.{method}", null);
-    }
-
-    /// <summary>The method a state machine is of, inside its name's outer brackets ("LoadAsync" of "&lt;LoadAsync&gt;d__1"); null
-    /// for a name the compiler did not make so.</summary>
-    private static string? Inner(string machine)
-    {
-        int depth = 0;
-        for (int i = 0; i < machine.Length; i++)
-        {
-            depth += machine[i] == '<' ? 1 : machine[i] == '>' ? -1 : 0;
-            if (depth == 0)
-            {
-                return i > 1 && machine[0] == '<' ? machine[1..i] : null;
-            }
-        }
-        return null;
     }
 
     /// <summary>A number the event gives by name, an enumeration's by its value whether TraceEvent's parser gives it as one,
