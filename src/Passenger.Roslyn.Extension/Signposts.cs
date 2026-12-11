@@ -8,11 +8,11 @@ using Microsoft.CodeAnalysis.Text;
 
 namespace Passenger.Roslyn.Extension;
 
-/// <summary>The counts of the signposts above a document's declarations on screen, in one request: each declaration's own
-/// usages (the references whose symbol is the declaration itself, never those of what implements or overrides it) and
-/// what implements, overrides or derives from it, found in-process; asked for, the places its usages count, so a list of
-/// them is the count's own. What was found is kept for each version of the solution, so scrolling back over what was
-/// counted, or pressing what was, asks nothing again.</summary>
+/// <summary>The counts of the signposts above a document's declarations on screen, in one request: each declaration's
+/// usages, the places Find Usages finds for it (<see cref="UsesAsync"/>), and what implements, overrides or derives from
+/// it, found in-process; asked for, the places its usages count, so a list of them is the count's own. What was found is
+/// kept for each version of the solution, so scrolling back over what was counted, or pressing what was, asks nothing
+/// again.</summary>
 public sealed class Signposts : IExtensionDocumentMessageHandler<SignpostsAsked, SignpostsFound>
 {
     private static readonly ConditionalWeakTable<Solution, Found> Kept = [];
@@ -66,26 +66,23 @@ public sealed class Signposts : IExtensionDocumentMessageHandler<SignpostsAsked,
         return null;
     }
 
-    /// <summary>The places that use a symbol itself, those that use it without naming it among them (a target-typed
-    /// <c>new()</c>, a foreach's GetEnumerator, a deconstruction's Deconstruct), a type's own constructors' calls counted as
-    /// its uses, the declarations and those of what implements or overrides it left out, each once, in the order found.</summary>
+    /// <summary>The places that use a symbol as the server's Find Usages finds them, by its search from a symbol: its own uses,
+    /// those using it unnamed among them (a target-typed <c>new()</c>, a foreach's GetEnumerator), a type's constructors'
+    /// calls, and the uses of what it reaches one way through its hierarchy (an interface or virtual member's implementations
+    /// and overrides, the member an implementation or override stands for); no declaration, none a <c>#line hidden</c> hides,
+    /// each once, in the order found.</summary>
     private static async Task<IReadOnlyList<(Document Document, TextSpan Span)>> UsesAsync(ISymbol symbol, Solution solution, CancellationToken cancel)
     {
-        ISymbol own = symbol.OriginalDefinition;
         HashSet<(DocumentId, TextSpan)> seen = [];
         List<(Document, TextSpan)> places = [];
-        foreach (ReferencedSymbol referenced in await SymbolFinder.FindReferencesAsync(own, solution, cancel).ConfigureAwait(false))
+        foreach (ReferencedSymbol referenced in await SymbolFinder.FindReferencesAsync(symbol, solution, FindReferencesSearchOptions.GetFeatureOptionsForStartingSymbol(symbol), cancel).ConfigureAwait(false))
         {
-            ISymbol found = referenced.Definition.OriginalDefinition;
-            if (SymbolEqualityComparer.Default.Equals(found, own)
-                || (own is INamedTypeSymbol && found is IMethodSymbol { MethodKind: MethodKind.Constructor } made && SymbolEqualityComparer.Default.Equals(made.ContainingType, own)))
+            foreach (ReferenceLocation place in referenced.Locations)
             {
-                foreach (ReferenceLocation place in referenced.Locations)
+                TextSpan span = place.Location.SourceSpan;
+                if (place.Location.SourceTree is { } tree && !tree.IsHiddenPosition(span.Start, cancel) && seen.Add((place.Document.Id, span)))
                 {
-                    if (!place.IsCandidateLocation && seen.Add((place.Document.Id, place.Location.SourceSpan)))
-                    {
-                        places.Add((place.Document, place.Location.SourceSpan));
-                    }
+                    places.Add((place.Document, span));
                 }
             }
         }

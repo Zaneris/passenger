@@ -147,6 +147,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Flow.StepApart("the call hierarchy at a use in another file and at a record's positional property shows its callers", () => new CodeAssistTests(project), t => t.Call_hierarchy_at_a_use_in_another_file_and_at_a_records_positional_property_shows_its_callers());
         Flow.StepApart("Inspect This offers what the caret's symbol has to inspect and follows where its value comes from and goes", () => new CodeAssistTests(project), t => t.Inspect_this_offers_what_the_carets_symbol_has_to_inspect_and_follows_where_its_value_comes_from_and_goes());
         Flow.StepApart("signposts above each type and member count what uses and implements it, a press shows them and Settings turns them off", () => new CodeAssistTests(project), t => t.Signposts_above_each_type_and_member_count_what_uses_and_implements_it_a_press_shows_them_and_settings_turns_them_off());
+        Flow.StepApart("a symbol's usages count alike in its signpost, Show Usages and Highlight Usages in File, through its hierarchy too", () => new CodeAssistTests(project), t => t.A_symbols_usages_count_alike_in_its_signpost_show_usages_and_highlight_usages_in_file_through_its_hierarchy_too());
         Flow.StepApart("a function's cognitive complexity shows in its signpost in its colour, a press showing what each line adds", () => new CodeAssistTests(project), t => t.Complexity_signposts_toggle_the_increments_at_the_line_ends_and_follow_edits());
         Flow.StepApart("the dependency map opens at the caret and reads its nodes and edges as the compiler binds them", () => new CodeAssistTests(project), t => t.The_dependency_map_opens_at_the_caret_and_reads_its_nodes_and_edges_as_the_compiler_binds_them());
     }
@@ -1898,7 +1899,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         // An interface member, its name in a comment before it, whose implementation is called too: its list is what its count counts.
         window.NavigateTo(project.PathOf("Gauges.cs"), new TextPosition(12, 4));
         Ui.Settle();
-        Ui.WaitFor(() => Said(2) == "1 usage / 1 implementation", () => $"IGauge.Read's signpost says '{Said(2)}', where it is called once itself and implemented once");
+        Ui.WaitFor(() => Said(2) == "2 usages / 1 implementation", () => $"IGauge.Read's signpost says '{Said(2)}', where it is called once itself and once through its implementation");
         Ui.WaitFor(() => Said(12) == "no usages", () => $"Both's signpost says '{Said(12)}', where nothing calls it");
         // Gone to at its last code, the file fits the view, which stays at its top as the signposts land above its lines (#2642).
         Assert.True(editor.ScrollOffset.Y == 0 && editor.CaretPosition == new TextPosition(12, 4),
@@ -1906,8 +1907,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.Click(editor, editor.RowAbovePoint(2, 0, 0) ?? throw new InvalidOperationException("IGauge.Read's signpost is not drawn"));
         Ui.WaitFor(() => window.Popup is UsagesPopup, () => $"Show Usages' popup from IGauge.Read's signpost ({window.Status})");
         IReadOnlyList<Usage> read = ((UsagesPopup)window.Popup!).Rows;
-        Assert.True(read is [{ Line: 12 } only] && only.LineText.Contains("any.Read()", StringComparison.Ordinal),
-            $"Show Usages from IGauge.Read's signpost, which counts 1 use, lists {string.Join("; ", read.Select(u => $"line {u.Line + 1}: {u.LineText.Trim()}"))}");
+        Assert.True(read is [{ Line: 12, Marked.Count: 2 } only] && only.LineText.Contains("any.Read()", StringComparison.Ordinal),
+            $"Show Usages from IGauge.Read's signpost, which counts 2 uses on one line, lists {string.Join("; ", read.Select(u => $"line {u.Line + 1}: {u.LineText.Trim()}"))}");
         Ui.Press(window, "ESCAPE");
         window.OpenFile(project.PathOf("Shapes.cs"));
         Ui.Settle();
@@ -1952,6 +1953,35 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             window.ApplySettings(before);
             window.Close();
         }
+    }
+
+    /// <summary>A symbol's usages count alike in its signpost, Show Usages' title and Highlight Usages in File: a class made
+    /// by a new(), an interface member with two implementations and one of them, a virtual member with an override, each
+    /// member's uses through its hierarchy counted (a call made on an implementation, or through the interface an
+    /// implementation stands for), the declarations listed or highlighted but none counted (#2964).</summary>
+    private void A_symbols_usages_count_alike_in_its_signpost_show_usages_and_highlight_usages_in_file_through_its_hierarchy_too()
+    {
+        MainWindow window = project.Open("Meters.cs");
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        string Counted(int line) => editor.RowsAbove.Where(r => editor.Document.Snapshot.GetLineFromOffset(r.Offset) == line).SelectMany(r => r.Words).Select(w => w.Text).FirstOrDefault() ?? string.Empty;
+        foreach ((string at, int line, string name, int uses) in new[] { ("class Cra", 15, "Crate", 4), ("int Rea", 2, "Read", 2), ("public int Rea", 7, "Read", 2), ("virtual int Si", 17, "Size", 2) })
+        {
+            string said = Passenger.Languages.CSharp.SignpostWords.Usages(uses).English;
+            Ui.WaitFor(() => Counted(line) == said, () => $"the signpost over {at}… saying '{said}', where it says '{Counted(line)}'");
+            Ui.PlaceAfter(editor, at);
+            Ui.Run(window, AppActions.ShowUsages);
+            Ui.WaitFor(() => window.Popup is UsagesPopup, () => $"Show Usages of {at}… ({window.Status})");
+            string title = ((UsagesPopup)window.Popup!).Title.English;
+            Ui.Press(window, "ESCAPE");
+            Ui.PlaceAfter(editor, at);
+            Ui.Run(window, AppActions.HighlightUsages);
+            Ui.WaitFor(() => editor.UsagesKept, () => $"Highlight Usages in File of {at}… ({window.Status})");
+            string highlighted = window.Status ?? string.Empty;
+            Ui.Run(window, AppActions.HighlightUsages);
+            Assert.True(title == $"Usages of {name}  {Plural.Of(uses, "usage")}" && highlighted.StartsWith($"{Plural.Of(uses, "usage")} of {name} found", StringComparison.Ordinal),
+                $"{at}…'s signpost counts {said}, where Show Usages' title says '{title}' and Highlight Usages in File '{highlighted}'");
+        }
+        window.Close();
     }
 
     private void Complexity_signposts_toggle_the_increments_at_the_line_ends_and_follow_edits()
@@ -2054,25 +2084,28 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         window.OpenFile(project.PathOf("Greeters.cs"));
         Ui.Settle();
         editor = window.EditorArea.CodeEditor;
-        string Signpost() => string.Join(" / ", editor.RowsAbove.Where(r => editor.Document.Snapshot.GetLineFromOffset(r.Offset) == 1).SelectMany(r => r.Words).Select(w => w.Text));
-        Ui.WaitFor(() => Signpost() == "3 usages" && editor.RowAbovePoint(1, 0, 0) is not null,
-            () => $"Greeter's signpost drawn, counting its return type, its local and the new() making it: it says '{Signpost()}'");
-        Ui.Click(editor, editor.RowAbovePoint(1, 0, 0)!.Value);
+        string Signpost() => string.Join(" / ", editor.RowsAbove.Where(r => editor.Document.Snapshot.GetLineFromOffset(r.Offset) == 0).SelectMany(r => r.Words).Select(w => w.Text));
+        Ui.WaitFor(() => Signpost() == "3 usages", () => $"Greeter's signpost counting its return type, its local and the new() making it: it says '{Signpost()}'");
+        Ui.Settle();
+        // The view at the file's top stays there as the signpost lands over its first line (#2965).
+        Assert.True(editor.ScrollOffset.Y == 0 && editor.RowAbovePoint(0, 0, 0) is not null,
+            $"Greeter's signpost, over the file's first line, landed out of view: the view scrolled {editor.ScrollOffset.Y} px down from the top");
+        Ui.Click(editor, editor.RowAbovePoint(0, 0, 0)!.Value);
         Ui.WaitFor(() => window.Popup is UsagesPopup, () => $"Show Usages' popup from Greeter's signpost ({window.Status})");
         UsagesPopup pressed = (UsagesPopup)window.Popup!;
-        Assert.True(pressed.Title.English == "Usages of Greeter  3 usages" && Marked(pressed.Rows).SequenceEqual(["8: Greeter", "10: Greeter new"]),
+        Assert.True(pressed.Title.English == "Usages of Greeter  3 usages" && Marked(pressed.Rows).SequenceEqual(["7: Greeter", "9: Greeter new"]),
             $"Greeter's signpost, which counts 3 usages, shows '{pressed.Title.English}': {string.Join("; ", Marked(pressed.Rows))}");
         Ui.Press(window, "ESCAPE");
         Ui.PlaceAfter(editor, "class Gree");
         Ui.Run(window, AppActions.ShowUsages);
         Ui.WaitFor(() => window.Popup is UsagesPopup, () => $"Show Usages of Greeter ({window.Status})");
         UsagesPopup shown = (UsagesPopup)window.Popup!;
-        Assert.True(shown.Title.English == "Usages of Greeter  3 usages" && Marked(shown.Rows).SequenceEqual(["2: Greeter", "8: Greeter", "10: Greeter new"]) && shown.Rows[0].Uses == 0,
+        Assert.True(shown.Title.English == "Usages of Greeter  3 usages" && Marked(shown.Rows).SequenceEqual(["1: Greeter", "7: Greeter", "9: Greeter new"]) && shown.Rows[0].Uses == 0,
             $"Show Usages of Greeter, whose signpost counts 3 usages, shows '{shown.Title.English}': {string.Join("; ", Marked(shown.Rows))}");
         Ui.Click(shown.FindWindow);
         Ui.WaitFor(() => window.Find.Shown == "Usages of Greeter", "Open in Find Window to list Greeter's usages there");
         Assert.Equal([("Declaration", "1 declaration"), ("Usage", "3 usages")], window.Find.Rows.Where(r => r.Depth == 0).Select(r => (r.Label, r.Detail)));
-        Assert.Equal(["2: Greeter", "8: Greeter", "10: Greeter new"], Marked(window.Find.Rows.Select(r => r.Usage).OfType<Usage>()));
+        Assert.Equal(["1: Greeter", "7: Greeter", "9: Greeter new"], Marked(window.Find.Rows.Select(r => r.Usage).OfType<Usage>()));
         window.Close();
 
         // Each row's line and the usages it marks in bold.
@@ -5113,6 +5146,11 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             File.WriteAllText(PathOf("Shapes.cs"), "interface IShape\n{\n    int Sides { get; }\n}\n\nclass Square : IShape\n{\n    public int Sides => 4;\n}\n");
             File.WriteAllText(PathOf("Gauges.cs"), "interface IGauge\n{\n    /* Read */ int Read();\n}\n\nclass Dial : IGauge\n{\n    public int Read() => 1;\n}\n\n"
                 + "static class Readings\n{\n    static int Both(Dial dial, IGauge any) => dial.Read() + any.Read();\n}\n");
+            File.WriteAllText(PathOf("Meters.cs"), "interface IMeter\n{\n    int Read();\n}\n\nclass Analog : IMeter\n{\n    public int Read() => 1;\n}\n\n"
+                + "class Digital : IMeter\n{\n    public int Read() => 2;\n}\n\nclass Crate\n{\n    public virtual int Size() => 0;\n}\n\nclass Chest : Crate\n{\n"
+                + "    public override int Size() => 1;\n}\n\nstatic class Meters\n{\n"
+                + "    static int Sum(IMeter any, Analog analog, Crate crate, Chest chest) => any.Read() + analog.Read() + crate.Size() + chest.Size();\n\n"
+                + "    static Crate Made() => new();\n}\n");
             File.WriteAllText(PathOf("Area.cs"), "static class Area\n{\n    public static int Of(int width, int height) => width * height;\n    public static int Room() => Of(3, 4);\n}\n");
             File.WriteAllText(PathOf("Point.cs"), "class Point\n{\n    public int X { get; }\n    public int Y { get; }\n}\n");
             File.WriteAllText(PathOf("Selected.cs"), SelectedLines);
@@ -5156,7 +5194,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             // Each one test's own, which no other file uses: written by the test, it cost the warm server before and after it.
             File.WriteAllText(PathOf("Pairs.cs"), "class Counter(int start)\n{\n    public int Start => start;\n}\n\nrecord Pair(int Left, int Right)\n{\n"
                 + "    public static int Sum(Pair pair) => pair.Left + new Counter(pair.Right).Start;\n}\n");
-            File.WriteAllText(PathOf("Greeters.cs"), "// Greeters, each made by name.\nclass Greeter(string name, int times)\n{\n    public string Name => name;\n\n    public int Times => times;\n\n"
+            File.WriteAllText(PathOf("Greeters.cs"), "class Greeter(string name, int times)\n{\n    public string Name => name;\n\n    public int Times => times;\n\n"
                 + "    public static Greeter Of(string name)\n    {\n        Greeter made = new(name, 2);\n        return made;\n    }\n}\n");
             File.WriteAllText(PathOf("Releases.cs"), "record Release(string Version, int Downloads)\n{\n    public string Headline =>\n        Version\n        + \" \" + Version;\n}\n");
             File.WriteAllText(PathOf("Queried.cs"), "using System.Linq;\n\nnamespace Queries\n{\n    public static class QueryFirsts\n    {\n"

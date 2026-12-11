@@ -58,6 +58,33 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Flow.StepApart("a value of markup extensions nested a hundred thousand deep leaves the XAML checked and the IDE running", () => new XamlTests(app), t => t.A_value_of_markup_extensions_nested_a_hundred_thousand_deep_leaves_the_xaml_checked_and_the_ide_running());
         Flow.StepApart("an interface typed as its own base or in a cycle beside open XAML leaves the XAML checked and the IDE running", () => new XamlTests(app), t => t.An_interface_typed_as_its_own_base_or_in_a_cycle_beside_open_xaml_leaves_the_xaml_checked_and_the_ide_running());
         Flow.StepApart("a character reference to half a surrogate pair leaves its file and the project's others with their help", () => new XamlTests(app), t => t.A_character_reference_to_half_a_surrogate_pair_leaves_its_file_and_the_projects_others_with_their_help());
+        Flow.StepApart("a property bound from XAML counts its binding in its signpost as Show Usages does, and the signpost's press lists it", () => new XamlTests(app), t => t.A_property_bound_from_xaml_counts_its_binding_in_its_signpost_as_show_usages_does_and_the_signposts_press_lists_it());
+    }
+
+    /// <summary>A view model's property that only XAML binds counts its binding as a usage in its signpost, as Show Usages'
+    /// title does, and a press on the signpost lists it (#2964).</summary>
+    private void A_property_bound_from_xaml_counts_its_binding_in_its_signpost_as_show_usages_does_and_the_signposts_press_lists_it()
+    {
+        MainWindow window = app.Open(app.PathOf("ViewModels/MainViewModel.cs"));
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        int line = editor.Document.Snapshot.GetLineFromOffset(editor.Document.Snapshot.ToString().IndexOf("public string Greeting", StringComparison.Ordinal));
+        string Counted() => editor.RowsAbove.Where(r => editor.Document.Snapshot.GetLineFromOffset(r.Offset) == line).SelectMany(r => r.Words).Select(w => w.Text).FirstOrDefault() ?? string.Empty;
+        Ui.WaitFor(() => Counted() == "1 usage" && editor.RowAbovePoint(line, 0, 0) is not null,
+            () => $"Greeting's signpost counting its binding in MainWindow.axaml: it says '{Counted()}'");
+        Ui.PlaceAfter(editor, "string Gree");
+        Ui.Run(window, AppActions.ShowUsages);
+        Ui.WaitFor(() => window.Popup is Passenger.App.Navigation.UsagesPopup, () => $"Show Usages of Greeting ({window.Status})");
+        Passenger.App.Navigation.UsagesPopup shown = (Passenger.App.Navigation.UsagesPopup)window.Popup!;
+        Assert.True(shown.Title.English == "Usages of Greeting  1 usage" && shown.Rows.Any(r => Path.GetFileName(r.Path) == "MainWindow.axaml"),
+            $"Show Usages of Greeting, whose signpost counts 1 usage, says '{shown.Title.English}': {string.Join("; ", shown.Rows.Select(r => $"{Path.GetFileName(r.Path)}:{r.Line + 1}"))}");
+        Ui.Press(window, "ESCAPE");
+        Ui.Click(editor, editor.RowAbovePoint(line, 0, 0)!.Value);
+        Ui.WaitFor(() => window.Popup is Passenger.App.Navigation.UsagesPopup, () => $"Show Usages' popup from Greeting's signpost ({window.Status})");
+        IReadOnlyList<Passenger.App.ToolWindows.Usage> pressed = ((Passenger.App.Navigation.UsagesPopup)window.Popup!).Rows;
+        Assert.True(pressed is [{ } bound] && Path.GetFileName(bound.Path) == "MainWindow.axaml",
+            $"Greeting's signpost, which counts its binding, lists {string.Join("; ", pressed.Select(r => $"{Path.GetFileName(r.Path)}:{r.Line + 1}"))}");
+        Ui.Press(window, "ESCAPE");
+        window.Close();
     }
 
     /// <summary>Compiled bindings: one with no data type marked, the fix giving the view its view model's type clearing

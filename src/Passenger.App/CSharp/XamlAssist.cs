@@ -783,6 +783,11 @@ internal sealed partial class XamlAssist : LanguageAssist
         }
     }
 
+    /// <summary>Whether XAML may use what a C# file declares: a project holding or referencing the file's may hold XAML
+    /// Passenger reads, as far as the projects' folders are known to.</summary>
+    internal bool MayUseCodeOf(OpenDocument document) => document.Language == Languages.Language.CSharp && context.Xaml?.Invoke() is { } xaml
+        && context.CSharp is { } csharp && xaml.MayHoldXaml(csharp.ProjectsUsing(document.Path));
+
     /// <summary>Where XAML uses the C# symbol at an offset of a C# file (<see cref="CodeUsesAsync(Roslyn.Extension.NamedSymbol?, string)"/>);
     /// none for any other file.</summary>
     internal async Task<IReadOnlyList<LspLocation>> CodeUsesAsync(OpenDocument document, LspDocument lsp, int offset) =>

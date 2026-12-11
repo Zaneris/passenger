@@ -20,13 +20,18 @@ public partial class MainWindow
 
     private void AddSignposts()
     {
-        signposts = new Signposts(Editors, () => session.CSharp, session.Vcs, settings);
+        signposts = new Signposts(Editors, () => session.CSharp, session.Vcs, settings)
+        {
+            UsedBeside = document => assist.Languages.MayBeUsedBesideServer(document)
+                ? (lsp, offset, served) => assist.Languages.UsedBesideServerAsync(document, lsp, offset, served)
+                : null,
+        };
         assist.AboveWords = Signposts.HoverOf;
         Editors.ForEachEditor(editor => editor.RowAbovePressed += (_, press) => IdeErrors.Observe(PressSignpostAsync(editor, press)));
     }
 
-    /// <summary>A press on a signpost's word: its usages, the places its count counts, in Show Usages' popup under its
-    /// declaration's name; what implements, overrides or derives from it, as Go to Implementation shows them from that name;
+    /// <summary>A press on a signpost's word: its usages, the places its count counts (the server's and those Passenger finds
+    /// beside them, <see cref="LanguageAssists.UsedBesideServerAsync"/>), in Show Usages' popup under its declaration's name; what implements, overrides or derives from it, as Go to Implementation shows them from that name;
     /// its authors' newest commit, chosen in the Git window's log, or its complexity increments at the ends of lines.</summary>
     private async Task PressSignpostAsync(CodeEditor editor, RowAbovePress press)
     {
@@ -83,15 +88,14 @@ public partial class MainWindow
         {
             return;
         }
+        IReadOnlyList<LspLocation> served = [.. places.Select(LspDocument.Located)];
+        IReadOnlyList<LspLocation> beside = assist.Languages.MayBeUsedBesideServer(document) ? await assist.Languages.UsedBesideServerAsync(document, lsp, name, served) : [];
         // The list and its count are one answer: a count of another version of the code is counted again.
-        if (SignpostDeclarations.Usages(places.Count).Shown != press.Word.Text)
+        if (SignpostDeclarations.Usages(served.Count + beside.Count).Shown != press.Word.Text)
         {
             signposts?.Recount();
         }
-        await ShowUsagesAsync(new UsagesFound(CSharp.AssistWords.UsagesOf(Words.Verbatim(word.Name)), [.. places.Select(Located)], null, name));
-
-        static LspLocation Located(Passenger.Roslyn.Extension.UriSpan place) =>
-            new(place.Uri, new LspRange(new LspPosition(place.Start.Line, place.Start.Character), new LspPosition(place.End.Line, place.End.Character)));
+        await ShowUsagesAsync(new UsagesFound(CSharp.AssistWords.UsagesOf(Words.Verbatim(word.Name)), [.. served, .. beside], null, name));
     }
 
     /// <summary>Where a declaration's name first stands as a whole word from the start of the line its signpost heads, a few

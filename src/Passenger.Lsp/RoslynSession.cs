@@ -998,7 +998,7 @@ public sealed class LspDocument : IDisposable
     }
 
     /// <summary>A place Passenger's extension names, as the protocol's.</summary>
-    private static LspLocation Located(Roslyn.Extension.UriSpan place) =>
+    public static LspLocation Located(Roslyn.Extension.UriSpan place) =>
         new(place.Uri, new LspRange(new LspPosition(place.Start.Line, place.Start.Character), new LspPosition(place.End.Line, place.End.Character)));
 
     /// <summary>Where the parts source generators made of the type at an offset declare it (<see cref="Roslyn.Extension.PartsFound"/>);

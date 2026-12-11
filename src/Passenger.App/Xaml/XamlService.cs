@@ -811,6 +811,11 @@ public sealed class XamlService : IDisposable
         }
     }
 
+    /// <summary>Whether any of the projects given may hold XAML: one read, or one whose folders have yet to be walked for it.
+    /// UI thread.</summary>
+    public bool MayHoldXaml(IEnumerable<string> projectFiles) =>
+        !disposed && projectFiles.Any(p => p.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase) && !withoutXaml.Contains(p));
+
     /// <summary>Where the XAML of the projects given uses a symbol of their C# (<see cref="CodeSymbol"/>): each project's
     /// XAML read first where no open file has had it read and its folders hold XAML, and the C# typed in that it has yet to
     /// read taken in. By file, its text as the editor has it, else as on disk, with the ranges of the uses in it, read off

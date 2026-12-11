@@ -587,12 +587,19 @@ public sealed partial class CodeEditor
     private int AboveKept(int line, int sub) => sub < 0 ? Math.Min(-sub, Rows.AboveOf(line)) : 0;
 
     /// <summary>Changes what the rows are made of, keeping the offset at the view's top on the row at the top, or the row
-    /// above its line it was.</summary>
+    /// above its line it was; a view at the text's top stays there, so rows coming above the first line show.</summary>
     private void KeepTopLine(Action change)
     {
         if (Bounds.Height <= 0 || rowMap is not { } before || !ReferenceEquals(before.Folds.Text, document.Snapshot))
         {
             change();
+            Redraw();
+            return;
+        }
+        if (scroll.Y <= 0)
+        {
+            change();
+            UpdateScrollBars();
             Redraw();
             return;
         }
