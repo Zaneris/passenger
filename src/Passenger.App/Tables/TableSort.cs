@@ -13,6 +13,11 @@ public static class TableSort
     public static (int Column, bool Descending)? Next((int Column, bool Descending)? now, int column) =>
         now is not { } sorted || sorted.Column != column ? (column, false) : !sorted.Descending ? (column, true) : null;
 
+    /// <summary>The table as a grid's header asks it sorted (<see cref="CellGrid.SortRequested"/>), a table file's and a
+    /// console's result set's alike: by a column and which way, else in its own order, for none or a column past its last.</summary>
+    public static Table AsAsked(Table table, (int Column, bool Descending)? wanted) =>
+        wanted is { } by && by.Column < table.Unsorted.ColumnCount ? By(table, by.Column, by.Descending) : table.Unsorted;
+
     /// <summary>The table sorted by a column, each row still numbered as the file has it.</summary>
     public static SortedTable By(Table table, int column, bool descending)
     {

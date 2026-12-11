@@ -293,6 +293,15 @@ public sealed partial class DatabaseTests
                 Ui.WaitFor(() => grid.IsVisible && grid.Table?.RowCount == 3, "the result's grid");
                 grid.Choose((0, 0), (2, 0));
                 Assert.Equal("Changed elsewhere\nProduct 2\nProduct 3", grid.ChosenText().ReplaceLineEndings("\n").TrimEnd());
+                // Its header sorts the result as a table file's does, then back to the order it came in.
+                Ui.Click(grid, grid.SortArrow(0).Center);
+                Ui.WaitFor(() => grid.Table?.Sort == (0, false), "the result sorted by Name");
+                Ui.Click(grid, grid.SortArrow(0).Center);
+                Ui.WaitFor(() => grid.Table is { Sort: { Column: 0, Descending: true } } sorted && sorted.Cell(0, 0) == "Product 3", () => $"the result sorted by Name, last first: {grid.Table?.Cell(0, 0)}");
+                Ui.Click(grid, grid.SortArrow(0).Center);
+                Ui.WaitFor(() => grid.Table is { Sort: null } unsorted && unsorted.Cell(0, 0) == "Changed elsewhere", "the result in the order it came in");
+                editor.Focus();
+                Ui.WaitFor(() => editor.IsKeyboardFocusWithin, "the keys back in the console's SQL");
             });
             Flow.Step("statements chosen run in turn, each set in its own grid, a failure ending the run said under them", () =>
             {
