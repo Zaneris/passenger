@@ -322,7 +322,12 @@ public partial class MainWindow
         BindSoundCues(next);
         BindErrorFiles(next);
         BindStaleAnalyzers(next);
-        next.WorkspaceChanged += (_, _) => WhileBound(next, () => Editors.ProjectsChanged());
+        next.WorkspaceChanged += (_, _) => WhileBound(next, () =>
+        {
+            Editors.ProjectsChanged();
+            // What builds, and whether there is a solution's view, came with the projects read.
+            FollowActionButtons();
+        });
         buildRun.RunningChanged += (_, _) => WhileBound(next, () =>
         {
             ShowStop();
@@ -469,6 +474,7 @@ public partial class MainWindow
         next.Configurations.Changed += (_, _) => WhileBound(next, () =>
         {
             ShowChosenConfiguration(next.Configurations);
+            FollowActionButtons();
             ShowRunTarget();
             // An AppHost evaluated or found since: its open files' resources are read, the others' kept.
             ReadOpenAspireMarks(again: false);

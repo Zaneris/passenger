@@ -2332,6 +2332,30 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.Matches(does, bare.Match("                ToolButtons.Of(IconKeys.Rerun, ToolWindowWords.Refresh, () => IdeErrors.Observe(LoadAsync())),").Groups[1].Value);
     }
 
+    /// <summary>A button bound to one of the window's actions (ActionButtons.Bind: the toolbar's, the Explorer's view switch)
+    /// greys only as its action does, through ActionButtons.Follow, its tip saying the action's own why: one greyed by hand
+    /// (ToolButtons.Grey, or its IsEnabled set) anywhere in the window's code fails here, naming its line.</summary>
+    [Fact]
+    public void A_button_bound_to_an_action_greys_only_as_its_action_does()
+    {
+        Regex bindsOne = new(@"ActionButtons\.Bind\(\s*(?:\w+\.)*(\w+)\s*,");
+        Regex bindsListed = new(@"\((\w+Button),\s*A\.\w+\)");
+        Regex greyed = new(@"ToolButtons\.Grey\(\s*(?:\w+\.)*(?<name>\w+)\s*,|(?:\w+\.)*(?<name>\w+)\.IsEnabled\s*=[^=]");
+        (string Path, string Text)[] files = [.. UiFiles().Where(f => f.Path.EndsWith(".cs", StringComparison.Ordinal))];
+        // A button's own name, a field or a property; a local (the loop over the toolbar's) names whatever it is handed.
+        HashSet<string> bound = [.. files.SelectMany(f => bindsOne.Matches(f.Text).Select(m => m.Groups[1].Value)
+            .Concat(f.Text.Contains("ActionButtons.Bind(button", StringComparison.Ordinal) ? bindsListed.Matches(f.Text).Select(m => m.Groups[1].Value) : []))
+            .Where(name => char.IsUpper(name[0]))];
+        Assert.True(bound.IsSupersetOf(["BuildButton", "RunButton", "StopButton", "BackButton", "ViewSwitchButton"]),
+            $"The rule found only these bound buttons, where the toolbar's and the Explorer's view switch are bound: {string.Join(", ", bound)}");
+        string[] found = [.. files.SelectMany(f => greyed.Matches(f.Text).Where(m => bound.Contains(m.Groups["name"].Value))
+            .Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}: {f.Text.Split('\n')[LineOf(f.Text, m.Index) - 1].Trim()}"))];
+        Assert.True(found.Length == 0, $"{found.Length} buttons bound to an action are greyed by hand, where each follows its action's own why through "
+            + $"ActionButtons.Follow, asked again where what greys the action changes:\n{string.Join("\n", found)}");
+        Assert.Matches(greyed, "        ToolButtons.Grey(StopButton, buildRun.WhyNotStop(), ActionTips.Said(StopButton));");
+        Assert.Equal("HotReloadButton", greyed.Match("        HotReloadButton.IsEnabled = !debugged;").Groups["name"].Value);
+    }
+
     /// <summary>Words the window shows that trail off end in the one ellipsis, "…", however they are written: a status,
     /// a console's line, a note. An agent's words (Mcp/) and code shown as code (GDScript's varargs, a YAML document's end)
     /// are not the window's words; three dots inside words ("do...while") are not their end.</summary>

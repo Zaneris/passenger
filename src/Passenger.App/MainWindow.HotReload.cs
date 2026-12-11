@@ -431,7 +431,7 @@ public partial class MainWindow
         bool watched = buildRun.WatchesHotReload || session.Debug.Running.Count > 0;
         Words? waiting = session.Debug.FilesWaiting is int files and > 0 ? DebuggingWords.FilesWaitForHotReload(files) : null;
         HotReloadButton.IsVisible = debugged || watched;
-        HotReloadButton.IsEnabled = !debugged || session.Debug.Running.Count > 0 || session.Debug.WhyNotApply() is null;
+        FollowActionButtons();
         ToolButtons.Waiting(HotReloadButton, waiting);
         Bottom.Debug.ShowHotReload(debugged, debugged && session.Debug.WhyNotApply() is null, waiting);
         Bottom.Run.ShowHotReload(watched, waiting);

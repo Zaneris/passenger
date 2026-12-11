@@ -90,18 +90,16 @@ public partial class MainWindow
     }
 
     /// <summary>The banner over the editors says the open folder is untrusted, while it is, naming the Git repository its
-    /// Trust Folder trusts where it is in one, and what the person started there runs on until it ends; the toolbar's Build,
-    /// Run, Debug and Profile greyed meanwhile, their tips saying why, as their actions' refusal (<see cref="Untrusted"/>).</summary>
+    /// Trust Folder trusts where it is in one, and what the person started there runs on until it ends; the toolbar's
+    /// buttons follow it as their actions do (<see cref="FollowActionButtons"/>), Build, Run, Debug and Profile greyed
+    /// meanwhile saying why (<see cref="Untrusted"/>).</summary>
     private void ShowTrust()
     {
         TrustBanner.Say(session.Folder is not { } folder || session.Trusted ? null
             : session.StillRunning() is { Count: > 0 } running ? Refusals.UntrustedRunsOn(running)
             : WorkspaceTrust.FolderToTrust(folder) is { } trusting && !PathNames.Same(trusting, folder) ? Refusals.UntrustedInRepository(trusting)
             : Refusals.Untrusted);
-        foreach (Avalonia.Controls.Button starts in (ReadOnlySpan<Avalonia.Controls.Button>)[BuildButton, RunButton, DebugButton, ProfileButton])
-        {
-            ToolButtons.Grey(starts, Untrusted(), ActionTips.Said(starts));
-        }
+        FollowActionButtons();
     }
 
     /// <summary>Settings' Trusted Folders put in force: each folder trusted there trusted, one in a Git repository with the
