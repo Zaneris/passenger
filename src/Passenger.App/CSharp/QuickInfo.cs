@@ -95,6 +95,10 @@ internal sealed class QuickInfo
     /// <summary>What a word of a row above a line says more of (a commit's), null where it says nothing.</summary>
     public Func<RowAboveWord, Words?>? AboveWords { get; set; }
 
+    /// <summary>Whether the card the pointer brings over C# says the symbol's whole documentation at once, as Quick
+    /// Documentation's does, rather than offering it (<see cref="InfoCard.OfferFullDocumentation"/>).</summary>
+    public bool WholeOnHover { get; set; }
+
     /// <summary>Whether the card shown is in use (<see cref="InfoCard.InUse"/>): its keys, a menu of its, a value typed in it.</summary>
     public bool InUse => hoverCard.IsVisible && hoverCard.InUse;
 
@@ -254,7 +258,6 @@ internal sealed class QuickInfo
         hovering = cancel;
         ForgetValues();
         hoverCard.Clear();
-        hoverCard.Whole = byKey && over is null;
         side = over;
         foreach (Marker marker in (over?.Editor ?? Editor).MarkersAt(offset))
         {
@@ -284,7 +287,18 @@ internal sealed class QuickInfo
                         declarationOrigin = (shown, shown.Text.Snapshot, offset);
                         hoverCard.OpenDeclaration = OpenDeclaration;
                     }
+                    hoverCard.Whole = byKey || (shown.Language == Languages.Language.CSharp && WholeOnHover);
+                    TextSnapshot snapshot = shown.Text.Snapshot;
                     await context.Languages.HoverAsync(hoverCard, shown, offset, cancel.Token);
+                    cancel.Token.ThrowIfCancellationRequested();
+                    if (hoverCard.HasHoverContent)
+                    {
+                        hoverCard.OfferFullDocumentation(() => ReadFullHoverAsync(shown, snapshot, offset, over, cancel.Token), () =>
+                        {
+                            Place(offset, point, null, null, over);
+                            Said();
+                        });
+                    }
                 }
             }
             catch (OperationCanceledException)
@@ -307,6 +321,29 @@ internal sealed class QuickInfo
         {
             Said();
         }
+    }
+
+    /// <summary>The whole documentation of what a hover card was shown for, read while its file and text are as they were
+    /// then; null once they changed or the card went.</summary>
+    private async Task<Hover?> ReadFullHoverAsync(Workspace.OpenDocument file, TextSnapshot snapshot, int offset, DiffSide? over,
+        CancellationToken cancel)
+    {
+        if (!Current() || context.ServerOf(file)?.Lsp is not { } lsp)
+        {
+            return null;
+        }
+        try
+        {
+            Hover? full = await ReadServerHoverAsync(lsp, offset, whole: true, cancel);
+            return Current() ? full : null;
+        }
+        catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+        {
+            return null;
+        }
+
+        bool Current() => !cancel.IsCancellationRequested && file.Text.Snapshot == snapshot
+            && (over?.File ?? context.Editors.Active) == file;
     }
 
     /// <summary>The card shown, its words told to a screen reader.</summary>
@@ -584,7 +621,7 @@ internal sealed class QuickInfo
         hovering?.Cancel();
         ForgetValues();
         hoverCard.IsVisible = false;
-        if (hoverCard.Values is not null)
+        if (hoverCard.Values is not null || hoverCard.HasHoverContent)
         {
             hoverCard.Clear();
         }
@@ -598,18 +635,23 @@ internal sealed class QuickInfo
     /// none where the server fails, the card then saying what the markers there say.</summary>
     public static async Task ServerHoverAsync(LspDocument lsp, IHoverCard card, int offset, CancellationToken cancel)
     {
+        if (await ReadServerHoverAsync(lsp, offset, card.Whole, cancel) is { } hover)
+        {
+            card.AddHover(hover, csharp: lsp.LanguageId == LanguageIds.CSharp);
+        }
+    }
+
+    private static async Task<Hover?> ReadServerHoverAsync(LspDocument lsp, int offset, bool whole, CancellationToken cancel)
+    {
         try
         {
-            Hover? hover = await lsp.HoverAsync(offset, cancel, card.Whole);
+            Hover? hover = await lsp.HoverAsync(offset, cancel, whole);
             cancel.ThrowIfCancellationRequested();
-            if (hover is not null)
-            {
-                card.AddHover(hover, csharp: lsp.LanguageId == LanguageIds.CSharp);
-            }
+            return hover;
         }
         catch (LanguageServerFailed)
         {
-            // The card says what the markers there say, without the symbol's description.
+            return null;
         }
     }
 }

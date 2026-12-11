@@ -122,11 +122,21 @@ internal sealed class CodedHoverHandler(IGlobalOptionService options) : ILspServ
             return null;
         }
         info = await LibraryCode.DocumentedAsync(document, position, info, description, cancellationToken).ConfigureAwait(false) ?? info;
-        WholeDocumentation? whole = request.Whole && csharp ? await WholeDocumentations.OfAsync(document, info, cancellationToken).ConfigureAwait(false) : null;
-        ImmutableArray<QuickInfoSection> sections = csharp
-            ? await HoverLinks.LinkAsync(document, info, await HoverAttributes.AnnotateAsync(document, info, cancellationToken).ConfigureAwait(false), cancellationToken)
-                .ConfigureAwait(false)
-            : info.Sections;
+        WholeDocumentation? whole = null;
+        bool canExpand = false;
+        ImmutableArray<QuickInfoSection> sections = info.Sections;
+        if (csharp)
+        {
+            (SemanticModel model, ISymbol? symbol) = await HoverLinks.DocumentedAsync(document, info.Span.Start, cancellationToken).ConfigureAwait(false);
+            if (WholeDocumentations.Of(document, model, symbol, cancellationToken) is { } docs)
+            {
+                whole = request.Whole
+                    ? WholeDocumentations.Format(document, model, info.Span.Start, docs.Symbol, docs.Comment, cancellationToken)
+                    : null;
+                canExpand = !request.Whole && WholeDocumentations.CanExpand(docs.Comment);
+            }
+            sections = HoverLinks.Link(await HoverAttributes.AnnotateAsync(document, info, cancellationToken).ConfigureAwait(false), symbol);
+        }
         // The documentation said whole says these itself, each part where it belongs.
         sections = whole is null ? sections : [.. sections.Where(s => s.Kind is not (QuickInfoSectionKinds.RemarksDocumentationComments
             or QuickInfoSectionKinds.ReturnsDocumentationComments or QuickInfoSectionKinds.ValueDocumentationComments or QuickInfoSectionKinds.Exception))];
@@ -140,6 +150,7 @@ internal sealed class CodedHoverHandler(IGlobalOptionService options) : ILspServ
             // A C# signature's parts name what they stand for by the symbol's key, which only a click on one resolves.
             Code = CodeCards.Blocks(tags, csharp ? tag => tag.NavigationTarget : null),
             Documentation = whole,
+            CanExpandDocumentation = canExpand,
         };
     }
 }
@@ -161,6 +172,10 @@ internal sealed class CodedHover : LspHover
     [JsonPropertyName(CodeParts.Documentation)]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public WholeDocumentation? Documentation { get; init; }
+
+    [JsonPropertyName(CodeParts.CanExpandDocumentation)]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool CanExpandDocumentation { get; init; }
 }
 
 /// <summary><see cref="ExtensionMethods.CompletionResolve"/>: completionItem/resolve by the server's own resolving, with the

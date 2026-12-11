@@ -13,12 +13,8 @@ namespace Passenger.Roslyn.Extension;
 internal static class HoverLinks
 {
     /// <summary>The quick info's sections, the words of each that name a symbol made links to it.</summary>
-    public static async Task<ImmutableArray<QuickInfoSection>> LinkAsync(Document document, QuickInfoItem quickInfo, ImmutableArray<QuickInfoSection> sections,
-        CancellationToken cancel)
-    {
-        ISymbol? documented = (await DocumentedAsync(document, quickInfo.Span.Start, cancel).ConfigureAwait(false)).Documented;
-        return [.. sections.Select(s => QuickInfoSection.Create(s.Kind, Linked(s.TaggedParts, Documentation(s.Kind), documented)))];
-    }
+    public static ImmutableArray<QuickInfoSection> Link(ImmutableArray<QuickInfoSection> sections, ISymbol? documented) =>
+        [.. sections.Select(s => QuickInfoSection.Create(s.Kind, Linked(s.TaggedParts, Documentation(s.Kind), documented)))];
 
     /// <summary>The symbol whose documentation a quick info at a place says: an alias's target, a reduced extension
     /// method's own, a constructed one's definition; null where the place names none.</summary>
