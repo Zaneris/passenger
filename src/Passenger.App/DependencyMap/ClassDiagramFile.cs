@@ -56,9 +56,10 @@ public sealed class ClassDiagramFile
     /// <summary>The elements of the types a diagram shows; what else it holds (a comment's box, the font) it keeps.</summary>
     public static readonly IReadOnlySet<string> TypeElements = new HashSet<string>(StringComparer.Ordinal) { "Class", "Interface", "Struct", "Enum", "Delegate", "Module" };
 
-    /// <summary>A diagram of no type, as Class Designer writes a new one.</summary>
+    /// <summary>A diagram of no type, as Class Designer writes a new one; its byte-order mark, as any new file's, its
+    /// folder's .editorconfig's to give.</summary>
     public static string Empty(string lineBreak) =>
-        $"﻿<?xml version=\"1.0\" encoding=\"utf-8\"?>{lineBreak}<ClassDiagram MajorVersion=\"1\" MinorVersion=\"1\">{lineBreak}  <Font Name=\"Segoe UI\" Size=\"9\" />{lineBreak}</ClassDiagram>";
+        $"<?xml version=\"1.0\" encoding=\"utf-8\"?>{lineBreak}<ClassDiagram MajorVersion=\"1\" MinorVersion=\"1\">{lineBreak}  <Font Name=\"Segoe UI\" Size=\"9\" />{lineBreak}</ClassDiagram>";
 
     /// <summary>The hash Class Designer writes of a type it adds, of none of its members: it finds the type by its name, and
     /// works its hash out again as it saves.</summary>
@@ -70,16 +71,20 @@ public sealed class ClassDiagramFile
     private readonly List<Shape> shapes;
     private readonly IReadOnlyList<(string Name, int Start, int End)> children;
     private readonly int close;
+
+    /// <summary>A diagram written as one tag: from the end of its last attribute to its end, which a type added opens.</summary>
+    private readonly (int Start, int End)? shut;
     private readonly string lineBreak;
     private readonly string indent;
 
-    private ClassDiagramFile(string text, List<Shape> shapes, IReadOnlyList<(string, int, int)> children, int close, string lineBreak, string indent)
+    private ClassDiagramFile(string text, List<Shape> shapes, IReadOnlyList<(string, int, int)> children, int close, (int, int)? shut, string lineBreak, string indent)
     {
         Text = text;
         this.shapes = shapes;
         Shapes = [.. shapes.Select(s => s.Shown)];
         this.children = children;
         this.close = close;
+        this.shut = shut;
         this.lineBreak = lineBreak;
         this.indent = indent;
     }
@@ -110,7 +115,11 @@ public sealed class ClassDiagramFile
     {
         if (change is DiagramChange.Add added)
         {
-            return shapes.Any(s => s.Shown.Name == added.Name) ? Text : Insert(PlaceOf(added.Element), Added(added));
+            if (shapes.Any(s => s.Shown.Name == added.Name))
+            {
+                return Text;
+            }
+            return shut is { } tag ? Edited([(tag.Start, tag.End, $">{lineBreak}{Added(added)}</ClassDiagram>")]) : Insert(PlaceOf(added.Element), Added(added));
         }
         string name = change switch
         {
@@ -242,30 +251,37 @@ public sealed class ClassDiagramFile
         string inner = IndentOf(shape.Start) + indent;
         if (shape.SelfClosing)
         {
-            int slash = Text.LastIndexOf('/', shape.End - 1);
-            int trimmed = slash;
-            while (trimmed > shape.Start && Text[trimmed - 1] is ' ' or '\t')
-            {
-                trimmed--;
-            }
-            return Edited([(trimmed, shape.End, $">{lineBreak}{inner}{child}{lineBreak}{IndentOf(shape.Start)}</{shape.Shown.Element}>")]);
+            return Edited([(TrimmedBefore(Text, Text.LastIndexOf('/', shape.End - 1), shape.Start), shape.End, $">{lineBreak}{inner}{child}{lineBreak}{IndentOf(shape.Start)}</{shape.Shown.Element}>")]);
         }
         int at = place < shape.Children.Count ? LineStart(shape.Children[place]) : LineStart(shape.CloseStart);
         return Insert(at, inner + child + lineBreak);
     }
 
+    /// <summary>Where a tag's "/>" begins with the spaces before it, none past the tag's start.</summary>
+    private static int TrimmedBefore(string text, int slash, int start)
+    {
+        int trimmed = slash;
+        while (trimmed > start && text[trimmed - 1] is ' ' or '\t')
+        {
+            trimmed--;
+        }
+        return trimmed;
+    }
+
+    private int LineStart(int at) => LineStart(Text, at);
+
     /// <summary>The start of the line a place stands on where only spaces stand before it there, else the place.</summary>
-    private int LineStart(int at)
+    private static int LineStart(string text, int at)
     {
         int start = at;
-        while (start > 0 && Text[start - 1] is ' ' or '\t')
+        while (start > 0 && text[start - 1] is ' ' or '\t')
         {
             start--;
         }
-        return start == 0 || Text[start - 1] is '\n' or '\r' ? start : at;
+        return start == 0 || text[start - 1] is '\n' or '\r' ? start : at;
     }
 
-    private string IndentOf(int at) => Text[LineStart(at)..at] is { } before && before.All(c => c is ' ' or '\t') ? before : string.Empty;
+    private string IndentOf(int at) => Text[LineStart(at)..at];
 
     /// <summary>An element taken out with its line where it stands alone on it, else alone.</summary>
     private string Removed(int start, int end)
@@ -401,10 +417,10 @@ public sealed class ClassDiagramFile
                 throw new Core.MalformedException(MapWords.NotADiagram);
             }
             string lineBreak = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
-            string indent = root.Children.Count > 0 ? IndentBefore(root.Children[0].Start) : "  ";
+            string indent = root.Children.Count > 0 ? text[LineStart(text, root.Children[0].Start)..root.Children[0].Start] : "  ";
             List<Shape> shapes = [.. root.Children.Where(c => TypeElements.Contains(c.Name) && c.Attributes.ContainsKey("Name")).Select(ShapeOf)];
-            return new ClassDiagramFile(text, shapes, [.. root.Children.Select(c => (c.Name, c.Start, c.End))], root.SelfClosing ? root.Start : LineStartOf(root.CloseStart),
-                lineBreak, indent.Length == 0 ? "  " : indent);
+            return new ClassDiagramFile(text, shapes, [.. root.Children.Select(c => (c.Name, c.Start, c.End))], root.SelfClosing ? root.Start : LineStart(text, root.CloseStart),
+                root.SelfClosing ? (TrimmedBefore(text, text.LastIndexOf('/', root.End - 1), root.Start), root.End) : null, lineBreak, indent.Length == 0 ? "  " : indent);
         }
 
         private Shape ShapeOf(Element element)
@@ -476,18 +492,6 @@ public sealed class ClassDiagramFile
             int end = text.IndexOf(text[open], open + 1);
             return new Span(open + 1, end);
         }
-
-        private int LineStartOf(int at)
-        {
-            int start = at;
-            while (start > 0 && text[start - 1] is ' ' or '\t')
-            {
-                start--;
-            }
-            return start == 0 || text[start - 1] is '\n' or '\r' ? start : at;
-        }
-
-        private string IndentBefore(int at) => text[LineStartOf(at)..at];
 
         private static List<int> LineStarts(string text)
         {

@@ -161,9 +161,13 @@ public sealed class ClassDiagramTests
 
         // A new diagram, and a type added to it, as Class Designer writes them: no line break after the last.
         string made = ClassDiagramFile.Changed(ClassDiagramFile.Empty("\r\n"), [new DiagramChange.Add("Class", "Shop.Disc", 0.5, 0.5, 1.5, "Disc.cs")]);
-        Assert.Equal("﻿<?xml version=\"1.0\" encoding=\"utf-8\"?>\r\n<ClassDiagram MajorVersion=\"1\" MinorVersion=\"1\">\r\n  <Class Name=\"Shop.Disc\">\r\n"
+        Assert.Equal("<?xml version=\"1.0\" encoding=\"utf-8\"?>\r\n<ClassDiagram MajorVersion=\"1\" MinorVersion=\"1\">\r\n  <Class Name=\"Shop.Disc\">\r\n"
             + "    <Position X=\"0.5\" Y=\"0.5\" Width=\"1.5\" />\r\n    <TypeIdentifier>\r\n      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>\r\n"
             + "      <FileName>Disc.cs</FileName>\r\n    </TypeIdentifier>\r\n  </Class>\r\n  <Font Name=\"Segoe UI\" Size=\"9\" />\r\n</ClassDiagram>", made);
+        // A diagram written as one tag is opened to hold the type added.
+        Assert.Equal("<ClassDiagram MajorVersion=\"1\" MinorVersion=\"1\">\n  <Class Name=\"A\">\n    <Position X=\"1\" Y=\"1\" Width=\"1.5\" />\n    <TypeIdentifier>\n"
+            + "      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>\n    </TypeIdentifier>\n  </Class>\n</ClassDiagram>",
+            ClassDiagramFile.Changed("<ClassDiagram MajorVersion=\"1\" MinorVersion=\"1\" />", [new DiagramChange.Add("Class", "A", 1, 1, 1.5, null)]));
         // A change naming a type the diagram lacks, or adding one it shows, changes nothing.
         Assert.Equal(Designed, ClassDiagramFile.Changed(Designed, [new DiagramChange.Move("Shop.Gone", 1, 1), new DiagramChange.Add("Class", "Shop.Square", 1, 1, 1.5, null)]));
     }
