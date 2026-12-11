@@ -2722,7 +2722,7 @@ Haga clic para comparar {branch} con {upstream} en la ventana Git</target>
       <trans-unit id="OpenInAnotherWindow">
         <source>open in another window</source>
         <target state="translated" state-qualifier="leveraged-mt">abierto en otra ventana</target>
-        <note>Muted after a worktree's folder in Open Worktree's list, after a comma, where another window of Passenger has that worktree open.</note>
+        <note>After a worktree's name and a comma, in Open Worktree's list where another window of Passenger has that worktree open: its row's tip, and what a screen reader says of it, as a window's mark only shows it.</note>
       </trans-unit>
       <trans-unit id="RemoveWorktreeTitle">
         <source>Remove Worktree</source>

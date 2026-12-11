@@ -12,7 +12,7 @@ namespace Passenger.App.Vcs;
 
 /// <summary>Open Worktree…: a search box over the repository's worktrees, this window's first, its name strong behind a
 /// tick and its mark in the chosen mark's colour, then the last used first (<see cref="WorktreeRow.Ordered"/>), the next
-/// one chosen as it opens, one another window has open saying so beside its folder; narrowed as every choice popup narrows
+/// one chosen as it opens, one another window has open behind a window's mark; narrowed as every choice popup narrows
 /// (<see cref="ChoicePopup.Narrowed"/>). Enter or a double-click takes the one chosen, <see cref="ApartKey"/> takes it for
 /// a window of its own (<see cref="InNewWindow"/>), Delete removes it and leaves the rest listed (<see cref="RemoveAsync"/>),
 /// as the search's hint says, Escape gives up. Both Enters are its own (<see cref="IOwnKeys"/>), so no keymap runs them
@@ -99,27 +99,30 @@ public sealed class WorktreesPopup : SearchPopup<WorktreeRow>
 
     protected override bool OwnsKey(KeyEventArgs e) => e.Key == Key.Enter;
 
-    /// <summary>A worktree's row: a tick's column, filled for this window's alone so every row's mark and name line up,
-    /// its mark, in the chosen mark's colour for this window's, what it has checked out, strong for this
-    /// window's, and what it says beside that at the right, muted, with that another window has it open.</summary>
+    /// <summary>A worktree's row: a column of marks down the left edge, a tick for this window's and a window for one
+    /// another window has open, so the list tells which are open at a glance, its mark, in the chosen mark's colour for
+    /// this window's, what it has checked out, strong for this window's, and what it says beside that at the right, muted.</summary>
     protected override Control Row()
     {
         // The tick as a menu's value in force has it (the branch popup's current branch): its size, in the words' colour.
-        RowIcon here = new() { ForegroundKey = TokenKeys.Text, Margin = new Thickness(0, 0, Gaps.Tight, 0), VerticalAlignment = VerticalAlignment.Center };
+        RowIcon open = new() { ForegroundKey = TokenKeys.Text, Margin = new Thickness(0, 0, Gaps.Tight, 0), VerticalAlignment = VerticalAlignment.Center };
         RowIcon mark = new() { DataKey = IconKeys.Explorer, Margin = new Thickness(0, 0, Gaps.Small, 0), VerticalAlignment = VerticalAlignment.Center };
         // Its folder kept to its end, which tells two folders of one name apart.
         TextBlock beside = ListRow.DetailText(path: true);
         TextBlock named = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-        ShrinkingRow row = new() { Height = ListRow.Height, Margin = ListRow.Inset, Children = { here, mark, named, beside } };
+        // Transparent so the pointer anywhere along the row meets its tip.
+        ShrinkingRow row = new() { Height = ListRow.Height, Margin = ListRow.Inset, Background = Brushes.Transparent, Children = { open, mark, named, beside } };
         return row.Showing<WorktreeRow>(worktree =>
         {
-            here.DataKey = worktree.Here ? IconKeys.Check : null;
+            open.DataKey = worktree.Here ? IconKeys.Check : worktree.Elsewhere ? IconKeys.OtherWindow : null;
             mark.ForegroundKey = worktree.Here ? TokenKeys.ChosenMark : null;
             named.Classes.Set(StyleClasses.Strong, worktree.Here);
-            // A reader hears this window's said so, which the tick and the strong name only show.
-            ShownWords.Set(row, AutomationProperties.NameProperty, worktree.Here ? Clauses.Beside(worktree.Label, ToolWindows.ToolWindowWords.ThisWindow)
-                : worktree.Elsewhere ? Clauses.Beside(worktree.Label, VcsWords.OpenInAnotherWindow) : null);
-            ShownWords.Set(beside, TextBlock.TextProperty, worktree.Elsewhere ? Clauses.Beside(worktree.Detail, VcsWords.OpenInAnotherWindow) : worktree.Detail);
+            // The marks only show which window has it open: a reader hears it said, and a pointer resting there reads it.
+            Words? said = worktree.Here ? Clauses.Beside(worktree.Label, ToolWindows.ToolWindowWords.ThisWindow)
+                : worktree.Elsewhere ? Clauses.Beside(worktree.Label, VcsWords.OpenInAnotherWindow) : null;
+            ShownWords.Set(row, AutomationProperties.NameProperty, said);
+            ShownWords.Set(row, ToolTip.TipProperty, said);
+            ShownWords.Set(beside, TextBlock.TextProperty, worktree.Detail);
             ShownWords.Set(named, TextBlock.TextProperty, worktree.Label);
         });
     }

@@ -2859,7 +2859,7 @@ public sealed partial class VcsTests : IDisposable
                 Assert.Equal([$"main {Path.GetFileName(PathNames.Canonical(folder))} here", "feature feature"], listed.Rows.Select(r => $"{r.Label} {r.Detail}{(r.Here ? " here" : "")}"));
                 Assert.Equal(elsewhere ? ["main, this window", "feature, open in another window"] : ["main, this window"], Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(listed).OfType<ShrinkingRow>()
                     .Select(Avalonia.Automation.AutomationProperties.GetName).Where(name => name is not null));
-                Assert.Equal([IconKeys.Check, null], Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(listed).OfType<ShrinkingRow>()
+                Assert.Equal([IconKeys.Check, elsewhere ? IconKeys.OtherWindow : null], Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(listed).OfType<ShrinkingRow>()
                     .Where(row => row.Children is [RowIcon, RowIcon, ..]).Select(row => ((RowIcon)row.Children[0]).DataKey));
                 Assert.True(listed.Selected is { Here: false, Label.Shown: "feature" }, $"The list opens with {listed.Selected?.Label.Shown} chosen, so Enter would not open the next worktree");
                 return listed;
@@ -3190,10 +3190,12 @@ public sealed partial class VcsTests : IDisposable
             popup = Listed();
             Assert.Equal("main, three, one, two", Rows(popup));
             Assert.Equal(["one"], popup.Rows.Where(r => r.Elsewhere).Select(r => r.Label.Shown));
-            Assert.Equal(["one, open in another window"], Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(popup).OfType<TextBlock>()
-                .Select(text => text.Text).Where(text => text is not null && text.Contains("another window", StringComparison.Ordinal)));
-            Assert.Equal(["main, this window", "one, open in another window"], Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(popup).OfType<ShrinkingRow>()
-                .Select(Avalonia.Automation.AutomationProperties.GetName).Where(name => name is not null));
+            // Read down the left edge: this window's tick, then a window's mark on the one open elsewhere, said in its name and tip.
+            ShrinkingRow[] marked = [.. Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(popup).OfType<ShrinkingRow>().Where(row => row.Children is [RowIcon, RowIcon, ..])];
+            Assert.Equal([IconKeys.Check, null, IconKeys.OtherWindow, null], marked.Select(row => ((RowIcon)row.Children[0]).DataKey));
+            Assert.Equal(["main, this window", "one, open in another window"], marked.Select(Avalonia.Automation.AutomationProperties.GetName).Where(name => name is not null));
+            Assert.Equal(["main, this window", "one, open in another window"], marked.Select(ToolTip.GetTip).OfType<string>());
+            Assert.DoesNotContain(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(popup).OfType<TextBlock>(), text => text.Text?.Contains("another window", StringComparison.Ordinal) == true);
             Ui.Press(window, "ESCAPE");
             other.Close();
             Ui.Settle();

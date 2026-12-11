@@ -198,6 +198,8 @@ ICONS = [
     ("DesktopApp", "Window Apps", "20_regular"),
     ("ClassLibrary", "Library", "20_regular"),
     ("SharedProject", "Folder Link", "20_regular"),
+    # Open Worktree…'s mark of a worktree another window has open, beside this window's tick: a window.
+    ("OtherWindow", "Window", "20_regular"),
 ]
 
 # Resource key, then two icons (folder and size and style, as above) whose parts make it: the first's shape outside its
