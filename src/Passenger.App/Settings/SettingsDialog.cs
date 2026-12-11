@@ -258,12 +258,7 @@ public sealed partial class SettingsDialog : IdeWindow
         ok.Click += (_, _) => Ok();
         applyButton.Click += (_, _) => Apply();
 
-        DockPanel left = new() { Width = 240 };
-        DockPanel.SetDock(search, Dock.Top);
-        left.Children.Add(search);
-        left.Children.Add(pages);
-        Border leftPane = new() { BorderThickness = Hairlines.After, Child = left };
-        leftPane.Bind(Border.BorderBrushProperty, leftPane.GetResourceObservable(TokenKeys.Divider));
+        Border leftPane = DialogSide.Of(search, pages, 240);
         DockPanel right = new() { Margin = new Thickness(Gaps.Page, Edge, 0, 0) };
         DockPanel.SetDock(heading, Dock.Top);
         DockPanel.SetDock(pageTop, Dock.Top);
@@ -272,7 +267,6 @@ public sealed partial class SettingsDialog : IdeWindow
         Rows = new ScrollViewer { Content = body };
         // Where a search keeps nothing, it says so in the page's place, where the eye goes for what it found.
         right.Children.Add(new Panel { Children = { Rows, nothing } });
-        DockPanel.SetDock(leftPane, Dock.Left);
         Content = DialogFooter.Page(new DockPanel { Children = { leftPane, right } }, DialogFooter.OkCancel(ok, () => Close(false), more: applyButton));
         Filter();
         Opened += (_, _) => Dispatcher.UIThread.Post(() => search.Focus(), DispatcherPriority.Loaded);

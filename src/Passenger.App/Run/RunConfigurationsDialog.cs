@@ -256,12 +256,7 @@ public sealed class RunConfigurationsDialog : IdeWindow
         Say(unread is { Count: > 0 } ? unread.Aggregate(Clauses.Apart) : null);
 
         StackPanel tools = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Hair, Margin = new Thickness(Gaps.Normal, Gaps.Small), Children = { AddButton, RemoveButton, CopyButton } };
-        DockPanel left = new() { Width = 270 };
-        DockPanel.SetDock(tools, Dock.Top);
-        left.Children.Add(tools);
-        left.Children.Add(list);
-        Border leftPane = new() { BorderThickness = Hairlines.After, Child = left };
-        leftPane.Bind(Border.BorderBrushProperty, leftPane.GetResourceObservable(TokenKeys.Divider));
+        Border leftPane = DialogSide.Of(tools, list, 270);
 
         // Each kind's page is the rows it takes; each row names the fields it shows, which a change from the source marks.
         Control projectRow = Row(LaunchWords.ProjectLabel, ProjectBox);
@@ -332,7 +327,6 @@ public sealed class RunConfigurationsDialog : IdeWindow
         }
         form = rows;
         ScrollViewer editorPane = new() { Content = new Panel { [DialogFooter.InsetProperty] = true, Children = { form, nothing } } };
-        DockPanel.SetDock(leftPane, Dock.Left);
         Content = DialogFooter.Page(new DockPanel { Children = { leftPane, editorPane } }, DialogFooter.OkCancel(OkButton, () => Close(false), problem, applyButton));
         Closed += (_, _) =>
         {
