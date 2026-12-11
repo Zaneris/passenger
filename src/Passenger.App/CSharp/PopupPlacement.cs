@@ -13,10 +13,11 @@ using Passenger.Lsp;
 namespace Passenger.App.CSharp;
 
 /// <summary>Where the code assistance's popups sit: on the layer over the active editor's window, placed at a line of
-/// the editor and kept inside it, and the one list of choices or rename box open at a time, which a press in its window
-/// outside it dismisses and whose answer is carried out as background work. Each is what a screen reader meets it as
-/// (<see cref="IHeardPopup"/>), keeps the keys it has (<see cref="PopupFrame.HoldKeys"/>), and what it says reaches the
-/// reader through the window's <see cref="Announcer"/> (<see cref="Tell"/>).</summary>
+/// the editor and kept inside it however their size changes after (<see cref="Follow"/>), and the one list of choices or
+/// rename box open at a time, which a press in its window outside it dismisses and whose answer is carried out as
+/// background work. Each is what a screen reader meets it as (<see cref="IHeardPopup"/>), keeps the keys it has (<see
+/// cref="PopupFrame.HoldKeys"/>), and what it says reaches the reader through the window's <see cref="Announcer"/>
+/// (<see cref="Tell"/>).</summary>
 internal sealed class PopupPlacement
 {
     private readonly AssistContext context;
@@ -160,12 +161,20 @@ internal sealed class PopupPlacement
         {
             OnLayer(popup);
         }
-        if (!PlaceOn(popup, Editor, layer, at, above) && popup is IGivesWayInHeight
+        Passenger.Editor.CodeEditor editor = Editor;
+        if (!PlaceOn(popup, editor, layer, at, above) && popup is IGivesWayInHeight
             && window?.LineOverflow is { } overflow && layer.TranslatePoint(default, overflow) is { } origin)
         {
             OnLayer(popup, overflow);
-            PlaceOn(popup, Editor, overflow, at, above, new Rect(origin.X, 0, layer.Bounds.Width, overflow.Bounds.Height));
+            PlaceOn(popup, editor, overflow, at, above, new Rect(origin.X, 0, layer.Bounds.Width, overflow.Bounds.Height));
         }
+        Follow(popup, () =>
+        {
+            if (Editor == editor)
+            {
+                Place(popup, at, above);
+            }
+        });
     }
 
     /// <summary>Scrolls the active editor up so a popup about to be placed under the line starting at <paramref name="start"/>
@@ -191,6 +200,7 @@ internal sealed class PopupPlacement
         onto ??= layer;
         OnLayer(popup, onto);
         PlaceOn(popup, editor, onto, at, above);
+        Follow(popup, () => Place(popup, editor, onto, at, above));
     }
 
     /// <summary>Takes a popup away from whichever layer it stands on: the one it was put on, another window's, or the
@@ -198,9 +208,14 @@ internal sealed class PopupPlacement
     public static void TakeAway(Control popup) => (popup.Parent as Panel)?.Children.Remove(popup);
 
     /// <summary>A card put back on the layer over the editors (<paramref name="onto"/> null), or onto another window's, from
-    /// the one it stands on: a card shown over a diff window's side comes back for the editors'.</summary>
+    /// the one it stands on: a card shown over a diff window's side comes back for the editors'. Where it stood placed is
+    /// forgotten, as whoever moves it places it anew.</summary>
     public void OnLayer(Control popup, Canvas? onto = null)
     {
+        if (placings.TryGetValue(popup, out Placing? placed))
+        {
+            placed.Again = null;
+        }
         onto ??= layer;
         if (popup.Parent != onto)
         {
@@ -272,6 +287,56 @@ internal sealed class PopupPlacement
         return popup.DesiredSize;
     }
 
+    /// <summary>How each popup placed at a line, or beside another, was placed, to place it so again once its size changes
+    /// after (<see cref="Resized"/>): its words landing (an exception's stack trace linked, a card's documentation read) or
+    /// a list's rows coming. Kept no longer than the popup, and forgotten as it is moved otherwise (<see cref="OnLayer"/>).</summary>
+    private readonly ConditionalWeakTable<Control, Placing> placings = [];
+
+    /// <summary>How a popup was last placed and the size it was placed at, and whether it waits to be placed again.</summary>
+    private sealed class Placing
+    {
+        public Action? Again { get; set; }
+
+        public Size Size { get; set; }
+
+        public bool Waiting { get; set; }
+
+        /// <summary>Whether a popup so placed and laid out at <paramref name="size"/> is to be placed again.</summary>
+        public bool Differs(Size size) => Again is not null && (Math.Abs(size.Width - Size.Width) >= 0.5 || Math.Abs(size.Height - Size.Height) >= 0.5);
+    }
+
+    /// <summary>A popup just placed by <paramref name="again"/> at the size it measured, followed as its size changes.</summary>
+    private void Follow(Control popup, Action again)
+    {
+        if (!placings.TryGetValue(popup, out Placing? placed))
+        {
+            placed = new Placing();
+            placings.Add(popup, placed);
+            popup.SizeChanged += Resized;
+        }
+        placed.Again = again;
+        placed.Size = popup.DesiredSize;
+    }
+
+    /// <summary>A popup laid out at another size than it was placed at, placed again as it was once the layout that changed
+    /// it is done: under or over its line, moved in and held to the editor as its new size needs.</summary>
+    private void Resized(object? sender, SizeChangedEventArgs e)
+    {
+        if (sender is not Control popup || !placings.TryGetValue(popup, out Placing? placed) || placed.Waiting || !placed.Differs(e.NewSize))
+        {
+            return;
+        }
+        placed.Waiting = true;
+        UiThread.Post(() =>
+        {
+            placed.Waiting = false;
+            if (placed.Again is { } again && popup.IsVisible && popup.Parent is not null && placed.Differs(popup.Bounds.Size))
+            {
+                again();
+            }
+        });
+    }
+
     /// <summary>A card beside a popup, at its top: to its right where it fits there whole, else to the side with more room,
     /// narrowed to that room so its words wrap rather than run past the editor's edge, which cuts what the layer shows.
     /// Where neither side has room enough for words to read, above or below the popup and the line it was placed at,
@@ -320,6 +385,13 @@ internal sealed class PopupPlacement
         }
         Canvas.SetLeft(card, x);
         Canvas.SetTop(card, Math.Max(room.Y, Math.Min(y, room.Bottom - card.DesiredSize.Height)));
+        Follow(card, () =>
+        {
+            if (beside.IsVisible && beside.Parent is not null)
+            {
+                PlaceBeside(card, beside);
+            }
+        });
     }
 
     /// <summary>A card measured as it is held, lowered to <paramref name="room"/> where it is taller than that, its

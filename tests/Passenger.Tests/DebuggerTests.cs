@@ -3995,29 +3995,49 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
 
     /// <summary>An exception whose message runs to hundreds of lines (as dependency injection's validation says its errors)
     /// shows its message's first lines in its card, the rest a click away, the card within the editor whether its message is
-    /// whole or not, its actions in sight; another tab chosen, the card goes with its tab, and comes back with it as it was
-    /// left; Close and Escape each take it from the window for good, a tab chosen and chosen again bringing back none.</summary>
+    /// whole or not, its actions in sight, and as its stack trace's places land as links, the card growing as wide as the
+    /// narrowest window's editor; another tab chosen, the card goes with its tab, and comes back with it as it was left; Close
+    /// and Escape each take it from the window for good, a tab chosen and chosen again bringing back none.</summary>
     private void An_exception_cards_message_of_hundreds_of_lines_shows_its_first_lines_within_the_editor_and_the_card_goes_with_its_tab_and_closes()
     {
-        Write("Program.cs", "Console.WriteLine(\"starting\");\nValidate();\n\nstatic void Validate()\n{\n"
+        Write("Program.cs", "Console.WriteLine(\"starting\");\nValidateEveryServiceDescriptorTheContainerWasGivenBeforeItBuildsTheProvider();\n\n"
+            + "static void ValidateEveryServiceDescriptorTheContainerWasGivenBeforeItBuildsTheProvider()\n{\n"
             + "    string message = string.Join('\\n', Enumerable.Range(1, 400).Select(n => $\"Error {n} while validating the service descriptor 'ServiceType: Service{n}'\"));\n"
             + "    throw new InvalidOperationException(message);\n}\n");
         string other = Write("Other.cs", "internal static class Other\n{\n}\n");
         MainWindow window = Open();
+        // The narrowest window, so the stack trace's lines, once their places are links, run wider than its editor.
+        window.Width = MainWindow.SmallestWidth;
         CodeEditor editor = window.EditorArea.CodeEditor;
         Passenger.App.Workspace.OpenDocument program = window.EditorArea.Active!;
-        StartDebugging(window);
-        WaitDebugging(window, () => window.ExceptionCardLinks.Count > 0, "the exception's card under its line, its frames links");
-        Border card = window.ExceptionCardShown!;
+        Border? card = null;
         void Within(string shown)
         {
             Ui.Settle();
-            Point placed = card.TranslatePoint(default, editor) ?? new Point(double.NaN, double.NaN);
+            Point placed = card!.TranslatePoint(default, editor) ?? new Point(double.NaN, double.NaN);
             Point close = window.ExceptionCardClose?.TranslatePoint(default, editor) ?? new Point(double.NaN, double.NaN);
-            Assert.True(placed.Y >= 0 && placed.Y + card.Bounds.Height <= editor.Bounds.Height && placed.X + card.Bounds.Width <= editor.Bounds.Width
+            Assert.True(placed.X >= 0 && placed.Y >= 0 && placed.Y + card.Bounds.Height <= editor.Bounds.Height && placed.X + card.Bounds.Width <= editor.Bounds.Width
                 && close.Y >= placed.Y && close.Y <= editor.Bounds.Height,
                 $"With {shown}, the card stood at {placed}, {card.Bounds.Size}, its Close at {close}, where it stands whole within the editor's {editor.Bounds.Size}, its Close in sight");
         }
+        // The disk's answers held, the card shows its stack trace before its frames' places are links, then grows as they land.
+        TaskCompletionSource answered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        window.BottomPanel.Debug.Console.Links.HoldAnswers(answered.Task);
+        try
+        {
+            StartDebugging(window);
+            WaitDebugging(window, () => window.ExceptionCardShown is not null, "the exception's card under its line");
+            card = window.ExceptionCardShown!;
+            Assert.True(window.ExceptionCardLinks.Count == 0, "The card's frames were links while the disk's answers were held");
+            Within("its frames' places not yet known");
+        }
+        finally
+        {
+            answered.TrySetResult();
+        }
+        WaitDebugging(window, () => window.ExceptionCardLinks.Count > 0, "the card's frames to be links");
+        Assert.True(window.ExceptionCardShown == card, "The card was made again as its frames became links");
+        Within("its frames' places links, the card wider");
         Assert.True(window.ExceptionCardMessageLines is > 0 and < 10 && window.ExceptionCardWholeMessage is { IsEffectivelyVisible: true },
             $"The card showed {window.ExceptionCardMessageLines} lines of the message of 400, its link to the whole message {(window.ExceptionCardWholeMessage?.IsEffectivelyVisible == true ? "shown" : "not shown")}, "
             + "where it shows its first lines and the link to the rest");
