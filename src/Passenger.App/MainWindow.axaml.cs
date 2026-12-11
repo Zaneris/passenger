@@ -261,8 +261,7 @@ public partial class MainWindow : IdeWindow
                 session.Debug.Breakpoints.Toggle(active.Path, click.Line);
             }
         });
-        assist = new CodeAssist(Editors, Editors.AssistLayer, () => session.CSharp, () => session.WhyNoCSharp,
-            () => settingsStore.Effective.FullDocumentationOnHover)
+        assist = new CodeAssist(Editors, Editors.AssistLayer, () => session.CSharp, () => session.WhyNoCSharp)
         {
             Xaml = () => session.Xaml, MSBuild = () => session.MSBuild, Web = () => session.Web, GodotScenes = () => session.GodotScenes,
             GodotShaders = () => session.GodotShaders,

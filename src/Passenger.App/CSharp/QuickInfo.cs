@@ -16,7 +16,6 @@ internal sealed class QuickInfo
     private readonly AssistContext context;
     private readonly PopupPlacement popups;
     private readonly Func<bool> completing;
-    private readonly Func<bool> fullDocumentationOnHover;
     private readonly InfoCard hoverCard;
     private CancellationTokenSource? hovering;
     private (Workspace.OpenDocument File, TextSnapshot Text, int Offset)? declarationOrigin;
@@ -40,12 +39,11 @@ internal sealed class QuickInfo
     private (TextSnapshot Text, TextRange Word)? ofCaret;
 
     /// <summary>The hover card on the layer, which never shows over an open completion list (<paramref name="completing"/>).</summary>
-    public QuickInfo(AssistContext context, PopupPlacement popups, Func<bool> completing, Func<bool> fullDocumentationOnHover)
+    public QuickInfo(AssistContext context, PopupPlacement popups, Func<bool> completing)
     {
         this.context = context;
         this.popups = popups;
         this.completing = completing;
-        this.fullDocumentationOnHover = fullDocumentationOnHover;
         hoverCard = new InfoCard(ActionTitles.QuickDocumentation, context.Browse);
         popups.Add(hoverCard, Hide);
         hoverCard.Play = context.Play;
@@ -96,6 +94,10 @@ internal sealed class QuickInfo
 
     /// <summary>What a word of a row above a line says more of (a commit's), null where it says nothing.</summary>
     public Func<RowAboveWord, Words?>? AboveWords { get; set; }
+
+    /// <summary>Whether the card the pointer brings over C# says the symbol's whole documentation at once, as Quick
+    /// Documentation's does, rather than offering it (<see cref="InfoCard.OfferFullDocumentation"/>).</summary>
+    public bool WholeOnHover { get; set; }
 
     /// <summary>Whether the card shown is in use (<see cref="InfoCard.InUse"/>): its keys, a menu of its, a value typed in it.</summary>
     public bool InUse => hoverCard.IsVisible && hoverCard.InUse;
@@ -285,7 +287,7 @@ internal sealed class QuickInfo
                         declarationOrigin = (shown, shown.Text.Snapshot, offset);
                         hoverCard.OpenDeclaration = OpenDeclaration;
                     }
-                    hoverCard.Whole = byKey || (shown.Language == Languages.Language.CSharp && fullDocumentationOnHover());
+                    hoverCard.Whole = byKey || (shown.Language == Languages.Language.CSharp && WholeOnHover);
                     TextSnapshot snapshot = shown.Text.Snapshot;
                     await context.Languages.HoverAsync(hoverCard, shown, offset, cancel.Token);
                     cancel.Token.ThrowIfCancellationRequested();
@@ -321,7 +323,8 @@ internal sealed class QuickInfo
         }
     }
 
-    /// <summary>Reads full documentation while the hover's original document and text are current.</summary>
+    /// <summary>The whole documentation of what a hover card was shown for, read while its file and text are as they were
+    /// then; null once they changed or the card went.</summary>
     private async Task<Hover?> ReadFullHoverAsync(Workspace.OpenDocument file, TextSnapshot snapshot, int offset, DiffSide? over,
         CancellationToken cancel)
     {

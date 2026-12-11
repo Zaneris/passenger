@@ -86,13 +86,12 @@ public sealed class CodeAssist
     private readonly CodeNavigation navigation;
     private readonly CodeActions actions;
 
-    public CodeAssist(EditorArea editors, Canvas layer, Func<CSharpService?> service, Func<Words> whyNoCSharp,
-        Func<bool> fullDocumentationOnHover)
+    public CodeAssist(EditorArea editors, Canvas layer, Func<CSharpService?> service, Func<Words> whyNoCSharp)
     {
         context = new AssistContext(editors, service, whyNoCSharp);
         popups = new PopupPlacement(context, layer);
         // The cards first, under the completion list and its item's card, as they always lie on the layer.
-        quickInfo = new QuickInfo(context, popups, () => completion!.IsOpen, fullDocumentationOnHover);
+        quickInfo = new QuickInfo(context, popups, () => completion!.IsOpen);
         parameterInfo = new ParameterInfo(context, popups);
         completion = new CodeCompletion(context, popups);
         navigation = new CodeNavigation(context, popups, quickInfo);
@@ -815,6 +814,14 @@ public sealed class CodeAssist
     {
         get => completion.Templates;
         set => completion.Templates = value;
+    }
+
+    /// <summary>Whether the card the pointer brings over C# says the symbol's whole documentation at once, as Quick
+    /// Documentation does, as Settings leaves it.</summary>
+    public bool FullDocumentationOnHover
+    {
+        get => quickInfo.WholeOnHover;
+        set => quickInfo.WholeOnHover = value;
     }
 
     /// <summary>Whether a C# method chosen from completion is written called, as Settings leaves it.</summary>
