@@ -47,12 +47,7 @@ public static class SessionStarts
     internal static async Task<EventPipeSession> StartAsync(int processId, IEnumerable<EventPipeProvider> providers, int circularBufferMB, Words unread,
         Action<SessionWait>? waiting, CancellationToken cancel)
     {
-        TimeSpan due = await BackgroundWork.Run(() => ProgramStarts.DueAt(processId), cancel);
-        if (due > TimeSpan.Zero)
-        {
-            waiting?.Invoke(new ProgramStarting(due));
-            await Task.Delay(due, cancel);
-        }
+        await ProgramStarts.WaitOutAsync(processId, due => waiting?.Invoke(new ProgramStarting(due)), cancel);
         for (bool again = false; ; again = true)
         {
             TimeSpan limit = Limit;

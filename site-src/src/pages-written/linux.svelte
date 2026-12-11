@@ -1,7 +1,7 @@
 <script module>
     export const title = "Passenger on Linux: install the free C# and .NET IDE";
     export const description = "How to install Passenger, an IDE for C# and .NET, on Linux: what it needs, then download, install, update and uninstall.";
-    export const modified = "2026-12-08";
+    export const modified = "2026-12-11";
     export const nav = {
         label: "Pages",
         links: [

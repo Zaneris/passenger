@@ -70,19 +70,19 @@ public static class InContainer
     /// until <paramref name="input"/> ends, when the session is stopped and its rundown flushed, or the program ends.
     /// With <paramref name="resume"/> a runtime held at its start is let go once the session has begun, and nothing it
     /// starts is held so; with <paramref name="requests"/> the session is <see cref="LiveRequests"/>', with
-    /// <paramref name="metrics"/> <see cref="LiveMetrics"/>'. Problems go to <paramref name="said"/>; the exit code is 0 once recorded.</summary>
-    public static async Task<int> TraceAsync(int processId, bool resume, Stream input, Stream output, TextWriter said, bool requests = false, bool metrics = false)
+    /// <paramref name="metrics"/> <see cref="LiveMetrics"/>', with <paramref name="tasks"/> the runtime's task events too. Problems go to <paramref name="said"/>; the exit code is 0 once recorded.</summary>
+    public static async Task<int> TraceAsync(int processId, bool resume, Stream input, Stream output, TextWriter said, bool requests = false, bool metrics = false,
+        bool tasks = false)
     {
         EventPipeSession? session = null;
         try
         {
             if (!resume)
             {
-                // A live reading's session waits out the program's start, where its runtime could hang for good.
-                TimeSpan due = requests || metrics ? ProgramStarts.DueAt(processId) : TimeSpan.Zero;
-                if (due > TimeSpan.Zero)
+                // A session enabling a managed EventSource waits out the program's start, where its runtime could hang for good.
+                if (requests || metrics || tasks)
                 {
-                    await Task.Delay(due).ConfigureAwait(false);
+                    await ProgramStarts.WaitOutAsync(processId, null, CancellationToken.None).ConfigureAwait(false);
                 }
                 session = await StartAsync(await DiagnosticPorts.ClientAsync(processId).ConfigureAwait(false)).ConfigureAwait(false);
             }
@@ -133,7 +133,7 @@ public static class InContainer
         Task<EventPipeSession> StartAsync(DiagnosticsClient client) => requests
             ? SessionStarts.OnAsync(client, LiveRequests.Providers, circularBufferMB: 64, CancellationToken.None)
             : metrics ? SessionStarts.OnAsync(client, LiveMetrics.Providers(LiveMetrics.ContainerSession, LiveMetrics.Shipped), circularBufferMB: 16, CancellationToken.None)
-            : client.StartEventPipeSessionAsync(ProfilingSession.Providers, requestRundown: true, circularBufferMB: 512);
+            : client.StartEventPipeSessionAsync(ProfilingSession.Providers(tasks), requestRundown: true, circularBufferMB: 512);
     }
 
     /// <summary>Why a program's runtime could not be reached for a session, in words for the person: no error when its port

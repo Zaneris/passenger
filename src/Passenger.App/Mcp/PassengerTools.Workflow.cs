@@ -675,6 +675,33 @@ public sealed partial class PassengerTools
 
     // The profiler
 
+    /// <summary>How many of profile's longest async operations say what they awaited, how deep, and how many awaited things
+    /// each level names.</summary>
+    private const int AsyncOpened = 5;
+    private const int AsyncDepth = 8;
+    private const int AsyncAwaitedEach = 5;
+
+    /// <summary>The methods of async operations and what they awaited, as deep as profile's answer names them.</summary>
+    private static IEnumerable<Passenger.Profiler.MethodCode?> AsyncCodes(IReadOnlyList<Passenger.Profiler.AsyncNode> operations)
+    {
+        Stack<(Passenger.Profiler.AsyncNode Node, int Depth)> left = new(operations.Select((o, i) => (o, i < AsyncOpened ? AsyncDepth : 0)));
+        while (left.TryPop(out (Passenger.Profiler.AsyncNode Node, int Depth) at))
+        {
+            yield return at.Node.Method?.Code;
+            if (at.Depth > 0 && at.Node.AwaitsAny)
+            {
+                foreach (Passenger.Profiler.AsyncNode awaited in LongestAwaited(at.Node))
+                {
+                    left.Push((awaited, at.Depth - 1));
+                }
+            }
+        }
+    }
+
+    /// <summary>What an operation awaited that took the most time, as many as profile names, in the turn they came.</summary>
+    private static IEnumerable<Passenger.Profiler.AsyncNode> LongestAwaited(Passenger.Profiler.AsyncNode node) =>
+        node.Awaited.Select((a, i) => (Node: a, Turn: i)).OrderByDescending(a => a.Node.TotalMs).Take(AsyncAwaitedEach).OrderBy(a => a.Turn).Select(a => a.Node);
+
     /// <summary>Why profile takes no memory snapshot without seconds: it is read from the program as it runs.</summary>
     public const string MemoryWithoutSeconds = "A memory snapshot is read from the program as it runs, once seconds have passed; "
         + "without seconds the profile lasts until the program ends, when there is no heap to read: give seconds with memory";
@@ -684,7 +711,7 @@ public sealed partial class PassengerTools
         "until stop). Returns its length, the hot spots by own time (the folder's with source, path:line), the busiest " +
         "thread's hot path, and for an Avalonia app its frames: the UI thread's median and longest, measure, arrange, render " +
         "and compositor totals, the layout table by control type with the heaviest controls and their XAML lines, and the " +
-        "longest frame's breakdown (or 0 and why). With attach, Attach Profiler instead, from now, left running: the debugged " +
+        "longest frame's breakdown (or 0 and why); async operations, what each awaited. With attach, Attach Profiler instead, from now, left running: the debugged " +
         "program, else Run's, or container's .NET program (debug_state of processes lists them).")]
     public Task<ProfileInfo> Profile(
         string? configuration = null,
@@ -794,14 +821,15 @@ public sealed partial class PassengerTools
         }
         // The folder's own methods by their place, from their PDBs (read in its container for a program there).
         IReadOnlyList<Passenger.Profiler.HotSpot> spots = [.. snapshot.HotSpots.Take(Math.Clamp(top, 1, 200))];
+        IReadOnlyList<Passenger.Profiler.AsyncNode> operations = [.. snapshot.Async.Take(Math.Clamp(top, 1, 200))];
         IReadOnlyDictionary<Passenger.Profiler.MethodCode, (string File, int Line)> sources =
-            await Passenger.Profiler.MethodSources.FindAsync(snapshot, spots.Select(h => h.Code).OfType<Passenger.Profiler.MethodCode>(), cancel);
+            await Passenger.Profiler.MethodSources.FindAsync(snapshot, spots.Select(h => h.Code).Concat(AsyncCodes(operations)).OfType<Passenger.Profiler.MethodCode>().Distinct(), cancel);
         Func<string, TextSnapshot?> texts = CSharp.ServerPlaces.Texts(Editors);
         return new ProfileInfo(
             Math.Round(snapshot.Duration.TotalMilliseconds),
             snapshot.Samples,
             snapshot.Threads.Count,
-            [.. spots.Select(h => Frame(h.NameSaid, h.Total, h.Self) with { Source = Source(h) })],
+            [.. spots.Select(h => Frame(h.NameSaid, h.Total, h.Self) with { Source = Source(h.Code) })],
             path,
             snapshot.TracePath,
             heap)
@@ -812,6 +840,7 @@ public sealed partial class PassengerTools
                 ? new UiFramesInfo(0, 0, 0, 0, 0, []) { Why = Profiling.FramesView.InContainer(elsewhere.Where).English }
                 : UiFramesOf(snapshot.UiFrames, Math.Clamp(top, 1, 200), inspected),
             Godot = GameFramesOf(snapshot, Math.Clamp(top, 1, 200)),
+            Async = AsyncOf(),
             // A program Profile started that said it needs a terminal, as the Profiler window offers one.
             NeedsTerminal = Builds.RunNeed is { Profiled: true } need && !attach
                 ? $"{need.Said.English}: {McpTools.Profile} with terminal true profiles it in a Terminal tab" : null,
@@ -820,9 +849,9 @@ public sealed partial class PassengerTools
         ProfileFrame Frame(string method, int total, int self) =>
             new(method, (int)Math.Round(snapshot.Milliseconds(total)), (int)Math.Round(snapshot.Milliseconds(self)));
 
-        string? Source(Passenger.Profiler.HotSpot spot)
+        string? Source(Passenger.Profiler.MethodCode? method)
         {
-            if (spot.Code is not { } code || !sources.TryGetValue(code, out (string File, int Line) at) || Session.Folder is not { } folder)
+            if (method is not { } code || !sources.TryGetValue(code, out (string File, int Line) at) || Session.Folder is not { } folder)
             {
                 return null;
             }
@@ -832,6 +861,27 @@ public sealed partial class PassengerTools
                 ? string.Create(CultureInfo.InvariantCulture, $"{Relative(file)}:{CSharp.ServerPlaces.PositionOfCompiled(file, texts(file), new Lsp.LspPosition(at.Line - 1, 0)).Line + 1}")
                 : null;
         }
+
+        // The async operations, the longest first; what the first few awaited, a few deep, each level's longest few.
+        AsyncOperationsInfo AsyncOf()
+        {
+            Words? none = operations.Count > 0 ? null : Profiling.AsyncView.NoneRecorded(snapshot.AsyncRecorded);
+            return new AsyncOperationsInfo(snapshot.Async.Sum(o => o.Count), snapshot.Async.Count, [.. operations.Select((o, i) => AsyncOperation(o, i < AsyncOpened ? AsyncDepth : 0))])
+            {
+                Why = none?.English,
+                LostEvents = snapshot.LostEvents > 0 ? snapshot.LostEvents : null,
+            };
+        }
+
+        AsyncOperationInfo AsyncOperation(Passenger.Profiler.AsyncNode node, int depth) => new(
+            node.Method?.NameSaid ?? (node.Kind == Passenger.Profiler.AwaitedKind.Task ? Profiling.ProfilingWords.AwaitedUnnamedTask : Profiling.ProfilingWords.AwaitedNoTask).English,
+            node.Count, Math.Round(node.LongestMs, 1), Math.Round(node.TotalMs, 1), Math.Round(node.AwaitingMs, 1))
+        {
+            RunningMs = node.Kind == Passenger.Profiler.AwaitedKind.Operation ? Math.Round(node.RunningMs, 1) : null,
+            Unended = node.Unended > 0 ? node.Unended : null,
+            Source = Source(node.Method?.Code),
+            Awaited = depth > 0 && node.AwaitsAny ? [.. LongestAwaited(node).Select(a => AsyncOperation(a, depth - 1))] : null,
+        };
 
         // A compose service as it runs, else its configuration started for it profiled; else an Aspire resource.
         async Task<Words?> ProfileResource()
@@ -1221,6 +1271,36 @@ public sealed record ProfileInfo(double DurationMs, int Samples, int Threads, IR
 
     /// <summary>A Godot game's frames as Godot's own profiler measured them, joined with the samples; null for any other program.</summary>
     public GameFramesInfo? Godot { get; init; }
+
+    /// <summary>The async operations, as the Async page lists them.</summary>
+    public AsyncOperationsInfo? Async { get; init; }
+}
+
+/// <summary>A profile's async operations: how many runs of how many methods, and the longest operations.</summary>
+public sealed record AsyncOperationsInfo(int Runs, int Operations, IReadOnlyList<AsyncOperationInfo> Longest)
+{
+    /// <summary>Which async methods are not listed, and why.</summary>
+    public string Unlisted => Profiling.ProfilingWords.AsyncNotListed.English;
+
+    /// <summary>Why there are none, when there are none.</summary>
+    public string? Why { get; init; }
+
+    /// <summary>How many events the runtime dropped from the trace, its buffers full, so runs or awaits may be missing.</summary>
+    public long? LostEvents { get; init; }
+}
+
+/// <summary>An async method's runs, each from its first await to its end (or what they awaited: a method's runs, a task of no
+/// operation, no task): how many, the longest, all of them added up and the time awaiting; the time running, the runs the
+/// trace ended first, the method's place in the folder's code, and what they awaited in turn.</summary>
+public sealed record AsyncOperationInfo(string Operation, int Runs, double LongestMs, double TotalMs, double AwaitingMs)
+{
+    public double? RunningMs { get; init; }
+
+    public int? Unended { get; init; }
+
+    public string? Source { get; init; }
+
+    public IReadOnlyList<AsyncOperationInfo>? Awaited { get; init; }
 }
 
 /// <summary>A Godot game's frames in a profile: how many, their time at the median and the longest, the time in physics,

@@ -1679,7 +1679,7 @@
       </trans-unit>
       <trans-unit id="GivenUp">
         <source>{game} did not answer within the {while} an agent's call on it has, waiting {what}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{game} 未在代理对其调用所允许的 {while} 内响应，正在等待{what}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{game} 未在智能体对其调用所允许的 {while} 内响应，正在等待{what}</target>
         <note>Why a running Godot game could not answer the Live Visual Tree or an agent: an agent's call ran out of time; {what} is what it waited for (WaitingTo…'s words).</note>
       </trans-unit>
       <trans-unit id="NotConnected">
@@ -1864,12 +1864,12 @@
       </trans-unit>
       <trans-unit id="HeadlessOnXvfb">
         <source>{game} runs headless, and Godot draws nothing for a headless game, so there is no picture of it: an agent's own Passenger draws its games on Linux on an X server of its own that shows nowhere, Xvfb, {xvfb, select, missing {which is not installed here: install it (the xvfb package), then run the game again} other {which did not start here (Passenger's log says why)}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{game} 以无头模式运行，而 Godot 不会为无头游戏绘制任何内容，因此没有其画面：代理自己的 Passenger 在 Linux 上将游戏绘制到一个不显示在任何地方的专用 X 服务器 Xvfb 上，{xvfb, select, missing {但此处未安装它：请安装它（xvfb 包），然后再次运行游戏} other {但它未能在此处启动（Passenger 的日志说明了原因）}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{game} 以无头模式运行，而 Godot 不会为无头游戏绘制任何内容，因此没有其画面：智能体自己的 Passenger 在 Linux 上将游戏绘制到一个不显示在任何地方的专用 X 服务器 Xvfb 上，{xvfb, select, missing {但此处未安装它：请安装它（xvfb 包），然后再次运行游戏} other {但它未能在此处启动（Passenger 的日志说明了原因）}}</target>
         <note>Why a Godot game has no picture, for an agent's Passenger on Linux; Xvfb is the X server's name.</note>
       </trans-unit>
       <trans-unit id="HeadlessUnseen">
         <source>{game} runs headless, as every Godot game a Passenger nobody sees starts does (an agent's own, a test's, a screenshot's), and Godot draws nothing for a headless game, so there is no picture of it: a person's Passenger runs it with a window</source>
-        <target state="translated" state-qualifier="leveraged-mt">{game} 以无头模式运行（无人可见的 Passenger 启动的每个 Godot 游戏都是如此，例如代理、测试或屏幕截图的），而 Godot 不会为无头游戏绘制任何内容，因此没有其画面：用户的 Passenger 会在窗口中运行它</target>
+        <target state="translated" state-qualifier="leveraged-mt">{game} 以无头模式运行（无人可见的 Passenger 启动的每个 Godot 游戏都是如此，例如智能体、测试或屏幕截图的），而 Godot 不会为无头游戏绘制任何内容，因此没有其画面：用户的 Passenger 会在窗口中运行它</target>
         <note>Why a Godot game has no picture.</note>
       </trans-unit>
       <trans-unit id="HeadlessByArgument">

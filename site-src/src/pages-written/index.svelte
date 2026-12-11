@@ -1,7 +1,7 @@
 <script module>
     export const title = "Passenger: free C# and .NET IDE for Windows, macOS and Linux";
     export const description = "A free, open-source C# and .NET IDE for Windows, macOS and Linux: step back debugging, Hot Reload, a profiler, database tools, a Windows Forms designer, and tools your AI coding agent can use.";
-    export const modified = "2026-12-10";
+    export const modified = "2026-12-11";
     export const nav = {
         label: "Sections",
         links: [

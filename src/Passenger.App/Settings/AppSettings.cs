@@ -313,6 +313,10 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// window nobody sees, never asks.</summary>
     public bool AskBeforeRerun { get; init; } = true;
 
+    /// <summary>"Profile async operations": whether Profile and Attach Profiler record the runtime's task events beside the
+    /// samples, which the Profiler's Async page reads. Off at first, as they slow a busy program and show on the other pages.</summary>
+    public bool ProfileAsyncOperations { get; init; }
+
     /// <summary>"Open the Build window as a build starts": the Build menu's builds, rebuilds and cleans open the Build
     /// window as they start.</summary>
     public bool OpenBuildWindowOnBuild { get; init; } = true;

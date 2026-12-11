@@ -862,6 +862,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Preguntar antes de detener una configuración en ejecución para volver a iniciarla</target>
         <note>Settings row label: AskBeforeRerun.</note>
       </trans-unit>
+      <trans-unit id="ProfileAsyncOperationsLabel">
+        <source>Profile async operations</source>
+        <target state="translated" state-qualifier="leveraged-mt">Generar perfiles de operaciones asincrónicas</target>
+        <note>Settings row label: ProfileAsyncOperations, whether Profile and Attach Profiler take in the runtime's task events, which the Performance Profiler's Async page shows.</note>
+      </trans-unit>
+      <trans-unit id="ProfileAsyncOperationsNote">
+        <source>Profile and Attach Profiler time each async operation from its first await to its end, with its awaits and what it awaited, which the Performance Profiler's Async page shows. The runtime then writes an event and its stack at every await and continuation: on a busy server that makes the program several times slower, and the other pages show that writing too (its time among the hot spots, its wrappers among the allocations), which is why it is off at first. A run started with it off has no Async page; the page offers to turn it on for the next.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Generar perfiles y Asociar el generador de perfiles miden cada operación asincrónica desde su primer await hasta su final, con sus await y lo que esperó, que muestra la página Async del Generador de perfiles. El runtime escribe entonces un evento y su pila de llamadas en cada await y continuación: en un servidor ocupado eso hace el programa varias veces más lento, y las demás páginas también muestran esa escritura (su tiempo entre los puntos críticos, sus contenedores entre las asignaciones), por eso está desactivada al principio. Una ejecución iniciada con ella desactivada no tiene página Async; la página ofrece activarla para la siguiente.</target>
+        <note>Settings row note: ProfileAsyncOperations. Profile and Attach Profiler are actions' titles; Async is the Performance Profiler window's tab.</note>
+      </trans-unit>
       <trans-unit id="AskBeforeRerunNote">
         <source>Run, Debug or Profile of a configuration that runs stops what runs of it, then starts it again. On, you are asked first: Stop and Rerun, Stop alone, or Cancel, which leaves it running. The question's Don't ask again turns this off; off, it starts again at once. An agent's start never asks.</source>
         <target state="translated" state-qualifier="leveraged-mt">Ejecutar, Depurar o Generar perfiles de una configuración que se está ejecutando detiene lo que se ejecuta de ella y vuelve a iniciarla. Activado, se le pregunta primero: Detener y volver a ejecutar, solo Detener, o Cancelar, que la deja en ejecución. No volver a preguntar de la pregunta lo desactiva; desactivado, vuelve a iniciarse de inmediato. El inicio de un agente nunca pregunta.</target>
@@ -1816,6 +1826,11 @@
         <source>debugger step into library libraries framework external code user code decompile decompiled source link symbols jmc</source>
         <target state="translated" state-qualifier="leveraged-mt">solo mi código depurador paso a paso por instrucciones biblioteca bibliotecas marco código externo código de usuario descompilar símbolos</target>
         <note>Settings' search: the words that find the row “Just My Code”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="ProfileAsyncOperationsWords">
+        <source>profiler profile async await task tasks operations awaits continuation</source>
+        <target state="translated" state-qualifier="leveraged-mt">profiler profile async await task tasks operations awaits continuation generar perfiles generador asincrónica asincrónicas operación operaciones medir tarea tareas esperar continuación</target>
+        <note>Settings' search: the words that find the row “Profile async operations”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="RecordCallsWords">
         <source>debugger step back debugging timeline record recording calls moments history past</source>

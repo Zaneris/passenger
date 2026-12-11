@@ -1,7 +1,7 @@
 <script module>
     export const title = "Passenger in your language: a free C# IDE in eleven languages";
     export const description = "Passenger, the free C# and .NET IDE, in English, German, French, Spanish, Italian, Brazilian Portuguese, Turkish, Simplified Chinese, Japanese, Hindi and Punjabi.";
-    export const modified = "2026-12-10";
+    export const modified = "2026-12-11";
     export const nav = {
         label: "Pages",
         links: [

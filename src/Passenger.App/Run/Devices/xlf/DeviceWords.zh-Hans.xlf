@@ -194,12 +194,12 @@
       </trans-unit>
       <trans-unit id="BuildTrimmed">
         <source>{name}'s build trims .NET's own assemblies, so Passenger's inspector and update handlers' hook, which need them whole, stay out of it: the Live Visual Tree and an agent's app tools do not reach it, and Hot Reload calls no update handler. Its Debug build keeps them whole with {property}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} 的生成会剪裁 .NET 自身的程序集，因此需要完整程序集的 Passenger 检查器和更新处理程序挂钩无法加入：实时可视化树和代理的应用工具无法访问它，热重载也不会调用任何更新处理程序。其 Debug 生成可通过 {property} 保持这些程序集完整</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 的生成会剪裁 .NET 自身的程序集，因此需要完整程序集的 Passenger 检查器和更新处理程序挂钩无法加入：实时可视化树和智能体的应用工具无法访问它，热重载也不会调用任何更新处理程序。其 Debug 生成可通过 {property} 保持这些程序集完整</target>
         <note>A run's note for a Mac Catalyst app whose build trims .NET's assemblies; {property} is the project's property that keeps them whole (&lt;MtouchLink&gt;None&lt;/MtouchLink&gt;).</note>
       </trans-unit>
       <trans-unit id="DebugBuildTrimmed">
         <source>{name}'s Debug build trims .NET's own assemblies, so Passenger's inspector and update handlers' hook, which need them whole, stay out of it: the Live Visual Tree and an agent's app tools do not reach it, and Hot Reload calls no update handler</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} 的 Debug 生成会剪裁 .NET 自身的程序集，因此需要完整程序集的 Passenger 检查器和更新处理程序挂钩无法加入：实时可视化树和代理的应用工具无法访问它，热重载也不会调用任何更新处理程序</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 的 Debug 生成会剪裁 .NET 自身的程序集，因此需要完整程序集的 Passenger 检查器和更新处理程序挂钩无法加入：实时可视化树和智能体的应用工具无法访问它，热重载也不会调用任何更新处理程序</target>
         <note>The Run window's offer, and an editor fix's detail, for a Mac Catalyst app whose Debug build trims .NET's assemblies.</note>
       </trans-unit>
       <trans-unit id="RelaySocketTooLong">

@@ -56,3 +56,8 @@ it reaches, in the same change.
     *Türkçe*.
 13. A word one column past the 140% bound may stay where the shorter one would read less naturally and the place has
     room: Punjabi's Undo is ਅਣਕੀਤਾ ਕਰੋ, as it shows in the Edit menu and tips.
+14. **A coding agent**, an AI agent connected over MCP, is each language's own word for one (its glossary's agent row),
+    Chinese's 智能体 (zh-Hans), never 代理: in Chinese software 代理 is first a proxy (代理服务器, 代理设置), and
+    Passenger's own Chinese gives it to an SSH agent (SSH 代理) and a message broker (消息代理), which keep it, so 代理设置
+    sent a reader to a network proxy rather than to the agent's own settings. AI 智能体 where the word stands alone (a
+    heading, Settings' page) or prose says what connects; a bare 智能体 elsewhere (智能体 Shell, 智能体：{work}).

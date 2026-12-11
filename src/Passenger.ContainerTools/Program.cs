@@ -45,14 +45,14 @@ switch (args[0])
         return 0;
     case Words.Trace:
     {
-        if (Target(Words.Trace, rest, [Words.Resume, Words.Requests, Words.Metrics]) is not (int process, IReadOnlySet<string> switches))
+        if (Target(Words.Trace, rest, [Words.Resume, Words.Requests, Words.Metrics, Words.Tasks]) is not (int process, IReadOnlySet<string> switches))
         {
             return 2;
         }
         await using Stream input = Console.OpenStandardInput();
         await using Stream output = StandardOutput.Take(StandardOutput.Unnamed);
         return await InContainer.TraceAsync(process, switches.Contains(Words.Resume), input, output, StandardOutput.Log, switches.Contains(Words.Requests),
-            switches.Contains(Words.Metrics));
+            switches.Contains(Words.Metrics), switches.Contains(Words.Tasks));
     }
     case Words.Heap:
     {

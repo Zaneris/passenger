@@ -244,7 +244,7 @@
       </trans-unit>
       <trans-unit id="PickInBatch">
         <source>Select Element: {game} runs in batch mode, with no Game view to click in: a click an agent gives at a point (app_click) picks the GameObject drawn there, a UI element of a canvas over the screen first, else what a camera's ray hits or draws</source>
-        <target state="translated" state-qualifier="leveraged-mt">选择元素：{game} 以批处理模式运行，没有可单击的“游戏”视图：代理在某个点上的单击（app_click）会选取在该处绘制的 GameObject，优先选取覆盖屏幕的画布中的 UI 元素，否则选取摄像机射线命中或摄像机绘制的对象</target>
+        <target state="translated" state-qualifier="leveraged-mt">选择元素：{game} 以批处理模式运行，没有可单击的“游戏”视图：智能体在某个点上的单击（app_click）会选取在该处绘制的 GameObject，优先选取覆盖屏幕的画布中的 UI 元素，否则选取摄像机射线命中或摄像机绘制的对象</target>
         <note>The Live Visual Tree window: Select Element turned on in a Unity Editor in batch mode, which shows no window; {game} its run configuration's name; app_click is an agent's tool.</note>
       </trans-unit>
       <trans-unit id="NoCameraThere">

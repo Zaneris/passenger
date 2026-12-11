@@ -22,13 +22,15 @@ public sealed class McpIdeProfilingTests : McpRig, IClassFixture<RestoredFolders
         : base(folders) => restored = folders;
 
     /// <summary>An agent's profiles as one flow, each step one test's check in an instance of its own: a program
-    /// already running profiled and left running, a memory profile saying why it has no heap, and a program the
-    /// debugger holds answered at once, leaving the next free.</summary>
+    /// already running profiled and left running, a memory profile saying why it has no heap, a slow request's async
+    /// operations read down its awaits, and a program the debugger holds answered at once, leaving the next free.</summary>
     [Fact]
     public async Task An_agent_profiles_a_running_program_and_says_why_one_has_no_heap_or_is_held_by_the_debugger()
     {
         await Flow.StepApartAsync("an agent profiles a program already running and leaves it running", () => new McpIdeProfilingTests(restored), t => t.An_agent_profiles_a_program_already_running_and_leaves_it_running());
         await Flow.StepApartAsync("an agents memory profile says why it has no heap", () => new McpIdeProfilingTests(restored), t => t.An_agents_memory_profile_says_why_it_has_no_heap());
+        await Flow.StepApartAsync("an agents profile reads a slow requests async operations down its awaits to the slow call", () => new McpIdeProfilingTests(restored),
+            t => t.An_agents_profile_reads_a_slow_requests_async_operations_down_its_awaits_to_the_slow_call());
         await Flow.StepApartAsync("an agents profile of a program the debugger holds answers at once and leaves the next free", () => new McpIdeProfilingTests(restored), t => t.An_agents_profile_of_a_program_the_debugger_holds_answers_at_once_and_leaves_the_next_free());
     }
 
@@ -78,6 +80,61 @@ public sealed class McpIdeProfilingTests : McpRig, IClassFixture<RestoredFolders
             $"The memory profile of a program that ended before its seconds passed says nothing of why it has no heap: {ended.GetRawText()}");
     }
 
+    /// <summary>An agent's profile of a program whose request awaits a slow call through two async methods reads as the
+    /// Async page does: the request its longest operation, mostly awaiting, at its line in the folder's code, what it
+    /// awaited in turn down through the two methods to Task.Delay, the slow call; and which methods are not listed.</summary>
+    private async Task An_agents_profile_reads_a_slow_requests_async_operations_down_its_awaits_to_the_slow_call()
+    {
+        await TakeFolderAsync();
+        Write("Program.cs", """
+            Request.HandleAsync().Wait();
+
+            static class Request
+            {
+                public static async Task HandleAsync()
+                {
+                    await Task.Delay(300);
+                    await Orders.GetAsync();
+                }
+            }
+
+            static class Orders
+            {
+                public static async Task<int> GetAsync() => await Store.LoadAsync() + 1;
+            }
+
+            static class Store
+            {
+                public static async Task<int> LoadAsync()
+                {
+                    await Task.Delay(1200);
+                    return 41;
+                }
+            }
+
+            """);
+        await using McpClient client = await Start(["--mcp", Folder], languageServer: false);
+        await Call(client, McpTools.SettingsSet, new() { ["changes"] = new Dictionary<string, object> { ["profileAsyncOperations"] = true } });
+        JsonElement profiled = await Call(client, McpTools.Profile);
+        JsonElement operations = profiled.GetProperty("async");
+        JsonElement request = operations.GetProperty("longest")[0];
+        Assert.True(request.GetProperty("operation").GetString() == "Request.HandleAsync", $"The longest async operation is not the request: {operations}");
+        double longest = request.GetProperty("longestMs").GetDouble();
+        Assert.True(longest >= 1400 && request.GetProperty("awaitingMs").GetDouble() >= request.GetProperty("totalMs").GetDouble() * 0.9,
+            $"The request's run, 1.5 s awaiting its two delays, reads: {request}");
+        Assert.True(request.TryGetProperty("source", out JsonElement source) && source.GetString() == "Program.cs:6", $"The request is not named at its first line: {request}");
+        string[] awaited = [.. request.GetProperty("awaited").EnumerateArray().Select(a => a.GetProperty("operation").GetString()!)];
+        Assert.True(awaited.SequenceEqual(["Task.Delay", "Orders.GetAsync"]), $"What the request awaited, in turn, reads [{string.Join(", ", awaited)}]: {request}");
+        JsonElement at = request;
+        foreach (string next in (string[])["Orders.GetAsync", "Store.LoadAsync", "Task.Delay"])
+        {
+            at = at.GetProperty("awaited").EnumerateArray().FirstOrDefault(a => a.GetProperty("operation").GetString() == next);
+            Assert.True(at.ValueKind == JsonValueKind.Object, $"The request's awaits do not reach {next}: {request}");
+        }
+        Assert.True(at.GetProperty("longestMs").GetDouble() >= 1100, $"The slow call reads: {at}");
+        Assert.Contains("runtime async", operations.GetProperty("unlisted").GetString(), StringComparison.Ordinal);
+    }
+
     /// <summary>An agent's profile of a program the debugger holds answers at once rather than waiting on it: refused while
     /// the program is stopped at a breakpoint; and, the program stopping at another as the profile's time runs out, its run
     /// let go unread, saying so; neither leaves a later profile refused as one already under way.</summary>
@@ -94,6 +151,8 @@ public sealed class McpIdeProfilingTests : McpRig, IClassFixture<RestoredFolders
             + "static class Spin\n{\n    public static long Turn(long turns) => turns + 1;\n}\n");
         const string Held = "is paused in the debugger: continue it to profile";
         await using McpClient client = await Start(["--mcp", Folder], languageServer: false);
+        // Timed against the program's breakpoints, so with no task events, whose wait for the program's start would meet them.
+        await Call(client, McpTools.SettingsSet, new() { ["changes"] = new Dictionary<string, object> { ["profileAsyncOperations"] = false } });
         await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 2 });
         await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 6 });
         await Call(client, McpTools.DebugStart, new() { ["waitSeconds"] = 120 });

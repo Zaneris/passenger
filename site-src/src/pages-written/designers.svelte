@@ -1,7 +1,7 @@
 <script module>
     export const title = "Passenger: Windows Forms designer and XAML previews, free";
     export const description = "A Windows Forms designer, XAML previews for Avalonia, WPF and .NET MAUI, WinUI apps and the running app's live tree, in a free and open-source C# IDE.";
-    export const modified = "2026-12-10";
+    export const modified = "2026-12-11";
     export const nav = {
         label: "Pages",
         links: [

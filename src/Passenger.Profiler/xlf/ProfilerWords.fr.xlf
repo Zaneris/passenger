@@ -12,6 +12,16 @@
         <target state="translated" state-qualifier="leveraged-mt">le suivi de ses requêtes</target>
         <note>What a live session is for, said inside what its start waits for: a web app's requests followed.</note>
       </trans-unit>
+      <trans-unit id="RecordingAsyncOperations">
+        <source>recording its async operations</source>
+        <target state="translated" state-qualifier="leveraged-mt">l’enregistrement de ses opérations asynchrones</target>
+        <note>What the profiler's session is for, said inside what its start waits for: a program's async operations recorded for the Performance Profiler's Async page ("Waiting for Api to finish starting: recording its async operations as it starts…").</note>
+      </trans-unit>
+      <trans-unit id="TaskOf">
+        <source>Task: {method}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Task : {method}</target>
+        <note>An async operation the runtime names for a task it runs a delegate in (Task.Run's): "Task:" as the runtime writes it, then the delegate's method as its code names it ("lambda() in top-level statements", "Shop.Basket.Total.lambda()"). Task is .NET's type, kept as written.</note>
+      </trans-unit>
       <trans-unit id="WaitingForStart">
         <source>Waiting for {name} to finish starting: {reading} as it starts can hang it on .NET 10 or earlier…</source>
         <target state="translated" state-qualifier="leveraged-mt">En attente de la fin du démarrage de {name} : {reading} pendant son démarrage peut bloquer le programme sous .NET 10 ou version antérieure…</target>

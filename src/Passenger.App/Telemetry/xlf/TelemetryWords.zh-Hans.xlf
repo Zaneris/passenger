@@ -169,12 +169,12 @@
       </trans-unit>
       <trans-unit id="GoToDashboard">
         <source>{name}'s logs and traces go to Aspire's dashboard ({dashboard}), which the Containers window's Telemetry tab and an agent's telemetry read</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} 的日志和跟踪会发送到 Aspire 的仪表板（{dashboard}），“容器”窗口的“遥测”选项卡和代理的 telemetry 工具会读取这些内容</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 的日志和跟踪会发送到 Aspire 的仪表板（{dashboard}），“容器”窗口的“遥测”选项卡和智能体的 telemetry 工具会读取这些内容</target>
         <note>A run's note: its telemetry goes to Passenger's dashboard.</note>
       </trans-unit>
       <trans-unit id="SentGoToDashboard">
         <source>{name}'s {sent} go to Aspire's dashboard ({dashboard}), which the Containers window's Telemetry tab and an agent's telemetry read</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} 的 {sent} 会发送到 Aspire 的仪表板（{dashboard}），“容器”窗口的“遥测”选项卡和代理的 telemetry 工具会读取这些内容</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 的 {sent} 会发送到 Aspire 的仪表板（{dashboard}），“容器”窗口的“遥测”选项卡和智能体的 telemetry 工具会读取这些内容</target>
         <note>A run's note: the kinds of telemetry named ({sent}) go to Passenger's dashboard.</note>
       </trans-unit>
       <trans-unit id="Signal">

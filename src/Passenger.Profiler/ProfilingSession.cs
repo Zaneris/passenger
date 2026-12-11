@@ -49,6 +49,10 @@ public sealed class ProfilingSession : IAsyncDisposable
     /// rundown) and the GC.</summary>
     private const long RuntimeKeywords = 0x14C14FCCBD;
 
+    /// <summary>The runtime's task events the Async page reads (<see cref="AsyncReader"/>): Tasks for what each operation
+    /// awaits, AsyncCausalityOperation for when it begins and ends, AsyncCausalitySynchronousWork for when it runs.</summary>
+    private const long TaskKeywords = 0x2 | 0x8 | 0x20;
+
     /// <summary>The program's process, or, for one elsewhere, the tools recording it there (their docker exec).</summary>
     private readonly Process process;
     private readonly DiagnosticsClientConnector? connector;
@@ -70,8 +74,9 @@ public sealed class ProfilingSession : IAsyncDisposable
     private readonly bool? attached;
 
     private ProfilingSession(Process process, DiagnosticsClientConnector? connector, EventPipeSession? session, Task copying, Task reading, string trace, string? port,
-        int? processId = null, ProfilePlace? place = null, bool samples = true, bool? attached = null)
+        int? processId = null, ProfilePlace? place = null, bool samples = true, bool? attached = null, bool tasks = false)
     {
+        RecordsAsync = tasks && samples;
         Samples = samples;
         this.attached = attached;
         this.process = process;
@@ -115,23 +120,28 @@ public sealed class ProfilingSession : IAsyncDisposable
     /// person types goes here. None for a program attached to, whose input is another's.</summary>
     public StreamWriter? Input => Attached ? null : ChildProcesses.Input(process);
 
+    /// <summary>Whether the run records the runtime's task events, which the Async page reads: as asked at its start.</summary>
+    public bool RecordsAsync { get; }
+
     /// <summary>What a run asks EventPipe for, here and in a container alike (<see cref="InContainer.TraceAsync"/>): the
     /// sampler, the runtime's events (verbose for the GC's allocation ticks, a type and a stack every 100 KB or so
-    /// allocated), and the frames of an Avalonia app with Passenger's inspector in it.</summary>
-    internal static EventPipeProvider[] Providers =>
+    /// allocated), the frames of an Avalonia app with Passenger's inspector in it, and with <paramref name="tasks"/> the
+    /// runtime's task events, each with its stack as every event of the session has, which names an operation's method.</summary>
+    internal static EventPipeProvider[] Providers(bool tasks) =>
     [
         new EventPipeProvider(Snapshot.SampleProvider, EventLevel.Informational),
         new EventPipeProvider("Microsoft-Windows-DotNETRuntime", EventLevel.Verbose, RuntimeKeywords),
         new EventPipeProvider(UiFrames.Provider, EventLevel.Informational),
+        .. tasks ? [new EventPipeProvider(AsyncReader.Provider, EventLevel.Informational, TaskKeywords)] : Array.Empty<EventPipeProvider>(),
     ];
 
-    /// <summary>Starts a program under the profiler. The trace goes into <paramref name="folder"/>, and off Windows the port's
-    /// socket into <paramref name="sockets"/> (Passenger's socket folder, <see cref="SocketFolders"/>); the program's output
-    /// and errors are read by <paramref name="pump"/>, its caller's console's, each to its end. A start that fails, for
-    /// whatever reason, is a <see cref="ProfilingException"/> saying why, with the program ended and the port's listener
-    /// gone, its socket too.</summary>
+    /// <summary>Starts a program under the profiler, with <paramref name="tasks"/> its task events too. The trace goes into
+    /// <paramref name="folder"/>, off Windows the port's socket into <paramref name="sockets"/> (<see cref="SocketFolders"/>);
+    /// the program's output and errors are read by <paramref name="pump"/>, its caller's console's, each to its end. A start
+    /// that fails, for whatever reason, is a <see cref="ProfilingException"/> saying why, with the program ended and the
+    /// port's listener gone, its socket too.</summary>
     public static async Task<ProfilingSession> StartAsync(ProfileTarget target, string folder, string sockets, ProgramPump pump,
-        CancellationToken cancellation = default)
+        CancellationToken cancellation = default, bool tasks = false)
     {
         Startable(target);
         string trace = TraceIn(folder, target.Name, Named);
@@ -200,10 +210,10 @@ public sealed class ProfilingSession : IAsyncDisposable
         {
             // The port is the program's alone; what it starts runs freely.
             client.SetEnvironmentVariable(RuntimeVariables.DiagnosticPorts, string.Empty);
-            session = await client.StartEventPipeSessionAsync(Providers, requestRundown: true, circularBufferMB: 512, cancellation);
+            session = await client.StartEventPipeSessionAsync(Providers(tasks), requestRundown: true, circularBufferMB: 512, cancellation);
             Task copying = Copy(session, trace);
             client.ResumeRuntime();
-            return new ProfilingSession(process, connector, session, copying, reading, trace, port);
+            return new ProfilingSession(process, connector, session, copying, reading, trace, port, tasks: tasks);
         }
         catch (Exception error) when (DiagnosticsFailures.Of(error))
         {
@@ -284,12 +294,13 @@ public sealed class ProfilingSession : IAsyncDisposable
         }
     }
 
-    /// <summary>Profiles a .NET program already running, from now until <see cref="StopAsync"/> or its end, at the
-    /// diagnostic port its runtime opens for itself, leaving it as it was. With <paramref name="resume"/> a program
-    /// held at its start (DOTNET_DefaultDiagnosticPortSuspend=1, its port waited for as its runtime opens it) is let go
-    /// once recording. A program gone, with no port to reach, or whose snapshot cannot be written, is a
+    /// <summary>Profiles a .NET program already running, from now until <see cref="StopAsync"/> or its end, at its own
+    /// diagnostic port, leaving it as it was; with <paramref name="tasks"/> its task events too, once past its start
+    /// (<see cref="ProgramStarts"/>), their start given <see cref="SessionStarts.Limit"/>. With <paramref name="resume"/> a
+    /// program held at its start (DOTNET_DefaultDiagnosticPortSuspend=1) is let go once recording. A program gone, with no port to reach, or whose snapshot cannot be written, is a
     /// <see cref="ProfilingException"/> saying why, the program left recording nothing.</summary>
-    public static async Task<ProfilingSession> AttachAsync(int processId, string name, string folder, CancellationToken cancellation = default, bool resume = false)
+    public static async Task<ProfilingSession> AttachAsync(int processId, string name, string folder, CancellationToken cancellation = default, bool resume = false,
+        bool tasks = false)
     {
         Process process = Running(processId, name);
         string trace;
@@ -308,13 +319,24 @@ public sealed class ProfilingSession : IAsyncDisposable
         {
             if (!resume)
             {
-                session = await (await DiagnosticPorts.ClientAsync(processId)).StartEventPipeSessionAsync(Providers, requestRundown: true, circularBufferMB: 512, cancellation);
+                DiagnosticsClient client = await DiagnosticPorts.ClientAsync(processId);
+                if (tasks)
+                {
+                    await ProgramStarts.WaitOutAsync(processId, null, cancellation);
+                    // Turning the task events on runs the program's code, which a debugger holding it never lets answer.
+                    session = await SessionStarts.WithinLimitAsync(answered =>
+                        client.StartEventPipeSessionAsync(Providers(tasks), requestRundown: true, circularBufferMB: 512, answered), cancellation);
+                }
+                else
+                {
+                    session = await client.StartEventPipeSessionAsync(Providers(tasks), requestRundown: true, circularBufferMB: 512, cancellation);
+                }
             }
             else
             {
                 // A program just started held opens its port as its runtime starts.
                 PortWait waited = await HeldStart.AtPortAsync(process, async client =>
-                    session = await client.StartEventPipeSessionAsync(Providers, requestRundown: true, circularBufferMB: 512, cancellation), cancellation);
+                    session = await client.StartEventPipeSessionAsync(Providers(tasks), requestRundown: true, circularBufferMB: 512, cancellation), cancellation);
                 if (session is null)
                 {
                     throw new ProfilingException(waited == PortWait.Ended ? HasEnded(name)
@@ -323,7 +345,7 @@ public sealed class ProfilingSession : IAsyncDisposable
                 // Recorded either way: a runtime not held at its start may refuse what it never waits for, and runs.
                 _ = await HeldStart.LetGoAsync(processId);
             }
-            return new ProfilingSession(process, null, session, Copy(session, trace), Task.CompletedTask, trace, null);
+            return new ProfilingSession(process, null, session, Copy(session, trace), Task.CompletedTask, trace, null, tasks: tasks);
         }
         catch (Exception error) when (DiagnosticsFailures.Of(error))
         {
@@ -343,19 +365,20 @@ public sealed class ProfilingSession : IAsyncDisposable
         }
     }
 
-    /// <summary>Profiles a .NET program running elsewhere (in a container) from now, leaving it as it was: Passenger's
-    /// tools there (<c>trace</c>) start the session at its own diagnostic port and stream it out, written to the trace
-    /// here as it comes. With <paramref name="resume"/> a program held at its start is let go once recording. One the
-    /// tools cannot reach, or whose snapshot cannot be written, is a <see cref="ProfilingException"/> saying why,
-    /// nothing left recording it: its file is made before the tools start.</summary>
+    /// <summary>Profiles a .NET program running elsewhere (in a container) from now, leaving it as it was, with
+    /// <paramref name="tasks"/> its task events too: Passenger's tools there (<c>trace</c>) start the session at its own
+    /// diagnostic port and stream it out, written here as it comes. With <paramref name="resume"/> a program held at its
+    /// start is let go once recording. One the tools cannot reach, or whose snapshot cannot be written, is a
+    /// <see cref="ProfilingException"/> saying why, nothing left recording it: its file is made before the tools start.</summary>
     public static async Task<ProfilingSession> AttachAsync(int processId, string name, string folder, ProfilePlace place, bool resume = false,
-        CancellationToken cancellation = default)
+        CancellationToken cancellation = default, bool tasks = false)
     {
         (string trace, FileStream file) = TraceIn(folder, name, path => (path, new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read)));
         ContainerTrace recording;
         try
         {
-            recording = await ContainerTrace.StartAsync(place, processId, resume, kind: null, ProfilerWords.RecordingOf(name), cancellation).ConfigureAwait(false);
+            recording = await ContainerTrace.StartAsync(place, processId, resume, kind: tasks ? ContainerToolsWords.Tasks : null, ProfilerWords.RecordingOf(name), cancellation)
+                .ConfigureAwait(false);
         }
         catch
         {
@@ -379,7 +402,7 @@ public sealed class ProfilingSession : IAsyncDisposable
                 }
             }
         }, CancellationToken.None);
-        return new ProfilingSession(tools, null, null, copying, recording.Heard, trace, null, processId, place);
+        return new ProfilingSession(tools, null, null, copying, recording.Heard, trace, null, processId, place, tasks: tasks);
     }
 
     /// <summary>A trace's file deleted, its recording never begun: no snapshot to list.</summary>
@@ -578,6 +601,8 @@ public sealed class ProfilingSession : IAsyncDisposable
         }
         Snapshot snapshot = Snapshot.Read(TracePath);
         snapshot.Place = Place;
+        // A run of no .NET code (a game of GDScript alone) records no task events whatever Settings says.
+        snapshot.AsyncRecorded = Samples ? RecordsAsync : null;
         return snapshot;
     }
 

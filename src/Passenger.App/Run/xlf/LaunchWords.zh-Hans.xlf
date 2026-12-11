@@ -249,12 +249,12 @@
       </trans-unit>
       <trans-unit id="AgentStartedRun">
         <source>an agent's call started this run, and asks no one</source>
-        <target state="translated" state-qualifier="leveraged-mt">此运行由代理的调用启动，不会询问任何人</target>
+        <target state="translated" state-qualifier="leveraged-mt">此运行由智能体的调用启动，不会询问任何人</target>
         <note>Why nobody is asked about a run (after “and” in WouldReplace and OverHttpUnasked): an agent started it.</note>
       </trans-unit>
       <trans-unit id="NobodyToAsk">
         <source>nobody is at this IDE to ask (an agent's own)</source>
-        <target state="translated" state-qualifier="leveraged-mt">此 IDE 前没有可询问的人（它属于代理）</target>
+        <target state="translated" state-qualifier="leveraged-mt">此 IDE 前没有可询问的人（它属于智能体）</target>
         <note>Why nobody is asked about a run (after “and” in WouldReplace and OverHttpUnasked): this Passenger is an agent's, with no person at it.</note>
       </trans-unit>
       <trans-unit id="CheckingCertificate">
@@ -534,7 +534,7 @@
       </trans-unit>
       <trans-unit id="PlaysInPersonsEditor">
         <source>{name} plays in the person's own Godot editor, which an agent's own Passenger does not ask: choose a configuration that runs the game here</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} 在用户自己的 Godot 编辑器中运行，而代理自己的 Passenger 不会向其发出请求：请选择在此处运行游戏的配置</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 在用户自己的 Godot 编辑器中运行，而智能体自己的 Passenger 不会向其发出请求：请选择在此处运行游戏的配置</target>
         <note>An agent's own Passenger asked to play a game in the person's Godot editor, which it never asks.</note>
       </trans-unit>
       <trans-unit id="NoSceneOpen">
@@ -2689,12 +2689,12 @@
       </trans-unit>
       <trans-unit id="TelemetryContainersTip">
         <source>Runs Aspire's dashboard ({image}, pulled the first time) beside the services and tells each .NET service to send it its OpenTelemetry, unless its own files name where; the Containers window's Telemetry tab and an agent's telemetry read it</source>
-        <target state="translated" state-qualifier="leveraged-mt">在服务旁运行 Aspire 仪表板（{image}，首次使用时拉取），并让每个 .NET 服务将其 OpenTelemetry 数据发送到该仪表板，除非服务自己的文件指定了发送位置；“容器”窗口的“遥测”选项卡和代理的遥测会读取这些数据</target>
+        <target state="translated" state-qualifier="leveraged-mt">在服务旁运行 Aspire 仪表板（{image}，首次使用时拉取），并让每个 .NET 服务将其 OpenTelemetry 数据发送到该仪表板，除非服务自己的文件指定了发送位置；“容器”窗口的“遥测”选项卡和智能体的遥测会读取这些数据</target>
         <note>Edit Configurations: the tip of Collect logs and traces for a container configuration; the image is the dashboard's.</note>
       </trans-unit>
       <trans-unit id="TelemetryProjectTip">
         <source>For this project's run (Run, Debug, Hot Reload and Profile alike): runs Aspire's dashboard ({image}, pulled the first time) in a container while the program runs, and tells the program to send it its OpenTelemetry, unless its launch profile or environment names where; the Containers window's Telemetry tab and an agent's telemetry read it. An Aspire AppHost's run has a dashboard of its own</source>
-        <target state="translated" state-qualifier="leveraged-mt">适用于此项目的运行（“运行”“调试”“热重载”和“探查”均适用）：程序运行时在容器中运行 Aspire 仪表板（{image}，首次使用时拉取），并让程序将其 OpenTelemetry 数据发送到该仪表板，除非其启动配置文件或环境指定了发送位置；“容器”窗口的“遥测”选项卡和代理的遥测会读取这些数据。Aspire AppHost 的运行有自己的仪表板</target>
+        <target state="translated" state-qualifier="leveraged-mt">适用于此项目的运行（“运行”“调试”“热重载”和“探查”均适用）：程序运行时在容器中运行 Aspire 仪表板（{image}，首次使用时拉取），并让程序将其 OpenTelemetry 数据发送到该仪表板，除非其启动配置文件或环境指定了发送位置；“容器”窗口的“遥测”选项卡和智能体的遥测会读取这些数据。Aspire AppHost 的运行有自己的仪表板</target>
         <note>Edit Configurations: the tip of Collect logs and traces for a project's configuration; the image is the dashboard's.</note>
       </trans-unit>
       <trans-unit id="WriteToProfileTip">

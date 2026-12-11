@@ -509,7 +509,7 @@
       </trans-unit>
       <trans-unit id="PickHeadless">
         <source>Select Element: {game} runs headless, with no window to click in: a click an agent gives at a point (app_click) picks among its {among, select, in3D {3D nodes (in a game drawing nothing, those with a collision shape alone)} other {2D nodes and controls}} there</source>
-        <target state="translated" state-qualifier="leveraged-mt">选择元素：{game} 以无头模式运行，没有可单击的窗口：代理在某个点上的单击（app_click）会在该处的{among, select, in3D {3D 节点（在不绘制任何内容的游戏中，仅限具有碰撞形状的节点）} other {2D 节点和控件}}中选取</target>
+        <target state="translated" state-qualifier="leveraged-mt">选择元素：{game} 以无头模式运行，没有可单击的窗口：智能体在某个点上的单击（app_click）会在该处的{among, select, in3D {3D 节点（在不绘制任何内容的游戏中，仅限具有碰撞形状的节点）} other {2D 节点和控件}}中选取</target>
         <note>The Live Visual Tree window: Select Element turned on in a game with no window; app_click is an agent's tool.</note>
       </trans-unit>
       <trans-unit id="PickInWindow">

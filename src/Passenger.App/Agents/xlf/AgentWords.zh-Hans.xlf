@@ -49,12 +49,12 @@
       </trans-unit>
       <trans-unit id="AgentsHere">
         <source>Agents on this computer</source>
-        <target state="translated" state-qualifier="leveraged-mt">此计算机上的代理</target>
+        <target state="translated" state-qualifier="leveraged-mt">此计算机上的 AI 智能体</target>
         <note>Settings | Agents: the heading over the list of AI agents Passenger knows, each with whether it is installed and connected.</note>
       </trans-unit>
       <trans-unit id="AgentsHereSays">
         <source>Connected, an agent can build your code, run its tests, debug it and try your app through Passenger. Connect shows what it changes before it does: Passenger's own entry in the agent's settings, and nothing else there.</source>
-        <target state="translated" state-qualifier="leveraged-mt">连接后，代理可以通过 Passenger 生成你的代码、运行其测试、调试代码并试用你的应用。“连接”会先显示它要更改的内容：代理设置中 Passenger 自己的条目，除此之外不改动任何内容。</target>
+        <target state="translated" state-qualifier="leveraged-mt">连接后，AI 智能体可以通过 Passenger 生成你的代码、运行其测试、调试代码并试用你的应用。“连接”会先显示它要更改的内容：智能体的设置中 Passenger 自己的条目，除此之外不改动任何内容。</target>
         <note>Settings | Agents: the paragraph under the heading Agents on this computer. Connect is the button's words.</note>
       </trans-unit>
       <trans-unit id="AgentsNotFound">
@@ -64,7 +64,7 @@
       </trans-unit>
       <trans-unit id="AgentsLooking">
         <source>Looking for agents…</source>
-        <target state="translated" state-qualifier="leveraged-mt">正在查找代理…</target>
+        <target state="translated" state-qualifier="leveraged-mt">正在查找智能体…</target>
         <note>Settings | Agents, under the heading Agents on this computer, while Passenger reads which agents are installed.</note>
       </trans-unit>
       <trans-unit id="AgentFound">
@@ -154,7 +154,7 @@
       </trans-unit>
       <trans-unit id="ConnectedAgents">
         <source>Connected {agents}: Passenger's tools are there from an agent's next session</source>
-        <target state="translated" state-qualifier="leveraged-mt">已连接 {agents}：从代理的下一个会话起即可使用 Passenger 的工具</target>
+        <target state="translated" state-qualifier="leveraged-mt">已连接 {agents}：从智能体的下一个会话起即可使用 Passenger 的工具</target>
         <note>Said in the status bar once the agents ticked in the question Let Your AI Agents Use Passenger? were connected; {agents} is their names, one or a list (Codex, Claude Code).</note>
       </trans-unit>
       <trans-unit id="AgentNotChanged">
@@ -169,17 +169,17 @@
       </trans-unit>
       <trans-unit id="AgentsFoundTitle">
         <source>Let Your AI Agents Use Passenger?</source>
-        <target state="translated" state-qualifier="leveraged-mt">让你的 AI 代理使用 Passenger？</target>
+        <target state="translated" state-qualifier="leveraged-mt">让你的 AI 智能体使用 Passenger？</target>
         <note>The title of the question Passenger asks once when it finds AI agents installed that are not connected to it.</note>
       </trans-unit>
       <trans-unit id="AgentsFoundSays">
         <source>Passenger found these on this computer. Connected, an agent can build your code, run its tests, debug it and try your app through Passenger.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger 在此计算机上找到了这些代理。连接后，代理可以通过 Passenger 生成你的代码、运行其测试、调试代码并试用你的应用。</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 在此计算机上找到了这些 AI 智能体。连接后，智能体可以通过 Passenger 生成你的代码、运行其测试、调试代码并试用你的应用。</target>
         <note>The question Let Your AI Agents Use Passenger?: its words, over the list of agents found, each with a check box.</note>
       </trans-unit>
       <trans-unit id="AgentsFoundScopes">
         <source>Everywhere: the agent has Passenger's tools in every session, wherever it runs. This project: Passenger adds a file to the folder, which your team shares.</source>
-        <target state="translated" state-qualifier="leveraged-mt">所有位置：无论代理在哪里运行，它在每个会话中都拥有 Passenger 的工具。此项目：Passenger 会向文件夹添加一个由你的团队共享的文件。</target>
+        <target state="translated" state-qualifier="leveraged-mt">所有位置：无论智能体在哪里运行，它在每个会话中都拥有 Passenger 的工具。此项目：Passenger 会向文件夹添加一个由你的团队共享的文件。</target>
         <note>The question Let Your AI Agents Use Passenger?: what the two choices beside an agent mean; Everywhere and This project are those choices' words.</note>
       </trans-unit>
       <trans-unit id="ScopeEverywhere">
