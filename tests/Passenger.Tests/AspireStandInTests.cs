@@ -2696,11 +2696,19 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
             {
                 InteractionId = 1,
                 Title = "Restart API?",
-                Message = "Confirm restart",
+                Message = "Confirm restart, as [the guide](https://example.com/aspire/restart) says",
+                EnableMessageMarkdown = true,
                 ShowSecondaryButton = true,
                 Notification = new InteractionNotification { Intent = MessageIntent.Confirmation },
             });
             AspireInteractionDialog confirmation = Interaction(window, "Restart API?");
+            // Its Markdown drawn, its link opening in the browser.
+            Uri guide = new("https://example.com/aspire/restart");
+            Passenger.App.Editors.MarkdownText said = Assert.Single(confirmation.GetVisualDescendants().OfType<Passenger.App.Editors.MarkdownText>());
+            Assert.True(said.Shown == "Confirm restart, as the guide says" && said.Links.Contains(("the guide", guide)),
+                $"The AppHost's Markdown shows as \"{said.Shown}\" with the links {string.Join(", ", said.Links)}, where it says its words and links \"the guide\"");
+            Ui.Click(said, said.PointOf(guide));
+            Ui.WaitFor(() => window.Browsed.Contains(guide), "the prompt's link opened in the browser");
             Ui.Click(confirmation.Secondary);
             Ui.WaitFor(() => backend.Answers.Length == 1, "the confirmation's answer");
             WatchInteractionsRequestUpdate canceled = Assert.Single(backend.Answers);

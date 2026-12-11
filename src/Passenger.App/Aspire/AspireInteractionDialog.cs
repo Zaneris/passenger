@@ -8,6 +8,7 @@ using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Grpc.Core;
 using Passenger.App.Aspire.Protocol;
+using Passenger.App.Editors;
 using Passenger.Core;
 using Passenger.Editor;
 
@@ -24,6 +25,9 @@ public sealed class AspireInteractionDialog : IdeWindow
 
     private readonly StackPanel fields = new() { Spacing = FormRows.Between };
     private readonly TextBlock message = new WrappingWords();
+
+    /// <summary>Where the prompt's message stands: its words, or the blocks its Markdown draws.</summary>
+    private readonly StackPanel said = new() { Spacing = Gaps.Small };
     private readonly TextBlock intent = new();
     private readonly Dictionary<string, InteractionInput> inputs = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Control> controls = new(StringComparer.Ordinal);
@@ -85,7 +89,7 @@ public sealed class AspireInteractionDialog : IdeWindow
             {
                 [DialogFooter.InsetProperty] = true,
                 Spacing = Gaps.Wide,
-                Children = { intent, message, fields, Problem },
+                Children = { intent, said, fields, Problem },
             },
             HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
         }, DialogFooter.Bar(DialogFooter.Of(Primary, Secondary)));
@@ -129,6 +133,15 @@ public sealed class AspireInteractionDialog : IdeWindow
             Title = update.Title;
             ShownWords.Set(message, TextBlock.TextProperty, update.PromptTerminal is not null ? AspireWords.TerminalUnsupported : Words.Verbatim(update.Message));
             AutomationProperties.SetName(message, message.Text);
+            said.Children.Clear();
+            if (update.EnableMessageMarkdown && update.PromptTerminal is null)
+            {
+                Markdown.Render(Markdown.Parse(update.Message), said, Browse);
+            }
+            else
+            {
+                said.Children.Add(message);
+            }
             MessageIntent severity = update.MessageBox?.Intent ?? update.Notification?.Intent ?? MessageIntent.None;
             ShownWords.Set(intent, TextBlock.TextProperty, AspireWords.InteractionIntent(severity.ToString()));
             intent.IsVisible = severity != MessageIntent.None;
@@ -326,7 +339,7 @@ public sealed class AspireInteractionDialog : IdeWindow
         controls.Add(input.Name, control);
         if (input.Description.Length > 0)
         {
-            notes.Add(FormRows.Note(input.Description));
+            notes.Add(input.EnableDescriptionMarkdown ? Note(input.Description) : FormRows.Note(input.Description));
         }
         if (input.Loading)
         {
@@ -418,6 +431,23 @@ public sealed class AspireInteractionDialog : IdeWindow
         InputsDialog = interaction.InputsDialog.Clone(),
         ResponseUpdate = update,
     };
+
+    /// <summary>An input's note written in Markdown, as a form's note draws words, its links opening in the browser.</summary>
+    private MarkdownText Note(string markdown)
+    {
+        MarkdownText note = MarkdownText.Of(Markdown.Inlines(markdown), new MarkdownPage(Browse), StyleClasses.Caption);
+        note.Classes.Add(StyleClasses.Muted);
+        return note;
+    }
+
+    /// <summary>A link of the prompt's Markdown opened, through the window it is shown over.</summary>
+    private void Browse(Uri link)
+    {
+        if (Owner is MainWindow window)
+        {
+            window.Browse(link);
+        }
+    }
 
     /// <summary>The prompt dismissed: its interaction completed with no answer.</summary>
     private Task DismissAsync() => respond(new WatchInteractionsRequestUpdate { InteractionId = InteractionId, Complete = new InteractionComplete() });
