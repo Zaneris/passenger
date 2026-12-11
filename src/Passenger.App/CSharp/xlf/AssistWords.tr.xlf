@@ -3159,6 +3159,11 @@ Yine de {name} olarak yeniden adlandırılsın ve {count, plural, one {bu yer ol
         <target state="translated" state-qualifier="leveraged-mt">Özel durumlar</target>
         <note>A heading in Quick Documentation's card, over each exception a symbol's documentation says it throws, each with when.</note>
       </trans-unit>
+      <trans-unit id="ShowFullDocumentation">
+        <source>Show full documentation</source>
+        <target state="translated" state-qualifier="leveraged-mt">Tam belgeleri göster</target>
+        <note>Button on the compact C# hover card that expands it in place.</note>
+      </trans-unit>
       <trans-unit id="DocumentedRemarks">
         <source>Remarks</source>
         <target state="translated" state-qualifier="leveraged-mt">Açıklamalar</target>

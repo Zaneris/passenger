@@ -412,6 +412,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Mostrar dicas de nomes de parâmetros</target>
         <note>Settings row label: ParameterHints.</note>
       </trans-unit>
+      <trans-unit id="FullDocumentationOnHoverLabel">
+        <source>Show full C# documentation on hover</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mostrar a documentação completa do C# ao passar o mouse</target>
+        <note>Settings row label: FullDocumentationOnHover.</note>
+      </trans-unit>
       <trans-unit id="TypeHintsLabel">
         <source>Show type name hints</source>
         <target state="translated" state-qualifier="leveraged-mt">Mostrar dicas de nomes de tipos</target>
@@ -1651,6 +1656,11 @@
         <source>inlay hints parameter names arguments</source>
         <target state="translated" state-qualifier="leveraged-mt">dicas embutidas dicas nomes de parâmetros parâmetros argumentos</target>
         <note>Settings' search: the words that find the row “Show parameter name hints”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="FullDocumentationOnHoverWords">
+        <source>hover tooltip quick documentation XML comments examples</source>
+        <target state="translated" state-qualifier="leveraged-mt">mouse dica documentação rápida comentários XML exemplos</target>
+        <note>Settings search words for the full documentation on hover setting, separated by spaces.</note>
       </trans-unit>
       <trans-unit id="TypeHintsWords">
         <source>inlay hints type names var lambda parameters new inferred</source>
