@@ -368,9 +368,10 @@ internal sealed class AsyncReader(Func<TraceEvent, ReadOnlySpan<int>> stackOf, I
         if (operation.StartsWith(AsyncPrefix, StringComparison.Ordinal))
         {
             string machine = operation[AsyncPrefix.Length..];
+            string nested = "+" + machine;
             foreach (int frame in stackOf(data))
             {
-                if (frame < frames.Count && OfMachine(frames[frame].Method, machine))
+                if (frame < frames.Count && OfMachine(frames[frame].Method, nested))
                 {
                     if (!byFrame.TryGetValue(frame, out int known))
                     {
@@ -391,16 +392,16 @@ internal sealed class AsyncReader(Func<TraceEvent, ReadOnlySpan<int>> stackOf, I
         return named;
     }
 
-    /// <summary>Whether a frame is a state machine's MoveNext, the machine named as the runtime names its operation
-    /// ("&lt;LoadAsync&gt;d__1"), nested in the type its method is written in, perhaps with its generic arguments.</summary>
-    private static bool OfMachine(string frame, string machine)
+    /// <summary>Whether a frame is a state machine's MoveNext, the machine named as the runtime names its operation and
+    /// nested in the type its method is written in ("+&lt;LoadAsync&gt;d__1"), perhaps with its generic arguments.</summary>
+    private static bool OfMachine(string frame, string nested)
     {
-        int at = frame.IndexOf("+" + machine, StringComparison.Ordinal);
+        int at = frame.IndexOf(nested, StringComparison.Ordinal);
         if (at < 0)
         {
             return false;
         }
-        int after = at + 1 + machine.Length;
+        int after = at + nested.Length;
         return after < frame.Length && frame[after] is '.' or '[' && frame.AsSpan(after).Contains(".MoveNext(", StringComparison.Ordinal);
     }
 

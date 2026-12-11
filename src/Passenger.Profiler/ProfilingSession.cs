@@ -594,7 +594,8 @@ public sealed class ProfilingSession : IAsyncDisposable
         }
         Snapshot snapshot = Snapshot.Read(TracePath);
         snapshot.Place = Place;
-        snapshot.AsyncRecorded = RecordsAsync;
+        // A run of no .NET code (a game of GDScript alone) records no task events whatever Settings says.
+        snapshot.AsyncRecorded = Samples ? RecordsAsync : null;
         return snapshot;
     }
 
