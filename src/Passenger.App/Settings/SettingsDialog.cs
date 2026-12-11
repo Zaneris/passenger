@@ -182,6 +182,9 @@ public sealed partial class SettingsDialog : IdeWindow
     /// there is no search.</summary>
     private string[] kept = [];
 
+    /// <summary>What the link under "Nothing matches" asks for: the search emptied.</summary>
+    private const string ClearSearch = "settings.clearSearch";
+
     /// <summary>Whether a search (or Find Actions by Shortcut) narrows the pages.</summary>
     private bool searching;
 
@@ -245,6 +248,12 @@ public sealed partial class SettingsDialog : IdeWindow
         // The scroll bar shows over the scrolled page's right, so the gutter is inside it: the bar stands there, beside the rows.
         body = new StackPanel { Spacing = Gaps.Wide, Margin = new Thickness(0, 0, Gutter, Edge) };
         nothing = new EmptyState(SharedWords.NothingMatches) { IsVisible = false };
+        nothing.Offer(ClearSearch, SettingsWords.ClearSearch);
+        nothing.ActionRequested += (_, _) =>
+        {
+            Query = string.Empty;
+            search.Focus();
+        };
 
         ok.Click += (_, _) => Ok();
         applyButton.Click += (_, _) => Apply();
@@ -252,7 +261,7 @@ public sealed partial class SettingsDialog : IdeWindow
         DockPanel left = new() { Width = 240 };
         DockPanel.SetDock(search, Dock.Top);
         left.Children.Add(search);
-        left.Children.Add(new Panel { Children = { pages, nothing } });
+        left.Children.Add(pages);
         Border leftPane = new() { BorderThickness = Hairlines.After, Child = left };
         leftPane.Bind(Border.BorderBrushProperty, leftPane.GetResourceObservable(TokenKeys.Divider));
         DockPanel right = new() { Margin = new Thickness(Gaps.Page, Edge, 0, 0) };
@@ -260,7 +269,9 @@ public sealed partial class SettingsDialog : IdeWindow
         DockPanel.SetDock(pageTop, Dock.Top);
         right.Children.Add(heading);
         right.Children.Add(pageTop);
-        right.Children.Add(Rows = new ScrollViewer { Content = body });
+        Rows = new ScrollViewer { Content = body };
+        // Where a search keeps nothing, it says so in the page's place, where the eye goes for what it found.
+        right.Children.Add(new Panel { Children = { Rows, nothing } });
         DockPanel.SetDock(leftPane, Dock.Left);
         Content = DialogFooter.Page(new DockPanel { Children = { leftPane, right } }, DialogFooter.OkCancel(ok, () => Close(false), more: applyButton));
         Filter();

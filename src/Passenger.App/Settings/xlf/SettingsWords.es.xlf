@@ -2542,6 +2542,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Buscar en la configuración</target>
         <note>Settings: the search field over the pages, its accessible name and placeholder.</note>
       </trans-unit>
+      <trans-unit id="ClearSearch">
+        <source>Clear Search</source>
+        <target state="translated" state-qualifier="leveraged-mt">Borrar búsqueda</target>
+        <note>Settings: the link under "Nothing matches" in the page's place, where a search keeps no setting, which empties the search.</note>
+      </trans-unit>
       <trans-unit id="ThenAnother">
         <source>{before}, {next}</source>
         <target state="translated" state-qualifier="leveraged-mt">{before}, {next}</target>

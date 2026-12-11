@@ -2044,6 +2044,10 @@
     <value>Search settings</value>
     <comment>Settings: the search field over the pages, its accessible name and placeholder.</comment>
   </data>
+  <data name="ClearSearch" xml:space="preserve">
+    <value>Clear Search</value>
+    <comment>Settings: the link under "Nothing matches" in the page's place, where a search keeps no setting, which empties the search.</comment>
+  </data>
   <data name="ThenAnother" xml:space="preserve">
     <value>{before}, {next}</value>
     <comment>Settings: a list of the rows a page holds, under its link on the page above it: one row's name, a comma, then the next.</comment>

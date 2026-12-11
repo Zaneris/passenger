@@ -961,6 +961,14 @@ public sealed class SettingsTests : IDisposable
         dialog.Query = "keymap";
         Ui.Settle();
         Assert.True(dialog.Page == SettingsDialog.KeymapPage, $"A search for the keymap landed on {dialog.Page} of {string.Join(", ", dialog.Pages)}, where the Keymap page's own choice matched");
+        // A search that keeps nothing says so in the page's place, once, its link emptying the search.
+        dialog.Query = "zzzq";
+        Ui.Settle();
+        Passenger.App.ToolWindows.EmptyState[] said = [.. dialog.GetVisualDescendants().OfType<Passenger.App.ToolWindows.EmptyState>().Where(e => e.IsEffectivelyVisible)];
+        Assert.True(said is [{ } nothing] && nothing.Parent == dialog.Rows.Parent && nothing.Offered == "Clear Search",
+            $"A search keeping nothing said [{string.Join(", ", said.Select(e => $"{e.Text} {e.Offered}"))}], where the page's place says Nothing matches once with Clear Search under it");
+        Ui.Click(said[0].GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible));
+        Assert.True(dialog.Query.Length == 0 && dialog.Pages.Count > 1, $"Clear Search left the search '{dialog.Query}' over {dialog.Pages.Count} pages");
         dialog.Close();
         window.Close();
     }
