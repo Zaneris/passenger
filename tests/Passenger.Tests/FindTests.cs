@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
 using Avalonia.Headless.XUnit;
 using Passenger.App;
 using Passenger.App.Editors;
@@ -278,7 +279,8 @@ public sealed class FindTests : IDisposable
     }
 
     /// <summary>Shift+Enter in the Replace box puts a line break into it, as its tooltip says, where Enter replaces; Replace
-    /// All writes it in a "\r\n" file as "\r\n", and with Regex on a \n typed in the box makes one too.</summary>
+    /// All writes it in a "\r\n" file as "\r\n", and with Regex on a \n typed in the box makes one too. In a bar too
+    /// narrow for either field's whole width, the Find and Replace fields' right edges stand in line.</summary>
     private void Shift_enter_puts_a_line_break_in_the_replacement_and_a_regex_reads_backslash_n_each_written_as_the_files_own()
     {
         (MainWindow window, CodeEditor editor) = Open("one, two\r\nthree\r\n");
@@ -287,6 +289,16 @@ public sealed class FindTests : IDisposable
         Ui.Settle();
         FindBar bar = window.EditorArea.FindBar;
         TextBox replacing = bar.FindControl<TextBox>("ReplaceWith")!;
+        TextBox query = bar.FindControl<TextBox>("Query")!;
+        // As narrow as a split editor at the window's least width gives it, where Replace's buttons take more than Find's arrows.
+        bar.Width = 520;
+        Ui.Settle();
+        double queryEnd = query.TranslatePoint(new Point(query.Bounds.Width, 0), bar)!.Value.X;
+        double replaceEnd = replacing.TranslatePoint(new Point(replacing.Bounds.Width, 0), bar)!.Value.X;
+        Assert.True(Math.Abs(queryEnd - replaceEnd) < 0.5 && queryEnd < 480,
+            $"In a bar 520 wide the Find field ends at {queryEnd:0.#} and the Replace field at {replaceEnd:0.#}, out of line in a bar of two rows");
+        bar.ClearValue(Layoutable.WidthProperty);
+        Ui.Settle();
         Assert.Contains(OperatingSystem.IsMacOS() ? "⇧⏎ puts a line break in" : "Shift+Enter puts a line break in", ToolTip.GetTip(replacing) as string, StringComparison.Ordinal);
         replacing.Focus();
         window.KeyTextInput(",");

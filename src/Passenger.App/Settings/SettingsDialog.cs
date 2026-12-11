@@ -68,7 +68,7 @@ public sealed partial class SettingsDialog : IdeWindow
         (EditorPage, null, SettingsWords.EditorPage, null),
         (TypingPage, EditorPage, SettingsWords.TypingPage, null),
         (AnalysisPage, EditorPage, SettingsWords.AnalysisPage, null),
-        (CodeFoldingPage, EditorPage, SettingsWords.CodeFoldingPage, null),
+        (CodeFoldingPage, EditorPage, SettingsWords.CodeFoldingPage, SettingsWords.CodeFoldingPageAbout),
         (SavingPage, EditorPage, SettingsWords.SavingPage, null), (CodeStylePage, EditorPage, SettingsWords.CodeStylePage, null),
         (CSharpCodeStylePage, CodeStylePage, SettingsWords.CSharpCodeStylePage, SettingsWords.CSharpCodeStylePageAbout),
         (XamlCodeStylePage, CodeStylePage, SettingsWords.XamlCodeStylePage, SettingsWords.XamlCodeStylePageAbout),
@@ -182,6 +182,9 @@ public sealed partial class SettingsDialog : IdeWindow
     /// there is no search.</summary>
     private string[] kept = [];
 
+    /// <summary>What the link under "Nothing matches" asks for: the search emptied.</summary>
+    private const string ClearSearch = "settings.clearSearch";
+
     /// <summary>Whether a search (or Find Actions by Shortcut) narrows the pages.</summary>
     private bool searching;
 
@@ -245,23 +248,25 @@ public sealed partial class SettingsDialog : IdeWindow
         // The scroll bar shows over the scrolled page's right, so the gutter is inside it: the bar stands there, beside the rows.
         body = new StackPanel { Spacing = Gaps.Wide, Margin = new Thickness(0, 0, Gutter, Edge) };
         nothing = new EmptyState(SharedWords.NothingMatches) { IsVisible = false };
+        nothing.Offer(ClearSearch, SettingsWords.ClearSearch);
+        nothing.ActionRequested += (_, _) =>
+        {
+            Query = string.Empty;
+            search.Focus();
+        };
 
         ok.Click += (_, _) => Ok();
         applyButton.Click += (_, _) => Apply();
 
-        DockPanel left = new() { Width = 240 };
-        DockPanel.SetDock(search, Dock.Top);
-        left.Children.Add(search);
-        left.Children.Add(new Panel { Children = { pages, nothing } });
-        Border leftPane = new() { BorderThickness = Hairlines.After, Child = left };
-        leftPane.Bind(Border.BorderBrushProperty, leftPane.GetResourceObservable(TokenKeys.Divider));
+        Border leftPane = DialogSide.Of(search, pages, 240);
         DockPanel right = new() { Margin = new Thickness(Gaps.Page, Edge, 0, 0) };
         DockPanel.SetDock(heading, Dock.Top);
         DockPanel.SetDock(pageTop, Dock.Top);
         right.Children.Add(heading);
         right.Children.Add(pageTop);
-        right.Children.Add(Rows = new ScrollViewer { Content = body });
-        DockPanel.SetDock(leftPane, Dock.Left);
+        Rows = new ScrollViewer { Content = body };
+        // Where a search keeps nothing, it says so in the page's place, where the eye goes for what it found.
+        right.Children.Add(new Panel { Children = { Rows, nothing } });
         Content = DialogFooter.Page(new DockPanel { Children = { leftPane, right } }, DialogFooter.OkCancel(ok, () => Close(false), more: applyButton));
         Filter();
         Opened += (_, _) => Dispatcher.UIThread.Post(() => search.Focus(), DispatcherPriority.Loaded);
@@ -450,6 +455,11 @@ public sealed partial class SettingsDialog : IdeWindow
         {
             body.Children.Add(keymapTable);
         }
+        // A page of its own rows says first what it is for, as the page above it says under its link.
+        if (!searching && body.Children.Count > 0 && Page is { } own && AboutOf(own) is { } about)
+        {
+            body.Children.Insert(0, Column(MutedText.Wrapped(about)));
+        }
         // A page with nothing of its own to show (a group of pages, or one the search keeps only for what is under it) lists the pages under it.
         if (Page is { } page && body.Children.Count == 0 && page != KeymapPage)
         {
@@ -472,8 +482,8 @@ public sealed partial class SettingsDialog : IdeWindow
         return new StackPanel { Spacing = Gaps.Tight, Children = { go, said } };
     }
 
-    /// <summary>What a page is for, as the page above it lists it where that one has no rows of its own; null for a page
-    /// listed only by a search.</summary>
+    /// <summary>What a page is for, said first on the page itself and under its link where the page above it has no rows
+    /// of its own; null for a page that says nothing of itself.</summary>
     public static Words? AboutOf(string page) => Tree.Single(t => t.Page == page).About;
 
     /// <summary>The pages the page chosen lists, each with the words under its link.</summary>

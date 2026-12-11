@@ -532,10 +532,10 @@
         <target state="translated" state-qualifier="leveraged-mt">Encabezado del archivo</target>
         <note>Settings row label: FoldFileHeader.</note>
       </trans-unit>
-      <trans-unit id="FoldFileHeaderNote">
+      <trans-unit id="CodeFoldingPageAbout">
         <source>Fold by default: what folds as a file opens. A file keeps the folds it was closed with, after a restart too.</source>
         <target state="translated" state-qualifier="leveraged-mt">Plegar de forma predeterminada: lo que se pliega al abrir un archivo. Un archivo conserva los plegados con que se cerró, también tras reiniciar.</target>
-        <note>Settings row note: FoldFileHeader.</note>
+        <note>Settings: what the page Editor | Code Folding is for, under its heading.</note>
       </trans-unit>
       <trans-unit id="FoldImportsLabel">
         <source>Imports</source>
@@ -2541,6 +2541,11 @@
         <source>Search settings</source>
         <target state="translated" state-qualifier="leveraged-mt">Buscar en la configuración</target>
         <note>Settings: the search field over the pages, its accessible name and placeholder.</note>
+      </trans-unit>
+      <trans-unit id="ClearSearch">
+        <source>Clear Search</source>
+        <target state="translated" state-qualifier="leveraged-mt">Borrar búsqueda</target>
+        <note>Settings: the link under "Nothing matches" in the page's place, where a search keeps no setting, which empties the search.</note>
       </trans-unit>
       <trans-unit id="ThenAnother">
         <source>{before}, {next}</source>

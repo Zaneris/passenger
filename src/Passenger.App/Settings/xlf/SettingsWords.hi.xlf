@@ -532,10 +532,10 @@
         <target state="translated" state-qualifier="leveraged-mt">फ़ाइल हेडर</target>
         <note>Settings row label: FoldFileHeader.</note>
       </trans-unit>
-      <trans-unit id="FoldFileHeaderNote">
+      <trans-unit id="CodeFoldingPageAbout">
         <source>Fold by default: what folds as a file opens. A file keeps the folds it was closed with, after a restart too.</source>
         <target state="translated" state-qualifier="leveraged-mt">डिफ़ॉल्ट रूप से फ़ोल्ड करें: फ़ाइल खुलने पर क्या फ़ोल्ड होता है। फ़ाइल उन फ़ोल्ड को रखती है जिनके साथ वह बंद हुई थी, पुनरारंभ के बाद भी।</target>
-        <note>Settings row note: FoldFileHeader.</note>
+        <note>Settings: what the page Editor | Code Folding is for, under its heading.</note>
       </trans-unit>
       <trans-unit id="FoldImportsLabel">
         <source>Imports</source>
@@ -2541,6 +2541,11 @@
         <source>Search settings</source>
         <target state="translated" state-qualifier="leveraged-mt">सेटिंग्स खोजें</target>
         <note>Settings: the search field over the pages, its accessible name and placeholder.</note>
+      </trans-unit>
+      <trans-unit id="ClearSearch">
+        <source>Clear Search</source>
+        <target state="translated" state-qualifier="leveraged-mt">खोज साफ़ करें</target>
+        <note>Settings: the link under "Nothing matches" in the page's place, where a search keeps no setting, which empties the search.</note>
       </trans-unit>
       <trans-unit id="ThenAnother">
         <source>{before}, {next}</source>

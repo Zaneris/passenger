@@ -61,7 +61,7 @@
                     <Button Name="BuildButton" />
                     <!-- The build configuration every build takes, shown once the folder offers any
                          (MainWindow.BuildConfigurations.cs). -->
-                    <Button Name="BuildConfigButton" Classes="widget" MinWidth="52" editor:ShownWords.Tip="{x:Static app:WindowWords.BuildConfiguration}" IsVisible="False" Click="OnBuildConfigClicked"
+                    <Button Name="BuildConfigButton" Classes="widget" app:ShrinkingRow.Least="52" editor:ShownWords.Tip="{x:Static app:WindowWords.BuildConfiguration}" IsVisible="False" Click="OnBuildConfigClicked"
                             app:ShrinkingRow.GoesWhole="True">
                         <DockPanel>
                             <PathIcon DockPanel.Dock="Right" Classes="chevron" Data="{DynamicResource Icon.ChevronDown}" />
@@ -69,7 +69,7 @@
                                        MaxWidth="160" TextTrimming="CharacterEllipsis" />
                         </DockPanel>
                     </Button>
-                    <Button Name="RunConfigButton" Classes="widget" MinWidth="52" editor:ShownWords.Tip="{x:Static run:LaunchWords.RunConfigurationTip}" Click="OnRunConfigClicked">
+                    <Button Name="RunConfigButton" Classes="widget" app:ShrinkingRow.Least="52" editor:ShownWords.Tip="{x:Static run:LaunchWords.RunConfigurationTip}" Click="OnRunConfigClicked">
                         <DockPanel>
                             <PathIcon DockPanel.Dock="Right" Classes="chevron" Data="{DynamicResource Icon.ChevronDown}" />
                             <TextBlock Name="RunConfigName" editor:ShownWords.Text="{x:Static run:LaunchWords.NoConfigurations}" VerticalAlignment="Center"
@@ -78,7 +78,7 @@
                     </Button>
                     <!-- Where the chosen configuration's app runs, shown for a project of devices, emulators or simulators
                          (MainWindow.RunTargets.cs). -->
-                    <Button Name="RunTargetButton" Classes="widget" MinWidth="52" IsVisible="False" Click="OnRunTargetClicked"
+                    <Button Name="RunTargetButton" Classes="widget" app:ShrinkingRow.Least="52" IsVisible="False" Click="OnRunTargetClicked"
                             app:ShrinkingRow.GoesWhole="True">
                         <DockPanel>
                             <PathIcon DockPanel.Dock="Right" Classes="chevron" Data="{DynamicResource Icon.ChevronDown}" />
@@ -107,7 +107,7 @@
                     </app:MainMenuPlace>
                     <!-- The project's and the branch's widgets, at their least, hold the name's first letter, however wide, and its
                          ellipsis beside their badge or icon and chevron. -->
-                    <Button Name="ProjectButton" Classes="widget" MinWidth="84" editor:ShownWords.Tip="{x:Static app:WindowWords.ProjectWidgetTip}" Click="OnProjectClicked">
+                    <Button Name="ProjectButton" Classes="widget" app:ShrinkingRow.Least="84" editor:ShownWords.Tip="{x:Static app:WindowWords.ProjectWidgetTip}" Click="OnProjectClicked">
                         <DockPanel>
                             <Border Name="ProjectBadge" Classes="initials small" DockPanel.Dock="Left" IsVisible="False">
                                 <TextBlock Name="ProjectBadgeText" Classes="badgeText" />
@@ -117,7 +117,7 @@
                                        MaxWidth="240" TextTrimming="CharacterEllipsis" />
                         </DockPanel>
                     </Button>
-                    <Button Name="BranchButton" Classes="widget" MinWidth="80" editor:ShownWords.Tip="{x:Static vcs:VcsWords.VersionControl}" Click="OnBranchClicked">
+                    <Button Name="BranchButton" Classes="widget" app:ShrinkingRow.Least="80" editor:ShownWords.Tip="{x:Static vcs:VcsWords.VersionControl}" Click="OnBranchClicked">
                         <DockPanel>
                             <PathIcon DockPanel.Dock="Left" Classes="lead" Data="{DynamicResource Icon.Branch}" />
                             <PathIcon DockPanel.Dock="Right" Classes="chevron" Data="{DynamicResource Icon.ChevronDown}" />
@@ -164,8 +164,8 @@
                          widget does; the commits the branch's upstream has that it lacks and those it has that the
                          upstream lacks, as last fetched (while it tracks one), a click comparing the two in the Git window;
                          and the files changed since the last commit, a click opening the Commit window. -->
-                    <Button Name="GitBranchButton" Classes="statusItem" IsVisible="False" MinWidth="96" Click="OnGitBranchClicked"
-                            app:ShrinkingRow.GoesWhole="True" app:ShrinkingRow.KeepsWidth="False">
+                    <Button Name="GitBranchButton" Classes="statusItem" IsVisible="False" Click="OnGitBranchClicked"
+                            app:ShrinkingRow.GoesWhole="True" app:ShrinkingRow.KeepsWidth="False" app:ShrinkingRow.Least="96">
                         <DockPanel HorizontalSpacing="{x:Static app:Gaps.Tight}">
                             <PathIcon DockPanel.Dock="Left" Data="{DynamicResource Icon.Branch}" Foreground="{DynamicResource Passenger.TextMuted}" Width="12" Height="12" />
                             <TextBlock Name="GitBranchText" Classes="status" MaxWidth="200" TextTrimming="CharacterEllipsis" />

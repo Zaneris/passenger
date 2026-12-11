@@ -436,9 +436,9 @@
     <value>File header</value>
     <comment>Settings row label: FoldFileHeader.</comment>
   </data>
-  <data name="FoldFileHeaderNote" xml:space="preserve">
+  <data name="CodeFoldingPageAbout" xml:space="preserve">
     <value>Fold by default: what folds as a file opens. A file keeps the folds it was closed with, after a restart too.</value>
-    <comment>Settings row note: FoldFileHeader.</comment>
+    <comment>Settings: what the page Editor | Code Folding is for, under its heading.</comment>
   </data>
   <data name="FoldImportsLabel" xml:space="preserve">
     <value>Imports</value>
@@ -2043,6 +2043,10 @@
   <data name="SearchSettings" xml:space="preserve">
     <value>Search settings</value>
     <comment>Settings: the search field over the pages, its accessible name and placeholder.</comment>
+  </data>
+  <data name="ClearSearch" xml:space="preserve">
+    <value>Clear Search</value>
+    <comment>Settings: the link under "Nothing matches" in the page's place, where a search keeps no setting, which empties the search.</comment>
   </data>
   <data name="ThenAnother" xml:space="preserve">
     <value>{before}, {next}</value>

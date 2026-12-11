@@ -123,6 +123,20 @@ public sealed class WelcomeTests : IClassFixture<WelcomeTests.Workspaces>, IDisp
         Assert.True(window.Folder is null && Shown(window),
             $"The taskbar's New Window, starting Passenger, was to show a window with nothing open; it opened {window.Folder ?? "nothing"}, the Welcome screen {(Shown(window) ? "shown" : "not shown")}");
         Assert.Equal([Name(alpha)], window.Welcome.Rows.Select(r => r.Name));
+        // At the window's least width, German's longest tile words wrap whole beside their icons, never ending in an ellipsis.
+        UiLanguage.Put(UiLanguage.Of("de", Passenger.App.Settings.LanguageSetting.Carried)!);
+        try
+        {
+            window.Width = MainWindow.SmallestWidth;
+            Ui.Settle();
+            string[] cut = [.. window.Welcome.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains(StyleClasses.WelcomeAction))
+                .SelectMany(b => b.GetVisualDescendants().OfType<TextBlock>()).Where(t => t.TextLayout.TextLines.Any(l => l.HasCollapsed)).Select(t => t.Text ?? string.Empty)];
+            Assert.True(cut.Length == 0, $"At {MainWindow.SmallestWidth} wide in German the Welcome screen's tiles cut [{string.Join(" | ", cut)}] short, where they wrap whole");
+        }
+        finally
+        {
+            UiLanguage.Put(UiLanguage.English);
+        }
         window.Close();
     }
 

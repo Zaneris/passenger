@@ -88,6 +88,20 @@ public sealed class ShrinkingRow : Panel
         }
     }
 
+    /// <summary>The room a tab takes from its start to its icon's end, an icon's room before its words where it has none:
+    /// the least a tab cut at a row's end shows (<see cref="TabsInSight.Fit"/>), so it says there are more rather than
+    /// standing as a sliver.</summary>
+    public static double LeadOf(Control tab, bool down = false)
+    {
+        Thickness padding = tab switch
+        {
+            Border border => border.Padding,
+            TemplatedControl templated => templated.Padding,
+            _ => default,
+        };
+        return (down ? tab.Margin.Top + padding.Top : tab.Margin.Left + padding.Left) + RowIcon.Size;
+    }
+
     /// <summary>The children gone whole as the row was last measured, in their order.</summary>
     public IReadOnlyList<Control> GoneWhole => [.. Children.Where((_, i) => Gone(i))];
 
@@ -159,7 +173,7 @@ public sealed class ShrinkingRow : Panel
         {
             int[] tabs = [.. Enumerable.Range(0, going.Length).Where(i => Children[i].IsVisible)];
             TabsInSight.Fitted fitted = sight.Fit([.. tabs.Select(i => (object)Children[i])], [.. tabs.Select(i => widths[i] + Spacing)],
-                Array.FindIndex(tabs, i => IsOpenTab(Children[i])), availableSize.Width + Spacing, lister is null ? 0 : listerWidth + Spacing, fills: true);
+                [.. tabs.Select(i => LeadOf(Children[i]) + Spacing)], Array.FindIndex(tabs, i => IsOpenTab(Children[i])), availableSize.Width + Spacing, lister is null ? 0 : listerWidth + Spacing, fills: true);
             for (int k = 0; k < tabs.Length; k++)
             {
                 going[tabs[k]] = !fitted.Standing[k];

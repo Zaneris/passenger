@@ -156,7 +156,8 @@ public sealed class WelcomeView : UserControl
     /// <summary>The narrowest the hero is with the mark beside its words.</summary>
     private const double NarrowHero = 360;
 
-    /// <summary>The narrowest an action's tile is, its name and hint whole beside its icon.</summary>
+    /// <summary>The narrowest an action's tile is, its name and hint beside its icon, wrapping where a language's words are
+    /// longer, the tiles of a row as tall as its tallest.</summary>
     private const double ActionWidth = 200;
 
     /// <summary>One of the page's actions: its icon, its name, and in a few words what it opens.</summary>
@@ -165,8 +166,8 @@ public sealed class WelcomeView : UserControl
         PathIcon glyph = new() { Classes = { StyleClasses.WelcomeActionIcon } };
         glyph.Bind(PathIcon.DataProperty, glyph.GetResourceObservable(icon));
         Border chip = new() { Classes = { StyleClasses.WelcomeActionChip }, Child = glyph, VerticalAlignment = VerticalAlignment.Center };
-        TextBlock label = new() { Classes = { StyleClasses.WelcomeActionTitle }, [ShownWords.TextProperty] = name, TextTrimming = TextTrimming.CharacterEllipsis };
-        TextBlock what = new() { Classes = { StyleClasses.WelcomeActionHint }, [ShownWords.TextProperty] = hint, TextTrimming = TextTrimming.CharacterEllipsis };
+        TextBlock label = new WrappingWords { Classes = { StyleClasses.WelcomeActionTitle }, [ShownWords.TextProperty] = name };
+        TextBlock what = new WrappingWords { Classes = { StyleClasses.WelcomeActionHint }, [ShownWords.TextProperty] = hint };
         DockPanel.SetDock(chip, Dock.Left);
         return new Button
         {

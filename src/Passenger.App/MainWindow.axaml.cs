@@ -957,6 +957,7 @@ public partial class MainWindow : IdeWindow
             Action = AppActions.ShowProblems,
             ActionTitle = ActionTitles.ShowProblems,
             Tools = () => ProblemsWindow.Tabs,
+            TabNames = [.. Enum.GetValues<ToolWindows.ProblemsTab>().Select(ToolWindows.ProblemsModel.TitleOf)],
         });
     }
 

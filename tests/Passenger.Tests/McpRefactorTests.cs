@@ -174,6 +174,19 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
                 () => $"the C# language server to start again in German, where it speaks {window.CSharpService?.Session?.Server.Locale}: {window.Status}");
             window.OpenFile(PathOf("Kilo.cs"));
             Ui.Settle();
+            // Go to Symbol names a member's type and a type's project as the German server words its containers.
+            Ui.Run(window, AppActions.GoToSymbol);
+            Passenger.App.Navigation.SymbolPopup symbols = Assert.IsType<Passenger.App.Navigation.SymbolPopup>(window.Popup);
+            window.KeyTextInput("Kilo");
+            Ui.WaitFor(() => symbols.IsSettled && symbols.Rows.Any(r => r.Name == "Kilo"), () => $"Kilo among the symbols: {string.Join(", ", symbols.Rows.Select(r => $"{r.Name} {r.Detail?.Shown}"))}");
+            Assert.True(symbols.Rows.Single(r => r.Name == "Kilo").Detail?.Shown == "Sum",
+                $"Go to Symbol in German named Kilo's container [{symbols.Rows.Single(r => r.Name == "Kilo").Detail?.Shown}], where it is the project Sum's");
+            symbols.Query = "Two";
+            Ui.WaitFor(() => symbols.IsSettled && symbols.Rows.Any(r => r.Name.StartsWith("Two", StringComparison.Ordinal)),
+                () => $"Kilo's Two among the symbols: {string.Join(", ", symbols.Rows.Select(r => $"{r.Name} {r.Detail?.Shown}"))}");
+            Assert.True(symbols.Rows.First(r => r.Name.StartsWith("Two", StringComparison.Ordinal)).Detail?.Shown == "Kilo",
+                $"Go to Symbol in German named Two's container [{symbols.Rows.First(r => r.Name.StartsWith("Two", StringComparison.Ordinal)).Detail?.Shown}], where it is Kilo's");
+            Ui.Press(window, "ESCAPE");
             CodeEditor editor = window.EditorArea.CodeEditor;
             editor.Focus();
             CodeEditsTests.Choose(editor, "1024");

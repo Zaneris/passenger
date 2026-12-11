@@ -21,14 +21,16 @@ public sealed class ActionRegistry(Func<ActionContext> context, Func<Keymap> key
     /// language in force and folded (<see cref="WordsMatch"/>), as <see cref="All"/> is sorted, never again at each key.</summary>
     private Searched[] searched = [];
 
-    /// <summary>An action's names (its title as the person reads it and in English, then its other names) and its group
-    /// in both, folded as Find Action matches them, the title as the person reads it first.</summary>
-    private sealed record Searched(IdeAction Action, string[] Names, string Group, string GroupEnglish, int TitleLength)
+    /// <summary>An action's names (its title as the person reads it and in English, then its other names), the names of
+    /// what it shows in both, and its group in both, folded as Find Action matches them, the title as the person reads it
+    /// first.</summary>
+    private sealed record Searched(IdeAction Action, string[] Names, string[] Shows, string Group, string GroupEnglish, int TitleLength)
     {
         public static Searched Of(IdeAction action)
         {
             string title = action.Title.Shown;
             return new(action, [WordsMatch.Folded(title), WordsMatch.Folded(action.Title.English), .. action.Words.Select(WordsMatch.Folded)],
+                [.. action.Shows.SelectMany(shown => (string[])[WordsMatch.Folded(shown.Shown), WordsMatch.Folded(shown.English)])],
                 WordsMatch.Folded(action.Group.Shown), WordsMatch.Folded(action.Group.English), title.Length);
         }
     }
@@ -156,10 +158,12 @@ public sealed class ActionRegistry(Func<ActionContext> context, Func<Keymap> key
         }
         string typed = string.Join(' ', words);
         _ = All;
+        // What an action is named ranks before what it shows (a tool window's tabs), which ranks before its group's words.
         return InMenuOrder([.. searched
-            .Where(a => words.All(w => a.Names.Any(n => WordsMatch.Holds(n, w)) || WordsMatch.Holds(a.Group, w) || WordsMatch.Holds(a.GroupEnglish, w)
-                || a.Action.Id.Contains(w, StringComparison.OrdinalIgnoreCase)))
-            .OrderBy(a => a.Names.Any(n => WordsMatch.Begins(n, typed)) ? 0 : a.Names.Any(n => words.All(w => WordsMatch.Holds(n, w))) ? 1 : 2)
+            .Where(a => words.All(w => a.Names.Any(n => WordsMatch.Holds(n, w)) || a.Shows.Any(n => WordsMatch.Holds(n, w))
+                || WordsMatch.Holds(a.Group, w) || WordsMatch.Holds(a.GroupEnglish, w) || a.Action.Id.Contains(w, StringComparison.OrdinalIgnoreCase)))
+            .OrderBy(a => a.Names.Any(n => WordsMatch.Begins(n, typed)) ? 0 : a.Names.Any(n => words.All(w => WordsMatch.Holds(n, w))) ? 1
+                : a.Shows.Any(n => WordsMatch.Begins(n, typed)) ? 2 : a.Shows.Any(n => words.All(w => WordsMatch.Holds(n, w))) ? 3 : 4)
             .ThenBy(a => a.TitleLength)
             .Select(a => a.Action)]);
     }

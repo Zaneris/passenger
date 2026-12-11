@@ -889,13 +889,17 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     }
 
     /// <summary>A list's rows as every list's are, <see cref="ListRow.Height"/> tall: a dialog's check rows
-    /// (<see cref="CheckRows"/>) are held to it here.</summary>
+    /// (<see cref="CheckRows"/>) are held to it here, but one whose detail has no room beside its name and wraps under it,
+    /// whole: no word of a check row is cut short.</summary>
     internal static void HoldsToRowHeight(string what, Visual within)
     {
         foreach (ListBoxItem row in within.GetVisualDescendants().OfType<ListBoxItem>().Where(r => r.IsEffectivelyVisible))
         {
-            Assert.True(Math.Abs(row.Bounds.Height - ListRow.Height) < 0.5,
-                $"A row of {what} is {row.Bounds.Height:0.#} px tall, where every list's row is {ListRow.Height}");
+            bool under = row.GetVisualDescendants().OfType<Passenger.App.ToolWindows.ToolFlow>().Any(flow => flow.Children.Count > 1 && flow.Children[^1].Bounds.Y > 0.5);
+            Assert.True(under ? row.Bounds.Height > ListRow.Height : Math.Abs(row.Bounds.Height - ListRow.Height) < 0.5,
+                $"A row of {what} is {row.Bounds.Height:0.#} px tall, where every list's row is {ListRow.Height}, taller only where its detail wraps under its name");
+            string[] cut = [.. row.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && t.TextLayout.TextLines.Any(l => l.HasCollapsed)).Select(t => t.Text ?? string.Empty)];
+            Assert.True(cut.Length == 0, $"A row of {what} cuts [{string.Join(" | ", cut)}] short, where a check row's words wrap whole");
         }
     }
 
@@ -5945,6 +5949,25 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.True(found.Length == 0, $"{found.Length} links take a size of their own or are kept off the keys, so they stand or answer apart from "
             + $"every other: give each the ramp's class of the words it sits in, and leave it the keys:\n{string.Join("\n", found)}");
         Assert.Matches(link, "        Button open = new() { Classes = { StyleClasses.Link }, Focusable = false };");
+    }
+
+    /// <summary>A ShrinkingRow's part names the least it gives way to by ShrinkingRow.Least, never by a MinWidth, which pads
+    /// a shorter part to it, so a short name (a branch, a run configuration) stands apart from the part after it: a MinWidth
+    /// on a ShrinkingRow's part in the window's XAML fails here, naming its line (#2954).</summary>
+    [Fact]
+    public void A_ShrinkingRows_parts_give_way_to_their_ShrinkingRow_Least_never_a_MinWidth()
+    {
+        List<string> found = [];
+        foreach ((string path, string text) in UiFiles().Where(f => f.Path.EndsWith(".axaml", StringComparison.Ordinal)))
+        {
+            foreach (XElement row in XDocument.Parse(text, LoadOptions.SetLineInfo).Root!.DescendantsAndSelf().Where(e => e.Name.LocalName == nameof(ShrinkingRow)))
+            {
+                found.AddRange(row.Elements().Where(part => part.Attribute("MinWidth") is not null)
+                    .Select(part => $"{path}:{((System.Xml.IXmlLineInfo)part).LineNumber}: {part.Name.LocalName} {(string?)part.Attribute("Name")}"));
+            }
+        }
+        Assert.True(found.Count == 0, $"{found.Count} parts of a ShrinkingRow give their least as a MinWidth, which pads a shorter name to it and leaves a gap "
+            + $"wider than the row's others after it: give each its least as ShrinkingRow.Least:\n{string.Join("\n", found)}");
     }
 
     /// <summary>What a list or a pane says while it has nothing to show is an EmptyState, so its words stand, wrap and link

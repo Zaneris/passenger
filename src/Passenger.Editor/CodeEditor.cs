@@ -217,6 +217,22 @@ public sealed partial class CodeEditor : Control
     /// <summary>Whether the change marks tint whole lines; a mark with no lines is then a rule between two.</summary>
     public bool ChangeBackgrounds { get; set; }
 
+    /// <summary>Whether the caret's line is drawn on a ground of its own while nothing is selected.</summary>
+    public bool MarksCaretLine
+    {
+        get => marksCaretLine;
+        set
+        {
+            if (value != marksCaretLine)
+            {
+                marksCaretLine = value;
+                RedrawChanged();
+            }
+        }
+    }
+
+    private bool marksCaretLine = true;
+
     /// <summary>Text after lines' code, from the host.</summary>
     public IReadOnlyList<LineAnnotation> LineAnnotations => decorations.LineAnnotations;
 
