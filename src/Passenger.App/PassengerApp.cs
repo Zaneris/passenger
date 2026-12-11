@@ -326,13 +326,11 @@ public static class PassengerApp
         }
     }
 
-    /// <summary>A person's launch another Passenger process handed over (<see cref="LaunchHandOff"/>): its files and caret
-    /// go, once its folder is open, to the innermost window whose folder holds what it names, else its folder or workspace
-    /// opens as Open Solution opens one in a window of its own (the one in front when that has nothing open), a launch naming
-    /// nothing going to the window in front, one asking for a new window making one with nothing open; one for a worktree
-    /// (<c>--worktree</c>) goes to a window on it, else a window of its repository opens it as its Open Worktree… does
-    /// (<see cref="WorktreeLaunch.WindowOn"/>), else it opens on what Recent Solutions had; that window
-    /// comes forward, the person's own act. The answer the launch is told.</summary>
+    /// <summary>A person's launch another Passenger process handed over (<see cref="LaunchHandOff"/>): its files and caret go,
+    /// once its folder is open, to the innermost window holding what it names (one for --worktree to a window on it,
+    /// <see cref="MainWindow.IsOn"/>, else one of its repository's opens it, <see cref="WorktreeLaunch.WindowOn"/>), else it
+    /// opens as Open Solution opens one, in a window of its own unless the front one has nothing open; one naming nothing goes
+    /// to the window in front, a new window's makes one. That window comes forward, the person's own act; the answer said.</summary>
     internal static string TakeLaunch(HandedLaunch launch)
     {
         UiThread.Check();

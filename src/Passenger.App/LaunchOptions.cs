@@ -10,11 +10,10 @@ namespace Passenger.App;
 
 /// <summary>The command line: <c>passenger [PATH | --worktree NAME] [--file F]... [--caret L:C [--zero-based]] [--theme T] [--look L|SOURCE::NAME] [--scheme S|SOURCE::NAME] [--language TAG]
 /// [--run [NAME] | --debug [NAME]]</c>, PATH a folder, a file, or a solution or project opened as the workspace, whose run
-/// configuration NAME (as Edit Configurations names it; the one chosen without) Run or Debug starts once its projects are
-/// read, a name none has fatal, <c>--worktree</c> naming by its branch or folder a worktree of the repository Passenger is started in,
-/// opened as Open Worktree… opens one (<see cref="WorktreeLaunch"/>); a screenshot with the steps before it, <c>--run</c> and <c>--debug</c> steps too, and pictures
-/// along the way in another language or theme (<c>--set-language</c>, <c>--set-theme</c>, <c>--set-look</c>, <c>--set-scheme</c>, <c>--picture</c>); or the
-/// Model Context Protocol server: <c>--mcp [PATH]</c> (an IDE with no window, on standard input and output),
+/// configuration NAME (as Edit Configurations names it; the one chosen without) Run or Debug starts once its projects are read, a name none has fatal,
+/// <c>--worktree</c> a worktree, by branch or folder, of the repository Passenger is started in, opened as Open Worktree… opens one (<see cref="WorktreeLaunch"/>);
+/// a screenshot with the steps before it, <c>--run</c> and <c>--debug</c> steps too, and pictures along the way in another language or theme (<c>--set-language</c>,
+/// <c>--set-theme</c>, <c>--set-look</c>, <c>--set-scheme</c>, <c>--picture</c>); or the Model Context Protocol server: <c>--mcp [PATH]</c> (an IDE with no window, on standard input and output),
 /// <c>--mcp-attach [PID] [FOLDER]</c> (the agent's server, joining the window over the folder at its first call), and
 /// <c>--no-mcp</c> (a window that never lets agents in; a screenshot's lets in only its own <c>--agent</c>);
 /// <c>--headless</c> is a person's window with nobody at it; <c>--new-window</c> a window with nothing open. A flag it does not know, a value it cannot read or out of
