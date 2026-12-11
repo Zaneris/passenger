@@ -532,10 +532,10 @@
         <target state="translated" state-qualifier="leveraged-mt">En-tête de fichier</target>
         <note>Settings row label: FoldFileHeader.</note>
       </trans-unit>
-      <trans-unit id="FoldFileHeaderNote">
+      <trans-unit id="CodeFoldingPageAbout">
         <source>Fold by default: what folds as a file opens. A file keeps the folds it was closed with, after a restart too.</source>
         <target state="translated" state-qualifier="leveraged-mt">Réduire par défaut : ce qui est réduit à l’ouverture d’un fichier. Un fichier garde les réductions avec lesquelles il a été fermé, même après un redémarrage.</target>
-        <note>Settings row note: FoldFileHeader.</note>
+        <note>Settings: what the page Editor | Code Folding is for, under its heading.</note>
       </trans-unit>
       <trans-unit id="FoldImportsLabel">
         <source>Imports</source>

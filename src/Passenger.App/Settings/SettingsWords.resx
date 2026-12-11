@@ -436,9 +436,9 @@
     <value>File header</value>
     <comment>Settings row label: FoldFileHeader.</comment>
   </data>
-  <data name="FoldFileHeaderNote" xml:space="preserve">
+  <data name="CodeFoldingPageAbout" xml:space="preserve">
     <value>Fold by default: what folds as a file opens. A file keeps the folds it was closed with, after a restart too.</value>
-    <comment>Settings row note: FoldFileHeader.</comment>
+    <comment>Settings: what the page Editor | Code Folding is for, under its heading.</comment>
   </data>
   <data name="FoldImportsLabel" xml:space="preserve">
     <value>Imports</value>

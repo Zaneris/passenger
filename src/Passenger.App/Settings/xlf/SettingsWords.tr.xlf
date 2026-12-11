@@ -532,10 +532,10 @@
         <target state="translated" state-qualifier="leveraged-mt">Dosya üst bilgisi</target>
         <note>Settings row label: FoldFileHeader.</note>
       </trans-unit>
-      <trans-unit id="FoldFileHeaderNote">
+      <trans-unit id="CodeFoldingPageAbout">
         <source>Fold by default: what folds as a file opens. A file keeps the folds it was closed with, after a restart too.</source>
         <target state="translated" state-qualifier="leveraged-mt">Varsayılan olarak daralt: bir dosya açılırken neyin daraltıldığı. Bir dosya, yeniden başlatmadan sonra da, kapatıldığı daraltmaları korur.</target>
-        <note>Settings row note: FoldFileHeader.</note>
+        <note>Settings: what the page Editor | Code Folding is for, under its heading.</note>
       </trans-unit>
       <trans-unit id="FoldImportsLabel">
         <source>Imports</source>

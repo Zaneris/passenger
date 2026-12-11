@@ -68,7 +68,7 @@ public sealed partial class SettingsDialog : IdeWindow
         (EditorPage, null, SettingsWords.EditorPage, null),
         (TypingPage, EditorPage, SettingsWords.TypingPage, null),
         (AnalysisPage, EditorPage, SettingsWords.AnalysisPage, null),
-        (CodeFoldingPage, EditorPage, SettingsWords.CodeFoldingPage, null),
+        (CodeFoldingPage, EditorPage, SettingsWords.CodeFoldingPage, SettingsWords.CodeFoldingPageAbout),
         (SavingPage, EditorPage, SettingsWords.SavingPage, null), (CodeStylePage, EditorPage, SettingsWords.CodeStylePage, null),
         (CSharpCodeStylePage, CodeStylePage, SettingsWords.CSharpCodeStylePage, SettingsWords.CSharpCodeStylePageAbout),
         (XamlCodeStylePage, CodeStylePage, SettingsWords.XamlCodeStylePage, SettingsWords.XamlCodeStylePageAbout),
@@ -461,6 +461,11 @@ public sealed partial class SettingsDialog : IdeWindow
         {
             body.Children.Add(keymapTable);
         }
+        // A page of its own rows says first what it is for, as the page above it says under its link.
+        if (!searching && body.Children.Count > 0 && Page is { } own && AboutOf(own) is { } about)
+        {
+            body.Children.Insert(0, Column(MutedText.Wrapped(about)));
+        }
         // A page with nothing of its own to show (a group of pages, or one the search keeps only for what is under it) lists the pages under it.
         if (Page is { } page && body.Children.Count == 0 && page != KeymapPage)
         {
@@ -483,8 +488,8 @@ public sealed partial class SettingsDialog : IdeWindow
         return new StackPanel { Spacing = Gaps.Tight, Children = { go, said } };
     }
 
-    /// <summary>What a page is for, as the page above it lists it where that one has no rows of its own; null for a page
-    /// listed only by a search.</summary>
+    /// <summary>What a page is for, said first on the page itself and under its link where the page above it has no rows
+    /// of its own; null for a page that says nothing of itself.</summary>
     public static Words? AboutOf(string page) => Tree.Single(t => t.Page == page).About;
 
     /// <summary>The pages the page chosen lists, each with the words under its link.</summary>

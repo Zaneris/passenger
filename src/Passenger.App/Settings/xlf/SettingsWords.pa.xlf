@@ -532,10 +532,10 @@
         <target state="translated" state-qualifier="leveraged-mt">ਫ਼ਾਈਲ ਹੈਡਰ</target>
         <note>Settings row label: FoldFileHeader.</note>
       </trans-unit>
-      <trans-unit id="FoldFileHeaderNote">
+      <trans-unit id="CodeFoldingPageAbout">
         <source>Fold by default: what folds as a file opens. A file keeps the folds it was closed with, after a restart too.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਡਿਫਾਲਟ ਤੌਰ 'ਤੇ ਫੋਲਡ ਕਰੋ: ਫ਼ਾਈਲ ਖੁੱਲ੍ਹਣ 'ਤੇ ਕੀ ਫੋਲਡ ਹੁੰਦਾ ਹੈ। ਫ਼ਾਈਲ ਉਨ੍ਹਾਂ ਫੋਲਡਾਂ ਨੂੰ ਰੱਖਦੀ ਹੈ ਜਿਨ੍ਹਾਂ ਨਾਲ ਉਹ ਬੰਦ ਹੋਈ ਸੀ, ਮੁੜ-ਚਾਲੂ ਤੋਂ ਬਾਅਦ ਵੀ।</target>
-        <note>Settings row note: FoldFileHeader.</note>
+        <note>Settings: what the page Editor | Code Folding is for, under its heading.</note>
       </trans-unit>
       <trans-unit id="FoldImportsLabel">
         <source>Imports</source>

@@ -969,6 +969,13 @@ public sealed class SettingsTests : IDisposable
             $"A search keeping nothing said [{string.Join(", ", said.Select(e => $"{e.Text} {e.Offered}"))}], where the page's place says Nothing matches once with Clear Search under it");
         Ui.Click(said[0].GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible));
         Assert.True(dialog.Query.Length == 0 && dialog.Pages.Count > 1, $"Clear Search left the search '{dialog.Query}' over {dialog.Pages.Count} pages");
+        // A page of its own rows says first what it is for: Code Folding what folds as a file opens.
+        dialog.Page = SettingsDialog.CodeFoldingPage;
+        Ui.Settle();
+        string about = SettingsDialog.AboutOf(SettingsDialog.CodeFoldingPage)!.Shown;
+        TextBlock[] words = [.. dialog.Rows.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && !string.IsNullOrEmpty(t.Text))];
+        Assert.True(words.Length > 1 && words[0].Text == about && words.Count(t => t.Text == about) == 1,
+            $"Code Folding's page begins [{string.Join(" | ", words.Take(3).Select(t => t.Text))}], where it says first what folds as a file opens, once");
         dialog.Close();
         window.Close();
     }

@@ -532,10 +532,10 @@
         <target state="translated" state-qualifier="leveraged-mt">Dateikopf</target>
         <note>Settings row label: FoldFileHeader.</note>
       </trans-unit>
-      <trans-unit id="FoldFileHeaderNote">
+      <trans-unit id="CodeFoldingPageAbout">
         <source>Fold by default: what folds as a file opens. A file keeps the folds it was closed with, after a restart too.</source>
         <target state="translated" state-qualifier="leveraged-mt">Standardmäßig einklappen: was beim Öffnen einer Datei eingeklappt wird. Eine Datei behält die Einklappungen, mit denen sie geschlossen wurde, auch nach einem Neustart.</target>
-        <note>Settings row note: FoldFileHeader.</note>
+        <note>Settings: what the page Editor | Code Folding is for, under its heading.</note>
       </trans-unit>
       <trans-unit id="FoldImportsLabel">
         <source>Imports</source>

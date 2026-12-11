@@ -294,8 +294,7 @@ public static class Declared
         : null;
 
     public static readonly ToggleSetting FoldFileHeader = new(s => s.FoldFileHeader, (s, v) => s with { FoldFileHeader = v },
-        new(D.CodeFoldingPage, SettingsWords.FoldFileHeaderLabel, SettingsWords.FoldFileHeaderWords(SettingsWords.FoldingWords),
-            SettingsWords.FoldFileHeaderNote));
+        new(D.CodeFoldingPage, SettingsWords.FoldFileHeaderLabel, SettingsWords.FoldFileHeaderWords(SettingsWords.FoldingWords)));
 
     public static readonly ToggleSetting FoldImports = new(s => s.FoldImports, (s, v) => s with { FoldImports = v },
         new(D.CodeFoldingPage, SettingsWords.FoldImportsLabel, SettingsWords.FoldImportsWords(SettingsWords.FoldingWords)));
