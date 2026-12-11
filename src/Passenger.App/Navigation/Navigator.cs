@@ -503,21 +503,25 @@ public sealed class Navigator
         };
     }
 
-    /// <summary>A server's container ("in Greeter (project Greetings (net10.0))") as a row names it: the type, or the
-    /// project for a type.</summary>
+    /// <summary>A server's container ("in Greeter (project Greetings (net10.0))", in the language the server speaks) as a
+    /// row names it: the type, or the project, without its framework, for a type.</summary>
     private static string? Container(string? container)
     {
         if (string.IsNullOrEmpty(container))
         {
             return null;
         }
-        System.Text.RegularExpressions.Match match = System.Text.RegularExpressions.Regex.Match(container, @"^(in )?(?<owner>.*?)\s*\(?project (?<project>[^()]+?)\s*(\([^)]*\))?\)?$");
-        if (!match.Success)
+        if ((CSharp.ServerTitles.Holes(container, CSharp.RoslynNames.InProject) ?? CSharp.ServerTitles.Holes(container, CSharp.RoslynNames.InFile))
+            ?.GetValueOrDefault(0) is { Length: > 0 } owner)
         {
-            return container;
+            return owner.Trim();
         }
-        string owner = match.Groups["owner"].Value.Trim();
-        return owner.Length > 0 ? owner : match.Groups["project"].Value.Trim();
+        if (CSharp.ServerTitles.Holes(container, CSharp.RoslynNames.Project)?.GetValueOrDefault(0) is { Length: > 0 } project)
+        {
+            int framework = project.LastIndexOf(" (", StringComparison.Ordinal);
+            return (framework > 0 && project.EndsWith(')') ? project[..framework] : project).Trim();
+        }
+        return container;
     }
 
     /// <summary>File Structure: the active file's outline (a C# file's types and members, a JSON file's keys), indented,

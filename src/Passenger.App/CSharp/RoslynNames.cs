@@ -50,4 +50,13 @@ internal static class RoslynNames
     /// <summary>How the actions that write code for a type begin, which Generate lists: constructors, equality, members,
     /// overrides, parameters and null checks.</summary>
     public static readonly IReadOnlyList<string> Generate = ["Generate", "Implement", "Override", "Add parameter", "Add null check", "Create and assign"];
+
+    /// <summary>A symbol's container where it is in a type: "in Greeter (project Hello (net11.0))".</summary>
+    public const string InProject = "in {0} (project {1})";
+
+    /// <summary>A partial member's container: its type, then the file and project its part is in.</summary>
+    public const string InFile = "in {0} ({1} - {2})";
+
+    /// <summary>A type's container, which names its project alone: "project Hello (net11.0)".</summary>
+    public const string Project = "project {0}";
 }
