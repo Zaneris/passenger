@@ -260,7 +260,7 @@ Projects in `src/`; `find_symbol` finds the rest from the names here. A pointer'
 - `Passenger.Languages`: C# by Roslyn's parser in-process, each open file's one syntax (`OpenDocument.Syntax`), never a
   fresh parse, every parse's options from `CSharpParsing`, never its own; the rest by TextMate grammars through Tint
   (`TextMateHighlighter`, `ScopeColours`). A new language: one `Language` entry, its grammar and a notices entry;
-  compare entries, never names. A finder never tells its answer inside a document's `Changed`. A server's folding ranges (Razor's, HTML's) are asked through `ServerFolds.AskAsync` and laid only through `ServerFoldRanges.Laid`, never a tag reader of Passenger's own. A run of line comments folds only through `CommentRun`, each language's own reading saying which lines are comments; a fold whose code is commented out is kept by `FoldList.Refolded`. A recursive reader of a
+  compare entries, never names. A finder never tells its answer inside a document's `Changed`. A language folds by its server only by saying so (`Language`'s `serverFolds`): a server's folding ranges are asked through `ServerFolds.AskAsync` and laid only through `ServerFoldRanges.Laid`, never a tag reader of Passenger's own. A run of line comments folds only through `CommentRun`, each language's own reading saying which lines are comments; a fold whose code is commented out is kept by `FoldList.Refolded`. A recursive reader of a
   person's text goes through `DeepestNesting` and checks the stack at each level (`StackLeft`), as a level's cost is the
   platform's: no text ends the IDE. Roslyn's parser recurses unchecked,
   so every in-process parse goes through `CSharpParsing.Parse`/`Changed` (`DeepText`), never `ParseText`; its depth is
@@ -340,7 +340,7 @@ Projects in `src/`; `find_symbol` finds the rest from the names here. A pointer'
   (`GeneratedCode.SetApartAsync`), never a file-name or comment rule of Passenger's. The server finds a partial member's callers only at its declaring half and callees only at
   its body half (`PartialHalf`). Its Go to Declaration leaves out a type's generated parts once the person wrote one
   (`GeneratedParts`); an extension's document handler refuses a file that's no C# document, a `.razor`, so a handler
-  asked of any file is a workspace one. C# in XAML has one finder (`XamlService.UsesAsync`). A multi-targeted project's
+  asked of any file is a workspace one. C# in XAML has one finder (`XamlService.UsesAsync`). A symbol's usages are counted only as `Usage.Uses` wherever they are counted (the places that use it, a target-typed `new()` too, never its declarations; a signpost's in the extension's `Signposts`), a line's usages one row (`FindView.ByLine`); MCP's `usages` lists each place, its declaration among them. A multi-targeted project's
   framework is one choice (`TargetFrameworkChoices`), never a framework's output taken by its newest write; the
   solution-wide analysis pulls in it through the extension (`ChosenFrameworksHandler`), its reports kept by project:
   Roslyn's own `workspace/diagnostic`, pulled only without the extension, analyses every framework and names no
