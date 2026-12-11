@@ -8,13 +8,14 @@ using Passenger.Text;
 namespace Passenger.Terminal;
 
 /// <summary>Find over the terminal: the scrollback's and the screen's text as a search reads it (<see cref="SearchText"/>),
-/// every match filled behind its text as the editor marks a match, the one shown as a selection is and scrolled to
+/// every match marked behind its text as the editor marks one (<see cref="FindMarks"/>), the one shown scrolled to
 /// (<see cref="ShowMatches"/>), each held by its lines' numbers, so it stays on its text as output streams.</summary>
 public sealed partial class TerminalView
 {
     private IReadOnlyList<TerminalRange> matches = [];
     private int currentMatch = -1;
     private IBrush searchMatch = Brushes.Transparent;
+    private IBrush searchCurrent = Brushes.Transparent;
 
     /// <summary>What the terminal holds changed: output came, another session is shown, its lines were numbered again by a
     /// reflow, or Clear Buffer emptied it.</summary>
@@ -73,8 +74,8 @@ public sealed partial class TerminalView
         LinesChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>The matches' fills on a line drawn at <paramref name="y"/>, behind its text where the line draws it: the
-    /// one shown as a selection's.</summary>
+    /// <summary>The matches on a line drawn at <paramref name="y"/>, behind its text where the line draws it, the one shown
+    /// outlined in the cursor's colour.</summary>
     private void DrawMatches(DrawingContext context, TerminalLine shown, long line, double y)
     {
         if (matches.Count == 0)
@@ -88,7 +89,8 @@ public sealed partial class TerminalView
             int to = line == match.ToLine ? match.ToColumn : int.MaxValue - 1;
             foreach ((int first, int last) in Stretches(shown, from, Math.Min(to, shown.Cells.Length - 1)))
             {
-                context.FillRectangle(i == currentMatch ? selection : searchMatch, new Rect(Pad + (first * cellWidth), y, (last - first + 1) * cellWidth, cellHeight));
+                FindMarks.Draw(context, new Rect(Pad + (first * cellWidth), y + 1, (last - first + 1) * cellWidth, cellHeight - 2), i == currentMatch, searchMatch,
+                    searchCurrent, PenOf(cursor));
             }
         }
     }
