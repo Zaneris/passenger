@@ -54,7 +54,8 @@ public sealed class EmptyState : StackPanel
         links.Children.Clear();
         foreach ((string action, Words title) in offers)
         {
-            Button link = new() { Classes = { StyleClasses.Link }, HorizontalAlignment = HorizontalAlignment.Center };
+            // Named by its action, as every button asking for one is, so a test, a screen reader or a screenshot finds it.
+            Button link = new() { Name = action, Classes = { StyleClasses.Link }, HorizontalAlignment = HorizontalAlignment.Center };
             link.Click += (_, _) => ActionRequested?.Invoke(this, action);
             ActionTips.SetWords(link, action, keys => ActionTips.Named(title, keys));
             links.Children.Add(link);

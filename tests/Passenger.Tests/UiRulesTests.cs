@@ -2209,6 +2209,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         {
             window.TerminalPanel.Shell = OperatingSystem.IsWindows() ? ("cmd.exe", []) : ("/bin/sh", []);
             List<string> ownWords = [];
+            List<string> unnamed = [];
             foreach (Passenger.Editor.KeymapPreset preset in SettingsDialog.KeymapChoices)
             {
                 window.ApplySettings(window.Settings with { Keymap = preset });
@@ -2235,6 +2236,11 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                         {
                             // A link offering an action names it and its keys in its own words (an empty state's).
                             string said = button.Classes.Contains(StyleClasses.Link) ? button.Content as string ?? tip : tip;
+                            // An empty state's link is named by its action, as every button asking for one is.
+                            if (button.FindAncestorOfType<Passenger.App.ToolWindows.EmptyState>() is not null && button.Name != action)
+                            {
+                                unnamed.Add($"{tool.Title}'s link to {action} is named {button.Name ?? "nothing"}");
+                            }
                             if (KeysOf(action) is { } keys)
                             {
                                 Assert.True(said.Contains($"({keys})", StringComparison.Ordinal),
@@ -2256,6 +2262,8 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                 Assert.True(seen.Contains(run) && ToolTip.GetTip(run) is string runTip && runTip.Contains($"({KeysOf(AppActions.RunProgram)})", StringComparison.Ordinal),
                     $"The toolbar's Run says \"{ToolTip.GetTip(run)}\" under {preset}'s keymap");
             }
+            Assert.True(unnamed.Count == 0, $"Empty states' links are not named by the action they offer, as every button asking for one is, so a screenshot's "
+                + $"--click-name and a reader's automation id find none:\n{string.Join("\n", unnamed.Distinct())}");
             Assert.True(ownWords.Count == 0, $"{ownWords.Count} buttons name their action in words of their own, where each names it by the registry's title "
                 + $"as Find Action and the menus do:\n{string.Join("\n", ownWords.Distinct())}");
         }
