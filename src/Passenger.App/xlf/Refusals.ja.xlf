@@ -3042,6 +3042,11 @@ Git 構成が指定するプログラム
         <target state="translated" state-qualifier="leveraged-mt">この型はもうコードにありません</target>
         <note>Adding a class diagram type's related types where the code no longer declares it.</note>
       </trans-unit>
+      <trans-unit id="DiagramUnsaved">
+        <source>The class diagram has no file yet: Save Diagram As writes one</source>
+        <target state="translated" state-qualifier="leveraged-mt">クラス図にはまだファイルがありません: [名前を付けて図を保存] で書き込みます</target>
+        <note>Opening a class diagram's .cd as text where the diagram is new and not yet saved.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -3042,6 +3042,11 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">该类型已不在代码中</target>
         <note>Adding a class diagram type's related types where the code no longer declares it.</note>
       </trans-unit>
+      <trans-unit id="DiagramUnsaved">
+        <source>The class diagram has no file yet: Save Diagram As writes one</source>
+        <target state="translated" state-qualifier="leveraged-mt">类图尚无文件：“将图另存为”会写入一个</target>
+        <note>Opening a class diagram's .cd as text where the diagram is new and not yet saved.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

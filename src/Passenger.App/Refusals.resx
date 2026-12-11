@@ -2437,4 +2437,8 @@ The databases its files name</value>
     <value>The type is no longer in the code</value>
     <comment>Adding a class diagram type's related types where the code no longer declares it.</comment>
   </data>
+  <data name="DiagramUnsaved" xml:space="preserve">
+    <value>The class diagram has no file yet: Save Diagram As writes one</value>
+    <comment>Opening a class diagram's .cd as text where the diagram is new and not yet saved.</comment>
+  </data>
 </root>

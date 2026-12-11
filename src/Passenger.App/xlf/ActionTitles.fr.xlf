@@ -2892,6 +2892,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Fermer le diagramme</target>
         <note>The title of the action app.dependencyMap.diagramClose: the Dependency Map shows the whole map again.</note>
       </trans-unit>
+      <trans-unit id="DiagramText">
+        <source>Open Diagram as Text</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ouvrir le diagramme en tant que texte</target>
+        <note>The title of the action app.dependencyMap.diagramText: the class diagram's .cd file opened in the editor as its XML.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

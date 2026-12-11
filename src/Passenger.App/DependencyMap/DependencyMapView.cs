@@ -70,8 +70,8 @@ public sealed class DependencyMapView : DockPanel
     private readonly Border diagramBar;
     private readonly Banner missing = new();
 
-    /// <summary>The class diagram bar's buttons on its chosen type, each greyed with why it can't act.</summary>
-    private readonly List<(Button Button, string Action)> onType = [];
+    /// <summary>The class diagram bar's buttons that may not act (on its chosen type, on its file), each greyed with why.</summary>
+    private readonly List<(Button Button, string Action)> greyed = [];
     private IReadOnlyList<MapEdge> shown = [];
 
     /// <summary>The graph shown: the class diagram's while one is, else the map's.</summary>
@@ -124,15 +124,18 @@ public sealed class DependencyMapView : DockPanel
         foreach ((string action, string icon) in (ReadOnlySpan<(string, string)>)[(AppActions.DiagramAddBases, IconKeys.ArrowDown), (AppActions.DiagramAddDerived, IconKeys.ArrowUp),
             (AppActions.DiagramAddHeld, IconKeys.Add), (AppActions.DiagramRemove, IconKeys.Clear)])
         {
-            onType.Add((ToolButtons.Of(action, icon, TitleOf(action), request), action));
+            greyed.Add((ToolButtons.Of(action, icon, TitleOf(action), request), action));
         }
+        Button text = ToolButtons.Of(AppActions.DiagramText, IconKeys.DocumentText, ActionTitles.DiagramText, request);
+        greyed.Add((text, AppActions.DiagramText));
         diagramBar = ToolBars.Top(ToolBars.Flow(
         [
             diagramTitle,
             ToolFlow.Spring(),
-            .. onType.Select(b => (Control)b.Button),
+            .. greyed.Where(b => b.Button != text).Select(b => (Control)b.Button),
             ToolBars.Rule(),
             ToolButtons.Of(AppActions.DiagramSaveAs, IconKeys.Export, ActionTitles.DiagramSaveAs, request),
+            text,
             ToolButtons.Of(AppActions.DiagramClose, IconKeys.Close, ActionTitles.DiagramClose, request),
         ]));
         diagramBar.IsVisible = false;
@@ -223,6 +226,10 @@ public sealed class DependencyMapView : DockPanel
         if (action is AppActions.DiagramSaveAs or AppActions.DiagramClose)
         {
             return null;
+        }
+        if (action == AppActions.DiagramText)
+        {
+            return diagram.Path is null ? Refusals.DiagramUnsaved : null;
         }
         if (DiagramType() is not { } type)
         {
@@ -327,10 +334,10 @@ public sealed class DependencyMapView : DockPanel
         }
     }
 
-    /// <summary>The diagram bar's buttons on the chosen type greyed as their actions are, each saying why.</summary>
-    private void GreyOnType()
+    /// <summary>The diagram bar's buttons that may not act greyed as their actions are, each saying why.</summary>
+    private void GreyActions()
     {
-        foreach ((Button button, string action) in onType)
+        foreach ((Button button, string action) in greyed)
         {
             ToolButtons.Grey(button, WhyNotDiagram(action));
         }
@@ -357,7 +364,7 @@ public sealed class DependencyMapView : DockPanel
             placeholder.IsVisible = false;
         }
         Redraw();
-        GreyOnType();
+        GreyActions();
     }
 
     /// <summary>A class diagram's type moved by hand to a place in the map's units, written in inches on Class Designer's
@@ -757,7 +764,7 @@ public sealed class DependencyMapView : DockPanel
     {
         Chosen = node;
         Picture.Chosen = node;
-        GreyOnType();
+        GreyActions();
         if (!fromPicture)
         {
             Picture.Reveal(node);

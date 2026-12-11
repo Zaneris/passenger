@@ -3042,6 +3042,11 @@ Os bancos de dados que os arquivos dela indicam</target>
         <target state="translated" state-qualifier="leveraged-mt">O tipo não está mais no código</target>
         <note>Adding a class diagram type's related types where the code no longer declares it.</note>
       </trans-unit>
+      <trans-unit id="DiagramUnsaved">
+        <source>The class diagram has no file yet: Save Diagram As writes one</source>
+        <target state="translated" state-qualifier="leveraged-mt">O diagrama de classes ainda não tem arquivo: Salvar Diagrama Como grava um</target>
+        <note>Opening a class diagram's .cd as text where the diagram is new and not yet saved.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>
