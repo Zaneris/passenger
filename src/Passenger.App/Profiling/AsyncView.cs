@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Passenger.App.Settings;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Editor;
@@ -73,7 +74,7 @@ public sealed class AsyncView : DockPanel
     /// <summary>Why a run lists no async operations: one begun with Profile async operations off (<paramref name="recorded"/>
     /// false) names that setting's place; any other recorded none, or its trace holds no task events.</summary>
     public static Words NoneRecorded(bool? recorded) => ProfilingWords.NoAsyncOperations(why: recorded == false ? "off" : "none",
-        setting: Settings.SettingsDialog.PlaceOf(Settings.SettingsDialog.RunPage, Settings.SettingsWords.ProfileAsyncOperationsLabel));
+        setting: SettingsDialog.PlaceOf(SettingsDialog.RunPage, SettingsWords.ProfileAsyncOperationsLabel));
 
     /// <summary>The stretches of the row chosen, for the timeline to mark; none once no row is.</summary>
     public event EventHandler<IReadOnlyList<AsyncStretch>>? Marked;
