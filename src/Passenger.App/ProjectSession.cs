@@ -2453,6 +2453,7 @@ public sealed class ProjectSession : IAsyncDisposable
                 ConfiguredCodeOf = ConfiguredCodeOf,
                 Texts = setup.Editors.Texts,
                 Unseen = document => !setup.Editors.HasTab(document),
+                OnScreen = setup.Editors.OnScreen,
                 GodotOf = BuiltGodotOf,
                 GodotProjects = folder => WorkspaceModel.BuildingGodot(Projects, folder),
                 GodotScenes = GodotScenes,

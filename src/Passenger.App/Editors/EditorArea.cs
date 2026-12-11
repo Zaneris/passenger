@@ -554,6 +554,9 @@ public sealed partial class EditorArea : UserControl
     /// <summary>Whether a tab shows the file, in any window.</summary>
     public bool HasTab(OpenDocument document) => AllGroups.Any(g => g.Has(document));
 
+    /// <summary>Whether the file is on screen: its tab the one chosen in a group, in any window.</summary>
+    public bool OnScreen(OpenDocument document) => AllGroups.Any(g => g.Active == document);
+
     /// <summary>Names a change made across files through these editors (a refactoring's), for Local History: held while
     /// the change is made.</summary>
     public Func<History.LocalHistory.Activity?>? Recording { get; set; }

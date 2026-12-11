@@ -262,6 +262,13 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
         Pull(TimeSpan.Zero);
     }
 
+    /// <summary><see cref="RefreshDiagnostics"/>, done once its pull has ended.</summary>
+    public Task RefreshDiagnosticsAsync()
+    {
+        RefreshDiagnostics();
+        return diagnostics.Pulled;
+    }
+
     /// <summary>Whether a refresh of the server's passed the file over while no tab showed it, so its marks wait for a pull.</summary>
     public bool Stale { get; set; }
 

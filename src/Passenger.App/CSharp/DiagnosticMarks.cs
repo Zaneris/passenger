@@ -500,8 +500,12 @@ internal sealed class ServerDiagnostics(OpenDocument document, string? checker)
         pulling = cancel;
         pausing = delay > TimeSpan.Zero ? cancel : null;
         BackgroundWork.Begin();
-        IdeErrors.Observe(PullAsync(delay, ask, cancel, checker is null ? null : document.Checking(checker), held));
+        Pulled = PullAsync(delay, ask, cancel, checker is null ? null : document.Checking(checker), held);
+        IdeErrors.Observe(Pulled);
     }
+
+    /// <summary>The last ask begun, done once it has shown what answered, failed or been let go.</summary>
+    public Task Pulled { get; private set; } = Task.CompletedTask;
 
     /// <summary>The server's diagnostics of the file from the sources <paramref name="part"/> names, when they answer the
     /// text as it stands and no later ask has begun.</summary>

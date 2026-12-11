@@ -2194,15 +2194,7 @@ public sealed partial class CSharpService : IAsyncDisposable
         }
         foreach ((OpenDocument open, CSharpDocument features) in documents)
         {
-            // A file no tab shows (one an agent's calls keep open) is pulled once shown or asked, not at each refresh.
-            if (PullsWhenShown(open))
-            {
-                features.Stale = true;
-            }
-            else
-            {
-                features.RefreshDiagnostics();
-            }
+            PullAgain(open, features);
         }
         Generated.Changed();
     }
@@ -2811,21 +2803,74 @@ public sealed partial class CSharpService : IAsyncDisposable
         }
         foreach ((OpenDocument open, CSharpDocument features) in documents)
         {
-            if (open == typedIn)
+            if (open != typedIn)
             {
-                continue;
-            }
-            if (PullsWhenShown(open))
-            {
-                features.Stale = true;
-            }
-            else
-            {
-                features.RefreshDiagnostics();
+                PullAgain(open, features);
             }
         }
         typedIn = null;
         return Task.CompletedTask;
+    }
+
+    /// <summary>Whether an editor shows an open file now, its tab the one chosen in its group.</summary>
+    public Func<OpenDocument, bool> OnScreen { get; init; } = _ => true;
+
+    /// <summary>An open file pulled again as its diagnostics may have moved: one no tab shows once shown or asked (<see
+    /// cref="PullsWhenShown"/>), one on screen now, one in a tab behind in turn with the rest behind (<see
+    /// cref="PullBehindAsync"/>). An attached agent leaves each file it changes in a tab; pulled all at once at every refresh
+    /// and edit, they ran the server so far behind that it held each pull's solution, growing by gigabytes (#2975).</summary>
+    private void PullAgain(OpenDocument open, CSharpDocument features)
+    {
+        if (PullsWhenShown(open))
+        {
+            features.Stale = true;
+        }
+        else if (OnScreen(open))
+        {
+            features.RefreshDiagnostics();
+        }
+        else
+        {
+            features.Stale = true;
+            if (behindLeft.Add(features))
+            {
+                behind.Enqueue(features);
+            }
+            if (!pullingBehind)
+            {
+                pullingBehind = true;
+                IdeErrors.Observe(PullBehindAsync());
+            }
+        }
+    }
+
+    /// <summary>The open files behind the screen left to pull, one at a time, in the order they were left, each once.</summary>
+    private readonly Queue<CSharpDocument> behind = [];
+    private readonly HashSet<CSharpDocument> behindLeft = [];
+    private bool pullingBehind;
+
+    /// <summary>Pulls the files behind the screen one after another, as one file's pull to the solution's analysis, which
+    /// waits for them all; a file shown or let go meanwhile is passed over.</summary>
+    private async Task PullBehindAsync()
+    {
+        using IDisposable pulling = FilePulling();
+        BackgroundWork.Begin();
+        try
+        {
+            while (!disposed && behind.TryDequeue(out CSharpDocument? next))
+            {
+                behindLeft.Remove(next);
+                if (next.Stale && documents.ContainsValue(next))
+                {
+                    await next.RefreshDiagnosticsAsync();
+                }
+            }
+        }
+        finally
+        {
+            pullingBehind = false;
+            BackgroundWork.End();
+        }
     }
 
     /// <summary>A file shown: one a refresh passed over while unseen is pulled now.</summary>
