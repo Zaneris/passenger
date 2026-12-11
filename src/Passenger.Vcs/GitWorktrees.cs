@@ -25,7 +25,7 @@ public sealed record WorktreePlan(string Folder, string Branch, string? From);
 public sealed partial class Git
 {
     /// <summary>The repository's working trees, the main one first, as git lists them, each linked one with when it was
-    /// made (<see cref="WorktreesMade"/>).</summary>
+    /// made (<see cref="Worktrees.Made"/>).</summary>
     public async Task<IReadOnlyList<WorktreeInfo>> WorktreesAsync()
     {
         // Lines, not -z, which git 2.36 brought.
@@ -37,33 +37,9 @@ public sealed partial class Git
         IReadOnlyList<WorktreeInfo> read = Worktrees.Read(listed.Output);
         return await BackgroundWork.Run<IReadOnlyList<WorktreeInfo>>(() =>
         {
-            Dictionary<string, DateTimeOffset> made = WorktreesMade();
+            IReadOnlyDictionary<string, DateTimeOffset> made = Worktrees.Made(CommonDir);
             return [.. read.Select(w => made.TryGetValue(System.IO.Path.GetFullPath(w.Folder), out DateTimeOffset at) ? w with { Made = at } : w)];
         });
-    }
-
-    /// <summary>When each linked working tree was made, by its folder: git keeps no date, but writes the gitdir file it keeps
-    /// for one (worktrees/NAME/gitdir in its common folder, naming the working tree's .git) as it adds it, and again only as
-    /// it moves or repairs it, never for a commit, a status or a checkout there. None for one whose file cannot be read.</summary>
-    private Dictionary<string, DateTimeOffset> WorktreesMade()
-    {
-        Dictionary<string, DateTimeOffset> made = new(PathNames.Comparer);
-        try
-        {
-            foreach (string kept in Directory.EnumerateDirectories(System.IO.Path.Combine(CommonDir, "worktrees")))
-            {
-                string file = System.IO.Path.Combine(kept, "gitdir");
-                if (File.Exists(file) && System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(File.ReadAllText(file).Trim(), kept)) is { } folder)
-                {
-                    made[folder] = new DateTimeOffset(File.GetLastWriteTimeUtc(file), TimeSpan.Zero);
-                }
-            }
-        }
-        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
-        {
-            // Those unread have no date: a list ordered by it keeps git's order for them.
-        }
-        return made;
     }
 
     /// <summary>Whether the repository has a working tree besides its main one, read where git keeps a folder for each such
@@ -165,6 +141,42 @@ public sealed partial class Git
 /// <summary>What git says of working trees, read apart from any git.</summary>
 public static class Worktrees
 {
+    /// <summary>When each linked working tree was made, by its folder: git keeps no date, but writes the gitdir file it keeps
+    /// for one (worktrees/NAME/gitdir in its common folder, naming the working tree's .git) as it adds it, and again only as
+    /// it moves or repairs it, never for a commit, a status or a checkout there. None for one whose file cannot be read or
+    /// names no path, the rest keeping theirs; none at all where the folder of them cannot be listed.</summary>
+    public static IReadOnlyDictionary<string, DateTimeOffset> Made(string common)
+    {
+        Dictionary<string, DateTimeOffset> made = new(PathNames.Comparer);
+        string[] kept;
+        try
+        {
+            kept = Directory.GetDirectories(Path.Combine(common, "worktrees"));
+        }
+        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
+        {
+            return made;
+        }
+        foreach (string one in kept)
+        {
+            try
+            {
+                string file = Path.Combine(one, "gitdir");
+                // A NUL is in no path: a damaged file's worktree has no date, as one unread.
+                if (File.Exists(file) && File.ReadAllText(file).Trim() is { Length: > 0 } named && !named.Contains('\0')
+                    && Path.GetDirectoryName(Path.GetFullPath(named, one)) is { } folder)
+                {
+                    made[folder] = new DateTimeOffset(File.GetLastWriteTimeUtc(file), TimeSpan.Zero);
+                }
+            }
+            catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
+            {
+                // It has no date: a list ordered by it keeps git's order for it.
+            }
+        }
+        return made;
+    }
+
     /// <summary>The working trees `git worktree list --porcelain` wrote: each a run of lines (worktree, HEAD, branch or
     /// detached, locked, prunable), ended by an empty one; the first is the main one.</summary>
     public static IReadOnlyList<WorktreeInfo> Read(string output)

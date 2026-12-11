@@ -3131,9 +3131,14 @@ public sealed partial class VcsTests : IDisposable
 
     /// <summary>Open Worktree… lists, after this window's, the worktrees last used first: one never opened by when git made
     /// it, which a status, a commit and a checkout there leave alone on every system, and one opened by when it last was;
-    /// a worktree another window has open says so beside its folder, in its row's name too.</summary>
+    /// a worktree another window has open says so beside its folder, in its row's name too, and chosen brings that window
+    /// forward, whatever each window shows of its worktree: this one a solution below its top, that one its top.</summary>
     private void Open_Worktree_lists_the_worktrees_last_used_first_and_marks_one_another_window_has_open()
     {
+        const string Below = "src/backend/App.slnx";
+        TestFolders.Write(folder, Below, "<Solution />\n");
+        Git("add", "-A");
+        Git("commit", "-q", "--allow-empty", "-m", "Solution");
         string worktrees = TestFolders.Create("git-worktree-");
         string settings = TestFolders.Create("git-worktree-state-");
         try
@@ -3141,7 +3146,7 @@ public sealed partial class VcsTests : IDisposable
             string main = PathNames.Canonical(folder);
             string Tree(string name) => PathNames.Canonical(Path.Combine(worktrees, name));
             string MadeFile(string name) => Path.Combine(folder, ".git", "worktrees", name, "gitdir");
-            // Two made long ago, the one git lists first the later: the order is by when each was made, not git's.
+            // Two made long ago, the one git lists first the later, so they are listed as git lists them too.
             Git("worktree", "add", "-q", "-b", "one", Path.Combine(worktrees, "one"));
             Git("worktree", "add", "-q", "-b", "two", Path.Combine(worktrees, "two"));
             File.SetLastWriteTimeUtc(MadeFile("one"), File.GetLastWriteTimeUtc(MadeFile("one")).AddHours(-1));
@@ -3209,6 +3214,26 @@ public sealed partial class VcsTests : IDisposable
             Assert.Equal("main, two, three, one", Rows(popup));
             Assert.DoesNotContain(popup.Rows, r => r.Elsewhere);
             Ui.Press(window, "ESCAPE");
+
+            // This window on the solution below the top, another on a worktree's top: the row marked leads to that window.
+            other = PassengerApp.OpenProject(Tree("one"), OpenTarget.NewWindow, window);
+            Ui.WaitFor(() => other != window && other.Vcs.Repository is { } read && PathNames.Same(read.Root, Tree("one")), () => $"a window of its own on {Tree("one")}: it shows {other.Folder ?? "nothing"}");
+            string solution = PathNames.Canonical(Path.Combine(folder, Below));
+            PassengerApp.OpenProject(solution, OpenTarget.ThisWindow, window);
+            Ui.WaitFor(() => window.WorkspaceModel is { } open && PathNames.Same(open.OpenedAs, solution) && window.Vcs.Repository is { } read && PathNames.Same(read.Root, main),
+                () => $"this window on {solution}: it has {window.WorkspaceModel?.OpenedAs ?? window.Folder ?? "nothing"} open");
+            Ui.Settle();
+            PassengerApp.BringForward(window);
+            popup = Listed();
+            window.KeyTextInput("one");
+            Ui.Settle();
+            Assert.Equal(["one"], popup.Rows.Where(r => r.Elsewhere).Select(r => r.Label.Shown));
+            Ui.Press(window, "ENTER");
+            Ui.WaitFor(() => PassengerApp.Front == other, () => $"the window on the worktree brought forward: {PassengerApp.Front?.WorkspaceModel?.OpenedAs ?? PassengerApp.Front?.Folder ?? "none"} is in front");
+            Ui.Settle();
+            Assert.True(PassengerApp.Windows.Count == 2 && PathNames.Same(window.WorkspaceModel!.OpenedAs, solution) && PathNames.Same(other.Folder!, Tree("one")),
+                $"Enter on the row marked open in another window opened the worktree again: the windows have {string.Join(", ", PassengerApp.Windows.Select(w => w.WorkspaceModel?.OpenedAs ?? w.Folder ?? "nothing"))} open");
+            other.Close();
             window.Close();
         }
         finally
