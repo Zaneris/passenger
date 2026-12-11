@@ -18,6 +18,8 @@ public sealed class TableSortTests
         ("A column of dates sorts by when they are", A_column_of_dates_sorts_by_when_they_are),
         ("A column of dates sorts by when they are those of the first centuries included", A_column_of_dates_sorts_by_when_they_are_those_of_the_first_centuries_included),
         ("A column mixing kinds sorts as text its digits as numbers and case aside", A_column_mixing_kinds_sorts_as_text_its_digits_as_numbers_and_case_aside),
+        ("A column of text sorts in the order of the language in force not the machines format culture",
+            A_column_of_text_sorts_in_the_order_of_the_language_in_force_not_the_machines_format_culture),
         ("Rows alike keep the files order and each row keeps its files number", Rows_alike_keep_the_files_order_and_each_row_keeps_its_files_number),
         ("A title sorts ascending then descending then in the files order and another starts ascending", A_title_sorts_ascending_then_descending_then_in_the_files_order_and_another_starts_ascending));
 
@@ -48,6 +50,23 @@ public sealed class TableSortTests
         {
             Table table = Csv("Item\nitem10\nItem2\n7\nitem1\n");
             Assert.Equal(["7", "item1", "Item2", "item10"], Column(TableSort.By(table, 0, descending: false), 0));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = was;
+        }
+    }
+
+    /// <summary>A person reading Passenger in English on a Swedish machine reads the column in English's order, ä beside a,
+    /// as every list they read sorts (<see cref="Passenger.Core.Collation"/>); Swedish's puts it after z.</summary>
+    private void A_column_of_text_sorts_in_the_order_of_the_language_in_force_not_the_machines_format_culture()
+    {
+        CultureInfo was = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("sv-SE");
+        try
+        {
+            Table table = Csv("Fruit\nzebra\näpple\napa\n");
+            Assert.Equal(["apa", "äpple", "zebra"], Column(TableSort.By(table, 0, descending: false), 0));
         }
         finally
         {

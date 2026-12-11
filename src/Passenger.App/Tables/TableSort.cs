@@ -1,11 +1,11 @@
-using System.Globalization;
 using Passenger.Core;
 
 namespace Passenger.App.Tables;
 
 /// <summary>A table's rows in another order, by one column: numbers as numbers where the column holds only numbers,
-/// dates as dates where it holds only dates, else text as the cells show it, digits within it as numbers and case aside.
-/// Empty cells go last either way, and rows alike keep the file's order. Made off the UI thread; the file is untouched.</summary>
+/// dates as dates where it holds only dates, else text as the cells show it in the language in force's order, digits within
+/// it as numbers and case aside (<see cref="Collation.ShownNumbered"/>). Empty cells go last either way, and rows alike keep
+/// the file's order. Made off the UI thread; the file is untouched.</summary>
 public static class TableSort
 {
     /// <summary>The sort a column's title asks for next: ascending, then descending, then the file's order again; another
@@ -48,7 +48,7 @@ public static class TableSort
                 texts[row] = values[row].Kind == CellKind.Empty ? null : table.Cell(row, column);
             }
         }
-        CompareInfo words = CultureInfo.CurrentCulture.CompareInfo;
+        StringComparer words = Collation.ShownNumbered;
         int[] order = new int[count];
         for (int row = 0; row < count; row++)
         {
@@ -61,7 +61,7 @@ public static class TableSort
             bool bEmpty = values[b].Kind == CellKind.Empty;
             int compared = aEmpty || bEmpty ? aEmpty.CompareTo(bEmpty)
                 : sign * (texts is null ? values[a].Value.CompareTo(values[b].Value)
-                    : words.Compare(texts[a], texts[b], CompareOptions.IgnoreCase | CompareOptions.NumericOrdering));
+                    : words.Compare(texts[a], texts[b]));
             return compared != 0 ? compared : a.CompareTo(b);
         });
         return order;

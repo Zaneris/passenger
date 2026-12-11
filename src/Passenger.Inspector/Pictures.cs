@@ -19,7 +19,7 @@ internal static class Pictures
     /// <summary>The window drawn whole at the scale <see cref="Serving.PictureOf"/> gives, then cropped to the part it keeps.</summary>
     public static Picture Take(Visual shown, Request request)
     {
-        TopLevel top = shown as TopLevel ?? TopLevel.GetTopLevel(shown) ?? throw Serving.NoWindow(Details.Describe(shown));
+        TopLevel top = shown as TopLevel ?? TopLevel.GetTopLevel(shown) ?? throw Serving.Gone(Details.Describe(shown));
         top.UpdateLayout();
         Size client = top.ClientSize;
         (Box area, double scale) = Serving.PictureOf(request, Shown.RectIn(shown, top) is { } box ? new Box(box.X, box.Y, box.Width, box.Height) : null,

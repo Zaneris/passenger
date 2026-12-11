@@ -13,7 +13,7 @@ internal static class Pictures
     public static Picture Take(Inspector inspector, DependencyObject shown, Request request)
     {
         Visual top = shown is Visual visual && inspector.TopLevels().Contains(visual) ? visual
-            : Inspector.TopOf(shown) ?? throw Serving.NoWindow(Details.Describe(shown));
+            : Inspector.TopOf(shown) ?? throw Serving.Gone(Details.Describe(shown));
         (top as UIElement)?.UpdateLayout();
         Size client = Shown.ClientSize(top);
         Rect window = new(client);

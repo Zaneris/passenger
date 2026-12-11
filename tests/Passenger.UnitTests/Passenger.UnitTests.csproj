@@ -469,6 +469,7 @@
   <ItemGroup>
     <Compile Include="../../src/Passenger.Roslyn.Extension/SyntaxReads.cs" Link="Roslyn/SyntaxReads.cs" />
     <Compile Include="../../src/Passenger.Roslyn.Extension/LibraryMembers.cs" Link="Roslyn/LibraryMembers.cs" />
+    <Compile Include="../../src/Passenger.Roslyn.Extension/ExtensionSetters.cs" Link="Roslyn/ExtensionSetters.cs" />
     <Compile Include="../../src/Passenger.Roslyn.Extension/JsInteropImport.cs" Link="Roslyn/JsInteropImport.cs" />
   </ItemGroup>
 

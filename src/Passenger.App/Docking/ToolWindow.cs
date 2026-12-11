@@ -79,10 +79,10 @@ public sealed class ToolWindow([IdentifierOf(typeof(ToolWindowIds))] string id, 
         }, RoutingStrategies.Bubble, handledEventsToo: true);
 
     /// <summary>Gives its view the keys, as its action does once it shows: back to what in it had them last, still shown (a
-    /// list's row, or its item's row, still chosen: <see cref="ListKeys.Hold(RowWithKeys, NavigationMethod)"/>), else to its
-    /// first search box or list (its chosen row, the first where none is), else to the first text that takes them (a
-    /// console), else to the view itself until they leave it, so what is typed next never goes to the file. Given them as by
-    /// Tab (<paramref name="method"/>), what takes them draws the ring round it; false where nothing in it could.</summary>
+    /// list's row, or its item's row, still chosen: <see cref="ListKeys.Hold(RowWithKeys, NavigationMethod)"/>), else its first
+    /// search box or list, a side panel's after the view's own (its chosen row, the first where none is), else the first text
+    /// that takes them (a console), else the view itself until they leave it, so nothing typed goes to the file. Given them
+    /// as by Tab (<paramref name="method"/>), what takes them draws the ring round it; false where nothing in it could.</summary>
     internal bool TakeKeys(NavigationMethod method = NavigationMethod.Unspecified)
     {
         Control view = Content;
@@ -95,7 +95,7 @@ public sealed class ToolWindow([IdentifierOf(typeof(ToolWindowIds))] string id, 
         {
             return true;
         }
-        List<Control> shown = [.. view.GetVisualDescendants().OfType<Control>().Where(c => c.IsEffectivelyVisible && c.IsEffectivelyEnabled)];
+        List<Control> shown = [.. ToolWindows.PaneSplit.MainFirst(view.GetVisualDescendants().OfType<Control>().Where(c => c.IsEffectivelyVisible && c.IsEffectivelyEnabled))];
         foreach (Control each in shown)
         {
             switch (each)
