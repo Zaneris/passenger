@@ -767,7 +767,8 @@ public sealed class OpenDocument : Observable
     /// <summary>Whether the file's regions have been found, so which of them are folded is the person's to keep.</summary>
     public bool FoldsFound { get; private set; }
 
-    /// <summary>What finds the file's regions: its C# parse (<see cref="Syntax"/>), or XML's or JSON's scan.</summary>
+    /// <summary>What finds the file's regions: its C# parse (<see cref="Syntax"/>), XML's or JSON's scan, or its server's
+    /// answers (<see cref="ServerFolds"/>: a Razor file's, an HTML file's).</summary>
     public IFoldFinder? FoldFinder => finder;
 
     /// <summary>The bookmarked lines.</summary>
@@ -1356,7 +1357,8 @@ public sealed class OpenDocument : Observable
         return colours;
     }
 
-    /// <summary>What finds the file's folds: C#'s parse, XML's and JSON's scan; none for another language.</summary>
+    /// <summary>What finds the file's folds: C#'s parse, XML's and JSON's scan, Razor's or HTML's server
+    /// (<see cref="ServerFolds"/>); none for another language.</summary>
     private IFoldFinder? Finder()
     {
         IFoldFinder? found = Highlighters.FoldsFor(Language, Text, parser);

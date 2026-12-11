@@ -6,16 +6,17 @@ using Passenger.App.Editors;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
+using Passenger.Languages;
 using Passenger.Lsp;
 using Passenger.Text;
 
 namespace Passenger.App.Web;
 
 /// <summary>One open JavaScript, TypeScript, HTML, CSS, JSON, Dockerfile or YAML file's share of its language server:
-/// kept in step, marked with the diagnostics the server pulls or pushes (moved with the text between them), and, where
-/// the server finds colours (CSS's), a swatch in the gutter beside each line that writes one. Of one server only: a
-/// server started again gives the file a new one, so what asks the server asks <see cref="WebLanguages.For"/> each
-/// time.</summary>
+/// kept in step, marked with the diagnostics the server pulls or pushes (moved with the text between them), folded where
+/// the server finds its folds (HTML's), and, where the server finds colours (CSS's), a swatch in the gutter beside each
+/// line that writes one. Of one server only: a server started again gives the file a new one, so what asks the server
+/// asks <see cref="WebLanguages.For"/> each time.</summary>
 public sealed class WebDocument : IServerDocument, IDisposable
 {
     /// <summary>How long typing must pause before diagnostics and colours are asked for again.</summary>
@@ -435,11 +436,14 @@ public sealed class WebDocument : IServerDocument, IDisposable
             }
             return;
         }
-        if (Provides("diagnosticProvider") || Provides("colorProvider"))
+        if (Provides("diagnosticProvider") || Provides("colorProvider") || Folds is not null)
         {
             diagnostics.Pull(delay, cancel => PullAsync(lsp, cancel));
         }
     }
+
+    /// <summary>What finds the file's folds where its server answers them (an HTML file's); null for another file.</summary>
+    private ServerFolds? Folds => document.FoldFinder is ServerFolds folds && Provides("foldingRangeProvider") ? folds : null;
 
     /// <summary>Whether TypeScript finds nothing in the text as it stands, asked of its tsserver, as its server pushes nothing
     /// for a clean text after a clean one: the file is then answered clean, else the push its problems make is waited for.</summary>
@@ -466,10 +470,14 @@ public sealed class WebDocument : IServerDocument, IDisposable
         }
     }
 
-    /// <summary>The file's diagnostics where its server is asked for them (the rest push theirs), then its colours where it
-    /// finds them, each for the text as it stands.</summary>
+    /// <summary>The file's folds where its server answers them (<see cref="ServerFolds"/>), its diagnostics where its server
+    /// is asked for them (the rest push theirs), then its colours where it finds them, each for the text as it stands.</summary>
     private async Task PullAsync(LspDocument lsp, CancellationToken cancel)
     {
+        if (Folds is { } folds)
+        {
+            await folds.AskAsync(lsp, document.Text, cancel);
+        }
         if (session?.Server.Provides("diagnosticProvider") == true && await diagnostics.PulledAsync(lsp, cancel) is { } pulled)
         {
             int version = document.Text.Version;

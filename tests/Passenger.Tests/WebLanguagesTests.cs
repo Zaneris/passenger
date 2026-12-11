@@ -102,6 +102,10 @@ public sealed class WebLanguagesTests : IClassFixture<BlazorShop>
             A_components_style_and_script_complete_check_go_to_declaration_and_rename_through_the_HTML_server);
         OpenWindows.CloseAll();
         app.Reset();
+        Flow.Step(nameof(A_components_elements_fold_with_its_code_block_and_members_and_stay_folded_as_it_is_typed_in),
+            A_components_elements_fold_with_its_code_block_and_members_and_stay_folded_as_it_is_typed_in);
+        OpenWindows.CloseAll();
+        app.Reset();
         Flow.Step(nameof(A_stylesheets_language_server_that_ends_as_it_starts_is_started_again_saying_so_and_checks_the_file),
             A_stylesheets_language_server_that_ends_as_it_starts_is_started_again_saying_so_and_checks_the_file);
         OpenWindows.CloseAll();
@@ -633,6 +637,51 @@ public sealed class WebLanguagesTests : IClassFixture<BlazorShop>
         Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("toUpperCase"), "a string's members in the component's <script>");
         window.Close();
     }
+
+    /// <summary>A component's element over several lines folds at its start tag, its end tag in its placeholder, with its
+    /// code block and method folding as C#'s own, in one list from Razor's answer; the element folded stays folded as the code
+    /// block is typed in, which folds the block typed once Razor answers again, and the code block folded stays folded as the
+    /// element is typed in (#2947).</summary>
+    private void A_components_elements_fold_with_its_code_block_and_members_and_stay_folded_as_it_is_typed_in()
+    {
+        SkipWithoutNode();
+        MainWindow window = app.Open("Components/Pages/Bell.razor");
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        Ui.WaitFor(() => Folds(editor).Length == 3, () => $"the element, the code block and its method folding as Razor answers: {string.Join(", ", Folds(editor))}");
+        Assert.Equal([(3, 5, "…</div>", FoldKind.Tag), (7, 20, "…}", FoldKind.Code), (11, 19, "{…}", FoldKind.Body)], Folds(editor));
+        double codeBlock = editor.PointOf(editor.Document.Snapshot.GetLineStart(7)).Y;
+
+        editor.GoTo(new TextPosition(4, 8));
+        editor.Focus();
+        Ui.Press(window, "control M , control S");
+        Assert.Equal("…</div>", Assert.Single(editor.FoldRegions, r => r.Folded).Placeholder);
+        Assert.Equal(codeBlock - (2 * editor.LineHeight), editor.PointOf(editor.Document.Snapshot.GetLineStart(7)).Y, 1);
+
+        int statement = editor.Document.Snapshot.GetLine(18).End;
+        editor.ApplyEdits([new TextEdit(statement, 0, "\n        if (module is null)\n        {\n            return;\n        }")]);
+        Ui.WaitFor(() => Folds(editor).Length == 4, () => $"the if typed in the method folding once Razor answers again: {string.Join(", ", Folds(editor))}");
+        Assert.Equal([(3, 5, "…</div>", FoldKind.Tag), (7, 24, "…}", FoldKind.Code), (11, 23, "{…}", FoldKind.Body), (19, 22, "{…}", FoldKind.Code)], Folds(editor));
+        Assert.Equal(3, editor.Document.Snapshot.GetLineFromOffset(Assert.Single(editor.FoldRegions, r => r.Folded).Start));
+
+        Ui.Press(window, "control M , control E");
+        Assert.DoesNotContain(editor.FoldRegions, r => r.Folded);
+        Assert.Equal(codeBlock, editor.PointOf(editor.Document.Snapshot.GetLineStart(7)).Y, 1);
+        editor.GoTo(new TextPosition(8, 4));
+        Ui.Press(window, "control M , control S");
+        Assert.Equal("…}", Assert.Single(editor.FoldRegions, r => r.Folded).Placeholder);
+
+        int element = editor.Document.Snapshot.GetLine(4).End;
+        editor.ApplyEdits([new TextEdit(element, 0, "\n    <p class=\"chime\">\n        Chime\n    </p>")]);
+        Ui.WaitFor(() => Folds(editor).Length == 5, () => $"the paragraph typed in the element folding once Razor answers again: {string.Join(", ", Folds(editor))}");
+        Assert.Equal([(3, 8, "…</div>", FoldKind.Tag), (5, 7, "…</p>", FoldKind.Tag), (10, 27, "…}", FoldKind.Code), (14, 26, "{…}", FoldKind.Body),
+            (22, 25, "{…}", FoldKind.Code)], Folds(editor));
+        Assert.Equal(10, editor.Document.Snapshot.GetLineFromOffset(Assert.Single(editor.FoldRegions, r => r.Folded).Start));
+        window.Close();
+    }
+
+    /// <summary>An editor's regions by the lines they start and end on, with their placeholders and kinds.</summary>
+    private static (int First, int Last, string Placeholder, FoldKind Kind)[] Folds(CodeEditor editor) =>
+        [.. editor.FoldRegions.Select(r => (editor.Document.Snapshot.GetLineFromOffset(r.Start), editor.Document.Snapshot.GetLineFromOffset(r.End), r.Placeholder, r.Kind))];
 
     /// <summary>A web language server whose process ends during its own start, before it has answered, is started again as
     /// one that ends later is, the status bar saying so, and its language comes back for the file open.</summary>

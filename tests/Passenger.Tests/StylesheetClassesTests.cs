@@ -75,8 +75,8 @@ public sealed class StylesheetClassesTests : IClassFixture<StyledShop>
         app.Reset();
         app.Reset();
         app.Reset();
-        Flow.Step(nameof(An_html_files_class_completes_from_the_stylesheet_it_links_and_a_misspelt_one_is_marked),
-            An_html_files_class_completes_from_the_stylesheet_it_links_and_a_misspelt_one_is_marked);
+        Flow.Step(nameof(An_html_file_folds_by_its_elements_and_its_class_completes_from_the_stylesheet_it_links_and_a_misspelt_one_is_marked),
+            An_html_file_folds_by_its_elements_and_its_class_completes_from_the_stylesheet_it_links_and_a_misspelt_one_is_marked);
     }
 
     private void A_cdns_class_completes_in_a_component_only_once_settings_allow_its_download_beside_a_packages_and_the_components_own()
@@ -184,12 +184,16 @@ public sealed class StylesheetClassesTests : IClassFixture<StyledShop>
         window.Close();
     }
 
-    private void An_html_files_class_completes_from_the_stylesheet_it_links_and_a_misspelt_one_is_marked()
+    private void An_html_file_folds_by_its_elements_and_its_class_completes_from_the_stylesheet_it_links_and_a_misspelt_one_is_marked()
     {
         Assert.SkipWhen(Programs.Node() is null, "Node.js is not on the PATH, and an HTML file's language server runs on it");
         MainWindow window = app.Open("wwwroot/plain.html");
         OpenDocument document = window.EditorArea.Active!;
         CodeEditor editor = window.EditorArea.CodeEditor;
+        // Each element over several lines folds at its start tag, its end tag in its placeholder, as the HTML server finds them (#2947).
+        Ui.WaitFor(() => editor.FoldRegions.Count == 3, () => $"the page's elements folding as its server answers: {editor.FoldRegions.Count} regions");
+        Assert.Equal([(1, "…</html>"), (2, "…</head>"), (5, "…</body>")],
+            editor.FoldRegions.Select(r => (editor.Document.Snapshot.GetLineFromOffset(r.Start), r.Placeholder)));
         Ui.PlaceAfter(editor, "<p class=\"");
         Ui.Run(window, AppActions.Complete);
         Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("based-note"), () => $"the linked stylesheet's class among {Listed(window)}");

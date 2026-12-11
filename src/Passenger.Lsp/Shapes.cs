@@ -54,6 +54,25 @@ public static class Shapes
         return hints;
     }
 
+    /// <summary>Folding ranges, one missing a line passed over.</summary>
+    public static IReadOnlyList<LspFoldingRange> FoldingRanges(JsonElement result)
+    {
+        if (result.ValueKind != JsonValueKind.Array)
+        {
+            return [];
+        }
+        List<LspFoldingRange> ranges = [];
+        foreach (JsonElement item in result.EnumerateArray())
+        {
+            if (JsonMembers.Number(item, "startLine") is { } start && JsonMembers.Number(item, "endLine") is { } end)
+            {
+                ranges.Add(new LspFoldingRange(start, JsonMembers.Number(item, "startCharacter"), end, JsonMembers.Number(item, "endCharacter"),
+                    JsonMembers.Text(item, "kind")));
+            }
+        }
+        return ranges;
+    }
+
     public static IReadOnlyList<CodeAction> CodeActions(JsonElement result)
     {
         if (result.ValueKind != JsonValueKind.Array)

@@ -3,6 +3,7 @@ using System.Text.Json;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
+using Passenger.Languages;
 using Passenger.Languages.CSharp;
 using Passenger.Lsp;
 using Passenger.Text;
@@ -377,12 +378,17 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
     /// <summary>The file's inlay hints asked for again with its diagnostics: the kinds the editors show changed.</summary>
     public void RefreshHints() => Pull(TimeSpan.Zero);
 
-    /// <summary>The file's diagnostics, with Aspire's for a service's file (<see cref="AspireDiagnosticsAsync"/>) and an
-    /// AppHost's (<see cref="AspireUnsetParametersAsync"/>), then its inlay hints (<see cref="ShowHintsAsync"/>), then what
-    /// the project's whole analysis reports in it, each for the text as it stands. A later pull (an AppHost's edit, the
-    /// server's refresh) cancels this one.</summary>
+    /// <summary>A Razor file's folds as Razor answers them (<see cref="ServerFolds"/>), first, as they cost little; then the
+    /// file's diagnostics, with Aspire's for a service's file (<see cref="AspireDiagnosticsAsync"/>) and an AppHost's
+    /// (<see cref="AspireUnsetParametersAsync"/>), then its inlay hints (<see cref="ShowHintsAsync"/>), then what the
+    /// project's whole analysis reports in it, each for the text as it stands. A later pull (an AppHost's edit, the server's
+    /// refresh) cancels this one.</summary>
     private async Task PullAsync(LspDocument lsp, CancellationToken cancel)
     {
+        if (document.FoldFinder is ServerFolds folds)
+        {
+            await folds.AskAsync(lsp, document.Text, cancel);
+        }
         if (await ShowPulledAsync(lsp, cancel) is { } own && await ShowHintsAsync(lsp, cancel))
         {
             await ShowProjectWideAsync(lsp, own, cancel);

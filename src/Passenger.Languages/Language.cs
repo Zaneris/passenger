@@ -177,8 +177,10 @@ public sealed class Language
     public static readonly Language CSharp = new(LanguageIds.CSharp, "C#", ["*.cs", "*.csx"], line: "//", block: ("/*", "*/"),
         grammar: new("source.cs", "csharp.tmLanguage.json"), service: LanguageService.CSharp, parsed: true);
 
+    /// <summary>A Razor component, page or view, folded as Razor's server answers (<see cref="ServerFolds"/>).</summary>
     public static readonly Language Razor = new(LanguageIds.Razor, "Razor", ["*" + RazorFiles.Component, "*" + RazorFiles.Page], block: ("@*", "*@"),
-        grammar: new("text.aspnetcorerazor", "aspnetcorerazor.tmLanguage.json", Tags.Html), service: LanguageService.CSharp, literals: LiteralLines.Preformatted);
+        grammar: new("text.aspnetcorerazor", "aspnetcorerazor.tmLanguage.json", Tags.Html), folds: _ => new ServerFolds(), service: LanguageService.CSharp,
+        literals: LiteralLines.Preformatted);
 
     /// <summary>XAML, MSBuild's files and the rest of XML are one markup to the editor, each named and answered as its own.</summary>
     public static readonly Language Xaml = XmlKind("xaml", "XAML", ["*.axaml", "*.paml", "*.xaml"], LanguageService.Xaml);
@@ -213,8 +215,10 @@ public sealed class Language
     public static readonly Language Markdown = new("markdown", "Markdown", ["*.md", "*.markdown"], block: ("<!--", "-->"), indent: 2,
         grammar: new("text.html.markdown", "markdown.tmLanguage.json"), reindentsPaste: false);
 
+    /// <summary>HTML, folded as its server answers (<see cref="ServerFolds"/>): its elements, and its style's and script's code.</summary>
     public static readonly Language Html = new("html", "HTML", ["*.html", "*.htm"], block: ("<!--", "-->"),
-        grammar: new("text.html.basic", "html.tmLanguage.json", Tags.Html), service: LanguageService.Html, markup: MarkupKind.Html, literals: LiteralLines.Preformatted);
+        grammar: new("text.html.basic", "html.tmLanguage.json", Tags.Html), folds: _ => new ServerFolds(), service: LanguageService.Html, markup: MarkupKind.Html,
+        literals: LiteralLines.Preformatted);
 
     public static readonly Language Css = new("css", "CSS", ["*.css"], block: ("/*", "*/"),
         grammar: new("source.css", "css.tmLanguage.json"), service: LanguageService.Css);
@@ -337,7 +341,8 @@ public sealed class Language
 
     internal GrammarFile? Grammar { get; }
 
-    /// <summary>What scans a file of the language for its folds, where its colours' parse does not find them.</summary>
+    /// <summary>What finds a file of the language's folds where its colours' parse does not: a scan of its text, or its
+    /// server's answers (<see cref="ServerFolds"/>).</summary>
     internal Func<TextDocument, IFoldFinder>? Folds { get; }
 
     /// <summary>Whether the language is coloured and folded by its own parse in-process (C#'s) rather than by its grammar.</summary>

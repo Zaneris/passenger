@@ -360,6 +360,12 @@
     <Compile Include="../../src/Passenger.Languages/SignatureLines.cs" Link="Languages/SignatureLines.cs" />
   </ItemGroup>
 
+  <!-- A language server's folding ranges laid as the editor's regions, compiled in since its project's editor brings
+       Avalonia. -->
+  <ItemGroup>
+    <Compile Include="../../src/Passenger.Languages/ServerFoldRanges.cs" Link="Languages/ServerFoldRanges.cs" />
+  </ItemGroup>
+
   <!-- What an MSBuild file's elements say, read from its markup alone, compiled in since its project is the app's. -->
   <ItemGroup>
     <Compile Include="../../src/Passenger.App/MSBuild/MSBuildSyntax.cs" Link="App/MSBuildSyntax.cs" />
