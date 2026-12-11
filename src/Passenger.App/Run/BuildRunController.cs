@@ -162,6 +162,9 @@ public sealed partial class BuildRunController
     /// <summary>The workspace whose build configuration the build under way is given, a run's own (<see cref="ProjectSession.WorkspaceOfAsync"/>);
     /// null for the folder's, which a build of its own is given.</summary>
     private WorkspaceModel? buildConfigured;
+
+    /// <summary>The SDK the build under way runs on, which decides the switches its command line takes (<see cref="SdkOfAsync"/>).</summary>
+    private string? buildSdk;
     private Action<BuildOutcome>? afterBuild;
 
     /// <summary>What a person's build under way checked before each of its dotnet steps (<see cref="UpToDate"/>), kept once
@@ -509,18 +512,20 @@ public sealed partial class BuildRunController
 
     /// <summary>Starts the build once the saves still landing have (<see cref="EditorArea.LandedAsync"/>), so it compiles what
     /// was saved, and the projects stand as saved (<see cref="ProjectSession.ProjectsAsWrittenAsync"/>), so what it is given
-    /// and checks by them (Windows targeting, a project's frameworks) is as written: one that never lands, or a stop
-    /// meanwhile, ends the build unstarted, saying why.</summary>
+    /// and checks by them (Windows targeting, a project's frameworks) is as written, with the SDK it runs on named
+    /// (<see cref="SdkOfAsync"/>): one that never lands, or a stop meanwhile, ends the build unstarted, saying why.</summary>
     private async Task BuildAsSavedAsync()
     {
         Working? work = buildWork;
         CancellationToken stopping = work?.Stopping ?? CancellationToken.None;
         Words? stage = work?.Stage;
+        string folder = session.Folder!;
         if (FileText.Landings().Count > 0 && await EditorArea.LandedAsync(work, stopping) is { } unsaved)
         {
             FinishBuild(work is { IsStopped: true } ? new BuildOutcome(BuildStatus.Stopped, BuildWords.Stopped("build")) : new BuildOutcome(BuildStatus.NotStarted, unsaved));
             return;
         }
+        string? sdk = null;
         try
         {
             await session.ProjectsAsWrittenAsync(said =>
@@ -534,6 +539,7 @@ public sealed partial class BuildRunController
             {
                 await JoinAsync();
             }
+            sdk = await SdkOfAsync(folder, stopping);
         }
         catch (OperationCanceledException) when (stopping.IsCancellationRequested)
         {
@@ -549,7 +555,23 @@ public sealed partial class BuildRunController
         }
         else
         {
+            buildSdk = sdk;
             BuildNext(first: true);
+        }
+    }
+
+    /// <summary>The SDK the folder's dotnet runs, as dotnet --version names it there, whose MSBuild every step of a build
+    /// runs on (<see cref="BuildOutput.TakenBy"/>); null where it names none (a folder gone, a global.json asking for an SDK
+    /// not installed), the build's own dotnet then saying why.</summary>
+    private static async Task<string?> SdkOfAsync(string folder, CancellationToken stopping)
+    {
+        try
+        {
+            return await BackgroundWork.Run(() => Dotnet.SdkAsync(folder, stopping));
+        }
+        catch (Exception unnamed) when (unnamed is InvalidOperationException or IOException or TimeoutException)
+        {
+            return null;
         }
     }
 
@@ -611,7 +633,7 @@ public sealed partial class BuildRunController
         buildWork?.Say(doing);
         bool windows = WindowsTargeting(together?.Projects ?? [target]);
         IReadOnlyList<string> arguments = BuildOutput.TakenBy(publishing is { } publish ? publish.Arguments(windows)
-            : BuildOutput.Arguments(target, buildKind, buildFramework, windows, buildOutput, [.. Configured(target), .. buildProperties ?? []]), session.Models.SdkVersion);
+            : BuildOutput.Arguments(target, buildKind, buildFramework, windows, buildOutput, [.. Configured(target), .. buildProperties ?? []]), buildSdk);
         Func<CancellationToken, Task>? after = first ? BeforeFirstStepAsync : null;
         if (checking is { } checks)
         {

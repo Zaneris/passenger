@@ -55,11 +55,23 @@ public static partial class Dotnet
     /// <summary>Whether an SDK's dotnet build, publish or clean of a file-based program takes MSBuild's own switches beside
     /// its C# file (-tl, -consoleLoggerParameters): one before 10.0.400 then reads the C# file as a project file and fails
     /// it as no XML (MSB4025). False for no version, or one that does not read.</summary>
-    public static bool ProgramsTakeMSBuildSwitches(string? sdk) =>
-        sdk is not null && Version.TryParse(sdk.Split('-', '+')[0], out Version? version) && version >= ProgramSwitchesFrom;
+    public static bool ProgramsTakeMSBuildSwitches(string? sdk) => SdkFrom(sdk, ProgramSwitchesFrom) == true;
 
     /// <summary>The first SDK whose command line passes MSBuild's own switches on beside a file-based program's C# file.</summary>
-    private static readonly Version ProgramSwitchesFrom = new(10, 0, 400);
+    private const string ProgramSwitchesFrom = "10.0.400";
+
+    /// <summary>Whether an SDK's MSBuild takes the terminal logger's switch (-tl): one before 8.0.100 refuses it as unknown
+    /// (MSB1001) and runs nothing of its command. True for no version, or one that does not read: an SDK dotnet names no
+    /// version of fails the command saying why, whatever its switches.</summary>
+    public static bool TakesTerminalLoggerSwitch(string? sdk) => SdkFrom(sdk, TerminalLoggerFrom) != false;
+
+    /// <summary>The first SDK whose MSBuild (17.8) takes the terminal logger's switch.</summary>
+    private const string TerminalLoggerFrom = "8.0.100";
+
+    /// <summary>Whether an SDK, as dotnet --version names it, is <paramref name="first"/> or a later one, a prerelease of
+    /// it coming before it (<see cref="VersionOrder"/>); null for no version, or one that does not read as one.</summary>
+    private static bool? SdkFrom(string? sdk, string first) =>
+        sdk?.Trim() is { } version && SdkVersion().IsMatch(version) ? VersionOrder.Instance.Compare(version, first) >= 0 : null;
 
     /// <summary>A line that is an SDK's version alone, as dotnet --version names one; the lines it lists the SDKs on when
     /// global.json names none installed have each one's folder after it.</summary>
