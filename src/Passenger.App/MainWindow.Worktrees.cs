@@ -97,7 +97,7 @@ public partial class MainWindow
         IReadOnlyList<WorktreeRow> Listed(IReadOnlyList<WorktreeInfo> read)
         {
             IReadOnlyDictionary<WorktreeInfo, DateTimeOffset> opened = WorktreeRow.LastOpened(read, (RecentKept?.Value ?? new()).Solutions.Select(recent => KeyValuePair.Create(recent.Key, recent.Value.Opened)));
-            return [.. read.Where(w => w.Gone is null).Select(w => new WorktreeRow(ToolWindows.BranchesPanel.CheckedOut(w), ToolWindows.BranchesPanel.Named(w, read), w, vcs.Shows(w),
+            return [.. read.Where(w => w.Gone is null && !w.Bare).Select(w => new WorktreeRow(ToolWindows.BranchesPanel.CheckedOut(w), ToolWindows.BranchesPanel.Named(w, read), w, vcs.Shows(w),
                 Elsewhere: ShownElsewhere(w) is not null, Used: opened.TryGetValue(w, out DateTimeOffset at) ? at : w.Made))];
         }
     }

@@ -36,8 +36,7 @@ public static class WorktreeLaunch
         {
             throw new MalformedException(CommandLineWords.WorktreeUnread(Words.Verbatim(from), unread));
         }
-        // A bare repository is listed first, as its own folder, with no checkout to open.
-        WorktreeInfo[] there = [.. listed.Where(w => w.Gone is null && !(w.IsMain && PathNames.Same(PathNames.Canonical(w.Folder), git.CommonDir)))];
+        WorktreeInfo[] there = [.. listed.Where(w => w.Gone is null && !w.Bare)];
         // A branch is what the worktree is for, so it wins over another worktree's folder of the same name.
         WorktreeInfo named = there.FirstOrDefault(w => w.BranchName == name) ?? there.FirstOrDefault(w => w.Name == name)
             ?? throw new MalformedException(CommandLineWords.NoWorktreeNamed(Words.Verbatim(name), Plural.Listed([.. there.Select(w => Named(w, there))])));

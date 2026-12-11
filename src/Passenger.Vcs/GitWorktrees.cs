@@ -11,6 +11,10 @@ public sealed record WorktreeInfo(string Folder, string? Head, string? Branch, b
     /// <summary>When it was added, for a linked one git keeps that of (<see cref="Git.WorktreesAsync"/>); null where unknown.</summary>
     public DateTimeOffset? Made { get; init; }
 
+    /// <summary>Whether it is a bare repository's own folder, which git lists first with no checkout: no worktree to open,
+    /// list or work in.</summary>
+    public bool Bare { get; init; }
+
     /// <summary>The name it is shown by: its folder's.</summary>
     public string Name => Path.GetFileName(Path.TrimEndingDirectorySeparator(Folder));
 
@@ -189,7 +193,7 @@ public static class Worktrees
     }
 
     /// <summary>The working trees `git worktree list --porcelain` wrote: each a run of lines (worktree, HEAD, branch or
-    /// detached, locked, prunable), ended by an empty one; the first is the main one.</summary>
+    /// detached, bare, locked, prunable), ended by an empty one; the first is the main one, or a bare repository's own.</summary>
     public static IReadOnlyList<WorktreeInfo> Read(string output)
     {
         List<WorktreeInfo> found = [];
@@ -198,15 +202,16 @@ public static class Worktrees
         string? branch = null;
         string? locked = null;
         Words? gone = null;
+        bool bare = false;
         foreach (string line in output.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n'))
         {
             if (line.Length == 0)
             {
                 if (folder is not null)
                 {
-                    found.Add(new WorktreeInfo(folder, head, branch, found.Count == 0, locked, gone));
+                    found.Add(new WorktreeInfo(folder, head, branch, found.Count == 0, locked, gone) { Bare = bare });
                 }
-                (folder, head, branch, locked, gone) = (null, null, null, null, null);
+                (folder, head, branch, locked, gone, bare) = (null, null, null, null, null, false);
                 continue;
             }
             int space = line.IndexOf(' ', StringComparison.Ordinal);
@@ -223,6 +228,9 @@ public static class Worktrees
                 case "branch":
                     branch = value;
                     break;
+                case "bare":
+                    bare = true;
+                    break;
                 case "locked":
                     locked = value;
                     break;
@@ -233,7 +241,7 @@ public static class Worktrees
         }
         if (folder is not null)
         {
-            found.Add(new WorktreeInfo(folder, head, branch, found.Count == 0, locked, gone));
+            found.Add(new WorktreeInfo(folder, head, branch, found.Count == 0, locked, gone) { Bare = bare });
         }
         return found;
     }

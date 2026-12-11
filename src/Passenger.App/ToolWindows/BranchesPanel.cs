@@ -423,7 +423,8 @@ public sealed class BranchesPanel : DockPanel
         }
         Branches = branches;
         Remotes = remotes;
-        Worktrees = worktrees;
+        // A bare repository's own folder has no checkout to list.
+        Worktrees = [.. worktrees.Where(w => !w.Bare)];
         Show();
     }
 
