@@ -2757,7 +2757,7 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
 
     /// <summary>A notification the AppHost sends whenever its start gets to it (a real AppHost's development certificate's)
     /// shows over the window without taking its keys: what the person goes on typing in Find Action as it comes stays
-    /// there, and Enter runs the action they typed.</summary>
+    /// there, and Enter runs the action they typed. With no button of its own, its Close dismisses it.</summary>
     private void A_notification_the_AppHost_sends_while_the_person_types_leaves_the_keys_where_they_are()
     {
         project.Reset();
@@ -2786,6 +2786,13 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
             Assert.Null(window.Popup);
             Assert.Equal(Passenger.App.ToolWindows.RunWindows.DetailsTab, window.Aspire.ShownPage);
             Assert.True(notification.IsVisible, "The AppHost's notification went before the person answered it");
+            // A notification of no button of its own closes, dismissed as the dashboard dismisses one.
+            Assert.True(notification.Secondary.IsEffectivelyVisible && Equals(notification.Secondary.Content, SharedWords.Close.Shown),
+                $"The AppHost's notification offers {(notification.Secondary.IsEffectivelyVisible ? notification.Secondary.Content : "nothing")} to close it, where it offers {SharedWords.Close.Shown}");
+            int answered = backend.Answers.Length;
+            Ui.Click(notification.Secondary);
+            Ui.WaitFor(() => backend.Answers.Length == answered + 1, "the notification's dismissal");
+            Assert.Equal(WatchInteractionsRequestUpdate.KindOneofCase.Complete, backend.Answers[^1].KindCase);
             CompleteInteraction(backend, window, 3);
             Assert.Empty(backend.Errors);
         }

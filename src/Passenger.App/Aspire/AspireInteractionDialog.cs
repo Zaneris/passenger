@@ -35,6 +35,9 @@ public sealed class AspireInteractionDialog : IdeWindow
     private bool sendingChanges;
     private bool changesPending;
     private bool completed;
+
+    /// <summary>Whether Secondary dismisses the prompt, as no button of its own declines it.</summary>
+    private bool dismisses;
     private bool busy;
     private int inputGeneration;
 
@@ -55,7 +58,7 @@ public sealed class AspireInteractionDialog : IdeWindow
         SizeToContent = SizeToContent.Height;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         Primary = DialogFooter.Default();
-        Secondary = DialogFooter.Cancel(() => IdeErrors.Observe(RunActionAsync(() => AnswerAsync(false))));
+        Secondary = DialogFooter.Cancel(() => IdeErrors.Observe(RunActionAsync(() => dismisses ? DismissAsync() : AnswerAsync(false))));
         Problem = new WrappingWords();
         Primary.Click += (_, _) => IdeErrors.Observe(RunActionAsync(SubmitAsync));
         Opened += (_, _) => controls.Values.FirstOrDefault(control => control.IsEnabled)?.Focus();
@@ -71,13 +74,9 @@ public sealed class AspireInteractionDialog : IdeWindow
             {
                 IdeErrors.Observe(RunActionAsync(() => AnswerAsync(false)));
             }
-            else if (this.interaction.ShowDismiss)
+            else if (this.interaction.ShowDismiss || dismisses)
             {
-                IdeErrors.Observe(RunActionAsync(() => respond(new WatchInteractionsRequestUpdate
-                {
-                    InteractionId = InteractionId,
-                    Complete = new InteractionComplete(),
-                })));
+                IdeErrors.Observe(RunActionAsync(DismissAsync));
             }
         };
         Content = DialogFooter.Page(new ScrollViewer
@@ -146,6 +145,13 @@ public sealed class AspireInteractionDialog : IdeWindow
                 ShownWords.Set(Primary, ContentProperty, SharedWords.Close);
                 Primary.IsVisible = true;
                 Secondary.IsVisible = false;
+            }
+            // A prompt no button declines (a notification of none, a question of one) closes, dismissed as the dashboard's dismiss does.
+            dismisses = !Secondary.IsVisible && update.PromptTerminal is null && update.PromptProgress is null && (update.ShowDismiss || update.Notification is not null);
+            if (dismisses)
+            {
+                ShownWords.Set(Secondary, ContentProperty, SharedWords.Close);
+                Secondary.IsVisible = true;
             }
             fields.Children.Clear();
             inputs.Clear();
@@ -412,6 +418,9 @@ public sealed class AspireInteractionDialog : IdeWindow
         InputsDialog = interaction.InputsDialog.Clone(),
         ResponseUpdate = update,
     };
+
+    /// <summary>The prompt dismissed: its interaction completed with no answer.</summary>
+    private Task DismissAsync() => respond(new WatchInteractionsRequestUpdate { InteractionId = InteractionId, Complete = new InteractionComplete() });
 
     private Task AnswerAsync(bool answer)
     {
