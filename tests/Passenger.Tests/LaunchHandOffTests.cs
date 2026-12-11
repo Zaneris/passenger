@@ -127,6 +127,7 @@ public sealed class LaunchHandOffTests
         Ui.Settle();
 
         MainWindow onSolution = Ui.OpenFolder(Path.Combine(main, deep), languageServer: false);
+        Ui.Landed(() => onSolution.Vcs.Branch == "main", "the main worktree's window's repository read");
         Assert.True(onSolution.Folder!.Length > inside.Length, $"The solution's folder, {onSolution.Folder}, was to have a longer path than the worktree inside, {inside}");
         PassengerApp.BringForward(nested);
         Ui.Settle();

@@ -104,14 +104,15 @@ public partial class MainWindow
 
     /// <summary>Another window on a worktree (<see cref="IsOn"/>): the one a row's mark in Open Worktree… is for, which
     /// choosing the row brings forward.</summary>
-    private MainWindow? ShownElsewhere(WorktreeInfo worktree) => PassengerApp.Windows.FirstOrDefault(other => other != this && IsOn(other, worktree));
+    private MainWindow? ShownElsewhere(WorktreeInfo worktree) =>
+        PassengerApp.Windows.FirstOrDefault(other => other != this && IsOn(other, PathNames.Canonical(worktree.Folder)));
 
-    /// <summary>Whether a window is on a worktree, whatever solution, project or folder of it the window shows: its
-    /// repository's top is the worktree's (<see cref="VcsController.Shows"/>), so a window in a worktree nested in another
-    /// counts for the nested one alone, or, its repository not yet read, it holds the worktree's folder. The one rule for
-    /// Open Worktree…'s mark and choice and for the refusal to remove a worktree a window is on.</summary>
-    private static bool IsOn(MainWindow window, WorktreeInfo worktree) =>
-        window.Vcs.Shows(worktree) || window.Folder is { } shown && PathNames.Same(shown, PathNames.Canonical(worktree.Folder));
+    /// <summary>Whether a window is on the worktree in a folder, whatever solution, project or folder of it the window shows
+    /// or is opening: its repository's top is that folder, so a window in a worktree nested in another counts for the nested
+    /// one alone and one on a submodule for neither; its repository not yet read, it holds that folder itself. The one rule
+    /// for Open Worktree…'s mark and choice, the refusal to remove a worktree, and the window a launch's --worktree goes to.</summary>
+    internal static bool IsOn(MainWindow window, string worktree) =>
+        window.Vcs.Repository is { } read ? PathNames.Same(read.Root, worktree) : window.FolderHeld is { } held && PathNames.Same(held, worktree);
 
     /// <summary>The one way a worktree opens (Open Worktree…, the branches panel's Open, New Worktree…): showing what this
     /// window shows of its repository, the solution, project or folder at the same path below the worktree's top where it
@@ -195,7 +196,7 @@ public partial class MainWindow
     /// <summary>Why a worktree cannot be removed while a window of this Passenger is on it (<see cref="IsOn"/>); null where
     /// none is.</summary>
     private static Words? WhyNotRemoveWorktree(WorktreeInfo worktree) =>
-        PassengerApp.Windows.Any(w => IsOn(w, worktree)) ? VcsWords.WorktreeShownElsewhere(worktree.Name) : null;
+        PassengerApp.Windows.Any(w => IsOn(w, PathNames.Canonical(worktree.Folder))) ? VcsWords.WorktreeShownElsewhere(worktree.Name) : null;
 
     /// <summary>A worktree of a trusted repository trusted as it is, where trusting it trusts it alone (beside the
     /// repository, in no other): its files are the repository's own, checked out elsewhere.</summary>

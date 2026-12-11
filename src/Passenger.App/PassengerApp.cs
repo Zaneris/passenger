@@ -337,10 +337,10 @@ public static class PassengerApp
             return HandedLaunch.Answer(null, "Passenger has no window ready to take it");
         }
         string? place = launch.Folder ?? (launch.Files.Count > 0 ? Path.GetDirectoryName(launch.Files[0]) : null);
-        // A worktree may lie inside another's folder, and a window on that one is on another checkout.
-        MainWindow? holding = launch.Worktrees is { } trees ? Open
-            .Where(w => w.TakesLaunches && w.FolderHeld is { } held && Passenger.Vcs.Worktrees.Holding(held, trees) is { } top && PathNames.Same(top, place!))
-            .MinBy(w => w.FolderHeld!.Length)
+        // A window on the worktree as Open Worktree… marks one, never one on a worktree inside its folder.
+        MainWindow? holding = launch.Worktrees is not null ? Open
+            .Where(w => w.TakesLaunches && MainWindow.IsOn(w, place!))
+            .MinBy(w => w.FolderHeld?.Length ?? 0)
             : place is null ? from : Open
             .Where(w => w.TakesLaunches && w.FolderHeld is { } held && PathNames.Within(place, held))
             .MaxBy(w => w.FolderHeld!.Length);

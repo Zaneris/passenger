@@ -51,10 +51,10 @@ public static class WorktreeLaunch
     private static Words Named(WorktreeInfo worktree, IReadOnlyList<WorktreeInfo> all) =>
         Editors.EditorWords.FileToldApart(ToolWindows.BranchesPanel.CheckedOut(worktree), ToolWindows.BranchesPanel.Named(worktree, all));
 
-    /// <summary>The first of <paramref name="windows"/> (front first) on a worktree of the repository, which opens another
-    /// of its worktrees as its Open Worktree… does; null where none is on one.</summary>
+    /// <summary>The first of <paramref name="windows"/> (front first) on a worktree of the repository
+    /// (<see cref="MainWindow.IsOn"/>), which opens another of its worktrees as its Open Worktree… does; null where none is.</summary>
     public static MainWindow? WindowOn(IReadOnlyList<string> worktrees, IEnumerable<MainWindow> windows) =>
-        windows.FirstOrDefault(w => w.Vcs.Repository?.Root is { } top && worktrees.Any(t => PathNames.Same(t, top)));
+        windows.FirstOrDefault(w => worktrees.Any(t => MainWindow.IsOn(w, t)));
 
     /// <summary>The solution or project in <paramref name="worktree"/> at the path of the newest recent one in a worktree of
     /// the repository, or null where none is recent or the worktree has none there.</summary>
