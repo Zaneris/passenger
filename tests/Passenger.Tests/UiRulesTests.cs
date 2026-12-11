@@ -5947,6 +5947,25 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.Matches(link, "        Button open = new() { Classes = { StyleClasses.Link }, Focusable = false };");
     }
 
+    /// <summary>A ShrinkingRow's part names the least it gives way to by ShrinkingRow.Least, never by a MinWidth, which pads
+    /// a shorter part to it, so a short name (a branch, a run configuration) stands apart from the part after it: a MinWidth
+    /// on a ShrinkingRow's part in the window's XAML fails here, naming its line (#2954).</summary>
+    [Fact]
+    public void A_ShrinkingRows_parts_give_way_to_their_ShrinkingRow_Least_never_a_MinWidth()
+    {
+        List<string> found = [];
+        foreach ((string path, string text) in UiFiles().Where(f => f.Path.EndsWith(".axaml", StringComparison.Ordinal)))
+        {
+            foreach (XElement row in XDocument.Parse(text, LoadOptions.SetLineInfo).Root!.DescendantsAndSelf().Where(e => e.Name.LocalName == nameof(ShrinkingRow)))
+            {
+                found.AddRange(row.Elements().Where(part => part.Attribute("MinWidth") is not null)
+                    .Select(part => $"{path}:{((System.Xml.IXmlLineInfo)part).LineNumber}: {part.Name.LocalName} {(string?)part.Attribute("Name")}"));
+            }
+        }
+        Assert.True(found.Count == 0, $"{found.Count} parts of a ShrinkingRow give their least as a MinWidth, which pads a shorter name to it and leaves a gap "
+            + $"wider than the row's others after it: give each its least as ShrinkingRow.Least:\n{string.Join("\n", found)}");
+    }
+
     /// <summary>What a list or a pane says while it has nothing to show is an EmptyState, so its words stand, wrap and link
     /// to what would fill it one way everywhere: the empty words' class given anywhere else fails here, naming its line.</summary>
     [Fact]
