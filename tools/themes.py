@@ -581,9 +581,9 @@ def variant(theme, p, dark):
         tab = editor
     t["Passenger.Tab.Active"] = tab
     t["Passenger.Tab.ActiveText"] = legible(text, [tab], T, dark)
-    # The mark beside every choice, read on the page and on each chosen ground beside it.
+    # The mark beside every choice, read on the page, on each chosen ground beside it and on the editor's (a timeline's).
     t["Passenger.ChosenMark"] = legible(accent, [panel, frame, popup, lst, over(hover, panel), row, over(selected, panel),
-                                                 over(selected, frame), over(selected, popup), tab, stripe], M, dark)
+                                                 over(selected, frame), over(selected, popup), tab, stripe, editor], M, dark)
     t["Passenger.Modified"] = legible(glance, [frame, panel, row], M, dark)
 
     t["Passenger.Welcome.Tile"] = tile

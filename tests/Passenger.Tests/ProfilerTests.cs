@@ -480,9 +480,8 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Waits>, IDisposa
             // A drag across the timeline from the run's start to before the two methods began narrows the page to what ran then.
             double began = orders.Node.Stretches[0].FromMs;
             Passenger.App.Profiling.Timeline timeline = view.Timeline;
-            double At(double ms) => 170 + ((ms - whole.StartMs) / (whole.EndMs - whole.StartMs) * (timeline.Bounds.Width - 178));
-            Point from = timeline.TranslatePoint(new Point(At(whole.StartMs) + 1, 20), window) ?? throw new Xunit.Sdk.XunitException("The timeline is not shown");
-            Point to = timeline.TranslatePoint(new Point(At(began - 100), 20), window)!.Value;
+            Point from = timeline.TranslatePoint(new Point(timeline.XOf(whole.StartMs) + 1, 20), window) ?? throw new Xunit.Sdk.XunitException("The timeline is not shown");
+            Point to = timeline.TranslatePoint(new Point(timeline.XOf(began - 100), 20), window)!.Value;
             Ui.Drag(window, from, to);
             Ui.WaitFor(() => view.Snapshot != whole && view.Snapshot!.EndMs < began, () => $"the drag to {began - 100:F0} ms to narrow the window ({view.Status})");
             Ui.Settle();

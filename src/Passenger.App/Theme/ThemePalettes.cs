@@ -171,7 +171,7 @@ public static class ThemePalettes
         t["Tab.Active"] = tab;
         t["Tab.ActiveText"] = L("Tab.ActiveText", text, [tab], Text, dark);
         t["ChosenMark"] = L("ChosenMark", accent,
-            [panel, frame, popup, list, Over(hover, panel), row, Over(selected, panel), Over(selected, frame), Over(selected, popup), tab, stripe], Mark, dark);
+            [panel, frame, popup, list, Over(hover, panel), row, Over(selected, panel), Over(selected, frame), Over(selected, popup), tab, stripe, editor], Mark, dark);
         t["Modified"] = L("Modified", glance, [frame, panel, row], Mark, dark);
 
         t["Welcome.Tile"] = tile;
