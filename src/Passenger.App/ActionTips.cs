@@ -1,6 +1,8 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Media;
+using Avalonia.Media.TextFormatting;
 using Avalonia.VisualTree;
 using Passenger.Core;
 using Passenger.Editor;
@@ -46,6 +48,21 @@ public static class ActionTips
     /// null while nothing runs it.</summary>
     public static void SetWords(Control control, string action, Func<Words?, Words> words) => Say(control, action, keys => words(keys(action)));
 
+    /// <summary>Gives a box's placeholder words naming an action's keys, as <see cref="SetWords(Control, string, Func{Words?, Words})"/>
+    /// does, and <paramref name="shorter"/> in their place wherever the whole would end in an ellipsis in the box's room,
+    /// the whole words its tip then: chosen again as the box's width, the keymap or the language changes.</summary>
+    public static void SetWords(TextBox box, string action, Func<Words?, Words> words, Func<Words?, Words> shorter)
+    {
+        Say(box, action, keys => words(keys(action)), keys => shorter(keys(action)));
+        box.SizeChanged += (_, change) =>
+        {
+            if (change.WidthChanged)
+            {
+                Show(box);
+            }
+        };
+    }
+
     /// <summary>An action's name with its keys after it, as every tip and empty text names them, or the name alone while
     /// nothing runs it.</summary>
     public static Words Named(Words name, Words? keys) => keys is null ? name : SharedWords.WithKeys(name, keys);
@@ -53,13 +70,13 @@ public static class ActionTips
     /// <summary>The action whose keys a control's tip names, or null for one with no such tip.</summary>
     public static string? ActionOf(Control control) => control.GetValue(TipProperty)?.Action;
 
-    private static void Say(Control control, string action, Func<Func<string, Words?>, Words> words)
+    private static void Say(Control control, string action, Func<Func<string, Words?>, Words> words, Func<Func<string, Words?>, Words>? shorter = null)
     {
         if (control.GetValue(TipProperty) is null)
         {
             control.AttachedToVisualTree += (_, _) => Show(control);
         }
-        control.SetValue(TipProperty, new Tip(action, string.Empty, words));
+        control.SetValue(TipProperty, new Tip(action, string.Empty, words) { Shorter = shorter });
         Show(control);
     }
 
@@ -88,7 +105,7 @@ public static class ActionTips
     /// <summary>The tip in force, unless the button is showing its work's stage, which <see cref="ActionButtons"/> puts back.</summary>
     private static void Show(Control control)
     {
-        if (control.GetValue(TipProperty) is { Text: { } words })
+        if (control.GetValue(TipProperty) is { Text: { } words } tip)
         {
             // Through ShownWords, so a change of language says these words again, never those the control was made with.
             AvaloniaProperty? shown = control switch
@@ -98,9 +115,16 @@ public static class ActionTips
                 ContentControl => ContentControl.ContentProperty,
                 _ => null,
             };
-            if (shown is not null)
+            if (shown is null)
             {
-                ShownWords.Set(control, shown, words(Keys));
+                return;
+            }
+            Words whole = words(Keys);
+            Words? cut = tip.Shorter is { } shorter && control is TextBox box && !Fits(box, whole.Shown) ? shorter(Keys) : null;
+            ShownWords.Set(control, shown, cut ?? whole);
+            if (tip.Shorter is not null)
+            {
+                ShownWords.Set(control, ToolTip.TipProperty, cut is null ? null : whole);
             }
         }
         else if (!ActionButtons.IsWorking(control))
@@ -109,9 +133,31 @@ public static class ActionTips
         }
     }
 
+    /// <summary>Whether a box's placeholder of <paramref name="words"/> stands whole in the room for its text as last laid
+    /// out, measured as its placeholder block sets words; true before the box is laid out, as a later width asks again.</summary>
+    private static bool Fits(TextBox box, string words)
+    {
+        if (box.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault(v => v.Name == TextPart) is not { Bounds.Width: > 0 } room
+            || room.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault(b => b.Name == PlaceholderPart) is not { } placeholder)
+        {
+            return true;
+        }
+        using TextLayout measured = new(words, new Typeface(placeholder.FontFamily, placeholder.FontStyle, placeholder.FontWeight, placeholder.FontStretch),
+            placeholder.FontSize, null, letterSpacing: placeholder.LetterSpacing);
+        return measured.WidthIncludingTrailingWhitespace <= room.Bounds.Width - placeholder.Margin.Left - placeholder.Margin.Right;
+    }
+
+    /// <summary>The block a box's template shows its placeholder in, inside the part its text scrolls in.</summary>
+    private const string PlaceholderPart = "PART_Placeholder";
+
+    private const string TextPart = "PART_ScrollViewer";
+
     private sealed record Tip(string Action, Words Words, Func<Func<string, Words?>, Words>? Text)
     {
         /// <summary>What to know of the action, under its name in the tip.</summary>
         public Words? About { get; init; }
+
+        /// <summary>A box's placeholder where its whole words do not fit (<see cref="Fits"/>).</summary>
+        public Func<Func<string, Words?>, Words>? Shorter { get; init; }
     }
 }
