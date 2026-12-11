@@ -889,13 +889,17 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     }
 
     /// <summary>A list's rows as every list's are, <see cref="ListRow.Height"/> tall: a dialog's check rows
-    /// (<see cref="CheckRows"/>) are held to it here.</summary>
+    /// (<see cref="CheckRows"/>) are held to it here, but one whose detail has no room beside its name and wraps under it,
+    /// whole: no word of a check row is cut short.</summary>
     internal static void HoldsToRowHeight(string what, Visual within)
     {
         foreach (ListBoxItem row in within.GetVisualDescendants().OfType<ListBoxItem>().Where(r => r.IsEffectivelyVisible))
         {
-            Assert.True(Math.Abs(row.Bounds.Height - ListRow.Height) < 0.5,
-                $"A row of {what} is {row.Bounds.Height:0.#} px tall, where every list's row is {ListRow.Height}");
+            bool under = row.GetVisualDescendants().OfType<Passenger.App.ToolWindows.ToolFlow>().Any(flow => flow.Children.Count > 1 && flow.Children[^1].Bounds.Y > 0.5);
+            Assert.True(under ? row.Bounds.Height > ListRow.Height : Math.Abs(row.Bounds.Height - ListRow.Height) < 0.5,
+                $"A row of {what} is {row.Bounds.Height:0.#} px tall, where every list's row is {ListRow.Height}, taller only where its detail wraps under its name");
+            string[] cut = [.. row.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && t.TextLayout.TextLines.Any(l => l.HasCollapsed)).Select(t => t.Text ?? string.Empty)];
+            Assert.True(cut.Length == 0, $"A row of {what} cuts [{string.Join(" | ", cut)}] short, where a check row's words wrap whole");
         }
     }
 
