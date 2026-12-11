@@ -14,7 +14,7 @@ internal static class Pictures
 {
     public static Picture Take(Inspector inspector, Component shown, Request request)
     {
-        Control top = Shown.TopOf(shown) is { } held && inspector.TopLevels().Contains(held) ? held : throw Serving.NoWindow(Shown.Called(shown));
+        Control top = Shown.TopOf(shown) is { } held && inspector.TopLevels().Contains(held) ? held : throw Serving.Gone(Shown.Called(shown));
         Rectangle client = Shown.ClientOf(top);
         (Box asked, double scale) = Serving.PictureOf(request, Shown.BoxIn(shown, top) is { } box ? new Box(box.X, box.Y, box.Width, box.Height) : null,
             Shown.Called(shown), client.Width, client.Height, 1);

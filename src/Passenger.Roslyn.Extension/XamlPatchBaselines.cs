@@ -10,11 +10,12 @@ using Passenger.Core;
 
 namespace Passenger.Roslyn.Extension;
 
-/// <summary>What MAUI's XAML generator writes one program's Hot Reload patches from: of each XAML file, the text its pages
-/// show, its parsed tree and the ids the program registered its elements under. MAUI keeps one such record process-wide
-/// (XamlHotReloadState), moved by every run of its generator, the editor's live checks' too, so a program's updates keep
-/// their own, put in place for their runs and taken out after; begun from the ids the program's build registered, as its
-/// PDB's generated code says them, and moved on only as an update is committed.</summary>
+/// <summary>What MAUI's XAML generator writes one program's Hot Reload patches from. The program's own generator drivers
+/// (<see cref="Kept"/>): those of the solution whose last run made the code the program has, each new text run on them so
+/// MAUI diffs against the generation the app holds and its ids, moved on only as an update is committed and dropped with
+/// the program's session. And where MAUI keeps its record process-wide (XamlHotReloadState's cache before 11.0.20, moved
+/// by every run, the editor's live checks' too), the program's own copy of it, put in place for its runs and taken out
+/// after, begun from the ids the program's build registered, as its PDB's generated code says them.</summary>
 internal sealed partial class XamlPatchBaselines
 {
     /// <summary>The generator's record of each file the program's updates have run on, by MAUI's own key.</summary>
@@ -22,6 +23,15 @@ internal sealed partial class XamlPatchBaselines
 
     /// <summary>The records as the update emitted and not yet committed or discarded left them.</summary>
     private Dictionary<object, Entry>? pending;
+
+    /// <summary>The solution of the update emitted and not yet committed or discarded, whose generators ran its XAML.</summary>
+    private Solution? pendingKept;
+
+    /// <summary>The solution whose generator drivers last ran the XAML the program holds; null before its first update of XAML.</summary>
+    public Solution? Kept { get; private set; }
+
+    /// <summary>The update's solution, whose generators ran the XAML it sends, is the program's once committed.</summary>
+    public void Ran(Solution solution) => pendingKept = solution;
 
     /// <summary>The update the records were last run for is the program's: they are what its pages show from now.</summary>
     public void Commit()
@@ -31,26 +41,35 @@ internal sealed partial class XamlPatchBaselines
             ours = taken;
             pending = null;
         }
+        if (pendingKept is { } ran)
+        {
+            Kept = ran;
+            pendingKept = null;
+        }
     }
 
     /// <summary>The update was not taken: the records stay as the program holds them.</summary>
-    public void Discard() => pending = null;
+    public void Discard()
+    {
+        pending = null;
+        pendingKept = null;
+    }
 
     /// <summary>Runs the generator for the program's update: its records in place of the process's for <paramref name="primed"/>
     /// (a run over the texts the app holds, after which a file met for the first time is given the ids its build registered)
     /// and <paramref name="generated"/> (the run the update is made of), the process's put back after.</summary>
     public async Task<T> RunAsync<T>(IReadOnlyList<Project> projects, Func<Task> primed, Func<Task<T>> generated)
     {
-        List<Kept> kept = [.. projects.Select(Kept.Of).OfType<Kept>().DistinctBy(k => k.Cache)];
+        List<ProcessRecord> kept = [.. projects.Select(ProcessRecord.Of).OfType<ProcessRecord>().DistinctBy(k => k.Cache)];
         List<Dictionary<object, object?>> outside = [.. kept.Select(k => k.TakeAll())];
         try
         {
-            foreach (Kept generator in kept)
+            foreach (ProcessRecord generator in kept)
             {
                 generator.Put(ours);
             }
             await primed().ConfigureAwait(false);
-            foreach (Kept generator in kept)
+            foreach (ProcessRecord generator in kept)
             {
                 foreach ((object key, Entry seeded) in generator.Snapshot().Where(e => !ours.ContainsKey(e.Key)))
                 {
@@ -60,7 +79,7 @@ internal sealed partial class XamlPatchBaselines
             }
             T made = await generated().ConfigureAwait(false);
             pending = new Dictionary<object, Entry>(ours);
-            foreach (Kept generator in kept)
+            foreach (ProcessRecord generator in kept)
             {
                 foreach ((object key, Entry entry) in generator.Snapshot())
                 {
@@ -161,13 +180,14 @@ internal sealed partial class XamlPatchBaselines
     /// version and the fields its first text declared, each dictionary a copy of its own.</summary>
     private sealed record Entry(string? Text, object? Root, IDictionary? Ids, int NextId, int Version, IDictionary? Fields);
 
-    /// <summary>MAUI's generator's record in the server, of the generator a project runs: its cache of each file by (assembly,
-    /// target framework, path), the lock it takes, and its entries' type.</summary>
-    private sealed class Kept(IDictionary cache, object gate, Type entry)
+    /// <summary>MAUI's generator's process-wide record in the server, of the generator a project runs, where its version keeps
+    /// one (before 11.0.20, whose record is each generator driver's own): its cache of each file by (assembly, target
+    /// framework, path), the lock it takes, and its entries' type.</summary>
+    private sealed class ProcessRecord(IDictionary cache, object gate, Type entry)
     {
         public IDictionary Cache => cache;
 
-        public static Kept? Of(Project project)
+        public static ProcessRecord? Of(Project project)
         {
             foreach (Microsoft.CodeAnalysis.Diagnostics.AnalyzerReference reference in project.AnalyzerReferences)
             {
@@ -179,7 +199,7 @@ internal sealed partial class XamlPatchBaselines
                         && state.GetField("_lock", BindingFlags.Static | BindingFlags.NonPublic)?.GetValue(null) is { } gate
                         && state.GetNestedType("CacheEntry", BindingFlags.NonPublic | BindingFlags.Public) is { } entry)
                     {
-                        return new Kept(cache, gate, entry);
+                        return new ProcessRecord(cache, gate, entry);
                     }
                 }
             }
