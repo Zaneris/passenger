@@ -3781,9 +3781,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
 
     /// <summary>Quick Documentation says a method's whole documentation (#2860): its type parameter's and each parameter's
     /// words, what it returns, its exception's words, its remarks, its example drawn as C# and what it says to see also, each
-    /// part under its heading in that order, a parameter's name a link. The card the pointer brings says what a hover says,
-    /// growing into the whole in place at its Show Full Documentation link, clicked or stepped to by Tab, the keys kept, or
-    /// at once with Settings' Show full C# documentation on hover (#2963).</summary>
+    /// part under its heading in that order, a parameter's name a link. The pointer's card grows into it at its Show Full
+    /// Documentation link, clicked or reached by Tab, the keys kept, or at once by Settings (#2963); one whose whole says no
+    /// more than a hover offers none.</summary>
     private void Quick_documentation_says_a_methods_whole_documentation_each_part_under_its_heading_which_the_hover_card_grows_into_at_its_link_or_by_settings()
     {
         MainWindow window = project.Open("Documented.cs");
@@ -3843,6 +3843,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.True(keyed.IsKeyboardFocusWithin, "The card grown whole at Enter let go of the keys it had, which went nowhere");
         Ui.Press(window, "ESCAPE");
         Ui.WaitFor(() => window.Assist.HoverCard is null, "the card grown by keys gone at Escape");
+        HoverAgain(editor.Document.Snapshot.ToString().IndexOf("Twice(int", StringComparison.Ordinal) + 2);
+        Ui.WaitFor(() => window.Assist.HoverText?.Contains("Twice the value.", StringComparison.Ordinal) == true, "Twice's hover card, its summary and what it returns");
+        Assert.DoesNotContain(window.Assist.HoverCard!.GetVisualDescendants().OfType<Button>(), IsExpandButton);
 
         window.ApplySettings(window.Settings with { FullDocumentationOnHover = true });
         HoverAgain();
@@ -3852,11 +3855,11 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.DoesNotContain(automatic.GetVisualDescendants().OfType<Button>(), IsExpandButton);
         window.Close();
 
-        void HoverAgain()
+        void HoverAgain(int? at = null)
         {
             window.MouseMove(new Point(1, 1), Avalonia.Input.RawInputModifiers.None);
             Ui.WaitFor(() => window.Assist.HoverCard is null, "the previous hover dismissed");
-            Ui.RestOn(editor, name);
+            Ui.RestOn(editor, at ?? name);
         }
 
         static bool IsExpandButton(Button button) => ShownWords.Of(button, ContentControl.ContentProperty)?.English == "Show Full Documentation";
@@ -5329,6 +5332,10 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                     /// <example><code>int twice = Scale&lt;int&gt;(2, 2);</code></example>
                     /// <seealso cref="Related"/>
                     public static int Scale<TUnit>(int value, int factor) => value * factor;
+
+                    /// <summary>Doubles a value.</summary>
+                    /// <returns>Twice the value.</returns>
+                    public static int Twice(int value) => value * 2;
                 }
 
                 static class Reader

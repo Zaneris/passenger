@@ -37,11 +37,16 @@ internal static class WholeDocumentations
         return comment.FullXmlFragment is { Length: > 0 } && !comment.HadXmlParseError ? (documented, comment) : null;
     }
 
-    /// <summary>Whether full documentation can add details to the compact card.</summary>
+    /// <summary>Whether the whole documentation says more than a hover, which says the summary, the remarks, what it
+    /// returns, its value and the types it throws: a type parameter's, a parameter's or an exception's words, an example,
+    /// or what to see also.</summary>
     public static bool CanExpand(DocumentationComment comment) =>
-        comment.ParameterNames.Length > 0 || comment.TypeParameterNames.Length > 0 || comment.ExceptionTypes.Length > 0
-        || !string.IsNullOrWhiteSpace(comment.RemarksText) || !string.IsNullOrWhiteSpace(comment.ReturnsText)
-        || !string.IsNullOrWhiteSpace(comment.ValueText) || HasExamplesOrSeeAlso(comment.FullXmlFragment!);
+        comment.TypeParameterNames.Any(name => Says(comment.GetTypeParameterText(name)))
+        || comment.ParameterNames.Any(name => Says(comment.GetParameterText(name)))
+        || comment.ExceptionTypes.Any(type => comment.GetExceptionTexts(type).Any(Says))
+        || HasExamplesOrSeeAlso(comment.FullXmlFragment!);
+
+    private static bool Says(string? words) => !string.IsNullOrWhiteSpace(words);
 
     private static bool HasExamplesOrSeeAlso(string fragment)
     {
