@@ -1338,7 +1338,7 @@
   </data>
   <data name="FullDocumentationOnHoverWords" xml:space="preserve">
     <value>hover tooltip quick documentation XML comments examples</value>
-    <comment>Settings search words for the full documentation on hover setting, separated by spaces.</comment>
+    <comment>Settings' search: the words that find the row “Show full C# documentation on hover”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="TypeHintsWords" xml:space="preserve">
     <value>inlay hints type names var lambda parameters new inferred</value>

@@ -3839,7 +3839,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             Ui.RestOn(editor, name);
         }
 
-        static bool IsExpandButton(Button button) => ShownWords.Of(button, ContentControl.ContentProperty)?.English == "Show full documentation";
+        static bool IsExpandButton(Button button) => ShownWords.Of(button, ContentControl.ContentProperty)?.English == "Show Full Documentation";
     }
 
     private static T Await<T>(Task<T> task, string what) => Ui.Await(task, what, TimeSpan.FromSeconds(30));

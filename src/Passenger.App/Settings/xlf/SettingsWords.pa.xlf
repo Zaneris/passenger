@@ -1660,7 +1660,7 @@
       <trans-unit id="FullDocumentationOnHoverWords">
         <source>hover tooltip quick documentation XML comments examples</source>
         <target state="translated" state-qualifier="leveraged-mt">ਮਾਊਸ ਟੂਲਟਿੱਪ ਤੁਰੰਤ ਦਸਤਾਵੇਜ਼ੀ XML ਟਿੱਪਣੀਆਂ ਉਦਾਹਰਨਾਂ</target>
-        <note>Settings search words for the full documentation on hover setting, separated by spaces.</note>
+        <note>Settings' search: the words that find the row “Show full C# documentation on hover”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="TypeHintsWords">
         <source>inlay hints type names var lambda parameters new inferred</source>
