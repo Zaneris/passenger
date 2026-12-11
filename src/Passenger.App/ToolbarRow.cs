@@ -12,6 +12,10 @@ namespace Passenger.App;
 /// (a header's title) gives a letter.</summary>
 public sealed class ToolbarRow : Panel
 {
+    /// <summary>The least a main toolbar widget of words gives way to, about eight of its letters beside its badge or icon,
+    /// chevron and ellipsis: a project's, a branch's and a run target's, so each stays readable and the next gives way instead.</summary>
+    public const double ReadableLeast = 104;
+
     private Control? Start => Children.FirstOrDefault(c => DockPanel.GetDock(c) != Dock.Right);
 
     private IEnumerable<Control> Ends => Children.Where(c => DockPanel.GetDock(c) == Dock.Right);
