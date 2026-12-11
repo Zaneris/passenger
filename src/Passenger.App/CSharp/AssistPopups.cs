@@ -36,6 +36,7 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
     private const double LeastParts = ListRow.Height * 3;
 
     private readonly StackPanel parts = new() { Spacing = Gaps.Small };
+    private StackPanel? hoverContent;
 
     /// <summary>What scrolls the card's parts once it was held lower than they are tall; null until then.</summary>
     private ScrollViewer? lowered;
@@ -103,13 +104,14 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
     public string Text => Said(parts.Children);
 
     /// <summary>What parts say, a line a part, those a scrolled panel holds as its own.</summary>
-    private static string Said(Avalonia.Controls.Controls shown) => string.Join('\n', shown.Select(part => part switch
+    private string Said(Avalonia.Controls.Controls shown) => string.Join('\n', shown.Select(part => part switch
     {
         MarkdownText markdown => markdown.Shown.Replace('\u00A0', ' '),
         TextBlock words => words.Text,
         ColouredCode code => code.Code,
         ScrollViewer { Content: Panel scrolled } => Said(scrolled.Children),
         Border { Child: Panel { Children: [ColouredCode overload, ..] } } => overload.Code,
+        Panel panel when ReferenceEquals(panel, hoverContent) => Said(panel.Children),
         Panel row => string.Join(' ', row.Children.OfType<TextBlock>().Select(t => t.Text)),
         Debugging.VariablesList values => string.Join('\n', values.Tree.Rows.Select(r => $"{new string(' ', r.Depth * 2)}{Debugging.InlineValues.Whole(r.Name, r.TypeLabel + r.Shown)}")),
         _ => null,
@@ -118,9 +120,12 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
     /// <summary>Whether the card says a symbol's whole documentation (Quick Documentation's), until it is cleared.</summary>
     public bool Whole { get; set; }
 
+    public bool HasHoverContent => hoverContent is not null;
+
     public void Clear()
     {
         Whole = false;
+        hoverContent = null;
         stepped = null;
         parts.Children.Clear();
         Into = parts;
@@ -439,6 +444,55 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
     /// (<see cref="HoverWords.PartsOf"/>), an example's code drawn as code.</summary>
     public void AddHover(Lsp.Hover hover, bool csharp = false)
     {
+        StackPanel target = Into;
+        if (hover.CanExpandDocumentation)
+        {
+            hoverContent = new StackPanel { Spacing = Gaps.Small };
+            target.Children.Add(hoverContent);
+            target = hoverContent;
+        }
+        RenderHover(hover, csharp, target);
+    }
+
+    /// <summary>Replaces the server's part of the card once its full documentation arrives.</summary>
+    public void OfferFullDocumentation(Func<Task<Lsp.Hover?>> read, Action expanded)
+    {
+        if (hoverContent is not { } panel)
+        {
+            return;
+        }
+        bool loading = false;
+        panel.Children.Add(PopupFrame.Action(AssistWords.ShowFullDocumentation, () => IdeErrors.Observe(ExpandAsync())));
+
+        async Task ExpandAsync()
+        {
+            if (loading)
+            {
+                return;
+            }
+            using IDisposable work = BackgroundWork.Scope();
+            loading = true;
+            try
+            {
+                if (await read() is { Documentation: not null } full && IsVisible && hoverContent == panel)
+                {
+                    panel.Children.Clear();
+                    RenderHover(full, csharp: true, panel);
+                    Whole = true;
+                    expanded();
+                }
+            }
+            finally
+            {
+                loading = false;
+            }
+        }
+    }
+
+    private void RenderHover(Lsp.Hover hover, bool csharp, StackPanel target)
+    {
+        StackPanel previous = Into;
+        Into = target;
         string text = Lsp.Shapes.Text(hover.Contents);
         if (HoverMarkdown.IsPlain(hover.Contents))
         {
@@ -458,6 +512,7 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
                 AddMarkdown(markdown, rich: true);
             }
         }
+        Into = previous;
     }
 
     /// <summary>A hover's Markdown: its fenced code as code (<see cref="AddServed"/>, by the parts given for it, else as the

@@ -3811,7 +3811,35 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         string hovered = window.Assist.HoverText!;
         Assert.True(!hovered.Contains("How many times over", StringComparison.Ordinal) && !hovered.Contains("The factor is below zero", StringComparison.Ordinal)
             && !hovered.Contains("int twice", StringComparison.Ordinal), $"The hover card says the whole documentation, as only Quick Documentation does:\n{hovered}");
+        Border compact = window.Assist.HoverCard!;
+        Button expand = Assert.Single(compact.GetVisualDescendants().OfType<Button>(), IsExpandButton);
+        Ui.Click(expand);
+        Ui.WaitFor(() => window.Assist.HoverText?.Contains("int twice", StringComparison.Ordinal) == true, "the clicked hover's example");
+        Assert.Same(compact, window.Assist.HoverCard);
+        Assert.Single(compact.GetVisualDescendants().OfType<ColouredCode>(), c => c.Code == "int twice = Scale<int>(2, 2);");
+        Assert.DoesNotContain(compact.GetVisualDescendants().OfType<Button>(), IsExpandButton);
+
+        Assert.False(window.Settings.FullDocumentationOnHover);
+        HoverAgain();
+        Ui.WaitFor(() => window.Assist.HoverCard?.GetVisualDescendants().OfType<Button>().Any(IsExpandButton) == true, "the next hover's expand button");
+        Assert.DoesNotContain("int twice", window.Assist.HoverText, StringComparison.Ordinal);
+
+        window.ApplySettings(window.Settings with { FullDocumentationOnHover = true });
+        HoverAgain();
+        Ui.WaitFor(() => window.Assist.HoverText?.Contains("int twice", StringComparison.Ordinal) == true, "the automatic hover's example");
+        Border automatic = window.Assist.HoverCard!;
+        Assert.Single(automatic.GetVisualDescendants().OfType<ColouredCode>(), c => c.Code == "int twice = Scale<int>(2, 2);");
+        Assert.DoesNotContain(automatic.GetVisualDescendants().OfType<Button>(), IsExpandButton);
         window.Close();
+
+        void HoverAgain()
+        {
+            window.MouseMove(new Point(1, 1), Avalonia.Input.RawInputModifiers.None);
+            Ui.WaitFor(() => window.Assist.HoverCard is null, "the previous hover dismissed");
+            Ui.RestOn(editor, name);
+        }
+
+        static bool IsExpandButton(Button button) => ShownWords.Of(button, ContentControl.ContentProperty)?.English == "Show full documentation";
     }
 
     private static T Await<T>(Task<T> task, string what) => Ui.Await(task, what, TimeSpan.FromSeconds(30));

@@ -318,6 +318,10 @@ public sealed class Hover
     /// <summary>A C# symbol's whole documentation, where it was asked for and the symbol has some; null otherwise.</summary>
     [JsonPropertyName(Roslyn.Extension.CodeParts.Documentation)]
     public Roslyn.Extension.WholeDocumentation? Documentation { get; init; }
+
+    /// <summary>Whether requesting full documentation can add to the compact hover.</summary>
+    [JsonPropertyName(Roslyn.Extension.CodeParts.CanExpandDocumentation)]
+    public bool CanExpandDocumentation { get; init; }
 }
 
 public sealed class SignatureHelp

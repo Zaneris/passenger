@@ -141,6 +141,9 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// place in its code, it shows its code either way.</summary>
     public bool OpenFormsInDesigner { get; init; } = true;
 
+    /// <summary>Shows complete C# documentation as soon as a symbol's hover card opens.</summary>
+    public bool FullDocumentationOnHover { get; init; }
+
     /// <summary>Parameter name hints: an argument's parameter shown before it where the call does not say it.</summary>
     public bool ParameterHints { get; init; } = true;
 

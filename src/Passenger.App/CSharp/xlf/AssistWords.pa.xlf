@@ -3159,6 +3159,11 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
         <target state="translated" state-qualifier="leveraged-mt">ਐਕਸੈਪਸ਼ਨ</target>
         <note>A heading in Quick Documentation's card, over each exception a symbol's documentation says it throws, each with when.</note>
       </trans-unit>
+      <trans-unit id="ShowFullDocumentation">
+        <source>Show full documentation</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪੂਰੀ ਦਸਤਾਵੇਜ਼ੀ ਦਿਖਾਓ</target>
+        <note>Button on the compact C# hover card that expands it in place.</note>
+      </trans-unit>
       <trans-unit id="DocumentedRemarks">
         <source>Remarks</source>
         <target state="translated" state-qualifier="leveraged-mt">ਟਿੱਪਣੀਆਂ</target>

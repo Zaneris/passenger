@@ -2531,6 +2531,10 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
     <value>Exceptions</value>
     <comment>A heading in Quick Documentation's card, over each exception a symbol's documentation says it throws, each with when.</comment>
   </data>
+  <data name="ShowFullDocumentation" xml:space="preserve">
+    <value>Show full documentation</value>
+    <comment>Button on the compact C# hover card that expands it in place.</comment>
+  </data>
   <data name="DocumentedRemarks" xml:space="preserve">
     <value>Remarks</value>
     <comment>A heading in Quick Documentation's card, over the remarks a symbol's documentation makes beyond its summary.</comment>

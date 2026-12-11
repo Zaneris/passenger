@@ -3159,6 +3159,11 @@ Renomear para {name} mesmo assim, deixando {count, plural, one {o local como est
         <target state="translated" state-qualifier="leveraged-mt">Exceções</target>
         <note>A heading in Quick Documentation's card, over each exception a symbol's documentation says it throws, each with when.</note>
       </trans-unit>
+      <trans-unit id="ShowFullDocumentation">
+        <source>Show full documentation</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mostrar a documentação completa</target>
+        <note>Button on the compact C# hover card that expands it in place.</note>
+      </trans-unit>
       <trans-unit id="DocumentedRemarks">
         <source>Remarks</source>
         <target state="translated" state-qualifier="leveraged-mt">Comentários</target>

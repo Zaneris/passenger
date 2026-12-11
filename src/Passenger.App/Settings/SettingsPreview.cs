@@ -83,6 +83,7 @@ public sealed class SettingsPreview : IDisposable
         ShowLineNumbers = Shown(from.ShowLineNumbers, to.ShowLineNumbers, saved.ShowLineNumbers),
         ShowNavigationBar = Shown(from.ShowNavigationBar, to.ShowNavigationBar, saved.ShowNavigationBar),
         RainbowBraces = Shown(from.RainbowBraces, to.RainbowBraces, saved.RainbowBraces),
+        FullDocumentationOnHover = Shown(from.FullDocumentationOnHover, to.FullDocumentationOnHover, saved.FullDocumentationOnHover),
         ParameterHints = Shown(from.ParameterHints, to.ParameterHints, saved.ParameterHints),
         TypeHints = Shown(from.TypeHints, to.TypeHints, saved.TypeHints),
         Signposts = Shown(from.Signposts, to.Signposts, saved.Signposts),

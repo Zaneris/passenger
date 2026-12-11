@@ -86,12 +86,13 @@ public sealed class CodeAssist
     private readonly CodeNavigation navigation;
     private readonly CodeActions actions;
 
-    public CodeAssist(EditorArea editors, Canvas layer, Func<CSharpService?> service, Func<Words> whyNoCSharp)
+    public CodeAssist(EditorArea editors, Canvas layer, Func<CSharpService?> service, Func<Words> whyNoCSharp,
+        Func<bool> fullDocumentationOnHover)
     {
         context = new AssistContext(editors, service, whyNoCSharp);
         popups = new PopupPlacement(context, layer);
         // The cards first, under the completion list and its item's card, as they always lie on the layer.
-        quickInfo = new QuickInfo(context, popups, () => completion!.IsOpen);
+        quickInfo = new QuickInfo(context, popups, () => completion!.IsOpen, fullDocumentationOnHover);
         parameterInfo = new ParameterInfo(context, popups);
         completion = new CodeCompletion(context, popups);
         navigation = new CodeNavigation(context, popups, quickInfo);

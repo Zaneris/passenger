@@ -5,7 +5,6 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.DocumentationComments;
 using Microsoft.CodeAnalysis.LanguageServer;
 using Microsoft.CodeAnalysis.MetadataAsSource;
-using Microsoft.CodeAnalysis.QuickInfo;
 using Microsoft.CodeAnalysis.Shared.Extensions;
 using Microsoft.CodeAnalysis.Shared.Utilities;
 
@@ -20,11 +19,9 @@ internal static class WholeDocumentations
     /// <summary>What separates a name the documentation gives words to from its words.</summary>
     private const string Dash = " – ";
 
-    /// <summary>The documentation of the symbol a quick info is of; null where it has none.</summary>
-    public static async Task<WholeDocumentation?> OfAsync(Document document, QuickInfoItem info, CancellationToken cancel)
+    /// <summary>The symbol and its XML documentation, including library documentation where available.</summary>
+    public static (ISymbol Symbol, DocumentationComment Comment)? Of(Document document, SemanticModel model, ISymbol? documented, CancellationToken cancel)
     {
-        int position = info.Span.Start;
-        (SemanticModel model, ISymbol? documented) = await HoverLinks.DocumentedAsync(document, position, cancel).ConfigureAwait(false);
         // A parameter's, a local's: what a hover says of it is all there is.
         if (documented is null or IParameterSymbol or ITypeParameterSymbol or ILocalSymbol or IRangeVariableSymbol or ILabelSymbol or IDiscardSymbol)
         {
@@ -37,12 +34,31 @@ internal static class WholeDocumentations
             documented = declared;
             comment = declared.GetAppropriateDocumentationComment(model.Compilation, cancel);
         }
-        if (comment.FullXmlFragment is not { Length: > 0 } || comment.HadXmlParseError)
+        return comment.FullXmlFragment is { Length: > 0 } && !comment.HadXmlParseError ? (documented, comment) : null;
+    }
+
+    /// <summary>Whether full documentation can add details to the compact card.</summary>
+    public static bool CanExpand(DocumentationComment comment) =>
+        comment.ParameterNames.Length > 0 || comment.TypeParameterNames.Length > 0 || comment.ExceptionTypes.Length > 0
+        || !string.IsNullOrWhiteSpace(comment.RemarksText) || !string.IsNullOrWhiteSpace(comment.ReturnsText)
+        || !string.IsNullOrWhiteSpace(comment.ValueText) || HasExamplesOrSeeAlso(comment.FullXmlFragment!);
+
+    private static bool HasExamplesOrSeeAlso(string fragment)
+    {
+        if (!fragment.Contains("<example", StringComparison.Ordinal) && !fragment.Contains("<seealso", StringComparison.Ordinal))
         {
-            return null;
+            return false;
         }
+        (IReadOnlyList<string> examples, IReadOnlyList<string> seen) = ExamplesAndSeen(fragment);
+        return examples.Count > 0 || seen.Count > 0;
+    }
+
+    /// <summary>The documentation as it appears in Quick Documentation.</summary>
+    public static WholeDocumentation Format(Document document, SemanticModel model, int position, ISymbol documented,
+        DocumentationComment comment, CancellationToken cancel)
+    {
         IDocumentationCommentFormattingService formatter = document.GetRequiredLanguageService<IDocumentationCommentFormattingService>();
-        (IReadOnlyList<string> examples, IReadOnlyList<string> seen) = ExamplesAndSeen(comment.FullXmlFragment);
+        (IReadOnlyList<string> examples, IReadOnlyList<string> seen) = ExamplesAndSeen(comment.FullXmlFragment!);
         return new WholeDocumentation(
             [.. comment.TypeParameterNames.Select(name => Markdown([Named(TextTags.TypeParameter, name), .. Said(comment.GetTypeParameterText(name), Dash)]))],
             [.. comment.ParameterNames.Select(name => Markdown([Named(TextTags.Parameter, name), .. Said(comment.GetParameterText(name), Dash)]))],
