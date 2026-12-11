@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.VisualTree;
 
 namespace Passenger.App.ToolWindows;
 
@@ -58,6 +59,15 @@ public sealed class PaneSplit : Grid
         };
         Lay();
     }
+
+    /// <summary>Whether the first pane is a side panel beside the second, which holds the view's own work (the Git window's
+    /// branches beside its log): what is given the view's keys, and Find's, is the second's before it (<see cref="MainFirst"/>).</summary>
+    public bool FirstAside { get; init; }
+
+    /// <summary>Controls in their order, those of a side panel (<see cref="FirstAside"/>) after the rest, so a view's keys and
+    /// Find's go to its own work before a panel beside it.</summary>
+    public static IEnumerable<T> MainFirst<T>(IEnumerable<T> controls) where T : Visual =>
+        controls.OrderBy(control => control.GetVisualAncestors().OfType<PaneSplit>().Any(split => split.FirstAside && split.first.IsVisualAncestorOf(control)));
 
     /// <summary>The least height the first pane takes while the panes stand one over the other, whatever the divider says:
     /// the part of it that must stay in reach (a bar).</summary>

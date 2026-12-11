@@ -68,11 +68,12 @@ public static class SearchBox
 
     /// <summary>The filter or search of Find's keys (<see cref="Finding"/>, <see cref="Searching"/>) showing in
     /// <paramref name="view"/> (a tool window's) that the part of it with the keys (<paramref name="keys"/>) is in, as a
-    /// side panel's is (the Git log's branches); else its first: null where none shows, so Find's keys go elsewhere.</summary>
+    /// side panel's is (the Git log's branches); else its first, a side panel's after the view's own
+    /// (<see cref="PaneSplit.MainFirst"/>): null where none shows, so Find's keys go elsewhere.</summary>
     public static TextBox? FindingIn(Visual view, Visual? keys = null)
     {
-        List<TextBox> showing = [.. view.GetVisualDescendants().OfType<TextBox>()
-            .Where(box => ActionTips.ActionOf(box) == AppActions.Find && box.IsEffectivelyVisible && box.IsEffectivelyEnabled)];
+        List<TextBox> showing = [.. PaneSplit.MainFirst(view.GetVisualDescendants().OfType<TextBox>()
+            .Where(box => ActionTips.ActionOf(box) == AppActions.Find && box.IsEffectivelyVisible && box.IsEffectivelyEnabled))];
         for (Visual? part = showing.Count > 1 ? keys : null; part is not null && part != view; part = part.GetVisualParent())
         {
             if (showing.FirstOrDefault(box => box == part || part.IsVisualAncestorOf(box)) is { } near)
