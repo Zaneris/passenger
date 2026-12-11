@@ -223,6 +223,7 @@ public partial class MainWindow
         assist.Templates = CSharp.TemplateSet.Of(next);
         assist.CompletionParentheses = next.CompletionParentheses;
         assist.FormatOnType = next.FormatOnType;
+        assist.FullDocumentationOnHover = next.FullDocumentationOnHover;
         assist.XamlFormat = next.XamlFormat;
         assist.GDScriptFormat = (next.GDScriptFormat, next.GDScriptFormatOnSave);
         assist.SqlKeywords = next.SqlKeywords;
