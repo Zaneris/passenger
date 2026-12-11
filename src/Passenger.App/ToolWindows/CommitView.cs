@@ -445,6 +445,8 @@ public sealed class CommitView : DockPanel, IOwnKeys
         bar = new ToolFlow { Margin = new Thickness(Gaps.Small, Gaps.Hair), Children = { pages, ToolFlow.Spring(), tools } };
         Border top = ToolBars.Top(bar);
         changes = new DockPanel { Children = { form, new Panel { Children = { list, placeholder } } } };
+        // However short the window, three rows of the changes stay in sight: the form scrolls first.
+        changes.SizeChanged += (_, e) => form.MaxHeight = Math.Max(0, e.NewSize.Height - (ListRow.Height * 3));
 
         repositories.Chosen += (_, chosen) =>
         {
