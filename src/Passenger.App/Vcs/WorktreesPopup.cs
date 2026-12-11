@@ -18,9 +18,9 @@ public sealed record WorktreeRow(Words Label, Words Detail, WorktreeInfo Worktre
 /// tick and its mark in the chosen mark's colour, and the next one chosen as it opens; narrowed as every choice popup narrows
 /// (<see cref="ChoicePopup.Narrowed"/>). Enter or a double-click takes the one chosen, <see cref="ApartKey"/> takes it for
 /// a window of its own (<see cref="InNewWindow"/>), Delete removes it and leaves the rest listed (<see cref="RemoveAsync"/>),
-/// as the search's hint says, Escape gives up. Both Enters and Delete are its own (<see cref="IOwnKeys"/>), so no keymap
-/// runs them while it has the keys.</summary>
-public sealed class WorktreesPopup : SearchPopup<WorktreeRow>, IOwnKeys
+/// as the search's hint says, Escape gives up. Both Enters are its own (<see cref="IOwnKeys"/>), so no keymap runs them
+/// while it has the keys.</summary>
+public sealed class WorktreesPopup : SearchPopup<WorktreeRow>
 {
     private readonly Func<WorktreeRow, Task<IReadOnlyList<WorktreeRow>?>> remove;
     private IReadOnlyList<WorktreeRow> worktrees;
@@ -33,7 +33,7 @@ public sealed class WorktreesPopup : SearchPopup<WorktreeRow>, IOwnKeys
     /// <param name="remove">Removes a worktree once the person agrees: the worktrees left to list, or null where nothing
     /// was removed (refused, saying why, or not agreed to).</param>
     public WorktreesPopup(Words title, IReadOnlyList<WorktreeRow> worktrees, Func<WorktreeRow, Task<IReadOnlyList<WorktreeRow>?>> remove)
-        : base(title, VcsWords.WorktreesHint(keys: KeyWords.Of(ApartKey), remove: ActionTips.Keys(EditorActions.Delete) ?? EditorActionTitles.Delete), PopupFrame.Medium)
+        : base(title, VcsWords.WorktreesHint(keys: KeyWords.Of(ApartKey), remove: ListKeys.RemoveKeys), PopupFrame.Medium)
     {
         this.remove = remove;
         this.worktrees = worktrees;
@@ -84,13 +84,10 @@ public sealed class WorktreesPopup : SearchPopup<WorktreeRow>, IOwnKeys
         }
     }
 
+    protected override void Remove(WorktreeRow chosen) => IdeErrors.Observe(RemoveAsync());
+
     protected override bool TakesKey(KeyEventArgs e)
     {
-        if (Removes(e))
-        {
-            IdeErrors.Observe(RemoveAsync());
-            return true;
-        }
         if (Keystroke.From(e) != ApartKey)
         {
             return false;
@@ -103,12 +100,7 @@ public sealed class WorktreesPopup : SearchPopup<WorktreeRow>, IOwnKeys
         return true;
     }
 
-    bool IOwnKeys.TakesKey(KeyEventArgs e) => e.Key == Key.Enter || Removes(e);
-
-    /// <summary>Whether a key removes the choice: the keymap's Delete while nothing is searched for, the text's own
-    /// otherwise. Never a lone Backspace, the Mac's delete key, which is pressed in passing too easily as the search
-    /// empties to ask about throwing a worktree away.</summary>
-    private bool Removes(KeyEventArgs e) => Query.Length == 0 && AppActions.Presses(EditorActions.Delete, e);
+    protected override bool OwnsKey(KeyEventArgs e) => e.Key == Key.Enter;
 
     /// <summary>A worktree's row: a tick's column, filled for this window's alone so every row's mark and name line up,
     /// its mark, in the chosen mark's colour for this window's, what it has checked out, strong for this

@@ -30,7 +30,7 @@ public sealed record SwitcherRow(string Name, string After, OpenDocument? Docume
 /// Tab and Down move the choice on, Shift+Tab and Up back, Tab round from either end, a modifier held or not; a name typed
 /// narrows the rows; Enter or a double click goes to the one chosen, Escape leaves. Its keys are its own while it has them
 /// (<see cref="IOwnKeys"/>), so the keymap runs none of them, and each move of its choice is told a screen reader.</summary>
-public sealed class SwitcherPopup : SearchPopup<SwitcherRow>, IOwnKeys
+public sealed class SwitcherPopup : SearchPopup<SwitcherRow>
 {
     private readonly IReadOnlyList<SwitcherRow> all;
     private readonly int first;
@@ -92,7 +92,7 @@ public sealed class SwitcherPopup : SearchPopup<SwitcherRow>, IOwnKeys
     }
 
     /// <summary>The keys that move, choose or leave, whatever modifier is held with them.</summary>
-    bool IOwnKeys.TakesKey(KeyEventArgs e) => e.Key is Key.Tab or Key.Up or Key.Down or Key.PageUp or Key.PageDown or Key.Enter or Key.Escape;
+    protected override bool OwnsKey(KeyEventArgs e) => e.Key is Key.Tab or Key.Up or Key.Down or Key.PageUp or Key.PageDown or Key.Enter or Key.Escape;
 
     protected override void ChoiceMoved()
     {

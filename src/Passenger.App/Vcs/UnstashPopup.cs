@@ -12,10 +12,10 @@ using Passenger.Vcs;
 namespace Passenger.App.Vcs;
 
 /// <summary>Unstash Changes: the stashes, the newest first, each with when it was made; Pop puts the chosen one's changes
-/// back and drops it, Apply keeps it, Drop (Delete) throws it away once the person agrees. One runs at a time, the buttons
-/// off meanwhile. Enter or a double click shows the chosen one's files beside the working tree's, applying nothing, as the
-/// popup closes. Escape closes.</summary>
-public sealed class UnstashPopup : UserControl
+/// back and drops it, Apply keeps it, Drop (the keymap's Delete, its own here, as its tip says) throws it away once the
+/// person agrees. One runs at a time, the buttons off meanwhile. Enter or a double click shows the chosen one's files beside
+/// the working tree's, applying nothing, as the popup closes. Escape closes.</summary>
+public sealed class UnstashPopup : UserControl, IOwnKeys
 {
     private readonly ListBox list;
     private readonly Func<StashInfo, bool, Task<bool>> unstash;
@@ -48,6 +48,7 @@ public sealed class UnstashPopup : UserControl
         Button pop = Action(VcsWords.PopStash, () => PopAsync(), primary: true);
         Button apply = Action(VcsWords.ApplyStash, () => ApplyAsync());
         Button remove = Action(VcsWords.DropStash, () => DropAsync());
+        ActionTips.Set(remove, EditorActions.Delete, VcsWords.DropStash);
         actions = [pop, apply, remove];
         Content = new Border
         {
@@ -153,19 +154,20 @@ public sealed class UnstashPopup : UserControl
 
     private void OnKey(object? sender, KeyEventArgs e)
     {
-        switch (e.Key)
+        if (e.Key == Key.Escape)
         {
-            case Key.Escape:
-                Done?.Invoke(this, EventArgs.Empty);
-                e.Handled = true;
-                break;
-            case Key.Delete:
-                // Not Backspace, the Mac's delete key, which is pressed in passing too easily to throw a stash away.
-                IdeErrors.Observe(DropAsync());
-                e.Handled = true;
-                break;
+            Done?.Invoke(this, EventArgs.Empty);
+            e.Handled = true;
+        }
+        else if (ListKeys.Removes(e))
+        {
+            // Not a lone Backspace as a list takes: the Mac's delete key is pressed in passing too easily to throw a stash away.
+            IdeErrors.Observe(DropAsync());
+            e.Handled = true;
         }
     }
+
+    bool IOwnKeys.TakesKey(KeyEventArgs e) => ListKeys.Removes(e);
 
     private static Button Action(Words label, Func<Task> run, bool primary = false)
     {

@@ -21,10 +21,11 @@ public interface IAnswers<T>
 /// <summary>Every search popup's one frame (Find Action, Go to File, Go to Symbol and its kin, Recent Locations, a Git
 /// choice): its title, a switch at its right when it has one, the query (its text chosen as the popup opens), the rows
 /// found under it, the words for none, and its keys: Up, Down, Page Up and Page Down move, Enter or a double-click
-/// chooses, Escape gives up. A popup of it says what a query finds and draws its rows. The list's items are places kept
+/// chooses, Escape gives up, and the keymap's Delete, with nothing searched for, removes the row chosen where the popup
+/// removes rows (<see cref="Remove"/>). A popup of it says what a query finds and draws its rows. The list's items are places kept
 /// from query to query, each handed the row found for it, so a key shows other rows in the rows standing: a list given
 /// new items takes every row out of the window and puts it back, styled anew.</summary>
-public abstract class SearchPopup<T> : UserControl, IAnswers<T?>
+public abstract class SearchPopup<T> : UserControl, IAnswers<T?>, IOwnKeys
     where T : class
 {
     /// <summary>How tall the list grows before it scrolls: fifteen rows.</summary>
@@ -162,6 +163,21 @@ public abstract class SearchPopup<T> : UserControl, IAnswers<T?>
     /// <summary>A key of the popup's own in its query, beyond those every search popup has; whether it was taken.</summary>
     protected virtual bool TakesKey(KeyEventArgs e) => false;
 
+    /// <summary>A key the popup takes ahead of the IDE's keymap (<see cref="IOwnKeys"/>), beyond Delete with nothing searched
+    /// for, which every search popup holds.</summary>
+    protected virtual bool OwnsKey(KeyEventArgs e) => false;
+
+    /// <summary>Removes the row chosen, as the keymap's Delete asks with nothing searched for (<see cref="ListKeys.Removes"/>);
+    /// nothing in a popup that removes no rows, or not this one. Backspace stays the search's.</summary>
+    protected virtual void Remove(T chosen)
+    {
+    }
+
+    bool IOwnKeys.TakesKey(KeyEventArgs e) => Removing(e) || OwnsKey(e);
+
+    /// <summary>Whether a key removes the row chosen: the keymap's Delete while nothing is searched for, the text's own otherwise.</summary>
+    private bool Removing(KeyEventArgs e) => Query.Length == 0 && ListKeys.Removes(e);
+
     /// <summary>The row chosen changed: by a key, a click, or what is listed.</summary>
     protected virtual void ChoiceMoved()
     {
@@ -281,6 +297,15 @@ public abstract class SearchPopup<T> : UserControl, IAnswers<T?>
 
     private void OnQueryKeyDown(object? sender, KeyEventArgs e)
     {
+        if (Removing(e))
+        {
+            if (Selected is { } chosen)
+            {
+                Remove(chosen);
+            }
+            e.Handled = true;
+            return;
+        }
         if (ListKeys.Move(results, e) || TakesKey(e))
         {
             e.Handled = true;

@@ -1,6 +1,5 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Passenger.App.CSharp;
@@ -44,7 +43,7 @@ public sealed class RecentLocationsPopup : SearchPopup<RecentLocation>
     private IReadOnlyList<RecentLocation> all = [];
 
     public RecentLocationsPopup(Func<bool, IReadOnlyList<RecentLocation>> places, bool editedOnly)
-        : base(string.Empty, NavigationWords.RecentPlaceholder, PopupFrame.Wide, option: (NavigationWords.EditedOnly, editedOnly), listHeight: PlacesHeight)
+        : base(string.Empty, NavigationWords.RecentPlaceholder(ListKeys.RemoveKeys), PopupFrame.Wide, option: (NavigationWords.EditedOnly, editedOnly), listHeight: PlacesHeight)
     {
         this.places = places;
         Reload();
@@ -63,15 +62,7 @@ public sealed class RecentLocationsPopup : SearchPopup<RecentLocation>
 
     protected override void OptionTurned() => Reload();
 
-    protected override bool TakesKey(KeyEventArgs e)
-    {
-        if (e.Key is Key.Delete or Key.Back && Query.Length == 0 && Selected is { } chosen)
-        {
-            Forget(chosen);
-            return true;
-        }
-        return false;
-    }
+    protected override void Remove(RecentLocation chosen) => Forget(chosen);
 
     /// <summary>The places asked for again, as the switch between all of them and those edited turns.</summary>
     private void Reload()

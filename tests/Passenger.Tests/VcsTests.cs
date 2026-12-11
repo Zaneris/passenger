@@ -1918,7 +1918,9 @@ public sealed partial class VcsTests : IDisposable
         Assert.Empty(asked);
         Assert.True(window.IsPopupOpen, "Backspace closed Unstash Changes");
 
-        Ui.Press(window, "DELETE");
+        // The keymap's Delete, its last key (⌘⌫ on a Mac), asks to drop the stash chosen, as Drop's tip names it.
+        IReadOnlyList<Shortcut> deletes = AppActions.Keymap().ShortcutsFor(EditorActions.Delete);
+        Ui.Press(window, deletes[^1].First.Notation());
         Ui.Landed(() => !window.Vcs.IsBusy, "the end of whatever Delete began");
         Assert.Equal(2, Stashes().Length);
         string question = Assert.Single(asked);
@@ -1928,6 +1930,7 @@ public sealed partial class VcsTests : IDisposable
         agree = true;
         Avalonia.Controls.Button[] buttons = [.. Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(unstash).OfType<Avalonia.Controls.Button>()];
         Assert.Equal("Drop Apply Pop", string.Join(' ', buttons.Select(b => Ui.WordsOf(b))));
+        Assert.Equal($"Drop ({KeyWords.Of(deletes[0]).Shown})", ActionTips.Of(buttons[0]));
         window.KeyPress(Avalonia.Input.Key.Delete, Avalonia.Input.RawInputModifiers.None, Avalonia.Input.PhysicalKey.None, null);
         Assert.All(buttons, b => Assert.False(b.IsEnabled, $"{b.Content} could be pressed while a drop ran"));
         window.KeyPress(Avalonia.Input.Key.Delete, Avalonia.Input.RawInputModifiers.None, Avalonia.Input.PhysicalKey.None, null);

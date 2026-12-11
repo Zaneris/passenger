@@ -20,7 +20,7 @@ public sealed record RunOffer(Words Label, Words Detail, RunConfiguration? Confi
 /// other way (<see cref="Otherwise"/>), Escape gives up, and Delete, with nothing typed, forgets a command line run before.
 /// Run Anything also offers what is typed as a command line of its own, after what it found. Enter and Shift+Enter are its
 /// own (<see cref="IOwnKeys"/>), so no keymap runs them while it has the keys.</summary>
-public sealed class RunOffersPopup : SearchPopup<RunOffer>, IOwnKeys
+public sealed class RunOffersPopup : SearchPopup<RunOffer>
 {
     private readonly List<RunOffer> choices;
     private readonly bool commands;
@@ -56,17 +56,23 @@ public sealed class RunOffersPopup : SearchPopup<RunOffer>, IOwnKeys
         Show(found, nothing);
     }
 
+    /// <summary>A command line run before forgotten, the row that came into its place chosen; a configuration or an action
+    /// stays.</summary>
+    protected override void Remove(RunOffer chosen)
+    {
+        if (chosen is not { Recent: true, Command: { } command })
+        {
+            return;
+        }
+        int at = Rows.ToList().IndexOf(chosen);
+        choices.Remove(chosen);
+        QueryChanged();
+        ChooseAt(Math.Min(at, Rows.Count - 1));
+        Forgot?.Invoke(this, command);
+    }
+
     protected override bool TakesKey(KeyEventArgs e)
     {
-        if (e.Key is Key.Delete or Key.Back && e.KeyModifiers == KeyModifiers.None && Query.Length == 0 && Selected is { Recent: true, Command: { } command } chosen)
-        {
-            int at = Rows.ToList().IndexOf(chosen);
-            choices.Remove(chosen);
-            QueryChanged();
-            ChooseAt(Math.Min(at, Rows.Count - 1));
-            Forgot?.Invoke(this, command);
-            return true;
-        }
         if (e.Key != Key.Enter || e.KeyModifiers != KeyModifiers.Shift)
         {
             return false;
@@ -76,7 +82,7 @@ public sealed class RunOffersPopup : SearchPopup<RunOffer>, IOwnKeys
         return true;
     }
 
-    bool IOwnKeys.TakesKey(KeyEventArgs e) => e.Key == Key.Enter;
+    protected override bool OwnsKey(KeyEventArgs e) => e.Key == Key.Enter;
 
     /// <summary>A choice's row: its name, greyed where it cannot run here, and what it says beside that (why not, for
     /// such a one) at the right, muted.</summary>

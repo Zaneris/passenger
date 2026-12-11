@@ -77,8 +77,8 @@
     <comment>Recent Locations' popup title while it shows only the places edited.</comment>
   </data>
   <data name="RecentPlaceholder" xml:space="preserve">
-    <value>A file's name, a member or code</value>
-    <comment>Recent Locations' search field.</comment>
+    <value>A file's name, a member or code; {remove} forgets a place</value>
+    <comment>Recent Locations' search field: what typing finds a place by, and {remove} (the keys of the keymap's Delete: Delete, ⌦ on a Mac; else the action's own name, Delete), which forgets the place chosen while the field is empty.</comment>
   </data>
   <data name="EditedOnly" xml:space="preserve">
     <value>Show edited only</value>

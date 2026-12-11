@@ -212,6 +212,24 @@ public sealed class GoToTests : IClassFixture<GoToTests.Project>
         Ui.Press(window, Ui.Shortcut(AppActions.Back));
         Assert.Equal("Shapes.cs", window.EditorArea.Active?.Name);
         Assert.Equal(5, editor.CaretPosition.Line);
+
+        // The keymap's Delete (⌘⌫ too on a Mac) on an empty search forgets the place chosen, as the hint says; Backspace nothing.
+        IReadOnlyList<Shortcut> deletes = AppActions.Keymap().ShortcutsFor(EditorActions.Delete);
+        RunAnyhow(window, AppActions.RecentLocations, "Recent Locations");
+        popup = Assert.IsType<RecentLocationsPopup>(window.Popup);
+        Assert.Equal($"A file's name, a member or code; {KeyWords.Of(deletes[0]).Shown} forgets a place",
+            Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(popup).OfType<Avalonia.Controls.TextBox>().Single().PlaceholderText);
+        string[] listed = [.. popup.Rows.Select(r => $"{r.Name}:{r.Place.Line + 1}")];
+        Assert.True(listed.Length > 0 && popup.Selected is not null, "Recent Locations listed no place to forget");
+        string forgotten = $"{popup.Selected!.Name}:{popup.Selected.Place.Line + 1}";
+        Ui.Press(window, "BACK_SPACE");
+        Assert.Equal(listed, popup.Rows.Select(r => $"{r.Name}:{r.Place.Line + 1}"));
+        Ui.Press(window, deletes[^1].First.Notation());
+        Assert.Equal(listed.Where(l => l != forgotten), popup.Rows.Select(r => $"{r.Name}:{r.Place.Line + 1}"));
+        Ui.Press(window, "ESCAPE");
+        RunAnyhow(window, AppActions.RecentLocations, "Recent Locations");
+        Assert.DoesNotContain(forgotten, Assert.IsType<RecentLocationsPopup>(window.Popup).Rows.Select(r => $"{r.Name}:{r.Place.Line + 1}"));
+        Ui.Press(window, "ESCAPE");
         window.Close();
     }
 

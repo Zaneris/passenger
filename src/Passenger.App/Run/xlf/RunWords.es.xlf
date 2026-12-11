@@ -8,9 +8,9 @@
         <note>Beside a command line typed in Run Anything: Enter runs it in a Terminal tab.</note>
       </trans-unit>
       <trans-unit id="RecentInTerminal">
-        <source>Run again in the Terminal</source>
-        <target state="translated" state-qualifier="leveraged-mt">Volver a ejecutar en el Terminal</target>
-        <note>Beside a command line Run Anything ran before: Enter runs it again in a Terminal tab.</note>
+        <source>Run again in the Terminal; {remove} forgets it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Volver a ejecutar en el Terminal; {remove} para olvidarlo</target>
+        <note>Beside a command line Run Anything ran before: Enter runs it again in a Terminal tab, and {remove} (the keys of the keymap's Delete: Delete, ⌦ on a Mac; else the action's own name, Delete) forgets it while nothing is typed.</note>
       </trans-unit>
       <trans-unit id="RunConfiguration">
         <source>Run configuration</source>

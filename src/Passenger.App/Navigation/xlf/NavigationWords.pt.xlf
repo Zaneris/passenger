@@ -83,9 +83,9 @@
         <note>Recent Locations' popup title while it shows only the places edited.</note>
       </trans-unit>
       <trans-unit id="RecentPlaceholder">
-        <source>A file's name, a member or code</source>
-        <target state="translated" state-qualifier="leveraged-mt">O nome de um arquivo, um membro ou código</target>
-        <note>Recent Locations' search field.</note>
+        <source>A file's name, a member or code; {remove} forgets a place</source>
+        <target state="translated" state-qualifier="leveraged-mt">O nome de um arquivo, um membro ou código; {remove} esquece um local</target>
+        <note>Recent Locations' search field: what typing finds a place by, and {remove} (the keys of the keymap's Delete: Delete, ⌦ on a Mac; else the action's own name, Delete), which forgets the place chosen while the field is empty.</note>
       </trans-unit>
       <trans-unit id="EditedOnly">
         <source>Show edited only</source>

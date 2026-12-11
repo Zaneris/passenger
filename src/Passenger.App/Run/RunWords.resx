@@ -17,8 +17,8 @@
     <comment>Beside a command line typed in Run Anything: Enter runs it in a Terminal tab.</comment>
   </data>
   <data name="RecentInTerminal" xml:space="preserve">
-    <value>Run again in the Terminal</value>
-    <comment>Beside a command line Run Anything ran before: Enter runs it again in a Terminal tab.</comment>
+    <value>Run again in the Terminal; {remove} forgets it</value>
+    <comment>Beside a command line Run Anything ran before: Enter runs it again in a Terminal tab, and {remove} (the keys of the keymap's Delete: Delete, ⌦ on a Mac; else the action's own name, Delete) forgets it while nothing is typed.</comment>
   </data>
   <data name="RunConfiguration" xml:space="preserve">
     <value>Run configuration</value>

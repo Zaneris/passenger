@@ -5,6 +5,8 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App;
 
@@ -32,11 +34,20 @@ public static class ListKeys
     /// <see cref="Act"/> hears both.</summary>
     public static Key RemoveKey => OperatingSystem.IsMacOS() ? Key.Back : Key.Delete;
 
+    /// <summary>Whether a key is the keymap's Delete, the one rule wherever a chosen row is removed: a list's, and a popup's
+    /// (where nothing is searched for, the search's text taking Backspace): ⌦ and ⌘⌫ in a Mac's default keymap, Delete
+    /// elsewhere, and keys the person gives Delete. A list hears a lone Backspace and Delete too (<see cref="Act"/>).</summary>
+    public static bool Removes(KeyEventArgs e) => AppActions.Presses(EditorActions.Delete, e);
+
+    /// <summary>The keys that remove a row (<see cref="Removes"/>) in words as the keymap in force has them, for words said
+    /// once (a popup's hint); Delete's name while no key runs it.</summary>
+    public static Words RemoveKeys => ActionTips.Keys(EditorActions.Delete) ?? EditorActionTitles.Delete;
+
     /// <summary>Gives a list what its chosen row does by the keys and a double click, the one way a list hears them, ahead
     /// of its rows: Enter and a double click on a row run <see cref="ListActs.Open"/> (Enter <see cref="ListActs.Enter"/>
     /// where the list gives one), F4 <see cref="ListActs.Source"/>, F2 <see cref="ListActs.Edit"/>, Delete and Backspace
-    /// <see cref="ListActs.Remove"/>, each with no modifier held, and <see cref="ListActs.Keys"/> any key first. A key or a
-    /// double click in a field or box inside a row stays that control's.</summary>
+    /// <see cref="ListActs.Remove"/>, each with no modifier held, as do the keymap's Delete keys (<see cref="Removes"/>), and
+    /// <see cref="ListActs.Keys"/> any key first. A key or a double click in a field or box inside a row stays that control's.</summary>
     public static void Act(ListBox list, ListActs acts)
     {
         given.AddOrUpdate(list, acts);
@@ -51,7 +62,7 @@ public static class ListKeys
                 e.Handled = true;
                 return;
             }
-            Action? act = e.KeyModifiers != KeyModifiers.None ? null : e.Key switch
+            Action? act = Removes(e) ? acts.Remove : e.KeyModifiers != KeyModifiers.None ? null : e.Key switch
             {
                 OpenKey => acts.Enter ?? acts.Open,
                 SourceKey => acts.Source,
@@ -248,7 +259,7 @@ public sealed record ListActs
     /// <summary>F2: edits the row's value in place.</summary>
     public Action? Edit { get; init; }
 
-    /// <summary>Delete, and Backspace (a Mac keyboard's Delete): takes the chosen row out.</summary>
+    /// <summary>Delete, and Backspace (a Mac keyboard's Delete), and the keymap's Delete keys: takes the chosen row out.</summary>
     public Action? Remove { get; init; }
 
     /// <summary>Any key, modifiers held or not, before the others: true where it was the list's (Space flipping a row's

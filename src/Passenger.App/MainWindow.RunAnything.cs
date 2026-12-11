@@ -26,7 +26,7 @@ public partial class MainWindow
     private void ShowRunAnything(ActionContext context)
     {
         RunOffer[] offered = [.. ConfigurationChoices(RunWords.RunConfiguration),
-            .. session.Configurations.RecentCommands.Select(c => new RunOffer(Words.Verbatim(c), RunWords.RecentInTerminal, Command: c) { Recent = true })];
+            .. session.Configurations.RecentCommands.Select(c => new RunOffer(Words.Verbatim(c), RunWords.RecentInTerminal(ListKeys.RemoveKeys), Command: c) { Recent = true })];
         RunOffersPopup popup = new(TitleOf(A.RunAnything), LaunchWords.RunAnythingHint(OtherwiseKey), offered, commands: true,
             Refusals.NothingToRunYet);
         ProjectSession asked = session;

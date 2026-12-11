@@ -5410,6 +5410,20 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             + $"mark each with DatabaseKinds.MarkSecrets:\n{string.Join("\n", found)}");
     }
 
+    /// <summary>A popup removes its chosen row on the keymap's Delete (ListKeys.Removes; a search popup's with nothing searched
+    /// for, through SearchPopup.Remove), so every popup takes one rule: a popup matching the Delete or Backspace key by hand
+    /// fails here, naming its line.</summary>
+    [Fact]
+    public void Every_popup_removes_its_chosen_row_on_the_keymaps_Delete()
+    {
+        Regex byHand = new(@"\bKey\.(?:Delete|Back)\b");
+        string[] found = [.. UiFiles().Where(f => f.Path.StartsWith("src/Passenger.App/", StringComparison.Ordinal)
+                && (f.Path.EndsWith("Popup.cs", StringComparison.Ordinal) || f.Text.Contains(": SearchPopup<", StringComparison.Ordinal)))
+            .SelectMany(f => byHand.Matches(f.Text).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}"))];
+        Assert.True(found.Length == 0, $"{found.Length} places in popups match Delete or Backspace by hand, so one popup removes a row on keys another "
+            + $"leaves to its search (a Mac's ⌘⌫, a lone ⌫): take the keymap's Delete through ListKeys.Removes or SearchPopup.Remove:\n{string.Join("\n", found)}");
+    }
+
     /// <summary>The other Passengers running are found by Updater.OthersRunning, each by its executable as the system started
     /// it: a look among the processes named Passenger made anywhere else in the App fails here, naming its line.</summary>
     [Fact]
