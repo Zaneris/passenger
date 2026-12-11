@@ -94,6 +94,18 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
 
     public DatabaseSource? Find(Guid id) => Sources.FirstOrDefault(s => s.Id == id);
 
+    /// <summary>The first connection listed that opens a database file (a canonical path); null where none does.</summary>
+    public DatabaseSource? Opening(string file) => Sources.FirstOrDefault(s => s.FileOpened is { } opened && PathNames.Same(opened, file));
+
+    /// <summary>The connections found, a database file of the folder (<see cref="DatabaseSource.IsFolderFile"/>) left out
+    /// where another listed connection opens it (a configuration naming it, one made by hand, another window's ask), so
+    /// each file is one connection, listed as what names it.</summary>
+    private IReadOnlyList<DatabaseSource> GiveWay(IReadOnlyList<DatabaseSource> listed)
+    {
+        HashSet<string> named = new(made.Concat(listed).Where(s => !s.IsFolderFile).Select(s => s.FileOpened).OfType<string>(), PathNames.Comparer);
+        return named.Count == 0 ? listed : [.. listed.Where(s => !s.IsFolderFile || !named.Contains(s.FileOpened!))];
+    }
+
     /// <summary>The files the found connections were read from, canonical.</summary>
     public IReadOnlyCollection<string> FoundFiles => [.. found.SelectMany(s => s.FoundAs?.Files ?? []).Distinct(PathNames.Comparer)];
 
@@ -695,6 +707,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
         UiThread.Check();
         (DatabaseSource kept, bool lasting) = Kept(source with { FoundWhere = null }, keepsOld: false);
         made.Add(kept);
+        found = GiveWay(found);
         Keep();
         TellWhereSecretsLast(kept, lasting);
         Changed?.Invoke(this, EventArgs.Empty);
@@ -740,6 +753,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
             found = [.. found.Where(s => s.Id != original.Id)];
             made.Add(changed);
         }
+        found = GiveWay(found);
         if (original.ConnectionString != changed.ConnectionString || original.Kind != changed.Kind || original.Tunnel != changed.Tunnel || original.SignIn != changed.SignIn)
         {
             connected.Remove(original.Id);
@@ -926,10 +940,16 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
     {
         finding = true;
         followAgain = false;
+        // The folder's database files listed now keep their kinds while their engines hold them unread.
+        Dictionary<string, DatabaseKind> known = new(PathNames.Comparer);
+        foreach (DatabaseSource file in found.Where(s => s.IsFolderFile))
+        {
+            known.TryAdd(file.FileOpened!, file.Kind);
+        }
         IReadOnlyList<DatabaseSource> read;
         try
         {
-            read = await DatabaseDiscovery.ReadAsync(reading, cancel);
+            read = await DatabaseDiscovery.ReadAsync(reading, known, cancel);
         }
         finally
         {
@@ -940,6 +960,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
         {
             return;
         }
+        IReadOnlyList<DatabaseSource> listed = found;
         List<DatabaseSource> before = [.. found];
         DatabaseSource[] fresh = [.. read.Where(s => !made.Any(m => m.Kind == s.Kind && m.ConnectionString == s.ConnectionString))];
         Guid?[] kept = new Guid?[fresh.Length];
@@ -962,9 +983,9 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
             }
         }
         IReadOnlyList<DatabaseSource> taken = [.. fresh.Select((s, at) => kept[at] is { } id ? s with { Id = id } : s)];
-        found = [.. taken.Concat(asked.Where(a => !made.Concat(taken).Any(s => s.Kind == a.Kind && s.ConnectionString == a.ConnectionString))).Select(Marked)];
+        found = GiveWay([.. taken.Concat(asked.Where(a => !made.Concat(taken).Any(s => s.Kind == a.Kind && s.ConnectionString == a.ConnectionString))).Select(Marked)]);
         connected.RemoveWhere(id => moved.Contains(id) || Find(id) is null);
-        LetGoOf([.. moved, .. before.Select(old => old.Id).Where(id => Find(id) is null)]);
+        LetGoOf([.. moved, .. listed.Select(old => old.Id).Where(id => Find(id) is null)]);
         if (quiet)
         {
             foreach (Guid gone in catalogs.Keys.Where(id => moved.Contains(id) || Find(id) is null).ToList())
@@ -995,7 +1016,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
 
     /// <summary>The connection reaching a database: one listed with its kind and connection string, else <paramref name="wanted"/>
     /// listed with those found, kept until the folder's end where <paramref name="lasting"/> (a running service's goes with
-    /// its run at the next refresh).</summary>
+    /// its run at the next refresh), the folder's own connection to its file giving way (<see cref="GiveWay"/>).</summary>
     public DatabaseSource Use(DatabaseSource wanted, bool lasting)
     {
         UiThread.Check();
@@ -1008,18 +1029,19 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
             asked.Add(wanted);
         }
         DatabaseSource added = Marked(wanted);
-        found = [.. found, added];
+        found = GiveWay([.. found, added]);
         Changed?.Invoke(this, EventArgs.Empty);
         return added;
     }
 
     /// <summary>The connection reaching the database a running program's command ran on, as its connection told it: one at
     /// its host and port (SQLite's at its file), else the one found for the program's project <paramref name="folder"/> that
-    /// opens a database of that name (a container's program names its server as only the containers reach it); null with none.</summary>
+    /// opens a database of that name (a container's program names its server as only the containers reach it); null with none.
+    /// A database file of the folder is none, giving way to one named for the program (<see cref="GiveWay"/>).</summary>
     public DatabaseSource? Reaching(DatabaseKind kind, string source, string database, string? folder)
     {
         UiThread.Check();
-        DatabaseSource[] kin = [.. Sources.Where(s => s.Kind == kind)];
+        DatabaseSource[] kin = [.. Sources.Where(s => s.Kind == kind && !s.IsFolderFile)];
         if (DatabaseKinds.IsFile(kind))
         {
             return kin.FirstOrDefault(s => PathNames.Same(DatabaseKinds.FileOf(kind, s.ConnectionString), source));

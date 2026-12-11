@@ -27,6 +27,8 @@ public sealed partial class PassengerTools
     {
         DatabaseController controller = window.Database;
         AgentCall.Say("Finding the folder's database connections");
+        // Looked at every 50 ms: the folder's database files are those its walk lists.
+        await Until(() => !Session.Index.IsWalking, IndexLimit, cancel);
         await window.DatabasesFoundAsync().WaitAsync(cancel);
         // Connections of one name are each listed, and found, by a name told apart from the others'.
         IReadOnlyList<DatabaseSource> sources = controller.Sources;

@@ -613,7 +613,7 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
       <trans-unit id="FoundInFolder">
         <source>found in the folder</source>
         <target state="translated" state-qualifier="leveraged-mt">trovata nella cartella</target>
-        <note>Where a connection was found: a DuckDB file in the open folder.</note>
+        <note>Where a connection was found: a database file (SQLite's or DuckDB's) in the open folder, which no settings name.</note>
       </trans-unit>
       <trans-unit id="FolderFiles">
         <source>Folder files</source>

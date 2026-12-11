@@ -31,6 +31,15 @@ public sealed record DatabaseSource(string Name, DatabaseKind Kind, string Folde
     /// <see cref="DuckDbFiles.Schema"/> in English, as agents and what is kept name it.</summary>
     public bool IsFolderFiles => Kind == DatabaseKind.DuckDb && Name == DuckDbFiles.Schema && Found == DatabaseWords.FoundInFolderFiles.English;
 
+    /// <summary>Whether it is a database file the open folder holds, found by its header (<see cref="DatabaseFiles"/>), which
+    /// gives way to another connection opening the same file.</summary>
+    public bool IsFolderFile => DatabaseKinds.IsFile(Kind) && Found == DatabaseWords.FoundInFolder.English;
+
+    /// <summary>The file a database file's connection opens, whole, a relative one from Passenger's own working folder as its
+    /// engine opens it; null for a server's, a database in memory and a URI.</summary>
+    internal string? FileOpened => DatabaseKinds.IsFile(Kind) && DatabaseKinds.FileOf(Kind, ConnectionString) is { Length: > 0 } file && file != ":memory:"
+        && !file.StartsWith("file:", StringComparison.OrdinalIgnoreCase) ? Path.GetFullPath(file) : null;
+
     /// <summary>Its name as a person reads it: the folder's files' in their words, any other its own.</summary>
     public Words Named => IsFolderFiles ? DatabaseWords.FolderFiles : Words.Verbatim(Name);
 

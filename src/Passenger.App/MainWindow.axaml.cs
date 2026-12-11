@@ -439,10 +439,22 @@ public partial class MainWindow : IdeWindow
     public Words? OpenFile(string path) => OpenFile(path, null);
 
     /// <summary>Opens a file as a person opened it (<paramref name="opened"/>), a Windows Forms form's file showing its design
-    /// or its code by how (<see cref="ShowFormAsOpened"/>); null once it is open, else why not, which the status bar says too.</summary>
+    /// or its code by how (<see cref="ShowFormAsOpened"/>), a database file of the folder opened whole shown in DB Deck
+    /// (<see cref="ShowDatabaseFileAsync"/>); null once it is open, else why not, which the status bar says too.</summary>
     public Words? OpenFile(string path, Navigation.OpenedAs? opened)
     {
         string full = PathNames.Canonical(Path.IsPathRooted(path) || session.Folder is not { } open ? path : Path.Combine(open, path));
+        if (opened == Navigation.OpenedAs.Whole && MayShowInDatabase(full))
+        {
+            IdeErrors.Observe(ShowDatabaseFileAsync(full));
+            return null;
+        }
+        return OpenInEditor(full, opened);
+    }
+
+    /// <summary>Opens a file by its canonical path in the editor, as <see cref="OpenFile(string, Navigation.OpenedAs?)"/> does.</summary>
+    private Words? OpenInEditor(string full, Navigation.OpenedAs? opened)
+    {
         if (Editors.Open(full) is { } problem)
         {
             status.Text = problem;

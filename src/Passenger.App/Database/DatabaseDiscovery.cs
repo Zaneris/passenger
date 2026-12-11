@@ -11,11 +11,15 @@ namespace Passenger.App.Database;
 
 internal static class DatabaseDiscovery
 {
-    internal static async Task<IReadOnlyList<DatabaseSource>> ReadAsync(ProjectSession session, CancellationToken cancel)
+    /// <summary>The folder's connections, none opened: those its settings, run environments and running services name, then
+    /// its own database files, one that cannot be read now taken as <paramref name="known"/> has it (by its canonical path).</summary>
+    internal static async Task<IReadOnlyList<DatabaseSource>> ReadAsync(ProjectSession session, IReadOnlyDictionary<string, DatabaseKind> known, CancellationToken cancel)
     {
         List<DatabaseSource> found = [];
         ProjectModel[] projects = [.. session.Projects];
         RunConfiguration[] configurations = [.. session.Configurations.All];
+        // The folder's files as its index lists them now; a walk landing later finds the connections again.
+        IReadOnlyList<string> listed = session.Folder is { } folder && session.Index.Root is { } root && PathNames.Same(root, folder) ? session.Index.Files : [];
         foreach (ProjectModel project in projects)
         {
             RunConfiguration?[] runs = [.. configurations.Where(r => !r.IsContainer && PathNames.Same(r.Project, project.Path))];
@@ -101,12 +105,11 @@ internal static class DatabaseDiscovery
             }
         }
 
-        // The folder's own DuckDB files, and its Parquet and CSV files, which a DuckDB in memory reads where none is there.
+        // The folder's own database files, and its Parquet and CSV files, which a DuckDB in memory reads where none is there.
         if (session.Folder is { } open)
         {
-            (IReadOnlyList<string> databases, bool files) = await BackgroundWork.Run(() => DuckDbFiles.In(open), cancel);
-            found.AddRange(databases.Select(d => new DatabaseSource(Path.GetFileName(d), DatabaseKind.DuckDb, open) { ConnectionString = $"Data Source={d}", FoundWhere = DatabaseWords.FoundInFolder })
-                .Where(d => !found.Any(s => s.Kind == d.Kind && s.ConnectionString == d.ConnectionString)));
+            (IReadOnlyList<(string Path, DatabaseKind Kind)> databases, bool files) = await BackgroundWork.Run(() => DatabaseFiles.In(open, listed, known), cancel);
+            found.AddRange(databases.Select(d => DatabaseFiles.Source(open, d.Path, d.Kind)));
             if (files && !found.Any(s => s.Kind == DatabaseKind.DuckDb))
             {
                 found.Add(new DatabaseSource(DuckDbFiles.Schema, DatabaseKind.DuckDb, open) { ConnectionString = "Data Source=:memory:", FoundWhere = DatabaseWords.FoundInFolderFiles });

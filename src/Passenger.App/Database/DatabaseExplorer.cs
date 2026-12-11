@@ -67,6 +67,12 @@ public sealed class DatabaseNode(DatabaseNodeKind kind, string title, int depth,
     /// <summary>A connection's mark as it stands, which its row shows.</summary>
     public DatabaseMark Mark { get => mark; set => Set(ref mark, value); }
 
+    /// <summary>Why a connection waits before it opens (the folder not trusted yet), which its row shows greyed, its tip saying
+    /// so; null where it may open.</summary>
+    public Words? Waits { get => waits; set => Set(ref waits, value); }
+
+    private Words? waits;
+
     /// <summary>The table or view it names, for a table's or view's row.</summary>
     public DatabaseTable? Table => Kind is DatabaseNodeKind.Table or DatabaseNodeKind.View ? new DatabaseTable(Schema, Object) : null;
 
@@ -106,6 +112,7 @@ public sealed class DatabaseExplorer : DockPanel
 {
     private readonly DatabaseController controller;
     private readonly Func<DatabaseSource, Words?> refused;
+    private readonly Func<DatabaseSource, Words?> waits;
     private readonly TextBox search = SearchBox.Finding(DatabaseWords.FilterObjects);
     private readonly TreeList list = new() { Name = "DatabaseTree", Classes = { StyleClasses.Tree } };
     private readonly TreeRows<DatabaseNode> rows = [];
@@ -118,12 +125,15 @@ public sealed class DatabaseExplorer : DockPanel
     private List<DatabaseNode> roots = [];
 
     /// <param name="refused">Why a connection may not be opened, or null where it may.</param>
+    /// <param name="waits">Why a connection waits whoever asks (<see cref="DatabaseNode.Waits"/>), or null where it does not.</param>
     /// <param name="item">A row menu's item for one of the window's actions, as it runs on the chosen row.</param>
     /// <param name="whyNot">Why one of the window's actions cannot run on the chosen row now, or null where it can.</param>
-    public DatabaseExplorer(DatabaseController controller, Func<DatabaseSource, Words?> refused, Func<string, MenuItem> item, Func<string, Words?> whyNot)
+    public DatabaseExplorer(DatabaseController controller, Func<DatabaseSource, Words?> refused, Func<DatabaseSource, Words?> waits, Func<string, MenuItem> item,
+        Func<string, Words?> whyNot)
     {
         this.controller = controller;
         this.refused = refused;
+        this.waits = waits;
         this.item = item;
         this.whyNot = whyNot;
         search.Name = "DatabaseSearch";
@@ -201,6 +211,9 @@ public sealed class DatabaseExplorer : DockPanel
         signingIn.Say(asked);
         copyCode.Text = code;
     }
+
+    /// <summary>The folder's trust changed: each connection's row greyed, or no longer, as it now waits.</summary>
+    public void FollowTrust() => Show();
 
     /// <summary>Chooses a row.</summary>
     public void Choose(DatabaseNode node)
@@ -518,6 +531,7 @@ public sealed class DatabaseExplorer : DockPanel
         foreach ((DatabaseNode root, DatabaseSource source) in wanted.Zip(controller.Sources))
         {
             root.Mark = source.Mark;
+            root.Waits = waits(source);
             if (root.Source.Mark != source.Mark)
             {
                 Remark(root, source.Mark);
@@ -613,7 +627,8 @@ public sealed class DatabaseExplorer : DockPanel
         {
             ShrinkingRow.SetKeepsWidth(kept, true);
         }
-        ShrinkingRow line = new() { Height = ListRow.Height, Children = { glyphs, text, production, readOnly, detail } };
+        // Transparent so the pointer anywhere along the row meets a greyed connection's tip.
+        ShrinkingRow line = new() { Height = ListRow.Height, Background = Brushes.Transparent, Children = { glyphs, text, production, readOnly, detail } };
         glyphs.ChevronPressed += (_, e) =>
         {
             if (line.DataContext is DatabaseNode node)
@@ -629,6 +644,10 @@ public sealed class DatabaseExplorer : DockPanel
             glyphs.Turned = node.IsExpanded;
             glyphs.IconKey = node.IconKey;
             ShownWords.Set(text, TextBlock.TextProperty, node.Said ?? Words.Verbatim(ContainerSecrets.InSaid(node.Title)));
+            // A connection that waits is listed greyed, its tip saying why, as a choice that cannot be taken is.
+            Words? waiting = node.Kind == DatabaseNodeKind.Connection ? node.Waits : null;
+            text.Classes.Set(StyleClasses.Muted, waiting is not null);
+            ShownWords.Set(line, ToolTip.TipProperty, waiting);
             ShownWords.Set(detail, TextBlock.TextProperty, ContainerSecrets.InSaid(node.Detail));
             detail.IsVisible = !node.Detail.IsEmpty;
             production.IsVisible = node.Kind == DatabaseNodeKind.Connection && node.Mark == DatabaseMark.Production;

@@ -1123,6 +1123,81 @@ public sealed partial class DatabaseTests
                     () => string.Join("; ", told));
                 Assert.Equal("id,item,count\n3,washer,9\n", File.ReadAllText(Path.Combine(duckFiles, "washers.csv")).ReplaceLineEndings("\n"));
             });
+            Flow.Step("a database file no settings name is found by its header as it comes, moves and goes, an agent reads it, and opened from the Explorer "
+                + "or Go to File it shows in DB Deck down to its tables, a file only named like one opening as text", () =>
+            {
+                string Named() => string.Join(", ", window.Database.Sources.Select(s => $"{s.Name} ({s.Kind}, {s.Found})"));
+                string weatherFile = Path.Combine(PathNames.Canonical(folder), "data", "weather.db");
+                Directory.CreateDirectory(Path.GetDirectoryName(weatherFile)!);
+                using (SqliteConnection made = new($"Data Source={weatherFile};Pooling=False"))
+                {
+                    made.Open();
+                    using SqliteCommand create = made.CreateCommand();
+                    create.CommandText = "CREATE TABLE forecast (day TEXT PRIMARY KEY, high REAL); INSERT INTO forecast VALUES ('mon', 21.5), ('tue', 19);";
+                    create.ExecuteNonQuery();
+                }
+                // DuckDB's file by its header whatever its name, and a file named like a database that holds none.
+                using (DuckDB.NET.Data.DuckDBConnection ledger = new($"Data Source={Path.Combine(folder, "ledger.db")}"))
+                {
+                    ledger.Open();
+                    using DuckDB.NET.Data.DuckDBCommand create = ledger.CreateCommand();
+                    create.CommandText = "CREATE TABLE entries (id INTEGER);";
+                    create.ExecuteNonQuery();
+                }
+                TestFolders.Write(folder, "notes.db", "Not a database, though named like one.\n");
+                Ui.WaitFor(() => window.Database.Sources.Any(s => s.Name == "data/weather.db") && window.Database.Sources.Any(s => s.Name == "ledger.db"),
+                    () => $"data/weather.db and ledger.db among DB Deck's connections, no Refresh asked: {Named()}");
+                DatabaseSource weather = window.Database.Sources.Single(s => s.Name == "data/weather.db");
+                Assert.Equal((DatabaseKind.Sqlite, "found in the folder"), (weather.Kind, weather.Found));
+                Assert.Equal(DatabaseKind.DuckDb, window.Database.Sources.Single(s => s.Name == "ledger.db").Kind);
+                Assert.True(!window.Database.Sources.Any(s => s.Name == "notes.db") && window.Database.Sources.Count(s => s.Database == "shop.db") == 1,
+                    $"DB Deck listed a file named like a database that holds none, or shop.db, which the settings name, twice: {Named()}");
+
+                // An agent reads it as DB Deck lists it.
+                Passenger.App.Mcp.PassengerTools tools = new(window);
+                Assert.Contains(Assert.IsType<Passenger.App.Mcp.DatabaseConnections>(Ui.Await(tools.Database(), "the agent's list of connections")).Connections,
+                    c => c is { Name: "data/weather.db", Kind: "SQLite", Found: "found in the folder" });
+                Assert.True(Ui.Await(tools.Database(connection: "data/weather.db", sql: "SELECT count(*) AS days FROM forecast"), "the agent's read of data/weather.db")
+                    is Passenger.App.Mcp.DatabaseQueryResult[] and [{ Error: null, Sets: [{ Rows: [["2"]] }] }], "The agent's read of data/weather.db counted no two days");
+
+                // A double click on its row in the Explorer shows DB Deck down to its tables, never its bytes in an editor.
+                window.ExplorerView.Reveal(weatherFile);
+                Ui.Settle();
+                Ui.DoubleClick(Ui.Row(window.ExplorerView, window.ExplorerView.Tree.Rows.First(r => r.Path is { } path && PathNames.Same(path, weatherFile))));
+                Ui.WaitFor(() => Explorer(window).Chosen is { Kind: DatabaseNodeKind.Connection, IsExpanded: true } chosen && chosen.Source.Id == weather.Id
+                    && Explorer(window).Rows.Any(r => r.Kind == DatabaseNodeKind.Table && r.Title == "forecast" && r.Source.Id == weather.Id),
+                    () => $"data/weather.db chosen in DB Deck, open down to its forecast table ({window.Status}; {window.Database.Said})");
+                Assert.DoesNotContain(window.EditorArea.Documents, d => PathNames.Same(d.Path, weatherFile));
+                // Go to File's Enter on a DuckDB file does the same, through its schema.
+                DatabaseSource stock = window.Database.Sources.Single(s => s.Name == "stock.duckdb");
+                DatabaseNode stockRow = Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Source.Id == stock.Id);
+                if (stockRow.IsExpanded)
+                {
+                    Ui.Await(Explorer(window).ToggleAsync(stockRow), "stock.duckdb to close");
+                }
+                Explorer(window).Forget(stock);
+                Ui.Press(window, Ui.Shortcut(AppActions.GoToFile));
+                window.KeyTextInput("stock.duckdb");
+                Ui.Settle();
+                Ui.Press(window, "ENTER");
+                Ui.WaitFor(() => Explorer(window).Chosen == stockRow && stockRow.IsExpanded
+                    && Explorer(window).Rows.Any(r => r.Kind == DatabaseNodeKind.Table && r.Title == "stock" && r.Source.Id == stock.Id),
+                    () => $"stock.duckdb chosen in DB Deck, open down to its stock table ({window.Status}; {window.Database.Said})");
+                Assert.DoesNotContain(window.EditorArea.Documents, d => d.Path.EndsWith("stock.duckdb", StringComparison.Ordinal));
+                string notes = Path.Combine(PathNames.Canonical(folder), "notes.db");
+                window.ExplorerView.Reveal(notes);
+                Ui.Settle();
+                Ui.DoubleClick(Ui.Row(window.ExplorerView, window.ExplorerView.Tree.Rows.First(r => r.Path is { } path && PathNames.Same(path, notes))));
+                Ui.WaitFor(() => window.EditorArea.Active?.Path is { } shown && PathNames.Same(shown, notes), "notes.db, no database, opened in the editor");
+
+                // Moved and deleted, it is followed with no Refresh asked.
+                File.Move(weatherFile, Path.Combine(Path.GetDirectoryName(weatherFile)!, "forecast.db"));
+                Ui.WaitFor(() => window.Database.Sources.Any(s => s.Name == "data/forecast.db") && window.Database.Sources.All(s => s.Name != "data/weather.db"),
+                    () => $"data/weather.db, moved to data/forecast.db, followed in DB Deck: {Named()}");
+                File.Delete(Path.Combine(Path.GetDirectoryName(weatherFile)!, "forecast.db"));
+                File.Delete(Path.Combine(folder, "ledger.db"));
+                Ui.WaitFor(() => window.Database.Sources.All(s => s.Name is not ("data/forecast.db" or "ledger.db")), () => $"data/forecast.db and ledger.db, deleted, gone from DB Deck: {Named()}");
+            });
             Flow.Step("a release downloads DuckDB's engine as a DuckDB connection first opens, checked against its SHA256SUMS, a wrong one refused and Stop ending one, and keeps it", () =>
             {
                 string carried = DuckDbNative.Default(Passenger.App.Updates.ReleaseFeed.Default).CarriedLibrary ?? throw new Xunit.Sdk.XunitException("This build carries no DuckDB engine for its stand-in release to serve");
@@ -1403,11 +1478,13 @@ public sealed partial class DatabaseTests
                 TestFolders.Write(folder, "appsettings.json", File.ReadAllText(settingsFile).Replace("\"Added\":\"Data Source=renamed.db\",\n", string.Empty, StringComparison.Ordinal));
                 Ui.WaitFor(() => window.Database.Sources.All(s => s.Name != "Added"), () => $"Added, taken out of appsettings.json, gone from DB Deck's connections: {Named()}");
             });
-            Flow.Step("a DuckDB connection marked read-only reads in DuckDB's read-only transaction, the person's other connection to its file writing beside it, and a DuckDB file they may not write opens read-only", () =>
+            Flow.Step("a DuckDB connection marked read-only reads in DuckDB's read-only transaction, the person's other connection to its file writing beside it, "
+                + "the folder's own connection to the file giving way to the settings naming it, and a DuckDB file they may not write opens read-only", () =>
             {
-                // A second connection to the folder's DuckDB file, by a setting of its own, and a DuckDB file no one may write.
+                // Two connections to the folder's DuckDB file, by settings of their own, and a DuckDB file no one may write.
                 string settingsFile = Path.Combine(folder, "appsettings.json");
-                TestFolders.Write(folder, "appsettings.json", File.ReadAllText(settingsFile).Replace("\"Shop\":", "\"Stock\":\"Data Source=stock.duckdb;threads=2\",\n\"Shop\":", StringComparison.Ordinal));
+                TestFolders.Write(folder, "appsettings.json", File.ReadAllText(settingsFile).Replace("\"Shop\":",
+                    "\"Stock\":\"Data Source=stock.duckdb;threads=2\",\n\"Stocking\":\"Data Source=stock.duckdb\",\n\"Shop\":", StringComparison.Ordinal));
                 string frozen = Path.Combine(folder, "frozen.duckdb");
                 using (DuckDB.NET.Data.DuckDBConnection made = new($"Data Source={frozen}"))
                 {
@@ -1419,8 +1496,9 @@ public sealed partial class DatabaseTests
                 Writable(frozen, false);
                 try
                 {
-                    Ui.WaitFor(() => window.Database.Sources.Any(s => s.Name == "Stock") && window.Database.Sources.Any(s => s.Name == "frozen.duckdb"),
-                        () => $"Stock and frozen.duckdb among DB Deck's connections: {string.Join(", ", window.Database.Sources.Select(s => s.Name))}");
+                    Ui.WaitFor(() => window.Database.Sources.Any(s => s.Name == "Stock") && window.Database.Sources.Any(s => s.Name == "Stocking")
+                        && window.Database.Sources.Any(s => s.Name == "frozen.duckdb") && window.Database.Sources.All(s => s.Name != "stock.duckdb"),
+                        () => $"Stock, Stocking and frozen.duckdb among DB Deck's connections, the folder's stock.duckdb no more: {string.Join(", ", window.Database.Sources.Select(s => s.Name))}");
                     foreach (string name in (string[])["Stock", "frozen.duckdb"])
                     {
                         Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == name));
@@ -1437,13 +1515,13 @@ public sealed partial class DatabaseTests
                     Assert.True(reading.Results is [{ Error: null, Sets: [_] }], reading.Said.English);
                     long before = long.Parse(reading.Results[0].Sets[0].Cell(0, 0), System.Globalization.CultureInfo.InvariantCulture);
 
-                    DatabaseSource own = window.Database.Sources.Single(s => s.Name == "stock.duckdb");
+                    DatabaseSource own = window.Database.Sources.Single(s => s.Name == "Stocking");
                     Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Source.Id == own.Id));
                     Assert.True(window.Perform(AppActions.DatabaseConsole), "Open Query Console did not run");
-                    Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console is { Connection: { } id } && id == own.Id, "stock.duckdb's console");
+                    Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console is { Connection: { } id } && id == own.Id, "Stocking's console");
                     SqlConsole writing = window.EditorArea.ActiveGroup.Console!.Console!;
                     Run(window, "INSERT INTO stock VALUES (9, 'clip', 2)");
-                    Assert.True(writing.Results is [{ Error: null }], $"stock.duckdb's console could not write while a read-only connection to its file held it open: {writing.Said.English}");
+                    Assert.True(writing.Results is [{ Error: null }], $"Stocking's console could not write while a read-only connection to its file held it open: {writing.Said.English}");
 
                     // The read-only console reads what was written since, and refuses a change.
                     Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Source.Id == stock.Id));
@@ -1475,6 +1553,55 @@ public sealed partial class DatabaseTests
                     {
                         File.SetUnixFileMode(file, UnixFileMode.UserRead | UnixFileMode.GroupRead | UnixFileMode.OtherRead | (writable ? UnixFileMode.UserWrite : UnixFileMode.None));
                     }
+                }
+            });
+            Flow.Step("a folder not trusted lists its database file greyed, its tip saying why, opened from the Explorer chosen and refused so, until the folder is trusted", () =>
+            {
+                string untrusted = PathNames.Canonical(TestFolders.Create("database-untrusted-"));
+                string weather = Path.Combine(untrusted, "weather.db");
+                using (SqliteConnection made = new($"Data Source={weather};Pooling=False"))
+                {
+                    made.Open();
+                    using SqliteCommand create = made.CreateCommand();
+                    create.CommandText = "CREATE TABLE forecast (day TEXT PRIMARY KEY, high REAL);";
+                    create.ExecuteNonQuery();
+                }
+                using IDisposable asked = WorkspaceTrust.Ask(untrusted);
+                MainWindow held = Open(untrusted, TestFolders.Create("database-untrusted-settings-"));
+                try
+                {
+                    Ui.WaitFor(() => held.AskingTrust is { IsVisible: true }, "the trust question");
+                    Ui.ClickButton(held.AskingTrust!, WorkspaceTrustDialog.Untrusted);
+                    held.ShowToolWindow(ToolWindowIds.Database);
+                    Ui.WaitFor(() => held.Database.Discovered && !held.Database.Busy && held.Database.Sources.Any(s => s.Name == "weather.db"),
+                        () => $"weather.db among DB Deck's connections in a folder not trusted: {held.Database.Said}");
+                    DatabaseNode row = held.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "weather.db");
+                    ListBox tree = held.DatabaseExplorer.GetVisualDescendants().OfType<ListBox>().Single(l => l.Name == "DatabaseTree");
+                    Ui.Settle();
+                    Control shown = Ui.Row(tree, row);
+                    Assert.True(shown.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == "weather.db").Classes.Contains(StyleClasses.Muted)
+                        && shown.GetVisualDescendants().OfType<Control>().FirstOrDefault(c => ToolTip.GetTip(c) is not null) is { } tipped
+                        && Ui.WordsOf(tipped, ToolTip.TipProperty) == Refusals.Untrusted.English,
+                        "weather.db's row in a folder not trusted is not greyed, its tip saying why");
+
+                    // Opened from the Explorer, its row is chosen and its opening refused, saying why.
+                    held.ExplorerView.Reveal(weather);
+                    Ui.Settle();
+                    Ui.DoubleClick(Ui.Row(held.ExplorerView, held.ExplorerView.Tree.Rows.First(r => r.Path is { } path && PathNames.Same(path, weather))));
+                    Ui.WaitFor(() => held.DatabaseExplorer.Chosen == row && held.Status == Refusals.Untrusted.Shown,
+                        () => $"weather.db chosen in DB Deck, its opening refused as the folder is not trusted ({held.Status})");
+                    Assert.False(row.IsExpanded || held.Database.IsConnected(row.Source), "weather.db opened in a folder not trusted");
+                    Assert.DoesNotContain(held.EditorArea.Documents, d => PathNames.Same(d.Path, weather));
+
+                    // Trusted, its row is no longer greyed and opens.
+                    Ui.ClickButton(held, held.Actions[AppActions.TrustFolder]!.Title.English);
+                    Ui.WaitFor(() => row.Waits is null, "weather.db's row no longer greyed once the folder is trusted");
+                    Open(held, "weather.db");
+                    Assert.Contains(held.DatabaseExplorer.Rows, r => r.Title == "Tables");
+                }
+                finally
+                {
+                    held.Close();
                 }
             });
         }

@@ -24,7 +24,7 @@ public partial class MainWindow
         DatabaseController controller = database = new DatabaseController(work, said => status.Text = said, why => Refuse(why)) { ByAgent = () => AgentActs };
         Docking.ToolWindow shown = new(ToolWindowIds.Database, ToolWindowTitles.Database, IconKeys.Database, () =>
         {
-            DatabaseExplorer view = databaseExplorer = new DatabaseExplorer(controller, WhyNotOpened, id => RowMenuItem(id, DatabaseContext),
+            DatabaseExplorer view = databaseExplorer = new DatabaseExplorer(controller, WhyNotOpened, WhyNotTrusted, id => RowMenuItem(id, DatabaseContext),
                 id => actions!.WhyNot(id, DatabaseContext()));
             view.ActionRequested += (_, action) => Request(action, DatabaseContext());
             ActionButtons.ShowMarked(view, actions!);
@@ -368,10 +368,13 @@ public partial class MainWindow
     private void FollowSqlConsoles() => assist.SqlLive = document => database?.ConsoleOf(document.Path) is { Connection: { } id } && database.Find(id) is { } source
         ? (source.Kind, database.CatalogOf(source)) : null;
 
-    /// <summary>Why a connection may not be opened: one the folder's own files name waits for the folder to be trusted, and
-    /// an agent connects one only where <see cref="WhyNotAgentsConnection"/> lets it.</summary>
-    internal Words? WhyNotOpened(DatabaseSource source) => source.Found is not null && session.Folder is not null && !session.Trusted ? Refusals.Untrusted
-        : AgentActs ? WhyNotAgentsConnection(source) : null;
+    /// <summary>Why a connection may not be opened: one the folder's own files name waits for the folder to be trusted
+    /// (<see cref="WhyNotTrusted"/>), and an agent connects one only where <see cref="WhyNotAgentsConnection"/> lets it.</summary>
+    internal Words? WhyNotOpened(DatabaseSource source) => WhyNotTrusted(source) ?? (AgentActs ? WhyNotAgentsConnection(source) : null);
+
+    /// <summary>Why a connection the folder's own files name (its settings, a database file it holds) waits: the folder is
+    /// not trusted yet, which DB Deck's row says greyed.</summary>
+    private Words? WhyNotTrusted(DatabaseSource source) => source.Found is not null && session.Folder is not null && !session.Trusted ? Refusals.Untrusted : null;
 
     /// <summary>Why an agent may not connect a connection: one an agent's call wrote into the file it was found in
     /// (<see cref="Mcp.AgentReach.WroteAnew"/>) may reach a server the agent chose with the person's credentials, so it waits
@@ -1352,7 +1355,7 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Shows a connection another window uses in DB Deck and opens its row as a click would, the folder's
+    /// <summary>Shows a connection another window uses in DB Deck, chosen, and opens its row as a click would, the folder's
     /// connections found first: one listed with its connection string taken, else <paramref name="wanted"/> listed beside them
     /// (until the folder's end where <paramref name="lasting"/>). Why not once refused, said.</summary>
     internal async Task<(DatabaseSource? Used, Words? Why)> ShowDatabaseOfAsync(DatabaseSource wanted, bool lasting)
@@ -1366,20 +1369,77 @@ public partial class MainWindow
             return (null, Refusals.SolutionClosed);
         }
         DatabaseSource used = controller.Use(wanted, lasting);
-        if (WhyNotOpened(used) is { } why)
-        {
-            Refuse(why);
-            return (null, why);
-        }
-        if (DatabaseExplorer.Rows.FirstOrDefault(r => r.Kind == DatabaseNodeKind.Connection && r.Source.Id == used.Id) is { } row)
+        Words? why = await OpenConnectionRowAsync(used);
+        return (why is null ? used : null, why);
+    }
+
+    /// <summary>A connection listed in DB Deck chosen, and its row opened as a click would; why not once refused, said.</summary>
+    private async Task<Words?> OpenConnectionRowAsync(DatabaseSource source)
+    {
+        DatabaseNode? row = DatabaseExplorer.Rows.FirstOrDefault(r => r.Kind == DatabaseNodeKind.Connection && r.Source.Id == source.Id);
+        if (row is not null)
         {
             DatabaseExplorer.Choose(row);
-            if (!row.IsExpanded)
+        }
+        if (WhyNotOpened(source) is { } why)
+        {
+            Refuse(why);
+            return why;
+        }
+        if (row is { IsExpanded: false })
+        {
+            await DatabaseExplorer.ToggleAsync(row);
+        }
+        return null;
+    }
+
+    /// <summary>Whether a file opened whole (from the Explorer, Go to File, a drop) may be a database file of the open folder,
+    /// which DB Deck shows (<see cref="ShowDatabaseFileAsync"/>), its header read first.</summary>
+    private bool MayShowInDatabase(string file) => database is not null && session.Folder is { } folder && PathNames.IsUnder(file, folder)
+        && DatabaseFiles.MayBe(PathNames.Below(file, folder));
+
+    /// <summary>A file of the folder opened whole shown in DB Deck where a connection listed opens it or its header says it is
+    /// a database (else in the editor, as any other file): the connection that opens it chosen, a configuration's where one
+    /// names it, else the folder's own, and opened down to its tables, as a click on each row would; why not, said.</summary>
+    private async Task ShowDatabaseFileAsync(string file)
+    {
+        ProjectSession asked = session;
+        DatabaseController controller = Database;
+        DatabaseKind? kind = controller.Opening(file)?.Kind ?? await BackgroundWork.Run(() => DatabaseFiles.KindOf(file));
+        if (session != asked || session.Folder is not { } folder)
+        {
+            return;
+        }
+        if (kind is not { } read)
+        {
+            OpenInEditor(file, Navigation.OpenedAs.Whole);
+            return;
+        }
+        ShowToolWindow(ToolWindowIds.Database);
+        await DatabasesFoundAsync();
+        if (session != asked)
+        {
+            return;
+        }
+        DatabaseSource source = controller.Opening(file) ?? controller.Use(DatabaseFiles.Source(folder, file, read), lasting: false);
+        if (await OpenConnectionRowAsync(source) is not null
+            || DatabaseExplorer.Rows.FirstOrDefault(r => r.Kind == DatabaseNodeKind.Connection && r.Source.Id == source.Id) is not { IsExpanded: true } row)
+        {
+            return;
+        }
+        // A DuckDB file's tables stand in its schema, the one beside the folder's files; SQLite's under the file itself.
+        DatabaseNode within = row.Children?.FirstOrDefault(c => c.Kind == DatabaseNodeKind.Schema && c.Schema != DuckDbFiles.Schema) ?? row;
+        foreach (DatabaseNode? down in (DatabaseNode?[])[within == row ? null : within, within.Children?.FirstOrDefault(c => c.Kind == DatabaseNodeKind.Group && c.Said == DatabaseWords.TablesGroup)])
+        {
+            if (down is { IsExpanded: false })
             {
-                await DatabaseExplorer.ToggleAsync(row);
+                await DatabaseExplorer.ToggleAsync(down);
             }
         }
-        return (used, null);
+        if (DatabaseExplorer.Rows.Contains(row))
+        {
+            DatabaseExplorer.Choose(row);
+        }
     }
 
     /// <summary>Ends once the folder's connections are found as the folder now stands: found first where they never were, or
@@ -1446,6 +1506,15 @@ public partial class MainWindow
         next.ProjectsEvaluated += (_, _) => Rediscover();
         next.WorkspaceChanged += (_, _) => Rediscover();
         next.Secrets.Changed += _ => Rediscover();
+        // The folder's database files, and the files DuckDB reads, are those its index lists, as they come and go.
+        next.Index.Walked += (_, _) => Rediscover();
+        next.Index.Changed += (_, change) =>
+        {
+            if (change.Came.Concat(change.Gone).Any(DatabaseFiles.Concerns))
+            {
+                Rediscover();
+            }
+        };
 
         void Rediscover()
         {
@@ -1479,16 +1548,17 @@ public partial class MainWindow
     }
 
     /// <summary>Files changed on disk among those DB Deck finds connections in: a file a found connection was read from, a
-    /// project's settings file or launch profiles, a DuckDB file or a file DuckDB reads come or gone; never a finding for
-    /// any other change.</summary>
+    /// project's settings file or launch profiles, a file that may be a database written where no connection opens it yet
+    /// (its header written after it came); never a finding for any other change, a database file come or gone heard from
+    /// the folder's index (<see cref="BindDatabase"/>).</summary>
     private void DatabaseFilesChanged(FolderChanges changes)
     {
-        if (database is not { } controller)
+        if (database is not { } controller || Folder is not { } folder)
         {
             return;
         }
         if (changes.Lost || changes.LaunchProfiles || changes.Paths.Any(p => AppSettingsFiles.Is(p) || controller.ReadFrom(p))
-            || changes.ComeOrGone.Any(p => PathNames.HasExtension(p, [".duckdb"]) || DuckDbFiles.Reads(p)))
+            || changes.Written.Any(p => DatabaseFiles.MayBe(PathNames.Below(p, folder)) && controller.Opening(p) is null))
         {
             DatabasesMayHaveMoved();
         }

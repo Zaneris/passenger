@@ -84,6 +84,8 @@ public partial class MainWindow
             FindTests();
             nuget?.SayEmpty();
             ShowUncheckedProblems();
+            // DB Deck's connections the folder's files name wait for its trust, their rows greyed meanwhile.
+            databaseExplorer?.FollowTrust();
             UpdateStatus();
         }
         ShowTrust();

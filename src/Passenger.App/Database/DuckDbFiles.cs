@@ -26,27 +26,6 @@ public static class DuckDbFiles
     /// <summary>Whether a file of the folder lies in it once its links are followed, as DuckDB judges what it reads.</summary>
     private static bool Inside(string file, string folder) => PathNames.IsUnder(PathNames.Canonical(file), PathNames.Canonical(folder));
 
-    /// <summary>The folder's DuckDB database files, by their full paths, and whether it holds a file DuckDB reads as a table,
-    /// from one walk past build output, dependencies and hidden folders.</summary>
-    public static (IReadOnlyList<string> Databases, bool Files) In(string folder)
-    {
-        if (!Directory.Exists(folder))
-        {
-            return ([], false);
-        }
-        List<string> databases = [];
-        bool files = false;
-        foreach (string file in PathNames.FilesUnder(folder, ProjectFolders.Enters).SelectMany(f => f.Files).Take(Most * 20))
-        {
-            if (PathNames.HasExtension(file, [".duckdb"]) && databases.Count < Most)
-            {
-                databases.Add(file);
-            }
-            files = files || Reads(file) && Inside(file, folder);
-        }
-        return (databases, files);
-    }
-
     /// <summary>A listed file's full path in the folder, canonical as DuckDB's lock names the folder.</summary>
     public static string PathOf(string folder, string relative) => Path.GetFullPath(Path.Join(PathNames.Canonical(folder), relative));
 

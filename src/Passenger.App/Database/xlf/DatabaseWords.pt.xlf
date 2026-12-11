@@ -613,7 +613,7 @@ Gravar e Confirmar envia as alterações das tabelas e confirma as transações;
       <trans-unit id="FoundInFolder">
         <source>found in the folder</source>
         <target state="translated" state-qualifier="leveraged-mt">encontrada na pasta</target>
-        <note>Where a connection was found: a DuckDB file in the open folder.</note>
+        <note>Where a connection was found: a database file (SQLite's or DuckDB's) in the open folder, which no settings name.</note>
       </trans-unit>
       <trans-unit id="FolderFiles">
         <source>Folder files</source>
