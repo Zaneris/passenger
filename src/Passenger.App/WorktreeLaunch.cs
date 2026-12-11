@@ -53,18 +53,13 @@ public static class WorktreeLaunch
     public static MainWindow? WindowOn(IReadOnlyList<string> worktrees, IEnumerable<MainWindow> windows) =>
         windows.FirstOrDefault(w => w.Vcs.Repository?.Root is { } top && worktrees.Any(t => PathNames.Same(t, top)));
 
-    /// <summary>The worktree of <paramref name="worktrees"/> a path is in, or null where it is in none: a worktree may lie
-    /// inside another's folder, so the path's own is the innermost.</summary>
-    public static string? TopOf(string path, IReadOnlyList<string> worktrees) =>
-        worktrees.Where(w => PathNames.Within(path, w)).MaxBy(w => w.Length);
-
     /// <summary>The solution or project in <paramref name="worktree"/> at the path of the newest recent one in a worktree of
     /// the repository, or null where none is recent or the worktree has none there.</summary>
     private static string? FromRecent(string worktree, IReadOnlyList<string> worktrees, RecentSolutionsState? recent)
     {
         foreach ((string path, RecentSolution _) in recent?.Newest() ?? [])
         {
-            if (WorkspaceModel.Opens(path) && TopOf(path, worktrees) is { } top)
+            if (WorkspaceModel.Opens(path) && Worktrees.Holding(path, worktrees) is { } top)
             {
                 return MoreThanFolder(MainWindow.SameInWorktree(path, top, worktree), worktree);
             }

@@ -339,7 +339,7 @@ public static class PassengerApp
         string? place = launch.Folder ?? (launch.Files.Count > 0 ? Path.GetDirectoryName(launch.Files[0]) : null);
         // A worktree may lie inside another's folder, and a window on that one is on another checkout.
         MainWindow? holding = launch.Worktrees is { } trees ? Open
-            .Where(w => w.TakesLaunches && w.FolderHeld is { } held && WorktreeLaunch.TopOf(held, trees) is { } top && PathNames.Same(top, place!))
+            .Where(w => w.TakesLaunches && w.FolderHeld is { } held && Passenger.Vcs.Worktrees.Holding(held, trees) is { } top && PathNames.Same(top, place!))
             .MinBy(w => w.FolderHeld!.Length)
             : place is null ? from : Open
             .Where(w => w.TakesLaunches && w.FolderHeld is { } held && PathNames.Within(place, held))

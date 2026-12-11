@@ -147,6 +147,11 @@ public sealed partial class Git
 /// <summary>What git says of working trees, read apart from any git.</summary>
 public static class Worktrees
 {
+    /// <summary>The working tree of <paramref name="folders"/> a path is in or is, or null where it is in none: one may lie
+    /// inside another's folder, as agents make them under a dot folder, so the path's own is the innermost. Canonical paths.</summary>
+    public static string? Holding(string path, IEnumerable<string> folders) =>
+        folders.Where(folder => PathNames.Within(path, folder)).MaxBy(folder => folder.Length);
+
     /// <summary>When each linked working tree was made, by its folder: git keeps no date, but writes the gitdir file it keeps
     /// for one (worktrees/NAME/gitdir in its common folder, naming the working tree's .git) as it adds it, and again only as
     /// it moves or repairs it, never for a commit, a status or a checkout there. None for one whose file cannot be read or

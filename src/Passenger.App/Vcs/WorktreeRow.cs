@@ -13,17 +13,18 @@ public sealed record WorktreeRow(Words Label, Words Detail, WorktreeInfo Worktre
     /// counting for the nested one alone.</summary>
     public static IReadOnlyDictionary<WorktreeInfo, DateTimeOffset> LastOpened(IReadOnlyList<WorktreeInfo> worktrees, IEnumerable<KeyValuePair<string, DateTimeOffset>> openings)
     {
-        (WorktreeInfo Worktree, string Folder)[] folders = [.. worktrees.Select(w => (w, PathNames.Canonical(w.Folder))).OrderByDescending(w => w.Item2.Length)];
+        Dictionary<string, WorktreeInfo> byFolder = new(PathNames.Comparer);
+        foreach (WorktreeInfo worktree in worktrees)
+        {
+            byFolder.TryAdd(PathNames.Canonical(worktree.Folder), worktree);
+        }
         Dictionary<WorktreeInfo, DateTimeOffset> opened = [];
         foreach ((string path, DateTimeOffset at) in openings)
         {
-            foreach ((WorktreeInfo worktree, string folder) in folders)
+            if (Worktrees.Holding(path, byFolder.Keys) is { } folder)
             {
-                if (PathNames.Same(path, folder) || PathNames.IsUnder(path, folder))
-                {
-                    opened[worktree] = opened.TryGetValue(worktree, out DateTimeOffset before) && before > at ? before : at;
-                    break;
-                }
+                WorktreeInfo worktree = byFolder[folder];
+                opened[worktree] = opened.TryGetValue(worktree, out DateTimeOffset before) && before > at ? before : at;
             }
         }
         return opened;
