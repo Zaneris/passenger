@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.IO.Compression;
 using Passenger.Core;
 
 namespace Passenger.Workspace;
@@ -32,6 +31,14 @@ public static class GodotExports
 
     /// <summary>The folder inside a template archive that holds its files.</summary>
     private const string Inside = "templates/";
+
+    /// <summary>The most one template unpacks to as it is installed, 2 GB: Godot's largest, a platform's archive of its builds,
+    /// is well under a gigabyte.</summary>
+    public const long MostTemplate = 2L << 30;
+
+    /// <summary>The most the templates one install takes unpack to together, 16 GB: every platform's of a version are a few
+    /// gigabytes.</summary>
+    public const long MostTemplates = 16L << 30;
 
     /// <summary>The files every install takes beside a platform's: the version, and the text server's data a Godot exports with.</summary>
     private static readonly string[] Always = [VersionFile, "icudt_godot.dat"];
@@ -147,14 +154,35 @@ public static class GodotExports
         GodotEditorSettings.DataFolder(executable, windows, macOS, variable, exists) is { } data ? Path.Combine(data, "export_templates", version) : null;
 
     /// <summary>The version a template archive's templates are of, as its version file says; null where it has none.</summary>
-    public static string? ArchiveVersion(ZipArchive archive) =>
-        archive.GetEntry(Inside + VersionFile) is { } entry ? ReadAll(entry).Trim() : null;
+    public static string? ArchiveVersion(ZipEntries archive) =>
+        archive.Entry(Inside + VersionFile) is { } entry ? entry.Text(ZipEntries.MostManifest).Trim() : null;
 
     /// <summary>The templates of an archive an install takes (<paramref name="needed"/>, or all for null), by name with
     /// their sizes, in the archive's order; an entry no file of a templates folder can be named after is none of them.</summary>
-    public static IReadOnlyList<(string Name, long Size)> Chosen(ZipArchive archive, IReadOnlySet<string>? needed) =>
-        [.. archive.Entries.Where(e => e.FullName.StartsWith(Inside, StringComparison.Ordinal) && e.FullName.Length > Inside.Length)
-            .Select(e => (Name: e.FullName[Inside.Length..], Size: e.Length)).Where(e => IsFileName(e.Name) && (needed is null || needed.Contains(e.Name)))];
+    public static IReadOnlyList<(string Name, long Size)> Chosen(ZipEntries archive, IReadOnlySet<string>? needed) =>
+        [.. archive.Entries.Where(e => e.Path.StartsWith(Inside, StringComparison.Ordinal) && e.Path.Length > Inside.Length)
+            .Select(e => (Name: e.Path[Inside.Length..], Size: e.Length)).Where(e => IsFileName(e.Name) && (needed is null || needed.Contains(e.Name)))];
+
+    /// <summary>Why the templates chosen of an archive (<paramref name="name"/>) are more than an install unpacks, as their
+    /// archive says their sizes: one past <see cref="MostTemplate"/>, or all past <see cref="MostTemplates"/>; else null.</summary>
+    public static string? PastMost(string name, IReadOnlyList<(string Name, long Size)> chosen)
+    {
+        long unpacked = 0;
+        foreach ((string template, long size) in chosen)
+        {
+            if (size > MostTemplate)
+            {
+                return $"{template} in {name} unpacks to {Sizes.Said(size)}, more than the {Sizes.Said(MostTemplate)} a template Passenger installs may";
+            }
+            // Each at most 2 GB, so the sum is checked before it could pass a long.
+            unpacked += size;
+            if (unpacked > MostTemplates)
+            {
+                return $"the templates asked for in {name} unpack to more than the {Sizes.Said(MostTemplates)} Passenger installs at once";
+            }
+        }
+        return null;
+    }
 
     /// <summary>Whether a name is a template's file in its version's folder on every system, as all of Godot's are: letters,
     /// digits, dots, dashes and underscores, no dot at either end. Windows would read a backslash, colon or end dot of any
@@ -166,7 +194,7 @@ public static class GodotExports
     /// installed, else why not: an archive of another version, or none of those asked.</summary>
     public static string? Install(string archive, string folder, string version, IReadOnlySet<string>? needed, Action<string> stage, CancellationToken cancel)
     {
-        using ZipArchive zip = ZipFile.OpenRead(archive);
+        using ZipEntries zip = ZipEntries.Open(archive);
         string? holds = ArchiveVersion(zip);
         if (holds is null)
         {
@@ -181,21 +209,25 @@ public static class GodotExports
         {
             return $"{Path.GetFileName(archive)} holds none of the templates asked for ({Plural.Listed([.. needed ?? new HashSet<string>()])})";
         }
+        if (PastMost(Path.GetFileName(archive), chosen) is { } past)
+        {
+            return past;
+        }
         Directory.CreateDirectory(folder);
         int done = 0;
         foreach ((string name, long size) in chosen.OrderBy(c => c.Name == VersionFile ? 1 : 0))
         {
             cancel.ThrowIfCancellationRequested();
             stage(string.Create(CultureInfo.InvariantCulture, $"Installing {name} ({Sizes.Said(size)}), {++done} of {Numbers.Said(chosen.Count)}"));
-            ZipArchiveEntry entry = zip.GetEntry(Inside + name)!;
+            ZipEntry entry = zip.Entry(Inside + name)!;
             AtomicFile.Write(Path.Combine(folder, name), stream => Copy(entry, stream, cancel), null, AtomicFile.Temporary, AtomicFile.Move);
         }
         return null;
     }
 
-    private static void Copy(ZipArchiveEntry entry, Stream into, CancellationToken cancel)
+    private static void Copy(ZipEntry entry, Stream into, CancellationToken cancel)
     {
-        using Stream from = entry.Open();
+        using Stream from = entry.Open(MostTemplate);
         byte[] buffer = new byte[1 << 20];
         int read;
         while ((read = from.Read(buffer, 0, buffer.Length)) > 0)
@@ -203,11 +235,5 @@ public static class GodotExports
             cancel.ThrowIfCancellationRequested();
             into.Write(buffer, 0, read);
         }
-    }
-
-    private static string ReadAll(ZipArchiveEntry entry)
-    {
-        using StreamReader reader = new(entry.Open());
-        return reader.ReadToEnd();
     }
 }

@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using Passenger.Core;
 using Passenger.Workspace;
 
 namespace Passenger.UnitTests.Workspace;
@@ -41,8 +42,8 @@ public class GodotProjectReadsTests
     public void Presets_templates_and_settings_are_read_as_godot_reads_them() => Cases.All(
         (nameof(Presets_are_read_with_their_platform_path_architecture_and_own_templates_and_name_the_templates_they_take),
             Presets_are_read_with_their_platform_path_architecture_and_own_templates_and_name_the_templates_they_take),
-        (nameof(A_template_archives_entry_that_could_leave_its_folder_is_not_chosen_whatever_this_system_reads_it_as),
-            A_template_archives_entry_that_could_leave_its_folder_is_not_chosen_whatever_this_system_reads_it_as));
+        (nameof(A_template_archives_entry_that_could_leave_its_folder_is_not_chosen_and_templates_unpacking_past_the_most_are_refused),
+            A_template_archives_entry_that_could_leave_its_folder_is_not_chosen_and_templates_unpacking_past_the_most_are_refused));
 
     /// <summary>Project.godot's plugins, main scene, actions and layers are written as Godot writes them, comments
     /// kept.</summary>
@@ -76,8 +77,9 @@ public class GodotProjectReadsTests
     }
 
     /// <summary>What an install takes from a template archive is named as one file of its folder, as Godot's templates are:
-    /// an entry Windows would read as leaving the folder, a drive, or another file's stream is none of them on any system.</summary>
-    private void A_template_archives_entry_that_could_leave_its_folder_is_not_chosen_whatever_this_system_reads_it_as()
+    /// an entry Windows would read as leaving the folder, a drive, or another file's stream is none of them on any system;
+    /// and the templates chosen are refused where one, or all together, unpack past what an install takes.</summary>
+    private void A_template_archives_entry_that_could_leave_its_folder_is_not_chosen_and_templates_unpacking_past_the_most_are_refused()
     {
         string[] templates = ["version.txt", "icudt_godot.dat", "linux_release.x86_64", "windows_debug_x86_64_console.exe", "web_dlink_nothreads_release.zip", "macos.zip"];
         string[] crafted = [@"..\..\victim.txt", @"C:\victim.txt", "C:victim.txt", @"\\server\share\victim.txt", "macos.zip:stream", "..", ".", ".. ", "victim.txt.", "victim.txt ",
@@ -91,10 +93,13 @@ public class GodotProjectReadsTests
             }
         }
         held.Position = 0;
-        using ZipArchive read = new(held, ZipArchiveMode.Read);
+        using ZipEntries read = ZipEntries.Read(held);
 
         Assert.Equal(templates, GodotExports.Chosen(read, null).Select(c => c.Name));
         Assert.Equal(["macos.zip"], GodotExports.Chosen(read, new HashSet<string>(["macos.zip", @"C:\victim.txt"])).Select(c => c.Name));
+        Assert.Null(GodotExports.PastMost("templates.tpz", [("macos.zip", GodotExports.MostTemplate), ("ios.zip", GodotExports.MostTemplate)]));
+        Assert.Contains("ios.zip", GodotExports.PastMost("templates.tpz", [("macos.zip", 1), ("ios.zip", GodotExports.MostTemplate + 1)]), StringComparison.Ordinal);
+        Assert.NotNull(GodotExports.PastMost("templates.tpz", [.. Enumerable.Range(0, 9).Select(i => ($"{i}.zip", GodotExports.MostTemplate))]));
     }
 
     private void The_plugins_enabled_are_written_over_those_listed_or_in_a_section_made_for_them()

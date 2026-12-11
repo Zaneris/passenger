@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using System.Globalization;
-using System.IO.Compression;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Passenger.Core;
@@ -660,7 +659,7 @@ public static partial class ProjectTemplates
     /// template.json and the output type of the projects it makes, each package opened once and each template.json read once.</summary>
     private sealed class HostFiles(UiLanguage language) : IDisposable
     {
-        private readonly Dictionary<string, ZipArchive?> packages = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, ZipEntries?> packages = new(StringComparer.Ordinal);
         private readonly Dictionary<string, JsonElement?> parsed = new(StringComparer.Ordinal);
         private readonly List<JsonDocument> read = [];
 
@@ -708,7 +707,7 @@ public static partial class ProjectTemplates
             {
                 IEnumerable<string> names = Directory.Exists(mount)
                     ? Directory.Exists(Path.Combine(mount, folder)) ? Directory.EnumerateFiles(Path.Combine(mount, folder), Prefix + "*" + Json).Select(f => Path.GetFileName(f)) : []
-                    : Package(mount)?.Entries.Where(e => e.FullName.StartsWith(folder, StringComparison.Ordinal) && !e.FullName[folder.Length..].Contains('/')).Select(e => e.Name) ?? [];
+                    : Package(mount)?.Entries.Where(e => e.Path.StartsWith(folder, StringComparison.Ordinal) && !e.Path[folder.Length..].Contains('/')).Select(e => e.Name) ?? [];
                 // A culture's file names it between the two (templatestrings.json, a culture's of none, is passed over).
                 return [.. names.Where(n => n.Length > Prefix.Length + Json.Length && n.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase) && n.EndsWith(Json, StringComparison.OrdinalIgnoreCase))
                     .Select(n => n[Prefix.Length..^Json.Length])];
@@ -799,10 +798,9 @@ public static partial class ProjectTemplates
                     string file = Path.Combine(mount, entry);
                     return File.Exists(file) ? File.ReadAllText(file) : null;
                 }
-                if (Package(mount)?.GetEntry(entry) is { } zipped)
+                if (Package(mount)?.Entry(entry) is { } zipped)
                 {
-                    using StreamReader reader = new(zipped.Open());
-                    return reader.ReadToEnd();
+                    return zipped.Text(ZipEntries.MostManifest);
                 }
                 return null;
             }
@@ -812,11 +810,11 @@ public static partial class ProjectTemplates
             }
         }
 
-        private ZipArchive? Package(string path)
+        private ZipEntries? Package(string path)
         {
-            if (!packages.TryGetValue(path, out ZipArchive? archive))
+            if (!packages.TryGetValue(path, out ZipEntries? archive))
             {
-                archive = File.Exists(path) ? ZipFile.OpenRead(path) : null;
+                archive = File.Exists(path) ? ZipEntries.Open(path) : null;
                 packages[path] = archive;
             }
             return archive;
@@ -824,7 +822,7 @@ public static partial class ProjectTemplates
 
         public void Dispose()
         {
-            foreach (ZipArchive? archive in packages.Values)
+            foreach (ZipEntries? archive in packages.Values)
             {
                 archive?.Dispose();
             }

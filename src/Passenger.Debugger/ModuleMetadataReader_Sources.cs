@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Reflection.Metadata;
 using System.Text;
 using Passenger.Core;
@@ -40,28 +39,17 @@ public partial class ModuleMetadataReader
     /// <summary>Whether the symbols carry a document's text.</summary>
     public bool EmbedsSource(string document) => EmbeddedBlob(document) is not null;
 
-    /// <summary>A document's text as the symbols carry it, or null where they carry none.</summary>
+    /// <summary>A document's text as the symbols carry it, or null where they carry none Passenger reads (<see cref="PortablePdbs.EmbeddedBytes"/>).</summary>
     public string? EmbeddedSource(string document)
     {
         if (EmbeddedBlob(document) is not { } blob)
         {
             return null;
         }
-        // The blob is a format (0 for text as it is, else its length once inflated) and then the text, deflated or not.
         BlobReader read = blob;
-        int format = read.ReadInt32();
-        byte[] rest = read.ReadBytes(read.RemainingBytes);
-        byte[] bytes;
-        if (format == 0)
+        if (PortablePdbs.EmbeddedBytes(read.ReadInt32(), read.ReadBytes(read.RemainingBytes)) is not { } bytes)
         {
-            bytes = rest;
-        }
-        else
-        {
-            using DeflateStream inflating = new(new MemoryStream(rest), CompressionMode.Decompress);
-            using MemoryStream inflated = new(format);
-            inflating.CopyTo(inflated);
-            bytes = inflated.ToArray();
+            return null;
         }
         using StreamReader text = new(new MemoryStream(bytes), Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
         return text.ReadToEnd();

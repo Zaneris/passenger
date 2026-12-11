@@ -202,6 +202,10 @@ public partial class MainWindow
                 return Failed(holds is null ? GodotWording.NotTemplatesArchive(Path.GetFileName(archive))
                     : GodotWording.TemplatesOfOtherGodot(Path.GetFileName(archive), holds, version));
             }
+            if (GodotExports.PastMost(Path.GetFileName(archive), chosen) is { } past)
+            {
+                return Failed(GodotWording.TemplatesNotInstalled(past));
+            }
             string[] names = [.. chosen.Select(c => c.Name).Where(n => n != GodotExports.VersionFile)];
             work.Say(GodotWording.AskingToInstallTemplates);
             if (!await ConfirmAsync(GodotWording.InstallTemplatesAsked,
@@ -250,7 +254,7 @@ public partial class MainWindow
         {
             try
             {
-                using System.IO.Compression.ZipArchive zip = System.IO.Compression.ZipFile.OpenRead(archive);
+                using ZipEntries zip = ZipEntries.Open(archive);
                 return (GodotExports.ArchiveVersion(zip), GodotExports.Chosen(zip, needed), null);
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException)

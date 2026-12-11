@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -71,11 +70,7 @@ public static class YarnPnp
 
     /// <summary>A file's text where it may stand in a package of a Plug'n'Play project: through a virtual folder to the real
     /// one, and from within a zip archive; null where it is not there or does not read.</summary>
-    public static string? ReadFile(string path) => InArchive(path, entry =>
-    {
-        using StreamReader reader = new(entry.Open(), Encoding.UTF8);
-        return reader.ReadToEnd();
-    }, File.ReadAllText);
+    public static string? ReadFile(string path) => InArchive(path, entry => entry.Text(ZipEntries.MostManifest), File.ReadAllText);
 
     /// <summary>Whether a file is there where it may stand in a package of a Plug'n'Play project, as <see cref="ReadFile"/>
     /// finds it.</summary>
@@ -83,7 +78,7 @@ public static class YarnPnp
 
     /// <summary>What <paramref name="read"/> makes of a file within a zip archive, or <paramref name="onDisk"/> of one on
     /// disk, through a virtual folder to the real one; null where it is not there or does not read.</summary>
-    private static string? InArchive(string path, Func<ZipArchiveEntry, string> read, Func<string, string> onDisk)
+    private static string? InArchive(string path, Func<ZipEntry, string> read, Func<string, string> onDisk)
     {
         string real = Unvirtual(path);
         try
@@ -98,8 +93,8 @@ public static class YarnPnp
             {
                 return null;
             }
-            using ZipArchive opened = ZipFile.OpenRead(zip);
-            return opened.GetEntry(real[(archive + ".zip".Length + 1)..].Replace(Path.DirectorySeparatorChar, '/')) is { } entry ? read(entry) : null;
+            using ZipEntries opened = ZipEntries.Open(zip);
+            return opened.Entry(real[(archive + ".zip".Length + 1)..].Replace(Path.DirectorySeparatorChar, '/')) is { } entry ? read(entry) : null;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException)
         {

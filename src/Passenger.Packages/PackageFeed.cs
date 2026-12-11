@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
@@ -332,11 +331,15 @@ public sealed class FeedSet(string name, IReadOnlyList<IPackageFeed> feeds, Func
 /// Credentials are never logged.</summary>
 public sealed class FeedClient
 {
-    /// <summary>A feed's answers are read as they come; one read whole is at most a registration page of some megabytes.</summary>
-    private static readonly HttpClient Shared = OutboundHttp.Client(TimeSpan.FromSeconds(30), most: 64 * 1024 * 1024);
+    /// <summary>The most a feed's answer is read to, unpacked where it came gzipped: one read whole is at most a registration
+    /// page of some megabytes.</summary>
+    public const int MostAnswer = 64 * 1024 * 1024;
+
+    /// <summary>A feed's answers are read as they come, none past <see cref="MostAnswer"/>.</summary>
+    private static readonly HttpClient Shared = OutboundHttp.Client(TimeSpan.FromSeconds(30), most: MostAnswer);
 
     /// <summary><see cref="Shared"/> for the feeds whose configuration turns the certificate check off.</summary>
-    private static readonly HttpClient Unchecked = OutboundHttp.Client(TimeSpan.FromSeconds(30), most: 64 * 1024 * 1024, anyCertificate: true);
+    private static readonly HttpClient Unchecked = OutboundHttp.Client(TimeSpan.FromSeconds(30), most: MostAnswer, anyCertificate: true);
 
     private readonly HttpClient http;
     private readonly bool configured;
@@ -432,11 +435,13 @@ public sealed class FeedClient
         return await XDocument.LoadAsync(body, LoadOptions.None, cancel);
     }
 
-    /// <summary>The body, unpacked when it came gzipped whatever was asked for (nuget.org's SemVer 2 registrations).</summary>
-    private static async Task<Stream> Body(HttpResponseMessage response, CancellationToken cancel)
+    /// <summary>The body, unpacked when it came gzipped whatever was asked for (nuget.org's SemVer 2 registrations), never
+    /// past <see cref="MostAnswer"/>, the feed named where it would pass it.</summary>
+    private async Task<Stream> Body(HttpResponseMessage response, CancellationToken cancel)
     {
         Stream body = await response.Content.ReadAsStreamAsync(cancel);
-        return response.Content.Headers.ContentEncoding.Contains("gzip", StringComparer.OrdinalIgnoreCase) ? new GZipStream(body, CompressionMode.Decompress) : body;
+        return response.Content.Headers.ContentEncoding.Contains("gzip", StringComparer.OrdinalIgnoreCase)
+            ? Streams.Unpacking(body, Packing.GZip, MostAnswer, Words.Verbatim(Name)) : body;
     }
 
     private async Task<HttpResponseMessage> SendAsync(Uri url, FeedCredentials? with, CancellationToken cancel)
@@ -795,10 +800,10 @@ public sealed class FolderFeed(string folder, string? name = null) : IPackageFee
             XElement? metadata = null;
             try
             {
-                using ZipArchive zip = ZipFile.OpenRead(file);
-                if (zip.Entries.FirstOrDefault(e => e.FullName.EndsWith(".nuspec", StringComparison.OrdinalIgnoreCase) && !e.FullName.Contains('/', StringComparison.Ordinal)) is { } spec)
+                using ZipEntries zip = ZipEntries.Open(file);
+                if (zip.Entries.FirstOrDefault(e => e.Path.EndsWith(".nuspec", StringComparison.OrdinalIgnoreCase) && !e.Path.Contains('/', StringComparison.Ordinal)) is { } spec)
                 {
-                    using Stream stream = spec.Open();
+                    using Stream stream = spec.Open(ZipEntries.MostManifest);
                     metadata = XDocument.Load(stream).Root!.Elements().First(e => e.Name.LocalName == "metadata");
                 }
             }

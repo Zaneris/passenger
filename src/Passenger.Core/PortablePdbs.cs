@@ -12,6 +12,10 @@ public static class PortablePdbs
     /// <summary>The kind of custom debug information that holds a document's embedded text.</summary>
     private static readonly Guid EmbeddedSource = new("0E8A571B-6926-466E-B4AD-8AB04611F5FE");
 
+    /// <summary>The most a document's embedded text unpacks to, 64 MB: as large as the editor opens a file as text
+    /// (<c>OpenDocument.LargestText</c>). A PDB from a package or a symbol server saying more is read as embedding none.</summary>
+    public const int MostEmbedded = 64 * 1024 * 1024;
+
     /// <summary>Each document of the PDB at <paramref name="pdb"/> whose name <paramref name="named"/> takes and whose text it
     /// embeds, by its name as the PDB records it; none where the PDB is not there, is being written, or is no portable one.</summary>
     public static IReadOnlyList<(string Document, string Text)> EmbeddedSources(string pdb, Func<string, bool> named)
@@ -38,8 +42,9 @@ public static class PortablePdbs
         return found;
     }
 
-    /// <summary>The text a PDB's reader embeds of one of its documents; null where it embeds none. A blob that does not
-    /// inflate throws <see cref="InvalidDataException"/>, one cut short <see cref="BadImageFormatException"/>.</summary>
+    /// <summary>The text a PDB's reader embeds of one of its documents; null where it embeds none, or none Passenger reads
+    /// (<see cref="EmbeddedBytes"/>). A blob that does not inflate throws <see cref="InvalidDataException"/>, one cut short
+    /// <see cref="EndOfStreamException"/> or <see cref="BadImageFormatException"/>.</summary>
     public static string? EmbeddedText(MetadataReader reader, DocumentHandle document)
     {
         foreach (CustomDebugInformationHandle information in reader.GetCustomDebugInformation(document))
@@ -47,20 +52,29 @@ public static class PortablePdbs
             CustomDebugInformation embedded = reader.GetCustomDebugInformation(information);
             if (reader.GetGuid(embedded.Kind) == EmbeddedSource)
             {
-                byte[] blob = reader.GetBlobBytes(embedded.Value);
-                return Encoding.UTF8.GetString(BitConverter.ToInt32(blob, 0) == 0 ? blob[4..] : Inflated(blob[4..]));
+                BlobReader blob = reader.GetBlobReader(embedded.Value);
+                return EmbeddedBytes(blob.ReadInt32(), blob.ReadBytes(blob.RemainingBytes)) is { } bytes ? Encoding.UTF8.GetString(bytes) : null;
             }
         }
         return null;
     }
 
-    private static byte[] Inflated(byte[] compressed)
+    /// <summary>An embedded text's bytes from its blob's format (0 for the rest as it is, else the length it inflates to) and
+    /// the rest, inflated into that length and no further: null, as no text Passenger reads, where it says more than
+    /// <see cref="MostEmbedded"/> or inflates to more than it says.</summary>
+    public static byte[]? EmbeddedBytes(int format, byte[] rest)
     {
-        using MemoryStream inflated = new();
-        using (DeflateStream deflate = new(new MemoryStream(compressed), CompressionMode.Decompress))
+        if (format == 0)
         {
-            deflate.CopyTo(inflated);
+            return rest;
         }
-        return inflated.ToArray();
+        if (format is < 0 or > MostEmbedded)
+        {
+            return null;
+        }
+        byte[] inflated = new byte[format];
+        using DeflateStream deflate = new(new MemoryStream(rest), CompressionMode.Decompress);
+        deflate.ReadExactly(inflated);
+        return deflate.ReadByte() < 0 ? inflated : null;
     }
 }

@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.IO.Compression;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Passenger.App.Theme;
@@ -253,20 +252,20 @@ public static partial class VsCodeThemes
             why = ThemeWords.VsixTooLarge(Sizes.Words(bytes.Length), Sizes.Words(MostVsixBytes));
             return null;
         }
-        Dictionary<string, ZipArchiveEntry> entries = new(StringComparer.Ordinal);
+        Dictionary<string, ZipEntry> entries = new(StringComparer.Ordinal);
         try
         {
-            ZipArchive zip = new(new MemoryStream(bytes, writable: false), ZipArchiveMode.Read);
+            ZipEntries zip = ZipEntries.Read(new MemoryStream(bytes, writable: false));
             if (zip.Entries.Count > MostEntries)
             {
                 why = ThemeWords.VsixTooManyFiles(zip.Entries.Count, MostEntries);
                 return null;
             }
-            foreach (ZipArchiveEntry entry in zip.Entries)
+            foreach (ZipEntry entry in zip.Entries)
             {
-                if (entry.FullName.StartsWith(ExtensionFolder, StringComparison.Ordinal))
+                if (entry.Path.StartsWith(ExtensionFolder, StringComparison.Ordinal))
                 {
-                    entries[entry.FullName[ExtensionFolder.Length..]] = entry;
+                    entries[entry.Path[ExtensionFolder.Length..]] = entry;
                 }
             }
         }
@@ -282,7 +281,7 @@ public static partial class VsCodeThemes
         }
         return path =>
         {
-            if (!entries.TryGetValue(path, out ZipArchiveEntry? entry))
+            if (!entries.TryGetValue(path, out ZipEntry? entry))
             {
                 // A theme's path in its manifest may differ in letter case from the file, which VS Code finds on most systems.
                 entry = entries.FirstOrDefault(e => e.Key.Equals(path, StringComparison.OrdinalIgnoreCase)).Value;
@@ -299,11 +298,12 @@ public static partial class VsCodeThemes
             {
                 lock (entries)
                 {
-                    using Stream stream = entry.Open();
-                    return Streams.Bounded(stream, ThemeFiles.MostBytes) is { } read
-                        ? (read, null)
-                        : (null, ThemeWords.VsixFilePastMost(path, Sizes.Words(ThemeFiles.MostBytes)));
+                    return (entry.Bytes(ThemeFiles.MostBytes), null);
                 }
+            }
+            catch (PastMostException)
+            {
+                return (null, ThemeWords.VsixFilePastMost(path, Sizes.Words(ThemeFiles.MostBytes)));
             }
             catch (InvalidDataException error)
             {

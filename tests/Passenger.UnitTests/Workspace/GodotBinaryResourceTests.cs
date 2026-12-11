@@ -36,8 +36,8 @@ public class GodotBinaryResourceTests
             A_resource_given_other_names_keeps_all_else_and_given_its_own_back_is_as_godot_wrote_it),
         (nameof(A_big_endian_resource_is_read_and_written_in_its_own_byte_order_its_internal_resources_found_where_they_moved),
             A_big_endian_resource_is_read_and_written_in_its_own_byte_order_its_internal_resources_found_where_they_moved),
-        (nameof(A_newer_format_another_compression_or_a_file_cut_short_is_left_unread_saying_why),
-            A_newer_format_another_compression_or_a_file_cut_short_is_left_unread_saying_why));
+        (nameof(A_newer_format_another_compression_a_stream_past_the_most_or_a_file_cut_short_is_left_unread_saying_why),
+            A_newer_format_another_compression_a_stream_past_the_most_or_a_file_cut_short_is_left_unread_saying_why));
 
     /// <summary>A binary scene or resource follows what it names as files move, every other byte kept.</summary>
     [Fact]
@@ -87,7 +87,7 @@ public class GodotBinaryResourceTests
         Assert.Equal("Resource\0", Encoding.UTF8.GetString(copy, body + 4, 9));
     }
 
-    private void A_newer_format_another_compression_or_a_file_cut_short_is_left_unread_saying_why()
+    private void A_newer_format_another_compression_a_stream_past_the_most_or_a_file_cut_short_is_left_unread_saying_why()
     {
         Assert.Null(GodotBinaryResource.Read(Built(big: false, format: 7, 1), out string? newer));
         Assert.Contains("binary format 7", newer, StringComparison.Ordinal);
@@ -95,6 +95,13 @@ public class GodotBinaryResourceTests
         BinaryPrimitives.WriteUInt32LittleEndian(deflated.AsSpan(4), 1);
         Assert.Null(GodotBinaryResource.Read(deflated, out string? compressed));
         Assert.Contains("compressed", compressed, StringComparison.Ordinal);
+        byte[] vast = [.. Level];
+        BinaryPrimitives.WriteUInt32LittleEndian(vast.AsSpan(8), (uint)Array.MaxLength);
+        BinaryPrimitives.WriteUInt32LittleEndian(vast.AsSpan(12), (uint)Array.MaxLength);
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        Assert.Null(GodotBinaryResource.Read(vast, out string? past));
+        Assert.True(GC.GetAllocatedBytesForCurrentThread() - before < 1 << 20, "A compressed resource whose header says it unpacks to 2 GB was made room for before it was refused");
+        Assert.Contains("unpacks to", past, StringComparison.Ordinal);
         Assert.Null(GodotBinaryResource.Read(Look[..120], out string? cut));
         Assert.NotNull(cut);
         Assert.Null(GodotBinaryResource.Read(Level[..200], out string? blocks));

@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Globalization;
 using System.IO.Compression;
 using System.Text;
+using Passenger.Core;
 
 namespace Passenger.Workspace;
 
@@ -22,6 +23,11 @@ public sealed class GodotBinaryResource
     private const int ReservedFields = 11;
     private const uint Zstandard = 2;
     private const int GodotLevel = 3;
+
+    /// <summary>The most a compressed file's stream unpacks to, 256 MB, its blocks decompressed into a buffer of the length
+    /// its header says, refused unmade past it: a scene's or resource's own data, its meshes and textures imported apart, is
+    /// some megabytes, and Passenger holds the stream and its rewrite at once.</summary>
+    public const int MostStream = 256 * 1024 * 1024;
 
     private static ReadOnlySpan<byte> Plain => "RSRC"u8;
     private static ReadOnlySpan<byte> Compressed => "RSCC"u8;
@@ -238,7 +244,12 @@ public sealed class GodotBinaryResource
             return null;
         }
         long count = size == 0 ? 0 : total / size + 1;
-        if (size is 0 or > int.MaxValue || total > Array.MaxLength || 16 + count * 4 > bytes.Length)
+        if (total > MostStream)
+        {
+            unread = string.Create(CultureInfo.InvariantCulture, $"it says it unpacks to {Sizes.Said(total)}, more than the {Sizes.Said(MostStream)} Passenger rewrites");
+            return null;
+        }
+        if (size is 0 or > int.MaxValue || 16 + count * 4 > bytes.Length)
         {
             return null;
         }
