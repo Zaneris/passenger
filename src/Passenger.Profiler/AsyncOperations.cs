@@ -124,6 +124,7 @@ public sealed class AsyncNode
     /// <summary>The runs it stands for (an operation's), or the awaits (a task's or no task's).</summary>
     private readonly int[] taken;
     private IReadOnlyList<AsyncNode>? awaited;
+    private IReadOnlyList<AsyncStretch>? stretches;
 
     private AsyncNode(AsyncRecord record, AwaitedKind kind, AsyncMethod? method, int[] taken)
     {
@@ -172,14 +173,12 @@ public sealed class AsyncNode
     /// <summary>Whether any of its runs awaited, so opening it shows what: known without working out what.</summary>
     public bool AwaitsAny { get; }
 
-    /// <summary>Its runs' stretches, or its awaits', in the order they start: made the first time they are asked for.</summary>
+    /// <summary>Its runs' stretches, or its awaits', in the order they began; worked out once, as each choice asks again.</summary>
     public IReadOnlyList<AsyncStretch> Stretches => stretches ??=
     [
         .. taken.Select(at => Kind == AwaitedKind.Operation ? new AsyncStretch(record.Runs[at].StartMs, record.Runs[at].EndMs)
             : new AsyncStretch(record.Awaits[at].FromMs, record.Awaits[at].ToMs)).OrderBy(s => s.FromMs),
     ];
-
-    private IReadOnlyList<AsyncStretch>? stretches;
 
     /// <summary>What its runs awaited, by what it was, in the turn they first awaited it, the most time first where two came
     /// at once; none for what is no operation.</summary>
@@ -215,6 +214,44 @@ public sealed class AsyncNode
             .OrderBy(f => f.Turn)
             .ThenByDescending(f => f.Node.TotalMs)
             .Select(f => f.Node)];
+    }
+}
+
+/// <summary>Each thread's work under way as the runtime's synchronous-work events begin and end it, innermost last: the
+/// run each piece is (-1 for work no operation counts as its own: another task's continuation, a completion's callbacks),
+/// when it began, and the time inside it that runs counted as their own. A run ran for its piece less that time; work no
+/// run counts keeps its own time in the piece around it and passes out only what runs inside it counted, so the runs
+/// around and inside it count each moment once.</summary>
+internal sealed class ThreadWork
+{
+    private readonly Dictionary<int, List<(int Run, double From, double Inside)>> working = [];
+
+    /// <summary>A piece of <paramref name="run"/>'s work (or -1 for none's) begun on <paramref name="thread"/> at <paramref name="at"/>.</summary>
+    public void Begin(int thread, int run, double at)
+    {
+        if (!working.TryGetValue(thread, out List<(int Run, double From, double Inside)>? under))
+        {
+            working[thread] = under = [];
+        }
+        under.Add((run, at, 0));
+    }
+
+    /// <summary>The innermost piece under way on <paramref name="thread"/> ended at <paramref name="at"/>: its run and the time
+    /// that run ran in it; null for a piece no run counts, or where none was under way (begun before the trace).</summary>
+    public (int Run, double RanMs)? End(int thread, double at)
+    {
+        if (!working.TryGetValue(thread, out List<(int Run, double From, double Inside)>? under) || under.Count == 0)
+        {
+            return null;
+        }
+        (int run, double from, double inside) = under[^1];
+        under.RemoveAt(under.Count - 1);
+        double length = Math.Max(0, at - from);
+        if (under.Count > 0)
+        {
+            under[^1] = under[^1] with { Inside = under[^1].Inside + (run >= 0 ? length : inside) };
+        }
+        return run >= 0 ? (run, Math.Max(0, length - inside)) : null;
     }
 }
 
@@ -255,9 +292,7 @@ internal sealed class AsyncReader(Func<TraceEvent, ReadOnlySpan<int>> stackOf, I
     /// <summary>Each task's run while it goes, by the task's id.</summary>
     private readonly Dictionary<int, int> going = [];
 
-    /// <summary>Each thread's work under way, innermost last: the run it is (-1 for another task's), whether it is a
-    /// continuation's, when it began, and the time of the work run inline inside it.</summary>
-    private readonly Dictionary<int, List<(int Run, bool Executes, double From, double Inside)>> working = [];
+    private readonly ThreadWork working = new();
 
     /// <summary>Takes one of the provider's events; false for any other provider's.</summary>
     public bool Take(TraceEvent data)
@@ -295,27 +330,13 @@ internal sealed class AsyncReader(Func<TraceEvent, ReadOnlySpan<int>> stackOf, I
                 {
                     Awaited(run, at);
                 }
-                if (!working.TryGetValue(data.ThreadID, out List<(int Run, bool Executes, double From, double Inside)>? under))
-                {
-                    working[data.ThreadID] = under = [];
-                }
-                under.Add((executes ? run : -1, executes, at, 0));
+                working.Begin(data.ThreadID, executes ? run : -1, at);
                 break;
             case WorkEnd:
-                if (working.TryGetValue(data.ThreadID, out List<(int Run, bool Executes, double From, double Inside)>? stack) && stack.Count > 0)
+                if (working.End(data.ThreadID, at) is (int ran, double ranMs))
                 {
-                    (int Run, bool Executes, double From, double Inside) work = stack[^1];
-                    stack.RemoveAt(stack.Count - 1);
-                    double length = Math.Max(0, at - work.From);
-                    if (work.Run >= 0)
-                    {
-                        all[work.Run].RunningMs += Math.Max(0, length - work.Inside);
-                        all[work.Run].StoppedMs = at;
-                    }
-                    if (stack.Count > 0)
-                    {
-                        stack[^1] = stack[^1] with { Inside = stack[^1].Inside + length };
-                    }
+                    all[ran].RunningMs += ranMs;
+                    all[ran].StoppedMs = at;
                 }
                 break;
         }

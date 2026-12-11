@@ -81,7 +81,7 @@ public sealed class Timeline : Control
         }
     }
 
-    /// <summary>The stretches marked over the rows, in milliseconds as the trace's and in the order they start: the runs of
+    /// <summary>The stretches marked over the rows, in milliseconds as the trace's and in the order they began: the runs of
     /// what a page has chosen.</summary>
     public IReadOnlyList<AsyncStretch> Marked
     {
