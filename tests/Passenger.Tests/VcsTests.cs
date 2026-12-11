@@ -2721,15 +2721,16 @@ public sealed partial class VcsTests : IDisposable
         }
     }
 
-    /// <summary>New Worktree from a branch's menu checks it out in a folder beside the repository, saying so first, and opens
-    /// it in a window of its own, whose Commit window commits on that branch, which this window's log then shows and its
-    /// branches say is checked out there, Checkout greyed saying so; Remove Worktree…, refused while a window shows it, asks
-    /// first once it is closed, naming the change going to the Trash with its folder, which goes off the window's thread, its
-    /// stage said and the window answering keys meanwhile, and git forgets it, the branch kept.</summary>
+    /// <summary>New Worktree from a branch's menu checks it out beside the repository, saying so first, in a window of its own
+    /// whose commit this window's log shows and its branches say is checked out there, Checkout greyed; Remove Worktree…,
+    /// refused while a window shows it, asks once it is closed, its folder going to the Trash off the window's thread, its
+    /// stage said and keys answered meanwhile, git forgetting it, the branch kept; one git makes and removes outside
+    /// Passenger, moving no ref, the branches panel lists and drops.</summary>
     private void A_worktree_made_from_a_branchs_menu_opens_in_its_own_window_is_committed_from_and_removed_once_asked()
     {
         Git("branch", "feature");
         string beside = Worktrees.Beside(PathNames.Canonical(folder), "feature");
+        string elsewhere = TestFolders.Create("git-worktree-");
         try
         {
             MainWindow window = Open();
@@ -2806,11 +2807,22 @@ public sealed partial class VcsTests : IDisposable
             Ui.Landed(() => panel.Worktrees.All(w => w.IsMain) && panel.Branches.Single(b => b.Name == "feature").Worktree is null,
                 "the removed worktree gone from the branches panel, and feature read as checked out nowhere");
 
+            // A worktree git makes and removes outside Passenger moves no ref: the panel follows it all the same.
+            string outside = PathNames.Canonical(Path.Combine(elsewhere, "outside"));
+            string refs = Git("for-each-ref", "--format=%(refname) %(objectname)") + Git("rev-parse", "HEAD");
+            Git("worktree", "add", "-q", outside, "feature");
+            Ui.WaitFor(() => panel.Worktrees.Any(w => PathNames.Same(PathNames.Canonical(w.Folder), outside)) && panel.Branches.Single(b => b.Name == "feature").Worktree is not null,
+                () => $"the worktree git made outside Passenger in the branches panel, which lists [{string.Join(", ", panel.Worktrees.Select(w => w.Name))}]");
+            Git("worktree", "remove", outside);
+            Ui.WaitFor(() => panel.Worktrees.All(w => w.IsMain) && panel.Branches.Single(b => b.Name == "feature").Worktree is null,
+                () => $"the worktree git removed outside Passenger gone from the branches panel, which lists [{string.Join(", ", panel.Worktrees.Select(w => w.Name))}]");
+            Assert.Equal(refs, Git("for-each-ref", "--format=%(refname) %(objectname)") + Git("rev-parse", "HEAD"));
             window.Close();
         }
         finally
         {
             TestFolders.Delete(beside);
+            TestFolders.Delete(elsewhere);
         }
     }
 

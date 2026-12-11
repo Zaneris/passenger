@@ -40,7 +40,8 @@ public sealed record FolderChanges(IReadOnlySet<string> Paths, bool Structure, b
 
 /// <summary>Watches a folder for what other programs change in it (a terminal's <c>git pull</c>, an agent's edits,
 /// <c>dotnet new</c>), handing the changes over on the UI thread. Build output, dependencies and Git's folder are passed
-/// over, except Git's folder come or gone, its HEAD, index and refs (<see cref="Vcs.GitWatcher.Moves"/>) and a restore's
+/// over, except Git's folder come or gone, its HEAD, index and refs (<see cref="Vcs.GitWatcher.Moves"/>), a linked
+/// worktree's there (<see cref="Vcs.GitWatcher.WorktreeMoves"/>) and a restore's
 /// assets; where each folder is watched on its own (Linux), they are never watched at all but for Git's and each obj
 /// itself, and a folder made later is watched as it appears, what was written in it before then taken as made with it. A
 /// burst's lost changes are found as <see cref="WatchedTree"/> finds them.</summary>
@@ -163,7 +164,8 @@ public sealed class FolderWatcher : WatchedTree
     }
 
     /// <summary>Whether a folder is watched where each is watched on its own: the open folder and the kept folders under
-    /// it, of Git's store only its top and the folders of its refs, whose files say a commit or checkout happened, and of
+    /// it, of Git's store only its top, the folders of its refs, whose files say a commit or checkout happened, and the
+    /// folders of its linked worktrees, which say what each has checked out, and of
     /// build output only the folders a restore writes its assets in (<see cref="HoldsRestores"/>).</summary>
     protected override bool Kept(string path)
     {
@@ -173,7 +175,7 @@ public sealed class FolderWatcher : WatchedTree
             return path == folder;
         }
         ReadOnlySpan<char> first = First(parts, out ReadOnlySpan<char> rest);
-        return first.SequenceEqual(".git") ? First(parts, out _).Length == parts.Length || Vcs.GitWatcher.HoldsRefs(First(rest, out _))
+        return first.SequenceEqual(".git") ? First(parts, out _).Length == parts.Length || Vcs.GitWatcher.HoldsRefs(First(rest, out _)) || Vcs.GitWatcher.HoldsWorktrees(rest)
             : !IgnoredFolders.AnyIn(folder, parts) || HoldsRestores(parts);
     }
 
@@ -282,7 +284,7 @@ public sealed class FolderWatcher : WatchedTree
         if (inGit)
         {
             // Git's folder itself come or gone is a repository made or removed (git init, a clone, its .git moved away).
-            bool moved = rest.IsEmpty ? created : Vcs.GitWatcher.Moves(First(rest, out _));
+            bool moved = rest.IsEmpty ? created : Vcs.GitWatcher.Moves(First(rest, out _)) || Vcs.GitWatcher.WorktreeMoves(rest);
             return moved ? new Notice(Takes: true, Counts: false, Canonical: null) : default;
         }
         if (IsRestore(parts))

@@ -272,8 +272,9 @@ public sealed class VcsController : IDisposable
     /// when it did, never for a save.</summary>
     public event EventHandler? HistoryChanged;
 
-    /// <summary>The refs' hash and HEAD's commit as the history was last read.</summary>
-    private (UInt128 Refs, string? Head)? knownHistory;
+    /// <summary>The refs' hash, HEAD's commit and the linked worktrees (<see cref="Git.LinkedWorktreesStamp"/>) as the
+    /// history was last read: a worktree made, removed or checked out anew moves no ref, yet the branches and the log list it.</summary>
+    private (UInt128 Refs, string? Head, string Worktrees)? knownHistory;
 
     /// <summary>Whether Git's own state moving is heard, by the folder watcher where Git's folder is the open folder's .git
     /// and by <see cref="gitWatchers"/> where it is elsewhere, so files changed alone leave the history unread.</summary>
@@ -685,6 +686,7 @@ public sealed class VcsController : IDisposable
         IReadOnlyList<string>? submodules = null;
         MergeState? merge = null;
         UInt128? refs = null;
+        string? worktrees = null;
         (int Ahead, int Behind)? divergence = null;
         Words? failure = null;
         long begun = 0;
@@ -696,6 +698,7 @@ public sealed class VcsController : IDisposable
             submodules = await repository.SubmodulesAsync();
             merge = await repository.MergeStateAsync(status.Branch, status.Head);
             refs = history ? await repository.RefsAsync() : null;
+            worktrees = history ? repository.LinkedWorktreesStamp : null;
             divergence = await DivergenceAsync(repository, status, refs ?? knownHistory?.Refs);
         }
         catch (InvalidOperationException failed)
@@ -759,9 +762,9 @@ public sealed class VcsController : IDisposable
             return;
         }
         Refreshed?.Invoke(this, EventArgs.Empty);
-        if (status is not null && refs is { } read && (read, status.Head) != knownHistory)
+        if (status is not null && refs is { } read && worktrees is not null && (read, status.Head, worktrees) != knownHistory)
         {
-            knownHistory = (read, status.Head);
+            knownHistory = (read, status.Head, worktrees);
             HistoryChanged?.Invoke(this, EventArgs.Empty);
         }
     }
@@ -2186,8 +2189,6 @@ public sealed class VcsController : IDisposable
         }
         using Working? held = work;
         GitResult added = await git!.AddWorktreeAsync(plan);
-        // A worktree made moves no branch, so the refresh alone would tell no list of worktrees to read again.
-        knownHistory = null;
         await RefreshAsync();
         return added.Succeeded
             ? Report(true, VcsWords.CheckedOutInWorktree(Words.Verbatim(plan.Branch), Words.Verbatim(PathNames.Shown(plan.Folder, null))))
@@ -2237,8 +2238,6 @@ public sealed class VcsController : IDisposable
             }
         }
         GitResult forgot = await repository.ForgetWorktreeAsync(worktree.Folder);
-        // A worktree forgotten moves no branch, so the refresh alone would tell no list of worktrees to read again.
-        knownHistory = null;
         await RefreshAsync();
         Words gone = VcsWords.WorktreeGone(worktree.Gone is not null ? "forgot" : went is null ? "trashed" : "trashedAt",
             Words.Verbatim(went is null ? string.Empty : PathNames.Shown(went.At, null)), Words.Verbatim(worktree.Name));

@@ -6,9 +6,10 @@ namespace Passenger.App.Vcs;
 
 /// <summary>A Git folder outside the open folder watched for Git's own state moving: a linked worktree's or a submodule's,
 /// the repository's above a folder opened below its top, and the common folder of a worktree's refs. A change to HEAD, the
-/// index or the refs (files, or a reftable repository's tables) is handed over on the UI thread, whatever made it (a
-/// terminal's commit, a branch switched by an agent); what else Git writes there (its objects and logs) is passed over, and
-/// only the folder itself and the folders of its refs are kept.</summary>
+/// index or the refs (files, or a reftable repository's tables), or a linked worktree's (<see cref="WorktreeMoves"/>), is handed over
+/// on the UI thread, whatever made it (a terminal's commit or git worktree add, a branch switched by an agent); what else
+/// Git writes there (its objects and logs) is passed over, and only the folder itself, the folders of its refs and the
+/// folders of its worktrees are kept.</summary>
 public sealed class GitWatcher : WatchedTree
 {
     private bool moved;
@@ -29,16 +30,58 @@ public sealed class GitWatcher : WatchedTree
     /// refs, or a folder its refs are kept in (<see cref="HoldsRefs"/>).</summary>
     public static bool Moves(ReadOnlySpan<char> name) => name is "HEAD" or "index" or "packed-refs" || HoldsRefs(name);
 
+    /// <summary>Whether a path below Git's (common) folder is the folder git keeps linked worktrees in, or one worktree's own
+    /// there: each is watched where every folder is watched on its own.</summary>
+    public static bool HoldsWorktrees(ReadOnlySpan<char> below) => WorktreeParts(below, out _) is 0 or 1;
+
+    /// <summary>Whether a path below Git's (common) folder says a linked worktree moved, though no ref did: the folder of them
+    /// or one's own come or gone (git worktree add, remove or prune), or what one's own says of it (HEAD, locked, gitdir:
+    /// what it has checked out, a lock, which git worktree add takes off once its checkout is done, and where its folder is);
+    /// its index, written as it is worked in, is passed over.</summary>
+    public static bool WorktreeMoves(ReadOnlySpan<char> below) => WorktreeParts(below, out ReadOnlySpan<char> name) switch
+    {
+        0 or 1 => true,
+        2 => name is "HEAD" or "locked" or "gitdir",
+        _ => false,
+    };
+
+    /// <summary>How many names stand below the folder of linked worktrees in a path below Git's (common) folder, the last of
+    /// them <paramref name="last"/>; -1 for a path outside it.</summary>
+    private static int WorktreeParts(ReadOnlySpan<char> below, out ReadOnlySpan<char> last)
+    {
+        last = default;
+        if (!below.StartsWith("worktrees", StringComparison.Ordinal))
+        {
+            return -1;
+        }
+        ReadOnlySpan<char> rest = below["worktrees".Length..];
+        int count = 0;
+        while (!rest.IsEmpty)
+        {
+            if (rest.IndexOfAny(PathNames.Separators) != 0)
+            {
+                return -1;
+            }
+            rest = rest[1..];
+            int end = rest.IndexOfAny(PathNames.Separators);
+            last = end < 0 ? rest : rest[..end];
+            rest = end < 0 ? [] : rest[end..];
+            count++;
+        }
+        return count;
+    }
+
     protected override bool Kept(string path)
     {
         ReadOnlySpan<char> parts = PathNames.Below(path, Top);
-        return parts.IsEmpty ? path == Top : HoldsRefs(First(parts));
+        return parts.IsEmpty ? path == Top : HoldsRefs(First(parts)) || HoldsWorktrees(parts);
     }
 
     /// <summary>A change to what says Git's state moved (<see cref="Moves"/>), or to the folder itself, where changes lost or a
     /// failed watch are noted: anything may have moved then.</summary>
     protected override Notice Noticed(string path, bool created) =>
-        path == Top || Moves(First(PathNames.Below(path, Top))) ? new Notice(Takes: true, Counts: false, Canonical: null) : default;
+        path == Top || Moves(First(PathNames.Below(path, Top))) || WorktreeMoves(PathNames.Below(path, Top))
+            ? new Notice(Takes: true, Counts: false, Canonical: null) : default;
 
     protected override void Take(string path, bool created, Notice notice) => moved = true;
 
