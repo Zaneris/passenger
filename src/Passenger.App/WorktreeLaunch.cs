@@ -40,13 +40,17 @@ public static class WorktreeLaunch
         WorktreeInfo[] there = [.. listed.Where(w => w.Gone is null && !(w.IsMain && PathNames.Same(PathNames.Canonical(w.Folder), git.CommonDir)))];
         // A branch is what the worktree is for, so it wins over another worktree's folder of the same name.
         WorktreeInfo named = there.FirstOrDefault(w => w.BranchName == name) ?? there.FirstOrDefault(w => w.Name == name)
-            ?? throw new MalformedException(CommandLineWords.NoWorktreeNamed(Words.Verbatim(name),
-                Words.Verbatim(string.Join(", ", there.Select(w => w.BranchName is { } branch ? $"{branch} ({w.Name})" : w.Name)))));
+            ?? throw new MalformedException(CommandLineWords.NoWorktreeNamed(Words.Verbatim(name), Plural.Listed([.. there.Select(w => Named(w, there))])));
         string folder = PathNames.Canonical(named.Folder);
         IReadOnlyList<string> worktrees = [.. there.Select(w => PathNames.Canonical(w.Folder))];
         RecentSolutionsState? recent = StateDocument<RecentSolutionsState>.KeptUnwritten(Path.Combine(StateStore.DefaultRoot, StateStore.RecentFile));
         return new Found(folder, worktrees, FromRecent(folder, worktrees, recent));
     }
+
+    /// <summary>A worktree as a refusal lists it, as Open Worktree… names its row: what it has checked out, its folder's
+    /// name beside it.</summary>
+    private static Words Named(WorktreeInfo worktree, IReadOnlyList<WorktreeInfo> all) =>
+        Editors.EditorWords.FileToldApart(ToolWindows.BranchesPanel.CheckedOut(worktree), ToolWindows.BranchesPanel.Named(worktree, all));
 
     /// <summary>The first of <paramref name="windows"/> (front first) on a worktree of the repository, which opens another
     /// of its worktrees as its Open Worktree… does; null where none is on one.</summary>

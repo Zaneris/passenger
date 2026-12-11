@@ -258,7 +258,7 @@
   </data>
   <data name="NoWorktreeNamed" xml:space="preserve">
     <value>no worktree of the repository has the branch or folder ''{name}''; its worktrees are {worktrees}</value>
-    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. A worktree is git's: another checkout of a repository in a folder of its own. {name} the name --worktree was given; {worktrees} each worktree as its branch with its folder's name in brackets, or its folder's name alone, joined by commas.</comment>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. A worktree is git's: another checkout of a repository in a folder of its own. {name} the name --worktree was given; {worktrees} the worktrees as the language lists names (main (shop), feature-x (shop-feature-x) and other (feature-x)), each what it has checked out with its folder's name in brackets.</comment>
   </data>
   <data name="Quoted" xml:space="preserve">
     <value>''{name}''</value>
