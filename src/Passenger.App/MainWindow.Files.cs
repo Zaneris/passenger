@@ -77,7 +77,7 @@ public partial class MainWindow
     {
         Vcs.NamePopup? popup = null;
         popup = new Vcs.NamePopup(WindowWords.NewClassTitle, string.Empty, name => Task.FromResult(CreateType(into, name, popup?.Kind ?? TypeKinds[0])),
-            [.. TypeKinds.Select(kind => (kind, TypeBadge(kind)))]);
+            [.. Templates.OwnTemplates.All.Where(t => t.Own!.DeclaresType).Select(t => (t.Name, t.Titled, TypeBadge(t.Name)))]);
         popups.Show(popup, _ => { });
     }
 

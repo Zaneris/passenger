@@ -82,15 +82,17 @@ public static class OwnTemplates
         return new ProjectTemplate(kind, [lower], "Passenger", ["Common", "Code"], kind, [variant])
         {
             Own = new OwnTemplate(".cs", (name, space) => TypeText(kind, name, space), DeclaresType: true),
+            Titled = TemplateWords.OwnItemName(kind),
         };
     }
 
     private static ProjectTemplate TextFile()
     {
         TemplateVariant variant = new($"Passenger.{nameof(TextFile)}", null, 0, TemplateWords.TextFileDescription, null, [], null, []);
-        return new ProjectTemplate("Text File", ["text", "txt"], "Passenger", ["Common", "Text"], "TextFile", [variant])
+        return new ProjectTemplate("Text File", ["text", "txt"], "Passenger", ["Common", "Text"], nameof(TextFile), [variant])
         {
             Own = new OwnTemplate(".txt", (_, _) => string.Empty, DeclaresType: false),
+            Titled = TemplateWords.OwnItemName(nameof(TextFile)),
         };
     }
 }

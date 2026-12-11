@@ -2146,6 +2146,22 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                 foreach (Window dialog in window.OwnedWindows.Where(w => !before.Contains(w)).ToList())
                 {
                     dialogs++;
+                    if (dialog is Passenger.App.Templates.NewItemDialog newItem)
+                    {
+                        // Passenger's own templates are named in its words, dotnet new's as their packages name them.
+                        foreach (Passenger.App.Templates.ProjectTemplate own in newItem.Listed.Where(t => t.Own is not null))
+                        {
+                            english.Read($"{action}'s {own.Name}", newItem.Row(own.ShortName) ?? throw new Xunit.Sdk.XunitException($"New Item lists no row of its own {own.Name}"));
+                        }
+                        foreach (Passenger.App.Templates.ProjectTemplate theirs in newItem.Listed.Where(t => t.Own is null))
+                        {
+                            english.Name(theirs.Name);
+                            foreach (string shortName in theirs.ShortNames)
+                            {
+                                english.Name(shortName);
+                            }
+                        }
+                    }
                     english.Read(action, dialog);
                     dialog.Close();
                     Ui.Settle();
@@ -2168,7 +2184,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     private static readonly string[] PseudoDialogs =
     [
         AppActions.About, AppActions.EditConfigurations, AppActions.DatabaseAdd, AppActions.CloneRepository, AppActions.NewTag,
-        AppActions.NewWorktree, AppActions.ManageRemotes, AppActions.CommitSigning,
+        AppActions.NewWorktree, AppActions.ManageRemotes, AppActions.CommitSigning, AppActions.NewItem,
     ];
 
     /// <summary>Names a window shows as their makers write them, no words of Passenger's: products and agents, the

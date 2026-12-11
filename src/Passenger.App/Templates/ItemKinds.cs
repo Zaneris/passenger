@@ -104,7 +104,7 @@ public static class ItemKinds
                 await BackgroundWork.Run(() => TakeAway(files, folders));
                 return (null, made.Succeeded ? TemplateWords.MadeNothing(template.ShortName, folder) : TemplateWords.NotCreated(name, made.Worded));
             }
-            return (new MadeItem(name, template.Name, files, folders, null), null);
+            return (new MadeItem(name, template.Titled, files, folders, null), null);
         }
         catch (OperationCanceledException)
         {

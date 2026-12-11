@@ -687,6 +687,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Boş bir metin dosyası</target>
         <note>Passenger's own item template's description.</note>
       </trans-unit>
+      <trans-unit id="OwnItemName">
+        <source>{kind, select, Interface {Interface} Record {Record} Struct {Struct} Enum {Enum} TextFile {Text File} other {Class}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, Interface {Arabirim} Record {Kayıt} Struct {Yapı} Enum {Sabit Listesi} TextFile {Metin Dosyası} other {Sınıf}}</target>
+        <note>The name of one of Passenger's own item templates, a title: in New Item's list and heading, Add | New's menu and New Class/Interface's kinds. Interface, Record, Struct, Enum and Class are kinds of C# type.</note>
+      </trans-unit>
       <trans-unit id="ListFailed">
         <source>dotnet new list failed: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">dotnet new list başarısız oldu: {why}</target>

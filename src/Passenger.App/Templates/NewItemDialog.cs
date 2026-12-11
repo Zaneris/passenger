@@ -14,9 +14,9 @@ namespace Passenger.App.Templates;
 /// puts first.</summary>
 public sealed record ItemTarget(string Folder, string Shown, string? Language, string Namespace, IReadOnlyList<string> First);
 
-/// <summary>What New Item made, by the name given and its template's name: the files dotnet new wrote and the folders it
-/// made whole, or a file of Passenger's own templates to write, with its text.</summary>
-public sealed record MadeItem(string Name, string Template, IReadOnlyList<string> Files, IReadOnlyList<string> Folders, (string Path, string Text)? Own);
+/// <summary>What New Item made, by the name given and its template's name as shown (<see cref="ProjectTemplate.Titled"/>): the
+/// files dotnet new wrote and the folders it made whole, or a file of Passenger's own templates to write, with its text.</summary>
+public sealed record MadeItem(string Name, Words Template, IReadOnlyList<string> Files, IReadOnlyList<string> Folders, (string Path, string Text)? Own);
 
 /// <summary>The New Item dialog: the item templates for the folder's project's language and those of none, dotnet new's
 /// beside Passenger's own (<see cref="OwnTemplates"/>), down the left under a search, the project's kind's own first; on
@@ -197,7 +197,7 @@ public sealed class NewItemDialog : IdeWindow
         if (template.Own is { } own)
         {
             name = own.Bare(name);
-            Made = new MadeItem(name, template.Name, [], [], (Path.Combine(target.Folder, name + own.Extension), own.Text(name, Namespace)));
+            Made = new MadeItem(name, template.Titled, [], [], (Path.Combine(target.Folder, name + own.Extension), own.Text(name, Namespace)));
             Close(Made);
             return;
         }
@@ -303,12 +303,12 @@ public sealed class NewItemDialog : IdeWindow
         Filter();
     }
 
-    /// <summary>Lists the templates the search finds, every word in a name, a short name or a tag, the one chosen kept
-    /// where it is still listed, else the first.</summary>
+    /// <summary>Lists the templates the search finds, every word in a name (by which it is known, or as shown), a short
+    /// name or a tag, the one chosen kept where it is still listed, else the first.</summary>
     private void Filter()
     {
         string[] words = Query.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        listed = [.. entries.Where(t => words.All(w => Has(t.Name, w) || t.ShortNames.Any(s => Has(s, w)) || t.Classifications.Any(c => Has(c, w))))];
+        listed = [.. entries.Where(t => words.All(w => Has(t.Name, w) || WordsMatch.Finds(t.Titled.Shown, w) || t.ShortNames.Any(s => Has(s, w)) || t.Classifications.Any(c => Has(c, w))))];
         ProjectTemplate? kept = template is null ? null : listed.FirstOrDefault(t => t.Name == template.Name && t.ShortName == template.ShortName && (t.Own is null) == (template.Own is null));
         list.ItemsSource = listed;
         list.SelectedItem = kept ?? listed.FirstOrDefault();
@@ -341,7 +341,7 @@ public sealed class NewItemDialog : IdeWindow
             return;
         }
         TemplateVariant variant = Variant();
-        ShownWords.Set(heading, TextBlock.TextProperty, Words.Verbatim(chosen.Name));
+        ShownWords.Set(heading, TextBlock.TextProperty, chosen.Titled);
         ShownWords.Set(description, TextBlock.TextProperty, variant.Description);
         nameRow.IsVisible = chosen.TakesName;
         spaceRow.IsVisible = chosen.Own?.DeclaresType ?? ItemKinds.TakesNamespace(variant);
@@ -404,9 +404,9 @@ public sealed class NewItemDialog : IdeWindow
         Border item = TemplateList.Row(both);
         return item.Showing<ProjectTemplate>(row =>
         {
-            name.Text = row.Name;
+            ShownWords.Set(name, TextBlock.TextProperty, row.Titled);
             from.Text = row.Own is not null ? row.Author : row.ShortName;
-            item[ShownWords.TipProperty] = row.Own is not null ? TemplateWords.OwnTip(row.Name) : TemplateWords.DotnetNewTip(row.Name, row.ShortName);
+            item[ShownWords.TipProperty] = row.Own is not null ? TemplateWords.OwnTip(row.Titled) : TemplateWords.DotnetNewTip(row.Name, row.ShortName);
         });
     }
 }
