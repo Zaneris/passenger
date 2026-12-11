@@ -81,9 +81,9 @@ public sealed record ContainerPort(string HostPort, string Inside, string Protoc
     }
 }
 
-/// <summary>A container as <c>docker ps -a</c> lists it: its id, name, image, state (running, exited, paused, created,
-/// restarting, dead), status words, health (healthy, unhealthy, starting, or none), ports and labels, and the Compose
-/// project and service it belongs to, if any.</summary>
+/// <summary>A container as <c>docker ps -a</c> lists it: its id, name, image, state (<see cref="ContainerStates"/>), the
+/// engine's status words (read for its exit code and health), health (healthy, unhealthy, starting, or none), ports and
+/// labels, and the Compose project and service it belongs to, if any.</summary>
 public sealed record ContainerInfo(string Id, string Name, string Image, string State, string Status, string? Health, IReadOnlyList<ContainerPort> Ports,
     IReadOnlyDictionary<string, string> Labels)
 {
@@ -98,21 +98,24 @@ public sealed record ContainerInfo(string Id, string Name, string Image, string 
     /// <summary>Started by Testcontainers (its <c>org.testcontainers</c> label), for a test.</summary>
     public bool IsTestcontainers => Labels.ContainsKey("org.testcontainers");
 
-    public bool IsRunning => State is "running" or "restarting";
+    public bool IsRunning => State is ContainerStates.Running or ContainerStates.Restarting;
 
     /// <summary>Whether a merged log names it so before its lines: by its name, or a Compose project's container by its name
     /// without the project's (<c>web-1</c>), as <c>docker compose logs</c> does.</summary>
     public bool LoggedAs(string named) => Name == named || Project is { } project && Name == $"{project}-{named}";
 
-    public bool IsPaused => State == "paused";
+    public bool IsPaused => State == ContainerStates.Paused;
 
-    /// <summary>The code it exited with, as its status says it ("Exited (1) 2 minutes ago"); null while it has none.</summary>
-    public int? ExitCode => Status.StartsWith("Exited (", StringComparison.Ordinal) && Status.IndexOf(')', 8) is var end and > 8
-        && int.TryParse(Status.AsSpan(8, end - 8), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int code) ? code : null;
+    /// <summary>The code its last run exited with, as its status says it ("Exited (1) 2 minutes ago", "Restarting (1) 3
+    /// seconds ago"); null while it has none.</summary>
+    public int? ExitCode => (Status.StartsWith("Exited (", StringComparison.Ordinal) ? 8 : Status.StartsWith("Restarting (", StringComparison.Ordinal) ? 12 : -1)
+        is var start and > 0 && Status.IndexOf(')', start) is var end && end > start
+        && int.TryParse(Status.AsSpan(start, end - start), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int code) ? code : null;
 
     /// <summary>Whether it failed: started again and again after each crash (restarting), dead, or exited with a code other
     /// than a stop's (0, and SIGTERM's 143 and SIGKILL's 137, the codes a person's Stop ends a container with).</summary>
-    public bool IsFailed => State is "restarting" or "dead" || State == "exited" && ExitCode is { } code && code is not (0 or 137 or 143);
+    public bool IsFailed => State is ContainerStates.Restarting or ContainerStates.Dead
+        || State == ContainerStates.Exited && ExitCode is { } code && code is not (0 or 137 or 143);
 
     internal static ContainerInfo Read(JsonElement row)
     {
@@ -179,12 +182,15 @@ public static class ComposeLabels
     public const string VisualStudioProject = "com.microsoft.visual-studio.project-name";
 }
 
-/// <summary>A Compose project: its name, its status as <c>docker compose ls</c> words it ("running(2)", "exited(1)"), its
-/// files and folder, and its services, each with its containers (a stopped project's too, while they exist).</summary>
-public sealed record ComposeProject(string Name, string Status, IReadOnlyList<string> ConfigFiles, string? WorkingDir,
+/// <summary>A Compose project: its name, its files and folder, and its services, each with its containers (a stopped
+/// project's too, while they exist).</summary>
+public sealed record ComposeProject(string Name, IReadOnlyList<string> ConfigFiles, string? WorkingDir,
     IReadOnlyList<(string Service, IReadOnlyList<ContainerInfo> Containers)> Services)
 {
     public IEnumerable<ContainerInfo> Containers => Services.SelectMany(s => s.Containers);
+
+    /// <summary>How many of its containers stand in each state, as Compose counts them, in Passenger's words.</summary>
+    public Words Status => ContainerStates.Counted(Containers);
 
     public bool IsRunning => Containers.Any(c => c.IsRunning);
 
@@ -240,25 +246,22 @@ public sealed record ContainerSnapshot(IReadOnlyList<ComposeProject> Projects, I
         }
     }
 
-    /// <summary>Reads it all, each list asked of the CLI at once; a <see cref="ContainerCommandException"/> when one fails,
-    /// but for Compose's list of projects, which only words their statuses (an engine with no Compose v2 has none: the
-    /// projects are its containers' labels, their statuses their states). <paramref name="containersOnly"/> reads the
-    /// containers and projects alone (a container named by an agent), its images, volumes and networks none.</summary>
+    /// <summary>Reads it all, each list asked of the CLI at once; a <see cref="ContainerCommandException"/> when one fails.
+    /// The Compose projects are the containers' labels, as Compose's own are, so an engine with no Compose v2 lists them too.
+    /// <paramref name="containersOnly"/> reads the containers and projects alone (a container named by an agent), its
+    /// images, volumes and networks none.</summary>
     public static async Task<ContainerSnapshot> ReadAsync(ContainerEngine engine, CancellationToken cancel = default, bool containersOnly = false)
     {
         Task<IReadOnlyList<JsonElement>> containers = engine.JsonLinesAsync(["ps", "-a", "--format", "json"], cancel);
-        Task<IReadOnlyList<JsonElement>> projects = ProjectsAsync();
         Task<IReadOnlyList<JsonElement>> images = containersOnly ? Task.FromResult<IReadOnlyList<JsonElement>>([]) : engine.JsonLinesAsync(["images", "--format", "json"], cancel);
         Task<IReadOnlyList<JsonElement>> volumes = containersOnly ? Task.FromResult<IReadOnlyList<JsonElement>>([]) : engine.JsonLinesAsync(["volume", "ls", "--format", "json"], cancel);
         Task<IReadOnlyList<JsonElement>> networks = containersOnly ? Task.FromResult<IReadOnlyList<JsonElement>>([]) : engine.JsonLinesAsync(["network", "ls", "--format", "json"], cancel);
-        await Task.WhenAll(containers, projects, images, volumes, networks);
+        await Task.WhenAll(containers, images, volumes, networks);
         List<ContainerInfo> all = [.. (await containers).Select(ContainerInfo.Read).OrderBy(c => c.Name, StringComparer.Ordinal)];
         if (engine.Known is { IsPodman: true, PodmanCli: false })
         {
             all = await InspectedAsync(engine, all, cancel);
         }
-        Dictionary<string, string> statuses = (await projects).Where(p => JsonMembers.Scalar(p, "Name") is not null)
-            .ToDictionary(p => JsonMembers.Scalar(p, "Name")!, p => JsonMembers.Scalar(p, "Status") ?? string.Empty, StringComparer.Ordinal);
         List<ComposeProject> composed = [];
         foreach (IGrouping<string, ContainerInfo> project in all.Where(c => c.Project is not null).GroupBy(c => c.Project!).OrderBy(g => g.Key, StringComparer.Ordinal))
         {
@@ -266,8 +269,7 @@ public sealed record ContainerSnapshot(IReadOnlyList<ComposeProject> Projects, I
             string[] files = first.Labels.GetValueOrDefault(ComposeLabels.ConfigFiles)?.Split(',', StringSplitOptions.RemoveEmptyEntries) ?? [];
             List<(string, IReadOnlyList<ContainerInfo>)> services = [.. project.GroupBy(c => c.Service ?? c.Name).OrderBy(g => g.Key, StringComparer.Ordinal)
                 .Select(g => (g.Key, (IReadOnlyList<ContainerInfo>)[.. g]))];
-            composed.Add(new ComposeProject(project.Key, statuses.GetValueOrDefault(project.Key) ?? Status(project), files,
-                first.Labels.GetValueOrDefault(ComposeLabels.WorkingDir), services));
+            composed.Add(new ComposeProject(project.Key, files, first.Labels.GetValueOrDefault(ComposeLabels.WorkingDir), services));
         }
         return new ContainerSnapshot(composed, [.. all.Where(c => c.Project is null)],
             [.. (await images).Select(i => new EngineObject("image", ContainerInfo.IdOf(i) ?? string.Empty, ImageName(i), ImageDetail(i), new Dictionary<string, string>()))],
@@ -277,26 +279,6 @@ public sealed record ContainerSnapshot(IReadOnlyList<ComposeProject> Projects, I
             [.. (await networks).Select(n => new EngineObject("network", ContainerInfo.IdOf(n) ?? string.Empty, JsonMembers.Scalar(n, "Name") ?? JsonMembers.Scalar(n, "name") ?? string.Empty,
                 JsonMembers.Scalar(n, "Driver") ?? JsonMembers.Scalar(n, "driver") ?? string.Empty, ContainerInfo.ReadLabels(n)))
                 .OrderBy(n => n.Name, StringComparer.Ordinal)]);
-
-        static string Status(IEnumerable<ContainerInfo> containers) =>
-            string.Join(", ", containers.GroupBy(c => c.State).Select(g => string.Create(CultureInfo.InvariantCulture, $"{g.Key}({g.Count()})")));
-
-        async Task<IReadOnlyList<JsonElement>> ProjectsAsync()
-        {
-            // WSL Containers' wslc has no compose command, which it would refuse at each read.
-            if (engine.Known is { IsWslc: true } || ContainerEngine.IsWslc(engine.Cli))
-            {
-                return [];
-            }
-            try
-            {
-                return await engine.JsonLinesAsync(["compose", "ls", "-a", "--format", "json"], cancel);
-            }
-            catch (Exception unread) when (unread is ContainerCommandException or JsonException)
-            {
-                return [];
-            }
-        }
     }
 
     /// <summary>The running containers' health and published ports, which Podman's Docker API leaves out of its list (no

@@ -22,10 +22,10 @@ public sealed record ContainerNetwork(string Name, string? Address, IReadOnlyLis
 /// whether a restart of that service restarts it.</summary>
 public sealed record ServiceDependency(string Service, string Condition, bool Restart);
 
-/// <summary>What <c>docker inspect</c> says of a container, as its Details tab shows it: its image and state, its restarts
-/// and last exit, its health check with the outputs of its last runs (so "unhealthy" says why), its environment with each
-/// secret's value masked (<see cref="ContainerSecrets"/>), its mounts, networks and ports, and the services its own waits
-/// for (Compose's <c>com.docker.compose.depends_on</c> label).</summary>
+/// <summary>What <c>docker inspect</c> says of a container, as its Details tab shows it: its image and state, when it
+/// started, its restarts and last exit, its health check with the outputs of its last runs (so "unhealthy" says why), its
+/// environment with each secret's value masked (<see cref="ContainerSecrets"/>), its mounts, networks and ports, and the
+/// services its own waits for (Compose's <c>com.docker.compose.depends_on</c> label).</summary>
 public sealed record ContainerDetails
 {
     public required string Id { get; init; }
@@ -34,8 +34,11 @@ public sealed record ContainerDetails
 
     public string Image { get; init; } = string.Empty;
 
-    /// <summary>running, exited, paused, restarting, created or dead.</summary>
+    /// <summary>As the engine names it (<see cref="ContainerStates"/>).</summary>
     public string State { get; init; } = string.Empty;
+
+    /// <summary>When its run now going began; null while it runs none (created, exited, dead).</summary>
+    public DateTimeOffset? Started { get; init; }
 
     /// <summary>healthy, unhealthy or starting; null for a container with no health check.</summary>
     public string? Health { get; init; }
@@ -113,6 +116,7 @@ public sealed record ContainerDetails
             Name = (JsonMembers.Scalar(said, "Name") ?? string.Empty).TrimStart('/'),
             Image = JsonMembers.Scalar(config, "Image") ?? string.Empty,
             State = status,
+            Started = status is ContainerStates.Running or ContainerStates.Paused or ContainerStates.Restarting ? Time(JsonMembers.Scalar(state, "StartedAt")) : null,
             Health = JsonMembers.Scalar(health, "Status") is { Length: > 0 } now && now != "none" ? now : null,
             FailingStreak = int.TryParse(JsonMembers.Scalar(health, "FailingStreak"), CultureInfo.InvariantCulture, out int streak) ? streak : 0,
             // ["CMD", words…] runs the words, ["CMD-SHELL", line] the line in the image's shell, ["NONE"] none.
@@ -122,7 +126,7 @@ public sealed record ContainerDetails
                 (JsonMembers.Scalar(p, "Output") ?? string.Empty).Trim()))],
             RestartCount = int.TryParse(JsonMembers.Scalar(said, "RestartCount"), CultureInfo.InvariantCulture, out int restarts) ? restarts : 0,
             RestartPolicy = policy is { Length: > 0 } and not "no" ? policy : null,
-            LastExit = status is not ("running" or "paused") && Time(JsonMembers.Scalar(state, "FinishedAt")) is { } finished
+            LastExit = status is not (ContainerStates.Running or ContainerStates.Paused) && Time(JsonMembers.Scalar(state, "FinishedAt")) is { } finished
                 && int.TryParse(JsonMembers.Scalar(state, "ExitCode"), CultureInfo.InvariantCulture, out int exit) ? (exit, finished) : null,
             Error = errors,
             Environment = [.. JsonMembers.Texts(config, "Env")
@@ -247,9 +251,13 @@ public sealed class ContainerDetailsPane : DetailsTables
         List<(Words, Control)> about =
         [
             (ContainerWords.DetailsImage, Words(details.Image)),
-            (ToolWindowWords.DetailsState, State(details.State, details.Health)),
-            (ContainerWords.DetailsRestarts, Words(details.RestartPolicy is { } policy ? ContainerWords.RestartsWith(details.RestartCount, Policy(policy)) : Numbers.Words(details.RestartCount))),
+            (ToolWindowWords.DetailsState, State(ContainerStates.Said(details.State), details.Health)),
         ];
+        if (details.Started is { } started)
+        {
+            about.Add((ContainerWords.DetailsStarted, Words(When(started))));
+        }
+        about.Add((ContainerWords.DetailsRestarts, Words(details.RestartPolicy is { } policy ? ContainerWords.RestartsWith(details.RestartCount, Policy(policy)) : Numbers.Words(details.RestartCount))));
         if (details.LastExit is { } exit)
         {
             about.Add((ContainerWords.DetailsLastExit, Words(ContainerWords.LastExit(exit.Code.ToString(CultureInfo.InvariantCulture), When(exit.At)))));
@@ -281,7 +289,7 @@ public sealed class ContainerDetailsPane : DetailsTables
         }
         if (details.Ports.Count > 0 || details.Unpublished.Count > 0)
         {
-            Section(ContainerWords.DetailsPorts, [.. details.Ports.Select(p => (Core.Words.Verbatim($"{p.Inside}/{p.Protocol}"), Port(p, details.State == "running"))),
+            Section(ContainerWords.DetailsPorts, [.. details.Ports.Select(p => (Core.Words.Verbatim($"{p.Inside}/{p.Protocol}"), Port(p, details.State == ContainerStates.Running))),
                 .. details.Unpublished.Select(p => (Core.Words.Verbatim(p), (Control)Words(ContainerWords.NotPublished, brush: TokenKeys.TextMuted)))]);
         }
         if (details.DependsOn.Count > 0)

@@ -422,6 +422,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ਫੇਲ੍ਹ ਹੋਣ 'ਤੇ</target>
         <note>A container's restart policy on-failure, in its restarts (restarted on failure).</note>
       </trans-unit>
+      <trans-unit id="DetailsStarted">
+        <source>Started</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸ਼ੁਰੂ ਹੋਇਆ</target>
+        <note>A row of a container's Details tab: when its program, which still runs, was started (a time of day, or a date and time).</note>
+      </trans-unit>
       <trans-unit id="DetailsLastExit">
         <source>Last exit</source>
         <target state="translated" state-qualifier="leveraged-mt">ਪਿਛਲਾ ਐਗਜ਼ਿਟ</target>
@@ -840,7 +845,7 @@
       <trans-unit id="NamedStatus">
         <source>{name}: {status}</source>
         <target state="translated" state-qualifier="leveraged-mt">{name}: {status}</target>
-        <note>A container in the tip on a row's state mark in the Containers window: its name, then its status as the engine says it (Up 2 minutes); several are listed one after another.</note>
+        <note>A container in the tip on a row's state mark in the Containers window: its name, then its state (Running; Exited, exit code 1); several are listed one after another.</note>
       </trans-unit>
       <trans-unit id="ContainerTip">
         <source>{name} ({id})
@@ -849,7 +854,72 @@
         <target state="translated" state-qualifier="leveraged-mt">{name} ({id})
 {image}
 {status}</target>
-        <note>The tip on a container's row in the Containers window: its name and id, its image, and its status as the engine says it, each on a line of its own.</note>
+        <note>The tip on a container's row in the Containers window: its name and id, its image, and its state (Running; Exited, exit code 1), each on a line of its own.</note>
+      </trans-unit>
+      <trans-unit id="StateCreated">
+        <source>Created</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਬਣਾਇਆ ਗਿਆ</target>
+        <note>A container's state, as the Containers window, its tips and its Details say it: made, and never started.</note>
+      </trans-unit>
+      <trans-unit id="StateInitialized">
+        <source>Initialized</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਆਰੰਭ ਕੀਤਾ ਗਿਆ</target>
+        <note>A container's state, as the Containers window, its tips and its Details say it: made, and set up to start (Podman's).</note>
+      </trans-unit>
+      <trans-unit id="StateRunning">
+        <source>Running</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਚੱਲ ਰਿਹਾ ਹੈ</target>
+        <note>A container's state, as the Containers window, its tips and its Details say it: its program runs.</note>
+      </trans-unit>
+      <trans-unit id="StatePaused">
+        <source>Paused</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਵਿਰਾਮ ਵਿੱਚ</target>
+        <note>A container's state, as the Containers window, its tips and its Details say it: its program is paused, to go on where it was.</note>
+      </trans-unit>
+      <trans-unit id="StateRestarting">
+        <source>Restarting</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਮੁੜ-ਚਾਲੂ ਹੋ ਰਿਹਾ ਹੈ</target>
+        <note>A container's state, as the Containers window, its tips and its Details say it: its program ended and the engine starts it again, as its restart policy says.</note>
+      </trans-unit>
+      <trans-unit id="StateStopping">
+        <source>Stopping</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਰੁਕ ਰਿਹਾ ਹੈ</target>
+        <note>A container's state, as the Containers window, its tips and its Details say it: its program is being ended (Podman's).</note>
+      </trans-unit>
+      <trans-unit id="StateStopped">
+        <source>Stopped</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਰੋਕਿਆ ਗਿਆ</target>
+        <note>A container's state, as the Containers window, its tips and its Details say it: its program ended, and Podman has yet to clean up after it.</note>
+      </trans-unit>
+      <trans-unit id="StateExited">
+        <source>Exited</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਬੰਦ ਹੋ ਗਿਆ</target>
+        <note>A container's state, as the Containers window, its tips and its Details say it: its program ended.</note>
+      </trans-unit>
+      <trans-unit id="StateRemoving">
+        <source>Removing</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਹਟਾਇਆ ਜਾ ਰਿਹਾ ਹੈ</target>
+        <note>A container's state, as the Containers window, its tips and its Details say it: it is being removed.</note>
+      </trans-unit>
+      <trans-unit id="StateDead">
+        <source>Dead</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਮ੍ਰਿਤ</target>
+        <note>A container's state, as the Containers window, its tips and its Details say it: the engine failed to stop or remove it, a resource it holds being busy.</note>
+      </trans-unit>
+      <trans-unit id="StateUnknown">
+        <source>Unknown</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਅਣਜਾਣ</target>
+        <note>A container's state, as the Containers window, its tips and its Details say it: the engine says none, or says it cannot tell.</note>
+      </trans-unit>
+      <trans-unit id="StateWithExitCode">
+        <source>{state}, {exit}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{state}, {exit}</target>
+        <note>A container's state in the Containers window's tips where its program ended, then how it ended (exit code 1, exit code 137 (SIGKILL)): Exited, exit code 1; Restarting, exit code 1.</note>
+      </trans-unit>
+      <trans-unit id="StateCount">
+        <source>{state} ({count, number, integer})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{state} ({count, number, integer})</target>
+        <note>How many of a Compose project's or an Aspire AppHost's containers stand in one state, in the muted words after its name in the Containers window, listed one after another: Running (2), Exited (1).</note>
       </trans-unit>
       <trans-unit id="ContainersHeading">
         <source>Containers</source>

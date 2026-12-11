@@ -74,11 +74,11 @@ public sealed class McpContainerDebuggingTests(ContainerRunDebuggingTests.Tools 
             {
                 JsonElement it = services[service];
                 Assert.True((it.GetProperty("type").GetString(), it.GetProperty("state").GetString(), it.GetProperty("held").GetString(), it.GetProperty("session").GetString(),
-                    it.GetProperty("target").GetString()) == ("Project", "running", "debug", service, service)
+                    it.GetProperty("target").GetString()) == ("Project", "Running", "debug", service, service)
                     && it.GetProperty("debugger").GetString() is "paused" or "running", $"workspace listed {service} as {it}");
             }
             Assert.True((services["cache"].GetProperty("type").GetString(), services["cache"].GetProperty("state").GetString(), services["cache"].TryGetProperty("held", out _))
-                == ("Container", "running", false), $"workspace listed the cache as {services["cache"]}");
+                == ("Container", "Running", false), $"workspace listed the cache as {services["cache"]}");
 
             foreach (string service in (string[])["web", "api"])
             {
@@ -100,7 +100,7 @@ public sealed class McpContainerDebuggingTests(ContainerRunDebuggingTests.Tools 
             JsonElement unheld = await Call(client, McpTools.Run, new() { ["resource"] = "web" });
             string said = unheld.GetProperty("status").GetString()!;
             Assert.True(unheld.GetProperty("stillRunning").GetBoolean() && said.StartsWith("web of Compose: compose.yaml is up\nServices of Compose: compose.yaml:\n", StringComparison.Ordinal)
-                && said.Contains("\n  cache: running (healthy)", StringComparison.Ordinal) && said.Contains("\n  api: running", StringComparison.Ordinal), $"run of web answered: {unheld}");
+                && said.Contains("\n  cache: Running (healthy)", StringComparison.Ordinal) && said.Contains("\n  api: Running", StringComparison.Ordinal), $"run of web answered: {unheld}");
             JsonElement letGo = (await Call(client, McpTools.Workspace)).GetProperty("containerRun").GetProperty("resources").EnumerateArray().Single(r => r.GetProperty("name").GetString() == "web");
             Assert.False(letGo.TryGetProperty("held", out _) || letGo.TryGetProperty("session", out _), $"web, run without the debugger, is listed as {letGo}");
             JsonElement reattached = await Call(client, McpTools.DebugAttach, new() { ["resource"] = "web", ["waitSeconds"] = 2 });
@@ -129,7 +129,7 @@ public sealed class McpContainerDebuggingTests(ContainerRunDebuggingTests.Tools 
             JsonElement started = await Call(client, McpTools.Run, new() { ["resource"] = "web", ["waitSeconds"] = 60 });
             string up = started.GetProperty("status").GetString()!;
             Assert.True(started.GetProperty("stillRunning").GetBoolean() && up.StartsWith("web of Compose: compose.yaml: web is up\n", StringComparison.Ordinal)
-                && up.Contains("\n  cache: running (healthy)", StringComparison.Ordinal) && up.Contains("\n  api: Not started", StringComparison.Ordinal),
+                && up.Contains("\n  cache: Running (healthy)", StringComparison.Ordinal) && up.Contains("\n  api: Not started", StringComparison.Ordinal),
                 $"run of web with no run under way answered: {started}");
             Assert.False((await ContainerRunsTests.StatesAsync(project)).ContainsKey("api"), "run of web started api too");
             JsonElement apiStop = await Call(client, McpTools.DebugStart, new() { ["resource"] = "api", ["waitSeconds"] = 120 });

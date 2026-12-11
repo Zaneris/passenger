@@ -486,7 +486,7 @@ public sealed class ContainersView : DockPanel
                 {
                     string key = $"project:{project.Name}";
                     bool open = !collapsed.Contains(key);
-                    rows.Add(new ContainerRow(ContainerRowKind.Project, 1, key, project.Name) { Detail = Words.Verbatim(project.Status), Project = project, Expands = true, Expanded = open });
+                    rows.Add(new ContainerRow(ContainerRowKind.Project, 1, key, project.Name) { Detail = project.Status, Project = project, Expands = true, Expanded = open });
                     if (!open)
                     {
                         continue;
@@ -559,8 +559,8 @@ public sealed class ContainersView : DockPanel
                     bool open = !collapsed.Contains(key);
                     rows.Add(new ContainerRow(ContainerRowKind.AppHost, 1, key, name)
                     {
-                        // Said as Compose says a project's states, the engine's names of them.
-                        Detail = Words.Verbatim(string.Join(", ", containers.GroupBy(c => c.State).Select(g => $"{g.Key}({Numbers.Said(g.Count())})"))),
+                        // Said as a Compose project's states are.
+                        Detail = ContainerStates.Counted(containers),
                         Grouped = containers,
                         Expands = true,
                         Expanded = open,
@@ -881,13 +881,13 @@ public sealed class ContainersView : DockPanel
             Expanded = row.Expanded,
             State = runs ? StateOf(containers) : RunState.None,
             StateTip = row.LeftUnstarted ? ContainerWords.NotStartedTip(Refusals.DontStart, ContainerRun.StartsService)
-                : containers.Select(c => ContainerWords.NamedStatus(Words.Verbatim(c.Name), Words.Verbatim(c.Status))).Aggregate((Words?)null, (said, next) => said is null ? next : Clauses.Beside(said, next)),
+                : containers.Select(c => ContainerWords.NamedStatus(Words.Verbatim(c.Name), ContainerStates.Told(c))).Aggregate((Words?)null, (said, next) => said is null ? next : Clauses.Beside(said, next)),
             Health = serves ? containers.Select(c => c.Health).FirstOrDefault(h => h is not null) : null,
             Links = serves ? [.. containers.SelectMany(c => c.Ports).Distinct().Take(3).Select(port =>
                 new RunLink(port.ToString(), containers.Any(c => c.IsRunning) ? port.LinkOn(State?.Endpoint) : null))] : [],
             Detail = trailing ? null : row.Detail,
             Trailing = trailing ? row.Detail ?? Words.Verbatim(string.Empty) : null,
-            Tip = row.Container is { } one ? ContainerWords.ContainerTip(Words.Verbatim(one.Name), Words.Verbatim(one.Id), Words.Verbatim(one.Image), Words.Verbatim(one.Status))
+            Tip = row.Container is { } one ? ContainerWords.ContainerTip(Words.Verbatim(one.Name), Words.Verbatim(one.Id), Words.Verbatim(one.Image), ContainerStates.Told(one))
                 : Words.Verbatim(row.Object is { } thing ? $"{thing.Name}\n{thing.Id}" : row.Name),
         };
     }

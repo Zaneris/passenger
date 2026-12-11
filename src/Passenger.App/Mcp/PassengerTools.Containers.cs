@@ -25,8 +25,8 @@ public sealed partial class PassengerTools
         AgentCall.Say("Asking the container engine");
         (EngineState state, ContainerSnapshot snapshot) = await EngineHoldsAsync(again: true, cancel);
         return new ContainersInfo(state.EngineName, state.Status.ToString(), state.Problem?.English, state.Context, state.ServerVersion, state.ComposeVersion,
-            [.. snapshot.Projects.Select(p => new ComposeInfo(p.Name, p.Status, [.. p.Services.Select(s => s.Service)]))],
-            [.. snapshot.AllContainers.Select(c => new ContainerSummary(c.Name, c.Id, c.Image, c.State, c.Health, c.Project, c.Service, [.. c.Ports.Select(p => p.ToString())],
+            [.. snapshot.Projects.Select(p => new ComposeInfo(p.Name, p.Status.English, [.. p.Services.Select(s => s.Service)]))],
+            [.. snapshot.AllContainers.Select(c => new ContainerSummary(c.Name, c.Id, c.Image, ContainerStates.Said(c.State).English, c.Health, c.Project, c.Service, [.. c.Ports.Select(p => p.ToString())],
                 c.IsTestcontainers ? true : null))]);
     });
 
@@ -145,7 +145,7 @@ public sealed partial class PassengerTools
 public sealed record ContainersInfo(string Engine, string Status, string? Problem, string? Context, string? Version, string? Compose, IReadOnlyList<ComposeInfo> Projects,
     IReadOnlyList<ContainerSummary> Containers);
 
-/// <summary>A Compose project: its name, status and services.</summary>
+/// <summary>A Compose project: its name, how many of its containers stand in each state, and its services.</summary>
 public sealed record ComposeInfo(string Name, string Status, IReadOnlyList<string> Services);
 
 /// <summary>A container: name, id, image, state, health, its project and service, its published ports, and whether

@@ -500,8 +500,8 @@ public sealed class ContainersTests
     /// <summary>The Containers window over a stand-in engine as one flow, every step off Windows alone (the stand-in is
     /// a shell script), each in an instance of its own: Prune asking before the window is quiet, stats coming through
     /// the CLI's errors and saying why they ended, hiding the window ending a service's metrics, metrics looking again
-    /// until the program is found, the window following an engine that stops and starts, a restarting or failed
-    /// container shown so, and a log whose command leaves a job on its output ending it.</summary>
+    /// until the program is found, the window following an engine that stops and starts, a restarting or failed container
+    /// shown so, each state in the person's words, and a log whose command leaves a job on its output ending it.</summary>
     [AvaloniaFact]
     public void The_Containers_window_follows_its_engine_and_ends_what_it_reads_once_hidden_or_done()
     {
@@ -510,7 +510,7 @@ public sealed class ContainersTests
         Flow.StepApart<ContainersTests>("hiding the Containers window ends a services metrics and a lookup under way starts none", t => t.Hiding_the_Containers_window_ends_a_services_metrics_and_a_lookup_under_way_starts_none());
         Flow.StepApart<ContainersTests>("a services metrics say why its program is not reached and look again until found or its run ends", t => t.A_services_metrics_say_why_its_program_is_not_reached_and_look_again_until_found_or_its_run_ends());
         Flow.StepApart<ContainersTests>("the window follows an engine that starts stops and starts again and lists compose projects by their labels with no compose", t => t.The_window_follows_an_engine_that_starts_stops_and_starts_again_and_lists_compose_projects_by_their_labels_with_no_compose());
-        Flow.StepApart<ContainersTests>("a container that keeps restarting or exited with an error shows failed and one stopped shows stopped", t => t.A_container_that_keeps_restarting_or_exited_with_an_error_shows_failed_and_one_stopped_shows_stopped());
+        Flow.StepApart<ContainersTests>("a container restarting or exited with an error shows failed one stopped shows stopped and each says its state in the persons language", t => t.A_container_restarting_or_exited_with_an_error_shows_failed_one_stopped_shows_stopped_and_each_says_its_state_in_the_persons_language());
         Flow.StepApart<ContainersTests>("a log whose command ends leaving a job on its output says it finished and ends the job", t => t.A_log_whose_command_ends_leaving_a_job_on_its_output_says_it_finished_and_ends_the_job());
     }
 
@@ -1352,7 +1352,7 @@ public sealed class ContainersTests
             File.WriteAllText(state, "up");
             Ui.WaitFor(() => view.State?.Status == EngineStatus.NoCompose && view.Rows.Any(r => r.Kind == ContainerRowKind.Service && r.Project?.Name == "shop" && r.Service == "web"),
                 $"the started engine's Compose project listed, not [{string.Join(", ", view.Rows.Select(r => r.Label))}] ({view.State?.Status})", TimeSpan.FromSeconds(60));
-            Assert.Equal("running(1)", view.Rows.Single(r => r.Kind == ContainerRowKind.Project && r.Label == "shop").Detail?.English);
+            Assert.Equal("Running (1)", view.Rows.Single(r => r.Kind == ContainerRowKind.Project && r.Label == "shop").Detail?.English);
             Assert.StartsWith("Docker Compose v2 (docker compose) is not installed", window.Status, StringComparison.Ordinal);
 
             File.WriteAllText(state, "down");
@@ -1847,14 +1847,22 @@ public sealed class ContainersTests
         return cli;
     }
 
-    /// <summary>A container its restart policy starts again after each crash, and one that exited with an error, show
-    /// red as failed; one a Stop ended (SIGKILL's 137) and one that exited cleanly show stopped, and each dot's tip
-    /// says the engine's words. A container's menu begins with the service actions, greyed with why while no run of the
-    /// folder's has it as a .NET service.</summary>
-    private void A_container_that_keeps_restarting_or_exited_with_an_error_shows_failed_and_one_stopped_shows_stopped()
+    /// <summary>A container restarted after each crash, and one that exited with an error, show red as failed; one a Stop
+    /// ended (SIGKILL's 137) and one that exited cleanly show stopped, each dot's tip saying its state and exit code in
+    /// Passenger's words. Under German and the pseudo-locale a running and an exited container's tips, their project's row
+    /// and their Details say their states in the language's words. A container's menu begins with the service actions,
+    /// greyed with why while no run of the folder's has it as a .NET service.</summary>
+    private void A_container_restarting_or_exited_with_an_error_shows_failed_one_stopped_shows_stopped_and_each_says_its_state_in_the_persons_language()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "The stand-in engine is a shell script");
-        (string cli, _) = StandInEngine(TestFolders.Create("ctr-failed-"), up: true, more: [
+        // As the engine writes a moment, to the nanosecond.
+        const string Started = "2026-12-11T10:00:01.000000000Z";
+        string inspected = string.Join(' ', (string[])[
+            "for a; do id=$a; done; case \"$id\" in",
+            $$$"""5a5d0c0ffee1) echo '[{"Id":"5a5d0c0ffee1","Name":"/shop-web-1","State":{"Status":"running","StartedAt":"{{{Started}}}","FinishedAt":"0001-01-01T00:00:00Z","ExitCode":0},"Config":{"Image":"busybox:1.38"}}]' ;;""",
+            $$$"""5a5d0c0ffee2) echo '[{"Id":"5a5d0c0ffee2","Name":"/solo","State":{"Status":"exited","StartedAt":"{{{Started}}}","FinishedAt":"2026-12-11T10:05:00.000000000Z","ExitCode":0},"Config":{"Image":"busybox:1.38"}}]' ;;""",
+            "*) exit 1 ;; esac"]);
+        (string cli, _) = StandInEngine(TestFolders.Create("ctr-failed-"), up: true, inspect: inspected, more: [
             """{"ID":"5a5d0c0ffee3","Names":"crashy","Image":"busybox:1.38","State":"restarting","Status":"Restarting (1) 3 seconds ago","Ports":"","Labels":""}""",
             """{"ID":"5a5d0c0ffee4","Names":"broken","Image":"busybox:1.38","State":"exited","Status":"Exited (1) 2 minutes ago","Ports":"","Labels":""}""",
             """{"ID":"5a5d0c0ffee5","Names":"halted","Image":"busybox:1.38","State":"exited","Status":"Exited (137) 1 minute ago","Ports":"","Labels":""}"""]);
@@ -1867,8 +1875,8 @@ public sealed class ContainersTests
             ContainersView view = Shown(window);
             Ui.WaitFor(() => Row(view, "crashy") is not null && Row(view, "halted") is not null, "the stand-in's containers listed");
             foreach ((string name, string colour, string said) in (ReadOnlySpan<(string, string, string)>)[
-                ("crashy", TokenKeys.Error, "Restarting (1) 3 seconds ago"), ("broken", TokenKeys.Error, "Exited (1) 2 minutes ago"),
-                ("halted", TokenKeys.TextMuted, "Exited (137) 1 minute ago"), ("solo", TokenKeys.TextMuted, "Exited (0) 2 minutes ago")])
+                ("crashy", TokenKeys.Error, "Restarting, exit code 1"), ("broken", TokenKeys.Error, "Exited, exit code 1"),
+                ("halted", TokenKeys.TextMuted, "Exited, exit code 137 (SIGKILL)"), ("solo", TokenKeys.TextMuted, "Exited, exit code 0")])
             {
                 RunRowView row = view.GetVisualDescendants().OfType<RunRowView>().Single(r => r.Shown?.Label.English == name);
                 Ui.Click(row.GetVisualDescendants().OfType<TextBlock>().First(text => text.Text == name));
@@ -1889,10 +1897,55 @@ public sealed class ContainersTests
             Assert.All(first, item => Assert.True(!item.IsEnabled && ToolTip.GetTip(item) is "No container run is under way: Run, Debug or Profile a container configuration first",
                 $"{item.Header} is {(item.IsEnabled ? "enabled" : "greyed")}, saying {ToolTip.GetTip(item)}"));
             menu.Close();
+
+            view.ShowTab(RunWindows.DetailsTab);
+            foreach (string tag in (string[])["de", UiLanguage.PseudoTag])
+            {
+                UiLanguage.Put(UiLanguage.Of(tag, Passenger.App.Settings.LanguageSetting.Carried)!);
+                try
+                {
+                    SaysStatesIn(view, tag, Moments.Words(new DateTimeOffset(2026, 12, 11, 10, 0, 1, TimeSpan.Zero), MomentParts.Lately).Shown);
+                }
+                finally
+                {
+                    UiLanguage.Put(UiLanguage.English);
+                }
+            }
         }
         finally
         {
             window.Close();
+        }
+    }
+
+    /// <summary>The Containers window in the language in force: web's running container and solo, which exited, said in its
+    /// words on their dots' tips, the shop project's row and their Details (web's with when it started), the engine's never.</summary>
+    private static void SaysStatesIn(ContainersView view, string language, string started)
+    {
+        Ui.Settle();
+        string running = ContainerWords.StateRunning.Shown;
+        Words exited = ContainerWords.StateWithExitCode(ContainerWords.StateExited, ExitCodes.Words(0, windows: false));
+        Assert.True(running != "Running" && !exited.Shown.Contains("Exited", StringComparison.Ordinal), $"{language} says the states in English: {running}, {exited.Shown}");
+        foreach ((string label, string tip) in (ReadOnlySpan<(string, string)>)[
+            ("web", ContainerWords.NamedStatus(Words.Verbatim("shop-web-1"), ContainerWords.StateRunning).Shown),
+            ("solo", ContainerWords.NamedStatus(Words.Verbatim("solo"), exited).Shown)])
+        {
+            RunRowView row = view.GetVisualDescendants().OfType<RunRowView>().Single(r => r.Shown?.Label.English == label);
+            Assert.Equal(tip, ToolTip.GetTip(row.StateMark));
+        }
+        string project = Plural.Listed([ContainerWords.StateCount(ContainerWords.StateRunning, 1)]).Shown;
+        RunRowView shop = view.GetVisualDescendants().OfType<RunRowView>().Single(r => r.Shown?.Label.English == "shop");
+        string[] said = [.. shop.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text ?? string.Empty)];
+        Assert.True(said.Contains(project), $"The shop project's row does not say {project} in {language}: {string.Join(" | ", said)}");
+        foreach ((string label, string state, string? when) in (ReadOnlySpan<(string, string, string?)>)[
+            ("web", running, started), ("solo", ContainerWords.StateExited.Shown, null)])
+        {
+            Assert.True(view.Choose(r => r.Label == label), $"{label}'s row to choose");
+            Ui.WaitFor(() => view.Details.Details?.Name == (label == "web" ? "shop-web-1" : label), $"{label}'s details read");
+            Ui.Settle();
+            string[] shown = [.. view.Details.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text ?? string.Empty)];
+            Assert.True(shown.Contains(state) && !shown.Any(w => w is "running" or "exited") && (when is null || shown.Contains(when)),
+                $"{label}'s Details in {language} do not say {state}{(when is null ? string.Empty : $", started {when}")}: {string.Join(" | ", shown)}");
         }
     }
 
@@ -1980,10 +2033,11 @@ public sealed class ContainersTests
     /// <summary>A docker of the test's own, up or down as its <c>state</c> file says (held: down, its events kept until the
     /// state changes), each command's first word written to <c>calls</c>: a Linux server at <paramref name="host"/>, with Compose
     /// v2 and buildx only where <paramref name="compose"/>, holding a Compose project "shop"'s web (port 8080) and a stopped
-    /// container whose id begins as web's, its events going on while up, its logs, stats and more <c>docker ps</c> lines as given,
-    /// its version said a second late where <paramref name="late"/>. The CLI and the state file.</summary>
+    /// container whose id begins as web's, its events going on while up, its logs, stats, inspect (none by default) and more
+    /// <c>docker ps</c> lines as given, its version said a second late where <paramref name="late"/>. The CLI and the state file.</summary>
     internal static (string Cli, string State) StandInEngine(string folder, bool up, string host = "unix:///nowhere/docker.sock",
-        string logs = "echo 'hello from the stand-in web'", string stats = "exit 1", IReadOnlyList<string>? more = null, bool compose = false, bool late = false)
+        string logs = "echo 'hello from the stand-in web'", string stats = "exit 1", IReadOnlyList<string>? more = null, bool compose = false, bool late = false,
+        string? inspect = null)
     {
         string state = Path.Combine(folder, "state");
         File.WriteAllText(state, up ? "up" : "down");
@@ -2012,6 +2066,7 @@ public sealed class ContainersTests
             "  images|volume|network) ;;",
             $"  logs) {logs} ;;",
             $"  stats) {stats} ;;",
+            .. inspect is null ? (string[])[] : [$"  inspect) {inspect} ;;"],
             "  events) while [ \"$(cat \"$here/state\")\" = up ]; do sleep 0.2; done ;;",
             "  *) exit 1 ;;",
             "esac",
