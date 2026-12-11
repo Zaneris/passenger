@@ -391,18 +391,10 @@ public partial class MainWindow : IdeWindow
         {
             ReopenLast();
         }
-        foreach (string file in options.Files)
+        if (options.Files.Count > 0)
         {
-            if (file.EndsWith(".nettrace", StringComparison.OrdinalIgnoreCase))
-            {
-                IdeErrors.Observe(OpenSnapshotAsync(Path.GetFullPath(file)));
-                continue;
-            }
-            OpenFile(file, options.Caret is not null && file == options.Files[^1] ? Navigation.OpenedAs.AtPlace : Navigation.OpenedAs.Whole);
-        }
-        if (options.Caret is { } caret && Editors.Active is not null)
-        {
-            Editors.CodeEditor.GoTo(caret);
+            // Once the folder's kept tabs and carets are back, so the command line's file and caret come over them.
+            OnceOpen(() => TakeLaunch(options.Files, options.Caret));
         }
         if (session.Folder is null && Editors.Documents.Count == 0)
         {

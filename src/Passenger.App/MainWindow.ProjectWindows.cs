@@ -31,14 +31,19 @@ public partial class MainWindow
     /// (<see cref="PassengerApp.TakeLaunch"/>): a person's window, never an agent's own (<c>--mcp</c>) or a screenshot's.</summary>
     public bool TakesLaunches { get; init; } = true;
 
-    /// <summary>A launch's files opened in front, the person's own, the caret put in the last and the keys given to its
-    /// editor, as the command line's would be.</summary>
+    /// <summary>A launch's files opened in front, the command line's or another Passenger's handed over (<see cref="OnceOpen"/>,
+    /// over a folder's kept tabs), the person's own: the caret put in the last and the keys given to its editor, a
+    /// snapshot (.nettrace) opened in the Profiler.</summary>
     internal void TakeLaunch(IReadOnlyList<string> files, Text.TextPosition? caret)
     {
         UiThread.Check();
         foreach (string file in files)
         {
-            if (caret is { } place && file == files[^1])
+            if (file.EndsWith(".nettrace", StringComparison.OrdinalIgnoreCase))
+            {
+                IdeErrors.Observe(OpenSnapshotAsync(file));
+            }
+            else if (caret is { } place && file == files[^1])
             {
                 NavigateTo(file, place);
             }

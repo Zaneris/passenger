@@ -28,6 +28,7 @@ public sealed class LaunchHandOffTests
         Flow.StepApart<LaunchHandOffTests>("a launch for a folder no window has is opened by the running Passenger in a window of its own", t => t.A_launch_for_a_folder_no_window_has_is_opened_by_the_running_Passenger_in_a_window_of_its_own());
         Flow.StepApart<LaunchHandOffTests>("a recent solution s shortcut opens it in the running Passenger and New Window makes a window with nothing open", t => t.A_recent_solution_s_shortcut_opens_it_in_the_running_Passenger_and_New_Window_makes_a_window_with_nothing_open());
         Flow.StepApart<LaunchHandOffTests>("with no Passenger running a launch is the Passenger and the next launch goes to it", t => t.With_no_Passenger_running_a_launch_is_the_Passenger_and_the_next_launch_goes_to_it());
+        Flow.StepApart<LaunchHandOffTests>("a start on a solution puts the caret its command line names over the place its window kept for that file", t => t.A_start_on_a_solution_puts_the_caret_its_command_line_names_over_the_place_its_window_kept_for_that_file());
         Flow.StepApart<LaunchHandOffTests>("a worktree named by its branch opens on the solution its repository s window shows comes forward again with its file at the caret and a name none has is refused", t => t.A_worktree_named_by_its_branch_opens_on_the_solution_its_repository_s_window_shows_comes_forward_again_with_its_file_at_the_caret_and_a_name_none_has_is_refused());
         Flow.StepApart<LaunchHandOffTests>("with no Passenger running a worktree opens on the solution Recent Solutions last had for its repository", t => t.With_no_Passenger_running_a_worktree_opens_on_the_solution_Recent_Solutions_last_had_for_its_repository());
         Flow.StepApart<LaunchHandOffTests>("a worktree s launch goes to a window on that worktree alone never to one on a worktree inside its folder", t => t.A_worktree_s_launch_goes_to_a_window_on_that_worktree_alone_never_to_one_on_a_worktree_inside_its_folder());
@@ -254,6 +255,36 @@ public sealed class LaunchHandOffTests
         {
             TestFolders.Delete(worktrees);
         }
+    }
+
+    /// <summary>Passenger started on a solution with <c>--file</c> and <c>--caret</c>, where its window kept that file's
+    /// caret on another line and another file's tab as it last quit: the file is in front at the caret the command line
+    /// names, laid after the kept tabs came back, the other tab still open.</summary>
+    private void A_start_on_a_solution_puts_the_caret_its_command_line_names_over_the_place_its_window_kept_for_that_file()
+    {
+        string state = TestFolders.Create("launch-state-");
+        string game = PathNames.Canonical(TestFolders.Create("launch-game-"));
+        string solution = TestFolders.Write(game, "Game.slnx", "<Solution />\n");
+        string foo = PathNames.Canonical(TestFolders.Write(game, "src/Foo.cs", string.Concat(Enumerable.Range(1, 30).Select(n => $"// line {n}\n"))));
+        string bar = PathNames.Canonical(TestFolders.Write(game, "src/Bar.cs", "// bar\n"));
+        MainWindow kept = Keeping(state, solution);
+        kept.OpenFile(bar);
+        kept.NavigateTo(foo, new TextPosition(2, 0));
+        Ui.Settle();
+        kept.Close();
+        Ui.Settle();
+        StateStore.LandWaiting();
+
+        MainWindow window = new() { Width = 1200, Height = 800, StartsLanguageServer = false, StateFolder = state };
+        window.Show();
+        window.KeepLayout();
+        window.Start(LaunchOptions.Parse([solution, "--file", "src/Foo.cs", "--caret", "20:4"]));
+        Ui.Settle();
+
+        Assert.True(Caret(window) == (foo, new TextPosition(19, 3)) && window.EditorArea.Documents.Any(d => d.Path == bar),
+            $"The start was to show src/Foo.cs at 20:4 over the line 3 its window kept, with Bar.cs's kept tab still open; it shows {window.EditorArea.Active?.Path ?? "nothing"} at "
+            + $"{Caret(window).At} beside {string.Join(", ", window.EditorArea.Documents.Select(d => d.Path))}");
+        window.Close();
     }
 
     private void A_second_launch_with_a_file_and_caret_goes_to_the_window_on_its_folder_at_its_line_with_no_second_window()
