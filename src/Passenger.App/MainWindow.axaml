@@ -77,13 +77,13 @@
                         </DockPanel>
                     </Button>
                     <!-- Where the chosen configuration's app runs, shown for a project of devices, emulators or simulators
-                         (MainWindow.RunTargets.cs). -->
+                         (MainWindow.RunTargets.cs), its words as wide as a simulator's name and state in German. -->
                     <Button Name="RunTargetButton" Classes="widget" app:ShrinkingRow.Least="52" IsVisible="False" Click="OnRunTargetClicked"
                             app:ShrinkingRow.GoesWhole="True">
                         <DockPanel>
                             <PathIcon DockPanel.Dock="Right" Classes="chevron" Data="{DynamicResource Icon.ChevronDown}" />
                             <TextBlock Name="RunTargetName" VerticalAlignment="Center"
-                                       MaxWidth="180" TextTrimming="CharacterEllipsis" />
+                                       MaxWidth="260" TextTrimming="CharacterEllipsis" />
                         </DockPanel>
                     </Button>
                     <Button Name="RunButton" />
