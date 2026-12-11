@@ -707,7 +707,7 @@
       </trans-unit>
       <trans-unit id="EvaluateOrWatch">
         <source>Evaluate expression ({enter}) or add a watch ({keys})</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ausdruck auswerten ({enter}) oder Überwachung hinzufügen ({keys})</target>
+        <target state="translated" state-qualifier="leveraged-mt">Auswerten ({enter}) oder Überwachung hinzufügen ({keys})</target>
         <note>The Debug window's field for an expression, while empty; {enter} is the key that evaluates it, {keys} those that add it as a watch.</note>
       </trans-unit>
       <trans-unit id="CopyStack">

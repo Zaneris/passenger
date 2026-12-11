@@ -1408,7 +1408,7 @@ public sealed class FindInFilesTests : IDisposable
         Ui.Settle();
         ListBox rows = popup.GetVisualDescendants().OfType<ListBox>().Single(l => l.ItemsSource is IEnumerable<SearchLine>);
         string[] places = [.. popup.Lines.Select(line => Ui.Row(rows, line).GetVisualDescendants().OfType<TextBlock>().Single(t => t.Inlines is not { Count: > 0 }).Text ?? string.Empty).Order(StringComparer.Ordinal)];
-        Assert.True(places.SequenceEqual(["Single.cs 3", "Twin.cs 3 (Left)", "Twin.cs 3 (Right)"]),
+        Assert.True(places.SequenceEqual(["Single.cs:3", "Twin.cs:3 (Left)", "Twin.cs:3 (Right)"]),
             $"Find in Files named the matches' files [{string.Join(", ", places)}], where the two Twin.cs are told apart by their folders");
         window.Close();
     }

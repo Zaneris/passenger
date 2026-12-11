@@ -197,8 +197,10 @@
         <Setter Property="HorizontalAlignment" Value="Right" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
+    <!-- Stretched to the place the row gives it: its own width side by side, the widest's one under another. -->
     <Style Selector="StackPanel.footer > Button">
         <Setter Property="MinWidth" Value="80" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
     </Style>
     <!-- The bar a dialog's footer stands in under its page: on the frame's ground, told from the page by shade, with no
          rule between them. -->

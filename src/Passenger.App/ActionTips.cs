@@ -105,7 +105,7 @@ public static class ActionTips
         }
         else if (!ActionButtons.IsWorking(control))
         {
-            ShownWords.Set(control, ToolTip.TipProperty, Said(control));
+            ShownWords.Set(control, ToolTip.TipProperty, ToolButtons.Refusing(control, Said(control)));
         }
     }
 

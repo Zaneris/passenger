@@ -94,7 +94,8 @@ public sealed class GitLogTests : IDisposable
         void Commit(string text, string message)
         {
             File.WriteAllText(Path.Combine(root, "Notes.txt"), text);
-            TestGit.Run(root, "commit", "-q", "-am", message);
+            // A week and more before, so each row's date is written whole, as long as a date gets.
+            TestGit.Run(root, "commit", "-q", "-am", message, "--date", "2026-01-15T10:00:00");
         }
         TestGit.Run(root, "switch", "-q", "-c", "feature");
         Commit("feature\n", "On feature");
@@ -139,19 +140,28 @@ public sealed class GitLogTests : IDisposable
         }
         Assert.True(broken.Count == 0, $"The graph's lines break where one row meets the next: {string.Join("; ", broken)}");
 
-        double[] authors = [.. rows.Select(row => Left(row, 1))];
-        double[] dates = [.. rows.Select(row => Left(row, 2))];
+        double[] authors = [.. rows.Select(row => Left(Cells(row).First()))];
+        double[] dates = [.. rows.Select(row => Left(Cells(row).Last()))];
         Assert.True(authors.Distinct().Count() == 1 && dates.Distinct().Count() == 1,
             $"The rows' authors stand at [{string.Join(", ", authors)}] and their dates at [{string.Join(", ", dates)}], where each column stands at one place");
+
+        // In the smallest window the subject gives way, never the date or the author.
+        window.Width = MainWindow.SmallestWidth;
+        Ui.Settle();
+        string[] cut = [.. rows.SelectMany(Cells).Where(cell => cell.TextLayout.TextLines.Any(line => line.HasCollapsed)).Select(cell => cell.Text ?? string.Empty)];
+        Assert.True(cut.Length == 0, $"In the smallest window the log cut [{string.Join("; ", cut)}], where a row's subject gives way and its author and date stay whole");
         window.Close();
 
         // A lane's middle in a row's part of the graph, or (lane -1) a place right of every lane, where only its ground is.
         Point Place(Control graph, int lane, double y) =>
             graph.TranslatePoint(new Point(lane < 0 ? graph.Bounds.Width - 2 : 10 + (lane * 12), y), window)!.Value;
 
-        // Where a row's column (1 the author's, 2 the date's) begins in the list.
-        double Left(Control row, int column) =>
-            row.GetVisualDescendants().OfType<Grid>().First().Children.Single(c => Grid.GetColumn(c) == column).TranslatePoint(default, list)!.Value.X;
+        // A row's author and date, after its graph and subject.
+        IEnumerable<TextBlock> Cells(Control row) =>
+            row.GetVisualDescendants().OfType<ShrinkingRow>().First().Children.Skip(1).Select(slot => slot.GetVisualDescendants().OfType<TextBlock>().First());
+
+        // Where a cell begins in the list.
+        double Left(Control cell) => cell.TranslatePoint(default, list)!.Value.X;
     }
 
     /// <summary>A row's part of the graph.</summary>

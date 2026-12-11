@@ -1,4 +1,3 @@
-using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -320,7 +319,7 @@ public sealed class HierarchyView : DockPanel
             badge.Show(KindBadges.Of(row.Node.Item.Kind));
             ShownWords.Set(name, TextBlock.TextProperty, row.Node.Name);
             name.Classes.Set(StyleClasses.Strong, row.Depth == 0);
-            place.Text = string.Create(CultureInfo.InvariantCulture, $"{System.IO.Path.GetFileName(row.Node.Path)}:{row.Node.Where.Line + 1}");
+            ShownWords.Set(place, TextBlock.TextProperty, Navigation.FilePlace.Of(row.Node.Path, row.Node.Where.Line));
             detail.Text = row.Node.Item.Detail;
             detail.IsVisible = !string.IsNullOrEmpty(row.Node.Item.Detail);
         });

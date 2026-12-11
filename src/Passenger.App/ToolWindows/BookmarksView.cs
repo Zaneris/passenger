@@ -1,9 +1,7 @@
-using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
-using Avalonia.Media;
 using Passenger.App.Navigation;
 using Passenger.Editor;
 
@@ -93,20 +91,20 @@ public sealed class BookmarksView : DockPanel
         }
     }
 
-    /// <summary>A bookmark's row: its file and line ("Program.cs:4", told apart from another of its name as "Program.cs:4
-    /// (Shop.Web)"), then the line's code, muted.</summary>
+    /// <summary>A bookmark's row: its file's icon, its file and line ("Program.cs:4", told apart from another of its name as
+    /// "Program.cs:4 (Shop.Web)"), then the line's code, muted, which gives way first as the window narrows.</summary>
     private Control Row()
     {
-        TextBlock where = new() { Classes = { StyleClasses.Strong }, Width = 200, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-        TextBlock text = new TextBlock { Classes = { StyleClasses.Code }, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        RowIcon icon = new() { Margin = new Thickness(0, 0, Gaps.Small, 0), VerticalAlignment = VerticalAlignment.Center };
+        TextBlock where = new() { Classes = { StyleClasses.Strong }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, Gaps.Wide, 0) };
+        TextBlock text = new TextBlock { Classes = { StyleClasses.Code }, VerticalAlignment = VerticalAlignment.Center };
         text.Classes.Add(StyleClasses.Muted);
-        // The line takes what the row leaves, so a narrow window ends it in an ellipsis rather than cutting it off.
-        DockPanel.SetDock(where, Dock.Left);
-        DockPanel row = new() { Height = ListRow.Height, Margin = new Thickness(Gaps.Normal, 0), Children = { where, text } };
+        ShrinkingRow row = new() { Height = ListRow.Height, Margin = new Thickness(Gaps.Normal, 0), Children = { icon, where, text } };
         return row.Showing<Bookmark>(bookmark =>
         {
-            Passenger.Core.Words place = Passenger.Core.Words.Verbatim(string.Create(CultureInfo.InvariantCulture, $"{bookmark.Name}:{bookmark.Line + 1}"));
-            Passenger.Core.Words told = apart.TryGetValue(bookmark.Path, out string? apartBy) ? Editors.EditorWords.FileToldApart(place, Passenger.Core.Words.Verbatim(apartBy)) : place;
+            icon.DataKey = Explorer.FileIcons.FileKey(bookmark.Path);
+            icon.ForegroundKey = Explorer.FileIcons.FileBrushKey(bookmark.Path);
+            Passenger.Core.Words told = FilePlace.Of(bookmark.Path, bookmark.Line, apart);
             ShownWords.Set(where, TextBlock.TextProperty, bookmark.Mnemonic is { } digit ? Passenger.Core.Words.Joined("  ", Passenger.Core.Words.Verbatim(digit.ToString()), told) : told);
             text.Text = lineText(bookmark.Path, bookmark.Line).Trim();
         });

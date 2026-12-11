@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -152,8 +153,17 @@ public static class ToolButtons
     {
         Words? name = ShownWords.Of(button, AutomationProperties.NameProperty) ?? AutomationProperties.GetName(button);
         button.IsEnabled = why is null;
+        button.SetValue(WhyGreyedProperty, why);
         ShownWords.Set(button, ToolTip.TipProperty, why is null ? tip ?? name : name is null ? why : SharedWords.Refused(tip ?? name, why));
     }
+
+    /// <summary>An action's tip said again (another keymap, another language) as <see cref="Grey"/> left it: after why the
+    /// control is greyed, while it is.</summary>
+    public static Words? Refusing(Control button, Words? tip) =>
+        button.GetValue(WhyGreyedProperty) is { } why && !button.IsEnabled ? tip is null ? why : SharedWords.Refused(tip, why) : tip;
+
+    /// <summary>Why <see cref="Grey"/> greyed a control, null while it acts.</summary>
+    private static readonly AttachedProperty<Words?> WhyGreyedProperty = AvaloniaProperty.RegisterAttached<Control, Words?>("WhyGreyed", typeof(ToolButtons));
 
     private static T Made<T>(T button, Control mark, Words tip)
         where T : Button
