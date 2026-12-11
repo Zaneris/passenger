@@ -38,13 +38,13 @@ public sealed class TablesTests : IDisposable
     }
 
     /// <summary>A workbook shows each sheet as Excel formats its numbers and is never written, showing its new cells
-    /// once another program saves it again; keys choose a range of cells that Copy writes as tab-separated lines, and
-    /// Find searches the table's cells.</summary>
+    /// once another program saves it again, or alone in the table's place why it can't be read; keys choose a range of
+    /// cells that Copy writes as tab-separated lines, and Find searches the table's cells.</summary>
     [AvaloniaFact]
     public void A_workbook_shows_its_sheets_as_tables_never_written_and_its_cells_are_copied_and_found()
     {
         Flow.StepApart<TablesTests>("a workbook shows each sheet with its numbers formatted as Excel shows them and is never written", t => t.A_workbook_shows_each_sheet_with_its_numbers_formatted_as_Excel_shows_them_and_is_never_written());
-        Flow.StepApart<TablesTests>("a workbook saved again by another program shows its new cells and no text storage in the status bar", t => t.A_workbook_saved_again_by_another_program_shows_its_new_cells_and_no_text_s_storage_in_the_status_bar());
+        Flow.StepApart<TablesTests>("a workbook saved again by another program shows its new cells or why not alone and no text's storage in the status bar", t => t.A_workbook_saved_again_by_another_program_shows_its_new_cells_or_why_not_alone_and_no_texts_storage_in_the_status_bar());
         Flow.StepApart<TablesTests>("keys choose a range of cells and Copy writes them as tab separated lines", t => t.Keys_choose_a_range_of_cells_and_Copy_writes_them_as_tab_separated_lines());
         Flow.StepApart<TablesTests>("Find searches the table's cells and enter walks them not the text under it", t => t.Find_searches_the_tables_cells_and_enter_walks_them_not_the_text_under_it());
     }
@@ -283,7 +283,7 @@ public sealed class TablesTests : IDisposable
         Assert.True(before.AsSpan().SequenceEqual(File.ReadAllBytes(path)), "The workbook should never be written over");
     }
 
-    private void A_workbook_saved_again_by_another_program_shows_its_new_cells_and_no_text_s_storage_in_the_status_bar()
+    private void A_workbook_saved_again_by_another_program_shows_its_new_cells_or_why_not_alone_and_no_texts_storage_in_the_status_bar()
     {
         string path = Path.Combine(folder, "sales.xlsx");
         WriteWorkbook(path);
@@ -299,6 +299,26 @@ public sealed class TablesTests : IDisposable
         File.Move(saved, path, overwrite: true);
         string price = 99.0.ToString("\\$#,##0.00", CultureInfo.CurrentCulture);
         Ui.WaitFor(() => Grid(window).Table?.Cell(1, 1) == price, "the table to show the price the workbook was saved with");
+
+        // Saved as no workbook: why stands alone in the table's place, the text under it hidden and out of the keys' reach.
+        File.WriteAllText(saved, "no workbook");
+        File.Move(saved, path, overwrite: true);
+        CellGrid grid = Grid(window);
+        Panel place = (Panel)grid.Parent!;
+        Ui.WaitFor(() => !grid.IsVisible && place.GetVisualDescendants().OfType<TextBlock>()
+            .Any(t => t.IsEffectivelyVisible && t.Text?.StartsWith("sales.xlsx could not be read as a table", StringComparison.Ordinal) == true), "the table's place to say why the workbook could not be read");
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        Point top = editor.TranslatePoint(new Point(editor.Bounds.Width / 2, 8), window)!.Value;
+        Assert.True(window.InputHitTest(top) is Visual hit && (hit == place || place.IsVisualAncestorOf(hit)) && place.Background == Tokens.Brush(place, TokenKeys.Editor_Background),
+            "The empty text under a workbook that could not be read showed through the table's place, its first line above why");
+        editor.Focus();
+        Assert.True(place.IsFocused, "The keys went to the text under a workbook that could not be read, not to the table's place");
+
+        WriteWorkbook(saved, price: 7);
+        File.Move(saved, path, overwrite: true);
+        string again = 7.0.ToString("\\$#,##0.00", CultureInfo.CurrentCulture);
+        Ui.WaitFor(() => grid.IsVisible && grid.Table?.Cell(1, 1) == again, "the table to show the workbook saved whole again");
+        Assert.True(grid.IsFocused, "The table read again in the place that held the keys did not take them");
         window.Close();
     }
 

@@ -174,9 +174,9 @@ public sealed class EditorGroup : DockPanel
         Editor.GotFocus += (_, _) =>
         {
             area.SetActiveGroup(this);
-            if (tables is { ShowsTable: true, View.IsVisible: true })
+            if (tables is { ShowsTable: true })
             {
-                tables.View.Focus();
+                tables.TakeKeys();
             }
             else if (godotPage is { ShowsPage: true })
             {
@@ -684,14 +684,14 @@ public sealed class EditorGroup : DockPanel
                 AttachFind();
                 if (tables.ShowsTable)
                 {
-                    tables.View.Focus();
+                    tables.TakeKeys();
                 }
                 else
                 {
                     Editor.Focus();
                 }
             };
-            tables.View.GotFocus += (_, _) => area.SetActiveGroup(this);
+            tables.Body.GotFocus += (_, _) => area.SetActiveGroup(this);
             tables.Refused += (_, why) => area.Refuse(why);
         }
         tables.Show(file);

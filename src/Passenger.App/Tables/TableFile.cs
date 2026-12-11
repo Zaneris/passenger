@@ -174,10 +174,11 @@ public sealed class TableFile
         Follow();
     }
 
-    /// <summary>The table is about to be shown: read now if it is not as the file stands.</summary>
+    /// <summary>The table is about to be shown: read now if it is not as the file stands, a workbook that could not be read
+    /// read again once written since.</summary>
     public void Follow()
     {
-        if (IsWorkbook && book is not null && WrittenAt() != readAt)
+        if (IsWorkbook && (book is not null || Problem is not null) && WrittenAt() != readAt)
         {
             book = null;
             stale = true;
@@ -324,6 +325,8 @@ public sealed class TableFile
         bool named = header;
         (int Column, bool Descending)? by = sort;
         Passenger.Text.TextSnapshot text = document.Text.Snapshot;
+        // When the workbook read was written, kept whether or not it could be read.
+        DateTime written = default;
         try
         {
             if (holds.TryDequeue(out Task? hold))
@@ -341,7 +344,7 @@ public sealed class TableFile
                     string all = text.ToString();
                     return ((Workbook?)null, Sorted(CsvTable.Parse(all, CsvTable.SeparatorFor(path, all), named), by), default(DateTime));
                 }
-                DateTime written = File.GetLastWriteTimeUtc(path);
+                written = File.GetLastWriteTimeUtc(path);
                 Workbook workbook = known ?? Workbook.Open(path);
                 int index = Math.Clamp(chosen, 0, Math.Max(0, workbook.Sheets.Count - 1));
                 Table sheetTable = workbook.Sheets.Count == 0 ? CsvTable.Parse(string.Empty, ',', false) : workbook.ReadSheet(index);
@@ -361,6 +364,7 @@ public sealed class TableFile
         {
             if (read == reads)
             {
+                readAt = written;
                 Table = null;
                 Problem = TableWords.Unread(Named, RefusedException.Of(error));
             }

@@ -50,7 +50,9 @@ public sealed class TableViewer
                 file.HeaderRow = header.IsChecked == true;
             }
         };
-        Body = new Panel { IsVisible = false, Children = { View, message } };
+        // The editor's ground, so the text under it never shows through, the grid or why there is none in its place.
+        Body = new Panel { IsVisible = false, Focusable = true, Children = { View, message } };
+        Body.Bind(Panel.BackgroundProperty, Body.GetResourceObservable(TokenKeys.Editor_Background));
         View.SortRequested += (_, wanted) => file?.SortBy(wanted);
         View.CellWritten += (_, write) => Said(file?.Write(write));
         View.RowsDeleted += (_, rows) => Said(file?.Delete(rows));
@@ -67,10 +69,12 @@ public sealed class TableViewer
         }
     }
 
-    /// <summary>The bar over the editor, shown for a table file whether its table or its text shows.</summary>
+    /// <summary>The bar over the editor, shown for a table file whether its table or its text shows, while it holds a choice
+    /// or the table's size.</summary>
     public Border Bar { get; }
 
-    /// <summary>What lies over the editor while the table shows: the grid, or why there is none yet.</summary>
+    /// <summary>What lies over the editor while the table shows, hiding it: the grid, or why there is none (its file read or
+    /// refused), which then takes the keys in the grid's place.</summary>
     public Panel Body { get; }
 
     public CellGrid View { get; } = new();
@@ -151,6 +155,20 @@ public sealed class TableViewer
         }
     }
 
+    /// <summary>Gives the table shown the keys: its grid, else its place while there is none, so no key reaches the text under
+    /// it.</summary>
+    public void TakeKeys()
+    {
+        if (View.IsVisible)
+        {
+            View.Focus();
+        }
+        else
+        {
+            Body.Focus();
+        }
+    }
+
     /// <summary>A file closed: nothing of it is kept.</summary>
     public void Forget(TableFile closed) => kept.Remove(closed);
 
@@ -163,7 +181,6 @@ public sealed class TableViewer
             return;
         }
         painting = true;
-        Bar.IsVisible = true;
         Body.IsVisible = file.ShowsTable;
         if (!ReferenceEquals(View.Table, file.Table))
         {
@@ -176,8 +193,15 @@ public sealed class TableViewer
         message.IsVisible = file.Table is null;
         message.Say(file.Problem ?? (file.IsReading ? TableWords.Reading : null));
         View.IsVisible = file.Table is not null;
+        // A table read while its place held the keys takes them.
+        if (Body.IsFocused && View.IsVisible)
+        {
+            View.Focus();
+        }
         ShownWords.Set(size, TextBlock.TextProperty, file.Table is { } table && file.ShowsTable ? TableWords.Size(table.RecordCount, table.ColumnCount)
             : file.IsReading ? TableWords.Reading : null);
+        // A workbook that could not be read has no sheets or size to show.
+        Bar.IsVisible = choices.IsVisible || header.IsVisible || !string.IsNullOrEmpty(size.Text);
         painting = false;
     }
 
