@@ -204,6 +204,16 @@ public sealed class ShrinkingRow : Panel
             widths[i] -= give;
             excess -= give;
         }
+        // Every other at its least: one kept whole gives way too, last first, ending in its ellipsis, not at the row's edge.
+        for (int i = Children.Count - 1; i >= 0 && excess > 0; i--)
+        {
+            if (Children[i].IsVisible && GetKeepsWidth(Children[i]))
+            {
+                double give = Math.Min(excess, widths[i]);
+                widths[i] -= give;
+                excess -= give;
+            }
+        }
         double height = 0;
         for (int i = 0; i < Children.Count; i++)
         {
@@ -293,8 +303,8 @@ public sealed class ShrinkingRow : Panel
         _ => null,
     };
 
-    /// <summary>A child that never gives way, so those before it give way first: a package's version and its tags after
-    /// its name, which is cut before them.</summary>
+    /// <summary>A child that gives way last, so those before it give way first: a package's version and its tags after its
+    /// name, which is cut before them; only where every other is at its least is it cut too.</summary>
     public static readonly AttachedProperty<bool> KeepsWidthProperty = AvaloniaProperty.RegisterAttached<ShrinkingRow, Control, bool>("KeepsWidth");
 
     public static bool GetKeepsWidth(Control child) => child.GetValue(KeepsWidthProperty);

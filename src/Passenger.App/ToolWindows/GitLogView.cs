@@ -22,6 +22,14 @@ namespace Passenger.App.ToolWindows;
 public sealed class GitLogView : DockPanel, IOwnKeys
 {
     private const double LaneWidth = 12;
+
+    /// <summary>The room a narrow log leaves a commit's subject, its first few letters, before its author goes.</summary>
+    private const double SubjectLeast = 48;
+
+    /// <summary>The shared size groups of the rows' authors and dates, each column as wide as its widest shown.</summary>
+    private const string AuthorColumn = "GitLogAuthor";
+
+    private const string DateColumn = "GitLogDate";
     private const double RowHeight = ListRow.Height;
 
     private VcsController vcs;
@@ -88,6 +96,8 @@ public sealed class GitLogView : DockPanel, IOwnKeys
             Classes = { StyleClasses.Tree },
         };
         ReusedRows.Use(list, Row);
+        // Its rows' authors and dates share their columns' widths (Row's slots).
+        Grid.SetIsSharedSizeScope(list, true);
         list.SelectionChanged += (_, _) => IdeErrors.Observe(ShowCommitAsync());
         ListKeys.Act(list, new ListActs { Open = () => RequestFileDiff() });
         ListMenus.Attach(list, () => Selected is not { } commit ? [] :
@@ -518,7 +528,8 @@ public sealed class GitLogView : DockPanel, IOwnKeys
 
     /// <summary>A commit's row for whichever commit the list hands its container: its part of the graph, its refs as tags,
     /// the path it had the file at (under another name then), its subject, its signature's mark (read as the row is
-    /// shown), author and date.</summary>
+    /// shown), author and date; a narrow log cuts the subject to its first letters, then the author goes, never the date
+    /// or the graph.</summary>
     private Control Row()
     {
         Graph graph = new() { Height = RowHeight };
@@ -535,23 +546,20 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         subject.Children.Add(then);
         subject.Children.Add(words);
         List<(Border Tag, TextBlock Text)> tags = [];
+        // The author and the date stand whole at the row's end, each in a column as wide as its widest shown (Slot).
         TextBlock author = Muted();
+        Grid authorSlot = Slot(author, AuthorColumn);
+        ShrinkingRow.SetAtEnd(authorSlot, true);
+        ShrinkingRow.SetKeepsWidth(authorSlot, true);
+        ShrinkingRow.SetGoesWhole(authorSlot, true);
         TextBlock date = Muted();
-        // The graph leads the subject's column, so the author and date stand alike on every row whatever its lanes.
+        Grid dateSlot = Slot(date, DateColumn);
+        ShrinkingRow.SetKeepsWidth(dateSlot, true);
         DockPanel lead = new();
         DockPanel.SetDock(graph, Dock.Left);
         lead.Children.Add(graph);
         lead.Children.Add(subject);
-        // The author and the date at most 150 and 180 wide, and never more than half of a narrow log between them.
-        Grid line = new() { Height = RowHeight };
-        line.ColumnDefinitions.Add(new ColumnDefinition(2, GridUnitType.Star));
-        line.ColumnDefinitions.Add(new ColumnDefinition(1, GridUnitType.Star) { MaxWidth = 150 });
-        line.ColumnDefinitions.Add(new ColumnDefinition(1, GridUnitType.Star) { MaxWidth = 180 });
-        Grid.SetColumn(author, 1);
-        Grid.SetColumn(date, 2);
-        line.Children.Add(lead);
-        line.Children.Add(author);
-        line.Children.Add(date);
+        ShrinkingRow line = new() { Height = RowHeight, Children = { lead, authorSlot, dateSlot } };
         EventHandler landed = (_, _) => Mark();
         line.AttachedToVisualTree += (_, _) => SignaturesLanded += landed;
         line.DetachedFromVisualTree += (_, _) => SignaturesLanded -= landed;
@@ -559,6 +567,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         {
             graph.Show(row);
             graph.Width = (row.Width * LaneWidth) + 8;
+            ShrinkingRow.SetLeast(lead, graph.Width + SubjectLeast);
             IReadOnlyList<string> refs = row.Commit.Refs;
             while (tags.Count < refs.Count)
             {
@@ -606,6 +615,9 @@ public sealed class GitLogView : DockPanel, IOwnKeys
             ShownWords.Set(mark, ToolTip.TipProperty, signature?.Said);
         }
 
+        static Grid Slot(TextBlock cell, string column) =>
+            new ColumnCell { ColumnDefinitions = { new ColumnDefinition(GridLength.Auto) { SharedSizeGroup = column } }, Children = { cell } };
+
         static TextBlock Muted()
         {
             TextBlock block = MutedText.Of(string.Empty);
@@ -616,6 +628,27 @@ public sealed class GitLogView : DockPanel, IOwnKeys
 
     /// <summary>The lanes' colours as a theme gives them, and a pen of each.</summary>
     private sealed record LaneColours(IBrush[] Fills, Pen[] Lines);
+
+    /// <summary>A row's cell in a column as wide as the widest of the column shown (a shared size group), its words held
+    /// within the room the row gives it: where it gives less, they end in an ellipsis rather than run past the cell.</summary>
+    private sealed class ColumnCell : Grid
+    {
+        protected override Type StyleKeyOverride => typeof(Grid);
+
+        protected override Size ArrangeOverride(Size finalSize)
+        {
+            Size arranged = base.ArrangeOverride(finalSize);
+            foreach (Control child in Children)
+            {
+                Rect slot = child.Bounds.Inflate(child.Margin);
+                if (slot.Right > finalSize.Width)
+                {
+                    child.Arrange(new Rect(slot.X, slot.Y, Math.Max(0, finalSize.Width - slot.X), slot.Height));
+                }
+            }
+            return arranged;
+        }
+    }
 
     /// <summary>A row's part of the graph: the lines through it, lane by lane, and the commit's dot, drawn in the colours
     /// its theme gives, which every row shares while the theme gives the same brushes.</summary>
