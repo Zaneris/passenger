@@ -18,7 +18,7 @@
   </data>
   <data name="ReadingApp" xml:space="preserve">
     <value>Reading where {name}'s {platform} app is…</value>
-    <comment>A start's stage once its build is done: where its app was built and what the app's bundle says of itself; {name} is the project (Shop), {platform} the Apple platform it was built for (iOS, Mac Catalyst).</comment>
+    <comment>A start's stage as it reads where its build makes its app (before the build for an iOS simulator, after it for Mac Catalyst) and what the app's bundle says of itself; {name} is the project (Shop), {platform} the Apple platform it is built for (iOS, Mac Catalyst).</comment>
   </data>
   <data name="Installing" xml:space="preserve">
     <value>Installing {name} on {target}…</value>

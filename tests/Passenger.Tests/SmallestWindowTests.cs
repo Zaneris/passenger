@@ -206,8 +206,8 @@ public sealed class SmallestWindowTests
     }
 
     /// <summary>A field's path note cut short shows its whole path in a tip, wrapping inside it after a separator, never
-    /// inside a part, and none once its path is short enough to show whole; one under a control whose tip is no words (a
-    /// card of its own) shows that tip as it is.</summary>
+    /// inside a part, following the path as it changes, and none once its path is short enough to show whole; one under a
+    /// control whose tip is no words (a card of its own) shows that tip as it is, one under a control of words above them.</summary>
     private void A_path_cut_short_shows_whole_in_a_tip_only_while_cut_short_and_a_control_over_it_keeps_a_tip_of_its_own()
     {
         string path = Path.Combine("Workspace", "Contoso.Inventory.Management", "Reconciliation", "Service.Api", "Output");
@@ -216,8 +216,11 @@ public sealed class SmallestWindowTests
         TextBlock card = new() { Text = "A card of its own" };
         Border holder = new() { Child = carded };
         ToolTip.SetTip(holder, card);
+        TextBlock named = FormRows.Note(path, path: true);
+        Border worded = new() { Child = named };
+        Passenger.Editor.ShownWords.Set(worded, ToolTip.TipProperty, Passenger.Core.Words.Verbatim("Runs here"));
         Button elsewhere = new() { Content = "Elsewhere" };
-        Window window = new() { Width = 220, Height = 200, Content = new StackPanel { Children = { note, holder, elsewhere } } };
+        Window window = new() { Width = 220, Height = 220, Content = new StackPanel { Children = { note, holder, worded, elsewhere } } };
         try
         {
             window.Show();
@@ -231,6 +234,20 @@ public sealed class SmallestWindowTests
             string[] lines = [.. shown.TextLayout.TextLines.Select(line => said[line.FirstTextSourceIndex..Math.Min(said.Length, line.FirstTextSourceIndex + line.Length)])];
             Assert.True(lines.Length > 1 && lines[..^1].All(line => line.EndsWith(TrimmedTip.PartBreak)),
                 $"The tip's path wraps inside a part rather than after a separator: {string.Join(" | ", lines)}");
+            // An open tip follows the words it shows whole, and the tip of a control around them, as they change.
+            string other = Path.Combine("Workspace", "Fabrikam.Logistics.Planning", "Scheduling", "Worker.Service", "Output");
+            note.Text = other;
+            Ui.Settle();
+            Assert.True(ToolTip.GetIsOpen(note) && Ui.TipWords(note).Text == TrimmedTip.Parted(other),
+                $"The open tip of the cut path says '{Ui.TipWords(note).Text}' once the path became '{other}'");
+            Ui.Hover(named);
+            Ui.WaitFor(() => ToolTip.GetIsOpen(worded), "the tip of the control around a cut path");
+            Assert.Equal($"{TrimmedTip.Parted(path)}\n\nRuns here", Ui.TipWords(worded).Text);
+            named.Text = other;
+            Passenger.Editor.ShownWords.Set(worded, ToolTip.TipProperty, Passenger.Core.Words.Verbatim("Runs there"));
+            Ui.Settle();
+            Assert.True(ToolTip.GetIsOpen(worded) && Ui.TipWords(worded).Text == $"{TrimmedTip.Parted(other)}\n\nRuns there",
+                $"The open tip over a cut path says '{Ui.TipWords(worded).Text}' once its path and its own words changed");
 
             Ui.Hover(carded);
             Ui.WaitFor(() => ToolTip.GetIsOpen(holder), "the card over the cut path");
@@ -238,7 +255,7 @@ public sealed class SmallestWindowTests
             Assert.Null(ToolTip.GetTip(carded));
 
             Ui.Hover(elsewhere);
-            Ui.WaitFor(() => !ToolTip.GetIsOpen(note) && !ToolTip.GetIsOpen(holder), "the tips to close");
+            Ui.WaitFor(() => !ToolTip.GetIsOpen(note) && !ToolTip.GetIsOpen(holder) && !ToolTip.GetIsOpen(worded), "the tips to close");
             Assert.Null(ToolTip.GetTip(note));
             note.Text = "Output";
             Ui.Settle();

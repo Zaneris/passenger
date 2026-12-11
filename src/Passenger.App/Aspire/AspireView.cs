@@ -68,6 +68,12 @@ public sealed class AspireView : DockPanel, IDisposable
     {
         this.model = model;
         AppSelector = new ToolDropDown(AspireWords.NoAppHostRunning) { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, Gaps.Small, 0) };
+        // Each AppHost in Passenger's words, its state too, said again as the language changes.
+        ReusedRows.Use(AppSelector, () =>
+        {
+            TextBlock said = new() { TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+            return said.Showing<AspireApp>(app => ShownWords.Set(said, TextBlock.TextProperty, app.Said));
+        });
         ShownWords.Set(AppSelector, AutomationProperties.NameProperty, AspireWords.AppHostSelector);
         ShownWords.Set(AppSelector, ToolTip.TipProperty, AspireWords.AppHostSelectorTip);
         DashboardLink = new Button { Classes = { StyleClasses.Link }, [ShownWords.ContentProperty] = AspireWords.Dashboard, Name = "aspireDashboard",
@@ -110,7 +116,7 @@ public sealed class AspireView : DockPanel, IDisposable
         ListMenus.Attach(ResourceList, RowMenu);
         AppSelector.SelectionChanged += (_, _) =>
         {
-            ShownWords.Set(AppSelector, ToolTip.TipProperty, AppSelector.SelectedItem?.ToString() is { } app ? Words.Verbatim(app) : AspireWords.ChooseAppHost);
+            ShownWords.Set(AppSelector, ToolTip.TipProperty, (AppSelector.SelectedItem as AspireApp)?.Said ?? AspireWords.ChooseAppHost);
             if (!updating)
             {
                 this.model.ChooseApp(AppSelector.SelectedItem as AspireApp);
@@ -291,7 +297,7 @@ public sealed class AspireView : DockPanel, IDisposable
         {
             updating = false;
         }
-        ShownWords.Set(AppSelector, ToolTip.TipProperty, model.SelectedApp?.ToString() is { } app ? Words.Verbatim(app) : AspireWords.ChooseAppHost);
+        ShownWords.Set(AppSelector, ToolTip.TipProperty, model.SelectedApp?.Said ?? AspireWords.ChooseAppHost);
     }
 
     private void ShowRows(bool reveal)
@@ -609,8 +615,8 @@ public sealed class AspireView : DockPanel, IDisposable
             State = row.LeftUnstarted ? RunState.Stopped : StateOf(resource),
             StateTip = row.LeftUnstarted ? AspireWords.NotStartedTip(AspireAppRun.NotStartedWhy)
                 : resource.State == AspireStates.ValueMissing ? AspireWords.ValueMissingTip(AspireDetailsPane.ValueMissingWhy)
-                : resource.IsUnsetParameter ? AspireWords.StateTip(Words.Verbatim(resource.State ?? string.Empty), AspireDetailsPane.UnsetWhy)
-                : resource.State is { } state ? Words.Verbatim(state) : AspireWords.UnknownState,
+                : resource.IsUnsetParameter ? AspireWords.StateTip(AspireStates.Said(resource.State), AspireDetailsPane.UnsetWhy)
+                : resource.State is null ? AspireWords.UnknownState : AspireStates.Said(resource.State),
             Health = AspireDetailsPane.Health(resource),
             Links = [.. AspireModel.Links(resource).Take(3).Select(url => new RunLink(url.Authority, url, url.AbsoluteUri))],
             Detail = Words.Verbatim(resource.Source is { } source ? Path.IsPathFullyQualified(source) ? Path.GetFileName(source) : source

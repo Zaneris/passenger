@@ -25,8 +25,9 @@ namespace Passenger.App.CSharp;
 /// up to the popups' Medium, a width words read well at. It takes the pointer, its words and code selectable and copied as
 /// any words to read are (<see cref="SelectableWords"/>), taking the keys only once the person moves into it or Quick
 /// Documentation gives them (<see cref="TakeKeys"/>). A paused program's value with members is its row of the stop's
-/// values (<see cref="AddValues"/>), up to the popups' Wide. A screen reader meets it as a tooltip called by what it is
-/// for (Parameter Info).</summary>
+/// values (<see cref="AddValues"/>), up to the popups' Wide. A hover of a C# symbol whose documentation says more offers
+/// it whole (<see cref="OfferFullDocumentation"/>). A screen reader meets it as a tooltip called by what it is for
+/// (Parameter Info).</summary>
 internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
 {
     /// <summary>The most rows of a value the card shows before it scrolls.</summary>
@@ -36,6 +37,10 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
     private const double LeastParts = ListRow.Height * 3;
 
     private readonly StackPanel parts = new() { Spacing = Gaps.Small };
+
+    /// <summary>A server's hover whose symbol's documentation says more than it does, which the whole takes the place of
+    /// (<see cref="OfferFullDocumentation"/>); null for none.</summary>
+    private StackPanel? hoverContent;
 
     /// <summary>What scrolls the card's parts once it was held lower than they are tall; null until then.</summary>
     private ScrollViewer? lowered;
@@ -103,13 +108,14 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
     public string Text => Said(parts.Children);
 
     /// <summary>What parts say, a line a part, those a scrolled panel holds as its own.</summary>
-    private static string Said(Avalonia.Controls.Controls shown) => string.Join('\n', shown.Select(part => part switch
+    private string Said(Avalonia.Controls.Controls shown) => string.Join('\n', shown.Select(part => part switch
     {
         MarkdownText markdown => markdown.Shown.Replace('\u00A0', ' '),
         TextBlock words => words.Text,
         ColouredCode code => code.Code,
         ScrollViewer { Content: Panel scrolled } => Said(scrolled.Children),
         Border { Child: Panel { Children: [ColouredCode overload, ..] } } => overload.Code,
+        Panel panel when ReferenceEquals(panel, hoverContent) => Said(panel.Children),
         Panel row => string.Join(' ', row.Children.OfType<TextBlock>().Select(t => t.Text)),
         Debugging.VariablesList values => string.Join('\n', values.Tree.Rows.Select(r => $"{new string(' ', r.Depth * 2)}{Debugging.InlineValues.Whole(r.Name, r.TypeLabel + r.Shown)}")),
         _ => null,
@@ -118,9 +124,13 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
     /// <summary>Whether the card says a symbol's whole documentation (Quick Documentation's), until it is cleared.</summary>
     public bool Whole { get; set; }
 
+    /// <summary>Whether the card holds a hover that may grow into its symbol's whole documentation.</summary>
+    public bool HasHoverContent => hoverContent is not null;
+
     public void Clear()
     {
         Whole = false;
+        hoverContent = null;
         stepped = null;
         parts.Children.Clear();
         Into = parts;
@@ -141,8 +151,9 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
         || parts.GetVisualDescendants().OfType<SelectableWords>().Any(words => words.ContextFlyout is { IsOpen: true } menu && menu.Target == words);
 
     /// <summary>The card given the keys, as Quick Documentation pressed again gives them: a value's rows at their row, else
-    /// the card itself, which keeps them as its words do (<see cref="OnKeyDown"/>) until Escape takes it away.</summary>
-    public void TakeKeys()
+    /// the card itself, which keeps them as its words do (<see cref="OnKeyDown"/>) until Escape takes it away; ringed but
+    /// where the pointer brought them (<paramref name="how"/>).</summary>
+    public void TakeKeys(NavigationMethod how = NavigationMethod.Directional)
     {
         if (Values is { } values)
         {
@@ -150,7 +161,7 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
             return;
         }
         Focusable = true;
-        Focus(NavigationMethod.Directional);
+        Focus(how);
     }
 
     /// <summary>The link the keys stepped to, in the words drawing it; null until Tab is pressed in the card.</summary>
@@ -163,8 +174,8 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
     public string? SteppedLink => stepped is ({ } words, var link) && IsKeyboardFocusWithin ? words.TextOf(link) : null;
 
     /// <summary>The keys in a card of words, however they came there (Quick Documentation's, a click in its words): the arrows
-    /// and the Page keys, Home and End scroll it where it scrolls, Tab and Shift+Tab step through its links round from either
-    /// end, Enter follows the one stepped to; none of them leaves the card. A value's rows take their own.</summary>
+    /// and the Page keys, Home and End scroll it where it scrolls, Tab and Shift+Tab step through its links and actions
+    /// round from either end, Enter follows the one stepped to; none of them leaves the card. A value's rows take their own.</summary>
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
@@ -198,19 +209,38 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
     /// <summary>What scrolls the card's words where it was held lower than they are tall; null where they show whole.</summary>
     private protected virtual ScrollViewer? Scrolling => lowered;
 
-    /// <summary>The keys stepped to the next link of the card's words (back for a negative step), round past either end,
-    /// scrolled into sight; the first or last where none was stepped to.</summary>
+    /// <summary>The keys stepped to the next of the card's links and actions in reading order (back for a negative step),
+    /// round past either end, scrolled into sight; the first or last where none was stepped to. A link is marked in its
+    /// words, an action (<see cref="PopupFrame.Action"/>) given the keys, which Enter presses.</summary>
     private bool Step(int by)
     {
-        List<(SelectableWords Words, WordsLink Link)> links = [.. this.GetVisualDescendants().OfType<SelectableWords>().Where(w => w.IsEffectivelyVisible)
-            .SelectMany(w => w.WordLinks.OrderBy(l => l.Start).Select(l => (w, l)))];
-        if (links.Count == 0)
+        List<object> stops = [.. this.GetVisualDescendants().Where(v => v.IsEffectivelyVisible).SelectMany(v => v switch
+        {
+            SelectableWords words => words.WordLinks.OrderBy(l => l.Start).Select(l => (object)(words, l)),
+            Button action when action.Classes.Contains(StyleClasses.Link) => [action],
+            _ => [],
+        })];
+        if (stops.Count == 0)
         {
             return true;
         }
-        int at = stepped is { } now ? links.IndexOf(now) : -1;
-        (SelectableWords words, WordsLink link) = links[at < 0 ? (by > 0 ? 0 : links.Count - 1) : (at + by + links.Count) % links.Count];
+        object? now = stops.OfType<Button>().FirstOrDefault(action => action.IsFocused) ?? (object?)stepped;
+        int at = now is null ? -1 : stops.IndexOf(now);
+        object next = stops[at < 0 ? (by > 0 ? 0 : stops.Count - 1) : (at + by + stops.Count) % stops.Count];
         stepped?.Words.Stepped = null;
+        stepped = null;
+        if (next is Button chosen)
+        {
+            chosen.Focus(NavigationMethod.Tab);
+            chosen.BringIntoView();
+            return true;
+        }
+        if (now is Button)
+        {
+            // Off the action, so Enter follows the link rather than pressing it.
+            TakeKeys();
+        }
+        (SelectableWords words, WordsLink link) = ((SelectableWords, WordsLink))next;
         stepped = (words, link);
         words.Stepped = link;
         words.BringIntoView(words.BoundsOf(link));
@@ -439,6 +469,64 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
     /// as code.</summary>
     public void AddHover(Lsp.Hover hover, bool csharp = false)
     {
+        StackPanel target = Into;
+        if (hover.CanExpandDocumentation)
+        {
+            hoverContent = new StackPanel { Spacing = Gaps.Small };
+            target.Children.Add(hoverContent);
+            target = hoverContent;
+        }
+        RenderHover(hover, csharp, target);
+    }
+
+    /// <summary>A link under the hover that grows it in place into its symbol's whole documentation, as Quick Documentation
+    /// shows it, once <paramref name="read"/> brings it (then <paramref name="expanded"/>); keys the link had stay in the card.</summary>
+    public void OfferFullDocumentation(Func<Task<Lsp.Hover?>> read, Action expanded)
+    {
+        if (hoverContent is not { } panel)
+        {
+            return;
+        }
+        bool loading = false;
+        NavigationMethod came = NavigationMethod.Pointer;
+        Button link = PopupFrame.Action(AssistWords.ShowFullDocumentation, () => IdeErrors.Observe(ExpandAsync()));
+        link.GotFocus += (_, e) => came = e.NavigationMethod;
+        panel.Children.Add(link);
+
+        async Task ExpandAsync()
+        {
+            if (loading)
+            {
+                return;
+            }
+            using IDisposable work = BackgroundWork.Scope();
+            loading = true;
+            try
+            {
+                if (await read() is { Documentation: not null } full && IsVisible && hoverContent == panel)
+                {
+                    if (panel.IsKeyboardFocusWithin)
+                    {
+                        TakeKeys(came);
+                    }
+                    panel.Children.Clear();
+                    RenderHover(full, csharp: true, panel);
+                    Whole = true;
+                    expanded();
+                }
+            }
+            finally
+            {
+                loading = false;
+            }
+        }
+    }
+
+    /// <summary>A hover into <paramref name="target"/>, as <see cref="AddHover"/> reads it.</summary>
+    private void RenderHover(Lsp.Hover hover, bool csharp, StackPanel target)
+    {
+        StackPanel previous = Into;
+        Into = target;
         AddDocumentation(Lsp.Shapes.Text(hover.Contents), HoverMarkdown.IsPlain(hover.Contents), csharp, hover.Code);
         foreach ((Words heading, IReadOnlyList<string> said) in hover.Documentation is { } whole ? HoverWords.PartsOf(whole) : [])
         {
@@ -450,6 +538,7 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
                 AddMarkdown(markdown, rich: true);
             }
         }
+        Into = previous;
     }
 
     /// <summary>What a language server documents, a hover's, a completion item's, a signature's or an inlay hint's alike,

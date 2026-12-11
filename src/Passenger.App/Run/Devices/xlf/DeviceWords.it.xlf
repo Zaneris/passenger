@@ -10,7 +10,7 @@
       <trans-unit id="ReadingApp">
         <source>Reading where {name}'s {platform} app is…</source>
         <target state="translated" state-qualifier="leveraged-mt">Lettura di dove si trova l’app {platform} di {name}…</target>
-        <note>A start's stage once its build is done: where its app was built and what the app's bundle says of itself; {name} is the project (Shop), {platform} the Apple platform it was built for (iOS, Mac Catalyst).</note>
+        <note>A start's stage as it reads where its build makes its app (before the build for an iOS simulator, after it for Mac Catalyst) and what the app's bundle says of itself; {name} is the project (Shop), {platform} the Apple platform it is built for (iOS, Mac Catalyst).</note>
       </trans-unit>
       <trans-unit id="Installing">
         <source>Installing {name} on {target}…</source>

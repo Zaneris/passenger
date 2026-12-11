@@ -557,10 +557,75 @@
         <target state="translated" state-qualifier="leveraged-mt">Desconhecido</target>
         <note>A resource's type or state in its Details tab where the AppHost says none.</note>
       </trans-unit>
+      <trans-unit id="StateWaiting">
+        <source>Waiting</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aguardando</target>
+        <note>A resource's or an AppHost's state, as the Aspire window, its tips and its Details say it: it waits for what it needs first.</note>
+      </trans-unit>
+      <trans-unit id="StateBuilding">
+        <source>Building</source>
+        <target state="translated" state-qualifier="leveraged-mt">Compilando</target>
+        <note>A resource's or an AppHost's state, as the Aspire window, its tips and its Details say it: it is being built.</note>
+      </trans-unit>
+      <trans-unit id="StateStarting">
+        <source>Starting</source>
+        <target state="translated" state-qualifier="leveraged-mt">Iniciando</target>
+        <note>A resource's or an AppHost's state, as the Aspire window, its tips and its Details say it: it is starting.</note>
+      </trans-unit>
+      <trans-unit id="StateActivating">
+        <source>Activating</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ativando</target>
+        <note>A resource's or an AppHost's state, as the Aspire window, its tips and its Details say it: it is being activated.</note>
+      </trans-unit>
+      <trans-unit id="StateRunning">
+        <source>Running</source>
+        <target state="translated" state-qualifier="leveraged-mt">Em execução</target>
+        <note>A resource's or an AppHost's state, as the Aspire window, its tips and its Details say it: it runs.</note>
+      </trans-unit>
+      <trans-unit id="StateStopping">
+        <source>Stopping</source>
+        <target state="translated" state-qualifier="leveraged-mt">Parando</target>
+        <note>A resource's or an AppHost's state, as the Aspire window, its tips and its Details say it: it is stopping.</note>
+      </trans-unit>
+      <trans-unit id="StateExited">
+        <source>Exited</source>
+        <target state="translated" state-qualifier="leveraged-mt">Encerrado</target>
+        <note>A resource's or an AppHost's state, as the Aspire window, its tips and its Details say it: it ran and exited.</note>
+      </trans-unit>
+      <trans-unit id="StateFinished">
+        <source>Finished</source>
+        <target state="translated" state-qualifier="leveraged-mt">Concluído</target>
+        <note>A resource's or an AppHost's state, as the Aspire window, its tips and its Details say it: it ran to its end.</note>
+      </trans-unit>
+      <trans-unit id="StateFailedToStart">
+        <source>Failed to start</source>
+        <target state="translated" state-qualifier="leveraged-mt">Falha ao iniciar</target>
+        <note>A resource's or an AppHost's state, as the Aspire window, its tips and its Details say it: it could not start.</note>
+      </trans-unit>
+      <trans-unit id="StateRuntimeUnhealthy">
+        <source>Container runtime unhealthy</source>
+        <target state="translated" state-qualifier="leveraged-mt">Runtime de contêineres com problemas</target>
+        <note>A resource's or an AppHost's state, as the Aspire window, its tips and its Details say it: it cannot start, as the container engine its containers run on is not running or not well.</note>
+      </trans-unit>
+      <trans-unit id="StateValueMissing">
+        <source>Value missing</source>
+        <target state="translated" state-qualifier="leveraged-mt">Valor ausente</target>
+        <note>A resource's or an AppHost's state, as the Aspire window, its tips and its Details say it: it is a parameter its AppHost needs a value of and has none.</note>
+      </trans-unit>
+      <trans-unit id="StateTesting">
+        <source>Running tests</source>
+        <target state="translated" state-qualifier="leveraged-mt">Executando testes</target>
+        <note>A resource's or an AppHost's state, as the Aspire window, its tips and its Details say it: it is an AppHost a test run started.</note>
+      </trans-unit>
+      <trans-unit id="AppHostChoice">
+        <source>{apphost} · {process} · {state}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{apphost} · {process} · {state}</target>
+        <note>An AppHost in the Aspire window's chooser: its project's name (Shop.AppHost), its process's id (920) and its state (Running).</note>
+      </trans-unit>
       <trans-unit id="DetailsNotStarted">
         <source>Not started</source>
         <target state="translated" state-qualifier="leveraged-mt">Não iniciado</target>
-        <note>A resource's state in its Details tab where its run left it unstarted.</note>
+        <note>A resource's state in its Details tab where its run left it unstarted, and as Aspire names a resource not started.</note>
       </trans-unit>
       <trans-unit id="DetailsWhy">
         <source>Why</source>
@@ -575,7 +640,7 @@
       <trans-unit id="ResourceInState">
         <source>{resource} ({state})</source>
         <target state="translated" state-qualifier="leveraged-mt">{resource} ({state})</target>
-        <note>A resource a waiting one waits for, with its state as the AppHost says it (starting, waiting).</note>
+        <note>A resource a waiting one waits for, with its state (Starting, Waiting).</note>
       </trans-unit>
       <trans-unit id="DetailsValue">
         <source>Value</source>
@@ -695,7 +760,7 @@
       <trans-unit id="StateTip">
         <source>{state}. {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">{state}. {why}</target>
-        <note>The tip on the state mark of a parameter resource that is not set: its state as Aspire names it, then why.</note>
+        <note>The tip on the state mark of a parameter resource that is not set: its state, then why.</note>
       </trans-unit>
       <trans-unit id="UnknownState">
         <source>Unknown state</source>
@@ -705,7 +770,7 @@
       <trans-unit id="ResourceTip">
         <source>{name} · {state} · {health}</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} · {state} · {health}</target>
-        <note>The tip on a resource's row in the Aspire window: its name, its state as Aspire names it (or Unknown), its health as Aspire names it (or No health report).</note>
+        <note>The tip on a resource's row in the Aspire window: its name, its state (or Unknown), its health as Aspire names it (or No health report).</note>
       </trans-unit>
       <trans-unit id="NoHealthReport">
         <source>No health report</source>

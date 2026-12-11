@@ -3159,6 +3159,11 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
         <target state="translated" state-qualifier="leveraged-mt">异常</target>
         <note>A heading in Quick Documentation's card, over each exception a symbol's documentation says it throws, each with when.</note>
       </trans-unit>
+      <trans-unit id="ShowFullDocumentation">
+        <source>Show Full Documentation</source>
+        <target state="translated" state-qualifier="leveraged-mt">显示完整文档</target>
+        <note>A link in the card the pointer brings over a C# symbol, under what it says of one whose documentation says more: grows the card in place into the whole documentation, as Quick Documentation shows it.</note>
+      </trans-unit>
       <trans-unit id="DocumentedRemarks">
         <source>Remarks</source>
         <target state="translated" state-qualifier="leveraged-mt">注解</target>

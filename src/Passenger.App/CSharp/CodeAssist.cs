@@ -816,6 +816,14 @@ public sealed class CodeAssist
         set => completion.Templates = value;
     }
 
+    /// <summary>Whether the card the pointer brings over C# says the symbol's whole documentation at once, as Quick
+    /// Documentation does, as Settings leaves it.</summary>
+    public bool FullDocumentationOnHover
+    {
+        get => quickInfo.WholeOnHover;
+        set => quickInfo.WholeOnHover = value;
+    }
+
     /// <summary>Whether a C# method chosen from completion is written called, as Settings leaves it.</summary>
     public bool CompletionParentheses
     {

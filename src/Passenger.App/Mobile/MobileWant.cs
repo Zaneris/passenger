@@ -230,6 +230,31 @@ public sealed record MobileWant
     /// <summary>The first .NET whose mobile apps run on CoreCLR, as the words say it.</summary>
     internal static Words OnCoreClr => Words.Verbatim(MobilePlatforms.FirstOnCoreClr.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
+    /// <summary>What the Android workload's installer would install, each as the banner names it.</summary>
+    private List<Words> AndroidLacked()
+    {
+        List<Words> lacks = [];
+        if (Java is not null)
+        {
+            lacks.Add(JavaOrLater ? MobileWords.LacksJdkOrLater(Words.Verbatim(Java)) : MobileWords.LacksJdk(Words.Verbatim(Java)));
+        }
+        if (NoAndroidSdk)
+        {
+            lacks.Add(MobileWords.LacksAndroidSdk);
+        }
+        else if (AndroidPackages.Count > 0)
+        {
+            lacks.Add(MobileWords.LacksAndroidPackages(Plural.Listed(Words.Names(AndroidPackages))));
+        }
+        return lacks;
+    }
+
+    /// <summary>What a project's Android app lacks that the Android workload's installer installs, in the banner's own words
+    /// ("Shop needs a JDK (Java 21)"): what a list of its Android devices says where they could not be listed; null where
+    /// the banner names no such need of it.</summary>
+    public Words? AndroidSaid(string project) => AndroidLacks && Projects.Contains(project) && !AndroidElsewhere.Contains(project)
+        ? MobileWords.Needs(Plural.Listed(Words.Names([project])), 1, Plural.Listed(AndroidLacked())) : null;
+
     /// <summary>The banner's words: what the projects need that is lacking, then what Passenger cannot run of them; null
     /// with nothing to say.</summary>
     public Words? Said
@@ -242,18 +267,7 @@ public sealed record MobileWant
             {
                 lacks.Add(MobileWords.LacksWorkloads(Workloads.Count, Plural.Listed(Words.Names(Workloads))));
             }
-            if (Java is not null)
-            {
-                lacks.Add(JavaOrLater ? MobileWords.LacksJdkOrLater(Words.Verbatim(Java)) : MobileWords.LacksJdk(Words.Verbatim(Java)));
-            }
-            if (NoAndroidSdk)
-            {
-                lacks.Add(MobileWords.LacksAndroidSdk);
-            }
-            else if (AndroidPackages.Count > 0)
-            {
-                lacks.Add(MobileWords.LacksAndroidPackages(Plural.Listed(Words.Names(AndroidPackages))));
-            }
+            lacks.AddRange(AndroidLacked());
             if (Xcode is not null)
             {
                 lacks.Add(UnchosenXcode is not { } found ? MobileWords.LacksXcode(Words.Verbatim(Xcode.TrimEnd('.')))

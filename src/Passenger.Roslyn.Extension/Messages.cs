@@ -184,6 +184,9 @@ public static class CodeParts
 
     /// <summary>A hover's member giving the symbol's whole documentation where it was asked for and the symbol has some.</summary>
     public const string Documentation = "passengerDocumentation";
+
+    /// <summary>Whether the compact hover can show additional documentation for its symbol.</summary>
+    public const string CanExpandDocumentation = "passengerCanExpandDocumentation";
 }
 
 /// <summary>A symbol's documentation as Quick Documentation shows it whole, past what a hover says of it: each type

@@ -3159,6 +3159,11 @@ Vuoi rinominarlo comunque in {name}, lasciando {count, plural, one {quel punto c
         <target state="translated" state-qualifier="leveraged-mt">Eccezioni</target>
         <note>A heading in Quick Documentation's card, over each exception a symbol's documentation says it throws, each with when.</note>
       </trans-unit>
+      <trans-unit id="ShowFullDocumentation">
+        <source>Show Full Documentation</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mostra la documentazione completa</target>
+        <note>A link in the card the pointer brings over a C# symbol, under what it says of one whose documentation says more: grows the card in place into the whole documentation, as Quick Documentation shows it.</note>
+      </trans-unit>
       <trans-unit id="DocumentedRemarks">
         <source>Remarks</source>
         <target state="translated" state-qualifier="leveraged-mt">Commenti</target>
