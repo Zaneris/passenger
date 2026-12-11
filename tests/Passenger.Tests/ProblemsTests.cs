@@ -33,6 +33,7 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         Flow.StepApart("solution-wide analysis lists every file's errors and follows an edit that breaks a file nobody has open", () => new ProblemsTests(project), t => t.Solution_wide_analysis_lists_every_files_errors_and_follows_an_edit_that_breaks_a_file_nobody_has_open());
         Flow.StepApart("a file held open with no tab, as an agent's calls hold one, keeps its problems listed and follows an edit that breaks it", () => new ProblemsTests(project), t => t.A_file_held_open_with_no_tab_keeps_its_problems_listed_and_follows_an_edit_that_breaks_it());
         Flow.StepApart("files in tabs behind the one shown are pulled again one after another, each listing the error an edit made in it", () => new ProblemsTests(project), t => t.Files_in_tabs_behind_the_one_shown_are_pulled_again_one_after_another_each_listing_the_error_an_edit_made_in_it());
+        Flow.StepApart("files in tabs behind the one shown ask for their colours again only once shown, not at the server's word that colours moved", () => new ProblemsTests(project), t => t.Files_in_tabs_behind_the_one_shown_ask_for_their_colours_again_only_once_shown_not_at_the_servers_word_that_colours_moved());
         Flow.StepApart("turned on while the server starts, it lists the error of a file nobody opened", () => new ProblemsTests(project), t => t.Solution_wide_analysis_turned_on_while_the_server_starts_lists_the_error_of_a_file_nobody_opened());
         Flow.StepApart("turned off, it narrows the running server's scope to its own", () => new ProblemsTests(project), t => t.Solution_wide_analysis_turned_off_narrows_the_running_servers_scope_to_its_own());
         Flow.StepApart("its first round ends once the server has analysed every source, though its answer waits", () => new ProblemsTests(project), t => t.The_first_round_ends_once_the_server_has_analysed_every_source_though_its_answer_waits());
@@ -219,6 +220,60 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
             .Select(s => s.Count).DefaultIfEmpty().Max();
         Assert.True(most <= 4, $"{most} open files' pulls were under way at once after an edit with {Behind} files in tabs behind the one shown, "
             + $"which are pulled one after another:\n{StepsSince(service, since, [])}");
+        window.Close();
+    }
+
+    /// <summary>Files in tabs behind the one shown, as an attached agent's edits leave each file they change: the server's word
+    /// that colours moved, which it says about every second edit, has only the file on screen ask for its colours again and
+    /// each file behind once shown, where every tab asked for its whole file's colours at once at each word (#2975).</summary>
+    private void Files_in_tabs_behind_the_one_shown_ask_for_their_colours_again_only_once_shown_not_at_the_servers_word_that_colours_moved()
+    {
+        const int Behind = 6;
+        for (int i = 0; i < Behind; i++)
+        {
+            Write($"Tinted{i}.cs", $"static class Tinted{i}\n{{\n    public static int Six() => Helper.Twice(3) + {i};\n}}\n");
+        }
+        MainWindow window = project.Open("Helper.cs");
+        for (int i = 0; i < Behind; i++)
+        {
+            Assert.Null(window.OpenFile(project.PathOf($"Tinted{i}.cs")));
+        }
+        Assert.Null(window.OpenFile(project.PathOf("Helper.cs")));
+        bool Coloured(int i) => window.EditorArea.Documents.Single(d => PathNames.Same(d.Path, project.PathOf($"Tinted{i}.cs"))).Highlighter
+            is Passenger.Languages.CSharp.SemanticHighlighter { Asking: false };
+        Ui.WaitFor(() => Enumerable.Range(0, Behind).All(Coloured), "the colours the files behind asked for as they opened");
+        Passenger.App.CSharp.CSharpService service = window.CSharpService!;
+        Passenger.Lsp.LanguageServer server = service.Session!.Server;
+        int asked = 0;
+        bool shown = false;
+        // Every ask of a file behind for its whole file's colours counted; held, and so done, once the one shown asks.
+        Task shownAsked = server.HoldNext(service.For(window.EditorArea.Active!)!.Lsp!.ColoursMethod, parameters =>
+        {
+            if (parameters is not Passenger.Lsp.SemanticTokensParams { TextDocument.Uri: string uri } || !uri.Contains("/Tinted", StringComparison.Ordinal))
+            {
+                return false;
+            }
+            Interlocked.Increment(ref asked);
+            return Volatile.Read(ref shown) && uri.EndsWith("/Tinted0.cs", StringComparison.Ordinal);
+        }, Task.CompletedTask);
+        int words = 0;
+        EventHandler heard = (_, _) => Interlocked.Increment(ref words);
+        server.ColoursRefreshRequested += heard;
+        try
+        {
+            Rename(window, "Twice", "Thrice");
+            Ui.WaitFor(() => Volatile.Read(ref words) > 0, "the server's word that colours moved after an edit", TimeSpan.FromMinutes(1));
+            Ui.Settle();
+            Assert.True(Volatile.Read(ref asked) == 0, $"The server's word that colours moved had the {Behind} files in tabs behind the one shown ask for "
+                + $"their whole files' colours {asked} times, where none is drawn until shown: with an attached agent's tabs the server took every tab's at once");
+            Volatile.Write(ref shown, true);
+            Assert.Null(window.OpenFile(project.PathOf("Tinted0.cs")));
+            Ui.WaitFor(() => shownAsked.IsCompleted, "Tinted0.cs, shown, asking for the colours the server's word passed over");
+        }
+        finally
+        {
+            server.ColoursRefreshRequested -= heard;
+        }
         window.Close();
     }
 

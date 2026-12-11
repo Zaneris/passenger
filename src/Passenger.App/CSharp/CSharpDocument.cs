@@ -246,6 +246,7 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
     /// <summary>The server's word that its colours moved: asked for again unless the request out already answers with it.</summary>
     public void ColoursMoved()
     {
+        ColoursStale = false;
         if (semantic is null)
         {
             RefreshColours();
@@ -271,6 +272,10 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
 
     /// <summary>Whether a refresh of the server's passed the file over while no tab showed it, so its marks wait for a pull.</summary>
     public bool Stale { get; set; }
+
+    /// <summary>Whether the server's word that its colours moved passed the file over while no editor showed it, so its
+    /// colours are asked for once one does.</summary>
+    public bool ColoursStale { get; set; }
 
     public void Dispose()
     {

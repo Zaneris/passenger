@@ -1897,7 +1897,10 @@ public sealed partial class CSharpService : IAsyncDisposable
             EventHandler onLoaded = (_, _) => loaded.TrySetResult();
             EventHandler onColours = (_, _) => UiThread.Post(() =>
             {
-                Each(document => document.ColoursMoved());
+                foreach ((OpenDocument open, CSharpDocument features) in documents)
+                {
+                    ColourAgain(open, features);
+                }
                 Generated.Changed();
             });
             EventHandler onDiagnostics = (_, _) => UiThread.Post(() => Refreshed(started));
@@ -2844,6 +2847,21 @@ public sealed partial class CSharpService : IAsyncDisposable
         }
     }
 
+    /// <summary>An open file's colours asked for again as the server says they moved: at once on screen (<see cref="OnScreen"/>),
+    /// else once shown (<see cref="Shown"/>). The server says so about every second edit, and an attached agent leaves each
+    /// file it changes in a tab: every tab asking for its whole file's colours at once at each word grew with the tabs (#2975).</summary>
+    private void ColourAgain(OpenDocument open, CSharpDocument features)
+    {
+        if (OnScreen(open))
+        {
+            features.ColoursMoved();
+        }
+        else
+        {
+            features.ColoursStale = true;
+        }
+    }
+
     /// <summary>The open files behind the screen left to pull, one at a time, in the order they were left, each once.</summary>
     private readonly Queue<CSharpDocument> behind = [];
     private readonly HashSet<CSharpDocument> behindLeft = [];
@@ -2873,13 +2891,22 @@ public sealed partial class CSharpService : IAsyncDisposable
         }
     }
 
-    /// <summary>A file shown: one a refresh passed over while unseen is pulled now.</summary>
+    /// <summary>A file shown: one a refresh passed over while unseen is pulled now, its colours asked for if the server's word
+    /// that they moved passed it over (<see cref="ColourAgain"/>).</summary>
     public void Shown(OpenDocument? document)
     {
         UiThread.Check();
-        if (document is not null && documents.TryGetValue(document, out CSharpDocument? features) && features.Stale)
+        if (document is null || !documents.TryGetValue(document, out CSharpDocument? features))
+        {
+            return;
+        }
+        if (features.Stale)
         {
             features.RefreshDiagnostics();
+        }
+        if (features.ColoursStale)
+        {
+            features.ColoursMoved();
         }
     }
 
