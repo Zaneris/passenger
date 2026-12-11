@@ -677,6 +677,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ワークツリー {name} は削除されませんでした: そのフォルダーをごみ箱に移動できませんでした: {why}</target>
         <note>Remove Worktree failed: its folder stayed; {why} is the system's words.</note>
       </trans-unit>
+      <trans-unit id="RemovingWorktree">
+        <source>Removing the worktree {name}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">ワークツリー {name} を削除しています…</target>
+        <note>Remove Worktree's stage, from the person's yes until its folder is in the Trash and git has forgotten it.</note>
+      </trans-unit>
       <trans-unit id="WorktreeGone">
         <source>{how, select, forgot {Forgot the worktree} trashed {Moved to the Trash the folder of the worktree} other {Moved to the Trash, as {at}, the folder of the worktree}} {name}</source>
         <target state="translated" state-qualifier="leveraged-mt">{how, select, forgot {ワークツリー {name} を忘れました} trashed {ワークツリー {name} のフォルダーをごみ箱に移動しました} other {ワークツリー {name} のフォルダーを {at} としてごみ箱に移動しました}}</target>

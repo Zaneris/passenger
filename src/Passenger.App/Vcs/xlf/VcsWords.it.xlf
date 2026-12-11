@@ -677,6 +677,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Il worktree {name} non è stato rimosso: impossibile spostarne la cartella nel Cestino: {why}</target>
         <note>Remove Worktree failed: its folder stayed; {why} is the system's words.</note>
       </trans-unit>
+      <trans-unit id="RemovingWorktree">
+        <source>Removing the worktree {name}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Rimozione del worktree {name}…</target>
+        <note>Remove Worktree's stage, from the person's yes until its folder is in the Trash and git has forgotten it.</note>
+      </trans-unit>
       <trans-unit id="WorktreeGone">
         <source>{how, select, forgot {Forgot the worktree} trashed {Moved to the Trash the folder of the worktree} other {Moved to the Trash, as {at}, the folder of the worktree}} {name}</source>
         <target state="translated" state-qualifier="leveraged-mt">{how, select, forgot {Dimenticato il worktree} trashed {Spostata nel Cestino la cartella del worktree} other {Spostata nel Cestino, come {at}, la cartella del worktree}} {name}</target>

@@ -552,6 +552,10 @@
     <value>The worktree {name} was not removed: its folder could not be moved to the Trash: {why}</value>
     <comment>Remove Worktree failed: its folder stayed; {why} is the system's words.</comment>
   </data>
+  <data name="RemovingWorktree" xml:space="preserve">
+    <value>Removing the worktree {name}…</value>
+    <comment>Remove Worktree's stage, from the person's yes until its folder is in the Trash and git has forgotten it.</comment>
+  </data>
   <data name="WorktreeGone" xml:space="preserve">
     <value>{how, select, forgot {Forgot the worktree} trashed {Moved to the Trash the folder of the worktree} other {Moved to the Trash, as {at}, the folder of the worktree}} {name}</value>
     <comment>What Remove Worktree did with the worktree {name}: forgot one whose folder was gone, or moved its folder to the Trash (as {at} where the Trash names it).</comment>

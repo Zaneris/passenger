@@ -791,6 +791,18 @@ public sealed class VcsController : IDisposable
         return found;
     }
 
+    /// <summary>What the next worktree's move to the Trash waits for, and done once it waits (<see cref="HoldNextTrash"/>).</summary>
+    private (Task Until, TaskCompletionSource Holding)? trashHeld;
+
+    /// <summary>Holds the next worktree's move to the Trash, on its worker before the folder moves, until
+    /// <paramref name="until"/> ends, for a test of what the window does meanwhile: done once it is held.</summary>
+    public Task HoldNextTrash(Task until)
+    {
+        TaskCompletionSource holding = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        trashHeld = (until, holding);
+        return holding.Task;
+    }
+
     /// <summary>What the next read of the status waits for once git has answered it (<see cref="HoldNextRead"/>).</summary>
     private (Task Until, TaskCompletionSource Answered)? readHeld;
 
@@ -2186,8 +2198,10 @@ public sealed class VcsController : IDisposable
     public async Task<int?> WorktreeChangesAsync(WorktreeInfo worktree) =>
         git is { } repository && worktree.Gone is null ? await repository.WorktreeChangesAsync(worktree.Folder) : null;
 
-    /// <summary>A working tree removed: its folder moved to the Trash, its changes no commit holds with it (none where the
-    /// folder is gone already), then forgotten by git; told where the folder went. Its branch and commits stay.</summary>
+    /// <summary>A working tree removed, held as Open Worktree…'s work from the person's yes to its end (a second ask told so):
+    /// its folder moved to the Trash off the window's thread, as a large one takes a while (the Recycle Bin reads every
+    /// file), its changes no commit holds with it (none where the folder is gone already), then forgotten by git; told where
+    /// the folder went. Its branch and commits stay.</summary>
     public async Task<VcsOutcome> RemoveWorktreeAsync(WorktreeInfo worktree)
     {
         UiThread.Check();
@@ -2195,12 +2209,27 @@ public sealed class VcsController : IDisposable
         {
             return Report(false, NoRepository);
         }
+        if (Busy(AppActions.Worktrees, VcsWords.RemovingWorktree(Words.Verbatim(worktree.Name)), out Working? work, stoppable: false) is { } underWay)
+        {
+            return underWay;
+        }
+        using Working? held = work;
         Trashed? went = null;
         if (worktree.Gone is null)
         {
+            (Task Until, TaskCompletionSource Holding)? hold = trashHeld;
+            trashHeld = null;
             try
             {
-                went = Trash.Move(worktree.Folder);
+                went = await BackgroundWork.Run(async () =>
+                {
+                    if (hold is { } holding)
+                    {
+                        holding.Holding.SetResult();
+                        await holding.Until;
+                    }
+                    return Trash.Move(worktree.Folder);
+                });
             }
             catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
             {

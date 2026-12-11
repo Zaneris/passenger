@@ -112,10 +112,10 @@ public partial class MainWindow
     }
 
     /// <summary>Remove Worktree… in the branches panel, and Delete in Open Worktree…: refused, said, by the one rule
-    /// (<see cref="ToolWindows.BranchesPanel.WhyNotRemove(WorktreeInfo, VcsController, Func{WorktreeInfo, Words})"/>), before
-    /// the question and once it is answered; else, the person agreeing, told what goes to the Trash with its folder (its
-    /// changes no commit holds, the files git ignores there), the folder moved there and the worktree forgotten by git.
-    /// Whether it went.</summary>
+    /// (<see cref="ToolWindows.BranchesPanel.WhyNotRemove(WorktreeInfo, VcsController, Func{WorktreeInfo, Words})"/>) or while
+    /// another removal is under way, before the question and once it is answered; else, the person agreeing, told what goes
+    /// to the Trash with its folder (its changes no commit holds, the files git ignores there), the folder moved there and
+    /// the worktree forgotten by git (<see cref="VcsController.RemoveWorktreeAsync"/>). Whether it went.</summary>
     public async Task<bool> RemoveWorktreeAsync(WorktreeInfo worktree)
     {
         VcsController vcs = session.Vcs;
@@ -141,7 +141,7 @@ public partial class MainWindow
 
         bool Refused()
         {
-            if (ToolWindows.BranchesPanel.WhyNotRemove(worktree, vcs, WhyNotRemoveWorktree) is not { } refused)
+            if ((work.Of(AppActions.Worktrees) is { } under ? ActionWork.Busy(under) : ToolWindows.BranchesPanel.WhyNotRemove(worktree, vcs, WhyNotRemoveWorktree)) is not { } refused)
             {
                 return false;
             }

@@ -2724,7 +2724,8 @@ public sealed partial class VcsTests : IDisposable
     /// <summary>New Worktree from a branch's menu checks it out in a folder beside the repository, saying so first, and opens
     /// it in a window of its own, whose Commit window commits on that branch, which this window's log then shows and its
     /// branches say is checked out there, Checkout greyed saying so; Remove Worktree…, refused while a window shows it, asks
-    /// first once it is closed, naming the change going to the Trash with its folder, and git forgets it, the branch kept.</summary>
+    /// first once it is closed, naming the change going to the Trash with its folder, which goes off the window's thread, its
+    /// stage said and the window answering keys meanwhile, and git forgets it, the branch kept.</summary>
     private void A_worktree_made_from_a_branchs_menu_opens_in_its_own_window_is_committed_from_and_removed_once_asked()
     {
         Git("branch", "feature");
@@ -2783,7 +2784,17 @@ public sealed partial class VcsTests : IDisposable
                 return Task.FromResult(true);
             };
             Ui.Click(Ui.Row(rows, panel.Rows.Single(r => r.Worktree is { } w && PathNames.Same(PathNames.Canonical(w.Folder), beside))));
-            Ui.ChooseFromMenu(rows, "Remove Worktree…");
+            // The folder's move to the Trash held: the window says the removal's stage and answers a key meanwhile.
+            TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            Task trashing = window.Vcs.HoldNextTrash(release.Task);
+            BranchNode? chosen = panel.Selected;
+            Ui.ChooseFromMenu(rows, settle: false, "Remove Worktree…");
+            Ui.PumpUntil(() => trashing.IsCompleted, "the worktree's move to the Trash, held");
+            Assert.Equal($"Removing the worktree {Path.GetFileName(beside)}…", window.Status);
+            window.KeyPress(Avalonia.Input.Key.Up, Avalonia.Input.RawInputModifiers.None, Avalonia.Input.PhysicalKey.None, null);
+            Ui.PumpUntil(() => panel.Selected != chosen, "Up in the branches panel while the worktree's folder went to the Trash");
+            Assert.True(Directory.Exists(beside), "The worktree's folder went to the Trash while its move was held");
+            release.SetResult();
             Ui.Landed(() => !Directory.Exists(beside) && !window.Vcs.IsBusy, "the worktree's folder moved to the Trash");
             Assert.Contains("1 file changed there that no commit holds goes to the Trash with it", Assert.Single(asked), StringComparison.Ordinal);
             string trashed = Path.Combine(trash, Path.GetFileName(beside));
@@ -2794,6 +2805,7 @@ public sealed partial class VcsTests : IDisposable
             Assert.Contains("feature", Git("branch", "--list", "feature"), StringComparison.Ordinal);
             Ui.Landed(() => panel.Worktrees.All(w => w.IsMain) && panel.Branches.Single(b => b.Name == "feature").Worktree is null,
                 "the removed worktree gone from the branches panel, and feature read as checked out nowhere");
+
             window.Close();
         }
         finally

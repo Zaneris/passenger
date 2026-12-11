@@ -677,6 +677,11 @@
         <target state="translated" state-qualifier="leveraged-mt">未移除工作树 {name}：无法将其文件夹移到回收站：{why}</target>
         <note>Remove Worktree failed: its folder stayed; {why} is the system's words.</note>
       </trans-unit>
+      <trans-unit id="RemovingWorktree">
+        <source>Removing the worktree {name}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在移除工作树 {name}…</target>
+        <note>Remove Worktree's stage, from the person's yes until its folder is in the Trash and git has forgotten it.</note>
+      </trans-unit>
       <trans-unit id="WorktreeGone">
         <source>{how, select, forgot {Forgot the worktree} trashed {Moved to the Trash the folder of the worktree} other {Moved to the Trash, as {at}, the folder of the worktree}} {name}</source>
         <target state="translated" state-qualifier="leveraged-mt">{how, select, forgot {已忘记工作树} trashed {已将以下工作树的文件夹移到回收站：} other {已将以下工作树的文件夹移到回收站（为 {at}）：}} {name}</target>
