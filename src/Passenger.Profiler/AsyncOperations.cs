@@ -242,9 +242,13 @@ internal sealed class AsyncReader(Func<TraceEvent, ReadOnlySpan<int>> stackOf, I
     /// <summary>What prefixes an async method's operation, before its state machine's name.</summary>
     private const string AsyncPrefix = "Async: ";
 
+    /// <summary>What prefixes a task the runtime runs a delegate in (Task.Run's), before the delegate's method's name.</summary>
+    private const string TaskPrefix = "Task: ";
+
     private readonly List<AsyncMethod> methods = [];
     private readonly Dictionary<string, int> byName = new(StringComparer.Ordinal);
     private readonly Dictionary<int, int> byFrame = [];
+    private readonly Dictionary<(int Frame, string Method), int> byDelegate = [];
     private readonly List<AsyncRecord.Run> runs = [];
     private readonly List<AsyncRecord.Await> awaits = [];
 
@@ -383,6 +387,10 @@ internal sealed class AsyncReader(Func<TraceEvent, ReadOnlySpan<int>> stackOf, I
                 }
             }
         }
+        else if (operation.StartsWith(TaskPrefix, StringComparison.Ordinal) && DelegateOf(data, operation[TaskPrefix.Length..]) is int ran)
+        {
+            return ran;
+        }
         if (!byName.TryGetValue(operation, out int named))
         {
             byName[operation] = named = methods.Count;
@@ -390,6 +398,41 @@ internal sealed class AsyncReader(Func<TraceEvent, ReadOnlySpan<int>> stackOf, I
             methods.Add(new AsyncMethod(CompilerNames.MachineOf(machine) ?? operation, null, null, null));
         }
         return named;
+    }
+
+    /// <summary>The method a task runs a lambda's or a local function's delegate of, named as its code names it, its type
+    /// read from the frame on the stack that began the task of the member it is written in (that member, its state machine
+    /// or a local function written in it); null for a delegate of any other method, or where no such frame is on the stack,
+    /// whose task keeps the runtime's name.</summary>
+    private int? DelegateOf(TraceEvent data, string method)
+    {
+        if (CompilerNames.WrittenIn(method) is not (string enclosing, _))
+        {
+            return null;
+        }
+        string[] writtenIn = ["." + enclosing + "(", "+<" + enclosing + ">", ".<" + enclosing + ">g__", "+<<" + enclosing + ">g__"];
+        foreach (int frame in stackOf(data))
+        {
+            if (frame >= frames.Count)
+            {
+                continue;
+            }
+            foreach (string written in writtenIn)
+            {
+                if (frames[frame].Method.IndexOf(written, StringComparison.Ordinal) is not (> 0 and int at))
+                {
+                    continue;
+                }
+                if (!byDelegate.TryGetValue((frame, method), out int known))
+                {
+                    byDelegate[(frame, method)] = known = methods.Count;
+                    Words? named = ProfiledNames.Written($"{frames[frame].Method[..at]}.{method}()");
+                    methods.Add(new AsyncMethod(TaskPrefix + method, named is null ? null : ProfilerWords.TaskOf(named), null, null));
+                }
+                return known;
+            }
+        }
+        return null;
     }
 
     /// <summary>Whether a frame is a state machine's MoveNext, the machine named as the runtime names its operation and
