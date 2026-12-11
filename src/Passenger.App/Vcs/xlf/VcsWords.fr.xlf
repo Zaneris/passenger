@@ -2706,7 +2706,7 @@ Cliquez pour comparer {branch} avec {upstream} dans la fenêtre Git</target>
       </trans-unit>
       <trans-unit id="WorktreesHint">
         <source>Open a worktree; {keys} for a new window, {remove} to remove it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ouvrir un worktree ; {keys} pour une nouvelle fenêtre, {remove} le supprime</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ouvrir un worktree ; {keys} pour une nouvelle fenêtre, {remove} pour supprimer</target>
         <note>Open Worktree's hint in its search field: Enter opens the worktree chosen where Open project in says, and {keys} (Command+Enter on a Mac, Ctrl+Enter elsewhere) always opens it in a new window; {remove} (the keys of the keymap's Delete: Delete, ⌦ on a Mac; else the action's own name, Delete) removes the worktree chosen, asked first, while the field is empty.</note>
       </trans-unit>
       <trans-unit id="NoWorktreeMatches">
