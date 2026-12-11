@@ -110,6 +110,22 @@ public abstract class RefactoringDialog : IdeWindow
         Refuse(refused);
     }
 
+    /// <summary>A list of choices to check, as every list of check rows is (<see cref="CheckRows.List"/>): one stop of Tab,
+    /// arrows within it, Space checking the chosen row and Enter making the refactoring; the options checked again as a
+    /// choice changes, the list framed and scrolling past <paramref name="highest"/>, under its column's title where given.</summary>
+    protected ListBox CheckList(IReadOnlyList<CheckChoice> choices, out Control framed, Words? title = null, double highest = 240)
+    {
+        ListBox list = CheckRows.List(choices, () => IdeErrors.Observe(Next()));
+        list.SelectedIndex = choices.Count > 0 ? 0 : -1;
+        foreach (CheckChoice choice in choices)
+        {
+            choice.PropertyChanged += (_, _) => Changed();
+        }
+        Control rows = title is null ? list : new DockPanel { Children = { ColumnTitles.Of("*", [title]), list } };
+        framed = new Border { Classes = { StyleClasses.Framed }, ClipToBounds = true, Child = rows, MaxHeight = highest };
+        return list;
+    }
+
     /// <summary>A label and what it names, a form's row (<see cref="FormRows"/>), the label at the top of a tall field.</summary>
     protected static Control Row(Words? label, Control editor, bool top = false) => FormRows.Of(label, editor, top);
 

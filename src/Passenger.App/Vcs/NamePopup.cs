@@ -28,11 +28,11 @@ public sealed class NamePopup : UserControl, IAnswers<bool>
     private bool trying;
 
     /// <param name="attempt">Tries the name: null when it worked, else why not.</param>
-    /// <param name="kinds">What can be made, each with its icon, the first chosen; none to ask for the name alone.</param>
+    /// <param name="kinds">What can be made, by name, words and icon, the first chosen; none to ask for the name alone.</param>
     /// <param name="option">A check box's words and whether it starts checked; none for no option.</param>
     /// <param name="selected">How much of the initial name starts selected, from its start; all of it when null.</param>
     /// <param name="working">What is being done with a name while it is tried, in words; none to say nothing.</param>
-    public NamePopup(Words title, string initial, Func<string, Task<Words?>> attempt, IReadOnlyList<(string Name, Control Icon)>? kinds = null,
+    public NamePopup(Words title, string initial, Func<string, Task<Words?>> attempt, IReadOnlyList<(string Name, Words Shown, Control Icon)>? kinds = null,
         (Words Text, bool On)? option = null, int? selected = null, Func<string, Words>? working = null)
     {
         this.attempt = attempt;
@@ -61,7 +61,7 @@ public sealed class NamePopup : UserControl, IAnswers<bool>
                     Spacing = Gaps.Normal,
                     Height = ListRow.Height,
                     Margin = ListRow.Inset,
-                    Children = { k.Icon, new TextBlock { Text = k.Name, VerticalAlignment = VerticalAlignment.Center } },
+                    Children = { k.Icon, new TextBlock { [ShownWords.TextProperty] = k.Shown, VerticalAlignment = VerticalAlignment.Center } },
                 }).ToList(),
                 SelectedIndex = 0,
             };

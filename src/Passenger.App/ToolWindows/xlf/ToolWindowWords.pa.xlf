@@ -712,7 +712,7 @@
       </trans-unit>
       <trans-unit id="EvaluateOrWatch">
         <source>Evaluate expression ({enter}) or add a watch ({keys})</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਐਕਸਪ੍ਰੈਸ਼ਨ ਦਾ ਮੁਲਾਂਕਣ ਕਰੋ ({enter}) ਜਾਂ ਵਾਚ ਜੋੜੋ ({keys})</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਮੁਲਾਂਕਣ ਕਰੋ ({enter}) ਜਾਂ ਵਾਚ ਜੋੜੋ ({keys})</target>
         <note>The Debug window's field for an expression, while empty; {enter} is the key that evaluates it, {keys} those that add it as a watch.</note>
       </trans-unit>
       <trans-unit id="CopyStack">

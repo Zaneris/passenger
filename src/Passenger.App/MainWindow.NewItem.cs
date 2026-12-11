@@ -84,7 +84,7 @@ public partial class MainWindow
         foreach (IReadOnlyList<ProjectTemplate> group in ItemKinds.Common(target, ProjectTemplates.Ready(TemplatesFolder(into))))
         {
             bool apart = kinds.Count > 0;
-            kinds.AddRange(group.Select((kind, at) => new ListedItem(kind.Name, () => AskKind(target, kind)) { WhyNot = whyNot, Apart = apart && at == 0 }));
+            kinds.AddRange(group.Select((kind, at) => new ListedItem(kind.Titled, () => AskKind(target, kind)) { WhyNot = whyNot, Apart = apart && at == 0 }));
         }
         return kinds;
     }
@@ -96,14 +96,14 @@ public partial class MainWindow
     {
         if (kind.Own is { } own)
         {
-            AskName(WindowWords.NewItemTitle(kind.Name), string.Empty, name => CreateOwn(target.Folder, name, own));
+            AskName(WindowWords.NewItemTitle(kind.Titled), string.Empty, name => CreateOwn(target.Folder, name, own));
             return;
         }
         TemplateVariant variant = kind.Variant(target.Language, null);
         string? space = ItemKinds.TakesNamespace(variant) ? target.Namespace : null;
         // Closed while dotnet new runs, what it made meanwhile goes.
         CancellationTokenSource closed = new();
-        Vcs.NamePopup popup = new(WindowWords.NewItemTitle(kind.Name), string.Empty, async name =>
+        Vcs.NamePopup popup = new(WindowWords.NewItemTitle(kind.Titled), string.Empty, async name =>
         {
             if (ProjectNames.Problem(name, "Item", namesCode: false) is { } problem)
             {

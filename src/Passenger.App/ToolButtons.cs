@@ -163,6 +163,8 @@ public static class ToolButtons
         button.GetValue(WhyGreyedProperty) is { } why && !button.IsEnabled ? tip is null ? why : SharedWords.Refused(tip, why) : tip;
 
     /// <summary>Why <see cref="Grey"/> greyed a control, null while it acts.</summary>
+    public static Words? WhyGreyed(Control button) => button.IsEnabled ? null : button.GetValue(WhyGreyedProperty);
+
     private static readonly AttachedProperty<Words?> WhyGreyedProperty = AvaloniaProperty.RegisterAttached<Control, Words?>("WhyGreyed", typeof(ToolButtons));
 
     private static T Made<T>(T button, Control mark, Words tip)

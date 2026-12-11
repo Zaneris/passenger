@@ -43,6 +43,10 @@ public sealed record ProjectTemplate(string Name, IReadOnlyList<string> ShortNam
     /// carries one, else <see cref="Name"/>, by which it is known.</summary>
     public string Shown { get; init; } = Name;
 
+    /// <summary>Its name as New Item and Add's New show it: Passenger's own item template's in the language in force,
+    /// dotnet new's as its package names it (<see cref="Name"/>).</summary>
+    public Words Titled { get; init; } = Words.Verbatim(Name);
+
     /// <summary>The family New Project lists it in (<see cref="TemplateFamilies"/>).</summary>
     public string Family { get; init; } = Name;
 

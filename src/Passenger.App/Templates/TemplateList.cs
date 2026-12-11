@@ -41,8 +41,9 @@ internal static class TemplateList
         return (new ShrinkingRow { Children = { name, mark } }, name, mark);
     }
 
-    /// <summary>A row as the list shows it, around its words.</summary>
-    public static Border Row(Control named) => new() { Padding = new Thickness(Gaps.Small), Child = named };
+    /// <summary>A row as the list shows it, around its words, as tall as every list's row (<see cref="ListRow.Height"/>)
+    /// whatever script its words are in.</summary>
+    public static Border Row(Control named) => new() { Height = ListRow.Height, Padding = new Thickness(Gaps.Small, 0), Child = named };
 
     /// <summary>Says why the dialog's work was refused or failed, or nothing.</summary>
     public static void Fail(TextBlock problem, Words? why)

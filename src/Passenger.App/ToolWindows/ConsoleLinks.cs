@@ -755,6 +755,13 @@ public sealed partial class ConsoleLinks : IHighlighter
         IdeErrors.Observe(AskAsync(batch, forgotten));
     }
 
+    /// <summary>Holds the disk's answers to the paths asked until <paramref name="until"/> ends, for a test of what shows
+    /// before they land: an exception card's stack trace before its frames are links.</summary>
+    public void HoldAnswers(Task until) => answersHeld = until;
+
+    /// <summary>What the disk's answers wait for before they land (<see cref="HoldAnswers"/>).</summary>
+    private Task answersHeld = Task.CompletedTask;
+
     private async Task AskAsync(string[] batch, int asked)
     {
         string?[] found;
@@ -768,6 +775,7 @@ public sealed partial class ConsoleLinks : IHighlighter
         {
             lookingUp = false;
         }
+        await answersHeld;
         UiThread.Check();
         if (asked == forgotten)
         {

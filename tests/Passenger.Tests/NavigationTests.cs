@@ -437,7 +437,8 @@ public sealed class NavigationTests : IDisposable
 
     /// <summary>The toolbar's Back and Forward run their actions, each greyed while there is no place its way, its tip saying
     /// why after its name and keys: both as the first file opens, Back once a second file left the first behind, Forward
-    /// once Back put it ahead.</summary>
+    /// once Back put it ahead. Every button of the toolbar greys so, as its action does, saying its action's why: Stop with
+    /// nothing to stop among them.</summary>
     private void The_toolbars_back_and_forward_step_as_their_keys_do_each_greyed_saying_why_where_there_is_no_place_its_way()
     {
         WriteFiles("A.cs", "B.cs");
@@ -451,6 +452,15 @@ public sealed class NavigationTests : IDisposable
         Ui.Settle();
         Greyed(back, noBack, "the first file opened");
         Greyed(forward, noForward, "the first file opened");
+        foreach (string name in (string[])["BuildButton", "RunButton", "DebugButton", "ProfileButton", "StopButton", "SearchButton", "SettingsButton"])
+        {
+            Button button = window.FindControl<Button>(name)!;
+            string action = Passenger.App.ActionButtons.GetAction(button)!;
+            Passenger.Core.Words? why = window.Actions.WhyNot(action, window.Actions.Context());
+            Assert.True(button.IsEnabled == (why is null) && (why is null || ToolTip.GetTip(button) as string == SharedWords.Refused(ActionTips.Named(window.Actions[action]!.Title, ActionTips.Keys(action)), why).Shown),
+                $"The toolbar's {AutomationProperties.GetName(button)} is {(button.IsEnabled ? "enabled" : "greyed")}, its tip \"{ToolTip.GetTip(button)}\", where its action says {why?.Shown ?? "it runs"}");
+        }
+        Assert.False(window.FindControl<Button>("StopButton")!.IsEnabled, "The toolbar's Stop can be clicked with nothing to stop");
         FromExplorer(window, "B.cs");
         Down(window, 4);
         Ui.Settle();

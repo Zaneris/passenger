@@ -773,15 +773,14 @@ public partial class MainWindow : IdeWindow
         }
     }
 
-    /// <summary>Stop can be clicked while there is something to stop: a debug session, a program Run or Profile
-    /// started, or a start or build under way. Otherwise it stays in its place, greyed, so Run and Debug never move
-    /// from under the pointer.</summary>
+    /// <summary>What follows a run, a debug session, a recording or the work under way: Stop, which can be clicked while
+    /// there is something to stop and otherwise stays in its place, greyed, so Run and Debug never move from under the
+    /// pointer, with the toolbar's other buttons (<see cref="FollowActionButtons"/>, through <see cref="ShowTrust"/>).</summary>
     private void ShowStop()
     {
-        ToolButtons.Grey(StopButton, buildRun.WhyNotStop(), ActionTips.Said(StopButton));
         // A configuration said to be running follows its run as Stop does.
         ShowChosenConfiguration(session.Configurations);
-        // So does the banner of a folder no longer trusted, which names what runs on.
+        // So does the banner of a folder no longer trusted, which names what runs on, and with it the toolbar's buttons.
         ShowTrust();
     }
 

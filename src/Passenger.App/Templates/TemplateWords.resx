@@ -560,6 +560,10 @@
     <value>An empty text file</value>
     <comment>Passenger's own item template's description.</comment>
   </data>
+  <data name="OwnItemName" xml:space="preserve">
+    <value>{kind, select, Interface {Interface} Record {Record} Struct {Struct} Enum {Enum} TextFile {Text File} other {Class}}</value>
+    <comment>The name of one of Passenger's own item templates, a title: in New Item's list and heading, Add | New's menu and New Class/Interface's kinds. Interface, Record, Struct, Enum and Class are kinds of C# type.</comment>
+  </data>
   <data name="ListFailed" xml:space="preserve">
     <value>dotnet new list failed: {why}</value>
     <comment>Why the templates could not be read; {why} is dotnet's words.</comment>

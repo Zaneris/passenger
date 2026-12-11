@@ -347,8 +347,18 @@ public sealed class RefactoringDialogsTests
         Ui.Press(dialog, "BACK_SPACE");
         Assert.Equal("IOrder.cs", dialog.FileBox.Text);
         Assert.Equal(["Total: int", "Add(int): void", "Describe(): string"], dialog.Members.Select(m => m.Text));
-        Ui.Click(dialog.Members[2].Box);
-        Assert.False(dialog.Members[2].Box.IsChecked, "A click did not leave Describe out of the interface");
+        // The members are one stop of Tab, as every list of check rows is: the arrows move in it and Space checks.
+        Ui.Press(dialog, "TAB");
+        Ui.Press(dialog, "TAB");
+        Ui.Press(dialog, "DOWN");
+        Ui.Press(dialog, "SPACE");
+        Assert.False(dialog.Members[1].Chosen, "Tab, Down and Space from the file's name did not leave Add out of the interface");
+        Ui.Press(dialog, "TAB");
+        Assert.True(dialog.SelectAllButton.IsFocused, $"Tab from the members went to {(TopLevel.GetTopLevel(dialog)?.FocusManager?.GetFocusedElement() as Control)?.GetType().Name}, not Select All");
+        Ui.Click(dialog.SelectAllButton);
+        Ui.Click(dialog.MemberBox(2)!);
+        Assert.False(dialog.Members[2].Chosen, "A click did not leave Describe out of the interface");
+        Assert.True(dialog.Members[1].Chosen, "Select All left Add out of the interface");
         string extracted = PathOf("IOrder.cs");
         FilesFollowed.Check(window, "Extract Interface", [extracted], () => Next(dialog));
 
@@ -516,7 +526,7 @@ public sealed class RefactoringDialogsTests
         Assert.True(window.RunFromMenu(AppActions.PushMembersDown), window.Status);
         MembersMoveDialog dialog = Shown<MembersMoveDialog>(window, "Push Members Down");
         Assert.Equal(["Cat", "Dog"], dialog.Inheritors.Select(i => i.Text).Order(StringComparer.Ordinal));
-        Assert.All(dialog.Inheritors, i => Assert.True(i.Box.IsChecked, $"{i.Text} is not chosen at first"));
+        Assert.All(dialog.Inheritors, i => Assert.True(i.Chosen, $"{i.Text} is not chosen at first"));
         Assert.Equal(["Name: string", "Sound(): string"], dialog.Members.Select(m => m.Text));
         Ui.Click(dialog.Members[1].Moved);
         Ui.Click(dialog.Members[1].Abstract);

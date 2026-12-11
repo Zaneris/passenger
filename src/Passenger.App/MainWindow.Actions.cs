@@ -185,12 +185,20 @@ public partial class MainWindow
         ToolButtons.Give(ForwardButton, IconKeys.Forward, ActionTitles.Forward, keys: true);
     }
 
-    /// <summary>The toolbar's Back and Forward greyed where there is no place that way, saying why, as their actions grey.</summary>
-    private void GreyNavigationButtons()
+    /// <summary>The buttons bound to the window's actions, the toolbar's and the Explorer's, greyed as their actions are,
+    /// each tip saying why (<see cref="ActionButtons.Follow"/>): at once as what greys a bound action changes, the window's
+    /// run, debugging, work, trust or configurations, which are seldom; and a frame after the caret or the file shown moves
+    /// (<see cref="followCaret"/>), for Back and Forward's history, as every key moves the caret.</summary>
+    private void FollowActionButtons()
     {
-        ToolButtons.Grey(BackButton, navigator.WhyNotStepHistory(-1), ActionTips.Of(BackButton));
-        ToolButtons.Grey(ForwardButton, navigator.WhyNotStepHistory(1), ActionTips.Of(ForwardButton));
+        if (actions is { } bound)
+        {
+            ActionButtons.Follow(bound);
+        }
     }
+
+    /// <summary>The bound buttons followed a frame after the caret's or the file shown's move, so a key draws in its own frame.</summary>
+    private FrameApart? followCaret;
 
     /// <summary>The window's own actions; each feature's partial or controller adds its own beside them.</summary>
     private void AddActions()
@@ -206,10 +214,9 @@ public partial class MainWindow
             ActionButtons.Bind(button, id, actions, action => Request(action));
         }
         // Following the caret and the file shown a frame after the editor's own change, as the history moves with them.
-        FrameApart navigationButtons = new(this, GreyNavigationButtons);
-        Editors.CaretMoved += (_, _) => navigationButtons.Ask();
-        Editors.ActiveChanged += (_, _) => navigationButtons.Ask();
-        GreyNavigationButtons();
+        followCaret = new FrameApart(this, FollowActionButtons);
+        Editors.CaretMoved += (_, _) => followCaret.Ask();
+        Editors.ActiveChanged += (_, _) => followCaret.Ask();
         work.Changed += (_, change) =>
         {
             status.ShowWork(change, work.Latest);

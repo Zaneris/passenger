@@ -2146,6 +2146,22 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                 foreach (Window dialog in window.OwnedWindows.Where(w => !before.Contains(w)).ToList())
                 {
                     dialogs++;
+                    if (dialog is Passenger.App.Templates.NewItemDialog newItem)
+                    {
+                        // Passenger's own templates are named in its words, dotnet new's as their packages name them.
+                        foreach (Passenger.App.Templates.ProjectTemplate own in newItem.Listed.Where(t => t.Own is not null))
+                        {
+                            english.Read($"{action}'s {own.Name}", newItem.Row(own.ShortName) ?? throw new Xunit.Sdk.XunitException($"New Item lists no row of its own {own.Name}"));
+                        }
+                        foreach (Passenger.App.Templates.ProjectTemplate theirs in newItem.Listed.Where(t => t.Own is null))
+                        {
+                            english.Name(theirs.Name);
+                            foreach (string shortName in theirs.ShortNames)
+                            {
+                                english.Name(shortName);
+                            }
+                        }
+                    }
                     english.Read(action, dialog);
                     dialog.Close();
                     Ui.Settle();
@@ -2168,7 +2184,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     private static readonly string[] PseudoDialogs =
     [
         AppActions.About, AppActions.EditConfigurations, AppActions.DatabaseAdd, AppActions.CloneRepository, AppActions.NewTag,
-        AppActions.NewWorktree, AppActions.ManageRemotes, AppActions.CommitSigning,
+        AppActions.NewWorktree, AppActions.ManageRemotes, AppActions.CommitSigning, AppActions.NewItem,
     ];
 
     /// <summary>Names a window shows as their makers write them, no words of Passenger's: products and agents, the
@@ -2193,6 +2209,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         {
             window.TerminalPanel.Shell = OperatingSystem.IsWindows() ? ("cmd.exe", []) : ("/bin/sh", []);
             List<string> ownWords = [];
+            List<string> unnamed = [];
             foreach (Passenger.Editor.KeymapPreset preset in SettingsDialog.KeymapChoices)
             {
                 window.ApplySettings(window.Settings with { Keymap = preset });
@@ -2219,6 +2236,11 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                         {
                             // A link offering an action names it and its keys in its own words (an empty state's).
                             string said = button.Classes.Contains(StyleClasses.Link) ? button.Content as string ?? tip : tip;
+                            // An empty state's link is named by its action, as every button asking for one is.
+                            if (button.FindAncestorOfType<Passenger.App.ToolWindows.EmptyState>() is not null && button.Name != action)
+                            {
+                                unnamed.Add($"{tool.Title}'s link to {action} is named {button.Name ?? "nothing"}");
+                            }
                             if (KeysOf(action) is { } keys)
                             {
                                 Assert.True(said.Contains($"({keys})", StringComparison.Ordinal),
@@ -2240,6 +2262,8 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                 Assert.True(seen.Contains(run) && ToolTip.GetTip(run) is string runTip && runTip.Contains($"({KeysOf(AppActions.RunProgram)})", StringComparison.Ordinal),
                     $"The toolbar's Run says \"{ToolTip.GetTip(run)}\" under {preset}'s keymap");
             }
+            Assert.True(unnamed.Count == 0, $"Empty states' links are not named by the action they offer, as every button asking for one is, so a screenshot's "
+                + $"--click-name and a reader's automation id find none:\n{string.Join("\n", unnamed.Distinct())}");
             Assert.True(ownWords.Count == 0, $"{ownWords.Count} buttons name their action in words of their own, where each names it by the registry's title "
                 + $"as Find Action and the menus do:\n{string.Join("\n", ownWords.Distinct())}");
         }
@@ -2306,6 +2330,30 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.Matches(does, bare.Match("            ToolButtons.Of(IconKeys.Rerun, MapWords.ReadAgain, () => IdeErrors.Observe(RefreshAsync())))));").Groups[1].Value);
         Assert.Matches(does, bare.Match("        stop = ToolButtons.Of(IconKeys.Stop, ActionTitles.Stop, () => StopClicked?.Invoke(this, EventArgs.Empty));").Groups[1].Value);
         Assert.Matches(does, bare.Match("                ToolButtons.Of(IconKeys.Rerun, ToolWindowWords.Refresh, () => IdeErrors.Observe(LoadAsync())),").Groups[1].Value);
+    }
+
+    /// <summary>A button bound to one of the window's actions (ActionButtons.Bind: the toolbar's, the Explorer's view switch)
+    /// greys only as its action does, through ActionButtons.Follow, its tip saying the action's own why: one greyed by hand
+    /// (ToolButtons.Grey, or its IsEnabled set) anywhere in the window's code fails here, naming its line.</summary>
+    [Fact]
+    public void A_button_bound_to_an_action_greys_only_as_its_action_does()
+    {
+        Regex bindsOne = new(@"ActionButtons\.Bind\(\s*(?:\w+\.)*(\w+)\s*,");
+        Regex bindsListed = new(@"\((\w+Button),\s*A\.\w+\)");
+        Regex greyed = new(@"ToolButtons\.Grey\(\s*(?:\w+\.)*(?<name>\w+)\s*,|(?:\w+\.)*(?<name>\w+)\.IsEnabled\s*=[^=]");
+        (string Path, string Text)[] files = [.. UiFiles().Where(f => f.Path.EndsWith(".cs", StringComparison.Ordinal))];
+        // A button's own name, a field or a property; a local (the loop over the toolbar's) names whatever it is handed.
+        HashSet<string> bound = [.. files.SelectMany(f => bindsOne.Matches(f.Text).Select(m => m.Groups[1].Value)
+            .Concat(f.Text.Contains("ActionButtons.Bind(button", StringComparison.Ordinal) ? bindsListed.Matches(f.Text).Select(m => m.Groups[1].Value) : []))
+            .Where(name => char.IsUpper(name[0]))];
+        Assert.True(bound.IsSupersetOf(["BuildButton", "RunButton", "StopButton", "BackButton", "ViewSwitchButton"]),
+            $"The rule found only these bound buttons, where the toolbar's and the Explorer's view switch are bound: {string.Join(", ", bound)}");
+        string[] found = [.. files.SelectMany(f => greyed.Matches(f.Text).Where(m => bound.Contains(m.Groups["name"].Value))
+            .Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}: {f.Text.Split('\n')[LineOf(f.Text, m.Index) - 1].Trim()}"))];
+        Assert.True(found.Length == 0, $"{found.Length} buttons bound to an action are greyed by hand, where each follows its action's own why through "
+            + $"ActionButtons.Follow, asked again where what greys the action changes:\n{string.Join("\n", found)}");
+        Assert.Matches(greyed, "        ToolButtons.Grey(StopButton, buildRun.WhyNotStop(), ActionTips.Said(StopButton));");
+        Assert.Equal("HotReloadButton", greyed.Match("        HotReloadButton.IsEnabled = !debugged;").Groups["name"].Value);
     }
 
     /// <summary>Words the window shows that trail off end in the one ellipsis, "…", however they are written: a status,
