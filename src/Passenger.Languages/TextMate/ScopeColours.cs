@@ -195,6 +195,22 @@ internal static class ScopeColours
         ("entity.name.tag.backreference.regexp", TokenKind.String),
         ("entity.name.tag.named.backreference.regexp", TokenKind.String),
 
+        // GraphQL: types as classes, fields and keys as fields, arguments as parameters, a fragment as an operation.
+        ("support.type.graphql", TokenKind.Class),
+        ("support.type.builtin.graphql", TokenKind.Class),
+        ("support.type.enum.graphql", TokenKind.Class),
+        ("entity.scalar.graphql", TokenKind.Class),
+        ("variable.graphql", TokenKind.Field),
+        ("variable.arguments.graphql", TokenKind.Field),
+        ("string.unquoted.alias.graphql", TokenKind.Field),
+        ("constant.object.key.graphql", TokenKind.Field),
+        ("string.unquoted.graphql", TokenKind.Field),
+        ("variable.parameter.graphql", TokenKind.Parameter),
+        ("constant.character.enum.graphql", TokenKind.EnumMember),
+        ("support.type.location.graphql", TokenKind.EnumMember),
+        ("entity.name.fragment.graphql", TokenKind.Method),
+        ("variable.fragment.graphql", TokenKind.Method),
+
         // Shell: commands, their arguments and variables plain.
         ("string.unquoted.argument", TokenKind.Text),
         ("string.unquoted.shell", TokenKind.Text),

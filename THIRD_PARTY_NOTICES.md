@@ -1510,6 +1510,11 @@ tag 2.7.1 (commit 7317ea20), its `syntaxes/` folder, unchanged: `GDScript.tmLang
 `GDResource.tmLanguage.json` (scenes, resources and project.godot, which embeds the other two) and
 `GDShader.tmLanguage.json` (Godot's shaders).
 
+And one that colours GraphQL's .graphql, .gql and .graphqls files and an .http file's GraphQL body:
+`graphql.tmLanguage.json`, GraphQL's own grammar, the file `packages/vscode-graphql-syntax/grammars/graphql.json` of
+graphql/graphiql (https://github.com/graphql/graphiql, MIT, Copyright (c) 2021 GraphQL Contributors, as that package's
+`LICENSE` says) at commit 53c2c605, its vscode-graphql-syntax 2.0.0, unchanged.
+
 `gitattributes.tmLanguage.json`, which colours .gitattributes files, is Passenger's own, under Passenger's licence, as is
 `datetime-format.tmLanguage.json`, which colours a C# string's date and time format.
 
