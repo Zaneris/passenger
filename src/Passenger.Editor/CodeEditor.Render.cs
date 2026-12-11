@@ -164,16 +164,8 @@ public sealed partial class CodeEditor
                 {
                     continue;
                 }
-                Rect box = new(x1, y + 1, x2 - x1, metrics.LineHeight - 2);
-                if (i == CurrentHighlight)
-                {
-                    // The current match stands out from the rest, outlined in the caret's colour.
-                    context.DrawRectangle(palette.SearchCurrent, palette.PenOf(palette.Caret, 1), box, 2, 2);
-                }
-                else
-                {
-                    context.FillRectangle(palette.SearchMatch, box, 2);
-                }
+                FindMarks.Draw(context, new Rect(x1, y + 1, x2 - x1, metrics.LineHeight - 2), i == CurrentHighlight, palette.SearchMatch, palette.SearchCurrent,
+                    palette.PenOf(palette.Caret, 1));
             }
         }
     }

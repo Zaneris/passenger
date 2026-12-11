@@ -202,7 +202,7 @@
             <SolidColorBrush x:Key="Passenger.Picker.Checker" Color="#CCCCCC" read:None="drawn on the colour being chosen, the same in every theme" />
 
             <!-- The terminal: its words, ground, cursor and selection, and the sixteen ANSI colours. -->
-            <SolidColorBrush x:Key="Passenger.Terminal.Foreground" Color="#D3DAE6" read:Text="Terminal.Background Terminal.Selection Editor.SearchMatch" />
+            <SolidColorBrush x:Key="Passenger.Terminal.Foreground" Color="#D3DAE6" read:Text="Terminal.Background Terminal.Selection Editor.SearchMatch Editor.SearchCurrent" />
             <SolidColorBrush x:Key="Passenger.Terminal.Background" Color="#0F131C" />
             <SolidColorBrush x:Key="Passenger.Terminal.Cursor" Color="#FFB547" read:Mark="Terminal.Background" />
             <SolidColorBrush x:Key="Passenger.Terminal.Selection" Color="#22407F" />

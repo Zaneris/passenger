@@ -586,7 +586,9 @@ public sealed class DatabaseTableTab : IDatabaseTab
             bar.Children.Add(control);
         }
         bar.Children.Add(more);
-        Control body = cells;
+        // Before its first page, what the tab's work came to in the grid's place: that it reads, or why it could not.
+        GridPlace place = new(cells) { Name = "DatabaseTabPlace" };
+        Control body = place;
         if (DatabaseKinds.HoldsDocuments(connection.Kind))
         {
             // A collection's documents: the grid of their fields, and the chosen one whole beside it.
@@ -595,7 +597,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
                 ? now.Page.Documents[cells.Caret.Row] : null);
             cells.CaretMoved += (_, _) => FollowChoice();
             cells.TableChanged += (_, _) => FollowChoice();
-            body = new PaneSplit(cells, tree, "3*,1,2*");
+            body = new PaneSplit(place, tree, "3*,1,2*");
         }
         DockPanel page = TablePage.Of(body, TablePage.Bar(bar), header, marked, summary);
         EventHandler following = (_, _) => Paint();
@@ -656,6 +658,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
             ToolButtons.Grey(submit, WhyNotSubmit, ActionTips.Of(submit));
             ToolButtons.Grey(revert, WhyNotRevert, ActionTips.Of(revert));
             cells.Table = shown;
+            place.Show(shown is not null, Said);
             DatabaseSource now = Now;
             marked.Say(now.Mark switch
             {

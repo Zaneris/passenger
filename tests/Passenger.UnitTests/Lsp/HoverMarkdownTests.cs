@@ -16,8 +16,8 @@ public sealed class HoverMarkdownTests
         (nameof(A_code_span_closes_only_at_as_many_backticks_and_an_unclosed_run_is_written_as_it_is),
             A_code_span_closes_only_at_as_many_backticks_and_an_unclosed_run_is_written_as_it_is),
         (nameof(A_line_of_more_escapes_than_can_be_held_is_read_whole), A_line_of_more_escapes_than_can_be_held_is_read_whole),
-        (nameof(A_hover_is_read_by_its_kind_plain_text_as_written_and_markdown_without_its_marks),
-            A_hover_is_read_by_its_kind_plain_text_as_written_and_markdown_without_its_marks),
+        (nameof(What_a_server_documents_is_read_by_its_kind_plain_text_as_written_and_markdown_without_its_marks),
+            What_a_server_documents_is_read_by_its_kind_plain_text_as_written_and_markdown_without_its_marks),
         (nameof(Fenced_code_comes_apart_from_the_prose_around_it_the_fences_and_its_shared_indentation_left_out),
             Fenced_code_comes_apart_from_the_prose_around_it_the_fences_and_its_shared_indentation_left_out),
         (nameof(A_comments_tags_written_escaped_read_as_tags_but_in_code_and_where_they_read_as_no_xml),
@@ -66,7 +66,7 @@ public sealed class HoverMarkdownTests
             "A line with more escapes than the Private Use Area holds lost or misread some");
     }
 
-    private void A_hover_is_read_by_its_kind_plain_text_as_written_and_markdown_without_its_marks()
+    private void What_a_server_documents_is_read_by_its_kind_plain_text_as_written_and_markdown_without_its_marks()
     {
         using JsonDocument plain = JsonDocument.Parse("""{"kind":"plaintext","value":"C:\\temp *x*\n&lt;T&gt; data:text/plain;base64,QUJD"}""");
         using JsonDocument markdown = JsonDocument.Parse("""{"kind":"markdown","value":"**Sum**(`a`, *b*)\n```csharp\nint *p;\n```"}""");
@@ -74,6 +74,9 @@ public sealed class HoverMarkdownTests
         Assert.True(HoverMarkdown.IsPlain(plain.RootElement));
         Assert.False(HoverMarkdown.IsPlain(markdown.RootElement));
         Assert.False(HoverMarkdown.IsPlain(marked.RootElement));
+        Assert.True(HoverMarkdown.IsPlain(marked.RootElement, bareIsPlain: true),
+            "A completion item's or a signature's bare string, plain text by the protocol, was read as Markdown, its marks taken out");
+        Assert.False(HoverMarkdown.IsPlain(markdown.RootElement, bareIsPlain: true));
         foreach (bool words in (bool[])[true, false])
         {
             (IReadOnlyList<string> lines, bool code, _) = Assert.Single(HoverMarkdown.ByKind(Value(plain), HoverMarkdown.IsPlain(plain.RootElement), words));

@@ -88,6 +88,15 @@ public sealed partial class EditorRulesTests
             $"The editor fills a chip's ground in {found.Count} places, so chips beside the code take shapes of their own: draw each through DrawChip:\n{string.Join("\n", found)}");
     }
 
+    /// <summary>Find's matches are drawn by FindMarks alone, an editor's, a table's cells and the terminal's alike: a view
+    /// filling a match itself takes a look of its own, its current match told from the rest another way.</summary>
+    [Fact]
+    public void Every_Find_match_is_drawn_by_FindMarks()
+    {
+        List<string> found = SourceFiles.Lines(@"(Fill|Draw)Rectangle\(.*[Ss]earch(Match|Current)", homes: ["src/Passenger.Editor/FindMarks.cs"]);
+        Assert.True(found.Count == 0, $"{found.Count} places draw Find's matches themselves, each view's then its own: draw each through FindMarks.Draw:\n{string.Join("\n", found)}");
+    }
+
     /// <summary>Whether a field's type is a dictionary whose values are tuples holding a long, as a frame's number is kept.</summary>
     private static bool Stamped(Type type) =>
         type.IsGenericType && type.GetGenericTypeDefinition() == typeof(Dictionary<,>)

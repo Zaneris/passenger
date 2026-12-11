@@ -303,18 +303,11 @@ internal sealed class ParameterInfo
             && Shapes.Text(parameters[active].Documentation).Length > 0 ? parameters[active].Documentation : null;
         JsonElement? documentation = own ?? signature.Documentation;
         // The parameter's own words, else the call's first paragraph: a glance while typing, the rest Quick Documentation's.
-        if ((own is not null ? Shapes.Text(own) : HoverMarkdown.FirstParagraph(Shapes.Text(signature.Documentation))) is { Length: > 0 } about)
+        if ((own is not null ? Shapes.Text(own) : HoverMarkdown.FirstParagraph(Shapes.Text(signature.Documentation))) is { Length: > 0 } about
+            && documentation is { } documented)
         {
             card.Below();
-            string text = SentencesApart(about, names);
-            if (language == Languages.Language.CSharp && documentation is { ValueKind: JsonValueKind.Object } markup && !HoverMarkdown.IsPlain(markup))
-            {
-                card.AddMarkdown(text, rich: true);
-            }
-            else
-            {
-                card.AddText(text);
-            }
+            card.AddDocumentation(SentencesApart(about, names), HoverMarkdown.IsPlain(documented, bareIsPlain: true), language == Languages.Language.CSharp);
         }
         card.IsVisible = true;
         Tell(signature.Label, count > 1 ? AssistWords.OverloadOfTold(overload + 1, count) : null, ParameterLabel(signature, active));

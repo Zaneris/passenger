@@ -252,8 +252,7 @@ public sealed class SqlConsoleView : DockPanel
         tabs.Chosen += (_, _) => ShowTab();
         filter.Name = "ConsoleFilter";
         TypedText.Hear(filter, ShowTab);
-        grid.SortRequested += (_, wanted) => grid.Table = wanted is { } by && grid.Table is { } table
-            ? TableSort.By(table.Unsorted, by.Column, by.Descending) : grid.Table?.Unsorted;
+        grid.SortRequested += (_, wanted) => IdeErrors.Observe(SortAsync(wanted));
         export = ToolButtons.Of(AppActions.DatabaseExport, IconKeys.Export, ActionTitles.DatabaseExport, request);
         export.Name = "ConsoleExport";
         Border strip = TablePage.Bar(new ToolFlow { Margin = new Thickness(Gaps.Normal, 0), Spacing = Gaps.Small, Children = { tabs, filter, export } });
@@ -262,6 +261,21 @@ public sealed class SqlConsoleView : DockPanel
         grid.CaretMoved += (_, _) => FollowDocument();
         grid.TableChanged += (_, _) => FollowDocument();
         Children.Add(TablePage.Of(new Panel { Children = { results, outputPlace, historyPlace, plan } }, bar, marked, strip));
+    }
+
+    /// <summary>The result set shown sorted as its header asks, off the window's thread as a table file's is; dropped where
+    /// another set shows by then.</summary>
+    private async Task SortAsync((int Column, bool Descending)? wanted)
+    {
+        if (grid.Table?.Unsorted is not { } source)
+        {
+            return;
+        }
+        Table sorted = await BackgroundWork.Run(() => TableSort.AsAsked(source, wanted));
+        if (ReferenceEquals(grid.Table?.Unsorted, source))
+        {
+            grid.Table = sorted;
+        }
     }
 
     /// <summary>The plan's rows shown, for a test to read.</summary>

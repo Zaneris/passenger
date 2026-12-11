@@ -439,9 +439,9 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
         picture.Source = made;
     }
 
-    /// <summary>A language server's hover, read by its kind: plain text as written, Markdown as <see cref="AddMarkdown"/>
-    /// shows it; then a symbol's whole documentation where it came, each part under its heading
-    /// (<see cref="HoverWords.PartsOf"/>), an example's code drawn as code.</summary>
+    /// <summary>A language server's hover, read by its kind (<see cref="AddDocumentation"/>); then a symbol's whole
+    /// documentation where it came, each part under its heading (<see cref="HoverWords.PartsOf"/>), an example's code drawn
+    /// as code.</summary>
     public void AddHover(Lsp.Hover hover, bool csharp = false)
     {
         StackPanel target = Into;
@@ -493,15 +493,7 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
     {
         StackPanel previous = Into;
         Into = target;
-        string text = Lsp.Shapes.Text(hover.Contents);
-        if (HoverMarkdown.IsPlain(hover.Contents))
-        {
-            AddBlocks(HoverMarkdown.ByKind(text, plain: true, words: true), hover.Code);
-        }
-        else
-        {
-            AddMarkdown(text, hover.Code, rich: csharp);
-        }
+        AddDocumentation(Lsp.Shapes.Text(hover.Contents), HoverMarkdown.IsPlain(hover.Contents), csharp, hover.Code);
         foreach ((Words heading, IReadOnlyList<string> said) in hover.Documentation is { } whole ? HoverWords.PartsOf(whole) : [])
         {
             SelectableWords headed = new() { TextWrapping = TextWrapping.Wrap, Classes = { StyleClasses.Caption, StyleClasses.Strong, StyleClasses.Muted } };
@@ -515,12 +507,25 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
         Into = previous;
     }
 
-    /// <summary>A hover's Markdown: its fenced code as code (<see cref="AddServed"/>, by the parts given for it, else as the
-    /// language its fence names), the prose between as its words (<see cref="HoverMarkdown"/>).</summary>
+    /// <summary>What a language server documents, a hover's, a completion item's, a signature's or an inlay hint's alike,
+    /// read by its kind (<see cref="HoverMarkdown.IsPlain"/>): plain text as written, Markdown as <see cref="AddMarkdown"/>
+    /// shows it, C#'s with its inline styles and links (<paramref name="csharp"/>).</summary>
     /// <param name="overloadsShown">Whether the card lists the overloads above it (<see cref="AddOverloads"/>), which take
     /// the place of its signature and of what it says of how many more there are.</param>
+    public void AddDocumentation(string text, bool plain, bool csharp, IReadOnlyList<IReadOnlyList<Roslyn.Extension.CodePart>>? code = null, bool overloadsShown = false)
+    {
+        if (plain)
+        {
+            AddBlocks(HoverMarkdown.ByKind(text, plain: true, words: true), code, overloadsShown);
+            return;
+        }
+        AddMarkdown(text, code, overloadsShown, rich: csharp);
+    }
+
+    /// <summary>A server's Markdown: its fenced code as code (<see cref="AddServed"/>, by the parts given for it, else as the
+    /// language its fence names), the prose between as its words (<see cref="HoverMarkdown"/>).</summary>
     /// <param name="rich">Whether this is C# documentation, with its inline styles and links.</param>
-    public void AddMarkdown(string markdown, IReadOnlyList<IReadOnlyList<Roslyn.Extension.CodePart>>? code = null, bool overloadsShown = false, bool rich = false) =>
+    private void AddMarkdown(string markdown, IReadOnlyList<IReadOnlyList<Roslyn.Extension.CodePart>>? code = null, bool overloadsShown = false, bool rich = false) =>
         AddBlocks(rich ? HoverMarkdown.Blocks(markdown) : HoverMarkdown.ByKind(markdown, plain: false, words: true), code, overloadsShown, rich);
 
     /// <summary>What a description says after its signature of how many more overloads there are, after the space it may

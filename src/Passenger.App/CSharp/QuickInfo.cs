@@ -530,17 +530,17 @@ internal sealed class QuickInfo
         using IDisposable held = BackgroundWork.Scope();
         try
         {
-            string tooltip = await lsp.InlayHintTooltipAsync(server, cancel.Token);
+            System.Text.Json.JsonElement? tooltip = await lsp.InlayHintTooltipAsync(server, cancel.Token);
             if (cancel.IsCancellationRequested)
             {
                 return;
             }
-            if (tooltip.Length == 0 || completing())
+            if (tooltip is not { } said || Shapes.Text(said) is not { Length: > 0 } words || completing())
             {
                 hoverCard.IsVisible = false;
                 return;
             }
-            hoverCard.AddMarkdown(tooltip);
+            hoverCard.AddDocumentation(words, HoverMarkdown.IsPlain(said, bareIsPlain: true), csharp: lsp.LanguageId == LanguageIds.CSharp);
             hoverCard.IsVisible = true;
             TextSnapshot text = Editor.Document.Snapshot;
             int lineStart = text.GetLineStart(text.GetLineFromOffset(Math.Min(hint.Offset, text.Length)));

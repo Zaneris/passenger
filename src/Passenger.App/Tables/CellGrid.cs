@@ -1041,7 +1041,7 @@ public sealed class CellGrid : Control, IOwnKeys
         }
         if (matched.Count > 0 && matched.Contains(Spot((row, column))))
         {
-            context.FillRectangle(Spot((row, column)) == currentMatch ? colours.SearchCurrent : colours.SearchMatch, place);
+            FindMarks.Draw(context, place.Deflate(1), Spot((row, column)) == currentMatch, colours.SearchMatch, colours.SearchCurrent, colours.CaretPen);
         }
         bool number = table!.IsNumber(row, column);
         // A number on a change's ground stands as numbers do, in the text's colour, which every such ground is read with.

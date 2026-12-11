@@ -1442,6 +1442,11 @@ Dosyalarının adlandırdığı veritabanları</target>
         <target state="translated" state-qualifier="leveraged-mt">Çıktı salt okunur</target>
         <note>A console's or a test's output, which only its program writes; a line typed at its end goes to a program reading its input.</note>
       </trans-unit>
+      <trans-unit id="TerminalFindsTyped">
+        <source>The Terminal's Find looks for what is typed in it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Terminal’de Bul, ona yazılanı arar</target>
+        <note>Why Find Word at Caret and Find in Selection grey with the keys in the Terminal: its Find bar searches all its output for the words typed in the bar, with no word at a caret or selection to find in.</note>
+      </trans-unit>
       <trans-unit id="FilterReplacesNothing">
         <source>{window} has nothing to replace: Find filters its list</source>
         <target state="translated" state-qualifier="leveraged-mt">{window} penceresinde değiştirilecek bir şey yok: Bul, listesini filtreler</target>

@@ -1442,6 +1442,11 @@ Die Datenbanken, die seine Dateien nennen</target>
         <target state="translated" state-qualifier="leveraged-mt">Die Ausgabe ist schreibgeschützt</target>
         <note>A console's or a test's output, which only its program writes; a line typed at its end goes to a program reading its input.</note>
       </trans-unit>
+      <trans-unit id="TerminalFindsTyped">
+        <source>The Terminal's Find looks for what is typed in it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Suche im Terminal sucht nach dem, was in sie eingegeben wird</target>
+        <note>Why Find Word at Caret and Find in Selection grey with the keys in the Terminal: its Find bar searches all its output for the words typed in the bar, with no word at a caret or selection to find in.</note>
+      </trans-unit>
       <trans-unit id="FilterReplacesNothing">
         <source>{window} has nothing to replace: Find filters its list</source>
         <target state="translated" state-qualifier="leveraged-mt">{window} hat nichts zu ersetzen: Suchen filtert die Liste</target>

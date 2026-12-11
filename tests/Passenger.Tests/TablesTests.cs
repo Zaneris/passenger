@@ -375,6 +375,8 @@ public sealed class TablesTests : IDisposable
         Assert.True(grid.Caret == (0, 1), $"Find should choose the first cell holding the query, London, but chose {grid.Caret}");
         Assert.Equal("1/2", window.EditorArea.FindBar.CountText);
         Assert.Empty(window.EditorArea.CodeEditor.Highlights);
+        Assert.False(window.EditorArea.FindBar.FindControl<ToggleButton>("InSelection")!.IsVisible,
+            "A table's Find offered In Selection, which keeps a search inside an editor's text and does nothing over its cells");
 
         Ui.Press(window, "ENTER");
         Assert.True(grid.Caret == (2, 0), $"Enter should go to the next cell holding the query, Lonny, but chose {grid.Caret}");

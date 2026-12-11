@@ -401,6 +401,7 @@ public sealed partial class TerminalView : Control
         cursor = Find(TokenKeys.Terminal_Cursor) ?? foreground;
         selection = Find(TokenKeys.Terminal_Selection) ?? Brushes.Transparent;
         searchMatch = Find(TokenKeys.Editor_SearchMatch) ?? Brushes.Transparent;
+        searchCurrent = Find(TokenKeys.Editor_SearchCurrent) ?? searchMatch;
         link = Find(TokenKeys.Syntax_Link) ?? Brushes.Transparent;
         linkUnderline = Find(TokenKeys.Editor_LinkUnderline) ?? link;
         Measure();

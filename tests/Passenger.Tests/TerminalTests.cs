@@ -465,6 +465,23 @@ public sealed class TerminalTests
             Ui.AskRefused(window, AppActions.Replace, Refusals.OutputReadOnly, view, pressed: OperatingSystem.IsMacOS(), "Edit", "Find");
             Assert.False(find.IsVisible || window.EditorArea.FindBar.IsVisible, "Replace asked in the Terminal opened a find bar");
 
+            // Find Word at Caret and Find in Selection grey there; Incremental Search opens the Terminal's own Find, empty.
+            Ui.AskRefused(window, AppActions.FindWordAtCaret, Refusals.TerminalFindsTyped, view, pressed: OperatingSystem.IsMacOS(), "Edit", "Find");
+            Ui.AskRefused(window, AppActions.FindInSelection, Refusals.TerminalFindsTyped, view, pressed: false, "Edit", "Find");
+            if (OperatingSystem.IsMacOS())
+            {
+                Ui.Press(window, Ui.Shortcut(AppActions.IncrementalSearch));
+            }
+            else
+            {
+                // Ctrl+I is the shell's Tab off the Mac.
+                Assert.Null(window.Actions.Run(AppActions.IncrementalSearch)?.Shown);
+            }
+            Ui.WaitFor(() => find.IsVisible && find.IsKeyboardFocusWithin && find.CurrentQuery.Text.Length == 0, "Incremental Search in the Terminal to open its Find empty, with the keys");
+            Assert.False(window.EditorArea.FindBar.IsVisible, "Incremental Search in the Terminal opened the editors' Find over notes.txt");
+            Ui.Press(window, "ESCAPE");
+            Ui.WaitFor(() => !find.IsVisible && view.IsFocused, "the Terminal's Find to close again, the keys back in the Terminal");
+
             Ui.ChooseFromMenu(window.TerminalPanel.View, "Clear Buffer");
             Assert.Empty(screen.Scrollback);
             Assert.True(screen.CursorRow == 0 && screen.Lines[0].Text().Length > 0 && screen.Lines.Skip(1).All(l => l.Text().Length == 0),

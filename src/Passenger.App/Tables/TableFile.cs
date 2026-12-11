@@ -130,7 +130,7 @@ public sealed class TableFile
         (int Column, bool Descending)? by = sort;
         try
         {
-            Table sorted = await BackgroundWork.Run(() => Sorted(unsorted, by));
+            Table sorted = await BackgroundWork.Run(() => TableSort.AsAsked(unsorted, by));
             if (read == reads)
             {
                 Table = sorted;
@@ -142,9 +142,6 @@ public sealed class TableFile
         }
         Changed?.Invoke(this, EventArgs.Empty);
     }
-
-    private static Table Sorted(Table table, (int Column, bool Descending)? by) =>
-        by is { } order && order.Column < table.ColumnCount ? TableSort.By(table, order.Column, order.Descending) : table;
 
     /// <summary>The workbook's sheet shown, by its place among <see cref="Sheets"/>.</summary>
     public int Sheet
@@ -337,18 +334,18 @@ public sealed class TableFile
             {
                 if (IsResource)
                 {
-                    return ((Workbook?)null, Sorted(ResourceTable.Read(path, text), by), default(DateTime));
+                    return ((Workbook?)null, TableSort.AsAsked(ResourceTable.Read(path, text), by), default(DateTime));
                 }
                 if (!IsWorkbook)
                 {
                     string all = text.ToString();
-                    return ((Workbook?)null, Sorted(CsvTable.Parse(all, CsvTable.SeparatorFor(path, all), named), by), default(DateTime));
+                    return ((Workbook?)null, TableSort.AsAsked(CsvTable.Parse(all, CsvTable.SeparatorFor(path, all), named), by), default(DateTime));
                 }
                 written = File.GetLastWriteTimeUtc(path);
                 Workbook workbook = known ?? Workbook.Open(path);
                 int index = Math.Clamp(chosen, 0, Math.Max(0, workbook.Sheets.Count - 1));
                 Table sheetTable = workbook.Sheets.Count == 0 ? CsvTable.Parse(string.Empty, ',', false) : workbook.ReadSheet(index);
-                return (workbook, Sorted(sheetTable, by), written);
+                return (workbook, TableSort.AsAsked(sheetTable, by), written);
             });
             // An older read landing after a later one is dropped: the later one's answer is the one that stands.
             if (read == reads)

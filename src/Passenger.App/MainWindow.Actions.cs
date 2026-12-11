@@ -127,9 +127,11 @@ public partial class MainWindow
     private static TextBox? FilterOf(ActionContext context) =>
         context.ToolWindow is { IsBuilt: true } window ? SearchBox.FindingIn(window.Content, context.Focused as Visual) : null;
 
-    /// <summary>Find over the console of the tool window with the keys: the Run and Build windows', the Containers' and
-    /// Aspire's logs', the Terminal's scrollback and screen.</summary>
-    private Editors.FindBar? ConsoleFind(ActionContext context) => context.ToolWindow?.Id switch
+    /// <summary>Find over the console with the keys wherever it stands (a run's part's, the Debug window's), else over the
+    /// console of the tool window with them: the Run and Build windows', the Containers' and Aspire's logs', the Terminal's
+    /// scrollback and screen.</summary>
+    private Editors.FindBar? ConsoleFind(ActionContext context) => (context.Focused as Visual)?.FindAncestorOfType<ToolWindows.OutputView>(includeSelf: true)?.Find
+        ?? context.ToolWindow?.Id switch
     {
         ToolWindowIds.Terminal => TerminalPanel.Find,
         ToolWindowIds.Run => Bottom.Run.Find,
@@ -139,12 +141,18 @@ public partial class MainWindow
         _ => null,
     };
 
-    /// <summary>The find bar Find Next and Find Previous go on in: a console's with the keys, a diff window's, else the editors'.</summary>
+    /// <summary>The find bar Find Next and Find Previous, Find Word at Caret, Find in Selection and Incremental Search go on
+    /// in: a console's with the keys, a diff window's, else the editors'.</summary>
     private Editors.FindBar FindGoesOn(ActionContext context) => ConsoleFind(context) ?? DiffWindowOf(context)?.Find ?? Editors.FindBar;
 
-    /// <summary>Why Find Next and Find Previous go nowhere: only the editors' bar is at hand, and it finds in nothing shown.</summary>
+    /// <summary>Why the find bar's actions go nowhere: only the editors' bar is at hand, and it finds in nothing shown.</summary>
     private Words? WhyFindGoesNowhere(ActionContext context) =>
         ConsoleFind(context) is not null || DiffWindowOf(context) is not null ? null : NeedsFindBar(context);
+
+    /// <summary>Why Find Word at Caret and Find in Selection go nowhere: as the find bar's other actions, or the keys are in
+    /// the Terminal, whose Find looks for what is typed in it.</summary>
+    private Words? WhyNotFindFromCaret(ActionContext context) =>
+        ConsoleFind(context) is { SearchesTerminal: true } ? Refusals.TerminalFindsTyped : WhyFindGoesNowhere(context);
 
     /// <summary>Why Replace greys: the keys are in a console or the Terminal, whose text only its program writes, or in a
     /// tool window whose Find filters its list or goes to its search, or the editors' find bar finds in nothing shown.</summary>
@@ -283,11 +291,11 @@ public partial class MainWindow
             WhyNotReplace, ("Edit/Find", 0, 1));
         Add(A.FindNext, ActionTitles.FindNext, ActionGroups.Ide, c => FindGoesOn(c).Next(), WhyFindGoesNowhere, ("Edit/Find", 0, 2));
         Add(A.FindPrevious, ActionTitles.FindPrevious, ActionGroups.Ide, c => FindGoesOn(c).Previous(), WhyFindGoesNowhere, ("Edit/Find", 0, 3));
-        Add(A.FindWordAtCaret, ActionTitles.FindWordAtCaret, ActionGroups.Ide, _ => Editors.FindBar.FindAtCaret(forward: true), NeedsFindBar, ("Edit/Find", 0, 4));
-        Add(A.FindPreviousWordAtCaret, ActionTitles.FindPreviousWordAtCaret, ActionGroups.Ide, _ => Editors.FindBar.FindAtCaret(forward: false), NeedsFindBar,
+        Add(A.FindWordAtCaret, ActionTitles.FindWordAtCaret, ActionGroups.Ide, c => FindGoesOn(c).FindAtCaret(forward: true), WhyNotFindFromCaret, ("Edit/Find", 0, 4));
+        Add(A.FindPreviousWordAtCaret, ActionTitles.FindPreviousWordAtCaret, ActionGroups.Ide, c => FindGoesOn(c).FindAtCaret(forward: false), WhyNotFindFromCaret,
             ("Edit/Find", 0, 5));
-        Add(A.FindInSelection, ActionTitles.FindInSelection, ActionGroups.Ide, _ => Editors.FindBar.ToggleInSelection(), NeedsFindBar, ("Edit/Find", 0, 6));
-        Add(A.IncrementalSearch, ActionTitles.IncrementalSearch, ActionGroups.Ide, _ => Editors.FindBar.OpenEmpty(), NeedsFindBar, ("Edit/Find", 0, 7));
+        Add(A.FindInSelection, ActionTitles.FindInSelection, ActionGroups.Ide, c => FindGoesOn(c).ToggleInSelection(), WhyNotFindFromCaret, ("Edit/Find", 0, 6));
+        Add(A.IncrementalSearch, ActionTitles.IncrementalSearch, ActionGroups.Ide, c => FindGoesOn(c).OpenEmpty(), WhyFindGoesNowhere, ("Edit/Find", 0, 7));
         Add(A.FindInFiles, ActionTitles.FindInFiles, ActionGroups.Ide, c => ShowFindInFiles(replace: false, ExplorerScope(c)), NeedsFolder, ("Edit/Find", 1, 0));
         Add(A.ReplaceInFiles, ActionTitles.ReplaceInFiles, ActionGroups.Ide, c => ShowFindInFiles(replace: true, ExplorerScope(c)), NeedsFolder, ("Edit/Find", 1, 1));
         Add(A.ExtendSelection, ActionTitles.ExtendSelection, ActionGroups.Editor, _ => ExtendSelection(), Refusals.NeedsFile, ("Edit", 2, 1));
