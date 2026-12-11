@@ -696,6 +696,14 @@
     <value>Ask before stopping a running configuration to start it again</value>
     <comment>Settings row label: AskBeforeRerun.</comment>
   </data>
+  <data name="ProfileAsyncOperationsLabel" xml:space="preserve">
+    <value>Profile async operations</value>
+    <comment>Settings row label: ProfileAsyncOperations, whether Profile and Attach Profiler take in the runtime's task events, which the Performance Profiler's Async page shows.</comment>
+  </data>
+  <data name="ProfileAsyncOperationsNote" xml:space="preserve">
+    <value>Profile and Attach Profiler time each async operation from its first await to its end, with its awaits and what it awaited, which the Performance Profiler's Async page shows. The runtime then writes an event and its stack at every await and continuation: on a busy server that costs several times what the samples cost, so turn it off where that counts. A run started with it off has no Async page. On at first.</value>
+    <comment>Settings row note: ProfileAsyncOperations. Profile and Attach Profiler are actions' titles; Async is the Performance Profiler window's tab.</comment>
+  </data>
   <data name="AskBeforeRerunNote" xml:space="preserve">
     <value>Run, Debug or Profile of a configuration that runs stops what runs of it, then starts it again. On, you are asked first: Stop and Rerun, Stop alone, or Cancel, which leaves it running. The question's Don't ask again turns this off; off, it starts again at once. An agent's start never asks.</value>
     <comment>Settings row note: AskBeforeRerun.</comment>
@@ -1455,6 +1463,10 @@
   <data name="JustMyCodeWords" xml:space="preserve">
     <value>debugger step into library libraries framework external code user code decompile decompiled source link symbols jmc</value>
     <comment>Settings' search: the words that find the row “Just My Code”, apart by spaces; add your language's own words for it.</comment>
+  </data>
+  <data name="ProfileAsyncOperationsWords" xml:space="preserve">
+    <value>profiler profile async await task tasks operations awaits continuation</value>
+    <comment>Settings' search: the words that find the row “Profile async operations”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="RecordCallsWords" xml:space="preserve">
     <value>debugger step back debugging timeline record recording calls moments history past</value>

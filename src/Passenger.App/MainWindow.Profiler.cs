@@ -21,7 +21,8 @@ public partial class MainWindow
 
     private void AddProfiler() => profiler = new ProfilerCommands(new ProfilerParts(() => session, () => buildRun, Dock, actions!, Bottom.Run,
         text => Say(text), why => Refuse(why), () => StateFolder, PickSnapshotAsync, NavigateTo, NavigateTo, (process, control) => liveTree?.Reveal(process, control) == true, Editors,
-        ChooseProfiledAsync, ProfiledInContainerAsync, ShowInFileManager, (title, text, yes) => ConfirmAsync(title, text, yes, null), ProfileAspireAsync, ShowInTerminal));
+        ChooseProfiledAsync, ProfiledInContainerAsync, ShowInFileManager, (title, text, yes) => ConfirmAsync(title, text, yes, null), ProfileAspireAsync, ShowInTerminal,
+        () => Settings.ProfileAsyncOperations));
 
     /// <summary>Profiles the chosen configuration as Profile does: null once it runs, else what stopped it.</summary>
     public Task<Passenger.Core.Words?> ProfileAsync(string? arguments = null) => profiler!.ProfileAsync(arguments);

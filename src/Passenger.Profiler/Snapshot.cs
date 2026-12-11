@@ -195,11 +195,12 @@ public sealed class Snapshot
     private readonly IReadOnlyList<Collection> allCollections;
     private readonly IReadOnlyList<UiFrame> allUiFrames;
     private readonly GameProfile? game;
+    private readonly AsyncRecord? tasks;
     private readonly Lazy<IReadOnlyList<ThreadLine>> timeline;
 
     private Snapshot(IReadOnlyList<(int Thread, SampleRun[] Runs)> runs, IReadOnlyList<int[]> stacks, IReadOnlyList<(string Method, string Module)> frames,
         IReadOnlyList<MethodCode?> codes, IReadOnlyDictionary<int, string> threadNames, IReadOnlyList<AllocationTick> ticks, IReadOnlyList<Collection> collections,
-        IReadOnlyList<UiFrame> uiFrames, GameProfile? game, double startMs, double endMs, string trace, Snapshot? whole)
+        IReadOnlyList<UiFrame> uiFrames, GameProfile? game, AsyncRecord? tasks, double startMs, double endMs, string trace, Snapshot? whole)
     {
         this.runs = runs;
         this.stacks = stacks;
@@ -210,6 +211,7 @@ public sealed class Snapshot
         allCollections = collections;
         allUiFrames = uiFrames;
         this.game = game;
+        this.tasks = tasks;
         StartMs = startMs;
         EndMs = endMs;
         TracePath = trace;
@@ -237,6 +239,7 @@ public sealed class Snapshot
         UiFrames = whole is null ? uiFrames : [.. uiFrames.Where(f => f.StartMs >= startMs && f.StartMs <= endMs)];
         GameFrames = game is null ? [] : whole is null ? game.Frames : [.. game.Frames.Where(f => f.EndMs >= startMs && f.StartMs <= endMs)];
         Allocations = Allocated([.. ticks.Where(t => t.AtMs >= startMs && t.AtMs <= endMs)]);
+        Async = tasks?.Within(startMs, endMs) ?? [];
         timeline = new(() => Lines(byId));
     }
 
@@ -273,6 +276,26 @@ public sealed class Snapshot
     public string? CutShort => Whole.cutShort;
 
     private string? cutShort;
+
+    /// <summary>How many events the runtime dropped from the trace, its buffers full faster than they were written out: what
+    /// they were (an operation's start or end, a sample) is missing from the snapshot.</summary>
+    public long LostEvents => Whole.lostEvents;
+
+    private long lostEvents;
+
+    /// <summary>The async operations whose runs overlap the stretch, by method, the longest run first, read from the
+    /// runtime's task events (<see cref="AsyncReader"/>); none where the trace held none.</summary>
+    public IReadOnlyList<AsyncNode> Async { get; }
+
+    /// <summary>Whether the run asked for the runtime's task events (<see cref="ProfilingSession.RecordsAsync"/>); null for a
+    /// snapshot opened from its file, which does not say.</summary>
+    public bool? AsyncRecorded
+    {
+        get => ReferenceEquals(Whole, this) ? asyncRecorded : Whole.AsyncRecorded;
+        internal set => asyncRecorded = value;
+    }
+
+    private bool? asyncRecorded;
 
     /// <summary>A Godot game's frames in the stretch, in order, as Godot's own profiler measured them; none for any other program.</summary>
     public IReadOnlyList<GameFrame> GameFrames { get; }
@@ -328,7 +351,7 @@ public sealed class Snapshot
         Snapshot whole = Whole;
         double from = Math.Max(whole.StartMs, Math.Min(fromMs, toMs));
         double to = Math.Min(whole.EndMs, Math.Max(fromMs, toMs));
-        return new Snapshot(whole.runs, whole.stacks, whole.frames, whole.codes, whole.threadNames, whole.ticks, whole.allCollections, whole.allUiFrames, whole.game, from, to, whole.TracePath, whole);
+        return new Snapshot(whole.runs, whole.stacks, whole.frames, whole.codes, whole.threadNames, whole.ticks, whole.allCollections, whole.allUiFrames, whole.game, whole.tasks, from, to, whole.TracePath, whole);
     }
 
     /// <summary>A run of one thread built without a trace, from the stacks it was caught at, each frame a method's full name
@@ -346,7 +369,7 @@ public sealed class Snapshot
             taken.Add(new SampleRun(at, at + samples - 1, stacks.Count - 1, samples));
             at += samples;
         }
-        return new Snapshot([(1, [.. taken])], stacks, table.Named, table.Codes, new Dictionary<int, string>(), [], [], [], null, 0, Math.Max(0, at - 1), string.Empty, null);
+        return new Snapshot([(1, [.. taken])], stacks, table.Named, table.Codes, new Dictionary<int, string>(), [], [], [], null, null, 0, Math.Max(0, at - 1), string.Empty, null);
     }
 
     /// <summary>When a method was on a sampled stack, first to last, or null when it never was: what the timeline shows
@@ -618,9 +641,9 @@ public sealed class Snapshot
     }
 
     /// <summary>Reads a .nettrace file EventPipe wrote: the samples' stacks, with the methods named from the run's own
-    /// method load events, the allocation ticks, the collections and an Avalonia app's frames. Each stack is named once (the
-    /// trace numbers its own), kept once however many samples caught it, and a thread's samples in a row at one stack become
-    /// one run. A trace cut short holds what was written before its break (<see cref="CutShort"/>); one TraceEvent cannot
+    /// method load events, the allocation ticks, the collections, the async operations and an Avalonia app's frames. Each
+    /// stack is named once (the trace numbers its own), kept once however many samples caught it, and a thread's samples in
+    /// a row at one stack become one run. A trace cut short holds what was written before its break (<see cref="CutShort"/>); one TraceEvent cannot
     /// read at all throws what <see cref="TraceFailures.Of"/> names.</summary>
     public static Snapshot Read(string nettrace)
     {
@@ -657,6 +680,7 @@ public sealed class Snapshot
             List<AllocationTick> ticks = [];
             List<Collection> collections = [];
             Profiler.UiFrames.Reader uiFrames = new();
+            AsyncReader tasks = new(data => stacks[Stack(data)], names.Named, names.Codes);
             (int Number, int Generation, string Reason, double At)? collecting = null;
             double? suspended = null;
             // An index of no events is never walked: TraceEvent reads on past its end, making events up as it goes.
@@ -693,7 +717,7 @@ public sealed class Snapshot
                     }
                     continue;
                 }
-                if (uiFrames.Take(data) || data.ProviderName != SampleProvider || data.CallStackIndex() == CallStackIndex.Invalid)
+                if (uiFrames.Take(data) || tasks.Take(data) || data.ProviderName != SampleProvider || data.CallStackIndex() == CallStackIndex.Invalid)
                 {
                     continue;
                 }
@@ -722,13 +746,17 @@ public sealed class Snapshot
             DateTime began = log.SessionStartTime.ToUniversalTime();
             GameProfile? game = GameProfile.ReadBeside(nettrace, at => (at - began).TotalMilliseconds);
             // The run spans every kind of event it holds, so one of few samples or none still holds its frames, allocations and GCs.
-            IEnumerable<double> marks = ticks.Select(t => t.AtMs).Concat(collections.Select(c => c.AtMs));
+            IEnumerable<double> marks = ticks.Select(t => t.AtMs).Concat(collections.Select(c => c.AtMs)).Concat(tasks.Marks);
             IEnumerable<GameFrame> played = game?.Frames ?? [];
             IEnumerable<double> starts = kept.Select(t => t.Runs.Min(r => r.FromMs)).Concat(drawn.Select(f => f.StartMs)).Concat(played.Select(f => f.StartMs)).Concat(marks);
             IEnumerable<double> ends = kept.Select(t => t.Runs.Max(r => r.ToMs)).Concat(drawn.Select(f => f.EndMs)).Concat(played.Select(f => f.EndMs)).Concat(marks);
             double first = starts.DefaultIfEmpty(0).Min();
             double end = ends.DefaultIfEmpty(0).Max();
-            return new Snapshot(kept, stacks, names.Named, names.Codes, threads, ticks, collections, drawn, game, first, end, nettrace, null) { cutShort = cutShort };
+            return new Snapshot(kept, stacks, names.Named, names.Codes, threads, ticks, collections, drawn, game, tasks.Finish(end), first, end, nettrace, null)
+            {
+                cutShort = cutShort,
+                lostEvents = through.Lost,
+            };
 
             // The event's stack as a number into the table, each the trace numbers named once and each distinct one kept once.
             int Stack(TraceEvent data)
@@ -766,8 +794,8 @@ public sealed class Snapshot
     }
 
     /// <summary>What a trace's read through once, with only a mark listening, found: why it stops short of its end, or null
-    /// for a whole one; whether it gave any event; and when it began.</summary>
-    private readonly record struct ReadThrough(string? CutShort, bool AnyEvent, DateTime Began);
+    /// for a whole one; whether it gave any event; when it began; and how many events the runtime dropped from it.</summary>
+    private readonly record struct ReadThrough(string? CutShort, bool AnyEvent, DateTime Began, long Lost = 0);
 
     /// <summary>A trace read through once: TraceEvent's index of it holds what came before a break and says nothing of one.
     /// A trace cut within its header, its Trace block unread (its pointer size unknown), is no snapshot: what TraceEvent
@@ -781,11 +809,11 @@ public sealed class Snapshot
         try
         {
             source.Process();
-            return new ReadThrough(null, anyEvent, source.SessionStartTime.ToUniversalTime());
+            return new ReadThrough(null, anyEvent, source.SessionStartTime.ToUniversalTime(), source.EventsLost);
         }
         catch (Exception broken) when (TraceFailures.Broken(broken) && source.PointerSize != 0)
         {
-            return new ReadThrough(broken.Message, anyEvent, source.SessionStartTime.ToUniversalTime());
+            return new ReadThrough(broken.Message, anyEvent, source.SessionStartTime.ToUniversalTime(), source.EventsLost);
         }
     }
 
@@ -820,7 +848,7 @@ public sealed class Snapshot
         IReadOnlyList<GameFrame> played = game?.Frames ?? [];
         double first = played.Select(f => f.StartMs).DefaultIfEmpty(0).Min();
         double end = played.Select(f => f.EndMs).DefaultIfEmpty(0).Max();
-        return new Snapshot([], [], [], [], new Dictionary<int, string>(), [], [], [], game, first, end, nettrace, null);
+        return new Snapshot([], [], [], [], new Dictionary<int, string>(), [], [], [], game, null, first, end, nettrace, null);
     }
 
     /// <summary>Stacks compared by their frames, so one caught again is the one kept, and looked up by a walk's frames

@@ -794,6 +794,66 @@
         <target state="translated" state-qualifier="leveraged-mt">主要な保持パス</target>
         <note>A tab of an object set on the profiler's Memory page: the distinct paths from a GC root that keep most of its objects alive.</note>
       </trans-unit>
+      <trans-unit id="AsyncTab">
+        <source>Async</source>
+        <target state="translated" state-qualifier="leveraged-mt">非同期</target>
+        <note>A Profiler window's tab: the program's async operations, each from its first await to its end, and what it awaited.</note>
+      </trans-unit>
+      <trans-unit id="AsyncOperationColumn">
+        <source>Async operation</source>
+        <target state="translated" state-qualifier="leveraged-mt">非同期操作</target>
+        <note>The Profiler's Async page: the column naming each async method, or what it awaited under it.</note>
+      </trans-unit>
+      <trans-unit id="LongestColumn">
+        <source>Longest</source>
+        <target state="translated" state-qualifier="leveraged-mt">最長</target>
+        <note>The Profiler's Async page: the column of each operation's longest run, from its first await to its end.</note>
+      </trans-unit>
+      <trans-unit id="AsyncInAllColumn">
+        <source>In all</source>
+        <target state="translated" state-qualifier="leveraged-mt">合計</target>
+        <note>The Profiler's Async page: the column of each operation's runs' time added up.</note>
+      </trans-unit>
+      <trans-unit id="RunsColumn">
+        <source>Runs</source>
+        <target state="translated" state-qualifier="leveraged-mt">実行回数</target>
+        <note>The Profiler's Async page: the column counting each operation's runs, or each awaited thing's awaits.</note>
+      </trans-unit>
+      <trans-unit id="RunningColumn">
+        <source>Running</source>
+        <target state="translated" state-qualifier="leveraged-mt">実行時間</target>
+        <note>The Profiler's Async page: the column of the time an operation's runs ran on a thread (its continuations).</note>
+      </trans-unit>
+      <trans-unit id="AwaitingColumn">
+        <source>Awaiting</source>
+        <target state="translated" state-qualifier="leveraged-mt">待機時間</target>
+        <note>The Profiler's Async page: the column of the time an operation's runs spent awaiting rather than running.</note>
+      </trans-unit>
+      <trans-unit id="AsyncSummary">
+        <source>{runs, plural, one {{runs, number} run} other {{runs, number} runs}} of {operations, plural, one {{operations, number} async operation} other {{operations, number} async operations}}, each timed from its first await to its end{unended, plural, =0 {} one {; {unended, number} had not ended when the trace did} other {; {unended, number} had not ended when the trace did}}{lost, plural, =0 {} one {; the runtime dropped {lost, number} event from the trace, so a run or an await may be missing} other {; the runtime dropped {lost, number} events from the trace, so runs or awaits may be missing}}. Choosing one marks its runs on the timeline; opening one shows what it awaited, in turn.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{operations, plural, other {{operations, number} 個の非同期操作}}の {runs, plural, other {{runs, number} 回の実行}}です。各実行は最初の await から終了までを計測しています{unended, plural, =0 {} other {。うち {unended, number} 回の実行は、トレースの終了時点でまだ終了していませんでした}}{lost, plural, =0 {} other {。ランタイムがトレースから {lost, number} 個のイベントを破棄したため、一部の実行や await が欠けている可能性があります}}。1 つを選ぶとタイムライン上でその実行がマークされ、開くと待機したものが順に表示されます。</target>
+        <note>The line over the Profiler's Async page: how many runs of how many async operations (methods) the stretch shown holds, how many were still going as the trace ended, and how many events the runtime dropped (its buffers full).</note>
+      </trans-unit>
+      <trans-unit id="AsyncNotListed">
+        <source>Methods compiled as runtime async (.NET 11's runtime-async=on, as .NET 11's own libraries are) give the runtime no task events, so they are not listed: a task one returns shows as a task the runtime names no operation of.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ランタイム非同期としてコンパイルされたメソッド (.NET 11 の runtime-async=on。.NET 11 自体のライブラリもこれに該当します) は、ランタイムにタスク イベントを渡さないため一覧に表示されません: そのようなメソッドが返すタスクは、ランタイムが操作を示さないタスクとして表示されます。</target>
+        <note>The Profiler's Async page, under its summary: which async methods it cannot list, and why. runtime-async=on is a compiler switch, written as it is.</note>
+      </trans-unit>
+      <trans-unit id="NoAsyncOperations">
+        <source>{why, select, off {Profile async operations was off in Settings when this run began, so its async operations were not recorded} other {No async operations were recorded: the program awaited no task that had yet to finish, or its trace holds no task events}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{why, select, off {この実行の開始時に [設定] の [非同期操作のプロファイル] がオフだったため、非同期操作は記録されていません} other {非同期操作は記録されませんでした: プログラムが未完了のタスクを待機しなかったか、トレースにタスク イベントが含まれていません}}</target>
+        <note>The Profiler's Async page where it lists nothing; {why} is off where the run began with the setting Profile async operations off.</note>
+      </trans-unit>
+      <trans-unit id="AwaitedUnnamedTask">
+        <source>A task the runtime names no operation of: I/O's, a lock's, a runtime-async method's</source>
+        <target state="translated" state-qualifier="leveraged-mt">ランタイムが操作を示さないタスク: I/O、ロック、ランタイム非同期メソッドのもの</target>
+        <note>A row of the Profiler's Async page: what an async operation awaited, a task the runtime's events name nothing of.</note>
+      </trans-unit>
+      <trans-unit id="AwaitedNoTask">
+        <source>No task: a ValueTask's own source (a socket's, a pipe's, a channel's) or another awaitable</source>
+        <target state="translated" state-qualifier="leveraged-mt">タスクなし: ValueTask 独自のソース (ソケット、パイプ、チャネルのもの) または別の待機可能なもの</target>
+        <note>A row of the Profiler's Async page: what an async operation awaited where the runtime told of no task, as a ValueTask a socket gives.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>
