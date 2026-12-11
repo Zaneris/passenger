@@ -14,6 +14,31 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
     private readonly Dictionary<string, LspDocument> documents = new(StringComparer.Ordinal);
     private readonly TaskCompletionSource coloured = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
+    /// <summary>Each project's turn at its whole analysis, by the id the server gives the project (<see cref="ProjectWideTurnAsync"/>).</summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, SemaphoreSlim> projectWideTurns = new(StringComparer.Ordinal);
+    private int projectWideWaiting;
+
+    /// <summary>How many documents' project-wide pulls wait now for another of their project's to answer.</summary>
+    public int ProjectWideWaiting => Volatile.Read(ref projectWideWaiting);
+
+    /// <summary>The project's turn at a pull answered from its whole analysis (<see cref="LspDocument.ProjectWideSource"/>),
+    /// taken once no other is under way, to give back once answered. Roslyn runs the analysis again for each such pull under
+    /// way at once, each on a copy of the compilation; one after another, the later ones are answered from the first's.</summary>
+    internal async Task<SemaphoreSlim> ProjectWideTurnAsync(string project, CancellationToken cancel)
+    {
+        SemaphoreSlim turn = projectWideTurns.GetOrAdd(project, _ => new SemaphoreSlim(1, 1));
+        Interlocked.Increment(ref projectWideWaiting);
+        try
+        {
+            await turn.WaitAsync(cancel).ConfigureAwait(false);
+        }
+        finally
+        {
+            Interlocked.Decrement(ref projectWideWaiting);
+        }
+        return turn;
+    }
+
     private RoslynSession(LanguageServer server, string folder, string? solution, IReadOnlyList<string> projects)
     {
         Server = server;
@@ -1253,9 +1278,36 @@ public sealed class LspDocument : IDisposable
 
     /// <summary>The projects the server compiles the document in, a target framework of a multi-targeted project each,
     /// and the one it answers for; null when it has the document in none.</summary>
-    public Task<ProjectContextList?> ProjectContextsAsync(CancellationToken cancel = default) =>
-        Server.RequestAsync<ProjectContextList>(LspMethods.GetProjectContexts,
-            new GetProjectContextsParams(new TextDocumentItem(Uri, LanguageId, Text.Version, string.Empty)), cancel);
+    public async Task<ProjectContextList?> ProjectContextsAsync(CancellationToken cancel = default)
+    {
+        ProjectContextList? found = await Server.RequestAsync<ProjectContextList>(LspMethods.GetProjectContexts,
+            new GetProjectContextsParams(new TextDocumentItem(Uri, LanguageId, Text.Version, string.Empty)), cancel).ConfigureAwait(false);
+        Volatile.Write(ref answeredIn, found?.Default);
+        return found;
+    }
+
+    /// <summary>The project the server last said it answers for the document in by default.</summary>
+    private ProjectContext? answeredIn;
+
+    /// <summary>The project the server answers for the document in, by its id: the one chosen (<see cref="Context"/>), else
+    /// the one the server said it chooses, asked where it has not said; null for Miscellaneous Files, or where it can't say yet.</summary>
+    private async Task<string?> ProjectAsync(CancellationToken cancel)
+    {
+        ProjectContext? answering = Context ?? Volatile.Read(ref answeredIn);
+        if (answering is null)
+        {
+            try
+            {
+                answering = (await ProjectContextsAsync(cancel).ConfigureAwait(false))?.Default;
+            }
+            catch (LanguageServerFailed)
+            {
+                // Its projects still loading: the pull goes as it would have, in no project's turn.
+                return null;
+            }
+        }
+        return answering is { IsMiscellaneous: false } ? answering.Id : null;
+    }
 
     /// <summary>The document's outline: its types, and their members under them. A server that answers with a flat list
     /// (the Dockerfile server's instructions, as <see cref="SymbolInformation"/>) gives each as a symbol with no children.</summary>
@@ -1499,10 +1551,21 @@ public sealed class LspDocument : IDisposable
         // Gathered on the thread pool, so a file's thousands of warnings reach the caller as one list.
         foreach (string? source in sources)
         {
-            // Named by its source, so a long wait says which: the project-wide one is a whole project's analysis.
-            DocumentDiagnosticReport? report = await Read(Server.RequestAsync<DocumentDiagnosticReport>(LspMethods.DocumentDiagnostic,
-                new DocumentDiagnosticParams(identifier, source), cancel, about: source));
-            all.AddRange(report?.Items ?? []);
+            // In its project's turn, the project-wide one: another under way would be the same whole analysis made twice.
+            SemaphoreSlim? turn = source == ProjectWideSource && session is RoslynSession roslyn && await ProjectAsync(cancel) is { } project
+                ? await roslyn.ProjectWideTurnAsync(project, cancel)
+                : null;
+            try
+            {
+                // Named by its source, so a long wait says which: the project-wide one is a whole project's analysis.
+                DocumentDiagnosticReport? report = await Read(Server.RequestAsync<DocumentDiagnosticReport>(LspMethods.DocumentDiagnostic,
+                    new DocumentDiagnosticParams(identifier, source), cancel, about: source));
+                all.AddRange(report?.Items ?? []);
+            }
+            finally
+            {
+                turn?.Release();
+            }
         }
         if (IsRazor && Server.HtmlServer is not null && part != DiagnosticPull.ProjectWide)
         {

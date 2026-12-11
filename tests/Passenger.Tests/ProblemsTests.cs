@@ -34,6 +34,7 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         Flow.StepApart("a file held open with no tab, as an agent's calls hold one, keeps its problems listed and follows an edit that breaks it", () => new ProblemsTests(project), t => t.A_file_held_open_with_no_tab_keeps_its_problems_listed_and_follows_an_edit_that_breaks_it());
         Flow.StepApart("files in tabs behind the one shown are pulled again one after another, each listing the error an edit made in it", () => new ProblemsTests(project), t => t.Files_in_tabs_behind_the_one_shown_are_pulled_again_one_after_another_each_listing_the_error_an_edit_made_in_it());
         Flow.StepApart("files in tabs behind the one shown ask for their colours again only once shown, not at the server's word that colours moved", () => new ProblemsTests(project), t => t.Files_in_tabs_behind_the_one_shown_ask_for_their_colours_again_only_once_shown_not_at_the_servers_word_that_colours_moved());
+        Flow.StepApart("two files of one project asked for their diagnostics together take turns at its whole analysis", () => new ProblemsTests(project), t => t.Two_files_of_one_project_asked_for_their_diagnostics_together_take_turns_at_its_whole_analysis());
         Flow.StepApart("turned on while the server starts, it lists the error of a file nobody opened", () => new ProblemsTests(project), t => t.Solution_wide_analysis_turned_on_while_the_server_starts_lists_the_error_of_a_file_nobody_opened());
         Flow.StepApart("turned off, it narrows the running server's scope to its own", () => new ProblemsTests(project), t => t.Solution_wide_analysis_turned_off_narrows_the_running_servers_scope_to_its_own());
         Flow.StepApart("its first round ends once the server has analysed every source, though its answer waits", () => new ProblemsTests(project), t => t.The_first_round_ends_once_the_server_has_analysed_every_source_though_its_answer_waits());
@@ -274,6 +275,54 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         {
             server.ColoursRefreshRequested -= heard;
         }
+        window.Close();
+    }
+
+    /// <summary>Two open files of one project asked for their diagnostics together, as an agent's diagnostics of each asks:
+    /// their project-wide parts, each Roslyn's whole analysis of the project, are never under way at once. The second is
+    /// asked once the first has answered, so the server answers it from the first's analysis, where it made the whole
+    /// analysis again for each, on a copy of the compilation each (#2975).</summary>
+    private void Two_files_of_one_project_asked_for_their_diagnostics_together_take_turns_at_its_whole_analysis()
+    {
+        Write("Turn0.cs", "static class Turn0\n{\n    public static int Six() => 6;\n}\n");
+        Write("Turn1.cs", "static class Turn1\n{\n    public static int Seven() => 7;\n}\n");
+        MainWindow window = project.Open("Turn0.cs");
+        AnalyseSolution(window);
+        Assert.Null(window.OpenFile(project.PathOf("Turn1.cs")));
+        Ui.Settle();
+        Passenger.App.CSharp.CSharpService service = window.CSharpService!;
+        Passenger.Lsp.RoslynSession session = service.Session!;
+        Passenger.Lsp.LspDocument Opened(string name) => service.For(window.EditorArea.Documents.Single(d => PathNames.Same(d.Path, project.PathOf(name))))!.Lsp!;
+        static bool ProjectWide(object asked) => asked is Passenger.Lsp.DocumentDiagnosticParams
+        {
+            Identifier: Passenger.Lsp.LspDocument.ProjectWideSource, TextDocument.Uri: string uri,
+        } && uri.Contains("/Turn", StringComparison.Ordinal);
+        TaskCompletionSource released = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        bool other = false;
+        bool otherWhileHeld = false;
+        // The first file's project-wide pull held unsent until let go; the other's seen as it is asked.
+        Task held = session.Server.HoldNext(Passenger.Lsp.LspMethods.DocumentDiagnostic, ProjectWide, released.Task);
+        Task asked = session.Server.HoldNext(Passenger.Lsp.LspMethods.DocumentDiagnostic, parameters =>
+        {
+            if (!ProjectWide(parameters))
+            {
+                return false;
+            }
+            Volatile.Write(ref otherWhileHeld, !released.Task.IsCompleted);
+            Volatile.Write(ref other, true);
+            return true;
+        }, Task.CompletedTask);
+        Task<(IReadOnlyList<Passenger.Lsp.Diagnostic>, int)>[] pulls = [Opened("Turn0.cs").LastDiagnosticsAsync(wholeSolution: true),
+            Opened("Turn1.cs").LastDiagnosticsAsync(wholeSolution: true)];
+        // Pumped, not settled: the held pull stands for the server's work in flight until it is let go.
+        Ui.PumpUntil(() => held.IsCompleted, "one file's project-wide pull, held");
+        Ui.PumpUntil(() => session.ProjectWideWaiting > 0 || Volatile.Read(ref other), "the other file's project-wide pull, waiting its turn or asked");
+        Assert.False(Volatile.Read(ref otherWhileHeld), "The other file's project-wide pull was asked while the first's was under way: the server "
+            + "made the project's whole analysis for each at once, on a copy of the compilation each, as it did for every tab an attached agent left open");
+        released.SetResult();
+        Ui.PumpUntil(() => pulls.All(p => p.IsCompleted), "both files' diagnostics");
+        Assert.True(pulls.All(p => p.IsCompletedSuccessfully) && asked.IsCompleted,
+            $"Both files' diagnostics were to be answered once the first's turn ended, the other's project-wide part asked then: {string.Join(", ", pulls.Select(p => p.Status))}, the other asked: {asked.IsCompleted}");
         window.Close();
     }
 
