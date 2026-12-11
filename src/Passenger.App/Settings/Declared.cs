@@ -566,6 +566,11 @@ public static class Declared
             SettingsWords.AskBeforeRerunWords,
             SettingsWords.AskBeforeRerunNote));
 
+    public static readonly ToggleSetting ProfileAsyncOperations = new(s => s.ProfileAsyncOperations, (s, v) => s with { ProfileAsyncOperations = v },
+        new(D.RunPage, SettingsWords.ProfileAsyncOperationsLabel,
+            SettingsWords.ProfileAsyncOperationsWords,
+            SettingsWords.ProfileAsyncOperationsNote));
+
     public static readonly ProgramSetting Browser = new(s => s.Browser, (s, v) => s with { Browser = v },
         () => Run.PageBrowsers.SystemDefault,
         new(D.RunPage, SettingsWords.BrowserLabel, SettingsWords.BrowserWords,

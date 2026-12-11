@@ -857,6 +857,16 @@
         <target state="translated" state-qualifier="leveraged-mt">चल रहे कॉन्फ़िगरेशन को फिर से शुरू करने के लिए रोकने से पहले पूछें</target>
         <note>Settings row label: AskBeforeRerun.</note>
       </trans-unit>
+      <trans-unit id="ProfileAsyncOperationsLabel">
+        <source>Profile async operations</source>
+        <target state="translated" state-qualifier="leveraged-mt">एसिंक ऑपरेशन प्रोफ़ाइल करें</target>
+        <note>Settings row label: ProfileAsyncOperations, whether Profile and Attach Profiler take in the runtime's task events, which the Performance Profiler's Async page shows.</note>
+      </trans-unit>
+      <trans-unit id="ProfileAsyncOperationsNote">
+        <source>Profile and Attach Profiler time each async operation from its first await to its end, with its awaits and what it awaited, which the Performance Profiler's Async page shows. The runtime then writes an event and its stack at every await and continuation: on a busy server that costs several times what the samples cost, so turn it off where that counts. A run started with it off has no Async page. On at first.</source>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोफ़ाइल करें और प्रोफ़ाइलर अटैच करें हर एसिंक ऑपरेशन का समय उसके पहले await से अंत तक मापते हैं, उसके await और उसने किसकी प्रतीक्षा की, इन सबके साथ, जिसे परफ़ॉर्मेंस प्रोफ़ाइलर का एसिंक पेज दिखाता है। तब रनटाइम हर await और कंटिन्यूएशन पर एक इवेंट और उसका कॉल स्टैक लिखता है: व्यस्त सर्वर पर इसकी कीमत सैंपल की कीमत से कई गुना होती है, इसलिए जहाँ यह मायने रखे वहाँ इसे बंद करें। इसके बंद रहते शुरू हुए रन में एसिंक पेज नहीं होता। शुरू में चालू।</target>
+        <note>Settings row note: ProfileAsyncOperations. Profile and Attach Profiler are actions' titles; Async is the Performance Profiler window's tab.</note>
+      </trans-unit>
       <trans-unit id="AskBeforeRerunNote">
         <source>Run, Debug or Profile of a configuration that runs stops what runs of it, then starts it again. On, you are asked first: Stop and Rerun, Stop alone, or Cancel, which leaves it running. The question's Don't ask again turns this off; off, it starts again at once. An agent's start never asks.</source>
         <target state="translated" state-qualifier="leveraged-mt">चल रहे कॉन्फ़िगरेशन का चलाएँ, डीबग करें या प्रोफ़ाइल करें उसके चल रहे को रोकता है, फिर उसे फिर से शुरू करता है। चालू होने पर, पहले आपसे पूछा जाता है: रोकें और फिर से चलाएँ, केवल रोकें, या रद्द करें, जो उसे चलता छोड़ता है। प्रश्न का “फिर से न पूछें” इसे बंद करता है; बंद होने पर, यह तुरंत फिर से शुरू होता है। एजेंट की शुरुआत कभी नहीं पूछती।</target>
@@ -1806,6 +1816,11 @@
         <source>debugger step into library libraries framework external code user code decompile decompiled source link symbols jmc</source>
         <target state="translated" state-qualifier="leveraged-mt">डीबगर स्टेप इनटू लाइब्रेरी फ़्रेमवर्क यूज़र कोड डीकंपाइल सिंबल</target>
         <note>Settings' search: the words that find the row “Just My Code”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="ProfileAsyncOperationsWords">
+        <source>profiler profile async await task tasks operations awaits continuation</source>
+        <target state="translated" state-qualifier="leveraged-mt">profiler profile async await task tasks operations awaits continuation प्रोफ़ाइलर प्रोफ़ाइल एसिंक टास्क ऑपरेशन प्रतीक्षा समय कंटिन्यूएशन</target>
+        <note>Settings' search: the words that find the row “Profile async operations”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="RecordCallsWords">
         <source>debugger step back debugging timeline record recording calls moments history past</source>

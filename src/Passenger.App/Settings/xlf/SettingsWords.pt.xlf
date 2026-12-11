@@ -857,6 +857,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Perguntar antes de parar uma configuração em execução para iniciá-la de novo</target>
         <note>Settings row label: AskBeforeRerun.</note>
       </trans-unit>
+      <trans-unit id="ProfileAsyncOperationsLabel">
+        <source>Profile async operations</source>
+        <target state="translated" state-qualifier="leveraged-mt">Criar perfil de operações assíncronas</target>
+        <note>Settings row label: ProfileAsyncOperations, whether Profile and Attach Profiler take in the runtime's task events, which the Performance Profiler's Async page shows.</note>
+      </trans-unit>
+      <trans-unit id="ProfileAsyncOperationsNote">
+        <source>Profile and Attach Profiler time each async operation from its first await to its end, with its awaits and what it awaited, which the Performance Profiler's Async page shows. The runtime then writes an event and its stack at every await and continuation: on a busy server that costs several times what the samples cost, so turn it off where that counts. A run started with it off has no Async page. On at first.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Criar Perfil e Anexar Criador de Perfil medem cada operação assíncrona do seu primeiro await até o seu fim, com os awaits dela e o que ela aguardou, o que a página Async do Criador de Perfil de Desempenho mostra. O runtime então escreve um evento e a pilha de chamadas dele a cada await e continuação: em um servidor ocupado isso custa várias vezes o que as amostras custam, então desative onde isso importar. Uma execução iniciada com essa opção desativada não tem página Async. Ativado no início.</target>
+        <note>Settings row note: ProfileAsyncOperations. Profile and Attach Profiler are actions' titles; Async is the Performance Profiler window's tab.</note>
+      </trans-unit>
       <trans-unit id="AskBeforeRerunNote">
         <source>Run, Debug or Profile of a configuration that runs stops what runs of it, then starts it again. On, you are asked first: Stop and Rerun, Stop alone, or Cancel, which leaves it running. The question's Don't ask again turns this off; off, it starts again at once. An agent's start never asks.</source>
         <target state="translated" state-qualifier="leveraged-mt">Executar, Depurar ou Criar Perfil de uma configuração em execução para o que está executando dela e então a inicia de novo. Ativado, você é consultado primeiro: Parar e Reexecutar, só Parar, ou Cancelar, que a deixa em execução. Não perguntar novamente, na pergunta, desativa isso; desativado, ela reinicia na hora. O início feito por um agente nunca pergunta.</target>
@@ -1806,6 +1816,11 @@
         <source>debugger step into library libraries framework external code user code decompile decompiled source link symbols jmc</source>
         <target state="translated" state-qualifier="leveraged-mt">apenas meu código depurador intervir biblioteca bibliotecas framework código externo código do usuário descompilar descompilado símbolos</target>
         <note>Settings' search: the words that find the row “Just My Code”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="ProfileAsyncOperationsWords">
+        <source>profiler profile async await task tasks operations awaits continuation</source>
+        <target state="translated" state-qualifier="leveraged-mt">profiler profile async await task tasks operations awaits continuation criar perfil criador assíncrona assíncronas operação operações medir tarefa tarefas aguardar continuação</target>
+        <note>Settings' search: the words that find the row “Profile async operations”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="RecordCallsWords">
         <source>debugger step back debugging timeline record recording calls moments history past</source>

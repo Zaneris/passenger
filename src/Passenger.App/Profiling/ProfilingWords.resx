@@ -645,4 +645,52 @@
     <value>Key Retention Paths</value>
     <comment>A tab of an object set on the profiler's Memory page: the distinct paths from a GC root that keep most of its objects alive.</comment>
   </data>
+  <data name="AsyncTab" xml:space="preserve">
+    <value>Async</value>
+    <comment>A Profiler window's tab: the program's async operations, each from its first await to its end, and what it awaited.</comment>
+  </data>
+  <data name="AsyncOperationColumn" xml:space="preserve">
+    <value>Async operation</value>
+    <comment>The Profiler's Async page: the column naming each async method, or what it awaited under it.</comment>
+  </data>
+  <data name="LongestColumn" xml:space="preserve">
+    <value>Longest</value>
+    <comment>The Profiler's Async page: the column of each operation's longest run, from its first await to its end.</comment>
+  </data>
+  <data name="AsyncInAllColumn" xml:space="preserve">
+    <value>In all</value>
+    <comment>The Profiler's Async page: the column of each operation's runs' time added up.</comment>
+  </data>
+  <data name="RunsColumn" xml:space="preserve">
+    <value>Runs</value>
+    <comment>The Profiler's Async page: the column counting each operation's runs, or each awaited thing's awaits.</comment>
+  </data>
+  <data name="RunningColumn" xml:space="preserve">
+    <value>Running</value>
+    <comment>The Profiler's Async page: the column of the time an operation's runs ran on a thread (its continuations).</comment>
+  </data>
+  <data name="AwaitingColumn" xml:space="preserve">
+    <value>Awaiting</value>
+    <comment>The Profiler's Async page: the column of the time an operation's runs spent awaiting rather than running.</comment>
+  </data>
+  <data name="AsyncSummary" xml:space="preserve">
+    <value>{runs, plural, one {{runs, number} run} other {{runs, number} runs}} of {operations, plural, one {{operations, number} async operation} other {{operations, number} async operations}}, each timed from its first await to its end{unended, plural, =0 {} one {; {unended, number} had not ended when the trace did} other {; {unended, number} had not ended when the trace did}}{lost, plural, =0 {} one {; the runtime dropped {lost, number} event from the trace, so a run or an await may be missing} other {; the runtime dropped {lost, number} events from the trace, so runs or awaits may be missing}}. Choosing one marks its runs on the timeline; opening one shows what it awaited, in turn.</value>
+    <comment>The line over the Profiler's Async page: how many runs of how many async operations (methods) the stretch shown holds, how many were still going as the trace ended, and how many events the runtime dropped (its buffers full).</comment>
+  </data>
+  <data name="AsyncNotListed" xml:space="preserve">
+    <value>Methods compiled as runtime async (.NET 11's runtime-async=on, as .NET 11's own libraries are) give the runtime no task events, so they are not listed: a task one returns shows as a task the runtime names no operation of.</value>
+    <comment>The Profiler's Async page, under its summary: which async methods it cannot list, and why. runtime-async=on is a compiler switch, written as it is.</comment>
+  </data>
+  <data name="NoAsyncOperations" xml:space="preserve">
+    <value>{why, select, off {Profile async operations was off in Settings when this run began, so its async operations were not recorded} other {No async operations were recorded: the program awaited no task that had yet to finish, or its trace holds no task events}}</value>
+    <comment>The Profiler's Async page where it lists nothing; {why} is off where the run began with the setting Profile async operations off.</comment>
+  </data>
+  <data name="AwaitedUnnamedTask" xml:space="preserve">
+    <value>A task the runtime names no operation of: I/O's, a lock's, a runtime-async method's</value>
+    <comment>A row of the Profiler's Async page: what an async operation awaited, a task the runtime's events name nothing of.</comment>
+  </data>
+  <data name="AwaitedNoTask" xml:space="preserve">
+    <value>No task: a ValueTask's own source (a socket's, a pipe's, a channel's) or another awaitable</value>
+    <comment>A row of the Profiler's Async page: what an async operation awaited where the runtime told of no task, as a ValueTask a socket gives.</comment>
+  </data>
 </root>

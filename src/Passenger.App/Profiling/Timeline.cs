@@ -13,7 +13,8 @@ namespace Passenger.App.Profiling;
 /// <summary>The run's timeline: from left to right, a row per busy thread shaded where it was sampled (the denser, the
 /// darker), the garbage collections marked above them. A drag across it selects a stretch, which the other views then
 /// show alone; a click without a drag goes back to the whole run. The stretch is drawn by a layer of its own above the
-/// rows, so a drag draws the stretch alone; the rows' shades and words are worked out once for the run and the width.</summary>
+/// rows, so a drag draws the stretch alone; the rows' shades and words are worked out once for the run and the width. The
+/// stretches of what a page has chosen (an async operation's runs) are marked on that layer too.</summary>
 public sealed class Timeline : Control
 {
     private const double Label = 170;
@@ -78,6 +79,22 @@ public sealed class Timeline : Control
             stretch.InvalidateVisual();
         }
     }
+
+    /// <summary>The stretches marked over the rows, in milliseconds as the trace's: the runs of what a page has chosen.</summary>
+    public IReadOnlyList<AsyncStretch> Marked
+    {
+        get => marked;
+        set
+        {
+            if (!ReferenceEquals(marked, value) && (marked.Count > 0 || value.Count > 0))
+            {
+                marked = value;
+                stretch.InvalidateVisual();
+            }
+        }
+    }
+
+    private IReadOnlyList<AsyncStretch> marked = [];
 
     /// <summary>The stretch chosen, in milliseconds from the trace's start, or null for all of it.</summary>
     public (double From, double To)? Selection => chosen;
@@ -320,13 +337,13 @@ public sealed class Timeline : Control
     }
 
     /// <summary>The theme's brushes and pens, and the window's typeface.</summary>
-    private sealed record Palette(IBrush Background, IBrush Text, IBrush Collections, IBrush Busy, IBrush Accent, IPen Tick, IPen Edge, Typeface Face)
+    private sealed record Palette(IBrush Background, IBrush Text, IBrush Collections, IBrush Busy, IBrush Accent, IBrush Marked, IPen Tick, IPen Edge, Typeface Face)
     {
         public static Palette From(Control control)
         {
             IBrush text = Brush(TokenKeys.TextMuted);
             IBrush accent = Brush(TokenKeys.Accent);
-            return new Palette(Brush(TokenKeys.Editor_Background), text, Brush(TokenKeys.Graph_2), Brush(TokenKeys.Graph_0), accent, new Pen(text, 0.5),
+            return new Palette(Brush(TokenKeys.Editor_Background), text, Brush(TokenKeys.Graph_2), Brush(TokenKeys.Graph_0), accent, Brush(TokenKeys.Graph_1), new Pen(text, 0.5),
                 new Pen(accent, 1), new Typeface(TextElement.GetFontFamily(control)));
 
             IBrush Brush(string key) => Tokens.Brush(control, key);
@@ -336,28 +353,68 @@ public sealed class Timeline : Control
         public IBrush? Faded(double opacity) => Busy is ISolidColorBrush solid ? new ImmutableSolidColorBrush(solid.Color, solid.Opacity * opacity) : null;
     }
 
-    /// <summary>The stretch chosen, drawn over the rows as a layer of its own.</summary>
+    /// <summary>The stretch chosen and the stretches marked, drawn over the rows as a layer of its own.</summary>
     private sealed class Stretch(Timeline timeline) : Control
     {
+        /// <summary>How tall a marked stretch's bar is, over the axis.</summary>
+        private const double MarkHeight = 3;
+
         public override void Render(DrawingContext context)
         {
             // What the layer draws spans the timeline, so a change of the stretch draws the rows below it again whole.
             context.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size));
-            if (timeline.whole is null || timeline.whole.EndMs <= timeline.whole.StartMs || timeline.chosen is not { } chosen)
+            if (timeline.whole is null || timeline.whole.EndMs <= timeline.whole.StartMs)
             {
                 return;
             }
             Palette colours = timeline.palette ??= Palette.From(timeline);
             double width = timeline.RowsWidth();
+            double axisY = timeline.AxisY();
+            Mark(context, colours, width, axisY);
+            if (timeline.chosen is not { } chosen)
+            {
+                return;
+            }
             double from = timeline.X(chosen.From, width);
             double to = timeline.X(chosen.To, width);
-            double axisY = timeline.AxisY();
             using (context.PushOpacity(0.25))
             {
                 context.FillRectangle(colours.Accent, new Rect(from, 0, Math.Max(1, to - from), axisY));
             }
             context.DrawLine(colours.Edge, new Point(from, 0), new Point(from, axisY));
             context.DrawLine(colours.Edge, new Point(to, 0), new Point(to, axisY));
+        }
+
+        /// <summary>The marked stretches, shaded faintly over the rows with a bar along the axis, those meeting within a
+        /// pixel drawn as one, so thousands of runs cost what the width does.</summary>
+        private void Mark(DrawingContext context, Palette colours, double width, double axisY)
+        {
+            if (timeline.marked.Count == 0)
+            {
+                return;
+            }
+            List<(double From, double To)> laid = [];
+            foreach (AsyncStretch run in timeline.marked.OrderBy(s => s.FromMs))
+            {
+                double from = timeline.X(run.FromMs, width);
+                double to = Math.Max(from + 1, timeline.X(run.ToMs, width));
+                if (laid.Count > 0 && from <= laid[^1].To + 1)
+                {
+                    laid[^1] = (laid[^1].From, Math.Max(laid[^1].To, to));
+                }
+                else
+                {
+                    laid.Add((from, to));
+                }
+            }
+            foreach ((double from, double to) in laid)
+            {
+                using (context.PushOpacity(0.18))
+                {
+                    context.FillRectangle(colours.Marked, new Rect(from, 0, to - from, axisY));
+                }
+                context.FillRectangle(colours.Marked, new Rect(from, axisY - MarkHeight, to - from, MarkHeight));
+            }
         }
     }
 }

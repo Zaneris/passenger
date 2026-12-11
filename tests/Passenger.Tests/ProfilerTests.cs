@@ -29,7 +29,7 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Waits>, IDisposa
     public void Dispose() => TestFolders.Delete(folder);
 
     /// <summary>Profile builds and runs the configuration and its end shows the snapshot; Go to Source opens each
-    /// profiled method where its PDB says; ten thousand stacks read, drag and draw in what their bars keep; a program
+    /// profiled method where its PDB says; the Async page reads a slow request down its awaits; ten thousand stacks read, drag and draw in what their bars keep; a program
     /// that crashes at once, or has not reached the profiler, ends or is ended whole; one goes on after its snapshot
     /// until Stop; Profile and Run each wait for the Run console; a program needing a terminal is offered one; a trace
     /// of allocations alone lists them; a snapshot in a folder Passenger cannot write opens, twice at once.</summary>
@@ -44,6 +44,11 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Waits>, IDisposa
         Flow.StepApart<ProfilerTests>("go to Source opens each profiled method where its PDB says async nested generic and lambda alike", () => new ProfilerTests(waits), t =>
         {
             t.Go_to_Source_opens_each_profiled_method_where_its_PDB_says_async_nested_generic_and_lambda_alike();
+            OpenWindows.CloseAll();
+        });
+        Flow.StepApart<ProfilerTests>("the Async page reads a slow request down its awaits to the slow call marks it on the timeline narrows with a drag and opens its code", () => new ProfilerTests(waits), t =>
+        {
+            t.The_Async_page_reads_a_slow_request_down_its_awaits_to_the_slow_call_marks_it_on_the_timeline_narrows_with_a_drag_and_opens_its_code();
             OpenWindows.CloseAll();
         });
         Flow.StepApart<ProfilerTests>("a profile of ten thousand stacks reads drags and draws in what its stacks and bars keep", () => new ProfilerTests(waits), t =>
@@ -391,6 +396,109 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Waits>, IDisposa
             Ui.WaitFor(() => window.EditorArea.Active?.Path is { } open && PathNames.Same(open, program),
                 () => $"Enter on the call tree's {spin.Node.Name} to open Program.cs, where {window.EditorArea.Active?.Path} is open ({window.Status})");
             Assert.Equal(Brace("static void Spin()"), window.EditorArea.CodeEditor.CaretPosition.Line);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>The Async page of a run whose request awaits a slow call through two async methods: the request is its longest
+    /// operation, mostly awaiting, opened down the awaits that held it, through the two methods to Task.Delay, the slow call,
+    /// which is chosen; a row chosen marks its run on the timeline, and a drag across the timeline before the two methods
+    /// began narrows the page to what ran then; Enter on the request's row opens its code at its first line.</summary>
+    private void The_Async_page_reads_a_slow_request_down_its_awaits_to_the_slow_call_marks_it_on_the_timeline_narrows_with_a_drag_and_opens_its_code()
+    {
+        string project = Project("Requests", """
+            public static class Program
+            {
+                public static void Main()
+                {
+                    Request.HandleAsync().Wait();
+                }
+            }
+
+            public static class Request
+            {
+                public static async Task HandleAsync()
+                {
+                    await Task.Delay(300);
+                    await Orders.GetAsync();
+                }
+            }
+
+            public static class Orders
+            {
+                public static async Task<int> GetAsync() => await Store.LoadAsync() + 1;
+            }
+
+            public static class Store
+            {
+                public static async Task<int> LoadAsync()
+                {
+                    await Task.Delay(1200);
+                    return 41;
+                }
+            }
+            """);
+        string program = PathNames.Canonical(Path.Combine(project, "Program.cs"));
+        int handle = Array.FindIndex(File.ReadAllLines(program), l => l.Contains("static async Task HandleAsync()", StringComparison.Ordinal)) + 1;
+        MainWindow window = Ui.OpenFolder(project, languageServer: false);
+        try
+        {
+            Ui.Launched(window, window.ProfileAsync(), "the build and the start", TimeSpan.FromMinutes(3));
+            Ui.WaitFor(() => window.ProfilerView.Snapshot is not null, "the program's end to show its snapshot", TimeSpan.FromMinutes(2));
+            Passenger.App.Profiling.ProfilerView view = window.ProfilerView;
+            Snapshot whole = view.Snapshot!;
+            view.ShowPage(Passenger.App.Profiling.ProfilerPage.Async);
+            Ui.Settle();
+            Passenger.App.Profiling.AsyncView page = view.AsyncPage;
+            string Listed() => string.Join("; ", page.Rows.Select(r => $"{new string(' ', r.Depth)}{r.Name.English} {r.Node.LongestMs:F0} ms, awaiting {r.Node.AwaitingMs:F0}"));
+            Assert.True(whole.AsyncRecorded == true, $"The run recorded no task events, though Profile async operations is on: {page.Placeholder}");
+
+            Passenger.App.Profiling.AsyncRow request = page.Rows[0];
+            Assert.True(request.Name.English == "Request.HandleAsync", $"The longest operation is not the request: {Listed()}");
+            Assert.True(request.Node.LongestMs >= 1400 && request.Node.AwaitingMs >= request.Node.TotalMs * 0.9,
+                $"The request's run, 1.5 s awaiting its two delays, reads {request.Node.LongestMs:F0} ms, awaiting {request.Node.AwaitingMs:F0}: {Listed()}");
+            // Opened down the awaits that held it longest, the slow call chosen.
+            string[] chain = [.. page.Rows.Where(r => r.IsExpanded || r == page.Chosen).Select(r => r.Name.English)];
+            Assert.True(chain.SequenceEqual(["Request.HandleAsync", "Orders.GetAsync", "Store.LoadAsync", "Task.Delay"]),
+                $"The page opened [{string.Join(" > ", chain)}], not the request down to the slow call: {Listed()}");
+            Passenger.App.Profiling.AsyncRow slow = page.Chosen!;
+            Assert.True(slow.Depth == 3 && slow.Node.LongestMs >= 1100, $"The slow call chosen, {slow.Name.English}, took {slow.Node.LongestMs:F0} ms at depth {slow.Depth}: {Listed()}");
+            Passenger.App.Profiling.AsyncRow orders = page.Rows.Single(r => r.Depth == 1 && r.Name.English == "Orders.GetAsync");
+            Passenger.App.Profiling.AsyncRow firstDelay = page.Rows.Single(r => r.Depth == 1 && r.Name.English == "Task.Delay");
+            List<Passenger.App.Profiling.AsyncRow> rows = [.. page.Rows];
+            Assert.True(rows.IndexOf(firstDelay) < rows.IndexOf(orders), $"What the request awaited is not listed in turn: {Listed()}");
+
+            // The row chosen marks its run on the timeline; the request's, as long as it.
+            Ui.Click(Ui.Row(page.Table, request));
+            Ui.Settle();
+            AsyncStretch marked = Assert.Single(view.Timeline.Marked);
+            Assert.True(Math.Abs((marked.ToMs - marked.FromMs) - request.Node.LongestMs) < 1, $"The timeline marks {marked.FromMs:F0}..{marked.ToMs:F0} for the request's {request.Node.LongestMs:F0} ms run");
+
+            // A drag across the timeline from the run's start to before the two methods began narrows the page to what ran then.
+            double began = orders.Node.Stretches[0].FromMs;
+            Passenger.App.Profiling.Timeline timeline = view.Timeline;
+            double At(double ms) => 170 + ((ms - whole.StartMs) / (whole.EndMs - whole.StartMs) * (timeline.Bounds.Width - 178));
+            Point from = timeline.TranslatePoint(new Point(At(whole.StartMs) + 1, 20), window) ?? throw new Xunit.Sdk.XunitException("The timeline is not shown");
+            Point to = timeline.TranslatePoint(new Point(At(began - 100), 20), window)!.Value;
+            Ui.Drag(window, from, to);
+            Ui.WaitFor(() => view.Snapshot != whole && view.Snapshot!.EndMs < began, () => $"the drag to {began - 100:F0} ms to narrow the window ({view.Status})");
+            Ui.Settle();
+            Assert.True(page.Rows.Any(r => r.Name.English == "Request.HandleAsync") && !page.Rows.Any(r => r.Depth == 0 && r.Name.English is "Orders.GetAsync" or "Store.LoadAsync"),
+                $"The stretch before the two methods began lists: {Listed()}");
+            timeline.ClearSelection();
+            Ui.Settle();
+            Assert.Same(whole, view.Snapshot);
+
+            // Enter on the request's row opens its code where its PDB says its method begins.
+            window.OpenFile(Path.Combine(project, "Requests.csproj"));
+            Ui.Click(Ui.Row(page.Table, page.Rows[0]));
+            Ui.Press(window, "ENTER");
+            Ui.WaitFor(() => window.EditorArea.Active?.Path is { } open && PathNames.Same(open, program),
+                () => $"Enter on the request's row to open Program.cs, where {window.EditorArea.Active?.Path} is open ({window.Status})");
+            Assert.Equal(handle, window.EditorArea.CodeEditor.CaretPosition.Line);
         }
         finally
         {
