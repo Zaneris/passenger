@@ -1,3 +1,5 @@
+using Passenger.Core;
+
 namespace Passenger.App.Aspire;
 
 /// <summary>The states an AppHost's resource service gives a resource (<see cref="AspireResource.State"/>), each named once,
@@ -23,6 +25,31 @@ public static class AspireStates
 
     /// <summary>A parameter its AppHost needs a value of and has none, which what uses it waits for.</summary>
     public const string ValueMissing = "ValueMissing";
+
+    /// <summary>An AppHost a test run started, as the Aspire window lists it: Passenger's own, never a resource's.</summary>
+    public const string Testing = "Testing";
+
+    /// <summary>A state as a person reads it, in the language in force: each state Aspire names in Passenger's words,
+    /// Unknown where it gives none, and one a later Aspire adds, which no word of Passenger's names yet, as it gives it.</summary>
+    [VerbatimWords("a state a later Aspire adds, which no word of Passenger's names yet")]
+    public static Words Said(string? state) => state switch
+    {
+        null => AspireWords.DetailsUnknown,
+        NotStarted => AspireWords.DetailsNotStarted,
+        Waiting => AspireWords.StateWaiting,
+        Building => AspireWords.StateBuilding,
+        Starting => AspireWords.StateStarting,
+        Activating => AspireWords.StateActivating,
+        Running => AspireWords.StateRunning,
+        Stopping => AspireWords.StateStopping,
+        Exited => AspireWords.StateExited,
+        Finished => AspireWords.StateFinished,
+        FailedToStart => AspireWords.StateFailedToStart,
+        RuntimeUnhealthy => AspireWords.StateRuntimeUnhealthy,
+        ValueMissing => AspireWords.StateValueMissing,
+        Testing => AspireWords.StateTesting,
+        _ => Words.Verbatim(state),
+    };
 
     /// <summary>Whether a resource runs no more: it exited, finished, or failed to start.</summary>
     public static bool HasEnded(string? state) => state is Exited or Finished or FailedToStart;

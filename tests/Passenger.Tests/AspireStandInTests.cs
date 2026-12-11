@@ -2487,7 +2487,7 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
             Ui.Click(Tab(window, "Details"));
             AspireDetailsPane details = window.AspireWindow.Details;
             Ui.WaitFor(() => details.Resource?.Name == "web", "web's details");
-            Assert.Contains("Waiting for cache (starting)", DetailsWords(details));
+            Assert.Contains("Waiting for cache (Starting)", DetailsWords(details));
             Assert.Equal([("Waits for", "cache"), ("References", "cache")], RelatedLinks(details));
 
             Ui.Click(details.GetVisualDescendants().OfType<Button>().First(button => button.Name == "aspireRelated"));
