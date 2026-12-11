@@ -2166,7 +2166,7 @@ Click to compare {branch} with {upstream} in the Git window</value>
   </data>
   <data name="WorktreesHint" xml:space="preserve">
     <value>Open a worktree; {keys} for a new window, {remove} to remove it</value>
-    <comment>Open Worktree's hint in its search field: Enter opens the worktree chosen where Open project in says, and {keys} (Command+Enter on a Mac, Ctrl+Enter elsewhere) always opens it in a new window; {remove} (the Delete key, ⌦ on a Mac) removes the worktree chosen, asked first, while the field is empty.</comment>
+    <comment>Open Worktree's hint in its search field: Enter opens the worktree chosen where Open project in says, and {keys} (Command+Enter on a Mac, Ctrl+Enter elsewhere) always opens it in a new window; {remove} (the keys of the keymap's Delete: Delete, ⌦ on a Mac; else the action's own name, Delete) removes the worktree chosen, asked first, while the field is empty.</comment>
   </data>
   <data name="NoWorktreeMatches" xml:space="preserve">
     <value>No worktree matches</value>

@@ -75,18 +75,7 @@ public partial class MainWindow
             return null;
         }
         WorktreesPopup popup = new(TitleOf(AppActions.Worktrees), Listed(worktrees), async chosen =>
-        {
-            if (vcs != session.Vcs)
-            {
-                return null;
-            }
-            if (ToolWindows.BranchesPanel.WhyNotRemove(chosen.Worktree, vcs, WhyNotRemoveWorktree) is { } kept)
-            {
-                Refuse(kept);
-                return null;
-            }
-            return await RemoveWorktreeAsync(chosen.Worktree) ? Listed(await vcs.WorktreesAsync()) : null;
-        });
+            vcs == session.Vcs && await RemoveWorktreeAsync(chosen.Worktree) ? Listed(await vcs.WorktreesAsync()) : null);
         popups.Show(popup, chosen =>
         {
             if (chosen is { Here: false })
@@ -122,11 +111,18 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Remove Worktree…: once the person agrees, told what goes to the Trash with its folder (its changes no commit
-    /// holds, the files git ignores there), the folder moved there and the worktree forgotten by git; whether they agreed.</summary>
+    /// <summary>Remove Worktree… in the branches panel, and Delete in Open Worktree…: refused, said, by the one rule
+    /// (<see cref="ToolWindows.BranchesPanel.WhyNotRemove(WorktreeInfo, VcsController, Func{WorktreeInfo, Words})"/>), before
+    /// the question and once it is answered; else, the person agreeing, told what goes to the Trash with its folder (its
+    /// changes no commit holds, the files git ignores there), the folder moved there and the worktree forgotten by git.
+    /// Whether it went.</summary>
     public async Task<bool> RemoveWorktreeAsync(WorktreeInfo worktree)
     {
         VcsController vcs = session.Vcs;
+        if (Refused())
+        {
+            return false;
+        }
         int? changes = await vcs.WorktreeChangesAsync(worktree);
         string? branch = worktree.BranchName;
         string folder = PathNames.Shown(worktree.Folder, null);
@@ -135,18 +131,23 @@ public partial class MainWindow
             : changes is int changed and > 0
                 ? branch is null ? VcsWords.TrashWorktree(worktree.Name, folder, changed) : VcsWords.TrashWorktreeBranchStays(worktree.Name, folder, changed, branch)
                 : branch is null ? VcsWords.TrashCommittedWorktree(worktree.Name, folder) : VcsWords.TrashCommittedWorktreeBranchStays(worktree.Name, folder, branch);
-        if (!await ConfirmAsync(VcsWords.RemoveWorktreeTitle, text, VcsWords.RemoveAnswer, null) || vcs != session.Vcs)
+        // Asked again once answered: a window may have opened the worktree while the question stood.
+        if (!await ConfirmAsync(VcsWords.RemoveWorktreeTitle, text, VcsWords.RemoveAnswer, null) || vcs != session.Vcs || Refused())
         {
-            return false;
-        }
-        // A window may have opened the worktree while the question stood.
-        if (ToolWindows.BranchesPanel.WhyNotRemove(worktree, vcs, WhyNotRemoveWorktree) is { } kept)
-        {
-            Refuse(kept);
             return false;
         }
         await vcs.RemoveWorktreeAsync(worktree);
         return true;
+
+        bool Refused()
+        {
+            if (ToolWindows.BranchesPanel.WhyNotRemove(worktree, vcs, WhyNotRemoveWorktree) is not { } refused)
+            {
+                return false;
+            }
+            Refuse(refused);
+            return true;
+        }
     }
 
     /// <summary>Why a worktree cannot be removed while a window of this Passenger shows it; null where none does.</summary>
