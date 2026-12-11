@@ -173,8 +173,8 @@ public sealed class GitLogView : DockPanel, IOwnKeys
             Branches = new BranchesPanel(vcs);
             Branches.FilterRequested += (_, branch) => FilterBranch(branch);
             Branches.NavigateRequested += (_, branch) => IdeErrors.Observe(SelectHashAsync(branch.Hash));
-            Children.Add(top);
-            Children.Add(new PaneSplit(Branches, split, "240,1,*", "*,1,3*"));
+            // The log's bar over the log alone, so each list's filter stands over its own list, the branches' at their top.
+            Children.Add(new PaneSplit(Branches, new DockPanel { Children = { top, split } }, "240,1,*", "*,1,3*"));
         }
         else
         {
