@@ -147,6 +147,21 @@ public sealed partial class DatabaseTests
             });
             Flow.Step("a table's data opens among the editors, paged, sorted by its header and filtered", () =>
             {
+                // A first page that cannot be read says why in the grid's place, as a table file's does, until read again whole.
+                Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Table && r.Title == "Orders"));
+                Sql(folder, "ALTER TABLE Orders RENAME TO OrdersMoved");
+                Assert.True(window.Perform(AppActions.DatabaseOpenTable), "Open Table Data did not run on Orders");
+                Ui.WaitFor(() => window.GetVisualDescendants().OfType<GridPlace>().Any(p => p.Name == "DatabaseTabPlace"), "Orders' tab among the editors");
+                GridPlace place = Tab<GridPlace>(window, "DatabaseTabPlace");
+                Ui.WaitFor(() => Data(window) is { Reading: false } failed && failed.Rows is null && place.Said is { Length: > 0 } said && said == failed.Said.Shown && !place.Grid.IsVisible,
+                    () => $"the grid's place to say why Orders' first page could not be read: it says {place.Said ?? "nothing"}, the tab {Data(window)?.Said.English}");
+                // The trigger written again as it was, which SQLite's rename wrote with the table's name quoted.
+                Sql(folder, "ALTER TABLE OrdersMoved RENAME TO Orders; DROP TRIGGER Noted; "
+                    + "CREATE TRIGGER Noted AFTER INSERT ON Orders BEGIN UPDATE Products SET Note = 'ordered' WHERE Id = NEW.Product; END;");
+                Assert.True(window.Perform(AppActions.DatabaseTableReadAgain), "Read Again did not run on Orders");
+                Ui.WaitFor(() => Data(window)?.Rows is not null && place.Said is null && place.Grid.IsVisible, "Orders' first page in the grid read again");
+                Assert.True(window.EditorArea.CloseTab(window.EditorArea.ActiveGroup, Data(window)!.Document), "Orders' tab did not close");
+                Ui.Settle();
                 Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Title == "Products"));
                 Assert.True(window.Perform(AppActions.DatabaseOpenTable), "Open Table Data did not run");
                 Ui.WaitFor(() => Data(window)?.Rows?.RowCount == 100, "the first page of Products among the editors");

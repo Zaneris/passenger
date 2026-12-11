@@ -17,7 +17,6 @@ public sealed class TableViewer
     private readonly Segments<int> choices = new();
     private readonly CheckBox header = new() { Classes = { StyleClasses.Caption }, [ShownWords.ContentProperty] = TableWords.FirstRowHeader, Margin = new Thickness(Gaps.Wide, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock size = new() { Classes = { StyleClasses.Muted, StyleClasses.Caption }, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-    private readonly EmptyState message = new() { IsVisible = false };
     private readonly Dictionary<TableFile, ((int, int) Anchor, (int, int) Caret, Vector Scroll)> kept = [];
     private TableFile? file;
     private bool painting;
@@ -50,9 +49,7 @@ public sealed class TableViewer
                 file.HeaderRow = header.IsChecked == true;
             }
         };
-        // The editor's ground, so the text under it never shows through, the grid or why there is none in its place.
-        Body = new Panel { IsVisible = false, Focusable = true, Children = { View, message } };
-        Body.Bind(Panel.BackgroundProperty, Body.GetResourceObservable(TokenKeys.Editor_Background));
+        Body = new GridPlace(View) { IsVisible = false };
         View.SortRequested += (_, wanted) => file?.SortBy(wanted);
         View.CellWritten += (_, write) => Said(file?.Write(write));
         View.RowsDeleted += (_, rows) => Said(file?.Delete(rows));
@@ -75,7 +72,7 @@ public sealed class TableViewer
 
     /// <summary>What lies over the editor while the table shows, hiding it: the grid, or why there is none (its file read or
     /// refused), which then takes the keys in the grid's place.</summary>
-    public Panel Body { get; }
+    public GridPlace Body { get; }
 
     public CellGrid View { get; } = new();
 
@@ -157,17 +154,7 @@ public sealed class TableViewer
 
     /// <summary>Gives the table shown the keys: its grid, else its place while there is none, so no key reaches the text under
     /// it.</summary>
-    public void TakeKeys()
-    {
-        if (View.IsVisible)
-        {
-            View.Focus();
-        }
-        else
-        {
-            Body.Focus();
-        }
-    }
+    public void TakeKeys() => Body.TakeKeys();
 
     /// <summary>A file closed: nothing of it is kept.</summary>
     public void Forget(TableFile closed) => kept.Remove(closed);
@@ -190,14 +177,7 @@ public sealed class TableViewer
         PaintChoices();
         header.IsVisible = file.HasHeaderChoice && file.ShowsTable;
         header.IsChecked = file.HeaderRow;
-        message.IsVisible = file.Table is null;
-        message.Say(file.Problem ?? (file.IsReading ? TableWords.Reading : null));
-        View.IsVisible = file.Table is not null;
-        // A table read while its place held the keys takes them.
-        if (Body.IsFocused && View.IsVisible)
-        {
-            View.Focus();
-        }
+        Body.Show(file.Table is not null, file.Problem ?? (file.IsReading ? TableWords.Reading : null));
         ShownWords.Set(size, TextBlock.TextProperty, file.Table is { } table && file.ShowsTable ? TableWords.Size(table.RecordCount, table.ColumnCount)
             : file.IsReading ? TableWords.Reading : null);
         // A workbook that could not be read has no sheets or size to show.
