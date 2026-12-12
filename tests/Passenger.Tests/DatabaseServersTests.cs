@@ -2397,6 +2397,8 @@ public sealed class DatabaseServersTests
                     Field<TextBox>(dialog, "DatabaseConnectionName").Text = name;
                     Ui.Click(Field<Button>(dialog, "DatabaseSignInSection"));
                     Field<ComboBox>(dialog, "DatabaseSignIn").SelectedIndex = (int)CloudSignInKind.AzureEntra + 1;
+                    // The accounts read as Entra ID is chosen land first, as the line they add or take away moves Connect.
+                    Ui.Settle();
                     return dialog;
                 }
                 static T Field<T>(DatabaseConnectionDialog dialog, string field) where T : Control => dialog.GetVisualDescendants().OfType<T>().Single(c => c.Name == field);
