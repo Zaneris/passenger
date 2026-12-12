@@ -430,7 +430,7 @@ public partial class MainWindow : IdeWindow
     }
 
     /// <summary>Opens a file in the editor; null once it is open, else why not, which the status bar says too.</summary>
-    public Words? OpenFile(string path) => OpenFile(path, null);
+    public Words? OpenFile(string path) => OpenInEditor(OpenedPath(path), null);
 
     /// <summary>Opens a file as a person opened it (<paramref name="opened"/>), a Windows Forms form's file showing its design
     /// or its code by how (<see cref="ShowFormAsOpened"/>), a database file of the folder opened whole shown in DB Deck
@@ -438,7 +438,7 @@ public partial class MainWindow : IdeWindow
     /// null once it is open, else why not, which the status bar says too.</summary>
     public Words? OpenFile(string path, Navigation.OpenedAs? opened)
     {
-        string full = PathNames.Canonical(Path.IsPathRooted(path) || session.Folder is not { } open ? path : Path.Combine(open, path));
+        string full = OpenedPath(path);
         if (opened == Navigation.OpenedAs.Whole && MayShowInDatabase(full))
         {
             IdeErrors.Observe(ShowDatabaseFileAsync(full));
@@ -451,6 +451,9 @@ public partial class MainWindow : IdeWindow
         }
         return OpenInEditor(full, opened);
     }
+
+    /// <summary>A path to open, canonical: one written from the open folder taken under it.</summary>
+    private string OpenedPath(string path) => PathNames.Canonical(Path.IsPathRooted(path) || session.Folder is not { } open ? path : Path.Combine(open, path));
 
     /// <summary>Opens a file by its canonical path in the editor, as <see cref="OpenFile(string, Navigation.OpenedAs?)"/> does.</summary>
     private Words? OpenInEditor(string full, Navigation.OpenedAs? opened)

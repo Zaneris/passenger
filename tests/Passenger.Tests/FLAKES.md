@@ -28,6 +28,71 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   - Outside the code: 7 (the runner, GitHub, xunit, Rosetta).
   - Unlabelled: 7.
 
+## 2026-12-11
+
+- `McpDebuggingTests`' `An_agent_with_a_windowless_Passenger_finds_code_reads_its_warnings_and_debugs_it`, CI 48909155019
+  (every system's gate, and the Linux archive's and Windows installer's checks of the installed Passenger), at
+  a87705673: "The tools an agent reads as each session starts take 60506 bytes". **The IDE**: the class diagram's
+  landing (379cda053, #2741) gave dependencies' description its `.cd` on a list the Async page's (288227e86, #2742) had
+  left 31 bytes under 60.5 KB. profile and breakpoint_set no longer say what debug_state of processes and of snapshots
+  list, which debug_state's own description says (f7fc5bb45).
+- `WordsTests`' `Words_are_said_in_the_nearest_carried_language_of_their_chain_with_its_plurals_and_numbers`, CI
+  48909155019 (every system's gate), at a87705673: "1 words write a place's path by hand … ProfilingWords.resx
+  NoAsyncOperations". **The IDE**: the note to translators e1c66976f wrote (#2742) gave the setting's place with
+  Settings' separators by hand, which the rule refuses in a note as in the words (bef6a0d52).
+- `GoToTests`' `The_gates_go_to_type_base_derived_recent_and_last_edit_hold_as_one_flow`, step 3, CI 48909155019 (every
+  system's gate), at a87705673: the editor's Go To menu ended in "Show in Class Diagram". **The test**: the class
+  diagram's landing put the action there (379cda053, #2741), and the step held the menu as it was before (f7635b671).
+- `ClassDiagramTests`' `A_cd_is_read_and_changed_as_Class_Designer_writes_it_and_its_types_are_read_as_the_compiler_binds_them`,
+  CI 48909155019 (Windows gate shard 1), at a87705673: "Expected Shop.App.Disc, Actual -". **The IDE**: the extension's
+  DiagramReads joined a .cd's file name to its project's folder with forward slashes, which Windows' document path,
+  written with backslashes, never compared the same to, so a type found by its file alone, renamed since, was drawn
+  missing (379cda053, #2741). It joins it with the system's separator (fc239f428); the class passes on the Windows VM.
+- `ActionWorkRulesTests`' `Every_action_holds_its_work_from_its_first_moment_and_tells_what_it_came_to`, CI 48909155019
+  (Linux gate shard 1, its report classes), at a87705673: "app.containers.inspect: begins its work in
+  DatabaseController.RunAsync after an await … > ShowDiagramFileAsync > WhenServerReadyAsync". **The IDE**: OpenFile with
+  no way of opening, as Inspect's copy opens, went through the branches that show a database file in DB Deck (8c6be5590,
+  #2962) and a .cd in the Dependency Map (0e7651ef0, #2978), which such a file never takes, so the rule read Inspect as
+  beginning their work after its first await. It goes straight to the editor (97716d22f); the class passes on the
+  Ubuntu VM.
+- `McpRequestsTests`' `An_agent_reads_the_running_apps_requests_with_their_routes_and_commands` and `LiveRequestsTests`'
+  `The_Requests_window_lists_a_running_apps_requests_while_someone_looks_and_costs_what_each_changed` (Linux gate shards
+  1 and 2, their report classes; Windows report), with `AspireStandInTests`' Stats step (Linux and Windows report), CI
+  48909155019, at a87705673: "The calling thread cannot access this object because a different thread owns it", from
+  `RequestLog.Following` and `MetricsPane.Showing`. **The IDE**: since bfe07dc45 (#2742) shared the wait out of a
+  program's start, its word of that wait was told on the thread pool, where the Requests and Telemetry windows' words of
+  it threw for a .NET 10 app attached to in its first seconds, so neither followed the app. It is told on its caller's
+  thread again (045d7ff8b); both classes pass on the Ubuntu VM.
+- `McpReachTests`' `An_agent_reaches_the_open_folder_and_its_trusted_solutions_projects_alone_and_reads_elsewhere_only_where_its_places_lead`,
+  step 7, CI 48909155019 (Linux gate shard 2, its report classes; Windows report), at a87705673: "The folder's
+  connections listed: Shop, Ledger, Elsewhere, Logged, Kept". **The test**: since a database file a configuration names
+  is one connection, listed as what names it (8c6be5590, #2962), the folder's stock.duckdb gave way to the step's Logged
+  connection, which named it; Logged has a DuckDB file of its own (4ce157265), and the class passes on the Ubuntu VM.
+- `McpMigrationsTests`' `An_agents_migrations_run_dotnet_ef_as_the_window_does_fixing_what_it_lacks_and_stopping_one_call_alone`,
+  step 1, CI 48909155019 (Linux and Windows report), at a87705673: "Assert.Single() Failure … [{"name":"shop.db", …
+  "found":"found in the folder"}]". **The IDE**: Open the context's Database asked DB Deck for its connection by a string
+  the folder's own shop.db, found since 8c6be5590 (#2962), already had, and was given that file's connection in its
+  place. The folder's own file gives way to the connection asked for, at the ask and at each finding after (fa6930abc);
+  the class passes on the Ubuntu VM.
+- `MigrationsTests`' two flows, CI 48909155019 (Linux and Windows report), at a87705673: "Sequence contains more than one
+  matching element" in the tests' `Tool` helper. **The test**: since an empty state's link is named by the action it
+  offers (dfee9797d, #2954), the Migrations window's empty state and its tool bar each had a button named Add Migration;
+  the helper clicks the tool button (2028ed25c), and both pass on the Ubuntu VM.
+- `XamlTests`' `Xaml_is_found_among_usages_and_renamed_with_the_csharp_it_names_waiting_for_the_server_to_read_it`, step
+  4, CI 48909155019 (Linux and Windows report), at a87705673: "1 projects' XAML was read before any Find Usages". **The
+  test**: since a signpost counts a member's XAML bindings (f56921e1a, #2964), opening the view model read the XAML naming
+  its members; the step opens it with signposts' usage counts off (78fa52b9d).
+- `CodeAssistTests`' `The_code_around_the_caret_is_named_and_its_overloads_shown_as_the_server_has_it`, step 1, CI
+  48909155019 (Linux report), at a87705673: Go to Symbol's first "Twice" row's detail "Documented" where "Helper" was
+  meant. **The test**: 9db35728e (#2963) gave the shared project a Documented.Twice beside Helper.Twice, two rows of
+  equal rank whose order Linux put the other way; the documented one is named Doubled (af1944711).
+- `DebuggerTests`' `A_breakpoints_condition_tracepoint_exception_type_and_mute_decide_where_a_run_stops`, step 20, CI
+  48909155019 (Linux gate shard 1, its report classes; Windows report), at a87705673: "At 1200 wide the Evaluate field
+  says "Evaluate expression (Enter)" with the tip …". **The test**: b4be6e47d (#2954) held the field's whole words at the
+  test's 1200 wide, where macOS's keys (⇧⌘↩) fit; a probe on the Ubuntu VM measured the room 297 and the words with
+  Windows' and Linux's keys (Ctrl+Shift+Enter) 375, so the field rightly said Enter's words alone. The step holds the
+  whole words at 1920 wide (15edd376f), and the flow passes on the Ubuntu VM.
+
 ## 2026-12-10
 
 - `McpTests`' `A_start_or_load_past_its_limit_is_said_still_under_way_and_ready_once_done`, step 2, CI 48573678387

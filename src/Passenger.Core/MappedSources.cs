@@ -11,7 +11,7 @@ public static class MappedSources
     /// folder it is named from, or one no folder up holds.</summary>
     public static string? FileOf(string document, string assembly)
     {
-        if (document.Length == 0 || Whole(document) || Path.GetDirectoryName(assembly) is not { Length: > 0 } folder)
+        if (document.Length == 0 || NamedWhole(document) || Path.GetDirectoryName(assembly) is not { Length: > 0 } folder)
         {
             return null;
         }
@@ -28,6 +28,6 @@ public static class MappedSources
 
     /// <summary>Whether a document is named from a root: this system's, a deterministic build's (/_/), or a Windows drive's
     /// or share's, on any system.</summary>
-    private static bool Whole(string document) =>
+    public static bool NamedWhole(string document) =>
         document[0] is '/' or '\\' || Path.IsPathRooted(document) || (document.Length >= 2 && char.IsAsciiLetter(document[0]) && document[1] == ':');
 }

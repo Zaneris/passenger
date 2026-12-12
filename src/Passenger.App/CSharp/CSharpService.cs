@@ -1554,11 +1554,11 @@ public sealed partial class CSharpService : IAsyncDisposable
         TimeSpan? held = null;
         foreach ((OpenDocument open, CSharpDocument features) in documents)
         {
-            if (features.Lsp is null && Xaml.LibrarySources.EntryOf(open.Path) is { } entry)
+            if (features.Lsp is null && LibraryHoldOf(open.Path) is { } hold)
             {
                 if (started.IsLoaded && libraryHolds.Add(open))
                 {
-                    IdeErrors.Observe(HoldLibraryAsync(started, open, features, entry));
+                    IdeErrors.Observe(HoldLibraryAsync(started, open, features, hold));
                 }
                 continue;
             }
@@ -1581,8 +1581,15 @@ public sealed partial class CSharpService : IAsyncDisposable
         }
     }
 
-    /// <summary>The open files of Passenger's own copies of a library's code the server is being asked to hold.</summary>
+    /// <summary>The open files of a library's code the server is being asked to hold.</summary>
     private readonly HashSet<OpenDocument> libraryHolds = [];
+
+    /// <summary>How the server is asked to hold an open file of a library's code before it is opened there: a file of
+    /// Passenger's own copy of the library's code (<see cref="RoslynSession.HoldLibraryAsync"/>), or a package's source
+    /// Unity fetched, read where it lies (<see cref="RoslynSession.HoldLibrarySourceAsync"/>); null for any other file.</summary>
+    private static Func<RoslynSession, Task<bool>>? LibraryHoldOf(string path) =>
+        Xaml.LibrarySources.EntryOf(path) is { } entry ? started => started.HoldLibraryAsync(path, entry.Folder, entry.Name)
+        : Unity.UnityPackageCache.Holds(path) ? started => started.HoldLibrarySourceAsync(path) : null;
 
     /// <summary>Where Go to Declaration in C# finds a library's type or member a file names (a XAML file, a C# file's compiled
     /// code), asked of the project holding it (<see cref="Roslyn.Extension.LibraryAsked"/>): its source, else the code the server
@@ -1612,16 +1619,16 @@ public sealed partial class CSharpService : IAsyncDisposable
         }
     }
 
-    /// <summary>Opens in the server a file of Passenger's own copy of a library's code once the server holds it as it holds
-    /// its own copies, with the solution's projects loaded to read it for (<see cref="RoslynSession.HoldLibraryAsync"/>), so
-    /// it is never one of its Miscellaneous Files; as one where the server can't hold it.</summary>
-    private async Task HoldLibraryAsync(RoslynSession started, OpenDocument open, CSharpDocument features, (string Folder, string Name) entry)
+    /// <summary>Opens in the server a file of a library's code once the server holds it as it holds its own copies, with the
+    /// solution's projects loaded to read it for (<see cref="LibraryHoldOf"/>), so it is never one of its Miscellaneous Files;
+    /// as one where the server can't hold it.</summary>
+    private async Task HoldLibraryAsync(RoslynSession started, OpenDocument open, CSharpDocument features, Func<RoslynSession, Task<bool>> hold)
     {
         using (BackgroundWork.Scope())
         {
             try
             {
-                await started.HoldLibraryAsync(open.Path, entry.Folder, entry.Name);
+                await hold(started);
             }
             catch (LanguageServerFailed)
             {

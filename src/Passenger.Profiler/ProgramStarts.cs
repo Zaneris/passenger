@@ -28,10 +28,11 @@ public static class ProgramStarts
     }
 
     /// <summary>Waits out process <paramref name="processId"/>'s start (<see cref="DueAt"/>) before a session enabling a
-    /// managed EventSource begins there, <paramref name="waiting"/> told how long first; none for a program past it.</summary>
+    /// managed EventSource begins there, <paramref name="waiting"/> told how long first, on its caller's thread, which may
+    /// be a window's; none for a program past it.</summary>
     public static async Task WaitOutAsync(int processId, Action<TimeSpan>? waiting, CancellationToken cancel)
     {
-        TimeSpan due = await BackgroundWork.Run(() => DueAt(processId), cancel).ConfigureAwait(false);
+        TimeSpan due = await BackgroundWork.Run(() => DueAt(processId), cancel);
         if (due > TimeSpan.Zero)
         {
             waiting?.Invoke(due);

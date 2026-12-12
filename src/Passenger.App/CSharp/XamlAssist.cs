@@ -789,17 +789,17 @@ internal sealed partial class XamlAssist : LanguageAssist
     internal bool MayUseCodeOf(OpenDocument document) => document.Language == Languages.Language.CSharp && context.Xaml?.Invoke() is { } xaml
         && context.CSharp is { } csharp && xaml.MayHoldXaml(csharp.ProjectsUsing(document.Path));
 
-    /// <summary>Where XAML uses the C# symbol at an offset of a C# file (<see cref="CodeUsesAsync(Roslyn.Extension.NamedSymbol?, string)"/>);
+    /// <summary>Where XAML uses the C# symbol at an offset of a C# file (<see cref="CodeUsesAsync(Roslyn.Extension.NamedSymbol?, string, Action{Words}?)"/>);
     /// none for any other file.</summary>
-    internal async Task<IReadOnlyList<LspLocation>> CodeUsesAsync(OpenDocument document, LspDocument lsp, int offset) =>
-        document.Language == Languages.Language.CSharp ? await CodeUsesAsync(await lsp.SymbolAtAsync(offset), document.Path) : [];
+    internal async Task<IReadOnlyList<LspLocation>> CodeUsesAsync(OpenDocument document, LspDocument lsp, int offset, Action<Words>? reading = null) =>
+        document.Language == Languages.Language.CSharp ? await CodeUsesAsync(await lsp.SymbolAtAsync(offset), document.Path, reading) : [];
 
     /// <summary>Where the XAML of the projects that can use it (<see cref="UsedAs"/>) uses a C# symbol the server named, as
     /// places for the Find window (<see cref="XamlService.UsesAsync"/>): a binding's path, a handler, a type in a tag or a
     /// value, <c>x:Static</c>'s member, an attribute's property or event; a field generated for an element, that element's
     /// name and reads (<see cref="ElementFieldUsesAsync"/>), its class's XAML found from <paramref name="near"/>, a file of
-    /// its project. None for a symbol XAML never names, or with no XAML Passenger reads.</summary>
-    internal async Task<IReadOnlyList<LspLocation>> CodeUsesAsync(Roslyn.Extension.NamedSymbol? named, string near)
+    /// its project, <paramref name="reading"/> told as it is read. None for a symbol XAML never names, or no XAML read.</summary>
+    internal async Task<IReadOnlyList<LspLocation>> CodeUsesAsync(Roslyn.Extension.NamedSymbol? named, string near, Action<Words>? reading = null)
     {
         if (named is { Path: null, Id: { } field } && await ElementFieldUsesAsync(field, near) is { } element)
         {
@@ -809,7 +809,7 @@ internal sealed partial class XamlAssist : LanguageAssist
         {
             return [];
         }
-        return [.. (await xaml.UsesAsync(projects, symbol)).Concat(await xaml.ExpressionUsesAsync(projects, symbol, id)).Concat(await xaml.CodeBlockUsesAsync(projects, symbol, id))
+        return [.. (await xaml.UsesAsync(projects, symbol, reading)).Concat(await xaml.ExpressionUsesAsync(projects, symbol, id)).Concat(await xaml.CodeBlockUsesAsync(projects, symbol, id))
             .SelectMany(file =>
         {
             ServerLines lines = ServerLines.Of(file.Text);

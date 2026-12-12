@@ -31,30 +31,108 @@ public sealed class McpUnityTests : McpRig
         await Flow.StepApartAsync("an agents own passenger named the persons state folder lists itself for no editor", () => new McpUnityTests(), t => t.An_agents_own_passenger_named_the_persons_state_folder_lists_itself_for_no_editor());
         await Flow.StepApartAsync("a unity projects code is read as unity compiled it and a packages type declared in its source", () => new McpUnityTests(),
             t => t.A_Unity_projects_code_is_read_as_Unity_compiled_it_and_a_packages_type_declared_in_its_source());
+        await Flow.StepApartAsync("a project unity compiles itself declares a packages type in its source", () => new McpUnityTests(),
+            t => t.A_project_Unity_compiles_itself_declares_a_packages_type_in_its_source());
+    }
+
+    /// <summary>The folder Unity fetches the stand-in package into, under a project's Library/PackageCache.</summary>
+    private const string Kit = "com.example.kit@1.2.0";
+
+    /// <summary>The stand-in package's sources and the project building it as Unity builds a package, its symbols naming its
+    /// sources from the Unity project's folder (./Library/PackageCache/…); the project's file.</summary>
+    private static string WriteKit(string project)
+    {
+        TestFolders.Write(project, $"Library/PackageCache/{Kit}/Kit.cs", "namespace Example.Kit\n{\n    public sealed class Wheel\n    {\n        public Hub Centre;\n    }\n}\n");
+        TestFolders.Write(project, $"Library/PackageCache/{Kit}/Hub.cs", "namespace Example.Kit\n{\n    public sealed class Hub\n    {\n    }\n}\n");
+        TestFolders.Write(project, "Assets/Mover.cs", "using Example.Kit;\n\npublic class Mover\n{\n    public Wheel Front;\n}\n");
+        return TestFolders.Write(project, $"Library/PackageCache/{Kit}/Kit.gen.csproj", $"""
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup>
+                <TargetFramework>{TestProjects.Framework}</TargetFramework>
+                <AssemblyName>Kit</AssemblyName>
+                <PathMap>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/../../..'))=.</PathMap>
+              </PropertyGroup>
+            </Project>
+            """);
+    }
+
+    /// <summary>The package's source opened before any Go to Declaration led there, as Go to File opens it, read as the
+    /// package's code: Go to Declaration in it lands in the package's other source.</summary>
+    private async Task PackageSourceReadsOnAsync(McpClient client)
+    {
+        JsonElement onward = await Call(client, McpTools.Definition, new() { ["path"] = Path.Combine(UnityProject.PackageCache, Kit, "Kit.cs"), ["line"] = 5, ["column"] = 16 });
+        Assert.True(onward.EnumerateArray().ToArray() is [{ } hub] && JsonMembers.Text(hub, "path") == Path.Combine(UnityProject.PackageCache, Kit, "Hub.cs")
+            && JsonMembers.Number(hub, "line") == 3 && JsonMembers.Number(hub, "column") == 25,
+            $"Go to Declaration in a Unity package's source opened first did not land in the package's other source, as if the file were in no project: {onward}");
+    }
+
+    /// <summary>The package's type, from a script using it, declared where the package's build says its source is.</summary>
+    private async Task PackageTypeDeclaredInItsSourceAsync(McpClient client)
+    {
+        JsonElement declared = await Call(client, McpTools.Definition, new() { ["path"] = "Assets/Mover.cs", ["line"] = 5, ["column"] = 12 });
+        Assert.True(declared.EnumerateArray().ToArray() is [{ } place] && JsonMembers.Text(place, "path") == Path.Combine(UnityProject.PackageCache, Kit, "Kit.cs")
+            && JsonMembers.Number(place, "line") == 3 && JsonMembers.Number(place, "column") == 25,
+            $"Go to Declaration on a Unity package's type did not land on it in the package's source under Library/PackageCache, as its build's symbols name it: {declared}");
+    }
+
+    /// <summary>A Unity project Unity compiles itself (its MSBuild compilation off), stood in for as Unity compiled it (no
+    /// Unity needed): its project, as the Visual Studio Editor package writes one, compiles against the package's assembly as
+    /// Unity built it into Library/ScriptAssemblies, whose symbols name its sources from the project's folder, and the package
+    /// folder holds its sources alone. The package's source, opened first, reads on into its other source, and the package's
+    /// type is declared in its source.</summary>
+    internal async Task A_project_Unity_compiles_itself_declares_a_packages_type_in_its_source()
+    {
+        string project = PathNames.Canonical(TestFolders.Create("unity-mcp-own-"));
+        try
+        {
+            TestFolders.Write(project, UnityProject.VersionFile, "m_EditorVersion: 7000.0.0a23\n");
+            string kit = WriteKit(project);
+            string own = TestFolders.Write(project, "Assembly-CSharp.csproj", $"""
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup>
+                    <TargetFramework>{TestProjects.Framework}</TargetFramework>
+                    <EnableDefaultItems>false</EnableDefaultItems>
+                  </PropertyGroup>
+                  <ItemGroup>
+                    <Compile Include="Assets/Mover.cs" />
+                    <Reference Include="Kit">
+                      <HintPath>Library/ScriptAssemblies/Kit.dll</HintPath>
+                    </Reference>
+                  </ItemGroup>
+                </Project>
+                """);
+            TestFolders.Write(project, "own.slnx", "<Solution>\n  <Project Path=\"Assembly-CSharp.csproj\" />\n</Solution>\n");
+            foreach (string[] build in (string[][])[["build", kit, "-o", Path.Combine(project, "Library", "ScriptAssemblies")], ["build", own]])
+            {
+                ChildResult built = await ChildProcesses.RunAsync(ChildProcesses.DotnetCommand([.. build, "-nologo", "-v:q"], project), limit: Restore.Limit.Scaled());
+                Assert.True(built.Succeeded, $"The package and the project compiling against it could not be built as Unity builds them:\n{built.Output}{built.Error}");
+            }
+            File.Delete(kit);
+            TestFolders.Delete(Path.Combine(Path.GetDirectoryName(kit)!, "obj"));
+
+            await using McpClient client = await Start(["--mcp", project], environment: new() { [StateStore.Variable] = FreshState() });
+            await PackageSourceReadsOnAsync(client);
+            await PackageTypeDeclaredInItsSourceAsync(client);
+        }
+        finally
+        {
+            TestFolders.Delete(project);
+        }
     }
 
     /// <summary>A Unity project of Unity's MSBuild compilation, stood in for as Unity compiled it (no Unity needed): its own
     /// project references a package's under Library/PackageCache, in a folder named as Unity names one, both built in Release
     /// as its compilation data says. Each fresh start reads it in one round of design-time builds, in Release alone, its script
-    /// clean; the package's type is declared in its source, its usages each listed once, and no agent may change that file, from
-    /// a window on the project or on the folder above it.</summary>
+    /// clean; the package's source, opened first, reads on into its other source; the package's type is declared in its source,
+    /// its usages each listed once, and no agent may change that file, from a window on the project or on the folder above it.</summary>
     internal async Task A_Unity_projects_code_is_read_as_Unity_compiled_it_and_a_packages_type_declared_in_its_source()
     {
         string outer = PathNames.Canonical(TestFolders.Create("unity-mcp-compiled-"));
         string project = Path.Combine(outer, "Game");
         try
         {
-            const string Kit = "com.example.kit@1.2.0";
             TestFolders.Write(project, UnityProject.VersionFile, "m_EditorVersion: 7000.0.0a23\n");
-            TestFolders.Write(project, $"Library/PackageCache/{Kit}/Kit.gen.csproj", $"""
-                <Project Sdk="Microsoft.NET.Sdk">
-                  <PropertyGroup>
-                    <TargetFramework>{TestProjects.Framework}</TargetFramework>
-                    <PathMap>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/../../..'))=.</PathMap>
-                  </PropertyGroup>
-                </Project>
-                """);
-            TestFolders.Write(project, $"Library/PackageCache/{Kit}/Kit.cs", "namespace Example.Kit\n{\n    public sealed class Wheel\n    {\n    }\n}\n");
+            WriteKit(project);
             string own = TestFolders.Write(project, "Assets/Assembly-CSharp.gen.csproj", $$"""
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup>
@@ -66,7 +144,6 @@ public sealed class McpUnityTests : McpRig
                   </ItemGroup>
                 </Project>
                 """);
-            TestFolders.Write(project, "Assets/Mover.cs", "using Example.Kit;\n\npublic class Mover\n{\n    public Wheel Front;\n}\n");
             TestFolders.Write(project, "compiled.slnx", "<Solution>\n  <Project Path=\"Assets/Assembly-CSharp.gen.csproj\" />\n</Solution>\n");
             ChildResult built = await ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(["build", own, "-c", "Release", "-nologo", "-v:q"], project), limit: Restore.Limit.Scaled());
             Assert.True(built.Succeeded, $"The project and its package could not be built in Release as Unity builds them:\n{built.Output}{built.Error}");
@@ -93,12 +170,9 @@ public sealed class McpUnityTests : McpRig
                     $"Start {start} of a Unity project compiled in Release built it at design time in another round, or in another configuration (obj holds {string.Join(", ", configured)}):\n{log}");
             }
 
-            // The package's type, declared where the package's build says its source is.
+            await PackageSourceReadsOnAsync(client!);
+            await PackageTypeDeclaredInItsSourceAsync(client!);
             string source = Path.Combine(UnityProject.PackageCache, Kit, "Kit.cs");
-            JsonElement declared = await Call(client!, McpTools.Definition, new() { ["path"] = "Assets/Mover.cs", ["line"] = 5, ["column"] = 12 });
-            Assert.True(declared.EnumerateArray().ToArray() is [{ } place] && JsonMembers.Text(place, "path") == source && JsonMembers.Number(place, "line") == 3
-                && JsonMembers.Number(place, "column") == 25,
-                $"Go to Declaration on a Unity package's type did not land on it in the package's source under Library/PackageCache, as its build's symbols name it: {declared}");
             CallToolResult changed = await Result(client!, McpTools.Edit, new() { ["path"] = source, ["oldText"] = "Wheel", ["newText"] = "Tyre" });
             Assert.True(changed.IsError == true && Text(changed).Contains(Refusals.OfUnityPackage("Kit.cs", "com.example.kit").English, StringComparison.Ordinal)
                 && File.ReadAllText(Path.Combine(project, source)).Contains("class Wheel", StringComparison.Ordinal),

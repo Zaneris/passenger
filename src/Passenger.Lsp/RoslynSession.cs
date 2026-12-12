@@ -377,6 +377,13 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
         Server.ExtensionProblem is null && (await ExtensionAsync<Roslyn.Extension.LibraryFileHeld>(Roslyn.Extension.Handlers.LibraryHold,
             new Roslyn.Extension.LibraryFileGiven(DocumentUris.FromPath(path), entry, assembly), cancel).ConfigureAwait(false)).Held;
 
+    /// <summary>Has the server hold a library's source it reads where it lies (<see cref="MetadataAsSource.ReadInPlace"/>) as
+    /// Go to Declaration would, before the file is opened in it (<see cref="Roslyn.Extension.Handlers.LibrarySourceHold"/>).
+    /// False where the server holds it nowhere: it has no extension to ask, or no build it loaded names the file.</summary>
+    public async Task<bool> HoldLibrarySourceAsync(string path, CancellationToken cancel = default) =>
+        Server.ExtensionProblem is null && (await ExtensionAsync<Roslyn.Extension.LibraryFileHeld>(Roslyn.Extension.Handlers.LibrarySourceHold,
+            new Roslyn.Extension.LibrarySourceGiven(DocumentUris.FromPath(path)), cancel).ConfigureAwait(false)).Held;
+
     /// <summary>The server's own wording, in the language it speaks, of each title asked by its English
     /// (<see cref="Roslyn.Extension.Handlers.ServerWordings"/>).</summary>
     public Task<Roslyn.Extension.WordingsFound> WordingsAsync(IReadOnlyList<Roslyn.Extension.WordingAsked> asked, CancellationToken cancel = default) =>

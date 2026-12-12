@@ -71,6 +71,9 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         string Counted() => editor.RowsAbove.Where(r => editor.Document.Snapshot.GetLineFromOffset(r.Offset) == line).SelectMany(r => r.Words).Select(w => w.Text).FirstOrDefault() ?? string.Empty;
         Ui.WaitFor(() => Counted() == "1 usage" && editor.RowAbovePoint(line, 0, 0) is not null,
             () => $"Greeting's signpost counting its binding in MainWindow.axaml: it says '{Counted()}'");
+        // The project's XAML read for the signpost is work nobody asked for, so the status bar says nothing of it (#2988).
+        string reading = Passenger.App.Xaml.XamlWords.ReadingTypes(Words.Verbatim("Gallery")).Shown;
+        Assert.True(window.Status != reading, $"Once Greeting's signpost counted its binding the status bar still says \"{window.Status}\", of a read nobody asked for");
         Ui.PlaceAfter(editor, "string Gree");
         Ui.Run(window, AppActions.ShowUsages);
         Ui.WaitFor(() => window.Popup is Passenger.App.Navigation.UsagesPopup, () => $"Show Usages of Greeting ({window.Status})");
@@ -1263,7 +1266,8 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
     /// usages.</summary>
     private void Find_usages_of_a_property_no_xaml_names_reads_no_projects_xaml_and_of_one_bound_reads_it_once()
     {
-        MainWindow window = app.Open(app.PathOf("ViewModels/MainViewModel.cs"));
+        // Signposts counting usages read the XAML naming a member too, so they are off: what is read is Find Usages' alone.
+        MainWindow window = app.Open(app.PathOf("ViewModels/MainViewModel.cs"), before: w => w.ApplySettings(w.Settings with { SignpostUsages = false }));
         Assert.True(window.XamlService.ProjectsRead == 0, $"{window.XamlService.ProjectsRead} projects' XAML was read before any Find Usages, so what one reads cannot be told");
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "int Cou");
         IReadOnlyList<string> counted = FoundUsages(window);
