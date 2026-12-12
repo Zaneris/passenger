@@ -28,6 +28,21 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   - Outside the code: 7 (the runner, GitHub, xunit, Rosetta).
   - Unlabelled: 7.
 
+## 2026-12-12
+
+- `DatabaseServersTests`' `A_server_is_found_explored_run_and_completed_through_its_driver`, its Entra ID row, the Mac
+  under load (#3001's runs): "Connection refused (localhost:50245)", the stand-in's browser answering Entra's page.
+  **The IDE**: MSAL asks for its sign-in page to open before its loopback listener starts (a probe of 4.93.0 found a
+  connection made as it asked refused in 30 tries of 30, its listener up 0.6 to 5 ms later), and Passenger opened the
+  page at once, so a browser answering the moment the page opened, as the stand-in does, met nothing listening once load
+  held MSAL's thread; the row fails so every run with MSAL held 1.5 s after the page opened. The page opens once its
+  redirect's address takes connections (0e2dac1a4, #3004); the row passes with MSAL held 1.5 s before it listens, and 12
+  runs of 12 beside twelve busy loops.
+- The same row, the Mac (#3004's first run): "Waited 90 s for the connection kept (, the dialog shown: True)". **The
+  test waited wrong**: it clicked Connect before the accounts read as Entra ID is chosen had landed, and the line their
+  answer adds moves Connect 28 pixels down a dialog sized to its content, so the press, which a headless click makes
+  after the window's queued work, missed it. The row waits for that work before it fills the dialog (36d0b4055).
+
 ## 2026-12-11
 
 - `McpDebuggingTests`' `An_agent_with_a_windowless_Passenger_finds_code_reads_its_warnings_and_debugs_it`, CI 48909155019
