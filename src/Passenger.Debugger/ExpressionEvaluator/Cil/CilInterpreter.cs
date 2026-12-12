@@ -1005,6 +1005,7 @@ internal sealed class CilInterpreter(ManagedDebugger debugger, RuntimeAssemblyPr
                 string name = stack.Pop().Value as string ?? throw new UnreachableException("Synthetic variable name is unavailable");
                 ResolvedCilType type = TypeNamed(stack.Pop()) ?? throw new UnreachableException("Synthetic variable type is unavailable");
                 run.SyntheticVariables[name] = await CreateSyntheticVariableLocationAsync(type, run.Resolver, run.Context, run.Handles);
+                debugger.Log($"Declared {name}, a {run.Resolver.GetAssemblyQualifiedTypeName(type)}");
                 break;
             }
             case "GetVariableAddress":

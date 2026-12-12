@@ -11,9 +11,9 @@ public class ReckoningTests(ITestOutputHelper testOutputHelper)
     private const string Reckoning = "Console.WriteLine(\"reckoning\");";
 
     /// <summary>A long-based flags enum keeps its bits above 32 in a bitwise operation; a pointer type is its own
-    /// type, two typeof's compared running nothing in the program and a typeof's System.Type made once a session; a
-    /// property a class takes from a closed generic base is read; a proxy in another library shows its members and one
-    /// in no library leaves the raw members.</summary>
+    /// type, two typeof's compared running nothing in the program, a typeof's System.Type made once a session and a
+    /// variable a deconstruction declares made by its type's typeof; a property a class takes from a closed generic base
+    /// is read; a proxy in another library shows its members and one in no library leaves the raw members.</summary>
     [Fact]
     public async Task A_value_is_reckoned_at_its_own_type_through_its_enum_pointer_base_and_proxy()
     {
@@ -51,16 +51,28 @@ public class ReckoningTests(ITestOutputHelper testOutputHelper)
         int again = CallsIn(host.EngineLog(), Pointer);
         Assert.True(again == 1, $"{Pointer} asked again ran {again} evaluations in the program, where the session keeps int*'s System.Type "
             + "made the first time and only IsPointer is called");
+
+        // A deconstruction stays as written, its variables the debugger's own, each declared by its type's typeof.
+        const string Declared = "var (t, same) = (typeof(int*), typeof(int*) == typeof(int))";
+        await Evaluate(host, frame, Declared);
+        string declaring = LoggedOf(host.EngineLog(), Declared);
+        Assert.True(declaring.Contains("Declared t, a System.Type, ", StringComparison.Ordinal) && declaring.Contains("Declared same, a System.Boolean, ", StringComparison.Ordinal)
+            && !declaring.Contains("Evaluation error", StringComparison.Ordinal),
+            $"{Declared} did not declare t as a System.Type and same as a bool, so a variable declared by a typeof's type is not made:\n{declaring}");
     }
 
-    /// <summary>How many evaluations the last evaluation of <paramref name="expression"/> ran in the program, by the
-    /// engine's log: the ends it heard between that expression and the next.</summary>
-    private static int CallsIn(string log, string expression)
+    /// <summary>How many evaluations the last evaluation of <paramref name="expression"/> ran in the program: the ends the
+    /// engine's log heard in its part (<see cref="LoggedOf"/>).</summary>
+    private static int CallsIn(string log, string expression) =>
+        LoggedOf(log, expression).Split('\n').Count(line => line.Contains("Event: Eval", StringComparison.Ordinal));
+
+    /// <summary>What the engine's log says of the last evaluation of <paramref name="expression"/>: from it to the next.</summary>
+    private static string LoggedOf(string log, string expression)
     {
         int begun = log.LastIndexOf($"Evaluate: {expression}", StringComparison.Ordinal);
         Assert.True(begun >= 0, $"The engine's log says nothing of {expression}:\n{log}");
         int next = log.IndexOf("Evaluate: ", begun + 1, StringComparison.Ordinal);
-        return log[begun..(next < 0 ? log.Length : next)].Split('\n').Count(line => line.Contains("Event: Eval", StringComparison.Ordinal));
+        return log[begun..(next < 0 ? log.Length : next)];
     }
 
     private async Task A_property_a_class_takes_from_a_closed_generic_base_is_read()
