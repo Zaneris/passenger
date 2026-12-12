@@ -864,7 +864,7 @@
       <trans-unit id="ImageSizeCreated">
         <source>{size}, created {when}</source>
         <target state="translated" state-qualifier="leveraged-mt">{size}, criada em {when}</target>
-        <note>The muted words after an image's name in the Containers window: its size as the engine writes it (4.27MB), then when it was made (a date and time).</note>
+        <note>The muted words after an image's name in the Containers window: its size (4.1 MB), then when it was made (a date and time).</note>
       </trans-unit>
       <trans-unit id="ImageCreated">
         <source>Created {when}</source>

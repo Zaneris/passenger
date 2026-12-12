@@ -214,12 +214,19 @@ public sealed record ComposeProject(string Name, IReadOnlyList<string> ConfigFil
     }
 }
 
-/// <summary>An image, a volume or a network, as the CLI lists it: its kind, id, name and the words after it (an image's size,
-/// a volume's or network's driver), and when an image was made.</summary>
+/// <summary>An image, a volume or a network, as the CLI lists it: its kind, id, name and the words after it (an image's size
+/// as its engine writes it, a volume's or network's driver), and an image's size in bytes and when it was made.</summary>
 public sealed record EngineObject(string Kind, string Id, string Name, string Detail, IReadOnlyDictionary<string, string> Labels)
 {
     /// <summary>When an image was made, as its engine says; null for a volume, a network, or an image its engine says none of.</summary>
     public DateTimeOffset? Created { get; init; }
+
+    /// <summary>An image's size in bytes, as its engine gives it; null for a volume, a network, or a size that does not read.</summary>
+    public long? Bytes { get; init; }
+
+    /// <summary>An image's size as a person reads it: in Passenger's words where its bytes read, else as its engine writes it.</summary>
+    [VerbatimWords("an image's size its engine writes in a form no reading of Passenger's takes")]
+    public Words SizeShown => Bytes is { } bytes ? Sizes.Words(bytes) : Words.Verbatim(Detail);
 }
 
 /// <summary>What the engine holds, read in one go: its Compose projects (with their services and containers), every other
@@ -277,8 +284,8 @@ public sealed record ContainerSnapshot(IReadOnlyList<ComposeProject> Projects, I
             composed.Add(new ComposeProject(project.Key, files, first.Labels.GetValueOrDefault(ComposeLabels.WorkingDir), services));
         }
         return new ContainerSnapshot(composed, [.. all.Where(c => c.Project is null)],
-            [.. (await images).Select(i => new EngineObject("image", ContainerInfo.IdOf(i) ?? string.Empty, ImageName(i), ImageSize(i), new Dictionary<string, string>())
-                { Created = ImageCreated(i) })],
+            [.. (await images).Select(i => new EngineObject("image", ContainerInfo.IdOf(i) ?? string.Empty, ImageName(i), JsonMembers.Scalar(i, "Size") ?? string.Empty,
+                new Dictionary<string, string>()) { Created = ImageCreated(i), Bytes = ImageBytes(i) })],
             [.. (await volumes).Select(v => new EngineObject("volume", JsonMembers.Scalar(v, "Name") ?? string.Empty, JsonMembers.Scalar(v, "Name") ?? string.Empty,
                 JsonMembers.Scalar(v, "Driver") ?? string.Empty, ContainerInfo.ReadLabels(v)))
                 .OrderBy(v => v.Labels.ContainsKey("com.docker.volume.anonymous")).ThenBy(v => v.Name, StringComparer.Ordinal)],
@@ -356,17 +363,34 @@ public sealed record ContainerSnapshot(IReadOnlyList<ComposeProject> Projects, I
         return repository == "<none>" ? ContainerInfo.IdOf(image) ?? repository : tag == "<none>" ? repository : $"{repository}:{tag}";
     }
 
-    /// <summary>An image's size as Docker's CLI writes it; Podman's own gives it in bytes.</summary>
-    private static string ImageSize(JsonElement image)
+    /// <summary>An image's size in bytes: Podman's own CLI gives the bytes, Docker's its decimal words ("4.27MB", "512B",
+    /// "1.2GB", a kilobyte a thousand bytes), read exactly; null where it gives words of another form.</summary>
+    internal static long? ImageBytes(JsonElement image)
     {
-        string? size = JsonMembers.Scalar(image, "Size");
-        if (JsonMembers.Value(image, "Size") is { ValueKind: JsonValueKind.Number } bytes && bytes.TryGetInt64(out long count))
+        if (JsonMembers.Value(image, "Size") is { ValueKind: JsonValueKind.Number } given && given.TryGetInt64(out long count))
         {
-            size = count >= 1_000_000_000 ? string.Create(CultureInfo.InvariantCulture, $"{count / 1e9:0.##}GB")
-                : count >= 1_000_000 ? string.Create(CultureInfo.InvariantCulture, $"{count / 1e6:0.##}MB")
-                : string.Create(CultureInfo.InvariantCulture, $"{count / 1e3:0.##}kB");
+            return count;
         }
-        return size ?? string.Empty;
+        if (JsonMembers.Scalar(image, "Size") is not { Length: > 0 } said)
+        {
+            return null;
+        }
+        int unit = said.Length;
+        while (unit > 0 && char.IsAsciiLetter(said[unit - 1]))
+        {
+            unit--;
+        }
+        long scale = said[unit..] switch
+        {
+            "B" => 1,
+            "kB" or "KB" => 1_000,
+            "MB" => 1_000_000,
+            "GB" => 1_000_000_000,
+            "TB" => 1_000_000_000_000,
+            _ => 0,
+        };
+        return scale > 0 && decimal.TryParse(said.AsSpan(0, unit), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal number)
+            ? (long)Math.Round(number * scale, MidpointRounding.AwayFromZero) : null;
     }
 
     /// <summary>When an image was made: Podman's own gives seconds since 1970 (Created), Docker's CLI a moment as Go writes

@@ -618,11 +618,12 @@ public sealed class ContainersView : DockPanel
     }
 
 
-    /// <summary>An image's, a volume's or a network's muted words: an image's size and when it was made, the moment in the
-    /// person's words, a volume's or network's driver.</summary>
-    private static Words DetailOf(EngineObject thing) => thing.Created is not { } at ? Words.Verbatim(thing.Detail)
-        : thing.Detail.Length > 0 ? ContainerWords.ImageSizeCreated(Words.Verbatim(thing.Detail), Moments.Words(at))
-        : ContainerWords.ImageCreated(Moments.Words(at));
+    /// <summary>An image's, a volume's or a network's muted words: an image's size and when it was made, in the person's
+    /// words, a volume's or network's driver.</summary>
+    private static Words DetailOf(EngineObject thing) => thing.Kind != "image" ? Words.Verbatim(thing.Detail)
+        : thing.Created is not { } at ? thing.SizeShown
+        : thing.Bytes is null && thing.Detail.Length == 0 ? ContainerWords.ImageCreated(Moments.Words(at))
+        : ContainerWords.ImageSizeCreated(thing.SizeShown, Moments.Words(at));
 
     private static ContainerRow ContainerRowOf(ContainerInfo container, int depth) =>
         new(ContainerRowKind.Container, depth, $"container:{container.Name}", container.Name) { Detail = Words.Verbatim(container.Image), Container = container };

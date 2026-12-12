@@ -1964,23 +1964,26 @@ public sealed class ContainersTests
     }
 
     /// <summary>The Containers window's images in the language in force: each row's size and the moment it was made, Docker's
-    /// as Go writes it and Podman's in seconds, in the language's words, Docker's own "3 weeks ago" never; its Details too.</summary>
+    /// decimal size words read exactly and its moment as Go writes it, Podman's bytes and seconds, in the language's words,
+    /// Docker's own "4.27MB" and "3 weeks ago" never; its Details too.</summary>
     private static void SaysImagesAgeIn(ContainersView view, string language)
     {
         // The Images heading starts closed.
         view.ExpandAll();
-        foreach ((string name, string size, DateTimeOffset made) in (ReadOnlySpan<(string, string, DateTimeOffset)>)[
-            ("busybox:1.38", "4.27MB", new(2026, 11, 20, 10, 0, 0, TimeSpan.FromHours(-5))), ("docker.io/library/redis:8.0", "4.26MB", DateTimeOffset.FromUnixTimeSeconds(1763650800))])
+        foreach ((string name, long bytes, DateTimeOffset made) in (ReadOnlySpan<(string, long, DateTimeOffset)>)[
+            ("busybox:1.38", 4_270_000, new(2026, 11, 20, 10, 0, 0, TimeSpan.FromHours(-5))), ("docker.io/library/redis:8.0", 4_261_550, DateTimeOffset.FromUnixTimeSeconds(1763650800))])
         {
             Assert.True(view.Choose(r => r.Kind == ContainerRowKind.Image && r.Label == name), $"{name}'s row to choose");
             view.ShowTab(RunWindows.DetailsTab);
             Ui.Settle();
-            string row = ContainerWords.ImageSizeCreated(Words.Verbatim(size), Moments.Words(made)).Shown;
+            string size = Sizes.Words(bytes).Shown;
+            string row = ContainerWords.ImageSizeCreated(Sizes.Words(bytes), Moments.Words(made)).Shown;
             string[] said = [.. Drawn(view, name).GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text ?? string.Empty)];
             string[] details = [.. view.ImageDetails.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text ?? string.Empty)];
             string created = Moments.Words(made, MomentParts.Lately).Shown;
-            Assert.True(said.Contains(row) && !said.Any(w => w.Contains("ago", StringComparison.Ordinal)) && details.Contains(created),
-                $"{name} in {language} does not say {row} on its row ({string.Join(" | ", said)}) and {created} in its Details ({string.Join(" | ", details)})");
+            Assert.True(said.Contains(row) && !said.Any(w => w.Contains("ago", StringComparison.Ordinal) || w.Contains("4.27MB", StringComparison.Ordinal))
+                && details.Contains(created) && details.Contains(size),
+                $"{name} in {language} does not say {row} on its row ({string.Join(" | ", said)}) and {size} and {created} in its Details ({string.Join(" | ", details)})");
         }
     }
 

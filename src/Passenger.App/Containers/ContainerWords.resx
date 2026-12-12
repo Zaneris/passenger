@@ -700,7 +700,7 @@
   </data>
   <data name="ImageSizeCreated" xml:space="preserve">
     <value>{size}, created {when}</value>
-    <comment>The muted words after an image's name in the Containers window: its size as the engine writes it (4.27MB), then when it was made (a date and time).</comment>
+    <comment>The muted words after an image's name in the Containers window: its size (4.1 MB), then when it was made (a date and time).</comment>
   </data>
   <data name="ImageCreated" xml:space="preserve">
     <value>Created {when}</value>
