@@ -847,7 +847,7 @@
       <trans-unit id="NoAsyncOperations">
         <source>{why, select, off {{setting} was off when this run began, so its async operations were not recorded} other {No async operations were recorded: the program awaited no task that had yet to finish, or its trace holds no task events}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{why, select, off {यह रन शुरू होते समय {setting} बंद था, इसलिए इसके एसिंक ऑपरेशन रिकॉर्ड नहीं हुए} other {कोई एसिंक ऑपरेशन रिकॉर्ड नहीं हुआ: प्रोग्राम ने ऐसे किसी टास्क की प्रतीक्षा नहीं की जो अभी पूरा न हुआ हो, या इसके ट्रेस में कोई टास्क इवेंट नहीं है}}</target>
-        <note>The Profiler's Async page where it lists nothing; {why} is off where the run began with the setting Profile async operations off, {setting} that setting's place in Settings ("Settings › Build, Run and Debug › Run › Profile async operations").</note>
+        <note>The Profiler's Async page where it lists nothing; {why} is off where the run began with the setting Profile async operations off, {setting} that setting's place in Settings: its page, then its label, as Settings names them.</note>
       </trans-unit>
       <trans-unit id="AwaitedUnnamedTask">
         <source>A task the runtime names no operation of: I/O's, a lock's, a runtime-async method's</source>
