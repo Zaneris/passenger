@@ -30,6 +30,18 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
 
 ## 2026-12-12
 
+- `AvaloniaSimulatorTests`' `An_avalonia_apps_ios_head_run_on_a_simulator_takes_its_arguments_…` (macOS report shard
+  3) and `MauiSimulatorTests`' `…_stops_in_its_edited_click_handler_…` and `…_stops_in_its_page_and_its_xaml_steps_…`
+  (shard 1), CI 48968464867, at 1638b0270: "The IDE was not quiet while waiting 434.9 s for the build, the install and the
+  start on the simulator", "Waited 0 s, all the test had left of its 7.5 minutes … for the debugged app's inspector to
+  connect" and "The start ended before iPhone 17 - iOS 27.2 booted beside its build: it started". **The tests**, not
+  the Apple workloads the run had moved to (27.2.11078 runs a Debug simulator build's targets as 27.2.11039 does; both
+  classes pass on the Mac on it). Since a start boots its simulator beside its build (c772986c1, #2945), each app's
+  first build, compiling its framework and packages ahead of time, ran through the boot, which holds the runner's three
+  processors at load averages in the hundreds: 1.1 minutes alone before, 4 minutes in 48909155019 (old workloads), 6 and
+  past 7.3 here. The page test's start, after the click-handler test failed having changed nothing, rightly built
+  nothing, so nothing booted beside a build. Each app is now first built as it is made, before any boot, and the page
+  test stamps the app's update handler so its start always builds (0405c65df).
 - `DatabaseServersTests`' `A_server_is_found_explored_run_and_completed_through_its_driver`, its Entra ID row, the Mac
   under load (#3001's runs): "Connection refused (localhost:50245)", the stand-in's browser answering Entra's page.
   **The IDE**: MSAL asks for its sign-in page to open before its loopback listener starts (a probe of 4.93.0 found a
