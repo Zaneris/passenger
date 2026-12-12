@@ -3047,6 +3047,11 @@ Git 構成が指定するプログラム
         <target state="translated" state-qualifier="leveraged-mt">クラス図にはまだファイルがありません: [名前を付けて図を保存] で書き込みます</target>
         <note>Opening a class diagram's .cd as text where the diagram is new and not yet saved.</note>
       </trans-unit>
+      <trans-unit id="AgentInstallsGodotAt">
+        <source>Only the person installs Godot: ask them to, with {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot をインストールするのはユーザーのみです: {place} から行うよう、ユーザーに依頼してください</target>
+        <note>What an agent's ide_action of Install Godot is refused with; {place} is where Install Godot is in the menus (Tools | Install Godot).</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

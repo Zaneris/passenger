@@ -198,6 +198,9 @@ public static class AppActions
     // The Godot found's export templates installed from a .tpz the person picks: no key of Rider's.
     public const string InstallGodotTemplates = "app.godot.installTemplates";
 
+    // Godot's latest .NET build installed beside the person's programs and set as Settings' Godot: no key of Rider's.
+    public const string InstallGodot = "app.godot.install";
+
     // A C# Godot game's own solution, which Godot's exports take its C# from, written where there is none: no key of Rider's.
     public const string GodotSolution = "app.godot.solution";
 

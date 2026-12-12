@@ -74,10 +74,10 @@ public static class GodotLaunch
     {
         GodotProject game = GodotProject.Read(folder)
             ?? throw new LaunchException(LaunchWords.CannotRun(configuration.Name, LaunchWords.NoGodotProjectFile(folder, GodotProject.FileName)));
-        GodotFound found = Found(setting) ?? throw new LaunchException(LaunchWords.CannotRun(configuration.Name, NoGodot));
+        GodotFound found = Found(setting) ?? throw new LaunchException(Refusals.Mended(LaunchWords.CannotRun(configuration.Name, NoGodot), AppActions.InstallGodot));
         if ((project.IsScriptGame ? found.WhyNotScripts : found.WhyNot) is { } why)
         {
-            throw new LaunchException(LaunchWords.CannotRun(configuration.Name, why));
+            throw new LaunchException(Refusals.Mended(LaunchWords.CannotRun(configuration.Name, why), AppActions.InstallGodot));
         }
         string? version = await GodotExecutables.VersionAsync(found, cancel);
         if (sdk is { Length: > 0 } && version is not null && GodotExecutables.Mismatch(sdk, version) is { } mismatch)

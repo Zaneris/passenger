@@ -1,10 +1,14 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Text.Json;
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.VisualTree;
 using ModelContextProtocol.Client;
 using Passenger.App;
 using Passenger.App.Mcp;
 using Passenger.App.Run;
+using Passenger.App.Settings;
 using Passenger.Core;
 
 namespace Passenger.Tests;
@@ -55,6 +59,91 @@ public sealed class GodotUnseenTests : McpRig
         OpenWindows.CloseAll();
         Flow.StepApart<GodotUnseenTests>(nameof(A_game_planned_headless_goes_without_SDLs_HID_gamepads_one_in_a_persons_window_keeps_them_and_the_editor_sends_no_telemetry),
             test => test.A_game_planned_headless_goes_without_SDLs_HID_gamepads_one_in_a_persons_window_keeps_them_and_the_editor_sends_no_telemetry());
+        OpenWindows.CloseAll();
+        Flow.StepApart<GodotUnseenTests>(nameof(Run_where_no_godot_is_there_offers_Install_Godot_which_installs_godots_latest_release_checked_and_runs_the_game_on_it),
+            test => test.Run_where_no_godot_is_there_offers_Install_Godot_which_installs_godots_latest_release_checked_and_runs_the_game_on_it());
+    }
+
+    /// <summary>Run where Settings names a Godot that is not there offers Install Godot, whose question says first why Run was
+    /// refused: Godot's latest release (a stand-in of its GitHub release) is downloaded, held to the SHA-512 its list gives,
+    /// placed in the install folder and made Settings' Godot, and Run runs the game on it.</summary>
+    private void Run_where_no_godot_is_there_offers_Install_Godot_which_installs_godots_latest_release_checked_and_runs_the_game_on_it()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            Assert.Skip("The stand-in Godot is a shell script laid out as Godot's Linux archive is: macOS's holds an app bundle, Windows' an .exe");
+            return;
+        }
+        string installs = PathNames.Canonical(TestFolders.Create("godot-installs-"));
+        string kept = Path.Combine(godot.Folder, "installed-arguments.txt");
+        DeleteAtEnd(installs);
+        (OSPlatform system, Architecture processor) = GodotInstall.ThisSystem();
+        string name = $"Godot_v4.8-stable{GodotInstall.ArchiveEndings(system, processor)[0]}";
+        string top = name[..^".zip".Length];
+        string staged = TestFolders.Create("godot-archive-");
+        DeleteAtEnd(staged);
+        Directory.CreateDirectory(Path.Combine(staged, top, "GodotSharp", "Api"));
+        File.WriteAllText(Path.Combine(staged, top, "GodotSharp", "Api", "GodotSharp.dll"), string.Empty);
+        string program = Path.Combine(staged, top, "Godot_v4.8-stable_mono_linux.x86_64");
+        File.WriteAllText(program, "#!/bin/sh\ncase \" $* \" in *\" --version \"*) echo 4.8.stable.mono.official.standin; exit 0;; esac\n"
+            + $"printf '%s\\n' \"$@\" > '{kept}.part'\nmv '{kept}.part' '{kept}'\n");
+        File.SetUnixFileMode(program, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        string archive = Path.Combine(TestFolders.Create("godot-zip-"), name);
+        DeleteAtEnd(Path.GetDirectoryName(archive)!);
+        System.IO.Compression.ZipFile.CreateFromDirectory(staged, archive);
+        string sha512 = Convert.ToHexStringLower(System.Security.Cryptography.SHA512.HashData(File.ReadAllBytes(archive)));
+        using StandInHttp feed = new(async exchange =>
+        {
+            if (exchange.Path == "/latest/download/SHA512-SUMS.txt")
+            {
+                await exchange.ReplyAsync(200, "text/plain", $"{new string('0', 128)}  Godot_v4.8-stable_mono_export_templates.tpz\n{sha512}  {name}\n");
+            }
+            else if (exchange.Path == $"/download/4.8-stable/{name}")
+            {
+                await using FileStream body = File.OpenRead(archive);
+                await exchange.HeadAsync(200, "application/zip", body.Length);
+                await body.CopyToAsync(exchange.Stream, exchange.Ending);
+            }
+            else
+            {
+                await exchange.ReplyAsync(404, "text/plain", "not here");
+            }
+        });
+        Environment.SetEnvironmentVariable(GodotInstall.Variable, feed.Root + "/");
+        GodotInstall.FolderStandIn = installs;
+        MainWindow window = Open(unseen: false);
+        try
+        {
+            string missing = Path.Combine(installs, "no-godot", "Godot");
+            window.ApplySettings(window.Settings with { GodotExecutable = missing });
+            List<string> tellings = [];
+            window.Actions.Work.Told += (_, end) => tellings.Add(end.Said.Shown);
+            string? Told() => tellings.LastOrDefault(t => t.Contains("Godot", StringComparison.Ordinal) && (t.StartsWith("Godot 4.8", StringComparison.Ordinal) || t.StartsWith("No Godot", StringComparison.Ordinal)));
+            Ui.Run(window, AppActions.RunProgram);
+            Ui.WaitFor(() => window.OwnedWindows.OfType<ConfirmDialog>().Any(d => d != window.Questions.Showing(Declared.RunWithHotReload)) || Told() is not null,
+                () => $"Run, finding no Godot, to offer Install Godot ({window.Actions.Work.Of(AppActions.InstallGodot)?.Stage.Shown}; {window.Status})", TimeSpan.FromMinutes(1));
+            // Run asks too whether to run with Hot Reload, which stays open beside it.
+            ConfirmDialog dialog = DialogButtonsTests.Check(window.OwnedWindows.OfType<ConfirmDialog>().SingleOrDefault(d => d != window.Questions.Showing(Declared.RunWithHotReload))
+                ?? throw new InvalidOperationException($"Install Godot asked nothing: {string.Join(" | ", tellings)}"));
+            Assert.Equal("Install Godot 4.8?", dialog.Title);
+            string[] said = [.. dialog.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text ?? string.Empty)];
+            Assert.True(said.Any(t => t.Contains(missing, StringComparison.Ordinal) && t.Contains(". Once it is installed, Run runs again.", StringComparison.Ordinal)),
+                $"The question does not begin with why Run was refused, naming {missing}: {string.Join(" | ", said)}");
+            Ui.ClickButton(dialog, "Install");
+            Ui.WaitFor(() => Told() is not null, () => $"Install Godot to end ({window.Actions.Work.Of(AppActions.InstallGodot)?.Stage.Shown}; {window.Status})", TimeSpan.FromMinutes(2));
+            string installed = Path.Combine(installs, top, "Godot_v4.8-stable_mono_linux.x86_64");
+            Assert.True(Told() == $"Godot 4.8 is installed at {installed} and is Settings' Godot executable", $"Install Godot came to: {string.Join(" | ", tellings)}");
+            Assert.Equal(installed, window.Settings.GodotExecutable);
+            Assert.DoesNotContain(Directory.EnumerateDirectories(installs), d => Path.GetFileName(d).StartsWith(".passenger-install-", StringComparison.Ordinal));
+            Ui.WaitFor(() => File.Exists(kept), () => $"Run, refused for want of Godot, to run the game again on the Godot installed ({window.Status})", TimeSpan.FromMinutes(1));
+            Assert.Contains("--path", File.ReadAllLines(kept));
+        }
+        finally
+        {
+            window.Close();
+            GodotInstall.FolderStandIn = null;
+            Environment.SetEnvironmentVariable(GodotInstall.Variable, "http://127.0.0.1:9/");
+        }
     }
 
     /// <summary>An agent's own Passenger, started outside a test run (no PASSENGER_START), runs the game with no window though

@@ -2328,4 +2328,8 @@
     <value>Open Diagram as Text</value>
     <comment>The title of the action app.dependencyMap.diagramText: the class diagram's .cd file opened in the editor as its XML.</comment>
   </data>
+  <data name="InstallGodot" xml:space="preserve">
+    <value>Install Godot…</value>
+    <comment>The title of the action app.godot.install, as the menus, Find Action and its tips show it.</comment>
+  </data>
 </root>

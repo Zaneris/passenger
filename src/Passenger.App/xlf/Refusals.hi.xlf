@@ -3047,6 +3047,11 @@ Godot का हेडलेस एडिटर
         <target state="translated" state-qualifier="leveraged-mt">क्लास डायग्राम की अभी कोई फ़ाइल नहीं है: डायग्राम इस रूप में सहेजें एक लिखता है</target>
         <note>Opening a class diagram's .cd as text where the diagram is new and not yet saved.</note>
       </trans-unit>
+      <trans-unit id="AgentInstallsGodotAt">
+        <source>Only the person installs Godot: ask them to, with {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot केवल व्यक्ति इंस्टॉल करता है: {place} से उनसे कहें</target>
+        <note>What an agent's ide_action of Install Godot is refused with; {place} is where Install Godot is in the menus (Tools | Install Godot).</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

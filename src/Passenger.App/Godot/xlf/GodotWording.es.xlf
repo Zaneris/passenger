@@ -2547,6 +2547,51 @@
         <target state="translated" state-qualifier="leveraged-mt">{project} en Godot</target>
         <note>The name of a game Godot's editor plays, as Passenger's Run and Debug windows name it: {project} the Godot project's name.</note>
       </trans-unit>
+      <trans-unit id="AskingWhichGodot">
+        <source>Asking Godot's releases which to install</source>
+        <target state="translated" state-qualifier="leveraged-mt">Preguntando a las versiones de Godot cuál instalar</target>
+        <note>Install Godot's first stage, as it reads the list of Godot's latest release's files.</note>
+      </trans-unit>
+      <trans-unit id="AskingToInstallGodot">
+        <source>Asking to install Godot {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Preguntando si instalar Godot {version}</target>
+        <note>Install Godot's stage while its question is open; {version} Godot's version ("4.8").</note>
+      </trans-unit>
+      <trans-unit id="InstallGodotAsked">
+        <source>Install Godot {version}?</source>
+        <target state="translated" state-qualifier="leveraged-mt">¿Instalar Godot {version}?</target>
+        <note>The title of Install Godot's question; {version} Godot's version ("4.8").</note>
+      </trans-unit>
+      <trans-unit id="InstallGodotSays">
+        <source>Passenger downloads Godot {version}, the .NET build of Godot's latest release, from {host}, checks it against the SHA-512 Godot publishes, puts it in {folder} and sets it as Settings' Godot executable.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger descarga Godot {version}, la compilación .NET de la última versión de Godot, desde {host}, la comprueba con el SHA-512 que publica Godot, la coloca en {folder} y la establece como el ejecutable de Godot en Configuración.</target>
+        <note>Install Godot's question; {version} Godot's version ("4.8"), {host} where it downloads from (github.com), {folder} where it goes; .NET is a name.</note>
+      </trans-unit>
+      <trans-unit id="NoGodotInstalled">
+        <source>No Godot was installed</source>
+        <target state="translated" state-qualifier="leveraged-mt">No se instaló ningún Godot</target>
+        <note>What Install Godot came to where the person said no to its question.</note>
+      </trans-unit>
+      <trans-unit id="NoGodotInstalledWhy">
+        <source>No Godot was installed: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">No se instaló ningún Godot: {why}</target>
+        <note>What Install Godot came to where Godot's release named none to install; {why} why.</note>
+      </trans-unit>
+      <trans-unit id="NoGodotInstalledStopped">
+        <source>No Godot was installed: stopped</source>
+        <target state="translated" state-qualifier="leveraged-mt">No se instaló ningún Godot: se detuvo</target>
+        <note>What Install Godot came to where it was stopped before it asked.</note>
+      </trans-unit>
+      <trans-unit id="GodotNotInstalledStopped">
+        <source>Godot {version} was not installed: stopped, nothing of it left</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot {version} no se instaló: se detuvo sin dejar nada</target>
+        <note>What Install Godot came to where it was stopped as it installed; {version} Godot's version ("4.8").</note>
+      </trans-unit>
+      <trans-unit id="GodotInstalled">
+        <source>Godot {version} is installed at {path} and is Settings' Godot executable</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot {version} está instalado en {path} y es el ejecutable de Godot en Configuración</target>
+        <note>What Install Godot came to; {version} Godot's version ("4.8"), {path} the Godot program installed.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

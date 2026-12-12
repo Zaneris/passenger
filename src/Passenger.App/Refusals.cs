@@ -185,6 +185,9 @@ public static partial class Refusals
     /// <summary>An agent's own Passenger installs nothing: Install .NET SDK is the person's, in the banner or the Tools menu.</summary>
     public static Words AgentInstalls => AgentInstallsAt(MainMenu.PlaceOf("Tools", ActionTitles.InstallDotnetSdk));
 
+    /// <summary>Godot is the person's to install: Install Godot is theirs, in the Tools menu.</summary>
+    public static Words AgentInstallsGodot => AgentInstallsGodotAt(MainMenu.PlaceOf("Tools", ActionTitles.InstallGodot));
+
     /// <summary>The person's shell PATH is theirs: Add .NET to the Shell's PATH is the person's, in the banner or the Tools menu.</summary>
     public static Words AgentChangesPath => AgentChangesPathAt(MainMenu.PlaceOf("Tools", ActionTitles.AddDotnetToPath));
 

@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="es" original="../GodotInstall.resx">
+    <body>
+      <trans-unit id="ListNamed">
+        <source>Godot's list of its latest release's files</source>
+        <target state="translated" state-qualifier="leveraged-mt">La lista de archivos de la última versión de Godot</target>
+        <note>What OutboundHttp names Godot's SHA512-SUMS.txt by where it is too large ("… is 3 MB, more than …").</note>
+      </trans-unit>
+      <trans-unit id="NoList">
+        <source>Godot has no list of its latest release's files at {address}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot no tiene una lista de archivos de su última versión en {address}</target>
+        <note>Why Install Godot found nothing to install: the list's address answered 404; {address} that address.</note>
+      </trans-unit>
+      <trans-unit id="ListUnread">
+        <source>Godot's list of its latest release's files could not be read: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">No se pudo leer la lista de archivos de la última versión de Godot: {why}</target>
+        <note>Why Install Godot found nothing to install; {why} why, a clause naming the address (it answered 500, no answer came in 1 min).</note>
+      </trans-unit>
+      <trans-unit id="NoneForSystem">
+        <source>Godot's latest release has no .NET build of Godot 4 for {system}</source>
+        <target state="translated" state-qualifier="leveraged-mt">La última versión de Godot no tiene una compilación .NET de Godot 4 para {system}</target>
+        <note>Why Install Godot found nothing to install: the release lists no archive for this system; {system} the system and processor ("Ubuntu 24.04 arm64"); .NET is a name.</note>
+      </trans-unit>
+      <trans-unit id="Downloading">
+        <source>Downloading Godot {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Descargando Godot {version}</target>
+        <note>Install Godot's stage, as its download begins; {version} Godot's version ("4.8").</note>
+      </trans-unit>
+      <trans-unit id="DownloadingSoFar">
+        <source>Downloading Godot {version}: {done}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Descargando Godot {version}: {done}</target>
+        <note>Install Godot's stage, as its download goes on, its size not known; {version} Godot's version ("4.8"), {done} the size downloaded ("12.5 MB").</note>
+      </trans-unit>
+      <trans-unit id="DownloadingOf">
+        <source>Downloading Godot {version}: {done} of {size}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Descargando Godot {version}: {done} de {size}</target>
+        <note>Install Godot's stage, as its download goes on; {version} Godot's version ("4.8"), {done} the size downloaded and {size} the whole ("12.5 MB").</note>
+      </trans-unit>
+      <trans-unit id="SentOn">
+        <source>Godot {version} was sent on to {address}, not over HTTPS</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot {version} se redirigió a {address}, no por HTTPS</target>
+        <note>Why Godot's download was refused: it was redirected to an address that is not secure; {version} Godot's version ("4.8"), {address} that address.</note>
+      </trans-unit>
+      <trans-unit id="NotDownloadedAnswered">
+        <source>Godot {version} did not download: {address} answered {status} {reason}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot {version} no se descargó: {address} respondió {status} {reason}</target>
+        <note>Why Godot's download failed: the server refused it; {version} Godot's version ("4.8"), {address} the archive's address, {status} the HTTP status code and {reason} its words ("404 Not Found").</note>
+      </trans-unit>
+      <trans-unit id="NotDownloaded">
+        <source>Godot {version} did not download: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot {version} no se descargó: {why}</target>
+        <note>Why Godot's download failed; {version} Godot's version ("4.8"), {why} the system's words.</note>
+      </trans-unit>
+      <trans-unit id="Stalled">
+        <source>Godot {version} did not download: nothing came for {wait}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot {version} no se descargó: no llegó nada durante {wait}</target>
+        <note>Why Godot's download failed: no byte came for a while; {version} Godot's version ("4.8"), {wait} how long ("1 min").</note>
+      </trans-unit>
+      <trans-unit id="Checking">
+        <source>Checking Godot {version}'s archive against the SHA-512 Godot publishes</source>
+        <target state="translated" state-qualifier="leveraged-mt">Comprobando el archivo de Godot {version} con el SHA-512 que publica Godot</target>
+        <note>Install Godot's stage, as it checks the downloaded archive; {version} Godot's version ("4.8").</note>
+      </trans-unit>
+      <trans-unit id="NotPublished">
+        <source>Godot {version}'s archive is not the one Godot publishes (its SHA-512 differs), so nothing was installed</source>
+        <target state="translated" state-qualifier="leveraged-mt">El archivo de Godot {version} no es el que publica Godot (su SHA-512 es distinto), así que no se instaló nada</target>
+        <note>Why Godot's install failed: its archive's hash is not the one Godot lists; {version} Godot's version ("4.8").</note>
+      </trans-unit>
+      <trans-unit id="Unpacking">
+        <source>Unpacking Godot {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Desempaquetando Godot {version}</target>
+        <note>Install Godot's stage, as it unpacks the archive; {version} Godot's version ("4.8").</note>
+      </trans-unit>
+      <trans-unit id="NotOneFolder">
+        <source>Godot {version}'s archive does not hold one folder, as each of Godot's does, so nothing was installed</source>
+        <target state="translated" state-qualifier="leveraged-mt">El archivo de Godot {version} no contiene una sola carpeta, como sí la contiene cada uno de Godot, así que no se instaló nada</target>
+        <note>Why Godot's install failed: the archive is not laid out as Godot's are; {version} Godot's version ("4.8").</note>
+      </trans-unit>
+      <trans-unit id="Moving">
+        <source>Moving Godot {version} into {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Moviendo Godot {version} a {folder}</target>
+        <note>Install Godot's stage, as it moves the unpacked Godot into place; {version} Godot's version ("4.8"), {folder} where it goes.</note>
+      </trans-unit>
+      <trans-unit id="NotInstalledInto">
+        <source>Godot {version} could not be installed in {folder}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot {version} no se pudo instalar en {folder}: {why}</target>
+        <note>Why Godot's install failed; {version} Godot's version ("4.8"), {folder} where it was going, {why} the system's words.</note>
+      </trans-unit>
+      <trans-unit id="NoProgram">
+        <source>Godot {version}'s archive has no Godot program in {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">El archivo de Godot {version} no tiene ningún programa de Godot en {folder}</target>
+        <note>Why Godot's install failed: the unpacked folder holds no program; {version} Godot's version ("4.8"), {folder} the folder.</note>
+      </trans-unit>
+      <trans-unit id="Unrunnable">
+        <source>Godot {version} was unpacked, but it cannot run C#: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot {version} se desempaquetó, pero no puede ejecutar C#: {why}</target>
+        <note>Why Godot's install failed: what was unpacked is no Godot that runs C#; {version} Godot's version ("4.8"), {why} why, a sentence; C# is a name.</note>
+      </trans-unit>
+      <trans-unit id="Installed">
+        <source>Install Godot</source>
+        <target state="translated" state-qualifier="leveraged-mt">Instalar Godot</target>
+        <note>What names a Godot Install Godot placed, as where a Godot was chosen; it begins a sentence ("Install Godot names …, which is not there"): the action's title.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ListNamed" xml:space="preserve">
+    <value>Godot's list of its latest release's files</value>
+    <comment>What OutboundHttp names Godot's SHA512-SUMS.txt by where it is too large ("… is 3 MB, more than …").</comment>
+  </data>
+  <data name="NoList" xml:space="preserve">
+    <value>Godot has no list of its latest release's files at {address}</value>
+    <comment>Why Install Godot found nothing to install: the list's address answered 404; {address} that address.</comment>
+  </data>
+  <data name="ListUnread" xml:space="preserve">
+    <value>Godot's list of its latest release's files could not be read: {why}</value>
+    <comment>Why Install Godot found nothing to install; {why} why, a clause naming the address (it answered 500, no answer came in 1 min).</comment>
+  </data>
+  <data name="NoneForSystem" xml:space="preserve">
+    <value>Godot's latest release has no .NET build of Godot 4 for {system}</value>
+    <comment>Why Install Godot found nothing to install: the release lists no archive for this system; {system} the system and processor ("Ubuntu 24.04 arm64"); .NET is a name.</comment>
+  </data>
+  <data name="Downloading" xml:space="preserve">
+    <value>Downloading Godot {version}</value>
+    <comment>Install Godot's stage, as its download begins; {version} Godot's version ("4.8").</comment>
+  </data>
+  <data name="DownloadingSoFar" xml:space="preserve">
+    <value>Downloading Godot {version}: {done}</value>
+    <comment>Install Godot's stage, as its download goes on, its size not known; {version} Godot's version ("4.8"), {done} the size downloaded ("12.5 MB").</comment>
+  </data>
+  <data name="DownloadingOf" xml:space="preserve">
+    <value>Downloading Godot {version}: {done} of {size}</value>
+    <comment>Install Godot's stage, as its download goes on; {version} Godot's version ("4.8"), {done} the size downloaded and {size} the whole ("12.5 MB").</comment>
+  </data>
+  <data name="SentOn" xml:space="preserve">
+    <value>Godot {version} was sent on to {address}, not over HTTPS</value>
+    <comment>Why Godot's download was refused: it was redirected to an address that is not secure; {version} Godot's version ("4.8"), {address} that address.</comment>
+  </data>
+  <data name="NotDownloadedAnswered" xml:space="preserve">
+    <value>Godot {version} did not download: {address} answered {status} {reason}</value>
+    <comment>Why Godot's download failed: the server refused it; {version} Godot's version ("4.8"), {address} the archive's address, {status} the HTTP status code and {reason} its words ("404 Not Found").</comment>
+  </data>
+  <data name="NotDownloaded" xml:space="preserve">
+    <value>Godot {version} did not download: {why}</value>
+    <comment>Why Godot's download failed; {version} Godot's version ("4.8"), {why} the system's words.</comment>
+  </data>
+  <data name="Stalled" xml:space="preserve">
+    <value>Godot {version} did not download: nothing came for {wait}</value>
+    <comment>Why Godot's download failed: no byte came for a while; {version} Godot's version ("4.8"), {wait} how long ("1 min").</comment>
+  </data>
+  <data name="Checking" xml:space="preserve">
+    <value>Checking Godot {version}'s archive against the SHA-512 Godot publishes</value>
+    <comment>Install Godot's stage, as it checks the downloaded archive; {version} Godot's version ("4.8").</comment>
+  </data>
+  <data name="NotPublished" xml:space="preserve">
+    <value>Godot {version}'s archive is not the one Godot publishes (its SHA-512 differs), so nothing was installed</value>
+    <comment>Why Godot's install failed: its archive's hash is not the one Godot lists; {version} Godot's version ("4.8").</comment>
+  </data>
+  <data name="Unpacking" xml:space="preserve">
+    <value>Unpacking Godot {version}</value>
+    <comment>Install Godot's stage, as it unpacks the archive; {version} Godot's version ("4.8").</comment>
+  </data>
+  <data name="NotOneFolder" xml:space="preserve">
+    <value>Godot {version}'s archive does not hold one folder, as each of Godot's does, so nothing was installed</value>
+    <comment>Why Godot's install failed: the archive is not laid out as Godot's are; {version} Godot's version ("4.8").</comment>
+  </data>
+  <data name="Moving" xml:space="preserve">
+    <value>Moving Godot {version} into {folder}</value>
+    <comment>Install Godot's stage, as it moves the unpacked Godot into place; {version} Godot's version ("4.8"), {folder} where it goes.</comment>
+  </data>
+  <data name="NotInstalledInto" xml:space="preserve">
+    <value>Godot {version} could not be installed in {folder}: {why}</value>
+    <comment>Why Godot's install failed; {version} Godot's version ("4.8"), {folder} where it was going, {why} the system's words.</comment>
+  </data>
+  <data name="NoProgram" xml:space="preserve">
+    <value>Godot {version}'s archive has no Godot program in {folder}</value>
+    <comment>Why Godot's install failed: the unpacked folder holds no program; {version} Godot's version ("4.8"), {folder} the folder.</comment>
+  </data>
+  <data name="Unrunnable" xml:space="preserve">
+    <value>Godot {version} was unpacked, but it cannot run C#: {why}</value>
+    <comment>Why Godot's install failed: what was unpacked is no Godot that runs C#; {version} Godot's version ("4.8"), {why} why, a sentence; C# is a name.</comment>
+  </data>
+  <data name="Installed" xml:space="preserve">
+    <value>Install Godot</value>
+    <comment>What names a Godot Install Godot placed, as where a Godot was chosen; it begins a sentence ("Install Godot names …, which is not there"): the action's title.</comment>
+  </data>
+</root>

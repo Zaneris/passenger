@@ -574,10 +574,10 @@ public partial class MainWindow
     }
 
     /// <summary>Run, from its key, the toolbar or the Run window: what stopped it, if anything, is in the status bar.</summary>
-    private void RunSelected()
+    private void RunSelected(ActionContext context)
     {
         AskHotReload();
-        IdeErrors.Observe(RunAsync());
+        IdeErrors.Observe(OfferingInstallAsync(RunAsync(), AppActions.RunProgram, context));
     }
 
     /// <summary>A program run with the Run window's console, or a Debug tab's, said it needs a terminal: that console offers,
@@ -626,8 +626,9 @@ public partial class MainWindow
     private Task RerunAsync() => buildRun.RerunAsync();
 
     /// <summary>Debug, from its key or the toolbar: what stopped it, if anything, goes to the status bar. With
-    /// <paramref name="record"/>, the program records its calls or not as it says, whatever Settings says.</summary>
-    public void DebugSelected(bool? record = null)
+    /// <paramref name="record"/>, the program records its calls or not as it says, whatever Settings says. Asked as Debug
+    /// (<paramref name="context"/>), a start refused for want of what Passenger installs offers it (<see cref="OfferInstall"/>).</summary>
+    public void DebugSelected(bool? record = null, ActionContext? context = null)
     {
         AskHotReload();
         IdeErrors.Observe(record is bool on ? session.Debug.StartingAsync(on, Debug) : Debug());
@@ -638,6 +639,10 @@ public partial class MainWindow
             if (problem is not null)
             {
                 status.Text = problem;
+                if (context is not null)
+                {
+                    OfferInstall(problem, AppActions.Debug, context);
+                }
             }
             return problem;
         }

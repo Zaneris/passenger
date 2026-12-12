@@ -545,8 +545,8 @@ public partial class MainWindow
         Add(A.RebuildSelected, ActionTitles.RebuildSelected, ActionGroups.Build, _ => Build(BuildKind.Rebuild, SelectedProjects()), NoneSelected, ("Build", 1, 1), works: A.Build);
         Add(A.CleanSelected, ActionTitles.CleanSelected, ActionGroups.Build, _ => Build(BuildKind.Clean, SelectedProjects()), NoneSelected, ("Build", 1, 2), works: A.Build);
 
-        Add(A.RunProgram, ActionTitles.RunProgram, ActionGroups.Run, _ => RunSelected(), _ => Unconfigured("run"), ("Run", 0, 0));
-        Add(A.Debug, ActionTitles.Debug, ActionGroups.Run, _ => DebugSelected(), _ => Untrusted() ?? (Configuration is { IsScript: true } script ? Refusals.ScriptOnlyRuns(script.Name) : Unconfigured("debug")),
+        Add(A.RunProgram, ActionTitles.RunProgram, ActionGroups.Run, RunSelected, _ => Unconfigured("run"), ("Run", 0, 0));
+        Add(A.Debug, ActionTitles.Debug, ActionGroups.Run, context => DebugSelected(context: context), _ => Untrusted() ?? (Configuration is { IsScript: true } script ? Refusals.ScriptOnlyRuns(script.Name) : Unconfigured("debug")),
             ("Run", 0, 1));
         Add(A.RunCurrentScene, ActionTitles.RunCurrentScene, ActionGroups.Run, _ => IdeErrors.Observe(buildRun.RunCurrentSceneAsync()), _ => Untrusted() ?? buildRun.WhyNotRunScene(), ("Run", 0, 3));
         Add(A.RunAnotherCopy, ActionTitles.RunAnotherCopy, ActionGroups.Run, _ => IdeErrors.Observe(buildRun.RunAnotherCopyAsync()),

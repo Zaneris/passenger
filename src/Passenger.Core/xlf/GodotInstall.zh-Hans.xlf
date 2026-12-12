@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="zh-Hans" original="../GodotInstall.resx">
+    <body>
+      <trans-unit id="ListNamed">
+        <source>Godot's list of its latest release's files</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot 最新发布的文件列表</target>
+        <note>What OutboundHttp names Godot's SHA512-SUMS.txt by where it is too large ("… is 3 MB, more than …").</note>
+      </trans-unit>
+      <trans-unit id="NoList">
+        <source>Godot has no list of its latest release's files at {address}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{address} 处没有 Godot 最新发布的文件列表</target>
+        <note>Why Install Godot found nothing to install: the list's address answered 404; {address} that address.</note>
+      </trans-unit>
+      <trans-unit id="ListUnread">
+        <source>Godot's list of its latest release's files could not be read: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法读取 Godot 最新发布的文件列表：{why}</target>
+        <note>Why Install Godot found nothing to install; {why} why, a clause naming the address (it answered 500, no answer came in 1 min).</note>
+      </trans-unit>
+      <trans-unit id="NoneForSystem">
+        <source>Godot's latest release has no .NET build of Godot 4 for {system}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot 最新发布中没有适用于 {system} 的 Godot 4 .NET 版本</target>
+        <note>Why Install Godot found nothing to install: the release lists no archive for this system; {system} the system and processor ("Ubuntu 24.04 arm64"); .NET is a name.</note>
+      </trans-unit>
+      <trans-unit id="Downloading">
+        <source>Downloading Godot {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在下载 Godot {version}</target>
+        <note>Install Godot's stage, as its download begins; {version} Godot's version ("4.8").</note>
+      </trans-unit>
+      <trans-unit id="DownloadingSoFar">
+        <source>Downloading Godot {version}: {done}</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在下载 Godot {version}：{done}</target>
+        <note>Install Godot's stage, as its download goes on, its size not known; {version} Godot's version ("4.8"), {done} the size downloaded ("12.5 MB").</note>
+      </trans-unit>
+      <trans-unit id="DownloadingOf">
+        <source>Downloading Godot {version}: {done} of {size}</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在下载 Godot {version}：{done}/{size}</target>
+        <note>Install Godot's stage, as its download goes on; {version} Godot's version ("4.8"), {done} the size downloaded and {size} the whole ("12.5 MB").</note>
+      </trans-unit>
+      <trans-unit id="SentOn">
+        <source>Godot {version} was sent on to {address}, not over HTTPS</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot {version} 被重定向到 {address}，未使用 HTTPS</target>
+        <note>Why Godot's download was refused: it was redirected to an address that is not secure; {version} Godot's version ("4.8"), {address} that address.</note>
+      </trans-unit>
+      <trans-unit id="NotDownloadedAnswered">
+        <source>Godot {version} did not download: {address} answered {status} {reason}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot {version} 下载失败：{address} 返回了 {status} {reason}</target>
+        <note>Why Godot's download failed: the server refused it; {version} Godot's version ("4.8"), {address} the archive's address, {status} the HTTP status code and {reason} its words ("404 Not Found").</note>
+      </trans-unit>
+      <trans-unit id="NotDownloaded">
+        <source>Godot {version} did not download: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot {version} 下载失败：{why}</target>
+        <note>Why Godot's download failed; {version} Godot's version ("4.8"), {why} the system's words.</note>
+      </trans-unit>
+      <trans-unit id="Stalled">
+        <source>Godot {version} did not download: nothing came for {wait}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot {version} 下载失败：{wait} 内未收到任何数据</target>
+        <note>Why Godot's download failed: no byte came for a while; {version} Godot's version ("4.8"), {wait} how long ("1 min").</note>
+      </trans-unit>
+      <trans-unit id="Checking">
+        <source>Checking Godot {version}'s archive against the SHA-512 Godot publishes</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在按 Godot 发布的 SHA-512 校验 Godot {version} 的压缩包</target>
+        <note>Install Godot's stage, as it checks the downloaded archive; {version} Godot's version ("4.8").</note>
+      </trans-unit>
+      <trans-unit id="NotPublished">
+        <source>Godot {version}'s archive is not the one Godot publishes (its SHA-512 differs), so nothing was installed</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot {version} 的压缩包不是 Godot 发布的版本（SHA-512 不同），因此未安装任何内容</target>
+        <note>Why Godot's install failed: its archive's hash is not the one Godot lists; {version} Godot's version ("4.8").</note>
+      </trans-unit>
+      <trans-unit id="Unpacking">
+        <source>Unpacking Godot {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在解压 Godot {version}</target>
+        <note>Install Godot's stage, as it unpacks the archive; {version} Godot's version ("4.8").</note>
+      </trans-unit>
+      <trans-unit id="NotOneFolder">
+        <source>Godot {version}'s archive does not hold one folder, as each of Godot's does, so nothing was installed</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot {version} 的压缩包不像 Godot 的每个压缩包那样只含一个文件夹，因此未安装任何内容</target>
+        <note>Why Godot's install failed: the archive is not laid out as Godot's are; {version} Godot's version ("4.8").</note>
+      </trans-unit>
+      <trans-unit id="Moving">
+        <source>Moving Godot {version} into {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在将 Godot {version} 移动到 {folder}</target>
+        <note>Install Godot's stage, as it moves the unpacked Godot into place; {version} Godot's version ("4.8"), {folder} where it goes.</note>
+      </trans-unit>
+      <trans-unit id="NotInstalledInto">
+        <source>Godot {version} could not be installed in {folder}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法将 Godot {version} 安装到 {folder}：{why}</target>
+        <note>Why Godot's install failed; {version} Godot's version ("4.8"), {folder} where it was going, {why} the system's words.</note>
+      </trans-unit>
+      <trans-unit id="NoProgram">
+        <source>Godot {version}'s archive has no Godot program in {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot {version} 的压缩包在 {folder} 中没有 Godot 程序</target>
+        <note>Why Godot's install failed: the unpacked folder holds no program; {version} Godot's version ("4.8"), {folder} the folder.</note>
+      </trans-unit>
+      <trans-unit id="Unrunnable">
+        <source>Godot {version} was unpacked, but it cannot run C#: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot {version} 已解压，但无法运行 C#：{why}</target>
+        <note>Why Godot's install failed: what was unpacked is no Godot that runs C#; {version} Godot's version ("4.8"), {why} why, a sentence; C# is a name.</note>
+      </trans-unit>
+      <trans-unit id="Installed">
+        <source>Install Godot</source>
+        <target state="translated" state-qualifier="leveraged-mt">安装 Godot</target>
+        <note>What names a Godot Install Godot placed, as where a Godot was chosen; it begins a sentence ("Install Godot names …, which is not there"): the action's title.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

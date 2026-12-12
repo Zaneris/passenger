@@ -2897,6 +2897,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Abrir diagrama como texto</target>
         <note>The title of the action app.dependencyMap.diagramText: the class diagram's .cd file opened in the editor as its XML.</note>
       </trans-unit>
+      <trans-unit id="InstallGodot">
+        <source>Install Godot…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Instalar Godot…</target>
+        <note>The title of the action app.godot.install, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

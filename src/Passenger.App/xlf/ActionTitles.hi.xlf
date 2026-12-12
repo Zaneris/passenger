@@ -2897,6 +2897,11 @@
         <target state="translated" state-qualifier="leveraged-mt">डायग्राम को टेक्स्ट के रूप में खोलें</target>
         <note>The title of the action app.dependencyMap.diagramText: the class diagram's .cd file opened in the editor as its XML.</note>
       </trans-unit>
+      <trans-unit id="InstallGodot">
+        <source>Install Godot…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot इंस्टॉल करें…</target>
+        <note>The title of the action app.godot.install, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

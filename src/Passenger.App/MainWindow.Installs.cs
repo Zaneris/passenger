@@ -12,7 +12,8 @@ public partial class MainWindow
     /// asked for it; false where no install mends it, an agent asked, or that install cannot run here.</summary>
     private bool OfferInstall(Words why, string refused, ActionContext context)
     {
-        if (context.ByAgent || Refusals.MendedBy(why) is not { } install || actions![refused] is not { } action || actions[install] is not { } installing)
+        // An action asked for again once its install was done is refused as it is: the install is not offered twice.
+        if (context.ByAgent || context.Mending is not null || Refusals.MendedBy(why) is not { } install || actions![refused] is not { } action || actions[install] is not { } installing)
         {
             return false;
         }
@@ -38,7 +39,7 @@ public partial class MainWindow
     {
         if (await InstalledAsync(install, mending))
         {
-            awaitingMend = (refused, context, install, Deadline.In(MendTakenUpLimit));
+            awaitingMend = (refused, context.ToMend(mending.Mending!), install, Deadline.In(MendTakenUpLimit));
             FollowMended();
         }
     }
@@ -78,6 +79,16 @@ public partial class MainWindow
         }
         await heard.DoneAsync(CancellationToken.None);
         return heard.Outcome is (false, _);
+    }
+
+    /// <summary>A start of Run's or Debug's whose refusal, met partway (no Godot found as its plan is made), offers the
+    /// install that mends it, as a refusal before it does (<see cref="Request"/>).</summary>
+    private async Task OfferingInstallAsync(Task<Words?> start, string action, ActionContext context)
+    {
+        if (await start is { } why)
+        {
+            OfferInstall(why, action, context);
+        }
     }
 
     /// <summary>An install's question as it asks it here: where it was asked to mend a refusal, why first and that the action

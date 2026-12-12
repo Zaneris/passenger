@@ -12,9 +12,6 @@ namespace Passenger.Core;
 /// already kept as it is, and run once. An SDK that does not get that far is taken out again.</summary>
 public static partial class DotnetInstall
 {
-    /// <summary>How long a download may go without a byte before it is given up.</summary>
-    private static readonly TimeSpan Stall = TimeSpan.FromSeconds(60);
-
     private static readonly HttpClient Http = OutboundHttp.Client(Timeout.InfiniteTimeSpan, most: 64 * 1024 * 1024);
 
     /// <summary>A test's stand-in for <see cref="Folder"/>; null for the person's own.</summary>
@@ -114,59 +111,20 @@ public static partial class DotnetInstall
     private static async Task<string> DownloadAsync(SdkDownload sdk, string path, Action<Words> stage, CancellationToken cancel)
     {
         stage(Downloading(sdk.Version));
-        using IncrementalHash sha512 = IncrementalHash.CreateHash(HashAlgorithmName.SHA512);
         try
         {
-            using HttpRequestMessage request = OutboundHttp.Request(HttpMethod.Get, sdk.Url);
-            using HttpResponseMessage response = await Stalling(cancel, token => Http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token)).ConfigureAwait(false);
-            if (response.RequestMessage?.RequestUri is { } landed && !WebAddress.Secure(landed))
-            {
-                throw new DotnetInstallFailed(SentOn(sdk.Version, landed.ToString()));
-            }
-            if (!response.IsSuccessStatusCode)
-            {
-                throw new DotnetInstallFailed(NotDownloadedAnswered(sdk.Version, sdk.Url.ToString(), ((int)response.StatusCode).ToString(CultureInfo.InvariantCulture), response.ReasonPhrase ?? string.Empty));
-            }
-            long? length = response.Content.Headers.ContentLength;
-            await using Stream body = await response.Content.ReadAsStreamAsync(cancel).ConfigureAwait(false);
-            await using FileStream file = new(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, useAsync: true);
-            byte[] buffer = new byte[81920];
-            long done = 0;
-            long said = -1;
-            while (await Stalling(cancel, token => body.ReadAsync(buffer, token).AsTask()).ConfigureAwait(false) is var read and > 0)
-            {
-                sha512.AppendData(buffer, 0, read);
-                await file.WriteAsync(buffer.AsMemory(0, read), cancel).ConfigureAwait(false);
-                done += read;
-                if (done / Megabyte != said)
-                {
-                    said = done / Megabyte;
-                    stage(length is > 0 ? DownloadingOf(sdk.Version, Sizes.Words(done), Sizes.Words(length.Value)) : DownloadingSoFar(sdk.Version, Sizes.Words(done)));
-                }
-            }
+            return await CheckedDownload.ToFileAsync(Http, sdk.Url, path,
+                (done, length) => stage(length is { } whole ? DownloadingOf(sdk.Version, Sizes.Words(done), Sizes.Words(whole)) : DownloadingSoFar(sdk.Version, Sizes.Words(done))), cancel).ConfigureAwait(false);
         }
-        catch (HttpRequestException error)
+        catch (DownloadFailed failed)
         {
-            throw new DotnetInstallFailed(NotDownloaded(sdk.Version, SystemFailures.Of(error)), error);
-        }
-        return Convert.ToHexStringLower(sha512.GetHashAndReset());
-    }
-
-    /// <summary>How far a download goes between the stages that say it.</summary>
-    private const long Megabyte = 1024 * 1024;
-
-    /// <summary>A step of a download, given up when no byte comes for <see cref="Stall"/>.</summary>
-    private static async Task<T> Stalling<T>(CancellationToken cancel, Func<CancellationToken, Task<T>> step)
-    {
-        using CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(cancel);
-        limit.CancelAfter(Stall);
-        try
-        {
-            return await step(limit.Token).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
-        {
-            throw new DotnetInstallFailed(Stalled(Durations.Words(Stall)));
+            throw new DotnetInstallFailed(failed switch
+            {
+                { LandedOn: { } landed } => SentOn(sdk.Version, landed.ToString()),
+                { Status: { } status } => NotDownloadedAnswered(sdk.Version, sdk.Url.ToString(), status.ToString(CultureInfo.InvariantCulture), failed.Reason),
+                { Stalled: true } => Stalled(Durations.Words(CheckedDownload.Stall)),
+                _ => NotDownloaded(sdk.Version, SystemFailures.Of(failed.InnerException ?? failed)),
+            }, failed);
         }
     }
 
