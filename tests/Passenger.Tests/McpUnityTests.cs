@@ -85,7 +85,7 @@ public sealed class McpUnityTests : McpRig
         string project = PathNames.Canonical(TestFolders.Create("unity-mcp-own-"));
         try
         {
-            TestFolders.Write(project, UnityProject.VersionFile, "m_EditorVersion: 7000.0.0a23\n");
+            TestFolders.Write(project, UnityProject.VersionFile, $"m_EditorVersion: {SupportedVersions.Unity.Tested}\n");
             string kit = WriteKit(project);
             string own = TestFolders.Write(project, "Assembly-CSharp.csproj", $"""
                 <Project Sdk="Microsoft.NET.Sdk">
@@ -131,7 +131,7 @@ public sealed class McpUnityTests : McpRig
         string project = Path.Combine(outer, "Game");
         try
         {
-            TestFolders.Write(project, UnityProject.VersionFile, "m_EditorVersion: 7000.0.0a23\n");
+            TestFolders.Write(project, UnityProject.VersionFile, $"m_EditorVersion: {SupportedVersions.Unity.Tested}\n");
             WriteKit(project);
             string own = TestFolders.Write(project, "Assets/Assembly-CSharp.gen.csproj", $$"""
                 <Project Sdk="Microsoft.NET.Sdk">
@@ -210,7 +210,7 @@ public sealed class McpUnityTests : McpRig
         {
             Directory.CreateDirectory(Path.Combine(project, UnityProject.Assets, "Scripts"));
             Directory.CreateDirectory(Path.Combine(project, UnityProject.Packages));
-            TestFolders.Write(project, UnityProject.VersionFile, "m_EditorVersion: 7000.0.0a22\n");
+            TestFolders.Write(project, UnityProject.VersionFile, $"m_EditorVersion: {SupportedVersions.Unity.Tested}\n");
             string mover = TestFolders.Write(project, "Assets/Scripts/Mover.cs", "using UnityEngine;\n\npublic class Mover : MonoBehaviour\n{\n    public int Frames;\n}\n");
             string game = Path.Combine(project, "Game");
             TestFolders.Write(game, "project.godot", "config_version=5\n\n[application]\n\nconfig/name=\"Ticker\"\n");
@@ -335,7 +335,7 @@ public sealed class McpUnityTests : McpRig
         try
         {
             Directory.CreateDirectory(Path.Combine(project, UnityProject.Assets));
-            TestFolders.Write(project, UnityProject.VersionFile, "m_EditorVersion: 7000.0.0a22\n");
+            TestFolders.Write(project, UnityProject.VersionFile, $"m_EditorVersion: {SupportedVersions.Unity.Tested}\n");
             // Where the engines' plugins look for the person's state with this home, as an editor started with no PASSENGER_SETTINGS does.
             (string persons, Dictionary<string, string?> asPersons) = PersonsStateIn(home);
             await using McpClient client = await Start(["--mcp", project], languageServer: false, environment: asPersons);

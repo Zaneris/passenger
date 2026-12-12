@@ -87,7 +87,7 @@ internal sealed class UnityEditorStandIn : IDisposable, IAsyncDisposable
         {
             ["folder"] = project,
             ["editor"] = 1,
-            ["unity"] = "7000.0.0a22",
+            ["unity"] = SupportedVersions.Unity.Tested,
             ["package"] = 1,
             ["playing"] = playing,
             ["paused"] = false,

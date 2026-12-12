@@ -47,8 +47,9 @@ public sealed class JsonSchemas(Func<bool> download)
     public static string YamlPreload => Path.Combine(WebLanguages.Carried, "passenger", "yaml-schemas.mjs");
 
     /// <summary>The Node.js the YAML server's preload runs on, beside what the server's package needs: one with
-    /// <c>module.registerHooks</c>.</summary>
-    public const string YamlPreloadNode = "^22.15.0 || >=23.5.0";
+    /// <c>module.registerHooks</c>, as npm writes a range, from the first of each line on (^22.15.0 || &gt;=23.5.0).</summary>
+    public static string YamlPreloadNode { get; } = string.Join(" || ", SupportedVersions.Node.Least.Yaml.Select(
+        (least, index) => (index < SupportedVersions.Node.Least.Yaml.Count - 1 ? "^" : ">=") + least));
 
     /// <summary>The globs compose files take the Compose specification's schema by (<see cref="Containers.ComposeFiles.SchemaGlobs"/>).</summary>
     public static readonly string[] ComposeFiles = [.. Containers.ComposeFiles.SchemaGlobs];

@@ -10,14 +10,15 @@ using Passenger.Workspace.GodotShader;
 namespace Passenger.Tests;
 
 /// <summary>Passenger's ports of Godot held to Godot itself: GDScripts, shaders and binary scenes made at random from a seed,
-/// each read by Passenger and by a headless Godot 4.7 or 4.8, whose errors and readings must be Passenger's, in the same words on the same
-/// lines. A difference is cut down a line at a time to the smallest text still differing and named with its seed; what differs
-/// on purpose is listed with why. Without either Godot the test skips saying why.</summary>
+/// each read by Passenger and by a headless Godot of a line Passenger is tested on, whose errors and readings must be
+/// Passenger's, in the same words on the same lines. A difference is cut down a line at a time to the smallest text still
+/// differing and named with its seed; what differs on purpose is listed with why. Without such a Godot the test skips
+/// saying why.</summary>
 [Collection(Beside.Name)]
 public sealed partial class GodotDifferentialTests
 {
-    /// <summary>The Godots the tests are written for: CI's, and the 4.8 Passenger's ports follow.</summary>
-    private static readonly string[] Pinned = ["4.7", "4.8"];
+    /// <summary>The Godots the tests are written for: the lines Passenger is tested on, CI's among them.</summary>
+    private static IReadOnlyList<string> Pinned => SupportedVersions.Godot.Tested;
 
     private const int Seed = 2095;
 

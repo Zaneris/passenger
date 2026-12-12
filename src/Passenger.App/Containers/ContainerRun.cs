@@ -858,11 +858,11 @@ public static class ContainerPlans
         return written;
     }
 
-    /// <summary>Whether Compose takes YAML's <c>!override</c> tag (2.24 and later), which puts a list in place of the file's
-    /// rather than beside it.</summary>
+    /// <summary>Whether Compose takes YAML's <c>!override</c> tag (<see cref="SupportedVersions.Compose.Least"/> and later),
+    /// which puts a list in place of the file's rather than beside it.</summary>
     private static bool Overrides(string? composeVersion) =>
         composeVersion is { } said && Version.TryParse(new string([.. said.TrimStart('v').TakeWhile(c => char.IsAsciiDigit(c) || c == '.')]), out Version? version)
-        && version >= new Version(2, 24);
+        && version >= Version.Parse(SupportedVersions.Compose.Least);
 
     private static void WriteJson(string path, JsonObject json, bool overriding = false)
     {

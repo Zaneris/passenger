@@ -1,14 +1,14 @@
 #!/bin/sh
-# The Vim that VimTests compares Vim mode with, built from Vim's own release at the tag below into
-# artifacts/vim/<version>/, where the test finds it: plain features, no GUI, no X, nothing installed outside the checkout.
-# Vim tags a patch most days: the tag is the newest when it moves.
-# It needs a C compiler, make, curl and ncurses' headers.
+# The Vim that VimTests compares Vim mode with, built from Vim's own release at the tag tools/supported-versions.json
+# names into artifacts/vim/<version>/, where the test finds it: plain features, no GUI, no X, nothing installed outside
+# the checkout. Vim tags a patch most days: the tag is the newest when it moves.
+# It needs a C compiler, make, curl, python3 and ncurses' headers.
 #   tools/vim.sh
 set -eu
 . "$(dirname "$0")/release-common.sh"
 cd "$(checkout_root)"
 
-version=9.2.1514
+version=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["vim"]["tested"])' tools/supported-versions.json)
 out="$PWD/artifacts/vim/$version"
 if [ -x "$out/bin/vim" ]; then
     echo "$out/bin/vim is built"

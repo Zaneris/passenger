@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Every pin of the repository read where it lives, against the newest release on the channel it follows, asked of its
-maker's own data: nuget.org, npm, crates.io and Unity's registry for packages, GitHub for actions, Vim, Docker and Godot,
-.NET's, Node.js's and Unity's release indexes, each image's registry, Google's Android repository and Rust's channel. A
-pre-release pin is said to have left its channel once its line is released. tools/versions.json holds the holds (why, the
+"""Every pin of the repository read where it lives (a supported program's in tools/supported-versions.json), against the
+newest release on the channel it follows, asked of its maker's own data: nuget.org, npm, crates.io and Unity's registry,
+GitHub for actions, Vim, Docker and Godot, .NET's, Node.js's and Unity's release indexes, each image's registry, Google's
+Android repository and Rust's channel. A pre-release pin is said to have left its channel once its line is released. tools/versions.json holds the holds (why, the
 day last reasoned, which --check takes for 60 days, and the version held below, the line followed or the pin gone with)
 and the upstream fixes the repository waits on, each said as it ships; each ecosystem's advisories are asked of every
 pinned version, which --check fails on through any hold (#3002).
@@ -172,45 +172,54 @@ def action_pins():
     return pins
 
 
+SUPPORTED = "tools/supported-versions.json"
+
+# How each program's channel is followed: the source asked, given the program's file entry.
+CHANNELS = {
+    ("godot", "stable"): lambda entry: ("godot",),
+    ("unity", "alpha"): lambda entry: ("unity-editor", entry["tested"].split(".")[0]),
+    ("vim", "tag"): lambda entry: ("github-tag", "vim/vim", r"v(\d+\.\d+\.\d+)"),
+    ("node", "lts"): lambda entry: ("node",),
+}
+
+
 def program_pins():
-    """The programs Passenger supports or its tests run, as Passenger, its tests, the site and the README name them: each
-    on the channel it follows. The one place they are read."""
-    pins = []
-    workflow = ".github/workflows/test.yml"
-    text = read(workflow)
-    godot = re.search(r"releases/download/([\w.]+-\w+)/", text)
-    pins.append(Pin("godot:CI's Godot", godot.group(1), f"{workflow}:{line_of(text, godot.start())}", ("godot",)))
-    android = re.search(r"system-images;android-([\d.]+);", text)
-    pins.append(Pin("android:platform", android.group(1), f"{workflow}:{line_of(text, android.start())}", ("android",)))
-    xcode = re.search(r"'xcode-(\d+)'", text)
-    pins.append(Pin("xcode:CI's image", xcode.group(1), f"{workflow}:{line_of(text, xcode.start())}", None, "unchecked",
-                    "Apple publishes no release data a program can read; the runner image's label names its Xcode"))
+    """The programs Passenger supports or its tests run, from tools/supported-versions.json, where each is written once
+    (#3003), each on the channel the file says it follows (a channel the tool does not know is said unread); and a README
+    or site sentence naming .NET's pre-release."""
+    text = read(SUPPORTED)
+    data = json.loads(text)
+
+    def place(*keys):
+        at = 0
+        for key in keys:
+            at = text.index(f'"{key}"', at)
+        return f"{SUPPORTED}:{line_of(text, at)}"
+
+    def follow(program):
+        entry = data[program]
+        asks = CHANNELS.get((program, entry.get("channel")))
+        return asks(entry) if asks else ("channel", program, entry.get("channel"))
+
+    godot = data["godot"]
+    pins = [Pin("godot:CI's Godot", godot["ci"]["release"], place("godot", "ci", "release"), follow("godot")),
+            Pin("godot:newest line tested", max(godot["tested"], key=version_key), place("godot", "tested"), ("godot-line",)),
+            Pin("unity:tests' editor", data["unity"]["tested"], place("unity", "tested"), follow("unity")),
+            Pin("vim:VimTests' Vim", data["vim"]["tested"], place("vim", "tested"), follow("vim")),
+            Pin("android:platform", data["android"]["platform"], place("android", "platform"), ("android",)),
+            Pin("xcode:CI's image", data["xcode"]["ci"], place("xcode", "ci"), None, "unchecked",
+                "Apple publishes no release data a program can read; the runner image's label names its Xcode")]
+    node = data["node"]["least"]
+    pins.append(Pin("node:YAML preload least", node["yaml"][0], place("node", "least", "yaml"), follow("node"), "minimum"))
+    pins.append(Pin("node:TypeScript least", node["typescript"], place("node", "least", "typescript"), follow("node"), "minimum"))
+    pins.append(Pin("nuget:Microsoft.Maui.Controls least", data["maui"]["least"], place("maui", "least"),
+                    ("nuget", "Microsoft.Maui.Controls"), "minimum"))
+    pins.append(Pin("compose:least", data["compose"]["least"], place("compose", "least"), ("github-release", "docker/compose"), "minimum"))
     pins.append(Pin("godot:port's commit", fetched.GODOT_COMMIT, "tools/fetched.py", ("godot-commit",)))
-    vim = re.search(r"^version=([\d.]+)$", read("tools", "vim.sh"), re.M)
-    pins.append(Pin("vim:VimTests' Vim", vim.group(1), "tools/vim.sh", ("github-tag", "vim/vim", r"v(\d+\.\d+\.\d+)")))
-    # The window tests' editors, as a Unity project or the stand-in names them (the unit tests' orderings name others).
-    unity = sorted({m for path in tracked("tests/Passenger.Tests/*Unity*.cs", "tests/Passenger.Tests/*/*Unity*.cs", "tests/Passenger.Tests/ExplorerFilesTests.cs")
-                    for m in re.findall(r"\b(7000\.\d+\.\d+[ab]\d+)\b", read(path))}, key=unity_key)
-    if unity:
-        pins.append(Pin("unity:tests' editor", unity[-1], "tests (Unity's)", ("unity-editor", "7000")))
     for path in ["README.md"] + tracked("site-src/src/pages-written/*.svelte"):
         text = read(path)
-        for match in re.finditer(r"Godot (\d+\.\d+(?:\.\d+)?)(?:'s| and (\d+\.\d+)'s) (betas?|release candidates?|RCs?|alphas?|previews?)", text):
-            line = match.group(2) or match.group(1)
-            pins.append(Pin(f"godot:wording [{path}]", f"{line}-{match.group(3)}", f"{path}:{line_of(text, match.start())}", ("godot",)))
         for match in re.finditer(r"\.NET (\d+)(?:'s)? (previews?|release candidates?)", text):
             pins.append(Pin(f"dotnet:wording [{path}]", f"{match.group(1)}.0-{match.group(2)}", f"{path}:{line_of(text, match.start())}", ("dotnet-sdk", match.group(1) + ".0")))
-    site = "site-src/src/pages-written/index.svelte"
-    for match in re.finditer(r"Node\.js (\d+\.\d+(?:\.\d+)?) or later", read(site)):
-        pins.append(Pin("node:least", match.group(1), site, ("node",), "minimum"))
-    preload = re.search(r'YamlPreloadNode = "\^([\d.]+)', read("src", "Passenger.App", "Web", "JsonSchemas.cs"))
-    pins.append(Pin("node:YAML preload least", preload.group(1), "src/Passenger.App/Web/JsonSchemas.cs", ("node",), "minimum"))
-    maui = re.search(r"FirstSettingExtensions = new\((\d+), (\d+), (\d+)\)", read("src", "Passenger.Xaml", "Dialects", "MauiDialect.cs"))
-    pins.append(Pin("nuget:Microsoft.Maui.Controls least", ".".join(maui.groups()), "src/Passenger.Xaml/Dialects/MauiDialect.cs",
-                    ("nuget", "Microsoft.Maui.Controls"), "minimum"))
-    compose = re.search(r"version >= new Version\((\d+), (\d+)\)", read("src", "Passenger.App", "Containers", "ContainerRun.cs"))
-    pins.append(Pin("compose:least", ".".join(compose.groups()), "src/Passenger.App/Containers/ContainerRun.cs",
-                    ("github-release", "docker/compose"), "minimum"))
     return pins
 
 
@@ -371,6 +380,8 @@ def asked(pin):
         return max((t.group(1) for t in tags if t), key=version_key), ""
     if source == "godot":
         return godot(pin.pinned)
+    if source == "godot-line":
+        return ".".join(godot("0-stable")[0].split("-")[0].split(".")[:2]), ""
     if source == "godot-commit":
         tag = godot("0-stable")[0]
         ref = github(f"repos/godotengine/godot/git/ref/tags/{tag}")["object"]
@@ -408,6 +419,8 @@ def asked(pin):
         return max(lts, key=version_key), "the newest long-term release"
     if source == "android":
         return android_platform(), ""
+    if source == "channel":
+        raise ValueError(f"{pin.ask[1]} follows the channel {pin.ask[2]}, which the tool does not know (versions.py's CHANNELS)")
     if source == "rust":
         channel_text = fetched.answer("https://static.rust-lang.org/dist/channel-rust-stable.toml", AGENT).decode("utf-8")
         return re.search(r'\[pkg\.rustc\]\nversion = "([\d.]+)', channel_text).group(1), ""

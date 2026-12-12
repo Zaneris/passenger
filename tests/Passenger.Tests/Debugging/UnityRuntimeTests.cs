@@ -116,7 +116,7 @@ public class UnityRuntimeTests(ITestOutputHelper testOutputHelper)
         Directory.CreateDirectory(Path.GetDirectoryName(editor)!);
         File.Copy(host, editor);
         string project = Path.Combine(folder, "Probe");
-        TestFolders.Write(project, Passenger.Workspace.UnityProject.VersionFile, "m_EditorVersion: 7000.0.0a22\n");
+        TestFolders.Write(project, Passenger.Workspace.UnityProject.VersionFile, $"m_EditorVersion: {SupportedVersions.Unity.Tested}\n");
         Directory.CreateDirectory(Path.Combine(project, Passenger.Workspace.UnityProject.Assets));
         ProcessStartInfo start = ChildProcesses.Command(editor, [Path.Combine(runtime, "native"), Path.Combine(runtime, "lib"), Debuggees.Program("DebuggableConsoleApp"),
             UnityPrograms.ProjectFlag, project]);

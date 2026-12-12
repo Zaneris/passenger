@@ -55,9 +55,9 @@ public sealed class MauiDialect : XamlDialect
     public override bool MakesClasses => true;
 
     /// <summary>The first MAUI whose source generator sets a C# extension property.</summary>
-    private static readonly Version FirstSettingExtensions = new(11, 0, 20);
+    private static readonly Version FirstSettingExtensions = Version.Parse(SupportedVersions.Maui.Least);
 
-    /// <summary>As its source generator does where a project's restore resolves MAUI 11.0.20 or a newer one, or names none (a
+    /// <summary>As its source generator does where a project's restore resolves <see cref="FirstSettingExtensions"/> or a newer one, or names none (a
     /// project not yet restored, MAUI's own built from source), as the newest does; XamlC and the loader a page reads its
     /// XAML with as it runs set none.</summary>
     public override bool SetsExtensionProperties(ProjectInputs project) => VersionOf(project) is not { } version || version >= FirstSettingExtensions;

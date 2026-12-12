@@ -36,7 +36,7 @@ public sealed class MauiXamlTests
         ("a csharp extension property is set only where the project resolves a maui whose generator sets one", () => Cases.Each<(string?, bool)>(
         [
             ("11.0.10", false),
-            ("11.0.20", true),
+            (SupportedVersions.Maui.Least, true),
             ("12.0.0-preview.1.26101.3", true),
             (null, true),
         ], row => A_csharp_extension_property_is_set_only_where_the_project_resolves_a_maui_whose_generator_sets_one(row.Item1, row.Item2))));

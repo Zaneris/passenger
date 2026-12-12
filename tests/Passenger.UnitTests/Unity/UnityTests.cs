@@ -220,7 +220,7 @@ public sealed class UnityTests : IDisposable
     private Task A_program_is_told_as_Unitys_editor_on_its_project_or_a_player_by_its_executables_layout()
     {
         string project = Path.Combine(root, "Games", "Probe");
-        string editor = Executable(OperatingSystem.IsMacOS() ? "Hub/7000.0.0a22/Unity.app/Contents/MacOS/Unity" : "Hub/7000.0.0a22/Editor/Unity");
+        string editor = Executable(OperatingSystem.IsMacOS() ? $"Hub/{SupportedVersions.Unity.Tested}/Unity.app/Contents/MacOS/Unity" : $"Hub/{SupportedVersions.Unity.Tested}/Editor/Unity");
         if (!OperatingSystem.IsMacOS())
         {
             Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(editor)!, "Data"));
@@ -274,7 +274,7 @@ public sealed class UnityTests : IDisposable
             File.SetLastWriteTimeUtc(Path.Combine(data, file), then.AddMinutes(minutes));
         }
         Assert.True(UnityProject.CompiledAs(project) == "Release", $"The editor's code compiled last in Release was read as compiled in {UnityProject.CompiledAs(project) ?? "none"}");
-        File.WriteAllText(Path.Combine(Directory.CreateDirectory(Path.Combine(project, "ProjectSettings")).FullName, "ProjectVersion.txt"), "m_EditorVersion: 7000.0.0a23\n");
+        File.WriteAllText(Path.Combine(Directory.CreateDirectory(Path.Combine(project, "ProjectSettings")).FullName, "ProjectVersion.txt"), $"m_EditorVersion: {SupportedVersions.Unity.Tested}\n");
         File.WriteAllText(Path.Combine(Directory.CreateDirectory(Path.Combine(project, UnityProject.Assets)).FullName, "Assembly-CSharp.gen.csproj"), "<Project Sdk=\"Microsoft.NET.Sdk\" />\n");
         File.WriteAllText(Path.Combine(project, "Compiled.slnx"), "<Solution>\n  <Project Path=\"Assets/Assembly-CSharp.gen.csproj\" />\n</Solution>\n");
         foreach ((string read, WorkspaceModel? model) in ((string, WorkspaceModel?)[])[("the window's read of its solution", WorkspaceModel.ReadSolution(project)), ("the walk begun ahead of its window", WorkspaceModel.Read(project))])
@@ -292,13 +292,14 @@ public sealed class UnityTests : IDisposable
         string project = Path.Combine(root, "Probe");
         Directory.CreateDirectory(Path.Combine(project, "Assets", "Scripts"));
         Directory.CreateDirectory(Path.Combine(project, "ProjectSettings"));
-        File.WriteAllText(Path.Combine(project, UnityProject.VersionFile), "m_EditorVersion: 7000.0.0a22\r\nm_EditorVersionWithRevision: 7000.0.0a22 (dbac4d68c4de)\r\n");
+        File.WriteAllText(Path.Combine(project, UnityProject.VersionFile), $"m_EditorVersion: {SupportedVersions.Unity.Tested}\r\nm_EditorVersionWithRevision: {SupportedVersions.Unity.Tested} (dbac4d68c4de)\r\n");
         Directory.CreateDirectory(Path.Combine(root, "Elsewhere"));
 
         Assert.True(UnityProject.Of(Path.Combine(project, "Assets", "Scripts")) is { } found && PathNames.Same(found, project),
             $"A folder of {project}'s Assets was found in {UnityProject.Of(Path.Combine(project, "Assets", "Scripts")) ?? "no Unity project"}");
         Assert.True(UnityProject.Of(Path.Combine(root, "Elsewhere")) is null, "A folder of no Unity project was found in one");
-        Assert.True(UnityProject.EditorVersion(project) == "7000.0.0a22", $"{project}'s editor version read as {UnityProject.EditorVersion(project) ?? "none"}, not 7000.0.0a22");
+        Assert.True(UnityProject.EditorVersion(project) == SupportedVersions.Unity.Tested,
+            $"{project}'s editor version read as {UnityProject.EditorVersion(project) ?? "none"}, not {SupportedVersions.Unity.Tested}");
         Assert.True(UnityProject.OwnFolders(project).SequenceEqual([Path.Combine(project, "Assets"), Path.Combine(project, "Packages")]),
             $"{project}'s own folders are {string.Join(", ", UnityProject.OwnFolders(project))}, not its Assets and Packages, so Just My Code takes others' code");
         return Task.CompletedTask;

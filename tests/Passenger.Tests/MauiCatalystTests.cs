@@ -529,7 +529,7 @@ public sealed class MauiCatalystTests : McpRig
     }
 
     /// <summary>A static class of a C# extension block in a namespace the app maps to MAUI's own: a Label's width by a name
-    /// of its own, which MAUI's generator sets from 11.0.20.</summary>
+    /// of its own, which MAUI's generator sets from <see cref="SupportedVersions.Maui.Least"/>.</summary>
     private const string LabelExtensions = """
         [assembly: XmlnsDefinition("http://schemas.microsoft.com/dotnet/2021/maui", "MauiApp1.Extensions")]
 

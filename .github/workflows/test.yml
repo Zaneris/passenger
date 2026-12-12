@@ -113,6 +113,26 @@ jobs:
         with:
           fetch-depth: 0
 
+      # The versions of the programs the tests run, from tools/supported-versions.json, where each is written once: the
+      # Vim, the Godot release with this system's download's SHA-512, and the Android platform the steps below set up.
+      - name: The supported versions
+        id: supported
+        run: |
+          python=python3
+          [ "$RUNNER_OS" != Windows ] || python=python
+          case "$RUNNER_OS-$RUNNER_ARCH" in
+            Linux-*) system=linux-x64 ;;
+            Windows-*) system=win-x64 ;;
+            macOS-X64) system=osx-x64 ;;
+            *) system=osx-arm64 ;;
+          esac
+          "$python" -I -c 'import json, sys
+          read = json.load(open(sys.argv[1], encoding="utf-8"))
+          print("vim=" + read["vim"]["tested"])
+          print("godot=" + read["godot"]["ci"]["release"])
+          print("godot-sha512=" + read["godot"]["ci"]["sha512"][sys.argv[2]])
+          print("android=" + read["android"]["platform"])' tools/supported-versions.json "$system" | tee -a "$GITHUB_OUTPUT"
+
       # A 32-bit .NET of global.json's SDK, whose Desktop Runtime the designer of a form built for x86 runs on
       # (WinFormsDesignerTests): beside the runner's own, before it is set up, so the runner's stays the one on the PATH.
       # A failure here only has that step skip, saying why.
@@ -183,7 +203,7 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: artifacts/vim
-          key: vim-${{ hashFiles('tools/vim.sh') }}-${{ matrix.os }}-${{ runner.arch }}
+          key: vim-${{ steps.supported.outputs.vim }}-${{ hashFiles('tools/vim.sh') }}-${{ matrix.os }}-${{ runner.arch }}
 
       - name: Build the tests' Vim
         if: runner.os == 'Linux' && steps.vim.outputs.cache-hit != 'true'
@@ -249,14 +269,15 @@ jobs:
             tools/debug-relay.sh apple
           fi
 
-      # An emulator of Android 37 on Linux, KVM being the runner's own, started to boot while the solution builds, which
-      # the Android tests run on (ANDROID_SERIAL); its AVD where ANDROID_AVD_HOME names, which avdmanager, the emulator
-      # and the tests all read, as on the runner avdmanager otherwise writes where the emulator never looks.
+      # An emulator of the Android platform tools/supported-versions.json names, on Linux, KVM being the runner's own,
+      # started to boot while the solution builds, which the Android tests run on (ANDROID_SERIAL); its AVD where
+      # ANDROID_AVD_HOME names, which avdmanager, the emulator and the tests all read, as on the runner avdmanager
+      # otherwise writes where the emulator never looks.
       - name: An Android emulator
         if: env.MOBILE == 'true' && runner.os == 'Linux'
         continue-on-error: true
         env:
-          IMAGE: system-images;android-37.0;default;x86_64
+          IMAGE: system-images;android-${{ steps.supported.outputs.android }};default;x86_64
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules
@@ -440,16 +461,17 @@ jobs:
           echo "shard=$number" >> "$GITHUB_OUTPUT"
           echo "label=Report, $NAME, shard $number of $REPORT_SHARDS, after the gate's shard $SHARD" >> "$GITHUB_OUTPUT"
 
-      # Godot 4's .NET build at the version the Godot tests are written for, which the report lane's tests are given as
-      # GODOT (the gate's are not): fetched from Godot's release, its SHA-512 checked against what Godot publishes for it,
-      # and kept in the cache for the next run. A failure here only has the Godot tests skip, saying why.
+      # Godot 4's .NET build at the release tools/supported-versions.json names for CI, which the report lane's tests are
+      # given as GODOT (the gate's are not): fetched from Godot's release, its SHA-512 checked against the file's, which
+      # Godot publishes for it, and kept in the cache for the next run. A failure here only has the Godot tests skip,
+      # saying why.
       - name: Restore cached Godot
         id: godot-cache
         if: inputs.report
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/godot.zip
-          key: godot-4.8-${{ runner.os }}-${{ runner.arch }}
+          key: godot-${{ steps.supported.outputs.godot }}-${{ runner.os }}-${{ runner.arch }}
 
       - name: Godot
         id: godot
@@ -458,6 +480,8 @@ jobs:
         env:
           ZIP: ${{ runner.temp }}/godot.zip
           FOLDER: ${{ runner.temp }}/godot
+          RELEASE: ${{ steps.supported.outputs.godot }}
+          SUM: ${{ steps.supported.outputs.godot-sha512 }}
         run: |
           python=python3
           if [ "$RUNNER_OS" = Windows ]; then
@@ -465,21 +489,17 @@ jobs:
             python=python ZIP=$(cygpath -m "$ZIP") FOLDER=$(cygpath -m "$FOLDER")
           fi
           case "$RUNNER_OS" in
-            Linux) file=Godot_v4.8-stable_mono_linux_x86_64.zip program='*/Godot_v*_mono_linux.x86_64'
-              sum=1f1c74707951bb597000bdeaabf5b2ce3df30db558abb5c6a8acd626893bd2cce17b53bca544e1f5ef7431e24670195220e77c236cf4c6eb84e07b0dd337ca6c ;;
-            Windows) file=Godot_v4.8-stable_mono_win64.zip program='*/Godot_v*_mono_win64.exe'
-              sum=949d5e8cb5c6e59d6c62ba925e41eb944500a11f5bf3f1959bfc6adf7b416b61229814de9a9ab6f834f40db6324c7a7dd76c16bdd631a7829d1e128c234fca79 ;;
+            Linux) file=Godot_v${RELEASE}_mono_linux_x86_64.zip program='*/Godot_v*_mono_linux.x86_64' ;;
+            Windows) file=Godot_v${RELEASE}_mono_win64.zip program='*/Godot_v*_mono_win64.exe' ;;
             macOS) if [ "$RUNNER_ARCH" = X64 ]; then
-                file=Godot_v4.8-stable_mono_macos.x86_64.zip
-                sum=8ccd66d914261b497b1c8d763cac8e622ff9acf8731c470d6160e2c56c8b960449df8b710374200084f2cfd4424c1f63d87183e7919709c2a4df825a7e48c496
+                file=Godot_v${RELEASE}_mono_macos.x86_64.zip
               else
-                file=Godot_v4.8-stable_mono_macos.arm64.zip
-                sum=bc0f45b37ae5ba971d2d679f6094801ed7dce044e8fe83d09079fc2d4ab5b0263a22b642e5a55c57ba5922b18028d0e52f60c13b9355bbcd8de11cf65961ef11
+                file=Godot_v${RELEASE}_mono_macos.arm64.zip
               fi
               program='*.app' ;;
           esac
-          [ -f "$ZIP" ] || curl -fsSL --retry 3 -o "$ZIP" "https://github.com/godotengine/godot/releases/download/4.8-stable/$file"
-          "$python" -I -c 'import hashlib, sys; seen = hashlib.sha512(open(sys.argv[1], "rb").read()).hexdigest(); sys.exit(None if seen == sys.argv[2] else f"{sys.argv[3]} has the SHA-512 {seen}, not the release one")' "$ZIP" "$sum" "$file"
+          [ -f "$ZIP" ] || curl -fsSL --retry 3 -o "$ZIP" "https://github.com/godotengine/godot/releases/download/$RELEASE/$file"
+          "$python" -I -c 'import hashlib, sys; seen = hashlib.sha512(open(sys.argv[1], "rb").read()).hexdigest(); sys.exit(None if seen == sys.argv[2] else f"{sys.argv[3]} has the SHA-512 {seen}, not the release one")' "$ZIP" "$SUM" "$file"
           echo "saved=true" >> "$GITHUB_OUTPUT"
           # ditto keeps the app bundle as signed; Python reads a zip the same on Linux and Windows.
           if [ "$RUNNER_OS" = macOS ]; then

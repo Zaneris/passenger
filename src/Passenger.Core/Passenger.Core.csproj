@@ -17,4 +17,10 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Diagnostics.NETCore.Client" />
   </ItemGroup>
+
+  <ItemGroup>
+    <!-- The versions of the programs Passenger supports, written once there: SupportedVersions' constants. -->
+    <AdditionalFiles Include="../../tools/supported-versions.json" VersionsClass="SupportedVersions" />
+    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="VersionsClass" />
+  </ItemGroup>
 </Project>

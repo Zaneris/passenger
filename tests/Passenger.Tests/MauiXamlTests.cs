@@ -479,7 +479,7 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
         window.Close();
     }
 
-    /// <summary>A C# 14 extension property, which MAUI's source generator sets from 11.0.20 (#2919), its class in a namespace
+    /// <summary>A C# 14 extension property, which MAUI's source generator sets from <see cref="SupportedVersions.Maui.Least"/> (#2919), its class in a namespace
     /// the project maps to MAUI's own: set on the page's Label by its name alone, on a line of its own, it is marked with
     /// nothing once the server's check, which runs the generator over the page, has marked an expression naming nothing,
     /// completion offers it on a Label, and Go to Declaration leads to it.</summary>

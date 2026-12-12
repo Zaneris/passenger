@@ -229,18 +229,14 @@ public sealed partial class VimTests
     private static VimCase Folding(string[] lines, (int First, int Last)[] folds, int line, int column, string keys) =>
         new(lines, line, column, [new VimCommand(VimKeys.Written(keys), [])]) { Folds = folds };
 
-    /// <summary>The version of Vim compared with, as tools/vim.sh builds it: 9.2.1514, Vim 9.2 with patches 1 to 1514.</summary>
-    private static string Version { get; } = VimScriptVersion().Match(File.ReadAllText(Path.Combine(Debugging.Helpers.Debuggees.Root, "tools", "vim.sh")))
-        .Groups[1].Value;
-
-    [System.Text.RegularExpressions.GeneratedRegex(@"^version=(\d+\.\d+\.\d+)$", System.Text.RegularExpressions.RegexOptions.Multiline)]
-    private static partial System.Text.RegularExpressions.Regex VimScriptVersion();
+    /// <summary>The version of Vim compared with, as tools/vim.sh builds it: MAJOR.MINOR.PATCH, Vim MAJOR.MINOR with patches 1
+    /// to PATCH.</summary>
+    private static string Version => SupportedVersions.Vim.Tested;
 
     /// <summary>The Vim <see cref="VimVariable"/> names, else tools/vim.sh's build, where it is <see cref="Version"/>; the
     /// test skips otherwise, saying how to build it.</summary>
     private static async Task<string> PinnedVimAsync()
     {
-        Assert.True(Version.Length > 0, "tools/vim.sh names no version=MAJOR.MINOR.PATCH, so which Vim to compare with is unknown");
         string? named = Environment.GetEnvironmentVariable(VimVariable);
         string vim = string.IsNullOrEmpty(named) ? Path.Combine(Debugging.Helpers.Debuggees.Root, "artifacts", "vim", Version, "bin", "vim") : named;
         string build = $"just vim builds Vim {Version} into artifacts/vim/{Version}, or {VimVariable} names one";

@@ -312,4 +312,12 @@ internal static class Rules
         Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true);
+
+    public static readonly DiagnosticDescriptor VersionsUnread = new(
+        "PSG9005",
+        "A supported versions file is not read",
+        "{0}'s versions are not all in {1}: {2}",
+        Category,
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
 }

@@ -25,7 +25,7 @@ public sealed class UnityEditorLinkTests
         string project = PathNames.Canonical(TestFolders.Create("unity-link-"));
         Directory.CreateDirectory(Path.Combine(project, UnityProject.Assets, "Scripts"));
         Directory.CreateDirectory(Path.Combine(project, UnityProject.Packages));
-        TestFolders.Write(project, UnityProject.VersionFile, "m_EditorVersion: 7000.0.0a22\n");
+        TestFolders.Write(project, UnityProject.VersionFile, $"m_EditorVersion: {SupportedVersions.Unity.Tested}\n");
         TestFolders.Write(project, "Assets/Scripts/Mover.cs", "using UnityEngine;\n\npublic class Mover : MonoBehaviour\n{\n    private void Update()\n    {\n    }\n}\n");
         // A test assembly of the editor's as Unity's Visual Studio Editor package writes its project.
         TestFolders.Write(project, "Assets/Tests/Probe.Tests.asmdef", """{ "name": "Probe.Tests", "precompiledReferences": ["nunit.framework.dll"], "includePlatforms": ["Editor"] }""");

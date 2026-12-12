@@ -915,7 +915,7 @@ public sealed class ExplorerFilesTests : IDisposable
         string godot = PathNames.Canonical(TestFolders.Create("godot-companions-"));
         try
         {
-            TestFolders.Write(unity, "ProjectSettings/ProjectVersion.txt", "m_EditorVersion: 7000.0.0a22\n");
+            TestFolders.Write(unity, "ProjectSettings/ProjectVersion.txt", $"m_EditorVersion: {SupportedVersions.Unity.Tested}\n");
             string scripts = Path.Combine(unity, "Assets", "Scripts");
             string mover = TestFolders.Write(unity, "Assets/Scripts/Mover.cs", "public class Mover { }\n");
             TestFolders.Write(unity, "Assets/Scripts/Mover.cs.meta", Meta);

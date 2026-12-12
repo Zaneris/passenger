@@ -30,3 +30,4 @@ PSG9001 | Passenger | Error | ResourceKeys
 PSG9002 | Passenger | Error | StyleClassNames
 PSG9003 | Passenger | Error | WordsResources
 PSG9004 | Passenger | Error | WordsResources
+PSG9005 | Passenger | Error | SupportedVersionsClass

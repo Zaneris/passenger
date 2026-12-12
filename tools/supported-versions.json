@@ -1,0 +1,51 @@
+{
+  "$comment": "The versions of the programs Passenger supports and its tests run, written here alone (#3003): for each program the channel just versions follows it on, the versions tested and the least a feature takes. Passenger reads them as SupportedVersions' constants (Passenger.Analyzers' SupportedVersionsClass makes them in Passenger.Core), the tests through the same class, CI's workflows with python3, and the site's pages as they build (site-src's Version component); the README says them as text, which ToolsRulesTests holds to this file, as it fails on one written anywhere else. Why a version is held below a newer one is tools/versions.json's.",
+  "godot": {
+    "$comment": "Godot 4's .NET build: the lines Passenger is tested on (GodotDifferentialTests compares its ports with each), and the release CI's report lane runs the Godot tests on, each system's download with the SHA-512 Godot publishes for it.",
+    "channel": "stable",
+    "tested": ["4.7", "4.8"],
+    "ci": {
+      "release": "4.8-stable",
+      "sha512": {
+        "linux-x64": "1f1c74707951bb597000bdeaabf5b2ce3df30db558abb5c6a8acd626893bd2cce17b53bca544e1f5ef7431e24670195220e77c236cf4c6eb84e07b0dd337ca6c",
+        "win-x64": "949d5e8cb5c6e59d6c62ba925e41eb944500a11f5bf3f1959bfc6adf7b416b61229814de9a9ab6f834f40db6324c7a7dd76c16bdd631a7829d1e128c234fca79",
+        "osx-x64": "8ccd66d914261b497b1c8d763cac8e622ff9acf8731c470d6160e2c56c8b960449df8b710374200084f2cfd4424c1f63d87183e7919709c2a4df825a7e48c496",
+        "osx-arm64": "bc0f45b37ae5ba971d2d679f6094801ed7dce044e8fe83d09079fc2d4ab5b0263a22b642e5a55c57ba5922b18028d0e52f60c13b9355bbcd8de11cf65961ef11"
+      }
+    }
+  },
+  "unity": {
+    "$comment": "Unity 7, on CoreCLR: the editor the tests' Unity projects and their stand-in editor name.",
+    "channel": "alpha",
+    "tested": "7000.0.0a23"
+  },
+  "maui": {
+    "$comment": ".NET MAUI: the first whose source generator sets a C# extension property, below which Passenger's XAML sets none (MauiDialect).",
+    "least": "11.0.20"
+  },
+  "node": {
+    "$comment": "Node.js, which the web language servers run on: the first of each line with module.registerHooks, which the YAML server's preload needs (JsonSchemas.YamlPreloadNode), and what the carried typescript-language-server's engines ask (src/Passenger.Lsp/WebServers/package-lock.json, which ToolsRulesTests holds this to).",
+    "channel": "lts",
+    "least": {
+      "yaml": ["22.15.0", "23.5.0"],
+      "typescript": "22.22.2"
+    }
+  },
+  "compose": {
+    "$comment": "Docker Compose: the first that takes YAML's !override tag, which an override Passenger writes puts a list in place with (ContainerRun).",
+    "least": "2.24"
+  },
+  "android": {
+    "$comment": "Android: the platform .NET for Android builds against, whose emulator CI's report lane runs the Android tests on.",
+    "platform": "37.0"
+  },
+  "xcode": {
+    "$comment": "Xcode: the major of the runner image CI's mobile shards run on, named by its label in test.yml's runs-on, which reads no file before the job's checkout: ToolsRulesTests holds the label to this.",
+    "ci": "27"
+  },
+  "vim": {
+    "$comment": "Vim: the tag VimTests compares Vim mode with, as tools/vim.sh builds it.",
+    "channel": "tag",
+    "tested": "9.2.1514"
+  }
+}

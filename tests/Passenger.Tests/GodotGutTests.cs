@@ -481,7 +481,7 @@ public sealed class GodotGutTests : IDisposable
     /// <summary>A Godot 4 game of GDScript alone that carries GUT (the stand-in), with its tests under test/.</summary>
     private void Make()
     {
-        string features = string.Join('.', (godot!.Version ?? "4.7").Split('.').Take(2));
+        string features = string.Join('.', (godot!.Version ?? SupportedVersions.Godot.Tested[^1]).Split('.').Take(2));
         TestFolders.Write(folder, "project.godot", $"config_version=5\n\n[application]\n\nconfig/name=\"Spinner\"\nconfig/features=PackedStringArray(\"{features}\")\n");
         WriteGut(folder);
         TestFolders.Write(folder, "test/test_spinner.gd", Tests);
