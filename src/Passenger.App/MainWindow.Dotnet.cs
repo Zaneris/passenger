@@ -178,6 +178,8 @@ public partial class MainWindow
         {
             ShowSdk();
         }
+        // An action Install .NET SDK mended runs once the folder has the SDK it installed.
+        FollowMended();
     }
 
     /// <summary>The name of the C# file shown while it is of no project of the folder's (a loose file), else null.</summary>
@@ -204,10 +206,12 @@ public partial class MainWindow
 
     /// <summary>What a person's action that needs a .NET SDK is refused with while the folder has none to load, build and
     /// run its projects with; null while it has one.</summary>
-    private Words? WithoutSdk() => DotnetWant.NoSdkAtAll ? Refusals.Dotnet(DotnetWant, Folder) : null;
+    private Words? WithoutSdk() => DotnetWant.NoSdkAtAll && Refusals.Dotnet(DotnetWant, Folder) is { } why ? Refusals.Mended(why, AppActions.InstallDotnetSdk) : null;
 
     /// <summary>What New Solution and New Project are refused with while the machine has no SDK at all; null with one.</summary>
-    private Words? WithoutAnySdk() => DotnetWant.Lack is DotnetLack.NoDotnet or DotnetLack.RuntimeOnly or DotnetLack.OtherProcessor ? Refusals.Dotnet(DotnetWant, Folder) : null;
+    private Words? WithoutAnySdk() => DotnetWant.Lack is DotnetLack.NoDotnet or DotnetLack.RuntimeOnly or DotnetLack.OtherProcessor && Refusals.Dotnet(DotnetWant, Folder) is { } why
+        ? Refusals.Mended(why, AppActions.InstallDotnetSdk)
+        : null;
 
     /// <summary>Install .NET SDK: Microsoft's metadata asked which SDK mends the want, the person asked, the SDK installed
     /// with its stages said, then taken up at once; it says what it came to. Refused to an agent's input.</summary>
@@ -255,7 +259,7 @@ public partial class MainWindow
                     return;
                 }
             }
-            else if (!await ConfirmAsync(MachineWords.InstallSdkAsked(sdk.Version), text, MachineWords.Install, addToPath, Refusals.InstallIsThePersons))
+            else if (!await ConfirmAsync(MachineWords.InstallSdkAsked(sdk.Version), Mending(context, text), MachineWords.Install, addToPath, Refusals.InstallIsThePersons))
             {
                 Told(installing, false, MachineWords.NoSdkInstalled);
                 return;

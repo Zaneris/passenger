@@ -2185,4 +2185,8 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
     <value>Hide</value>
     <comment>A link of a banner over the window's middle (.NET, the mobile projects' needs): hides what it says in every window until it says something else.</comment>
   </data>
+  <data name="InstallMends" xml:space="preserve">
+    <value>{why}. Once it is installed, {action} runs again.</value>
+    <comment>The first paragraph of an install's question (Install .NET SDK, Install Godot) where the person's action was refused for want of what it installs; {why} is the refusal, a clause, {action} the refused action's title (Run, Build Solution).</comment>
+  </data>
 </root>

@@ -68,8 +68,11 @@ public sealed class MissingSdkTests : IDisposable
             $"App's row, which no SDK evaluates, has the tip: {app.Tip}");
 
         Assert.Equal(Missing, window.Actions.WhyNot(AppActions.RunProgram, window.Actions.Context())?.Shown);
+        // Run's refusal offers the install that mends it, which with no release feed to ask installs nothing, saying why.
         Ui.Run(window, AppActions.RunProgram);
-        Assert.True(window.Status == Missing && !window.Session.RunProgram.IsRunning, $"Run without the SDK said: {window.Status}");
+        Ui.WaitFor(() => window.Actions.Work.Of(AppActions.InstallDotnetSdk) is null, () => $"Install .NET SDK, offered for Run, to end ({window.Status})", TimeSpan.FromMinutes(1));
+        Assert.True(window.Status?.StartsWith("No .NET SDK was installed: ", StringComparison.Ordinal) == true && !window.Session.RunProgram.IsRunning,
+            $"Run without the SDK offered no install, or ran: the status bar says {window.Status}");
 
         // A global.json that asks for no SDK of its own has the newest installed evaluate the project.
         TestFolders.Write(root, "Shop/global.json", "{}\n");

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using Passenger.App.Mobile;
 using Passenger.App.Settings;
 using Passenger.Core;
@@ -240,7 +241,22 @@ public static partial class Refusals
     /// <summary>No run configuration to run, debug or profile (the <paramref name="verb"/>): the folder has no SDK to
     /// load its projects with (<see cref="NoSdk"/>), or no executable project.</summary>
     public static Words NothingTo(string verb, MissingSdk? missing, string? folder) =>
-        missing is null ? NoExecutableProjectTo(verb) : NoSdk(missing, folder);
+        missing is null ? NoExecutableProjectTo(verb) : Mended(NoSdk(missing, folder), AppActions.InstallDotnetSdk);
+
+    // Keyed by the words themselves, never their text: the same refusal said elsewhere names no install.
+    private static readonly ConditionalWeakTable<Words, string> mendedBy = [];
+
+    /// <summary>A refusal for want of what <paramref name="install"/>, an install's action id, puts on the machine: the person
+    /// who asked for the action refused is offered that install, which asks for the action again once it has installed
+    /// (<see cref="MainWindow"/>'s OfferInstall). Gives back <paramref name="why"/> itself.</summary>
+    public static Words Mended(Words why, string install)
+    {
+        mendedBy.AddOrUpdate(why, install);
+        return why;
+    }
+
+    /// <summary>The install's action id that mends <paramref name="why"/> (<see cref="Mended"/>), or null.</summary>
+    public static string? MendedBy(Words why) => mendedBy.TryGetValue(why, out string? install) ? install : null;
 
     /// <summary>A Godot game's GoDotTest tests asked to run where no scene of the game calls GoTest.RunTests, so a run would
     /// start Godot and run none until stopped: said before it starts.</summary>

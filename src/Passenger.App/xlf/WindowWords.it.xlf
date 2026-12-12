@@ -2731,6 +2731,11 @@ La codifica «{encoding}» non supporta alcuni caratteri del testo, il primo dei
         <target state="translated" state-qualifier="leveraged-mt">Nascondi</target>
         <note>A link of a banner over the window's middle (.NET, the mobile projects' needs): hides what it says in every window until it says something else.</note>
       </trans-unit>
+      <trans-unit id="InstallMends">
+        <source>{why}. Once it is installed, {action} runs again.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{why}. Una volta installato, {action} viene eseguito di nuovo.</target>
+        <note>The first paragraph of an install's question (Install .NET SDK, Install Godot) where the person's action was refused for want of what it installs; {why} is the refusal, a clause, {action} the refused action's title (Run, Build Solution).</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

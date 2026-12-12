@@ -30,9 +30,11 @@ public partial class MainWindow
 
     /// <summary>Runs an action a person asked for (its keys, a menu item, Find Action, a tool window's button), in the
     /// context made as they asked: one that cannot run here says why in the status bar, with the way on where there is one
-    /// (<see cref="RefusalPlace"/>).</summary>
+    /// (<see cref="RefusalPlace"/>), and one refused for want of what Passenger installs offers that install, which asks for
+    /// it again once it has (<see cref="OfferInstall"/>).</summary>
     private bool Request(string action, ActionContext? context = null)
     {
+        awaitingMend = null;
         context ??= actions!.Context();
         action = ByPlace(action, context);
         if (actions!.Run(action, FromDiff(action, context) ?? context) is not { } why)
@@ -40,6 +42,7 @@ public partial class MainWindow
             return true;
         }
         Refuse(why, RefusalPlace(action));
+        OfferInstall(why, action, context);
         return false;
     }
 
@@ -202,6 +205,7 @@ public partial class MainWindow
         if (actions is { } bound)
         {
             ActionButtons.Follow(bound);
+            FollowMended();
         }
     }
 

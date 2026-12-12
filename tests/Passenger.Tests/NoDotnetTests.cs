@@ -220,8 +220,11 @@ public sealed class NoDotnetTests : IAsyncDisposable
         Assert.Null(window.Actions.WhyNot(AppActions.InstallDotnetSdk, here)?.Shown);
         Assert.Null(window.Actions.WhyNot(AppActions.InstallDotnetSdk, here.ForAgent())?.Shown);
         Assert.Equal(Refusals.AgentChangesPath.Shown, window.Actions.WhyNot(AppActions.AddDotnetToPath, here.ForAgent())?.Shown);
+        // Build's refusal offers the install that mends it, which with no release feed to ask installs nothing, saying why.
         Ui.Run(window, AppActions.Build);
-        Assert.Equal(Refusals.NoDotnet.Shown, window.Status);
+        Ui.WaitFor(() => window.Actions.Work.Of(AppActions.InstallDotnetSdk) is null, () => $"Install .NET SDK, offered for Build, to end ({window.Status})", TimeSpan.FromMinutes(1));
+        Assert.True(window.Status?.StartsWith("No .NET SDK was installed: ", StringComparison.Ordinal) == true, $"Build refused with no .NET offered no install: the status bar says {window.Status}");
+        Assert.False(window.Session.Builder.IsRunning, "Build ran again though its install installed nothing");
 
         window.OpenFile(Path.Combine(folder, "App", "Program.cs"));
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "(\"Shop\");");
@@ -307,9 +310,16 @@ public sealed class NoDotnetTests : IAsyncDisposable
         MainWindow window = Ui.OpenFolder(solution, languageServer: false);
         Ui.WaitFor(() => window.DotnetWant.Lack == DotnetLack.NoDotnet && window.Session.Models.MissingSdk is not null, "the window to find no .NET", TimeSpan.FromMinutes(1));
 
+        // Asked through Build's refusal, which the question says first, so Build runs once the SDK is in.
         List<string> stages = Stages(window);
-        ConfirmDialog dialog = Asked(window);
+        string? told = null;
+        window.Actions.Work.Told += (_, end) => told ??= end.Said.Shown;
+        Ui.Run(window, AppActions.Build);
+        ConfirmDialog dialog = Question(window, stages);
         Assert.Equal($"Install the .NET SDK {sdk.Version}?", dialog.Title);
+        string mends = $"{Refusals.NoDotnet.Shown}. Once it is installed, Build Solution runs again.";
+        Assert.True(dialog.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text?.StartsWith(mends, StringComparison.Ordinal) == true),
+            $"The question does not begin with why Build was refused ({mends}): {string.Join(" | ", dialog.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text))}");
         // Its size, which the metadata does not give, from the archive's HEAD.
         string size = $", {Sizes.Said(new FileInfo(sdk.Path).Length)},";
         Assert.True(dialog.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text?.Contains(size, StringComparison.Ordinal) == true),
@@ -327,7 +337,7 @@ public sealed class NoDotnetTests : IAsyncDisposable
         string log = Ui.IdeLog();
         Assert.True(log.Contains($"Install .NET SDK {sdk.Version}: installed; download ", StringComparison.Ordinal) && log.Contains(", move ", StringComparison.Ordinal)
             && log.Contains($"Install .NET SDK {sdk.Version}: first run ", StringComparison.Ordinal), $"The log does not time the install's steps: {Told(stages, window)}");
-        Assert.True(window.Status?.StartsWith($"The .NET SDK {sdk.Version} is installed in ", StringComparison.Ordinal) == true, $"The install did not end installed: {Told(stages, window)}");
+        Assert.True(told?.StartsWith($"The .NET SDK {sdk.Version} is installed in ", StringComparison.Ordinal) == true, $"The install did not end installed ({told}): {Told(stages, window)}");
         Assert.True(File.Exists(Path.Combine(Installs, DotnetName)) && File.Exists(Path.Combine(Installs, "sdk", sdk.Version, "dotnet.dll")),
             $"Nothing of the SDK is in {Installs}: {string.Join(", ", Directory.EnumerateFileSystemEntries(Installs).Select(Path.GetFileName))}");
         Assert.DoesNotContain(Directory.EnumerateDirectories(Installs), d => Path.GetFileName(d).StartsWith(".passenger-install-", StringComparison.Ordinal));
@@ -338,6 +348,10 @@ public sealed class NoDotnetTests : IAsyncDisposable
             && PathNames.Same((Environment.GetEnvironmentVariable("PATH") ?? string.Empty).Split(Path.PathSeparator)[0], Installs),
             "What Passenger starts is not given the SDK installed first on its PATH and as its DOTNET_ROOT");
         Assert.Null(window.DotnetSaid);
+        // The stand-in SDK has no reference packs to build with: what holds is that Build ran again, on the SDK installed.
+        string built = $"{Path.Combine(Installs, DotnetName)} build ";
+        Ui.WaitFor(() => !window.Session.Builder.IsRunning && window.BottomPanel.Build.Document.Snapshot.ToString().Contains(built, StringComparison.Ordinal),
+            () => $"Build, refused for want of the SDK, to run again on it once it was installed: {Ui.Said(window)}\n{window.BottomPanel.Build.Document.Snapshot}", TimeSpan.FromMinutes(3));
         if (OperatingSystem.IsWindows())
         {
             Assert.True(PathNames.Same(ShellPath.UserStandIn!["Path"].Split(';')[0], Installs) && PathNames.Same(ShellPath.UserStandIn[RuntimeVariables.Root], Installs),

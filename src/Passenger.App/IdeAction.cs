@@ -7,6 +7,10 @@ using Passenger.Text;
 
 namespace Passenger.App;
 
+/// <summary>A refusal an install is asked to mend (<see cref="Refusals.Mended"/>): why the action was refused, which the
+/// install's question says first, and that action's title, asked for again once the install has succeeded.</summary>
+public sealed record Mend(Words Why, Words Again);
+
 /// <summary>Where a menu lists an action: the menu's path from the menu bar ("Git", "Navigate/Bookmarks"), the run of
 /// items between two separators it is in, and its place in that run.</summary>
 public sealed record MenuPlace(string Path, int Group, int Order);
@@ -155,7 +159,13 @@ public sealed class ActionContext(OpenDocument? shown, CodeEditor editor, object
     /// <summary>The same place with an agent asking (<see cref="ByAgent"/>).</summary>
     public ActionContext ForAgent() => Copy(toolWindow, byAgent: true);
 
-    private ActionContext Copy(ToolWindow? window, bool byAgent) => new(shown, editor, focused, window, debugging)
+    /// <summary>The refusal an install asked here mends, which its question says first; null for an install asked for itself.</summary>
+    public Mend? Mending { get; private init; }
+
+    /// <summary>The same place with an install asked to mend <paramref name="mend"/> (<see cref="Mending"/>).</summary>
+    public ActionContext ToMend(Mend mend) => Copy(toolWindow, ByAgent, mend);
+
+    private ActionContext Copy(ToolWindow? window, bool byAgent, Mend? mending = null) => new(shown, editor, focused, window, debugging)
     {
         Tab = Tab,
         ExplorerRow = ExplorerRow,
@@ -163,6 +173,7 @@ public sealed class ActionContext(OpenDocument? shown, CodeEditor editor, object
         Configuration = Configuration,
         Request = Request,
         ByAgent = byAgent,
+        Mending = mending ?? Mending,
     };
 
     private static string? SymbolAt(CodeEditor editor)

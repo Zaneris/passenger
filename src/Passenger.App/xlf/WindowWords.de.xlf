@@ -2731,6 +2731,11 @@ Die Codierung „{encoding}“ unterstützt einige Zeichen des Textes nicht, als
         <target state="translated" state-qualifier="leveraged-mt">Ausblenden</target>
         <note>A link of a banner over the window's middle (.NET, the mobile projects' needs): hides what it says in every window until it says something else.</note>
       </trans-unit>
+      <trans-unit id="InstallMends">
+        <source>{why}. Once it is installed, {action} runs again.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{why}. Sobald es installiert ist, wird {action} erneut ausgeführt.</target>
+        <note>The first paragraph of an install's question (Install .NET SDK, Install Godot) where the person's action was refused for want of what it installs; {why} is the refusal, a clause, {action} the refused action's title (Run, Build Solution).</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>
