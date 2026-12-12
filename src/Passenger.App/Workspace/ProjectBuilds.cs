@@ -77,7 +77,7 @@ public sealed class ProjectBuilds
     /// apart, asked on the UI thread as the server is ready for them.</param>
     /// <param name="workspace">The open workspace, whose solution's global properties and build configuration chosen
     /// (<see cref="WorkspaceModel.Build"/>) each project is built with, as a build of it would.</param>
-    /// <param name="opensOn">Done once the configuration the folder opens on is read, which the server's first load waits for.</param>
+    /// <param name="opensOn">Done once the configuration the folder opens on is read, which the server's first load and the builds kept or begun ahead wait for.</param>
     public ProjectBuilds(Func<Task<(IReadOnlyList<string> First, IReadOnlyList<string> All)>> projects, Func<WorkspaceModel?> workspace, Func<Task>? opensOn = null)
     {
         this.projects = projects;
@@ -150,6 +150,8 @@ public sealed class ProjectBuilds
             // Begun ahead, they go into the cache, whose file of megabytes a change is merged over: read off the window's thread.
             await cache.ValueAsync();
         }
+        // Made under the configuration the folder opens on or not, which its first read says.
+        await opensOn().Ended();
         if (mine != generation || reading != pending)
         {
             return;

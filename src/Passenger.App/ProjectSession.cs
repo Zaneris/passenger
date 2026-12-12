@@ -393,8 +393,6 @@ public sealed class ProjectSession : IAsyncDisposable
         // A folder without a solution has no projects until the walk for them lands: none to load, run or build meanwhile.
         session.reads++;
         session.Models.Open(folder, kept?.ProjectModels, ahead?.Evaluations);
-        // Its projects' design-time builds as kept, or as begun ahead, which its language server loads them from.
-        session.DesignTimeBuilds.Open(folder, kept?.ProjectBuilds, ahead?.Builds);
         session.openedAt = System.Diagnostics.Stopwatch.GetTimestamp();
         // The folder as read ahead, its projects walked for already, when that read has landed.
         WorkspaceModel opening = ahead?.Read is { IsCompletedSuccessfully: true } walked ? walked.Result
@@ -403,6 +401,8 @@ public sealed class ProjectSession : IAsyncDisposable
         // A Unity project's as Unity compiled it, else the one chosen ahead where none was kept, which its first evaluations and design-time builds are made in.
         session.BuildChoices.Opens(opening, ahead?.Choice is { IsCompletedSuccessfully: true } chosen ? chosen.Result : null);
         session.Workspace = session.Models.Apply(opening);
+        // Its projects' design-time builds as kept, or as begun ahead, which its language server loads: once it has the configuration they stand for.
+        session.DesignTimeBuilds.Open(folder, kept?.ProjectBuilds, ahead?.Builds);
         session.TakeFilter(session.Workspace);
         session.TimeSolutionView();
         session.Configurations.Configure(session.Projects);
