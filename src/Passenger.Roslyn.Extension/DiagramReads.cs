@@ -157,7 +157,7 @@ internal static class DiagramReads
         /// <summary>The types first declared in a file as a .cd names it, from its project's folder.</summary>
         public IEnumerable<Type> InFile(string file)
         {
-            string written = file.Replace('\\', '/');
+            string written = file.Replace('\\', '/').Replace('/', Path.DirectorySeparatorChar);
             return byName.Values.Where(t => t.Symbol.Locations.FirstOrDefault(l => l.IsInSource)?.SourceTree?.FilePath is { } path
                 && Path.GetDirectoryName(t.Project) is { } folder && PathNames.Same(Path.Combine(folder, written), path));
         }
