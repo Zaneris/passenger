@@ -7,6 +7,10 @@
          global.json's SDK. A build that starts Visual Studio Telemetry's session even with telemetry off (from
          5.12.0-1.26475.2 until one carries dotnet/roslyn#86130) is carried with it cut off (tools/Passenger.RoslynPatch). -->
     <RoslynServerVersion>5.13.0-1.26514.10</RoslynServerVersion>
+    <!-- Roslyn's Visual Basic (its compiler, workspaces and features), which the server's package leaves out, downloaded and
+         carried beside the server (RoslynServer.targets): nuget.org has no build of it at the server's version, so the
+         newest release there, whose assemblies tools/Passenger.RoslynPatch checks against the server's at each build. -->
+    <RoslynVisualBasicVersion>5.12.0</RoslynVisualBasicVersion>
     <!-- FsAutoComplete, F#'s language server, a .NET tool package downloaded rather than referenced and carried under
          fsautocomplete/ (FSharpServer.targets), so its version is a property: the newest. -->
     <FSharpServerVersion>0.87.0</FSharpServerVersion>

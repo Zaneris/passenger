@@ -7,8 +7,9 @@ using Passenger.Text;
 
 namespace Passenger.Languages;
 
-/// <summary>What answers for a language's files beyond the editor: the C# language server (C# and Razor), Passenger's
-/// XAML, an MSBuild evaluation, one of the web languages' servers, Godot's for GDScript, FsAutoComplete for F#, or nothing.</summary>
+/// <summary>What answers for a language's files beyond the editor: the C# language server (C#, Razor and Visual Basic),
+/// Passenger's XAML, an MSBuild evaluation, one of the web languages' servers, Godot's for GDScript, FsAutoComplete for
+/// F#, or nothing.</summary>
 public enum LanguageService
 {
     None,
@@ -188,6 +189,11 @@ public sealed class Language
     /// (<see cref="LanguageService.FSharp"/>) answers.</summary>
     public static readonly Language FSharp = new("fsharp", "F#", ["*.fs", "*.fsi", "*.fsx"], line: "//", block: ("(*", "*)"),
         grammar: new("source.fsharp", "fsharp.tmLanguage.json"), serverFolds: true, service: LanguageService.FSharp);
+
+    /// <summary>Visual Basic, answered by the C# language server, which carries Roslyn's Visual Basic: coloured by its grammar
+    /// until the server's colours come, and folded as the server answers (<see cref="ServerFolds"/>).</summary>
+    public static readonly Language VisualBasic = new(LanguageIds.VisualBasic, "Visual Basic", ["*.vb"], line: "'",
+        grammar: new("source.asp.vb.net", "asp-vb-net.tmLanguage.json"), serverFolds: true, service: LanguageService.CSharp);
 
     /// <summary>XAML, MSBuild's files and the rest of XML are one markup to the editor, each named and answered as its own.</summary>
     public static readonly Language Xaml = XmlKind("xaml", "XAML", ["*.axaml", "*.paml", "*.xaml"], LanguageService.Xaml);

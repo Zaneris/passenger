@@ -90,6 +90,7 @@ dbgshim's musl Linux natives are the container tools' (below), which the app nev
 | `Cucumber.CucumberExpressions` | a step definition's Cucumber Expression matched to a step's text | MIT | Copyright © Cucumber Ltd, Gaspar Nagy |
 | `roslyn-language-server.osx-arm64`, `roslyn-language-server.osx-x64`, `roslyn-language-server.win-x64`, `roslyn-language-server.win-arm64`, `roslyn-language-server.linux-x64`, `roslyn-language-server.linux-arm64` | Roslyn's language server, one per system, copied under `roslyn/` with the package's own `ThirdPartyNotices.rtf`, less four assemblies under Visual Studio's terms; what it carries is listed below | MIT | © Microsoft Corporation. All rights reserved. |
 | `fsautocomplete` | F#'s language server, the Ionide project's, copied under `fsautocomplete/` from its package's folder for the .NET it is built for, less its symbols; what it carries is listed below | Apache-2.0 | no copyright line; its authors: FsAutoComplete contributors |
+| `Microsoft.CodeAnalysis.VisualBasic`, `Microsoft.CodeAnalysis.VisualBasic.Workspaces`, `Microsoft.CodeAnalysis.VisualBasic.Features` | Roslyn's Visual Basic, which the server's package leaves out, copied under `roslyn/` beside the server, which finds its parts there: what checks, completes, navigates, renames, formats and colours .vb files. nuget.org has no build of it at the server's version, so its newest release there, checked against the server's assemblies at each build (`tools/Passenger.RoslynPatch`) | MIT | © Microsoft Corporation. All rights reserved. |
 | `coverlet.collector`, `coverlet.console` | Coverlet, which measures which lines and branches a run of tests ran, under `coverage/`: its VSTest data collector, which a VSTest run with coverage is given, and its console, which a Microsoft.Testing.Platform application runs under for one; neither is ever added to a project; what they carry is listed below | MIT | (c) 2018 Toni Solarin-Sodara |
 | `StreamJsonRpc` | JSON-RPC with the language server, the debug adapter and Microsoft.Testing.Platform's test hosts | MIT | © Microsoft Corporation. All rights reserved. |
 | `Microsoft.VisualStudio.Threading.Only` | StreamJsonRpc's, whose NonConcurrentSynchronizationContext keeps the language server's and the test hosts' messages in order, and whose JoinableTaskFactory runs async work to its end where a caller must stay synchronous | MIT | © Microsoft Corporation. All rights reserved. |
@@ -1513,6 +1514,9 @@ Microsoft Corporation), unchanged, from the project its header names:
   Docker's NOTICE.
 - `ini.tmLanguage.json` (VS Code 1.148.0, `extensions/ini`): converted from textmate/ini.tmbundle
   (https://github.com/textmate/ini.tmbundle), under the TextMate bundle licence below; it colours .editorconfig files.
+- `asp-vb-net.tmLanguage.json` (VS Code 1.148.0, `extensions/vb`): converted from textmate/asp.vb.net.tmbundle
+  (https://github.com/textmate/asp.vb.net.tmbundle) at commit 72d44550, under the TextMate bundle licence below; it
+  colours .vb files before the language server answers.
 - `sql.tmLanguage.json` (VS Code 1.144.0, `extensions/sql`): converted from microsoft/vscode-mssql's
   `extensions/mssql/syntaxes/SQL.plist` (https://github.com/microsoft/vscode-mssql) at commit 684648ee, MIT,
   Copyright (c) Microsoft Corporation; it colours .sql files and the database tools' consoles.

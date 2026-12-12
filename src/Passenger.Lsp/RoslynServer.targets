@@ -17,6 +17,10 @@
 
   <ItemGroup>
     <PackageDownload Include="roslyn-language-server.$(RoslynServerRid)" Version="[$(RoslynServerVersion)]" />
+    <!-- Roslyn's Visual Basic, which the package leaves out, carried beside the server so .vb files have its help: the
+         server finds a language's MEF parts in every Microsoft.CodeAnalysis* assembly beside it. -->
+    <RoslynVisualBasic Include="Microsoft.CodeAnalysis.VisualBasic;Microsoft.CodeAnalysis.VisualBasic.Workspaces;Microsoft.CodeAnalysis.VisualBasic.Features" />
+    <PackageDownload Include="@(RoslynVisualBasic)" Version="[$(RoslynVisualBasicVersion)]" />
   </ItemGroup>
 
   <!-- The server's package and the folder in it the server runs from. -->
@@ -33,7 +37,23 @@
            Text="roslyn-language-server.$(RoslynServerRid) $(RoslynServerVersion) does not hold exactly one tools/*/$(RoslynServerRid)/Microsoft.CodeAnalysis.LanguageServer.dll (it holds '@(RoslynServerEntry)'): the package's layout has changed." />
     <PropertyGroup>
       <RoslynServerFolder>@(RoslynServerEntry->'%(RootDir)%(Directory)')</RoslynServerFolder>
+      <!-- The .NET the server is built for, its folder's parent's name, whose build of each Visual Basic assembly it takes. -->
+      <RoslynServerFramework>$([System.IO.Path]::GetFileName($([System.IO.Path]::GetDirectoryName($([System.IO.Path]::GetDirectoryName($(RoslynServerFolder)))))))</RoslynServerFramework>
     </PropertyGroup>
+    <ItemGroup>
+      <RoslynVisualBasic>
+        <Folder>$([MSBuild]::EnsureTrailingSlash('$(NuGetPackageRoot)'))$([System.String]::Copy('%(Identity)').ToLowerInvariant())/$(RoslynVisualBasicVersion.ToLowerInvariant())/lib/$(RoslynServerFramework)/</Folder>
+      </RoslynVisualBasic>
+      <RoslynVisualBasicAssembly Include="%(RoslynVisualBasic.Folder)%(RoslynVisualBasic.Identity).dll" />
+      <RoslynVisualBasicMissing Include="@(RoslynVisualBasicAssembly)" Condition="!Exists('%(FullPath)')" />
+    </ItemGroup>
+    <Error Condition="'@(RoslynVisualBasicMissing)' != ''"
+           Text="Roslyn's Visual Basic $(RoslynVisualBasicVersion) has no build for $(RoslynServerFramework), the server's .NET, at @(RoslynVisualBasicMissing): restore first, or move RoslynVisualBasicVersion to a release that has one." />
+    <ItemGroup>
+      <!-- Each assembly with its satellite resources, never its documentation or symbols. -->
+      <RoslynVisualBasicFile Include="@(RoslynVisualBasicAssembly)" />
+      <RoslynVisualBasicFile Include="%(RoslynVisualBasic.Folder)**/%(RoslynVisualBasic.Identity).resources.dll" />
+    </ItemGroup>
     <ItemGroup>
       <!-- Under Visual Studio's terms, not open source, and loaded on no path Passenger takes: Visual Studio's ServiceHub
            client, its debugger's and RPC contracts, and its remote settings client (THIRD_PARTY_NOTICES.md says how that

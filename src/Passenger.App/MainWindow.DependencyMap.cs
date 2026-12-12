@@ -147,7 +147,7 @@ public partial class MainWindow
     /// with no C# file shown.</summary>
     private static async Task<IReadOnlyList<string>?> MapPathAtCaretAsync(CSharpService csharp, OpenDocument? shown, int caret)
     {
-        if (shown is null || csharp.For(shown)?.Lsp is not { IsRazor: false } lsp)
+        if (shown is null || csharp.For(shown)?.Lsp is not { IsCSharp: true } lsp)
         {
             return null;
         }
@@ -165,7 +165,7 @@ public partial class MainWindow
         }
         if (row is { Kind: NodeKind.File, Path: { } file } && Languages.Language.ForPath(file) == Languages.Language.CSharp
             && (Editors.Documents.FirstOrDefault(d => PathNames.Same(d.Path, file)) is { } open ? csharp.For(open)?.Lsp
-                : csharp.Session?.Unopened(DocumentUris.FromPath(file), new TextDocument(string.Empty))) is { IsRazor: false } lsp)
+                : csharp.Session?.Unopened(DocumentUris.FromPath(file), new TextDocument(string.Empty))) is { IsCSharp: true } lsp)
         {
             IReadOnlyList<string> path = await lsp.DependencyAtAsync(0);
             return path.Count > 0 ? path : null;

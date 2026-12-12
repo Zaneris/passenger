@@ -210,9 +210,9 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
             List<Diagnostic> here = current.Diagnostics
                 .Where(d => d.Range.Start.Line <= line && line <= d.Range.End.Line)
                 .ToList();
-            bool csharp = current is CSharpDocument { Lsp.IsRazor: false };
+            bool csharp = current is CSharpDocument { Lsp.IsCSharp: true };
             Task<IReadOnlyList<EditorFix>> pulls = only is null && csharp ? PullsIntoInterfacesAsync(lsp, document, primary) : NoFixes;
-            // Passenger's own refactorings are C#'s, never a Razor file's.
+            // Passenger's own refactorings are C#'s, never a Razor or Visual Basic file's.
             Task<IReadOnlyList<OwnRefactoring>> fitting = csharp && refactorings.Count > 0 ? FittingAsync(refactorings, lsp, primary.Caret) : Task.FromResult<IReadOnlyList<OwnRefactoring>>([]);
             LanguageServerFailed? unanswered = null;
             try
@@ -636,8 +636,10 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
     internal void AskRename(OpenDocument document, int at, string old, Func<Anchor, string, Patience, Task<RefactorOutcome>> rename) =>
         AskRename(document, at, new RenameBox(old), rename);
 
-    /// <summary>Whether a name can be written as a C# identifier: as it is, or after an @ (a keyword's name).</summary>
-    private static bool IsCSharpName(string name) => Microsoft.CodeAnalysis.CSharp.SyntaxFacts.IsValidIdentifier(name.StartsWith('@') ? name[1..] : name);
+    /// <summary>Whether a name can be written as an identifier of the file's language: as it is, or escaped as a keyword's
+    /// name is, after an @ in C#, in brackets in Visual Basic, whose identifiers take the same characters.</summary>
+    private static bool IsIdentifier(OpenDocument document, string name) => Microsoft.CodeAnalysis.CSharp.SyntaxFacts.IsValidIdentifier(
+        document.Language == Languages.Language.VisualBasic ? (name is ['[', .. var inside, ']'] ? inside : name) : name.StartsWith('@') ? name[1..] : name);
 
     /// <summary>A place in an open file a rename starts from, held on its name through what is typed until the server is
     /// asked: what is typed at the name's start goes before it, and at its end or inside after it. Its holder removes it.</summary>
@@ -816,7 +818,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
             ? await TypeRename.NamedAsync(context.Editors, folder, context.Now(document), at.Offset) : null);
         TextSnapshot text = document.Text.Snapshot;
         string old = component?.Type.Type ?? text.GetText(RenamedAt(document, text, at.Offset));
-        if (context.WebOf(document) is null && !IsCSharpName(name))
+        if (context.WebOf(document) is null && !IsIdentifier(document, name))
         {
             return RefactorOutcome.Refused(AssistWords.NotIdentifierKeepsName(Words.Verbatim(name), Words.Verbatim(old)));
         }

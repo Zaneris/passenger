@@ -203,9 +203,10 @@ internal sealed class PassengerProjectLoader : LanguageServerProjectLoader, ILsp
         Dictionary<string, bool> deep = new(StringComparer.Ordinal);
         AnalyzerCopies.Building(projectPath, infos.SelectMany(i => (string?[])[i.OutputFilePath, i.IntermediateOutputFilePath]));
         string[][] arguments = AnalyzerCopies.Given(projectPath, [.. infos.Select(i => (Path.GetDirectoryName(i.FilePath) ?? ".", WithUnitysAnalyzers(i)))]);
+        // Depth is read by C#'s parser alone, so only a C# project's files are left out for it.
         ProjectFileInfo[] read = [.. infos.Select((info, at) => info.Language == LanguageNames.CSharp
             ? info with { Documents = [.. info.Documents.Where(d => !TooDeep(d.FilePath, info, deep))], CommandLineArgs = arguments[at] }
-            : info)];
+            : info with { CommandLineArgs = arguments[at] })];
         DiagnosticLogItem[] said = [.. problems, .. deep.Where(d => d.Value).Select(d => new DiagnosticLogItem(DiagnosticLogItemKind.Warning,
             $"{Path.GetFileName(d.Key)} is nested too deeply for the C# language server to read, so it is left out and what it declares reads as missing", projectPath))];
         return Made(projectPath, Recased(projectPath, read), said);

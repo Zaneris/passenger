@@ -1057,7 +1057,7 @@ internal sealed partial class CodeCompletion
         }
         // Chosen by Enter, Tab or a click: a commit character typed is what follows the name.
         if (CallsMethods && end is null && lands && item.Kind == CompletionItemKind.Method && item.InsertTextFormat != InsertTextFormat.Snippet
-            && lsp is { IsRazor: false } && context.Current is CSharpDocument)
+            && lsp is { IsCSharp: true } && context.Current is CSharpDocument)
         {
             await CallAsync(lsp, document, place, landing.Caret);
         }

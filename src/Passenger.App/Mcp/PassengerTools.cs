@@ -446,7 +446,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             {
                 // No marks from no check would read as a file found clean.
                 throw new InvalidOperationException($"No check of Passenger's reads {LanguageOf(marked)} files such as {Path.GetFileName(marked.Path)}: diagnostics answers C#, "
-                    + "Razor, F#, a C# project's XAML, MSBuild files, JSON, YAML, HTML, CSS, SCSS, Less, JavaScript, TypeScript, Dockerfiles and compose files, "
+                    + "Visual Basic, Razor, F#, a C# project's XAML, MSBuild files, JSON, YAML, HTML, CSS, SCSS, Less, JavaScript, TypeScript, Dockerfiles and compose files, "
                     + "Godot's scenes, shaders and scripts, and .editorconfig, .slnx and .http files");
             }
             string? unmatched = Bdd.FeatureChecks.IsFeature(marked.Path) ? await FeatureMatchedAsync(marked, cancel) : null;
@@ -4428,7 +4428,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         // The server is never given another language's file, so waiting for it to load one would wait out the limit.
         if (document.Language.Service != Languages.LanguageService.CSharp)
         {
-            throw new InvalidOperationException($"This is the C# language server's, which answers for C# and Razor files, not {LanguageOf(document)} ones such as {Path.GetFileName(document.Path)}");
+            throw new InvalidOperationException($"This is the C# language server's, which answers for C#, Visual Basic and Razor files, not {LanguageOf(document)} ones such as {Path.GetFileName(document.Path)}");
         }
         if (document.Syntax is { } syntax && (await syntax.CurrentAsync()).DeepAt is not null)
         {

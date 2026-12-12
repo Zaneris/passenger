@@ -2670,7 +2670,7 @@ public sealed partial class DebugController : IDisposable
         EventHandler<DocumentChangedEventArgs> follow = (_, change) =>
         {
             // The built lines first, each session's: a breakpoint's move asks them what it now asks of the debugger.
-            bool code = change.Edits.Count > 0 && Path.GetExtension(document.Path).ToLowerInvariant() is ".cs" or RazorFiles.Component or RazorFiles.Page;
+            bool code = change.Edits.Count > 0 && Path.GetExtension(document.Path).ToLowerInvariant() is ".cs" or ".vb" or RazorFiles.Component or RazorFiles.Page;
             foreach (DebugTab tab in view.Sessions)
             {
                 tab.Lines?.Follow(document.Path, change);

@@ -57,9 +57,10 @@ def solution_packages():
 
 
 def roslyn_packages():
-    """Each package id the restored Roslyn language server's .deps.json files name."""
-    properties = json.loads(dotnet("msbuild", "src/Passenger.Lsp/Passenger.Lsp.csproj", "-getProperty:RoslynServerRid",
-                                   "-getProperty:RoslynServerVersion", "-getProperty:NuGetPackageRoot"))["Properties"]
+    """Each package id the restored Roslyn language server's .deps.json files name, and those carried beside it."""
+    answer = json.loads(dotnet("msbuild", "src/Passenger.Lsp/Passenger.Lsp.csproj", "-getProperty:RoslynServerRid",
+                               "-getProperty:RoslynServerVersion", "-getProperty:NuGetPackageRoot", "-getItem:RoslynVisualBasic"))
+    properties = answer["Properties"]
     rid, version, packages = properties["RoslynServerRid"], properties["RoslynServerVersion"], properties["NuGetPackageRoot"]
     folder = os.path.join(packages, f"roslyn-language-server.{rid.lower()}", version.lower())
     deps = glob.glob(os.path.join(folder, "tools", "*", rid, "**", "*.deps.json"), recursive=True)
@@ -72,6 +73,8 @@ def roslyn_packages():
         for name, library in libraries.items():
             if library.get("type") == "package":
                 used.setdefault(name.split("/", 1)[0], set()).add("roslyn/")
+    for item in answer["Items"].get("RoslynVisualBasic", []):
+        used.setdefault(item["Identity"], set()).add("roslyn/")
     return used
 
 

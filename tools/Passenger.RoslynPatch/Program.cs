@@ -1,4 +1,7 @@
+using System.Diagnostics;
 using System.Reflection.PortableExecutable;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Mono.Cecil;
 using Mono.Cecil.Cil;
@@ -10,19 +13,26 @@ namespace Passenger.RoslynPatch;
 /// assembly left out of roslyn/ (#234): <c>LanguageServerTelemetry.CreateSession</c> returns null at once, as it does when
 /// the server has no telemetry level, which every caller takes. The assembly is written as IL alone, so the runtime
 /// compiles the method as patched rather than running its ReadyToRun code. The build fails, naming why, when the method
-/// is no longer the session's one way in, or when another of the server's assemblies makes or starts a session.</summary>
+/// is no longer the session's one way in, or when another of the server's assemblies makes or starts a session; and, given
+/// assemblies carried beside the server after <c>--carried</c>, when one of them no longer fits the server's (<see cref="Carried"/>),
+/// whose .deps.json it writes beside the assembly with them in it.</summary>
 public static class Program
 {
     public static int Main(string[] args)
     {
         if (args.Length < 2)
         {
-            Console.Error.WriteLine("Passenger.RoslynPatch : error PRP0001: takes the server's assembly, the file to write, and the assemblies left out of the server");
+            Console.Error.WriteLine("Passenger.RoslynPatch : error PRP0001: takes the server's assembly, the file to write, the assemblies left out of the server, then --carried and those carried beside it");
             return 1;
         }
+        int carried = Array.IndexOf(args, "--carried");
         try
         {
-            Patch.Write(args[0], args[1], args[2..]);
+            Patch.Write(args[0], args[1], carried < 0 ? args[2..] : args[2..carried]);
+            string folder = Path.GetDirectoryName(Path.GetFullPath(args[0]))!;
+            string[] beside = carried < 0 ? [] : args[(carried + 1)..];
+            Carried.Check(folder, beside);
+            Carried.WriteDependencies(folder, Path.GetDirectoryName(Path.GetFullPath(args[1]))!, beside);
             return 0;
         }
         catch (PatchException e)
@@ -212,4 +222,164 @@ public static partial class Starts
 
     [GeneratedRegex(@"^<+([^<>]+)>")]
     private static partial Regex Written();
+}
+
+/// <summary>Assemblies carried beside the server's from another build of Roslyn (its Visual Basic), checked against the
+/// server's own: every type and member they reference in the server's assemblies is there, and every abstract member of
+/// a class or interface of the server's that one of their classes takes on has its implementation (by name and count of
+/// parameters, as a check of what was added or removed). The build fails, naming each that doesn't fit, as the runtime
+/// would fail it only where it is first used.</summary>
+public static class Carried
+{
+    public static void Check(string folder, IReadOnlyList<string> carried)
+    {
+        HashSet<string> server = new(Directory.EnumerateFiles(folder, "*.dll").Select(Path.GetFileNameWithoutExtension).OfType<string>(), StringComparer.Ordinal);
+        using DefaultAssemblyResolver resolver = new();
+        resolver.AddSearchDirectory(folder);
+        foreach (string beside in carried.Select(path => Path.GetDirectoryName(Path.GetFullPath(path))!).Distinct(StringComparer.Ordinal))
+        {
+            resolver.AddSearchDirectory(beside);
+        }
+        List<string> misfits = [];
+        foreach (string path in carried)
+        {
+            using ModuleDefinition module = ModuleDefinition.ReadModule(path, new ReaderParameters { AssemblyResolver = resolver, InMemory = true });
+            string file = Path.GetFileName(path);
+            bool Servers(TypeReference type) => Outermost(type).Scope is AssemblyNameReference named && server.Contains(named.Name);
+            misfits.AddRange(module.GetTypeReferences().Where(type => Servers(type) && type.Resolve() is null).Select(type => $"{file}: {type.FullName} is not in the server's {Outermost(type).Scope.Name}"));
+            foreach (MemberReference member in module.GetMemberReferences().Where(member => Servers(member.DeclaringType.GetElementType())))
+            {
+                if (member switch { MethodReference method => method.Resolve() is null, FieldReference field => field.Resolve() is null, _ => false })
+                {
+                    misfits.Add($"{file}: {member.FullName} is not in the server's {Outermost(member.DeclaringType).Scope.Name}");
+                }
+            }
+            foreach (TypeDefinition type in module.GetTypes().Where(type => type.IsClass && !type.IsAbstract && !type.IsInterface))
+            {
+                misfits.AddRange(Unimplemented(type, server).Select(method => $"{file}: {type.FullName} does not implement {method.FullName} of the server's"));
+            }
+        }
+        if (misfits.Count > 0)
+        {
+            throw new PatchException($"Roslyn's assemblies carried beside the server no longer fit it: {string.Join("; ", misfits)}. Move them to a release built with the server's own");
+        }
+    }
+
+    /// <summary>The server's .deps.json written to <paramref name="output"/> with each carried assembly's package among its
+    /// own, its assembly and satellite resources beside the server's, so the runtime loads them by name as it loads the
+    /// server's: its MEF catalog loads every Microsoft.CodeAnalysis assembly beside it so, and leaves out the parts of one it
+    /// can't. Each assembly is the one of its name in its package's lib folder (id/version/lib/framework/), as restored.</summary>
+    public static void WriteDependencies(string folder, string output, IReadOnlyList<string> carried)
+    {
+        const string File = "Microsoft.CodeAnalysis.LanguageServer.deps.json";
+        JsonObject deps = JsonNode.Parse(System.IO.File.ReadAllText(Path.Combine(folder, File)))?.AsObject()
+            ?? throw new PatchException($"{File} in {folder} is no JSON object: the server's package has changed its layout");
+        string target = deps["runtimeTarget"]?["name"]?.GetValue<string>() ?? throw new PatchException($"{File} names no runtimeTarget");
+        JsonObject targets = deps["targets"]?[target]?.AsObject() ?? throw new PatchException($"{File} has no target {target}");
+        JsonObject libraries = deps["libraries"]?.AsObject() ?? throw new PatchException($"{File} has no libraries");
+        foreach (string path in carried)
+        {
+            string lib = Path.GetDirectoryName(Path.GetFullPath(path))!;
+            string framework = Path.GetFileName(lib);
+            string package = Path.GetDirectoryName(Path.GetDirectoryName(lib))!;
+            string version = Path.GetFileName(package);
+            string lowered = Path.GetFileName(Path.GetDirectoryName(package))!;
+            string hashFile = $"{lowered}.{version}.nupkg.sha512";
+            if (Path.GetFileName(Path.GetDirectoryName(lib)) != "lib" || !System.IO.File.Exists(Path.Combine(package, hashFile)))
+            {
+                throw new PatchException($"{path} is not an assembly of a restored package's lib folder");
+            }
+            System.Reflection.AssemblyName name = System.Reflection.AssemblyName.GetAssemblyName(path);
+            string file = Path.GetFileName(path);
+            JsonObject resources = [];
+            foreach (string satellite in Directory.EnumerateFiles(lib, $"{name.Name}.resources.dll", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
+            {
+                string local = $"{Path.GetFileName(Path.GetDirectoryName(satellite))}/{Path.GetFileName(satellite)}";
+                resources[$"lib/{framework}/{local}"] = new JsonObject { ["locale"] = Path.GetFileName(Path.GetDirectoryName(satellite)), ["localPath"] = local };
+            }
+            string library = $"{name.Name}/{version}";
+            targets[library] = new JsonObject
+            {
+                ["runtime"] = new JsonObject
+                {
+                    [$"lib/{framework}/{file}"] = new JsonObject
+                    {
+                        ["assemblyVersion"] = name.Version?.ToString(), ["fileVersion"] = FileVersionInfo.GetVersionInfo(path).FileVersion, ["localPath"] = file,
+                    },
+                },
+                ["resources"] = resources,
+            };
+            libraries[library] = new JsonObject
+            {
+                ["type"] = "package", ["serviceable"] = true, ["sha512"] = $"sha512-{System.IO.File.ReadAllText(Path.Combine(package, hashFile)).Trim()}",
+                ["path"] = $"{lowered}/{version}", ["hashPath"] = hashFile,
+            };
+        }
+        Directory.CreateDirectory(output);
+        string written = Path.Combine(output, $"{File}.{Guid.NewGuid():N}.tmp");
+        try
+        {
+            System.IO.File.WriteAllText(written, deps.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+            System.IO.File.Move(written, Path.Combine(output, File), overwrite: true);
+        }
+        finally
+        {
+            System.IO.File.Delete(written);
+        }
+    }
+
+    private static TypeReference Outermost(TypeReference type)
+    {
+        while (type.DeclaringType is { } outer)
+        {
+            type = outer;
+        }
+        return type;
+    }
+
+    /// <summary>The abstract methods of the server's base classes and interfaces a class takes on that nothing in it or the
+    /// classes between implements.</summary>
+    private static IEnumerable<MethodDefinition> Unimplemented(TypeDefinition type, HashSet<string> server)
+    {
+        List<TypeDefinition> chain = [];
+        for (TypeDefinition? at = type; at is not null; at = at.BaseType?.Resolve())
+        {
+            chain.Add(at);
+        }
+        bool Servers(TypeDefinition declaring) => server.Contains(declaring.Module.Assembly.Name.Name);
+        bool Implements(IEnumerable<TypeDefinition> types, MethodDefinition needed, TypeDefinition declaring) => types.Any(t => t.Methods.Any(method =>
+            method.Overrides.Any(o => o.Name == needed.Name && o.DeclaringType.GetElementType().FullName == declaring.FullName)
+            || method.Name == needed.Name && method.IsVirtual && !method.IsAbstract && method.Parameters.Count == needed.Parameters.Count
+                && method.GenericParameters.Count == needed.GenericParameters.Count));
+        for (int at = 1; at < chain.Count; at++)
+        {
+            if (Servers(chain[at]))
+            {
+                foreach (MethodDefinition needed in chain[at].Methods.Where(method => method.IsAbstract && !Implements(chain.Take(at), method, chain[at])))
+                {
+                    yield return needed;
+                }
+            }
+        }
+        HashSet<string> seen = new(StringComparer.Ordinal);
+        Queue<TypeReference> interfaces = new(chain.SelectMany(t => t.Interfaces).Select(i => i.InterfaceType));
+        while (interfaces.TryDequeue(out TypeReference? reference))
+        {
+            if (reference.Resolve() is not { } declared || !seen.Add(declared.FullName))
+            {
+                continue;
+            }
+            foreach (InterfaceImplementation inner in declared.Interfaces)
+            {
+                interfaces.Enqueue(inner.InterfaceType);
+            }
+            if (Servers(declared))
+            {
+                foreach (MethodDefinition needed in declared.Methods.Where(method => method.IsAbstract && !method.IsStatic && !Implements(chain, method, declared)))
+                {
+                    yield return needed;
+                }
+            }
+        }
+    }
 }

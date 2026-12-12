@@ -104,6 +104,9 @@ public sealed class Inputs
 
     public string? FSharpFolder { get; private set; }
 
+    /// <summary>The packages whose assemblies Passenger carries in roslyn/ beside the server's own, as Id/Version.</summary>
+    public List<string> ServerAdded { get; } = [];
+
     /// <summary>The node_modules folders of the npm packages carried under web/ (the web language servers).</summary>
     public List<string> NodeModules { get; } = [];
 
@@ -179,6 +182,9 @@ public sealed class Inputs
                     break;
                 case "fsharpFolder":
                     inputs.FSharpFolder = value;
+                    break;
+                case "serverAdded":
+                    inputs.ServerAdded.Add(value);
                     break;
                 case "node":
                     inputs.NodeModules.Add(value);
@@ -305,6 +311,11 @@ public static partial class NoticesFile
             Package(Path.GetFullPath(fsharp), Place.FSharp);
             Inside(Place.FSharp, Directory.EnumerateFiles(inputs.FSharpFolder ?? fsharp, "*.deps.json").Order(StringComparer.Ordinal),
                 Table(inputs.Notices, Place.FSharp, problems), "FsAutoComplete");
+        }
+        foreach (string package in inputs.ServerAdded)
+        {
+            string[] parts = package.Split('/');
+            Restored(parts[0], parts[1], null, Place.Server);
         }
         foreach (string modules in inputs.NodeModules)
         {

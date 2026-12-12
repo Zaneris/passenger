@@ -14,6 +14,7 @@
   </ItemGroup>
   <PropertyGroup>
     <RoslynServerPatched>$([MSBuild]::EnsureTrailingSlash('$(ArtifactsPath)'))roslyn-server/$(RoslynServerRid)/$(RoslynServerVersion)/Microsoft.CodeAnalysis.LanguageServer.dll</RoslynServerPatched>
+    <RoslynServerPatchedDependencies>$([System.IO.Path]::ChangeExtension('$(RoslynServerPatched)', '.deps.json'))</RoslynServerPatchedDependencies>
   </PropertyGroup>
   <!-- F#'s server, FsAutoComplete, carried under fsautocomplete/; FSharpServer.targets finds it. -->
   <Import Project="FSharpServer.targets" />
@@ -52,11 +53,13 @@
   </ItemGroup>
 
   <!-- For the app's notices of what it carries: the server's package folder (Kind package, with the folder it runs from
-       as Folder) and the packages whose assemblies are left out of roslyn/ (Kind leftOut). -->
+       as Folder), the packages whose assemblies are left out of roslyn/ (Kind leftOut), and those carried beside the
+       server's, as Id/Version (Kind added). -->
   <Target Name="GetRoslynServer" DependsOnTargets="FindRoslynServer" Returns="@(RoslynServerForNotices)">
     <ItemGroup>
       <RoslynServerForNotices Include="$(RoslynServerPackage)" Kind="package" Folder="$(RoslynServerFolder)" />
       <RoslynServerForNotices Include="@(RoslynServerLeftOut)" Kind="leftOut" />
+      <RoslynServerForNotices Include="@(RoslynVisualBasic->'%(Identity)/$(RoslynVisualBasicVersion)')" Kind="added" />
     </ItemGroup>
   </Target>
 
@@ -77,30 +80,35 @@
       <!-- The package's files only: a server run from the package folder leaves its MEF cache in cache/ there; its own
            assembly as patched, never as the package has it. None of the package's programs, which Passenger never starts
            (dotnet runs the server's assembly, and Passenger's host loads every project, never the .NET Framework build
-           host), and which an installer's validation would start bare and see fail. -->
+           host), and which an installer's validation would start bare and see fail. Its .deps.json as the tool writes it,
+           naming what is carried beside the server. -->
       <RoslynServerProgram Include="Microsoft.CodeAnalysis.LanguageServer;roslyn-language-server" />
       <RoslynServerFile Include="$(RoslynServerFolder)**/*"
-                        Exclude="$(RoslynServerFolder)cache/**;$(RoslynServerFolder)BuildHost-net472/**;@(RoslynServerProgram->'$(RoslynServerFolder)%(Identity)');@(RoslynServerProgram->'$(RoslynServerFolder)%(Identity).exe');$(RoslynServerFolder)Microsoft.CodeAnalysis.LanguageServer.dll;@(RoslynServerLeftOut->'$(RoslynServerFolder)%(Identity).dll');@(RoslynServerLeftOut->'$(RoslynServerFolder)*/%(Identity).resources.dll')" />
+                        Exclude="$(RoslynServerFolder)cache/**;$(RoslynServerFolder)BuildHost-net472/**;@(RoslynServerProgram->'$(RoslynServerFolder)%(Identity)');@(RoslynServerProgram->'$(RoslynServerFolder)%(Identity).exe');$(RoslynServerFolder)Microsoft.CodeAnalysis.LanguageServer.dll;$(RoslynServerFolder)Microsoft.CodeAnalysis.LanguageServer.deps.json;@(RoslynServerLeftOut->'$(RoslynServerFolder)%(Identity).dll');@(RoslynServerLeftOut->'$(RoslynServerFolder)*/%(Identity).resources.dll')" />
       <None Include="@(RoslynServerFile)" Link="roslyn/%(RoslynServerFile.RecursiveDir)%(RoslynServerFile.Filename)%(RoslynServerFile.Extension)"
             CopyToOutputDirectory="PreserveNewest" Visible="false" />
       <None Include="$(RoslynServerPatched)" Link="roslyn/Microsoft.CodeAnalysis.LanguageServer.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+      <None Include="$(RoslynServerPatchedDependencies)" Link="roslyn/Microsoft.CodeAnalysis.LanguageServer.deps.json" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+      <None Include="@(RoslynVisualBasicFile)" Link="roslyn/%(RoslynVisualBasicFile.RecursiveDir)%(RoslynVisualBasicFile.Filename)%(RoslynVisualBasicFile.Extension)"
+            CopyToOutputDirectory="PreserveNewest" Visible="false" />
       <None Include="@(RoslynServerNotices)" Link="roslyn/%(RoslynServerNotices.Filename)%(RoslynServerNotices.Extension)"
             CopyToOutputDirectory="PreserveNewest" Visible="false" />
     </ItemGroup>
   </Target>
 
   <!-- The server's own assembly, written under artifacts/ without Visual Studio Telemetry's session by
-       tools/Passenger.RoslynPatch, once for each system's package and again only when the package, the tool or what the
-       server leaves out changes; the build fails when it can't be. Not in a design-time build, which copies nothing and
-       would run the tool before anything has built it. -->
+       tools/Passenger.RoslynPatch, once for each system's package and again only when the package, the tool, what the
+       server leaves out or the Visual Basic carried beside it changes, which the tool checks against the server's; the
+       build fails when it can't be. Not in a design-time build, which copies nothing and would run the tool before
+       anything has built it. -->
   <Target Name="PatchRoslynServer" DependsOnTargets="FindRoslynServer;FindRoslynPatch" Condition="'$(DesignTimeBuild)' != 'true'"
-          Inputs="$(RoslynServerFolder)Microsoft.CodeAnalysis.LanguageServer.dll;@(RoslynPatchTool);$(MSBuildThisFileDirectory)RoslynServer.targets"
-          Outputs="$(RoslynServerPatched)">
+          Inputs="$(RoslynServerFolder)Microsoft.CodeAnalysis.LanguageServer.dll;$(RoslynServerFolder)Microsoft.CodeAnalysis.LanguageServer.deps.json;@(RoslynPatchTool);$(MSBuildThisFileDirectory)RoslynServer.targets;@(RoslynVisualBasicAssembly)"
+          Outputs="$(RoslynServerPatched);$(RoslynServerPatchedDependencies)">
     <PropertyGroup>
       <RoslynPatchHost>$(DOTNET_HOST_PATH)</RoslynPatchHost>
       <RoslynPatchHost Condition="'$(RoslynPatchHost)' == ''">dotnet</RoslynPatchHost>
     </PropertyGroup>
-    <Exec Command="&quot;$(RoslynPatchHost)&quot; &quot;@(RoslynPatchTool)&quot; &quot;$(RoslynServerFolder)Microsoft.CodeAnalysis.LanguageServer.dll&quot; &quot;$(RoslynServerPatched)&quot; @(RoslynServerLeftOut, ' ')" />
+    <Exec Command="&quot;$(RoslynPatchHost)&quot; &quot;@(RoslynPatchTool)&quot; &quot;$(RoslynServerFolder)Microsoft.CodeAnalysis.LanguageServer.dll&quot; &quot;$(RoslynServerPatched)&quot; @(RoslynServerLeftOut, ' ') --carried @(RoslynVisualBasicAssembly->'&quot;%(FullPath)&quot;', ' ')" />
   </Target>
 
   <Target Name="FindRoslynPatch">
