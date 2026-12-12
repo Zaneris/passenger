@@ -257,7 +257,7 @@ public sealed class UnityLiveTests
     public void The_Unity_Editor_debugged_from_here_shows_its_scene_and_reloads_an_edit_with_its_breakpoint_bound()
     {
         UnityEditor unity = Installed();
-        string project = Made(unity, """{ "dependencies": { "com.unity.ide.visualstudio": "2.0.29", "com.unity.inputsystem": "7.0.0", "com.unity.render-pipelines.universal": "17.7.0" } }""");
+        string project = Made(unity, """{ "dependencies": { "com.unity.ide.visualstudio": "2.0.30", "com.unity.inputsystem": "7.0.0", "com.unity.render-pipelines.universal": "17.7.0" } }""");
         TestFolders.Write(project, "ProjectSettings/EditorSettings.asset", OwnCompilation + "\n");
         string mover = Path.Combine(project, "Assets", "Scripts", "Mover.cs");
         TestFolders.Write(project, "Assets/Scripts/Player.cs", Player + "\n");

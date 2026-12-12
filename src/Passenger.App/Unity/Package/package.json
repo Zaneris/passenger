@@ -10,6 +10,6 @@
     "url": "https://passenger-ide.net"
   },
   "dependencies": {
-    "com.unity.ide.visualstudio": "2.0.29"
+    "com.unity.ide.visualstudio": "2.0.30"
   }
 }

@@ -367,7 +367,6 @@ licence its package.json states and the copyright line its licence file (else it
 | `@eslint-community/eslint-utils`, `@eslint-community/regexpp` | eslint's rules | MIT | Copyright (c) 2018 Toru Nagashima |
 | `eslint-scope` | eslint's scopes | BSD-2-Clause | Copyright JS Foundation and other contributors, https://js.foundation |
 | `espree` | eslint's parser | BSD-2-Clause | Copyright (c) Open JS Foundation |
-| `esrecurse` | eslint-scope's | BSD-2-Clause | Copyright (C) 2014 Yusuke Suzuki <utatane.tea@gmail.com> |
 | `estraverse` | eslint-scope's | BSD-2-Clause | Copyright (C) 2012-2013 Yusuke Suzuki <utatane.tea@gmail.com> |
 | `esutils` | eslint's | BSD-2-Clause | Copyright (C) 2013-2014 Yusuke Suzuki <utatane.tea@gmail.com> |
 | `esquery` | eslint's selectors | BSD-3-Clause | Copyright (c) 2013, Joel Feenstra |
@@ -378,7 +377,7 @@ licence its package.json states and the copyright line its licence file (else it
 | `uri-js` | ajv's | BSD-2-Clause | Copyright 2011 Gary Court. All rights reserved. |
 | `punycode` | uri-js's | MIT | Copyright Mathias Bynens <https://mathiasbynens.be/> |
 | `json-stable-stringify-without-jsonify` | eslint's | MIT | no copyright line; its author: James Halliday |
-| `@types/esrecurse`, `@types/estree`, `@types/json-schema` | eslint's types | MIT | Copyright (c) Microsoft Corporation. |
+| `@types/estree`, `@types/json-schema` | eslint's types | MIT | Copyright (c) Microsoft Corporation. |
 | `debug` | eslint's | MIT | Copyright (c) 2014-2017 TJ Holowaychuk <tj@vision-media.ca> |
 | `ms` | debug's | MIT | Copyright (c) 2020 Vercel, Inc. |
 | `cross-spawn` | eslint's | MIT | Copyright (c) 2018 Made With MOXY Lda <hello@moxy.studio> |
