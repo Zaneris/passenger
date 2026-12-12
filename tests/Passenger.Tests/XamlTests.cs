@@ -1266,7 +1266,8 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
     /// usages.</summary>
     private void Find_usages_of_a_property_no_xaml_names_reads_no_projects_xaml_and_of_one_bound_reads_it_once()
     {
-        MainWindow window = app.Open(app.PathOf("ViewModels/MainViewModel.cs"));
+        // Signposts counting usages read the XAML naming a member too, so they are off: what is read is Find Usages' alone.
+        MainWindow window = app.Open(app.PathOf("ViewModels/MainViewModel.cs"), before: w => w.ApplySettings(w.Settings with { SignpostUsages = false }));
         Assert.True(window.XamlService.ProjectsRead == 0, $"{window.XamlService.ProjectsRead} projects' XAML was read before any Find Usages, so what one reads cannot be told");
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "int Cou");
         IReadOnlyList<string> counted = FoundUsages(window);
