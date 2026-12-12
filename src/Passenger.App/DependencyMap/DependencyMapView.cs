@@ -164,12 +164,12 @@ public sealed class DependencyMapView : DockPanel
             ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Node.Name))),
             .. Diagram is null
                 ? (Control[])[ListMenus.Keyed(ActionTitles.ShowInClassDiagram, AppActions.ShowInClassDiagram, () => request(AppActions.ShowInClassDiagram), WhyNotShowInDiagram(chosen.Node))]
+                : ActionItem is not { } item ? []
                 : [
                     new Separator(),
-                    .. DiagramActions.Select(action => ListMenus.Keyed(TitleOf(action), action, () => request(action), WhyNotDiagram(action))),
+                    .. DiagramActions.Select(item),
                     new Separator(),
-                    .. DiagramRefactorings.Offered.Select(action => ListMenus.Keyed(DiagramRefactorings.TitleOf(action), action, () => request(action),
-                        DiagramRefactorings.WhyNot(action, chosen.Node))),
+                    .. DiagramRefactorings.Offered.Select(item),
                 ],
         ]);
         edgeList = new ListBox { Classes = { StyleClasses.Tree } };
@@ -387,6 +387,10 @@ public sealed class DependencyMapView : DockPanel
 
     /// <summary>One of the window's actions asked by its bar's buttons.</summary>
     public event EventHandler<string>? ActionRequested;
+
+    /// <summary>An item of a class diagram's rows' menu for one of the window's actions, as the window's menus show it (its
+    /// title where the menu opens, its keys, greyed with why it cannot run), run on the node chosen; given by the window.</summary>
+    public Func<string, MenuItem>? ActionItem { get; set; }
 
     /// <summary>Whether it has read a level of the code, which Read Dependency Map Again reads again.</summary>
     public bool HasRead => ask is not null;

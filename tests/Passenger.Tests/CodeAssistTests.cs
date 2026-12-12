@@ -4729,9 +4729,12 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         }
         window.ShowToolWindow(ToolWindowIds.DependencyMap);
         Ui.WaitFor(() => Rows().Count(r => r == "    Sides property · int · public") == 2 && !map.IsReading, () => $"the diagram following Undo, its rows [{string.Join("; ", Rows())}]");
-        // The row's menu runs the same Rename, which Escape leaves undone.
+        // The row's menu greys a field's refactoring as the keys do, and runs the same Rename, which Escape leaves undone.
         MapRow again = map.Rows.First(r => r.Node.Name == "Sides" && MapDiagram.TypeOf(r.Node).Name == "IShape");
         Ui.RightClick(Ui.Row(map.Tree, again));
+        MenuItem encapsulate = map.Tree.ContextMenu!.Items.OfType<MenuItem>().Single(m => m.Header as string == ActionTitles.EncapsulateField.English);
+        Assert.True(!encapsulate.IsEnabled && ToolTip.GetTip(encapsulate) as string == "Encapsulate Field acts on a field",
+            $"The row's menu left Encapsulate Field of a property {(encapsulate.IsEnabled ? "enabled" : $"greyed saying {ToolTip.GetTip(encapsulate)}")}");
         Ui.Choose(map.Tree.ContextMenu, ActionTitles.Rename.English);
         Ui.WaitFor(() => window.Assist.Renaming == "Sides", () => $"the rename box from the row's menu, not {window.Assist.Renaming ?? "none"}: {window.Status}");
         Ui.Press(window, "ESCAPE");

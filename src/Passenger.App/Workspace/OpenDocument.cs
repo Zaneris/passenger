@@ -1468,8 +1468,11 @@ public sealed class OpenDocument : Observable
     /// <summary>Why every change of it is refused, in Refusals' words, while it is read-only (<see cref="IsReadOnly"/>); null
     /// while it is not. Its text read-only by where it lies is refused as every write of such a file is, open or not, a
     /// package's naming the package (<see cref="ReadOnlyFiles.Refused"/>); a tab holding none of its file's text as read-only.</summary>
-    public Words? ReadOnlyWhy => !IsReadOnly ? null
-        : (HoldsText ? ReadOnlyFiles.Refused(Path, Name) ?? (BuiltCode.Holds(Path) ? Refusals.OfBuild(Name) : null) : null) ?? Refusals.ReadOnly(Name);
+    public Words? ReadOnlyWhy => !IsReadOnly ? null : (HoldsText ? Refused(Path, Name) : null) ?? Refusals.ReadOnly(Name);
+
+    /// <summary>Why a change of a file's text is refused, open or not, by where it lies (<see cref="ReadOnlyFiles.Refused"/>)
+    /// or as code a build wrote, read-only in its tab (<see cref="BuiltCode"/>); null for a file that takes one.</summary>
+    public static Words? Refused(string path, string name) => ReadOnlyFiles.Refused(path, name) ?? (BuiltCode.Holds(path) ? Refusals.OfBuild(name) : null);
 
     /// <summary>The text refuses every change while the file is read-only, whatever asks it: the one place that holds it so.</summary>
     private void FollowReadOnly() => Text.IsReadOnly = IsReadOnly;

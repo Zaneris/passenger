@@ -113,7 +113,7 @@ public partial class MainWindow
     /// <summary>Why a refactoring can't act on the class diagram's chosen type or member; null where it can.</summary>
     private Words? WhyNotInDiagram(string id) => session.CSharp is null ? Refusals.CSharpNotRunningSentence
         : dependencyMap?.Chosen is not { } node ? Refusals.NoDiagramTypeChosen
-        : DiagramRefactorings.WhyNot(id, node);
+        : DiagramRefactorings.WhyNot(id, actions![id]!.Title, node);
 
     /// <summary>A refactoring asked in the class diagram, run as the editor runs it at the chosen type's or member's
     /// declaration, which the editor shows with its caret on the name: Rename's box there, a dialog asked of it. The

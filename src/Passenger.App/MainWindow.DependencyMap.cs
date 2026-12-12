@@ -28,6 +28,7 @@ public partial class MainWindow
             dependencyMap.GoToRequested += (_, node) => GoToMapNode(node);
             dependencyMap.Failed += (_, why) => Refuse(why);
             dependencyMap.ActionRequested += (_, action) => Request(action, MapContext());
+            dependencyMap.ActionItem = id => RowMenuItem(id, MapContext);
             dependencyMap.DiagramChangeRequested += (_, change) =>
             {
                 if (dependencyMap.Diagram is { } diagram)

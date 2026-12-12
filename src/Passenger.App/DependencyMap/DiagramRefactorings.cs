@@ -1,3 +1,4 @@
+using Passenger.App.Workspace;
 using Passenger.Core;
 
 namespace Passenger.App.DependencyMap;
@@ -19,37 +20,24 @@ public static class DiagramRefactorings
     /// <summary>The refactorings offered, in the menu's order.</summary>
     public static readonly IReadOnlyList<string> Offered = [.. Each.Select(e => e.Action)];
 
-    /// <summary>A refactoring's title, as its menus show it.</summary>
-    public static Words TitleOf(string action) => action switch
-    {
-        AppActions.Rename => ActionTitles.Rename,
-        AppActions.ChangeSignature => ActionTitles.ChangeSignature,
-        AppActions.EncapsulateField => ActionTitles.EncapsulateField,
-        AppActions.Generate => ActionTitles.Generate,
-        AppActions.Move => ActionTitles.Move,
-        AppActions.ExtractInterface => ActionTitles.ExtractInterface,
-        AppActions.PullMembersUp => ActionTitles.PullMembersUp,
-        AppActions.PushMembersDown => ActionTitles.PushMembersDown,
-        _ => ActionTitles.SafeDelete,
-    };
-
-    /// <summary>Why a refactoring can't act on a diagram's node: it acts on another kind, or the type is no longer in the
-    /// code; null where it can, its own checks left to it at the declaration.</summary>
-    public static Words? WhyNot(string action, MapNode node)
+    /// <summary>Why a refactoring, titled <paramref name="title"/>, can't act on a diagram's node: it acts on another kind,
+    /// the type is no longer in the code, or the file declaring it is read-only (a package's, a build's); null where it can,
+    /// its own checks left to it at the declaration.</summary>
+    public static Words? WhyNot(string action, Words title, MapNode node)
     {
         DiagramTarget target = Each.First(e => e.Action == action).Target;
         if (!MapDiagram.Takes(target, node))
         {
-            Words title = TitleOf(action).TrimmedEnd('…');
+            Words named = title.TrimmedEnd('…');
             return target switch
             {
-                DiagramTarget.TypeOrMember => Refusals.DiagramTakesTypeOrMember(title),
-                DiagramTarget.Type => Refusals.DiagramTakesType(title),
-                DiagramTarget.Member => Refusals.DiagramTakesMember(title),
-                DiagramTarget.Method => Refusals.DiagramTakesMethod(title),
-                _ => Refusals.DiagramTakesField(title),
+                DiagramTarget.TypeOrMember => Refusals.DiagramTakesTypeOrMember(named),
+                DiagramTarget.Type => Refusals.DiagramTakesType(named),
+                DiagramTarget.Member => Refusals.DiagramTakesMember(named),
+                DiagramTarget.Method => Refusals.DiagramTakesMethod(named),
+                _ => Refusals.DiagramTakesField(named),
             };
         }
-        return node.Given.Path is null ? Refusals.DiagramTypeNotInCode : null;
+        return node.Given.Path is not { } path ? Refusals.DiagramTypeNotInCode : OpenDocument.Refused(path, Path.GetFileName(path));
     }
 }
