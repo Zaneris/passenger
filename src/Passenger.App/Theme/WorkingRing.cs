@@ -58,6 +58,17 @@ public sealed class WorkingRing : Control
         {
             this.Bind(BrushProperty, this.GetResourceObservable(TokenKeys.Accent));
         }
+        // Detached (its tool window's tab left), the compositor dropped the turn: an arrange at the same size never starts it again.
+        if (turning != default)
+        {
+            Size size = turning;
+            turning = default;
+            Turn(size);
+            if (turning == default)
+            {
+                InvalidateArrange();
+            }
+        }
     }
 
     protected override Size ArrangeOverride(Size finalSize)
