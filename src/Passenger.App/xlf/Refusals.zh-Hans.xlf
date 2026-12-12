@@ -2607,11 +2607,6 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">{file} 的第 {row, number} 行被拒绝，因此未写入任何内容：{why}</target>
         <note>An import stopped by a row the database or its column's type refused.</note>
       </trans-unit>
-      <trans-unit id="CSharpNotRunningSentence">
-        <source>The C# language server is not running</source>
-        <target state="translated" state-qualifier="leveraged-mt">C# 语言服务器未运行</target>
-        <note>An action that needs the folder's C# language server, which has not started yet, or has ended.</note>
-      </trans-unit>
       <trans-unit id="ReplacedTooLong">
         <source>the text replaced would be {length, number} characters long, more than {most, number}</source>
         <target state="translated" state-qualifier="leveraged-mt">替换后的文本将有 {length, number} 个字符，超过 {most, number} 个</target>

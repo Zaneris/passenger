@@ -2607,11 +2607,6 @@ Godot का हेडलेस एडिटर
         <target state="translated" state-qualifier="leveraged-mt">{file} की पंक्ति {row, number} अस्वीकार हुई, इसलिए कुछ नहीं लिखा गया: {why}</target>
         <note>An import stopped by a row the database or its column's type refused.</note>
       </trans-unit>
-      <trans-unit id="CSharpNotRunningSentence">
-        <source>The C# language server is not running</source>
-        <target state="translated" state-qualifier="leveraged-mt">C# लैंग्वेज सर्वर नहीं चल रहा</target>
-        <note>An action that needs the folder's C# language server, which has not started yet, or has ended.</note>
-      </trans-unit>
       <trans-unit id="ReplacedTooLong">
         <source>the text replaced would be {length, number} characters long, more than {most, number}</source>
         <target state="translated" state-qualifier="leveraged-mt">बदला गया टेक्स्ट {length, number} अक्षर लंबा होगा, {most, number} से अधिक</target>

@@ -107,11 +107,27 @@ public sealed class WorkspaceTrustTests
             // What needs the language server or the projects' evaluations says why there is none, never that nothing is there.
             window.OpenFile(Path.Combine(folder, "Program.cs"));
             Ui.Settle();
-            foreach (string action in (string[])[AppActions.FindUsages, AppActions.GoToDeclaration, AppActions.CallHierarchy, AppActions.TypeHierarchy, AppActions.RunHere])
+            foreach (string action in (string[])[AppActions.FindUsages, AppActions.GoToDeclaration, AppActions.CallHierarchy, AppActions.TypeHierarchy, AppActions.RunHere,
+                AppActions.ShowDependencyMap, AppActions.ShowInClassDiagram, AppActions.RunInspectionByName])
             {
                 Assert.True(window.Actions.WhyNot(action, window.Actions.Context())?.Shown == Refusals.Untrusted.Shown,
                     $"{action} in a file of a folder not trusted was to grey saying so; it says: {window.Actions.WhyNot(action, window.Actions.Context())?.Shown ?? "nothing, and runs"}");
             }
+            // Asked anyway, the map, an inspection, Aspire's resources and an agent's tool say it in the same words (#2997).
+            Assert.Equal(Refusals.Untrusted.Shown, Ui.Await(window.ShowDependencyMapAsync(window.Actions.Context()), "the Dependency Map in a folder not trusted")?.Shown);
+            Hearing inspected = ActionWork.Hear();
+            Ui.Await(window.RunInspectionAsync(new Passenger.Roslyn.Extension.EditorConfigDiagnostic("CA1822", "Mark members as static", "Performance", "warning", true,
+                "Microsoft.CodeAnalysis.NetAnalyzers", null)), "an inspection run in a folder not trusted");
+            Assert.Equal(Refusals.Untrusted.Shown, inspected.Outcome?.Said.Shown);
+            Passenger.App.Run.RunConfigurationsDialog configurations = window.ShowRunConfigurations();
+            Task<IReadOnlyList<Passenger.Roslyn.Extension.AspireRunResource>> resources = configurations.ReadAspireServices!(
+                new Passenger.App.Run.RunConfiguration { Name = "Shop", Project = Path.Combine(folder, "Shop.csproj"), Aspire = true }, CancellationToken.None);
+            Ui.Await(resources.Ended(), "Aspire's resources read for Edit Configurations");
+            configurations.Close();
+            Assert.Equal(Refusals.Untrusted.English, resources.Exception?.InnerException?.Message);
+            Task<Passenger.App.Mcp.DependencyLevel> read = new Passenger.App.Mcp.PassengerTools(window).Dependencies();
+            Ui.Await(read.Ended(), "an agent's dependencies in a folder not trusted");
+            Assert.Equal(Refusals.Untrusted.English, read.Exception?.InnerException?.Message);
             Assert.True(window.Tests.Tree.EmptyText.Shown == Refusals.Untrusted.Shown, $"The Unit Tests window was to say the folder is not trusted; it says: {window.Tests.Tree.EmptyText.Shown}");
             window.Perform(AppActions.ShowNuGet);
             NuGetView nuget = window.NuGet;

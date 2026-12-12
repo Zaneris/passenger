@@ -849,7 +849,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     public Task<DependencyLevel> Dependencies(string? node = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
         await SettledServer(cancel);
-        CSharp.CSharpService csharp = Session.CSharp ?? throw new RefusedException(Refusals.CSharpNotRunningSentence);
+        CSharp.CSharpService csharp = Session.CSharp ?? throw new RefusedException(Session.WhyNoCSharp);
         if (node is not null && DependencyMap.ClassDiagramFile.Is(node))
         {
             return HeldDependencies(await DiagramAsync(csharp, Resolve(node)));

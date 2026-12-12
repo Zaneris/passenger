@@ -63,7 +63,7 @@ public partial class MainWindow
     {
         if (session.CSharp?.Session is not { } roslyn)
         {
-            throw new RefusedException(Refusals.CSharpNotRunningSentence);
+            throw new RefusedException(session.WhyCSharpCannot(Words.Verbatim(configuration.Name)));
         }
         AspireRunResourcesResult result = await roslyn.ExtensionAsync<AspireRunResourcesResult>(Handlers.AspireRunResources,
             new AspireResourcesRequest(configuration.Project), cancel).ConfigureAwait(false);

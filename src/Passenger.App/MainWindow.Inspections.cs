@@ -40,8 +40,7 @@ public partial class MainWindow
             {
                 if (current.CSharp is not { } csharp || !await ReadyAsync(csharp, reading.Stopping) || csharp.Session is not { } server)
                 {
-                    Words why = current.CSharp is null ? current.WhyNoCSharp : current.CSharp.IsStopped ? Refusals.CSharpStopped
-                        : current.CSharp.Unavailable is { } down ? Refusals.CSharpUnavailable(down) : current.CSharp.Unready(title);
+                    Words why = current.WhyCSharpCannot(title);
                     Refuse(why);
                     reading.Tell(false, why);
                     return null;
@@ -90,8 +89,9 @@ public partial class MainWindow
         }
         if (session.CSharp?.Session is not { } server)
         {
-            Refuse(Refusals.CSharpNotRunningSentence);
-            running.Tell(false, Refusals.CSharpNotRunningSentence);
+            Words why = session.WhyCSharpCannot(TitleOf(AppActions.RunInspectionByName));
+            Refuse(why);
+            running.Tell(false, why);
             return;
         }
         ProjectSession current = session;

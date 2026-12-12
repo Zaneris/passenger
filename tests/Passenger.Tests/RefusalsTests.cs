@@ -134,6 +134,28 @@ public sealed class RefusalsTests
         Assert.Matches(other, "Not debugging");
     }
 
+    /// <summary>Why a folder has no C# language server is said in one wording wherever something greys or is refused for
+    /// want of one: <see cref="ProjectSession.WhyNoCSharp"/>, the folder untrusted or having none, the only code naming
+    /// Refusals.NoCSharp; no other words say whole that none runs or that it is not running (#2997).</summary>
+    [Fact]
+    public void Why_a_folder_has_no_CSharp_server_is_said_in_one_wording()
+    {
+        List<string> found = [.. Sources().Where(s => s.Relative != "src/Passenger.App/ProjectSession.cs")
+            .SelectMany(s => s.Tree.GetRoot(TestContext.Current.CancellationToken).DescendantNodes().OfType<MemberAccessExpressionSyntax>()
+                .Where(named => named.Name.Identifier.ValueText == nameof(Refusals.NoCSharp) && named.Expression.ToString().EndsWith("Refusals", StringComparison.Ordinal))
+                .Select(named => $"{s.Relative}:{named.GetLocation().GetLineSpan().StartLinePosition.Line + 1}"))];
+        Regex other = new(@"(?i)^(?:the )?C# language server is not running$|^no C# language server runs\b");
+        string root = Debugging.Helpers.Debuggees.Root;
+        found.AddRange(Directory.EnumerateFiles(Path.Combine(root, "src"), "*.resx", SearchOption.AllDirectories)
+            .Where(file => Path.GetFileName(file).Count(c => c == '.') == 1)
+            .SelectMany(file => System.Xml.Linq.XDocument.Load(file).Root!.Elements("data")
+                .Where(data => other.IsMatch((string?)data.Element("value") ?? string.Empty)
+                    && !(Path.GetFileName(file) == "Refusals.resx" && (string?)data.Attribute("name") is nameof(Refusals.NoCSharp) or nameof(Refusals.CSharpNotRunning)))
+                .Select(data => $"{Path.GetRelativePath(root, file).Replace('\\', '/')}: {(string?)data.Attribute("name")} \"{(string?)data.Element("value")}\"")));
+        Assert.True(found.Count == 0, $"{found.Count} places say a folder has no C# language server apart from ProjectSession.WhyNoCSharp, so one state reads "
+            + $"differently where the map, an inspection or an agent's tool is refused: say it through WhyNoCSharp, or the server's own state:\n{string.Join("\n", found)}");
+    }
+
     /// <summary>A container action refused reads whole in the person's language: in the pseudo-locale, which says each of a
     /// resource's words otherwise, no action or kind the engine's command names stands in it as English (#2722).</summary>
     [Fact]

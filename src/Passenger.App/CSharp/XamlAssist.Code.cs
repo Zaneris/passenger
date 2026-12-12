@@ -173,7 +173,7 @@ internal sealed partial class XamlAssist : IServedSignatures
         using Asked asked = WorkspaceEdits.Track(context.Editors);
         if (context.CSharp?.Session is not { IsLoaded: true } session || await xaml.FileAsync() is not { } file || Asked(file) is not { } code)
         {
-            return RefactorOutcome.Refused(context.CSharp is null ? context.WhyNoCSharp : Refusals.NoCSharp);
+            return RefactorOutcome.Refused(context.CSharp?.NotRunning ?? context.WhyNoCSharp);
         }
         // The blocks' places are in the text the file was read from, which the rename's edits name.
         TextSnapshot read = WorkspaceEdits.Answered(context.Editors, asked)(file.Path) ?? TextSnapshot.Empty;
