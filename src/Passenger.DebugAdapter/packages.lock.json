@@ -106,7 +106,7 @@
       "passenger.debugger": {
         "type": "Project",
         "dependencies": {
-          "ICSharpCode.Decompiler": "[11.2.0.10050, )",
+          "ICSharpCode.Decompiler": "[11.3.0.10298, )",
           "MP.Microsoft.CodeAnalysis.CSharp.ExpressionEvaluator.ExpressionCompiler": "[5.12.0, )",
           "Microsoft.CodeAnalysis.CSharp": "[5.12.0, )",
           "Microsoft.Diagnostics.DbgShim": "[10.0.750501, )",
@@ -122,9 +122,9 @@
       },
       "ICSharpCode.Decompiler": {
         "type": "CentralTransitive",
-        "requested": "[11.2.0.10050, )",
-        "resolved": "11.2.0.10050",
-        "contentHash": "H8cD1Sast2Zkex1RxdUiZvCmc1ZZ8Fkf+Mfs9WYzlPq74zW6xqMmZgip9l0rt5z9akh1fnSUg72hIGtClEI4zw=="
+        "requested": "[11.3.0.10298, )",
+        "resolved": "11.3.0.10298",
+        "contentHash": "4whRVvWUY81twNqzSxLiwxTlZn1oGBYIMwOILn60lv71ty3W7V6KepmSbiIsiIlylkEE9I+G0PR1zDaioLHtXw=="
       },
       "Microsoft.CodeAnalysis.CSharp": {
         "type": "CentralTransitive",

@@ -32,7 +32,7 @@
     <CommunityToolkitMvvmVersion>8.4.2</CommunityToolkitMvvmVersion>
     <!-- ReactiveUI and its source generators, whose [Reactive] and [ReactiveCommand] members the XAML tests bind to:
          restored for the tests' package cache (tests/AvaloniaGraphs), so an app of theirs restores with its generators and
-         reaches no feed. Each at its newest release at least a week old, as both release several a week. -->
+         reaches no feed. Each at its newest stable release. -->
     <ReactiveUiVersion>28.1.0</ReactiveUiVersion>
     <ReactiveUiGeneratorsVersion>7.2.0</ReactiveUiGeneratorsVersion>
     <!-- Aspire's templates, AppHost and .NET project packages, AppHost SDK and CLI at one version, downloaded for the
@@ -74,7 +74,7 @@
     <!-- GoDotTest at its release for Godot 4.7.2, and what it depends on but Godot's own GodotSharp, downloaded for the
          Godot tests' GoDotTest tests (tests/GodotGraphs): restored as a graph, nuget.org's GodotSharp would go into the
          package cache under the version a Godot's own packages give a game, and fail the next locked restore of either. -->
-    <GoDotTestVersion>2.0.52</GoDotTestVersion>
+    <GoDotTestVersion>2.0.54</GoDotTestVersion>
     <ChickensoftLogVersion>2.0.0</ChickensoftLogVersion>
     <ChickensoftCollectionsVersion>3.2.1</ChickensoftCollectionsVersion>
     <JetBrainsAnnotationsVersion>2026.2.0</JetBrainsAnnotationsVersion>
@@ -161,7 +161,7 @@
     <PackageVersion Include="Microsoft.Maui.Controls.Core" Version="$(MauiVersion)" />
     <PackageVersion Include="Microsoft.Maui.Controls.Xaml" Version="$(MauiVersion)" />
     <PackageVersion Include="Microsoft.Maui.Graphics.Skia" Version="$(MauiVersion)" />
-    <PackageVersion Include="Google.Protobuf" Version="3.36.2" />
+    <PackageVersion Include="Google.Protobuf" Version="3.37.0" />
     <PackageVersion Include="Grpc.Net.Client" Version="2.85.0" />
     <!-- Also what Passenger's analyzers are compiled against (src/Passenger.Analyzers), so never past the compiler of
          global.json's SDK, nor of Roslyn's server at RoslynServerVersion, which load them. -->
@@ -171,11 +171,11 @@
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.12.0" />
     <PackageVersion Include="ModelContextProtocol.Core" Version="2.4.1" />
     <!-- The NuGet window's package sources, read by NuGet's own code, so they match the CLI's. -->
-    <PackageVersion Include="NuGet.Configuration" Version="8.0.0" />
-    <PackageVersion Include="StreamJsonRpc" Version="2.26.150" />
+    <PackageVersion Include="NuGet.Configuration" Version="8.0.1" />
+    <PackageVersion Include="StreamJsonRpc" Version="2.26.154" />
     <!-- The app's JoinableTaskFactory (Synchronously.cs), which StreamJsonRpc takes too. -->
-    <PackageVersion Include="Microsoft.VisualStudio.Threading.Only" Version="18.12.1" />
-    <PackageVersion Include="Porta.Pty" Version="2.2.4" />
+    <PackageVersion Include="Microsoft.VisualStudio.Threading.Only" Version="18.13.4" />
+    <PackageVersion Include="Porta.Pty" Version="2.2.5" />
     <!-- A Godot game's Ogg Vorbis and MP3 sounds decoded to WAV for the system's player; NVorbis's 0.10 line, as 1.0 is
          still a pre-release. -->
     <PackageVersion Include="NVorbis" Version="0.10.5" />
@@ -216,7 +216,7 @@
   <!-- The debugger's engine. The expression compiler is Roslyn's, packed from its own source (Roslyn does not
        publish it) at the Microsoft.CodeAnalysis version above, which it must match. -->
   <ItemGroup>
-    <PackageVersion Include="ICSharpCode.Decompiler" Version="11.2.0.10050" />
+    <PackageVersion Include="ICSharpCode.Decompiler" Version="11.3.0.10298" />
     <PackageVersion Include="Krafs.Publicizer" Version="2.3.2" />
     <PackageVersion Include="Microsoft.Diagnostics.DbgShim" Version="10.0.750501" />
     <PackageVersion Include="Microsoft.Diagnostics.NETCore.Client" Version="0.2.750501" />
@@ -270,22 +270,22 @@
     <PackageVersion Include="MySqlConnector" Version="3.0.0" />
     <PackageVersion Include="DuckDB.NET.Data.Full" Version="1.5.6.1" />
     <PackageVersion Include="ClickHouse.Driver" Version="1.7.0" />
-    <PackageVersion Include="Snowflake.Data" Version="6.5.0" />
+    <PackageVersion Include="Snowflake.Data" Version="6.6.0" />
     <PackageVersion Include="MongoDB.Driver" Version="3.14.1" />
-    <PackageVersion Include="Microsoft.Azure.Cosmos" Version="3.64.0" />
+    <PackageVersion Include="Microsoft.Azure.Cosmos" Version="3.65.0" />
     <PackageVersion Include="StackExchange.Redis" Version="3.5.0" />
     <PackageVersion Include="Microsoft.Identity.Client" Version="4.93.0" />
-    <!-- AWS's SDK, a release of its packages most days: each at its newest at least a week old. -->
-    <PackageVersion Include="AWSSDK.DynamoDBv2" Version="4.1.0.4" />
-    <PackageVersion Include="AWSSDK.RDS" Version="4.1.2.1" />
-    <PackageVersion Include="AWSSDK.Redshift" Version="4.1.1.1" />
-    <PackageVersion Include="AWSSDK.RedshiftServerless" Version="4.1.2" />
-    <PackageVersion Include="AWSSDK.SecretsManager" Version="4.1.1.3" />
-    <PackageVersion Include="AWSSDK.SecurityToken" Version="4.1.2" />
-    <PackageVersion Include="AWSSDK.SSO" Version="4.1.0.4" />
-    <PackageVersion Include="AWSSDK.SSOOIDC" Version="4.1.0.4" />
+    <!-- AWS's SDK, each package at its newest stable release. -->
+    <PackageVersion Include="AWSSDK.DynamoDBv2" Version="4.1.0.7" />
+    <PackageVersion Include="AWSSDK.RDS" Version="4.1.3.3" />
+    <PackageVersion Include="AWSSDK.Redshift" Version="4.1.1.4" />
+    <PackageVersion Include="AWSSDK.RedshiftServerless" Version="4.1.2.3" />
+    <PackageVersion Include="AWSSDK.SecretsManager" Version="4.1.1.6" />
+    <PackageVersion Include="AWSSDK.SecurityToken" Version="4.1.3.3" />
+    <PackageVersion Include="AWSSDK.SSO" Version="4.1.0.7" />
+    <PackageVersion Include="AWSSDK.SSOOIDC" Version="4.1.0.7" />
     <PackageVersion Include="CassandraCSharpDriver" Version="3.23.0" />
-    <PackageVersion Include="K4os.Compression.LZ4" Version="1.3.8" />
+    <PackageVersion Include="K4os.Compression.LZ4" Version="1.3.10" />
     <!-- A database connection's SSH tunnel through a bastion. -->
     <PackageVersion Include="SSH.NET" Version="2026.0.1" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="$(EfCoreVersion)" />

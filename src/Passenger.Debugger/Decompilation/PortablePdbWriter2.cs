@@ -122,10 +122,8 @@ public class PortablePdbWriter2
         string BuildFileNameFromTypeName(TypeDefinitionHandle handle)
         {
             TopLevelTypeName typeName = handle.GetFullTypeName(reader).TopLevelTypeName;
-            string ns = settings.UseNestedDirectoriesForNamespaces
-                ? WholeProjectDecompiler.CleanUpPath(typeName.Namespace)
-                : WholeProjectDecompiler.CleanUpDirectoryName(typeName.Namespace);
-            return Path.Combine(sourceFilePrefix, ns, WholeProjectDecompiler.CleanUpFileName(typeName.Name, ".cs"));
+            return Path.Combine(sourceFilePrefix, WholeProjectDecompiler.GetProjectFileNameForType(typeName.Namespace, typeName.Name, ".cs",
+                settings.UseNestedDirectoriesForNamespaces));
         }
 
         List<IGrouping<string, TypeDefinitionHandle>> sourceFiles = reader.GetTopLevelTypeDefinitions().Where(t => IncludeTypeWhenGeneratingPdb(file, t, settings)).GroupBy(BuildFileNameFromTypeName).ToList();

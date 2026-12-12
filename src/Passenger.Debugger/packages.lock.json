@@ -4,9 +4,9 @@
     "net11.0": {
       "ICSharpCode.Decompiler": {
         "type": "Direct",
-        "requested": "[11.2.0.10050, )",
-        "resolved": "11.2.0.10050",
-        "contentHash": "H8cD1Sast2Zkex1RxdUiZvCmc1ZZ8Fkf+Mfs9WYzlPq74zW6xqMmZgip9l0rt5z9akh1fnSUg72hIGtClEI4zw=="
+        "requested": "[11.3.0.10298, )",
+        "resolved": "11.3.0.10298",
+        "contentHash": "4whRVvWUY81twNqzSxLiwxTlZn1oGBYIMwOILn60lv71ty3W7V6KepmSbiIsiIlylkEE9I+G0PR1zDaioLHtXw=="
       },
       "Krafs.Publicizer": {
         "type": "Direct",

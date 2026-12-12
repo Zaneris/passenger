@@ -91,74 +91,74 @@
       },
       "AWSSDK.DynamoDBv2": {
         "type": "Direct",
-        "requested": "[4.1.0.4, )",
-        "resolved": "4.1.0.4",
-        "contentHash": "XpeCv0xbb+7e7iiF5dNDQ0IAj1INmAW39I/mIe+jRdsPV2v+HKreY6j0x2m9OJYBgaiSIH2A3leD1/CrgohYzg==",
+        "requested": "[4.1.0.7, )",
+        "resolved": "4.1.0.7",
+        "contentHash": "gDheM/QGJ5pNefRmGsnz0OIsngxUQc94YI6C13hbbQKPhBa2Ygt4K8tmvKfSJ2S4vm095X01vCpufyuLXIzZ8A==",
         "dependencies": {
-          "AWSSDK.Core": "[4.1.1.3, 5.0.0)"
+          "AWSSDK.Core": "[4.1.3.1, 5.0.0)"
         }
       },
       "AWSSDK.RDS": {
         "type": "Direct",
-        "requested": "[4.1.2.1, )",
-        "resolved": "4.1.2.1",
-        "contentHash": "Z/dn/YsERplQoqTxSxe/RmFpX+7KPgNvl4BJvk94VWLUm8SmqPzBekUvUaulk/kkBWGAojKwBanFf35zM2dydA==",
+        "requested": "[4.1.3.3, )",
+        "resolved": "4.1.3.3",
+        "contentHash": "fPplgSVfvCZ/1grrL6EizktV9m0mbZrxFljBi4Yy6xG7YK3JA8Ni9EqQ+Z7p96rpzw2tyZ4a4eGvyIWAroLhiw==",
         "dependencies": {
-          "AWSSDK.Core": "[4.1.1.3, 5.0.0)"
+          "AWSSDK.Core": "[4.1.3.1, 5.0.0)"
         }
       },
       "AWSSDK.Redshift": {
         "type": "Direct",
-        "requested": "[4.1.1.1, )",
-        "resolved": "4.1.1.1",
-        "contentHash": "8MZqq5GsVo+cAbQsSRAjyYJvQZSmLKuAtjbMKClTkH0zOyYpfNSE9XvXc5zIL6qHN9iU2d+0duyA+XALirafVQ==",
+        "requested": "[4.1.1.4, )",
+        "resolved": "4.1.1.4",
+        "contentHash": "NMBJj2oNzNZ5cl10wFvl/iI6TesRoo+PpO3CguP2RHG5j+8qZf7ccBslqWH9GvF1dy1Zl/h4cLt36bAd61BMfA==",
         "dependencies": {
-          "AWSSDK.Core": "[4.1.1.3, 5.0.0)"
+          "AWSSDK.Core": "[4.1.3.1, 5.0.0)"
         }
       },
       "AWSSDK.RedshiftServerless": {
         "type": "Direct",
-        "requested": "[4.1.2, )",
-        "resolved": "4.1.2",
-        "contentHash": "cGH2JKVNL1BwDmFREmWX+w1g81ukc8vTgYGEHRye9TpgQiYfNS0t1ojHucj64H17gAODY1iNThoBEHPQmS9m3g==",
+        "requested": "[4.1.2.3, )",
+        "resolved": "4.1.2.3",
+        "contentHash": "yfUF8aYEJVfMv5vD9x3FdEn3RaKuh0ltMSJYB5IIrc6kFCnLuFDUGIZAsC3vfLM00GFOCcOqCPl+737uQ8isrQ==",
         "dependencies": {
-          "AWSSDK.Core": "[4.1.1.3, 5.0.0)"
+          "AWSSDK.Core": "[4.1.3.1, 5.0.0)"
         }
       },
       "AWSSDK.SecretsManager": {
         "type": "Direct",
-        "requested": "[4.1.1.3, )",
-        "resolved": "4.1.1.3",
-        "contentHash": "zsdaZtBWtctdYMsXTc++THkBlrB3cSeDIEUZqRlY1oeqJ0w74r4vihyDFw9XlkCuWHz9Y8P5/8dA96dYlkfp6Q==",
+        "requested": "[4.1.1.6, )",
+        "resolved": "4.1.1.6",
+        "contentHash": "VdCUIwx2pQhrNkAkLBHunFLgjpsLS+4g6TRVhr+noHRAzmkFXF5aszO1goxfhjWLh5JW7RkOjjrw0mM86OxYCg==",
         "dependencies": {
-          "AWSSDK.Core": "[4.1.1.3, 5.0.0)"
+          "AWSSDK.Core": "[4.1.3.1, 5.0.0)"
         }
       },
       "AWSSDK.SecurityToken": {
         "type": "Direct",
-        "requested": "[4.1.2, )",
-        "resolved": "4.1.2",
-        "contentHash": "H+NoKFuYYGm4pTjSb2VSN4nGpKAOgLrwxIroIeYLTxOYdmGHEA2jHkDyI8RR0Tq+DgIsLq4nj+yQXUsNrb4JPw==",
+        "requested": "[4.1.3.3, )",
+        "resolved": "4.1.3.3",
+        "contentHash": "V939PyzRvA2vXDPZ+S2h4IPMKSefXqldgbQU1hR8KRd20PTsxPlAj7VCu0ZBIrC8ThBsiCavrHQyifDe22KnsA==",
         "dependencies": {
-          "AWSSDK.Core": "[4.1.1.3, 5.0.0)"
+          "AWSSDK.Core": "[4.1.3.1, 5.0.0)"
         }
       },
       "AWSSDK.SSO": {
         "type": "Direct",
-        "requested": "[4.1.0.4, )",
-        "resolved": "4.1.0.4",
-        "contentHash": "fFooyyStdnqvc1VJx8Z2Yoib14+/PJeRbVLpDAfqerRo2kPbAlEnEFvZ09l84jimrdwCITN+GuO0Lfi2yg0vAA==",
+        "requested": "[4.1.0.7, )",
+        "resolved": "4.1.0.7",
+        "contentHash": "g4QF1bvss/BfywhIfVXiztLOSZDyG3cf2/208ceeMS096kc824MXHM6ey4rXfuI9SR05jsWhRyhkO995JRT2dA==",
         "dependencies": {
-          "AWSSDK.Core": "[4.1.1.3, 5.0.0)"
+          "AWSSDK.Core": "[4.1.3.1, 5.0.0)"
         }
       },
       "AWSSDK.SSOOIDC": {
         "type": "Direct",
-        "requested": "[4.1.0.4, )",
-        "resolved": "4.1.0.4",
-        "contentHash": "ApEdmlNjg2Yb468DTNpKm+2kQLbocGj/sRaMUg4Dr1G7QHM2kUNrr8Kp5QnYB4WIeWn5fN4mVLru/EVzHBL8+w==",
+        "requested": "[4.1.0.7, )",
+        "resolved": "4.1.0.7",
+        "contentHash": "/J0iyoBvb3yVMpe5lw9kH2xVsVGhnq9tAitMj++hyVdJVhaN0YAthXcZSBmdCIdwMUSxgIkPzp6pQw1Djqnd2w==",
         "dependencies": {
-          "AWSSDK.Core": "[4.1.1.3, 5.0.0)"
+          "AWSSDK.Core": "[4.1.3.1, 5.0.0)"
         }
       },
       "CassandraCSharpDriver": {
@@ -196,9 +196,9 @@
       },
       "Google.Protobuf": {
         "type": "Direct",
-        "requested": "[3.36.2, )",
-        "resolved": "3.36.2",
-        "contentHash": "Ci1q1iJg74qAE5riTA2FbMS0wPbpruPQI/JQ9DrAsRo2VsSxgt1e/pmxGxgrci+pXJEgrSYg2vPl8rrStZkclQ=="
+        "requested": "[3.37.0, )",
+        "resolved": "3.37.0",
+        "contentHash": "qyfUWUvKx/W+0PKypLFdM664RTkI8fCQPh3+35UsNTCVMstyhBJMmARhH1SsDLiE0tkovexp10QX6wYIPHarSA=="
       },
       "Grpc.Net.Client": {
         "type": "Direct",
@@ -227,21 +227,21 @@
       },
       "ICSharpCode.Decompiler": {
         "type": "Direct",
-        "requested": "[11.2.0.10050, )",
-        "resolved": "11.2.0.10050",
-        "contentHash": "H8cD1Sast2Zkex1RxdUiZvCmc1ZZ8Fkf+Mfs9WYzlPq74zW6xqMmZgip9l0rt5z9akh1fnSUg72hIGtClEI4zw=="
+        "requested": "[11.3.0.10298, )",
+        "resolved": "11.3.0.10298",
+        "contentHash": "4whRVvWUY81twNqzSxLiwxTlZn1oGBYIMwOILn60lv71ty3W7V6KepmSbiIsiIlylkEE9I+G0PR1zDaioLHtXw=="
       },
       "K4os.Compression.LZ4": {
         "type": "Direct",
-        "requested": "[1.3.8, )",
-        "resolved": "1.3.8",
-        "contentHash": "LhwlPa7c1zs1OV2XadMtAWdImjLIsqFJPoRcIWAadSRn0Ri1DepK65UbWLPmt4riLqx2d40xjXRk0ogpqNtK7g=="
+        "requested": "[1.3.10, )",
+        "resolved": "1.3.10",
+        "contentHash": "l3g0kcCqfBexHwKj376uqYexxXZr/w0RpnhVR/Xu0w/B3tvbFG4hF5vyXJqkd6N8y8S7mrSe+0YOm07GbLlmmg=="
       },
       "Microsoft.Azure.Cosmos": {
         "type": "Direct",
-        "requested": "[3.64.0, )",
-        "resolved": "3.64.0",
-        "contentHash": "4aXl5AgXiLMR7Y1/XPYcNsfjSub8hffiNAvcfOtKrLVLGW2sD6aYvEhjv0tWiBeokBzIwtKK2lQYi0JsGUsqzA==",
+        "requested": "[3.65.0, )",
+        "resolved": "3.65.0",
+        "contentHash": "NczROOIMAO/cxZpg66U3jMKZen4jtLw/Ri0wM845JeTPC3Drb4EnccJyKPJJ8J7hSliCvXKEBJIVgC8ookpqxQ==",
         "dependencies": {
           "Azure.Core": "1.44.1",
           "Microsoft.Bcl.AsyncInterfaces": "6.0.0",
@@ -309,9 +309,9 @@
       },
       "Microsoft.VisualStudio.Threading.Only": {
         "type": "Direct",
-        "requested": "[18.12.1, )",
-        "resolved": "18.12.1",
-        "contentHash": "2i4Gy3X3M0W7KM9ZfAQBH0C5xEPXfy3JpgH8DPPkGcIe0bSEbuG1cIJlxlq2COGf8NeKGmUWRQOI1OjDVDndZg==",
+        "requested": "[18.13.4, )",
+        "resolved": "18.13.4",
+        "contentHash": "2SKrtrRZ45LeztBA2xmIJ7IVo3/vz7ULDjKniCMv0O+SVyNdpGJMapOD8BtHDEPQTyqx8kGmT5cDmk4SANQ2yg==",
         "dependencies": {
           "Microsoft.VisualStudio.Validation": "17.13.22"
         }
@@ -358,11 +358,11 @@
       },
       "NuGet.Configuration": {
         "type": "Direct",
-        "requested": "[8.0.0, )",
-        "resolved": "8.0.0",
-        "contentHash": "YNG4NbWKZCr2p9gc93RjxPYIOMdREBpohENr2bOV7l+K6QoQttMz2Nq27cIXOWhDVq8TGYUMyS4ljUwtYoHkbw==",
+        "requested": "[8.0.1, )",
+        "resolved": "8.0.1",
+        "contentHash": "FZaz3GWjlzH7KfM7EeJqNDnL7joDjTVuVodOnAYkcT6w+fglZ87qXi7RDaIwXbHPE00MFzVARCOiEp8mIAK7kw==",
         "dependencies": {
-          "NuGet.Common": "8.0.0",
+          "NuGet.Common": "8.0.1",
           "System.Security.Cryptography.ProtectedData": "8.0.0"
         }
       },
@@ -390,9 +390,9 @@
       },
       "Snowflake.Data": {
         "type": "Direct",
-        "requested": "[6.5.0, )",
-        "resolved": "6.5.0",
-        "contentHash": "Ao/ID/9XBJVUsnzcTLA/4Wr3xgLH9KzVXaF5HkdMH3WJSYVRMqUcMpEYy9QLZE4EuelGPuRtJaMOI+7lldUySg==",
+        "requested": "[6.6.0, )",
+        "resolved": "6.6.0",
+        "contentHash": "MhrfKjHOv7iPlWBPgGjw53YAKpIQGo+i2HGiIbUAZsLIMmuOoGLaU08I13nx4uwW8tfoHEggFosWloafSr8nCQ==",
         "dependencies": {
           "AWSSDK.S3": "4.0.101.4",
           "Apache.Arrow": "23.0.0",
@@ -524,8 +524,8 @@
       },
       "AWSSDK.Core": {
         "type": "Transitive",
-        "resolved": "4.1.1.3",
-        "contentHash": "3RoXkLV9Fa9We4ZgafbWoBGhYGEeB9XJUWN7Nr0jTgQoJMhI6aIdv1QPZJ849/kl+udW/yiuRjSiA5VrU+S7bw==",
+        "resolved": "4.1.3.1",
+        "contentHash": "gF3nG2BIMzR/5SHHEyRVjfJ5Gann5X9W69MqAxeJhpNioaLuhl9q54PjJviWcBMullaoYA8pfBAFy6CJfzUFSw==",
         "dependencies": {
           "AWSSDK.Extensions.Numerics": "[4.1.0, 5.0.0)",
           "System.IO.Hashing": "11.0.0"
@@ -942,16 +942,16 @@
       },
       "NuGet.Common": {
         "type": "Transitive",
-        "resolved": "8.0.0",
-        "contentHash": "mRAZBFV3VhWtsmJk2L83bnJeEnB/9uOV8KcH3saSrcsdNCw9A0dMuFd1bImQpG7xp1VoU3erZ0NdMqTJ3RB//A==",
+        "resolved": "8.0.1",
+        "contentHash": "58ZIr7qG9gTioJmTIvt/cJ/70+RnSBouBni5p8yNk3WdeHQAhIdOp6LF87mTlWfq6e65ymgvRfX7IVoxq7CQ7w==",
         "dependencies": {
-          "NuGet.Frameworks": "8.0.0"
+          "NuGet.Frameworks": "8.0.1"
         }
       },
       "NuGet.Frameworks": {
         "type": "Transitive",
-        "resolved": "8.0.0",
-        "contentHash": "5VyDHYGLwVzctCB0ndqOBLUPKfBKtx7YVkGIGxCQja5LFLKWaeagrKbWQeO28SIkocBrF5fFkGkoZ6FwqzJvww=="
+        "resolved": "8.0.1",
+        "contentHash": "ZuN1TdmVn9+U+BRD6H/Puk0SfFFt8G3Xt/JFRscFNmVqSIPGC5/uWGpyMKV4Hd/1SOo7QLm3c/Sb+or+p6bFIw=="
       },
       "PolyType": {
         "type": "Transitive",
@@ -1191,13 +1191,13 @@
         "dependencies": {
           "Passenger.Core": "[0.5.4, )",
           "Passenger.Text": "[0.5.4, )",
-          "StreamJsonRpc": "[2.26.150, )"
+          "StreamJsonRpc": "[2.26.154, )"
         }
       },
       "passenger.packages": {
         "type": "Project",
         "dependencies": {
-          "NuGet.Configuration": "[8.0.0, )",
+          "NuGet.Configuration": "[8.0.1, )",
           "Passenger.Core": "[0.5.4, )",
           "Passenger.Text": "[0.5.4, )",
           "Passenger.Workspace": "[0.5.4, )"
@@ -1217,7 +1217,7 @@
         "dependencies": {
           "Avalonia": "[12.2.1, )",
           "Passenger.Editor": "[0.5.4, )",
-          "Porta.Pty": "[2.2.4, )"
+          "Porta.Pty": "[2.2.5, )"
         }
       },
       "passenger.text": {
@@ -1310,18 +1310,18 @@
       },
       "Porta.Pty": {
         "type": "CentralTransitive",
-        "requested": "[2.2.4, )",
-        "resolved": "2.2.4",
-        "contentHash": "9oXgJBgdSZU2gEmxyyR4rLvWG16jR+WWeg9bQvwm32TxGYbaD/80UIH4Uc3fY8xCjR9ApKKZ0CKghg88XvulOA==",
+        "requested": "[2.2.5, )",
+        "resolved": "2.2.5",
+        "contentHash": "BswXkFV/OI3p0NTSE2FuoBALmRCPZShTkfc1FVmNSuKo5CY9HKDVaGgIE23KIh2RozkG9zPLhcHjAAz+gIeCJg==",
         "dependencies": {
           "Microsoft.Windows.Console.ConPTY": "1.24.260710001"
         }
       },
       "StreamJsonRpc": {
         "type": "CentralTransitive",
-        "requested": "[2.26.150, )",
-        "resolved": "2.26.150",
-        "contentHash": "JDtGDKGWd6EK8Vqo/f6qxCmumqWJXTrvNa4nony1WrTGsORsmWtyC/qCgV5GFUYoXeNsGsYF9ALQCJvzHmqAqQ==",
+        "requested": "[2.26.154, )",
+        "resolved": "2.26.154",
+        "contentHash": "34vNevSUSTdtTpXlphL645DYVYLfoICevqvDDytZtzhvfj+hSlc9tFqs8peLrrqpe9tkP+FPb9uqHcOKcQlmZA==",
         "dependencies": {
           "MessagePack": "2.5.307",
           "Microsoft.VisualStudio.Threading.Only": "18.7.23",
@@ -1350,9 +1350,9 @@
       },
       "Microsoft.Azure.Cosmos": {
         "type": "Direct",
-        "requested": "[3.64.0, )",
-        "resolved": "3.64.0",
-        "contentHash": "4aXl5AgXiLMR7Y1/XPYcNsfjSub8hffiNAvcfOtKrLVLGW2sD6aYvEhjv0tWiBeokBzIwtKK2lQYi0JsGUsqzA==",
+        "requested": "[3.65.0, )",
+        "resolved": "3.65.0",
+        "contentHash": "NczROOIMAO/cxZpg66U3jMKZen4jtLw/Ri0wM845JeTPC3Drb4EnccJyKPJJ8J7hSliCvXKEBJIVgC8ookpqxQ==",
         "dependencies": {
           "Azure.Core": "1.44.1",
           "Microsoft.Bcl.AsyncInterfaces": "6.0.0",
@@ -1368,9 +1368,9 @@
       },
       "Snowflake.Data": {
         "type": "Direct",
-        "requested": "[6.5.0, )",
-        "resolved": "6.5.0",
-        "contentHash": "Ao/ID/9XBJVUsnzcTLA/4Wr3xgLH9KzVXaF5HkdMH3WJSYVRMqUcMpEYy9QLZE4EuelGPuRtJaMOI+7lldUySg==",
+        "requested": "[6.6.0, )",
+        "resolved": "6.6.0",
+        "contentHash": "MhrfKjHOv7iPlWBPgGjw53YAKpIQGo+i2HGiIbUAZsLIMmuOoGLaU08I13nx4uwW8tfoHEggFosWloafSr8nCQ==",
         "dependencies": {
           "AWSSDK.S3": "4.0.101.4",
           "Apache.Arrow": "23.0.0",
@@ -1463,9 +1463,9 @@
       },
       "Porta.Pty": {
         "type": "CentralTransitive",
-        "requested": "[2.2.4, )",
-        "resolved": "2.2.4",
-        "contentHash": "9oXgJBgdSZU2gEmxyyR4rLvWG16jR+WWeg9bQvwm32TxGYbaD/80UIH4Uc3fY8xCjR9ApKKZ0CKghg88XvulOA==",
+        "requested": "[2.2.5, )",
+        "resolved": "2.2.5",
+        "contentHash": "BswXkFV/OI3p0NTSE2FuoBALmRCPZShTkfc1FVmNSuKo5CY9HKDVaGgIE23KIh2RozkG9zPLhcHjAAz+gIeCJg==",
         "dependencies": {
           "Microsoft.Windows.Console.ConPTY": "1.24.260710001"
         }
@@ -1480,9 +1480,9 @@
       },
       "Microsoft.Azure.Cosmos": {
         "type": "Direct",
-        "requested": "[3.64.0, )",
-        "resolved": "3.64.0",
-        "contentHash": "4aXl5AgXiLMR7Y1/XPYcNsfjSub8hffiNAvcfOtKrLVLGW2sD6aYvEhjv0tWiBeokBzIwtKK2lQYi0JsGUsqzA==",
+        "requested": "[3.65.0, )",
+        "resolved": "3.65.0",
+        "contentHash": "NczROOIMAO/cxZpg66U3jMKZen4jtLw/Ri0wM845JeTPC3Drb4EnccJyKPJJ8J7hSliCvXKEBJIVgC8ookpqxQ==",
         "dependencies": {
           "Azure.Core": "1.44.1",
           "Microsoft.Bcl.AsyncInterfaces": "6.0.0",
@@ -1498,9 +1498,9 @@
       },
       "Snowflake.Data": {
         "type": "Direct",
-        "requested": "[6.5.0, )",
-        "resolved": "6.5.0",
-        "contentHash": "Ao/ID/9XBJVUsnzcTLA/4Wr3xgLH9KzVXaF5HkdMH3WJSYVRMqUcMpEYy9QLZE4EuelGPuRtJaMOI+7lldUySg==",
+        "requested": "[6.6.0, )",
+        "resolved": "6.6.0",
+        "contentHash": "MhrfKjHOv7iPlWBPgGjw53YAKpIQGo+i2HGiIbUAZsLIMmuOoGLaU08I13nx4uwW8tfoHEggFosWloafSr8nCQ==",
         "dependencies": {
           "AWSSDK.S3": "4.0.101.4",
           "Apache.Arrow": "23.0.0",
@@ -1593,9 +1593,9 @@
       },
       "Porta.Pty": {
         "type": "CentralTransitive",
-        "requested": "[2.2.4, )",
-        "resolved": "2.2.4",
-        "contentHash": "9oXgJBgdSZU2gEmxyyR4rLvWG16jR+WWeg9bQvwm32TxGYbaD/80UIH4Uc3fY8xCjR9ApKKZ0CKghg88XvulOA==",
+        "requested": "[2.2.5, )",
+        "resolved": "2.2.5",
+        "contentHash": "BswXkFV/OI3p0NTSE2FuoBALmRCPZShTkfc1FVmNSuKo5CY9HKDVaGgIE23KIh2RozkG9zPLhcHjAAz+gIeCJg==",
         "dependencies": {
           "Microsoft.Windows.Console.ConPTY": "1.24.260710001"
         }
@@ -1610,9 +1610,9 @@
       },
       "Microsoft.Azure.Cosmos": {
         "type": "Direct",
-        "requested": "[3.64.0, )",
-        "resolved": "3.64.0",
-        "contentHash": "4aXl5AgXiLMR7Y1/XPYcNsfjSub8hffiNAvcfOtKrLVLGW2sD6aYvEhjv0tWiBeokBzIwtKK2lQYi0JsGUsqzA==",
+        "requested": "[3.65.0, )",
+        "resolved": "3.65.0",
+        "contentHash": "NczROOIMAO/cxZpg66U3jMKZen4jtLw/Ri0wM845JeTPC3Drb4EnccJyKPJJ8J7hSliCvXKEBJIVgC8ookpqxQ==",
         "dependencies": {
           "Azure.Core": "1.44.1",
           "Microsoft.Bcl.AsyncInterfaces": "6.0.0",
@@ -1628,9 +1628,9 @@
       },
       "Snowflake.Data": {
         "type": "Direct",
-        "requested": "[6.5.0, )",
-        "resolved": "6.5.0",
-        "contentHash": "Ao/ID/9XBJVUsnzcTLA/4Wr3xgLH9KzVXaF5HkdMH3WJSYVRMqUcMpEYy9QLZE4EuelGPuRtJaMOI+7lldUySg==",
+        "requested": "[6.6.0, )",
+        "resolved": "6.6.0",
+        "contentHash": "MhrfKjHOv7iPlWBPgGjw53YAKpIQGo+i2HGiIbUAZsLIMmuOoGLaU08I13nx4uwW8tfoHEggFosWloafSr8nCQ==",
         "dependencies": {
           "AWSSDK.S3": "4.0.101.4",
           "Apache.Arrow": "23.0.0",
@@ -1723,9 +1723,9 @@
       },
       "Porta.Pty": {
         "type": "CentralTransitive",
-        "requested": "[2.2.4, )",
-        "resolved": "2.2.4",
-        "contentHash": "9oXgJBgdSZU2gEmxyyR4rLvWG16jR+WWeg9bQvwm32TxGYbaD/80UIH4Uc3fY8xCjR9ApKKZ0CKghg88XvulOA==",
+        "requested": "[2.2.5, )",
+        "resolved": "2.2.5",
+        "contentHash": "BswXkFV/OI3p0NTSE2FuoBALmRCPZShTkfc1FVmNSuKo5CY9HKDVaGgIE23KIh2RozkG9zPLhcHjAAz+gIeCJg==",
         "dependencies": {
           "Microsoft.Windows.Console.ConPTY": "1.24.260710001"
         }
@@ -1740,9 +1740,9 @@
       },
       "Microsoft.Azure.Cosmos": {
         "type": "Direct",
-        "requested": "[3.64.0, )",
-        "resolved": "3.64.0",
-        "contentHash": "4aXl5AgXiLMR7Y1/XPYcNsfjSub8hffiNAvcfOtKrLVLGW2sD6aYvEhjv0tWiBeokBzIwtKK2lQYi0JsGUsqzA==",
+        "requested": "[3.65.0, )",
+        "resolved": "3.65.0",
+        "contentHash": "NczROOIMAO/cxZpg66U3jMKZen4jtLw/Ri0wM845JeTPC3Drb4EnccJyKPJJ8J7hSliCvXKEBJIVgC8ookpqxQ==",
         "dependencies": {
           "Azure.Core": "1.44.1",
           "Microsoft.Bcl.AsyncInterfaces": "6.0.0",
@@ -1758,9 +1758,9 @@
       },
       "Snowflake.Data": {
         "type": "Direct",
-        "requested": "[6.5.0, )",
-        "resolved": "6.5.0",
-        "contentHash": "Ao/ID/9XBJVUsnzcTLA/4Wr3xgLH9KzVXaF5HkdMH3WJSYVRMqUcMpEYy9QLZE4EuelGPuRtJaMOI+7lldUySg==",
+        "requested": "[6.6.0, )",
+        "resolved": "6.6.0",
+        "contentHash": "MhrfKjHOv7iPlWBPgGjw53YAKpIQGo+i2HGiIbUAZsLIMmuOoGLaU08I13nx4uwW8tfoHEggFosWloafSr8nCQ==",
         "dependencies": {
           "AWSSDK.S3": "4.0.101.4",
           "Apache.Arrow": "23.0.0",
@@ -1853,9 +1853,9 @@
       },
       "Porta.Pty": {
         "type": "CentralTransitive",
-        "requested": "[2.2.4, )",
-        "resolved": "2.2.4",
-        "contentHash": "9oXgJBgdSZU2gEmxyyR4rLvWG16jR+WWeg9bQvwm32TxGYbaD/80UIH4Uc3fY8xCjR9ApKKZ0CKghg88XvulOA==",
+        "requested": "[2.2.5, )",
+        "resolved": "2.2.5",
+        "contentHash": "BswXkFV/OI3p0NTSE2FuoBALmRCPZShTkfc1FVmNSuKo5CY9HKDVaGgIE23KIh2RozkG9zPLhcHjAAz+gIeCJg==",
         "dependencies": {
           "Microsoft.Windows.Console.ConPTY": "1.24.260710001"
         }
@@ -1870,9 +1870,9 @@
       },
       "Microsoft.Azure.Cosmos": {
         "type": "Direct",
-        "requested": "[3.64.0, )",
-        "resolved": "3.64.0",
-        "contentHash": "4aXl5AgXiLMR7Y1/XPYcNsfjSub8hffiNAvcfOtKrLVLGW2sD6aYvEhjv0tWiBeokBzIwtKK2lQYi0JsGUsqzA==",
+        "requested": "[3.65.0, )",
+        "resolved": "3.65.0",
+        "contentHash": "NczROOIMAO/cxZpg66U3jMKZen4jtLw/Ri0wM845JeTPC3Drb4EnccJyKPJJ8J7hSliCvXKEBJIVgC8ookpqxQ==",
         "dependencies": {
           "Azure.Core": "1.44.1",
           "Microsoft.Bcl.AsyncInterfaces": "6.0.0",
@@ -1888,9 +1888,9 @@
       },
       "Snowflake.Data": {
         "type": "Direct",
-        "requested": "[6.5.0, )",
-        "resolved": "6.5.0",
-        "contentHash": "Ao/ID/9XBJVUsnzcTLA/4Wr3xgLH9KzVXaF5HkdMH3WJSYVRMqUcMpEYy9QLZE4EuelGPuRtJaMOI+7lldUySg==",
+        "requested": "[6.6.0, )",
+        "resolved": "6.6.0",
+        "contentHash": "MhrfKjHOv7iPlWBPgGjw53YAKpIQGo+i2HGiIbUAZsLIMmuOoGLaU08I13nx4uwW8tfoHEggFosWloafSr8nCQ==",
         "dependencies": {
           "AWSSDK.S3": "4.0.101.4",
           "Apache.Arrow": "23.0.0",
@@ -1983,9 +1983,9 @@
       },
       "Porta.Pty": {
         "type": "CentralTransitive",
-        "requested": "[2.2.4, )",
-        "resolved": "2.2.4",
-        "contentHash": "9oXgJBgdSZU2gEmxyyR4rLvWG16jR+WWeg9bQvwm32TxGYbaD/80UIH4Uc3fY8xCjR9ApKKZ0CKghg88XvulOA==",
+        "requested": "[2.2.5, )",
+        "resolved": "2.2.5",
+        "contentHash": "BswXkFV/OI3p0NTSE2FuoBALmRCPZShTkfc1FVmNSuKo5CY9HKDVaGgIE23KIh2RozkG9zPLhcHjAAz+gIeCJg==",
         "dependencies": {
           "Microsoft.Windows.Console.ConPTY": "1.24.260710001"
         }
@@ -2000,9 +2000,9 @@
       },
       "Microsoft.Azure.Cosmos": {
         "type": "Direct",
-        "requested": "[3.64.0, )",
-        "resolved": "3.64.0",
-        "contentHash": "4aXl5AgXiLMR7Y1/XPYcNsfjSub8hffiNAvcfOtKrLVLGW2sD6aYvEhjv0tWiBeokBzIwtKK2lQYi0JsGUsqzA==",
+        "requested": "[3.65.0, )",
+        "resolved": "3.65.0",
+        "contentHash": "NczROOIMAO/cxZpg66U3jMKZen4jtLw/Ri0wM845JeTPC3Drb4EnccJyKPJJ8J7hSliCvXKEBJIVgC8ookpqxQ==",
         "dependencies": {
           "Azure.Core": "1.44.1",
           "Microsoft.Bcl.AsyncInterfaces": "6.0.0",
@@ -2018,9 +2018,9 @@
       },
       "Snowflake.Data": {
         "type": "Direct",
-        "requested": "[6.5.0, )",
-        "resolved": "6.5.0",
-        "contentHash": "Ao/ID/9XBJVUsnzcTLA/4Wr3xgLH9KzVXaF5HkdMH3WJSYVRMqUcMpEYy9QLZE4EuelGPuRtJaMOI+7lldUySg==",
+        "requested": "[6.6.0, )",
+        "resolved": "6.6.0",
+        "contentHash": "MhrfKjHOv7iPlWBPgGjw53YAKpIQGo+i2HGiIbUAZsLIMmuOoGLaU08I13nx4uwW8tfoHEggFosWloafSr8nCQ==",
         "dependencies": {
           "AWSSDK.S3": "4.0.101.4",
           "Apache.Arrow": "23.0.0",
@@ -2113,9 +2113,9 @@
       },
       "Porta.Pty": {
         "type": "CentralTransitive",
-        "requested": "[2.2.4, )",
-        "resolved": "2.2.4",
-        "contentHash": "9oXgJBgdSZU2gEmxyyR4rLvWG16jR+WWeg9bQvwm32TxGYbaD/80UIH4Uc3fY8xCjR9ApKKZ0CKghg88XvulOA==",
+        "requested": "[2.2.5, )",
+        "resolved": "2.2.5",
+        "contentHash": "BswXkFV/OI3p0NTSE2FuoBALmRCPZShTkfc1FVmNSuKo5CY9HKDVaGgIE23KIh2RozkG9zPLhcHjAAz+gIeCJg==",
         "dependencies": {
           "Microsoft.Windows.Console.ConPTY": "1.24.260710001"
         }
@@ -2130,9 +2130,9 @@
       },
       "Microsoft.Azure.Cosmos": {
         "type": "Direct",
-        "requested": "[3.64.0, )",
-        "resolved": "3.64.0",
-        "contentHash": "4aXl5AgXiLMR7Y1/XPYcNsfjSub8hffiNAvcfOtKrLVLGW2sD6aYvEhjv0tWiBeokBzIwtKK2lQYi0JsGUsqzA==",
+        "requested": "[3.65.0, )",
+        "resolved": "3.65.0",
+        "contentHash": "NczROOIMAO/cxZpg66U3jMKZen4jtLw/Ri0wM845JeTPC3Drb4EnccJyKPJJ8J7hSliCvXKEBJIVgC8ookpqxQ==",
         "dependencies": {
           "Azure.Core": "1.44.1",
           "Microsoft.Bcl.AsyncInterfaces": "6.0.0",
@@ -2148,9 +2148,9 @@
       },
       "Snowflake.Data": {
         "type": "Direct",
-        "requested": "[6.5.0, )",
-        "resolved": "6.5.0",
-        "contentHash": "Ao/ID/9XBJVUsnzcTLA/4Wr3xgLH9KzVXaF5HkdMH3WJSYVRMqUcMpEYy9QLZE4EuelGPuRtJaMOI+7lldUySg==",
+        "requested": "[6.6.0, )",
+        "resolved": "6.6.0",
+        "contentHash": "MhrfKjHOv7iPlWBPgGjw53YAKpIQGo+i2HGiIbUAZsLIMmuOoGLaU08I13nx4uwW8tfoHEggFosWloafSr8nCQ==",
         "dependencies": {
           "AWSSDK.S3": "4.0.101.4",
           "Apache.Arrow": "23.0.0",
@@ -2243,9 +2243,9 @@
       },
       "Porta.Pty": {
         "type": "CentralTransitive",
-        "requested": "[2.2.4, )",
-        "resolved": "2.2.4",
-        "contentHash": "9oXgJBgdSZU2gEmxyyR4rLvWG16jR+WWeg9bQvwm32TxGYbaD/80UIH4Uc3fY8xCjR9ApKKZ0CKghg88XvulOA==",
+        "requested": "[2.2.5, )",
+        "resolved": "2.2.5",
+        "contentHash": "BswXkFV/OI3p0NTSE2FuoBALmRCPZShTkfc1FVmNSuKo5CY9HKDVaGgIE23KIh2RozkG9zPLhcHjAAz+gIeCJg==",
         "dependencies": {
           "Microsoft.Windows.Console.ConPTY": "1.24.260710001"
         }
@@ -2260,9 +2260,9 @@
       },
       "Microsoft.Azure.Cosmos": {
         "type": "Direct",
-        "requested": "[3.64.0, )",
-        "resolved": "3.64.0",
-        "contentHash": "4aXl5AgXiLMR7Y1/XPYcNsfjSub8hffiNAvcfOtKrLVLGW2sD6aYvEhjv0tWiBeokBzIwtKK2lQYi0JsGUsqzA==",
+        "requested": "[3.65.0, )",
+        "resolved": "3.65.0",
+        "contentHash": "NczROOIMAO/cxZpg66U3jMKZen4jtLw/Ri0wM845JeTPC3Drb4EnccJyKPJJ8J7hSliCvXKEBJIVgC8ookpqxQ==",
         "dependencies": {
           "Azure.Core": "1.44.1",
           "Microsoft.Bcl.AsyncInterfaces": "6.0.0",
@@ -2278,9 +2278,9 @@
       },
       "Snowflake.Data": {
         "type": "Direct",
-        "requested": "[6.5.0, )",
-        "resolved": "6.5.0",
-        "contentHash": "Ao/ID/9XBJVUsnzcTLA/4Wr3xgLH9KzVXaF5HkdMH3WJSYVRMqUcMpEYy9QLZE4EuelGPuRtJaMOI+7lldUySg==",
+        "requested": "[6.6.0, )",
+        "resolved": "6.6.0",
+        "contentHash": "MhrfKjHOv7iPlWBPgGjw53YAKpIQGo+i2HGiIbUAZsLIMmuOoGLaU08I13nx4uwW8tfoHEggFosWloafSr8nCQ==",
         "dependencies": {
           "AWSSDK.S3": "4.0.101.4",
           "Apache.Arrow": "23.0.0",
@@ -2373,9 +2373,9 @@
       },
       "Porta.Pty": {
         "type": "CentralTransitive",
-        "requested": "[2.2.4, )",
-        "resolved": "2.2.4",
-        "contentHash": "9oXgJBgdSZU2gEmxyyR4rLvWG16jR+WWeg9bQvwm32TxGYbaD/80UIH4Uc3fY8xCjR9ApKKZ0CKghg88XvulOA==",
+        "requested": "[2.2.5, )",
+        "resolved": "2.2.5",
+        "contentHash": "BswXkFV/OI3p0NTSE2FuoBALmRCPZShTkfc1FVmNSuKo5CY9HKDVaGgIE23KIh2RozkG9zPLhcHjAAz+gIeCJg==",
         "dependencies": {
           "Microsoft.Windows.Console.ConPTY": "1.24.260710001"
         }
