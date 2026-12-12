@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using Avalonia.Logging;
 using Avalonia.Threading;
@@ -8,9 +9,9 @@ namespace Passenger.App;
 /// <summary>The IDE's internal errors: an exception that escapes on the UI thread or from a task nobody awaited is
 /// written to the log in the settings folder (<c>logs/passenger.log</c>, through <see cref="IdeLog"/>) and shown in the
 /// status bar, and the IDE keeps running. Repeats of one error are one entry with its count, and the list holds a
-/// hundred. Avalonia's warnings and errors, and the programs the IDE runs that fail, go to the log. The process's: an
-/// error caught on the one UI thread or a task is no one window's, so every window counts the same list, and the window
-/// in front says it.</summary>
+/// hundred. Avalonia's warnings and errors (a render error said at every tick once, then counted) and the programs the
+/// IDE runs that fail go to the log. The process's: an error caught on the one UI thread or a task is no one window's, so
+/// every window counts the same list, and the window in front says it.</summary>
 public static class IdeErrors
 {
     /// <summary>The different errors listed at most: past it, they are only in the log.</summary>
@@ -29,6 +30,13 @@ public static class IdeErrors
 
     /// <summary>Whether the log has said the Cassandra driver dropped a write as a connection was shut (<see cref="Database.CassandraFaults"/>).</summary>
     private static int droppedWrite;
+
+    /// <summary>Avalonia's render errors (its Visual area's, each carrying an exception), which a render loop that fails at
+    /// every tick says again at each: written whole once, then counted, a count said 5 s after its error stops coming.</summary>
+    private static readonly RepeatedErrors RenderErrors = new(TimeSpan.FromSeconds(5));
+
+    /// <summary>Whether a wait for <see cref="RenderErrors"/>' quiet is under way.</summary>
+    private static int watching;
 
     /// <summary>The exceptions reported already: one the dispatcher caught also faults its operation's task, which nobody
     /// observes, so it comes round again as an unobserved task's.</summary>
@@ -222,10 +230,45 @@ public static class IdeErrors
     /// from any thread and written by the log's own, so the UI thread never waits on the disk.</summary>
     public static void Write(string line) => IdeLog.Write(IdeLog.Ide, line);
 
-    /// <summary>Writes every line queued, now, on the calling thread: before the process ends, and before the log is read.</summary>
-    public static void Flush() => IdeLog.Flush();
+    /// <summary>Writes every line queued, now, on the calling thread, the counts of render errors still repeating first:
+    /// before the process ends, and before the log is read.</summary>
+    public static void Flush()
+    {
+        SayRepeats();
+        IdeLog.Flush();
+    }
 
-    /// <summary>Avalonia's warnings and errors, in the IDE's log rather than a trace nobody reads.</summary>
+    /// <summary>The counts of Avalonia's render errors that came again since they were written, said now, whether or not
+    /// they still come: as a window closes, and before the log is read.</summary>
+    public static void SayRepeats()
+    {
+        foreach (string line in RenderErrors.Ended())
+        {
+            Write(line);
+        }
+    }
+
+    /// <summary>Says the count of each render error once it has stopped coming, while any is counted.</summary>
+    private static async Task SayQuietRepeatsAsync()
+    {
+        do
+        {
+            do
+            {
+                await Task.Delay(RenderErrors.Quiet);
+                foreach (string line in RenderErrors.Quieted(Stopwatch.GetTimestamp()))
+                {
+                    Write(line);
+                }
+            }
+            while (RenderErrors.Counting);
+            Volatile.Write(ref watching, 0);
+        }
+        while (RenderErrors.Counting && Interlocked.CompareExchange(ref watching, 1, 0) == 0);
+    }
+
+    /// <summary>Avalonia's warnings and errors, in the IDE's log rather than a trace nobody reads, a render error said at
+    /// every tick once, then counted (<see cref="RenderErrors"/>).</summary>
     private sealed class Sink : ILogSink
     {
         public bool IsEnabled(LogEventLevel level, string area) => level >= LogEventLevel.Warning;
@@ -233,8 +276,24 @@ public static class IdeErrors
         public void Log(LogEventLevel level, string area, object? source, string messageTemplate) =>
             Write($"Avalonia {level} [{area}] {messageTemplate}");
 
-        public void Log(LogEventLevel level, string area, object? source, string messageTemplate, params object?[] propertyValues) =>
-            Write($"Avalonia {level} [{area}] {messageTemplate} {string.Join(", ", propertyValues)}");
+        public void Log(LogEventLevel level, string area, object? source, string messageTemplate, params object?[] propertyValues)
+        {
+            string said = $"Avalonia {level} [{area}] {messageTemplate}";
+            if (area != LogArea.Visual || propertyValues is not [Exception error])
+            {
+                Write($"{said} {string.Join(", ", propertyValues)}");
+                return;
+            }
+            foreach (string line in RenderErrors.Heard(said, error, Stopwatch.GetTimestamp()))
+            {
+                Write(line);
+            }
+            if (RenderErrors.Counting && Interlocked.CompareExchange(ref watching, 1, 0) == 0)
+            {
+                // A wait for a log line, which nothing waits for: it holds no test's or screenshot's settling.
+                Observe(BackgroundWork.Unheld(SayQuietRepeatsAsync));
+            }
+        }
     }
 }
 

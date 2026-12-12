@@ -12,7 +12,11 @@ public partial class MainWindow
     {
         IdeErrors.Install();
         IdeErrors.Raised += OnIdeError;
-        Closed += (_, _) => IdeErrors.Raised -= OnIdeError;
+        Closed += (_, _) =>
+        {
+            IdeErrors.Raised -= OnIdeError;
+            IdeErrors.SayRepeats();
+        };
         ShowErrorCount();
         actions!.Add(new IdeAction(AppActions.ShowLog, ActionTitles.ShowLog(FileManager.Name), ActionGroups.Help, _ => ShowLog())
         {
