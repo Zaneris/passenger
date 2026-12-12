@@ -709,10 +709,10 @@ public sealed partial class PassengerTools
     [McpServerTool(Name = McpTools.Profile, Title = "Profile a configuration", Destructive = true), Description(
         "Profiles a configuration from its start, as Profile does, until it ends or for seconds (then the snapshot; it runs on " +
         "until stop). Returns its length, the hot spots by own time (the folder's with source, path:line), the busiest " +
-        "thread's hot path, and for an Avalonia app its frames: the UI thread's median and longest, measure, arrange, render " +
-        "and compositor totals, the layout table by control type with the heaviest controls and their XAML lines, and the " +
-        "longest frame's breakdown (or 0 and why); async operations, what each awaited. With attach, Attach Profiler instead, from now, left running: the debugged " +
-        "program, else Run's, or container's .NET program (debug_state of processes lists them).")]
+        "thread's hot path, the async operations and what each awaited, and for an Avalonia app its frames: the UI thread's " +
+        "median and longest, measure, arrange, render and compositor totals, the layout table by control type with the " +
+        "heaviest controls and their XAML lines, and the longest frame's breakdown (or 0 and why). With attach, Attach " +
+        "Profiler instead, from now, left running: the debugged program, else Run's, or container's .NET program.")]
     public Task<ProfileInfo> Profile(
         string? configuration = null,
         string? arguments = null,
