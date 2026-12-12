@@ -88,8 +88,9 @@ public sealed class AvaloniaSimulatorTests
         LeftAsFound(target, tools);
     }
 
-    /// <summary>The template's solution with its iOS head in a folder of its own, and the simulator to run it on: an iPhone
-    /// simulator already booted, else the first shut down, which the window boots; or a skip saying why there is none.</summary>
+    /// <summary>The template's solution with its iOS head in a folder of its own, first built (<see cref="MauiApp.FirstBuilt"/>),
+    /// and the simulator to run it on: an iPhone simulator already booted, else the first shut down, which the window boots;
+    /// or a skip saying why there is none.</summary>
     private static (string Folder, string Project, DeviceTarget Target, AppleTools Tools) Prepared(string name)
     {
         if (!OperatingSystem.IsMacOS())
@@ -108,6 +109,7 @@ public sealed class AvaloniaSimulatorTests
         {
             Assert.Skip(unrestored);
         }
+        MauiApp.FirstBuilt(project, Slow);
         (IReadOnlyList<DeviceTarget> targets, AppleTools? tools, Words? problem) = Ui.Await(Waiting.Apart(() =>
             AppleSimulators.ListAsync(project, MauiApp.Ios, new Dictionary<string, string>(), CancellationToken.None)), "the iOS workload's simulators", Slow);
         if (tools is null)

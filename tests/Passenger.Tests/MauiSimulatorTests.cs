@@ -17,8 +17,8 @@ namespace Passenger.Tests;
 /// with Passenger's relay carried into its data container, where it stops, steps, evaluates and takes Hot Reload's C# and
 /// XAML edits; Stop ends the app and takes out what was carried, and a simulator the window booted is shut down as it
 /// closes. The tests of the project <c>dotnet new iostest</c> makes run in its app on the simulator, and one is debugged
-/// there. Each start a test of its own, so each fits the run's limit on one, an app made once and built again by the next
-/// (<see cref="MadeApps"/>). Skips, saying why, where it cannot run (off a Mac, without MAUI's and iOS's workloads, Xcode,
+/// there. Each start a test of its own, so each fits the run's limit on one, an app made and first built once, before any
+/// simulator boots, and built again by each start (<see cref="MadeApps"/>, <see cref="MauiApp.FirstBuilt"/>). Skips, saying why, where it cannot run (off a Mac, without MAUI's and iOS's workloads, Xcode,
 /// an iPhone simulator or its relay). Debugged, so alone.</summary>
 [Collection(Alone.Name)]
 [AboutMacOS]
@@ -28,6 +28,9 @@ public sealed class MauiSimulatorTests(MadeApps apps) : IClassFixture<MadeApps>
 
     /// <summary>What the update handler the test adds to the app writes once Hot Reload has applied an edit.</summary>
     private const string Handled = "Update handler called for MainPage";
+
+    /// <summary>The file of that update handler, the test's own beside the template's.</summary>
+    private const string UpdateSaid = "UpdateSaid.cs";
 
     /// <summary>The template's three tests run as the Tests window's Run All runs them: built for the simulator, the app
     /// installed and started there for each test host, which connects to Passenger's client on this Mac's loopback.</summary>
@@ -112,7 +115,7 @@ public sealed class MauiSimulatorTests(MadeApps apps) : IClassFixture<MadeApps>
             Ui.Run(window, AppActions.ToggleBreakpoint);
             if (!target.Running)
             {
-                StoppedWhileBooting(window, target, tools);
+                StoppedWhileBooting(window, project, target, tools);
                 Task<Words?> debugging = window.DebugAsync();
                 BootsBesideTheBuild(window, debugging, target, tools);
                 Ui.Launched(window, debugging, "the build, the install and the debugged start on the simulator", Slow);
@@ -199,9 +202,11 @@ public sealed class MauiSimulatorTests(MadeApps apps) : IClassFixture<MadeApps>
     }
 
     /// <summary>A start on a simulator shut down boots it while its build runs, and Stop then leaves it shut down by the
-    /// time the start answers that it stopped.</summary>
-    private static void StoppedWhileBooting(MainWindow window, DeviceTarget target, AppleTools tools)
+    /// time the start answers that it stopped. The update handler's file is stamped anew first, so the start has a build to
+    /// run whatever the tests before left built.</summary>
+    private static void StoppedWhileBooting(MainWindow window, string project, DeviceTarget target, AppleTools tools)
     {
+        File.SetLastWriteTimeUtc(Path.Combine(Path.GetDirectoryName(project)!, UpdateSaid), DateTime.UtcNow);
         Task<Words?> debugging = window.DebugAsync();
         // The window's loop run, never settled, as the start keeps it busy until it ends.
         Ui.PumpUntil(() => debugging.IsCompleted || window.IsBuilding && Up(Ui.AwaitPumped(Waiting.Apart(() => StateAsync(target, tools)), "simctl's devices")),
@@ -265,14 +270,14 @@ public sealed class MauiSimulatorTests(MadeApps apps) : IClassFixture<MadeApps>
         return (folder, project, target, tools);
     }
 
-    /// <summary>The MAUI template's iOS head made and restored in <paramref name="into"/>, with the update handler; its
-    /// project, and why it could not be made, or null.</summary>
+    /// <summary>The MAUI template's iOS head made, restored and first built in <paramref name="into"/>, with the update
+    /// handler; its project, and why it could not be made, or null.</summary>
     private static (string Project, string? Unmade) Made(string into)
     {
         (string project, string? unmade) = Ui.AwaitPumped(Waiting.Apart(() => MauiApp.CreateIosHeadAsync(into)), "dotnet new maui and the iOS head's restore", Slow);
         if (unmade is null)
         {
-            File.WriteAllText(Path.Combine(Path.GetDirectoryName(project)!, "UpdateSaid.cs"), $$"""
+            File.WriteAllText(Path.Combine(Path.GetDirectoryName(project)!, UpdateSaid), $$"""
                 [assembly: System.Reflection.Metadata.MetadataUpdateHandler(typeof(MauiApp1.UpdateSaid))]
 
                 namespace MauiApp1;
@@ -282,6 +287,7 @@ public sealed class MauiSimulatorTests(MadeApps apps) : IClassFixture<MadeApps>
                     public static void UpdateApplication(Type[]? types) => Console.WriteLine($"{{Handled[..^"MainPage".Length]}}{string.Join(", ", (types ?? []).Select(t => t.Name))}");
                 }
                 """);
+            MauiApp.FirstBuilt(project, Slow, "--framework", MauiApp.Ios);
         }
         return (project, unmade);
     }
