@@ -24,7 +24,7 @@ runs:
       id: sdk
       shell: bash
       env:
-        WORKLOAD_SET: 11.0.101
+        WORKLOAD_SET: 11.0.101.1
       run: |
         python=python3
         [ "$RUNNER_OS" != Windows ] || python=python

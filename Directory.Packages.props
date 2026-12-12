@@ -99,7 +99,7 @@
     <XunitTwoVersion>2.9.3</XunitTwoVersion>
     <XunitTwoAbstractionsVersion>2.0.3</XunitTwoAbstractionsVersion>
     <XunitTwoAnalyzersVersion>1.18.0</XunitTwoAnalyzersVersion>
-    <XunitTwoRunnerVersion>4.0.1</XunitTwoRunnerVersion>
+    <XunitTwoRunnerVersion>4.0.2</XunitTwoRunnerVersion>
     <MSTestOnVSTestVersion>3.11.1</MSTestOnVSTestVersion>
     <MSTestOnVSTestPlatformVersion>1.9.1</MSTestOnVSTestPlatformVersion>
     <NUnitVersion>5.0.0</NUnitVersion>

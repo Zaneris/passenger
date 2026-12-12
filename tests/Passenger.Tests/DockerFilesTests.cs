@@ -727,7 +727,7 @@ public sealed class DockerFilesTests : IClassFixture<DockerFilesTests.Shop>
             Assert.Equal([("Api", "no Dockerfile: Docker Support adds one"), ("Worker", "no Dockerfile: Docker Support adds one")],
                 dialog.Projects.Select(p => (p.Name, p.Detail.English)));
             CheckChoice postgres = Assert.Single(dialog.Services);
-            Assert.Equal(("postgres", "postgres:18, for Api"), (postgres.Name, postgres.Detail.English));
+            Assert.Equal(("postgres", "postgres:19, for Api"), (postgres.Name, postgres.Detail.English));
             dialog.Projects.Single(p => p.Name == "Worker").IsChosen = false;
             dialog.Close(true);
             Ui.Settle();
@@ -873,7 +873,7 @@ public sealed class DockerFilesTests : IClassFixture<DockerFilesTests.Shop>
             string compose = DockerFiles.Compose(folder, projects);
             string[] services = [.. Passenger.App.Containers.ComposeText.Of(compose).Entries.Where(e => e.Path.Count == 2 && e.Path[0] == "services").Select(e => e.Path[1])];
             Assert.True(services.SequenceEqual(["foo-bar", "foo-bar-2", "postgres-2", "postgres"]), $"compose.yaml's services are [{string.Join(", ", services)}]:\n{compose}");
-            Assert.Equal(["foo-bar", "foo-bar-2", "postgres-2", "postgres:18"],
+            Assert.Equal(["foo-bar", "foo-bar-2", "postgres-2", "postgres:19"],
                 Passenger.App.Containers.ComposeText.Of(compose).Entries.Where(e => e.Path.Count == 3 && e.Path[2] == "image").Select(e => e.Scalar));
             Assert.Contains("    depends_on:\n      postgres:\n", compose, StringComparison.Ordinal);
         }
@@ -997,7 +997,7 @@ public sealed class DockerFilesTests : IClassFixture<DockerFilesTests.Shop>
                 + "      ConnectionStrings__Reports: \"Server=sqlserver,1433;Database=reports;User Id=sa;Password=${MSSQL_SA_PASSWORD:-Passenger_dev1};TrustServerCertificate=True\"\n"
                 + "      ConnectionStrings__Cache: \"redis:6379\"\n    depends_on:\n", compose, StringComparison.Ordinal);
             Assert.DoesNotContain("ConnectionStrings__Local", compose, StringComparison.Ordinal);
-            Assert.Contains("  postgres:\n    image: postgres:18\n    environment:\n      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}\n      POSTGRES_DB: orders\n"
+            Assert.Contains("  postgres:\n    image: postgres:19\n    environment:\n      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}\n      POSTGRES_DB: orders\n"
                 + "    volumes:\n      - postgres-data:/var/lib/postgresql\n", compose, StringComparison.Ordinal);
             Assert.Contains("  sqlserver:\n    # SQL Server's image makes no database: reports is the app's to make (EF Core's Migrate or EnsureCreated) or yours, with sqlcmd\n"
                 + "    image: mcr.microsoft.com/mssql/server:2025-latest\n    platform: linux/amd64\n    environment:\n      ACCEPT_EULA: \"Y\"\n", compose, StringComparison.Ordinal);
@@ -1565,7 +1565,7 @@ public sealed class DockerFilesTests : IClassFixture<DockerFilesTests.Shop>
         /// <summary>What Add > Docker Compose writes for Api alone.</summary>
         public const string Compose = "services:\n  api:\n    build:\n      context: .\n      dockerfile: Api/Dockerfile\n      secrets:\n        - nugetconfig\n    image: api\n    ports:\n      - \"5080:5080\"\n"
             + "    environment:\n      ConnectionStrings__Shop: \"Host=postgres;Port=5432;Database=shop;Username=postgres;Password=${POSTGRES_PASSWORD:-postgres}\"\n"
-            + "    depends_on:\n      postgres:\n        condition: service_healthy\n  postgres:\n    image: postgres:18\n    environment:\n"
+            + "    depends_on:\n      postgres:\n        condition: service_healthy\n  postgres:\n    image: postgres:19\n    environment:\n"
             + "      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}\n      POSTGRES_DB: shop\n    volumes:\n      - postgres-data:/var/lib/postgresql\n    healthcheck:\n"
             + "      test: [\"CMD-SHELL\", \"pg_isready -U postgres\"]\n      interval: 5s\n      timeout: 5s\n      retries: 10\n\nvolumes:\n  postgres-data:\n"
             + "\nsecrets:\n  nugetconfig:\n    file: nuget.config\n";

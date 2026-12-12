@@ -65,7 +65,7 @@ public static partial class TemplatePacks
                 "A project for creating a .NET MAUI application for iOS, Android, Mac Catalyst and WinUI with multiple, separate app projects.", Maui, "MauiApp1"),
             new(".NET MAUI Class Library", "mauilib", false, ["C#"], "A project for creating a .NET MAUI class library", Maui, "MauiLib1"),
         ]) { IsWorkload = true, Unbuilt = apple ? null : androidHost };
-        yield return new TemplatePack("android", TemplateWords.OfferAndroid, "37.2.31", "Microsoft",
+        yield return new TemplatePack("android", TemplateWords.OfferAndroid, "37.2.65", "Microsoft",
         [
             new("Android Application", "android", false, ["C#"], "A project for creating a .NET for Android application", Android, "AndroidApp1"),
             new("Android Class Library", "androidlib", false, ["C#"], "A project for creating a .NET for Android class library", Android, "AndroidLib1"),
@@ -75,12 +75,12 @@ public static partial class TemplatePacks
         {
             yield break;
         }
-        yield return new TemplatePack("ios", TemplateWords.OfferIos, "27.2.11039", "Microsoft",
+        yield return new TemplatePack("ios", TemplateWords.OfferIos, "27.2.11078", "Microsoft",
         [
             new("iOS Application", "ios", false, ["C#"], "A project for creating a .NET iOS application", Ios, "iOSApp1"),
             new("iOS Tabbed Application", "ios-tabbed", false, ["C#"], "A project for creating a .NET iOS tabbed application", Ios, "iOSTabbedApp1"),
         ]) { IsWorkload = true };
-        yield return new TemplatePack("maccatalyst", TemplateWords.OfferMacCatalyst, "27.2.11039", "Microsoft",
+        yield return new TemplatePack("maccatalyst", TemplateWords.OfferMacCatalyst, "27.2.11078", "Microsoft",
         [
             new("Mac Catalyst Application", "maccatalyst", false, ["C#"], "A project for creating a .NET Mac Catalyst application", ["Desktop", "macOS", "Mac Catalyst"],
                 "MacCatalystApp1"),
@@ -127,7 +127,7 @@ public static partial class TemplatePacks
                 ["Azure Functions", "Solution"], "Company.FunctionApp"),
         ]),
         // Published as previews only, which dotnet new install takes when there is no release.
-        new("Microsoft.Extensions.AI.Templates", TemplateWords.OfferAi, "11.0.1-preview.3.26570.2", "Microsoft",
+        new("Microsoft.Extensions.AI.Templates", TemplateWords.OfferAi, "11.1.0-preview.3.26607.12", "Microsoft",
         [
             new("AI Chat Web App", "aichatweb", false, ["C#"],
                 "A project template for creating an AI chat application, which uses retrieval-augmented generation (RAG) to chat with your own data.",

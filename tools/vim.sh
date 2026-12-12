@@ -1,14 +1,14 @@
 #!/bin/sh
 # The Vim that VimTests compares Vim mode with, built from Vim's own release at the tag below into
 # artifacts/vim/<version>/, where the test finds it: plain features, no GUI, no X, nothing installed outside the checkout.
-# Vim tags a patch most days: the tag is the newest at least a week old when it moves.
+# Vim tags a patch most days: the tag is the newest when it moves.
 # It needs a C compiler, make, curl and ncurses' headers.
 #   tools/vim.sh
 set -eu
 . "$(dirname "$0")/release-common.sh"
 cd "$(checkout_root)"
 
-version=9.2.1400
+version=9.2.1514
 out="$PWD/artifacts/vim/$version"
 if [ -x "$out/bin/vim" ]; then
     echo "$out/bin/vim is built"

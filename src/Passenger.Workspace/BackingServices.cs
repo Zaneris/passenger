@@ -20,7 +20,7 @@ public sealed partial record BackingService(string Service, string Image, string
 {
     public static readonly IReadOnlyList<BackingService> Known =
     [
-        new("postgres", "postgres:18", ["Npgsql", "Npgsql.EntityFrameworkCore.PostgreSQL", "Aspire.Npgsql", "Aspire.Npgsql.EntityFrameworkCore.PostgreSQL"],
+        new("postgres", "postgres:19", ["Npgsql", "Npgsql.EntityFrameworkCore.PostgreSQL", "Aspire.Npgsql", "Aspire.Npgsql.EntityFrameworkCore.PostgreSQL"],
             ["postgres", "npgsql", "pg"], "[\"CMD-SHELL\", \"pg_isready -U postgres\"]", null, "Aspire.Hosting.PostgreSQL", "AddPostgres"),
         new("sqlserver", "mcr.microsoft.com/mssql/server:2025-latest",
             ["Microsoft.Data.SqlClient", "System.Data.SqlClient", "Microsoft.EntityFrameworkCore.SqlServer", "Aspire.Microsoft.Data.SqlClient", "Aspire.Microsoft.EntityFrameworkCore.SqlServer"],
@@ -31,7 +31,7 @@ public sealed partial record BackingService(string Service, string Image, string
             ["redis", "cache"], "[\"CMD\", \"redis-cli\", \"ping\"]", null, "Aspire.Hosting.Redis", "AddRedis"),
         new("rabbitmq", "rabbitmq:4", ["RabbitMQ.Client", "Aspire.RabbitMQ.Client", "MassTransit.RabbitMQ"],
             ["rabbit", "amqp", "bus", "messag", "queue"], "[\"CMD\", \"rabbitmq-diagnostics\", \"-q\", \"ping\"]", null, "Aspire.Hosting.RabbitMQ", "AddRabbitMQ"),
-        new("mongo", "mongo:8", ["MongoDB.Driver", "MongoDB.EntityFrameworkCore", "Aspire.MongoDB.Driver"],
+        new("mongo", "mongo:9", ["MongoDB.Driver", "MongoDB.EntityFrameworkCore", "Aspire.MongoDB.Driver"],
             ["mongo"], "[\"CMD\", \"mongosh\", \"--quiet\", \"--eval\", \"db.adminCommand('ping')\"]", null, "Aspire.Hosting.MongoDB", "AddMongoDB"),
     ];
 
