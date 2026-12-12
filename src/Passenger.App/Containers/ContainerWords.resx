@@ -377,8 +377,8 @@
     <comment>A row of a container's Details tab: its health check's state (healthy, unhealthy, starting).</comment>
   </data>
   <data name="UnhealthyStreak" xml:space="preserve">
-    <value>unhealthy: its last {count, plural, one {# check} other {# checks}} failed</value>
-    <comment>A container's health in its Details tab where its last checks failed: how many.</comment>
+    <value>{health}: its last {count, plural, one {# check} other {# checks}} failed</value>
+    <comment>A container's health in its Details tab where its last checks failed: its health (Unhealthy), then how many checks failed.</comment>
   </data>
   <data name="ProbeAt" xml:space="preserve">
     <value>{when}, exit {code}</value>

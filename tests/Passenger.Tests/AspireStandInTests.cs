@@ -675,6 +675,19 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
         AspireInteractionHost.ConsoleSubscription Of(string name) => backend.Consoles.Last(console => console.ResourceName == name);
     }
 
+    /// <summary>The API's health in the language in force: its row's tag, its Details' state's tag and its health report's
+    /// status, Aspire's own word never.</summary>
+    private static void SaysHealthIn(MainWindow window, AspireDetailsPane details, string language)
+    {
+        Ui.Settle();
+        string healthy = ToolWindowWords.HealthHealthy.Shown;
+        string report = AspireWords.ReportSaid(ToolWindowWords.HealthHealthy, Passenger.Core.Words.Verbatim("It answers")).Shown;
+        string[] row = [.. Row(window, "apiservice").GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text ?? string.Empty)];
+        string[] said = [.. details.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text ?? string.Empty)];
+        Assert.True(healthy != "Healthy" && row.Contains(healthy) && said.Contains(healthy) && said.Contains(report) && !row.Concat(said).Any(w => w is "Healthy" or "healthy"),
+            $"The API's health in {language} is not {healthy} on its row ({string.Join(" | ", row)}) and in its Details ({string.Join(" | ", said)})");
+    }
+
     /// <summary>The Aspire window over the AppHost's resources, driven by clicks: a resource's row has its state's dot, its
     /// health's tag and its address as a link to the browser; its Details are framed tables, a secret's value masked (by its
     /// name, a connection string's password, an argument after its flag or marked sensitive, the others shown); its toolbar's
@@ -707,7 +720,7 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
             FindAction(window, "Show Aspire Resources");
             Ui.WaitFor(() => window.Aspire.Rows.Count == 2, "both resources' rows");
             Control api = Row(window, "apiservice");
-            Assert.Contains(api.GetVisualDescendants().OfType<TextBlock>(), text => text.IsEffectivelyVisible && text.Text == "healthy");
+            Assert.Contains(api.GetVisualDescendants().OfType<TextBlock>(), text => text.IsEffectivelyVisible && text.Text == "Healthy");
             Assert.True(api.GetSelfAndVisualDescendants().OfType<RunRowView>().Single().StateMark.IsEffectivelyVisible, "The resource's row has no state mark");
             Button address = api.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "aspireUrl");
             Assert.Equal("localhost:5310", Ui.WordsOf(address));
@@ -729,6 +742,18 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
             string masked = Passenger.App.Containers.ContainerSecrets.Masked;
             Assert.Contains($"--api-key, {masked}, --port, 5310, {masked}", shown);
             Assert.Contains(shown, text => text.Contains("It answers", StringComparison.Ordinal));
+            foreach (string tag in (string[])["de", UiLanguage.PseudoTag])
+            {
+                UiLanguage.Put(UiLanguage.Of(tag, Passenger.App.Settings.LanguageSetting.Carried)!);
+                try
+                {
+                    SaysHealthIn(window, details, tag);
+                }
+                finally
+                {
+                    UiLanguage.Put(UiLanguage.English);
+                }
+            }
             Assert.True(details.GetVisualDescendants().OfType<Border>().Count(border => border.Classes.Contains(StyleClasses.Framed)) >= 4,
                 "The details are not framed tables as Containers' are");
             // Marks sent with lists not marked sensitive themselves still mask the argument they mark.

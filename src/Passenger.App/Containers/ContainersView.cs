@@ -906,7 +906,7 @@ public sealed class ContainersView : DockPanel
     /// (unhealthy while its health check fails), paused between states, the rest stopped.</summary>
     private static RunState StateOf(IReadOnlyList<ContainerInfo> containers) =>
         containers.Any(c => c.IsFailed) ? RunState.Failed
-        : containers.Any(c => c.IsRunning && c.Health == "unhealthy") ? RunState.Unhealthy
+        : containers.Any(c => c.IsRunning && HealthStates.IsUnhealthy(c.Health)) ? RunState.Unhealthy
         : containers.Any(c => c.IsRunning) ? RunState.Running
         : containers.Any(c => c.IsPaused) ? RunState.Between
         : RunState.Stopped;

@@ -1015,7 +1015,7 @@ public sealed record ServiceState(string Service, string State, string? Health, 
 
     /// <summary>Running, and neither unhealthy nor still starting its health check where it has one.</summary>
     public bool IsUp => Runs && !(Health is { } health
-        && (health.Equals("unhealthy", StringComparison.OrdinalIgnoreCase) || health.Equals("starting", StringComparison.OrdinalIgnoreCase)));
+        && (HealthStates.IsUnhealthy(health) || health.Equals(HealthStates.Starting, StringComparison.OrdinalIgnoreCase)));
 
     /// <summary>Whether its container runs no more: it exited, or is dead.</summary>
     public bool HasEnded => State.Equals(ContainerStates.Exited, StringComparison.OrdinalIgnoreCase) || State.Equals(ContainerStates.Dead, StringComparison.OrdinalIgnoreCase);

@@ -176,7 +176,7 @@ public class DetailsTables : DockPanel
         shown.Children.Add(new TextBlock { [ShownWords.TextProperty] = state, VerticalAlignment = VerticalAlignment.Center });
         if (health is not null)
         {
-            shown.Children.Add(Containers.ContainerDetailsPane.HealthTag(health));
+            shown.Children.Add(HealthStates.Tag(health));
         }
         return shown;
     }

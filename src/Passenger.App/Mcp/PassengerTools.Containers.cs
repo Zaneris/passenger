@@ -26,7 +26,7 @@ public sealed partial class PassengerTools
         (EngineState state, ContainerSnapshot snapshot) = await EngineHoldsAsync(again: true, cancel);
         return new ContainersInfo(state.EngineName, state.Status.ToString(), state.Problem?.English, state.Context, state.ServerVersion, state.ComposeVersion,
             [.. snapshot.Projects.Select(p => new ComposeInfo(p.Name, p.Status.English, [.. p.Services.Select(s => s.Service)]))],
-            [.. snapshot.AllContainers.Select(c => new ContainerSummary(c.Name, c.Id, c.Image, ContainerStates.Said(c.State).English, c.Health, c.Project, c.Service, [.. c.Ports.Select(p => p.ToString())],
+            [.. snapshot.AllContainers.Select(c => new ContainerSummary(c.Name, c.Id, c.Image, ContainerStates.Said(c.State).English, c.Health is { } health ? ToolWindows.HealthStates.Said(health).English : null, c.Project, c.Service, [.. c.Ports.Select(p => p.ToString())],
                 c.IsTestcontainers ? true : null))]);
     });
 

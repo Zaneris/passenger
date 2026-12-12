@@ -276,8 +276,9 @@ public sealed class ContainerDetailsPane : DetailsTables
             }
             if (details.Health is { } now)
             {
-                health.Add((ContainerWords.DetailsStatus, Words(now == "unhealthy" && details.FailingStreak > 0 ? ContainerWords.UnhealthyStreak(details.FailingStreak) : now,
-                    brush: now == "unhealthy" ? TokenKeys.Error : null)));
+                health.Add((ContainerWords.DetailsStatus, Words(HealthStates.IsUnhealthy(now) && details.FailingStreak > 0
+                    ? ContainerWords.UnhealthyStreak(HealthStates.Said(now), details.FailingStreak) : HealthStates.Said(now),
+                    brush: HealthStates.IsUnhealthy(now) ? TokenKeys.Error : null)));
             }
             foreach (HealthProbe probe in details.Probes)
             {
@@ -316,10 +317,6 @@ public sealed class ContainerDetailsPane : DetailsTables
     private Control Port(ContainerPort port, bool running) => running && port.LinkOn(endpoint()) is { } link
         ? Link($"{link.Host}:{port.HostPort}", link.ToString(), () => browse(link), "detailsPort")
         : Words(ContainerWords.HostPort(port.HostPort));
-
-    /// <summary>A health check's state as a tag in its colour.</summary>
-    internal static Border HealthTag(string health) =>
-        Tags.Of(health, health == "healthy" ? TokenKeys.Test_Passed : health == "unhealthy" ? TokenKeys.Error : TokenKeys.Warning);
 
     private static Words Condition(string condition) => condition switch
     {

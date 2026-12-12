@@ -497,7 +497,7 @@ public sealed class AspireTests : IClassFixture<AspireApp>, IDisposable
             FindAction(window, "Show Aspire Resources");
             Ui.WaitFor(() => Resource(window, "apiservice").HealthStatus == "Healthy", "the API's native health update");
             Control apiNode = AspireStandInTests.Row(window, "apiservice");
-            Assert.Contains(apiNode.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == "healthy");
+            Assert.Contains(apiNode.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == "Healthy");
             Uri endpoint = HttpUrl(Resource(window, "apiservice"));
             Button portLink = apiNode.GetVisualDescendants().OfType<Button>().First(button => Equals(ToolTip.GetTip(button), endpoint.AbsoluteUri)
                 || Equals(ToolTip.GetTip(button), endpoint.AbsoluteUri.TrimEnd('/')));

@@ -1849,9 +1849,9 @@ public sealed class ContainersTests
 
     /// <summary>A container restarted after each crash, and one that exited with an error, show red as failed; one a Stop
     /// ended (SIGKILL's 137) and one that exited cleanly show stopped, each dot's tip saying its state and exit code in
-    /// Passenger's words. Under German and the pseudo-locale a running and an exited container's tips, their project's row
-    /// and their Details say their states in the language's words. A container's menu begins with the service actions,
-    /// greyed with why while no run of the folder's has it as a .NET service.</summary>
+    /// Passenger's words, as German and the pseudo-locale say a running and an exited container's state and a healthy and
+    /// an unhealthy one's health, on rows and in Details. A container's menu begins with the service actions, greyed with
+    /// why while no run of the folder's has it as a .NET service.</summary>
     private void A_container_restarting_or_exited_with_an_error_shows_failed_one_stopped_shows_stopped_and_each_says_its_state_in_the_persons_language()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "The stand-in engine is a shell script");
@@ -1861,11 +1861,14 @@ public sealed class ContainersTests
             "for a; do id=$a; done; case \"$id\" in",
             $$$"""5a5d0c0ffee1) echo '[{"Id":"5a5d0c0ffee1","Name":"/shop-web-1","State":{"Status":"running","StartedAt":"{{{Started}}}","FinishedAt":"0001-01-01T00:00:00Z","ExitCode":0},"Config":{"Image":"busybox:1.38"}}]' ;;""",
             $$$"""5a5d0c0ffee2) echo '[{"Id":"5a5d0c0ffee2","Name":"/solo","State":{"Status":"exited","StartedAt":"{{{Started}}}","FinishedAt":"2026-12-11T10:05:00.000000000Z","ExitCode":0},"Config":{"Image":"busybox:1.38"}}]' ;;""",
+            """5a5d0c0ffee6) echo '[{"Id":"5a5d0c0ffee6","Name":"/sick","State":{"Status":"running","StartedAt":"2026-12-11T10:00:01Z","Health":{"Status":"unhealthy","FailingStreak":3,"Log":[{"Start":"2026-12-11T10:04:00Z","ExitCode":1,"Output":"probe-said-no"}]}},"Config":{"Image":"busybox:1.38","Healthcheck":{"Test":["CMD-SHELL","exit 1"]}}}]' ;;""",
             "*) exit 1 ;; esac"]);
         (string cli, _) = StandInEngine(TestFolders.Create("ctr-failed-"), up: true, inspect: inspected, more: [
             """{"ID":"5a5d0c0ffee3","Names":"crashy","Image":"busybox:1.38","State":"restarting","Status":"Restarting (1) 3 seconds ago","Ports":"","Labels":""}""",
             """{"ID":"5a5d0c0ffee4","Names":"broken","Image":"busybox:1.38","State":"exited","Status":"Exited (1) 2 minutes ago","Ports":"","Labels":""}""",
-            """{"ID":"5a5d0c0ffee5","Names":"halted","Image":"busybox:1.38","State":"exited","Status":"Exited (137) 1 minute ago","Ports":"","Labels":""}"""]);
+            """{"ID":"5a5d0c0ffee5","Names":"halted","Image":"busybox:1.38","State":"exited","Status":"Exited (137) 1 minute ago","Ports":"","Labels":""}""",
+            """{"ID":"5a5d0c0ffee6","Names":"sick","Image":"busybox:1.38","State":"running","Status":"Up 1 minute (unhealthy)","Ports":"","Labels":""}""",
+            """{"ID":"5a5d0c0ffee7","Names":"well","Image":"busybox:1.38","State":"running","Status":"Up 1 minute (healthy)","Ports":"","Labels":""}"""]);
         MainWindow window = new() { Width = 1200, Height = 800, Engine = new ContainerEngine(cli: cli) };
         window.Show();
         window.OpenFolder(TestFolders.Create("ctr-failed-window-"));
@@ -1919,13 +1922,17 @@ public sealed class ContainersTests
     }
 
     /// <summary>The Containers window in the language in force: web's running container and solo, which exited, said in its
-    /// words on their dots' tips, the shop project's row and their Details (web's with when it started), the engine's never.</summary>
+    /// words on their dots' tips, the shop project's row and their Details (web's with when it started), well's and sick's
+    /// health on their tags and sick's in its Details, the engine's own words never.</summary>
     private static void SaysStatesIn(ContainersView view, string language, string started)
     {
         Ui.Settle();
         string running = ContainerWords.StateRunning.Shown;
         Words exited = ContainerWords.StateWithExitCode(ContainerWords.StateExited, ExitCodes.Words(0, windows: false));
-        Assert.True(running != "Running" && !exited.Shown.Contains("Exited", StringComparison.Ordinal), $"{language} says the states in English: {running}, {exited.Shown}");
+        string healthy = ToolWindowWords.HealthHealthy.Shown;
+        string unhealthy = ToolWindowWords.HealthUnhealthy.Shown;
+        Assert.True(running != "Running" && !exited.Shown.Contains("Exited", StringComparison.Ordinal) && healthy != "Healthy" && unhealthy != "Unhealthy",
+            $"{language} says the states in English: {running}, {exited.Shown}, {healthy}, {unhealthy}");
         foreach ((string label, string tip) in (ReadOnlySpan<(string, string)>)[
             ("web", ContainerWords.NamedStatus(Words.Verbatim("shop-web-1"), ContainerWords.StateRunning).Shown),
             ("solo", ContainerWords.NamedStatus(Words.Verbatim("solo"), exited).Shown)])
@@ -1933,19 +1940,30 @@ public sealed class ContainersTests
             RunRowView row = view.GetVisualDescendants().OfType<RunRowView>().Single(r => r.Shown?.Label.English == label);
             Assert.Equal(tip, ToolTip.GetTip(row.StateMark));
         }
-        string project = Plural.Listed([ContainerWords.StateCount(ContainerWords.StateRunning, 1)]).Shown;
-        RunRowView shop = view.GetVisualDescendants().OfType<RunRowView>().Single(r => r.Shown?.Label.English == "shop");
-        string[] said = [.. shop.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text ?? string.Empty)];
-        Assert.True(said.Contains(project), $"The shop project's row does not say {project} in {language}: {string.Join(" | ", said)}");
-        foreach ((string label, string state, string? when) in (ReadOnlySpan<(string, string, string?)>)[
-            ("web", running, started), ("solo", ContainerWords.StateExited.Shown, null)])
+        foreach ((string label, string health) in (ReadOnlySpan<(string, string)>)[("shop", Plural.Listed([ContainerWords.StateCount(ContainerWords.StateRunning, 1)]).Shown),
+            ("well", healthy), ("sick", unhealthy)])
+        {
+            // A row below the list's room is drawn once chosen, which scrolls it into view.
+            if (!view.GetVisualDescendants().OfType<RunRowView>().Any(r => r.Shown?.Label.English == label))
+            {
+                Assert.True(view.Choose(r => r.Label == label), $"{label}'s row to choose");
+                Ui.Settle();
+            }
+            RunRowView row = view.GetVisualDescendants().OfType<RunRowView>().Single(r => r.Shown?.Label.English == label);
+            string[] said = [.. row.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text ?? string.Empty)];
+            Assert.True(said.Contains(health), $"{label}'s row does not say {health} in {language}: {string.Join(" | ", said)}");
+        }
+        foreach ((string label, string name, string[] says) in (ReadOnlySpan<(string, string, string[])>)[
+            ("web", "shop-web-1", [running, started]), ("solo", "solo", [ContainerWords.StateExited.Shown]),
+            ("sick", "sick", [running, unhealthy, ContainerWords.UnhealthyStreak(ToolWindowWords.HealthUnhealthy, 3).Shown])])
         {
             Assert.True(view.Choose(r => r.Label == label), $"{label}'s row to choose");
-            Ui.WaitFor(() => view.Details.Details?.Name == (label == "web" ? "shop-web-1" : label), $"{label}'s details read");
+            view.ShowTab(RunWindows.DetailsTab);
+            Ui.WaitFor(() => view.Details.Details?.Name == name, $"{label}'s details read");
             Ui.Settle();
             string[] shown = [.. view.Details.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text ?? string.Empty)];
-            Assert.True(shown.Contains(state) && !shown.Any(w => w is "running" or "exited") && (when is null || shown.Contains(when)),
-                $"{label}'s Details in {language} do not say {state}{(when is null ? string.Empty : $", started {when}")}: {string.Join(" | ", shown)}");
+            Assert.True(says.All(shown.Contains) && !shown.Any(w => w is "running" or "exited" or "healthy" or "unhealthy"),
+                $"{label}'s Details in {language} do not say {string.Join(", ", says)}: {string.Join(" | ", shown)}");
         }
     }
 

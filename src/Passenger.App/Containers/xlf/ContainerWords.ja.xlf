@@ -458,9 +458,9 @@
         <note>A row of a container's Details tab: its health check's state (healthy, unhealthy, starting).</note>
       </trans-unit>
       <trans-unit id="UnhealthyStreak">
-        <source>unhealthy: its last {count, plural, one {# check} other {# checks}} failed</source>
-        <target state="translated" state-qualifier="leveraged-mt">異常: 直近{count, plural, other { # 回}}のチェックが失敗</target>
-        <note>A container's health in its Details tab where its last checks failed: how many.</note>
+        <source>{health}: its last {count, plural, one {# check} other {# checks}} failed</source>
+        <target state="translated" state-qualifier="leveraged-mt">{health}: 直近{count, plural, other { # 回}}のチェックが失敗</target>
+        <note>A container's health in its Details tab where its last checks failed: its health (Unhealthy), then how many checks failed.</note>
       </trans-unit>
       <trans-unit id="ProbeAt">
         <source>{when}, exit {code}</source>
