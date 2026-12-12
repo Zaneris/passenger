@@ -185,9 +185,11 @@ internal sealed class LanguageAssists(LinkAssist links, HttpAssist http, EditorC
 
     /// <summary>Where Passenger finds the C# symbol at an offset of a C# file used beside the places its server found
     /// (<paramref name="served"/>): where XAML names it, and a Godot game's scenes and other names for it, less those the
-    /// server found too (a Godot member's uses by its other names hold those of the generated one).</summary>
-    public async Task<IReadOnlyList<LspLocation>> UsedBesideServerAsync(OpenDocument document, LspDocument lsp, int offset, IReadOnlyList<LspLocation> served) =>
-        [.. await xaml.CodeUsesAsync(document, lsp, offset), .. DocumentUris.Besides(await csharp.GodotUsesAsync(document, lsp, offset), served)];
+    /// server found too (a Godot member's uses by its other names hold those of the generated one). <paramref name="reading"/>
+    /// is told as a project's XAML is read, by work a person waits on.</summary>
+    public async Task<IReadOnlyList<LspLocation>> UsedBesideServerAsync(OpenDocument document, LspDocument lsp, int offset, IReadOnlyList<LspLocation> served,
+        Action<Words>? reading = null) =>
+        [.. await xaml.CodeUsesAsync(document, lsp, offset, reading), .. DocumentUris.Besides(await csharp.GodotUsesAsync(document, lsp, offset), served)];
 
     /// <summary>Whether a C# file's symbols may be used where its server can't see (<see cref="UsedBesideServerAsync"/>): in
     /// XAML a project using it may hold, or in a Godot game.</summary>

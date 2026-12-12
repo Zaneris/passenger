@@ -71,6 +71,9 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         string Counted() => editor.RowsAbove.Where(r => editor.Document.Snapshot.GetLineFromOffset(r.Offset) == line).SelectMany(r => r.Words).Select(w => w.Text).FirstOrDefault() ?? string.Empty;
         Ui.WaitFor(() => Counted() == "1 usage" && editor.RowAbovePoint(line, 0, 0) is not null,
             () => $"Greeting's signpost counting its binding in MainWindow.axaml: it says '{Counted()}'");
+        // The project's XAML read for the signpost is work nobody asked for, so the status bar says nothing of it (#2988).
+        string reading = Passenger.App.Xaml.XamlWords.ReadingTypes(Words.Verbatim("Gallery")).Shown;
+        Assert.True(window.Status != reading, $"Once Greeting's signpost counted its binding the status bar still says \"{window.Status}\", of a read nobody asked for");
         Ui.PlaceAfter(editor, "string Gree");
         Ui.Run(window, AppActions.ShowUsages);
         Ui.WaitFor(() => window.Popup is Passenger.App.Navigation.UsagesPopup, () => $"Show Usages of Greeting ({window.Status})");

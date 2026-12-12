@@ -105,7 +105,18 @@ internal sealed class CodeNavigation(AssistContext context, PopupPlacement popup
         try
         {
             IReadOnlyList<LspLocation> served = await lsp.ReferencesAsync(offset);
-            IReadOnlyList<LspLocation> usages = [.. served, .. await context.Languages.UsedBesideServerAsync(shown, lsp, offset, served)];
+            // What it reads beside the server's places (a project's XAML) is said as its work's stage, gone once read.
+            Action<Words?> stages = context.Work?.Waits(inPopup ? AppActions.ShowUsages : AppActions.FindUsages, context.Say) ?? (_ => { });
+            IReadOnlyList<LspLocation> beside;
+            try
+            {
+                beside = await context.Languages.UsedBesideServerAsync(shown, lsp, offset, served, stages);
+            }
+            finally
+            {
+                stages(null);
+            }
+            IReadOnlyList<LspLocation> usages = [.. served, .. beside];
             if (usages.Count == 0)
             {
                 context.Say(AssistWords.NoUsagesFound);
