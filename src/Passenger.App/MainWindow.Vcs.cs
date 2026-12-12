@@ -808,19 +808,17 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Go to Declaration asked on a diff's side that is the open file's own text, by its keys or gesture: the file is
-    /// shown at the diff's caret (Jump to Source), where it goes from, as from the file's editor, Back returning to the diff;
-    /// null where no such side has the keys.</summary>
+    /// <summary>Go to Declaration asked on a diff's side that is the working file, by its keys or gesture, whether or not
+    /// the file is open in a tab: the file is shown at the diff's caret (Jump to Source), where it goes from, as from the
+    /// file's editor, Back returning to the diff; null where no such side has the keys.</summary>
     private ActionContext? FromDiff(string action, ActionContext context)
     {
-        if (action != AppActions.GoToDeclaration || DiffWithKeys(context) is not { IsEditable: true } diff || !diff.Right.IsKeyboardFocusWithin)
+        if (action != AppActions.GoToDeclaration || DiffWithKeys(context) is not { IsWorkingFile: true, Source: { } file } diff || !diff.Right.IsKeyboardFocusWithin)
         {
             return null;
         }
-        // Taken before the jump, which hides the diff's tab and the text its side showed with it.
-        TextDocument side = diff.Right.Document;
         diff.AskForSource();
-        return Editors.Active?.Text == side ? actions!.Context() : null;
+        return Editors.Active is { } shown && PathNames.Same(shown.Path, file) ? actions!.Context() : null;
     }
 
     /// <summary>The diffs open go where Settings now opens them: each window's into a tab, or each tab's into a window,

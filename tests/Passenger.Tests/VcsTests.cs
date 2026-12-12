@@ -197,11 +197,11 @@ public sealed partial class VcsTests : IDisposable
         Flow.StepApart<VcsTests>("the explorer adds to gitignore and goes to the ignoring line and a gitignore says what each line ignores as git answers", t => t.The_explorer_adds_to_gitignore_and_goes_to_the_ignoring_line_and_a_gitignore_says_what_each_line_ignores_as_git_answers());
     }
 
-    /// <summary>A diff's window as one flow, each step the check one test made in an instance of its own: the IDE's
-    /// keys working on the side that has them with Escape still closing it, F4 opening the file at the caret's line
-    /// from either side, the next and previous difference by the keymap, a closed diff let go by the open file it
-    /// showed, an edit in the diff's window after the file's tab closed saved with the others and as the window
-    /// closes, and a diff's sides at the editor's font size and spacing, following them and the wheel's zoom.</summary>
+    /// <summary>A diff's window as one flow, each step the check one test made in an instance of its own: the IDE's keys
+    /// on the side that has them, Escape closing it, F4 opening the file at the caret's line from either side, the next
+    /// and previous difference by the keymap, a closed diff let go by the open file it showed, an edit after the file's tab
+    /// closed saved, the sides at the editor's font size, spacing and wheel zoom, and Go to Declaration from a diff of a
+    /// file no tab shows.</summary>
     [AvaloniaFact]
     public void A_diff_window_takes_the_IDEs_keys_opens_its_file_walks_its_changes_and_loses_no_edit()
     {
@@ -211,6 +211,7 @@ public sealed partial class VcsTests : IDisposable
         Flow.StepApart<VcsTests>("a closed diff is let go by the open file it showed", t => t.A_closed_diff_is_let_go_by_the_open_file_it_showed());
         Flow.StepApart<VcsTests>("an edit in a diffs window after the files tab closed is saved with the others and as the window closes", t => t.An_edit_in_a_diffs_window_after_the_files_tab_closed_is_saved_with_the_others_and_as_the_window_closes());
         Flow.StepApart<VcsTests>("a diffs sides take the editors font size and spacing follow a change and zoom with the wheel", t => t.A_diffs_sides_take_the_editors_font_size_and_spacing_follow_a_change_and_zoom_with_the_wheel());
+        Flow.StepApart<VcsTests>("go to declaration on a diffs side of a file no tab shows goes to the declaration", t => t.Go_to_Declaration_on_a_diffs_side_of_a_file_no_tab_shows_goes_to_the_declaration());
     }
 
     /// <summary>Changes made outside the IDE as one flow, each step the check one test made in an instance of its own:
@@ -954,6 +955,29 @@ public sealed partial class VcsTests : IDisposable
         Assert.True(view.Left.FontSize == 21 && view.Right.FontSize == 21 && editor.FontSize == 21,
             $"A zooming turn of the wheel over the diff left it at {Sides()} and the file's editor at {editor.FontSize} pt, where both go to 21 pt");
         diff.Close();
+        window.Close();
+    }
+
+    /// <summary>Go to Declaration on a diff's side of a file no tab shows goes where it goes from the file's own editor: the
+    /// file is opened at the diff's caret and the caret goes on to the declaration of the name it was on.</summary>
+    private void Go_to_Declaration_on_a_diffs_side_of_a_file_no_tab_shows_goes_to_the_declaration()
+    {
+        string shop = PathNames.Canonical(Path.Combine(folder, "Shop.cs"));
+        File.WriteAllText(shop, Original.Replace("count++", "count += 2", StringComparison.Ordinal));
+        // A project of its own, so the C# language server reads Shop.cs.
+        File.WriteAllText(Path.Combine(folder, "Shop.csproj"), TestProjects.Library());
+        MainWindow window = Ui.OpenFolder(folder);
+        Ui.Settle();
+        IDiffHost diff = Ui.Landed(window.ShowDiffAsync(shop), "the diff of Shop.cs, which no tab shows")!;
+        DiffView view = OpenDiffs.ViewOf(diff);
+        int use = view.Right.Document.Snapshot.ToString().IndexOf("count +=", StringComparison.Ordinal);
+        view.Right.Focus();
+        view.Right.GoTo(view.Right.Document.Snapshot.GetPosition(use + 2));
+        Ui.Landed(() => view.Right.IsKeyboardFocusWithin, "the diff's side of the file to have the keys");
+        Ui.Press(OpenDiffs.KeysOf(diff), Ui.Shortcut(AppActions.GoToDeclaration));
+        Ui.WaitFor(() => window.EditorArea.Active is { Diff: null } file && PathNames.Same(file.Path, shop) && window.EditorArea.CodeEditor.CaretPosition.Line == 2,
+            () => $"Go to Declaration on count in the diff to land at its declaration on Shop.cs's line 3, where {window.EditorArea.Active?.Title} is shown, "
+                + $"its caret on line {window.EditorArea.CodeEditor.CaretPosition.Line + 1}, the status bar saying {window.Status}");
         window.Close();
     }
 
