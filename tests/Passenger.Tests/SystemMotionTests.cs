@@ -16,11 +16,12 @@ namespace Passenger.Tests;
 
 /// <summary>What the system asks of motion and carets, stood in for (<see cref="SystemMotion.StandIn(MotionAsked)"/>), is
 /// what every window does: a caret the system keeps steady stays drawn in the editor and the terminal, and a field's never
-/// blinks; one blinking at a rate blinks at it; with less motion a touch's fling stops where the finger leaves it, the
-/// working ring stands still and the editor lands a fling and a page in the frame they come in; and a window coming in
-/// front reads the system again, as it reads the system's own on each system; a window standing still as one nobody sees
-/// does draws no frame at rest. Settings' caret width draws the editor's and terminal's carets that broad, and its wait for
-/// a shortcut's second key holds the first that long. Blinks, frames and waits are counted over time, so run alone.</summary>
+/// blinks; one blinking at a rate blinks at it; a working ring taken out of its window and put back turns again; with less
+/// motion a touch's fling stops where the finger leaves it, the working ring stands still and the editor lands a fling and
+/// a page in the frame they come in; and a window coming in front reads the system again, as it reads the system's own on
+/// each system; a window standing still as one nobody sees does draws no frame at rest. Settings' caret width draws the
+/// editor's and terminal's carets that broad, and its wait for a shortcut's second key holds the first that long. Blinks,
+/// frames and waits are counted over time, so run alone.</summary>
 [Collection(Alone.Name)]
 public sealed class SystemMotionTests
 {
@@ -47,14 +48,15 @@ public sealed class SystemMotionTests
         Flow.StepApart<SystemMotionTests>("the systems own answer is read whatever stands in for it", t => t.The_systems_own_answer_is_read_whatever_stands_in_for_it());
     }
 
-    /// <summary>With less motion asked a fling stops where the finger lets go, the working ring stands still and the
-    /// editor lands a fling or a page at once, a window standing still as one nobody sees does draws no frame at rest, and
-    /// a longer wait holds a chord's first key, as one flow, each step in an instance of its own.</summary>
+    /// <summary>With less motion asked a fling stops where the finger lets go, the working ring stands still (one put back
+    /// in its window turning again with full motion) and the editor lands a fling or a page at once, a window standing still
+    /// as one nobody sees does draws no frame at rest, and a longer wait holds a chord's first key, as one flow, each step in
+    /// an instance of its own.</summary>
     [AvaloniaFact]
     public void With_less_motion_nothing_moves_by_itself_and_a_chord_waits_longer()
     {
         Flow.StepApart<SystemMotionTests>("with less motion a touchs fling stops where the finger lets go", t => t.With_less_motion_a_touchs_fling_stops_where_the_finger_lets_go());
-        Flow.StepApart<SystemMotionTests>("with less motion the working ring stands still", t => t.With_less_motion_the_working_ring_stands_still());
+        Flow.StepApart<SystemMotionTests>("a working ring put back in its window turns again and with less motion stands still", t => t.A_working_ring_put_back_in_its_window_turns_again_and_with_less_motion_stands_still());
         Flow.StepApart<SystemMotionTests>("with less motion the editor lands a fling and a page in the frame they come in", t => t.With_less_motion_the_editor_lands_a_fling_and_a_page_in_the_frame_they_come_in());
         Flow.StepApart<SystemMotionTests>("a window standing still as one nobody sees draws no frame at rest and its picture whole", t => t.A_window_standing_still_as_one_nobody_sees_draws_no_frame_at_rest_and_its_picture_whole());
         Flow.StepApart<SystemMotionTests>("a longer wait for a shortcuts second key holds its first past two seconds", t => t.A_longer_wait_for_a_shortcuts_second_key_holds_its_first_past_two_seconds());
@@ -184,13 +186,23 @@ public sealed class SystemMotionTests
         }
     }
 
-    private void With_less_motion_the_working_ring_stands_still()
+    private void A_working_ring_put_back_in_its_window_turns_again_and_with_less_motion_stands_still()
     {
         WorkingRing ring = new() { Width = 16, Height = 16 };
         Window window = new() { Width = 100, Height = 100, Content = ring };
         window.Show();
         Ui.Settle();
         Assert.True(ring.Turning, "The working ring never turned with full motion");
+        // As a tool window's tab left and shown again takes its buttons' rings out and puts them back at their size.
+        window.Content = null;
+        Ui.Settle();
+        window.Content = ring;
+        Ui.Settle();
+        using (DrawnFrames frames = new(window))
+        {
+            Ui.Hold(TimeSpan.FromMilliseconds(500), "half a second of the ring's turns");
+            Assert.True(ring.Turning && frames.Count > 2, $"A working ring taken out of its window and put back at its size drew {frames.Count} frames in half a second: it stood still while its work went on");
+        }
         using (SystemMotion.StandIn(Still))
         {
             Ui.Settle();
