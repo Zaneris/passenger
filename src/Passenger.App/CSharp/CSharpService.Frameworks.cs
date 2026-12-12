@@ -98,15 +98,15 @@ public sealed partial class CSharpService
     /// its files are answered for in, as Problems analyses it, its edges judged by the folder's layer rules: the projects for
     /// <paramref name="of"/> null, else the level below that node.</summary>
     internal Task<Roslyn.Extension.DependenciesFound> DependenciesAsync(string? of) =>
-        session is { } running ? running.DependenciesAsync(of, AnalysedFrameworks(), Layers) : throw new RefusedException(Refusals.CSharpNotRunningSentence);
+        session is { } running ? running.DependenciesAsync(of, AnalysedFrameworks(), Layers) : throw new RefusedException(NotRunning);
 
     /// <summary>A class diagram's types from the server running now, each multi-targeted project read in the framework its
     /// files are answered for in, and the types deriving from the one <paramref name="derivedOf"/> names.</summary>
     internal Task<Roslyn.Extension.DiagramFound> DiagramAsync(IReadOnlyList<Roslyn.Extension.DiagramTypeAsked> types, string? derivedOf = null) =>
-        session is { } running ? running.DiagramAsync(types, AnalysedFrameworks(), derivedOf) : throw new RefusedException(Refusals.CSharpNotRunningSentence);
+        session is { } running ? running.DiagramAsync(types, AnalysedFrameworks(), derivedOf) : throw new RefusedException(NotRunning);
 
     internal Task<Roslyn.Extension.CodeMetricsReport> CodeMetricsAsync(IReadOnlyList<string> projects, CancellationToken cancel) =>
-        session is { } running ? running.CodeMetricsAsync(projects, AnalysedFrameworks(), cancel) : throw new RefusedException(Refusals.CSharpNotRunningSentence);
+        session is { } running ? running.CodeMetricsAsync(projects, AnalysedFrameworks(), cancel) : throw new RefusedException(NotRunning);
 
     /// <summary>Solution-wide analysis made to follow the frameworks chosen: the reports of a framework no longer chosen let
     /// go of at once, and the pulls asked again with the choices as they stand, the new framework's reports coming as the

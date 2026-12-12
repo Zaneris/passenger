@@ -59,7 +59,7 @@ public partial class MainWindow
         };
         actions!.Add(new IdeAction(AppActions.ShowInClassDiagram, ActionTitles.ShowInClassDiagram, ActionGroups.Ide, context => IdeErrors.Observe(ShowInClassDiagramAsync(context)))
         {
-            WhyNot = _ => session.CSharp is null ? Refusals.CSharpNotRunningSentence : null,
+            WhyNot = _ => session.CSharp is null ? session.WhyNoCSharp : null,
             Menus = [new MenuPlace("Navigate", 2, 12)],
         });
         AddDiagramAction(AppActions.DiagramAddBases, ActionTitles.DiagramAddBases, () => AddRelatedAsync(AppActions.DiagramAddBases, Related.Bases));
@@ -111,7 +111,7 @@ public partial class MainWindow
     private bool InDiagram(ActionContext context) => !context.ByAgent && context.ToolWindow?.Id == ToolWindowIds.DependencyMap && dependencyMap?.Diagram is not null;
 
     /// <summary>Why a refactoring can't act on the class diagram's chosen type or member; null where it can.</summary>
-    private Words? WhyNotInDiagram(string id) => session.CSharp is null ? Refusals.CSharpNotRunningSentence
+    private Words? WhyNotInDiagram(string id) => session.CSharp is null ? session.WhyNoCSharp
         : dependencyMap?.Chosen is not { } node ? Refusals.NoDiagramTypeChosen
         : DiagramRefactorings.WhyNot(id, actions![id]!.Title, node);
 
@@ -133,7 +133,7 @@ public partial class MainWindow
     private void AddDiagramAction(string id, Words title, Func<Task> run) => actions!.Add(new IdeAction(id, title, ActionGroups.Ide, _ => IdeErrors.Observe(run()))
     {
         WhyNot = _ => id is AppActions.DiagramAddBases or AppActions.DiagramAddDerived or AppActions.DiagramAddHeld && session.CSharp is null
-            ? Refusals.CSharpNotRunningSentence : dependencyMap is null ? Refusals.NoDiagramShown : dependencyMap.WhyNotDiagram(id),
+            ? session.WhyNoCSharp : dependencyMap is null ? Refusals.NoDiagramShown : dependencyMap.WhyNotDiagram(id),
     });
 
     /// <summary>Show in Class Diagram: a .cd (the Explorer's, else the editor's) opened as the diagram shown; else the type
@@ -182,7 +182,7 @@ public partial class MainWindow
     {
         if (session.CSharp is not { } csharp)
         {
-            return Refused(Refusals.CSharpNotRunningSentence);
+            return Refused(session.WhyNoCSharp);
         }
         ProjectSession current = session;
         using Working? work = actions!.Work.Begin(AppActions.ShowInClassDiagram, WindowWords.WaitingToLoadSolution);
@@ -279,7 +279,7 @@ public partial class MainWindow
     {
         if (session.CSharp is not { IsReady: true } csharp)
         {
-            throw new RefusedException(session.CSharp?.Unready(MapWords.TheDependencyMap) ?? Refusals.CSharpNotRunningSentence);
+            throw new RefusedException(session.WhyCSharpCannot(MapWords.TheDependencyMap));
         }
         return await csharp.DiagramAsync(asked);
     }

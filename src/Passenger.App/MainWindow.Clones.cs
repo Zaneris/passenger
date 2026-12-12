@@ -169,8 +169,7 @@ public partial class MainWindow
         {
             if (current.CSharp is not { } csharp || !await ReadyAsync(csharp, stop.Token) || csharp.Session is null)
             {
-                Words why = current.CSharp is null ? current.WhyNoCSharp : current.CSharp.IsStopped ? Refusals.CSharpStopped
-                    : current.CSharp.Unavailable is { } down ? Refusals.CSharpUnavailable(down) : Refusals.NoCSharp;
+                Words why = current.WhyCSharpCannot(TitleOf(id));
                 work.Tell(false, why);
                 Refuse(why);
                 return null;
@@ -328,7 +327,7 @@ public partial class MainWindow
         }
         if (session.CSharp is not { IsReady: true, Session: { } roslyn })
         {
-            Refuse(session.CSharp is null ? session.WhyNoCSharp : Refusals.NoCSharp);
+            Refuse(session.WhyCSharpCannot(TitleOf(AppActions.ExtractClones)));
             return;
         }
         using Working? work = actions!.Work.Begin(AppActions.ExtractClones, WindowWords.ExtractingFromClones(set.Clones.Count), stoppable: false);

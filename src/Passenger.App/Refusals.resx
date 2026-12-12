@@ -2089,10 +2089,6 @@ The databases its files name</value>
     <value>Row {row, number} of {file} was refused, so nothing was written: {why}</value>
     <comment>An import stopped by a row the database or its column's type refused.</comment>
   </data>
-  <data name="CSharpNotRunningSentence" xml:space="preserve">
-    <value>The C# language server is not running</value>
-    <comment>An action that needs the folder's C# language server, which has not started yet, or has ended.</comment>
-  </data>
   <data name="ReplacedTooLong" xml:space="preserve">
     <value>the text replaced would be {length, number} characters long, more than {most, number}</value>
     <comment>Why no match of a search is replaced: replacing every one would make the text longer than a replacement may.</comment>

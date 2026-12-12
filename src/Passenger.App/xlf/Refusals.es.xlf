@@ -2607,11 +2607,6 @@ Las bases de datos que designan sus archivos</target>
         <target state="translated" state-qualifier="leveraged-mt">Se rechazó la fila {row, number} de {file}, así que no se escribió nada: {why}</target>
         <note>An import stopped by a row the database or its column's type refused.</note>
       </trans-unit>
-      <trans-unit id="CSharpNotRunningSentence">
-        <source>The C# language server is not running</source>
-        <target state="translated" state-qualifier="leveraged-mt">El servidor de lenguaje de C# no se está ejecutando</target>
-        <note>An action that needs the folder's C# language server, which has not started yet, or has ended.</note>
-      </trans-unit>
       <trans-unit id="ReplacedTooLong">
         <source>the text replaced would be {length, number} characters long, more than {most, number}</source>
         <target state="translated" state-qualifier="leveraged-mt">el texto reemplazado tendría {length, number} caracteres, más de {most, number}</target>

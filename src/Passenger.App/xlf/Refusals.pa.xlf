@@ -2607,11 +2607,6 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <target state="translated" state-qualifier="leveraged-mt">{file} ਦੀ ਕਤਾਰ {row, number} ਨਾਮਨਜ਼ੂਰ ਹੋਈ, ਇਸ ਲਈ ਕੁਝ ਨਹੀਂ ਲਿਖਿਆ ਗਿਆ: {why}</target>
         <note>An import stopped by a row the database or its column's type refused.</note>
       </trans-unit>
-      <trans-unit id="CSharpNotRunningSentence">
-        <source>The C# language server is not running</source>
-        <target state="translated" state-qualifier="leveraged-mt">C# ਲੈਂਗੂਏਜ ਸਰਵਰ ਨਹੀਂ ਚੱਲ ਰਿਹਾ</target>
-        <note>An action that needs the folder's C# language server, which has not started yet, or has ended.</note>
-      </trans-unit>
       <trans-unit id="ReplacedTooLong">
         <source>the text replaced would be {length, number} characters long, more than {most, number}</source>
         <target state="translated" state-qualifier="leveraged-mt">ਬਦਲਿਆ ਟੈਕਸਟ {length, number} ਅੱਖਰ ਲੰਬਾ ਹੋਵੇਗਾ, {most, number} ਤੋਂ ਵੱਧ</target>
