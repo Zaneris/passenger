@@ -552,17 +552,42 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     }
 
     /// <summary>Every AppBuilder that shows a window takes DesktopPlatform, whose X11 options keep each window's framebuffer
-    /// from frame to frame on the software path: a platform chosen, or X11's options given, anywhere else in src fails here,
-    /// naming its line. Read from the code as written, comments passed over.</summary>
+    /// from frame to frame on the software path, and whose Windows options draw by software alone where the session shows
+    /// no window (session 0, a window station with no display), saying why, and are Avalonia's own, GPU first, where it
+    /// shows them: a platform chosen, or X11's or Windows' options given, anywhere else in src fails here, naming its line.
+    /// Read from the code as written, comments passed over.</summary>
     [Fact]
-    public void Every_window_shown_draws_on_DesktopPlatform_which_keeps_X11s_framebuffer_between_frames()
+    public void Every_window_shown_draws_on_DesktopPlatform_which_keeps_X11s_framebuffer_and_draws_by_software_where_Windows_shows_nothing()
     {
-        List<string> found = SourceFiles.Lines(@"\bUsePlatformDetect\(|\bUseX11\(|\bX11PlatformOptions\b", homes: ["src/Passenger.App/DesktopPlatform.cs"]);
-        Assert.True(found.Count == 0, "An AppBuilder choosing its platform, or giving X11 its options, outside DesktopPlatform draws on X11's software path "
-            + "into a framebuffer made anew at every frame, so each frame copies the whole window into it and has the GC collect its gen 2: take "
-            + $"DesktopPlatform.UseDesktopPlatform:\n{string.Join('\n', found)}");
+        List<string> found = SourceFiles.Lines(@"\bUsePlatformDetect\(|\bUseX11\(|\bUseWin32\(|\bX11PlatformOptions\b|\bWin32PlatformOptions\b", homes: ["src/Passenger.App/DesktopPlatform.cs"]);
+        Assert.True(found.Count == 0, "An AppBuilder choosing its platform, or giving X11's or Windows' options, outside DesktopPlatform draws on X11's "
+            + "software path into a framebuffer made anew at every frame, or on Windows tries the GPU in a session that shows nothing, which fails at "
+            + $"every frame: take DesktopPlatform.UseDesktopPlatform:\n{string.Join('\n', found)}");
         Assert.True(DesktopPlatform.X11().UseRetainedFramebuffer == true, "On X11's software path every window's framebuffer is made anew at every frame, "
             + "so each frame copies the whole window into it and has the GC collect its gen 2: DesktopPlatform's X11 options keep it (UseRetainedFramebuffer)");
+        foreach ((int session, bool interactive, string? why) in new (int, bool, string?)[]
+        {
+            (0, true, "session 0"),
+            (2, false, "window station has no display"),
+            (2, true, null),
+        })
+        {
+            string? unshown = DesktopPlatform.Unshown(session, interactive);
+            IReadOnlyList<Win32RenderingMode> modes = DesktopPlatform.Win32(unshown).RenderingMode;
+            if (why is null)
+            {
+                Assert.True(unshown is null && modes.SequenceEqual(new Win32PlatformOptions().RenderingMode) && modes[^1] == Win32RenderingMode.Software,
+                    $"A Windows session that shows its windows lost Avalonia's own rendering modes, the GPU first and software last ({string.Join(", ", modes)}): "
+                    + $"its windows draw by software, or by nothing where the GPU fails at its start ({unshown})");
+            }
+            else
+            {
+                Assert.True(unshown?.Contains(why, StringComparison.Ordinal) == true && modes.SequenceEqual([Win32RenderingMode.Software]),
+                    $"A Windows session that shows no window (session {session}, interactive {interactive}) draws by '{string.Join(", ", modes)}': there ANGLE's "
+                    + $"device starts but no window's surface can be made, so its windows never draw and the log takes two exceptions every 350 ms, "
+                    + $"where the log should say once why it draws by software ('{why}'): {unshown}");
+            }
+        }
     }
 
     /// <summary>The rest of the member a place in a C# file stands in, to its closing brace at a member's indent.</summary>
