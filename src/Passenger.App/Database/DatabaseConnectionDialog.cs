@@ -79,6 +79,12 @@ public sealed class DatabaseConnectionDialog : IdeWindow
     /// <summary>Set while the accounts are listed again, whose choice then lists no servers of its own.</summary>
     private bool relisting;
 
+    /// <summary>Whether the chosen account's servers were listed, how many of the provider's kind then said under the sign-in.</summary>
+    private bool serversListed;
+
+    /// <summary>What the signed-in accounts' read waits for before it lands (<see cref="HoldAccounts"/>).</summary>
+    private Task accountsHeld = Task.CompletedTask;
+
     /// <summary>A connection made or edited here, Entra's sign-in page opened through <paramref name="browse"/>, the window's.</summary>
     public DatabaseConnectionDialog(string folder, DatabaseSource? initial = null, Action<Uri>? browse = null)
     {
@@ -148,6 +154,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
         sslFold.Opener.Name = "DatabaseSslSection";
         tunnelFold.Opener.Name = "DatabaseSshSection";
         signInFold.Opener.Name = "DatabaseSignInSection";
+        entraSaid.Name = "DatabaseEntraSaid";
         stringFold.Opener.Name = "DatabaseConnectionStringSection";
         foreach (FormFold fold in (FormFold[])[sslFold, signInFold, tunnelFold, stringFold])
         {
@@ -450,11 +457,14 @@ public sealed class DatabaseConnectionDialog : IdeWindow
             ShowServers();
         }
 
-        // The accounts signed in, the one given chosen, then the servers it reaches listed.
+        // The accounts signed in, the one given chosen, then the servers it reaches listed, its line saying so from the start.
         async Task ListAccountsAsync(string? choose)
         {
             accountsListed = true;
+            serversListed = false;
+            SayEntra(DatabaseWords.ReadingAccounts);
             IReadOnlyList<string> names = await BackgroundWork.Run(AzureSignIn.AccountsAsync, closing.Token);
+            await accountsHeld;
             object[] listed = [.. DropDown.Choices([DatabaseWords.OnlyAccount]), .. names, .. choose is { Length: > 0 } && !names.Contains(choose, StringComparer.OrdinalIgnoreCase) ? [choose] : (string[])[]];
             relisting = true;
             try
@@ -472,6 +482,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
         async Task ListServersAsync()
         {
             string account = entraAccount.SelectedIndex > 0 ? entraAccount.SelectedItem as string ?? string.Empty : string.Empty;
+            serversListed = false;
             if (entraAccount.ItemCount == 1)
             {
                 servers = [];
@@ -483,7 +494,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
             try
             {
                 servers = await BackgroundWork.Run(() => AzureServers.ListAsync(account, closing.Token), closing.Token);
-                SayEntra(null);
+                serversListed = true;
             }
             catch (IOException failed)
             {
@@ -501,6 +512,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
         async Task SignInToEntraAsync()
         {
             ToolButtons.Grey(entraSignIn, Refusals.UnderWay);
+            serversListed = false;
             SayEntra(DatabaseWords.SignInOnPage);
             try
             {
@@ -522,11 +534,15 @@ public sealed class DatabaseConnectionDialog : IdeWindow
             }
         }
 
-        // The servers of the provider's kind, after the choice of none, which keeps the host typed above.
+        // The servers of the provider's kind, after the choice of none, which keeps the host typed above, and how many once listed.
         void ShowServers()
         {
             DatabaseKind kind = (DatabaseKind)provider.SelectedIndex;
             object[] listed = [serverAbove, .. servers.Where(s => s.Kind == kind)];
+            if (serversListed)
+            {
+                SayEntra(DatabaseWords.ServersFound(count: listed.Length - 1, kind: DatabaseKinds.Title(kind)));
+            }
             if (entraServer.ItemsSource is object[] shown && shown.SequenceEqual(listed))
             {
                 return;
@@ -666,6 +682,10 @@ public sealed class DatabaseConnectionDialog : IdeWindow
     /// <summary>The Azure server of a connection that names none listed: the host given above, one choice kept so the list
     /// listed again is the same.</summary>
     private readonly ComboBoxItem serverAbove = DropDown.Choices([DatabaseWords.ServerAbove])[0];
+
+    /// <summary>Holds the signed-in accounts' read, once answered, from landing until <paramref name="until"/> ends, for a
+    /// test of what the dialog shows meanwhile.</summary>
+    public void HoldAccounts(Task until) => accountsHeld = until;
 
     /// <summary>Adds a labelled row to a form's panel.</summary>
     private static Grid Row(Panel panel, Words? label, Control field) => Row(panel, label, field, out _);

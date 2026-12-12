@@ -1304,6 +1304,14 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <value>Listing the servers your subscriptions hold…</value>
     <comment>The connection dialog's Entra ID sign-in while its servers are listed.</comment>
   </data>
+  <data name="ReadingAccounts" xml:space="preserve">
+    <value>Reading the accounts signed in…</value>
+    <comment>The connection dialog's Entra ID sign-in while the accounts signed in are read, from the moment it is chosen.</comment>
+  </data>
+  <data name="ServersFound" xml:space="preserve">
+    <value>{count, plural, =0 {Your subscriptions hold no {kind} server.} one {Your subscriptions hold one {kind} server.} other {Your subscriptions hold # {kind} servers.}}</value>
+    <comment>The connection dialog's Entra ID sign-in once the account's servers are listed: how many of the chosen provider's kind ({kind}, a product's name such as PostgreSQL) its subscriptions hold.</comment>
+  </data>
   <data name="SignInOnPage" xml:space="preserve">
     <value>Sign in on the page your browser opened…</value>
     <comment>The connection dialog's Entra ID sign-in while the person signs in in the browser.</comment>

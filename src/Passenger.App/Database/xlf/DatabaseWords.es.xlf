@@ -1623,6 +1623,16 @@ Escribir y confirmar envía los cambios de las tablas y confirma las transaccion
         <target state="translated" state-qualifier="leveraged-mt">Enumerando los servidores que contienen sus suscripciones…</target>
         <note>The connection dialog's Entra ID sign-in while its servers are listed.</note>
       </trans-unit>
+      <trans-unit id="ReadingAccounts">
+        <source>Reading the accounts signed in…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Leyendo las cuentas con la sesión iniciada…</target>
+        <note>The connection dialog's Entra ID sign-in while the accounts signed in are read, from the moment it is chosen.</note>
+      </trans-unit>
+      <trans-unit id="ServersFound">
+        <source>{count, plural, =0 {Your subscriptions hold no {kind} server.} one {Your subscriptions hold one {kind} server.} other {Your subscriptions hold # {kind} servers.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, =0 {Sus suscripciones no contienen ningún servidor de {kind}.} one {Sus suscripciones contienen un servidor de {kind}.} other {Sus suscripciones contienen # servidores de {kind}.}}</target>
+        <note>The connection dialog's Entra ID sign-in once the account's servers are listed: how many of the chosen provider's kind ({kind}, a product's name such as PostgreSQL) its subscriptions hold.</note>
+      </trans-unit>
       <trans-unit id="SignInOnPage">
         <source>Sign in on the page your browser opened…</source>
         <target state="translated" state-qualifier="leveraged-mt">Inicie sesión en la página que abrió el navegador…</target>
