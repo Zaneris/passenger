@@ -38,6 +38,9 @@ public sealed class MapPicture : Control, IZoomed, IOwnKeys
     private IReadOnlyDictionary<MapNode, MapBox> boxes = new Dictionary<MapNode, MapBox>();
     private readonly Dictionary<MapNode, Label> labels = [];
 
+    /// <summary>The language its nodes' names were laid out in, a compartment's name being words.</summary>
+    private UiLanguage? namedIn;
+
     /// <summary>The words a diagram's rows draw beside its names (a member's type, its access, a kind's badge), by their
     /// words and token.</summary>
     private readonly Dictionary<(string Words, string Brush), Label> texts = [];
@@ -76,6 +79,28 @@ public sealed class MapPicture : Control, IZoomed, IOwnKeys
         ClipToBounds = true;
         Focusable = true;
         Tokens.Follow(this, Restyle);
+    }
+
+    /// <summary>Its nodes named again in the language put in force, while it is shown or as it comes back to the window.</summary>
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        UiLanguage.Changed += FollowLanguage;
+        FollowLanguage(this, EventArgs.Empty);
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        UiLanguage.Changed -= FollowLanguage;
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    private void FollowLanguage(object? sender, EventArgs e)
+    {
+        if (graph is not null && namedIn != UiLanguage.InForce)
+        {
+            Lay(graph, edges, broken);
+        }
     }
 
     /// <summary>A node chosen in the picture.</summary>
@@ -153,6 +178,15 @@ public sealed class MapPicture : Control, IZoomed, IOwnKeys
         edges = drawn;
         broken = breaking ?? new HashSet<MapEdge>();
         Palette palette = Colours();
+        if (namedIn != UiLanguage.InForce)
+        {
+            foreach (Label said in labels.Values)
+            {
+                said.Forget();
+            }
+            labels.Clear();
+            namedIn = UiLanguage.InForce;
+        }
         foreach (MapNode gone in labels.Keys.Where(n => shown[n.Id] != n).ToList())
         {
             labels.Remove(gone);
@@ -295,6 +329,9 @@ public sealed class MapPicture : Control, IZoomed, IOwnKeys
     public Rect? Shown(MapNode node) => boxes.TryGetValue(node, out MapBox box)
         ? new Rect((box.X * view.Zoom) + view.Offset.X, (box.Y * view.Zoom) + view.Offset.Y, box.Width * view.Zoom, box.Height * view.Zoom)
         : null;
+
+    /// <summary>The words a node's box draws for its name, as last laid out; none for a node not drawn yet.</summary>
+    public string? NameDrawn(MapNode node) => labels.TryGetValue(node, out Label? label) ? label.Said : null;
 
     /// <summary>Whether a point of the control is on a node's chevron: the column left of its name, on its title's row.</summary>
     private bool OnChevron(MapNode node, Point at) =>
@@ -519,6 +556,8 @@ public sealed class MapPicture : Control, IZoomed, IOwnKeys
     {
         private TextLayout? text;
         private Palette? laidFor;
+
+        public string Said => words;
 
         public double Width => text?.WidthIncludingTrailingWhitespace ?? 0;
 

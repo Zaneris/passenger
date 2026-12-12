@@ -4549,8 +4549,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// <summary>Show in Class Diagram at Figure lists its methods with their types; Add Derived Types adds Disc by inheritance,
     /// Add Held Types the Point Disc holds an array of, which Undo takes back before it is saved; the .cd saved, closed and
     /// opened from the Explorer shows the diagram as it was, its XML a bar's button away. Visual Studio's .cd shows its types
-    /// where it places them, the one gone said, a drag or Alt and an arrow changing a place alone, a drop where it stood
-    /// nothing; an agent reads it; Rename in it renames a member at its declaration, every use and the diagram following.</summary>
+    /// where it places them, the one gone said, its compartments in the language in force, a drag or Alt and an arrow
+    /// moving a place alone; an agent reads it; Rename renames a member at its declaration, its uses and the diagram too.</summary>
     private void A_class_diagram_lists_its_types_members_and_lines_adds_related_types_saves_as_a_cd_and_keeps_a_visual_studio_cd_whole_but_for_a_move_and_renames_a_member_through_rename()
     {
         MainWindow window = project.Open("Figures.cs");
@@ -4649,6 +4649,22 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.Equal("No longer in the code: Hexagon. The diagram keeps it until removed", map.MissingSaid);
         Assert.Contains("Hexagon class · not in the code", Rows());
         Assert.Equal(["Square -> IShape: implements"], Lines());
+
+        // The picture's compartments are named in the language put in force, as the rows beside them are (#2996).
+        MapNode properties = shape.Children!.Single(c => c.Name == MapDiagram.Properties);
+        UiLanguage.Put(UiLanguage.Of("de", LanguageSetting.Carried)!);
+        try
+        {
+            Ui.Settle();
+            string german = MapWords.NameOf(properties).Shown;
+            Assert.True(german != MapDiagram.Properties && map.Picture.NameDrawn(properties) == german,
+                $"The diagram drew IShape's Properties compartment as \"{map.Picture.NameDrawn(properties)}\" once German was put in force, where its row says \"{german}\"");
+        }
+        finally
+        {
+            UiLanguage.Put(UiLanguage.English);
+        }
+        Ui.Settle();
 
         // Square dragged half an inch to the right: its place in the file changes, and nothing else.
         Rect box = map.Picture.Shown(square)!.Value;
