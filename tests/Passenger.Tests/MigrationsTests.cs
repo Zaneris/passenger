@@ -977,12 +977,13 @@ public sealed class MigrationsTests
         Ui.ClickButton(dialog, "Add");
     }
 
-    /// <summary>A click on one of the Migrations window's buttons, by the action it runs, the window shown first.</summary>
+    /// <summary>A click on one of the Migrations window's tool buttons, by the action it runs, the window shown first: never
+    /// its empty state's link, named by the action it offers too.</summary>
     private static void Tool(MainWindow window, string action)
     {
         window.ShowToolWindow(ToolWindowIds.Migrations);
         Ui.Settle();
-        Button button = window.MigrationsView.GetVisualDescendants().OfType<Button>().Single(b => b.Name == action);
+        Button button = window.MigrationsView.GetVisualDescendants().OfType<Button>().Single(b => b.Name == action && !b.Classes.Contains(StyleClasses.Link));
         Ui.Click(button, settle: false);
     }
 
