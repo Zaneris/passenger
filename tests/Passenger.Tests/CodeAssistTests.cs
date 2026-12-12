@@ -4700,6 +4700,13 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             level.Nodes.Select(n => $"{n.Name} {n.Kind}{(n.Detail is { } detail ? $" {detail}" : string.Empty)}{(n.Missing == true ? " missing" : string.Empty)}"));
         Assert.Equal([$"{MapDiagram.IdOf("Square")} -> {MapDiagram.IdOf("IShape")}: implements"], level.Edges.Select(e => $"{e.From} -> {e.To}: {string.Join(", ", e.Kinds.Keys)}"));
 
+        // A type of the project holding the .cd, added to it, names its file from the project's folder, as Class Designer's does.
+        window.OpenFile(project.PathOf("Figures.cs"));
+        Ui.PlaceAfter(editor, "class Fig");
+        Assert.Null(window.Actions.Run(AppActions.ShowInClassDiagram)?.Shown);
+        Ui.WaitFor(() => File.ReadAllText(shapes).Contains("<FileName>Figures.cs</FileName>", StringComparison.Ordinal),
+            () => $"Figure added to Shapes.cd naming Figures.cs, not:\n{File.ReadAllText(shapes)}");
+
         window.Actions.Run(AppActions.DiagramClose);
         Directory.Delete(folder, recursive: true);
         window.OpenFile(project.PathOf("Figures.cs"));

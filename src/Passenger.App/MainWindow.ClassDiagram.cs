@@ -279,9 +279,21 @@ public partial class MainWindow
         MapBox? from = beside is not null && view.Picture.Boxes.TryGetValue(beside, out MapBox box) ? box : null;
         List<double> widths = [.. adding.Select(view.Picture.WidthFor)];
         IReadOnlyList<(double X, double Y)> places = ClassDiagramLayout.PlacesBeside([.. view.Picture.Boxes.Where(b => b.Key.Parent is null).Select(b => b.Value)], from, widths, above);
+        string? project = DiagramProject(diagram, adding);
         IReadOnlyList<DiagramChange> changes = [.. adding.Select((t, i) => new DiagramChange.Add(ElementOf(t.Kind), t.Name, places[i].X, places[i].Y,
-            widths[i] / ClassDiagramFile.Inch, t.File))];
+            widths[i] / ClassDiagramFile.Inch, MapDiagram.FileNamed(t, project)))];
         return await ChangeDiagramAsync(diagram, changes);
+    }
+
+    /// <summary>The project a class diagram is an item of, as Class Designer's always is (<see cref="MapDiagram.FileNamed"/>):
+    /// the nearest holding its file, an unsaved one's its first type's; null for a file of no project's.</summary>
+    private string? DiagramProject(MapDiagram diagram, IReadOnlyList<DiagramType> adding)
+    {
+        if (diagram.Path is { } path)
+        {
+            return ProjectOf(path)?.Path;
+        }
+        return (diagram.Found.OfType<DiagramType>().FirstOrDefault() ?? adding.FirstOrDefault()) is { } first ? DependencyIds.Read(first.Id)?.Project : null;
     }
 
     /// <summary>A .cd's element for a type of a kind.</summary>
@@ -459,6 +471,8 @@ public partial class MainWindow
         Say(MapWords.DiagramSaved(Words.Verbatim(Folder is { } folder ? PathNames.Shown(path, folder) : path)));
     }
 
+    /// <summary>Asks where to save the class diagram, starting in the folder of the project it is an item of.</summary>
     private async Task<string?> PickDiagramSaveAsync() => await Pickers.SaveAsync(this, ActionTitles.DiagramSaveAs.TrimmedEnd('…'), "ClassDiagram.cd", "cd",
-        Pickers.Type(MapWords.DiagramFileType, ["*" + ClassDiagramFile.Extension]), Folder);
+        Pickers.Type(MapWords.DiagramFileType, ["*" + ClassDiagramFile.Extension]),
+        dependencyMap?.Diagram is { } diagram && DiagramProject(diagram, []) is { } project ? Path.GetDirectoryName(project) : Folder);
 }

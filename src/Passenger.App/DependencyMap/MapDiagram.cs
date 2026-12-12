@@ -1,3 +1,4 @@
+using Passenger.Core;
 using Passenger.Roslyn.Extension;
 
 namespace Passenger.App.DependencyMap;
@@ -69,6 +70,12 @@ public sealed class MapDiagram
 
     /// <summary>The node id of a type the file shows, by its name there.</summary>
     public static string IdOf(string name) => "d|" + name;
+
+    /// <summary>The file a type added to a diagram of <paramref name="project"/> names, as Class Designer writes it: its
+    /// own, from the project's folder, for a type of that project; none (an empty TypeIdentifier) for another project's;
+    /// its own for every type of a diagram of no project.</summary>
+    public static string? FileNamed(DiagramType type, string? project) =>
+        project is null || DependencyIds.Read(type.Id)?.Project is not { } own || PathNames.Same(own, project) ? type.File : null;
 
     /// <summary>The type a node of the diagram is, or is in: a type's own, a compartment's or a member's.</summary>
     public static MapNode TypeOf(MapNode node)

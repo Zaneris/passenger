@@ -226,20 +226,25 @@ public sealed class ClassDiagramFile
         return Edited(edits);
     }
 
-    /// <summary>An element added as Class Designer writes a type it is given: its place and width, then its file and hash.</summary>
+    /// <summary>An element added as Class Designer writes a type it is given: its place and width, then its hash and file;
+    /// one of no file named (another project's) with an empty TypeIdentifier, as Class Designer writes it.</summary>
     private string Added(DiagramChange.Add added)
     {
         string inner = indent + indent;
         StringBuilder written = new();
         written.Append(indent).Append('<').Append(added.Element).Append(" Name=\"").Append(XmlEntities.Encode(added.Name)).Append("\">").Append(lineBreak);
         written.Append(inner).Append($"<Position X=\"{Number(added.X)}\" Y=\"{Number(added.Y)}\" Width=\"{Number(added.Width)}\" />").Append(lineBreak);
-        written.Append(inner).Append("<TypeIdentifier>").Append(lineBreak);
-        written.Append(inner).Append(indent).Append("<HashCode>").Append(NoHash).Append("</HashCode>").Append(lineBreak);
         if (added.FileName is { } file)
         {
+            written.Append(inner).Append("<TypeIdentifier>").Append(lineBreak);
+            written.Append(inner).Append(indent).Append("<HashCode>").Append(NoHash).Append("</HashCode>").Append(lineBreak);
             written.Append(inner).Append(indent).Append("<FileName>").Append(XmlEntities.Encode(file)).Append("</FileName>").Append(lineBreak);
+            written.Append(inner).Append("</TypeIdentifier>").Append(lineBreak);
         }
-        written.Append(inner).Append("</TypeIdentifier>").Append(lineBreak);
+        else
+        {
+            written.Append(inner).Append("<TypeIdentifier />").Append(lineBreak);
+        }
         written.Append(indent).Append("</").Append(added.Element).Append('>').Append(lineBreak);
         return written.ToString();
     }

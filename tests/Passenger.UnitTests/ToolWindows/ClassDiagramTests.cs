@@ -81,7 +81,7 @@ public sealed class ClassDiagramTests
             MovesThePlaceAlone();
             return Task.CompletedTask;
         }),
-        ("folding, collapsing, adding and renaming write as Class Designer does, and undoing each gives the file back", () =>
+        ("folding, collapsing, adding and renaming write as Class Designer does, another project's type added naming no file, and undoing each gives the file back", () =>
         {
             ChangesAndGivesBack();
             return Task.CompletedTask;
@@ -164,10 +164,18 @@ public sealed class ClassDiagramTests
         Assert.Equal("<?xml version=\"1.0\" encoding=\"utf-8\"?>\r\n<ClassDiagram MajorVersion=\"1\" MinorVersion=\"1\">\r\n  <Class Name=\"Shop.Disc\">\r\n"
             + "    <Position X=\"0.5\" Y=\"0.5\" Width=\"1.5\" />\r\n    <TypeIdentifier>\r\n      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>\r\n"
             + "      <FileName>Disc.cs</FileName>\r\n    </TypeIdentifier>\r\n  </Class>\r\n  <Font Name=\"Segoe UI\" Size=\"9\" />\r\n</ClassDiagram>", made);
-        // A diagram written as one tag is opened to hold the type added.
-        Assert.Equal("<ClassDiagram MajorVersion=\"1\" MinorVersion=\"1\">\n  <Class Name=\"A\">\n    <Position X=\"1\" Y=\"1\" Width=\"1.5\" />\n    <TypeIdentifier>\n"
-            + "      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>\n    </TypeIdentifier>\n  </Class>\n</ClassDiagram>",
-            ClassDiagramFile.Changed("<ClassDiagram MajorVersion=\"1\" MinorVersion=\"1\" />", [new DiagramChange.Add("Class", "A", 1, 1, 1.5, null)]));
+        // A diagram written as one tag is opened for the type added, one naming no file with Class Designer's empty TypeIdentifier.
+        string opened = ClassDiagramFile.Changed("<ClassDiagram MajorVersion=\"1\" MinorVersion=\"1\" />", [new DiagramChange.Add("Class", "A", 1, 1, 1.5, null)]);
+        Assert.Equal("<ClassDiagram MajorVersion=\"1\" MinorVersion=\"1\">\n  <Class Name=\"A\">\n    <Position X=\"1\" Y=\"1\" Width=\"1.5\" />\n"
+            + "    <TypeIdentifier />\n  </Class>\n</ClassDiagram>", opened);
+        Assert.Null(ClassDiagramFile.Read(opened).Shapes[0].FileName);
+        // A diagram of a project names the files of its own project's types alone; one of no project, every type's.
+        string shop = Path.Combine(Path.GetTempPath(), "Shop", "Shop.csproj");
+        string tools = Path.Combine(Path.GetTempPath(), "Tools", "Tools.csproj");
+        DiagramType ofShop = new("Shop.Disc", DependencyIds.Type(shop, "T:Shop.Disc"), "Disc", "class", "public", null, null, "Disc.cs", [], []);
+        DiagramType ofTools = ofShop with { Name = "Tools.Ruler", Id = DependencyIds.Type(tools, "T:Tools.Ruler"), File = "Ruler.cs" };
+        Assert.Equal<string?[]>(["Disc.cs", null, "Disc.cs", "Ruler.cs"],
+            [MapDiagram.FileNamed(ofShop, shop), MapDiagram.FileNamed(ofTools, shop), MapDiagram.FileNamed(ofShop, null), MapDiagram.FileNamed(ofTools, null)]);
         // A change naming a type the diagram lacks, or adding one it shows, changes nothing.
         Assert.Equal(Designed, ClassDiagramFile.Changed(Designed, [new DiagramChange.Move("Shop.Gone", 1, 1), new DiagramChange.Add("Class", "Shop.Square", 1, 1, 1.5, null)]));
     }
