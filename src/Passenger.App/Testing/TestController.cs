@@ -199,6 +199,9 @@ public sealed class TestController : IAsyncDisposable
     /// <summary>How the last run ended; null while one is under way, or when the last was stopped or refused.</summary>
     private RunSummary? ended;
 
+    /// <summary>How the last run ended (<see cref="ended"/>).</summary>
+    public RunSummary? Ended => ended;
+
     /// <summary>Asks the container engine before a run of a project that references Testcontainers: why it cannot serve
     /// (not running, no CLI), or the <see cref="EngineVariables.DockerHost"/> of its current context, for a test host that has none set.</summary>
     public Func<CancellationToken, Task<(Words? Problem, string? DockerHost)>>? ContainerEngine { get; set; }

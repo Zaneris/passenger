@@ -166,7 +166,26 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>A run of tests shown in the Unit Tests window; what stopped it, if anything, in the status bar.</summary>
+    /// <summary>The test action the person asked for while it starts its run (<see cref="TestsAsked"/>), whose run, broken
+    /// off for want of what Passenger installs, offers that install and asks for it again.</summary>
+    private (string Action, ActionContext Context)? testsAsked;
+
+    /// <summary>Runs a test action's start, its run taking it as asked for (<see cref="testsAsked"/>).</summary>
+    private void TestsAsked(string action, ActionContext context, Action start)
+    {
+        testsAsked = (action, context);
+        try
+        {
+            start();
+        }
+        finally
+        {
+            testsAsked = null;
+        }
+    }
+
+    /// <summary>A run of tests shown in the Unit Tests window; what stopped it, if anything, in the status bar. A run asked
+    /// for as an action that broke off for want of what an install mends (no Godot for GUT's tests) offers that install.</summary>
     private void RunTests(Func<Task<Words?>> run)
     {
         if (Folder is null)
@@ -178,6 +197,7 @@ public partial class MainWindow
         ProjectSession running = session;
         bool covering = coverageAsked;
         coverageAsked = false;
+        (string Action, ActionContext Context)? asked = testsAsked;
         IdeErrors.Observe(Go());
 
         async Task Go()
@@ -199,6 +219,11 @@ public partial class MainWindow
                 Bottom.Tests.Tell(problem);
             }
             ShowMeasured(covering && problem is null, running);
+            if (session == running && !running.IsEnded && asked is { } action
+                && (problem ?? (running.Tests.Ended is { Aborted: true, Error: { } broke } ? broke : null)) is { } why)
+            {
+                OfferInstall(why, action.Action, action.Context);
+            }
         }
     }
 

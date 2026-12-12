@@ -302,6 +302,48 @@ public sealed class NoDotnetTests : IAsyncDisposable
         }
     }
 
+    /// <summary>Run All Tests of a game of GDScript alone where Settings names a Godot that is not there breaks off for want of
+    /// Godot and offers Install Godot, its question saying first why and that Run All Tests runs again; Cancel installs
+    /// nothing and the tests are not run again. Needs no Godot.</summary>
+    [AvaloniaFact]
+    public async Task A_GDScript_only_games_tests_with_no_Godot_there_offer_Install_Godot()
+    {
+        (System.Runtime.InteropServices.OSPlatform system, System.Runtime.InteropServices.Architecture processor) = GodotInstall.ThisSystem();
+        string name = $"Godot_v4.8-stable{GodotInstall.ArchiveEndings(system, processor)[0]}";
+        await using StandInHttp feed = new(async exchange =>
+        {
+            await (exchange.Path == "/latest/download/SHA512-SUMS.txt" ? exchange.ReplyAsync(200, "text/plain", $"{new string('a', 128)}  {name}\n")
+                : exchange.ReplyAsync(404, "text/plain", "not here"));
+        });
+        Environment.SetEnvironmentVariable(GodotInstall.Variable, feed.Root + "/");
+        GutGame();
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            string missing = Path.Combine(folder, "no-godot", "Godot");
+            window.ApplySettings(window.Settings with { GodotExecutable = missing });
+            List<string> asked = [];
+            window.Confirm = (title, text, yes) =>
+            {
+                asked.Add($"{title}: {text} [{yes}]");
+                return Task.FromResult(false);
+            };
+            Ui.WaitFor(() => window.Tests.Tree.Methods.Any(m => m.Name == "test_adds"), () => $"the GUT test found in its GDScript ({window.Tests.Tree.EmptyText})");
+            Assert.True(window.Perform(AppActions.RunAllTests), $"Run All Tests refused: {window.Actions.WhyNot(AppActions.RunAllTests, window.Actions.Context())?.Shown}");
+            Ui.WaitFor(() => asked.Count > 0 && window.Actions.Work.Of(AppActions.InstallGodot) is null && !window.Tests.IsBusy,
+                () => $"Run All Tests, broken off for want of Godot, to offer Install Godot ({window.BottomPanel.Tests.Status}; {window.Status})", TimeSpan.FromMinutes(1));
+            Assert.True(asked is [{ } question] && question.StartsWith("Install Godot 4.8?: ", StringComparison.Ordinal)
+                && question.Contains("GUT's tests cannot run: ", StringComparison.Ordinal) && question.Contains("Once it is installed, Run All Tests runs again.", StringComparison.Ordinal),
+                $"Run All Tests with no Godot was to offer Install Godot saying why and that it runs again; asked: {string.Join(" | ", asked)}");
+            Assert.Equal(missing, window.Settings.GodotExecutable);
+        }
+        finally
+        {
+            window.Close();
+            Environment.SetEnvironmentVariable(GodotInstall.Variable, "http://127.0.0.1:9/");
+        }
+    }
+
     private void Install_dotnet_SDK_asks_then_installs_the_SDK_from_the_feed_into_the_persons_folder_checked_and_the_folder_loads_with_it_and_new_shells_find_it()
     {
         StandIn sdk = Archive.Value;

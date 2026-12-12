@@ -67,7 +67,7 @@ public static class GodotTestRuns
     {
         if ((environment.GetValueOrDefault(BinaryVariable) ?? Environment.GetEnvironmentVariable(BinaryVariable)) is not { Length: > 0 } godot)
         {
-            return Refused(TestingWords.FrameworkCannotRun(asked.Framework, GodotLaunch.NoGodot), TimeSpan.Zero, log);
+            return Refused(Refusals.Mended(TestingWords.FrameworkCannotRun(asked.Framework, GodotLaunch.NoGodot), AppActions.InstallGodot), TimeSpan.Zero, log);
         }
         string written = TemporaryFile(asked.Framework, asked.Extension);
         try

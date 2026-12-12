@@ -644,17 +644,17 @@ public partial class MainWindow
     /// test at the caret), all of them, again, and Stop.</summary>
     private void AddTests()
     {
-        Add(A.RunTests, ActionTitles.RunTests, ActionGroups.UnitTests, c => RunTestsInContext(c, debug: false), NoTestHere, ("Tests", 0, 0));
-        Add(A.DebugTests, ActionTitles.DebugTests, ActionGroups.UnitTests, c => RunTestsInContext(c, debug: true), NoTestHere, ("Tests", 0, 1), works: A.RunTests);
-        Add(A.RunTestsUntilFailure, ActionTitles.RunTestsUntilFailure, ActionGroups.UnitTests, c => RunTestsInContext(c, debug: false, untilFailure: true), NoTestHere, ("Tests", 0, 2), works: A.RunTests);
-        Add(A.RunAllTests, ActionTitles.RunAllTests, ActionGroups.UnitTests, _ => RunTests(() => session.Tests.RunAsync(Folder!)), c => NeedsTestBuild(c) ?? session.Tests.NeverRuns(), ("Tests", 0, 3),
+        Add(A.RunTests, ActionTitles.RunTests, ActionGroups.UnitTests, c => TestsAsked(A.RunTests, c, () => RunTestsInContext(c, debug: false)), NoTestHere, ("Tests", 0, 0));
+        Add(A.DebugTests, ActionTitles.DebugTests, ActionGroups.UnitTests, c => TestsAsked(A.DebugTests, c, () => RunTestsInContext(c, debug: true)), NoTestHere, ("Tests", 0, 1), works: A.RunTests);
+        Add(A.RunTestsUntilFailure, ActionTitles.RunTestsUntilFailure, ActionGroups.UnitTests, c => TestsAsked(A.RunTestsUntilFailure, c, () => RunTestsInContext(c, debug: false, untilFailure: true)), NoTestHere, ("Tests", 0, 2), works: A.RunTests);
+        Add(A.RunAllTests, ActionTitles.RunAllTests, ActionGroups.UnitTests, c => TestsAsked(A.RunAllTests, c, () => RunTests(() => session.Tests.RunAsync(Folder!))), c => NeedsTestBuild(c) ?? session.Tests.NeverRuns(), ("Tests", 0, 3),
             works: A.RunTests);
-        Add(A.RerunTests, ActionTitles.RerunTests, ActionGroups.UnitTests, _ => RunTests(() => session.Tests.RerunAsync(Folder!)), NeedsTestBuild, ("Tests", 1, 0));
-        Add(A.RerunFailedTests, ActionTitles.RerunFailedTests, ActionGroups.UnitTests, _ => RunTests(() => session.Tests.RerunFailedAsync(Folder!)), NeedsTestBuild, ("Tests", 1, 1));
+        Add(A.RerunTests, ActionTitles.RerunTests, ActionGroups.UnitTests, c => TestsAsked(A.RerunTests, c, () => RunTests(() => session.Tests.RerunAsync(Folder!))), NeedsTestBuild, ("Tests", 1, 0));
+        Add(A.RerunFailedTests, ActionTitles.RerunFailedTests, ActionGroups.UnitTests, c => TestsAsked(A.RerunFailedTests, c, () => RunTests(() => session.Tests.RerunFailedAsync(Folder!))), NeedsTestBuild, ("Tests", 1, 1));
         Add(A.StopTests, ActionTitles.StopTests, ActionGroups.UnitTests, _ => session.Tests.Stop(), NothingRunning, ("Tests", 1, 2));
-        Add(A.CoverTests, ActionTitles.CoverTests, ActionGroups.UnitTests, c => CoverTests(() => RunTestsInContext(c, debug: false, cover: true)), NoTestHere,
+        Add(A.CoverTests, ActionTitles.CoverTests, ActionGroups.UnitTests, c => TestsAsked(A.CoverTests, c, () => CoverTests(() => RunTestsInContext(c, debug: false, cover: true))), NoTestHere,
             ("Tests", 0, 4), works: A.RunTests);
-        Add(A.CoverAllTests, ActionTitles.CoverAllTests, ActionGroups.UnitTests, _ => CoverTests(() => RunTests(() => session.Tests.RunAsync(Folder!, cover: true))),
+        Add(A.CoverAllTests, ActionTitles.CoverAllTests, ActionGroups.UnitTests, c => TestsAsked(A.CoverAllTests, c, () => CoverTests(() => RunTests(() => session.Tests.RunAsync(Folder!, cover: true)))),
             c => NeedsTestBuild(c) ?? session.Tests.NeverRuns(), ("Tests", 0, 5), works: A.RunTests);
         Add(A.ExportCoverage, ActionTitles.ExportCoverage, ActionGroups.UnitTests, _ => IdeErrors.Observe(ExportCoverageAsync()), Measured, ("Tests", 1, 3));
         Add(A.ClearCoverage, ActionTitles.ClearCoverage, ActionGroups.UnitTests, _ => session.Tests.ClearCoverage(), Measured, ("Tests", 1, 4));
