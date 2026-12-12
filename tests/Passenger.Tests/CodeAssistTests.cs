@@ -150,8 +150,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Flow.StepApart("a symbol's usages count alike in its signpost, Show Usages and Highlight Usages in File, through its hierarchy too", () => new CodeAssistTests(project), t => t.A_symbols_usages_count_alike_in_its_signpost_show_usages_and_highlight_usages_in_file_through_its_hierarchy_too());
         Flow.StepApart("a function's cognitive complexity shows in its signpost in its colour, a press showing what each line adds", () => new CodeAssistTests(project), t => t.Complexity_signposts_toggle_the_increments_at_the_line_ends_and_follow_edits());
         Flow.StepApart("the dependency map opens at the caret and reads its nodes and edges as the compiler binds them", () => new CodeAssistTests(project), t => t.The_dependency_map_opens_at_the_caret_and_reads_its_nodes_and_edges_as_the_compiler_binds_them());
-        Flow.StepApart("a class diagram in the map lists its types' members and lines, adds derived and held types, saves as a .cd and reopens as saved, and keeps a Visual Studio .cd whole but for a move",
-            () => new CodeAssistTests(project), t => t.A_class_diagram_lists_its_types_members_and_lines_adds_related_types_saves_as_a_cd_and_keeps_a_visual_studio_cd_whole_but_for_a_move());
+        Flow.StepApart("a class diagram in the map lists its types' members and lines, adds derived and held types, saves as a .cd and reopens as saved, keeps a Visual Studio .cd whole but for a move, and renames a member through Rename",
+            () => new CodeAssistTests(project), t => t.A_class_diagram_lists_its_types_members_and_lines_adds_related_types_saves_as_a_cd_and_keeps_a_visual_studio_cd_whole_but_for_a_move_and_renames_a_member_through_rename());
     }
 
     /// <summary>Reformat Code of a method, on save as one step of Undo or turned off, changes only its own file and
@@ -4550,8 +4550,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// Add Held Types the Point Disc holds an array of, which Undo takes back before it is saved; the .cd saved, closed and
     /// opened from the Explorer shows the diagram as it was, its XML a bar's button away. Visual Studio's .cd shows its types
     /// where it places them, the one gone said, a drag or Alt and an arrow changing a place alone, a drop where it stood
-    /// nothing, Undo there putting it back; an agent's dependencies reads the diagram.</summary>
-    private void A_class_diagram_lists_its_types_members_and_lines_adds_related_types_saves_as_a_cd_and_keeps_a_visual_studio_cd_whole_but_for_a_move()
+    /// nothing; an agent reads it; Rename in it renames a member at its declaration, every use and the diagram following.</summary>
+    private void A_class_diagram_lists_its_types_members_and_lines_adds_related_types_saves_as_a_cd_and_keeps_a_visual_studio_cd_whole_but_for_a_move_and_renames_a_member_through_rename()
     {
         MainWindow window = project.Open("Figures.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
@@ -4700,6 +4700,44 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             level.Nodes.Select(n => $"{n.Name} {n.Kind}{(n.Detail is { } detail ? $" {detail}" : string.Empty)}{(n.Missing == true ? " missing" : string.Empty)}"));
         Assert.Equal([$"{MapDiagram.IdOf("Square")} -> {MapDiagram.IdOf("IShape")}: implements"], level.Edges.Select(e => $"{e.From} -> {e.To}: {string.Join(", ", e.Kinds.Keys)}"));
 
+        // Sides renamed by Rename's keys in the diagram, as the editor renames it at its declaration; a field's refactoring greys.
+        string shapesCode = File.ReadAllText(project.PathOf("Shapes.cs"));
+        MapNode sides = map.Graph.Roots.Single(r => r.Name == "IShape").Children!.Single().Children!.Single();
+        Ui.Click(Ui.Row(map.Tree, map.Rows.Single(r => r.Node == sides)));
+        Assert.Equal("Encapsulate Field acts on a field", window.Actions.WhyNot(AppActions.EncapsulateField, window.Actions.Context())?.English);
+        Ui.Run(window, AppActions.Rename);
+        Ui.WaitFor(() => window.Assist.Renaming == "Sides", () => $"the rename box at IShape's Sides, not {window.Assist.Renaming ?? "none"}: {window.Status}");
+        Assert.True(window.EditorArea.Active?.Path is { } declared && PathNames.Same(declared, project.PathOf("Shapes.cs")), "Rename asked in the diagram opens Sides' declaration");
+        window.KeyTextInput("Edges");
+        Ui.Press(window, "ENTER");
+        string renamed = shapesCode.Replace("Sides", "Edges", StringComparison.Ordinal);
+        Ui.WaitFor(() => ShapesCode() == renamed, () => $"Shapes.cs with both Sides renamed Edges, not:\n{ShapesCode()}");
+        window.ShowToolWindow(ToolWindowIds.DependencyMap);
+        Ui.WaitFor(() => Rows().Count(r => r == "    Edges property · int · public") == 2 && !Rows().Any(r => r.Contains("Sides", StringComparison.Ordinal)) && !map.IsReading,
+            () => $"the diagram following the rename, its rows [{string.Join("; ", Rows())}]");
+        window.OpenFile(project.PathOf("Shapes.cs"));
+        asks = window.Confirm;
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+        try
+        {
+            Ui.Run(window, EditorActions.Undo);
+            Ui.WaitFor(() => ShapesCode() == shapesCode, () => $"Undo in Shapes.cs to put Sides back, not:\n{ShapesCode()}");
+        }
+        finally
+        {
+            window.Confirm = asks;
+        }
+        window.ShowToolWindow(ToolWindowIds.DependencyMap);
+        Ui.WaitFor(() => Rows().Count(r => r == "    Sides property · int · public") == 2 && !map.IsReading, () => $"the diagram following Undo, its rows [{string.Join("; ", Rows())}]");
+        // The row's menu runs the same Rename, which Escape leaves undone.
+        MapRow again = map.Rows.First(r => r.Node.Name == "Sides" && MapDiagram.TypeOf(r.Node).Name == "IShape");
+        Ui.RightClick(Ui.Row(map.Tree, again));
+        Ui.Choose(map.Tree.ContextMenu, ActionTitles.Rename.English);
+        Ui.WaitFor(() => window.Assist.Renaming == "Sides", () => $"the rename box from the row's menu, not {window.Assist.Renaming ?? "none"}: {window.Status}");
+        Ui.Press(window, "ESCAPE");
+        Ui.Settle();
+        Assert.Equal(shapesCode, ShapesCode());
+
         // A type of the project holding the .cd, added to it, names its file from the project's folder, as Class Designer's does.
         window.OpenFile(project.PathOf("Figures.cs"));
         Ui.PlaceAfter(editor, "class Fig");
@@ -4735,6 +4773,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         string[] Lines() => [.. map.Diagram!.Lines.Select(l => $"{Name(l.From)} -> {Name(l.To)}: {l.Kind}{(l.Many ? " many" : string.Empty)}")];
 
         string Name(string id) => map.Graph[id]?.Name ?? id;
+
+        string? ShapesCode() => window.EditorArea.Documents.FirstOrDefault(d => d.Path is { } open && PathNames.Same(open, project.PathOf("Shapes.cs")))?.Text.Snapshot.ToString();
 
         Dictionary<string, Rect> Placed() => map.Graph.Roots.ToDictionary(r => r.Name, r => map.Picture.Boxes[r] is var b ? new Rect(b.X, b.Y, b.Width, b.Height) : default);
     }

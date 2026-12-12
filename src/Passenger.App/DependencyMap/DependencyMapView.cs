@@ -167,6 +167,9 @@ public sealed class DependencyMapView : DockPanel
                 : [
                     new Separator(),
                     .. DiagramActions.Select(action => ListMenus.Keyed(TitleOf(action), action, () => request(action), WhyNotDiagram(action))),
+                    new Separator(),
+                    .. DiagramRefactorings.Offered.Select(action => ListMenus.Keyed(DiagramRefactorings.TitleOf(action), action, () => request(action),
+                        DiagramRefactorings.WhyNot(action, chosen.Node))),
                 ],
         ]);
         edgeList = new ListBox { Classes = { StyleClasses.Tree } };

@@ -17,7 +17,8 @@ namespace Passenger.App;
 /// or the map's chosen node's in the diagram shown (a new one where none is), or opens a .cd file as one; its chosen type's
 /// bases, derived types or held types are added by one action each. Every change is made to the diagram's text: an unsaved
 /// diagram's in memory, a .cd's as one command of global Undo, written as Class Designer writes it and keeping all else of
-/// the file. The diagram follows its file as it changes, in an editor or on disk.</summary>
+/// the file. The diagram follows its file as it changes, in an editor or on disk. Its chosen type or member is renamed and
+/// refactored by the editor's own refactorings, run at its declaration.</summary>
 public partial class MainWindow
 {
     private Func<Task<string?>>? pickDiagramSave;
@@ -79,6 +80,54 @@ public partial class MainWindow
             DependencyMapWindow.CloseDiagram();
             return Task.CompletedTask;
         });
+    }
+
+    /// <summary>The refactorings a class diagram offers (<see cref="DiagramRefactorings"/>), asked there by their keys or its
+    /// menu, act on its chosen type or member; asked anywhere else, as they did. Added once every action is.</summary>
+    private void AddDiagramRefactorings()
+    {
+        foreach (string id in DiagramRefactorings.Offered)
+        {
+            actions!.Over(id, action => action with
+            {
+                Run = context =>
+                {
+                    if (InDiagram(context) && dependencyMap!.Chosen is { } node)
+                    {
+                        RefactorInDiagram(id, node);
+                    }
+                    else
+                    {
+                        action.Run(context);
+                    }
+                },
+                WhyNot = context => InDiagram(context) ? WhyNotInDiagram(id) : action.WhyNot(context),
+            });
+        }
+    }
+
+    /// <summary>Whether a person asks an action in the class diagram the Dependency Map shows: its keys pressed or its menu
+    /// opened there. An agent's, which would open the declaration in front, renames and refactors through its own tools.</summary>
+    private bool InDiagram(ActionContext context) => !context.ByAgent && context.ToolWindow?.Id == ToolWindowIds.DependencyMap && dependencyMap?.Diagram is not null;
+
+    /// <summary>Why a refactoring can't act on the class diagram's chosen type or member; null where it can.</summary>
+    private Words? WhyNotInDiagram(string id) => session.CSharp is null ? Refusals.CSharpNotRunningSentence
+        : dependencyMap?.Chosen is not { } node ? Refusals.NoDiagramTypeChosen
+        : DiagramRefactorings.WhyNot(id, node);
+
+    /// <summary>A refactoring asked in the class diagram, run as the editor runs it at the chosen type's or member's
+    /// declaration, which the editor shows with its caret on the name: Rename's box there, a dialog asked of it. The
+    /// diagram follows what it changed as it follows any change of the code.</summary>
+    private void RefactorInDiagram(string id, MapNode node)
+    {
+        GoToMapNode(node);
+        if (Editors.ActiveFile?.Path is not { } shown || node.Given.Path is not { } path || !PathNames.Same(shown, path))
+        {
+            Refuse(Refusals.DiagramDeclarationNotOpened(Words.Verbatim(node.Name)));
+            return;
+        }
+        Editors.CodeEditor.Focus();
+        Request(id, new ActionContext(Editors.Active, Editors.CodeEditor, Editors.CodeEditor, null, session.Debug.IsDebugging ? session.Debug.Session?.State : null));
     }
 
     private void AddDiagramAction(string id, Words title, Func<Task> run) => actions!.Add(new IdeAction(id, title, ActionGroups.Ide, _ => IdeErrors.Observe(run()))
