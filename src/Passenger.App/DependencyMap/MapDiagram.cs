@@ -1,3 +1,4 @@
+using Passenger.Core;
 using Passenger.Roslyn.Extension;
 
 namespace Passenger.App.DependencyMap;
@@ -70,6 +71,12 @@ public sealed class MapDiagram
     /// <summary>The node id of a type the file shows, by its name there.</summary>
     public static string IdOf(string name) => "d|" + name;
 
+    /// <summary>The file a type added to a diagram of <paramref name="project"/> names, as Class Designer writes it: its
+    /// own, from the project's folder, for a type of that project; none (an empty TypeIdentifier) for another project's;
+    /// its own for every type of a diagram of no project.</summary>
+    public static string? FileNamed(DiagramType type, string? project) =>
+        project is null || DependencyIds.Read(type.Id)?.Project is not { } own || PathNames.Same(own, project) ? type.File : null;
+
     /// <summary>The type a node of the diagram is, or is in: a type's own, a compartment's or a member's.</summary>
     public static MapNode TypeOf(MapNode node)
     {
@@ -89,6 +96,17 @@ public sealed class MapDiagram
 
     /// <summary>The member a node lists; none for a type's or a compartment's.</summary>
     public DiagramMember? MemberOf(MapNode node) => members.GetValueOrDefault(node.Id);
+
+    /// <summary>Whether a node of a diagram is what a refactoring run on it acts on: a type's or a member's (never a
+    /// compartment's), a type's, a member's, a method's (a constructor's, a delegate's), or a field's.</summary>
+    public static bool Takes(DiagramTarget target, MapNode node) => target switch
+    {
+        DiagramTarget.TypeOrMember => node.Kind != CompartmentKind,
+        DiagramTarget.Type => node.Parent is null,
+        DiagramTarget.Member => node.Parent is not null && node.Kind != CompartmentKind,
+        DiagramTarget.Method => node.Kind is "method" or "constructor" or "delegate",
+        _ => node.Kind == "field",
+    };
 
     /// <summary>Whether a line stands for a field or property holding several of what it joins.</summary>
     public bool Many(MapEdge edge) => many.Contains((edge.From.Id, edge.To.Id));
@@ -358,4 +376,14 @@ public static class ClassDiagramLayout
 
     /// <summary>The map's units in inches, on Class Designer's quarter-inch grid.</summary>
     public static double Inches(double units) => Math.Round(units / ClassDiagramFile.Inch * 4) / 4;
+}
+
+/// <summary>What a refactoring a class diagram runs on its chosen node acts on.</summary>
+public enum DiagramTarget
+{
+    TypeOrMember,
+    Type,
+    Member,
+    Method,
+    Field,
 }

@@ -64,11 +64,7 @@ public partial class MainWindow
     }
 
     /// <summary>Where the Unit Tests window's row menu runs its actions: on the rows chosen, as with the keys in the window.</summary>
-    private ActionContext TestsContext()
-    {
-        ActionContext now = actions!.Context();
-        return new ActionContext(now.Shown, now.Editor, Bottom.Tests, Dock[ToolWindowIds.Tests], now.Debugging);
-    }
+    private ActionContext TestsContext() => ToolContext(ToolWindowIds.Tests, Bottom.Tests);
 
     /// <summary>A session's test runner says what it does in the status bar and the Unit Tests window while it is the
     /// window's, debugs a test under the window's debugger, and labels its runs in the folder's Local History.</summary>

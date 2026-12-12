@@ -345,6 +345,7 @@ public partial class MainWindow : IdeWindow
         AddErrorFiles();
         AddContextMenus();
         AddProjectWindows();
+        AddDiagramRefactorings();
         AddMainMenu();
         // Once every tool window is added, so the theme's default places each.
         FollowThemeLayout();

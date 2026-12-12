@@ -27,7 +27,8 @@ public partial class MainWindow
             dependencyMap = new DependencyMapView();
             dependencyMap.GoToRequested += (_, node) => GoToMapNode(node);
             dependencyMap.Failed += (_, why) => Refuse(why);
-            dependencyMap.ActionRequested += (_, action) => Request(action);
+            dependencyMap.ActionRequested += (_, action) => Request(action, MapContext());
+            dependencyMap.ActionItem = id => RowMenuItem(id, MapContext);
             dependencyMap.DiagramChangeRequested += (_, change) =>
             {
                 if (dependencyMap.Diagram is { } diagram)
@@ -216,6 +217,10 @@ public partial class MainWindow
         return assist.LetUseFixes(rules, [.. project.LayersBroken.Where(b => b.Mark.Range.Start <= text.Length && text.GetLineFromOffset(b.Mark.Range.Start) == line)
             .Select(b => (b.Mark.Range, b.From, b.To))]);
     }
+
+    /// <summary>Where the Dependency Map's bars and row menus run their actions: on its chosen node, as with the keys in the
+    /// window.</summary>
+    private ActionContext MapContext() => ToolContext(ToolWindowIds.DependencyMap, dependencyMap);
 
     /// <summary>Goes to where a node of the map is written: a project's file, else the declaration's name.</summary>
     private void GoToMapNode(MapNode node)

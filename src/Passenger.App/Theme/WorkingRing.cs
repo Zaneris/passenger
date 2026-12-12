@@ -60,6 +60,14 @@ public sealed class WorkingRing : Control
         }
     }
 
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        // Its composition visual, and the turn the compositor ran on it, go with the tree.
+        turning = default;
+        Turning = false;
+    }
+
     protected override Size ArrangeOverride(Size finalSize)
     {
         Size arranged = base.ArrangeOverride(finalSize);
@@ -70,10 +78,11 @@ public sealed class WorkingRing : Control
         return arranged;
     }
 
-    /// <summary>The size the ring turns at, whose centre it turns about.</summary>
+    /// <summary>The size the ring turns at, whose centre it turns about; none while it is out of the tree.</summary>
     private Size turning;
 
-    /// <summary>Turns the ring about its centre, from its first arrange on; again at a new size, about the new centre.</summary>
+    /// <summary>Turns the ring about its centre, from its first arrange in the tree on, put back in it included; again at a
+    /// new size, about the new centre.</summary>
     private void Turn(Size size)
     {
         if (ElementComposition.GetElementVisual(this) is not { } visual)

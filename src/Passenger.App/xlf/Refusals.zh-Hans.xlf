@@ -3047,6 +3047,36 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">类图尚无文件：“将图另存为”会写入一个</target>
         <note>Opening a class diagram's .cd as text where the diagram is new and not yet saved.</note>
       </trans-unit>
+      <trans-unit id="DiagramTakesType">
+        <source>{action} acts on a type: choose one in the class diagram</source>
+        <target state="translated" state-qualifier="leveraged-mt">{action} 作用于类型：请在类图中选择一个类型</target>
+        <note>A refactoring that acts on a type (Move, Extract Interface, Generate), asked in a class diagram where a member or a compartment (Fields, Methods) is chosen. {action} is its title, as Move.</note>
+      </trans-unit>
+      <trans-unit id="DiagramTakesMember">
+        <source>{action} acts on a member: choose one of a type's members in the class diagram</source>
+        <target state="translated" state-qualifier="leveraged-mt">{action} 作用于成员：请在类图中选择类型的一个成员</target>
+        <note>A refactoring that acts on a member (Pull Members Up, Push Members Down), asked in a class diagram where a type or a compartment (Fields, Methods) is chosen. {action} is its title.</note>
+      </trans-unit>
+      <trans-unit id="DiagramTakesTypeOrMember">
+        <source>{action} acts on a type or a member, not on a compartment</source>
+        <target state="translated" state-qualifier="leveraged-mt">{action} 作用于类型或成员，而不是分区</target>
+        <note>Rename or Safe Delete asked in a class diagram where a type's compartment (Fields, Properties, Methods, Events) is chosen. {action} is its title.</note>
+      </trans-unit>
+      <trans-unit id="DiagramTakesMethod">
+        <source>{action} acts on a method, a constructor or a delegate</source>
+        <target state="translated" state-qualifier="leveraged-mt">{action} 作用于方法、构造函数或委托</target>
+        <note>Change Signature asked in a class diagram where something else is chosen (a field, a property, a class). {action} is its title.</note>
+      </trans-unit>
+      <trans-unit id="DiagramTakesField">
+        <source>{action} acts on a field</source>
+        <target state="translated" state-qualifier="leveraged-mt">{action} 作用于字段</target>
+        <note>Encapsulate Field asked in a class diagram where something else is chosen (a property, a method, a type). {action} is its title.</note>
+      </trans-unit>
+      <trans-unit id="DiagramDeclarationNotOpened">
+        <source>{name}'s declaration could not be opened</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法打开 {name} 的声明</target>
+        <note>A refactoring asked in a class diagram, whose type's or member's file could not be opened in the editor to run it there. {name} is the type's or member's name.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

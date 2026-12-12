@@ -1,0 +1,43 @@
+using Passenger.App.Workspace;
+using Passenger.Core;
+
+namespace Passenger.App.DependencyMap;
+
+/// <summary>The IDE's refactorings a class diagram runs on its chosen type or member: each the editor's own action, run at
+/// the declaration as the editor runs it there, so the diagram is never a second way of changing code. Which it offers, in
+/// its menu's order, what each acts on, and why one can't act on what is chosen.</summary>
+public static class DiagramRefactorings
+{
+    /// <summary>The refactorings a diagram's type or member offers, each with what it acts on: Generate adds a type's
+    /// members, Change Signature changes a method's parameters and type.</summary>
+    private static readonly (string Action, DiagramTarget Target)[] Each =
+    [
+        (AppActions.Rename, DiagramTarget.TypeOrMember), (AppActions.ChangeSignature, DiagramTarget.Method), (AppActions.EncapsulateField, DiagramTarget.Field),
+        (AppActions.Generate, DiagramTarget.Type), (AppActions.Move, DiagramTarget.Type), (AppActions.ExtractInterface, DiagramTarget.Type),
+        (AppActions.PullMembersUp, DiagramTarget.Member), (AppActions.PushMembersDown, DiagramTarget.Member), (AppActions.SafeDelete, DiagramTarget.TypeOrMember),
+    ];
+
+    /// <summary>The refactorings offered, in the menu's order.</summary>
+    public static readonly IReadOnlyList<string> Offered = [.. Each.Select(e => e.Action)];
+
+    /// <summary>Why a refactoring, titled <paramref name="title"/>, can't act on a diagram's node: it acts on another kind,
+    /// the type is no longer in the code, or the file declaring it is read-only (a package's, a build's); null where it can,
+    /// its own checks left to it at the declaration.</summary>
+    public static Words? WhyNot(string action, Words title, MapNode node)
+    {
+        DiagramTarget target = Each.First(e => e.Action == action).Target;
+        if (!MapDiagram.Takes(target, node))
+        {
+            Words named = title.TrimmedEnd('…');
+            return target switch
+            {
+                DiagramTarget.TypeOrMember => Refusals.DiagramTakesTypeOrMember(named),
+                DiagramTarget.Type => Refusals.DiagramTakesType(named),
+                DiagramTarget.Member => Refusals.DiagramTakesMember(named),
+                DiagramTarget.Method => Refusals.DiagramTakesMethod(named),
+                _ => Refusals.DiagramTakesField(named),
+            };
+        }
+        return node.Given.Path is not { } path ? Refusals.DiagramTypeNotInCode : OpenDocument.Refused(path, Path.GetFileName(path));
+    }
+}

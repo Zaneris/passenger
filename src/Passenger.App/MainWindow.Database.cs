@@ -484,11 +484,7 @@ public partial class MainWindow
     }
 
     /// <summary>Where DB Deck's buttons, row menu and keys ask for an action: on its chosen row, wherever the keys are.</summary>
-    private ActionContext DatabaseContext()
-    {
-        ActionContext now = actions!.Context();
-        return new ActionContext(now.Shown, now.Editor, databaseExplorer, Dock[ToolWindowIds.Database], now.Debugging);
-    }
+    private ActionContext DatabaseContext() => ToolContext(ToolWindowIds.Database, databaseExplorer);
 
     /// <summary>Sign Out: the sign-in Passenger keeps for the chosen connection forgotten, its Entra ID account's (every
     /// account's where it names none) or its AWS profile's IAM Identity Center session's, so it asks the person again; the

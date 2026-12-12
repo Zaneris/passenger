@@ -46,6 +46,14 @@ public sealed class ActionRegistry(Func<ActionContext> context, Func<Keymap> key
         sorted = null;
     }
 
+    /// <summary>An action added already, put in place of by what <paramref name="over"/> makes of it: one acting first on
+    /// what a tool window chose, else as it did (a class diagram's type or member, then the editor's refactoring).</summary>
+    public void Over(string id, Func<IdeAction, IdeAction> over)
+    {
+        byId[id] = over(byId[id]);
+        sorted = null;
+    }
+
     /// <summary>The action of an id, or of an id it had before (<see cref="AppActions.Formerly"/>).</summary>
     public IdeAction? this[string id] => byId.GetValueOrDefault(AppActions.Now(id));
 
