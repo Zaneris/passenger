@@ -993,12 +993,17 @@ public sealed record BreakpointEvent
 public sealed record ModuleEvent([IdentifierOf(typeof(EventReasons))][property: IdentifierOf(typeof(EventReasons))] string Reason, DapModule Module);
 
 /// <summary>A module the program loaded, its id the debugger's own for the one load of it (one assembly in two load contexts
-/// is two modules); with the protocol's version, Just My Code's verdict (<see cref="IsUserCode"/>), whether its code runs
-/// optimized, where its symbols came from and its address.</summary>
+/// is two modules); with the protocol's version, Just My Code's verdict (<see cref="IsUserCode"/>), whether it is the
+/// person's own (<see cref="IsOwn"/>), whether its code runs optimized, where its symbols came from and its address.</summary>
 public sealed record DapModule(string Id, string Name, string? Path = null)
 {
     public string? Version { get; init; }
     public bool? IsUserCode { get; init; }
+
+    /// <summary>Passenger's own: the person's own code, however the runtime compiles it, as their frames are shown (a
+    /// Release build's attached to keeps its optimized code, which Just My Code passes over).</summary>
+    public bool? IsOwn { get; init; }
+
     public bool? IsOptimized { get; init; }
 
     /// <summary>Whether its symbols are loaded, in words (<see cref="DapSymbolStatus"/>).</summary>

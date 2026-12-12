@@ -196,9 +196,9 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
 
     /// <summary>An agent's stops and breakpoints as one flow, each step one test's check in an instance of its own: a
     /// million-character local, a debugged test run's tally, an async program's unhandled exception, a Release build's step
-    /// out and over, breakpoints at a lambda's column or line, in one written away from its closed file, outside a file's
-    /// lines or in no file, temporary or waiting for another, a recorded run stepped back, a step back before any call, an
-    /// unloaded recorder, a loop's turns stepped back.</summary>
+    /// out and over and its modules and frames read as its own once attached to, breakpoints at a lambda's column or line,
+    /// in one written away from its closed file, outside a file's lines or in no file, temporary or waiting for another, a
+    /// recorded run stepped back, a step back before any call, an unloaded recorder, a loop's turns stepped back.</summary>
     [Fact]
     public async Task An_agents_debugger_stops_steps_and_binds_breakpoints_as_the_code_is_written()
     {
@@ -206,6 +206,7 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         await Flow.StepApartAsync("an agent going on from a stop in a debugged test run gets its tally as it ends", () => new McpDebuggingTests(restored), t => t.An_agent_going_on_from_a_stop_in_a_debugged_test_run_gets_its_tally_as_it_ends());
         await Flow.StepApartAsync("an async programs unhandled exception stops at its throw with its locals once and a caught one stops nothing", () => new McpDebuggingTests(restored), t => t.An_async_programs_unhandled_exception_stops_at_its_throw_with_its_locals_once_and_a_caught_one_stops_nothing());
         await Flow.StepApartAsync("a release builds step out stops in its caller and a step over at its next statement", () => new McpDebuggingTests(restored), t => t.A_release_builds_step_out_stops_in_its_caller_and_a_step_over_at_its_next_statement());
+        await Flow.StepApartAsync("an agents attach to a running release build reads its module and frames as its own", () => new McpDebuggingTests(restored), t => t.An_agents_attach_to_a_running_release_build_reads_its_module_and_frames_as_its_own());
         await Flow.StepApartAsync("an agents breakpoint given a lambdas column stops inside it and one on its line at the statement", () => new McpDebuggingTests(restored), t => t.An_agents_breakpoint_given_a_lambdas_column_stops_inside_it_and_one_on_its_line_at_the_statement());
         await Flow.StepApartAsync("an agents breakpoint in a lambda written away from its closed file stops at the statement listed by its line", () => new McpDebuggingTests(restored), t => t.An_agents_breakpoint_in_a_lambda_written_away_from_its_closed_file_stops_at_the_statement_listed_by_its_line());
         await Flow.StepApartAsync("an agents breakpoint outside a files lines or in no file is refused and none is kept", () => new McpDebuggingTests(restored), t => t.An_agents_breakpoint_outside_a_files_lines_or_in_no_file_is_refused_and_none_is_kept());
@@ -805,6 +806,41 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         Assert.True(stop.GetProperty("state").GetString() == "paused" && At(stop).StartsWith("Program.cs:2:", StringComparison.Ordinal),
             $"A step over in the Release build did not stop at the loop's next statement: {stop}");
         await Call(client, McpTools.Stop);
+    }
+
+    /// <summary>The folder's own program built as Release and running before the debugger came, its code compiled optimized
+    /// for good, which Just My Code passes over: an agent attached to it reads its module first among the modules, as the
+    /// program's own, and a pause in it lists its frame as its own, never folded among .NET's.</summary>
+    private async Task An_agents_attach_to_a_running_release_build_reads_its_module_and_frames_as_its_own()
+    {
+        await TakeFolderAsync();
+        Write("Program.cs", "Console.WriteLine(\"looping\");\nwhile (true)\n{\n    Thread.Sleep(Helper.Twice(50));\n}\n");
+        await using McpClient client = await Start(["--mcp", Folder], languageServer: false);
+        await Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.ChooseBuildConfiguration, ["input"] = "Release|AnyCPU" });
+        await Call(client, McpTools.Build);
+        string program = Programs.CommandIn([Path.Combine(Folder, "bin", "Release", TestProjects.Framework)], "Sum")
+            ?? throw new Xunit.Sdk.XunitException("Build under Release left no Sum program in bin/Release");
+        ProcessStartInfo start = ChildProcesses.Command(program, []);
+        start.RedirectStandardOutput = true;
+        using Process looping = ChildProcesses.Start(start);
+        try
+        {
+            Assert.Equal("looping", looping.StandardOutput.ReadLine());
+            await Call(client, McpTools.DebugAttach, new() { ["processId"] = looping.Id, ["waitSeconds"] = 1 });
+            JsonElement modules = await Call(client, McpTools.DebugState, new() { ["of"] = "modules" });
+            JsonElement first = modules.EnumerateArray().First();
+            Assert.True(first.GetProperty("name").GetString() == "Sum.dll" && first.TryGetProperty("own", out JsonElement own) && own.GetBoolean()
+                && !first.GetProperty("userCode").GetBoolean() && first.GetProperty("optimized").GetBoolean(),
+                $"debug_state of modules listed {modules}, where Sum.dll, the program's own compiled optimized before the debugger came, comes first as its own");
+            JsonElement paused = await Call(client, McpTools.DebugPause);
+            Assert.True(paused.GetProperty("frames").EnumerateArray().Any(f => f.GetString()?.Contains(" at Program.cs:", StringComparison.Ordinal) == true),
+                $"A pause in the program attached to answered {paused}, where its frame in Program.cs is listed as its own, never folded among .NET's");
+            await Call(client, McpTools.Stop, new() { ["detach"] = true });
+        }
+        finally
+        {
+            ChildProcesses.Kill(looping);
+        }
     }
 
     /// <summary>An agent's stop ends a debug session still starting: while debug_start waits for a program whose runtime is

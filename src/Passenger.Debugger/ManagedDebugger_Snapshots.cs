@@ -78,12 +78,12 @@ public partial class ManagedDebugger
             foreach (StackFrameInfo frame in stack)
             {
                 int locals = 0;
-                if (frame.IsUserCode && read < SnapshotFrames)
+                if (frame.IsOwn && read < SnapshotFrames)
                 {
                     read++;
                     locals = await CaptureLocalsAsync(frame.Id, capture, opening);
                 }
-                else if (frame.IsUserCode)
+                else if (frame.IsOwn)
                 {
                     capture.Cut(DebuggerWords.CutFramesBelow(SnapshotFrames));
                 }

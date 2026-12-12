@@ -8,12 +8,14 @@ namespace Passenger.Debugger;
 public partial class ManagedDebugger
 {
     /// <summary>A module as the protocol tells of it: this load of it by its id, its assembly's version, Just My Code's
-    /// verdict, whether the runtime compiles it optimized, where its symbols came from, and where its image lies.</summary>
+    /// verdict, whether it is the person's own, whether the runtime compiles it optimized, where its symbols came from, and
+    /// where its image lies.</summary>
     internal static DapModule Described(ModuleInfo module) =>
         new(module.Id.ToString(CultureInfo.InvariantCulture), module.ModuleName, module.IsDynamic ? null : module.ModulePath)
         {
             Version = VersionOf(module.MetadataReader),
             IsUserCode = module.IsUserCode,
+            IsOwn = module.IsOwn,
             IsOptimized = module.CompiledOptimized,
             SymbolStatus = !module.MetadataReader.HasSymbols ? DapSymbolStatus.None
                 : module.SymbolsFromDecompiled ? DapSymbolStatus.Decompiled
