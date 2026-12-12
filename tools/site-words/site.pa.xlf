@@ -167,14 +167,14 @@
         <target state="translated" state-qualifier="leveraged-mt">ਡਾਊਨਲੋਡ</target>
         <note>index: a 11 (and 9 more pages)</note>
       </trans-unit>
-      <trans-unit id="a9e01f304766">
-        <source>New in 0.5.3</source>
-        <target state="translated" state-qualifier="leveraged-mt">0.5.3 ਵਿੱਚ ਨਵਾਂ</target>
+      <trans-unit id="d15ee73a69c7">
+        <source>New in 0.5.4</source>
+        <target state="translated" state-qualifier="leveraged-mt">0.5.4 ਵਿੱਚ ਨਵਾਂ</target>
         <note>index: span 1</note>
       </trans-unit>
-      <trans-unit id="b4c2557fb511">
-        <source>Step back debugging and Aspire fixed on Linux, .http request variables, and a quieter machine</source>
-        <target state="translated" state-qualifier="leveraged-mt">Linux 'ਤੇ ਸਟੈੱਪ ਬੈਕ ਡੀਬੱਗਿੰਗ ਅਤੇ Aspire ਠੀਕ, .http ਵਿੱਚ ਬੇਨਤੀ ਵੇਰੀਏਬਲ, ਅਤੇ ਹੋਰ ਸ਼ਾਂਤ ਮਸ਼ੀਨ</target>
+      <trans-unit id="45d2e7d68110">
+        <source>Memory in check while your AI agent works for hours, the Profiler's Async page, and class diagrams</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਤੁਹਾਡਾ AI ਏਜੰਟ ਘੰਟਿਆਂ ਤੱਕ ਕੰਮ ਕਰੇ ਤਾਂ ਵੀ ਮੈਮਰੀ ਕਾਬੂ ਵਿੱਚ, ਪ੍ਰੋਫਾਈਲਰ ਦਾ ਐਸਿੰਕ ਪੰਨਾ, ਅਤੇ ਕਲਾਸ ਡਾਇਗ੍ਰਾਮ</target>
         <note>index: span 2</note>
       </trans-unit>
       <trans-unit id="135e912e8905">
@@ -1592,9 +1592,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ਕੀ ਇਹ ਰੋਜ਼ਾਨਾ ਕੰਮ ਲਈ ਤਿਆਰ ਹੈ?</target>
         <note>index: summary 2</note>
       </trans-unit>
-      <trans-unit id="7fe980cdcc26">
-        <source>Passenger is young (0.5.3), and its own development runs through it every day: the coding agents that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass on all three. Each release's notes say what it does and its known limits, so you can judge for your own projects.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger ਅਜੇ ਨਵਾਂ ਹੈ (0.5.3), ਅਤੇ ਉਸਦਾ ਆਪਣਾ ਵਿਕਾਸ ਹਰ ਰੋਜ਼ ਉਸੇ ਵਿੱਚ ਹੁੰਦਾ ਹੈ: ਉਸਦਾ ਜ਼ਿਆਦਾਤਰ ਕੋਡ ਲਿਖਣ ਵਾਲੇ ਕੋਡਿੰਗ ਏਜੰਟ ਉਸਦੇ MCP ਸਰਵਰ ਰਾਹੀਂ ਕੰਮ ਕਰਦੇ ਹਨ। ਉਸਦੇ ਟੈਸਟ ਪੂਰੇ IDE ਨੂੰ ਚਲਾਉਂਦੇ ਹਨ, ਅਸਲ ਕੁੰਜੀਆਂ ਅਤੇ ਕਲਿੱਕਾਂ ਵਾਲੀ ਵਿੰਡੋ ਨਾਲ, macOS, Windows ਅਤੇ Linux 'ਤੇ, ਅਤੇ ਕੋਈ ਰਿਲੀਜ਼ ਤਦੇ ਆਉਂਦੀ ਹੈ ਜਦੋਂ ਉਸਦੇ ਮੁੱਖ ਟੈਸਟ ਤਿੰਨਾਂ 'ਤੇ ਪਾਸ ਹੋਣ। ਹਰ ਰਿਲੀਜ਼ ਦੇ ਨੋਟਸ ਦੱਸਦੇ ਹਨ ਕਿ ਉਹ ਕੀ ਕਰਦੀ ਹੈ ਅਤੇ ਉਸਦੀਆਂ ਜਾਣੀਆਂ ਹੱਦਾਂ ਕੀ ਹਨ, ਤਾਂ ਜੋ ਤੁਸੀਂ ਆਪਣੇ ਪ੍ਰੋਜੈਕਟਾਂ ਲਈ ਖ਼ੁਦ ਫ਼ੈਸਲਾ ਕਰ ਸਕੋ।</target>
+      <trans-unit id="34f124b40110">
+        <source>Passenger is young (0.5.4), and its own development runs through it every day: the coding agents that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass on all three. Each release's notes say what it does and its known limits, so you can judge for your own projects.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger ਅਜੇ ਨਵਾਂ ਹੈ (0.5.4), ਅਤੇ ਉਸਦਾ ਆਪਣਾ ਵਿਕਾਸ ਹਰ ਰੋਜ਼ ਉਸੇ ਵਿੱਚ ਹੁੰਦਾ ਹੈ: ਉਸਦਾ ਜ਼ਿਆਦਾਤਰ ਕੋਡ ਲਿਖਣ ਵਾਲੇ ਕੋਡਿੰਗ ਏਜੰਟ ਉਸਦੇ MCP ਸਰਵਰ ਰਾਹੀਂ ਕੰਮ ਕਰਦੇ ਹਨ। ਉਸਦੇ ਟੈਸਟ ਪੂਰੇ IDE ਨੂੰ ਚਲਾਉਂਦੇ ਹਨ, ਅਸਲ ਕੁੰਜੀਆਂ ਅਤੇ ਕਲਿੱਕਾਂ ਵਾਲੀ ਵਿੰਡੋ ਨਾਲ, macOS, Windows ਅਤੇ Linux 'ਤੇ, ਅਤੇ ਕੋਈ ਰਿਲੀਜ਼ ਤਦੇ ਆਉਂਦੀ ਹੈ ਜਦੋਂ ਉਸਦੇ ਮੁੱਖ ਟੈਸਟ ਤਿੰਨਾਂ 'ਤੇ ਪਾਸ ਹੋਣ। ਹਰ ਰਿਲੀਜ਼ ਦੇ ਨੋਟਸ ਦੱਸਦੇ ਹਨ ਕਿ ਉਹ ਕੀ ਕਰਦੀ ਹੈ ਅਤੇ ਉਸਦੀਆਂ ਜਾਣੀਆਂ ਹੱਦਾਂ ਕੀ ਹਨ, ਤਾਂ ਜੋ ਤੁਸੀਂ ਆਪਣੇ ਪ੍ਰੋਜੈਕਟਾਂ ਲਈ ਖ਼ੁਦ ਫ਼ੈਸਲਾ ਕਰ ਸਕੋ।</target>
         <note>index: p 121</note>
       </trans-unit>
       <trans-unit id="6707ed22cdf8">
@@ -2117,9 +2117,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ਅਜੇ ਨਹੀਂ ਹੈ</target>
         <note>accessibility: h2 5</note>
       </trans-unit>
-      <trans-unit id="4484dd3e1639">
-        <source>What a screen reader user still meets in 0.5.3. If something else stands in your way, please &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;open an issue&lt;/a&gt; naming your system and screen reader.</source>
-        <target state="translated" state-qualifier="leveraged-mt">0.5.3 ਵਿੱਚ ਸਕ੍ਰੀਨ ਰੀਡਰ ਯੂਜ਼ਰ ਨੂੰ ਅਜੇ ਕੀ ਝੱਲਣਾ ਪੈਂਦਾ ਹੈ। ਜੇ ਕੁਝ ਹੋਰ ਤੁਹਾਡੇ ਰਾਹ ਵਿੱਚ ਆਉਂਦਾ ਹੈ, ਤਾਂ ਕਿਰਪਾ ਕਰਕੇ ਆਪਣੇ ਸਿਸਟਮ ਅਤੇ ਸਕ੍ਰੀਨ ਰੀਡਰ ਦੇ ਨਾਮ ਨਾਲ &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;ਇਸ਼ੂ ਖੋਲ੍ਹੋ&lt;/a&gt;।</target>
+      <trans-unit id="ca9e2c20359c">
+        <source>What a screen reader user still meets in 0.5.4. If something else stands in your way, please &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;open an issue&lt;/a&gt; naming your system and screen reader.</source>
+        <target state="translated" state-qualifier="leveraged-mt">0.5.4 ਵਿੱਚ ਸਕ੍ਰੀਨ ਰੀਡਰ ਯੂਜ਼ਰ ਨੂੰ ਅਜੇ ਕੀ ਝੱਲਣਾ ਪੈਂਦਾ ਹੈ। ਜੇ ਕੁਝ ਹੋਰ ਤੁਹਾਡੇ ਰਾਹ ਵਿੱਚ ਆਉਂਦਾ ਹੈ, ਤਾਂ ਕਿਰਪਾ ਕਰਕੇ ਆਪਣੇ ਸਿਸਟਮ ਅਤੇ ਸਕ੍ਰੀਨ ਰੀਡਰ ਦੇ ਨਾਮ ਨਾਲ &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;ਇਸ਼ੂ ਖੋਲ੍ਹੋ&lt;/a&gt;।</target>
         <note>accessibility: p 13</note>
       </trans-unit>
       <trans-unit id="89ef1e8ad1a8">
@@ -2537,9 +2537,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ਕੰਟੇਨਰ ਬੱਸ ਇੱਕ ਹੋਰ ਥਾਂ ਹੈ ਜਿੱਥੇ .NET ਸੇਵਾ ਚੱਲਦੀ ਹੈ। Passenger ਕਿਸੇ Compose ਫ਼ਾਈਲ, Dockerfile ਜਾਂ Aspire ਐਪ ਦੀਆਂ ਸੇਵਾਵਾਂ ਨੂੰ ਇੱਕ ਵਾਂਗ ਚਲਾਉਂਦਾ ਹੈ, ਹਰ .NET ਸੇਵਾ ਉਸਦੇ ਡੀਬੱਗਰ, Hot Reload ਅਤੇ ਪ੍ਰੋਫਾਈਲਰ ਅਧੀਨ, ਤੁਹਾਡੀਆਂ ਮੌਜੂਦਾ ਫ਼ਾਈਲਾਂ ਤੋਂ ਇਲਾਵਾ ਕੁਝ ਸੈੱਟ ਕੀਤੇ ਬਿਨਾਂ, ਅਤੇ ਨਵਾਂ ਸੋਲਿਊਸ਼ਨ ਨਵੀਂ ਸੇਵਾ ਲਈ ਇਹ ਫ਼ਾਈਲਾਂ ਲਿਖ ਦਿੰਦਾ ਹੈ। ਮੁਫ਼ਤ ਅਤੇ ਓਪਨ ਸੋਰਸ, Windows, macOS ਅਤੇ Linux 'ਤੇ।</target>
         <note>containers: p 2</note>
       </trans-unit>
-      <trans-unit id="4efb12d0f4b5">
-        <source>What's new in 0.5.3</source>
-        <target state="translated" state-qualifier="leveraged-mt">0.5.3 ਵਿੱਚ ਨਵਾਂ ਕੀ ਹੈ</target>
+      <trans-unit id="8f35fd494e48">
+        <source>What's new in 0.5.4</source>
+        <target state="translated" state-qualifier="leveraged-mt">0.5.4 ਵਿੱਚ ਨਵਾਂ ਕੀ ਹੈ</target>
         <note>containers: a 7 (and 4 more pages)</note>
       </trans-unit>
       <trans-unit id="1856076a1717">

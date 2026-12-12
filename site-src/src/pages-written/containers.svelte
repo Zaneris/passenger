@@ -29,7 +29,7 @@
                 open source, on Windows, macOS and Linux.</p>
             <div class="actions">
                 <a class="button primary" href="/#download">Download Passenger</a>
-                <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.3">What's new in 0.5.3</a>
+                <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.4">What's new in 0.5.4</a>
             </div>
         </div>
     </div>
