@@ -92,6 +92,11 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   test's 1200 wide, where macOS's keys (⇧⌘↩) fit; a probe on the Ubuntu VM measured the room 297 and the words with
   Windows' and Linux's keys (Ctrl+Shift+Enter) 375, so the field rightly said Enter's words alone. The step holds the
   whole words at 1920 wide (15edd376f), and the flow passes on the Ubuntu VM.
+- `SideDockTests`' `A_tool_window_moved_to_a_side_dock_wraps_its_bar_and_stacks_its_panes`, step 2, CI 48909155019
+  (Linux report), at a87705673: "The git window's bar shows 1 parts at a side". **The test**: since each Git list has its
+  filter over it (be05e674b, #2954), the branches panel's bar, its filter alone, is the Git window's first bar, which the
+  step read as the window's; the class, run on Linux alone, fails on the Mac too. The step holds every bar the window
+  shows, its fullest past one part (91637dadf, #2992), and passes on the Mac and the Ubuntu VM.
 
 ## 2026-12-10
 

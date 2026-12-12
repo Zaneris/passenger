@@ -127,6 +127,7 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Flow.StepApart("a bound property and a handler have their XAML among their usages, and Safe Delete names it before breaking the build", () => new XamlTests(app), t => t.A_bound_property_and_a_handler_have_their_xaml_among_their_usages_and_safe_delete_names_it_before_breaking_the_build());
         Flow.StepApart("a property bound by an element, its path text, a null-conditional path or after an indexer has that XAML among its usages", () => new XamlTests(app), t => t.A_property_bound_by_an_element_its_path_text_a_null_conditional_path_or_after_an_indexer_has_that_xaml_among_its_usages());
         Flow.StepApart("Find Usages of a property no XAML names reads no project's XAML, and of one bound reads it once", () => new XamlTests(app), t => t.Find_usages_of_a_property_no_xaml_names_reads_no_projects_xaml_and_of_one_bound_reads_it_once());
+        Flow.StepApart("XAML completion asked while the project's types are read says the read as its stage and leaves the status bar as it ends", () => new XamlTests(app), t => t.Xaml_completion_asked_while_the_projects_types_are_read_says_the_read_as_its_stage_and_leaves_the_status_bar_as_it_ends());
         Flow.StepApart("renaming a bound property, a command, a static member and a handler in C# renames the XAML using them, and the app builds", () => new XamlTests(app), t => t.Renaming_a_bound_property_a_command_a_static_member_and_a_handler_in_csharp_renames_the_xaml_using_them_and_the_app_builds());
         Flow.StepApart("an element's field renamed from the code-behind renames the element in its XAML and every use", () => new XamlTests(app), t => t.An_elements_field_renamed_from_the_code_behind_renames_the_element_in_its_xaml_and_every_use());
         Flow.StepApart("an element's name is not renamed to a C# keyword, another element's or its handler's, and its files are left as they were", () => new XamlTests(app), t => t.An_elements_name_is_not_renamed_to_a_csharp_keyword_another_elements_or_its_handlers_and_its_files_are_left_as_they_were());
@@ -1275,8 +1276,49 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Assert.DoesNotContain(counted, u => u.Contains(".axaml:", StringComparison.Ordinal));
 
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "string Gree");
+        List<(string Action, string Stage)> stages = WorkStages(window);
         Assert.Contains("MainWindow.axaml:11 <TextBlock Name=\"Title\" Text=\"{Binding Greeting}\" />", FoundUsages(window));
         Assert.Equal(1, window.XamlService.ProjectsRead);
+        // The read is said as Find Usages' stage, gone as its work ends (#2988).
+        AssertReadAsStageOf(window, stages, AppActions.FindUsages);
+        window.Close();
+    }
+
+    /// <summary>The window's work as it begins and says each stage, by its action, from now on.</summary>
+    private static List<(string Action, string Stage)> WorkStages(MainWindow window)
+    {
+        List<(string Action, string Stage)> stages = [];
+        window.Actions.Work.Changed += (_, change) => stages.Add((change.Work.Id, change.Work.Stage.English));
+        return stages;
+    }
+
+    /// <summary>The project's XAML read was said as <paramref name="action"/>'s stage, and nothing says it once that work ended.</summary>
+    private static void AssertReadAsStageOf(MainWindow window, List<(string Action, string Stage)> stages, string action)
+    {
+        Words reading = Passenger.App.Xaml.XamlWords.ReadingTypes(Words.Verbatim("Gallery"));
+        Assert.True(stages.Contains((action, reading.English)) && window.Status != reading.Shown && window.Actions.Work.Of(action) is null,
+            $"The project's XAML read was told as the work {string.Join("; ", stages.Select(s => $"{s.Action}: {s.Stage}"))}, the status bar now "
+            + $"saying \"{window.Status}\", where it is {action}'s stage alone, gone as that work ends");
+    }
+
+    /// <summary>XAML completion asked while the project's types are still read says the read as completion's stage, which
+    /// goes as the list comes, leaving the status bar as it was (#2988).</summary>
+    private void Xaml_completion_asked_while_the_projects_types_are_read_says_the_read_as_its_stage_and_leaves_the_status_bar_as_it_ends()
+    {
+        MainWindow window = app.Open(app.PathOf("ViewModels/MainViewModel.cs"), before: w => w.ApplySettings(w.Settings with { SignpostUsages = false }));
+        List<(string Action, string Stage)> stages = WorkStages(window);
+        // The read the page's opening begins held, so completion is asked of a project whose XAML is still read.
+        TaskCompletionSource read = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        window.XamlService.HoldNextLoad(read.Task);
+        window.OpenFile(app.PathOf("MainWindow.axaml"));
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        editor.Selections = SelectionSet.Single(editor.Document.Snapshot.ToString().IndexOf("<TextBlock", StringComparison.Ordinal) + "<TextBl".Length);
+        Ui.Run(window, AppActions.Complete, settle: false);
+        string reading = Passenger.App.Xaml.XamlWords.ReadingTypes(Words.Verbatim("Gallery")).Shown;
+        Ui.PumpUntil(() => window.Status == reading, "completion to say the project's XAML read as its stage while the read is held");
+        read.SetResult();
+        Ui.Settle();
+        AssertReadAsStageOf(window, stages, AppActions.Complete);
         window.Close();
     }
 
@@ -1423,7 +1465,9 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         app.Rewrite("MainWindow.axaml", BoundWindow);
         app.Rewrite("MainWindow.axaml.cs", Gallery.HandlingCodeBehind);
         string view = app.PathOf("MainWindow.axaml");
-        MainWindow window = app.Open(app.PathOf("ViewModels/MainViewModel.cs"));
+        // Signposts counting usages read the XAML naming a member too, so they are off: the rename reads it.
+        MainWindow window = app.Open(app.PathOf("ViewModels/MainViewModel.cs"), before: w => w.ApplySettings(w.Settings with { SignpostUsages = false }));
+        List<(string Action, string Stage)> stages = WorkStages(window);
         List<string> asked = [];
         window.Confirm = (_, text, _) =>
         {
@@ -1438,6 +1482,8 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Assert.True(File.ReadAllText(view) == salutation, $"The window's bindings did not follow the property's rename ({window.Status}):\n{File.ReadAllText(view)}");
         Assert.Equal(BoundViewModel.Replace("string Greeting", "string Salutation", StringComparison.Ordinal), model.Text.Snapshot.ToString());
         Assert.Equal("Renamed in 2 files", window.Status);
+        // The read is said as the rename's stage, gone as its work ends (#2988).
+        AssertReadAsStageOf(window, stages, AppActions.Rename);
 
         window.EditorArea.CodeEditor.Focus();
         Ui.Run(window, EditorActions.Undo);

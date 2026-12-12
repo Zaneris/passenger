@@ -34,14 +34,19 @@ public sealed class SideDockTests
         try
         {
             Control content = AtTheSide(window, id);
-            ToolFlow bar = content.GetVisualDescendants().OfType<ToolFlow>().First(b => b.IsEffectivelyVisible);
-            Control[] parts = [.. bar.Children.Where(c => c.IsVisible && c.Bounds.Width > 0)];
-            Assert.True(parts.Length > 1, $"The {id} window's bar shows {parts.Length} parts at a side");
-            foreach (Control part in parts)
+            // Each list may have its bar over it (the Git window's branches beside its log): every bar is held, the fullest past one part.
+            (ToolFlow Bar, Control[] Parts)[] bars = [.. content.GetVisualDescendants().OfType<ToolFlow>().Where(b => b.IsEffectivelyVisible)
+                .Select(bar => (bar, bar.Children.Where(c => c.IsVisible && c.Bounds.Width > 0).ToArray()))];
+            Assert.True(bars.Length > 0 && bars.Max(b => b.Parts.Length) > 1,
+                $"The {id} window's bars show {string.Join(", ", bars.Select(b => b.Parts.Length))} parts at a side");
+            foreach ((ToolFlow bar, Control[] parts) in bars)
             {
-                Assert.True(part.Bounds.Right <= bar.Bounds.Width + 0.5, $"{part} in the {id} window's bar ends at {part.Bounds.Right}, past the bar's {bar.Bounds.Width}");
-                Control? over = parts.FirstOrDefault(other => other != part && other.Bounds.Intersects(part.Bounds));
-                Assert.True(over is null, $"{part} at {part.Bounds} in the {id} window's bar is drawn over {over} at {over?.Bounds}");
+                foreach (Control part in parts)
+                {
+                    Assert.True(part.Bounds.Right <= bar.Bounds.Width + 0.5, $"{part} in the {id} window's bar ends at {part.Bounds.Right}, past the bar's {bar.Bounds.Width}");
+                    Control? over = parts.FirstOrDefault(other => other != part && other.Bounds.Intersects(part.Bounds));
+                    Assert.True(over is null, $"{part} at {part.Bounds} in the {id} window's bar is drawn over {over} at {over?.Bounds}");
+                }
             }
         }
         finally
