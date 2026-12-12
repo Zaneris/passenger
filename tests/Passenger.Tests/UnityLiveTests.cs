@@ -13,12 +13,12 @@ using SkiaSharp;
 namespace Passenger.Tests;
 
 /// <summary>The Unity 7 editor installed here, in batch mode on a project of the test's own, linked to a window through
-/// Passenger's package: Debug in Unity Editor switching its code to Debug and stopping at a breakpoint with its locals, the
-/// Live Visual Tree showing the scene it plays with a GameObject's properties and setting one typed there, its loop paused and
-/// run a frame and its audio muted from here, an agent's key and click reaching the game and its picture drawn, a GameObject
-/// picked there selected in the editor's Hierarchy too, and Apply Hot Reload Changes taking a line added as it plays, a
-/// breakpoint on that line bound and hit, with Unity's MSBuild compilation off; with it on, its tests run from here and a
-/// breakpoint hit. Skips where no Unity 7 is installed. Unity imports the project first, a minute or more, reading its
+/// Passenger's package: Debug in Unity Editor switching its code to Debug and stopping at a breakpoint with its locals and at
+/// one in a package's source, the Live Visual Tree showing the scene it plays with a GameObject's properties and setting one
+/// typed there, its loop paused and run a frame and its audio muted from here, an agent's key and click reaching the game and
+/// its picture drawn, a GameObject picked there selected in the editor's Hierarchy too, and Apply Hot Reload Changes taking a
+/// line added as it plays, its breakpoint bound and hit, Unity's MSBuild compilation off; with it on, its tests run from here
+/// and a breakpoint hit. Skips where no Unity 7 is installed. Unity imports the project first, a minute or more, reading its
 /// licence as the person's editor does. Its preferences folder, caches and application support go to a home of the test's
 /// (<see cref="FixedHome"/>); its preferences domains can't (macOS keeps them by the user whatever the home), so the project
 /// names a company and product of its own, one domain every run reuses.</summary>
@@ -111,6 +111,35 @@ public sealed class UnityLiveTests
                         }
                     };
                 }
+            }
+        }
+        """;
+
+    /// <summary>Calls the Visual Studio Editor package's GeneratorFactory.GetInstance every half second, a package's code
+    /// the editor runs, which Unity compiles with its paths named from the project.</summary>
+    private const string CallsPackage = """
+        using System;
+        using System.Reflection;
+        using Unity.Scripting.LifecycleManagement;
+        using UnityEditor;
+
+        public static partial class LivePackage
+        {
+            [OnCodeInitializing]
+            private static void Call()
+            {
+                double next = 0;
+                EditorApplication.update += () =>
+                {
+                    if (EditorApplication.timeSinceStartup < next)
+                    {
+                        return;
+                    }
+                    next = EditorApplication.timeSinceStartup + 0.5;
+                    MethodInfo instance = Type.GetType("Microsoft.Unity.VisualStudio.Editor.GeneratorFactory, Unity.VisualStudio.Editor")
+                        ?.GetMethod("GetInstance", BindingFlags.Public | BindingFlags.Static);
+                    instance?.Invoke(null, new[] { Enum.ToObject(instance.GetParameters()[0].ParameterType, 1) });
+                };
             }
         }
         """;
@@ -233,6 +262,7 @@ public sealed class UnityLiveTests
         string mover = Path.Combine(project, "Assets", "Scripts", "Mover.cs");
         TestFolders.Write(project, "Assets/Scripts/Player.cs", Player + "\n");
         TestFolders.Write(project, "Assets/Editor/LiveScene.cs", Scene + "\n");
+        TestFolders.Write(project, "Assets/Editor/LivePackage.cs", CallsPackage + "\n");
         string name = Path.GetFileName(project);
         (MainWindow window, Process started, string stop) = Linked(unity, project);
         using Process editor = started;
@@ -245,6 +275,15 @@ public sealed class UnityLiveTests
             Ui.WaitFor(() => window.Debugger.Stop is { Top.Line: 10 }, () => $"the editor to stop at Mover.cs:10: {window.Debugger.Stop?.Top?.Line} {Ui.Said(window)}", TimeSpan.FromMinutes(3));
             Assert.Equal("1", Evaluate(window, "Frames"));
             window.Debugger.Breakpoints.Toggle(mover, 9);
+            Assert.Null(window.Actions.Run(App.AppActions.Resume)?.Shown);
+
+            // A package's code, loaded from memory with its symbols named from the project: its breakpoint bound and hit, its frame in the package's file.
+            string factory = Path.Combine(Directory.GetDirectories(Path.Combine(project, "Library", "PackageCache"), "com.unity.ide.visualstudio@*").Single(),
+                "Editor", "ProjectGeneration", "GeneratorFactory.cs");
+            window.Debugger.Breakpoints.Toggle(factory, 23);
+            Ui.WaitFor(() => window.Debugger.Stop is { Top: { Line: 24, Source.Path: { } at } } && PathNames.Same(at, factory),
+                () => $"the editor to stop in the package's GeneratorFactory.cs:24: {window.Debugger.Stop?.Top?.Source?.Path}:{window.Debugger.Stop?.Top?.Line} {Ui.Said(window)}", TimeSpan.FromMinutes(2));
+            window.Debugger.Breakpoints.Toggle(factory, 23);
             Assert.Null(window.Actions.Run(App.AppActions.Resume)?.Shown);
 
             // The scene it plays in the Live Visual Tree, the Mover's properties read from it into the Properties window.

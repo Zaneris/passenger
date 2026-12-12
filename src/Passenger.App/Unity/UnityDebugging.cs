@@ -35,7 +35,8 @@ public static class UnityDebugging
 
     /// <summary>The user's code in a Unity program, the session's own folders given as <paramref name="own"/>: the project's
     /// own folders in place of the one holding it (the editor's, or an own folder that is a project), the others as they
-    /// are, no other module the user's; null for a program not Unity's. It reads the disk, so off the window's thread.</summary>
+    /// are, no other module the user's, and the program's relative paths named from the project, where Unity compiles its
+    /// packages; null for a program not Unity's. It reads the disk, so off the window's thread.</summary>
     public static OwnCode? OwnIn(DotnetProcess process, IReadOnlyList<string> own)
     {
         if (UnityPrograms.Of(process) is not { } unity)
@@ -52,10 +53,10 @@ public static class UnityDebugging
             folders.AddRange(holds is null ? [folder] : UnityProject.OwnFolders(holds));
         }
         return new OwnCode([.. folders.Distinct(PathNames.Comparer)], Alone: true,
-            unity.Kind == UnityProgramKind.Editor ? UnityWording.EditorOptimized : UnityWording.PlayerOptimized);
+            unity.Kind == UnityProgramKind.Editor ? UnityWording.EditorOptimized : UnityWording.PlayerOptimized, PathsFrom: project);
     }
 
     /// <summary>The user's code in the player Passenger builds of <paramref name="project"/> and launches: the project's own
-    /// scripts alone, a player built for release said so.</summary>
-    public static OwnCode OwnOfPlayer(string project) => new(UnityProject.OwnFolders(project), Alone: true, UnityWording.PlayerOptimized);
+    /// scripts alone, a player built for release said so, its relative paths named from the project.</summary>
+    public static OwnCode OwnOfPlayer(string project) => new(UnityProject.OwnFolders(project), Alone: true, UnityWording.PlayerOptimized, PathsFrom: project);
 }

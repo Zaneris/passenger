@@ -114,6 +114,15 @@ public partial class ManagedDebugger
         _optimizedAdvice = optimizedAdvice;
     }
 
+    /// <summary>The folder the program's builds name relative paths from (<see cref="NamePathsFrom"/>), or null.</summary>
+    private string? _pathsFrom;
+
+    /// <summary>Takes the folder the program's builds name relative paths from for this session, before it launches or
+    /// attaches (an engine's editor, which compiles its project's code there and loads it from memory): a module with no
+    /// file finds its symbols where its image names them relative to it, and a document its symbols name relative, from no
+    /// folder up from the module's file, is that folder's.</summary>
+    public void NamePathsFrom(string? folder) => _pathsFrom = folder is { Length: > 0 } ? folder : null;
+
     private bool _stopAtEntry;
     private EntryBreakpoint? _entryBreakpoint;
     private sealed record EntryBreakpoint(ICorDebugFunctionBreakpoint CorBreakpoint, ModuleInfo Module, int MethodToken, int IlOffset);

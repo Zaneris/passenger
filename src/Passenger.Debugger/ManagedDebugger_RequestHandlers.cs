@@ -881,7 +881,7 @@ public partial class ManagedDebugger
                 Column = 0,
                 EndColumn = null,
                 Source = null,
-                IsUserCode = false,
+                IsOwn = false,
                 IsResolved = false,
                 DecompiledSourceInfo = null
             };
@@ -899,7 +899,7 @@ public partial class ManagedDebugger
             Column = 0,
             EndColumn = null,
             Source = null,
-            IsUserCode = false,
+            IsOwn = false,
             IsResolved = true,
             DecompiledSourceInfo = null
         };
@@ -917,7 +917,7 @@ public partial class ManagedDebugger
             (stackFrameInfo.Name, stackFrameInfo.NameWords) = GetMethodNamed(module, kickoffMethodToken ?? function.Token, ilFrame.TypeParameters);
             SourceInfo? sourceInfo = GetSourceInfoAtFrame(ilFrame, decompiled);
             // A method its own code says is not the user's ([DebuggerNonUserCode] and kin) is shown as external code.
-            stackFrameInfo.IsUserCode = module.IsUserCode && !(JustMyCodeNow && module.MetadataReader.IsNonUserCode(function.Token));
+            stackFrameInfo.IsOwn = module.IsOwn && !(JustMyCodeNow && module.MetadataReader.IsNonUserCode(function.Token));
             stackFrameInfo.IsResolved = module.MetadataReader.HasSymbols;
             if (sourceInfo is not null)
             {
@@ -959,7 +959,7 @@ public partial class ManagedDebugger
             Column = source?.StartColumn ?? 0,
             EndColumn = source?.EndColumn,
             Source = source is { } placed ? ShownDocument(frame.Module, placed.FilePath) : null,
-            IsUserCode = frame.Module.IsUserCode,
+            IsOwn = frame.Module.IsOwn,
             IsResolved = frame.Module.MetadataReader.HasSymbols,
             DecompiledSourceInfo = source?.DecompiledSourceInfo,
             Library = source is { } found ? LibrarySourceOf(frame.Module, found.FilePath) : null,

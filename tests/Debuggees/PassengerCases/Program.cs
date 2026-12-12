@@ -192,6 +192,12 @@ if (args is ["walks"])
 	Walks.Run();
 	return;
 }
+if (args is ["from memory", var library, var type, var method])
+{
+	// A library loaded from its bytes, as an engine's editor loads its scripts: its module has no file.
+	Console.WriteLine($"from memory {Assembly.Load(File.ReadAllBytes(library)).GetType(type)!.GetMethod(method)!.Invoke(null, [1])}");
+	return;
+}
 Wrapper.CallWithCatch(() => throw new InvalidOperationException("thrown in user code"));
 Attributed.StepThrough();
 Attributed.NonUser();

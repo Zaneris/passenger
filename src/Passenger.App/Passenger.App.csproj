@@ -233,6 +233,16 @@
     </ItemGroup>
   </Target>
 
+  <!-- Porta.Pty gives a Windows build ConPTY's OpenConsole for x64 and for Arm64, of which conpty.dll starts the one of the
+       machine's processor. An Arm64 publish runs on Arm64 Windows alone, so it carries no x64 OpenConsole, which an
+       installer's validation would only start bare and see fail. -->
+  <Target Name="LeaveOutOtherConsoleHost" AfterTargets="ComputeResolvedFilesToPublishList" Condition="'$(RuntimeIdentifier)' == 'win-arm64'">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)"
+                             Condition="'%(Filename)%(Extension)' == 'OpenConsole.exe' And $([System.String]::Copy('%(RelativePath)').Replace('\', '/').StartsWith('x64/'))" />
+    </ItemGroup>
+  </Target>
+
   <!-- Cosmos DB's client gives a Windows build its x64 query planner (ServiceInterop, CRTCompat) and the Visual C++ runtime
        it needs, under that runtime's licence rather than an open-source one. The client plans a query through its gateway
        where the planner is missing, as on macOS and Linux, so no build carries them. -->

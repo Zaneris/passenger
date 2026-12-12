@@ -439,7 +439,7 @@ public partial class ManagedDebugger
             Column = point?.StartColumn ?? 0,
             EndColumn = point?.EndColumn,
             Source = point?.Document,
-            IsUserCode = module.IsUserCode,
+            IsOwn = module.IsOwn,
             IsResolved = module.MetadataReader.HasSymbols,
             DecompiledSourceInfo = null,
         };
@@ -688,7 +688,7 @@ public partial class ManagedDebugger
         Column = frame.Column,
         EndColumn = frame.EndColumn,
         Source = frame.Source,
-        IsUserCode = frame.IsUserCode,
+        IsOwn = frame.IsOwn,
         IsResolved = frame.IsResolved,
         DecompiledSourceInfo = frame.DecompiledSourceInfo,
     };

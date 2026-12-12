@@ -74,6 +74,13 @@ take_duckdb "$publish" "$duckdb_engine" "$work/duckdb"
 for part in passenger-ide.dll passenger-ide.deps.json passenger-ide.runtimeconfig.json; do
     [ -f "$publish/$part" ] || fail "the publish has no $part, which bin/passenger-ide.exe runs"
 done
+# The programs an install leaves are those Passenger starts: WinGet's validation starts each bare, five times one that fails.
+case $rid in
+    win-x64) programs="Passenger.exe arm64/OpenConsole.exe bin/passenger-ide.exe createdump.exe install/passenger-ide.exe passenger-helper.exe x64/OpenConsole.exe " ;;
+    win-arm64) programs="Passenger.exe arm64/OpenConsole.exe bin/passenger-ide.exe createdump.exe install/passenger-ide.exe passenger-helper.exe " ;;
+esac
+carried=$(cd "$publish" && find . -type f -iname '*.exe' | sed 's|^\./||' | LC_ALL=C sort | tr '\n' ' ')
+[ "$carried" = "$programs" ] || fail "the publish carries the programs $carried where an install carries $programs"
 # The web servers' packages are one archive, which Passenger unpacks into its cache: Explorer unpacks a portable zip file by file.
 [ -f "$publish/web/node_modules.tar.gz" ] && [ -f "$publish/web/node_modules.tar.gz.sha256" ] || fail "the publish has no web/node_modules.tar.gz and its .sha256, the web servers' packages"
 [ ! -e "$publish/web/node_modules" ] || fail "the publish carries the web servers' packages file by file, not as their archive"

@@ -3177,7 +3177,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
     }
 
-    /// <summary>debug_state's modules: the program's own first, then the rest, each in the order it loaded.</summary>
+    /// <summary>debug_state's modules: the program's own first, however the runtime compiles them, as its frames are shown,
+    /// then the rest, each in the order it loaded.</summary>
     private Task<object> DebugModules(string? session, CancellationToken cancel) => OnUi<object>(cancel, async () =>
     {
         DebugSession debugged = await Debugged(session);
@@ -3185,8 +3186,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             throw new RefusedException(why);
         }
-        return Held([.. debugged.Modules.OrderBy(m => m.IsUserCode != true).Select(m => new ModuleListing(m.Name, m.Version, m.SymbolStatus ?? DapSymbolStatus.None,
-            m.IsUserCode == true, m.IsOptimized == true, m.Path))], "module", "the program's own modules are listed first");
+        return Held([.. debugged.Modules.OrderBy(m => m.IsOwn != true).Select(m => new ModuleListing(m.Name, m.Version, m.SymbolStatus ?? DapSymbolStatus.None,
+            m.IsUserCode == true, m.IsOwn == true ? true : null, m.IsOptimized == true, m.Path))], "module", "the program's own modules are listed first");
     });
 
     /// <summary>The programs the debugger can attach to, each command line's secrets masked as Attach to Process shows them.</summary>
@@ -5329,9 +5330,10 @@ public sealed record VariableInfo(string Name, string Value, string? Type, int R
 /// <summary>A .NET program the debugger can attach to, as Attach to Process lists it, its command line's secrets masked.</summary>
 public sealed record ProcessInfo(int ProcessId, string Executable, string Program, string User, string CommandLine, string? Container = null);
 
-/// <summary>A module a debugged program loaded, as debug_state's modules lists it: its symbols' state, Just My Code's verdict
-/// and whether the runtime compiles it optimized; no path for one made as the program runs.</summary>
-public sealed record ModuleListing(string Name, string? Version, string Symbols, bool UserCode, bool Optimized, string? Path);
+/// <summary>A module a debugged program loaded, as debug_state's modules lists it: its symbols' state, Just My Code's verdict,
+/// whether it is the program's own (none where it is not) and whether the runtime compiles it optimized; no path for one
+/// made as the program runs.</summary>
+public sealed record ModuleListing(string Name, string? Version, string Symbols, bool UserCode, bool? Own, bool Optimized, string? Path);
 
 /// <summary>Where the debugger is in a program, as the debug tools answer: its session's state (<see cref="Debugged"/>, null
 /// with none debugged or once it ended), said as <see cref="State"/>, and while paused the stop.</summary>

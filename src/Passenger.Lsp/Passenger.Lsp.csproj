@@ -73,9 +73,12 @@
            Text="roslyn-language-server.$(RoslynServerRid) $(RoslynServerVersion) no longer carries @(RoslynServerLeftOutGone->'%(Identity).dll', ', '), which Passenger leaves out: check again what the server loads, then the list and THIRD_PARTY_NOTICES.md." />
     <ItemGroup>
       <!-- The package's files only: a server run from the package folder leaves its MEF cache in cache/ there; its own
-           assembly as patched, never as the package has it. -->
+           assembly as patched, never as the package has it. None of the package's programs, which Passenger never starts
+           (dotnet runs the server's assembly, and Passenger's host loads every project, never the .NET Framework build
+           host), and which an installer's validation would start bare and see fail. -->
+      <RoslynServerProgram Include="Microsoft.CodeAnalysis.LanguageServer;roslyn-language-server" />
       <RoslynServerFile Include="$(RoslynServerFolder)**/*"
-                        Exclude="$(RoslynServerFolder)cache/**;$(RoslynServerFolder)Microsoft.CodeAnalysis.LanguageServer.dll;@(RoslynServerLeftOut->'$(RoslynServerFolder)%(Identity).dll');@(RoslynServerLeftOut->'$(RoslynServerFolder)*/%(Identity).resources.dll')" />
+                        Exclude="$(RoslynServerFolder)cache/**;$(RoslynServerFolder)BuildHost-net472/**;@(RoslynServerProgram->'$(RoslynServerFolder)%(Identity)');@(RoslynServerProgram->'$(RoslynServerFolder)%(Identity).exe');$(RoslynServerFolder)Microsoft.CodeAnalysis.LanguageServer.dll;@(RoslynServerLeftOut->'$(RoslynServerFolder)%(Identity).dll');@(RoslynServerLeftOut->'$(RoslynServerFolder)*/%(Identity).resources.dll')" />
       <None Include="@(RoslynServerFile)" Link="roslyn/%(RoslynServerFile.RecursiveDir)%(RoslynServerFile.Filename)%(RoslynServerFile.Extension)"
             CopyToOutputDirectory="PreserveNewest" Visible="false" />
       <None Include="$(RoslynServerPatched)" Link="roslyn/Microsoft.CodeAnalysis.LanguageServer.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />

@@ -256,7 +256,7 @@ public partial class ManagedDebugger
                 System.Runtime.InteropServices.Marshal.ThrowExceptionForHR(corModule.TryGetSize(out uint size));
                 ICorDebugProcess process = _process ?? throw new UnreachableException("A module loaded before its process");
                 metadataReader = ModuleMetadataReader.TryLoadFromBytes(Relay.ModuleImages.Read(process, baseAddress.Value, size, out Words? why)
-                    ?? throw new DebuggerException(DebuggerWords.ImageUnread(why ?? Words.Verbatim(string.Empty))));
+                    ?? throw new DebuggerException(DebuggerWords.ImageUnread(why ?? Words.Verbatim(string.Empty))), _pathsFrom);
             }
             else
             {
@@ -293,11 +293,12 @@ public partial class ManagedDebugger
             return;
         }
 
-        // Unoptimized code (Debug's, Edit and Continue's, the folder's own Release build's) is the user's; emitted or carried in, never.
+        // The user's own code (the folder's files, or a Debug build's) is Just My Code's where it runs unoptimized; emitted or carried in, never.
         bool builtUnoptimized = Unoptimized(corModule);
-        bool isUserCode = !emitted && !(AssemblyNameOf(metadataReader) is { } assembly && _carried.Contains(assembly))
-            && (builtUnoptimized && (!_ownAlone || OwnSources(metadataReader)) || OwnUnoptimized(corModule, metadataReader, moduleName));
-        if (isUserCode && _ownAlone)
+        bool own = !emitted && !(AssemblyNameOf(metadataReader) is { } assembly && _carried.Contains(assembly))
+            && (builtUnoptimized && !_ownAlone || OwnSources(metadataReader));
+        bool isUserCode = own && (builtUnoptimized || OwnUnoptimized(corModule, moduleName));
+        if (own && _ownAlone)
         {
             metadataReader.OwnFilesOnly(IsOwnFile);
         }
@@ -308,6 +309,7 @@ public partial class ManagedDebugger
 
         ModuleInfo moduleInfo = new ModuleInfo(corModule, modulePath, metadataReader, isUserCode, emitted ? new CORDB_ADDRESS(_lastEmittedModuleKey--) : null)
         {
+            IsOwn = own,
             BuiltOptimized = isUserCode && !builtUnoptimized,
         };
         _modules[corModule] = moduleInfo;
@@ -362,16 +364,12 @@ public partial class ManagedDebugger
     private static bool Unoptimized(ICorDebugModule module) =>
         module.JITCompilerFlags is CorDebugJITCompilerFlags.CORDEBUG_JIT_DISABLE_OPTIMIZATION or CorDebugJITCompilerFlags.CORDEBUG_JIT_ENABLE_ENC;
 
-    /// <summary>Whether a module built optimized is the folder's own, its symbols naming a source file under a folder the
-    /// client named (<see cref="Own"/>), and the runtime now compiles it unoptimized, as it is asked to as the module loads.
-    /// One whose code was compiled before the debugger came keeps it, and no step stops there: said once in the Debug
+    /// <summary>Whether a module of the folder's own built optimized, its symbols naming a source file under a folder the
+    /// client named (<see cref="Own"/>), is now compiled unoptimized, as the runtime is asked to as the module loads. One
+    /// whose code was compiled before the debugger came keeps it, and no step stops there: said once in the Debug
     /// console.</summary>
-    private bool OwnUnoptimized(ICorDebugModule module, ModuleMetadataReader reader, string moduleName)
+    private bool OwnUnoptimized(ICorDebugModule module, string moduleName)
     {
-        if (!OwnSources(reader))
-        {
-            return false;
-        }
         int set = module.Module2.TrySetJITCompilerFlags(CorDebugJITCompilerFlags.CORDEBUG_JIT_DISABLE_OPTIMIZATION);
         if (set >= 0 && Unoptimized(module))
         {

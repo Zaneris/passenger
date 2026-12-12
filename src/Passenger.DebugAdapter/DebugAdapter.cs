@@ -497,6 +497,7 @@ public sealed class DebugAdapter
         debugger.Present(arguments.Presentations ?? []);
         debugger.Carry(arguments.Carried ?? []);
         debugger.Own(arguments.Own ?? [], arguments.OwnAlone ?? false, arguments.OptimizedAdvice, arguments.OwnApart ?? []);
+        debugger.NamePathsFrom(arguments.PathsFrom);
         debugger.AllowSymbolServers(arguments.SymbolServers ?? []);
         debugger.EvaluateAtFirstCall(arguments.FirstCall);
     }
@@ -865,7 +866,7 @@ public sealed class DebugAdapter
             Assembly = frame.Library?.Assembly,
             Checksums = frame.Library?.Checksum is { } sum ? [new DapChecksum(sum.Algorithm, sum.Hash)] : null,
         } : null,
-        PresentationHint = frame.IsUserCode ? null : FrameHints.Subtle,
+        PresentationHint = frame.IsOwn ? null : FrameHints.Subtle,
         IsResolved = frame.IsResolved,
         DecompiledSourceInfo = frame.DecompiledSourceInfo is { } decompiled
             ? new DapDecompiledSource(decompiled.TypeFullName, new DapAssembly(decompiled.Assembly.AssemblyPath, decompiled.Assembly.Mvid), decompiled.CallingUserCodeAssemblyPath)

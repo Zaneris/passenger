@@ -15,16 +15,20 @@ public static class MappedSources
         {
             return null;
         }
-        string relative = document.Replace('\\', '/');
         foreach (string up in FoldersUp.From(folder))
         {
-            if (FoldersUp.Found(up, relative) is { } found && File.Exists(found))
+            if (FileIn(document, up) is { } found)
             {
                 return found;
             }
         }
         return null;
     }
+
+    /// <summary>The file a document names from <paramref name="folder"/>, the folder its build named its paths from: under
+    /// it, where it is there; null for a document named whole or leading out of the folder.</summary>
+    public static string? FileIn(string document, string folder) =>
+        document.Length > 0 && !NamedWhole(document) && FoldersUp.Found(folder, document.Replace('\\', '/')) is { } found && File.Exists(found) ? found : null;
 
     /// <summary>Whether a document is named from a root: this system's, a deterministic build's (/_/), or a Windows drive's
     /// or share's, on any system.</summary>
