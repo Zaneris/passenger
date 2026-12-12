@@ -4,8 +4,10 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <RootNamespace>Passenger.DebugAdapter</RootNamespace>
-    <!-- Run by Passenger's helper host, on the runtime Passenger runs on, or by any dotnet whose runtime is as new. -->
+    <!-- Run by Passenger's helper host, on the runtime Passenger runs on, or by any dotnet whose runtime is as new: no
+         program of its own, which an installer's validation would start bare and see fail. -->
     <RollForward>Major</RollForward>
+    <UseAppHost>false</UseAppHost>
   </PropertyGroup>
 
   <ItemGroup>
