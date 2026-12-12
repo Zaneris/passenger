@@ -867,7 +867,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         NamedSymbol? symbol = component is null && document.Language == Languages.Language.CSharp ? godot?.Symbol ?? await context.Now(document).SymbolAtAsync(at.Offset) : null;
         // Its uses in XAML, found where it is declared still: a binding's path, x:DataType, x:Static, a handler, a tag.
         (IReadOnlyList<(string Path, IReadOnlyList<LspTextEdit> Edits)> inXaml, Words? unfollowed) = symbol is not null
-            ? await context.Languages.Xaml.CodeRenameAsync(symbol, own, asked) : ([], null);
+            ? await context.Languages.Xaml.CodeRenameAsync(symbol, own, asked, patience) : ([], null);
         if (unfollowed is not null)
         {
             return RefactorOutcome.Refused(Refusals.NotApplied(Renaming, unfollowed));

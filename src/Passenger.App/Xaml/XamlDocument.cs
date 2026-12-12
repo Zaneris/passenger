@@ -169,13 +169,12 @@ public sealed class XamlDocument : IDisposable
         return new XamlFile(path, tree, project.With(XamlFileSummary.Of(path, tree, project.ResolveSource))) { Variant = variant };
     }
 
+    /// <summary>What work waiting on its project's types says while they are still read; null once they are.</summary>
+    public Words? Reading => Loading.Loaded.IsCompleted ? null : XamlWords.ReadingTypes(Words.Verbatim(Path.GetFileNameWithoutExtension(Loading.ProjectPath)));
+
     /// <summary>What completion offers at a caret, for the text as it stands.</summary>
     public async Task<XamlCompletionList?> CompleteAsync(int caret, CancellationToken cancel)
     {
-        if (!Loading.Loaded.IsCompleted)
-        {
-            service.Say(XamlWords.ReadingTypes(Words.Verbatim(Path.GetFileNameWithoutExtension(Loading.ProjectPath))));
-        }
         XamlFile? file = await FileAsync();
         cancel.ThrowIfCancellationRequested();
         return file is null ? null : await BackgroundWork.Run(() => XamlCompletion.At(file, caret), cancel);

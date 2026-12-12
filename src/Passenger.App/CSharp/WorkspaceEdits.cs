@@ -746,14 +746,19 @@ public sealed class Patience
     private readonly List<string> behind = [];
     private readonly HashSet<string> awaited = new(StringComparer.Ordinal);
     private readonly Action<Words?> waiting;
+    private readonly Action<Words?> stages;
     private readonly Func<RoslynSession?> session;
     private Held? held;
 
-    private Patience(Action<Words?> waiting, Func<RoslynSession?> session)
+    private Patience(Action<Words?> waiting, Action<Words?> stages, Func<RoslynSession?> session)
     {
         this.waiting = waiting;
+        this.stages = stages;
         this.session = session;
     }
+
+    /// <summary>Says a stage of the command's own work as it goes (a project's XAML read for it), null once it is past.</summary>
+    public void Say(Words? stage) => stages(stage);
 
     /// <summary>The attempt's answer, the attempt made again each time it threw for files the server had yet to read, once
     /// it has read them, <paramref name="waiting"/> told what it waits for meanwhile and null once it waits no more. Each
@@ -767,11 +772,11 @@ public sealed class Patience
     /// <summary>As <see cref="RunAsync{T}(CommandHistory, Func{RoslynSession?}, Func{Patience, Task{T}}, Action{Words?}, CancellationToken)"/>,
     /// the attempt also made again when its answer is one it <paramref name="refused"/> for such files. An attempt changes
     /// nothing before its edit is found fit, so another is as the first; its refusal once the time is spent says what it
-    /// waited for.</summary>
+    /// waited for. The command's own stages go to <paramref name="stages"/> where given, else to <paramref name="waiting"/>.</summary>
     public static async Task<T> RunAsync<T>(CommandHistory writes, Func<RoslynSession?> server, Func<Patience, Task<T>> attempt, Func<T, bool> refused,
-        Action<Words?> waiting, CancellationToken cancel)
+        Action<Words?> waiting, CancellationToken cancel, Action<Words?>? stages = null)
     {
-        Patience patience = new(waiting, server);
+        Patience patience = new(waiting, stages ?? waiting, server);
         try
         {
             while (true)
