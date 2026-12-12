@@ -95,7 +95,7 @@ internal sealed class ChosenFrameworksHandler(LspWorkspaceManager workspaces, Ls
             : await base.GetOrderedDiagnosticSourcesAsync(diagnosticsParams, requestDiagnosticCategory, context, cancellationToken).ConfigureAwait(false);
 
     /// <summary>The sources of Roslyn's own provider of solution-wide analysis (WorkspaceDocumentsAndProjectDiagnosticSourceProvider),
-    /// in its order, over every project but the frameworks not chosen.</summary>
+    /// in its order, over every project but the frameworks not chosen, each analysed as a build analyses it (<see cref="AsBuilt"/>).</summary>
     private async Task<ImmutableArray<IDiagnosticSource>> AnalysedAsync(RequestContext context, Dictionary<string, string> frameworks, CancellationToken cancel)
     {
         Solution solution = await context.GetRequiredSolutionAsync(cancel).ConfigureAwait(false);
@@ -114,11 +114,9 @@ internal sealed class ChosenFrameworksHandler(LspWorkspaceManager workspaces, Ls
                 .Concat(await project.GetSourceGeneratedDocumentsAsync(cancel).ConfigureAwait(false));
             foreach (TextDocument document in documents.Where(d => !WorkspaceDiagnosticSourceHelpers.ShouldSkipDocument(context, d)))
             {
-                found.Add(full ? AbstractWorkspaceDocumentDiagnosticSource.CreateForFullSolutionAnalysisDiagnostics(document, filter)
-                    : AbstractWorkspaceDocumentDiagnosticSource.CreateForCodeAnalysisDiagnostics(document, codeAnalysis));
+                found.Add(full ? AsBuilt.ForDocument(document, filter) : AbstractWorkspaceDocumentDiagnosticSource.CreateForCodeAnalysisDiagnostics(document, codeAnalysis));
             }
-            found.Add(full ? AbstractProjectDiagnosticSource.CreateForFullSolutionAnalysisDiagnostics(project, filter)
-                : AbstractProjectDiagnosticSource.CreateForCodeAnalysisDiagnostics(project, codeAnalysis));
+            found.Add(full ? AsBuilt.ForProject(project, filter) : AbstractProjectDiagnosticSource.CreateForCodeAnalysisDiagnostics(project, codeAnalysis));
         }
         return found.ToImmutable();
     }

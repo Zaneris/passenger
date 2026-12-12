@@ -540,6 +540,18 @@
       "version": "5.13.0-1.26514.10"
     },
     {
+      "item": "dotnet/roslyn#86817",
+      "for": "closed files analysed only at a build's severities, code-style suggestions left to open files (AsBuilt)",
+      "package": "roslyn-language-server.osx-arm64",
+      "version": "5.13.0-1.26514.10"
+    },
+    {
+      "item": "dotnet/roslyn#76154",
+      "for": "closed files analysed only at a build's severities, code-style suggestions left to open files (AsBuilt)",
+      "package": "roslyn-language-server.osx-arm64",
+      "version": "5.13.0-1.26514.10"
+    },
+    {
       "item": "dotnet/maui#41678",
       "for": "a C# 14 extension property set in XAML made again by the page's Hot Reload (GeneratedMarkup.UnpatchedAsync)"
     },

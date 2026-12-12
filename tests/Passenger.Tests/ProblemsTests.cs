@@ -38,6 +38,7 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         Flow.StepApart("turned on while the server starts, it lists the error of a file nobody opened", () => new ProblemsTests(project), t => t.Solution_wide_analysis_turned_on_while_the_server_starts_lists_the_error_of_a_file_nobody_opened());
         Flow.StepApart("turned off, it narrows the running server's scope to its own", () => new ProblemsTests(project), t => t.Solution_wide_analysis_turned_off_narrows_the_running_servers_scope_to_its_own());
         Flow.StepApart("its first round ends once the server has analysed every source, though its answer waits", () => new ProblemsTests(project), t => t.The_first_round_ends_once_the_server_has_analysed_every_source_though_its_answer_waits());
+        Flow.StepApart("closed files are analysed as a build analyses them: a suggestion left out, listed where .editorconfig raises it to a warning", () => new ProblemsTests(project), t => t.Closed_files_are_analysed_as_a_build_leaving_out_a_suggestion_and_listing_it_where_editorconfig_raises_it_to_a_warning());
         Flow.StepApart("it goes on following edits after the server refuses a pull", () => new ProblemsTests(project), t => t.Solution_wide_analysis_goes_on_following_edits_after_the_server_refuses_a_pull());
         Flow.StepApart("keys typed in a burst have it ask the server again once typing pauses", () => new ProblemsTests(project), t => t.Keys_typed_in_a_burst_have_solution_wide_analysis_ask_the_server_again_once_typing_pauses());
         Flow.StepApart("a kept server loading its project again between windows has its builds from the next window, which lists a new file's error", () => new ProblemsTests(project), t => t.A_kept_server_loading_its_project_again_between_windows_has_its_builds_from_the_next_window_which_lists_a_new_files_error());
@@ -323,6 +324,36 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         Ui.PumpUntil(() => pulls.All(p => p.IsCompleted), "both files' diagnostics");
         Assert.True(pulls.All(p => p.IsCompletedSuccessfully) && asked.IsCompleted,
             $"Both files' diagnostics were to be answered once the first's turn ended, the other's project-wide part asked then: {string.Join(", ", pulls.Select(p => p.Status))}, the other asked: {asked.IsCompleted}");
+        window.Close();
+    }
+
+    /// <summary>Files no tab holds are analysed as a build analyses them: a code-style rule left at a suggestion is not run
+    /// over them, where checking each local function of a large top-level program held a core for minutes (#3005), and is
+    /// listed as a warning where the folder's .editorconfig raises it, by the rule's own severity or by its option's.</summary>
+    private void Closed_files_are_analysed_as_a_build_leaving_out_a_suggestion_and_listing_it_where_editorconfig_raises_it_to_a_warning()
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("as-built-"));
+        TestFolders.Write(folder, "Sample.csproj", TestProjects.Console());
+        TestFolders.Write(folder, "Program.cs", "class Program\n{\n    static void Main()\n    {\n    }\n}\n");
+        TestFolders.Write(folder, "Bad.cs", "class Bad\n{\n    public int Count = \"none\";\n}\n");
+        foreach (string place in new[] { "Plain", "ByRule", "ByOption" })
+        {
+            TestFolders.Write(folder, $"{place}/Statics.cs", $"static class {place}\n{{\n    public static int Six()\n    {{\n        return Twice(3);\n\n        int Twice(int value) => value * 2;\n    }}\n}}\n");
+        }
+        TestFolders.Write(folder, "ByRule/.editorconfig", "[*.cs]\ndotnet_diagnostic.IDE0062.severity = warning\n");
+        TestFolders.Write(folder, "ByOption/.editorconfig", "[*.cs]\ncsharp_prefer_static_local_function = true:warning\n");
+        Restore.Run(folder);
+        MainWindow window = Ui.OpenFolder(folder);
+        window.OpenFile("Program.cs");
+        ProblemsModel problems = window.BottomPanel.Problems;
+        AnalyseSolution(window);
+        Passenger.App.CSharp.CSharpService service = window.CSharpService!;
+        Ui.WaitFor(() => !service.IsAnalysing && problems.SolutionProblems?.Any(p => p.Code == "CS0029") == true, "the first round of solution-wide analysis",
+            TimeSpan.FromMinutes(2));
+        string[] listed = [.. problems.SolutionProblems!.Where(p => p.Code == "IDE0062").Select(p => $"{Path.GetFileName(Path.GetDirectoryName(p.Path))} {p.Severity}").Order(StringComparer.Ordinal)];
+        Assert.True(listed.SequenceEqual(["ByOption Warning", "ByRule Warning"], StringComparer.Ordinal),
+            $"Solution-wide analysis listed IDE0062 (make local function static) as [{string.Join(", ", listed)}], where a build leaves the plain suggestion out "
+            + "and warns where the folder's .editorconfig raises it, by the rule's severity and by its option's");
         window.Close();
     }
 
