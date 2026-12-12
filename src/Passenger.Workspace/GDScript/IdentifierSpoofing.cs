@@ -4,7 +4,7 @@ using Passenger.Core;
 
 namespace Passenger.Workspace.GDScript;
 
-/// <summary>Whether an identifier is one Godot warns of as confusable (CONFUSABLE_IDENTIFIER): a port of ICU 78.3's
+/// <summary>Whether an identifier is one Godot warns of as confusable (CONFUSABLE_IDENTIFIER): a port of ICU 79.1's
 /// uspoof_check (<c>i18n/uspoof.cpp</c>'s checkImpl and <c>uspoof_impl.cpp</c>'s script sets, restriction level, numerics
 /// and hidden overlay; Unicode License V3) as Godot's TextServerAdvanced::spoof_check sets it up: characters limited to
 /// Unicode's allowed ones, at most moderately restrictive in its scripts, digits of one system, no nonspacing mark twice
