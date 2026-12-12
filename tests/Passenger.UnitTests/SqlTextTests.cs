@@ -261,6 +261,12 @@ public sealed class SqlTextTests
                 {"query_block": {"select_id": 1, "cost_info": {"query_cost": "0.55"}, "table": {"table_name": "products", "access_type": "ALL", "rows_examined_per_scan": 3,
                   "cost_info": {"read_cost": "0.25", "eval_cost": "0.30", "prefix_cost": "0.55"}}}}
                 """), ["query block", "full scan"], "full scan on products"),
+            ("MySQL 9's second JSON format, each iterator's inputs under it, a table's access and a step's operation", () => SqlPlans.FromMySql("""
+                {"query_plan": {"operation": "Sort: p.`name`", "access_type": "sort", "estimated_rows": 2.0, "estimated_total_cost": 0.45, "inputs": [
+                  {"operation": "Filter: (p.price > 1.00)", "access_type": "filter", "condition": "(p.price > 1.00)", "estimated_rows": 2.0, "estimated_total_cost": 0.45,
+                   "inputs": [{"alias": "p", "operation": "Table scan on p", "table_name": "products", "access_type": "table", "estimated_rows": 2.0,
+                     "estimated_total_cost": 0.45}]}]}, "query_type": "select", "json_schema_version": "2.0"}
+                """), ["Sort", "Filter", "full scan"], "full scan on products p"),
             ("SQL Server's showplan, each RelOp under the nearest above it", () => SqlPlans.FromSqlServer("""
                 <ShowPlanXML xmlns="http://schemas.microsoft.com/sqlserver/2004/07/showplan"><BatchSequence><Batch><Statements><StmtSimple StatementType="SELECT">
                 <QueryPlan><RelOp PhysicalOp="Nested Loops" LogicalOp="Inner Join" EstimateRows="1" EstimatedTotalSubtreeCost="0.0066"><NestedLoops>

@@ -97,11 +97,38 @@ public static class SqlPlans
     }
 
     /// <summary>MySQL's and MariaDB's plan: each query block, the tables it reads (their access, rows and cost) and the
-    /// operations over them (a nested loop, an ordering, a grouping, a subquery).</summary>
+    /// operations over them (a nested loop, an ordering, a grouping, a subquery); or, in the second JSON format MySQL 9
+    /// writes by default, its iterators' tree.</summary>
     public static PlanStep FromMySql(string json)
     {
         using JsonDocument read = JsonDocument.Parse(json);
+        if (JsonMembers.Value(read.RootElement, "query_plan") is { ValueKind: JsonValueKind.Object } iterators)
+        {
+            return Iterator(iterators);
+        }
         return MySql("query_block", JsonMembers.Value(read.RootElement, "query_block") ?? read.RootElement);
+
+        // An iterator: a table's access, else MySQL's operation before its details, the iterators it reads under it.
+        static PlanStep Iterator(JsonElement step)
+        {
+            string table = Text(step, "table_name");
+            string alias = Text(step, "alias");
+            string operation = Text(step, "operation");
+            IReadOnlyList<PlanPart> detail = PlanPart.Of(new PlanPart(PlanPartKind.On, alias.Length > 0 && alias != table ? table + " " + alias : table),
+                new PlanPart(PlanPartKind.Using, Text(step, "index_name")), new PlanPart(PlanPartKind.Filter, Text(step, "condition")));
+            Words said = table.Length > 0 ? Text(step, "access_type") switch
+                {
+                    "table" => DatabaseWords.PlanFullScan,
+                    "index" => DatabaseWords.PlanIndexScan,
+                    "index_range_scan" => DatabaseWords.PlanRangeScan,
+                    "index_lookup" => DatabaseWords.PlanKeyLookup,
+                    _ => Words.Verbatim(operation),
+                }
+                : Words.Verbatim(operation.IndexOf(": ", StringComparison.Ordinal) is var colon and > 0 ? operation[..colon] : operation);
+            List<PlanStep> steps = JsonMembers.Value(step, "inputs") is { ValueKind: JsonValueKind.Array } inputs
+                ? [.. inputs.EnumerateArray().Where(i => i.ValueKind == JsonValueKind.Object).Select(Iterator)] : [];
+            return new PlanStep(said, detail, Number(step, "estimated_total_cost"), Number(step, "estimated_rows"), steps);
+        }
 
         static PlanStep MySql(string name, JsonElement step)
         {
