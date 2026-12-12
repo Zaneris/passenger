@@ -517,6 +517,10 @@ The databases its files name</value>
     <value>No program in the {window, select, run {Run} debug {Debug} other {Profiler}} window said it needs a terminal</value>
     <comment>Run or Debug in the Terminal asked for while no program the window's console holds said it needs one.</comment>
   </data>
+  <data name="NetFrameworkNotDebugged" xml:space="preserve">
+    <value>{name} runs on .NET Framework ({framework}), which Passenger builds, runs and tests but does not debug: its debugger and tools need .NET (CoreCLR)</value>
+    <comment>Debug, Attach, Profile, Hot Reload, recording or an app's inspector asked of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's.</comment>
+  </data>
   <data name="ScriptOnlyRuns" xml:space="preserve">
     <value>{name} runs a package.json script with its package manager, which Run starts: Passenger debugs and profiles .NET programs</value>
     <comment>Debug or Profile asked of a configuration running a Node package's script, which Run alone starts.</comment>

@@ -162,6 +162,96 @@
       "line": "5"
     },
     {
+      "pin": "nuget:Microsoft.TestPlatform.ObjectModel (NetFrameworkTestObjectModelVersion)",
+      "why": "the object model xunit.runner.visualstudio 4.0.2 names at .NET Framework, for NetFrameworkTests' net48 tests",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:xunit (XunitTwoVersion)",
+        "newest": "2.9.3"
+      }
+    },
+    {
+      "pin": "nuget:System.Buffers (NetFrameworkBuffersVersion)",
+      "why": "what a net48 test project of NUnit 4.4.0 and its 5.x adapter resolves at .NET Framework, for NetFrameworkTests",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:NUnit3TestAdapter (NUnitFourAdapterVersion)",
+        "newest": "5.2.0"
+      }
+    },
+    {
+      "pin": "nuget:System.Collections.Immutable (NetFrameworkImmutableVersion)",
+      "why": "what a net48 test project of NUnit 4.4.0 and its 5.x adapter resolves at .NET Framework, for NetFrameworkTests",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:NUnit3TestAdapter (NUnitFourAdapterVersion)",
+        "newest": "5.2.0"
+      }
+    },
+    {
+      "pin": "nuget:System.Diagnostics.DiagnosticSource (NetFrameworkDiagnosticSourceVersion)",
+      "why": "what a net48 test project of NUnit 4.4.0 and its 5.x adapter resolves at .NET Framework, for NetFrameworkTests",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:NUnit3TestAdapter (NUnitFourAdapterVersion)",
+        "newest": "5.2.0"
+      }
+    },
+    {
+      "pin": "nuget:System.Memory (NetFrameworkMemoryVersion)",
+      "why": "what a net48 test project of NUnit 4.4.0 and its 5.x adapter resolves at .NET Framework, for NetFrameworkTests",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:NUnit3TestAdapter (NUnitFourAdapterVersion)",
+        "newest": "5.2.0"
+      }
+    },
+    {
+      "pin": "nuget:System.Numerics.Vectors (NetFrameworkVectorsVersion)",
+      "why": "what a net48 test project of NUnit 4.4.0 and its 5.x adapter resolves at .NET Framework, for NetFrameworkTests",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:NUnit3TestAdapter (NUnitFourAdapterVersion)",
+        "newest": "5.2.0"
+      }
+    },
+    {
+      "pin": "nuget:System.Reflection.Metadata (NetFrameworkMetadataVersion)",
+      "why": "what a net48 test project of NUnit 4.4.0 and its 5.x adapter resolves at .NET Framework, for NetFrameworkTests",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:NUnit3TestAdapter (NUnitFourAdapterVersion)",
+        "newest": "5.2.0"
+      }
+    },
+    {
+      "pin": "nuget:System.Runtime.CompilerServices.Unsafe (NetFrameworkUnsafeVersion)",
+      "why": "what a net48 test project of NUnit 4.4.0 and its 5.x adapter resolves at .NET Framework, for NetFrameworkTests",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:NUnit3TestAdapter (NUnitFourAdapterVersion)",
+        "newest": "5.2.0"
+      }
+    },
+    {
+      "pin": "nuget:System.Threading.Tasks.Extensions (NetFrameworkTaskExtensionsVersion)",
+      "why": "what a net48 test project of NUnit 4.4.0 and its 5.x adapter resolves at .NET Framework, for NetFrameworkTests",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:NUnit3TestAdapter (NUnitFourAdapterVersion)",
+        "newest": "5.2.0"
+      }
+    },
+    {
+      "pin": "nuget:System.ValueTuple (NetFrameworkValueTupleVersion)",
+      "why": "what a net48 test project of NUnit 4.4.0 and its 5.x adapter resolves at .NET Framework, for NetFrameworkTests",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:NUnit3TestAdapter (NUnitFourAdapterVersion)",
+        "newest": "5.2.0"
+      }
+    },
+    {
       "pin": "nuget:Microsoft.Testing.Platform (NUnitFourPlatformVersion)",
       "why": "the Testing Platform NUnit3TestAdapter 5.2.0 names",
       "reasoned": "2026-12-12",

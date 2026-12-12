@@ -320,9 +320,9 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
     /// one this build of Passenger carries an inspector for: an Avalonia app (<see cref="DesktopPrograms.AvaloniaAssembly"/>
     /// beside it), or, with <paramref name="wpf"/>, on Windows a WPF app (a WindowsDesktop app's assembly that references
     /// WPF's), else on Windows a WinUI or Windows Forms app; null for any other program, one taking Avalonia.Base alone too,
-    /// or one its start goes past hooks for.</summary>
+    /// one on .NET Framework, or one its start goes past hooks for.</summary>
     public static (string File, LiveAppKind Kind)? Inspected(LaunchPlan plan, bool wpf = true) =>
-        plan.DesktopApp() is not { PastHooks: null, File: var started } ? null
+        plan.DesktopApp() is not { PastHooks: null, File: var started } || Run.BuildRunController.NotDebugged(plan, plan.Name) is not null ? null
         : DesktopPrograms.BesideAvalonia(started) && File.Exists(InspectorPath) ? (started, LiveAppKind.Avalonia)
         : wpf && OperatingSystem.IsWindows() && File.Exists(WpfInspectorPath) && IsWpf(started) ? (started, LiveAppKind.Wpf)
         : OperatingSystem.IsWindows() && DesktopPrograms.BesideWinUI(started) && WinUIInspectorPath(plan.Program) is { } winui && File.Exists(winui) ? (started, LiveAppKind.WinUI)
