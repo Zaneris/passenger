@@ -59,6 +59,58 @@ public sealed class GodotExportTests
             A_csharp_games_export_godots_editor_would_build_none_of_is_refused_in_the_dialog_as_it_opens);
     }
 
+    /// <summary>The Export dialog of a game where Settings names a Godot that is not there says why it cannot export and offers
+    /// Install Godot… in place of Install Templates…, which asks Install Godot's question; answered Cancel, the dialog reads
+    /// the Godot again and says why as before. Needs no Godot.</summary>
+    [AvaloniaFact]
+    public async Task Export_with_no_godot_there_offers_install_godot_in_the_dialog()
+    {
+        (OSPlatform system, Architecture processor) = GodotInstall.ThisSystem();
+        string name = $"Godot_v4.8-stable{GodotInstall.ArchiveEndings(system, processor)[0]}";
+        await using StandInHttp feed = new(async exchange =>
+        {
+            await (exchange.Path == "/latest/download/SHA512-SUMS.txt" ? exchange.ReplyAsync(200, "text/plain", $"{new string('a', 128)}  {name}\n")
+                : exchange.ReplyAsync(404, "text/plain", "not here"));
+        });
+        Environment.SetEnvironmentVariable(GodotInstall.Variable, feed.Root + "/");
+        (string folder, IReadOnlyDictionary<string, string> homes) = Game();
+        MainWindow window = Open(folder, homes);
+        try
+        {
+            string missing = Path.Combine(TestFolders.Create("godot-missing-"), "Godot");
+            window.ApplySettings(window.Settings with { GodotExecutable = missing });
+            List<string> asked = [];
+            window.Confirm = (title, text, yes) =>
+            {
+                asked.Add($"{title}: {text} [{yes}]");
+                return Task.FromResult(false);
+            };
+            Assert.Null(window.Actions.Run(AppActions.Publish)?.Shown);
+            GodotExportDialog dialog = Asked(window);
+            string? why = dialog.Problem;
+            Assert.True(why?.Contains(missing, StringComparison.Ordinal) == true, $"The Export dialog was to say no Godot is at {missing}: {why}");
+            Button[] buttons = [.. dialog.GetVisualDescendants().OfType<Button>().Where(b => b.IsVisible)];
+            Assert.DoesNotContain(buttons, b => b.Content as string == GodotExportDialog.InstallWords);
+            Ui.ClickButton(dialog, "Install Godot…");
+            Ui.WaitFor(() => asked.Count > 0 && dialog.IsRead, () => $"Install Godot's question, then the dialog reading the Godot again ({window.Status})", TimeSpan.FromMinutes(1));
+            Assert.True(asked is [{ } question] && question.StartsWith("Install Godot 4.8?: ", StringComparison.Ordinal),
+                $"Install Godot… was to ask Install Godot's question; asked: {string.Join(" | ", asked)}");
+            Assert.Equal(why, dialog.Problem);
+            Assert.Equal(missing, window.Settings.GodotExecutable);
+            dialog.Close();
+        }
+        finally
+        {
+            window.Close();
+            Environment.SetEnvironmentVariable(GodotInstall.Variable, "http://127.0.0.1:9/");
+            string home = Path.Combine(folder, "..", Path.GetFileName(folder) + "-home");
+            if (Directory.Exists(home))
+            {
+                Directory.Delete(home, recursive: true);
+            }
+        }
+    }
+
     private void Templates_installed_from_an_archive_through_the_dialog_let_Export_write_the_game_where_the_preset_says()
     {
         Assert.SkipWhen(Godot is null || Godot.WhyNotScripts is not null, Skipped);

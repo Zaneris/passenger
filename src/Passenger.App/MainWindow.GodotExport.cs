@@ -114,7 +114,7 @@ public partial class MainWindow
         asking?.Close();
         string name = GodotProject.Read(folder)?.Name ?? Path.GetFileName(folder);
         GodotExportDialog dialog = new(folder, name, GodotExports.ReadIn(folder), preset, () => ExportGodotAsync(folder),
-            presets => InstallGodotTemplatesAsync(folder, presets), Browse);
+            presets => InstallGodotTemplatesAsync(folder, presets), () => InstalledAsync(AppActions.InstallGodot, Context()), Browse);
         GodotExportDialog = dialog;
         LastPublish = null;
         dialog.Closed += (_, _) =>
@@ -149,11 +149,11 @@ public partial class MainWindow
         {
             if (GodotLaunch.Found(setting) is not { } found)
             {
-                return new GodotExportGodot(null, null, GodotWording.CannotExport(GodotLaunch.NoGodot));
+                return new GodotExportGodot(null, null, Refusals.Mended(GodotWording.CannotExport(GodotLaunch.NoGodot), AppActions.InstallGodot));
             }
             if ((scripts ? found.WhyNotScripts : found.WhyNot) is { } why)
             {
-                return new GodotExportGodot(null, null, GodotWording.CannotExport(why));
+                return new GodotExportGodot(null, null, Refusals.Mended(GodotWording.CannotExport(why), AppActions.InstallGodot));
             }
             if (await GodotExecutables.AnswerAsync(found) is not { } answer || GodotExports.TemplatesVersion(answer) is not { } version)
             {
