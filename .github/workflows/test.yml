@@ -449,7 +449,7 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/godot.zip
-          key: godot-4.7.2-${{ runner.os }}
+          key: godot-4.8-${{ runner.os }}-${{ runner.arch }}
 
       - name: Godot
         id: godot
@@ -465,14 +465,20 @@ jobs:
             python=python ZIP=$(cygpath -m "$ZIP") FOLDER=$(cygpath -m "$FOLDER")
           fi
           case "$RUNNER_OS" in
-            Linux) file=Godot_v4.7.2-stable_mono_linux_x86_64.zip program='*/Godot_v*_mono_linux.x86_64'
-              sum=1855960b27ee3ef5e66e5e228cced69d55637b24334a7411162687dcd077d8f9f645348cdb8eae984bec8135d49ed855a1e3a16476786b8bce60774fd8402d13 ;;
-            Windows) file=Godot_v4.7.2-stable_mono_win64.zip program='*/Godot_v*_mono_win64.exe'
-              sum=79229fd112b0c9cbeab82363a4ef7be18ea70f1caf86bf912789335b136fbe7e01db0053a33461438c5da1c680c17bbb10040bd09bedc51221cd4423d0367757 ;;
-            macOS) file=Godot_v4.7.2-stable_mono_macos.universal.zip program='*.app'
-              sum=0862c53d7158c7a67f745e2e46f90b68cf5343cbe8b95d6d4333c469e42ca104af9c121d1746a50e5d221a99d09d82ef7016495f8e0d09255842884ed0502795 ;;
+            Linux) file=Godot_v4.8-stable_mono_linux_x86_64.zip program='*/Godot_v*_mono_linux.x86_64'
+              sum=1f1c74707951bb597000bdeaabf5b2ce3df30db558abb5c6a8acd626893bd2cce17b53bca544e1f5ef7431e24670195220e77c236cf4c6eb84e07b0dd337ca6c ;;
+            Windows) file=Godot_v4.8-stable_mono_win64.zip program='*/Godot_v*_mono_win64.exe'
+              sum=949d5e8cb5c6e59d6c62ba925e41eb944500a11f5bf3f1959bfc6adf7b416b61229814de9a9ab6f834f40db6324c7a7dd76c16bdd631a7829d1e128c234fca79 ;;
+            macOS) if [ "$RUNNER_ARCH" = X64 ]; then
+                file=Godot_v4.8-stable_mono_macos.x86_64.zip
+                sum=8ccd66d914261b497b1c8d763cac8e622ff9acf8731c470d6160e2c56c8b960449df8b710374200084f2cfd4424c1f63d87183e7919709c2a4df825a7e48c496
+              else
+                file=Godot_v4.8-stable_mono_macos.arm64.zip
+                sum=bc0f45b37ae5ba971d2d679f6094801ed7dce044e8fe83d09079fc2d4ab5b0263a22b642e5a55c57ba5922b18028d0e52f60c13b9355bbcd8de11cf65961ef11
+              fi
+              program='*.app' ;;
           esac
-          [ -f "$ZIP" ] || curl -fsSL --retry 3 -o "$ZIP" "https://github.com/godotengine/godot/releases/download/4.7.2-stable/$file"
+          [ -f "$ZIP" ] || curl -fsSL --retry 3 -o "$ZIP" "https://github.com/godotengine/godot/releases/download/4.8-stable/$file"
           "$python" -I -c 'import hashlib, sys; seen = hashlib.sha512(open(sys.argv[1], "rb").read()).hexdigest(); sys.exit(None if seen == sys.argv[2] else f"{sys.argv[3]} has the SHA-512 {seen}, not the release one")' "$ZIP" "$sum" "$file"
           echo "saved=true" >> "$GITHUB_OUTPUT"
           # ditto keeps the app bundle as signed; Python reads a zip the same on Linux and Windows.

@@ -343,7 +343,7 @@ needs:
 - **Node.js**, or **Bun** for a folder that uses it, for JavaScript, TypeScript, HTML, CSS, JSON,
   Dockerfiles and YAML; C#, XAML, GDScript and shaders do without them;
 - for Godot games, **Godot 4** (its .NET build for C#), found from `GODOT`, the PATH or your applications, or named in
-  Settings | Languages and Frameworks | Godot; Passenger is tested on Godot 4.7 and 4.8's betas;
+  Settings | Languages and Frameworks | Godot; Passenger is tested on Godot 4.7 and 4.8;
 - for Blazor's WebAssembly debugging, **Chrome, Edge or another Chromium browser**;
 - for containers, **a container engine running Linux containers** (Docker Desktop, Colima, OrbStack, Rancher Desktop,
   Podman or a remote engine).
