@@ -1742,19 +1742,19 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger a besoin de :</target>
         <note>index: p 132</note>
       </trans-unit>
-      <trans-unit id="f55826d69fa5">
-        <source>&lt;strong&gt;A &lt;a href="https://dotnet.microsoft.com/download"&gt;.NET SDK&lt;/a&gt; for the projects you open, .NET 8 or later.&lt;/strong&gt; It builds and runs them with it; without one, it names the one that is missing. Its own language server, project host and debugger run on the .NET it carries, whatever the machine has.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Un &lt;a href="https://dotnet.microsoft.com/download"&gt;SDK .NET&lt;/a&gt; pour les projets que vous ouvrez, .NET 8 ou ultérieur.&lt;/strong&gt; Il les génère et les exécute avec lui ; s’il n’y en a pas, il nomme celui qui manque. Son propre serveur de langage, son hôte de projets et son débogueur tournent sur le .NET qu’il embarque, quel que soit celui de la machine.</target>
+      <trans-unit id="287131e9825c">
+        <source>&lt;strong&gt;A .NET SDK for the projects you open, .NET 8 or later.&lt;/strong&gt; It builds and runs them with it; without one, it names the one that is missing. Its own language server, project host and debugger run on the .NET it carries, whatever the machine has.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Un SDK .NET pour les projets que vous ouvrez, .NET 8 ou ultérieur.&lt;/strong&gt; Il les génère et les exécute avec lui ; s’il n’y en a pas, il nomme celui qui manque. Son propre serveur de langage, son hôte de projets et son débogueur tournent sur le .NET qu’il embarque, quel que soit celui de la machine.</target>
         <note>index: li 1</note>
       </trans-unit>
-      <trans-unit id="897e68b4c3d4">
-        <source>&lt;strong&gt;&lt;a href="https://git-scm.com/downloads"&gt;Git&lt;/a&gt;&lt;/strong&gt;, for version control.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;&lt;a href="https://git-scm.com/downloads"&gt;Git&lt;/a&gt;&lt;/strong&gt;, pour la gestion de versions.</target>
+      <trans-unit id="ea64683cc393">
+        <source>&lt;strong&gt;Git&lt;/strong&gt;, for version control.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Git&lt;/strong&gt;, pour la gestion de versions.</target>
         <note>index: li 2</note>
       </trans-unit>
-      <trans-unit id="f7793d50fb46">
-        <source>&lt;strong&gt;&lt;a href="https://nodejs.org/"&gt;Node.js&lt;/a&gt;&lt;/strong&gt;, or &lt;a href="https://bun.sh/"&gt;Bun&lt;/a&gt; for a folder that uses it, for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML: Node.js 22.22.2 or later for TypeScript, 22.15 or later for YAML. C#, XAML, GDScript and shaders do without them.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;&lt;a href="https://nodejs.org/"&gt;Node.js&lt;/a&gt;&lt;/strong&gt;, ou &lt;a href="https://bun.sh/"&gt;Bun&lt;/a&gt; pour un dossier qui l’utilise, pour JavaScript, TypeScript, HTML, CSS, JSON, les Dockerfiles et YAML : Node.js 22.22.2 ou ultérieur pour TypeScript, 22.15 ou ultérieur pour YAML. C#, XAML, GDScript et les shaders s’en passent.</target>
+      <trans-unit id="63b3f6b584cb">
+        <source>&lt;strong&gt;Node.js&lt;/strong&gt;, or Bun for a folder that uses it, for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML: Node.js 22.22.2 or later for TypeScript, 22.15 or later for YAML. C#, XAML, GDScript and shaders do without them.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Node.js&lt;/strong&gt;, ou Bun pour un dossier qui l’utilise, pour JavaScript, TypeScript, HTML, CSS, JSON, les Dockerfiles et YAML : Node.js 22.22.2 ou ultérieur pour TypeScript, 22.15 ou ultérieur pour YAML. C#, XAML, GDScript et les shaders s’en passent.</target>
         <note>index: li 3</note>
       </trans-unit>
       <trans-unit id="cc348cff5062">
@@ -4137,9 +4137,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Une machine 64 bits Intel ou Arm avec un bureau, et :</target>
         <note>linux: p 2</note>
       </trans-unit>
-      <trans-unit id="3de74c6de81a">
-        <source>&lt;strong&gt;A .NET SDK for the projects you open, .NET 8 or later&lt;/strong&gt;, from &lt;a href="https://learn.microsoft.com/dotnet/core/install/linux"&gt;Microsoft's Linux packages or install script&lt;/a&gt;, with &lt;code&gt;dotnet&lt;/code&gt; on your PATH (or &lt;code&gt;DOTNET_ROOT&lt;/code&gt; naming its folder). Passenger builds and runs your projects with it, and without one names the one that is missing. Its own language server, project host and debugger run on the .NET it carries.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Un SDK .NET pour les projets que vous ouvrez, .NET 8 ou ultérieur&lt;/strong&gt;, depuis &lt;a href="https://learn.microsoft.com/dotnet/core/install/linux"&gt;les packages Linux ou le script d’installation de Microsoft&lt;/a&gt;, avec &lt;code&gt;dotnet&lt;/code&gt; dans votre PATH (ou &lt;code&gt;DOTNET_ROOT&lt;/code&gt; nommant son dossier). Passenger génère et exécute vos projets avec lui, et s’il n’y en a pas, nomme celui qui manque. Son propre serveur de langage, son hôte de projets et son débogueur tournent sur le .NET qu’il embarque.</target>
+      <trans-unit id="a6a7cb1ddf69">
+        <source>&lt;strong&gt;A .NET SDK for the projects you open, .NET 8 or later&lt;/strong&gt;, from Microsoft's Linux packages or install script, with &lt;code&gt;dotnet&lt;/code&gt; on your PATH (or &lt;code&gt;DOTNET_ROOT&lt;/code&gt; naming its folder). Passenger builds and runs your projects with it, and without one names the one that is missing. Its own language server, project host and debugger run on the .NET it carries.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Un SDK .NET pour les projets que vous ouvrez, .NET 8 ou ultérieur&lt;/strong&gt;, depuis les packages Linux ou le script d’installation de Microsoft, avec &lt;code&gt;dotnet&lt;/code&gt; dans votre PATH (ou &lt;code&gt;DOTNET_ROOT&lt;/code&gt; nommant son dossier). Passenger génère et exécute vos projets avec lui, et s’il n’y en a pas, nomme celui qui manque. Son propre serveur de langage, son hôte de projets et son débogueur tournent sur le .NET qu’il embarque.</target>
         <note>linux: li 1</note>
       </trans-unit>
       <trans-unit id="a719c6853982">
@@ -4147,9 +4147,9 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Git&lt;/strong&gt;, les bibliothèques X11 et fontconfig, et une police, ce que la plupart des bureaux ont déjà. Passenger embarque ses propres polices, Inter pour la fenêtre et JetBrains Mono pour le code, et dessine les caractères qui leur manquent (autres écritures, nombreux symboles, emoji) avec les polices que liste fontconfig. Sur un bureau Wayland, Passenger passe par XWayland.</target>
         <note>linux: li 2</note>
       </trans-unit>
-      <trans-unit id="c98b13f1cda4">
-        <source>&lt;strong&gt;Node.js&lt;/strong&gt;, or &lt;a href="https://bun.sh/"&gt;Bun&lt;/a&gt; for a folder that uses it, only for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML (22.22.2 or later for TypeScript, 22.15 or later for YAML). Your distribution's package may be older; &lt;a href="https://nodejs.org/en/download"&gt;nodejs.org&lt;/a&gt; has current ones, and Settings | Languages and Frameworks | Web can name the one to use.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Node.js&lt;/strong&gt;, ou &lt;a href="https://bun.sh/"&gt;Bun&lt;/a&gt; pour un dossier qui l’utilise, uniquement pour JavaScript, TypeScript, HTML, CSS, JSON, les Dockerfiles et YAML (22.22.2 ou ultérieur pour TypeScript, 22.15 ou ultérieur pour YAML). Le package de votre distribution est peut-être plus ancien ; &lt;a href="https://nodejs.org/en/download"&gt;nodejs.org&lt;/a&gt; propose les versions actuelles, et Paramètres | Langages et frameworks | Web peut nommer celui à utiliser.</target>
+      <trans-unit id="342c587535fb">
+        <source>&lt;strong&gt;Node.js&lt;/strong&gt;, or Bun for a folder that uses it, only for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML (22.22.2 or later for TypeScript, 22.15 or later for YAML). Your distribution's package may be older; Settings | Languages and Frameworks | Web can name the one to use.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Node.js&lt;/strong&gt;, ou Bun pour un dossier qui l’utilise, uniquement pour JavaScript, TypeScript, HTML, CSS, JSON, les Dockerfiles et YAML (22.22.2 ou ultérieur pour TypeScript, 22.15 ou ultérieur pour YAML). Le package de votre distribution est peut-être plus ancien ; Paramètres | Langages et frameworks | Web peut nommer celui à utiliser.</target>
         <note>linux: li 3</note>
       </trans-unit>
       <trans-unit id="21ee928a158c">

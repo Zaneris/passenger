@@ -153,9 +153,9 @@
         <note>An Apple head's edit of its Info.plist: the scene manifest, naming the scene delegate the app has.</note>
       </trans-unit>
       <trans-unit id="SceneManifestOwn">
-        <source>a scene manifest ({key}) in {manifest}, which the {platform} {sdk} SDK asks of every app, and a scene delegate of the app's own ({guide})</source>
-        <target state="translated" state-qualifier="leveraged-mt">um manifesto de cena ({key}) em {manifest}, que o SDK do {platform} {sdk} exige de todo aplicativo, e um delegado de cena próprio do aplicativo ({guide})</target>
-        <note>An Apple head's edit of its Info.plist: the scene manifest, and a scene delegate the app is to write; {guide} is Apple's guide.</note>
+        <source>a scene manifest ({key}) in {manifest}, which the {platform} {sdk} SDK asks of every app, and a scene delegate of the app's own, as Apple's guide to UIKit's scene-based life cycle describes</source>
+        <target state="translated" state-qualifier="leveraged-mt">um manifesto de cena ({key}) em {manifest}, que o SDK do {platform} {sdk} exige de todo aplicativo, e um delegado de cena próprio do aplicativo, como o guia da Apple sobre o ciclo de vida baseado em cenas do UIKit descreve</target>
+        <note>An Apple head's edit of its Info.plist: the scene manifest, and a scene delegate the app is to write, as Apple's guide to UIKit's scene-based life cycle describes one.</note>
       </trans-unit>
       <trans-unit id="EditsAnd">
         <source>{edits}; and {last}</source>

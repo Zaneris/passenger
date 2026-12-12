@@ -1742,19 +1742,19 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger ਨੂੰ ਚਾਹੀਦਾ ਹੈ:</target>
         <note>index: p 132</note>
       </trans-unit>
-      <trans-unit id="f55826d69fa5">
-        <source>&lt;strong&gt;A &lt;a href="https://dotnet.microsoft.com/download"&gt;.NET SDK&lt;/a&gt; for the projects you open, .NET 8 or later.&lt;/strong&gt; It builds and runs them with it; without one, it names the one that is missing. Its own language server, project host and debugger run on the .NET it carries, whatever the machine has.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;ਤੁਹਾਡੇ ਖੋਲ੍ਹੇ ਪ੍ਰੋਜੈਕਟਾਂ ਲਈ ਇੱਕ &lt;a href="https://dotnet.microsoft.com/download"&gt;.NET SDK&lt;/a&gt;, .NET 8 ਜਾਂ ਬਾਅਦ ਵਾਲਾ।&lt;/strong&gt; ਇਹ ਉਸੇ ਨਾਲ ਉਹਨਾਂ ਨੂੰ ਬਿਲਡ ਅਤੇ ਰਨ ਕਰਦਾ ਹੈ; ਜੇ ਨਹੀਂ ਹੈ, ਤਾਂ ਉਸ SDK ਦਾ ਨਾਮ ਦੱਸਦਾ ਹੈ ਜੋ ਨਹੀਂ ਹੈ। ਇਸਦਾ ਆਪਣਾ ਲੈਂਗੂਏਜ ਸਰਵਰ, ਪ੍ਰੋਜੈਕਟ ਹੋਸਟ ਅਤੇ ਡੀਬੱਗਰ ਇਸਦੇ ਨਾਲ ਆਉਣ ਵਾਲੇ .NET 'ਤੇ ਚੱਲਦੇ ਹਨ, ਮਸ਼ੀਨ 'ਤੇ ਭਾਵੇਂ ਜੋ ਹੋਵੇ।</target>
+      <trans-unit id="287131e9825c">
+        <source>&lt;strong&gt;A .NET SDK for the projects you open, .NET 8 or later.&lt;/strong&gt; It builds and runs them with it; without one, it names the one that is missing. Its own language server, project host and debugger run on the .NET it carries, whatever the machine has.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;ਤੁਹਾਡੇ ਖੋਲ੍ਹੇ ਪ੍ਰੋਜੈਕਟਾਂ ਲਈ ਇੱਕ .NET SDK, .NET 8 ਜਾਂ ਬਾਅਦ ਵਾਲਾ।&lt;/strong&gt; ਇਹ ਉਸੇ ਨਾਲ ਉਹਨਾਂ ਨੂੰ ਬਿਲਡ ਅਤੇ ਰਨ ਕਰਦਾ ਹੈ; ਜੇ ਨਹੀਂ ਹੈ, ਤਾਂ ਉਸ SDK ਦਾ ਨਾਮ ਦੱਸਦਾ ਹੈ ਜੋ ਨਹੀਂ ਹੈ। ਇਸਦਾ ਆਪਣਾ ਲੈਂਗੂਏਜ ਸਰਵਰ, ਪ੍ਰੋਜੈਕਟ ਹੋਸਟ ਅਤੇ ਡੀਬੱਗਰ ਇਸਦੇ ਨਾਲ ਆਉਣ ਵਾਲੇ .NET 'ਤੇ ਚੱਲਦੇ ਹਨ, ਮਸ਼ੀਨ 'ਤੇ ਭਾਵੇਂ ਜੋ ਹੋਵੇ।</target>
         <note>index: li 1</note>
       </trans-unit>
-      <trans-unit id="897e68b4c3d4">
-        <source>&lt;strong&gt;&lt;a href="https://git-scm.com/downloads"&gt;Git&lt;/a&gt;&lt;/strong&gt;, for version control.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;&lt;a href="https://git-scm.com/downloads"&gt;Git&lt;/a&gt;&lt;/strong&gt;, ਵਰਜ਼ਨ ਕੰਟਰੋਲ ਲਈ।</target>
+      <trans-unit id="ea64683cc393">
+        <source>&lt;strong&gt;Git&lt;/strong&gt;, for version control.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Git&lt;/strong&gt;, ਵਰਜ਼ਨ ਕੰਟਰੋਲ ਲਈ।</target>
         <note>index: li 2</note>
       </trans-unit>
-      <trans-unit id="f7793d50fb46">
-        <source>&lt;strong&gt;&lt;a href="https://nodejs.org/"&gt;Node.js&lt;/a&gt;&lt;/strong&gt;, or &lt;a href="https://bun.sh/"&gt;Bun&lt;/a&gt; for a folder that uses it, for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML: Node.js 22.22.2 or later for TypeScript, 22.15 or later for YAML. C#, XAML, GDScript and shaders do without them.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;&lt;a href="https://nodejs.org/"&gt;Node.js&lt;/a&gt;&lt;/strong&gt;, ਜਾਂ ਉਸਨੂੰ ਵਰਤਣ ਵਾਲੇ ਫੋਲਡਰ ਲਈ &lt;a href="https://bun.sh/"&gt;Bun&lt;/a&gt;, JavaScript, TypeScript, HTML, CSS, JSON, Dockerfile ਅਤੇ YAML ਲਈ: TypeScript ਲਈ Node.js 22.22.2 ਜਾਂ ਬਾਅਦ ਵਾਲਾ, YAML ਲਈ 22.15 ਜਾਂ ਬਾਅਦ ਵਾਲਾ। C#, XAML, GDScript ਅਤੇ ਸ਼ੇਡਰ ਇਹਨਾਂ ਤੋਂ ਬਿਨਾਂ ਚੱਲਦੇ ਹਨ।</target>
+      <trans-unit id="63b3f6b584cb">
+        <source>&lt;strong&gt;Node.js&lt;/strong&gt;, or Bun for a folder that uses it, for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML: Node.js 22.22.2 or later for TypeScript, 22.15 or later for YAML. C#, XAML, GDScript and shaders do without them.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Node.js&lt;/strong&gt;, ਜਾਂ ਉਸਨੂੰ ਵਰਤਣ ਵਾਲੇ ਫੋਲਡਰ ਲਈ Bun, JavaScript, TypeScript, HTML, CSS, JSON, Dockerfile ਅਤੇ YAML ਲਈ: TypeScript ਲਈ Node.js 22.22.2 ਜਾਂ ਬਾਅਦ ਵਾਲਾ, YAML ਲਈ 22.15 ਜਾਂ ਬਾਅਦ ਵਾਲਾ। C#, XAML, GDScript ਅਤੇ ਸ਼ੇਡਰ ਇਹਨਾਂ ਤੋਂ ਬਿਨਾਂ ਚੱਲਦੇ ਹਨ।</target>
         <note>index: li 3</note>
       </trans-unit>
       <trans-unit id="cc348cff5062">
@@ -4137,9 +4137,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ਡੈਸਕਟਾਪ ਵਾਲੀ 64-ਬਿੱਟ Intel ਜਾਂ Arm ਮਸ਼ੀਨ, ਅਤੇ:</target>
         <note>linux: p 2</note>
       </trans-unit>
-      <trans-unit id="3de74c6de81a">
-        <source>&lt;strong&gt;A .NET SDK for the projects you open, .NET 8 or later&lt;/strong&gt;, from &lt;a href="https://learn.microsoft.com/dotnet/core/install/linux"&gt;Microsoft's Linux packages or install script&lt;/a&gt;, with &lt;code&gt;dotnet&lt;/code&gt; on your PATH (or &lt;code&gt;DOTNET_ROOT&lt;/code&gt; naming its folder). Passenger builds and runs your projects with it, and without one names the one that is missing. Its own language server, project host and debugger run on the .NET it carries.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;ਤੁਹਾਡੇ ਖੋਲ੍ਹੇ ਪ੍ਰੋਜੈਕਟਾਂ ਲਈ ਇੱਕ .NET SDK, .NET 8 ਜਾਂ ਬਾਅਦ ਵਾਲਾ&lt;/strong&gt;, &lt;a href="https://learn.microsoft.com/dotnet/core/install/linux"&gt;Microsoft ਦੇ Linux ਪੈਕੇਜਾਂ ਜਾਂ ਇੰਸਟਾਲ ਸਕ੍ਰਿਪਟ&lt;/a&gt; ਤੋਂ, ਤੁਹਾਡੇ PATH 'ਤੇ &lt;code&gt;dotnet&lt;/code&gt; ਨਾਲ (ਜਾਂ ਉਸਦਾ ਫੋਲਡਰ ਦੱਸਣ ਵਾਲੇ &lt;code&gt;DOTNET_ROOT&lt;/code&gt; ਨਾਲ)। Passenger ਉਸੇ ਨਾਲ ਤੁਹਾਡੇ ਪ੍ਰੋਜੈਕਟ ਬਿਲਡ ਅਤੇ ਰਨ ਕਰਦਾ ਹੈ; ਜੇ ਨਹੀਂ ਹੈ, ਤਾਂ ਉਸ SDK ਦਾ ਨਾਮ ਦੱਸਦਾ ਹੈ ਜੋ ਨਹੀਂ ਹੈ। ਇਸਦਾ ਆਪਣਾ ਲੈਂਗੂਏਜ ਸਰਵਰ, ਪ੍ਰੋਜੈਕਟ ਹੋਸਟ ਅਤੇ ਡੀਬੱਗਰ ਇਸਦੇ ਨਾਲ ਆਉਣ ਵਾਲੇ .NET 'ਤੇ ਚੱਲਦੇ ਹਨ।</target>
+      <trans-unit id="a6a7cb1ddf69">
+        <source>&lt;strong&gt;A .NET SDK for the projects you open, .NET 8 or later&lt;/strong&gt;, from Microsoft's Linux packages or install script, with &lt;code&gt;dotnet&lt;/code&gt; on your PATH (or &lt;code&gt;DOTNET_ROOT&lt;/code&gt; naming its folder). Passenger builds and runs your projects with it, and without one names the one that is missing. Its own language server, project host and debugger run on the .NET it carries.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;ਤੁਹਾਡੇ ਖੋਲ੍ਹੇ ਪ੍ਰੋਜੈਕਟਾਂ ਲਈ ਇੱਕ .NET SDK, .NET 8 ਜਾਂ ਬਾਅਦ ਵਾਲਾ&lt;/strong&gt;, Microsoft ਦੇ Linux ਪੈਕੇਜਾਂ ਜਾਂ ਇੰਸਟਾਲ ਸਕ੍ਰਿਪਟ ਤੋਂ, ਤੁਹਾਡੇ PATH 'ਤੇ &lt;code&gt;dotnet&lt;/code&gt; ਨਾਲ (ਜਾਂ ਉਸਦਾ ਫੋਲਡਰ ਦੱਸਣ ਵਾਲੇ &lt;code&gt;DOTNET_ROOT&lt;/code&gt; ਨਾਲ)। Passenger ਉਸੇ ਨਾਲ ਤੁਹਾਡੇ ਪ੍ਰੋਜੈਕਟ ਬਿਲਡ ਅਤੇ ਰਨ ਕਰਦਾ ਹੈ; ਜੇ ਨਹੀਂ ਹੈ, ਤਾਂ ਉਸ SDK ਦਾ ਨਾਮ ਦੱਸਦਾ ਹੈ ਜੋ ਨਹੀਂ ਹੈ। ਇਸਦਾ ਆਪਣਾ ਲੈਂਗੂਏਜ ਸਰਵਰ, ਪ੍ਰੋਜੈਕਟ ਹੋਸਟ ਅਤੇ ਡੀਬੱਗਰ ਇਸਦੇ ਨਾਲ ਆਉਣ ਵਾਲੇ .NET 'ਤੇ ਚੱਲਦੇ ਹਨ।</target>
         <note>linux: li 1</note>
       </trans-unit>
       <trans-unit id="a719c6853982">
@@ -4147,9 +4147,9 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Git&lt;/strong&gt;, X11 ਅਤੇ fontconfig ਲਾਇਬ੍ਰੇਰੀਆਂ, ਅਤੇ ਇੱਕ ਫੌਂਟ, ਜੋ ਜ਼ਿਆਦਾਤਰ ਡੈਸਕਟਾਪਾਂ ਕੋਲ ਪਹਿਲਾਂ ਹੀ ਹੁੰਦੇ ਹਨ। Passenger ਆਪਣੇ ਫੌਂਟ ਨਾਲ ਲਿਆਉਂਦਾ ਹੈ, ਵਿੰਡੋ ਲਈ Inter ਅਤੇ ਕੋਡ ਲਈ JetBrains Mono, ਅਤੇ ਜਿਹੜੇ ਅੱਖਰ ਉਹਨਾਂ ਵਿੱਚ ਨਹੀਂ (ਹੋਰ ਲਿਪੀਆਂ, ਬਹੁਤ ਸਾਰੇ ਚਿੰਨ੍ਹ, ਇਮੋਜੀ) ਉਹਨਾਂ ਨੂੰ fontconfig ਦੀ ਸੂਚੀ ਵਾਲੇ ਫੌਂਟਾਂ ਵਿੱਚ ਬਣਾਉਂਦਾ ਹੈ। Wayland ਡੈਸਕਟਾਪ 'ਤੇ Passenger, XWayland ਰਾਹੀਂ ਚੱਲਦਾ ਹੈ।</target>
         <note>linux: li 2</note>
       </trans-unit>
-      <trans-unit id="c98b13f1cda4">
-        <source>&lt;strong&gt;Node.js&lt;/strong&gt;, or &lt;a href="https://bun.sh/"&gt;Bun&lt;/a&gt; for a folder that uses it, only for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML (22.22.2 or later for TypeScript, 22.15 or later for YAML). Your distribution's package may be older; &lt;a href="https://nodejs.org/en/download"&gt;nodejs.org&lt;/a&gt; has current ones, and Settings | Languages and Frameworks | Web can name the one to use.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Node.js&lt;/strong&gt;, ਜਾਂ ਉਸਨੂੰ ਵਰਤਣ ਵਾਲੇ ਫੋਲਡਰ ਲਈ &lt;a href="https://bun.sh/"&gt;Bun&lt;/a&gt;, ਸਿਰਫ਼ JavaScript, TypeScript, HTML, CSS, JSON, Dockerfile ਅਤੇ YAML ਲਈ (TypeScript ਲਈ 22.22.2 ਜਾਂ ਬਾਅਦ ਵਾਲਾ, YAML ਲਈ 22.15 ਜਾਂ ਬਾਅਦ ਵਾਲਾ)। ਤੁਹਾਡੀ ਡਿਸਟ੍ਰੀਬਿਊਸ਼ਨ ਦਾ ਪੈਕੇਜ ਪੁਰਾਣਾ ਹੋ ਸਕਦਾ ਹੈ; &lt;a href="https://nodejs.org/en/download"&gt;nodejs.org&lt;/a&gt; ਕੋਲ ਮੌਜੂਦਾ ਹਨ, ਅਤੇ ਸੈਟਿੰਗਾਂ | ਭਾਸ਼ਾਵਾਂ ਅਤੇ ਫ੍ਰੇਮਵਰਕ | ਵੈੱਬ ਵਰਤਣ ਵਾਲਾ ਦੱਸ ਸਕਦੀਆਂ ਹਨ।</target>
+      <trans-unit id="342c587535fb">
+        <source>&lt;strong&gt;Node.js&lt;/strong&gt;, or Bun for a folder that uses it, only for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML (22.22.2 or later for TypeScript, 22.15 or later for YAML). Your distribution's package may be older; Settings | Languages and Frameworks | Web can name the one to use.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Node.js&lt;/strong&gt;, ਜਾਂ ਉਸਨੂੰ ਵਰਤਣ ਵਾਲੇ ਫੋਲਡਰ ਲਈ Bun, ਸਿਰਫ਼ JavaScript, TypeScript, HTML, CSS, JSON, Dockerfile ਅਤੇ YAML ਲਈ (TypeScript ਲਈ 22.22.2 ਜਾਂ ਬਾਅਦ ਵਾਲਾ, YAML ਲਈ 22.15 ਜਾਂ ਬਾਅਦ ਵਾਲਾ)। ਤੁਹਾਡੀ ਡਿਸਟ੍ਰੀਬਿਊਸ਼ਨ ਦਾ ਪੈਕੇਜ ਪੁਰਾਣਾ ਹੋ ਸਕਦਾ ਹੈ; ਸੈਟਿੰਗਾਂ | ਭਾਸ਼ਾਵਾਂ ਅਤੇ ਫ੍ਰੇਮਵਰਕ | ਵੈੱਬ ਵਰਤਣ ਵਾਲਾ ਦੱਸ ਸਕਦੀਆਂ ਹਨ।</target>
         <note>linux: li 3</note>
       </trans-unit>
       <trans-unit id="21ee928a158c">

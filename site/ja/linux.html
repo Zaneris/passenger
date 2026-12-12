@@ -121,9 +121,9 @@
     <h2>1. 必要なもの</h2>
     <p>デスクトップのある 64 ビットの Intel または Arm のマシンと、次のもの:</p>
     <ul>
-        <li><strong>開くプロジェクト用の .NET SDK (.NET 8 以降)</strong>。<a href="https://learn.microsoft.com/dotnet/core/install/linux">Microsoft の Linux パッケージまたはインストール スクリプト</a>から入手し、<code>dotnet</code> を PATH に入れてください (または <code>DOTNET_ROOT</code> でそのフォルダーを指定)。Passenger はそれでプロジェクトをビルドして実行し、ない場合は不足している SDK を示します。Passenger 自身の言語サーバー、プロジェクト ホスト、デバッガーは同梱の .NET で実行されます。</li>
+        <li><strong>開くプロジェクト用の .NET SDK (.NET 8 以降)</strong>。Microsoft の Linux パッケージまたはインストール スクリプトから入手し、<code>dotnet</code> を PATH に入れてください (または <code>DOTNET_ROOT</code> でそのフォルダーを指定)。Passenger はそれでプロジェクトをビルドして実行し、ない場合は不足している SDK を示します。Passenger 自身の言語サーバー、プロジェクト ホスト、デバッガーは同梱の .NET で実行されます。</li>
         <li><strong>Git</strong>、X11 と fontconfig のライブラリ、フォント。ほとんどのデスクトップには既にあります。Passenger は独自の書体 (ウィンドウには Inter、コードには JetBrains Mono) を同梱し、それにない文字 (ほかの文字体系、多くの記号、絵文字) は fontconfig が一覧表示するフォントで描画します。Wayland のデスクトップでは、Passenger は XWayland を通じて実行されます。</li>
-        <li><strong>Node.js</strong>、またはそれを使うフォルダーでは <a href="https://bun.sh/">Bun</a>。JavaScript、TypeScript、HTML、CSS、JSON、Dockerfile、YAML にのみ必要です (TypeScript には 22.22.2 以降、YAML には 22.15 以降)。ディストリビューションのパッケージは古い場合があります。<a href="https://nodejs.org/en/download">nodejs.org</a> に最新のものがあり、[設定] の [言語とフレームワーク] の [Web] で使うものを指定できます。</li>
+        <li><strong>Node.js</strong>、またはそれを使うフォルダーでは Bun。JavaScript、TypeScript、HTML、CSS、JSON、Dockerfile、YAML にのみ必要です (TypeScript には 22.22.2 以降、YAML には 22.15 以降)。ディストリビューションのパッケージは古い場合があります。[設定] の [言語とフレームワーク] の [Web] で使うものを指定できます。</li>
         <li><strong>WebKitGTK 4.1</strong>。HTML プレビューにのみ必要で、ない場合はプレビューがそう示します。</li>
         <li><strong>Android アプリには x64 のマシン</strong>。.NET は x64 Linux ではビルドできますが、Arm64 ではできません。Passenger は同意すれば Android SDK と JDK をインストールします。</li>
     </ul>

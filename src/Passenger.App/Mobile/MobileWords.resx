@@ -133,8 +133,8 @@
     <comment>An Apple head's edit of its Info.plist: the scene manifest, naming the scene delegate the app has.</comment>
   </data>
   <data name="SceneManifestOwn" xml:space="preserve">
-    <value>a scene manifest ({key}) in {manifest}, which the {platform} {sdk} SDK asks of every app, and a scene delegate of the app's own ({guide})</value>
-    <comment>An Apple head's edit of its Info.plist: the scene manifest, and a scene delegate the app is to write; {guide} is Apple's guide.</comment>
+    <value>a scene manifest ({key}) in {manifest}, which the {platform} {sdk} SDK asks of every app, and a scene delegate of the app's own, as Apple's guide to UIKit's scene-based life cycle describes</value>
+    <comment>An Apple head's edit of its Info.plist: the scene manifest, and a scene delegate the app is to write, as Apple's guide to UIKit's scene-based life cycle describes one.</comment>
   </data>
   <data name="EditsAnd" xml:space="preserve">
     <value>{edits}; and {last}</value>

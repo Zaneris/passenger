@@ -21,17 +21,17 @@
     <h2>1. What it needs</h2>
     <p>A 64-bit Intel or Arm machine with a desktop, and:</p>
     <ul>
-        <li><strong>A .NET SDK for the projects you open, .NET 8 or later</strong>, from <a href="https://learn.microsoft.com/dotnet/core/install/linux">Microsoft's
-            Linux packages or install script</a>, with <code>dotnet</code> on your PATH (or <code>DOTNET_ROOT</code> naming its
+        <li><strong>A .NET SDK for the projects you open, .NET 8 or later</strong>, from Microsoft's
+            Linux packages or install script, with <code>dotnet</code> on your PATH (or <code>DOTNET_ROOT</code> naming its
             folder). Passenger builds and runs your projects with it, and without one names the one that is missing. Its
             own language server, project host and debugger run on the .NET it carries.</li>
         <li><strong>Git</strong>, the X11 and fontconfig libraries, and a font, which most desktops already have.
             Passenger carries its own faces, Inter for the window and JetBrains Mono for code, and draws the characters
             they lack (other scripts, many symbols, emoji) in the fonts fontconfig lists. On a Wayland desktop, Passenger runs through XWayland.</li>
-        <li><strong>Node.js</strong>, or <a href="https://bun.sh/">Bun</a> for a
+        <li><strong>Node.js</strong>, or Bun for a
             folder that uses it, only for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML (22.22.2 or
-            later for TypeScript, 22.15 or later for YAML). Your distribution's package may be older; <a href="https://nodejs.org/en/download">nodejs.org</a>
-            has current ones, and Settings | Languages and Frameworks | Web can name the one to use.</li>
+            later for TypeScript, 22.15 or later for YAML). Your distribution's package may be older; Settings |
+            Languages and Frameworks | Web can name the one to use.</li>
         <li><strong>WebKitGTK 4.1</strong>, only for the HTML preview, which says so where it's missing.</li>
         <li><strong>An x64 machine for Android apps</strong>, which .NET builds on x64 Linux but not on Arm64; Passenger
             installs the Android SDK and a JDK once you agree.</li>

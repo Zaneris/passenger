@@ -130,7 +130,7 @@ public sealed record HeadEdits(string Project, string Name)
                 {
                     SceneDelegation.Maui when manifest.DelegateFile is not null => MobileWords.SceneManifestMaui(key, Named(manifest), platform, sdk),
                     SceneDelegation.Maui or SceneDelegation.OwnClass => MobileWords.SceneManifestNamed(key, Named(manifest), platform, sdk),
-                    SceneDelegation.OwnToWrite => MobileWords.SceneManifestOwn(key, Named(manifest), platform, sdk, Words.Verbatim(SceneGuide)),
+                    SceneDelegation.OwnToWrite => MobileWords.SceneManifestOwn(key, Named(manifest), platform, sdk),
                     _ => MobileWords.SceneManifest(key, Named(manifest), platform, sdk),
                 });
             }
@@ -147,9 +147,6 @@ public sealed record HeadEdits(string Project, string Name)
     /// <summary>An Info.plist as the banner names it: Info.plist where the project has one to edit, else its path in the project.</summary>
     private Words Named(ManifestEdit manifest) => Words.Verbatim(Manifests.Select(m => m.Path).Distinct(PathNames.Comparer).Count() == 1 ? "Info.plist"
         : PathNames.Relative(manifest.Path, System.IO.Path.GetDirectoryName(Project)!) ?? manifest.Path);
-
-    /// <summary>Apple's guide to an app's scenes, which the iOS workload names too.</summary>
-    public const string SceneGuide = "https://aka.ms/uiscene";
 }
 
 /// <summary>What a head's workload answers of its project at the framework it builds on CoreCLR: its platform and the

@@ -194,6 +194,10 @@ public sealed class RefusalsTests
         ("https://symbols.nuget.org/download/symbols", "NuGet's symbol server, whose PDBs the debugger reads as data (SymbolKey)"),
     ];
 
+    /// <summary>The places of the repository whose words reach a person: the app's sources, the site's pages and their words
+    /// in every language, and the README.</summary>
+    private static readonly string[] Shown = ["src", "site-src", "tools/site-words", "README.md"];
+
     /// <summary>The folders of src whose files Passenger carries as their makers wrote them, read as data, with why.</summary>
     private static readonly (string Folder, string Why)[] CarriedAsWritten =
     [
@@ -201,10 +205,10 @@ public sealed class RefusalsTests
     ];
 
     /// <summary>No link to or download of software Passenger doesn't make: where an SDK or program is missing, Passenger
-    /// names it and the version needed, never an install, a download or a download page's link. No address in src (code,
-    /// words in every language, markup, build files) reads as such a page, by its words or its place (<see cref="SoftwareHomes"/>),
-    /// but Passenger's own (its repository, its site) and the data it reads (<see cref="DataAddresses"/>), so a changed
-    /// line cannot point the window elsewhere (#3000).</summary>
+    /// names it and the version needed, never an install, a download or a download page's link. No address in the app's
+    /// sources, the site's or the README (<see cref="Shown"/>: code, words in every language, markup, build files) reads as
+    /// such a page, by its words or its place (<see cref="SoftwareHomes"/>), but Passenger's own (its repository, its site)
+    /// and the data it reads (<see cref="DataAddresses"/>), so a changed line cannot point a person elsewhere (#3000).</summary>
     [Fact]
     public void No_source_links_to_or_offers_a_download_of_software_Passenger_does_not_make()
     {
@@ -213,11 +217,13 @@ public sealed class RefusalsTests
         Regex own = new(@"^https?://(?:(?:www\.)?passenger-ide\.net|github\.com/Zaneris/passenger|api\.github\.com/repos/Zaneris/passenger)(?:[/?#]|$)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         string root = Debugging.Helpers.Debuggees.Root;
         List<string> found = [];
-        foreach (string file in Directory.EnumerateFiles(Path.Combine(root, "src"), "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
+        IEnumerable<string> files = Shown.Select(place => Path.Combine(root, place))
+            .SelectMany(place => File.Exists(place) ? (IEnumerable<string>)[place] : Directory.EnumerateFiles(place, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal));
+        foreach (string file in files)
         {
             string relative = Path.GetRelativePath(root, file).Replace('\\', '/');
             if (relative.Contains("/obj/", StringComparison.Ordinal) || relative.Contains("/bin/", StringComparison.Ordinal) || relative.Contains("/node_modules/", StringComparison.Ordinal)
-                || CarriedAsWritten.Any(c => relative.StartsWith(c.Folder, StringComparison.Ordinal)) || File.ReadAllBytes(file) is var bytes && bytes.Contains((byte)0))
+                || relative.Contains("/.astro/", StringComparison.Ordinal) || CarriedAsWritten.Any(c => relative.StartsWith(c.Folder, StringComparison.Ordinal)) || File.ReadAllBytes(file) is var bytes && bytes.Contains((byte)0))
             {
                 continue;
             }
@@ -235,7 +241,7 @@ public sealed class RefusalsTests
                 }
             }
         }
-        Assert.True(found.Count == 0, $"{found.Count} addresses in src lead to a download, release or install page of a program Passenger does not make, which a "
+        Assert.True(found.Count == 0, $"{found.Count} addresses a person reads lead to a download, release or install page of a program Passenger does not make, which a "
             + $"changed line could point anywhere: name what is missing instead, or list a data endpoint with why:\n{string.Join("\n", found)}");
         Assert.Matches(download, "https://dotnet.microsoft.com/download/dotnet/10.0");
     }
