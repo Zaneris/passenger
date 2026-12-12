@@ -22,7 +22,7 @@ public partial class MainWindow
 
     private void AddGodotEditor()
     {
-        actions!.Add(new IdeAction(AppActions.GodotScriptEditor, ActionTitles.GodotScriptEditor, ActionGroups.Godot, _ => IdeErrors.Observe(MakeGodotScriptEditorAsync()))
+        actions!.Add(new IdeAction(AppActions.GodotScriptEditor, ActionTitles.GodotScriptEditor, ActionGroups.Godot, context => IdeErrors.Observe(MakeGodotScriptEditorAsync(context: context)))
         {
             WhyNot = _ => Folder is null ? Refusals.NoFolder : GodotAtHand() is null ? Refusals.NoGodotProject : null,
             Menus = [new MenuPlace("Tools", 0, 11)],
@@ -93,12 +93,21 @@ public partial class MainWindow
 
     /// <summary>Finds the Godot, reads its settings, asks unless <paramref name="asked"/> (its first-time question's Yes), and
     /// writes Passenger's values; says what it came to.</summary>
-    private async Task MakeGodotScriptEditorAsync(bool asked = false)
+    private async Task MakeGodotScriptEditorAsync(bool asked = false, ActionContext? context = null)
+    {
+        if (await GodotScriptEditorRefusedAsync(asked) is { } refused && context is not null)
+        {
+            OfferInstall(refused, AppActions.GodotScriptEditor, context);
+        }
+    }
+
+    /// <summary><see cref="MakeGodotScriptEditorAsync"/>'s work: null once it has run, else why no Godot's settings could be had.</summary>
+    private async Task<Words?> GodotScriptEditorRefusedAsync(bool asked)
     {
         UiThread.Check();
         if (this.work.Begin(AppActions.GodotScriptEditor, GodotWording.FindingEditorSettings, stoppable: false) is not { } work)
         {
-            return;
+            return null;
         }
         using (work)
         {
@@ -110,29 +119,30 @@ public partial class MainWindow
             GodotSetUp found = await BackgroundWork.Run(() => GodotSetUp.Of(GodotLaunch.Found(setting), scripts, folders));
             if (found.Problem is { } problem)
             {
-                Told(work, false, GodotWording.NotScriptEditor(problem));
-                return;
+                Words refused = Refusals.MendedAs(GodotWording.NotScriptEditor(problem), problem);
+                Told(work, false, refused);
+                return refused;
             }
             if (found.Values is { } now && values.All(v => now.TryGetValue(v.Key, out object? had) && Equals(had, v.Value)))
             {
                 Told(work, true, GodotWording.ScriptEditorAlready(found.Version ?? string.Empty, PathNames.Shown(found.Written!, null)));
-                return;
+                return null;
             }
             string listed = string.Join(Environment.NewLine, values.Select(v => $"{v.Key} = {GodotEditorSettings.Written(v.Value)}"));
             if (found.Unreadable is { } unreadable)
             {
                 await SetByHandAsync(work, GodotWording.SettingsUnread(unreadable), values);
-                return;
+                return null;
             }
             if (asked && GodotAtHand() is { } project && await session.GodotIde.IsOpenAsync(project))
             {
                 Told(work, false, GodotWording.EditorOpenOn(PathNames.Shown(project, Folder), actions?[AppActions.GodotScriptEditor]?.Title ?? Words.Verbatim(AppActions.GodotScriptEditor)));
-                return;
+                return null;
             }
             if (asked)
             {
                 await WriteGodotScriptEditorAsync(work, found, values, addon: false);
-                return;
+                return null;
             }
             work.Say(GodotWording.AskingToWriteSettings);
             CheckBox addon = new()
@@ -146,9 +156,10 @@ public partial class MainWindow
                 GodotWording.WriteSettings, detail))
             {
                 Told(work, false, GodotWording.SettingsLeft);
-                return;
+                return null;
             }
             await WriteGodotScriptEditorAsync(work, found, values, addon.IsChecked == true);
+            return null;
         }
     }
 
@@ -198,17 +209,22 @@ public partial class MainWindow
 
     /// <summary>An action's work (<paramref name="run"/>) held from its first stage until what it came to is told
     /// (<see cref="Told"/>); nothing where it is under way already.</summary>
-    private async Task RunToldAsync(string id, Words stage, Func<Working, Task<(bool Done, Words Said)>> run)
+    private async Task RunToldAsync(string id, Words stage, Func<Working, Task<(bool Done, Words Said)>> run, ActionContext context)
     {
         UiThread.Check();
         if (work.Begin(id, stage, stoppable: false) is not { } working)
         {
             return;
         }
+        (bool done, Words said) told;
         using (working)
         {
-            (bool done, Words said) = await run(working);
-            Told(working, done, said);
+            told = await run(working);
+            Told(working, told.done, told.said);
+        }
+        if (!told.done)
+        {
+            OfferInstall(told.said, id, context);
         }
     }
 
@@ -232,11 +248,11 @@ public partial class MainWindow
         {
             if (found is null)
             {
-                return new(null, null, null, null, null, GodotLaunch.NoGodot);
+                return new(null, null, null, null, null, Refusals.Mended(GodotLaunch.NoGodot, AppActions.InstallGodot));
             }
             if ((scripts ? found.WhyNotScripts : found.WhyNot) is { } why)
             {
-                return new(null, null, null, null, null, why);
+                return new(null, null, null, null, null, Refusals.Mended(why, AppActions.InstallGodot));
             }
             string[] numbers = (found.Version ?? string.Empty).Split('.');
             if (numbers.Length < 2 || !int.TryParse(numbers[0], System.Globalization.CultureInfo.InvariantCulture, out int major)

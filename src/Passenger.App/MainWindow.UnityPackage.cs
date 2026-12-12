@@ -20,7 +20,7 @@ public partial class MainWindow
 {
     private void AddUnityPackage()
     {
-        actions!.Add(new IdeAction(A.UnityPackage, ActionTitles.UnityPackage, ActionGroups.Unity, _ => IdeErrors.Observe(RunToldAsync(A.UnityPackage, UnityWording.ReadingPackages, InstallUnityPackageAsync)))
+        actions!.Add(new IdeAction(A.UnityPackage, ActionTitles.UnityPackage, ActionGroups.Unity, context => IdeErrors.Observe(RunToldAsync(A.UnityPackage, UnityWording.ReadingPackages, InstallUnityPackageAsync, context)))
         {
             WhyNot = _ => Folder is null ? Refusals.NoFolder : session.Workspace?.Unity is null ? Refusals.NoUnityProject : null,
             Menus = [new MenuPlace("Tools", 2, 5)],

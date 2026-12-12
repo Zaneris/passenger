@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
@@ -31,6 +32,45 @@ public sealed class GodotScriptEditorTests
         OpenWindows.CloseAll();
         Flow.Step(nameof(A_Godot_projects_first_opening_asks_once_a_state_whether_passenger_is_its_script_editor_and_writes_it_on_yes),
             A_Godot_projects_first_opening_asks_once_a_state_whether_passenger_is_its_script_editor_and_writes_it_on_yes);
+    }
+
+    /// <summary>Make Passenger Godot's Script Editor where Settings names a Godot that is not there offers Install Godot,
+    /// whose question says first why it was refused and that it runs again once installed; Cancel installs nothing.</summary>
+    [AvaloniaFact]
+    public async Task Asked_for_with_no_godot_there_it_offers_install_godot_saying_why_and_that_it_runs_again()
+    {
+        (OSPlatform system, Architecture processor) = GodotInstall.ThisSystem();
+        string name = $"Godot_v4.8-stable{GodotInstall.ArchiveEndings(system, processor)[0]}";
+        await using StandInHttp feed = new(async exchange =>
+        {
+            await (exchange.Path == "/latest/download/SHA512-SUMS.txt" ? exchange.ReplyAsync(200, "text/plain", $"{new string('a', 128)}  {name}\n")
+                : exchange.ReplyAsync(404, "text/plain", "not here"));
+        });
+        Environment.SetEnvironmentVariable(GodotInstall.Variable, feed.Root + "/");
+        try
+        {
+            string missing = Path.Combine(TestFolders.Create("godot-missing-"), "Godot");
+            MainWindow window = Opened(missing);
+            List<string> asked = [];
+            window.Confirm = (title, text, yes) =>
+            {
+                asked.Add($"{title}: {text} [{yes}]");
+                return Task.FromResult(false);
+            };
+            List<string> tellings = [];
+            window.Actions.Work.Told += (_, end) => tellings.Add(end.Said.Shown);
+            Assert.Null(window.Actions.Run(AppActions.GodotScriptEditor)?.Shown);
+            Ui.WaitFor(() => tellings.Any(t => t.StartsWith("No Godot", StringComparison.Ordinal)),
+                () => $"Install Godot, offered, to end unanswered ({string.Join(" | ", tellings)}; {window.Status})");
+            Assert.True(asked is [{ } question] && question.StartsWith("Install Godot 4.8?: ", StringComparison.Ordinal)
+                && question.Contains(missing, StringComparison.Ordinal) && question.Contains("runs again.", StringComparison.Ordinal),
+                $"Refused for want of Godot, Make Passenger Godot's Script Editor was to offer Install Godot saying why and that it runs again; asked: {string.Join(" | ", asked)}");
+            Assert.Equal(missing, window.Settings.GodotExecutable);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(GodotInstall.Variable, "http://127.0.0.1:9/");
+        }
     }
 
     private void Asked_for_it_Passenger_writes_itself_into_the_Godot_s_own_version_s_settings_keeping_the_rest_and_says_what_it_set()

@@ -21,7 +21,7 @@ public partial class MainWindow
 
     private void AddGodotTemplates()
     {
-        actions!.Add(new IdeAction(AppActions.GodotScriptTemplates, ActionTitles.GodotScriptTemplates, ActionGroups.Godot, _ => IdeErrors.Observe(RunToldAsync(AppActions.GodotScriptTemplates, GodotWording.ReadingStyle, WriteGodotTemplatesAsync)))
+        actions!.Add(new IdeAction(AppActions.GodotScriptTemplates, ActionTitles.GodotScriptTemplates, ActionGroups.Godot, context => IdeErrors.Observe(RunToldAsync(AppActions.GodotScriptTemplates, GodotWording.ReadingStyle, WriteGodotTemplatesAsync, context)))
         {
             WhyNot = _ => Folder is null ? Refusals.NoFolder : GodotCSharpProject() is null ? Refusals.NoGodotProject : null,
             Menus = [new MenuPlace("Tools", 0, 14)],

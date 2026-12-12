@@ -261,6 +261,10 @@ public static partial class Refusals
     /// <summary>The install's action id that mends <paramref name="why"/> (<see cref="Mended"/>), or null.</summary>
     public static string? MendedBy(Words why) => mendedBy.TryGetValue(why, out string? install) ? install : null;
 
+    /// <summary><paramref name="said"/>, words a refusal is said in, mended by the install that mends <paramref name="cause"/>
+    /// where one does (<see cref="Mended"/>).</summary>
+    public static Words MendedAs(Words said, Words cause) => MendedBy(cause) is { } install ? Mended(said, install) : said;
+
     /// <summary>A Godot game's GoDotTest tests asked to run where no scene of the game calls GoTest.RunTests, so a run would
     /// start Godot and run none until stopped: said before it starts.</summary>
     public static Words GoDotTestNeverRuns(string game) => GoDotTestNeverRunsIn(game, Testing.GoDotTests.TestFolder);

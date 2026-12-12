@@ -29,7 +29,7 @@ public partial class MainWindow
 
     private void AddGodotOpenInEditor()
     {
-        actions!.Add(new IdeAction(AppActions.GodotOpenInEditor, ActionTitles.GodotOpenInEditor, ActionGroups.Godot, _ => IdeErrors.Observe(RunToldAsync(AppActions.GodotOpenInEditor, GodotWording.FindingSceneAtHand, OpenInGodotEditorAsync)))
+        actions!.Add(new IdeAction(AppActions.GodotOpenInEditor, ActionTitles.GodotOpenInEditor, ActionGroups.Godot, context => IdeErrors.Observe(RunToldAsync(AppActions.GodotOpenInEditor, GodotWording.FindingSceneAtHand, OpenInGodotEditorAsync, context)))
         {
             WhyNot = _ => Folder is null ? Refusals.NoFolder : Untrusted() is { } untrusted ? untrusted : GodotAtHand() is null ? Refusals.NoGodotProject
                 : Editors.Active?.Path is { } path && GodotOfFile(path) is not null && (GodotFileKinds.IsScene(path) || IsGodotScript(path)) ? null : Refusals.NoGodotScene,
@@ -98,7 +98,7 @@ public partial class MainWindow
         if (refusedRun is not null)
         {
             selectOnConnect = null;
-            return (false, GodotWording.EditorCouldNotOpen(name, refusedRun));
+            return (false, Refusals.MendedAs(GodotWording.EditorCouldNotOpen(name, refusedRun), refusedRun));
         }
         return (true, node == "." ? GodotWording.EditorOpensAt(name, Path.GetFileName(scene))
             : addon ? GodotWording.EditorOpensSelecting(name, Path.GetFileName(scene), node)
