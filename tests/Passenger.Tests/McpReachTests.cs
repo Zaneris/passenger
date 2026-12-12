@@ -63,11 +63,12 @@ public sealed class McpReachTests : McpRig
         Sqlite(Path.Combine(folder, "shop.db"), "CREATE TABLE Products (Id INTEGER PRIMARY KEY, Name TEXT)");
         const int Ledgers = 3000;
         Sqlite(Path.Combine(folder, "ledger.db"), string.Concat(Enumerable.Range(0, Ledgers).Select(i => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"CREATE TABLE ledger_entries_{i:D4} (Id INTEGER);"))));
-        using (DuckDB.NET.Data.DuckDBConnection duck = new($"Data Source={Path.Combine(folder, "stock.duckdb")}"))
+        foreach ((string file, string sql) in new[] { ("stock.duckdb", "CREATE TABLE stock (item VARCHAR, count INTEGER); INSERT INTO stock VALUES ('bolt', 40)"), ("logged.duckdb", "CREATE TABLE logged (n INTEGER)") })
         {
+            using DuckDB.NET.Data.DuckDBConnection duck = new($"Data Source={Path.Combine(folder, file)}");
             duck.Open();
             using DuckDB.NET.Data.DuckDBCommand made = duck.CreateCommand();
-            made.CommandText = "CREATE TABLE stock (item VARCHAR, count INTEGER); INSERT INTO stock VALUES ('bolt', 40)";
+            made.CommandText = sql;
             made.ExecuteNonQuery();
         }
         TestFolders.Write(folder, "data/sales.csv", "item,sold,day\nbolt,3,2024-01-03\nnut,5,2024-01-04\nwasher,7,2024-01-05\n");
@@ -78,11 +79,12 @@ public sealed class McpReachTests : McpRig
         free.Start();
         string server = $"Host=127.0.0.1;Port={((System.Net.IPEndPoint)free.LocalEndpoint).Port}";
         free.Stop();
+        // Logged names a file of its own: one naming stock.duckdb would be that file's one connection, the folder's own giving way.
         TestFolders.Write(folder, "appsettings.json", JsonSerializer.Serialize(new Dictionary<string, Dictionary<string, string>>
         {
             ["ConnectionStrings"] = new()
             {
-                ["Shop"] = "Data Source=shop.db", ["Ledger"] = "Data Source=ledger.db", ["Elsewhere"] = $"Data Source={kept}", ["Logged"] = $"Data Source=stock.duckdb;log_query_path={log}",
+                ["Shop"] = "Data Source=shop.db", ["Ledger"] = "Data Source=ledger.db", ["Elsewhere"] = $"Data Source={kept}", ["Logged"] = $"Data Source=logged.duckdb;log_query_path={log}",
                 ["Kept"] = $"{server};Database=kept;Username=app;Password=person-kept",
             },
         }));
