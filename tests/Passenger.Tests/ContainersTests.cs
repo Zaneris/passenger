@@ -1863,7 +1863,10 @@ public sealed class ContainersTests
             $$$"""5a5d0c0ffee2) echo '[{"Id":"5a5d0c0ffee2","Name":"/solo","State":{"Status":"exited","StartedAt":"{{{Started}}}","FinishedAt":"2026-12-11T10:05:00.000000000Z","ExitCode":0},"Config":{"Image":"busybox:1.38"}}]' ;;""",
             """5a5d0c0ffee6) echo '[{"Id":"5a5d0c0ffee6","Name":"/sick","State":{"Status":"running","StartedAt":"2026-12-11T10:00:01Z","Health":{"Status":"unhealthy","FailingStreak":3,"Log":[{"Start":"2026-12-11T10:04:00Z","ExitCode":1,"Output":"probe-said-no"}]}},"Config":{"Image":"busybox:1.38","Healthcheck":{"Test":["CMD-SHELL","exit 1"]}}}]' ;;""",
             "*) exit 1 ;; esac"]);
-        (string cli, _) = StandInEngine(TestFolders.Create("ctr-failed-"), up: true, inspect: inspected, more: [
+        (string cli, _) = StandInEngine(TestFolders.Create("ctr-failed-"), up: true, inspect: inspected, images: [
+            // As Docker's CLI lists an image, then as Podman's own does.
+            """{"CreatedAt":"2026-11-20 10:00:00 -0500 EST","CreatedSince":"3 weeks ago","ID":"5a5d1ma6e001","Repository":"busybox","Size":"4.27MB","Tag":"1.38"}""",
+            """{"Id":"5a5d1ma6e002","Names":["docker.io/library/redis:8.0"],"Size":4261550,"Created":1763650800}"""], more: [
             """{"ID":"5a5d0c0ffee3","Names":"crashy","Image":"busybox:1.38","State":"restarting","Status":"Restarting (1) 3 seconds ago","Ports":"","Labels":""}""",
             """{"ID":"5a5d0c0ffee4","Names":"broken","Image":"busybox:1.38","State":"exited","Status":"Exited (1) 2 minutes ago","Ports":"","Labels":""}""",
             """{"ID":"5a5d0c0ffee5","Names":"halted","Image":"busybox:1.38","State":"exited","Status":"Exited (137) 1 minute ago","Ports":"","Labels":""}""",
@@ -1908,6 +1911,7 @@ public sealed class ContainersTests
                 try
                 {
                     SaysStatesIn(view, tag, Moments.Words(new DateTimeOffset(2026, 12, 11, 10, 0, 1, TimeSpan.Zero), MomentParts.Lately).Shown);
+                    SaysImagesAgeIn(view, tag);
                 }
                 finally
                 {
@@ -1937,20 +1941,12 @@ public sealed class ContainersTests
             ("web", ContainerWords.NamedStatus(Words.Verbatim("shop-web-1"), ContainerWords.StateRunning).Shown),
             ("solo", ContainerWords.NamedStatus(Words.Verbatim("solo"), exited).Shown)])
         {
-            RunRowView row = view.GetVisualDescendants().OfType<RunRowView>().Single(r => r.Shown?.Label.English == label);
-            Assert.Equal(tip, ToolTip.GetTip(row.StateMark));
+            Assert.Equal(tip, ToolTip.GetTip(Drawn(view, label).StateMark));
         }
         foreach ((string label, string health) in (ReadOnlySpan<(string, string)>)[("shop", Plural.Listed([ContainerWords.StateCount(ContainerWords.StateRunning, 1)]).Shown),
             ("well", healthy), ("sick", unhealthy)])
         {
-            // A row below the list's room is drawn once chosen, which scrolls it into view.
-            if (!view.GetVisualDescendants().OfType<RunRowView>().Any(r => r.Shown?.Label.English == label))
-            {
-                Assert.True(view.Choose(r => r.Label == label), $"{label}'s row to choose");
-                Ui.Settle();
-            }
-            RunRowView row = view.GetVisualDescendants().OfType<RunRowView>().Single(r => r.Shown?.Label.English == label);
-            string[] said = [.. row.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text ?? string.Empty)];
+            string[] said = [.. Drawn(view, label).GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text ?? string.Empty)];
             Assert.True(said.Contains(health), $"{label}'s row does not say {health} in {language}: {string.Join(" | ", said)}");
         }
         foreach ((string label, string name, string[] says) in (ReadOnlySpan<(string, string, string[])>)[
@@ -1965,6 +1961,38 @@ public sealed class ContainersTests
             Assert.True(says.All(shown.Contains) && !shown.Any(w => w is "running" or "exited" or "healthy" or "unhealthy"),
                 $"{label}'s Details in {language} do not say {string.Join(", ", says)}: {string.Join(" | ", shown)}");
         }
+    }
+
+    /// <summary>The Containers window's images in the language in force: each row's size and the moment it was made, Docker's
+    /// as Go writes it and Podman's in seconds, in the language's words, Docker's own "3 weeks ago" never; its Details too.</summary>
+    private static void SaysImagesAgeIn(ContainersView view, string language)
+    {
+        // The Images heading starts closed.
+        view.ExpandAll();
+        foreach ((string name, string size, DateTimeOffset made) in (ReadOnlySpan<(string, string, DateTimeOffset)>)[
+            ("busybox:1.38", "4.27MB", new(2026, 11, 20, 10, 0, 0, TimeSpan.FromHours(-5))), ("docker.io/library/redis:8.0", "4.26MB", DateTimeOffset.FromUnixTimeSeconds(1763650800))])
+        {
+            Assert.True(view.Choose(r => r.Kind == ContainerRowKind.Image && r.Label == name), $"{name}'s row to choose");
+            view.ShowTab(RunWindows.DetailsTab);
+            Ui.Settle();
+            string row = ContainerWords.ImageSizeCreated(Words.Verbatim(size), Moments.Words(made)).Shown;
+            string[] said = [.. Drawn(view, name).GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text ?? string.Empty)];
+            string[] details = [.. view.ImageDetails.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text ?? string.Empty)];
+            string created = Moments.Words(made, MomentParts.Lately).Shown;
+            Assert.True(said.Contains(row) && !said.Any(w => w.Contains("ago", StringComparison.Ordinal)) && details.Contains(created),
+                $"{name} in {language} does not say {row} on its row ({string.Join(" | ", said)}) and {created} in its Details ({string.Join(" | ", details)})");
+        }
+    }
+
+    /// <summary>A row of the window as drawn, chosen first where it lies past the list's room, which scrolls it into view.</summary>
+    private static RunRowView Drawn(ContainersView view, string label)
+    {
+        if (!view.GetVisualDescendants().OfType<RunRowView>().Any(r => r.Shown?.Label.English == label))
+        {
+            Assert.True(view.Choose(r => r.Label == label), $"{label}'s row to choose");
+            Ui.Settle();
+        }
+        return view.GetVisualDescendants().OfType<RunRowView>().Single(r => r.Shown?.Label.English == label);
     }
 
     /// <summary>A stopped container's log, read whole (its lines and its command's end), stays as it was read while the window
@@ -2051,11 +2079,11 @@ public sealed class ContainersTests
     /// <summary>A docker of the test's own, up or down as its <c>state</c> file says (held: down, its events kept until the
     /// state changes), each command's first word written to <c>calls</c>: a Linux server at <paramref name="host"/>, with Compose
     /// v2 and buildx only where <paramref name="compose"/>, holding a Compose project "shop"'s web (port 8080) and a stopped
-    /// container whose id begins as web's, its events going on while up, its logs, stats, inspect (none by default) and more
-    /// <c>docker ps</c> lines as given, its version said a second late where <paramref name="late"/>. The CLI and the state file.</summary>
+    /// container whose id begins as web's, its events going on while up, its logs, stats, inspect, images (none by default) and
+    /// more <c>docker ps</c> lines as given, its version a second late where <paramref name="late"/>. The CLI and state file.</summary>
     internal static (string Cli, string State) StandInEngine(string folder, bool up, string host = "unix:///nowhere/docker.sock",
         string logs = "echo 'hello from the stand-in web'", string stats = "exit 1", IReadOnlyList<string>? more = null, bool compose = false, bool late = false,
-        string? inspect = null)
+        string? inspect = null, IReadOnlyList<string>? images = null)
     {
         string state = Path.Combine(folder, "state");
         File.WriteAllText(state, up ? "up" : "down");
@@ -2081,7 +2109,10 @@ public sealed class ContainersTests
             "    echo '{\"ID\":\"5a5d0c0ffee2\",\"Names\":\"solo\",\"Image\":\"busybox:1.38\",\"State\":\"exited\",\"Status\":\"Exited (0) 2 minutes ago\",\"Ports\":\"\",\"Labels\":\"\"}'",
             .. (more ?? []).Select(line => $"    echo '{line}'"),
             "    ;;",
-            "  images|volume|network) ;;",
+            "  images)",
+            .. (images ?? []).Select(line => $"    echo '{line}'"),
+            "    ;;",
+            "  volume|network) ;;",
             $"  logs) {logs} ;;",
             $"  stats) {stats} ;;",
             .. inspect is null ? (string[])[] : [$"  inspect) {inspect} ;;"],

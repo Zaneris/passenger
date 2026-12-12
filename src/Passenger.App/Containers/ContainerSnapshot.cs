@@ -214,8 +214,13 @@ public sealed record ComposeProject(string Name, IReadOnlyList<string> ConfigFil
     }
 }
 
-/// <summary>An image, a volume or a network, as the CLI lists it: its kind, id, name and the words after it.</summary>
-public sealed record EngineObject(string Kind, string Id, string Name, string Detail, IReadOnlyDictionary<string, string> Labels);
+/// <summary>An image, a volume or a network, as the CLI lists it: its kind, id, name and the words after it (an image's size,
+/// a volume's or network's driver), and when an image was made.</summary>
+public sealed record EngineObject(string Kind, string Id, string Name, string Detail, IReadOnlyDictionary<string, string> Labels)
+{
+    /// <summary>When an image was made, as its engine says; null for a volume, a network, or an image its engine says none of.</summary>
+    public DateTimeOffset? Created { get; init; }
+}
 
 /// <summary>What the engine holds, read in one go: its Compose projects (with their services and containers), every other
 /// container, and its images, volumes and networks.</summary>
@@ -272,7 +277,8 @@ public sealed record ContainerSnapshot(IReadOnlyList<ComposeProject> Projects, I
             composed.Add(new ComposeProject(project.Key, files, first.Labels.GetValueOrDefault(ComposeLabels.WorkingDir), services));
         }
         return new ContainerSnapshot(composed, [.. all.Where(c => c.Project is null)],
-            [.. (await images).Select(i => new EngineObject("image", ContainerInfo.IdOf(i) ?? string.Empty, ImageName(i), ImageDetail(i), new Dictionary<string, string>()))],
+            [.. (await images).Select(i => new EngineObject("image", ContainerInfo.IdOf(i) ?? string.Empty, ImageName(i), ImageSize(i), new Dictionary<string, string>())
+                { Created = ImageCreated(i) })],
             [.. (await volumes).Select(v => new EngineObject("volume", JsonMembers.Scalar(v, "Name") ?? string.Empty, JsonMembers.Scalar(v, "Name") ?? string.Empty,
                 JsonMembers.Scalar(v, "Driver") ?? string.Empty, ContainerInfo.ReadLabels(v)))
                 .OrderBy(v => v.Labels.ContainsKey("com.docker.volume.anonymous")).ThenBy(v => v.Name, StringComparer.Ordinal)],
@@ -350,8 +356,8 @@ public sealed record ContainerSnapshot(IReadOnlyList<ComposeProject> Projects, I
         return repository == "<none>" ? ContainerInfo.IdOf(image) ?? repository : tag == "<none>" ? repository : $"{repository}:{tag}";
     }
 
-    /// <summary>An image's size and age as Docker's CLI words them; Podman's own gives the size in bytes and no age.</summary>
-    private static string ImageDetail(JsonElement image)
+    /// <summary>An image's size as Docker's CLI writes it; Podman's own gives it in bytes.</summary>
+    private static string ImageSize(JsonElement image)
     {
         string? size = JsonMembers.Scalar(image, "Size");
         if (JsonMembers.Value(image, "Size") is { ValueKind: JsonValueKind.Number } bytes && bytes.TryGetInt64(out long count))
@@ -360,6 +366,26 @@ public sealed record ContainerSnapshot(IReadOnlyList<ComposeProject> Projects, I
                 : count >= 1_000_000 ? string.Create(CultureInfo.InvariantCulture, $"{count / 1e6:0.##}MB")
                 : string.Create(CultureInfo.InvariantCulture, $"{count / 1e3:0.##}kB");
         }
-        return JsonMembers.Scalar(image, "CreatedSince") is { } since ? $"{size}, {since}" : size ?? string.Empty;
+        return size ?? string.Empty;
+    }
+
+    /// <summary>When an image was made: Podman's own gives seconds since 1970 (Created), Docker's CLI a moment as Go writes
+    /// one ("2025-05-08 21:12:08 -0400 EDT", CreatedAt), another RFC 3339; null where it gives none that reads.</summary>
+    internal static DateTimeOffset? ImageCreated(JsonElement image)
+    {
+        if (JsonMembers.Value(image, "Created") is { ValueKind: JsonValueKind.Number } seconds && seconds.TryGetInt64(out long since) && since > 0)
+        {
+            return DateTimeOffset.FromUnixTimeSeconds(since);
+        }
+        if (JsonMembers.Scalar(image, "CreatedAt") is not { Length: > 0 } said)
+        {
+            return null;
+        }
+        // Go's "date time -0700 MST" read as RFC 3339's "dateTtime-07:00", its zone's name passed over.
+        if (said.Split(' ') is [var day, var time, [('+' or '-'), _, _, _, _] offset, ..])
+        {
+            said = $"{day}T{time}{offset[..3]}:{offset[3..]}";
+        }
+        return DateTimeOffset.TryParse(said, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out DateTimeOffset at) ? at : null;
     }
 }

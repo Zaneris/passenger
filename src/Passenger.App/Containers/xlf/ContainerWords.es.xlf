@@ -427,6 +427,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Iniciado</target>
         <note>A row of a container's Details tab: when its program, which still runs, was started (a time of day, or a date and time).</note>
       </trans-unit>
+      <trans-unit id="DetailsCreated">
+        <source>Created</source>
+        <target state="translated" state-qualifier="leveraged-mt">Creado</target>
+        <note>A row of an image's Details tab: when the image was made (a time of day, or a date and time).</note>
+      </trans-unit>
       <trans-unit id="DetailsLastExit">
         <source>Last exit</source>
         <target state="translated" state-qualifier="leveraged-mt">Última salida</target>
@@ -855,6 +860,16 @@
 {image}
 {status}</target>
         <note>The tip on a container's row in the Containers window: its name and id, its image, and its state (Running; Exited, exit code 1), each on a line of its own.</note>
+      </trans-unit>
+      <trans-unit id="ImageSizeCreated">
+        <source>{size}, created {when}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{size}, creada el {when}</target>
+        <note>The muted words after an image's name in the Containers window: its size as the engine writes it (4.27MB), then when it was made (a date and time).</note>
+      </trans-unit>
+      <trans-unit id="ImageCreated">
+        <source>Created {when}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Creada el {when}</target>
+        <note>The muted words after an image's name in the Containers window where the engine gives no size: when it was made (a date and time).</note>
       </trans-unit>
       <trans-unit id="StateCreated">
         <source>Created</source>

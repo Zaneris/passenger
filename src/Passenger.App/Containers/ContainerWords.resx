@@ -352,6 +352,10 @@
     <value>Started</value>
     <comment>A row of a container's Details tab: when its program, which still runs, was started (a time of day, or a date and time).</comment>
   </data>
+  <data name="DetailsCreated" xml:space="preserve">
+    <value>Created</value>
+    <comment>A row of an image's Details tab: when the image was made (a time of day, or a date and time).</comment>
+  </data>
   <data name="DetailsLastExit" xml:space="preserve">
     <value>Last exit</value>
     <comment>A row of a container's Details tab: how it last ended.</comment>
@@ -693,6 +697,14 @@
 {image}
 {status}</value>
     <comment>The tip on a container's row in the Containers window: its name and id, its image, and its state (Running; Exited, exit code 1), each on a line of its own.</comment>
+  </data>
+  <data name="ImageSizeCreated" xml:space="preserve">
+    <value>{size}, created {when}</value>
+    <comment>The muted words after an image's name in the Containers window: its size as the engine writes it (4.27MB), then when it was made (a date and time).</comment>
+  </data>
+  <data name="ImageCreated" xml:space="preserve">
+    <value>Created {when}</value>
+    <comment>The muted words after an image's name in the Containers window where the engine gives no size: when it was made (a date and time).</comment>
   </data>
   <data name="StateCreated" xml:space="preserve">
     <value>Created</value>
