@@ -30,6 +30,16 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
 
 ## 2026-12-12
 
+- `McpIdeTests`' `An_agents_IDE_tools_answer_settings_problems_finds_history_and_pictures_as_the_window_holds_them`, step
+  7, CI 49009087803 (Linux report shard 3), at dce36ba7c: "The agent's first Passenger kept no evaluations or design-time
+  builds of the solution". **A race in the IDE**, not #3005's analysis, which had not begun: the design-time builds begun
+  ahead of the window had landed before it opened, and where the empty cache file's read off the window's thread ended
+  before its await, ProjectBuilds took them inside ProjectSession.Open, before the session had its workspace and the
+  configuration it opens on, compared the head start's Debug|Any CPU with none, dropped every build and kept nothing.
+  Step 6's folder has no solution, so no configuration on either side. With two busy loops on the Ubuntu VM's two
+  processors it dropped them in 2 of 3 starts at 387b63034 and 3 of 3 at beae68c29, never unloaded. The session opens
+  its design-time builds once it has that configuration, and builds kept or begun ahead are taken only once the folder's
+  first read of it is done (39a6d4d42, #3013); the flow passes 3 of 3 under the same load.
 - `Debugging.ReckoningTests`' `A_value_is_reckoned_at_its_own_type_through_its_enum_pointer_base_and_proxy`, step 2, CI
   48968464867 (Windows report shard 3), at 1638b0270: "typeof(int*) == typeof(int) was answered: error: The expression
   took too long to evaluate: it was stopped after 3 s". **The IDE**: the interpreter made each typeof's System.Type in
