@@ -3852,9 +3852,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger でプロファイルした Godot ゲーム。1 つの呼び出しツリーで、C# の温室の Forecast メソッドとその呼び出しが、GDScript の植物の _process 関数と grow 関数の上に、それぞれの時間とともに表示され、GDScript がその行で開かれています</target>
         <note>godot: img alt 8</note>
       </trans-unit>
-      <trans-unit id="eab7f5f1cc45">
-        <source>&lt;strong&gt;Godot 4.&lt;/strong&gt; GDScript works with any Godot 4; C# needs Godot's .NET build. Passenger finds it from &lt;code&gt;GODOT&lt;/code&gt;, the PATH or your applications, or where Settings | Languages and Frameworks | Godot names it, and is tested on Godot 4.7 and 4.8's release candidate.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Godot 4。&lt;/strong&gt; GDScript はどの Godot 4 でも使えます。C# には Godot の .NET ビルドが必要です。Passenger は &lt;code&gt;GODOT&lt;/code&gt;、PATH、アプリケーション、または [設定] の [言語とフレームワーク] の [Godot] で指定された場所からそれを見つけます。Godot 4.7 と 4.8 のリリース候補でテストしています。</target>
+      <trans-unit id="47dbc08b0d9b">
+        <source>&lt;strong&gt;Godot 4.&lt;/strong&gt; GDScript works with any Godot 4; C# needs Godot's .NET build. Passenger finds it from &lt;code&gt;GODOT&lt;/code&gt;, the PATH or your applications, or where Settings | Languages and Frameworks | Godot names it, and is tested on Godot 4.7 and 4.8.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Godot 4。&lt;/strong&gt; GDScript はどの Godot 4 でも使えます。C# には Godot の .NET ビルドが必要です。Passenger は &lt;code&gt;GODOT&lt;/code&gt;、PATH、アプリケーション、または [設定] の [言語とフレームワーク] の [Godot] で指定された場所からそれを見つけます。Godot 4.7 と 4.8 でテストしています。</target>
         <note>godot: li 1</note>
       </trans-unit>
       <trans-unit id="efba7e573cea">

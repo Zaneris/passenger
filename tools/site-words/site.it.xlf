@@ -3852,9 +3852,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Un gioco Godot profilato in Passenger: un unico albero delle chiamate con il metodo C# Forecast della serra e le sue chiamate sopra le funzioni GDScript _process e grow delle piante, ciascuna con il suo tempo, e il GDScript aperto alla sua riga</target>
         <note>godot: img alt 8</note>
       </trans-unit>
-      <trans-unit id="eab7f5f1cc45">
-        <source>&lt;strong&gt;Godot 4.&lt;/strong&gt; GDScript works with any Godot 4; C# needs Godot's .NET build. Passenger finds it from &lt;code&gt;GODOT&lt;/code&gt;, the PATH or your applications, or where Settings | Languages and Frameworks | Godot names it, and is tested on Godot 4.7 and 4.8's release candidate.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Godot 4.&lt;/strong&gt; GDScript funziona con qualsiasi Godot 4; C# richiede la build .NET di Godot. Passenger la trova tramite &lt;code&gt;GODOT&lt;/code&gt;, il PATH o le applicazioni, o dove la indica Impostazioni | Linguaggi e framework | Godot, ed è testato con Godot 4.7 e la release candidate della 4.8.</target>
+      <trans-unit id="47dbc08b0d9b">
+        <source>&lt;strong&gt;Godot 4.&lt;/strong&gt; GDScript works with any Godot 4; C# needs Godot's .NET build. Passenger finds it from &lt;code&gt;GODOT&lt;/code&gt;, the PATH or your applications, or where Settings | Languages and Frameworks | Godot names it, and is tested on Godot 4.7 and 4.8.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Godot 4.&lt;/strong&gt; GDScript funziona con qualsiasi Godot 4; C# richiede la build .NET di Godot. Passenger la trova tramite &lt;code&gt;GODOT&lt;/code&gt;, il PATH o le applicazioni, o dove la indica Impostazioni | Linguaggi e framework | Godot, ed è testato con Godot 4.7 e 4.8.</target>
         <note>godot: li 1</note>
       </trans-unit>
       <trans-unit id="efba7e573cea">

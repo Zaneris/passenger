@@ -3852,9 +3852,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger’da profili oluşturulan bir Godot oyunu: C# serasının Forecast yöntemi ve çağrıları GDScript bitkilerinin _process ve grow işlevlerinin üzerinde, her biri süresiyle, tek bir çağrı ağacında; GDScript satırında açık</target>
         <note>godot: img alt 8</note>
       </trans-unit>
-      <trans-unit id="eab7f5f1cc45">
-        <source>&lt;strong&gt;Godot 4.&lt;/strong&gt; GDScript works with any Godot 4; C# needs Godot's .NET build. Passenger finds it from &lt;code&gt;GODOT&lt;/code&gt;, the PATH or your applications, or where Settings | Languages and Frameworks | Godot names it, and is tested on Godot 4.7 and 4.8's release candidate.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Godot 4.&lt;/strong&gt; GDScript her Godot 4 ile çalışır; C# için Godot’nun .NET derlemesi gerekir. Passenger onu &lt;code&gt;GODOT&lt;/code&gt;, PATH veya uygulamalarınızdan ya da Ayarlar | Diller ve Çerçeveler | Godot’nun adlandırdığı yerden bulur; Godot 4.7 ve 4.8’in sürüm adayında test edilmiştir.</target>
+      <trans-unit id="47dbc08b0d9b">
+        <source>&lt;strong&gt;Godot 4.&lt;/strong&gt; GDScript works with any Godot 4; C# needs Godot's .NET build. Passenger finds it from &lt;code&gt;GODOT&lt;/code&gt;, the PATH or your applications, or where Settings | Languages and Frameworks | Godot names it, and is tested on Godot 4.7 and 4.8.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Godot 4.&lt;/strong&gt; GDScript her Godot 4 ile çalışır; C# için Godot’nun .NET derlemesi gerekir. Passenger onu &lt;code&gt;GODOT&lt;/code&gt;, PATH veya uygulamalarınızdan ya da Ayarlar | Diller ve Çerçeveler | Godot’nun adlandırdığı yerden bulur; Godot 4.7 ve 4.8’de test edilmiştir.</target>
         <note>godot: li 1</note>
       </trans-unit>
       <trans-unit id="efba7e573cea">

@@ -3852,9 +3852,9 @@
         <target state="translated" state-qualifier="leveraged-mt">在 Passenger 中探查的 Godot 游戏：一棵调用树里，温室的 C# 方法 Forecast 及其调用位于植物的 GDScript 函数 _process 和 grow 之上，各自附带耗时，GDScript 已在对应行打开</target>
         <note>godot: img alt 8</note>
       </trans-unit>
-      <trans-unit id="eab7f5f1cc45">
-        <source>&lt;strong&gt;Godot 4.&lt;/strong&gt; GDScript works with any Godot 4; C# needs Godot's .NET build. Passenger finds it from &lt;code&gt;GODOT&lt;/code&gt;, the PATH or your applications, or where Settings | Languages and Frameworks | Godot names it, and is tested on Godot 4.7 and 4.8's release candidate.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Godot 4。&lt;/strong&gt;GDScript 适用于任何 Godot 4；C# 需要 Godot 的 .NET 版本。Passenger 会通过 &lt;code&gt;GODOT&lt;/code&gt;、PATH 或你的应用程序找到它，或使用“设置” | “语言和框架” | “Godot”中指定的位置，并已在 Godot 4.7 和 4.8 的候选发布版上测试。</target>
+      <trans-unit id="47dbc08b0d9b">
+        <source>&lt;strong&gt;Godot 4.&lt;/strong&gt; GDScript works with any Godot 4; C# needs Godot's .NET build. Passenger finds it from &lt;code&gt;GODOT&lt;/code&gt;, the PATH or your applications, or where Settings | Languages and Frameworks | Godot names it, and is tested on Godot 4.7 and 4.8.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Godot 4。&lt;/strong&gt;GDScript 适用于任何 Godot 4；C# 需要 Godot 的 .NET 版本。Passenger 会通过 &lt;code&gt;GODOT&lt;/code&gt;、PATH 或你的应用程序找到它，或使用“设置” | “语言和框架” | “Godot”中指定的位置，并已在 Godot 4.7 和 4.8 上测试。</target>
         <note>godot: li 1</note>
       </trans-unit>
       <trans-unit id="efba7e573cea">

@@ -6,8 +6,8 @@
   "description": "passenger-ide.net, built by Astro from Svelte components into ../site (just site).",
   "license": "MIT",
   "dependencies": {
-    "@astrojs/svelte": "9.1.6",
-    "astro": "7.4.14",
+    "@astrojs/svelte": "9.1.7",
+    "astro": "7.5.1",
     "svelte": "5.60.2",
     "sharp": "file:stubs/sharp"
   },

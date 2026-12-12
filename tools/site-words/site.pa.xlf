@@ -3852,9 +3852,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger ਵਿੱਚ ਪ੍ਰੋਫਾਈਲ ਕੀਤੀ Godot ਗੇਮ: ਇੱਕ ਕਾਲ ਟ੍ਰੀ ਜਿਸ ਵਿੱਚ C# ਗ੍ਰੀਨਹਾਊਸ ਦਾ Forecast ਮੈਥਡ ਅਤੇ ਉਸਦੀਆਂ ਕਾਲਾਂ GDScript ਪੌਦਿਆਂ ਦੇ _process ਅਤੇ grow ਫੰਕਸ਼ਨਾਂ ਤੋਂ ਉੱਪਰ ਹਨ, ਹਰ ਇੱਕ ਆਪਣੇ ਸਮੇਂ ਨਾਲ, GDScript ਆਪਣੀ ਲਾਈਨ 'ਤੇ ਖੁੱਲ੍ਹੀ</target>
         <note>godot: img alt 8</note>
       </trans-unit>
-      <trans-unit id="eab7f5f1cc45">
-        <source>&lt;strong&gt;Godot 4.&lt;/strong&gt; GDScript works with any Godot 4; C# needs Godot's .NET build. Passenger finds it from &lt;code&gt;GODOT&lt;/code&gt;, the PATH or your applications, or where Settings | Languages and Frameworks | Godot names it, and is tested on Godot 4.7 and 4.8's release candidate.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Godot 4।&lt;/strong&gt; GDScript ਕਿਸੇ ਵੀ Godot 4 ਨਾਲ ਕੰਮ ਕਰਦਾ ਹੈ; C# ਨੂੰ Godot ਦਾ .NET ਬਿਲਡ ਚਾਹੀਦਾ ਹੈ। Passenger ਉਸਨੂੰ &lt;code&gt;GODOT&lt;/code&gt;, PATH ਜਾਂ ਤੁਹਾਡੀਆਂ ਐਪਲੀਕੇਸ਼ਨਾਂ ਤੋਂ ਲੱਭਦਾ ਹੈ, ਜਾਂ ਜਿੱਥੇ ਸੈਟਿੰਗਾਂ | ਭਾਸ਼ਾਵਾਂ ਅਤੇ ਫ੍ਰੇਮਵਰਕ | Godot ਉਸਨੂੰ ਦੱਸਦੀਆਂ ਹਨ, ਅਤੇ Godot 4.7 ਅਤੇ 4.8 ਦੇ ਰਿਲੀਜ਼ ਕੈਂਡੀਡੇਟ 'ਤੇ ਟੈਸਟ ਕੀਤਾ ਗਿਆ ਹੈ।</target>
+      <trans-unit id="47dbc08b0d9b">
+        <source>&lt;strong&gt;Godot 4.&lt;/strong&gt; GDScript works with any Godot 4; C# needs Godot's .NET build. Passenger finds it from &lt;code&gt;GODOT&lt;/code&gt;, the PATH or your applications, or where Settings | Languages and Frameworks | Godot names it, and is tested on Godot 4.7 and 4.8.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Godot 4।&lt;/strong&gt; GDScript ਕਿਸੇ ਵੀ Godot 4 ਨਾਲ ਕੰਮ ਕਰਦਾ ਹੈ; C# ਨੂੰ Godot ਦਾ .NET ਬਿਲਡ ਚਾਹੀਦਾ ਹੈ। Passenger ਉਸਨੂੰ &lt;code&gt;GODOT&lt;/code&gt;, PATH ਜਾਂ ਤੁਹਾਡੀਆਂ ਐਪਲੀਕੇਸ਼ਨਾਂ ਤੋਂ ਲੱਭਦਾ ਹੈ, ਜਾਂ ਜਿੱਥੇ ਸੈਟਿੰਗਾਂ | ਭਾਸ਼ਾਵਾਂ ਅਤੇ ਫ੍ਰੇਮਵਰਕ | Godot ਉਸਨੂੰ ਦੱਸਦੀਆਂ ਹਨ, ਅਤੇ Godot 4.7 ਅਤੇ 4.8 'ਤੇ ਟੈਸਟ ਕੀਤਾ ਗਿਆ ਹੈ।</target>
         <note>godot: li 1</note>
       </trans-unit>
       <trans-unit id="efba7e573cea">
