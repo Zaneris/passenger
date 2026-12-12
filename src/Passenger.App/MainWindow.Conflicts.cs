@@ -129,7 +129,7 @@ public partial class MainWindow
             }
             return false;
         }
-        MergeView view = DiffPanes.ForMerge(texts, path);
+        MergeView view = Diffs.ForMerge(texts, path);
         MergeWindow window = null!;
         window = new MergeWindow(VcsWords.MergeRevisionsFor(repository.Relative(path)), view, async text => (await session.Vcs.ResolveAsync(path, text)).Succeeded,
             (title, text, yes, no) => AskAsync(window, title, text, yes, no));

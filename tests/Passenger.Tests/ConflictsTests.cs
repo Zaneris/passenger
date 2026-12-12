@@ -66,7 +66,7 @@ public sealed class ConflictsTests : IDisposable
         Flow.StepApart<ConflictsTests>("a rebase whose conflict is resolved is said in the commit window whose commit never goes beside it", t => t.A_rebase_whose_conflict_is_resolved_is_said_in_the_commit_window_whose_commit_never_goes_beside_it());
         Flow.StepApart<ConflictsTests>("a cherry pick or a revert stopped for conflicts is aborted by its own abort and head is as it was", t => t.A_cherry_pick_or_a_revert_stopped_for_conflicts_is_aborted_by_its_own_abort_and_head_is_as_it_was());
         Flow.StepApart<ConflictsTests>("every action of the edit menu that would change a merges side greys saying the result takes changes", t => t.Every_action_of_the_edit_menu_that_would_change_a_merges_side_greys_saying_the_result_takes_changes());
-        Flow.StepApart<ConflictsTests>("a file in conflict says so over its text and its Merge opens the merge window writing nothing until applied", t => t.A_file_in_conflict_says_so_over_its_text_and_its_Merge_opens_the_merge_window_writing_nothing_until_applied());
+        Flow.StepApart<ConflictsTests>("a file in conflict says so over its text and its Merge opens the merge window in the editors size writing nothing until applied", t => t.A_file_in_conflict_says_so_over_its_text_and_its_Merge_opens_the_merge_window_in_the_editors_size_writing_nothing_until_applied());
         Flow.StepApart<ConflictsTests>("commit is greyed saying why while a file is in conflict and takes a press once it is resolved", t => t.Commit_is_greyed_saying_why_while_a_file_is_in_conflict_and_takes_a_press_once_it_is_resolved());
     }
 
@@ -632,15 +632,16 @@ public sealed class ConflictsTests : IDisposable
     }
 
     /// <summary>A file Git has in conflict, opened in the editor, says so over its text with Merge…, which opens the merge
-    /// window on it and writes nothing there until the merge is applied; a file in no conflict says nothing, and once the
-    /// merge resolves the file its banner goes.</summary>
-    private void A_file_in_conflict_says_so_over_its_text_and_its_Merge_opens_the_merge_window_writing_nothing_until_applied()
+    /// window on it, its panes at the editor's font size, and writes nothing there until the merge is applied; a file in no
+    /// conflict says nothing, and once the merge resolves the file its banner goes.</summary>
+    private void A_file_in_conflict_says_so_over_its_text_and_its_Merge_opens_the_merge_window_in_the_editors_size_writing_nothing_until_applied()
     {
         ConflictingPrices();
         string prices = Path.Combine(folder, "Prices.cs");
         byte[] conflicted = File.ReadAllBytes(prices);
 
         MainWindow window = Open();
+        window.ApplySettings(window.Settings with { EditorFontSize = 17 });
         EditorGroup group = window.EditorArea.ActiveGroup;
         Assert.True(group.BannerText is null && !group.MergeLink.IsEffectivelyVisible, $"Shop.cs, in no conflict, has a banner saying \"{group.BannerText}\"");
         window.OpenFile(prices);
@@ -670,6 +671,8 @@ public sealed class ConflictsTests : IDisposable
             Ui.Landed(() => window.Frontmost is MergeWindow, "the merge window over Prices.cs");
             MergeWindow merge = (MergeWindow)window.Frontmost!;
             Assert.Equal("Merge Revisions for Prices.cs", merge.Title);
+            double[] sizes = [merge.View.Left.FontSize, merge.View.Result.FontSize, merge.View.Right.FontSize];
+            Assert.True(sizes.All(size => size == 17), $"The merge's panes are at {string.Join(", ", sizes)} where the editor's font size is 17");
             return merge;
         }
     }

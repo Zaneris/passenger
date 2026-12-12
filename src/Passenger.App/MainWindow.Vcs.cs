@@ -666,8 +666,9 @@ public partial class MainWindow
     private static Task<FileDiff> ComparedAsync(string before, TextSnapshot after) => BackgroundWork.Run(() => FileDiff.Compare(before, after));
 
     /// <summary>How the window's diffs and merges are made: Highlighting Differences as Settings has it, kept when a diff
-    /// changes it.</summary>
-    private DiffPanes Diffs => diffs ??= new(() => settings.DiffHighlighting, way => ApplySettings(settings with { DiffHighlighting = way }));
+    /// changes it, and each pane taking the editor's settings as the window's editors do.</summary>
+    private DiffPanes Diffs => diffs ??= new(() => settings.DiffHighlighting, way => ApplySettings(settings with { DiffHighlighting = way }),
+        pane => TakeEditorSettings(pane, whole: false));
 
     /// <summary>What a commit did to a file: its first parent's text beside its own, both read-only.</summary>
     public async Task<IDiffHost?> ShowCommitDiffAsync(CommitInfo commit, FileChange file)

@@ -17,7 +17,6 @@ public partial class MainWindow
             document.SoftWrap = settings.WrapsFile(document.Path);
             document.ShowWhitespaces = settingsStore.Effective.ShowWhitespaces;
         };
-        Editors.ForEachEditor(editor => editor.ZoomRequested += (_, points) => Zoom(settings.CodeSize() + points));
         actions!.Add(new IdeAction(A.SoftWrap, ActionTitles.SoftWrap, ActionGroups.Editor, context => context.File!.SoftWrap = !context.File.SoftWrap)
         {
             WhyNot = Refusals.NeedsFile,
