@@ -760,6 +760,7 @@ a new name, and `just site-shots` retakes its images.
 - **A tool under `tools/` takes a file's name out of a file it is handed only as one of a list it made itself** (the repository's word files, the build folder's walk, the files beside an index), compared as listed, never joined to a root as written (WordsCheckTests), and reads or writes a folder a person names only through `tools/unlinked.py` (`place`, `files`), the repository holding no symbolic link (ToolsRulesTests).
 - **The carried schemas hold Passenger's patches** (`WebServers/schemas`, MSBuild's xsd), listed in the notices and each
   file's `$comment`: a fresh upstream copy loses them (CarriedSchemasTests checks defaults).
+- **MSAL's system-browser sign-in asks for its page before its loopback listener starts**: Entra's page opens only once the redirect's address takes connections (`AzureSignIn.OnPageAsync`, `BrowserLaunch.ListeningAsync`).
 - **The terminal reuses a line** once it leaves the screen and a full scrollback: nothing keeps a `TerminalLine` past
   its line number, which a reflow changes; cells are written only through `TerminalLine.Writing()`. A pseudo-terminal's last close on macOS waits at most 0.6 s for its output to be read, then drops it, so a program
   there never runs before its reader reads (`IPseudoTerminal.LetRun`); posix_spawn opens a session leader's terminal
