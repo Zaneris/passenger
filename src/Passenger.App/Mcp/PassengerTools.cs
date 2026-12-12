@@ -2541,7 +2541,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         "(method: Name, Type.Name or Namespace.Type.Name(int, ref string?) for one overload, Type..ctor a constructor), stopping as it begins. A line or method " +
         "breakpoint takes temporary (removed once hit) and waitFor, another's place (\"Program.cs:12\") or method, whose hit it waits " +
         "for, and snapshot: each hit captures the stack and locals (and capture's expressions) and goes on, snapshotLimit (100) " +
-        "a session; debug_state of snapshots reads them. Bound at once while debugging.")]
+        "a session. Bound at once while debugging.")]
     public Task<IReadOnlyList<BreakpointInfo>> SetBreakpoint(
         string? path = null,
         int? line = null,

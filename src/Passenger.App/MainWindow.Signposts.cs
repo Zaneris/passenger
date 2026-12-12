@@ -89,7 +89,20 @@ public partial class MainWindow
             return;
         }
         IReadOnlyList<LspLocation> served = [.. places.Select(LspDocument.Located)];
-        IReadOnlyList<LspLocation> beside = assist.Languages.MayBeUsedBesideServer(document) ? await assist.Languages.UsedBesideServerAsync(document, lsp, name, served) : [];
+        IReadOnlyList<LspLocation> beside = [];
+        if (assist.Languages.MayBeUsedBesideServer(document))
+        {
+            // A project's XAML read for the press is said as Show Usages' stage, gone once read.
+            Action<Words?> stages = actions!.Work.Waits(AppActions.ShowUsages, said => status.Text = said);
+            try
+            {
+                beside = await assist.Languages.UsedBesideServerAsync(document, lsp, name, served, stages);
+            }
+            finally
+            {
+                stages(null);
+            }
+        }
         // The list and its count are one answer: a count of another version of the code is counted again.
         if (SignpostDeclarations.Usages(served.Count + beside.Count).Shown != press.Word.Text)
         {

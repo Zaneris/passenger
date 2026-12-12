@@ -983,7 +983,9 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
             }
         }
         IReadOnlyList<DatabaseSource> taken = [.. fresh.Select((s, at) => kept[at] is { } id ? s with { Id = id } : s)];
-        found = GiveWay([.. taken.Concat(asked.Where(a => !made.Concat(taken).Any(s => s.Kind == a.Kind && s.ConnectionString == a.ConnectionString))).Select(Marked)]);
+        // A database file of the folder found again gives way to the connection asked for it, never the other way.
+        found = GiveWay([.. taken.Concat(asked.Where(a => !made.Concat(taken.Where(t => !t.IsFolderFile)).Any(s => s.Kind == a.Kind && s.ConnectionString == a.ConnectionString)))
+            .Select(Marked)]);
         connected.RemoveWhere(id => moved.Contains(id) || Find(id) is null);
         LetGoOf([.. moved, .. listed.Select(old => old.Id).Where(id => Find(id) is null)]);
         if (quiet)
@@ -1016,11 +1018,12 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
 
     /// <summary>The connection reaching a database: one listed with its kind and connection string, else <paramref name="wanted"/>
     /// listed with those found, kept until the folder's end where <paramref name="lasting"/> (a running service's goes with
-    /// its run at the next refresh), the folder's own connection to its file giving way (<see cref="GiveWay"/>).</summary>
+    /// its run at the next refresh), the folder's own connection to its file giving way (<see cref="GiveWay"/>), even one
+    /// listed with the same connection string.</summary>
     public DatabaseSource Use(DatabaseSource wanted, bool lasting)
     {
         UiThread.Check();
-        if (Sources.FirstOrDefault(s => s.Kind == wanted.Kind && s.ConnectionString == wanted.ConnectionString) is { } listed)
+        if (Sources.FirstOrDefault(s => s.Kind == wanted.Kind && s.ConnectionString == wanted.ConnectionString && (wanted.IsFolderFile || !s.IsFolderFile)) is { } listed)
         {
             return listed;
         }

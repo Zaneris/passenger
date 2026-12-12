@@ -822,10 +822,11 @@ public sealed class XamlService : IDisposable
     /// <summary>Where the XAML of the projects given uses a symbol of their C# (<see cref="CodeSymbol"/>): each project's
     /// XAML read first where no open file has had it read and its folders hold XAML, and the C# typed in that it has yet to
     /// read taken in. By file, its text as the editor has it, else as on disk, with the ranges of the uses in it, read off
-    /// the UI thread.</summary>
-    public async Task<IReadOnlyList<(string Path, TextSnapshot Text, IReadOnlyList<TextRange> Uses)>> UsesAsync(IEnumerable<string> projectFiles, CodeSymbol symbol)
+    /// the UI thread; <paramref name="reading"/> told as a project's XAML is read, by work a person waits on.</summary>
+    public async Task<IReadOnlyList<(string Path, TextSnapshot Text, IReadOnlyList<TextRange> Uses)>> UsesAsync(IEnumerable<string> projectFiles, CodeSymbol symbol,
+        Action<Words>? reading = null)
     {
-        IReadOnlyList<XamlProject> read = await ReadAsync(projectFiles, symbol);
+        IReadOnlyList<XamlProject> read = await ReadAsync(projectFiles, symbol, reading);
         Func<string, TextSnapshot?> open = OpenSnapshots();
         return read.Count == 0 ? [] : await BackgroundWork.Run(() => Uses(read, symbol, open).Where(f => f.Uses.Count > 0).Select(f => (f.Path, f.Text, f.Uses)).ToList());
     }
@@ -833,11 +834,11 @@ public sealed class XamlService : IDisposable
     /// <summary>The edits the XAML of the projects given takes as a symbol of their C# is renamed to <paramref name="name"/>
     /// (<see cref="XamlRefactorings.CodeRename"/>), its uses found as <see cref="UsesAsync"/> finds them, each open file's
     /// in the text <paramref name="texts"/> gives (a rename's request's), else as on disk: by file, with the text the edits
-    /// are in; or why the rename cannot follow them.</summary>
+    /// are in; or why the rename cannot follow them. <paramref name="reading"/> told as <see cref="UsesAsync"/> tells it.</summary>
     public async Task<(IReadOnlyList<(string Path, TextSnapshot Text, IReadOnlyList<TextEdit> Edits)> Files, Words? Problem)> RenamesAsync(
-        IEnumerable<string> projectFiles, CodeSymbol symbol, string name, Func<string, TextSnapshot?> texts)
+        IEnumerable<string> projectFiles, CodeSymbol symbol, string name, Func<string, TextSnapshot?> texts, Action<Words>? reading = null)
     {
-        IReadOnlyList<XamlProject> read = await ReadAsync(projectFiles, symbol);
+        IReadOnlyList<XamlProject> read = await ReadAsync(projectFiles, symbol, reading);
         if (read.Count == 0)
         {
             return ([], null);
@@ -867,8 +868,9 @@ public sealed class XamlService : IDisposable
     /// <summary>The projects given whose XAML has been read, each read first where no open file has had it read and its
     /// folders hold XAML (that may use <paramref name="naming"/>, where given, as no other can:
     /// reading a project's XAML reads every C# file of it), with the C# typed in that they have yet to read taken in, and
-    /// what the server's generators add as last asked; none once the service has ended.</summary>
-    private async Task<IReadOnlyList<XamlProject>> ReadAsync(IEnumerable<string> projectFiles, CodeSymbol? naming = null)
+    /// what the server's generators add as last asked; none once the service has ended. Its reading of a project's XAML is
+    /// told to <paramref name="reading"/> alone, for work a person waits on: work nobody asked for says nothing.</summary>
+    private async Task<IReadOnlyList<XamlProject>> ReadAsync(IEnumerable<string> projectFiles, CodeSymbol? naming = null, Action<Words>? reading = null)
     {
         UiThread.Check();
         if (disposed)
@@ -912,7 +914,7 @@ public sealed class XamlService : IDisposable
             }
             if (!loading.Loaded.IsCompleted)
             {
-                Say(XamlWords.ReadingTypes(Words.Verbatim(Path.GetFileNameWithoutExtension(loading.ProjectPath))));
+                reading?.Invoke(XamlWords.ReadingTypes(Words.Verbatim(Path.GetFileNameWithoutExtension(loading.ProjectPath))));
             }
             if (await loading.Loaded is not null)
             {

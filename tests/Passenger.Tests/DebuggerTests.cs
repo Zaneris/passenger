@@ -1013,14 +1013,17 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             (window.Width, window.Height) = size;
             Ui.Settle();
         }
-        // The Evaluate field's words never end before a key: narrowest, it names Enter alone, the watch's keys in its tip (#2954).
+        // The Evaluate field's words never end before a key: wide, all of them with no tip; narrowest, it names Enter alone, the watch's keys in its tip (#2954).
         TextBox evaluate = view.GetVisualDescendants().OfType<TextBox>().Single(b => ShownWords.Of(b, Avalonia.Automation.AutomationProperties.NameProperty) == ToolWindowWords.EvaluateField);
         Words enter = KeyWords.Of(Key.Enter);
         Words whole = ToolWindowWords.EvaluateOrWatch(enter, ActionTips.Keys(AppActions.AddToWatches)!);
-        Assert.True(evaluate.PlaceholderText == whole.Shown && ToolTip.GetTip(evaluate) is null,
-            $"At {window.Bounds.Width} wide the Evaluate field says \"{evaluate.PlaceholderText}\" with the tip \"{ToolTip.GetTip(evaluate)}\", where it says {whole.Shown} and has no tip");
         try
         {
+            // As wide as a full HD screen, room for the keys written as words too (Ctrl+Shift+Enter), as Windows and Linux write them.
+            window.Width = 1920;
+            Ui.Settle();
+            Assert.True(evaluate.PlaceholderText == whole.Shown && ToolTip.GetTip(evaluate) is null,
+                $"At {window.Bounds.Width} wide the Evaluate field {evaluate.Bounds.Width:0} wide says \"{evaluate.PlaceholderText}\" with the tip \"{ToolTip.GetTip(evaluate)}\", where it says {whole.Shown} and has no tip");
             (window.Width, window.Height) = (MainWindow.SmallestWidth, 700);
             Ui.Settle();
             TextBlock said = evaluate.GetVisualDescendants().OfType<TextBlock>().Single(b => b.Name == "PART_Placeholder");

@@ -3847,8 +3847,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.True(keyed.IsKeyboardFocusWithin, "The card grown whole at Enter let go of the keys it had, which went nowhere");
         Ui.Press(window, "ESCAPE");
         Ui.WaitFor(() => window.Assist.HoverCard is null, "the card grown by keys gone at Escape");
-        HoverAgain(editor.Document.Snapshot.ToString().IndexOf("Twice(int", StringComparison.Ordinal) + 2);
-        Ui.WaitFor(() => window.Assist.HoverText?.Contains("Twice the value.", StringComparison.Ordinal) == true, "Twice's hover card, its summary and what it returns");
+        HoverAgain(editor.Document.Snapshot.ToString().IndexOf("Doubled(int", StringComparison.Ordinal) + 2);
+        Ui.WaitFor(() => window.Assist.HoverText?.Contains("Twice the value.", StringComparison.Ordinal) == true, "Doubled's hover card, its summary and what it returns");
         Assert.DoesNotContain(window.Assist.HoverCard!.GetVisualDescendants().OfType<Button>(), IsExpandButton);
 
         window.ApplySettings(window.Settings with { FullDocumentationOnHover = true });
@@ -5533,7 +5533,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
 
                     /// <summary>Doubles a value.</summary>
                     /// <returns>Twice the value.</returns>
-                    public static int Twice(int value) => value * 2;
+                    public static int Doubled(int value) => value * 2;
                 }
 
                 static class Reader
