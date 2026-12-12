@@ -82,7 +82,7 @@ public sealed class McpContainerProfileTests(ContainerRunDebuggingTests.Tools to
             }
 
             """, Path.Combine(root, "out"));
-        string image = await ContainerPrograms.ImageAsync(Path.Combine(root, "image"), "drawn", "mcr.microsoft.com/dotnet/runtime:10.0", Path.Combine(root, "out"), "Drawn");
+        string image = await ContainerPrograms.ImageAsync(Path.Combine(root, "image"), "drawn", SupportedVersions.Images.Containers.DotnetRuntime, Path.Combine(root, "out"), "Drawn");
         string container = $"ptest{Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture)}drawn";
         // Held at its start, so the profile records it from there, as a container run's Profile does.
         await Docker.RunAsync(["run", "-d", .. Docker.AnyPids, "--name", container, "--label", Docker.RunLabel, "-e", "DOTNET_DefaultDiagnosticPortSuspend=1", image]);

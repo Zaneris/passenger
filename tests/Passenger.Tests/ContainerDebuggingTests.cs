@@ -532,26 +532,26 @@ public sealed class ContainerDebuggingTests(ContainerDebuggingTests.Turns turns)
             string host = await Build("host", null);
             string mapped = await Build("mapped", "/src/Turns/");
             string windows = await Build("windows", @"C:\work\Turns\");
-            Glibc = await Image("glibc", "mcr.microsoft.com/dotnet/runtime:10.0", host, null);
-            Alpine = await Image("alpine", "mcr.microsoft.com/dotnet/runtime:10.0-alpine", host, null);
-            Mapped = await Image("mapped", "mcr.microsoft.com/dotnet/runtime:10.0", mapped, Folder("mapped"));
-            Windows = await Image("windows", "mcr.microsoft.com/dotnet/runtime:10.0", windows, null);
+            Glibc = await Image("glibc", SupportedVersions.Images.Containers.DotnetRuntime, host, null);
+            Alpine = await Image("alpine", SupportedVersions.Images.Containers.DotnetRuntimeAlpine, host, null);
+            Mapped = await Image("mapped", SupportedVersions.Images.Containers.DotnetRuntime, mapped, Folder("mapped"));
+            Windows = await Image("windows", SupportedVersions.Images.Containers.DotnetRuntime, windows, null);
             Composed = await Checkout("composed", "/src/");
             // A copy of the program elsewhere in the folder, whose Program.cs ends as the image's does: only the Dockerfile tells them apart.
             await File.WriteAllTextAsync(Path.Combine(Directory.CreateDirectory(Path.Combine(Composed, "samples", "Turns")).FullName, "Program.cs"), Program);
-            await File.WriteAllTextAsync(Path.Combine(Composed, "Dockerfile"), """
-                FROM mcr.microsoft.com/dotnet/runtime:10.0 AS build
+            await File.WriteAllTextAsync(Path.Combine(Composed, "Dockerfile"), $"""
+                FROM {SupportedVersions.Images.Containers.DotnetRuntime} AS build
                 WORKDIR /src
                 COPY . .
 
-                FROM mcr.microsoft.com/dotnet/runtime:10.0
+                FROM {SupportedVersions.Images.Containers.DotnetRuntime}
                 COPY --from=build /src/out/ /app/
                 ENTRYPOINT ["dotnet", "/app/Turns.dll"]
 
                 """);
             Deterministic = await Checkout("deterministic", "/_/");
-            await File.WriteAllTextAsync(Path.Combine(Deterministic, "Dockerfile"), """
-                FROM mcr.microsoft.com/dotnet/runtime:10.0
+            await File.WriteAllTextAsync(Path.Combine(Deterministic, "Dockerfile"), $"""
+                FROM {SupportedVersions.Images.Containers.DotnetRuntime}
                 COPY out/ /app/
                 ENTRYPOINT ["dotnet", "/app/Turns.dll"]
 

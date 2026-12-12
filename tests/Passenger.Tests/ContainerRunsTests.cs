@@ -1163,7 +1163,7 @@ public sealed class ContainerRunsTests(RestoredFolders folders) : IClassFixture<
             "-o", Path.Combine(folder, "deployed"), "-nologo", "-v:q"], folder), null, TimeSpan.FromMinutes(5).Scaled(), CancellationToken.None)), "web's publish", TimeSpan.FromMinutes(5) + TestFolders.Spare);
         Assert.True(built.Succeeded, $"web did not build: {built.Output}{built.Error}");
         // Its files readable by any user whatever the mode the run made them with: in the image they are root's.
-        TestFolders.Write(folder, "Web/Deployed.Dockerfile", "FROM mcr.microsoft.com/dotnet/aspnet:10.0\nUSER $APP_UID\nWORKDIR /app\nCOPY --chmod=755 deployed .\nEXPOSE 8080\nENTRYPOINT [\"dotnet\", \"Web.dll\"]\n");
+        TestFolders.Write(folder, "Web/Deployed.Dockerfile", $"FROM {SupportedVersions.Images.Containers.DotnetAspnet}\nUSER $APP_UID\nWORKDIR /app\nCOPY --chmod=755 deployed .\nEXPOSE 8080\nENTRYPOINT [\"dotnet\", \"Web.dll\"]\n");
         TestFolders.Write(folder, "deployed.yaml", "services:\n  web:\n    build: { context: ., dockerfile: Web/Deployed.Dockerfile }\n    environment: { ASPNETCORE_ENVIRONMENT: Development }\n");
         MainWindow window = Open(folder);
         RunConfiguration fast = window.Configurations.First(c => c.Kind == RunKind.Compose).Copied() with
@@ -1562,12 +1562,12 @@ public sealed class ContainerRunsTests(RestoredFolders folders) : IClassFixture<
             TestFolders.Write(folder, $"{app}/Program.cs", "WebApplication app = WebApplication.Create(args);\napp.MapGet(\"/\", () => Message.Text);\napp.Run();\n");
             TestFolders.Write(folder, $"{app}/Message.cs", $"public static class Message\n{{\n    public const string Text = \"{app.ToLowerInvariant()} 1\";\n}}\n");
             TestFolders.Write(folder, $"{app}/Dockerfile", $"""
-                FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
+                FROM {SupportedVersions.Images.Containers.DotnetAspnet} AS base
                 USER $APP_UID
                 WORKDIR /app
                 EXPOSE 8080
 
-                FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+                FROM {SupportedVersions.Images.Containers.DotnetSdk} AS build
                 WORKDIR /src
                 COPY . .
                 RUN dotnet publish "{app}/{app}.csproj" -c Release -o /app/publish

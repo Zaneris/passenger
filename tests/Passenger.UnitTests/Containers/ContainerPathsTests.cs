@@ -44,5 +44,5 @@ public sealed class ContainerPathsTests
     }
 
     private static ContainerPaths Map(string copies) =>
-        ContainerPaths.For(DockerfileStages.Read($"FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build\n{copies}"), Context);
+        ContainerPaths.For(DockerfileStages.Read($"FROM {SupportedVersions.Images.Containers.DotnetSdk} AS build\n{copies}"), Context);
 }

@@ -227,11 +227,24 @@ IMAGE = re.compile(r'"((?:[a-z0-9.-]+\.[a-z]+/)?[a-z0-9._/-]+)(?::([\w.-]+)|@(sh
 
 
 def image_pins():
-    """The images the tests run and the ones Passenger writes for a service, each by its registry."""
+    """The images the tests run, from tools/supported-versions.json, and the ones Passenger writes for a service, each by
+    its registry; an image pinned by its digest is said unchecked."""
     pins = []
+
+    def add(image, place):
+        repository, tag, digest = IMAGE.fullmatch(f'"{image}"').groups()
+        name = f"image:{repository}:{tag or 'digest'}"
+        if digest:
+            pins.append(Pin(name, digest[:19], place, None, "unchecked", "pinned by its digest"))
+        elif not any(p.name == name for p in pins):
+            pins.append(Pin(name, tag, place, ("image", repository)))
+
+    text = read(SUPPORTED)
+    for group in json.loads(text)["images"].values():
+        for key, image in group.items() if isinstance(group, dict) else []:
+            if not key.startswith("$"):
+                add(image, f"{SUPPORTED}:{line_of(text, text.index(f'\"{key}\": \"{image}\"'))}")
     places = {
-        "tests/Passenger.Tests/DatabaseServersTests.cs": r'(?:const string \w*Image = |InlineData\(DatabaseKind\.\w+, |string needed in \(string\[\]\)\[)',
-        "tests/Passenger.Tests/ContainersTests.cs": r"public const string Image = ",
         "src/Passenger.Workspace/BackingServices.cs": r'new\("\w+", ',
         "src/Passenger.App/Containers/ContainerTelemetry.cs": r"public const string Image = ",
     }
@@ -239,12 +252,7 @@ def image_pins():
         text = read(path)
         for match in re.finditer(before + r'("[^"]+"(?:, "[^"]+")*)', text):
             for image in IMAGE.finditer(match.group(1)):
-                repository, tag, digest = image.groups()
-                name = f"image:{repository}:{tag or 'digest'}"
-                if digest:
-                    pins.append(Pin(name, digest[:19], f"{path}:{line_of(text, match.start())}", None, "unchecked", "pinned by its digest"))
-                elif not any(p.name == name for p in pins):
-                    pins.append(Pin(name, tag, f"{path}:{line_of(text, match.start())}", ("image", repository)))
+                add(image.group(0)[1:-1], f"{path}:{line_of(text, match.start())}")
     return pins
 
 

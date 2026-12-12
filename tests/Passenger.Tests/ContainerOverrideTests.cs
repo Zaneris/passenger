@@ -125,7 +125,7 @@ public sealed class ContainerOverrideTests : IDisposable
     private async Task<JsonObject> WebAsync(EngineState engine, string? owner, ContainerMode mode, IReadOnlyDictionary<string, string> environment, string? secretsId = null)
     {
         string project = TestFolders.Write(folder, "Web/Web.csproj", TestProjects.Web(secretsId is null ? [] : [$"<UserSecretsId>{secretsId}</UserSecretsId>"]));
-        TestFolders.Write(folder, "Web/Dockerfile", "FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base\nUSER $APP_UID\nWORKDIR /app\n");
+        TestFolders.Write(folder, "Web/Dockerfile", $"FROM {SupportedVersions.Images.Containers.DotnetAspnet} AS base\nUSER $APP_UID\nWORKDIR /app\n");
         JsonObject service = new()
         {
             ["build"] = new JsonObject { ["context"] = folder, ["dockerfile"] = "Web/Dockerfile" },
@@ -146,10 +146,10 @@ public sealed class ContainerOverrideTests : IDisposable
     /// whose Dockerfile takes none, or one run from Passenger's build, is given none.</summary>
     private async Task An_image_built_as_deployed_takes_its_projects_build_configuration_where_its_dockerfile_asks_for_one()
     {
-        const string Takes = "FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base\nWORKDIR /app\n\nFROM mcr.microsoft.com/dotnet/sdk:10.0 AS build\n"
+        const string Takes = $"FROM {SupportedVersions.Images.Containers.DotnetAspnet} AS base\nWORKDIR /app\n\nFROM {SupportedVersions.Images.Containers.DotnetSdk} AS build\n"
             + "ARG BUILD_CONFIGURATION=Release\nWORKDIR /src\nCOPY . .\nRUN dotnet publish Web/Web.csproj -c $BUILD_CONFIGURATION -o /app/publish\n\n"
             + "FROM base AS final\nCOPY --from=build /app/publish .\nENTRYPOINT [\"dotnet\", \"Web.dll\"]\n";
-        const string TakesNone = "FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base\nWORKDIR /app\nENTRYPOINT [\"dotnet\", \"Web.dll\"]\n";
+        const string TakesNone = $"FROM {SupportedVersions.Images.Containers.DotnetAspnet} AS base\nWORKDIR /app\nENTRYPOINT [\"dotnet\", \"Web.dll\"]\n";
         foreach ((string dockerfile, ContainerMode mode, string configuration, string? given) in ((string, ContainerMode, string, string?)[])[
             (Takes, ContainerMode.Images, "Release", "Release"), (Takes, ContainerMode.Images, "Staging", "Staging"), (Takes, ContainerMode.Images, "Debug", "Debug"),
             (TakesNone, ContainerMode.Images, "Release", null), (Takes, ContainerMode.Fast, "Release", null)])

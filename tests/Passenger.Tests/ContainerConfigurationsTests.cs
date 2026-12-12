@@ -86,8 +86,8 @@ public sealed class ContainerConfigurationsTests
               </PropertyGroup>
 
             """);
-        TestFolders.Write(folder, "docker/App.Dockerfile", "FROM mcr.microsoft.com/dotnet/runtime:10.0\n");
-        TestFolders.Write(folder, "Side/Dockerfile", "FROM mcr.microsoft.com/dotnet/runtime:10.0\n");
+        TestFolders.Write(folder, "docker/App.Dockerfile", $"FROM {SupportedVersions.Images.Containers.DotnetRuntime}\n");
+        TestFolders.Write(folder, "Side/Dockerfile", $"FROM {SupportedVersions.Images.Containers.DotnetRuntime}\n");
         TestFolders.Write(folder, "Side/Side.csproj", """
             <Project Sdk="Microsoft.NET.Sdk">
               <!-- <PropertyGroup><DockerfileFile>../docker/App.Dockerfile</DockerfileFile></PropertyGroup> -->
@@ -131,7 +131,7 @@ public sealed class ContainerConfigurationsTests
     private void A_Dockerfile_configuration_changed_in_place_is_kept_with_the_folder_over_what_its_Dockerfile_makes()
     {
         string folder = Solution("ctr-inplace-", ["App"], string.Empty);
-        TestFolders.Write(folder, "App/Dockerfile", "FROM mcr.microsoft.com/dotnet/runtime:10.0\n");
+        TestFolders.Write(folder, "App/Dockerfile", $"FROM {SupportedVersions.Images.Containers.DotnetRuntime}\n");
         string settings = TestFolders.Create("settings-");
         MainWindow first = Open(folder, settings);
         RunConfigurationsDialog dialog = first.ShowRunConfigurations();

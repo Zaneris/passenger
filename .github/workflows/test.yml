@@ -114,7 +114,8 @@ jobs:
           fetch-depth: 0
 
       # The versions of the programs the tests run, from tools/supported-versions.json, where each is written once: the
-      # Vim, the Godot release with this system's download's SHA-512, and the Android platform the steps below set up.
+      # Vim, the Godot release with this system's download's SHA-512, the Android platform and the container tests' images
+      # (with a digest of their names, which keys their cache) the steps below set up.
       - name: The supported versions
         id: supported
         run: |
@@ -126,8 +127,11 @@ jobs:
             macOS-X64) system=osx-x64 ;;
             *) system=osx-arm64 ;;
           esac
-          "$python" -I -c 'import json, sys
+          "$python" -I -c 'import hashlib, json, sys
           read = json.load(open(sys.argv[1], encoding="utf-8"))
+          images = " ".join(image for name, image in read["images"]["containers"].items() if not name.startswith("$"))
+          print("container-images=" + images)
+          print("container-images-digest=" + hashlib.sha256(images.encode("utf-8")).hexdigest()[:16])
           print("vim=" + read["vim"]["tested"])
           print("godot=" + read["godot"]["ci"]["release"])
           print("godot-sha512=" + read["godot"]["ci"]["sha512"][sys.argv[2]])
@@ -333,15 +337,15 @@ jobs:
           fi
           dotnet build-server shutdown || echo "Not every build server the build left could be ended"
 
-      # Only Linux's runner runs Linux containers. The images the container tests run on (ContainerImages.txt; Docker
-      # Hub limits pulls) come from a cache, pulled only when it lacks them, so no test pulls one.
+      # Only Linux's runner runs Linux containers. The images the container tests run on (tools/supported-versions.json;
+      # Docker Hub limits pulls) come from a cache, pulled only when it lacks them, so no test pulls one.
       - name: Restore cached container images
         id: images
         if: runner.os == 'Linux'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/container-images.tar
-          key: container-images-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tests/Passenger.Tests/ContainerImages.txt') }}
+          key: container-images-${{ runner.os }}-${{ runner.arch }}-${{ steps.supported.outputs.container-images-digest }}
 
       # A pull that fails is a warning, not the shard's failure: the container tests skip, saying which image is missing.
       - name: The container images the tests run on
@@ -349,12 +353,13 @@ jobs:
         if: runner.os == 'Linux'
         env:
           IMAGES: ${{ runner.temp }}/container-images.tar
+          LISTED: ${{ steps.supported.outputs.container-images }}
         run: |
           if [ -f "$IMAGES" ] && ! docker load -q -i "$IMAGES"; then
             echo "::warning title=Container images::The cached images did not load, so they are pulled"
             rm -f "$IMAGES"
           fi
-          images=$(grep -v '^[[:space:]]*$' tests/Passenger.Tests/ContainerImages.txt)
+          images=$LISTED
           missing=
           for image in $images; do
             docker image inspect "$image" > /dev/null 2>&1 && continue

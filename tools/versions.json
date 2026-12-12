@@ -490,6 +490,30 @@
       "below": "2026"
     },
     {
+      "pin": "image:mcr.microsoft.com/dotnet/aspnet:10.0",
+      "why": "the .NET of the programs the container tests build and run in it (net10.0)",
+      "reasoned": "2026-12-12",
+      "line": "10.0"
+    },
+    {
+      "pin": "image:mcr.microsoft.com/dotnet/sdk:10.0",
+      "why": "the .NET of the programs the container tests build and run in it (net10.0)",
+      "reasoned": "2026-12-12",
+      "line": "10.0"
+    },
+    {
+      "pin": "image:mcr.microsoft.com/dotnet/runtime:10.0",
+      "why": "the .NET of the programs the container tests build and run in it (net10.0)",
+      "reasoned": "2026-12-12",
+      "line": "10.0"
+    },
+    {
+      "pin": "image:mcr.microsoft.com/dotnet/runtime:10.0-alpine",
+      "why": "the .NET of the programs the container tests build and run in it (net10.0)",
+      "reasoned": "2026-12-12",
+      "line": "10.0"
+    },
+    {
       "pin": "android:platform",
       "why": "the platform .NET for Android 37 builds against (platforms;android-37.0)",
       "reasoned": "2026-12-12",

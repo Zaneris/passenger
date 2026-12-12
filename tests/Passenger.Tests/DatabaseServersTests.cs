@@ -34,49 +34,57 @@ public sealed class DatabaseServersTests
     private const string SshPassword = "Passenger-ssh-4e2a";
     private const string ClientKeyPassword = "Passenger-key-91b3";
 
+    /// <summary>PostgreSQL's server, MariaDB's and SQL Server 2022's, as tools/supported-versions.json names each image a
+    /// test here runs.</summary>
+    private const string PostgresImage = SupportedVersions.Images.Databases.Postgres;
+
+    private const string MariaDbImage = SupportedVersions.Images.Databases.Mariadb;
+
+    private const string SqlServerImage = SupportedVersions.Images.Databases.SqlServer;
+
     /// <summary>ClickHouse's server, its long-term release pinned.</summary>
-    private const string ClickHouseImage = "clickhouse/clickhouse-server:26.8.62.8-alpine";
+    private const string ClickHouseImage = SupportedVersions.Images.Databases.ClickHouse;
 
     /// <summary>MongoDB's server, its 9.0 release pinned.</summary>
-    private const string MongoImage = "mongo:9.0.9";
+    private const string MongoImage = SupportedVersions.Images.Databases.Mongo;
 
     /// <summary>Cosmos DB's emulator, its Linux build that runs on Arm as on x86-64, pinned by its date.</summary>
-    private const string CosmosImage = "mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator:vnext-EN20261123";
+    private const string CosmosImage = SupportedVersions.Images.Databases.Cosmos;
 
     /// <summary>The key every Cosmos DB emulator signs in with, as its documentation gives it.</summary>
     private const string CosmosKey = "C2y6yDjf5/R+ob0N8A7Cgv30VRDJIWEHLM+4QDU5DE2nQ9nDuVTqobD4b8mGGyPMbIZnqyMsEcaGQy67XIw/Jw==";
 
     /// <summary>Redis's server, and Valkey's, which takes its commands, each pinned.</summary>
-    private const string RedisImage = "redis:8.12.2-alpine";
+    private const string RedisImage = SupportedVersions.Images.Databases.Redis;
 
-    private const string ValkeyImage = "valkey/valkey:9.2.2-alpine";
+    private const string ValkeyImage = SupportedVersions.Images.Databases.Valkey;
 
     /// <summary>DynamoDB Local, which runs on Arm as on x86-64, pinned.</summary>
-    private const string DynamoImage = "amazon/dynamodb-local:3.3.2";
+    private const string DynamoImage = SupportedVersions.Images.Databases.Dynamo;
 
     /// <summary>The PostgreSQL row's server, signed in to through AWS's sign-ins (<see cref="AwsSignIns"/>).</summary>
-    private const string AwsPostgres = "postgres:19-alpine, signed in through AWS";
+    private const string AwsPostgres = PostgresImage + ", signed in through AWS";
 
     /// <summary>The PostgreSQL and MariaDB servers signed in to through Microsoft Entra ID (<see cref="EntraSignIns"/>).</summary>
-    private const string EntraDatabases = "postgres:19-alpine and mariadb:12.3 by Entra ID";
+    private const string EntraDatabases = PostgresImage + " and " + MariaDbImage + " by Entra ID";
 
     /// <summary>Cassandra, which runs on Arm as on x86-64, pinned.</summary>
-    private const string CassandraImage = "cassandra:5.0.9";
+    private const string CassandraImage = SupportedVersions.Images.Databases.Cassandra;
 
     /// <summary>MySQL's own server, its long-term release, beside MariaDB's: functional index key parts and no sequences.</summary>
-    private const string MySqlImage = "mysql:9.7";
+    private const string MySqlImage = SupportedVersions.Images.Databases.MySql;
 
     /// <summary>SQL Server 2025, the first with vectors, whose server the SQL Server row's vectors are read from.</summary>
-    private const string SqlServerVectorsImage = "mcr.microsoft.com/mssql/server:2025-latest";
+    private const string SqlServerVectorsImage = SupportedVersions.Images.Databases.SqlServerVectors;
 
     /// <summary>The bastion's image, pinned by its digest.</summary>
-    private const string SshImage = "lscr.io/linuxserver/openssh-server@sha256:ae9a29b4d2cc60991396f770ada9b63bff70dbbdc270975db8abf0d319109dcf";
+    private const string SshImage = SupportedVersions.Images.Databases.Ssh;
 
     [AvaloniaTheory]
-    [InlineData(DatabaseKind.Postgres, "postgres:19-alpine")]
-    [InlineData(DatabaseKind.MySql, "mariadb:12.3")]
+    [InlineData(DatabaseKind.Postgres, PostgresImage)]
+    [InlineData(DatabaseKind.MySql, MariaDbImage)]
     [InlineData(DatabaseKind.MySql, MySqlImage)]
-    [InlineData(DatabaseKind.SqlServer, "mcr.microsoft.com/mssql/server:2022-latest")]
+    [InlineData(DatabaseKind.SqlServer, SqlServerImage)]
     [InlineData(DatabaseKind.ClickHouse, ClickHouseImage)]
     [InlineData(DatabaseKind.Snowflake, "")]
     [InlineData(DatabaseKind.MongoDb, MongoImage)]
@@ -93,14 +101,14 @@ public sealed class DatabaseServersTests
         Assert.SkipWhen(Docker.WhyNot is not null, Docker.WhyNot ?? string.Empty);
         if (image == EntraDatabases)
         {
-            foreach (string needed in (string[])["postgres:19-alpine", "mariadb:12.3"])
+            foreach (string needed in (string[])[PostgresImage, MariaDbImage])
             {
                 Assert.SkipWhen(Docker.Said("image", "inspect", needed) is null, $"The engine lacks {needed}, which this test never pulls: pull it to run the test");
             }
             EntraSignIns();
             return;
         }
-        string pulled = image == AwsPostgres ? "postgres:19-alpine" : image;
+        string pulled = image == AwsPostgres ? PostgresImage : image;
         Assert.SkipWhen(Docker.Said("image", "inspect", pulled) is null, $"The engine lacks {pulled}, which this test never pulls: pull it to run the test");
         if (image == AwsPostgres)
         {
@@ -2374,9 +2382,9 @@ public sealed class DatabaseServersTests
         Environment.SetEnvironmentVariable(AzureSignIn.EndpointVariable, entra.Root);
         try
         {
-            Docker.Run(["run", "-d", "--name", postgres, "--label", Docker.RunLabel, "-e", $"POSTGRES_PASSWORD={Password}", "-p", "127.0.0.1::5432", "postgres:19-alpine"]);
+            Docker.Run(["run", "-d", "--name", postgres, "--label", Docker.RunLabel, "-e", $"POSTGRES_PASSWORD={Password}", "-p", "127.0.0.1::5432", PostgresImage]);
             Docker.Run(["run", "-d", "--name", maria, "--label", Docker.RunLabel, "-e", $"MARIADB_ROOT_PASSWORD={Password}", "-e", "MARIADB_DATABASE=shop", "-p", "127.0.0.1::3306",
-                "mariadb:12.3"]);
+                MariaDbImage]);
             int postgresPort = Published(postgres, 5432);
             int mariaPort = Published(maria, 3306);
             Assert.True(Ui.Await(Waiting.Apart(() => Waiting.UntilAsync(() => EntraUsersMadeAsync(postgresPort, mariaPort, made: false), TimeSpan.FromMinutes(2))),

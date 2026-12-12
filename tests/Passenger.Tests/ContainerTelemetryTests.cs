@@ -28,7 +28,7 @@ public sealed class ContainerTelemetryTests : McpRig
     public void A_compose_runs_service_logs_and_traces_show_in_its_Telemetry_tab_and_reach_an_agent_and_Stop_leaves_nothing_of_the_dashboard()
     {
         Assert.SkipWhen(Docker.WhyNot is not null, Docker.WhyNot ?? string.Empty);
-        string[] missing = [.. ((string[])[ContainerTelemetry.Image, "mcr.microsoft.com/dotnet/aspnet:10.0"])
+        string[] missing = [.. ((string[])[ContainerTelemetry.Image, SupportedVersions.Images.Containers.DotnetAspnet])
             .Where(image => !Ui.AwaitPumped(Waiting.Apart(() => ContainerEngine.Shared.RunAsync(["image", "inspect", image], TimeSpan.FromSeconds(30).Scaled())),
                 $"docker image inspect {image}", TimeSpan.FromSeconds(30) + TestFolders.Spare).Succeeded)];
         Assert.SkipWhen(missing.Length > 0, $"The engine lacks images the run uses, which no test pulls: pull {string.Join(" and ", missing)} to run it");
@@ -158,13 +158,13 @@ public sealed class ContainerTelemetryTests : McpRig
             app.Run();
 
             """);
-        TestFolders.Write(folder, "Web/Dockerfile", """
-            FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
+        TestFolders.Write(folder, "Web/Dockerfile", $"""
+            FROM {SupportedVersions.Images.Containers.DotnetAspnet} AS base
             USER $APP_UID
             WORKDIR /app
             EXPOSE 8080
 
-            FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+            FROM {SupportedVersions.Images.Containers.DotnetSdk} AS build
             WORKDIR /src
             COPY . .
             RUN dotnet publish "Web/Web.csproj" -c Release -o /app/publish

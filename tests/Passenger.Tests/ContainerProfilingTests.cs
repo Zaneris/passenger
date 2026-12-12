@@ -344,7 +344,7 @@ public sealed class ContainerProfilingTests(ContainerProfilingTests.Spins.Built 
             await ContainerPrograms.PublishAsync($"linux-{await ContainerPrograms.ProcessorAsync()}");
             string output = Path.Combine(root, "out");
             await ContainerPrograms.BuildAsync(folder, Project, Program, output);
-            return new Spins(folder, null, await ContainerPrograms.ImageAsync(Path.Combine(root, "image"), "spins", "mcr.microsoft.com/dotnet/runtime:10.0", output, "Spins"));
+            return new Spins(folder, null, await ContainerPrograms.ImageAsync(Path.Combine(root, "image"), "spins", SupportedVersions.Images.Containers.DotnetRuntime, output, "Spins"));
         }
 
         /// <summary>The program and its image, made once for the run, the first time a fixture or a test with no window asks.</summary>

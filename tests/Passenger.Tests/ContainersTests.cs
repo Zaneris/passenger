@@ -26,7 +26,7 @@ internal static class Docker
     /// run's end removes whatever carries it, and a later run what carries a run's of this machine whose process is gone.</summary>
     public static readonly string RunLabel = $"{RunKey}={ContainerLabels.MachineValue}.{ContainerLabels.ProcessValue}";
 
-    public const string Image = "busybox:1.38";
+    public const string Image = SupportedVersions.Images.Containers.Busybox;
 
     /// <summary>What every test's <c>docker run</c> takes: Docker's CLI on Podman's socket otherwise makes a container that
     /// holds one process (pids.max 1, Podman 5.7's reading of what the CLI sends; Compose's are Podman's 2048), where no
@@ -38,9 +38,10 @@ internal static class Docker
     [IdentifierHome]
     public const string PullVariable = "PASSENGER_TEST_PULL";
 
-    /// <summary>Every image the container tests run on, Image's and .NET's, as ContainerImages.txt lists them for CI to pull.</summary>
+    /// <summary>Every image the container tests run on, Image's and .NET's, as tools/supported-versions.json lists them for CI
+    /// to pull.</summary>
     public static IReadOnlyList<string> Images { get; } =
-        [.. File.ReadAllLines(Path.Combine(Debugging.Helpers.Debuggees.Root, "tests", "Passenger.Tests", "ContainerImages.txt")).Select(l => l.Trim()).Where(l => l.Length > 0)];
+        [.. typeof(SupportedVersions.Images.Containers).GetFields().Where(f => f.IsLiteral).Select(f => (string)f.GetRawConstantValue()!)];
 
     /// <summary>Why no container can run here, asked once a run, on the thread pool, the first time a test asks.</summary>
     private static readonly Lazy<Task<string?>> Unusable = new(() => Waiting.Apart(UnusableAsync), LazyThreadSafetyMode.ExecutionAndPublication);
@@ -470,15 +471,15 @@ internal static class Docker
 public sealed class ContainersTests
 {
     /// <summary>A web server answering on a port the engine chooses, healthy once it answers, and a worker that ticks.</summary>
-    private const string Shop = """
+    private const string Shop = $$"""
           web:
-            image: busybox:1.38
+            image: {{SupportedVersions.Images.Containers.Busybox}}
             command: ["sh", "-c", "mkdir -p /www && echo hello > /www/index.html && echo 'web listening on http://localhost:8080/ at /app/Program.cs:line 12' && exec httpd -f -v -p 8080 -h /www"]
             ports: ["8080"]
             labels: { $LABEL }
             healthcheck: { test: ["CMD", "wget", "-q", "-O", "-", "http://localhost:8080/"], interval: 1s, retries: 30 }
           worker:
-            image: busybox:1.38
+            image: {{SupportedVersions.Images.Containers.Busybox}}
             command: ["sh", "-c", "i=0; while true; do i=$$((i+1)); echo \"worker tick $$i\"; sleep 1; done"]
             labels: { $LABEL }
         """;
@@ -1813,7 +1814,7 @@ public sealed class ContainersTests
     /// <c>network ls -q</c> while a file <c>up</c> is, else none; every command it is given written to <c>calls</c>. The CLI.</summary>
     private static string StandInComposeEngine(string folder, string host, int port)
     {
-        const string Model = """{"name":"remote","services":{"web":{"image":"busybox:1.38","ports":[{"mode":"ingress","target":80,"published":"8080","protocol":"tcp"}],"networks":{"default":null}}},"networks":{"default":{"name":"remote_default"}}}""";
+        const string Model = $$$$"""{"name":"remote","services":{"web":{"image":"{{{{SupportedVersions.Images.Containers.Busybox}}}}","ports":[{"mode":"ingress","target":80,"published":"8080","protocol":"tcp"}],"networks":{"default":null}}},"networks":{"default":{"name":"remote_default"}}}""";
         const string Wait = "while [ ! -f \"$here/down\" ]; do sleep 0.2; done; exit 0";
         string cli = Path.Combine(folder, "docker");
         File.WriteAllText(cli, string.Join('\n', (string[])[
@@ -1859,19 +1860,19 @@ public sealed class ContainersTests
         const string Started = "2026-12-11T10:00:01.000000000Z";
         string inspected = string.Join(' ', (string[])[
             "for a; do id=$a; done; case \"$id\" in",
-            $$$"""5a5d0c0ffee1) echo '[{"Id":"5a5d0c0ffee1","Name":"/shop-web-1","State":{"Status":"running","StartedAt":"{{{Started}}}","FinishedAt":"0001-01-01T00:00:00Z","ExitCode":0},"Config":{"Image":"busybox:1.38"}}]' ;;""",
-            $$$"""5a5d0c0ffee2) echo '[{"Id":"5a5d0c0ffee2","Name":"/solo","State":{"Status":"exited","StartedAt":"{{{Started}}}","FinishedAt":"2026-12-11T10:05:00.000000000Z","ExitCode":0},"Config":{"Image":"busybox:1.38"}}]' ;;""",
-            """5a5d0c0ffee6) echo '[{"Id":"5a5d0c0ffee6","Name":"/sick","State":{"Status":"running","StartedAt":"2026-12-11T10:00:01Z","Health":{"Status":"unhealthy","FailingStreak":3,"Log":[{"Start":"2026-12-11T10:04:00Z","ExitCode":1,"Output":"probe-said-no"}]}},"Config":{"Image":"busybox:1.38","Healthcheck":{"Test":["CMD-SHELL","exit 1"]}}}]' ;;""",
+            $$$"""5a5d0c0ffee1) echo '[{"Id":"5a5d0c0ffee1","Name":"/shop-web-1","State":{"Status":"running","StartedAt":"{{{Started}}}","FinishedAt":"0001-01-01T00:00:00Z","ExitCode":0},"Config":{"Image":"{{{SupportedVersions.Images.Containers.Busybox}}}"}}]' ;;""",
+            $$$"""5a5d0c0ffee2) echo '[{"Id":"5a5d0c0ffee2","Name":"/solo","State":{"Status":"exited","StartedAt":"{{{Started}}}","FinishedAt":"2026-12-11T10:05:00.000000000Z","ExitCode":0},"Config":{"Image":"{{{SupportedVersions.Images.Containers.Busybox}}}"}}]' ;;""",
+            $$$$"""5a5d0c0ffee6) echo '[{"Id":"5a5d0c0ffee6","Name":"/sick","State":{"Status":"running","StartedAt":"2026-12-11T10:00:01Z","Health":{"Status":"unhealthy","FailingStreak":3,"Log":[{"Start":"2026-12-11T10:04:00Z","ExitCode":1,"Output":"probe-said-no"}]}},"Config":{"Image":"{{{{SupportedVersions.Images.Containers.Busybox}}}}","Healthcheck":{"Test":["CMD-SHELL","exit 1"]}}}]' ;;""",
             "*) exit 1 ;; esac"]);
         (string cli, _) = StandInEngine(TestFolders.Create("ctr-failed-"), up: true, inspect: inspected, images: [
             // As Docker's CLI lists an image, then as Podman's own does.
             """{"CreatedAt":"2026-11-20 10:00:00 -0500 EST","CreatedSince":"3 weeks ago","ID":"5a5d1ma6e001","Repository":"busybox","Size":"4.27MB","Tag":"1.38"}""",
             """{"Id":"5a5d1ma6e002","Names":["docker.io/library/redis:8.0"],"Size":4261550,"Created":1763650800}"""], more: [
-            """{"ID":"5a5d0c0ffee3","Names":"crashy","Image":"busybox:1.38","State":"restarting","Status":"Restarting (1) 3 seconds ago","Ports":"","Labels":""}""",
-            """{"ID":"5a5d0c0ffee4","Names":"broken","Image":"busybox:1.38","State":"exited","Status":"Exited (1) 2 minutes ago","Ports":"","Labels":""}""",
-            """{"ID":"5a5d0c0ffee5","Names":"halted","Image":"busybox:1.38","State":"exited","Status":"Exited (137) 1 minute ago","Ports":"","Labels":""}""",
-            """{"ID":"5a5d0c0ffee6","Names":"sick","Image":"busybox:1.38","State":"running","Status":"Up 1 minute (unhealthy)","Ports":"","Labels":""}""",
-            """{"ID":"5a5d0c0ffee7","Names":"well","Image":"busybox:1.38","State":"running","Status":"Up 1 minute (healthy)","Ports":"","Labels":""}"""]);
+            $$"""{"ID":"5a5d0c0ffee3","Names":"crashy","Image":"{{SupportedVersions.Images.Containers.Busybox}}","State":"restarting","Status":"Restarting (1) 3 seconds ago","Ports":"","Labels":""}""",
+            $$"""{"ID":"5a5d0c0ffee4","Names":"broken","Image":"{{SupportedVersions.Images.Containers.Busybox}}","State":"exited","Status":"Exited (1) 2 minutes ago","Ports":"","Labels":""}""",
+            $$"""{"ID":"5a5d0c0ffee5","Names":"halted","Image":"{{SupportedVersions.Images.Containers.Busybox}}","State":"exited","Status":"Exited (137) 1 minute ago","Ports":"","Labels":""}""",
+            $$"""{"ID":"5a5d0c0ffee6","Names":"sick","Image":"{{SupportedVersions.Images.Containers.Busybox}}","State":"running","Status":"Up 1 minute (unhealthy)","Ports":"","Labels":""}""",
+            $$"""{"ID":"5a5d0c0ffee7","Names":"well","Image":"{{SupportedVersions.Images.Containers.Busybox}}","State":"running","Status":"Up 1 minute (healthy)","Ports":"","Labels":""}"""]);
         MainWindow window = new() { Width = 1200, Height = 800, Engine = new ContainerEngine(cli: cli) };
         window.Show();
         window.OpenFolder(TestFolders.Create("ctr-failed-window-"));
@@ -1971,7 +1972,7 @@ public sealed class ContainersTests
         // The Images heading starts closed.
         view.ExpandAll();
         foreach ((string name, long bytes, DateTimeOffset made) in (ReadOnlySpan<(string, long, DateTimeOffset)>)[
-            ("busybox:1.38", 4_270_000, new(2026, 11, 20, 10, 0, 0, TimeSpan.FromHours(-5))), ("docker.io/library/redis:8.0", 4_261_550, DateTimeOffset.FromUnixTimeSeconds(1763650800))])
+            (SupportedVersions.Images.Containers.Busybox, 4_270_000, new(2026, 11, 20, 10, 0, 0, TimeSpan.FromHours(-5))), ("docker.io/library/redis:8.0", 4_261_550, DateTimeOffset.FromUnixTimeSeconds(1763650800))])
         {
             Assert.True(view.Choose(r => r.Kind == ContainerRowKind.Image && r.Label == name), $"{name}'s row to choose");
             view.ShowTab(RunWindows.DetailsTab);
@@ -2108,8 +2109,8 @@ public sealed class ContainersTests
             "if [ \"$1\" = events ] && [ \"$running\" = held ]; then while [ \"$(cat \"$here/state\")\" = held ]; do sleep 0.2; done; echo events-ended >> \"$here/calls\"; fi",
             $"[ \"$running\" = up ] || {{ {Down}; }}",
             "case \"$1\" in",
-            "  ps) echo '{\"ID\":\"5a5d0c0ffee1\",\"Names\":\"shop-web-1\",\"Image\":\"busybox:1.38\",\"State\":\"running\",\"Status\":\"Up 5 minutes\",\"Ports\":\"0.0.0.0:8080->80/tcp\",\"Labels\":\"com.docker.compose.project=shop,com.docker.compose.service=web\"}'",
-            "    echo '{\"ID\":\"5a5d0c0ffee2\",\"Names\":\"solo\",\"Image\":\"busybox:1.38\",\"State\":\"exited\",\"Status\":\"Exited (0) 2 minutes ago\",\"Ports\":\"\",\"Labels\":\"\"}'",
+            $"  ps) echo '{{\"ID\":\"5a5d0c0ffee1\",\"Names\":\"shop-web-1\",\"Image\":\"{SupportedVersions.Images.Containers.Busybox}\",\"State\":\"running\",\"Status\":\"Up 5 minutes\",\"Ports\":\"0.0.0.0:8080->80/tcp\",\"Labels\":\"com.docker.compose.project=shop,com.docker.compose.service=web\"}}'",
+            $"    echo '{{\"ID\":\"5a5d0c0ffee2\",\"Names\":\"solo\",\"Image\":\"{SupportedVersions.Images.Containers.Busybox}\",\"State\":\"exited\",\"Status\":\"Exited (0) 2 minutes ago\",\"Ports\":\"\",\"Labels\":\"\"}}'",
             .. (more ?? []).Select(line => $"    echo '{line}'"),
             "    ;;",
             "  images)",

@@ -47,5 +47,32 @@
     "$comment": "Vim: the tag VimTests compares Vim mode with, as tools/vim.sh builds it.",
     "channel": "tag",
     "tested": "9.2.1514"
+  },
+  "images": {
+    "$comment": "The images the tests run, each as its registry names it: what the container tests run on, which CI pulls and keeps in its cache (ContainersTests.Images), and DB Deck's servers and the SSH bastion DatabaseServersTests runs, which no test pulls.",
+    "containers": {
+      "$comment": "The container tests' own image and .NET's, of the .NET the tests' programs target.",
+      "busybox": "busybox:1.38",
+      "dotnetAspnet": "mcr.microsoft.com/dotnet/aspnet:10.0",
+      "dotnetSdk": "mcr.microsoft.com/dotnet/sdk:10.0",
+      "dotnetRuntime": "mcr.microsoft.com/dotnet/runtime:10.0",
+      "dotnetRuntimeAlpine": "mcr.microsoft.com/dotnet/runtime:10.0-alpine"
+    },
+    "databases": {
+      "$comment": "DatabaseServersTests' servers, each its maker's newest stable line where tools/versions.json holds none back, and the SSH bastion by its digest.",
+      "postgres": "postgres:19-alpine",
+      "mariadb": "mariadb:12.3",
+      "mySql": "mysql:9.7",
+      "sqlServer": "mcr.microsoft.com/mssql/server:2022-latest",
+      "sqlServerVectors": "mcr.microsoft.com/mssql/server:2025-latest",
+      "clickHouse": "clickhouse/clickhouse-server:26.8.62.8-alpine",
+      "mongo": "mongo:9.0.9",
+      "cosmos": "mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator:vnext-EN20261123",
+      "redis": "redis:8.12.2-alpine",
+      "valkey": "valkey/valkey:9.2.2-alpine",
+      "dynamo": "amazon/dynamodb-local:3.3.2",
+      "cassandra": "cassandra:5.0.9",
+      "ssh": "lscr.io/linuxserver/openssh-server@sha256:ae9a29b4d2cc60991396f770ada9b63bff70dbbdc270975db8abf0d319109dcf"
+    }
   }
 }

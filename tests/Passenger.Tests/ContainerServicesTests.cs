@@ -148,13 +148,13 @@ public sealed class ContainerServicesTests(ContainerRunDebuggingTests.Tools tool
         {
             TestFolders.Write(folder, $"{app}/Program.cs", Program);
         }
-        TestFolders.Write(folder, "docker/configuration/dotnet-api/Dockerfile", """
-            FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
+        TestFolders.Write(folder, "docker/configuration/dotnet-api/Dockerfile", $$"""
+            FROM {{SupportedVersions.Images.Containers.DotnetAspnet}} AS base
             USER $APP_UID
             WORKDIR /app
             EXPOSE 8080
 
-            FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+            FROM {{SupportedVersions.Images.Containers.DotnetSdk}} AS build
             ARG ASSEMBLY_NAME
             ARG PROJECT_FOLDER=.
             WORKDIR /src
@@ -169,7 +169,7 @@ public sealed class ContainerServicesTests(ContainerRunDebuggingTests.Tools tool
             ENTRYPOINT exec dotnet "$ENTRY_ASSEMBLY.dll"
 
             """);
-        TestFolders.Write(folder, "docker/configuration/web/Dockerfile", $"FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base\nWORKDIR /app\nEXPOSE 8080\n\nFROM base AS final\nCMD [\"sleep\", \"600\"]\n");
+        TestFolders.Write(folder, "docker/configuration/web/Dockerfile", $"FROM {SupportedVersions.Images.Containers.DotnetAspnet} AS base\nWORKDIR /app\nEXPOSE 8080\n\nFROM base AS final\nCMD [\"sleep\", \"600\"]\n");
         TestFolders.Write(folder, "docker/configuration/worker/Dockerfile", $"FROM {Docker.Image}\nCMD [\"sleep\", \"600\"]\n");
         TestFolders.Write(folder, "docker-compose.yml", $$"""
             services:

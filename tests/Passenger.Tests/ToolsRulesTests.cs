@@ -206,8 +206,9 @@ public sealed partial class ToolsRulesTests
     }
 
     /// <summary>Every pin is one just versions reads (tools/versions.py --pins, which asks nothing): each package version and
-    /// version property of Directory.Packages.props, each action a workflow uses, each image the database tests run and
-    /// each dependency of a package.json, so one added where the tool reads none is never left unchecked (#3002).</summary>
+    /// version property of Directory.Packages.props, each action a workflow uses and each dependency of a package.json, so
+    /// one added where the tool reads none is never left unchecked (#3002); a test's image is tools/supported-versions.json's,
+    /// which the tool reads whole.</summary>
     [Fact]
     public async Task Every_pin_is_one_just_versions_reads()
     {
@@ -221,7 +222,7 @@ public sealed partial class ToolsRulesTests
         List<string> missed = [];
         foreach ((string file, Regex pin) in new (string, Regex)[]
         {
-            ("Directory.Packages.props", PackagesPin()), ("tests/Passenger.Tests/DatabaseServersTests.cs", ImagePin()),
+            ("Directory.Packages.props", PackagesPin()),
         }.Concat(Directory.EnumerateFiles(Path.Combine(Debuggees.Root, ".github"), "*.yml", SearchOption.AllDirectories).Order(StringComparer.Ordinal)
             .Select(workflow => (PathNames.Relative(workflow, Debuggees.Root) ?? workflow, ActionPin()))))
         {
@@ -302,7 +303,7 @@ public sealed partial class ToolsRulesTests
     /// <summary>How each supported program's versions are written, whether in the tests too, and in files naming what: a
     /// Unity version of any kind, which no other number is written as; Godot's CI release, a line tested as prose names it
     /// (outside the tests, whose prose says which Godot made a fixture) and as a string of a file naming Godot; each least
-    /// version, Vim's tag, the Android platform as sdkmanager names it and Xcode's runner label.</summary>
+    /// version, Vim's tag, the Android platform as sdkmanager names it, Xcode's runner label and each image a test runs.</summary>
     private static (string Program, Regex Written, bool InTests, string? FileNames)[] Notations() =>
     [
         ("Unity", new Regex(@"\b\d{4}\.\d+\.\d+[abfp]\d+\b"), true, null),
@@ -315,6 +316,8 @@ public sealed partial class ToolsRulesTests
         ("Android", new Regex($@"\bandroid-{Alone(SupportedVersions.Android.Platform)}"), true, null),
         ("Xcode", new Regex($@"\bxcode-{Regex.Escape(SupportedVersions.Xcode.Ci)}\b", RegexOptions.IgnoreCase), true, null),
         ("Vim", Alone(SupportedVersions.Vim.Tested), true, null),
+        .. typeof(SupportedVersions.Images).GetNestedTypes().SelectMany(group => group.GetFields()).Where(field => field.IsLiteral)
+            .Select(field => ("Image", new Regex($@"(?<![\w./:@-]){Regex.Escape((string)field.GetRawConstantValue()!)}(?![\w.:@-])"), true, (string?)null)),
     ];
 
     /// <summary>A version as text writes it, alone: no digit or dot before it or another number after, a release's ".0"
@@ -332,6 +335,9 @@ public sealed partial class ToolsRulesTests
         ("tests/Passenger.UnitTests/Workspace/GodotProjectTests.cs", "config/features=PackedStringArray(", "a project.godot's features name the Godot that made it"),
         ("tests/Passenger.Tests/MobileNeedsWindowTests.cs", null, "the Android workload's answers and Google's repository as a stand-in gives them, whose platform is the fixture's own"),
         ("tests/Passenger.UnitTests/Run/MobileNeedsTests.cs", null, "the Android workload's answers and Google's repository as they come, whose platform is the fixture's own"),
+        ("tests/Passenger.UnitTests/Containers/ImageReferenceTests.cs", null, "an image's reference read apart, whose text is its subject"),
+        ("tests/Passenger.UnitTests/Workspace/BackingImageTests.cs", null, "the service an image is known as, whose text is its subject"),
+        ("tests/Passenger.Tests/DockerFilesTests.cs", "mcr.microsoft.com/mssql/server:", "SQL Server's images Passenger writes for a service (BackingServices) and a compose file's own, none a test runs"),
     ];
 
     /// <summary>Each line of the tools' own folder's files of a pattern but one, outside comments, that matches.</summary>
@@ -343,9 +349,6 @@ public sealed partial class ToolsRulesTests
 
     [GeneratedRegex(@"<PackageVersion Include=""[^""]+"" Version=""[^""$]|^\s*<\w+Version>[^<]+</\w+Version>")]
     private static partial Regex PackagesPin();
-
-    [GeneratedRegex(@"const string \w*Image = ""[^""]+[:@]")]
-    private static partial Regex ImagePin();
 
     [GeneratedRegex(@"^\s*(?:- )?uses: [\w-]+/[\w./-]+@[0-9a-f]{40}")]
     private static partial Regex ActionPin();

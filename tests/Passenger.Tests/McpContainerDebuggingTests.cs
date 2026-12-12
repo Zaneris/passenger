@@ -143,7 +143,7 @@ public sealed class McpContainerDebuggingTests(ContainerRunDebuggingTests.Tools 
 
             string output = Path.Combine(shop, "Web", "bin", "Debug", TestProjects.Framework);
             attached = $"ptest{Environment.ProcessId.ToString(CultureInfo.InvariantCulture)}agentattach";
-            await Docker.RunAsync(["run", "-d", .. Docker.AnyPids, "--name", attached, "--label", Docker.RunLabel, "-v", $"{output}:/app:ro", "mcr.microsoft.com/dotnet/aspnet:10.0",
+            await Docker.RunAsync(["run", "-d", .. Docker.AnyPids, "--name", attached, "--label", Docker.RunLabel, "-v", $"{output}:/app:ro", SupportedVersions.Images.Containers.DotnetAspnet,
                 "dotnet", "/app/Web.dll"]);
             JsonElement listed = default;
             Assert.True(await Waiting.UntilAsync(async () => (listed = await Call(client, McpTools.DebugState, new() { ["of"] = "processes" })).EnumerateArray()

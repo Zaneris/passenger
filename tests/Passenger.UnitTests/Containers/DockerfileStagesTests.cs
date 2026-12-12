@@ -7,13 +7,13 @@ namespace Passenger.UnitTests.Containers;
 /// the exec form, a shell's -c and the shell form.</summary>
 public sealed class DockerfileStagesTests
 {
-    private const string Shared = """
-        FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+    private const string Shared = $$"""
+        FROM {{SupportedVersions.Images.Containers.DotnetSdk}} AS build
         ARG ASSEMBLY_NAME
         ARG PROJECT_FOLDER=.
         RUN dotnet publish "$PROJECT_FOLDER/${ASSEMBLY_NAME}.csproj" -o /app/publish
 
-        FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+        FROM {{SupportedVersions.Images.Containers.DotnetAspnet}} AS final
         ARG ASSEMBLY_NAME
         ENV ENTRY_ASSEMBLY=${ASSEMBLY_NAME} PORT=${HTTP_PORT:-8080}
         ENTRYPOINT exec dotnet "$ENTRY_ASSEMBLY.dll"
@@ -44,11 +44,11 @@ public sealed class DockerfileStagesTests
 
     private void The_assembly_an_ENTRYPOINT_runs_with_dotnet_is_read_in_each_form(string entrypoint)
     {
-        Assert.Equal("Foo.WebApi", DockerfileStages.Read($"FROM mcr.microsoft.com/dotnet/aspnet:10.0\n{entrypoint}\n").Final?.EntryAssembly);
+        Assert.Equal("Foo.WebApi", DockerfileStages.Read($"FROM {SupportedVersions.Images.Containers.DotnetAspnet}\n{entrypoint}\n").Final?.EntryAssembly);
     }
 
     private void An_ENTRYPOINT_of_another_program_runs_no_assembly()
     {
-        Assert.Null(DockerfileStages.Read("FROM busybox:1.38\nENTRYPOINT [\"sh\", \"-c\", \"sleep 600\"]\n").Final?.EntryAssembly);
+        Assert.Null(DockerfileStages.Read($"FROM {SupportedVersions.Images.Containers.Busybox}\nENTRYPOINT [\"sh\", \"-c\", \"sleep 600\"]\n").Final?.EntryAssembly);
     }
 }

@@ -178,13 +178,13 @@ public sealed class MigrationsPostgresTests
             }
 
             """);
-        TestFolders.Write(folder, "Web/Dockerfile", """
-            FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
+        TestFolders.Write(folder, "Web/Dockerfile", $"""
+            FROM {SupportedVersions.Images.Containers.DotnetAspnet} AS base
             USER $APP_UID
             WORKDIR /app
             EXPOSE 8080
 
-            FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+            FROM {SupportedVersions.Images.Containers.DotnetSdk} AS build
             WORKDIR /src
             COPY . .
             RUN dotnet publish "Web/Web.csproj" -c Release -o /app/publish
