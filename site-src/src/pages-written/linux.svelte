@@ -1,7 +1,7 @@
 <script module>
     export const title = "Passenger on Linux: install the free C# and .NET IDE";
     export const description = "How to install Passenger, an IDE for C# and .NET, on Linux: what it needs, then download, install, update and uninstall.";
-    export const modified = "2026-12-11";
+    export const modified = "2026-12-12";
     export const nav = {
         label: "Pages",
         links: [
@@ -23,8 +23,8 @@
     <ul>
         <li><strong>A .NET SDK for the projects you open, .NET 8 or later</strong>, from <a href="https://learn.microsoft.com/dotnet/core/install/linux">Microsoft's
             Linux packages or install script</a>, with <code>dotnet</code> on your PATH (or <code>DOTNET_ROOT</code> naming its
-            folder). Passenger builds and runs your projects with it, and without one says what is missing and installs one
-            in a step once you agree. Its own language server, project host and debugger run on the .NET it carries.</li>
+            folder). Passenger builds and runs your projects with it, and without one names the one that is missing. Its
+            own language server, project host and debugger run on the .NET it carries.</li>
         <li><strong>Git</strong>, the X11 and fontconfig libraries, and a font, which most desktops already have.
             Passenger carries its own faces, Inter for the window and JetBrains Mono for code, and draws the characters
             they lack (other scripts, many symbols, emoji) in the fonts fontconfig lists. On a Wayland desktop, Passenger runs through XWayland.</li>
@@ -115,7 +115,7 @@ sudo /opt/passenger/install.sh --uninstall --system</pre>
             (<code>fc-cache -f</code>) where it lists none of the fonts installed. Passenger says so too as it starts, and
             draws in the fonts it carries meanwhile.</li>
         <li><strong>C# has color but no completion or errors:</strong> the banner over the window says why, most often that
-            no .NET SDK installed builds the project; Install .NET SDK… installs one.</li>
+            no .NET SDK installed builds the project, naming the one it needs.</li>
         <li><strong>A TypeScript or other web file has color but no help:</strong> the banner over it says why, most often
             that no Node.js was found or that it is too old for the language server.</li>
         <li><strong>Started from the applications menu, Passenger finds no <code>dotnet</code> or <code>git</code>:</strong>

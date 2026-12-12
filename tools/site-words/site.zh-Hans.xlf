@@ -682,14 +682,14 @@
         <target state="translated" state-qualifier="leveraged-mt">面向 .NET 10 和 .NET 11 生成的项目会在两者下分别运行测试，各框架的结果分开显示；项目文件可补全 &lt;code&gt;net11.0&lt;/code&gt; 和 C# 15 的 &lt;code&gt;LangVersion&lt;/code&gt;。</target>
         <note>index: p 32</note>
       </trans-unit>
-      <trans-unit id="322d16237439">
-        <source>The SDK when you need it</source>
-        <target state="translated" state-qualifier="leveraged-mt">需要时自动提供 SDK</target>
+      <trans-unit id="3c974ddf9e34">
+        <source>The SDK it needs, named</source>
+        <target state="translated" state-qualifier="leveraged-mt">指明所需的 SDK</target>
         <note>index: h3 23</note>
       </trans-unit>
-      <trans-unit id="4e516f4834b0">
-        <source>Open a .NET 11 project on a machine without its SDK and Passenger says so and offers to install it into your own folder, used at once by Passenger, its terminal and what it starts.</source>
-        <target state="translated" state-qualifier="leveraged-mt">在没有对应 SDK 的电脑上打开 .NET 11 项目时，Passenger 会提示并提出把它安装到你自己的文件夹，Passenger、它的终端和它启动的程序都能立即使用。</target>
+      <trans-unit id="e252b7b1cd30">
+        <source>Open a .NET 11 project on a machine without its SDK and Passenger names the one it needs, then takes it up as soon as you install it, in Passenger, its terminal and what it starts.</source>
+        <target state="translated" state-qualifier="leveraged-mt">在没有对应 SDK 的电脑上打开 .NET 11 项目时，Passenger 会指明所需的 SDK；你一安装好，Passenger、它的终端和它启动的程序就会立即使用。</target>
         <note>index: p 33</note>
       </trans-unit>
       <trans-unit id="51996fb9ea6b">
@@ -1742,9 +1742,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger 需要：</target>
         <note>index: p 132</note>
       </trans-unit>
-      <trans-unit id="c7ab2a26f809">
-        <source>&lt;strong&gt;A &lt;a href="https://dotnet.microsoft.com/download"&gt;.NET SDK&lt;/a&gt; for the projects you open, .NET 8 or later.&lt;/strong&gt; It builds and runs them with it; without one, it says what is missing and installs one in a step once you agree. Its own language server, project host and debugger run on the .NET it carries, whatever the machine has.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;一个适用于你所打开项目的 &lt;a href="https://dotnet.microsoft.com/download"&gt;.NET SDK&lt;/a&gt;，.NET 8 或更高版本。&lt;/strong&gt;它用这个 SDK 生成和运行项目；如果没有，它会说明缺了什么，并在你同意后一步完成安装。它自己的语言服务器、项目宿主和调试器运行在它自带的 .NET 上，与电脑上装了什么无关。</target>
+      <trans-unit id="f55826d69fa5">
+        <source>&lt;strong&gt;A &lt;a href="https://dotnet.microsoft.com/download"&gt;.NET SDK&lt;/a&gt; for the projects you open, .NET 8 or later.&lt;/strong&gt; It builds and runs them with it; without one, it names the one that is missing. Its own language server, project host and debugger run on the .NET it carries, whatever the machine has.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;一个适用于你所打开项目的 &lt;a href="https://dotnet.microsoft.com/download"&gt;.NET SDK&lt;/a&gt;，.NET 8 或更高版本。&lt;/strong&gt;它用这个 SDK 生成和运行项目；如果没有，它会指明缺少的那个。它自己的语言服务器、项目宿主和调试器运行在它自带的 .NET 上，与电脑上装了什么无关。</target>
         <note>index: li 1</note>
       </trans-unit>
       <trans-unit id="897e68b4c3d4">
@@ -4137,9 +4137,9 @@
         <target state="translated" state-qualifier="leveraged-mt">一台带桌面环境的 64 位 Intel 或 Arm 电脑，以及：</target>
         <note>linux: p 2</note>
       </trans-unit>
-      <trans-unit id="7993c513eac0">
-        <source>&lt;strong&gt;A .NET SDK for the projects you open, .NET 8 or later&lt;/strong&gt;, from &lt;a href="https://learn.microsoft.com/dotnet/core/install/linux"&gt;Microsoft's Linux packages or install script&lt;/a&gt;, with &lt;code&gt;dotnet&lt;/code&gt; on your PATH (or &lt;code&gt;DOTNET_ROOT&lt;/code&gt; naming its folder). Passenger builds and runs your projects with it, and without one says what is missing and installs one in a step once you agree. Its own language server, project host and debugger run on the .NET it carries.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;一个适用于你所打开项目的 .NET SDK，.NET 8 或更高版本&lt;/strong&gt;，可来自 &lt;a href="https://learn.microsoft.com/dotnet/core/install/linux"&gt;Microsoft 的 Linux 软件包或安装脚本&lt;/a&gt;，并确保 &lt;code&gt;dotnet&lt;/code&gt; 在 PATH 中（或用 &lt;code&gt;DOTNET_ROOT&lt;/code&gt; 指定其文件夹）。Passenger 用它生成和运行你的项目；如果没有，它会说明缺了什么，并在你同意后一步完成安装。它自己的语言服务器、项目宿主和调试器运行在它自带的 .NET 上。</target>
+      <trans-unit id="3de74c6de81a">
+        <source>&lt;strong&gt;A .NET SDK for the projects you open, .NET 8 or later&lt;/strong&gt;, from &lt;a href="https://learn.microsoft.com/dotnet/core/install/linux"&gt;Microsoft's Linux packages or install script&lt;/a&gt;, with &lt;code&gt;dotnet&lt;/code&gt; on your PATH (or &lt;code&gt;DOTNET_ROOT&lt;/code&gt; naming its folder). Passenger builds and runs your projects with it, and without one names the one that is missing. Its own language server, project host and debugger run on the .NET it carries.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;一个适用于你所打开项目的 .NET SDK，.NET 8 或更高版本&lt;/strong&gt;，可来自 &lt;a href="https://learn.microsoft.com/dotnet/core/install/linux"&gt;Microsoft 的 Linux 软件包或安装脚本&lt;/a&gt;，并确保 &lt;code&gt;dotnet&lt;/code&gt; 在 PATH 中（或用 &lt;code&gt;DOTNET_ROOT&lt;/code&gt; 指定其文件夹）。Passenger 用它生成和运行你的项目；如果没有，它会指明缺少的那个。它自己的语言服务器、项目宿主和调试器运行在它自带的 .NET 上。</target>
         <note>linux: li 1</note>
       </trans-unit>
       <trans-unit id="a719c6853982">
@@ -4262,9 +4262,9 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;没有安装字体，或 fontconfig 一个也没列出：&lt;/strong&gt;&lt;code&gt;install.sh&lt;/code&gt; 会提示，并给出在 Ubuntu、Debian、Fedora、Arch、openSUSE 和 Alpine 上安装字体的命令；在 fontconfig 未列出任何已安装字体时，它还会刷新 fontconfig 的缓存（&lt;code&gt;fc-cache -f&lt;/code&gt;）。Passenger 启动时也会提示，并暂时使用自带的字体绘制。</target>
         <note>linux: li 7</note>
       </trans-unit>
-      <trans-unit id="06f6a2581ef4">
-        <source>&lt;strong&gt;C# has color but no completion or errors:&lt;/strong&gt; the banner over the window says why, most often that no .NET SDK installed builds the project; Install .NET SDK… installs one.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;C# 有着色，但没有补全或错误提示：&lt;/strong&gt;窗口上方的横幅会说明原因，最常见的是没有任何已安装的 .NET SDK 能生成该项目；“安装 .NET SDK…”可以安装一个。</target>
+      <trans-unit id="d540d82790a1">
+        <source>&lt;strong&gt;C# has color but no completion or errors:&lt;/strong&gt; the banner over the window says why, most often that no .NET SDK installed builds the project, naming the one it needs.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;C# 有着色，但没有补全或错误提示：&lt;/strong&gt;窗口上方的横幅会说明原因，最常见的是没有任何已安装的 .NET SDK 能生成该项目，并指明所需的 SDK。</target>
         <note>linux: li 8</note>
       </trans-unit>
       <trans-unit id="828686ef42ad">

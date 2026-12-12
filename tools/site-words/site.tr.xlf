@@ -682,14 +682,14 @@
         <target state="translated" state-qualifier="leveraged-mt">.NET 10 ve .NET 11 için derlenen bir proje testlerini her birinde çalıştırır, her çerçevenin sonuçları ayrı gösterilir; proje dosyaları &lt;code&gt;net11.0&lt;/code&gt; ve C# 15’in &lt;code&gt;LangVersion&lt;/code&gt; değerini tamamlar.</target>
         <note>index: p 32</note>
       </trans-unit>
-      <trans-unit id="322d16237439">
-        <source>The SDK when you need it</source>
-        <target state="translated" state-qualifier="leveraged-mt">İhtiyaç duyduğunuzda SDK</target>
+      <trans-unit id="3c974ddf9e34">
+        <source>The SDK it needs, named</source>
+        <target state="translated" state-qualifier="leveraged-mt">Gereken SDK, adıyla</target>
         <note>index: h3 23</note>
       </trans-unit>
-      <trans-unit id="4e516f4834b0">
-        <source>Open a .NET 11 project on a machine without its SDK and Passenger says so and offers to install it into your own folder, used at once by Passenger, its terminal and what it starts.</source>
-        <target state="translated" state-qualifier="leveraged-mt">SDK’sı olmayan bir makinede bir .NET 11 projesi açın; Passenger bunu söyler ve onu kendi klasörünüze yüklemeyi önerir; SDK hemen Passenger, terminali ve başlattığı şeyler tarafından kullanılır.</target>
+      <trans-unit id="e252b7b1cd30">
+        <source>Open a .NET 11 project on a machine without its SDK and Passenger names the one it needs, then takes it up as soon as you install it, in Passenger, its terminal and what it starts.</source>
+        <target state="translated" state-qualifier="leveraged-mt">SDK’sı olmayan bir makinede bir .NET 11 projesi açın; Passenger hangisinin gerektiğini söyler ve siz onu yükler yüklemez Passenger, terminali ve başlattığı şeyler onu kullanır.</target>
         <note>index: p 33</note>
       </trans-unit>
       <trans-unit id="51996fb9ea6b">
@@ -1742,9 +1742,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger’ın ihtiyaç duydukları:</target>
         <note>index: p 132</note>
       </trans-unit>
-      <trans-unit id="c7ab2a26f809">
-        <source>&lt;strong&gt;A &lt;a href="https://dotnet.microsoft.com/download"&gt;.NET SDK&lt;/a&gt; for the projects you open, .NET 8 or later.&lt;/strong&gt; It builds and runs them with it; without one, it says what is missing and installs one in a step once you agree. Its own language server, project host and debugger run on the .NET it carries, whatever the machine has.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Açtığınız projeler için bir &lt;a href="https://dotnet.microsoft.com/download"&gt;.NET SDK&lt;/a&gt;, .NET 8 veya sonrası.&lt;/strong&gt; Onları onunla derler ve çalıştırır; yoksa neyin eksik olduğunu söyler ve siz onayladığınızda tek adımda bir tane yükler. Kendi dil sunucusu, proje konağı ve hata ayıklayıcısı, makinede ne olursa olsun taşıdığı .NET üzerinde çalışır.</target>
+      <trans-unit id="f55826d69fa5">
+        <source>&lt;strong&gt;A &lt;a href="https://dotnet.microsoft.com/download"&gt;.NET SDK&lt;/a&gt; for the projects you open, .NET 8 or later.&lt;/strong&gt; It builds and runs them with it; without one, it names the one that is missing. Its own language server, project host and debugger run on the .NET it carries, whatever the machine has.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Açtığınız projeler için bir &lt;a href="https://dotnet.microsoft.com/download"&gt;.NET SDK&lt;/a&gt;, .NET 8 veya sonrası.&lt;/strong&gt; Onları onunla derler ve çalıştırır; yoksa eksik olanı adıyla söyler. Kendi dil sunucusu, proje konağı ve hata ayıklayıcısı, makinede ne olursa olsun taşıdığı .NET üzerinde çalışır.</target>
         <note>index: li 1</note>
       </trans-unit>
       <trans-unit id="897e68b4c3d4">
@@ -4137,9 +4137,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Masaüstü olan 64 bit bir Intel veya Arm makine ve:</target>
         <note>linux: p 2</note>
       </trans-unit>
-      <trans-unit id="7993c513eac0">
-        <source>&lt;strong&gt;A .NET SDK for the projects you open, .NET 8 or later&lt;/strong&gt;, from &lt;a href="https://learn.microsoft.com/dotnet/core/install/linux"&gt;Microsoft's Linux packages or install script&lt;/a&gt;, with &lt;code&gt;dotnet&lt;/code&gt; on your PATH (or &lt;code&gt;DOTNET_ROOT&lt;/code&gt; naming its folder). Passenger builds and runs your projects with it, and without one says what is missing and installs one in a step once you agree. Its own language server, project host and debugger run on the .NET it carries.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Açtığınız projeler için bir .NET SDK, .NET 8 veya sonrası&lt;/strong&gt;; &lt;a href="https://learn.microsoft.com/dotnet/core/install/linux"&gt;Microsoft’un Linux paketlerinden veya yükleme betiğinden&lt;/a&gt;, PATH’inizde &lt;code&gt;dotnet&lt;/code&gt; ile (ya da klasörünü adlandıran &lt;code&gt;DOTNET_ROOT&lt;/code&gt; ile). Passenger projelerinizi onunla derler ve çalıştırır; yoksa neyin eksik olduğunu söyler ve siz onayladığınızda tek adımda bir tane yükler. Kendi dil sunucusu, proje konağı ve hata ayıklayıcısı taşıdığı .NET üzerinde çalışır.</target>
+      <trans-unit id="3de74c6de81a">
+        <source>&lt;strong&gt;A .NET SDK for the projects you open, .NET 8 or later&lt;/strong&gt;, from &lt;a href="https://learn.microsoft.com/dotnet/core/install/linux"&gt;Microsoft's Linux packages or install script&lt;/a&gt;, with &lt;code&gt;dotnet&lt;/code&gt; on your PATH (or &lt;code&gt;DOTNET_ROOT&lt;/code&gt; naming its folder). Passenger builds and runs your projects with it, and without one names the one that is missing. Its own language server, project host and debugger run on the .NET it carries.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Açtığınız projeler için bir .NET SDK, .NET 8 veya sonrası&lt;/strong&gt;; &lt;a href="https://learn.microsoft.com/dotnet/core/install/linux"&gt;Microsoft’un Linux paketlerinden veya yükleme betiğinden&lt;/a&gt;, PATH’inizde &lt;code&gt;dotnet&lt;/code&gt; ile (ya da klasörünü adlandıran &lt;code&gt;DOTNET_ROOT&lt;/code&gt; ile). Passenger projelerinizi onunla derler ve çalıştırır; yoksa eksik olanı adıyla söyler. Kendi dil sunucusu, proje konağı ve hata ayıklayıcısı taşıdığı .NET üzerinde çalışır.</target>
         <note>linux: li 1</note>
       </trans-unit>
       <trans-unit id="a719c6853982">
@@ -4262,9 +4262,9 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Hiçbir yazı tipi yüklü değil ya da fontconfig hiçbirini listelemiyor:&lt;/strong&gt; &lt;code&gt;install.sh&lt;/code&gt; bunu Ubuntu, Debian, Fedora, Arch, openSUSE ve Alpine’da bir yazı tipi yükleyen komutla söyler ve yüklü yazı tiplerinin hiçbirini listelemediği yerde fontconfig’in önbelleğini yeniler (&lt;code&gt;fc-cache -f&lt;/code&gt;). Passenger da başlarken bunu söyler ve bu arada taşıdığı yazı tipleriyle çizer.</target>
         <note>linux: li 7</note>
       </trans-unit>
-      <trans-unit id="06f6a2581ef4">
-        <source>&lt;strong&gt;C# has color but no completion or errors:&lt;/strong&gt; the banner over the window says why, most often that no .NET SDK installed builds the project; Install .NET SDK… installs one.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;C# renkli ama kod tamamlama veya hata yok:&lt;/strong&gt; pencerenin üzerindeki başlık nedenini söyler; çoğu zaman yüklü hiçbir .NET SDK’sı projeyi derlemiyordur; .NET SDK’yı Yükle… bir tane yükler.</target>
+      <trans-unit id="d540d82790a1">
+        <source>&lt;strong&gt;C# has color but no completion or errors:&lt;/strong&gt; the banner over the window says why, most often that no .NET SDK installed builds the project, naming the one it needs.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;C# renkli ama kod tamamlama veya hata yok:&lt;/strong&gt; pencerenin üzerindeki başlık nedenini söyler; çoğu zaman yüklü hiçbir .NET SDK’sı projeyi derlemiyordur; başlık gereken SDK’yı da adıyla söyler.</target>
         <note>linux: li 8</note>
       </trans-unit>
       <trans-unit id="828686ef42ad">

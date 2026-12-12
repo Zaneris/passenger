@@ -71,8 +71,8 @@ showing the value the method returned. Live metrics, the Requests window and an 
 program from its start, where an older one is first left a few seconds, and a memory snapshot reads its heap. Under Hot
 Reload a debugged web app's open pages follow your edits through the .NET 11 SDK's browser refresh, the Migrations
 window runs EF Core 11's `dotnet ef` with the defaults `.config/dotnet-ef.json` names, and a project built for .NET 10
-and .NET 11 runs its tests under each. Open a .NET 11 project without its SDK and Passenger offers to install it into
-your own folder.
+and .NET 11 runs its tests under each. Open a .NET 11 project without its SDK and Passenger names the one it needs, then
+takes it up as soon as you install it.
 
 ### Debugging
 
@@ -337,8 +337,8 @@ A copy the installer, the disk image or `install.sh` put in place updates itself
 needs:
 
 - **a .NET SDK** for the projects you open (.NET 8 or later), which it builds and runs them with. Without one,
-  Passenger says what is missing and installs one in a step, once you agree; its own language server, project host and
-  debugger run on the .NET it carries, whatever the machine has;
+  Passenger names the one that is missing; its own language server, project host and debugger run on the .NET it
+  carries, whatever the machine has;
 - **Git**, for version control;
 - **Node.js**, or **Bun** for a folder that uses it, for JavaScript, TypeScript, HTML, CSS, JSON,
   Dockerfiles and YAML; C#, XAML, GDScript and shaders do without them;

@@ -682,14 +682,14 @@
         <target state="translated" state-qualifier="leveraged-mt">.NET 10 और .NET 11 के लिए बिल्ड किया गया प्रोजेक्ट अपने टेस्ट दोनों के तहत चलाता है, हर फ़्रेमवर्क के नतीजे अलग दिखते हैं, और प्रोजेक्ट फ़ाइलें &lt;code&gt;net11.0&lt;/code&gt; और C# 15 का &lt;code&gt;LangVersion&lt;/code&gt; पूरा करती हैं।</target>
         <note>index: p 32</note>
       </trans-unit>
-      <trans-unit id="322d16237439">
-        <source>The SDK when you need it</source>
-        <target state="translated" state-qualifier="leveraged-mt">जब ज़रूरत हो, SDK हाज़िर</target>
+      <trans-unit id="3c974ddf9e34">
+        <source>The SDK it needs, named</source>
+        <target state="translated" state-qualifier="leveraged-mt">ज़रूरी SDK, नाम के साथ</target>
         <note>index: h3 23</note>
       </trans-unit>
-      <trans-unit id="4e516f4834b0">
-        <source>Open a .NET 11 project on a machine without its SDK and Passenger says so and offers to install it into your own folder, used at once by Passenger, its terminal and what it starts.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ऐसी मशीन पर .NET 11 प्रोजेक्ट खोलें जिसमें उसका SDK नहीं है, तो Passenger बताता है और उसे आपके अपने फ़ोल्डर में इंस्टॉल करने की पेशकश करता है, जिसे Passenger, उसका टर्मिनल और वह जो कुछ शुरू करता है, तुरंत इस्तेमाल करते हैं।</target>
+      <trans-unit id="e252b7b1cd30">
+        <source>Open a .NET 11 project on a machine without its SDK and Passenger names the one it needs, then takes it up as soon as you install it, in Passenger, its terminal and what it starts.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ऐसी मशीन पर .NET 11 प्रोजेक्ट खोलें जिसमें उसका SDK नहीं है, तो Passenger बताता है कि कौन-सा चाहिए, और जैसे ही आप उसे इंस्टॉल करते हैं, Passenger, उसका टर्मिनल और वह जो कुछ शुरू करता है, उसे इस्तेमाल करने लगते हैं।</target>
         <note>index: p 33</note>
       </trans-unit>
       <trans-unit id="51996fb9ea6b">
@@ -1742,9 +1742,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger को चाहिए:</target>
         <note>index: p 132</note>
       </trans-unit>
-      <trans-unit id="c7ab2a26f809">
-        <source>&lt;strong&gt;A &lt;a href="https://dotnet.microsoft.com/download"&gt;.NET SDK&lt;/a&gt; for the projects you open, .NET 8 or later.&lt;/strong&gt; It builds and runs them with it; without one, it says what is missing and installs one in a step once you agree. Its own language server, project host and debugger run on the .NET it carries, whatever the machine has.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;आपके खोले प्रोजेक्ट के लिए एक &lt;a href="https://dotnet.microsoft.com/download"&gt;.NET SDK&lt;/a&gt;, .NET 8 या उसके बाद का।&lt;/strong&gt; यह उसी से उन्हें बिल्ड और रन करता है; अगर नहीं है, तो बताता है कि क्या कमी है और आपकी सहमति पर एक चरण में इंस्टॉल कर देता है। इसका अपना लैंग्वेज सर्वर, प्रोजेक्ट होस्ट और डीबगर इसके साथ आने वाले .NET पर चलते हैं, मशीन पर चाहे जो हो।</target>
+      <trans-unit id="f55826d69fa5">
+        <source>&lt;strong&gt;A &lt;a href="https://dotnet.microsoft.com/download"&gt;.NET SDK&lt;/a&gt; for the projects you open, .NET 8 or later.&lt;/strong&gt; It builds and runs them with it; without one, it names the one that is missing. Its own language server, project host and debugger run on the .NET it carries, whatever the machine has.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;आपके खोले प्रोजेक्ट के लिए एक &lt;a href="https://dotnet.microsoft.com/download"&gt;.NET SDK&lt;/a&gt;, .NET 8 या उसके बाद का।&lt;/strong&gt; यह उसी से उन्हें बिल्ड और रन करता है; अगर नहीं है, तो उस SDK का नाम बताता है जो नहीं है। इसका अपना लैंग्वेज सर्वर, प्रोजेक्ट होस्ट और डीबगर इसके साथ आने वाले .NET पर चलते हैं, मशीन पर चाहे जो हो।</target>
         <note>index: li 1</note>
       </trans-unit>
       <trans-unit id="897e68b4c3d4">
@@ -4137,9 +4137,9 @@
         <target state="translated" state-qualifier="leveraged-mt">डेस्कटॉप वाली 64-बिट Intel या Arm मशीन, और:</target>
         <note>linux: p 2</note>
       </trans-unit>
-      <trans-unit id="7993c513eac0">
-        <source>&lt;strong&gt;A .NET SDK for the projects you open, .NET 8 or later&lt;/strong&gt;, from &lt;a href="https://learn.microsoft.com/dotnet/core/install/linux"&gt;Microsoft's Linux packages or install script&lt;/a&gt;, with &lt;code&gt;dotnet&lt;/code&gt; on your PATH (or &lt;code&gt;DOTNET_ROOT&lt;/code&gt; naming its folder). Passenger builds and runs your projects with it, and without one says what is missing and installs one in a step once you agree. Its own language server, project host and debugger run on the .NET it carries.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;आपके खोले प्रोजेक्ट के लिए .NET SDK, .NET 8 या बाद का&lt;/strong&gt;, &lt;a href="https://learn.microsoft.com/dotnet/core/install/linux"&gt;Microsoft के Linux पैकेज या इंस्टॉल स्क्रिप्ट&lt;/a&gt; से, आपके PATH में &lt;code&gt;dotnet&lt;/code&gt; के साथ (या उसका फ़ोल्डर बताने वाले &lt;code&gt;DOTNET_ROOT&lt;/code&gt; के साथ)। Passenger उसी से आपके प्रोजेक्ट बिल्ड और रन करता है, और अगर नहीं है तो बताता है कि क्या कमी है और आपकी सहमति पर एक चरण में इंस्टॉल कर देता है। इसका अपना लैंग्वेज सर्वर, प्रोजेक्ट होस्ट और डीबगर इसके साथ आने वाले .NET पर चलते हैं।</target>
+      <trans-unit id="3de74c6de81a">
+        <source>&lt;strong&gt;A .NET SDK for the projects you open, .NET 8 or later&lt;/strong&gt;, from &lt;a href="https://learn.microsoft.com/dotnet/core/install/linux"&gt;Microsoft's Linux packages or install script&lt;/a&gt;, with &lt;code&gt;dotnet&lt;/code&gt; on your PATH (or &lt;code&gt;DOTNET_ROOT&lt;/code&gt; naming its folder). Passenger builds and runs your projects with it, and without one names the one that is missing. Its own language server, project host and debugger run on the .NET it carries.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;आपके खोले प्रोजेक्ट के लिए .NET SDK, .NET 8 या बाद का&lt;/strong&gt;, &lt;a href="https://learn.microsoft.com/dotnet/core/install/linux"&gt;Microsoft के Linux पैकेज या इंस्टॉल स्क्रिप्ट&lt;/a&gt; से, आपके PATH में &lt;code&gt;dotnet&lt;/code&gt; के साथ (या उसका फ़ोल्डर बताने वाले &lt;code&gt;DOTNET_ROOT&lt;/code&gt; के साथ)। Passenger उसी से आपके प्रोजेक्ट बिल्ड और रन करता है, और अगर नहीं है तो उस SDK का नाम बताता है जो नहीं है। इसका अपना लैंग्वेज सर्वर, प्रोजेक्ट होस्ट और डीबगर इसके साथ आने वाले .NET पर चलते हैं।</target>
         <note>linux: li 1</note>
       </trans-unit>
       <trans-unit id="a719c6853982">
@@ -4262,9 +4262,9 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;कोई फ़ॉन्ट इंस्टॉल नहीं है, या fontconfig कोई नहीं दिखाता:&lt;/strong&gt; &lt;code&gt;install.sh&lt;/code&gt; यह बताती है, Ubuntu, Debian, Fedora, Arch, openSUSE और Alpine पर फ़ॉन्ट इंस्टॉल करने वाले कमांड के साथ, और जहाँ fontconfig इंस्टॉल किए गए किसी फ़ॉन्ट को नहीं दिखाता वहाँ उसका कैश ताज़ा करती है (&lt;code&gt;fc-cache -f&lt;/code&gt;)। Passenger भी शुरू होते समय यह बताता है, और तब तक अपने साथ आए फ़ॉन्ट से बनाता है।</target>
         <note>linux: li 7</note>
       </trans-unit>
-      <trans-unit id="06f6a2581ef4">
-        <source>&lt;strong&gt;C# has color but no completion or errors:&lt;/strong&gt; the banner over the window says why, most often that no .NET SDK installed builds the project; Install .NET SDK… installs one.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;C# में रंग है पर कंप्लीशन या त्रुटियाँ नहीं:&lt;/strong&gt; विंडो के ऊपर का बैनर कारण बताता है, अक्सर यह कि कोई भी इंस्टॉल किया .NET SDK प्रोजेक्ट बिल्ड नहीं करता; .NET SDK इंस्टॉल करें… एक इंस्टॉल कर देता है।</target>
+      <trans-unit id="d540d82790a1">
+        <source>&lt;strong&gt;C# has color but no completion or errors:&lt;/strong&gt; the banner over the window says why, most often that no .NET SDK installed builds the project, naming the one it needs.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;C# में रंग है पर कंप्लीशन या त्रुटियाँ नहीं:&lt;/strong&gt; विंडो के ऊपर का बैनर कारण बताता है, अक्सर यह कि कोई भी इंस्टॉल किया .NET SDK प्रोजेक्ट बिल्ड नहीं करता, और ज़रूरी SDK का नाम बताता है।</target>
         <note>linux: li 8</note>
       </trans-unit>
       <trans-unit id="828686ef42ad">

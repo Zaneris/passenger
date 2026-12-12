@@ -682,14 +682,14 @@
         <target state="translated" state-qualifier="leveraged-mt">.NET 10 と .NET 11 向けにビルドされたプロジェクトは、それぞれでテストを実行し、各フレームワークの結果を分けて表示します。プロジェクト ファイルでは &lt;code&gt;net11.0&lt;/code&gt; と C# 15 の &lt;code&gt;LangVersion&lt;/code&gt; を補完できます。</target>
         <note>index: p 32</note>
       </trans-unit>
-      <trans-unit id="322d16237439">
-        <source>The SDK when you need it</source>
-        <target state="translated" state-qualifier="leveraged-mt">必要なときに SDK を</target>
+      <trans-unit id="3c974ddf9e34">
+        <source>The SDK it needs, named</source>
+        <target state="translated" state-qualifier="leveraged-mt">必要な SDK を名前で</target>
         <note>index: h3 23</note>
       </trans-unit>
-      <trans-unit id="4e516f4834b0">
-        <source>Open a .NET 11 project on a machine without its SDK and Passenger says so and offers to install it into your own folder, used at once by Passenger, its terminal and what it starts.</source>
-        <target state="translated" state-qualifier="leveraged-mt">SDK のないマシンで .NET 11 のプロジェクトを開くと、Passenger はそれを示し、ユーザー自身のフォルダーへのインストールを提案します。インストールされた SDK は、Passenger、そのターミナル、そこから開始されるものですぐに使われます。</target>
+      <trans-unit id="e252b7b1cd30">
+        <source>Open a .NET 11 project on a machine without its SDK and Passenger names the one it needs, then takes it up as soon as you install it, in Passenger, its terminal and what it starts.</source>
+        <target state="translated" state-qualifier="leveraged-mt">SDK のないマシンで .NET 11 のプロジェクトを開くと、Passenger は必要な SDK を示し、インストールされればすぐに、Passenger、そのターミナル、そこから開始されるもので使います。</target>
         <note>index: p 33</note>
       </trans-unit>
       <trans-unit id="51996fb9ea6b">
@@ -1742,9 +1742,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger に必要なもの:</target>
         <note>index: p 132</note>
       </trans-unit>
-      <trans-unit id="c7ab2a26f809">
-        <source>&lt;strong&gt;A &lt;a href="https://dotnet.microsoft.com/download"&gt;.NET SDK&lt;/a&gt; for the projects you open, .NET 8 or later.&lt;/strong&gt; It builds and runs them with it; without one, it says what is missing and installs one in a step once you agree. Its own language server, project host and debugger run on the .NET it carries, whatever the machine has.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;開くプロジェクト用の &lt;a href="https://dotnet.microsoft.com/download"&gt;.NET SDK&lt;/a&gt; (.NET 8 以降)。&lt;/strong&gt; プロジェクトのビルドと実行に使います。ない場合は不足を示し、同意すれば 1 ステップでインストールします。Passenger 自身の言語サーバー、プロジェクト ホスト、デバッガーは、マシンにあるものにかかわらず、同梱の .NET で実行されます。</target>
+      <trans-unit id="f55826d69fa5">
+        <source>&lt;strong&gt;A &lt;a href="https://dotnet.microsoft.com/download"&gt;.NET SDK&lt;/a&gt; for the projects you open, .NET 8 or later.&lt;/strong&gt; It builds and runs them with it; without one, it names the one that is missing. Its own language server, project host and debugger run on the .NET it carries, whatever the machine has.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;開くプロジェクト用の &lt;a href="https://dotnet.microsoft.com/download"&gt;.NET SDK&lt;/a&gt; (.NET 8 以降)。&lt;/strong&gt; プロジェクトのビルドと実行に使います。ない場合は不足している SDK を示します。Passenger 自身の言語サーバー、プロジェクト ホスト、デバッガーは、マシンにあるものにかかわらず、同梱の .NET で実行されます。</target>
         <note>index: li 1</note>
       </trans-unit>
       <trans-unit id="897e68b4c3d4">
@@ -4137,9 +4137,9 @@
         <target state="translated" state-qualifier="leveraged-mt">デスクトップのある 64 ビットの Intel または Arm のマシンと、次のもの:</target>
         <note>linux: p 2</note>
       </trans-unit>
-      <trans-unit id="7993c513eac0">
-        <source>&lt;strong&gt;A .NET SDK for the projects you open, .NET 8 or later&lt;/strong&gt;, from &lt;a href="https://learn.microsoft.com/dotnet/core/install/linux"&gt;Microsoft's Linux packages or install script&lt;/a&gt;, with &lt;code&gt;dotnet&lt;/code&gt; on your PATH (or &lt;code&gt;DOTNET_ROOT&lt;/code&gt; naming its folder). Passenger builds and runs your projects with it, and without one says what is missing and installs one in a step once you agree. Its own language server, project host and debugger run on the .NET it carries.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;開くプロジェクト用の .NET SDK (.NET 8 以降)&lt;/strong&gt;。&lt;a href="https://learn.microsoft.com/dotnet/core/install/linux"&gt;Microsoft の Linux パッケージまたはインストール スクリプト&lt;/a&gt;から入手し、&lt;code&gt;dotnet&lt;/code&gt; を PATH に入れてください (または &lt;code&gt;DOTNET_ROOT&lt;/code&gt; でそのフォルダーを指定)。Passenger はそれでプロジェクトをビルドして実行し、ない場合は不足を示し、同意すれば 1 ステップでインストールします。Passenger 自身の言語サーバー、プロジェクト ホスト、デバッガーは同梱の .NET で実行されます。</target>
+      <trans-unit id="3de74c6de81a">
+        <source>&lt;strong&gt;A .NET SDK for the projects you open, .NET 8 or later&lt;/strong&gt;, from &lt;a href="https://learn.microsoft.com/dotnet/core/install/linux"&gt;Microsoft's Linux packages or install script&lt;/a&gt;, with &lt;code&gt;dotnet&lt;/code&gt; on your PATH (or &lt;code&gt;DOTNET_ROOT&lt;/code&gt; naming its folder). Passenger builds and runs your projects with it, and without one names the one that is missing. Its own language server, project host and debugger run on the .NET it carries.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;開くプロジェクト用の .NET SDK (.NET 8 以降)&lt;/strong&gt;。&lt;a href="https://learn.microsoft.com/dotnet/core/install/linux"&gt;Microsoft の Linux パッケージまたはインストール スクリプト&lt;/a&gt;から入手し、&lt;code&gt;dotnet&lt;/code&gt; を PATH に入れてください (または &lt;code&gt;DOTNET_ROOT&lt;/code&gt; でそのフォルダーを指定)。Passenger はそれでプロジェクトをビルドして実行し、ない場合は不足している SDK を示します。Passenger 自身の言語サーバー、プロジェクト ホスト、デバッガーは同梱の .NET で実行されます。</target>
         <note>linux: li 1</note>
       </trans-unit>
       <trans-unit id="a719c6853982">
@@ -4262,9 +4262,9 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;フォントがインストールされていない、または fontconfig が何も一覧表示しない:&lt;/strong&gt; &lt;code&gt;install.sh&lt;/code&gt; がそれを示し、Ubuntu、Debian、Fedora、Arch、openSUSE、Alpine でフォントをインストールするコマンドを提示し、インストールされているフォントが一覧に出ない場合は fontconfig のキャッシュを更新します (&lt;code&gt;fc-cache -f&lt;/code&gt;)。Passenger も開始時にそれを示し、その間は同梱のフォントで描画します。</target>
         <note>linux: li 7</note>
       </trans-unit>
-      <trans-unit id="06f6a2581ef4">
-        <source>&lt;strong&gt;C# has color but no completion or errors:&lt;/strong&gt; the banner over the window says why, most often that no .NET SDK installed builds the project; Install .NET SDK… installs one.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;C# に色は付くが補完やエラーが出ない:&lt;/strong&gt; ウィンドウの上のバナーに理由が示されます。最も多いのは、プロジェクトをビルドできる .NET SDK がインストールされていないことです。[.NET SDK のインストール…] でインストールできます。</target>
+      <trans-unit id="d540d82790a1">
+        <source>&lt;strong&gt;C# has color but no completion or errors:&lt;/strong&gt; the banner over the window says why, most often that no .NET SDK installed builds the project, naming the one it needs.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;C# に色は付くが補完やエラーが出ない:&lt;/strong&gt; ウィンドウの上のバナーに理由が示されます。最も多いのは、プロジェクトをビルドできる .NET SDK がインストールされていないことです。バナーには必要な SDK も示されます。</target>
         <note>linux: li 8</note>
       </trans-unit>
       <trans-unit id="828686ef42ad">

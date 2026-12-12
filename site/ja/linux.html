@@ -121,7 +121,7 @@
     <h2>1. 必要なもの</h2>
     <p>デスクトップのある 64 ビットの Intel または Arm のマシンと、次のもの:</p>
     <ul>
-        <li><strong>開くプロジェクト用の .NET SDK (.NET 8 以降)</strong>。<a href="https://learn.microsoft.com/dotnet/core/install/linux">Microsoft の Linux パッケージまたはインストール スクリプト</a>から入手し、<code>dotnet</code> を PATH に入れてください (または <code>DOTNET_ROOT</code> でそのフォルダーを指定)。Passenger はそれでプロジェクトをビルドして実行し、ない場合は不足を示し、同意すれば 1 ステップでインストールします。Passenger 自身の言語サーバー、プロジェクト ホスト、デバッガーは同梱の .NET で実行されます。</li>
+        <li><strong>開くプロジェクト用の .NET SDK (.NET 8 以降)</strong>。<a href="https://learn.microsoft.com/dotnet/core/install/linux">Microsoft の Linux パッケージまたはインストール スクリプト</a>から入手し、<code>dotnet</code> を PATH に入れてください (または <code>DOTNET_ROOT</code> でそのフォルダーを指定)。Passenger はそれでプロジェクトをビルドして実行し、ない場合は不足している SDK を示します。Passenger 自身の言語サーバー、プロジェクト ホスト、デバッガーは同梱の .NET で実行されます。</li>
         <li><strong>Git</strong>、X11 と fontconfig のライブラリ、フォント。ほとんどのデスクトップには既にあります。Passenger は独自の書体 (ウィンドウには Inter、コードには JetBrains Mono) を同梱し、それにない文字 (ほかの文字体系、多くの記号、絵文字) は fontconfig が一覧表示するフォントで描画します。Wayland のデスクトップでは、Passenger は XWayland を通じて実行されます。</li>
         <li><strong>Node.js</strong>、またはそれを使うフォルダーでは <a href="https://bun.sh/">Bun</a>。JavaScript、TypeScript、HTML、CSS、JSON、Dockerfile、YAML にのみ必要です (TypeScript には 22.22.2 以降、YAML には 22.15 以降)。ディストリビューションのパッケージは古い場合があります。<a href="https://nodejs.org/en/download">nodejs.org</a> に最新のものがあり、[設定] の [言語とフレームワーク] の [Web] で使うものを指定できます。</li>
         <li><strong>WebKitGTK 4.1</strong>。HTML プレビューにのみ必要で、ない場合はプレビューがそう示します。</li>
@@ -175,7 +175,7 @@ sudo /opt/passenger/install.sh --uninstall --system</pre>
     <ul>
         <li><strong>ウィンドウが開かない:</strong> シェルから <code>passenger-ide</code> を実行して理由を確認し、手順 1 のライブラリを確認してください。<code>install.sh</code> は不足しているものを示します。</li>
         <li><strong>フォントがインストールされていない、または fontconfig が何も一覧表示しない:</strong> <code>install.sh</code> がそれを示し、Ubuntu、Debian、Fedora、Arch、openSUSE、Alpine でフォントをインストールするコマンドを提示し、インストールされているフォントが一覧に出ない場合は fontconfig のキャッシュを更新します (<code>fc-cache -f</code>)。Passenger も開始時にそれを示し、その間は同梱のフォントで描画します。</li>
-        <li><strong>C# に色は付くが補完やエラーが出ない:</strong> ウィンドウの上のバナーに理由が示されます。最も多いのは、プロジェクトをビルドできる .NET SDK がインストールされていないことです。[.NET SDK のインストール…] でインストールできます。</li>
+        <li><strong>C# に色は付くが補完やエラーが出ない:</strong> ウィンドウの上のバナーに理由が示されます。最も多いのは、プロジェクトをビルドできる .NET SDK がインストールされていないことです。バナーには必要な SDK も示されます。</li>
         <li><strong>TypeScript などの Web ファイルに色は付くが支援がない:</strong> その上のバナーに理由が示されます。最も多いのは、Node.js が見つからないか、言語サーバーには古すぎることです。</li>
         <li><strong>アプリケーション メニューから開始すると Passenger が <code>dotnet</code> や <code>git</code> を見つけられない:</strong> Passenger はターミナルと同じくログイン シェルが設定する PATH を使うため、シェルのプロファイル (<code>~/.profile</code>、<code>~/.bashrc</code>、<code>~/.zshrc</code>) でそのフォルダーを PATH に追加するか、そこで <code>DOTNET_ROOT</code> を設定してください。</li>
         <li><strong>Passenger の外で行った変更が反映されない:</strong> プログラムが共有する inotify の監視が上限に達しています。そうなると Passenger はそれを示し、上限を引き上げるコマンドを提示します。</li>

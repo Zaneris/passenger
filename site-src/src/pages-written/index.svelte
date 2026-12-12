@@ -1,7 +1,7 @@
 <script module>
     export const title = "Passenger: free C# and .NET IDE for Windows, macOS and Linux";
     export const description = "A free, open-source C# and .NET IDE for Windows, macOS and Linux: step back debugging, Hot Reload, a profiler, database tools, a Windows Forms designer, and tools your AI coding agent can use.";
-    export const modified = "2026-12-11";
+    export const modified = "2026-12-12";
     export const nav = {
         label: "Sections",
         links: [
@@ -283,9 +283,9 @@
                     <p>A project built for .NET 10 and .NET 11 runs its tests under each, every framework's results shown
                         apart, and project files complete <code>net11.0</code> and C# 15's <code>LangVersion</code>.</p>
                 </Card>
-                <Card title="The SDK when you need it">
-                    <p>Open a .NET 11 project on a machine without its SDK and Passenger says so and offers to install it
-                        into your own folder, used at once by Passenger, its terminal and what it starts.</p>
+                <Card title="The SDK it needs, named">
+                    <p>Open a .NET 11 project on a machine without its SDK and Passenger names the one it needs, then takes
+                        it up as soon as you install it, in Passenger, its terminal and what it starts.</p>
                 </Card>
             </div>
         </div>
@@ -931,8 +931,8 @@
                 <p>Passenger needs:</p>
                 <ul>
                     <li><strong>A <a href="https://dotnet.microsoft.com/download">.NET SDK</a> for the projects you open,
-                        .NET 8 or later.</strong> It builds and runs them with it; without one, it says what is missing and
-                        installs one in a step once you agree. Its own language server, project host and debugger run on
+                        .NET 8 or later.</strong> It builds and runs them with it; without one, it names the one that is
+                        missing. Its own language server, project host and debugger run on
                         the .NET it carries, whatever the machine has.</li>
                     <li><strong><a href="https://git-scm.com/downloads">Git</a></strong>, for version control.</li>
                     <li><strong><a href="https://nodejs.org/">Node.js</a></strong>, or <a href="https://bun.sh/">Bun</a>

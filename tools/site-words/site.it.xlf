@@ -682,14 +682,14 @@
         <target state="translated" state-qualifier="leveraged-mt">Un progetto compilato per .NET 10 e .NET 11 esegue i test con ciascuno, con i risultati di ogni framework mostrati separatamente, e i file di progetto completano &lt;code&gt;net11.0&lt;/code&gt; e la &lt;code&gt;LangVersion&lt;/code&gt; di C# 15.</target>
         <note>index: p 32</note>
       </trans-unit>
-      <trans-unit id="322d16237439">
-        <source>The SDK when you need it</source>
-        <target state="translated" state-qualifier="leveraged-mt">L’SDK quando serve</target>
+      <trans-unit id="3c974ddf9e34">
+        <source>The SDK it needs, named</source>
+        <target state="translated" state-qualifier="leveraged-mt">L’SDK che serve, per nome</target>
         <note>index: h3 23</note>
       </trans-unit>
-      <trans-unit id="4e516f4834b0">
-        <source>Open a .NET 11 project on a machine without its SDK and Passenger says so and offers to install it into your own folder, used at once by Passenger, its terminal and what it starts.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Apri un progetto .NET 11 su un computer senza il suo SDK: Passenger lo segnala e si offre di installarlo in una cartella tua, usato subito da Passenger, dal suo terminale e da ciò che avvia.</target>
+      <trans-unit id="e252b7b1cd30">
+        <source>Open a .NET 11 project on a machine without its SDK and Passenger names the one it needs, then takes it up as soon as you install it, in Passenger, its terminal and what it starts.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Apri un progetto .NET 11 su un computer senza il suo SDK: Passenger nomina quello che serve e lo usa appena lo installi, in Passenger, nel suo terminale e in ciò che avvia.</target>
         <note>index: p 33</note>
       </trans-unit>
       <trans-unit id="51996fb9ea6b">
@@ -1742,9 +1742,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger richiede:</target>
         <note>index: p 132</note>
       </trans-unit>
-      <trans-unit id="c7ab2a26f809">
-        <source>&lt;strong&gt;A &lt;a href="https://dotnet.microsoft.com/download"&gt;.NET SDK&lt;/a&gt; for the projects you open, .NET 8 or later.&lt;/strong&gt; It builds and runs them with it; without one, it says what is missing and installs one in a step once you agree. Its own language server, project host and debugger run on the .NET it carries, whatever the machine has.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Un &lt;a href="https://dotnet.microsoft.com/download"&gt;SDK .NET&lt;/a&gt; per i progetti che apri, .NET 8 o successivo.&lt;/strong&gt; Li compila e li esegue con esso; se manca, dice cosa manca e ne installa uno in un passaggio, previo consenso. Il suo server di linguaggio, l’host dei progetti e il debugger girano sul .NET che include, qualunque cosa ci sia sul computer.</target>
+      <trans-unit id="f55826d69fa5">
+        <source>&lt;strong&gt;A &lt;a href="https://dotnet.microsoft.com/download"&gt;.NET SDK&lt;/a&gt; for the projects you open, .NET 8 or later.&lt;/strong&gt; It builds and runs them with it; without one, it names the one that is missing. Its own language server, project host and debugger run on the .NET it carries, whatever the machine has.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Un &lt;a href="https://dotnet.microsoft.com/download"&gt;SDK .NET&lt;/a&gt; per i progetti che apri, .NET 8 o successivo.&lt;/strong&gt; Li compila e li esegue con esso; se manca, nomina quello che manca. Il suo server di linguaggio, l’host dei progetti e il debugger girano sul .NET che include, qualunque cosa ci sia sul computer.</target>
         <note>index: li 1</note>
       </trans-unit>
       <trans-unit id="897e68b4c3d4">
@@ -4137,9 +4137,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Un computer a 64 bit Intel o Arm con un desktop, e:</target>
         <note>linux: p 2</note>
       </trans-unit>
-      <trans-unit id="7993c513eac0">
-        <source>&lt;strong&gt;A .NET SDK for the projects you open, .NET 8 or later&lt;/strong&gt;, from &lt;a href="https://learn.microsoft.com/dotnet/core/install/linux"&gt;Microsoft's Linux packages or install script&lt;/a&gt;, with &lt;code&gt;dotnet&lt;/code&gt; on your PATH (or &lt;code&gt;DOTNET_ROOT&lt;/code&gt; naming its folder). Passenger builds and runs your projects with it, and without one says what is missing and installs one in a step once you agree. Its own language server, project host and debugger run on the .NET it carries.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Un SDK .NET per i progetti che apri, .NET 8 o successivo&lt;/strong&gt;, dai &lt;a href="https://learn.microsoft.com/dotnet/core/install/linux"&gt;pacchetti Linux o dallo script di installazione di Microsoft&lt;/a&gt;, con &lt;code&gt;dotnet&lt;/code&gt; nel PATH (o &lt;code&gt;DOTNET_ROOT&lt;/code&gt; che ne indica la cartella). Passenger compila ed esegue i progetti con esso, e se manca dice cosa manca e ne installa uno in un passaggio, previo consenso. Il suo server di linguaggio, l’host dei progetti e il debugger girano sul .NET che include.</target>
+      <trans-unit id="3de74c6de81a">
+        <source>&lt;strong&gt;A .NET SDK for the projects you open, .NET 8 or later&lt;/strong&gt;, from &lt;a href="https://learn.microsoft.com/dotnet/core/install/linux"&gt;Microsoft's Linux packages or install script&lt;/a&gt;, with &lt;code&gt;dotnet&lt;/code&gt; on your PATH (or &lt;code&gt;DOTNET_ROOT&lt;/code&gt; naming its folder). Passenger builds and runs your projects with it, and without one names the one that is missing. Its own language server, project host and debugger run on the .NET it carries.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Un SDK .NET per i progetti che apri, .NET 8 o successivo&lt;/strong&gt;, dai &lt;a href="https://learn.microsoft.com/dotnet/core/install/linux"&gt;pacchetti Linux o dallo script di installazione di Microsoft&lt;/a&gt;, con &lt;code&gt;dotnet&lt;/code&gt; nel PATH (o &lt;code&gt;DOTNET_ROOT&lt;/code&gt; che ne indica la cartella). Passenger compila ed esegue i progetti con esso, e se manca nomina quello che manca. Il suo server di linguaggio, l’host dei progetti e il debugger girano sul .NET che include.</target>
         <note>linux: li 1</note>
       </trans-unit>
       <trans-unit id="a719c6853982">
@@ -4262,9 +4262,9 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Nessun font installato, o fontconfig non ne elenca nessuno:&lt;/strong&gt; &lt;code&gt;install.sh&lt;/code&gt; lo dice, con il comando che ne installa uno su Ubuntu, Debian, Fedora, Arch, openSUSE e Alpine, e aggiorna la cache di fontconfig (&lt;code&gt;fc-cache -f&lt;/code&gt;) dove non elenca nessuno dei font installati. Lo dice anche Passenger all’avvio, e intanto disegna con i font che include.</target>
         <note>linux: li 7</note>
       </trans-unit>
-      <trans-unit id="06f6a2581ef4">
-        <source>&lt;strong&gt;C# has color but no completion or errors:&lt;/strong&gt; the banner over the window says why, most often that no .NET SDK installed builds the project; Install .NET SDK… installs one.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Il C# è colorato ma senza completamento né errori:&lt;/strong&gt; il banner sopra la finestra dice perché, quasi sempre che nessun SDK .NET installato compila il progetto; Installa .NET SDK… ne installa uno.</target>
+      <trans-unit id="d540d82790a1">
+        <source>&lt;strong&gt;C# has color but no completion or errors:&lt;/strong&gt; the banner over the window says why, most often that no .NET SDK installed builds the project, naming the one it needs.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Il C# è colorato ma senza completamento né errori:&lt;/strong&gt; il banner sopra la finestra dice perché, quasi sempre che nessun SDK .NET installato compila il progetto, e nomina quello che serve.</target>
         <note>linux: li 8</note>
       </trans-unit>
       <trans-unit id="828686ef42ad">
