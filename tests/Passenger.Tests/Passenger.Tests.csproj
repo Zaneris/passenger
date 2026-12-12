@@ -69,6 +69,7 @@
     <AssemblyMetadata Include="ReactiveUiGeneratorsVersion" Value="$(ReactiveUiGeneratorsVersion)" />
     <AssemblyMetadata Include="AspireTemplatesVersion" Value="$(AspireTemplatesVersion)" />
     <AssemblyMetadata Include="Aspire13Version" Value="$(Aspire13Version)" />
+    <AssemblyMetadata Include="FantomasVersion" Value="$(FantomasVersion)" />
   </ItemGroup>
 
   <!-- Velopack's version, at which a restore of its vpk tool (dotnet tool restore, as just package-win runs it) puts its

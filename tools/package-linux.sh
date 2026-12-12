@@ -68,7 +68,7 @@ for part in passenger install.sh app/Passenger app/passenger-helper app/createdu
 done
 for part in "$app.desktop" "$app.xml" "$app.png" "$app.svg" app/Passenger.dll app/libSkiaSharp.so app/libHarfBuzzSharp.so \
     app/libporta_pty.so app/LICENSE.txt app/THIRD-PARTY-NOTICES.txt app/roslyn/Microsoft.CodeAnalysis.LanguageServer.dll \
-    app/roslyn-extension/Passenger.Roslyn.Extension.dll app/debugger/Passenger.DebugAdapter.dll app/debugger/libdbgshim.so \
+    app/roslyn-extension/Passenger.Roslyn.Extension.dll app/fsautocomplete/fsautocomplete.dll app/debugger/Passenger.DebugAdapter.dll app/debugger/libdbgshim.so \
     app/passenger-helper.dll app/passenger-helper.deps.json app/passenger-helper.runtimeconfig.json \
     app/web/node_modules.tar.gz app/web/node_modules.tar.gz.sha256; do
     [ -f "$shipped/$part" ] || fail "the archive has no $part"

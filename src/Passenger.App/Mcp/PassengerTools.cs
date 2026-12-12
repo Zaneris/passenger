@@ -446,7 +446,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             {
                 // No marks from no check would read as a file found clean.
                 throw new InvalidOperationException($"No check of Passenger's reads {LanguageOf(marked)} files such as {Path.GetFileName(marked.Path)}: diagnostics answers C#, "
-                    + "Razor, a C# project's XAML, MSBuild files, JSON, YAML, HTML, CSS, SCSS, Less, JavaScript, TypeScript, Dockerfiles and compose files, "
+                    + "Razor, F#, a C# project's XAML, MSBuild files, JSON, YAML, HTML, CSS, SCSS, Less, JavaScript, TypeScript, Dockerfiles and compose files, "
                     + "Godot's scenes, shaders and scripts, and .editorconfig, .slnx and .http files");
             }
             string? unmatched = Bdd.FeatureChecks.IsFeature(marked.Path) ? await FeatureMatchedAsync(marked, cancel) : null;

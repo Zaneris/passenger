@@ -34,22 +34,26 @@ public enum WebServerKind
 
     /// <summary>Godot's own GDScript server, in its editor, reached over TCP (<see cref="Godot.GodotScripts"/>).</summary>
     GDScript,
+
+    /// <summary>FsAutoComplete, F#'s language server, carried beside the app and run on the folder's .NET in a folder trusted
+    /// (<see cref="FSharpServer"/>): .fs, .fsi and .fsx.</summary>
+    FSharp,
 }
 
 /// <summary>A web language server lost, as the status bar says it, with what starts it again when it was left stopped for
 /// ending too often; null when it was started again at once.</summary>
 public sealed record WebServerLost(Words Said, Action? StartAgain);
 
-/// <summary>JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles, YAML and GDScript for the open folder: each kind's
-/// language server (the npm packages carried under <c>web/</c>, <see cref="WebServerPackages"/>, run through ChildProcesses on the runtime its lockfile
-/// says, Node.js, Bun or Deno, or the one Settings chooses; GDScript's in Godot's editor, one for each Godot project a
-/// script is open in, the person's joined, a headless one started only when asked, <see cref="AskGodot"/>, never in a
-/// folder not trusted) started as the first file that needs it opens, every open file of its languages kept in step with
-/// it (a <see cref="WebDocument"/> each), and ended with the folder. Without a runtime to run them, each file says why in
-/// its banner and the status bar, keeping its colours. A server that ends or stops answering is started again with its
-/// files, a few times at most, then left stopped until a person starts it again. The project's own TypeScript serves
-/// where the folder is trusted (<see cref="WorkspaceTrust"/>), a Yarn Plug'n'Play project's with its .pnp.cjs
-/// (<see cref="YarnPnp"/>), else the carried one. A UI-thread object: a server's words cross through <see cref="UiThread"/>.</summary>
+/// <summary>JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles, YAML, GDScript and F# for the open folder: each kind's
+/// language server (the npm packages carried under <c>web/</c>, <see cref="WebServerPackages"/>, run through ChildProcesses
+/// on the runtime its lockfile says, Node.js, Bun or Deno, or the one Settings chooses; GDScript's in Godot's editor, one for
+/// each Godot project a script is open in, the person's joined, a headless one started only when asked, <see cref="AskGodot"/>,
+/// never in a folder not trusted; F#'s on the folder's .NET once it is trusted, <see cref="FSharpServer"/>) started as the
+/// first file that needs it opens, every open file of its languages kept in step with it (a <see cref="WebDocument"/> each),
+/// and ended with the folder. Without a runtime to run them, each file says why in its banner and the status bar, keeping
+/// its colours. A server that ends or stops answering is started again with its files, a few times at most, then left
+/// stopped until a person starts it again. The project's own TypeScript serves where the folder is trusted, a Yarn
+/// Plug'n'Play project's with its .pnp.cjs, else the carried one. A UI-thread object: its words cross through UiThread.</summary>
 public sealed class WebLanguages : IAsyncDisposable
 {
     private readonly string folder;
@@ -147,6 +151,9 @@ public sealed class WebLanguages : IAsyncDisposable
 
     /// <summary>The stylesheets the folder's pages link, whose classes an HTML file's are checked against.</summary>
     public PageStylesheets? Stylesheets { get; init; }
+
+    /// <summary>Where F#'s server keeps its state for the folder, in Passenger's cache, never the folder's own.</summary>
+    public required string FSharpState { get; init; }
 
     /// <summary>The variables a Godot editor started for GDScript runs with beyond the IDE's own: a test's user folders.</summary>
     public IReadOnlyDictionary<string, string> GodotEnvironment { get; init; } = new Dictionary<string, string>();
@@ -252,6 +259,7 @@ public sealed class WebLanguages : IAsyncDisposable
             LanguageService.Dockerfile => WebServerKind.Dockerfile,
             LanguageService.Yaml => WebServerKind.Yaml,
             LanguageService.GDScript => WebServerKind.GDScript,
+            LanguageService.FSharp => WebServerKind.FSharp,
             _ => null,
         };
         return kind is { } server ? (server, language.IdOf(path)) : null;
@@ -266,6 +274,7 @@ public sealed class WebLanguages : IAsyncDisposable
         WebServerKind.Dockerfile => "Dockerfile",
         WebServerKind.Yaml => "YAML",
         WebServerKind.GDScript => "GDScript",
+        WebServerKind.FSharp => "F#",
         _ => "JSON",
     };
 
@@ -285,6 +294,7 @@ public sealed class WebLanguages : IAsyncDisposable
         WebDocument features = new(document, language.Kind, language.LanguageId, before)
         {
             Stylesheets = Stylesheets, GodotProject = place.Project, AskServer = language.Kind == WebServerKind.GDScript ? () => AskGodot(document) : null,
+            HintsShown = () => (settings().ParameterHints, settings().TypeHints),
         };
         documents[document] = features;
         if (gdscriptIdle.Remove(place, out CancellationTokenSource? waiting))
@@ -736,7 +746,7 @@ public sealed class WebLanguages : IAsyncDisposable
     }
 
     /// <summary>The folder came to be trusted: TypeScript's server, running or starting, starts again on the project's own
-    /// TypeScript, and ESLint and Prettier check and format its files from now on.</summary>
+    /// TypeScript, F#'s starts, and ESLint and Prettier check and format its files from now on.</summary>
     public void Trust()
     {
         UiThread.Check();
@@ -747,8 +757,7 @@ public sealed class WebLanguages : IAsyncDisposable
         trusted = true;
         Tools.Reset();
         IdeErrors.Observe(Prettier.ResetAsync());
-        ServerPlace place = new(WebServerKind.TypeScript, null);
-        if (servers.TryGetValue(place, out NodeServer? server))
+        foreach ((ServerPlace place, NodeServer server) in servers.Where(s => s.Key.Kind is WebServerKind.TypeScript or WebServerKind.FSharp).ToList())
         {
             Replace(place, server);
         }
@@ -756,8 +765,8 @@ public sealed class WebLanguages : IAsyncDisposable
     }
 
     /// <summary>The folder's trust was taken back: ESLint and Prettier end, TypeScript's server starts again on Passenger's
-    /// own TypeScript, and a GDScript server on a headless Godot editor, which loads the project's native extensions, ends
-    /// for one on the person's own editor where it runs.</summary>
+    /// own TypeScript, F#'s ends, and a GDScript server on a headless Godot editor, which loads the project's native
+    /// extensions, ends for one on the person's own editor where it runs.</summary>
     public void Untrust()
     {
         UiThread.Check();
@@ -768,7 +777,7 @@ public sealed class WebLanguages : IAsyncDisposable
         trusted = false;
         Tools.Reset();
         IdeErrors.Observe(Prettier.ResetAsync());
-        foreach ((ServerPlace place, NodeServer server) in servers.Where(s => s.Key.Kind == WebServerKind.TypeScript
+        foreach ((ServerPlace place, NodeServer server) in servers.Where(s => s.Key.Kind is WebServerKind.TypeScript or WebServerKind.FSharp
             || s.Key.Kind == WebServerKind.GDScript && (godotAsked.Contains(s.Key) || GodotHeadlessAtOpen)).ToList())
         {
             godotAsked.Remove(place);
@@ -807,13 +816,18 @@ public sealed class WebLanguages : IAsyncDisposable
         made = new NodeServer(Name(kind), place.Project ?? folder, NodeAsync, restarts ?? new ServerRestarts())
         {
             Package = Path.Combine(Modules, Package(kind), "package.json"),
-            Unpacked = kind != WebServerKind.GDScript,
+            Unpacked = kind is not (WebServerKind.GDScript or WebServerKind.FSharp),
             Changed = () => StateChanged?.Invoke(this, EventArgs.Empty),
             PreloadNeeds = kind == WebServerKind.Yaml ? JsonSchemas.YamlPreloadNode : null,
             Missing = () => Missing(kind),
             Command = node => Starting(kind, node),
             Refused = node => Refused(kind, node),
-            Elsewhere = kind == WebServerKind.GDScript ? () => GodotStart(place) : null,
+            Elsewhere = kind switch
+            {
+                WebServerKind.GDScript => () => GodotStart(place),
+                WebServerKind.FSharp => FSharpStart,
+                _ => null,
+            },
             Configure = language => ConfigureAsync(kind, language),
             Listen = started => started.Server.TypeScriptVersion += (_, _) => UiThread.Post(() => StateChanged?.Invoke(this, EventArgs.Empty)),
             Started = started => Started(place, started),
@@ -839,6 +853,13 @@ public sealed class WebLanguages : IAsyncDisposable
         (string? setting, IReadOnlyDictionary<string, string> environment) = (settings().GodotExecutable, GodotEnvironment);
         bool headless = (godotAsked.Contains(place) || GodotHeadlessAtOpen) && WorkspaceTrust.Trusts(place.Project ?? folder);
         return cancel => Godot.GodotScripts.StartAsync(place.Project, setting, environment, LogFolder, headless, cancel);
+    }
+
+    /// <summary>F#'s server, made as its start begins: on the folder's .NET where the folder is trusted then, else none.</summary>
+    private Func<CancellationToken, Task<LanguageSession>> FSharpStart()
+    {
+        (bool trusts, string state) = (trusted, FSharpState);
+        return cancel => FSharpServer.StartAsync(folder, trusts, state, LogFolder, cancel);
     }
 
     /// <summary>Godot's server of a script's project asked for, for what Passenger's own reading of it has no answer for:
@@ -891,7 +912,7 @@ public sealed class WebLanguages : IAsyncDisposable
     /// <summary>Why a server cannot start that this build is to blame for: its package, or Passenger's preload for the
     /// Dockerfile or YAML server, is not beside the app.</summary>
     private static Words? Missing(WebServerKind kind) =>
-        kind == WebServerKind.GDScript ? null
+        kind is WebServerKind.GDScript or WebServerKind.FSharp ? null
         : !File.Exists(Script(kind)) ? WebWords.ServerMissingFromApp(Script(kind))
         : Preload(kind) is { } preload && !File.Exists(preload) ? WebWords.PartMissingFromApp(preload)
         : null;
@@ -933,9 +954,11 @@ public sealed class WebLanguages : IAsyncDisposable
         StateChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>The banner over a file whose server cannot run, in the file's own language.</summary>
+    /// <summary>The banner over a file whose server cannot run, in the file's own language; a server that waits for the folder's
+    /// trust says so as every refusal of a folder's code does.</summary>
     private static Words Notice(Language language, Words problem) =>
-        language == Language.Dockerfile ? WebWords.DockerfileColoursOnly(problem) : WebWords.ColoursOnly(language.Name, problem);
+        problem == Refusals.Untrusted ? problem
+        : language == Language.Dockerfile ? WebWords.DockerfileColoursOnly(problem) : WebWords.ColoursOnly(language.Name, problem);
 
     /// <summary>The npm package a server is, whose package.json says which Node.js it needs.</summary>
     private static string Package(WebServerKind kind) => kind switch
@@ -1071,8 +1094,8 @@ public sealed class WebLanguages : IAsyncDisposable
             hold.Holding.SetResult(server.ProcessId);
             await hold.Until;
         }
-        // Godot's server reads no settings of the client's.
-        if (kind != WebServerKind.GDScript)
+        // Godot's server reads no settings of the client's; F#'s is told its own as it starts (FSharpServer).
+        if (kind is not (WebServerKind.GDScript or WebServerKind.FSharp))
         {
             await Configure(kind, server);
         }

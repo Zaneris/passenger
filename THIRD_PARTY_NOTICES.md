@@ -3,7 +3,7 @@
 What Passenger uses that others made, and under what terms. Each package is named by its NuGet id, with the licence
 and the copyright its package states (its nuspec's licence expression or licence file and its copyright line, else its
 authors). `tools/check-notices.py`, which CI runs after its restore (`just notices` here), fails naming any package
-the solution restores, Roslyn's language server carries, the container tools carry, or the tool manifest
+the solution restores, Roslyn's language server or FsAutoComplete carries, the container tools carry, or the tool manifest
 (`dotnet-tools.json`) pins, that is not named here.
 
 ## In the app
@@ -11,7 +11,8 @@ the solution restores, Roslyn's language server carries, the container tools car
 What `just publish` carries for macOS, Windows and Linux: the app, the debugger beside it under `debugger/`, the
 project host under `host/` (MSBuild's evaluation in a process of its own, run on the .NET it carries with the installed
 SDK's MSBuild, of which it carries nothing), the .NET MAUI previewer under `mauipreview/` (its own process, on that .NET), Coverlet under `coverage/` (what measures a test run's coverage, listed below), Roslyn's language server under `roslyn/` and Passenger's own extension to
-it under `roslyn-extension/` (compiled against the server's assemblies and carrying none), the JavaScript, TypeScript,
+it under `roslyn-extension/` (compiled against the server's assemblies and carrying none), FsAutoComplete, F#'s language
+server, under `fsautocomplete/` (listed below), the JavaScript, TypeScript,
 HTML, CSS, JSON, Dockerfile and YAML language servers' npm packages under `web/`, in one archive Passenger unpacks into its cache (listed below), on Windows what Velopack's installer
 adds to it (`just package-win`), and in the Linux archive Passenger's own launcher, install script, desktop entry and
 file types beside it (`just package-linux`). The Linux build carries the Linux natives of SkiaSharp, HarfBuzzSharp and
@@ -88,6 +89,7 @@ dbgshim's musl Linux natives are the container tools' (below), which the app nev
 | `Cucumber.Messages` | the Gherkin reader's message types | MIT | Copyright © Cucumber Ltd, TechTalk |
 | `Cucumber.CucumberExpressions` | a step definition's Cucumber Expression matched to a step's text | MIT | Copyright © Cucumber Ltd, Gaspar Nagy |
 | `roslyn-language-server.osx-arm64`, `roslyn-language-server.osx-x64`, `roslyn-language-server.win-x64`, `roslyn-language-server.win-arm64`, `roslyn-language-server.linux-x64`, `roslyn-language-server.linux-arm64` | Roslyn's language server, one per system, copied under `roslyn/` with the package's own `ThirdPartyNotices.rtf`, less four assemblies under Visual Studio's terms; what it carries is listed below | MIT | © Microsoft Corporation. All rights reserved. |
+| `fsautocomplete` | F#'s language server, the Ionide project's, copied under `fsautocomplete/` from its package's folder for the .NET it is built for, less its symbols; what it carries is listed below | Apache-2.0 | no copyright line; its authors: FsAutoComplete contributors |
 | `coverlet.collector`, `coverlet.console` | Coverlet, which measures which lines and branches a run of tests ran, under `coverage/`: its VSTest data collector, which a VSTest run with coverage is given, and its console, which a Microsoft.Testing.Platform application runs under for one; neither is ever added to a project; what they carry is listed below | MIT | (c) 2018 Toni Solarin-Sodara |
 | `StreamJsonRpc` | JSON-RPC with the language server, the debug adapter and Microsoft.Testing.Platform's test hosts | MIT | © Microsoft Corporation. All rights reserved. |
 | `Microsoft.VisualStudio.Threading.Only` | StreamJsonRpc's, whose NonConcurrentSynchronizationContext keeps the language server's and the test hosts' messages in order, and whose JoinableTaskFactory runs async work to its end where a caller must stay synchronous | MIT | © Microsoft Corporation. All rights reserved. |
@@ -195,6 +197,42 @@ carrying dotnet/roslyn#86130 makes Visual Studio Telemetry's default session and
 other method of the server's assemblies makes or starts a session, but the two the tool names: ServiceHub's, which the
 server never runs, and Razor's reporter, whose session nothing starts.
 
+### Inside `fsautocomplete/`
+
+FsAutoComplete carries these packages' assemblies beside its own, at the versions its `.deps.json` names, one copy for
+every system, run by the dotnet the folder's projects take. What each package says of itself on nuget.org, or, where its
+package states no licence, its repository's licence:
+
+| Package | Licence | Copyright |
+|---|---|---|
+| `FSharp.Compiler.Service`, `FSharp.Core`, `Microsoft.Bcl.AsyncInterfaces`, `Microsoft.CodeAnalysis.Common`, `Microsoft.CodeAnalysis.CSharp`, `Microsoft.CodeAnalysis.CSharp.Workspaces`, `Microsoft.CodeAnalysis.VisualBasic`, `Microsoft.CodeAnalysis.VisualBasic.Workspaces`, `Microsoft.CodeAnalysis.Workspaces.Common`, `Microsoft.Extensions.Caching.Abstractions`, `Microsoft.Extensions.Caching.Memory`, `Microsoft.Extensions.Configuration`, `Microsoft.Extensions.Configuration.Abstractions`, `Microsoft.Extensions.Configuration.Binder`, `Microsoft.Extensions.DependencyInjection`, `Microsoft.Extensions.DependencyInjection.Abstractions`, `Microsoft.Extensions.Diagnostics.Abstractions`, `Microsoft.Extensions.Logging`, `Microsoft.Extensions.Logging.Abstractions`, `Microsoft.Extensions.Logging.Configuration`, `Microsoft.Extensions.Options`, `Microsoft.Extensions.Options.ConfigurationExtensions`, `Microsoft.Extensions.Primitives`, `Microsoft.TestPlatform.ObjectModel`, `Microsoft.TestPlatform.TranslationLayer`, `Microsoft.VisualStudio.SolutionPersistence`, `Microsoft.VisualStudio.Threading.Only`, `Microsoft.VisualStudio.Validation`, `StreamJsonRpc`, `System.CommandLine`, `System.Composition.AttributedModel`, `System.Composition.Convention`, `System.Composition.Hosting`, `System.Composition.Runtime`, `System.Composition.TypedParts`, `System.Management` | MIT | © Microsoft Corporation. All rights reserved. |
+| `CliWrap` | MIT | Copyright (C) Oleksii Holub |
+| `CommunityToolkit.HighPerformance` | MIT | (c) .NET Foundation and Contributors. All rights reserved. |
+| `Destructurama.FSharp` | Apache-2.0 | Copyright © Serilog Contributors 2019-2024 |
+| `Fantomas.Client` | Apache-2.0 | Copyright © 2026, Florian Verdonck, Jindřich Ivánek, David Schaefer |
+| `FSharp.Analyzers.SDK` | MIT | Copyright 2019 Lambda Factory |
+| `FSharp.Control.Reactive` | MIT (its package's LICENSE.txt) | Copyright (c) 2022 FSharp.Control.Reactive Project, Portions Copyright (c) 2022 Ryan Riley, Steffen Forkmann |
+| `FSharp.Data.Adaptive` | MIT (its repository's LICENSE, which its package links) | Copyright (c) 2019 Aardvark Platform |
+| `FSharp.UMX` | MIT (its repository's, fsprojects/FSharp.UMX) | Copyright (c) 2018-9 Eirik Tsarpalis |
+| `FsToolkit.ErrorHandling`, `FsToolkit.ErrorHandling.TaskResult` | MIT | Copyright © 2018-23, demystifyfp, TheAngryByrd |
+| `Google.Protobuf` | BSD-3-Clause | Copyright 2015, Google Inc. |
+| `Grpc.Core.Api`, `Grpc.Net.Client`, `Grpc.Net.Common` | Apache-2.0 | Copyright 2019 The gRPC Authors |
+| `Humanizer.Core` | MIT | Copyright (c) .NET Foundation and Contributors |
+| `IcedTasks` | MIT (its package's LICENSE.md) | no copyright line; its author: TheAngryByrd |
+| `ICSharpCode.Decompiler` | MIT | Copyright 2011-2026 AlphaSierraPapa |
+| `Ionide.LanguageServerProtocol` | MIT | no copyright line; its authors: chethusk, Krzysztof-Cieslak |
+| `Ionide.ProjInfo`, `Ionide.ProjInfo.FCS`, `Ionide.ProjInfo.ProjectSystem` | MIT | no copyright line; its authors: Krzysztof Cieslak, Enrico Sada, Chet Husk, Jimmy Byrd |
+| `LinkDotNet.StringBuilder` | MIT (its repository's, linkdotnet/StringBuilder) | Copyright (c) 2022 Steven Giesel |
+| `McMaster.NETCore.Plugins` | Apache-2.0 | Copyright © Nate McMaster |
+| `MessagePack`, `MessagePack.Annotations` | MIT | © Yoshifumi Kawai and contributors. All rights reserved. |
+| `Nerdbank.MessagePack`, `Nerdbank.Streams` | MIT | © Andrew Arnott. All rights reserved. |
+| `Newtonsoft.Json` | MIT | Copyright © James Newton-King 2008 |
+| `OpenTelemetry`, `OpenTelemetry.Api`, `OpenTelemetry.Api.ProviderBuilderExtensions`, `OpenTelemetry.Exporter.OpenTelemetryProtocol`, `OpenTelemetry.Instrumentation.Runtime` | Apache-2.0 | Copyright The OpenTelemetry Authors |
+| `PolyType` | MIT | 2024, Eirik Tsarpalis |
+| `SemanticVersioning` | MIT (its package's LICENSE) | Copyright Adam Reeve |
+| `Serilog`, `Serilog.Extensions.Logging`, `Serilog.Sinks.Async`, `Serilog.Sinks.Console`, `Serilog.Sinks.File` | Apache-2.0 | Copyright © Serilog Contributors |
+| `System.Reactive` | MIT | Copyright (c) .NET Foundation and Contributors. |
+
 ### Inside `web/`
 
 The language servers of JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML, npm packages of plain JavaScript
@@ -277,6 +315,7 @@ Packages the build or the tests use that no app carries.
 | `Avalonia.Headless.XUnit` | the tests on Avalonia's headless platform | MIT | Copyright 2013-2026 © The AvaloniaUI Project |
 | `Reqnroll` | Reqnroll's own argument converter, run in-process by the unit tests as the reference a step's argument conversion is held to; Passenger never carries it | BSD-3-Clause | Copyright © Reqnroll |
 | `Cucumber.HtmlFormatter` | Reqnroll's dependency in the unit tests; Passenger never carries it | MIT | Copyright © Cucumber Ltd |
+| `fantomas` | the F# formatter, a dotnet tool, which the F# tests' folder names in its tool manifest for F#'s language server to lay its code out with: downloaded for the tests' package cache (tests/FSharpGraphs); Passenger never carries it | Apache-2.0 | Copyright © 2026, Florian Verdonck, Jindřich Ivánek, David Schaefer |
 | `Avalonia.Fonts.Inter` | Inter 3.019, which `Avalonia.Headless` names and the tests' Avalonia apps take; the app leaves its files out and carries its own Inter (below) | MIT | Copyright 2013-2026 © The AvaloniaUI Project |
 | `Avalonia.Templates` | Avalonia's dotnet new templates, downloaded for the tests' local feed, from which they install them as New Solution does (`AvaloniaApp.Feed`); Passenger never carries them, and installs them only when asked. The package names no licence; its repository's (AvaloniaUI/Avalonia.Templates) is MIT | MIT | Copyright (c) 2023 .NET Foundation and Contributors All Rights Reserved |
 | `Avalonia.Themes.Fluent2` | the Fluent 2 theme Avalonia's templates give an app they make, restored for the tests' package cache (tests/AvaloniaGraphs); Passenger never carries it | MIT | Copyright 2013-2026 © The AvaloniaUI Project |
@@ -1514,6 +1553,10 @@ And one that colours GraphQL's .graphql, .gql and .graphqls files and an .http f
 graphql/graphiql (https://github.com/graphql/graphiql, MIT, Copyright (c) 2021 GraphQL Contributors, as that package's
 `LICENSE` says) at commit 53c2c605, its vscode-graphql-syntax 2.0.0, unchanged.
 
+And one that colours F#'s .fs, .fsi and .fsx files: `fsharp.tmLanguage.json`, the Ionide project's F# grammar, the file
+`grammars/fsharp.json` of ionide/ionide-fsgrammar (https://github.com/ionide/ionide-fsgrammar, MIT, Copyright (c) 2015
+Krzysztof Cieslak) at commit 0cb968a4, unchanged; it colours a doc comment's Markdown by the Markdown grammar here.
+
 `gitattributes.tmLanguage.json`, which colours .gitattributes files, is Passenger's own, under Passenger's licence, as is
 `datetime-format.tmLanguage.json`, which colours a C# string's date and time format.
 
@@ -1553,10 +1596,6 @@ furnished to do so, subject to the following conditions:
 
 The above copyright notice and this permission notice shall be included in all
 copies or substantial portions of the Software.
-And one that colours F#'s .fs, .fsi and .fsx files: `fsharp.tmLanguage.json`, the Ionide project's F# grammar, the file
-`grammars/fsharp.json` of ionide/ionide-fsgrammar (https://github.com/ionide/ionide-fsgrammar, MIT, Copyright (c) 2015
-Krzysztof Cieslak) at commit 0cb968a4, unchanged; it colours a doc comment's Markdown by the Markdown grammar here.
-
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,

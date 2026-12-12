@@ -68,6 +68,9 @@
   <Folder Name="/tests/MauiGraphs/">
     <Project Path="tests/MauiGraphs/Controls/MauiGraphs.Controls.csproj" />
   </Folder>
+  <Folder Name="/tests/FSharpGraphs/">
+    <Project Path="tests/FSharpGraphs/Fantomas/FSharpGraphs.Fantomas.csproj" />
+  </Folder>
   <Folder Name="/tests/FrameworkGraphs/">
     <Project Path="tests/FrameworkGraphs/Programs/FrameworkGraphs.Programs.csproj" />
   </Folder>

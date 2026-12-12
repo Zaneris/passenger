@@ -47,14 +47,6 @@ public static class GodotScripts
         return null;
     }
 
-    /// <summary>Why GDScript has no server: no project.godot above the file, or no Godot to run its editor.</summary>
-    public sealed class Unavailable(Words problem, Words label) : Exception(problem.English), IWordedFailure
-    {
-        public Words Why { get; } = problem;
-
-        public Words Label { get; } = label;
-    }
-
     /// <summary>No editor of the person's serves the project, and none was to be started: its scripts are Passenger's own
     /// reading's until something it has no answer for asks for Godot's.</summary>
     public sealed class Unstarted() : Exception("no Godot editor of the person's serves the project, and a headless one starts only once asked for");
@@ -68,10 +60,10 @@ public static class GodotScripts
     {
         if (project is null)
         {
-            throw new Unavailable(GodotWording.NoGodotProjectAbove(GodotProject.FileName), GodotWording.NoGodotProjectLabel);
+            throw new Web.ServerUnavailable(GodotWording.NoGodotProjectAbove(GodotProject.FileName), GodotWording.NoGodotProjectLabel);
         }
         GodotFound found = GodotLaunch.Found(setting) is { Exists: true } godot ? godot
-            : throw new Unavailable(GodotWording.NoGodotToAnswer(SettingsDialog.PlaceOf(SettingsDialog.GodotPage), GodotExecutables.Variable), GodotWording.NoGodotLabel);
+            : throw new Web.ServerUnavailable(GodotWording.NoGodotToAnswer(SettingsDialog.PlaceOf(SettingsDialog.GodotPage), GodotExecutables.Variable), GodotWording.NoGodotLabel);
         Directory.CreateDirectory(logFolder);
         if (GodotServerWords.EditorPort(found.Executable, found.Version ?? await GodotExecutables.VersionAsync(found, cancel), name => GodotUserFolders.Variable(environment, name),
                 File.Exists, File.ReadAllText) is { } port

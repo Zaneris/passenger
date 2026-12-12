@@ -58,7 +58,7 @@ public static partial class McpHost
     internal static string Instructions(bool attached) => attached ? AttachedInstructions : OwnInstructions;
 
     private static readonly string SharedInstructions =
-        "Passenger is a C# IDE (with XAML, MSBuild files and the web languages). These tools act on its open workspace as its user would. " +
+        "Passenger is a C# IDE (with F#, XAML, MSBuild files and the web languages). These tools act on its open workspace as its user would. " +
         "Lines and columns count from 1; relative paths are the open folder's; a file outside it, but in a project a trusted solution or AppHost names beside it, is read only where definition and usages lead (a package's file, generated or decompiled code) and never changed. Parameters several tools share: configuration, a run " +
         "configuration (the chosen one by default); arguments, a command line in place of its own; waitSeconds, how long a call " +
         "waits for the program to stop or end, or to be up: its UI shown (an AppHost's, its resources), its host listening, or " +

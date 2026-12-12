@@ -426,6 +426,7 @@ public sealed class ProjectSession : IAsyncDisposable
         {
             DockerHub = setup.DockerHub, GodotEnvironment = setup.GodotEnvironment ?? new Dictionary<string, string>(), Stylesheets = session.Stylesheets,
             GodotHeadlessAtOpen = setup.GodotHeadlessAtOpen,
+            FSharpState = Passenger.App.State.StateStore.CacheIn(setup.StateFolder, "fsautocomplete", FileNames.Hash(folder, 12)),
         };
         // A compose file's check reads what each .NET service's project reads, once the language server has loaded it.
         session.Web.Checks.Code = () => new Containers.ComposeCode(session.Projects, session.CSharp is { IsReady: true } csharp ? csharp.Session : null);

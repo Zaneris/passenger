@@ -2,7 +2,8 @@
 """Fails, naming each one, when a package Passenger restores or carries is missing from THIRD_PARTY_NOTICES.md.
 
 The packages are every one the solution's projects use, transitive ones included (so the solution must be restored
-first), every one Roslyn's language server carries under roslyn/, every one Coverlet carries under coverage/, every one the container tools carry on one of their
+first), every one Roslyn's language server carries under roslyn/, every one FsAutoComplete carries under fsautocomplete/,
+every one Coverlet carries under coverage/, every one the container tools carry on one of their
 systems with its runtime pack, every npm package the web language servers' lock file, the tests' own and the site's build
 pin, and every tool dotnet-tools.json pins. A package is named in the notices by its id in backticks.
 """
@@ -71,6 +72,27 @@ def roslyn_packages():
         for name, library in libraries.items():
             if library.get("type") == "package":
                 used.setdefault(name.split("/", 1)[0], set()).add("roslyn/")
+    return used
+
+
+def fsharp_packages():
+    """FsAutoComplete, carried under fsautocomplete/, and each package the .deps.json of the folder it runs from names."""
+    properties = json.loads(dotnet("msbuild", "src/Passenger.Lsp/Passenger.Lsp.csproj", "-getProperty:FSharpServerVersion",
+                                   "-getProperty:NuGetPackageRoot"))["Properties"]
+    version, packages = properties["FSharpServerVersion"], properties["NuGetPackageRoot"]
+    folder = os.path.join(packages, "fsautocomplete", version.lower())
+    # The folder FSharpServer.targets carries: the one holding F#'s compiler, not the stub for an older .NET.
+    deps = [path for path in glob.glob(os.path.join(folder, "tools", "*", "any", "*.deps.json"))
+            if os.path.exists(os.path.join(os.path.dirname(path), "FSharp.Compiler.Service.dll"))]
+    if not deps:
+        sys.exit(f"check-notices: no .deps.json beside F#'s compiler under {folder}; restore the solution first")
+    used = {"fsautocomplete": {"fsautocomplete/"}}
+    for path in deps:
+        with open(path, encoding="utf-8-sig") as f:
+            libraries = json.load(f).get("libraries", {})
+        for name, library in libraries.items():
+            if library.get("type") == "package":
+                used.setdefault(name.split("/", 1)[0], set()).add("fsautocomplete/")
     return used
 
 
@@ -150,7 +172,7 @@ def named_in_notices():
 
 def main():
     used = solution_packages()
-    for package, users in [*roslyn_packages().items(), *coverage_packages().items(), *web_packages().items(), *tool_packages().items()]:
+    for package, users in [*roslyn_packages().items(), *fsharp_packages().items(), *coverage_packages().items(), *web_packages().items(), *tool_packages().items()]:
         used.setdefault(package, set()).update(users)
     carried = container_tools_packages()
     for package, users in carried.items():

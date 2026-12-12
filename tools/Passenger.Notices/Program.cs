@@ -99,6 +99,11 @@ public sealed class Inputs
     /// <summary>The packages the server's .deps.json names whose assemblies Passenger leaves out of roslyn/.</summary>
     public HashSet<string> ServerLeftOut { get; } = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>FsAutoComplete's package folder, and the folder its server is in.</summary>
+    public string? FSharp { get; private set; }
+
+    public string? FSharpFolder { get; private set; }
+
     /// <summary>The node_modules folders of the npm packages carried under web/ (the web language servers).</summary>
     public List<string> NodeModules { get; } = [];
 
@@ -169,6 +174,12 @@ public sealed class Inputs
                 case "serverLeftOut":
                     inputs.ServerLeftOut.Add(value);
                     break;
+                case "fsharp":
+                    inputs.FSharp = value;
+                    break;
+                case "fsharpFolder":
+                    inputs.FSharpFolder = value;
+                    break;
                 case "node":
                     inputs.NodeModules.Add(value);
                     break;
@@ -196,6 +207,7 @@ public static class Place
     public const string MauiPreview = "mauipreview/";
     public const string Coverage = "coverage/";
     public const string Server = "roslyn/";
+    public const string FSharp = "fsautocomplete/";
     public const string Web = "web/";
     public const string Tools = "the container tools";
 }
@@ -208,10 +220,10 @@ public sealed class Entry(string id, string version)
 
     public string Version => version;
 
-    /// <summary>The app first, then debugger/, host/, mauipreview/, coverage/ and roslyn/.</summary>
+    /// <summary>The app first, then debugger/, host/, mauipreview/, coverage/, roslyn/, fsautocomplete/ and web/.</summary>
     public SortedSet<string> Places { get; } = new(Comparer<string>.Create((a, b) => Order(a).CompareTo(Order(b))));
 
-    private static int Order(string place) => Array.IndexOf([Place.App, Place.Debugger, Place.Host, Place.MauiPreview, Place.Coverage, Place.Server, Place.Web, Place.Tools], place);
+    private static int Order(string place) => Array.IndexOf([Place.App, Place.Debugger, Place.Host, Place.MauiPreview, Place.Coverage, Place.Server, Place.FSharp, Place.Web, Place.Tools], place);
 
     public string Copyright { get; set; } = "";
 
@@ -288,6 +300,12 @@ public static partial class NoticesFile
             Inside(Place.Server, Directory.EnumerateFiles(inputs.ServerFolder ?? server, "*.deps.json", SearchOption.AllDirectories).Order(StringComparer.Ordinal),
                 Table(inputs.Notices, Place.Server, problems), "Roslyn's server", inputs.ServerLeftOut);
         }
+        if (inputs.FSharp is { } fsharp)
+        {
+            Package(Path.GetFullPath(fsharp), Place.FSharp);
+            Inside(Place.FSharp, Directory.EnumerateFiles(inputs.FSharpFolder ?? fsharp, "*.deps.json").Order(StringComparer.Ordinal),
+                Table(inputs.Notices, Place.FSharp, problems), "FsAutoComplete");
+        }
         foreach (string modules in inputs.NodeModules)
         {
             foreach (string folder in NpmPackages(modules))
@@ -331,9 +349,9 @@ public static partial class NoticesFile
 
             1. Packages: each with where Passenger carries it (the app; its debugger, under debugger/; its project host,
                under host/; its .NET MAUI previewer, under mauipreview/; Coverlet, which measures a test run's coverage,
-               under coverage/; Roslyn's language server, under roslyn/; the
-               npm packages of the JavaScript, TypeScript, HTML, CSS and JSON language servers, under web/), the
-               copyright its package states, and the full text of its licence.
+               under coverage/; Roslyn's language server, under roslyn/; FsAutoComplete, F#'s language server, under
+               fsautocomplete/; the npm packages of the JavaScript, TypeScript, HTML, CSS and JSON language servers,
+               under web/), the copyright its package states, and the full text of its licence.
             2. The notices the packages carry of their own.
             3. Source and assets Passenger copied from other projects, and the licences of its typefaces.
 

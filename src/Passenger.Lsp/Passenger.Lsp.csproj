@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The Language Server Protocol client, and the Roslyn language server it runs. -->
+  <!-- The Language Server Protocol client, and the Roslyn and F# language servers it runs. -->
   <PropertyGroup>
     <RootNamespace>Passenger.Lsp</RootNamespace>
   </PropertyGroup>
@@ -15,6 +15,8 @@
   <PropertyGroup>
     <RoslynServerPatched>$([MSBuild]::EnsureTrailingSlash('$(ArtifactsPath)'))roslyn-server/$(RoslynServerRid)/$(RoslynServerVersion)/Microsoft.CodeAnalysis.LanguageServer.dll</RoslynServerPatched>
   </PropertyGroup>
+  <!-- F#'s server, FsAutoComplete, carried under fsautocomplete/; FSharpServer.targets finds it. -->
+  <Import Project="FSharpServer.targets" />
   <!-- The web languages' servers, npm packages carried under web/; WebServers.targets puts them in place with
        tools/Passenger.NodePackages, built first and run, never linked. -->
   <Import Project="WebServers.targets" />

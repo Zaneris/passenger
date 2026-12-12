@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Fantomas as a tool manifest's restore downloads it, which a folder's `dotnet tool run fantomas` runs from the cache. -->
+  <ItemGroup>
+    <PackageDownload Include="fantomas" Version="[$(FantomasVersion)]" />
+  </ItemGroup>
+</Project>

@@ -100,7 +100,7 @@ internal sealed partial class CodeActions
             Tidying.Cleanup => csharp || XamlService.IsXaml(path),
             _ => csharp || XamlAssist.LaysOut(path) || GodotScriptTypes.IsScript(path) || FeatureChecks.IsFeature(path)
                 || Language.ForPath(path).Service is LanguageService.CSharp or LanguageService.TypeScript or LanguageService.Html or LanguageService.Css
-                    or LanguageService.Json or LanguageService.Yaml,
+                    or LanguageService.Json or LanguageService.Yaml or LanguageService.FSharp,
         };
     }
 

@@ -2964,6 +2964,9 @@ public static class TestPackages
 
     /// <summary>Reqnroll on xunit v3 (Reqnroll.xunit.v3), beside the tests' own xunit v3, adapter and test SDK.</summary>
     public static string Reqnroll { get; } = AvaloniaApp.Metadata("ReqnrollVersion");
+
+    /// <summary>Fantomas, the dotnet tool an F# folder's tool manifest names (tests/FSharpGraphs).</summary>
+    public static string Fantomas { get; } = AvaloniaApp.Metadata("FantomasVersion");
 }
 
 public static class ExplorerRows
