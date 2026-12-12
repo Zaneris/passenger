@@ -1,0 +1,575 @@
+{
+  "$comment": "tools/versions.py's holds and upstream fixes. A hold names a pin as just versions --pins names it, why it stays, the day that was last reasoned (just versions --check fails 60 days after), and either the version it holds below (a release at or past it ends the hold) or the line it follows (its newest is asked within it). An upstream item is an issue or pull request a workaround of the repository waits on, with what it is for, and, where a package carries the fix, the package and the version taken, whose build commit a merged fix is looked for in.",
+  "holds": [
+    {
+      "pin": "nuget:Avalonia (AvaloniaOlderVersion)",
+      "why": "Avalonia 11's last line, for the previewer's test of an app still on it",
+      "reasoned": "2026-12-12",
+      "line": "11.3"
+    },
+    {
+      "pin": "nuget:Avalonia (Avalonia120Version)",
+      "why": "Avalonia 12.0's last release, for the tests' app on an older Avalonia 12 than Passenger's",
+      "reasoned": "2026-12-12",
+      "line": "12.0"
+    },
+    {
+      "pin": "nuget:Avalonia (AvaloniaOldestVersion)",
+      "why": "the first Avalonia 12, which the hooks into an app are compiled against so they call nothing an older 12 lacks",
+      "reasoned": "2026-12-12",
+      "below": "13.0.0"
+    },
+    {
+      "pin": "nuget:Aspire.Hosting.AppHost (Aspire13Version)",
+      "why": "Aspire 13's last line, kept while people use 13 far more than 17 (#2345)",
+      "reasoned": "2026-12-12",
+      "line": "13"
+    },
+    {
+      "pin": "nuget:Microsoft.Maui.Controls.Core (MauiOldestVersion)",
+      "why": "MAUI 11's first release, which the MAUI inspector is compiled against",
+      "reasoned": "2026-12-12",
+      "below": "12.0.0"
+    },
+    {
+      "pin": "nuget:Microsoft.EntityFrameworkCore.Design (EfCoreVersion)",
+      "why": "EF Core of the tests' net10.0 target",
+      "reasoned": "2026-12-12",
+      "line": "10.0"
+    },
+    {
+      "pin": "nuget:Microsoft.EntityFrameworkCore.Sqlite (EfCoreOlderVersion)",
+      "why": "the release before EfCoreVersion, for a dotnet-ef that does not match",
+      "reasoned": "2026-12-12",
+      "line": "10.0",
+      "below": "10.0.17"
+    },
+    {
+      "pin": "nuget:Npgsql.EntityFrameworkCore.PostgreSQL (NpgsqlEfVersion)",
+      "why": "Npgsql's provider whose range holds EfCoreVersion (10.0)",
+      "reasoned": "2026-12-12",
+      "line": "10.0"
+    },
+    {
+      "pin": "nuget:Microsoft.CodeAnalysis.CSharp (GdUnit4RoslynVersion)",
+      "why": "the version gdUnit4.test.adapter names",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:gdUnit4.test.adapter (GdUnit4AdapterVersion)",
+        "newest": "3.2.0"
+      }
+    },
+    {
+      "pin": "nuget:Microsoft.CodeAnalysis.Analyzers (GdUnit4RoslynAnalyzersVersion)",
+      "why": "the version GdUnit4's packages name",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:gdUnit4.test.adapter (GdUnit4AdapterVersion)",
+        "newest": "3.2.0"
+      }
+    },
+    {
+      "pin": "nuget:Microsoft.TestPlatform.AdapterUtilities (GdUnit4TestPlatformVersion)",
+      "why": "the version gdUnit4.test.adapter names",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:gdUnit4.test.adapter (GdUnit4AdapterVersion)",
+        "newest": "3.2.0"
+      }
+    },
+    {
+      "pin": "nuget:Microsoft.Bcl.AsyncInterfaces (XunitAsyncInterfacesVersion)",
+      "why": "the version xunit.v3 3.2's common package names, which the repository's tests stay on",
+      "reasoned": "2026-12-12",
+      "below": "12.0.0"
+    },
+    {
+      "pin": "nuget:xunit.analyzers (XunitTwoAnalyzersVersion)",
+      "why": "the analyzers xunit 2.9.3 names, for the tests' xunit v2 projects",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:xunit (XunitTwoVersion)",
+        "newest": "2.9.3"
+      }
+    },
+    {
+      "pin": "nuget:MSTest.TestAdapter (MSTestOnVSTestVersion)",
+      "why": "MSTest 3's last line on VSTest, beside MSTest 4's runner",
+      "reasoned": "2026-12-12",
+      "line": "3"
+    },
+    {
+      "pin": "nuget:Microsoft.Testing.Platform (MSTestOnVSTestPlatformVersion)",
+      "why": "the Testing Platform MSTest 3.11 names",
+      "reasoned": "2026-12-12",
+      "line": "1"
+    },
+    {
+      "pin": "nuget:Microsoft.TestPlatform.AdapterUtilities (TestAdapterUtilitiesVersion)",
+      "why": "the adapter utilities MSTest 3.11 and NUnit's 5.x adapter name",
+      "reasoned": "2026-12-12",
+      "line": "17"
+    },
+    {
+      "pin": "nuget:Microsoft.TestPlatform.ObjectModel (MSTestRunnerObjectModelVersion)",
+      "why": "the object model MSTest 4.5.3 names",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:MSTest.TestAdapter (MSTestRunnerVersion)",
+        "newest": "4.5.3"
+      }
+    },
+    {
+      "pin": "nuget:Microsoft.TestPlatform.ObjectModel (NUnitRunnerObjectModelVersion)",
+      "why": "the object model NUnit3TestAdapter 6.4.0 names",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:NUnit3TestAdapter (NUnitAdapterVersion)",
+        "newest": "6.4.0"
+      }
+    },
+    {
+      "pin": "nuget:Microsoft.TestPlatform.AdapterUtilities (NUnitAdapterUtilitiesVersion)",
+      "why": "the adapter utilities NUnit3TestAdapter 6.4.0 names",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:NUnit3TestAdapter (NUnitAdapterVersion)",
+        "newest": "6.4.0"
+      }
+    },
+    {
+      "pin": "nuget:Microsoft.Extensions.DependencyModel (NUnitDependencyModelVersion)",
+      "why": "the version NUnit3TestAdapter 6.4.0 names",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:NUnit3TestAdapter (NUnitAdapterVersion)",
+        "newest": "6.4.0"
+      }
+    },
+    {
+      "pin": "nuget:NUnit (NUnitFourVersion)",
+      "why": "NUnit 4.4.0 with adapter 5.2.0 on VSTest, the 5.x adapter's last line",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:NUnit3TestAdapter (NUnitFourAdapterVersion)",
+        "newest": "5.2.0"
+      }
+    },
+    {
+      "pin": "nuget:NUnit3TestAdapter (NUnitFourAdapterVersion)",
+      "why": "NUnit's 5.x adapter's last line",
+      "reasoned": "2026-12-12",
+      "line": "5"
+    },
+    {
+      "pin": "nuget:Microsoft.Testing.Platform (NUnitFourPlatformVersion)",
+      "why": "the Testing Platform NUnit3TestAdapter 5.2.0 names",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:NUnit3TestAdapter (NUnitFourAdapterVersion)",
+        "newest": "5.2.0"
+      }
+    },
+    {
+      "pin": "nuget:Gherkin",
+      "why": "the Gherkin Reqnroll 3.3.4 takes, so a step reads in the editor as in a test run",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:Reqnroll (ReqnrollVersion)",
+        "newest": "3.3.4"
+      }
+    },
+    {
+      "pin": "nuget:Gherkin (ReqnrollGherkinVersion)",
+      "why": "the Gherkin Reqnroll 3.3.4 takes",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:Reqnroll (ReqnrollVersion)",
+        "newest": "3.3.4"
+      }
+    },
+    {
+      "pin": "nuget:Cucumber.CucumberExpressions",
+      "why": "the Cucumber Expressions Reqnroll 3.3.4 takes, so a step matches in the editor as in a test run",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:Reqnroll (ReqnrollVersion)",
+        "newest": "3.3.4"
+      }
+    },
+    {
+      "pin": "nuget:Cucumber.CucumberExpressions (ReqnrollCucumberExpressionsVersion)",
+      "why": "the Cucumber Expressions Reqnroll 3.3.4 takes",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:Reqnroll (ReqnrollVersion)",
+        "newest": "3.3.4"
+      }
+    },
+    {
+      "pin": "nuget:Cucumber.HtmlFormatter (ReqnrollHtmlFormatterVersion)",
+      "why": "what Reqnroll 3.3.4's restore resolves",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:Reqnroll (ReqnrollVersion)",
+        "newest": "3.3.4"
+      }
+    },
+    {
+      "pin": "nuget:Cucumber.Messages (ReqnrollMessagesVersion)",
+      "why": "what Reqnroll 3.3.4's restore resolves",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:Reqnroll (ReqnrollVersion)",
+        "newest": "3.3.4"
+      }
+    },
+    {
+      "pin": "nuget:Microsoft.Bcl.AsyncInterfaces (ReqnrollAsyncInterfacesVersion)",
+      "why": "what Reqnroll 3.3.4's restore resolves",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:Reqnroll (ReqnrollVersion)",
+        "newest": "3.3.4"
+      }
+    },
+    {
+      "pin": "nuget:Microsoft.Extensions.DependencyModel (ReqnrollDependencyModelVersion)",
+      "why": "what Reqnroll 3.3.4's restore resolves",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:Reqnroll (ReqnrollVersion)",
+        "newest": "3.3.4"
+      }
+    },
+    {
+      "pin": "nuget:xunit.analyzers (ReqnrollXunitAnalyzersVersion)",
+      "why": "what Reqnroll 3.3.4's restore resolves",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:Reqnroll (ReqnrollVersion)",
+        "newest": "3.3.4"
+      }
+    },
+    {
+      "pin": "nuget:Microsoft.Testing.Extensions.Telemetry (ReqnrollTestingPlatformVersion)",
+      "why": "what Reqnroll 3.3.4's restore resolves",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:Reqnroll (ReqnrollVersion)",
+        "newest": "3.3.4"
+      }
+    },
+    {
+      "pin": "nuget:Serilog (ProjectEvaluationSerilogVersion)",
+      "why": "the version the Solution view's evaluation tests pin centrally, which depends on nothing at the tests' target",
+      "reasoned": "2026-12-12",
+      "below": "5.0.0"
+    },
+    {
+      "pin": "nuget:Microsoft.TestPlatform.ObjectModel",
+      "why": "VSTest's client at the vstest.console global.json's SDK carries",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "dotnet:sdk",
+        "newest": "11.0.101"
+      }
+    },
+    {
+      "pin": "nuget:Microsoft.TestPlatform.TranslationLayer",
+      "why": "VSTest's client at the vstest.console global.json's SDK carries",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "dotnet:sdk",
+        "newest": "11.0.101"
+      }
+    },
+    {
+      "pin": "nuget:Microsoft.NET.Test.Sdk",
+      "why": "the tests' own test SDK at VSTest's client's version",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "dotnet:sdk",
+        "newest": "11.0.101"
+      }
+    },
+    {
+      "pin": "nuget:Microsoft.Build",
+      "why": "compiled against the oldest MSBuild an SDK the project host loads carries (8.0.4xx's 17.11)",
+      "reasoned": "2026-12-12",
+      "line": "17.11"
+    },
+    {
+      "pin": "nuget:Microsoft.Build.Framework",
+      "why": "compiled against the oldest MSBuild an SDK the project host loads carries (8.0.4xx's 17.11)",
+      "reasoned": "2026-12-12",
+      "line": "17.11"
+    },
+    {
+      "pin": "nuget:Microsoft.Build.Locator",
+      "why": "the version Roslyn's own build host carries",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:roslyn-language-server.osx-arm64 (RoslynServerVersion)",
+        "newest": "5.13.0-1.26514.10"
+      }
+    },
+    {
+      "pin": "nuget:xunit.v3",
+      "why": "the line Avalonia.Headless.XUnit is built against (AvaloniaUI/Avalonia.Headless.Integrations#3)",
+      "reasoned": "2026-12-12",
+      "below": "5.0.0",
+      "while": {
+        "pin": "nuget:Avalonia.Headless.XUnit",
+        "newest": "12.2.1"
+      }
+    },
+    {
+      "pin": "nuget:Microsoft.AspNetCore.Components.WebAssembly",
+      "why": "what the SDK's Blazor templates write for the tests' net10.0",
+      "reasoned": "2026-12-12",
+      "line": "10.0"
+    },
+    {
+      "pin": "nuget:Microsoft.AspNetCore.Components.WebAssembly.DevServer",
+      "why": "what the SDK's Blazor templates write for the tests' net10.0",
+      "reasoned": "2026-12-12",
+      "line": "10.0"
+    },
+    {
+      "pin": "nuget:Microsoft.AspNetCore.Components.WebAssembly.Server",
+      "why": "what the SDK's Blazor templates write for the tests' net10.0",
+      "reasoned": "2026-12-12",
+      "line": "10.0"
+    },
+    {
+      "pin": "nuget:Microsoft.AspNetCore.OpenApi",
+      "why": "what Aspire 17.0.1's templates write, which the tests' Aspire folders restore",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:Aspire.ProjectTemplates (New Project)",
+        "newest": "17.0.1"
+      }
+    },
+    {
+      "pin": "nuget:Microsoft.Extensions.ApiDescription.Server",
+      "why": "what Aspire 17.0.1's templates write, which the tests' Aspire folders restore",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:Aspire.ProjectTemplates (New Project)",
+        "newest": "17.0.1"
+      }
+    },
+    {
+      "pin": "nuget:Microsoft.Extensions.Http.Resilience",
+      "why": "what Aspire 17.0.1's templates write, which the tests' Aspire folders restore",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:Aspire.ProjectTemplates (New Project)",
+        "newest": "17.0.1"
+      }
+    },
+    {
+      "pin": "nuget:Microsoft.Extensions.ServiceDiscovery",
+      "why": "what Aspire 17.0.1's templates write, which the tests' Aspire folders restore",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:Aspire.ProjectTemplates (New Project)",
+        "newest": "17.0.1"
+      }
+    },
+    {
+      "pin": "nuget:OpenTelemetry.Exporter.OpenTelemetryProtocol",
+      "why": "what Aspire 17.0.1's templates write, which the tests' Aspire folders restore",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:Aspire.ProjectTemplates (New Project)",
+        "newest": "17.0.1"
+      }
+    },
+    {
+      "pin": "nuget:OpenTelemetry.Extensions.Hosting",
+      "why": "what Aspire 17.0.1's templates write, which the tests' Aspire folders restore",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:Aspire.ProjectTemplates (New Project)",
+        "newest": "17.0.1"
+      }
+    },
+    {
+      "pin": "nuget:OpenTelemetry.Instrumentation.AspNetCore",
+      "why": "what Aspire 17.0.1's templates write, which the tests' Aspire folders restore",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:Aspire.ProjectTemplates (New Project)",
+        "newest": "17.0.1"
+      }
+    },
+    {
+      "pin": "nuget:OpenTelemetry.Instrumentation.Http",
+      "why": "what Aspire 17.0.1's templates write, which the tests' Aspire folders restore",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:Aspire.ProjectTemplates (New Project)",
+        "newest": "17.0.1"
+      }
+    },
+    {
+      "pin": "nuget:OpenTelemetry.Instrumentation.Runtime",
+      "why": "what Aspire 17.0.1's templates write, which the tests' Aspire folders restore",
+      "reasoned": "2026-12-12",
+      "while": {
+        "pin": "nuget:Aspire.ProjectTemplates (New Project)",
+        "newest": "17.0.1"
+      }
+    },
+    {
+      "pin": "npm:typescript [src/Passenger.Lsp/WebServers/package.json]",
+      "why": "TypeScript 7 is its native port, with no tsserver for typescript-language-server to run",
+      "reasoned": "2026-12-12",
+      "line": "6"
+    },
+    {
+      "pin": "npm:typescript (typescript5) [tests/Passenger.Tests/NodePackages/package.json]",
+      "why": "what Aspire 17.0.1's TypeScript AppHost template installs",
+      "reasoned": "2026-12-12",
+      "line": "5",
+      "while": {
+        "pin": "nuget:Aspire.ProjectTemplates (New Project)",
+        "newest": "17.0.1"
+      }
+    },
+    {
+      "pin": "npm:@types/node [tests/Passenger.Tests/NodePackages/package.json]",
+      "why": "what Aspire 17.0.1's TypeScript AppHost template installs",
+      "reasoned": "2026-12-12",
+      "line": "22",
+      "while": {
+        "pin": "nuget:Aspire.ProjectTemplates (New Project)",
+        "newest": "17.0.1"
+      }
+    },
+    {
+      "pin": "npm:vscode-jsonrpc [tests/Passenger.Tests/NodePackages/package.json]",
+      "why": "what Aspire 17.0.1's TypeScript AppHost template installs",
+      "reasoned": "2026-12-12",
+      "line": "8",
+      "while": {
+        "pin": "nuget:Aspire.ProjectTemplates (New Project)",
+        "newest": "17.0.1"
+      }
+    },
+    {
+      "pin": "npm:prettier (prettier2) [tests/Passenger.Tests/NodePackages/package.json]",
+      "why": "Prettier 2, for a project still on it",
+      "reasoned": "2026-12-12",
+      "line": "2"
+    },
+    {
+      "pin": "image:clickhouse/clickhouse-server:26.8.62.8-alpine",
+      "why": "ClickHouse's newest long-term release (each year's .3 and .8)",
+      "reasoned": "2026-12-12",
+      "below": "27.3"
+    },
+    {
+      "pin": "image:mariadb:12.3",
+      "why": "MariaDB's newest long-term release; 13.x are rolling releases",
+      "reasoned": "2026-12-12",
+      "below": "14.0"
+    },
+    {
+      "pin": "image:mysql:9.7",
+      "why": "MySQL's newest long-term release (its lts tag); 26.x are innovation releases",
+      "reasoned": "2026-12-12",
+      "below": "27.0"
+    },
+    {
+      "pin": "image:mcr.microsoft.com/mssql/server:2022-latest",
+      "why": "the SQL Server row's server, beside SQL Server 2025 for its vectors",
+      "reasoned": "2026-12-12",
+      "below": "2026"
+    },
+    {
+      "pin": "android:platform",
+      "why": "the platform .NET for Android 37 builds against (platforms;android-37.0)",
+      "reasoned": "2026-12-12",
+      "below": "38"
+    }
+  ],
+  "upstream": [
+    {
+      "item": "dotnet/roslyn#86130",
+      "for": "Roslyn's server patched against Visual Studio Telemetry's session (tools/Passenger.RoslynPatch)",
+      "package": "roslyn-language-server.osx-arm64",
+      "version": "5.13.0-1.26514.10"
+    },
+    {
+      "item": "dotnet/roslyn#86236",
+      "for": "a deleted file told to Roslyn's server only once its projects loaded again (ProjectMethods.Deleted)",
+      "package": "roslyn-language-server.osx-arm64",
+      "version": "5.13.0-1.26514.10"
+    },
+    {
+      "item": "dotnet/roslyn#86760",
+      "for": "async members kept by kind and length over an edit's text (CognitiveComplexity, FoldRegions)",
+      "package": "roslyn-language-server.osx-arm64",
+      "version": "5.13.0-1.26514.10"
+    },
+    {
+      "item": "dotnet/maui#41678",
+      "for": "a C# 14 extension property set in XAML made again by the page's Hot Reload (GeneratedMarkup.UnpatchedAsync)"
+    },
+    {
+      "item": "dotnet/runtime#136577",
+      "for": "macOS's file events read through a stream of Passenger's own (SharedWatch)"
+    },
+    {
+      "item": "dotnet/runtime#119014",
+      "for": "a live session started only once a program's start is waited out (SessionStarts)"
+    },
+    {
+      "item": "dotnet/msbuild#15811",
+      "for": "cargo found without MSBuild's Combine on a path not rooted (src/Cargo.targets)"
+    },
+    {
+      "item": "AvaloniaUI/Avalonia#23196",
+      "for": "a Windows window nobody sees drawn by software (#2998)"
+    },
+    {
+      "item": "AvaloniaUI/Avalonia#22287",
+      "for": "a native menu given its owner once and changed in its items (NativeMenus)"
+    },
+    {
+      "item": "AvaloniaUI/Avalonia#22464",
+      "for": "the window's font fallback as an IFontCollection of Passenger's own (FallbackFonts)"
+    },
+    {
+      "item": "AvaloniaUI/Avalonia#20693",
+      "for": "a picture above 96 DPI drawn into a 96-DPI bitmap under a scale (Pictures.Take)"
+    },
+    {
+      "item": "AvaloniaUI/Avalonia#22704",
+      "for": "every scrollbar's thumb a ScrollThumb of Passenger's own (#2914)"
+    },
+    {
+      "item": "AvaloniaUI/Avalonia#19829",
+      "for": "a tip at the pointer placed through PointerTips"
+    },
+    {
+      "item": "AvaloniaUI/Avalonia.Headless.Integrations#3",
+      "for": "the repository's own tests held to xunit.v3 3.2"
+    },
+    {
+      "item": "harfbuzz/harfbuzz#6671",
+      "for": "HarfBuzz's tracking taken off each face's advances (FaceTracking)"
+    },
+    {
+      "item": "godotengine/godot#124939",
+      "for": "GdUnit4's runner said unbuilt on a Godot whose generators cannot build it (GdUnit4Log)"
+    },
+    {
+      "item": "godot-gdunit-labs/gdUnit4Net#547",
+      "for": "GdUnit4's engine tests on Godot 4.8 (the README's and the site's word on them)"
+    }
+  ]
+}

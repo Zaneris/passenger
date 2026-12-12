@@ -114,6 +114,21 @@ jobs:
           fi
           echo "::warning title=Untranslated notes::$VERSION's release notes are unfinished in a language Passenger carries, each named above, which a published release refuses"
 
+      # Every pin at its newest stable release or held with its reason, none of a known vulnerability (tools/versions.py
+      # --check), before any build: a release published with one newer and unheld, a hold past its date or a vulnerable
+      # version fails here naming each; a dry run warns.
+      - name: Every version at its newest
+        env:
+          PUBLISH: ${{ steps.version.outputs.publish }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 -I tools/versions.py --check && exit 0
+          if [ "$PUBLISH" = true ]; then
+            echo "::error title=Versions::A pin has a newer release no hold covers, a hold is past its date, or a pinned version is vulnerable, each named above: move or hold it before publishing"
+            exit 1
+          fi
+          echo "::warning title=Versions::A pin has a newer release no hold covers, a hold is past its date, or a pinned version is vulnerable, each named above, which a published release refuses"
+
   # The gate's tests alone: the report lane's failures hold no release back, so a release runs none of them.
   test:
     name: Test

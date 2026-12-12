@@ -175,6 +175,11 @@ aspire-protocol:
 notices:
     python3 -I tools/check-notices.py
 
+# Every pin against its newest release on its channel, held or not and why (tools/versions.py, tools/versions.json):
+# --check fails on a newer release no hold covers, a hold past its date or a vulnerable version; --pins asks nothing.
+versions *args:
+    python3 -I tools/versions.py {{args}}
+
 # Rewrite the terminal's table of wide characters from the Unicode Character Database (tools/unicode-widths.py).
 unicode-widths:
     python3 -I tools/unicode-widths.py

@@ -10,7 +10,7 @@ namespace Passenger.Tests;
 /// standard output and error as UTF-8 by the same two lines, and puts a module it loads from its file in sys.modules
 /// first, read from the scripts as written, comments passed over. The tools follow no symbolic link: the repository holds
 /// none, as git's index says, and a tool given a folder stops at one in it (tools/unlinked.py), each run as a recipe runs
-/// it. Git and the tools run here, so the class runs on each system.</summary>
+/// it. Every pin is one just versions reads. Git and the tools run here, so the class runs on each system.</summary>
 [Collection(Beside.Name)]
 public sealed partial class ToolsRulesTests
 {
@@ -204,12 +204,60 @@ public sealed partial class ToolsRulesTests
         }, row => row.Holds);
     }
 
+    /// <summary>Every pin is one just versions reads (tools/versions.py --pins, which asks nothing): each package version and
+    /// version property of Directory.Packages.props, each action a workflow uses, each image the database tests run and
+    /// each dependency of a package.json, so one added where the tool reads none is never left unchecked (#3002).</summary>
+    [Fact]
+    public async Task Every_pin_is_one_just_versions_reads()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "The tools' recipes run python3, which Windows names otherwise");
+        Assert.SkipWhen(Programs.OnPath("python3") is null, "No python3 on the PATH to run the tools");
+        ChildResult ran = await ChildProcesses.RunAsync(ChildProcesses.Command("python3", ["-I", "-B", Path.Combine(Debuggees.Root, "tools", "versions.py"), "--pins"], Debuggees.Root),
+            limit: TimeSpan.FromMinutes(1).Scaled(), cancel: TestContext.Current.CancellationToken);
+        Assert.True(ran.Succeeded, $"just versions --pins failed with exit {ran.ExitCode}, so no pin is checked:\n{ran.Output}{ran.Error}");
+        string[][] pins = [.. ran.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(line => line.Split('\t'))];
+        HashSet<string> places = [.. pins.Select(pin => pin[^1])];
+        List<string> missed = [];
+        foreach ((string file, Regex pin) in new (string, Regex)[]
+        {
+            ("Directory.Packages.props", PackagesPin()), ("tests/Passenger.Tests/DatabaseServersTests.cs", ImagePin()),
+        }.Concat(Directory.EnumerateFiles(Path.Combine(Debuggees.Root, ".github"), "*.yml", SearchOption.AllDirectories).Order(StringComparer.Ordinal)
+            .Select(workflow => (PathNames.Relative(workflow, Debuggees.Root) ?? workflow, ActionPin()))))
+        {
+            missed.AddRange(File.ReadAllLines(Path.Combine(Debuggees.Root, file)).Index()
+                .Where(line => pin.IsMatch(line.Item) && !places.Contains($"{file}:{line.Index + 1}")).Select(line => $"{file}:{line.Index + 1}: {line.Item.Trim()}"));
+        }
+        string[] manifests = (await TestGit.RunAsync(Debuggees.Root, "ls-files", "-z", "--", "package.json", "*/package.json")).Split('\0', StringSplitOptions.RemoveEmptyEntries);
+        foreach (string manifest in manifests)
+        {
+            using System.Text.Json.JsonDocument read = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(Debuggees.Root, manifest)));
+            if (read.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object && JsonMembers.Value(read.RootElement, "dependencies") is { ValueKind: System.Text.Json.JsonValueKind.Object } dependencies)
+            {
+                missed.AddRange(dependencies.EnumerateObject().Where(d => !(d.Value.GetString() ?? string.Empty).StartsWith("file:", StringComparison.Ordinal)
+                    && !pins.Any(pin => pin[0].EndsWith($"[{manifest}]", StringComparison.Ordinal) && (pin[0].Contains($":{d.Name} ", StringComparison.Ordinal) || pin[0].Contains($"({d.Name})", StringComparison.Ordinal))))
+                    .Select(d => $"{manifest}: {d.Name}"));
+            }
+        }
+        Assert.True(pins.Length > 200 && manifests.Length >= 4, $"just versions read {pins.Length} pins and the rule {manifests.Length} package.json files: one no longer reads the repository");
+        Assert.True(missed.Count == 0, "A version is pinned where just versions reads none, so no newer release of it, nor a vulnerability, is ever said: "
+            + $"read it in tools/versions.py:\n{string.Join('\n', missed)}");
+    }
+
     /// <summary>Each line of the tools' own folder's files of a pattern but one, outside comments, that matches.</summary>
     private static List<string> Lines(string tools, string pattern, string home, string comment, Func<string, bool> matches) =>
         [.. Directory.EnumerateFiles(tools, pattern).Where(file => Path.GetFileName(file) != home).Order(StringComparer.Ordinal)
             .SelectMany(file => File.ReadAllLines(file).Index()
                 .Where(line => !line.Item.TrimStart().StartsWith(comment, StringComparison.Ordinal) && matches(line.Item))
                 .Select(line => $"tools/{Path.GetFileName(file)}:{line.Index + 1}: {line.Item.Trim()}"))];
+
+    [GeneratedRegex(@"<PackageVersion Include=""[^""]+"" Version=""[^""$]|^\s*<\w+Version>[^<]+</\w+Version>")]
+    private static partial Regex PackagesPin();
+
+    [GeneratedRegex(@"const string \w*Image = ""[^""]+[:@]")]
+    private static partial Regex ImagePin();
+
+    [GeneratedRegex(@"^\s*(?:- )?uses: [\w-]+/[\w./-]+@[0-9a-f]{40}")]
+    private static partial Regex ActionPin();
 
     [GeneratedRegex(@"^GODOT_COMMIT = ""([0-9a-f]+)""", RegexOptions.Multiline)]
     private static partial Regex GodotCommit();

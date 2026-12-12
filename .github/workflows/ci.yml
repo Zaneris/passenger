@@ -429,3 +429,21 @@ jobs:
 
       - name: Every package in the notices
         run: python3 -I tools/check-notices.py
+
+  # The version check (tools/versions.py --check, #3002) in the report lane: a pin with a newer release no hold covers, a
+  # hold past its date or a vulnerable version fails this job, not the run, and becomes a ci-report issue as a report
+  # lane's failed test does.
+  versions:
+    name: Versions
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Every version at its newest
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -I tools/versions.py --check
