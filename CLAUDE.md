@@ -156,7 +156,7 @@ tests run with a 4 MB `System.GC.Gen0MaxBudget`, so a young collection fits a 14
   raised budget or limit does not count as fixing it.
 - **Work nothing awaits goes to `IdeErrors.Observe`** (`Core.UnawaitedWork.Observe` below the App), a fault no one is to
   hear to `UnawaitedWork.Dismiss`, a wait however it ended through `task.Ended()`; never a bare `_ =`, `ContinueWith` or
-  a call left as a statement (IdeErrorsTests reads the built IL).
+  a call left as a statement (IdeErrorsTests reads the built IL). Avalonia's render errors (its Visual area's, each with an exception) are written once, then counted (`RepeatedErrors` through `IdeErrors.Sink`), the count said 5 s after the error stops, as a window closes, or in `IdeErrors.Flush`.
 - **One threading rule.** Controls, documents, the window's `ProjectSession` and its parts, controllers and views belong
   to the UI thread (`UiThread.Check()` in entry points). Text, Vcs, Workspace, Packages, Lsp, Dap, Debugger and Profiler
   never reference Avalonia and raise events on any thread; Editor, Languages and Terminal on the UI thread. The App
