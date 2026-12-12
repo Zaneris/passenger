@@ -256,7 +256,7 @@ internal static class MauiApp
         Ui.Run(window, AppActions.ApplyHotReloadChanges, settle: false);
         int seen = window.Debugger.Session?.Stops ?? 0;
         Assert.True(stops.Length > 0 || Ui.Pumped(() => window.Debugger.LastApplied != before, limit),
-            $"Hot Reload said nothing of {what}, the program {window.Debugger.Session?.State} at {Top(window)} after {window.Debugger.Session?.Stops - seen} stops: {Ui.Said(window)}");
+            $"Hot Reload said nothing of {what}, the program {window.Debugger.Session?.State} at {Top(window)} after {window.Debugger.Session?.Stops - seen} stops: {Ui.Said(window)}{Ui.IdeLogTail()}");
         foreach ((int line, string method, string where) in stops)
         {
             Assert.True(Ui.Pumped(() => window.Debugger.Session is { State: DebugState.Paused } session && session.Stops > seen

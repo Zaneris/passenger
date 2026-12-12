@@ -35,7 +35,7 @@ internal static class GeneratedMarkup
         {
             return (solution, [], [], []);
         }
-        Solution? followed = baselines.Kept is { } kept ? await FollowedAsync(kept, solution, cancel).ConfigureAwait(false) : null;
+        Solution? followed = baselines.Kept is { } kept ? await FollowedSolutions.FollowedAsync(kept, solution, cancel).ConfigureAwait(false) : null;
         // The program's drivers can't follow a project whose references or options moved: drivers made afresh, whose ids its pages may not have.
         bool lost = baselines.Kept is not null && followed is null;
         Solution held = followed ?? Afresh(WithMarkup(solution, markup, m => m.Before), projects);
@@ -95,62 +95,6 @@ internal static class GeneratedMarkup
             }
         }
         return solution;
-    }
-
-    /// <summary>The program's solution (<paramref name="kept"/>) brought to the documents of <paramref name="solution"/>, its
-    /// generator drivers kept: each project's documents, additional documents and analyzer config files changed, added and
-    /// removed as they stand there. Null where a project came or went, or one's references or options moved, which no driver
-    /// is kept through.</summary>
-    private static async Task<Solution?> FollowedAsync(Solution kept, Solution solution, CancellationToken cancel)
-    {
-        SolutionChanges changes = solution.GetChanges(kept);
-        if (changes.GetAddedProjects().Any() || changes.GetRemovedProjects().Any())
-        {
-            return null;
-        }
-        Solution followed = kept;
-        foreach (Microsoft.CodeAnalysis.ProjectChanges project in changes.GetProjectChanges().ToList())
-        {
-            Project now = project.NewProject;
-            Project before = project.OldProject;
-            if (project.GetAddedMetadataReferences().Any() || project.GetRemovedMetadataReferences().Any() || project.GetAddedProjectReferences().Any()
-                || project.GetRemovedProjectReferences().Any() || project.GetAddedAnalyzerReferences().Any() || project.GetRemovedAnalyzerReferences().Any()
-                || !Equals(now.ParseOptions, before.ParseOptions) || !Equals(now.CompilationOptions, before.CompilationOptions))
-            {
-                return null;
-            }
-            foreach (DocumentId id in project.GetChangedDocuments(onlyGetDocumentsWithTextChanges: true))
-            {
-                followed = followed.WithDocumentText(id, await now.GetDocument(id)!.GetTextAsync(cancel).ConfigureAwait(false));
-            }
-            foreach (DocumentId id in project.GetAddedDocuments())
-            {
-                Document added = now.GetDocument(id)!;
-                followed = followed.AddDocument(id, added.Name, await added.GetTextAsync(cancel).ConfigureAwait(false), added.Folders, added.FilePath);
-            }
-            followed = followed.RemoveDocuments([.. project.GetRemovedDocuments()]);
-            foreach (DocumentId id in project.GetChangedAdditionalDocuments())
-            {
-                followed = followed.WithAdditionalDocumentText(id, await now.GetAdditionalDocument(id)!.GetTextAsync(cancel).ConfigureAwait(false));
-            }
-            foreach (DocumentId id in project.GetAddedAdditionalDocuments())
-            {
-                TextDocument added = now.GetAdditionalDocument(id)!;
-                followed = followed.AddAdditionalDocument(id, added.Name, await added.GetTextAsync(cancel).ConfigureAwait(false), added.Folders, added.FilePath);
-            }
-            followed = followed.RemoveAdditionalDocuments([.. project.GetRemovedAdditionalDocuments()]);
-            foreach (DocumentId id in project.GetChangedAnalyzerConfigDocuments())
-            {
-                followed = followed.WithAnalyzerConfigDocumentText(id, await now.GetAnalyzerConfigDocument(id)!.GetTextAsync(cancel).ConfigureAwait(false));
-            }
-            foreach (DocumentId id in project.GetAddedAnalyzerConfigDocuments())
-            {
-                TextDocument added = now.GetAnalyzerConfigDocument(id)!;
-                followed = followed.AddAnalyzerConfigDocument(id, added.Name, await added.GetTextAsync(cancel).ConfigureAwait(false), added.Folders, added.FilePath);
-            }
-            followed = followed.RemoveAnalyzerConfigDocuments([.. project.GetRemovedAnalyzerConfigDocuments()]);
-        }
-        return followed;
     }
 
     /// <summary>What MAUI's generator wrote of a project's XAML files of <paramref name="files"/>: each one's InitializeComponent
