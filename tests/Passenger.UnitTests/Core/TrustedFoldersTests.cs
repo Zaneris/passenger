@@ -79,7 +79,7 @@ public sealed class TrustedFoldersTests
     public void A_folder_in_a_git_repository_is_trusted_as_the_repository_and_taken_back_with_it() => Cases.All(
         ("Why a workspace lends a folder nothing names the disks root the open folder or the home folder it is or holds", Why_a_workspace_lends_a_folder_nothing_names_the_disks_root_the_open_folder_or_the_home_folder_it_is_or_holds),
         ("A folder in a Git repository is trusted as the repositorys top and one in none as itself", A_folder_in_a_Git_repository_is_trusted_as_the_repositorys_top_and_one_in_none_as_itself),
-        ("A git file naming a git folder makes a worktrees top and a submodule takes its superprojects top", A_git_file_naming_a_git_folder_makes_a_worktrees_top_and_a_submodule_takes_its_superprojects_top),
+        ("A git file naming a git folder makes a worktrees top and a submodule takes its superprojects top for trust and is its own work tree", A_git_file_naming_a_git_folder_makes_a_worktrees_top_and_a_submodule_takes_its_superprojects_top_for_trust_and_is_its_own_work_tree),
         ("Trusting a folder in a Git repository trusts the repository whose trust taken back takes back the folder", Trusting_a_folder_in_a_Git_repository_trusts_the_repository_whose_trust_taken_back_takes_back_the_folder),
         ("A folder taken back is trusted no longer with every folder under it while a parent still trusted keeps it", A_folder_taken_back_is_trusted_no_longer_with_every_folder_under_it_while_a_parent_still_trusted_keeps_it));
 
@@ -125,7 +125,7 @@ public sealed class TrustedFoldersTests
         }
     }
 
-    private void A_git_file_naming_a_git_folder_makes_a_worktrees_top_and_a_submodule_takes_its_superprojects_top()
+    private void A_git_file_naming_a_git_folder_makes_a_worktrees_top_and_a_submodule_takes_its_superprojects_top_for_trust_and_is_its_own_work_tree()
     {
         string root = PathNames.Canonical(Directory.CreateTempSubdirectory("passenger-unit-").FullName);
         try
@@ -143,6 +143,10 @@ public sealed class TrustedFoldersTests
             Assert.Equal(superproject, WorkspaceTrust.FolderToTrust(Directory.CreateDirectory(Path.Join(submodule, "src")).FullName));
             Assert.Equal(superproject, WorkspaceTrust.FolderToTrust(submodule));
             Assert.Equal(odd, WorkspaceTrust.FolderToTrust(odd));
+            Assert.True(WorkspaceTrust.WorkTreeOf(Path.Join(submodule, "src")) == submodule,
+                $"A folder in a submodule had its work tree at {WorkspaceTrust.WorkTreeOf(Path.Join(submodule, "src"))}, so its .passenger would be the superproject's, which cannot commit the submodule's files");
+            Assert.Equal(superproject, WorkspaceTrust.WorkTreeOf(Path.Join(superproject, "lib")));
+            Assert.Null(WorkspaceTrust.WorkTreeOf(odd));
         }
         finally
         {

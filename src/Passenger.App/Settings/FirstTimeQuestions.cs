@@ -38,12 +38,17 @@ public sealed class FirstTimeQuestions(Func<StateStore> store, Func<bool> unseen
         {
             return;
         }
-        string top = await BackgroundWork.Run(() => WorkspaceTrust.FolderToTrust(folder));
+        string top = await BackgroundWork.Run(() => PassengerFolder.TopOf(folder));
         if (opening != opened)
         {
             return;
         }
-        ProjectState documents = store().Hold(top);
+        ProjectState documents = await store().HoldAsync(top);
+        if (opening != opened)
+        {
+            store().LetGo(top);
+            return;
+        }
         repository = (top, documents);
         await documents.FirstTimeAnswers.ValueAsync();
         foreach (FirstTimeQuestion question in Declared.Questions.Where(q => q.Scope == QuestionScope.Repository))

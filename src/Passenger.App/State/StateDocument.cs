@@ -55,6 +55,9 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
     private static readonly TimeSpan[] Again = [.. new[] { 250, 500, 1000, 2000, 4000, 8000 }.Select(ms => TimeSpan.FromMilliseconds(ms))];
 
     private readonly string? formerly;
+
+    /// <summary>How the file keeps the paths the value holds: from the folder's top in a folder's .passenger, whole elsewhere.</summary>
+    private readonly KeptPaths? paths;
     private readonly object writing;
     private readonly object gate = new();
     private T? value;
@@ -84,11 +87,12 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
     private bool landsAtEnd;
 
     /// <summary>A document at a path; <paramref name="formerly"/> is the file an older build kept the same value in, read
-    /// while this one does not exist yet and left where it is.</summary>
-    internal StateDocument(string path, string? formerly = null)
+    /// while this one does not exist yet and left where it is; <paramref name="paths"/>, how the file keeps paths.</summary>
+    internal StateDocument(string path, string? formerly = null, KeptPaths? paths = null)
     {
         Path = path;
         this.formerly = formerly;
+        this.paths = paths;
         writing = StateFile.Lock(path);
         landing = left => Write(heldFor: left);
     }
@@ -126,7 +130,7 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
     /// <summary>The value the file at a path keeps, read and clamped now on any thread by a reader that writes nothing where
     /// the file is (a state another Passenger keeps): held by the file's lock only where one was made, for the read alone,
     /// and a file that does not read left where it is, said in the log alone. Null where none is kept.</summary>
-    public static T? KeptUnwritten(string path)
+    public static T? KeptUnwritten(string path, KeptPaths? paths = null)
     {
         if (!File.Exists(path))
         {
@@ -134,7 +138,7 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
         }
         try
         {
-            return StateFile.Read<T>(path: null, Upgraded(StateFile.ReadHeld(path, makesLock: false)).Document).Clamped();
+            return StateFile.Read<T>(path: null, Upgraded(StateFile.ReadHeld(path, makesLock: false), paths).Document).Clamped();
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException || StateFile.DoesNotRead(error))
         {
@@ -200,7 +204,7 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
             T read;
             try
             {
-                read = StateFile.Read<T>(Path, Upgraded(StateFile.ReadHeld(Path)).Document).Clamped();
+                read = StateFile.Read<T>(Path, Upgraded(StateFile.ReadHeld(Path), paths).Document).Clamped();
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
@@ -312,7 +316,7 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
     {
         try
         {
-            return StateFile.Read<T>(file, Upgraded(file == Path ? StateFile.ReadHeld(file) : File.ReadAllText(file)).Document);
+            return StateFile.Read<T>(file, file == Path ? Upgraded(StateFile.ReadHeld(file), paths).Document : Upgraded(File.ReadAllText(file), null).Document);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
@@ -364,7 +368,8 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
                     return true;
                 }
                 JsonObject merged = StateFile.Merged(disk.Document, Math.Max(disk.Version, T.Upgrades.Count), known, mine, T.Sets);
-                StateFile.Replace(Path, merged, Wrote is { } told && Holds(merged, mine) ? told : null);
+                Action<FileStamp>? placing = Wrote is { } told && Holds(merged, mine) ? told : null;
+                StateFile.Replace(Path, paths?.ToDisk(merged) ?? merged, placing);
                 known = mine;
                 Landed();
                 if (tries > 0)
@@ -473,7 +478,7 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
         string text = File.ReadAllText(Path);
         try
         {
-            return Upgraded(text);
+            return Upgraded(text, paths);
         }
         catch (Exception error) when (StateFile.DoesNotRead(error))
         {
@@ -486,9 +491,10 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
         }
     }
 
-    /// <summary>A file's text as a document of this build's version and names, with the version it was written at.</summary>
+    /// <summary>A file's text as a document of this build's version and names, its paths whole (<paramref name="paths"/>),
+    /// with the version it was written at.</summary>
     [VerbatimWords("a state file read wrongly, set aside as .bad and named in the log")]
-    private static (JsonObject Document, int Version) Upgraded(string text)
+    private static (JsonObject Document, int Version) Upgraded(string text, KeptPaths? paths)
     {
         if (JsonNode.Parse(text, documentOptions: LenientJson.Document) is not JsonObject document)
         {
@@ -505,7 +511,7 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
             T.Upgrades[step](document);
         }
         T.Renamed(document);
-        return (document, version);
+        return (paths?.FromDisk(document) ?? document, version);
     }
 }
 

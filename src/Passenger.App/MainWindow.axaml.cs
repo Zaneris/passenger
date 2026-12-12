@@ -1092,6 +1092,36 @@ public partial class MainWindow : IdeWindow
         return documents;
     }
 
+    /// <summary>The documents of the folder being opened, held as <see cref="Hold"/> holds them once the person's kept trust is
+    /// in, those it keeps in its .passenger taken from there (<see cref="State.StateStore.HoldAsync"/>), and read off the
+    /// window's thread; let go at once where a later open began meanwhile.</summary>
+    private async Task HoldReadAsync(string folder, int open)
+    {
+        await TakeKeptTrustAsync();
+        if (open != opens)
+        {
+            return;
+        }
+        State.ProjectState documents;
+        if (heldFolder is { } now && now.Folder == folder)
+        {
+            documents = now.Documents;
+        }
+        else
+        {
+            State.StateStore store = Store();
+            LetGoFolder();
+            documents = await store.HoldAsync(folder);
+            if (open != opens || heldFolder is not null)
+            {
+                store.LetGo(folder);
+                return;
+            }
+            heldFolder = (folder, documents);
+        }
+        await documents.ReadAsync();
+    }
+
     /// <summary>The window's hold on its folder's documents let go: written, and dropped once no window holds them.</summary>
     private void LetGoFolder()
     {
@@ -1107,7 +1137,9 @@ public partial class MainWindow : IdeWindow
     /// kept went.</summary>
     private void SayStateNews()
     {
-        if (State.StateFile.TakeUnsaid(StateFolder) is { Count: > 0 } said)
+        List<(Words Said, string Kept)> said = [.. State.StateFile.TakeUnsaid(StateFolder),
+            .. heldFolder is { Documents.InFolder: true } held ? State.StateFile.TakeUnsaid(held.Documents.Place) : []];
+        if (said.Count > 0)
         {
             Say(said.Skip(1).Aggregate(said[0].Said, (all, next) => Clauses.Then(all, next.Said)), SetAsidePlace(said[0].Kept));
         }
@@ -1185,7 +1217,7 @@ public partial class MainWindow : IdeWindow
             branches.Favorites = branchFavorites;
         }
         session.Keep(opening);
-        database?.Keep(opening.Database);
+        database?.Keep(opening.Database, opening.DatabaseApart);
         WorkspaceState kept = opening.Workspace.Value;
         if (kept.UnloadedProjects.Count > 0)
         {

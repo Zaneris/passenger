@@ -166,9 +166,9 @@ public partial class MainWindow
         // The session with no folder ends too, with what it ran; its open files stay, the new session's.
         Task none = session.LeaveAsync();
         ending = ending.IsCompleted ? none : Task.WhenAll(ending, none);
-        // The folder's documents read off the window's thread meanwhile, so its restore takes them in with no read.
-        Task reading = keepsWorkspace ? Task.WhenAll(Hold(opening).ReadAsync(), TakeKeptTrustAsync()) : Task.CompletedTask;
         int open = ++opens;
+        // The folder's documents read off the window's thread meanwhile, so its restore takes them in with no read.
+        Task reading = keepsWorkspace ? HoldReadAsync(opening, open) : Task.CompletedTask;
         openAsked = AskedAt();
         if (ending.IsCompleted && reading.IsCompleted)
         {

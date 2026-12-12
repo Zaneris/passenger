@@ -34,8 +34,12 @@ public static class IgnoredFolders
     /// whose files Git's view leaves out too while git leaves them unversioned (<see cref="InToolOutput"/>).</summary>
     public const string GdUnit4Runner = "gdunit4_testadapter_v5";
 
+    /// <summary>The folder of a folder's own Passenger state and its repository's settings, at its work tree's top, passed
+    /// over as other IDEs' folders are.</summary>
+    public const string PassengerState = ".passenger";
+
     /// <summary>The names passed over as written, beside a project's build output and dependencies.</summary>
-    private static readonly HashSet<string> Written = [".git", ".hg", ".svn", "artifacts", ".vs", ".idea", "TestResults", GodotCache, GdUnit4Runner];
+    private static readonly HashSet<string> Written = [".git", ".hg", ".svn", "artifacts", ".vs", ".idea", PassengerState, "TestResults", GodotCache, GdUnit4Runner];
 
     /// <summary><see cref="Written"/> asked of a name inside a path, which takes no string of it.</summary>
     private static readonly HashSet<string>.AlternateLookup<ReadOnlySpan<char>> WrittenIn = Written.GetAlternateLookup<ReadOnlySpan<char>>();

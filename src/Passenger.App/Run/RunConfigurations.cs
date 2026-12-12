@@ -18,6 +18,10 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
     private List<RunConfiguration> own = [];
     private StateDocument<RunConfigurationsState>? kept;
 
+    /// <summary>Where the secret values of the configurations are kept apart from them, where they are kept in the folder's
+    /// .passenger (<see cref="RunSecretsState"/>); null where they are kept whole.</summary>
+    private StateDocument<RunSecretsState>? secrets;
+
     /// <summary>The person's changes to generated configurations by their names, paths full (<see cref="ConfigurationEdit"/>);
     /// those whose configuration is not made now are kept as they are.</summary>
     private Dictionary<string, JsonObject> edits = new(StringComparer.OrdinalIgnoreCase);
@@ -108,9 +112,10 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
 
     /// <summary>Takes the folder's own, the changes to generated ones, the one chosen and Run Anything's command lines from
     /// the store, which keeps each change from now; the one chosen before stays chosen when the store names none.</summary>
-    public void Keep(StateDocument<RunConfigurationsState> document, IReadOnlyList<ProjectModel> projects)
+    public void Keep(StateDocument<RunConfigurationsState> document, StateDocument<RunSecretsState>? apart, IReadOnlyList<ProjectModel> projects)
     {
-        RunConfigurationsState read = document.Value;
+        secrets = apart;
+        RunConfigurationsState read = apart is null ? document.Value : apart.Value.Into(document.Value);
         own = [.. read.Configurations.Select(FromStore)];
         edits = new(read.Edits.Where(e => e.Value is JsonObject).Select(e => KeyValuePair.Create(e.Key, ConfigurationEdit.Mapped((JsonObject)e.Value!, Full))),
             StringComparer.OrdinalIgnoreCase);
@@ -485,13 +490,24 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
         }
     }
 
-    private void Write() => kept?.Set(new RunConfigurationsState
+    private void Write()
     {
-        Configurations = [.. own.Select(ForStore)],
-        Edits = new(edits.Select(e => KeyValuePair.Create(e.Key, (JsonNode?)ConfigurationEdit.Mapped(e.Value, Relative))), StringComparer.OrdinalIgnoreCase),
-        Selected = preferred ?? Chosen?.Name,
-        RecentCommands = [.. commands],
-    });
+        RunConfigurationsState state = new()
+        {
+            Configurations = [.. own.Select(ForStore)],
+            Edits = new(edits.Select(e => KeyValuePair.Create(e.Key, (JsonNode?)ConfigurationEdit.Mapped(e.Value, Relative))), StringComparer.OrdinalIgnoreCase),
+            Selected = preferred ?? Chosen?.Name,
+            RecentCommands = [.. commands],
+        };
+        if (secrets is null)
+        {
+            kept?.Set(state);
+            return;
+        }
+        (RunConfigurationsState shared, RunSecretsState apart) = RunSecretsState.Split(state);
+        kept?.Set(shared);
+        secrets.Set(apart);
+    }
 
     /// <summary>A configuration as the store keeps it: its project and every file it names (compose files, env files, a
     /// Dockerfile, a context, the projects chosen for services) relative to the folder, so a hand edit reads plainly.</summary>

@@ -62,6 +62,11 @@ public sealed record WorkspaceState : IStateDocument<WorkspaceState>
 
     public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned];
 
+    /// <summary>The members, as the file names them, that configure the work rather than record where the person was: what
+    /// New Worktree… carries into the worktree it makes (<see cref="PassengerFolder.CarryOver"/>).</summary>
+    public static IReadOnlyList<string> Configuring { get; } = [.. new[] { nameof(UnloadedProjects), nameof(TargetFrameworks), nameof(Build), nameof(MigrationEnvironments) }
+        .Select(StateFile.Options.PropertyNamingPolicy!.ConvertName)];
+
     /// <summary>A tab or a path without its file is left out, and a window without editors; the editors bring the rest (a
     /// caret, a split's share, a window with no room, which opens over the IDE, or off every screen) into range as they
     /// open them. A file's folds are left out without its path, and a fold that is not a start and an end in order.</summary>

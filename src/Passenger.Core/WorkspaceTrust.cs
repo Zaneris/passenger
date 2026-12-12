@@ -61,27 +61,33 @@ public static partial class WorkspaceTrust
     /// superproject, a clone in another's folder): the highest folder of the walk up (<see cref="FoldersUp"/>) with a
     /// <c>.git</c> folder or a <c>.git</c> file naming one (a worktree's, a submodule's), read by Passenger, never asked of
     /// git. Never the home folder, a folder holding it or a disk's root; null where none holds it. A canonical path.</summary>
-    public static string? RepositoryOf(string folder)
+    public static string? RepositoryOf(string folder) => WorkTreeTops(folder).LastOrDefault();
+
+    /// <summary>The top of the Git work tree holding a folder, the innermost where one holds another (a submodule's own, a
+    /// worktree inside the main one's folder): the nearest folder of <see cref="RepositoryOf"/>'s walk up, within its
+    /// bounds; null where none holds it. A canonical path.</summary>
+    public static string? WorkTreeOf(string folder) => WorkTreeTops(folder).FirstOrDefault();
+
+    /// <summary>The tops of the Git work trees holding a folder, nearest first, as <see cref="RepositoryOf"/> walks to them.</summary>
+    private static IEnumerable<string> WorkTreeTops(string folder)
     {
         if (!Path.IsPathFullyQualified(folder))
         {
-            return null;
+            yield break;
         }
         string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         string? canonicalHome = home.Length > 0 ? PathNames.Canonical(home) : null;
-        string? top = null;
         foreach (string at in FoldersUp.From(Path.TrimEndingDirectorySeparator(folder)))
         {
             if (Path.GetDirectoryName(at) is null || canonicalHome is not null && PathNames.Within(canonicalHome, at))
             {
-                break;
+                yield break;
             }
             if (FoldersUp.Found(at, ".git") is { } git && (Directory.Exists(git) || NamesGitFolder(git)))
             {
-                top = at;
+                yield return at;
             }
         }
-        return top;
     }
 
     /// <summary>A folder the person trusted, and every folder trusted under it, no longer trusted from now on: what runs of

@@ -2108,7 +2108,7 @@ public sealed class ProjectSession : IAsyncDisposable
         Debug.Breakpoints.Restore(kept.Breakpoints.Value);
         Bookmarks.Restore(kept.Bookmarks.Value);
         EndpointGrants.Keep(kept.Endpoints);
-        OpenApiNames.Keep(kept.Endpoints);
+        OpenApiNames.Keep(kept.EndpointDocuments);
         Publishing.Keep(kept.Publish);
         CommitMessages.Keep(kept.Commit);
         FindScope = kept.Find.Value;
@@ -2123,7 +2123,7 @@ public sealed class ProjectSession : IAsyncDisposable
         MigrationFolders.Keep(kept.Workspace);
         Targets.Keep(kept.Workspace);
         BuildChoices.Keep(kept.Workspace);
-        Configurations.Keep(kept.RunConfigurations, Projects);
+        Configurations.Keep(kept.RunConfigurations, kept.RunSecrets, Projects);
         Folds.Restore(workspace.Folds);
         foreach (string file in workspace.RecentFiles.Where(File.Exists).Reverse())
         {

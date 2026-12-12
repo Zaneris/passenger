@@ -12,7 +12,15 @@ namespace Passenger.App.Database;
 /// <see cref="DatabaseSecrets"/>), and the connection each console runs against.</summary>
 public sealed record DatabaseState : IStateDocument<DatabaseState>
 {
+    /// <summary>The folder a folder's consoles are kept in, beside its connections.</summary>
+    public const string ConsolesFolder = "consoles";
+
     public List<KeptConnection> Connections { get; init; } = [];
+
+    /// <summary>The host keys the person trusted for each tunnel, by its connection's id or a found connection's key after
+    /// "found:", where the connections are kept in the folder's .passenger and these in the state folder (<see cref="Split"/>);
+    /// none where each tunnel keeps its own.</summary>
+    public Dictionary<string, List<TrustedHostKey>> HostKeys { get; init; } = [];
 
     /// <summary>Each console's file and the id of the connection it runs against.</summary>
     public Dictionary<string, Guid> Consoles { get; init; } = [];
@@ -45,8 +53,61 @@ public sealed record DatabaseState : IStateDocument<DatabaseState>
     /// <summary>Whether a kept tunnel names a host, a port in range (0 for ssh's configuration's) and its keys.</summary>
     private static bool Usable(SshTunnel? tunnel) => tunnel is { Host.Length: > 0, Port: >= 0 and < 65536, User: not null, HostKeys: not null };
 
+    /// <summary>The state in two, where the folder keeps its connections in its .passenger: those, its consoles, marks and
+    /// diagrams for there, each tunnel's trusted host keys taken out; and for the state folder the person's trust and what
+    /// ran: the host keys, what ran on each connection and the values given its consoles' parameters.</summary>
+    public (DatabaseState Shared, DatabaseState Apart) Split() => (this with
+    {
+        Connections = [.. Connections.Select(c => c.Tunnel is { } tunnel ? c with { Tunnel = tunnel with { HostKeys = [] } } : c)],
+        FoundSettings = FoundSettings.ToDictionary(f => f.Key, f => f.Value.Tunnel is { } tunnel ? f.Value with { Tunnel = tunnel with { HostKeys = [] } } : f.Value),
+        History = [],
+        Parameters = [],
+        HostKeys = [],
+    }, new DatabaseState { History = History, Parameters = Parameters, HostKeys = Trusted(this) });
+
+    /// <summary>What the folder's .passenger and the state folder keep, whole again: each tunnel given the host keys trusted
+    /// for it, those an earlier Passenger kept inside the state folder's own tunnels among them.</summary>
+    public static DatabaseState Joined(DatabaseState shared, DatabaseState apart)
+    {
+        Dictionary<string, List<TrustedHostKey>> keys = Trusted(apart);
+        return shared with
+        {
+            Connections = [.. shared.Connections.Select(c => c.Tunnel is { } tunnel && keys.TryGetValue(c.Id.ToString(), out List<TrustedHostKey>? held)
+                ? c with { Tunnel = tunnel with { HostKeys = held } } : c)],
+            FoundSettings = shared.FoundSettings.ToDictionary(f => f.Key, f => f.Value.Tunnel is { } tunnel && keys.TryGetValue(FoundHostKeys + f.Key, out List<TrustedHostKey>? held)
+                ? f.Value with { Tunnel = tunnel with { HostKeys = held } } : f.Value),
+            History = apart.History,
+            Parameters = apart.Parameters,
+            HostKeys = [],
+        };
+    }
+
+    /// <summary>What a found connection's host keys are kept under in <see cref="HostKeys"/>, before its key.</summary>
+    private const string FoundHostKeys = "found:";
+
+    /// <summary>The host keys a state trusts, by connection: those inside its tunnels, then those it keeps apart over them.</summary>
+    private static Dictionary<string, List<TrustedHostKey>> Trusted(DatabaseState state)
+    {
+        Dictionary<string, List<TrustedHostKey>> keys = new(StringComparer.Ordinal);
+        foreach (KeptConnection connection in state.Connections.Where(c => c.Tunnel is { HostKeys.Count: > 0 }))
+        {
+            keys[connection.Id.ToString()] = [.. connection.Tunnel!.HostKeys];
+        }
+        foreach ((string key, FoundSetting setting) in state.FoundSettings.Where(f => f.Value.Tunnel is { HostKeys.Count: > 0 }))
+        {
+            keys[FoundHostKeys + key] = [.. setting.Tunnel!.HostKeys];
+        }
+        foreach ((string key, List<TrustedHostKey> held) in state.HostKeys)
+        {
+            keys[key] = held;
+        }
+        return keys;
+    }
+
     public DatabaseState Clamped() => this with
     {
+        HostKeys = (HostKeys ?? []).Where(k => k.Key.Length > 0 && k.Value is not null).Take(500)
+            .ToDictionary(k => k.Key, k => k.Value.Where(h => h is { Host.Length: > 0, Fingerprint.Length: > 0 }).ToList(), StringComparer.Ordinal),
         Connections = [.. (Connections ?? []).Where(c => c is { Name.Length: > 0 } && Enum.IsDefined(c.Kind))
             .Select(c => Enum.IsDefined(c.Mark) ? c : c with { Mark = DatabaseMark.None })
             .Select(c => Usable(c.Tunnel) ? c : c with { Tunnel = null })
