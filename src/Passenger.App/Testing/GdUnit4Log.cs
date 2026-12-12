@@ -49,8 +49,7 @@ public sealed class GdUnit4Log
         }
         IReadOnlyList<Problem> had = errors.GetValueOrDefault(assembly) ?? [];
         Words errored = Words.Verbatim(had.Count == 0 ? said : string.Join("; ", had.Select(Shown)));
-        Words cause = had.Any(OlderBase) ? TestingWords.RunnerUnbuiltOnOlderBase(build, Words.Verbatim(assembly), errored)
-            : TestingWords.RunnerUnbuilt(build, Words.Verbatim(assembly), errored);
+        Words cause = TestingWords.RunnerUnbuilt(build, Words.Verbatim(assembly), errored);
         causes[assembly] = cause;
         return cause;
     }
@@ -81,8 +80,4 @@ public sealed class GdUnit4Log
 
     private static string Shown(Problem problem) =>
         $"{(problem.Path is { } path ? string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileName(path)}({problem.Position.Line + 1},{problem.Position.Column + 1}): ") : string.Empty)}error {problem.Code}: {problem.Message}";
-
-    /// <summary>Whether a compiler error says a script's base class lacks what a newer Godot's generators make in every script
-    /// class: the base was built by an older Godot's.</summary>
-    private static bool OlderBase(Problem problem) => problem.Code == "CS0117" && problem.Message.Contains("'GodotInternal'", StringComparison.Ordinal);
 }

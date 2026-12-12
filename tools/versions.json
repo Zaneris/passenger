@@ -1,5 +1,5 @@
 {
-  "$comment": "tools/versions.py's holds and upstream fixes. A hold names a pin as just versions --pins names it, why it stays, the day that was last reasoned (just versions --check fails 60 days after), and either the version it holds below (a release at or past it ends the hold) or the line it follows (its newest is asked within it). An upstream item is an issue or pull request a workaround of the repository waits on, with what it is for, and, where a package carries the fix, the package and the version taken, whose build commit a merged fix is looked for in.",
+  "$comment": "tools/versions.py's holds and upstream fixes. A hold names a pin as just versions --pins names it, why it stays, the day that was last reasoned (just versions --check fails 60 days after), and either the version it holds below (a release at or past it ends the hold) or the line it follows (its newest is asked within it). An upstream item is an issue or pull request a workaround of the repository waits on, with what it is for, and, where a package carries the fix, the package and the version taken, whose build commit a merged fix is looked for in; one whose workaround is gone says when and what showed it (done), and is asked no more.",
   "holds": [
     {
       "pin": "nuget:Avalonia (AvaloniaOlderVersion)",
@@ -565,11 +565,13 @@
     },
     {
       "item": "godotengine/godot#124939",
-      "for": "GdUnit4's runner said unbuilt on a Godot whose generators cannot build it (GdUnit4Log)"
+      "for": "GdUnit4's runner said unbuilt on a Godot whose generators cannot build it (GdUnit4Log)",
+      "done": "2026-12-12: fixed in Godot 4.8's release, whose CI run 48968464867 passed GdUnit4Tests; GdUnit4Log says it no more"
     },
     {
       "item": "godot-gdunit-labs/gdUnit4Net#547",
-      "for": "GdUnit4's engine tests on Godot 4.8 (the README's and the site's word on them)"
+      "for": "GdUnit4's engine tests on Godot 4.8 (the README's and the site's word on them)",
+      "done": "2026-12-12: CI run 48968464867 passed GdUnit4Tests on Godot 4.8; the README and the site say nothing of it"
     }
   ]
 }

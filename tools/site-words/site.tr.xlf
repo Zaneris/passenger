@@ -3862,15 +3862,10 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Oyun penceresi&lt;/strong&gt; Godot 4.4 veya daha yenisini (macOS’ta 4.5 veya daha yenisini) gerektirir; Wayland altında XWayland gerekir; aksi hâlde oyun kendi penceresinde çizilir.</target>
         <note>godot: li 2</note>
       </trans-unit>
-      <trans-unit id="550179d12a06">
-        <source>&lt;strong&gt;GdUnit4 on Godot 4.8:&lt;/strong&gt; its tests that need the engine don't run yet, since GdUnit4's runner doesn't build there; each such test's details say why. They run on Godot 4.7.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Godot 4.8’de GdUnit4:&lt;/strong&gt; altyapıya ihtiyaç duyan testleri henüz çalışmaz, çünkü GdUnit4’ün çalıştırıcısı orada derlenmez; her böyle testin ayrıntıları nedenini söyler. Godot 4.7’de çalışırlar.</target>
-        <note>godot: li 3</note>
-      </trans-unit>
       <trans-unit id="95e7fb073fbd">
         <source>&lt;strong&gt;A &lt;code&gt;.gdshaderinc&lt;/code&gt;&lt;/strong&gt; is checked on its own, as Godot's shader editor checks one.</source>
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Bir &lt;code&gt;.gdshaderinc&lt;/code&gt;&lt;/strong&gt;, Godot’nun gölgelendirici düzenleyicisinin denetlediği gibi kendi başına denetlenir.</target>
-        <note>godot: li 4</note>
+        <note>godot: li 3</note>
       </trans-unit>
       <trans-unit id="39e2a4739aa9">
         <source>Passenger is free and open source under the MIT license. It is not affiliated with the Godot Foundation.</source>

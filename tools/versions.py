@@ -551,9 +551,13 @@ def in_npm_range(version, comparators):
 
 def upstream(entries):
     """Each upstream issue or pull request a workaround waits on, as it stands: open, or closed and when; a fix's merge
-    commit checked against the commit the version Passenger takes was built from, where its package names one."""
+    commit checked against the commit the version Passenger takes was built from, where its package names one. One whose
+    workaround is gone is said done, asking nothing."""
     said = []
     for entry in entries:
+        if "done" in entry:
+            said.append((entry, f"done {entry['done']}"))
+            continue
         repository, number = entry["item"].split("#")
         try:
             issue = github(f"repos/{repository}/issues/{number}")

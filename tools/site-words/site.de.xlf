@@ -3862,15 +3862,10 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Das Fenster „Spiel“&lt;/strong&gt; braucht Godot 4.4 oder neuer (4.5 oder neuer unter macOS) und unter Wayland XWayland; sonst zeichnet das Spiel in einem eigenen Fenster.</target>
         <note>godot: li 2</note>
       </trans-unit>
-      <trans-unit id="550179d12a06">
-        <source>&lt;strong&gt;GdUnit4 on Godot 4.8:&lt;/strong&gt; its tests that need the engine don't run yet, since GdUnit4's runner doesn't build there; each such test's details say why. They run on Godot 4.7.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;GdUnit4 unter Godot 4.8:&lt;/strong&gt; Seine Tests, die die Engine brauchen, laufen dort noch nicht, weil sich der Runner von GdUnit4 dort nicht erstellen lässt; die Details jedes solchen Tests sagen, warum. Unter Godot 4.7 laufen sie.</target>
-        <note>godot: li 3</note>
-      </trans-unit>
       <trans-unit id="95e7fb073fbd">
         <source>&lt;strong&gt;A &lt;code&gt;.gdshaderinc&lt;/code&gt;&lt;/strong&gt; is checked on its own, as Godot's shader editor checks one.</source>
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Eine &lt;code&gt;.gdshaderinc&lt;/code&gt;&lt;/strong&gt; wird für sich allein geprüft, so wie der Shader-Editor von Godot sie prüft.</target>
-        <note>godot: li 4</note>
+        <note>godot: li 3</note>
       </trans-unit>
       <trans-unit id="39e2a4739aa9">
         <source>Passenger is free and open source under the MIT license. It is not affiliated with the Godot Foundation.</source>

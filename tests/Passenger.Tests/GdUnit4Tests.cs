@@ -88,14 +88,6 @@ public sealed class GdUnit4Tests : IDisposable
             TestNode spins = Method(window, "SpinsInGodot")!;
             Assert.True(Method(window, "Adds")!.State == TestState.Passed, $"The test without the engine did not pass:\n{Method(window, "Adds")!.Details}");
             Assert.True(spins.State == TestState.Failed, $"The test Godot ran did not fail at its assertion:\n{spins.Details}");
-            if (spins.Details.Contains(RunnerUnbuilt, StringComparison.Ordinal))
-            {
-                Assert.True(spins.Details.Contains("error CS0117", StringComparison.Ordinal) && spins.Details.Contains(OlderBase, StringComparison.Ordinal)
-                    && window.BottomPanel.Build.Document.Snapshot.ToString().Contains(OlderBase, StringComparison.Ordinal),
-                    $"The test GdUnit4 never ran, its runner unbuilt, does not say the compiler's error and why, nor does the run's log:\n{spins.Details}\n{window.BottomPanel.Build.Document.Snapshot}");
-                Assert.Skip($"Godot {godot!.Version}'s C# source generators cannot build GdUnit4's test runner, whose base class gdUnit4.api {AvaloniaApp.Metadata("GdUnit4ApiVersion")} "
-                    + "was built with an older Godot's (godotengine/godot#124939, godot-gdunit-labs/gdUnit4Net#547): Passenger says so, and the test Godot runs and its debugging need a Godot or a GdUnit4 that can");
-            }
             int assertion = Line("AssertThat(turns).IsEqual(3);");
             Assert.True(spins.Details.Contains($"SpinnerTest.cs:line {assertion + 1}", StringComparison.Ordinal) && spins.Details.Contains("'3' but is '2'", StringComparison.Ordinal),
                 $"The test Godot ran did not fail at its assertion's line:\n{spins.Details}\n{window.BottomPanel.Tests.Status}\n{window.BottomPanel.Build.Document.Snapshot}");
@@ -128,12 +120,6 @@ public sealed class GdUnit4Tests : IDisposable
             window.Close();
         }
     }
-
-    /// <summary>What Passenger says of a test GdUnit4 never ran because its adapter's build of its runner failed.</summary>
-    private const string RunnerUnbuilt = "of its test runner into Spinner failed, so Godot ran none of its tests that need the engine";
-
-    /// <summary>What it adds where the runner's base class was built by an older Godot's generators than the Godot found's.</summary>
-    private const string OlderBase = "This Godot's C# source generators cannot build a class whose base class an older Godot's built";
 
     /// <summary>The editor's line (from zero) of the first line of the tests holding <paramref name="code"/>.</summary>
     private static int Line(string code) => Tests.Split('\n').ToList().FindIndex(l => l.Contains(code, StringComparison.Ordinal));

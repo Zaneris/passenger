@@ -718,10 +718,6 @@
     <value>GdUnit4's {build} of its test runner into {assembly} failed, so Godot ran none of its tests that need the engine: {errors}.</value>
     <comment>Why a test assembly's tests that need Godot's engine never ran: GdUnit4 could not build its test runner; {build} the build (dotnet build, or a build through Godot's editor), {assembly} the test assembly, {errors} the compiler's errors or what was said.</comment>
   </data>
-  <data name="RunnerUnbuiltOnOlderBase" xml:space="preserve">
-    <value>GdUnit4's {build} of its test runner into {assembly} failed, so Godot ran none of its tests that need the engine: {errors}. This Godot's C# source generators cannot build a class whose base class an older Godot's built, as GdUnit4's test runner's is: these tests run on the Godot GdUnit4 was built for, or with a GdUnit4 built for this one.</value>
-    <comment>Why a test assembly's tests that need Godot's engine never ran, where the runner's base class was built by an older Godot; {build}, {assembly} and {errors} as in RunnerUnbuilt.</comment>
-  </data>
   <data name="DotnetBuild" xml:space="preserve">
     <value>dotnet build</value>
     <comment>The build GdUnit4 runs first, named in RunnerUnbuilt: the command, as written in every language.</comment>

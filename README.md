@@ -239,7 +239,7 @@ error and warning at once.
 While the game runs, the Live Visual Tree shows its scene tree and values, tuned while it plays and kept into the scene,
 a node picked by clicking in the game; its members' values show after their lines, and its errors stay pinned to them
 after the run. A profile holds GDScript's functions and Godot's frame times beside the C# in one call tree. GdUnit4, GUT
-and GoDotTest tests run and debug in the Unit Tests window, GdUnit4's engine tests on Godot 4.7 for now. Passenger's addon for Godot's editor debugs in Passenger the
+and GoDotTest tests run and debug in the Unit Tests window. Passenger's addon for Godot's editor debugs in Passenger the
 game Godot's own Play starts, and Passenger becomes Godot's script editor in one step. The website's
 [Godot page](https://passenger-ide.net/godot) has the rest.
 

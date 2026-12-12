@@ -3862,15 +3862,10 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;ਗੇਮ ਵਿੰਡੋ&lt;/strong&gt; ਨੂੰ Godot 4.4 ਜਾਂ ਨਵਾਂ ਚਾਹੀਦਾ ਹੈ (macOS 'ਤੇ 4.5 ਜਾਂ ਨਵਾਂ), ਅਤੇ Wayland ਅਧੀਨ XWayland; ਨਹੀਂ ਤਾਂ ਗੇਮ ਆਪਣੀ ਵੱਖਰੀ ਵਿੰਡੋ ਵਿੱਚ ਬਣਦੀ ਹੈ।</target>
         <note>godot: li 2</note>
       </trans-unit>
-      <trans-unit id="550179d12a06">
-        <source>&lt;strong&gt;GdUnit4 on Godot 4.8:&lt;/strong&gt; its tests that need the engine don't run yet, since GdUnit4's runner doesn't build there; each such test's details say why. They run on Godot 4.7.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Godot 4.8 'ਤੇ GdUnit4:&lt;/strong&gt; ਉਸਦੇ ਉਹ ਟੈਸਟ ਜਿਨ੍ਹਾਂ ਨੂੰ ਇੰਜਣ ਚਾਹੀਦਾ ਹੈ ਅਜੇ ਨਹੀਂ ਚੱਲਦੇ, ਕਿਉਂਕਿ GdUnit4 ਦਾ ਰਨਰ ਉੱਥੇ ਬਿਲਡ ਨਹੀਂ ਹੁੰਦਾ; ਹਰ ਅਜਿਹੇ ਟੈਸਟ ਦੇ ਵੇਰਵੇ ਕਾਰਨ ਦੱਸਦੇ ਹਨ। ਉਹ Godot 4.7 'ਤੇ ਚੱਲਦੇ ਹਨ।</target>
-        <note>godot: li 3</note>
-      </trans-unit>
       <trans-unit id="95e7fb073fbd">
         <source>&lt;strong&gt;A &lt;code&gt;.gdshaderinc&lt;/code&gt;&lt;/strong&gt; is checked on its own, as Godot's shader editor checks one.</source>
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;&lt;code&gt;.gdshaderinc&lt;/code&gt;&lt;/strong&gt; ਆਪਣੇ-ਆਪ ਵਿੱਚ ਜਾਂਚਿਆ ਜਾਂਦਾ ਹੈ, ਜਿਵੇਂ Godot ਦਾ ਸ਼ੇਡਰ ਐਡੀਟਰ ਉਸਨੂੰ ਜਾਂਚਦਾ ਹੈ।</target>
-        <note>godot: li 4</note>
+        <note>godot: li 3</note>
       </trans-unit>
       <trans-unit id="39e2a4739aa9">
         <source>Passenger is free and open source under the MIT license. It is not affiliated with the Godot Foundation.</source>

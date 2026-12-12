@@ -7,19 +7,13 @@ namespace Passenger.UnitTests.Godot;
 /// build that ends its engine's run.</summary>
 public class GdUnit4LogTests
 {
-    private static readonly string Generated = Path.GetFullPath("/game/.godot/mono/temp/obj/Debug/Godot.SourceGenerators/Godot.SourceGenerators.TrampolineCollectorDispatchGenerator/GdUnit4.TestRunner.GdUnit4TestRunnerScene_TrampolineCollectorDispatch.generated.cs");
-
     private static readonly string Project = Path.GetFullPath("/game/Spinner.csproj");
-
-    private static string OlderBase => $"[GdUnit4] [Spinner] dotnet/out: {Generated}(23,73): error CS0117: 'GdUnit4TestRunnerSceneCore' does not contain a definition for 'GodotInternal' [{Project}]";
 
     /// <summary>A GdUnit4 runner's failed build is said once, with the compiler's words, and nothing else's.</summary>
     [Fact]
     public void A_gdunit4_runs_build_failures_are_said_once_in_the_compilers_words() => Cases.All(
         (nameof(A_failed_build_of_the_runner_is_said_once_with_the_compilers_errors_the_adapter_said_only_as_information),
             A_failed_build_of_the_runner_is_said_once_with_the_compilers_errors_the_adapter_said_only_as_information),
-        (nameof(A_runner_whose_base_an_older_godot_built_says_this_godot_cannot_build_it),
-            A_runner_whose_base_an_older_godot_built_says_this_godot_cannot_build_it),
         (nameof(A_failed_build_through_godots_editor_is_said_and_one_that_ended_well_is_not),
             A_failed_build_through_godots_editor_is_said_and_one_that_ended_well_is_not));
 
@@ -38,16 +32,6 @@ public class GdUnit4LogTests
         Assert.Equal(said, log.Why("Spinner")?.English);
         Assert.Null(log.Heard("[GdUnit4] [Spinner] dotnet build failed with exit code: 1"));
         Assert.Null(log.Why("Other"));
-    }
-
-    private void A_runner_whose_base_an_older_godot_built_says_this_godot_cannot_build_it()
-    {
-        GdUnit4Log log = new();
-        Assert.Null(log.Heard(OlderBase));
-        string said = log.Heard("[GdUnit4] [Spinner] dotnet build failed with exit code: 1")!.English;
-        Assert.StartsWith("GdUnit4's dotnet build of its test runner into Spinner failed, so Godot ran none of its tests that need the engine: "
-            + "GdUnit4.TestRunner.GdUnit4TestRunnerScene_TrampolineCollectorDispatch.generated.cs(23,73): error CS0117: 'GdUnit4TestRunnerSceneCore' does not contain a definition for 'GodotInternal'.", said, StringComparison.Ordinal);
-        Assert.Contains("This Godot's C# source generators cannot build a class whose base class an older Godot's built", said, StringComparison.Ordinal);
     }
 
     private void A_failed_build_through_godots_editor_is_said_and_one_that_ended_well_is_not()

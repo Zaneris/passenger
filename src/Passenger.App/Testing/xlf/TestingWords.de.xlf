@@ -889,11 +889,6 @@
         <target state="translated" state-qualifier="leveraged-mt">{build} des Testrunners von GdUnit4 in {assembly} ist fehlgeschlagen, daher hat Godot keinen seiner Tests ausgeführt, die die Engine benötigen: {errors}.</target>
         <note>Why a test assembly's tests that need Godot's engine never ran: GdUnit4 could not build its test runner; {build} the build (dotnet build, or a build through Godot's editor), {assembly} the test assembly, {errors} the compiler's errors or what was said.</note>
       </trans-unit>
-      <trans-unit id="RunnerUnbuiltOnOlderBase">
-        <source>GdUnit4's {build} of its test runner into {assembly} failed, so Godot ran none of its tests that need the engine: {errors}. This Godot's C# source generators cannot build a class whose base class an older Godot's built, as GdUnit4's test runner's is: these tests run on the Godot GdUnit4 was built for, or with a GdUnit4 built for this one.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{build} des Testrunners von GdUnit4 in {assembly} ist fehlgeschlagen, daher hat Godot keinen seiner Tests ausgeführt, die die Engine benötigen: {errors}. Die C#-Quellgeneratoren dieses Godot können keine Klasse erstellen, deren Basisklasse ein älteres Godot erstellt hat, wie die des Testrunners von GdUnit4: Diese Tests laufen auf dem Godot, für das GdUnit4 erstellt wurde, oder mit einem für dieses erstellten GdUnit4.</target>
-        <note>Why a test assembly's tests that need Godot's engine never ran, where the runner's base class was built by an older Godot; {build}, {assembly} and {errors} as in RunnerUnbuilt.</note>
-      </trans-unit>
       <trans-unit id="DotnetBuild">
         <source>dotnet build</source>
         <target state="translated" state-qualifier="leveraged-mt">dotnet build</target>

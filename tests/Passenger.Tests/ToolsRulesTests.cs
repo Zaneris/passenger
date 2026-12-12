@@ -332,9 +332,6 @@ public sealed partial class ToolsRulesTests
         ("tests/Passenger.UnitTests/Workspace/GodotProjectTests.cs", "config/features=PackedStringArray(", "a project.godot's features name the Godot that made it"),
         ("tests/Passenger.Tests/MobileNeedsWindowTests.cs", null, "the Android workload's answers and Google's repository as a stand-in gives them, whose platform is the fixture's own"),
         ("tests/Passenger.UnitTests/Run/MobileNeedsTests.cs", null, "the Android workload's answers and Google's repository as they come, whose platform is the fixture's own"),
-        ("README.md", "GdUnit4's engine tests on Godot", "the Godot GdUnit4's runner builds on, which versions.json's upstream godot-gdunit-labs/gdUnit4Net#547 follows"),
-        ("site-src/src/pages-written/godot.svelte", "GdUnit4", "the Godot GdUnit4's runner builds on, which versions.json's upstream godot-gdunit-labs/gdUnit4Net#547 follows (two lines)"),
-        ("tools/site-words/site.", "GdUnit4", "the site's sentence on the Godot GdUnit4's runner builds on, in each language"),
     ];
 
     /// <summary>Each line of the tools' own folder's files of a pattern but one, outside comments, that matches.</summary>
