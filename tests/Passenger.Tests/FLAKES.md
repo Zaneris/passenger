@@ -97,6 +97,15 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   filter over it (be05e674b, #2954), the branches panel's bar, its filter alone, is the Git window's first bar, which the
   step read as the window's; the class, run on Linux alone, fails on the Mac too. The step holds every bar the window
   shows, its fullest past one part (91637dadf, #2992), and passes on the Mac and the Ubuntu VM.
+- `MauiCatalystTests`' `A_maui_apps_mac_catalyst_head_built_whole_…`, CI 48909155019 (macOS report shard 3), at
+  a87705673: "The IDE was not quiet within 180 s. Still busy: background work begun at DebugController.cs:709". **The
+  IDE**: since e58af61f8 (#2969) a program's XAML generator drivers are followed from its last update, and a follow
+  refused any compilation options unequal, though Roslyn makes their provider of syntax tree options anew while its
+  answers stay the same; after the flow's C# update the property's edit was taken for options moved, its page made again,
+  and its InitializeComponent stopped at the XAML breakpoint there, the apply waiting for the program as it does for any
+  stop. A probe on the Mac found the options equal but for that provider, the 13 trees answered alike and no analyzer
+  config changed. The follow passes over the provider alone (fbe425c61, #2993), and the flow passes on the Mac; MauiApp's
+  apply that should stop nowhere names where the program stopped (0d7666109).
 
 ## 2026-12-10
 
