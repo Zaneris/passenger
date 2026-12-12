@@ -5,7 +5,7 @@
   "description": "The project's own ESLint and Prettier (and Prettier 2, as prettier2), Oxlint, Oxfmt and Biome the tests put in a test folder's node_modules (EslintPrettierTests), TypeScript 7 (as typescript7), whose own language server checks a project on it (WebLanguagesTests), what Aspire's TypeScript AppHost template installs (tsx, TypeScript 5 as typescript5, vscode-jsonrpc and Node.js's types), which the aspire CLI runs a test's AppHost with (AspireTests), Yarn, which lays out a test's Plug'n'Play project with no registry, and xterm.js run without a screen, which TerminalEmulationTests holds the terminal to, fetched at build by tools/Passenger.NodePackages; never carried by the app.",
   "license": "MIT",
   "dependencies": {
-    "@biomejs/biome": "2.6.10",
+    "@biomejs/biome": "2.6.11",
     "@types/node": "22.20.7",
     "@xterm/headless": "6.0.0",
     "@yarnpkg/cli-dist": "4.19.0",
