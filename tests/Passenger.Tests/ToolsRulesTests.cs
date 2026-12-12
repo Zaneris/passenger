@@ -10,7 +10,8 @@ namespace Passenger.Tests;
 /// standard output and error as UTF-8 by the same two lines, and puts a module it loads from its file in sys.modules
 /// first, read from the scripts as written, comments passed over. The tools follow no symbolic link: the repository holds
 /// none, as git's index says, and a tool given a folder stops at one in it (tools/unlinked.py), each run as a recipe runs
-/// it. Every pin is one just versions reads. Git and the tools run here, so the class runs on each system.</summary>
+/// it. Every pin is one just versions reads, and each supported program's version is written in
+/// tools/supported-versions.json alone. Git and the tools run here, so the class runs on each system.</summary>
 [Collection(Beside.Name)]
 public sealed partial class ToolsRulesTests
 {
@@ -242,6 +243,99 @@ public sealed partial class ToolsRulesTests
         Assert.True(missed.Count == 0, "A version is pinned where just versions reads none, so no newer release of it, nor a vulnerability, is ever said: "
             + $"read it in tools/versions.py:\n{string.Join('\n', missed)}");
     }
+
+    /// <summary>Each supported program's version is written once, in tools/supported-versions.json (#3003): no test, workflow,
+    /// site source or the README names one in its program's notation (<see cref="Notations"/>) but where
+    /// <see cref="WrittenApart"/> says why, each of which still names one; the README says the Godot lines tested as the file
+    /// does, test.yml's runs-on, which reads no file, names the file's Xcode, and the TypeScript server's least Node.js is
+    /// what the carried typescript-language-server's engines ask. So a move is the file's alone.</summary>
+    [Fact]
+    public async Task Each_supported_programs_version_is_written_in_its_file_alone()
+    {
+        string root = Debuggees.Root;
+        string[] held = [$"Passenger is tested on Godot {string.Join(" and ", SupportedVersions.Godot.Tested)}", $"'xcode-{SupportedVersions.Xcode.Ci}'"];
+        string[] files = (await TestGit.RunAsync(root, "ls-files", "-z", "--", "tests", ".github", "site-src", "tools/site-words", "README.md"))
+            .Split('\0', StringSplitOptions.RemoveEmptyEntries);
+        (string Program, Regex Written, bool InTests, string? FileNames)[] notations = Notations();
+        HashSet<(string, string?, string)> used = [];
+        List<string> found = [];
+        foreach (string file in files.Where(f => !f.EndsWith("lock.json", StringComparison.Ordinal)).Order(StringComparer.Ordinal))
+        {
+            byte[] bytes = File.ReadAllBytes(Path.Combine(root, file));
+            if (bytes.AsSpan(0, Math.Min(bytes.Length, 8000)).Contains((byte)0))
+            {
+                continue;
+            }
+            bool test = file.StartsWith("tests/", StringComparison.Ordinal);
+            string text = System.Text.Encoding.UTF8.GetString(bytes);
+            (string Program, Regex Written, bool InTests, string? FileNames)[] here = [.. notations.Where(n => (n.InTests || !test)
+                && (n.FileNames is null || text.Contains(n.FileNames, StringComparison.Ordinal)))];
+            foreach ((int index, string line) in text.Split('\n').Index())
+            {
+                if (here.FirstOrDefault(n => n.Written.IsMatch(line)) is not { Program: { } program } || held.Any(h => line.Contains(h, StringComparison.Ordinal)))
+                {
+                    continue;
+                }
+                if (WrittenApart.FirstOrDefault(apart => file.StartsWith(apart.File, StringComparison.Ordinal) && (apart.Line is null || line.Contains(apart.Line, StringComparison.Ordinal)))
+                    is { File: not null } excepted)
+                {
+                    used.Add(excepted);
+                    continue;
+                }
+                found.Add($"{file}:{index + 1}: {program}: {line.Trim()}");
+            }
+        }
+        Assert.True(found.Count == 0, "A supported program's version is written outside tools/supported-versions.json, so a move there leaves it behind: "
+            + $"read it from SupportedVersions (C#), the Version component (the site) or the step reading the file (a workflow), or list why it stands apart:\n{string.Join('\n', found)}");
+        string[] stale = [.. WrittenApart.Where(apart => !used.Contains(apart)).Select(apart => $"{apart.File} ({apart.Line ?? "the whole file"})")];
+        Assert.True(stale.Length == 0, $"A place listed as writing a supported version apart names none now: take it out of the list:\n{string.Join('\n', stale)}");
+        Assert.True(File.ReadAllText(Path.Combine(root, "README.md")).Contains(held[0], StringComparison.Ordinal),
+            $"The README no longer says \"{held[0]}\", the Godot lines tools/supported-versions.json says Passenger is tested on");
+        Assert.True(File.ReadAllText(Path.Combine(root, ".github", "workflows", "test.yml")).Contains(held[1], StringComparison.Ordinal),
+            $"test.yml's mobile shards no longer run on {held[1]}, the Xcode tools/supported-versions.json names for CI");
+        using System.Text.Json.JsonDocument locked = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "src", "Passenger.Lsp", "WebServers", "package-lock.json")));
+        string? engines = JsonMembers.Text(JsonMembers.Value(JsonMembers.Value(JsonMembers.Value(locked.RootElement, "packages"), "node_modules/typescript-language-server"), "engines"), "node");
+        Assert.True(engines == $">={SupportedVersions.Node.Least.Typescript}",
+            $"The carried typescript-language-server asks Node.js {engines ?? "nothing"}, where tools/supported-versions.json says {SupportedVersions.Node.Least.Typescript}, which the site names");
+    }
+
+    /// <summary>How each supported program's versions are written, whether in the tests too, and in files naming what: a
+    /// Unity version of any kind, which no other number is written as; Godot's CI release, a line tested as prose names it
+    /// (outside the tests, whose prose says which Godot made a fixture) and as a string of a file naming Godot; each least
+    /// version, Vim's tag, the Android platform as sdkmanager names it and Xcode's runner label.</summary>
+    private static (string Program, Regex Written, bool InTests, string? FileNames)[] Notations() =>
+    [
+        ("Unity", new Regex(@"\b\d{4}\.\d+\.\d+[abfp]\d+\b"), true, null),
+        ("Godot", new Regex(Regex.Escape(SupportedVersions.Godot.Ci.Release)), true, null),
+        .. SupportedVersions.Godot.Tested.Select(line => ("Godot", new Regex($@"\bGodot[ _-]?v?{Regex.Escape(line)}(?!\.?\d)"), false, (string?)null)),
+        .. SupportedVersions.Godot.Tested.Select(line => ("Godot", new Regex($@"""{Regex.Escape(line)}"""), true, (string?)"Godot")),
+        ("MAUI", Alone(SupportedVersions.Maui.Least), true, null),
+        .. SupportedVersions.Node.Least.Yaml.Append(SupportedVersions.Node.Least.Typescript).Select(least => ("Node.js", Alone(least), true, (string?)null)),
+        ("Compose", new Regex($@"[Cc]ompose\b.*{Alone(SupportedVersions.Compose.Least)}"), true, null),
+        ("Android", new Regex($@"\bandroid-{Alone(SupportedVersions.Android.Platform)}"), true, null),
+        ("Xcode", new Regex($@"\bxcode-{Regex.Escape(SupportedVersions.Xcode.Ci)}\b", RegexOptions.IgnoreCase), true, null),
+        ("Vim", Alone(SupportedVersions.Vim.Tested), true, null),
+    ];
+
+    /// <summary>A version as text writes it, alone: no digit or dot before it or another number after, a release's ".0"
+    /// left out or not.</summary>
+    private static Regex Alone(string version) =>
+        new($@"(?<![\w.]){(version.EndsWith(".0", StringComparison.Ordinal) ? Regex.Escape(version[..^2]) + @"(?:\.0)?" : Regex.Escape(version))}(?!\.?\d)");
+
+    /// <summary>Where a supported program's version is written apart from tools/supported-versions.json, each with why: by
+    /// the start of its path and a text of its line (none: every line).</summary>
+    private static readonly (string File, string? Line, string Why)[] WrittenApart =
+    [
+        ("tests/Passenger.UnitTests/Unity/UnityTests.cs", "string[] newest = [", "the order of Unity's versions, whose versions are its subject"),
+        ("tests/Passenger.UnitTests/Godot/GodotDocsTests.cs", null, "the page of Godot's documentation for a Godot's version, whose version is its subject"),
+        ("tests/Passenger.Tests/GodotProjectPageTests.cs", "config/features=PackedStringArray(", "a project.godot's features name the Godot that made it"),
+        ("tests/Passenger.UnitTests/Workspace/GodotProjectTests.cs", "config/features=PackedStringArray(", "a project.godot's features name the Godot that made it"),
+        ("tests/Passenger.Tests/MobileNeedsWindowTests.cs", null, "the Android workload's answers and Google's repository as a stand-in gives them, whose platform is the fixture's own"),
+        ("tests/Passenger.UnitTests/Run/MobileNeedsTests.cs", null, "the Android workload's answers and Google's repository as they come, whose platform is the fixture's own"),
+        ("README.md", "GdUnit4's engine tests on Godot", "the Godot GdUnit4's runner builds on, which versions.json's upstream godot-gdunit-labs/gdUnit4Net#547 follows"),
+        ("site-src/src/pages-written/godot.svelte", "GdUnit4", "the Godot GdUnit4's runner builds on, which versions.json's upstream godot-gdunit-labs/gdUnit4Net#547 follows (two lines)"),
+        ("tools/site-words/site.", "GdUnit4", "the site's sentence on the Godot GdUnit4's runner builds on, in each language"),
+    ];
 
     /// <summary>Each line of the tools' own folder's files of a pattern but one, outside comments, that matches.</summary>
     private static List<string> Lines(string tools, string pattern, string home, string comment, Func<string, bool> matches) =>
