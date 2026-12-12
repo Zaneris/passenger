@@ -404,10 +404,10 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Waits>, IDisposa
     }
 
     /// <summary>The Async page of a run whose request awaits a slow call through two async methods: a run begun with Profile
-    /// async operations off, as it is at first, says so and turns it on from its link; the next run's request is its longest
-    /// operation, mostly awaiting, opened down the awaits that held it, through the two methods to Task.Delay, the slow call,
-    /// which is chosen; a row chosen marks its run on the timeline, and a drag across the timeline before the two methods
-    /// began narrows the page to what ran then; Enter on the request's row opens its code at its first line.</summary>
+    /// async operations off says so and turns it on from its link; the next run's request is its longest operation, mostly
+    /// awaiting, opened down the awaits that held it to Task.Delay, the slow call, which is chosen; a row chosen marks its run
+    /// on the timeline, a drag before the two methods began narrows the page to what ran then, Enter on the request opens its
+    /// code; read again within room for a few runs, the request is kept and the page says what was left out.</summary>
     private void The_Async_page_reads_a_slow_request_down_its_awaits_to_the_slow_call_marks_it_on_the_timeline_narrows_with_a_drag_and_opens_its_code()
     {
         string project = Project("Requests", """
@@ -511,6 +511,14 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Waits>, IDisposa
             Ui.WaitFor(() => window.EditorArea.Active?.Path is { } open && PathNames.Same(open, program),
                 () => $"Enter on the request's row to open Program.cs, where {window.EditorArea.Active?.Path} is open ({window.Status})");
             Assert.Equal(handle, window.EditorArea.CodeEditor.CaretPosition.Line);
+
+            // Read again within room for a few runs and awaits: the request, the longest, is kept, and the page says what was left out.
+            Snapshot cut = Ui.Await(Waiting.Apart(() => Snapshot.Read(whole.TracePath, asyncRoom: 250)), "the trace read again within 250 bytes");
+            page.Show(cut);
+            Ui.Settle();
+            Assert.True(cut.AsyncLeftOut is { Runs: > 0 } left && page.Rows[0].Name.English == "Request.HandleAsync"
+                && page.LeftOutSaid == Passenger.App.Profiling.AsyncView.LeftOut(left).Shown,
+                $"The trace read within 250 bytes left out {cut.AsyncLeftOut}, the page saying [{page.LeftOutSaid}]: {Listed()}");
         }
         finally
         {

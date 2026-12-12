@@ -839,6 +839,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Métodos compilados como runtime async (o runtime-async=on do .NET 11, como as próprias bibliotecas do .NET 11) não dão ao runtime eventos de tarefa, então não são listados: uma tarefa que um deles retorna aparece como uma tarefa da qual o runtime não nomeia nenhuma operação.</target>
         <note>The Profiler's Async page, under its summary: which async methods it cannot list, and why. runtime-async=on is a compiler switch, written as it is.</note>
       </trans-unit>
+      <trans-unit id="AsyncLeftOut">
+        <source>The read had room for {room} of async operations, so it kept the longest: {runs, plural, one {{runs, number} run} other {{runs, number} runs}} and {awaits, plural, one {{awaits, number} await} other {{awaits, number} awaits}} shorter than {shortest} were left out{late, plural, =0 {} one {, and {late, number} more that came once that room was full} other {, and {late, number} more that came once that room was full}}. The counts and times here are those of what was kept.</source>
+        <target state="translated" state-qualifier="leveraged-mt">A leitura tinha espaço para {room} de operações assíncronas, então manteve as mais longas: {runs, plural, one {{runs, number} execução} many {{runs, number} de execuções} other {{runs, number} execuções}} e {awaits, plural, one {{awaits, number} await} many {{awaits, number} de awaits} other {{awaits, number} awaits}} mais curtos que {shortest} foram deixados de fora{late, plural, =0 {} one {, e mais {late, number} que chegou quando esse espaço estava cheio} many {, e mais {late, number} que chegaram quando esse espaço estava cheio} other {, e mais {late, number} que chegaram quando esse espaço estava cheio}}. As contagens e os tempos aqui são os do que foi mantido.</target>
+        <note>The Profiler's Async page, under its summary, where a long recording's async operations needed more memory than the read had: {room} that memory, a size (1.2 GB); how many runs and how many awaits shorter than {shortest} (a time, "0.41 ms") it left out to keep the longest; {late} how many runs and awaits it left out whatever their length once the memory was full. Said to AI agents too, in English.</note>
+      </trans-unit>
       <trans-unit id="NoAsyncOperations">
         <source>{why, select, off {{setting} was off when this run began, so its async operations were not recorded} other {No async operations were recorded: the program awaited no task that had yet to finish, or its trace holds no task events}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{why, select, off {{setting} estava desativado quando esta execução começou, então as operações assíncronas dela não foram gravadas} other {Nenhuma operação assíncrona foi gravada: o programa não aguardou nenhuma tarefa ainda não concluída, ou o rastreamento dele não contém eventos de tarefa}}</target>
@@ -848,6 +853,11 @@
         <source>A task the runtime names no operation of: I/O's, a lock's, a runtime-async method's</source>
         <target state="translated" state-qualifier="leveraged-mt">Uma tarefa da qual o runtime não nomeia nenhuma operação: de E/S, de um bloqueio, de um método runtime async</target>
         <note>A row of the Profiler's Async page: what an async operation awaited, a task the runtime's events name nothing of.</note>
+      </trans-unit>
+      <trans-unit id="AwaitedLeftOut">
+        <source>{operation} (runs left out)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{operation} (execuções deixadas de fora)</target>
+        <note>A row of the Profiler's Async page: what an async operation awaited, {operation} an async method as its code names it ("Shop.Orders.GetAsync"), whose runs the read left out where a long recording needed more memory than it had, timed by the awaits alone.</note>
       </trans-unit>
       <trans-unit id="AwaitedNoTask">
         <source>No task: a ValueTask's own source (a socket's, a pipe's, a channel's) or another awaitable</source>

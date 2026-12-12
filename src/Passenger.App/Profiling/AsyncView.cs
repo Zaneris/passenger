@@ -19,9 +19,8 @@ public sealed class AsyncRow(AsyncNode node, int depth) : Observable, ITreeRow
 
     public int Depth { get; } = depth;
 
-    /// <summary>What it is called in the table: its method as its code names it, or what kind of thing it awaited.</summary>
-    public Words Name => Node.Method is { } method ? method.Written ?? Words.Verbatim(method.Name)
-        : Node.Kind == AwaitedKind.Task ? ProfilingWords.AwaitedUnnamedTask : ProfilingWords.AwaitedNoTask;
+    /// <summary>What it is called in the table.</summary>
+    public Words Name => NameOf(Node);
 
     public IReadOnlyList<AsyncRow> Children => children ??= [.. Node.Awaited.Select(n => new AsyncRow(n, Depth + 1))];
 
@@ -32,13 +31,21 @@ public sealed class AsyncRow(AsyncNode node, int depth) : Observable, ITreeRow
         get => isExpanded;
         set => Set(ref isExpanded, value);
     }
+
+    /// <summary>What an operation, or what it awaited, is called: its method as its code names it (said so where its runs
+    /// were left out), or what kind of thing it awaited.</summary>
+    public static Words NameOf(AsyncNode node) => node.Method is not { } method
+        ? node.Kind == AwaitedKind.Task ? ProfilingWords.AwaitedUnnamedTask : ProfilingWords.AwaitedNoTask
+        : node.Kind == AwaitedKind.LeftOut ? ProfilingWords.AwaitedLeftOut(operation: method.Written ?? Words.Verbatim(method.Name))
+        : method.Written ?? Words.Verbatim(method.Name);
 }
 
 /// <summary>The profiler window's Async page: the run's async operations from the runtime's task events, each method's
 /// runs timed from its first await to its end, the longest first, with how much of that they ran and awaited; opened, what
 /// they awaited in turn, each awaited method's own runs under it, so the slowest reads down to the await that made it slow.
 /// Choosing a row marks its stretches on the timeline; opening a method goes to its code. Methods compiled as runtime
-/// async give no task events, which the page says; a run begun with Profile async operations off offers to turn it on.</summary>
+/// async give no task events, which the page says; a run begun with Profile async operations off offers to turn it on;
+/// a long recording read past its room says what it left out to keep the longest (<see cref="AsyncCut"/>).</summary>
 public sealed class AsyncView : DockPanel
 {
     private const double NumberWidth = 92;
@@ -47,6 +54,7 @@ public sealed class AsyncView : DockPanel
     private const int DeepestOpened = 12;
 
     private readonly TextBlock summary;
+    private readonly TextBlock leftOut;
     private readonly TreeRows<AsyncRow> rows = [];
     private readonly TreeList table;
     private readonly EmptyState placeholder;
@@ -58,12 +66,14 @@ public sealed class AsyncView : DockPanel
         summary.Margin = new Thickness(Gaps.Wide, Gaps.Small, Gaps.Wide, Gaps.Hair);
         TextBlock unlisted = MutedText.CaptionWrapped(ProfilingWords.AsyncNotListed);
         unlisted.Margin = new Thickness(Gaps.Wide, 0, Gaps.Wide, Gaps.Small);
+        leftOut = MutedText.CaptionWrapped(Words.Verbatim(string.Empty));
+        leftOut.Margin = unlisted.Margin;
         ColumnTitles titles = ColumnTitles.OfNumbers((ProfilingWords.AsyncOperationColumn, 0), (ProfilingWords.LongestColumn, NumberWidth), (ProfilingWords.AsyncInAllColumn, NumberWidth),
             (ProfilingWords.RunsColumn, NumberWidth), (ProfilingWords.RunningColumn, NumberWidth), (ProfilingWords.AwaitingColumn, NumberWidth));
         table = FramesTable.Table(rows, () => RowOf(titles));
         TreeKeys.Attach<AsyncRow>(table, Toggle, OpenRow);
         table.SelectionChanged += (_, _) => Marked?.Invoke(this, Chosen?.Node.Stretches ?? []);
-        shown = new BandOverTable(new StackPanel { Children = { summary, unlisted } }, titles, table);
+        shown = new BandOverTable(new StackPanel { Children = { summary, unlisted, leftOut } }, titles, table);
         placeholder = FramesTable.Placeholder(NoneRecorded(null));
         placeholder.ActionRequested += (_, action) =>
         {
@@ -90,6 +100,10 @@ public sealed class AsyncView : DockPanel
     public static Words NoneRecorded(bool? recorded) => ProfilingWords.NoAsyncOperations(why: recorded == false ? "off" : "none",
         setting: SettingsDialog.PlaceOf(SettingsDialog.RunPage, SettingsWords.ProfileAsyncOperationsLabel));
 
+    /// <summary>What a read past its room left out, said over the page and to agents.</summary>
+    public static Words LeftOut(AsyncCut cut) => ProfilingWords.AsyncLeftOut(room: Sizes.Words(cut.Room), runs: cut.Runs, awaits: cut.Awaits,
+        shortest: ProfilingWords.Milliseconds(Numbers.Words(cut.ShorterThanMs, 3)), late: cut.Late);
+
     /// <summary>The stretches of the row chosen, for the timeline to mark; none once no row is.</summary>
     public event EventHandler<IReadOnlyList<AsyncStretch>>? Marked;
 
@@ -104,6 +118,9 @@ public sealed class AsyncView : DockPanel
     /// <summary>The line over the table.</summary>
     public string Summary => summary.Text ?? string.Empty;
 
+    /// <summary>What the page says the read left out past its room, or null where it left nothing out.</summary>
+    public string? LeftOutSaid => leftOut.IsVisible ? leftOut.Text : null;
+
     /// <summary>What the page says in place of operations, while it shows none.</summary>
     public string? Placeholder => placeholder.IsVisible ? placeholder.Text : null;
 
@@ -113,12 +130,15 @@ public sealed class AsyncView : DockPanel
     {
         rows.Clear();
         IReadOnlyList<AsyncNode> operations = snapshot.Async;
-        shown.IsVisible = operations.Count > 0;
-        placeholder.IsVisible = operations.Count == 0;
+        // A read that left out all it read still says so, over no rows.
+        shown.IsVisible = operations.Count > 0 || snapshot.AsyncLeftOut is not null;
+        placeholder.IsVisible = !shown.IsVisible;
         placeholder.Say(NoneRecorded(snapshot.AsyncRecorded));
         placeholder.Offer(snapshot.AsyncRecorded == false && RecordsNow?.Invoke() == false ? AppActions.ProfileAsyncOperations : null, ActionTitles.ProfileAsyncOperations);
         ShownWords.Set(summary, TextBlock.TextProperty, operations.Count == 0 ? Words.Verbatim(string.Empty)
             : ProfilingWords.AsyncSummary(operations.Sum(o => o.Count), operations.Count, operations.Sum(o => o.Unended), snapshot.LostEvents));
+        leftOut.IsVisible = snapshot.AsyncLeftOut is not null;
+        ShownWords.Set(leftOut, TextBlock.TextProperty, snapshot.AsyncLeftOut is { } cut ? LeftOut(cut) : Words.Verbatim(string.Empty));
         foreach (AsyncNode operation in operations)
         {
             rows.Add(new AsyncRow(operation, 0));

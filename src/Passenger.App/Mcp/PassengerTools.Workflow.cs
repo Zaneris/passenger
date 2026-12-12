@@ -870,11 +870,12 @@ public sealed partial class PassengerTools
             {
                 Why = none?.English,
                 LostEvents = snapshot.LostEvents > 0 ? snapshot.LostEvents : null,
+                LeftOut = snapshot.AsyncLeftOut is { } cut ? Profiling.AsyncView.LeftOut(cut).English : null,
             };
         }
 
         AsyncOperationInfo AsyncOperation(Passenger.Profiler.AsyncNode node, int depth) => new(
-            node.Method?.NameSaid ?? (node.Kind == Passenger.Profiler.AwaitedKind.Task ? Profiling.ProfilingWords.AwaitedUnnamedTask : Profiling.ProfilingWords.AwaitedNoTask).English,
+            Profiling.AsyncRow.NameOf(node).English,
             node.Count, Math.Round(node.LongestMs, 1), Math.Round(node.TotalMs, 1), Math.Round(node.AwaitingMs, 1))
         {
             RunningMs = node.Kind == Passenger.Profiler.AwaitedKind.Operation ? Math.Round(node.RunningMs, 1) : null,
@@ -1287,6 +1288,9 @@ public sealed record AsyncOperationsInfo(int Runs, int Operations, IReadOnlyList
 
     /// <summary>How many events the runtime dropped from the trace, its buffers full, so runs or awaits may be missing.</summary>
     public long? LostEvents { get; init; }
+
+    /// <summary>What a read past its room left out to keep the longest, how many and why; null where it kept all.</summary>
+    public string? LeftOut { get; init; }
 }
 
 /// <summary>An async method's runs, each from its first await to its end (or what they awaited: a method's runs, a task of no

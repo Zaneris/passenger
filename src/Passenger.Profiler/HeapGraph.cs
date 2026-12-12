@@ -1395,82 +1395,10 @@ internal sealed class HeapGraph
         }
     }
 
-    /// <summary>What is added one by one, kept in blocks of one size: nothing is copied as it grows, nor more held than a
-    /// block past what was added, and whoever reads it takes its blocks from the first on, each let go as it is taken.</summary>
-    private sealed class Blocks<T>
-    {
-        private const int Shift = 16;
-        private const int Mask = (1 << Shift) - 1;
-
-        private T[]?[] blocks = new T[]?[64];
-        private int taken;
-
-        public int Count { get; private set; }
-
-        public void Add(T item)
-        {
-            int block = Count >> Shift;
-            if ((Count & Mask) == 0)
-            {
-                if (block == blocks.Length)
-                {
-                    Array.Resize(ref blocks, blocks.Length * 2);
-                }
-                blocks[block] = new T[1 << Shift];
-            }
-            blocks[block]![Count++ & Mask] = item;
-        }
-
-        /// <summary>The next block not yet taken, what was added of it, let go of here; false once all are taken.</summary>
-        public bool TryTake(out ArraySegment<T> items)
-        {
-            int from = taken << Shift;
-            if (from >= Count)
-            {
-                items = default;
-                return false;
-            }
-            items = new ArraySegment<T>(blocks[taken]!, 0, Math.Min(1 << Shift, Count - from));
-            blocks[taken++] = null;
-            return true;
-        }
-
-        /// <summary>What is kept of all that was added, each item in the place <paramref name="kept"/> gives it (below zero,
-        /// nowhere), the blocks let go one by one as they are read.</summary>
-        public T[] Kept(int[] kept, int live)
-        {
-            T[] made = new T[live];
-            int at = 0;
-            while (TryTake(out ArraySegment<T> items))
-            {
-                foreach (T item in items)
-                {
-                    if (kept[at++] is var place and >= 0)
-                    {
-                        made[place] = item;
-                    }
-                }
-            }
-            return made;
-        }
-
-        /// <summary>All that was added as one array of its length, the blocks let go one by one as they are copied.</summary>
-        public T[] Settled()
-        {
-            T[] all = new T[Count];
-            int at = 0;
-            while (TryTake(out ArraySegment<T> items))
-            {
-                items.CopyTo(all, at);
-                at += items.Count;
-            }
-            return all;
-        }
-    }
-
-    /// <summary>The bytes a read of a heap may hold at its most, and what its objects and references need of them: for each
-    /// object the graph kept (56 bytes, and 8 a reference) and over it the dominator tree's working arrays, the read's
-    /// most, with what ClrMD keeps of the dump. A heap needing more is refused in words as soon as the objects found say so.</summary>
+    /// <summary>The bytes a read of a heap may hold at its most (as a trace's async operations may, <see cref="AsyncRecord.Building"/>),
+    /// and what its objects and references need of them: for each object the graph kept (56 bytes, and 8 a reference) and
+    /// over it the dominator tree's working arrays, the read's most, with what ClrMD keeps of the dump. A heap needing more
+    /// is refused in words as soon as the objects found say so.</summary>
     internal sealed class Room(long bytes)
     {
         public const int BytesAnObject = 92;

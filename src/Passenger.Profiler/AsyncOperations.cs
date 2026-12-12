@@ -6,13 +6,15 @@ using Passenger.Core;
 namespace Passenger.Profiler;
 
 /// <summary>What an await waited for: another of the operations the runtime traced (an async method's, Task.Delay's, a
-/// delegate Task.Run ran), a task the runtime named no operation of (I/O's, a lock's, a runtime-async method's), or no task
-/// at all (a ValueTask's own source: a socket's, a pipe's, a channel's).</summary>
+/// delegate Task.Run ran), a task the runtime named no operation of (I/O's, a lock's, a runtime-async method's), no task
+/// at all (a ValueTask's own source: a socket's, a pipe's, a channel's), or an operation whose run a read past its room
+/// left out (<see cref="AsyncCut"/>), known by its method and timed by the awaits alone.</summary>
 public enum AwaitedKind
 {
     Operation,
     Task,
     NoTask,
+    LeftOut,
 }
 
 /// <summary>An async method, or an operation the runtime names for itself ("Task.Delay"), as the Async page lists it: its
@@ -39,56 +41,67 @@ public sealed class AsyncMethod(string name, Words? written, string? traced, Met
 /// <summary>A run's or an await's stretch of the trace, in milliseconds from its start.</summary>
 public readonly record struct AsyncStretch(double FromMs, double ToMs);
 
+/// <summary>What a read of a trace's async operations past its room (<see cref="Room"/> bytes) left out to keep the longest:
+/// the runs and the awaits shorter than <see cref="ShorterThanMs"/>, so every run and await kept is at least that long but
+/// a run still going, and the runs and awaits that came once the room was full (<see cref="Late"/>), whatever their length.</summary>
+public sealed record AsyncCut(int Runs, int Awaits, double ShorterThanMs, int Late, long Room);
+
 /// <summary>The async operations a trace held, read from the runtime's task events (TplEventSource): each run from the moment
 /// it first awaited, when the runtime first traces it, to its end, the time it ran (its continuations, less what ran inline
-/// inside them), and its awaits in turn, each of what it waited for. Kept as arrays of runs and awaits, an await naming the
-/// run it waited for by its place, so what a run holds grows with the operations rather than with the events.</summary>
-internal sealed class AsyncRecord(AsyncMethod[] methods, AsyncRecord.Run[] runs, AsyncRecord.Await[] awaits)
+/// inside them), and its awaits in turn, each of what it waited for. Kept in blocks of runs and awaits, an await naming the
+/// run it waited for by its place, so what a run holds grows with the operations rather than with the events, and held to
+/// a room (<see cref="Building"/>), past which what it left out is its <see cref="Cut"/>.</summary>
+internal sealed class AsyncRecord(AsyncMethod[] methods, Blocks<AsyncRecord.Run> runs, Blocks<AsyncRecord.Await> awaits, IReadOnlySet<int> unended, AsyncCut? cut)
 {
-    /// <summary>What an await names in place of a run: a task of no operation, or no task.</summary>
+    /// <summary>What an await names in place of a run: a task of no operation, or no task; at or below
+    /// <see cref="LeftOutFirst"/>, a run left out, by its method (<see cref="LeftOutOf"/>).</summary>
     public const int UnnamedTask = -1;
     public const int NoTask = -2;
+    public const int LeftOutFirst = -3;
 
     public AsyncMethod[] Methods { get; } = methods;
 
-    public Run[] Runs { get; } = runs;
+    public Blocks<Run> Runs { get; } = runs;
 
-    public Await[] Awaits { get; } = awaits;
+    public Blocks<Await> Awaits { get; } = awaits;
+
+    /// <summary>The runs still going as the trace ended, timed to its end.</summary>
+    public IReadOnlySet<int> Unended { get; } = unended;
+
+    /// <summary>What the read left out past its room; null where it kept every run.</summary>
+    public AsyncCut? Cut { get; } = cut;
+
+    /// <summary>What an await names for a run of <paramref name="method"/> left out, and back.</summary>
+    public static int LeftOutOf(int method) => LeftOutFirst - method;
+
+    public static int MethodLeftOut(int of) => LeftOutFirst - of;
 
     /// <summary>A run of a method: when it was first traced and ended (the trace's end for one still going), the time it ran,
-    /// and its first and last awaits, -1 for none.</summary>
+    /// and its first await, -1 for none.</summary>
     public struct Run
     {
-        public int Method;
         public double StartMs;
         public double EndMs;
         public double RunningMs;
-        public bool Ended;
+        public int Method;
         public int FirstAwait;
-        public int LastAwait;
-
-        /// <summary>What it awaits now: a run, <see cref="UnnamedTask"/>, or <see cref="NoTask"/> while it has told of no task.</summary>
-        internal int Awaiting;
-
-        /// <summary>When it last stopped running, which its next await is from.</summary>
-        internal double StoppedMs;
     }
 
-    /// <summary>An await: what it waited for (a run's place, <see cref="UnnamedTask"/> or <see cref="NoTask"/>), from its run's
-    /// stop to its going on, and its run's next await, -1 for none.</summary>
+    /// <summary>An await: what it waited for (a run's place, <see cref="UnnamedTask"/>, <see cref="NoTask"/> or a run left
+    /// out), from its run's stop to its going on, and its run's next await, -1 for none.</summary>
     public struct Await
     {
         public int Of;
+        public int Next;
         public double FromMs;
         public double ToMs;
-        public int Next;
     }
 
     /// <summary>The operations whose runs overlap a stretch, by method, the longest run first.</summary>
     public IReadOnlyList<AsyncNode> Within(double fromMs, double toMs)
     {
         Dictionary<int, List<int>> byMethod = [];
-        for (int run = 0; run < Runs.Length; run++)
+        for (int run = 0; run < Runs.Count; run++)
         {
             if (Runs[run].EndMs >= fromMs && Runs[run].StartMs <= toMs)
             {
@@ -111,6 +124,327 @@ internal sealed class AsyncRecord(AsyncMethod[] methods, AsyncRecord.Run[] runs,
             : string.CompareOrdinal(a.Method?.Name, b.Method?.Name));
         return nodes;
     }
+
+    /// <summary>The record as a trace's task events build it, by the runtime's task ids, held to <paramref name="room"/>
+    /// bytes: past it, the record is cut to half its room, keeping the runs still going and the longest runs ended and
+    /// awaits (a server's loops hold most of its awaits), all shorter than the cut's length left out from then on, so what
+    /// is kept is the longest whatever came first. An await of a run left out keeps the run's method. A cut that cannot
+    /// reach half its room leaves the record full, what comes later left out. What is left out is counted (<see cref="AsyncCut"/>).</summary>
+    internal sealed class Building(long room)
+    {
+        /// <summary>What a run and an await need at the most: each kept (32 and 24 bytes) and its place in a cut's map.</summary>
+        public const int BytesARun = 36;
+        public const int BytesAnAwait = 28;
+
+        /// <summary>Where work counts as a run's that was left out: its time is no run around it's, nor kept.</summary>
+        public const int LeftOutRun = int.MaxValue;
+
+        /// <summary>A cut's lengths, in steps of an eighth of an octave from a tenth of a microsecond.</summary>
+        private const int Steps = 512;
+        private const int StepsAnOctave = 8;
+        private const double ShortestStepMs = 1e-4;
+
+        private readonly Blocks<Run> runs = new(10);
+        private readonly Blocks<Await> awaits = new(10);
+
+        /// <summary>Each task's run while it goes, by the task's id; a run left out as it began, by its method (<see cref="LeftOutOf"/>).</summary>
+        private Dictionary<int, int> going = [];
+
+        /// <summary>What a run going awaits now, its last await and when it last stopped running, by its place.</summary>
+        private Dictionary<int, Going> state = [];
+
+        private readonly ThreadWork working = new();
+
+        /// <summary>The step of length below which runs and awaits are left out; 0 before a cut.</summary>
+        private int cutAt;
+        private int shorterRuns;
+        private int shorterAwaits;
+        private int late;
+        private bool full;
+        private double first = double.MaxValue;
+        private double last = double.MinValue;
+
+        public int Runs => runs.Count;
+
+        public int Awaits => awaits.Count;
+
+        /// <summary>When the first run began and the last one began or ended, for the trace's span; none before any run.</summary>
+        public IEnumerable<double> Marks => first <= last ? [first, last] : [];
+
+        /// <summary>The bytes so many runs and awaits need at the most.</summary>
+        public static long Needed(long runs, long awaits) => (runs * BytesARun) + (awaits * BytesAnAwait);
+
+        /// <summary>An operation's run began, at its first await.</summary>
+        public void Begin(int task, int method, double at)
+        {
+            Mark(at);
+            if (!Takes(1, 0))
+            {
+                late++;
+                going[task] = LeftOutOf(method);
+                return;
+            }
+            runs.Add(new Run { Method = method, StartMs = at, EndMs = at, FirstAwait = -1 });
+            going[task] = runs.Count - 1;
+            state[runs.Count - 1] = new Going(NoTask, -1, at);
+        }
+
+        public void End(int task, double at)
+        {
+            Mark(at);
+            if (going.Remove(task, out int ended) && ended >= 0)
+            {
+                runs[ended].EndMs = at;
+                state.Remove(ended);
+            }
+        }
+
+        /// <summary>A task's operation awaits another task: an operation's run, or a task of none.</summary>
+        public void Waits(int task, int awaited)
+        {
+            if (going.TryGetValue(task, out int waiting) && waiting >= 0)
+            {
+                CollectionsMarshal.GetValueRefOrNullRef(state, waiting).Awaiting = going.TryGetValue(awaited, out int run) ? run : UnnamedTask;
+            }
+        }
+
+        /// <summary>A piece of work began on a thread: a continuation of <paramref name="task"/>'s run where it
+        /// <paramref name="executes"/> one, its await ending; else work no run counts as its own.</summary>
+        public void WorkBegins(int thread, int task, bool executes, double at)
+        {
+            if (executes && going.ContainsKey(task))
+            {
+                Resumes(task, at);
+            }
+            int run = executes && going.TryGetValue(task, out int found) ? found >= 0 ? found : LeftOutRun : -1;
+            working.Begin(thread, run, at);
+        }
+
+        public void WorkEnds(int thread, double at)
+        {
+            if (working.End(thread, at) is (int ran, double ranMs) && ran < runs.Count)
+            {
+                runs[ran].RunningMs += ranMs;
+                if (state.ContainsKey(ran))
+                {
+                    CollectionsMarshal.GetValueRefOrNullRef(state, ran).StoppedMs = at;
+                }
+            }
+        }
+
+        /// <summary>The record, or null where the trace held no run, kept or left out; a run still going timed to the trace's
+        /// end (<paramref name="endMs"/>), its last await with it, and, once cut, held to the cut's length too.</summary>
+        public AsyncRecord? Finish(IReadOnlyList<AsyncMethod> methods, double endMs)
+        {
+            if (runs.Count == 0 && cutAt == 0 && late == 0)
+            {
+                return null;
+            }
+            foreach (int task in going.Where(g => g.Value >= 0).Select(g => g.Key).ToList())
+            {
+                Resumes(task, endMs);
+                int run = going[task];
+                runs[run].EndMs = Math.Max(runs[run].StartMs, endMs);
+            }
+            HashSet<int> unended = [.. going.Values.Where(r => r >= 0)];
+            going.Clear();
+            state.Clear();
+            if (cutAt > 0)
+            {
+                int[] places = Cut(cutAt);
+                unended = [.. unended.Select(r => places[r]).Where(r => r >= 0)];
+            }
+            AsyncCut? cut = shorterRuns + shorterAwaits + late > 0 ? new AsyncCut(shorterRuns, shorterAwaits, StepFloor(cutAt), late, room) : null;
+            return new AsyncRecord([.. methods], runs, awaits, unended, cut);
+        }
+
+        private void Mark(double at)
+        {
+            first = Math.Min(first, at);
+            last = Math.Max(last, at);
+        }
+
+        /// <summary>The await a continuation of <paramref name="task"/>'s run at <paramref name="at"/> ends: from the run's last
+        /// stop, of what it told it awaited, or of no task; left out once the record is full.</summary>
+        private void Resumes(int task, double at)
+        {
+            if (going[task] < 0)
+            {
+                return;
+            }
+            if (at > state[going[task]].StoppedMs && !Takes(0, 1))
+            {
+                late++;
+            }
+            else if (at > state[going[task]].StoppedMs)
+            {
+                // Taken after the room is made, as a cut moves the run.
+                int run = going[task];
+                ref Going now = ref CollectionsMarshal.GetValueRefOrNullRef(state, run);
+                awaits.Add(new Await { Of = now.Awaiting, FromMs = now.StoppedMs, ToMs = at, Next = -1 });
+                if (now.LastAwait >= 0)
+                {
+                    awaits[now.LastAwait].Next = awaits.Count - 1;
+                }
+                else
+                {
+                    runs[run].FirstAwait = awaits.Count - 1;
+                }
+                now.LastAwait = awaits.Count - 1;
+            }
+            CollectionsMarshal.GetValueRefOrNullRef(state, going[task]).Awaiting = NoTask;
+        }
+
+        /// <summary>Whether the record takes so many more runs and awaits: past its room it is cut first, and left full where
+        /// the cut cannot bring it to half.</summary>
+        private bool Takes(int moreRuns, int moreAwaits)
+        {
+            if (full || Needed(runs.Count + moreRuns, awaits.Count + moreAwaits) <= room)
+            {
+                return !full;
+            }
+            Cut(null);
+            full = Needed(runs.Count + moreRuns, awaits.Count + moreAwaits) > room / 2;
+            return !full;
+        }
+
+        /// <summary>Cuts the record to the runs going, the runs ended and the awaits no shorter than the step <paramref name="at"/>
+        /// gives, or where none is given, the longest that half the room holds (never shorter than an earlier cut's), every
+        /// place moved. The old places' new ones (a run left out's by its method).</summary>
+        private int[] Cut(int? at)
+        {
+            int count = runs.Count;
+            cutAt = Math.Max(cutAt, at ?? Threshold());
+            int[] places = new int[count];
+            int kept = 0;
+            for (int run = 0; run < count; run++)
+            {
+                places[run] = state.ContainsKey(run) || Step(runs[run].EndMs - runs[run].StartMs) >= cutAt ? kept++ : LeftOutOf(runs[run].Method);
+            }
+            // The awaits kept, the long ones of the runs kept, each run's linked again in turn; then each to its new place.
+            int[] moved = new int[awaits.Count];
+            Array.Fill(moved, -1);
+            for (int run = 0; run < count; run++)
+            {
+                int last = -1;
+                for (int each = places[run] >= 0 ? runs[run].FirstAwait : -1; each >= 0; each = awaits[each].Next)
+                {
+                    if (Step(awaits[each].ToMs - awaits[each].FromMs) >= cutAt)
+                    {
+                        moved[each] = 0;
+                        if (last >= 0)
+                        {
+                            awaits[last].Next = each;
+                        }
+                        else
+                        {
+                            runs[run].FirstAwait = each;
+                        }
+                        last = each;
+                    }
+                }
+                if (last >= 0)
+                {
+                    awaits[last].Next = -1;
+                }
+                else if (places[run] >= 0)
+                {
+                    runs[run].FirstAwait = -1;
+                }
+                if (state.ContainsKey(run))
+                {
+                    CollectionsMarshal.GetValueRefOrNullRef(state, run).LastAwait = last;
+                }
+            }
+            int awaitsKept = 0;
+            for (int each = 0; each < moved.Length; each++)
+            {
+                moved[each] = moved[each] == 0 ? awaitsKept++ : -1;
+            }
+            shorterRuns += count - kept;
+            shorterAwaits += moved.Length - awaitsKept;
+            // Each moves to a place no later than its own, so what it moves over has moved already.
+            for (int each = 0; each < moved.Length; each++)
+            {
+                if (moved[each] >= 0)
+                {
+                    Await moving = awaits[each];
+                    awaits[moved[each]] = moving with { Of = moving.Of >= 0 ? places[moving.Of] : moving.Of, Next = moving.Next >= 0 ? moved[moving.Next] : -1 };
+                }
+            }
+            for (int run = 0; run < count; run++)
+            {
+                if (places[run] >= 0)
+                {
+                    Run moving = runs[run];
+                    runs[places[run]] = moving with { FirstAwait = moving.FirstAwait >= 0 ? moved[moving.FirstAwait] : -1 };
+                }
+            }
+            runs.Cut(kept);
+            awaits.Cut(awaitsKept);
+            going = going.ToDictionary(g => g.Key, g => g.Value >= 0 ? places[g.Value] : g.Value);
+            state = state.ToDictionary(s => places[s.Key], s => s.Value with
+            {
+                Awaiting = s.Value.Awaiting >= 0 ? places[s.Value.Awaiting] : s.Value.Awaiting,
+                LastAwait = s.Value.LastAwait >= 0 ? moved[s.Value.LastAwait] : -1,
+            });
+            working.Move(run => run < 0 || run >= count ? run : places[run] >= 0 ? places[run] : LeftOutRun);
+            return places;
+        }
+
+        /// <summary>The step of the shortest runs ended and awaits that half the room holds beside the runs going, the
+        /// longest first (an await of a run left out going with it); past the longest where the runs going leave none.</summary>
+        private int Threshold()
+        {
+            long[] needed = new long[Steps];
+            long budget = room / 2;
+            int longest = 0;
+            for (int run = 0; run < runs.Count; run++)
+            {
+                bool goes = state.ContainsKey(run);
+                int step = goes ? Steps - 1 : Step(runs[run].EndMs - runs[run].StartMs);
+                if (goes)
+                {
+                    budget -= BytesARun;
+                }
+                else
+                {
+                    needed[step] += BytesARun;
+                    longest = Math.Max(longest, step);
+                }
+                for (int each = runs[run].FirstAwait; each >= 0; each = awaits[each].Next)
+                {
+                    int kept = Math.Min(step, Step(awaits[each].ToMs - awaits[each].FromMs));
+                    needed[kept] += BytesAnAwait;
+                    longest = Math.Max(longest, kept);
+                }
+            }
+            for (int step = longest; step >= 0; step--)
+            {
+                budget -= needed[step];
+                if (budget < 0)
+                {
+                    return step + 1;
+                }
+            }
+            return budget < 0 ? longest + 1 : 0;
+        }
+
+        /// <summary>The step a run of so long falls in, and the shortest length of a step.</summary>
+        private static int Step(double ms) => ms <= ShortestStepMs ? 0 : Math.Min(Steps - 1, 1 + (int)(Math.Log2(ms / ShortestStepMs) * StepsAnOctave));
+
+        private static double StepFloor(int step) => step == 0 ? 0 : ShortestStepMs * Math.Pow(2, (step - 1) / (double)StepsAnOctave);
+
+        /// <summary>What a run going awaits now (a run, <see cref="UnnamedTask"/>, a run left out, or <see cref="NoTask"/>
+        /// while it has told of none), its last await, -1 for none, and when it last stopped running, which its next await
+        /// is from.</summary>
+        private struct Going(int awaiting, int lastAwait, double stoppedMs)
+        {
+            public int Awaiting = awaiting;
+            public int LastAwait = lastAwait;
+            public double StoppedMs = stoppedMs;
+        }
+    }
 }
 
 /// <summary>An async method's runs taken together, or one kind of what they awaited: how many, how many had not ended when
@@ -121,7 +455,7 @@ public sealed class AsyncNode
 {
     private readonly AsyncRecord record;
 
-    /// <summary>The runs it stands for (an operation's), or the awaits (a task's or no task's).</summary>
+    /// <summary>The runs it stands for (an operation's), or the awaits (a task's, no task's or a run's left out).</summary>
     private readonly int[] taken;
     private IReadOnlyList<AsyncNode>? awaited;
     private IReadOnlyList<AsyncStretch>? stretches;
@@ -136,7 +470,7 @@ public sealed class AsyncNode
         foreach (int at in taken)
         {
             (double from, double to, double running, bool ended) = kind == AwaitedKind.Operation
-                ? (record.Runs[at].StartMs, record.Runs[at].EndMs, record.Runs[at].RunningMs, record.Runs[at].Ended)
+                ? (record.Runs[at].StartMs, record.Runs[at].EndMs, record.Runs[at].RunningMs, !record.Unended.Contains(at))
                 : (record.Awaits[at].FromMs, record.Awaits[at].ToMs, 0, true);
             double length = Math.Max(0, to - from);
             TotalMs += length;
@@ -152,10 +486,10 @@ public sealed class AsyncNode
 
     public AwaitedKind Kind { get; }
 
-    /// <summary>The method, for an operation; null for a task of no operation or no task.</summary>
+    /// <summary>The method, for an operation or one whose runs were left out; null for a task of no operation or no task.</summary>
     public AsyncMethod? Method { get; }
 
-    /// <summary>Its runs, or its awaits.</summary>
+    /// <summary>Its runs, or its awaits (of what is no operation, or of runs left out).</summary>
     public int Count { get; }
 
     /// <summary>Its runs still going as the trace ended, timed to that end.</summary>
@@ -198,6 +532,7 @@ public sealed class AsyncNode
                 {
                     AsyncRecord.UnnamedTask => (AwaitedKind.Task, -1),
                     AsyncRecord.NoTask => (AwaitedKind.NoTask, -1),
+                    <= AsyncRecord.LeftOutFirst => (AwaitedKind.LeftOut, AsyncRecord.MethodLeftOut(of)),
                     _ => (AwaitedKind.Operation, record.Runs[of].Method),
                 };
                 ref (List<int> Taken, int Turn) so = ref CollectionsMarshal.GetValueRefOrAddDefault(found, key, out bool had);
@@ -210,7 +545,7 @@ public sealed class AsyncNode
             }
         }
         return [.. found
-            .Select(f => (Node: new AsyncNode(record, f.Key.Kind, f.Key.Kind == AwaitedKind.Operation ? record.Methods[f.Key.Method] : null, [.. f.Value.Taken.Distinct()]), f.Value.Turn))
+            .Select(f => (Node: new AsyncNode(record, f.Key.Kind, f.Key.Method >= 0 ? record.Methods[f.Key.Method] : null, [.. f.Value.Taken.Distinct()]), f.Value.Turn))
             .OrderBy(f => f.Turn)
             .ThenByDescending(f => f.Node.TotalMs)
             .Select(f => f.Node)];
@@ -253,13 +588,26 @@ internal sealed class ThreadWork
         }
         return run >= 0 ? (run, Math.Max(0, length - inside)) : null;
     }
+
+    /// <summary>Each piece's run moved to the place <paramref name="place"/> gives it, as a cut moves the runs.</summary>
+    public void Move(Func<int, int> place)
+    {
+        foreach (List<(int Run, double From, double Inside)> under in working.Values)
+        {
+            for (int at = 0; at < under.Count; at++)
+            {
+                under[at] = under[at] with { Run = place(under[at].Run) };
+            }
+        }
+    }
 }
 
 /// <summary>The runtime's task events read in time as a trace gives them: an operation begins at its first await
 /// (TraceOperationBegin, with the stack that names its method), runs in continuations (TraceSynchronousWork, nested on a
 /// thread where one runs another inline), tells what it awaits (TaskWaitBegin, which names the awaiting operation's task)
-/// and ends (TraceOperationEnd). An await told of no task is one of no task at all.</summary>
-internal sealed class AsyncReader(Func<TraceEvent, ReadOnlySpan<int>> stackOf, IReadOnlyList<(string Method, string Module)> frames, IReadOnlyList<MethodCode?> codes)
+/// and ends (TraceOperationEnd). An await told of no task is one of no task at all. What it reads is held to
+/// <paramref name="room"/> bytes (<see cref="AsyncRecord.Building"/>).</summary>
+internal sealed class AsyncReader(Func<TraceEvent, ReadOnlySpan<int>> stackOf, IReadOnlyList<(string Method, string Module)> frames, IReadOnlyList<MethodCode?> codes, long room)
 {
     /// <summary>The runtime's task events.</summary>
     public const string Provider = "System.Threading.Tasks.TplEventSource";
@@ -286,13 +634,7 @@ internal sealed class AsyncReader(Func<TraceEvent, ReadOnlySpan<int>> stackOf, I
     private readonly Dictionary<string, int> byName = new(StringComparer.Ordinal);
     private readonly Dictionary<int, int> byFrame = [];
     private readonly Dictionary<(int Frame, string Method), int> byDelegate = [];
-    private readonly List<AsyncRecord.Run> runs = [];
-    private readonly List<AsyncRecord.Await> awaits = [];
-
-    /// <summary>Each task's run while it goes, by the task's id.</summary>
-    private readonly Dictionary<int, int> going = [];
-
-    private readonly ThreadWork working = new();
+    private readonly AsyncRecord.Building record = new(room);
 
     /// <summary>Takes one of the provider's events; false for any other provider's.</summary>
     public bool Take(TraceEvent data)
@@ -302,89 +644,33 @@ internal sealed class AsyncReader(Func<TraceEvent, ReadOnlySpan<int>> stackOf, I
             return false;
         }
         double at = data.TimeStampRelativeMSec;
-        Span<AsyncRecord.Run> all = CollectionsMarshal.AsSpan(runs);
         switch ((int)data.ID)
         {
             case OperationBegin:
-                int method = MethodOf(data, data.PayloadByName("OperationName") as string ?? string.Empty);
-                going[Number(data, "TaskID")] = runs.Count;
-                runs.Add(new AsyncRecord.Run { Method = method, StartMs = at, EndMs = at, FirstAwait = -1, LastAwait = -1, Awaiting = AsyncRecord.NoTask, StoppedMs = at });
+                record.Begin(Number(data, "TaskID"), MethodOf(data, data.PayloadByName("OperationName") as string ?? string.Empty), at);
                 break;
             case OperationEnd:
-                if (going.Remove(Number(data, "TaskID"), out int ended))
-                {
-                    all[ended].EndMs = at;
-                    all[ended].Ended = true;
-                }
+                record.End(Number(data, "TaskID"), at);
                 break;
-            case WaitBegin:
-                if (Number(data, "Behavior") == Asynchronous && going.TryGetValue(Number(data, "ContinueWithTaskID"), out int waiting))
-                {
-                    all[waiting].Awaiting = going.TryGetValue(Number(data, "TaskID"), out int awaited) ? awaited : AsyncRecord.UnnamedTask;
-                }
+            case WaitBegin when Number(data, "Behavior") == Asynchronous:
+                record.Waits(Number(data, "ContinueWithTaskID"), Number(data, "TaskID"));
                 break;
             case WorkBegin:
-                bool executes = Number(data, "Work") == Execution;
-                int run = going.TryGetValue(Number(data, "TaskID"), out int found) ? found : -1;
-                if (executes && run >= 0)
-                {
-                    Awaited(run, at);
-                }
-                working.Begin(data.ThreadID, executes ? run : -1, at);
+                record.WorkBegins(data.ThreadID, Number(data, "TaskID"), Number(data, "Work") == Execution, at);
                 break;
             case WorkEnd:
-                if (working.End(data.ThreadID, at) is (int ran, double ranMs))
-                {
-                    all[ran].RunningMs += ranMs;
-                    all[ran].StoppedMs = at;
-                }
+                record.WorkEnds(data.ThreadID, at);
                 break;
         }
         return true;
     }
 
-    /// <summary>The runs' await before a continuation of <paramref name="run"/> begins at <paramref name="at"/>: from its last
-    /// stop, of what it told it awaited, or of no task.</summary>
-    private void Awaited(int run, double at)
-    {
-        Span<AsyncRecord.Run> all = CollectionsMarshal.AsSpan(runs);
-        ref AsyncRecord.Run going = ref all[run];
-        if (at > going.StoppedMs)
-        {
-            int added = awaits.Count;
-            awaits.Add(new AsyncRecord.Await { Of = going.Awaiting, FromMs = going.StoppedMs, ToMs = at, Next = -1 });
-            if (going.LastAwait >= 0)
-            {
-                CollectionsMarshal.AsSpan(awaits)[going.LastAwait].Next = added;
-            }
-            else
-            {
-                going.FirstAwait = added;
-            }
-            going.LastAwait = added;
-        }
-        going.Awaiting = AsyncRecord.NoTask;
-    }
-
     /// <summary>The runs and awaits read, or null where the trace held none; a run still going timed to the trace's end
     /// (<paramref name="endMs"/>), its last await with it.</summary>
-    public AsyncRecord? Finish(double endMs)
-    {
-        if (runs.Count == 0)
-        {
-            return null;
-        }
-        Span<AsyncRecord.Run> all = CollectionsMarshal.AsSpan(runs);
-        foreach (int run in going.Values)
-        {
-            Awaited(run, endMs);
-            all[run].EndMs = Math.Max(all[run].StartMs, endMs);
-        }
-        return new AsyncRecord([.. methods], [.. runs], [.. awaits]);
-    }
+    public AsyncRecord? Finish(double endMs) => record.Finish(methods, endMs);
 
-    /// <summary>When the runs began and ended, for the trace's span.</summary>
-    public IEnumerable<double> Marks => runs.Select(r => r.StartMs).Concat(runs.Where(r => r.Ended).Select(r => r.EndMs));
+    /// <summary>When the first run began and the last one began or ended, for the trace's span.</summary>
+    public IEnumerable<double> Marks => record.Marks;
 
     /// <summary>The method an operation is of, numbered once: an async method's by its state machine's MoveNext on the stack
     /// that began it, so two types' methods of one name are two; any other by the runtime's name for it.</summary>

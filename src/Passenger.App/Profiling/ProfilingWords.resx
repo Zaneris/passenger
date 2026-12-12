@@ -681,6 +681,10 @@
     <value>Methods compiled as runtime async (.NET 11's runtime-async=on, as .NET 11's own libraries are) give the runtime no task events, so they are not listed: a task one returns shows as a task the runtime names no operation of.</value>
     <comment>The Profiler's Async page, under its summary: which async methods it cannot list, and why. runtime-async=on is a compiler switch, written as it is.</comment>
   </data>
+  <data name="AsyncLeftOut" xml:space="preserve">
+    <value>The read had room for {room} of async operations, so it kept the longest: {runs, plural, one {{runs, number} run} other {{runs, number} runs}} and {awaits, plural, one {{awaits, number} await} other {{awaits, number} awaits}} shorter than {shortest} were left out{late, plural, =0 {} one {, and {late, number} more that came once that room was full} other {, and {late, number} more that came once that room was full}}. The counts and times here are those of what was kept.</value>
+    <comment>The Profiler's Async page, under its summary, where a long recording's async operations needed more memory than the read had: {room} that memory, a size (1.2 GB); how many runs and how many awaits shorter than {shortest} (a time, "0.41 ms") it left out to keep the longest; {late} how many runs and awaits it left out whatever their length once the memory was full. Said to AI agents too, in English.</comment>
+  </data>
   <data name="NoAsyncOperations" xml:space="preserve">
     <value>{why, select, off {{setting} was off when this run began, so its async operations were not recorded} other {No async operations were recorded: the program awaited no task that had yet to finish, or its trace holds no task events}}</value>
     <comment>The Profiler's Async page where it lists nothing; {why} is off where the run began with the setting Profile async operations off, {setting} that setting's place in Settings ("Settings › Build, Run and Debug › Run › Profile async operations").</comment>
@@ -688,6 +692,10 @@
   <data name="AwaitedUnnamedTask" xml:space="preserve">
     <value>A task the runtime names no operation of: I/O's, a lock's, a runtime-async method's</value>
     <comment>A row of the Profiler's Async page: what an async operation awaited, a task the runtime's events name nothing of.</comment>
+  </data>
+  <data name="AwaitedLeftOut" xml:space="preserve">
+    <value>{operation} (runs left out)</value>
+    <comment>A row of the Profiler's Async page: what an async operation awaited, {operation} an async method as its code names it ("Shop.Orders.GetAsync"), whose runs the read left out where a long recording needed more memory than it had, timed by the awaits alone.</comment>
   </data>
   <data name="AwaitedNoTask" xml:space="preserve">
     <value>No task: a ValueTask's own source (a socket's, a pipe's, a channel's) or another awaitable</value>

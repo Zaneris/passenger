@@ -839,6 +839,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ランタイム非同期としてコンパイルされたメソッド (.NET 11 の runtime-async=on。.NET 11 自体のライブラリもこれに該当します) は、ランタイムにタスク イベントを渡さないため一覧に表示されません: そのようなメソッドが返すタスクは、ランタイムが操作を示さないタスクとして表示されます。</target>
         <note>The Profiler's Async page, under its summary: which async methods it cannot list, and why. runtime-async=on is a compiler switch, written as it is.</note>
       </trans-unit>
+      <trans-unit id="AsyncLeftOut">
+        <source>The read had room for {room} of async operations, so it kept the longest: {runs, plural, one {{runs, number} run} other {{runs, number} runs}} and {awaits, plural, one {{awaits, number} await} other {{awaits, number} awaits}} shorter than {shortest} were left out{late, plural, =0 {} one {, and {late, number} more that came once that room was full} other {, and {late, number} more that came once that room was full}}. The counts and times here are those of what was kept.</source>
+        <target state="translated" state-qualifier="leveraged-mt">読み取りには非同期操作用に {room} の領域があったため、最も長いものを残しました: {shortest} より短い {runs, plural, other {{runs, number} 回の実行}}と {awaits, plural, other {{awaits, number} 個の await}}を省きました{late, plural, =0 {} other {。さらに、その領域がいっぱいになった後に来た {late, number} 個も省きました}}。ここでの数と時間は残したものについてのものです。</target>
+        <note>The Profiler's Async page, under its summary, where a long recording's async operations needed more memory than the read had: {room} that memory, a size (1.2 GB); how many runs and how many awaits shorter than {shortest} (a time, "0.41 ms") it left out to keep the longest; {late} how many runs and awaits it left out whatever their length once the memory was full. Said to AI agents too, in English.</note>
+      </trans-unit>
       <trans-unit id="NoAsyncOperations">
         <source>{why, select, off {{setting} was off when this run began, so its async operations were not recorded} other {No async operations were recorded: the program awaited no task that had yet to finish, or its trace holds no task events}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{why, select, off {この実行の開始時に {setting} がオフだったため、非同期操作は記録されていません} other {非同期操作は記録されませんでした: プログラムが未完了のタスクを待機しなかったか、トレースにタスク イベントが含まれていません}}</target>
@@ -848,6 +853,11 @@
         <source>A task the runtime names no operation of: I/O's, a lock's, a runtime-async method's</source>
         <target state="translated" state-qualifier="leveraged-mt">ランタイムが操作を示さないタスク: I/O、ロック、ランタイム非同期メソッドのもの</target>
         <note>A row of the Profiler's Async page: what an async operation awaited, a task the runtime's events name nothing of.</note>
+      </trans-unit>
+      <trans-unit id="AwaitedLeftOut">
+        <source>{operation} (runs left out)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{operation} (実行は省略)</target>
+        <note>A row of the Profiler's Async page: what an async operation awaited, {operation} an async method as its code names it ("Shop.Orders.GetAsync"), whose runs the read left out where a long recording needed more memory than it had, timed by the awaits alone.</note>
       </trans-unit>
       <trans-unit id="AwaitedNoTask">
         <source>No task: a ValueTask's own source (a socket's, a pipe's, a channel's) or another awaitable</source>

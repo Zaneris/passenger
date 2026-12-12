@@ -297,6 +297,9 @@ public sealed class Snapshot
 
     private bool? asyncRecorded;
 
+    /// <summary>What the read of the async operations left out past its room, the whole run's; null where it kept them all.</summary>
+    public AsyncCut? AsyncLeftOut => Whole.tasks?.Cut;
+
     /// <summary>A Godot game's frames in the stretch, in order, as Godot's own profiler measured them; none for any other program.</summary>
     public IReadOnlyList<GameFrame> GameFrames { get; }
 
@@ -640,12 +643,12 @@ public sealed class Snapshot
         return kept + text.Length - read;
     }
 
-    /// <summary>Reads a .nettrace file EventPipe wrote: the samples' stacks, with the methods named from the run's own
-    /// method load events, the allocation ticks, the collections, the async operations and an Avalonia app's frames. Each
-    /// stack is named once (the trace numbers its own), kept once however many samples caught it, and a thread's samples in
-    /// a row at one stack become one run. A trace cut short holds what was written before its break (<see cref="CutShort"/>); one TraceEvent cannot
-    /// read at all throws what <see cref="TraceFailures.Of"/> names.</summary>
-    public static Snapshot Read(string nettrace)
+    /// <summary>Reads a .nettrace file EventPipe wrote: the samples' stacks, named from the run's own method load events, each
+    /// named and kept once, a thread's samples in a row at one stack one run; the allocation ticks, the collections, an Avalonia
+    /// app's frames, and the async operations, held to <paramref name="asyncRoom"/> bytes (a test's own), else to what
+    /// <see cref="HeapGraph.Room"/> gives once the trace's index is open. A trace cut short holds what was written before its
+    /// break (<see cref="CutShort"/>); one TraceEvent cannot read at all throws what <see cref="TraceFailures.Of"/> names.</summary>
+    public static Snapshot Read(string nettrace, long? asyncRoom = null)
     {
         if (new FileInfo(nettrace).Length == 0)
         {
@@ -680,7 +683,7 @@ public sealed class Snapshot
             List<AllocationTick> ticks = [];
             List<Collection> collections = [];
             Profiler.UiFrames.Reader uiFrames = new();
-            AsyncReader tasks = new(data => stacks[Stack(data)], names.Named, names.Codes);
+            AsyncReader tasks = new(data => stacks[Stack(data)], names.Named, names.Codes, asyncRoom ?? HeapGraph.Room.AtHand().Bytes);
             (int Number, int Generation, string Reason, double At)? collecting = null;
             double? suspended = null;
             // An index of no events is never walked: TraceEvent reads on past its end, making events up as it goes.

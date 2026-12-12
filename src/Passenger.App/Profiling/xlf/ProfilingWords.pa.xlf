@@ -839,6 +839,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ਰਨਟਾਈਮ ਐਸਿੰਕ ਵਜੋਂ ਕੰਪਾਈਲ ਕੀਤੇ ਮੈਥਡ (.NET 11 ਦਾ runtime-async=on, ਜਿਵੇਂ .NET 11 ਦੀਆਂ ਆਪਣੀਆਂ ਲਾਇਬ੍ਰੇਰੀਆਂ ਹਨ) ਰਨਟਾਈਮ ਨੂੰ ਕੋਈ ਟਾਸਕ ਇਵੈਂਟ ਨਹੀਂ ਦਿੰਦੇ, ਇਸ ਲਈ ਉਹ ਸੂਚੀ ਵਿੱਚ ਨਹੀਂ ਹਨ: ਉਹਨਾਂ ਵਿੱਚੋਂ ਕਿਸੇ ਦਾ ਵਾਪਸ ਕੀਤਾ ਟਾਸਕ ਅਜਿਹੇ ਟਾਸਕ ਵਜੋਂ ਦਿਖਦਾ ਹੈ ਜਿਸਦੇ ਕਿਸੇ ਆਪਰੇਸ਼ਨ ਦਾ ਨਾਮ ਰਨਟਾਈਮ ਨਹੀਂ ਦੱਸਦਾ।</target>
         <note>The Profiler's Async page, under its summary: which async methods it cannot list, and why. runtime-async=on is a compiler switch, written as it is.</note>
       </trans-unit>
+      <trans-unit id="AsyncLeftOut">
+        <source>The read had room for {room} of async operations, so it kept the longest: {runs, plural, one {{runs, number} run} other {{runs, number} runs}} and {awaits, plural, one {{awaits, number} await} other {{awaits, number} awaits}} shorter than {shortest} were left out{late, plural, =0 {} one {, and {late, number} more that came once that room was full} other {, and {late, number} more that came once that room was full}}. The counts and times here are those of what was kept.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪੜ੍ਹਨ ਵਿੱਚ ਐਸਿੰਕ ਆਪਰੇਸ਼ਨਾਂ ਲਈ {room} ਦੀ ਥਾਂ ਸੀ, ਇਸ ਲਈ ਸਭ ਤੋਂ ਲੰਮੇ ਰੱਖੇ ਗਏ: {shortest} ਤੋਂ ਛੋਟੇ {runs, plural, one {{runs, number} ਰਨ} other {{runs, number} ਰਨ}} ਅਤੇ {awaits, plural, one {{awaits, number} await} other {{awaits, number} await}} ਛੱਡ ਦਿੱਤੇ ਗਏ{late, plural, =0 {} one {, ਅਤੇ {late, number} ਹੋਰ ਜੋ ਉਹ ਥਾਂ ਭਰ ਜਾਣ ਤੋਂ ਬਾਅਦ ਆਇਆ} other {, ਅਤੇ {late, number} ਹੋਰ ਜੋ ਉਹ ਥਾਂ ਭਰ ਜਾਣ ਤੋਂ ਬਾਅਦ ਆਏ}}। ਇੱਥੇ ਦੀਆਂ ਗਿਣਤੀਆਂ ਅਤੇ ਸਮੇਂ ਰੱਖੇ ਗਏ ਹਿੱਸੇ ਦੇ ਹਨ।</target>
+        <note>The Profiler's Async page, under its summary, where a long recording's async operations needed more memory than the read had: {room} that memory, a size (1.2 GB); how many runs and how many awaits shorter than {shortest} (a time, "0.41 ms") it left out to keep the longest; {late} how many runs and awaits it left out whatever their length once the memory was full. Said to AI agents too, in English.</note>
+      </trans-unit>
       <trans-unit id="NoAsyncOperations">
         <source>{why, select, off {{setting} was off when this run began, so its async operations were not recorded} other {No async operations were recorded: the program awaited no task that had yet to finish, or its trace holds no task events}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{why, select, off {ਇਹ ਰਨ ਸ਼ੁਰੂ ਹੋਣ ਵੇਲੇ {setting} ਬੰਦ ਸੀ, ਇਸ ਲਈ ਇਸਦੇ ਐਸਿੰਕ ਆਪਰੇਸ਼ਨ ਰਿਕਾਰਡ ਨਹੀਂ ਹੋਏ} other {ਕੋਈ ਐਸਿੰਕ ਆਪਰੇਸ਼ਨ ਰਿਕਾਰਡ ਨਹੀਂ ਹੋਇਆ: ਪ੍ਰੋਗਰਾਮ ਨੇ ਕਿਸੇ ਅਜਿਹੇ ਟਾਸਕ ਦੀ ਉਡੀਕ ਨਹੀਂ ਕੀਤੀ ਜੋ ਅਜੇ ਪੂਰਾ ਨਾ ਹੋਇਆ ਹੋਵੇ, ਜਾਂ ਇਸਦੇ ਟ੍ਰੇਸ ਵਿੱਚ ਕੋਈ ਟਾਸਕ ਇਵੈਂਟ ਨਹੀਂ ਹੈ}}</target>
@@ -848,6 +853,11 @@
         <source>A task the runtime names no operation of: I/O's, a lock's, a runtime-async method's</source>
         <target state="translated" state-qualifier="leveraged-mt">ਅਜਿਹਾ ਟਾਸਕ ਜਿਸਦੇ ਕਿਸੇ ਆਪਰੇਸ਼ਨ ਦਾ ਨਾਮ ਰਨਟਾਈਮ ਨਹੀਂ ਦੱਸਦਾ: I/O ਦਾ, ਲੌਕ ਦਾ, ਰਨਟਾਈਮ ਐਸਿੰਕ ਮੈਥਡ ਦਾ</target>
         <note>A row of the Profiler's Async page: what an async operation awaited, a task the runtime's events name nothing of.</note>
+      </trans-unit>
+      <trans-unit id="AwaitedLeftOut">
+        <source>{operation} (runs left out)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{operation} (ਰਨ ਛੱਡੇ ਗਏ)</target>
+        <note>A row of the Profiler's Async page: what an async operation awaited, {operation} an async method as its code names it ("Shop.Orders.GetAsync"), whose runs the read left out where a long recording needed more memory than it had, timed by the awaits alone.</note>
       </trans-unit>
       <trans-unit id="AwaitedNoTask">
         <source>No task: a ValueTask's own source (a socket's, a pipe's, a channel's) or another awaitable</source>
