@@ -30,6 +30,15 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
 
 ## 2026-12-12
 
+- `Debugging.ReckoningTests`' `A_value_is_reckoned_at_its_own_type_through_its_enum_pointer_base_and_proxy`, step 2, CI
+  48968464867 (Windows report shard 3), at 1638b0270: "typeof(int*) == typeof(int) was answered: error: The expression
+  took too long to evaluate: it was stopped after 3 s". **The IDE**: the interpreter made each typeof's System.Type in
+  the program by its name, a string and Type.GetType each, then called Type's == there, five calls; on the loaded
+  runner four took 2.1 s, the debugger 1.1 s more, and the run's limit came before the fifth (the same expression took
+  1.9 s beside eight busy loops on the 4-processor Windows VM, five calls of about 0.28 s). Not the decompiler's move,
+  which the evaluation never reaches. Two typeof's compared now run nothing in the program, a typeof's Type made only
+  where something reads it, and the session keeps a pointer type's Type, which it made again at each typeof(int*), as
+  a pointer type has no identity of its own in the runtime (30c1b9ca3).
 - `AvaloniaSimulatorTests`' `An_avalonia_apps_ios_head_run_on_a_simulator_takes_its_arguments_…` (macOS report shard
   3) and `MauiSimulatorTests`' `…_stops_in_its_edited_click_handler_…` and `…_stops_in_its_page_and_its_xaml_steps_…`
   (shard 1), CI 48968464867, at 1638b0270: "The IDE was not quiet while waiting 434.9 s for the build, the install and the
