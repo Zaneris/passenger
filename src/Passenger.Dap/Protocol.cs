@@ -105,6 +105,11 @@ public abstract record SessionArguments
     /// <summary>Passenger's own: what the console says to do where the user's code was compiled optimized before the
     /// debugger came, in place of the debugger's own advice (how the program's host compiles it for debugging).</summary>
     public string? OptimizedAdvice { get; init; }
+
+    /// <summary>Passenger's own: the folder the program's builds name relative paths from (an engine's editor compiling its
+    /// project's code there): a module loaded from memory finds its symbols at a relative path its image names under it, and a
+    /// document its symbols name relative is that folder's file.</summary>
+    public string? PathsFrom { get; init; }
 }
 
 /// <summary>Passenger's own: the C# <see cref="Expression"/> the debugger evaluates in the frame of the first call of

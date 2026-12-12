@@ -30,5 +30,9 @@ public sealed class MappedSourcesTests : IDisposable
             "A document leading out of the folder it is named from was found above it, so a build's symbols could name any file of the disk");
         Assert.True(MappedSources.FileOf("./Library/PackageCache/com.example.kit/Gone.cs", assembly) is null && MappedSources.FileOf("./Library/PackageCache", assembly) is null,
             "A document no folder above its assembly holds as a file was given as one");
+        // An assembly with no file (one loaded from memory) has its documents read from the folder its build named them from.
+        Assert.True(MappedSources.FileIn("./Library/PackageCache/com.example.kit/Kit.cs", root) == source
+            && MappedSources.FileIn("../Outside.cs", Path.Combine(root, "Library")) is null && MappedSources.FileIn(source, root) is null,
+            "A document named from the folder a build named its paths from was not that folder's file, or one leading out of it or named whole was given");
     }
 }

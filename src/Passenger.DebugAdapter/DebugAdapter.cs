@@ -497,6 +497,7 @@ public sealed class DebugAdapter
         debugger.Present(arguments.Presentations ?? []);
         debugger.Carry(arguments.Carried ?? []);
         debugger.Own(arguments.Own ?? [], arguments.OwnAlone ?? false, arguments.OptimizedAdvice, arguments.OwnApart ?? []);
+        debugger.NamePathsFrom(arguments.PathsFrom);
         debugger.AllowSymbolServers(arguments.SymbolServers ?? []);
         debugger.EvaluateAtFirstCall(arguments.FirstCall);
     }

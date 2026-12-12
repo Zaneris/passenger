@@ -630,6 +630,7 @@ public sealed class DebugSession
             OwnAlone = own.Alone ? true : null,
             OwnApart = own.Apart is { Count: > 0 } apart ? apart : null,
             OptimizedAdvice = own.OptimizedAdvice?.Shown,
+            PathsFrom = own.PathsFrom,
         };
 
     /// <summary>Passenger's own adapter, started beside the app or where the program is (<see cref="AdapterStart"/>), forked

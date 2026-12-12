@@ -256,7 +256,7 @@ public partial class ManagedDebugger
                 System.Runtime.InteropServices.Marshal.ThrowExceptionForHR(corModule.TryGetSize(out uint size));
                 ICorDebugProcess process = _process ?? throw new UnreachableException("A module loaded before its process");
                 metadataReader = ModuleMetadataReader.TryLoadFromBytes(Relay.ModuleImages.Read(process, baseAddress.Value, size, out Words? why)
-                    ?? throw new DebuggerException(DebuggerWords.ImageUnread(why ?? Words.Verbatim(string.Empty))));
+                    ?? throw new DebuggerException(DebuggerWords.ImageUnread(why ?? Words.Verbatim(string.Empty))), _pathsFrom);
             }
             else
             {

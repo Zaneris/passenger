@@ -373,8 +373,10 @@ public sealed class DebugSession : IAsyncDisposable
         return this;
     }
 
+    /// <summary>Launches a program, its relative paths named from <paramref name="pathsFrom"/> where given.</summary>
     public async Task<DebugSession> LaunchAsync(string program, bool stopAtEntry, bool justMyCode, IReadOnlyList<string>? arguments = null, string console = "internalConsole",
-        IReadOnlyDictionary<string, string>? environment = null, IReadOnlyList<DapTypePresentation>? presentations = null, IReadOnlyList<string>? symbolServers = null)
+        IReadOnlyDictionary<string, string>? environment = null, IReadOnlyList<DapTypePresentation>? presentations = null, IReadOnlyList<string>? symbolServers = null,
+        string? pathsFrom = null)
     {
         await RequestAsync(DapCommands.Launch, new LaunchArguments
         {
@@ -387,6 +389,7 @@ public sealed class DebugSession : IAsyncDisposable
             StopAtEntry = stopAtEntry,
             Presentations = presentations,
             SymbolServers = symbolServers,
+            PathsFrom = pathsFrom,
         });
         return this;
     }
@@ -874,8 +877,8 @@ public static class DebugSessionChain
 
     public static async Task<DebugSession> LaunchAsync(this Task<DebugSession> chain, string program, bool stopAtEntry, bool justMyCode,
         IReadOnlyList<string>? arguments = null, string console = "internalConsole", IReadOnlyDictionary<string, string>? environment = null,
-        IReadOnlyList<DapTypePresentation>? presentations = null, IReadOnlyList<string>? symbolServers = null) =>
-        await (await chain).LaunchAsync(program, stopAtEntry, justMyCode, arguments, console, environment, presentations, symbolServers);
+        IReadOnlyList<DapTypePresentation>? presentations = null, IReadOnlyList<string>? symbolServers = null, string? pathsFrom = null) =>
+        await (await chain).LaunchAsync(program, stopAtEntry, justMyCode, arguments, console, environment, presentations, symbolServers, pathsFrom);
 
     public static async Task<DebugSession> BreakpointsAsync(this Task<DebugSession> chain) => await (await chain).BreakpointsAsync();
 
