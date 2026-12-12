@@ -1,8 +1,10 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json.Nodes;
+using System.Web;
 using Microsoft.Identity.Client;
 using Passenger.App.Containers;
+using Passenger.App.Run;
 using Passenger.Core;
 
 namespace Passenger.App.Database;
@@ -105,20 +107,7 @@ public static class AzureSignIn
     {
         try
         {
-            AuthenticationResult signed = await App.Value.AcquireTokenInteractive([ResourceManager])
-                .WithUseEmbeddedWebView(false)
-                .WithPrompt(Prompt.SelectAccount)
-                .WithSystemWebViewOptions(new SystemWebViewOptions
-                {
-                    OpenBrowserAsync = page =>
-                    {
-                        browse(page);
-                        return Task.CompletedTask;
-                    },
-                    HtmlMessageSuccess = DatabaseWords.AzureSignedInPage.Shown,
-                })
-                .ExecuteAsync(cancel);
-            return signed.Account.Username;
+            return await OnPageAsync(browse, cancel);
         }
         catch (MsalClientException unfinished) when (unfinished.ErrorCode is not (MsalError.AuthenticationCanceledError or MsalError.AccessDenied))
         {
@@ -129,6 +118,51 @@ public static class AzureSignIn
                 return Task.CompletedTask;
             }).ExecuteAsync(cancel);
             return coded.Account.Username;
+        }
+    }
+
+    /// <summary>An account signed in on Entra's page, which opens only once the address its answer comes back to takes
+    /// connections: MSAL listens there only after it has asked for the page, and a browser answering first is refused.
+    /// A page whose sign-in ended before then opens nothing.</summary>
+    private static async Task<string> OnPageAsync(Action<Uri> browse, CancellationToken cancel)
+    {
+        using CancellationTokenSource asking = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+        CancellationToken ended = asking.Token;
+        try
+        {
+            AuthenticationResult signed = await App.Value.AcquireTokenInteractive([ResourceManager])
+                .WithUseEmbeddedWebView(false)
+                .WithPrompt(Prompt.SelectAccount)
+                .WithSystemWebViewOptions(new SystemWebViewOptions
+                {
+                    OpenBrowserAsync = page =>
+                    {
+                        IdeErrors.Observe(BackgroundWork.Run(() => OpenOnceListenedAsync(page, browse, ended)));
+                        return Task.CompletedTask;
+                    },
+                    HtmlMessageSuccess = DatabaseWords.AzureSignedInPage.Shown,
+                })
+                .ExecuteAsync(cancel);
+            return signed.Account.Username;
+        }
+        finally
+        {
+            await asking.CancelAsync();
+        }
+    }
+
+    /// <summary>Opens Entra's page once something listens at the address it sends its answer back to (its redirect_uri),
+    /// at once where it names none; never once <paramref name="ended"/>.</summary>
+    private static async Task OpenOnceListenedAsync(Uri page, Action<Uri> browse, CancellationToken ended)
+    {
+        if (HttpUtility.ParseQueryString(page.Query)["redirect_uri"] is { } back && Uri.TryCreate(back, UriKind.Absolute, out Uri? answered)
+            && await BrowserLaunch.ListeningAsync(answered, ended) != true)
+        {
+            return;
+        }
+        if (!ended.IsCancellationRequested)
+        {
+            browse(page);
         }
     }
 
