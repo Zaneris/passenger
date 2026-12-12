@@ -1117,6 +1117,16 @@
         <target state="translated" state-qualifier="leveraged-mt">डिफ़ बदली गई पंक्तियों के अंदर क्या चिह्नित करता है। डिफ़ की अपनी सेटिंग्स भी इसे बदलती हैं।</target>
         <note>Settings row note: DiffHighlighting.</note>
       </trans-unit>
+      <trans-unit id="DiffSoftWrapLabel">
+        <source>Soft-wrap diffs and merges</source>
+        <target state="new">Soft-wrap diffs and merges</target>
+        <note>Settings row label: DiffSoftWrap.</note>
+      </trans-unit>
+      <trans-unit id="DiffSoftWrapNote">
+        <source>Whether a new diff or merge wraps the lines wider than its panes. A diff's or a merge's own Settings turns it for that one alone.</source>
+        <target state="new">Whether a new diff or merge wraps the lines wider than its panes. A diff's or a merge's own Settings turns it for that one alone.</target>
+        <note>Settings row note: DiffSoftWrap.</note>
+      </trans-unit>
       <trans-unit id="ChangesAtCheckoutLabel">
         <source>Uncommitted changes at a checkout</source>
         <target state="translated" state-qualifier="leveraged-mt">चेकआउट पर बिना कमिट के बदलाव</target>
@@ -1961,6 +1971,11 @@
         <source>diff highlight highlighting differences words characters lines inline changed git vcs</source>
         <target state="translated" state-qualifier="leveraged-mt">डिफ़ हाइलाइट अंतर शब्द अक्षर पंक्तियाँ बदला</target>
         <note>Settings' search: the words that find the row “Highlighting differences”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="DiffSoftWrapWords">
+        <source>diff merge soft wrap wrapping wrapped long lines conflicts git vcs</source>
+        <target state="new">diff merge soft wrap wrapping wrapped long lines conflicts git vcs</target>
+        <note>Settings' search: the words that find the row “Soft-wrap diffs and merges”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ChangesAtCheckoutWords">
         <source>checkout check out switch branch revision uncommitted changes local modifications stash shelve discard bring carry keep smart git vcs</source>

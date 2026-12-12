@@ -58,7 +58,12 @@ public sealed class MergeView : DockPanel
     private readonly TextBlock status;
     private readonly Button applyNonConflicting;
     private readonly Button resolveSimple;
+    private readonly Button settings;
     private bool following;
+
+    /// <summary>The pane the others are levelled with: the one last scrolled (<see cref="DiffLines.Leads"/>).</summary>
+    private CodeEditor leader;
+    private bool softWrap;
     private bool closed;
 
     public MergeView(MergeTexts texts, string name)
@@ -82,6 +87,7 @@ public sealed class MergeView : DockPanel
         Result.Show(result, SelectionSet.Single(0), default);
         Right = new CodeEditor { IsReadOnly = true, ReadOnlyWhy = Refusals.MergeSideReadOnly, ChangeBackgrounds = true };
         Right.Show(new TextDocument(texts.Right), SelectionSet.Single(0), default);
+        leader = Result;
         string language = Languages.Language.ForPath(name).Id;
         foreach (CodeEditor pane in (CodeEditor[])[Left, Result, Right])
         {
@@ -113,7 +119,9 @@ public sealed class MergeView : DockPanel
         meeting.Bind(PathIcon.DataProperty, meeting.GetResourceObservable(IconKeys.ApplyNonConflicts));
         applyNonConflicting = ToolButtons.Of(meeting, VcsWords.ApplyNonConflicting, ApplyNonConflicting);
         resolveSimple = ToolButtons.Of(IconKeys.Wand, VcsWords.ResolveSimple, ResolveSimpleConflicts);
-        Children.Add(DiffLines.Bar(name, Step, status, [applyNonConflicting, resolveSimple, ToolWindows.ToolBars.Rule()]));
+        settings = DiffLines.SettingsButton(ShowSettings);
+        settings.ContextMenu = SettingsMenu();
+        Children.Add(DiffLines.Bar(name, Step, status, [applyNonConflicting, resolveSimple, ToolWindows.ToolBars.Rule()], settings));
         Children.Add(sides);
 
         Left.ScrollChanged += (_, _) => Follow(Left);
@@ -171,6 +179,33 @@ public sealed class MergeView : DockPanel
     public CodeEditor Right { get; }
 
     public string ResultText => result.Snapshot.ToString();
+
+    /// <summary>Whether the three panes wrap the lines wider than they are (Soft-Wrap), in this merge alone: as Settings
+    /// starts a merge, until its Settings or the action's keys turn it.</summary>
+    public bool SoftWrap
+    {
+        get => softWrap;
+        set
+        {
+            if (value == softWrap)
+            {
+                return;
+            }
+            softWrap = value;
+            Left.SoftWrap = value;
+            Result.SoftWrap = value;
+            Right.SoftWrap = value;
+            settings.ContextMenu = SettingsMenu();
+        }
+    }
+
+    /// <summary>The toolbar's Settings, whose menu is Soft-Wrap.</summary>
+    public Button SettingsButton => settings;
+
+    private ContextMenu SettingsMenu() => DiffLines.SettingsMenu([DiffLines.SoftWrapItem(softWrap, on => SoftWrap = on)]);
+
+    /// <summary>Opens Settings' menu: whether lines wrap.</summary>
+    public void ShowSettings() => settings.ContextMenu?.Open(settings);
 
     /// <summary>Whether anything was done to the result since the window opened.</summary>
     public bool IsModified => !ReferenceEquals(result.Snapshot, started) || state.Where((r, i) => r.Left != !chunks[i].LeftChanged || r.Right != !chunks[i].RightChanged).Any();
@@ -601,6 +636,7 @@ public sealed class MergeView : DockPanel
             return;
         }
         following = true;
+        from = DiffLines.Leads(ref leader, from);
         double top = DiffLines.Top(from);
         double middle = from == Result ? top : Map(top, from == Left ? MergeSide.Left : MergeSide.Right, toResult: true);
         if (from != Result)
@@ -711,10 +747,8 @@ public sealed class MergeView : DockPanel
             {
                 continue;
             }
-            double sideTop = (chunk.Start(side) * editor.LineHeight) - editor.ScrollOffset.Y;
-            double sideBottom = sideTop + ((chunk.End(side) - chunk.Start(side)) * editor.LineHeight);
-            double resultTop = (now.Start * Result.LineHeight) - Result.ScrollOffset.Y;
-            double resultBottom = resultTop + ((now.End - now.Start) * Result.LineHeight);
+            (double sideTop, double sideBottom) = DiffLines.Span(editor, chunk.Start(side), chunk.End(side) - chunk.Start(side));
+            (double resultTop, double resultBottom) = DiffLines.Span(Result, now.Start, now.End - now.Start);
             yield return side == MergeSide.Left
                 ? new DiffBand(i, sideTop, sideBottom, resultTop, resultBottom, Kind(chunk, side))
                 : new DiffBand(i, resultTop, resultBottom, sideTop, sideBottom, Kind(chunk, side));

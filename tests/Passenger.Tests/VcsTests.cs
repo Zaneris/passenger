@@ -200,8 +200,8 @@ public sealed partial class VcsTests : IDisposable
     /// <summary>A diff's window as one flow, each step the check one test made in an instance of its own: the IDE's keys
     /// on the side that has them, Escape closing it, F4 opening the file at the caret's line from either side, the next
     /// and previous difference by the keymap, a closed diff let go by the open file it showed, an edit after the file's tab
-    /// closed saved, the sides at the editor's font size, spacing and wheel zoom, and a diff of a file no tab shows taking
-    /// Go to Declaration and typing, saved as the file's own edit.</summary>
+    /// closed saved, the sides at the editor's font size, spacing and wheel zoom, both wrapped by Soft-Wrap, and a diff of
+    /// a file no tab shows taking Go to Declaration and typing, saved as the file's own edit.</summary>
     [AvaloniaFact]
     public void A_diff_window_takes_the_IDEs_keys_opens_its_file_walks_its_changes_and_loses_no_edit()
     {
@@ -211,6 +211,7 @@ public sealed partial class VcsTests : IDisposable
         Flow.StepApart<VcsTests>("a closed diff is let go by the open file it showed", t => t.A_closed_diff_is_let_go_by_the_open_file_it_showed());
         Flow.StepApart<VcsTests>("an edit in a diffs window after the files tab closed is saved with the others and as the window closes", t => t.An_edit_in_a_diffs_window_after_the_files_tab_closed_is_saved_with_the_others_and_as_the_window_closes());
         Flow.StepApart<VcsTests>("a diffs sides take the editors font size and spacing follow a change and zoom with the wheel", t => t.A_diffs_sides_take_the_editors_font_size_and_spacing_follow_a_change_and_zoom_with_the_wheel());
+        Flow.StepApart<VcsTests>("a diffs Soft Wrap wraps both sides with each change still facing itself by its menu and the keys and stays as the tab takes another file", t => t.A_diffs_Soft_Wrap_wraps_both_sides_with_each_change_still_facing_itself_by_its_menu_and_the_keys_and_stays_as_the_tab_takes_another_file());
         Flow.StepApart<VcsTests>("go to declaration on a diffs side of a file no tab shows goes to the declaration", t => t.Go_to_Declaration_on_a_diffs_side_of_a_file_no_tab_shows_goes_to_the_declaration());
         Flow.StepApart<VcsTests>("a diffs side of a file no tab shows takes typing saved as the files own edit", t => t.A_diffs_side_of_a_file_no_tab_shows_takes_typing_saved_as_the_files_own_edit());
     }
@@ -922,6 +923,140 @@ public sealed partial class VcsTests : IDisposable
         Assert.True(file.IsModified, "A change put back from the diff left the file it edits unchanged");
         diff.Close();
         window.Close();
+    }
+
+    /// <summary>A diff with a line wider than its sides: Soft-Wrap in its Settings menu wraps both sides, neither scrolling
+    /// sideways, and scrolled from either side a change still faces itself; the Soft-Wrap action's keys turn it off again,
+    /// Settings untouched. A new diff starts as Settings' Version Control page says, an open one staying as it is, and the
+    /// Commit window's diff tab keeps its wrapping as it takes another file.</summary>
+    private void A_diffs_Soft_Wrap_wraps_both_sides_with_each_change_still_facing_itself_by_its_menu_and_the_keys_and_stays_as_the_tab_takes_another_file()
+    {
+        string wide = "    // " + string.Join(' ', Enumerable.Repeat("wrapped", 150));
+        string[] fields = [.. Enumerable.Range(0, 120).Select(i => $"    int f{i};")];
+        fields[10] = wide;
+        string shop = Path.Combine(folder, "Shop.cs");
+        string notes = Path.Combine(folder, "Notes.txt");
+        File.WriteAllText(shop, Shop());
+        string note = "note " + string.Join(' ', Enumerable.Repeat("wrapped", 40)) + "\n";
+        File.WriteAllText(notes, note + "kept\n");
+        Git("add", "-A");
+        Git("commit", "-q", "-m", "Fields");
+        fields[10] = wide + " and wider";
+        fields[100] = "    long f100;";
+        File.WriteAllText(shop, Shop());
+        File.WriteAllText(notes, note + "edited\n");
+
+        MainWindow window = Open();
+        // A diff that fits its sides, nothing scrolled: the strip follows its change under the wide line as that line wraps and unwraps.
+        IDiffHost small = Ui.Landed(window.ShowDiffAsync(notes), "Notes.txt's diff open")!;
+        DiffView few = OpenDiffs.ViewOf(small);
+        Ui.Landed(() => few.Hunks.Count == 1, "Notes.txt's change");
+        OpenDiffs.Banded(few, 1, "As a diff that fits its sides opened");
+        Ui.ChooseFromMenu(few.SettingsButton, "Soft-Wrap");
+        Wrapped(few, "Soft-Wrap chosen in a diff that fits its sides");
+        OpenDiffs.Banded(few, 1, "Wrapped with nothing scrolled, in a diff that fits its sides");
+        few.Right.Focus();
+        Ui.Run(OpenDiffs.KeysOf(small), AppActions.SoftWrap);
+        Ui.Settle();
+        OpenDiffs.Banded(few, 1, "Unwrapped again with nothing scrolled, in a diff that fits its sides");
+        small.Close();
+
+        IDiffHost diff = Ui.Landed(window.ShowDiffAsync(shop), "the diff open")!;
+        DiffView view = OpenDiffs.ViewOf(diff);
+        Ui.Landed(() => view.Hunks.Count == 2, "Shop.cs's two changes");
+        Assert.True(!view.SoftWrap && Unwrapped(view.Left) && Unwrapped(view.Right) && Sideways(view.Right), $"A diff opened with Soft-Wrap off in Settings is {Rows(view)}");
+
+        Ui.ChooseFromMenu(view.SettingsButton, "Soft-Wrap");
+        Wrapped(view, "Soft-Wrap chosen in the diff's Settings menu");
+        Faces(view, 0, "with nothing scrolled");
+        OpenDiffs.Banded(view, 2, "Wrapped with nothing scrolled");
+        view.Right.ScrollTo(new Vector(0, view.Right.HeightOf(view.Hunks[1].NewStart - 5)));
+        Ui.Settle();
+        Faces(view, 1, "with the right side scrolled to it");
+        view.Left.ScrollTo(new Vector(0, view.Left.HeightOf(view.Hunks[1].OldStart - 8)));
+        Ui.Settle();
+        Faces(view, 1, "with the left side scrolled to it");
+        view.Right.ScrollTo(default);
+        Ui.Settle();
+
+        view.Right.Focus();
+        Ui.Run(OpenDiffs.KeysOf(diff), AppActions.SoftWrap);
+        Ui.Settle();
+        OpenDiffs.Banded(view, 2, "Unwrapped by the Soft-Wrap action's keys with nothing scrolled");
+        Assert.True(!view.SoftWrap && Unwrapped(view.Left) && Unwrapped(view.Right) && Sideways(view.Right), $"After the Soft-Wrap action's keys in a wrapped diff it is {Rows(view)}");
+        Assert.False(window.Settings.DiffSoftWrap, "A diff's own Soft-Wrap changed Settings' choice for new diffs");
+        diff.Close();
+
+        // A new diff starts as Settings says; one already open stays as it is.
+        window.ApplySettings(window.Settings with { DiffSoftWrap = true });
+        diff = Ui.Landed(window.ShowDiffAsync(shop), "the diff open again")!;
+        view = OpenDiffs.ViewOf(diff);
+        Wrapped(view, "Soft-wrap diffs and merges on in Settings as the diff opened");
+        OpenDiffs.Banded(view, 2, "In a diff opened wrapped by Settings");
+        window.ApplySettings(window.Settings with { DiffSoftWrap = false, OpenDiffsIn = Passenger.App.Settings.DiffPlace.Tab });
+        Wrapped(view, "Settings' choice turned off while the diff was open");
+        diff.Close();
+
+        // The Commit window's tab, wrapped by its menu, stays wrapped as it takes the next file chosen there.
+        window.Perform(AppActions.ShowCommit);
+        ListBox changes = Find(window.CommitView, window.CommitView.Rows);
+        Ui.Landed(() => window.CommitView.Rows.OfType<CommitRow>().Count() == 2, "both files listed as changed");
+        Ui.Click(Ui.Row(changes, window.CommitView.Rows.OfType<CommitRow>().First(r => r.Change.Name == "Shop.cs")));
+        Ui.Press(window, "ENTER");
+        diff = OpenDiffs.Landed(window, "the Commit window's diff of Shop.cs");
+        view = OpenDiffs.ViewOf(diff);
+        Assert.False(view.SoftWrap, "The Commit window's diff opened wrapped with Soft-Wrap off in Settings");
+        Ui.ChooseFromMenu(view.SettingsButton, "Soft-Wrap");
+        Ui.DoubleClick(Ui.Row(changes, window.CommitView.Rows.OfType<CommitRow>().First(r => r.Change.Name == "Notes.txt")));
+        Ui.Landed(() => diff.Shown.Path == notes && diff.View is { Hunks.Count: > 0 }, "Notes.txt's diff taken by the tab that follows the Commit window");
+        Wrapped(OpenDiffs.ViewOf(diff), "the wrapped tab taking Notes.txt");
+
+        // Split, both groups' views of the tab wrap, and Soft-Wrap turned in one turns the other.
+        Assert.True(window.Perform(AppActions.SplitRight), $"The diff's tab did not split: {window.Status}");
+        Ui.Settle();
+        DiffView[] both = [.. window.EditorArea.Groups.Select(g => g.Diff).OfType<DiffView>()];
+        Assert.True(both.Length == 2 && both.All(v => v.SoftWrap && v.Left.SoftWrap && v.Right.SoftWrap),
+            $"The wrapped diff tab split into {both.Length} views, wrapping: {string.Join(", ", both.Select(v => v.SoftWrap && v.Left.SoftWrap && v.Right.SoftWrap))}, where both groups wrap as the tab does");
+        Ui.ChooseFromMenu(both[1].SettingsButton, "Soft-Wrap");
+        Ui.Settle();
+        Assert.True(both.All(v => !v.SoftWrap && !v.Left.SoftWrap && !v.Right.SoftWrap),
+            $"Soft-Wrap turned off in one group of the split diff tab left the views wrapping: {string.Join(", ", both.Select(v => v.SoftWrap))}");
+        diff.Close();
+        window.Close();
+
+        string Shop() => "class Shop\n{\n" + string.Join('\n', fields) + "\n}\n";
+
+        static bool Unwrapped(CodeEditor side) => !side.SoftWrap && side.RowsShown == side.Document.Snapshot.LineCount;
+
+        static string Rows(DiffView view) => string.Join(", ", new[] { view.Left, view.Right }.Select(s =>
+            $"{s.RowsShown} rows for {s.Document.Snapshot.LineCount} lines{(s.SoftWrap ? ", wrapping" : string.Empty)}{(Sideways(s) ? ", scrolling sideways" : string.Empty)}"));
+
+        // Whether a side scrolls sideways, tried and put back.
+        static bool Sideways(CodeEditor side)
+        {
+            Vector was = side.ScrollOffset;
+            side.ScrollTo(new Vector(400, was.Y));
+            bool moved = side.ScrollOffset.X > 0;
+            side.ScrollTo(was);
+            return moved;
+        }
+
+        static void Wrapped(DiffView view, string after)
+        {
+            Ui.Settle();
+            Assert.True(view.SoftWrap && new[] { view.Left, view.Right }.All(s => s.SoftWrap && s.RowsShown > s.Document.Snapshot.LineCount && !Sideways(s)),
+                $"After {after} the diff's sides are {Rows(view)}, where each wraps its wide line and none scrolls sideways");
+        }
+
+        // A change's first line stands at one height on both sides, in sight.
+        static void Faces(DiffView view, int change, string when)
+        {
+            DiffHunk hunk = view.Hunks[change];
+            double left = view.Left.HeightOf(hunk.OldStart) - view.Left.ScrollOffset.Y;
+            double right = view.Right.HeightOf(hunk.NewStart) - view.Right.ScrollOffset.Y;
+            Assert.True(Math.Abs(left - right) < 1 && left >= 0 && left < view.Left.Bounds.Height,
+                $"Wrapped, {when}, change {change + 1} begins {left:0.#} down the left side and {right:0.#} down the right, of {view.Left.Bounds.Height:0.#}, so its lines no longer face each other");
+        }
     }
 
     /// <summary>A diff reads as the editor does: both sides open at the editor's font size and line spacing, follow a change

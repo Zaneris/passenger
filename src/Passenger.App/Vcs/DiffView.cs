@@ -52,6 +52,10 @@ public sealed class DiffView : DockPanel, IOwnKeys
     private int wording;
     private int separating;
     private bool following;
+
+    /// <summary>The side the other is levelled with: the one last scrolled (<see cref="DiffLines.Leads"/>).</summary>
+    private CodeEditor leader;
+    private bool softWrap;
     private string? separators;
     private string? note;
 
@@ -79,6 +83,7 @@ public sealed class DiffView : DockPanel, IOwnKeys
         Left.Show(head, SelectionSet.Single(0), default);
         Right = new CodeEditor { IsReadOnly = !editable, ChangeBackgrounds = true };
         Right.Show(mine, SelectionSet.Single(0), default);
+        leader = Right;
         DiffSigns.Give(Left);
         DiffSigns.Give(Right);
         named = (titles?.Left ?? Core.Words.Verbatim("HEAD"), titles?.Right ?? (editable ? VcsWords.YourVersion : VcsWords.YourVersionReadOnly));
@@ -116,7 +121,7 @@ public sealed class DiffView : DockPanel, IOwnKeys
         sides.Children.Add(rightNone);
 
         count = new TextBlock();
-        settings = ToolButtons.Of(AppActions.DiffSettings, IconKeys.Settings, VcsWords.DiffSettingsTip, _ => ShowSettings());
+        settings = DiffLines.SettingsButton(ShowSettings);
         settings.ContextMenu = SettingsMenu();
         Button jump = ToolButtons.Of(IconKeys.Edit, ActionTips.Named(ActionTitles.DiffJumpToSource, KeyWords.Of(ListKeys.SourceKey)), AskForSource);
         jump.Name = AppActions.DiffJumpToSource;
@@ -128,8 +133,8 @@ public sealed class DiffView : DockPanel, IOwnKeys
         Left.GotFocus += (_, _) => FollowFind(Left, opened: false);
         Right.GotFocus += (_, _) => FollowFind(Right, opened: false);
 
-        Left.ScrollChanged += (_, _) => Follow(Left, Right, toLeft: false);
-        Right.ScrollChanged += (_, _) => Follow(Right, Left, toLeft: true);
+        Left.ScrollChanged += (_, _) => Follow(Left);
+        Right.ScrollChanged += (_, _) => Follow(Right);
         rediff = new Debounce(RediffDelay, CompareAsync);
         mine.Changed += OnMineChanged;
         // Out of its window, the diff lets go of the file's text, which may outlive it by far, and drops a late comparison.
@@ -152,8 +157,8 @@ public sealed class DiffView : DockPanel, IOwnKeys
                 return;
             }
             away = null;
-            Left.Show(head, left.Left, left.LeftScroll);
-            Right.Show(mine, left.Right, left.RightScroll);
+            Left.Show(head, left.Left, left.LeftScroll, softWrap);
+            Right.Show(mine, left.Right, left.RightScroll, softWrap);
             mine.Changed += OnMineChanged;
             Show(shown);
             IdeErrors.Observe(CompareAsync());
@@ -321,15 +326,14 @@ public sealed class DiffView : DockPanel, IOwnKeys
             return;
         }
         double line = Right.LineHeight;
-        double scrolled = Right.ScrollOffset.Y;
-        int index = line > 0 ? Sorted.FirstAtOrAfter(Hunks, static h => h.NewStart, (int)(scrolled / line)) : Hunks.Count;
+        int index = line > 0 ? Sorted.FirstAtOrAfter(Hunks, static h => h.NewStart, (int)DiffLines.Top(Right)) : Hunks.Count;
         int used = 0;
         settingHunkBoxes = true;
         try
         {
             for (; index < Hunks.Count && index < hunksTaken.Length; index++)
             {
-                double top = (Hunks[index].NewStart * line) - scrolled;
+                double top = Right.HeightOf(Hunks[index].NewStart) - Right.ScrollOffset.Y;
                 if (top >= hunkBoxes.Bounds.Height)
                 {
                     break;
@@ -545,10 +549,32 @@ public sealed class DiffView : DockPanel, IOwnKeys
     /// <summary>The person chose another way to highlight differences, which the next diff opens with.</summary>
     public event EventHandler<DiffHighlighting>? HighlightingChanged;
 
+    /// <summary>Whether both sides wrap the lines wider than they are (Soft-Wrap), in this diff alone: as Settings starts a
+    /// diff, until its Settings or the action's keys turn it.</summary>
+    public bool SoftWrap
+    {
+        get => softWrap;
+        set
+        {
+            if (value == softWrap)
+            {
+                return;
+            }
+            softWrap = value;
+            Left.SoftWrap = value;
+            Right.SoftWrap = value;
+            settings.ContextMenu = SettingsMenu();
+            SoftWrapChanged?.Invoke(this, value);
+        }
+    }
+
+    /// <summary>Soft-Wrap turned, which whoever shows the diff keeps for the views it makes after.</summary>
+    public event EventHandler<bool>? SoftWrapChanged;
+
     /// <summary>The words marked inside each side's changed lines, once worked out.</summary>
     public InlineChanges Words => new(Left.InlineChanges, Right.InlineChanges);
 
-    /// <summary>The toolbar's Settings, whose menu is Highlighting Differences.</summary>
+    /// <summary>The toolbar's Settings, whose menu is Highlighting Differences and Soft-Wrap.</summary>
     public Button SettingsButton => settings;
 
     /// <summary>The differences as they stand.</summary>
@@ -819,7 +845,7 @@ public sealed class DiffView : DockPanel, IOwnKeys
         [(DiffHighlighting.Lines, VcsWords.HighlightLines), (DiffHighlighting.Words, VcsWords.HighlightWordsWay), (DiffHighlighting.Characters, VcsWords.HighlightCharacters),
             (DiffHighlighting.None, VcsWords.HighlightNone)];
 
-    /// <summary>The diff's settings: Highlighting Differences, the way in use ticked.</summary>
+    /// <summary>The diff's settings: Highlighting Differences, the way in use ticked, and Soft-Wrap under it.</summary>
     private ContextMenu SettingsMenu()
     {
         List<Control> items = [ToolWindows.ListMenus.Heading(VcsWords.HighlightingDifferences)];
@@ -827,15 +853,17 @@ public sealed class DiffView : DockPanel, IOwnKeys
         {
             items.Add(MenuChoice.Of(title, way == highlighting, () => Highlighting = way));
         }
-        return new ContextMenu { ItemsSource = items, Placement = PlacementMode.BottomEdgeAlignedRight };
+        items.Add(new Separator());
+        items.Add(DiffLines.SoftWrapItem(softWrap, on => SoftWrap = on));
+        return DiffLines.SettingsMenu(items);
     }
 
-    /// <summary>Opens Settings' menu, how differences are highlighted.</summary>
+    /// <summary>Opens Settings' menu: how differences are highlighted, and whether lines wrap.</summary>
     public void ShowSettings() => settings.ContextMenu?.Open(settings);
 
-    /// <summary>Scrolls one side to stand level with the other: the line at the top of one maps through the
+    /// <summary>Scrolls one side to stand level with the other: the line at the top of the one leading maps through the
     /// differences above it to the other's.</summary>
-    private void Follow(CodeEditor from, CodeEditor to, bool toLeft)
+    private void Follow(CodeEditor from)
     {
         bands.Refresh();
         PlaceHunkBoxes();
@@ -844,7 +872,9 @@ public sealed class DiffView : DockPanel, IOwnKeys
             return;
         }
         following = true;
-        DiffLines.ScrollTo(to, MapLine(DiffLines.Top(from), toLeft), from);
+        CodeEditor source = DiffLines.Leads(ref leader, from);
+        bool toLeft = source == Right;
+        DiffLines.ScrollTo(toLeft ? Left : Right, MapLine(DiffLines.Top(source), toLeft), source);
         following = false;
     }
 
@@ -865,10 +895,10 @@ public sealed class DiffView : DockPanel, IOwnKeys
         for (int i = 0; i < Hunks.Count; i++)
         {
             DiffHunk hunk = Hunks[i];
-            double leftTop = (hunk.OldStart * Left.LineHeight) - Left.ScrollOffset.Y;
-            double rightTop = (hunk.NewStart * Right.LineHeight) - Right.ScrollOffset.Y;
+            (double leftTop, double leftBottom) = DiffLines.Span(Left, hunk.OldStart, hunk.OldCount);
+            (double rightTop, double rightBottom) = DiffLines.Span(Right, hunk.NewStart, hunk.NewCount);
             ChangeMarkKind kind = hunk.OldCount == 0 ? ChangeMarkKind.Added : hunk.NewCount == 0 ? ChangeMarkKind.Deleted : ChangeMarkKind.Modified;
-            yield return new DiffBand(i, leftTop, leftTop + (hunk.OldCount * Left.LineHeight), rightTop, rightTop + (hunk.NewCount * Right.LineHeight), kind);
+            yield return new DiffBand(i, leftTop, leftBottom, rightTop, rightBottom, kind);
         }
     }
 }

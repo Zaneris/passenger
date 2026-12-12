@@ -2809,6 +2809,22 @@ public static class OpenDiffs
     public static TopLevel KeysOf(Passenger.App.Vcs.IDiffHost diff) => TopLevel.GetTopLevel(ViewOf(diff))
         ?? throw new Xunit.Sdk.XunitException($"The diff \"{diff.Shown.Title}\" is in no window, so no key can reach it");
 
+    /// <summary>Fails unless the strips between a diff's or a merge's panes have their buttons where the first
+    /// <paramref name="changes"/> changes' lines stand now: each button placed beside a change, and each change whose icon
+    /// is whole in its strip with its button, so a strip left as it was <paramref name="when"/> the rows moved is caught.</summary>
+    public static void Banded(Control view, int changes, string when)
+    {
+        foreach (Passenger.App.Vcs.DiffStrip strip in Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(view).OfType<Passenger.App.Vcs.DiffStrip>())
+        {
+            double[] placed = [.. Avalonia.VisualTree.VisualExtensions.GetVisualChildren(strip).OfType<Button>().Where(b => b.IsVisible).Select(b => b.Bounds.Center.Y)];
+            Rect[] icons = [.. Enumerable.Range(0, changes).SelectMany(i => new[] { strip.Icon(i, false), strip.Icon(i, true) }).OfType<Rect>()];
+            string Said(IEnumerable<double> heights) => string.Join(", ", heights.Order().Select(y => y.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)));
+            Assert.True(placed.All(y => icons.Any(i => Math.Abs(i.Center.Y - y) < 1))
+                && icons.Where(i => i.Top >= 0 && i.Bottom <= strip.Bounds.Height).All(i => placed.Any(y => Math.Abs(i.Center.Y - y) < 1)),
+                $"{when}, a strip {strip.Bounds.Height:0.#} high has its buttons {Said(placed)} down it where its changes' lines now stand {Said(icons.Select(i => i.Center.Y))} down, so its bands and buttons were left where the lines were");
+        }
+    }
+
     /// <summary>Its title as the person reads it: its window's, or its tab's.</summary>
     public static string TitleOf(Passenger.App.Vcs.IDiffHost diff) => diff switch
     {

@@ -6,12 +6,16 @@ namespace Passenger.App.Vcs;
 /// <summary>A diff in a tab of the editors, titled as its window would be: its document holds no text
 /// (<see cref="OpenDocument.Diff"/>), so it is never its file's tab, and each group showing it makes its own view. It holds
 /// open the file its right side edits, and closes with that file's last tab or once the file closes for good. Asked again,
-/// it takes what the diff is now. One the Commit window opened follows the file chosen there (<see cref="Follows"/>).</summary>
+/// it takes what the diff is now. One the Commit window opened follows the file chosen there (<see cref="Follows"/>).
+/// Soft-Wrap is the tab's: every view it makes wraps as its first did, or as the person last turned it in one.</summary>
 public sealed class DiffTab : IDiffHost
 {
     private readonly EditorArea editors;
     private readonly Action<DiffView, IDiffHost> wire;
     private IDisposable? hold;
+
+    /// <summary>Whether the tab's views wrap their lines, null until it has made one.</summary>
+    private bool? wraps;
 
     /// <param name="wire">What the window hangs on each view made (Jump to Source).</param>
     /// <param name="follows">Whether it follows the file chosen in the Commit window, until it is kept.</param>
@@ -46,9 +50,24 @@ public sealed class DiffTab : IDiffHost
         view.ArriveAt = Arriving;
         Arriving = 0;
         wire(view, this);
+        view.SoftWrap = wraps ??= view.SoftWrap;
+        view.SoftWrapChanged += (_, on) => Wrap(on);
         view.Right.SelectionChanged += (_, _) => Caret = view.Right.Selections.Primary.Caret;
         view.Edited += (_, _) => Keep();
         return view;
+    }
+
+    /// <summary>Soft-Wrap turned in one of the tab's views: every group showing the tab wraps alike, and the views made after.</summary>
+    private void Wrap(bool on)
+    {
+        wraps = on;
+        foreach (Editors.EditorGroup group in editors.Groups)
+        {
+            if (group.Active == Document && group.Diff is { } view)
+            {
+                view.SoftWrap = on;
+            }
+        }
     }
 
     /// <summary>Whether it follows the file chosen in the Commit window, taking that file's diff in place of its own as the

@@ -58,11 +58,35 @@ public static class DiffLines
     }
 
     /// <summary>The line at the top of a pane, fractional, from zero.</summary>
-    public static double Top(CodeEditor pane) => pane.ScrollOffset.Y / pane.LineHeight;
+    public static double Top(CodeEditor pane) => pane.LineAtHeight(pane.ScrollOffset.Y);
 
     /// <summary>Scrolls a pane so that a line (fractional) stands at its top, across as far as another pane is.</summary>
     public static void ScrollTo(CodeEditor pane, double line, CodeEditor across) =>
-        pane.ScrollTo(new Vector(across.ScrollOffset.X, line * pane.LineHeight));
+        pane.ScrollTo(new Vector(across.ScrollOffset.X, pane.HeightOf(line)));
+
+    /// <summary>Where a change's lines stand in a pane's view: its first line's top and its last's bottom, a wrapped line
+    /// as tall as its rows.</summary>
+    public static (double Top, double Bottom) Span(CodeEditor pane, int start, int count)
+    {
+        double scrolled = pane.ScrollOffset.Y;
+        return (pane.HeightOf(start) - scrolled, pane.HeightOf(start + count) - scrolled);
+    }
+
+    /// <summary>The pane the others are levelled with as <paramref name="from"/> tells of a scroll: itself, leading from
+    /// then on, where it was scrolled; the one leading already where only its rows moved under it (wraps landed, a new
+    /// width), so rows landing in one pane never pull the others.</summary>
+    public static CodeEditor Leads(ref CodeEditor leader, CodeEditor from) => from.RowsMoved ? leader : leader = from;
+
+    /// <summary>Soft-Wrap in a diff's or a merge's Settings menu, ticked while its panes wrap, with the action's keys.</summary>
+    public static MenuItem SoftWrapItem(bool on, Action<bool> turn) =>
+        ListMenus.Toggle(ActionTitles.SoftWrap, on, turn, action: AppActions.SoftWrap);
+
+    /// <summary>A diff's or a merge's Settings button, the action's own (<see cref="AppActions.DiffSettings"/>), which opens
+    /// its menu under it.</summary>
+    public static Button SettingsButton(Action show) => ToolButtons.Of(AppActions.DiffSettings, IconKeys.Settings, VcsWords.DiffSettingsTip, _ => show());
+
+    /// <summary>A Settings button's menu of <paramref name="items"/>, opening under the button's right end.</summary>
+    public static ContextMenu SettingsMenu(IEnumerable<Control> items) => new() { ItemsSource = items.ToArray(), Placement = PlacementMode.BottomEdgeAlignedRight };
 
     /// <summary>Next Difference's keys: F7, and F8 too off the Mac, as Rider's Visual Studio keymap binds them; Previous
     /// Difference's are each with Shift held.</summary>
