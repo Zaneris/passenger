@@ -204,8 +204,7 @@ public static class AppActions
     // The open folder trusted, so its code runs: no key of Rider's.
     public const string TrustFolder = "app.trustFolder";
 
-    // The .NET SDK installed into the person's own folder, and put on their shell's PATH: no key of Rider's.
-    public const string InstallDotnetSdk = "app.dotnet.install";
+    // The .NET found where no PATH names it put on the person's shell's PATH: no key of Rider's.
     public const string AddDotnetToPath = "app.dotnet.addToPath";
 
     // The passenger-ide command on macOS, linked in ~/.local/bin and taken away again: no keys of Rider's.

@@ -12,10 +12,6 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="DownloadPage" xml:space="preserve">
-    <value>Download Page</value>
-    <comment>A link of the banner over the window saying what .NET the machine or folder lacks: the download page of the .NET SDK it wants.</comment>
-  </data>
   <data name="DownloadForAppleSilicon" xml:space="preserve">
     <value>Download Passenger for Apple Silicon</value>
     <comment>A link of the banner over the window on a Mac whose system translates Passenger, which loads none of the machine's own SDKs: the Passenger built for Apple Silicon.</comment>
@@ -27,86 +23,6 @@
   <data name="OpenGlobalJson" xml:space="preserve">
     <value>Open global.json</value>
     <comment>A link of the banner over the window where the folder's global.json chose the SDK it lacks: opens global.json at its version.</comment>
-  </data>
-  <data name="AskingWhichSdk" xml:space="preserve">
-    <value>Asking Microsoft which .NET SDK to install</value>
-    <comment>Install .NET SDK's work while it reads Microsoft's metadata for the SDK that mends what the folder or machine lacks.</comment>
-  </data>
-  <data name="NoSdkInstalledWhy" xml:space="preserve">
-    <value>No .NET SDK was installed: {why}</value>
-    <comment>What Install .NET SDK came to where Microsoft's metadata named no SDK to install: why.</comment>
-  </data>
-  <data name="NoSdkInstalledStopped" xml:space="preserve">
-    <value>No .NET SDK was installed: stopped</value>
-    <comment>What Install .NET SDK came to where it was stopped before it chose an SDK.</comment>
-  </data>
-  <data name="NoSdkInstalled" xml:space="preserve">
-    <value>No .NET SDK was installed</value>
-    <comment>What Install .NET SDK came to where the person said no to its question.</comment>
-  </data>
-  <data name="AlsoAddToPath" xml:space="preserve">
-    <value>Also add it to your shell's PATH: Passenger {change}</value>
-    <comment>The check box under Install .NET SDK's question that also puts the SDK on the shell's PATH; {change} says the change (adds a line to the end of ~/.zprofile).</comment>
-  </data>
-  <data name="AskingToInstallSdk" xml:space="preserve">
-    <value>Asking to install the .NET SDK {version}</value>
-    <comment>Install .NET SDK's work while its question waits for the person.</comment>
-  </data>
-  <data name="InstallSdkAsked" xml:space="preserve">
-    <value>Install the .NET SDK {version}?</value>
-    <comment>The title of Install .NET SDK's question.</comment>
-  </data>
-  <data name="InstallSdkSays" xml:space="preserve">
-    <value>Passenger downloads the .NET SDK {version}{withRuntime, select, true { (with the .NET runtime {runtime})} other {}}{sized, select, true {, {size},} other {}} from Microsoft ({host}), checks it against the SHA-512 Microsoft publishes, and installs it into {folder}, for you alone: no administrator rights are needed. Passenger, its terminal and the programs it starts use it at once{replacing, select, true { in place of the one in {found}} other {}}.</value>
-    <comment>Install .NET SDK's question: the SDK, the runtime it carries (withRuntime true) and its download's size (sized true), the host it comes from, the folder it goes into, and the installation it takes the place of (replacing true, {found} its folder).</comment>
-  </data>
-  <data name="Install" xml:space="preserve">
-    <value>Install</value>
-    <comment>The answer of Install .NET SDK's question that installs the SDK.</comment>
-  </data>
-  <data name="DontInstall" xml:space="preserve">
-    <value>Don't Install</value>
-    <comment>The answer of an agent's question to install a .NET SDK that installs nothing.</comment>
-  </data>
-  <data name="SdkNotInstalledStopped" xml:space="preserve">
-    <value>The .NET SDK {version} was not installed: stopped, nothing of it left</value>
-    <comment>What Install .NET SDK came to where it was stopped while it downloaded or installed the SDK.</comment>
-  </data>
-  <data name="SdkInstalled" xml:space="preserve">
-    <value>The .NET SDK {version} is installed in {folder}: Passenger uses it now</value>
-    <comment>What Install .NET SDK came to.</comment>
-  </data>
-  <data name="SdkInstalledOnPath" xml:space="preserve">
-    <value>The .NET SDK {version} is installed in {folder}: Passenger uses it now; {path}</value>
-    <comment>What Install .NET SDK came to where it also put the SDK on the shell's PATH: {path} says how (~/.zprofile puts it on the PATH of shells started from now on).</comment>
-  </data>
-  <data name="AnAgent" xml:space="preserve">
-    <value>an agent</value>
-    <comment>An agent connected through Passenger's MCP server whose name is not known, as a question names it.</comment>
-  </data>
-  <data name="AgentInstallAsked" xml:space="preserve">
-    <value>Let {agent} install the .NET SDK {version}?</value>
-    <comment>The title of an agent's question to install a .NET SDK, put to the person at the window.</comment>
-  </data>
-  <data name="AgentInstallSays" xml:space="preserve">
-    <value>{agent}, connected through Passenger's MCP server, asks to install it. {text}</value>
-    <comment>An agent's question to install a .NET SDK: who asks, then Install .NET SDK's question's words.</comment>
-  </data>
-  <data name="WaitingToAllowInstall" xml:space="preserve">
-    <value>Waiting for the person to allow installing the .NET SDK {version}</value>
-    <comment>Install .NET SDK's work while an agent's question waits for the person.</comment>
-  </data>
-  <data name="WaitsToInstall" xml:space="preserve">
-    <value>{agent} waits for you: install the .NET SDK {version}?</value>
-    <comment>The status bar while an agent's question to install a .NET SDK waits for the person; {agent} is the agent's name, or An agent, at the sentence's start.</comment>
-  </data>
-  <data name="InstallNotAllowed" xml:space="preserve">
-    <value>The person did not allow installing the .NET SDK {version}, so nothing was installed</value>
-    <comment>What an agent's Install .NET SDK came to where the person said no.</comment>
-  </data>
-  <data name="InstallUnanswered" xml:space="preserve">
-    <value>Nobody at the window answered within {limit} whether to install the .NET SDK {version}, so nothing was installed</value>
-    <comment>What an agent's Install .NET SDK came to where nobody answered its question in time.</comment>
   </data>
   <data name="AskingToAddToPath" xml:space="preserve">
     <value>Asking to add .NET to your shell's PATH</value>

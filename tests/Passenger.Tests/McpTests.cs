@@ -340,8 +340,8 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
             && l.Contains($"\"method\":\"{Passenger.Lsp.LspMethods.DidChangeWatchedFiles}\"", StringComparison.Ordinal) && l.Contains(file + "\"", StringComparison.Ordinal));
     }
 
-    /// <summary>A project whose global.json asks for a .NET SDK that is not installed: workspace says so and how the person
-    /// mends it, and run refuses in the same words rather than finding no executable project.</summary>
+    /// <summary>A project whose global.json asks for a .NET SDK that is not installed: workspace names it as the window's
+    /// banner does, offering no install, and run refuses in the same words rather than finding no executable project.</summary>
     private async Task An_agent_where_global_json_asks_for_an_SDK_not_installed_hears_so_from_workspace_and_run()
     {
         string folder = PathNames.Canonical(TestFolders.Create("mcp-no-sdk-"));
@@ -353,7 +353,7 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
         string lacking = Refusals.SdkAskedNotInstalled(MissingSdkTests.PinnedVersion, "global.json").English;
         JsonElement workspace = await Call(client, McpTools.Workspace);
         Assert.True(workspace.TryGetProperty("sdkMissing", out JsonElement missing)
-            && missing.GetString() == $"{lacking}. This Passenger, an agent's own, installs nothing: the person installs it with Install .NET SDK in the banner over their Passenger's window",
+            && missing.GetString() == lacking,
             $"workspace, where global.json asks for an SDK not installed, answered: {workspace}");
         CallToolResult run = await Result(client, McpTools.Run);
         Assert.True(run.IsError == true && Text(run).Contains(lacking, StringComparison.Ordinal), $"run without the SDK answered: {Text(run)}");
@@ -2587,8 +2587,7 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
         Assert.True(unknown.IsError == true && Text(unknown).Contains("No action is called app.no.such: ide_actions lists them", StringComparison.Ordinal),
             $"ide_action of an action there is not answered: {Text(unknown)}");
 
-        foreach ((string action, string why) in ((string, string)[])[(AppActions.InstallDotnetSdk, Refusals.AgentInstalls.English),
-            (AppActions.AddDotnetToPath, Refusals.AgentChangesPath.English), (AppActions.InstallWorkloads, Refusals.AgentInstallsMobile.English),
+        foreach ((string action, string why) in ((string, string)[])[(AppActions.AddDotnetToPath, Refusals.AgentChangesPath.English), (AppActions.InstallWorkloads, Refusals.AgentInstallsMobile.English),
             (AppActions.InstallAndroidDependencies, Refusals.AgentInstallsMobile.English), (AppActions.RestartToUpdate, Refusals.RestartIsThePersons.English),
             (AppActions.AddCommand, Refusals.CommandIsThePersons.English), (AppActions.RemoveCommand, Refusals.CommandIsThePersons.English),
             (AppActions.CloseSolution, Refusals.CloseSolutionIsThePersons.English), (AppActions.ReportProblem, Refusals.ReportIsThePersons.English)])

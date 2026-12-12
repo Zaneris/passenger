@@ -1288,10 +1288,6 @@
     <value>{building}: publish once it has ended</value>
     <comment>Why a publish does not start now: a build runs ({building}).</comment>
   </data>
-  <data name="GodotTemplatesDownload" xml:space="preserve">
-    <value>Godot's download of them</value>
-    <comment>The Godot export dialog's link to Godot's export templates' download.</comment>
-  </data>
   <data name="ExportButton" xml:space="preserve">
     <value>Export</value>
     <comment>The Godot export dialog's button.</comment>

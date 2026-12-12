@@ -33,10 +33,10 @@ public enum DotnetLack
     OffPath,
 }
 
-/// <summary>What .NET the machine (<see cref="DotnetMachine"/>) or the folder open lacks and the SDK that mends it: none
-/// at all, a runtime alone, the SDK its global.json asks for, an SDK older than a project's framework; lacking nothing,
-/// whether the SDK was found where the shell's PATH does not reach. Made from what was read off the UI thread.</summary>
-public sealed partial record DotnetWant(DotnetLack Lack, SdkWanted? Install)
+/// <summary>What .NET the machine (<see cref="DotnetMachine"/>) or the folder open lacks: none at all, a runtime alone,
+/// the SDK its global.json asks for, an SDK older than a project's framework; lacking nothing, whether the SDK was found
+/// where the shell's PATH does not reach. Made from what was read off the UI thread.</summary>
+public sealed partial record DotnetWant(DotnetLack Lack)
 {
     /// <summary>The installation found (its folder), where there is one.</summary>
     public string? Root { get; init; }
@@ -62,17 +62,10 @@ public sealed partial record DotnetWant(DotnetLack Lack, SdkWanted? Install)
     /// null where there is no SDK at all.</summary>
     public string? SystemsOwn { get; init; }
 
-    /// <summary>Whether the machine was read by an x64 Passenger the system translates (<see cref="DotnetMachine.Translated"/>),
-    /// for which Install .NET SDK installs nothing: the SDK it installs is the system's own processor's, which it cannot load.</summary>
-    public bool Translated { get; init; }
-
-    /// <summary>The SDK Install .NET SDK installs to mend the want: <see cref="Install"/>, but none where <see cref="Translated"/>.</summary>
-    public SdkWanted? Installs => Translated ? null : Install;
-
     /// <summary>The global.json the want names, where it names one: the one that chose the SDK, or that asks for one missing.</summary>
     public string? GlobalJson => ChosenBy?.Path ?? Missing?.GlobalJson;
 
-    public static readonly DotnetWant Nothing = new(DotnetLack.None, null);
+    public static readonly DotnetWant Nothing = new(DotnetLack.None);
 
     /// <summary>Whether the folder's projects have no SDK at all to load, build and run them with, so what needs one refuses.</summary>
     public bool NoSdkAtAll => Lack is DotnetLack.NoDotnet or DotnetLack.RuntimeOnly or DotnetLack.OtherProcessor or DotnetLack.GlobalJsonSdk or DotnetLack.NoSdk;
@@ -80,19 +73,19 @@ public sealed partial record DotnetWant(DotnetLack Lack, SdkWanted? Install)
     /// <summary>The want of the machine and the folder: the machine's first (for a Passenger the system translates, no SDK
     /// at all, or an SDK of the system's own processor alone, is no SDK it loads), then the folder's SDK as its project host
     /// found it (<paramref name="missing"/>, or the version it loaded, which the global.json <paramref name="globalJson"/> may
-    /// have chosen), then each project's frameworks against that version. An SDK global.json chose that does not build a
-    /// project wants nothing installed where an SDK installed builds it: global.json is to ask for that one.</summary>
+    /// have chosen), then each project's frameworks against that version, an SDK global.json chose that does not build a
+    /// project naming those installed that do.</summary>
     public static DotnetWant Of(DotnetMachine? machine, MissingSdk? missing, string? folderSdk, IEnumerable<(string Name, IReadOnlyList<string> Frameworks)> projects,
         GlobalJsonSdk? globalJson = null) =>
-        machine is null ? Nothing : Wanted(machine, missing, folderSdk, projects, globalJson) with { Translated = machine.Translated };
+        machine is null ? Nothing : Wanted(machine, missing, folderSdk, projects, globalJson);
 
-    /// <summary>The want <see cref="Of"/> gives, but whether the machine was read translated.</summary>
+    /// <summary>The want <see cref="Of"/> gives of a machine read.</summary>
     private static DotnetWant Wanted(DotnetMachine machine, MissingSdk? missing, string? folderSdk, IEnumerable<(string Name, IReadOnlyList<string> Frameworks)> projects,
         GlobalJsonSdk? globalJson)
     {
         if (machine.Found is not { } found)
         {
-            return machine.Translated ? new DotnetWant(DotnetLack.OtherProcessor, null) { Missing = missing } : new DotnetWant(DotnetLack.NoDotnet, SdkWanted.Newest);
+            return machine.Translated ? new DotnetWant(DotnetLack.OtherProcessor) { Missing = missing } : new DotnetWant(DotnetLack.NoDotnet);
         }
         if (machine.SystemsOwn is { } own)
         {
@@ -100,19 +93,19 @@ public sealed partial record DotnetWant(DotnetLack Lack, SdkWanted? Install)
         }
         if (machine.NewestSdk is not { } newest)
         {
-            return machine.Translated ? OtherProcessor(null, null) : new DotnetWant(DotnetLack.RuntimeOnly, SdkWanted.Newest) { Root = found.Root };
+            return machine.Translated ? OtherProcessor(null, null) : new DotnetWant(DotnetLack.RuntimeOnly) { Root = found.Root };
         }
         if (missing is { ForOtherProcessor: true })
         {
             return OtherProcessor(found.Root, newest);
         }
-        if (missing is { Asked: { } asked })
+        if (missing is { Asked: not null })
         {
-            return new DotnetWant(DotnetLack.GlobalJsonSdk, new SdkWanted(asked)) { Root = found.Root, Sdk = newest, Missing = missing };
+            return new DotnetWant(DotnetLack.GlobalJsonSdk) { Root = found.Root, Sdk = newest, Missing = missing };
         }
         if (missing is not null)
         {
-            return new DotnetWant(missing.NoneInstalled ? DotnetLack.RuntimeOnly : DotnetLack.NoSdk, missing.NoneInstalled ? SdkWanted.Newest : null)
+            return new DotnetWant(missing.NoneInstalled ? DotnetLack.RuntimeOnly : DotnetLack.NoSdk)
             {
                 Root = found.Root,
                 Missing = missing,
@@ -128,7 +121,7 @@ public sealed partial record DotnetWant(DotnetLack Lack, SdkWanted? Install)
                     string channel = wanted.ToString(2);
                     GlobalJsonSdk? chose = globalJson is { Version: not null } && folderSdk is not null ? globalJson : null;
                     IReadOnlyList<string> builders = [.. machine.Installation!.Sdks.Where(s => Channel(s) >= wanted).DistinctBy(Channel)];
-                    return new DotnetWant(DotnetLack.OlderThanProject, chose is not null && builders.Count > 0 ? null : new SdkWanted(Channel: channel))
+                    return new DotnetWant(DotnetLack.OlderThanProject)
                     {
                         Root = found.Root,
                         Sdk = sdk,
@@ -140,11 +133,11 @@ public sealed partial record DotnetWant(DotnetLack Lack, SdkWanted? Install)
             }
         }
         return found.Place == DotnetPlace.Installed
-            ? new DotnetWant(DotnetLack.OffPath, null) { Root = found.Root, Sdk = sdk }
+            ? new DotnetWant(DotnetLack.OffPath) { Root = found.Root, Sdk = sdk }
             : Nothing with { Root = found.Root, Sdk = sdk };
 
-        // No SDK installs that it loads: the download is Passenger for the system's own processor, or the x64 SDK by hand.
-        DotnetWant OtherProcessor(string? own, string? sdk) => new(DotnetLack.OtherProcessor, null) { Root = found.Root, Sdk = sdk, Missing = missing, SystemsOwn = own };
+        // No SDK it loads is installed: Passenger for the system's own processor loads it, or an x64 SDK installed by hand.
+        DotnetWant OtherProcessor(string? own, string? sdk) => new(DotnetLack.OtherProcessor) { Root = found.Root, Sdk = sdk, Missing = missing, SystemsOwn = own };
     }
 
     /// <summary>The .NET an SDK's version builds up to: 10.0 for 10.0.403 and 10.0.100-rc.1.</summary>

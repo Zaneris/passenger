@@ -22,16 +22,6 @@ public sealed partial record GlobalJsonSdk(string Path, string? Version, string?
     /// other from this global.json's folder.</summary>
     public string Place(string path) => System.IO.Path.IsPathFullyQualified(path) ? path : System.IO.Path.Join(System.IO.Path.GetDirectoryName(Path), path);
 
-    /// <summary>The SDK wanted as this global.json has dotnet take it: a version as its rollForward and allowPrerelease let it
-    /// go, a channel by its allowPrerelease, and the newest, which no one has asked dotnet about yet, the version it asks
-    /// for, where it asks for one, so one install gives the folder an SDK it will use.</summary>
-    public SdkWanted Rolling(SdkWanted wanted) => wanted switch
-    {
-        { Channel: not null } => wanted with { AllowPrerelease = AllowPrerelease },
-        { Version: null } when Version is null => wanted,
-        _ => wanted with { Version = wanted.Version ?? Version, RollForward = RollForward, AllowPrerelease = AllowPrerelease },
-    };
-
     /// <summary>Whether dotnet would take an installed SDK of this version for what this global.json asks, as the host's
     /// resolver matches one: the version asked itself, else one at or above it as far as rollForward lets it go (patch, the
     /// default, within its feature band; feature within its minor; minor within its major; major anywhere; disable nowhere),

@@ -387,11 +387,6 @@
         <target state="translated" state-qualifier="leveraged-mt">信任文件夹</target>
         <note>The title of the action app.trustFolder, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
-      <trans-unit id="InstallDotnetSdk">
-        <source>Install .NET SDK…</source>
-        <target state="translated" state-qualifier="leveraged-mt">安装 .NET SDK…</target>
-        <note>The title of the action app.dotnet.install, as the menus, Find Action and its tips show it.</note>
-      </trans-unit>
       <trans-unit id="AddDotnetToPath">
         <source>Add .NET to the Shell's PATH…</source>
         <target state="translated" state-qualifier="leveraged-mt">将 .NET 添加到 Shell 的 PATH…</target>

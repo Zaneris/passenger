@@ -453,14 +453,6 @@ The databases its files name</value>
     <value>No .NET is installed: files open and edit, and Git and the terminal work, but projects need the .NET SDK to load, build, run and test</value>
     <comment>No dotnet at all, runtime or SDK, was found.</comment>
   </data>
-  <data name="AgentInstallsAt" xml:space="preserve">
-    <value>An agent's own Passenger, which nobody is at, never installs software: ask the person, who does it with the banner over Passenger's window, or {place}</value>
-    <comment>What an agent's ide_action of Install .NET SDK or Add .NET to the Shell's PATH is refused with; {place} is where Install .NET SDK is in the menus (Tools | Install .NET SDK).</comment>
-  </data>
-  <data name="InstallIsThePersons" xml:space="preserve">
-    <value>Only the person installs the .NET SDK by Passenger's window, never an agent's input: an agent's ide_action of Install .NET SDK… asks the person at their window</value>
-    <comment>An agent's input into Passenger's window asking to install the .NET SDK, or answering the person's question whether to: only the person installs it there, an agent asking them through ide_action.</comment>
-  </data>
   <data name="AgentChangesPathAt" xml:space="preserve">
     <value>An agent never changes the person's shell PATH: ask the person, who does it with the banner over Passenger's window, or {place}</value>
     <comment>An agent's Add .NET to the Shell's PATH: the person's shell is theirs to change; {place} is where that action is in the menus (Tools | Add .NET to the Shell's PATH).</comment>
@@ -1354,7 +1346,7 @@ The databases its files name</value>
     <comment>Make the Mobile Edits with no mobile head needing an edit Passenger makes.</comment>
   </data>
   <data name="NoFunc" xml:space="preserve">
-    <value>{project} is an Azure Functions app, which Azure Functions Core Tools' func runs, and none is on the PATH: install them (https://learn.microsoft.com/azure/azure-functions/functions-run-local#install-the-azure-functions-core-tools)</value>
+    <value>{project} is an Azure Functions app, which Azure Functions Core Tools' func runs, and none is on the PATH: install them</value>
     <comment>A Functions app an AppHost asks for, with no Azure Functions Core Tools' func on the PATH to host it.</comment>
   </data>
   <data name="LoadsOthersCode" xml:space="preserve">
@@ -1882,16 +1874,12 @@ The databases its files name</value>
     <comment>An x64 Passenger the system translates (macos: Rosetta) found only a .NET SDK of the system's own processor, whose MSBuild it cannot load.</comment>
   </data>
   <data name="TranslatedWithoutDotnet" xml:space="preserve">
-    <value>No .NET is installed, and this {system, select, macos {Intel build of Passenger, run by Rosetta, loads projects only with an Intel (x64) .NET SDK: download Passenger for Apple Silicon, which suits this Mac} other {x64 build of Passenger, run by emulation, loads projects only with an x64 .NET SDK: download Passenger for Arm64, which suits this computer}} and installs the .NET SDK for it, or install the x64 .NET SDK yourself</value>
+    <value>No .NET is installed, and this {system, select, macos {Intel build of Passenger, run by Rosetta, loads projects only with an Intel (x64) .NET SDK: download Passenger for Apple Silicon, which suits this Mac} other {x64 build of Passenger, run by emulation, loads projects only with an x64 .NET SDK: download Passenger for Arm64, which suits this computer}}, or install the x64 .NET SDK yourself</value>
     <comment>An x64 Passenger the system translates (macos: Rosetta) with no .NET at all.</comment>
   </data>
   <data name="TranslatedWithRuntimeAlone" xml:space="preserve">
-    <value>Only the .NET runtime is installed, in {root}, and this {system, select, macos {Intel build of Passenger, run by Rosetta, loads projects only with an Intel (x64) .NET SDK: download Passenger for Apple Silicon, which suits this Mac} other {x64 build of Passenger, run by emulation, loads projects only with an x64 .NET SDK: download Passenger for Arm64, which suits this computer}} and installs the .NET SDK for it, or install the x64 .NET SDK yourself</value>
+    <value>Only the .NET runtime is installed, in {root}, and this {system, select, macos {Intel build of Passenger, run by Rosetta, loads projects only with an Intel (x64) .NET SDK: download Passenger for Apple Silicon, which suits this Mac} other {x64 build of Passenger, run by emulation, loads projects only with an x64 .NET SDK: download Passenger for Arm64, which suits this computer}}, or install the x64 .NET SDK yourself</value>
     <comment>An x64 Passenger the system translates (macos: Rosetta) with a .NET runtime alone, in {root}.</comment>
-  </data>
-  <data name="InstallsOnlyNativeOn" xml:space="preserve">
-    <value>Install .NET SDK installs only {system, select, macos {this Mac's own .NET SDK, Apple Silicon's, which this Intel build of Passenger, run by Rosetta, cannot load: download Passenger for Apple Silicon, which suits this Mac} other {this computer's own .NET SDK, Arm64's, which this x64 build of Passenger, run by emulation, cannot load: download Passenger for Arm64, which suits this computer}}, or install the x64 .NET SDK yourself</value>
-    <comment>Install .NET SDK in an x64 Passenger the system translates (macos: Rosetta): the SDK it installs is one this Passenger cannot load.</comment>
   </data>
   <data name="SdkTooOldChosen" xml:space="preserve">
     <value>{project} targets .NET {framework}, which the .NET SDK {sdk} does not build: {file} chose it, asking for {version}; {count, plural, =0 {no .NET SDK installed builds .NET {framework}: install the .NET {framework} SDK, and have global.json ask for it} one {the .NET SDK {builders} installed builds it: have global.json ask for it} other {the .NET SDKs {builders} installed build it: have global.json ask for one of them}}</value>
@@ -1972,14 +1960,6 @@ The databases its files name</value>
   <data name="NoCommandAt" xml:space="preserve">
     <value>There is no {command} command at {link} to remove</value>
     <comment>Remove the shell command ({command}) where nothing is at its place.</comment>
-  </data>
-  <data name="SdkInstalledAlready" xml:space="preserve">
-    <value>The .NET SDK {sdk} is installed, in {root}: nothing is missing</value>
-    <comment>Install .NET SDK with nothing it installs mending what is missing.</comment>
-  </data>
-  <data name="StillLookingForDotnet" xml:space="preserve">
-    <value>Passenger is still looking for .NET</value>
-    <comment>Install .NET SDK while Passenger has not yet found what .NET is installed.</comment>
   </data>
   <data name="OnShellPathAlready" xml:space="preserve">
     <value>{root} is on your shell's PATH already</value>
@@ -2222,7 +2202,7 @@ The databases its files name</value>
     <comment>Why a 32-bit program is not debugged: it runs as one ({runs}), and the debugger's 32-bit host could not be had ({why}).</comment>
   </data>
   <data name="X86RuntimeLacking" xml:space="preserve">
-    <value>it {runs}, on the x86 .NET in {root}, which has no {named}: install the {named} for x86, from {where}</value>
+    <value>it {runs}, on the x86 .NET in {root}, which has no {named}: install the {named} for x86</value>
     <comment>Why a 32-bit program does not run: it runs as one ({runs}) on an x86 .NET that lacks what it runs on.</comment>
   </data>
   <data name="AndroidBuiltOnlyOn" xml:space="preserve">

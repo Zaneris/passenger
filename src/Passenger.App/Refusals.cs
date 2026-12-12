@@ -147,10 +147,6 @@ public static partial class Refusals
     public static Words TranslatedWithoutSdk(string? runtime) =>
         runtime is null ? TranslatedWithoutDotnet(TranslatingSystem) : TranslatedWithRuntimeAlone(PathNames.Shown(runtime, null), TranslatingSystem);
 
-    /// <summary>Install .NET SDK in an x64 Passenger the system translates: the SDK it installs, the system's own processor's,
-    /// is one this Passenger cannot load.</summary>
-    public static Words InstallsOnlyNative => InstallsOnlyNativeOn(TranslatingSystem);
-
     /// <summary>The system translating an x64 Passenger, as its refusals choose their words by: macOS's Rosetta, or another's
     /// emulation.</summary>
     private static string TranslatingSystem => OperatingSystem.IsMacOS() ? "macos" : "other";
@@ -180,9 +176,6 @@ public static partial class Refusals
     /// <summary>An agent's Report a Problem, by its ide_action or its input: the page opens in the person's browser, in front of
     /// their windows, for them to read and submit.</summary>
     public static Words ReportIsThePersons => ReportIsThePersonsAt(MainMenu.PlaceOf("Help", ActionTitles.ReportProblem));
-
-    /// <summary>An agent's own Passenger installs nothing: Install .NET SDK is the person's, in the banner or the Tools menu.</summary>
-    public static Words AgentInstalls => AgentInstallsAt(MainMenu.PlaceOf("Tools", ActionTitles.InstallDotnetSdk));
 
     /// <summary>The person's shell PATH is theirs: Add .NET to the Shell's PATH is the person's, in the banner or the Tools menu.</summary>
     public static Words AgentChangesPath => AgentChangesPathAt(MainMenu.PlaceOf("Tools", ActionTitles.AddDotnetToPath));
@@ -226,13 +219,6 @@ public static partial class Refusals
 
     /// <summary>Remove the passenger-ide Command where nothing is at its place.</summary>
     public static Words NoCommand(string link) => NoCommandAt(PassengerCommand.Name, PathNames.Shown(link, null));
-
-    /// <summary>Install .NET SDK with nothing it installs mending the want: the newest SDK found, and where; or, for a
-    /// Passenger the system translates, which loads none of the system's own SDKs, that it installs none it loads.</summary>
-    public static Words NothingToInstall(DotnetMachine? machine, DotnetWant want) =>
-        want.Lack == DotnetLack.OtherProcessor || want is { Translated: true, Install: not null } ? InstallsOnlyNative
-        : machine?.NewestSdk is { } sdk && machine.Found is { } found ? SdkInstalledAlready(want.Sdk ?? sdk.ToString(), PathNames.Shown(found.Root, null))
-        : StillLookingForDotnet;
 
     /// <summary>Add .NET to the Shell's PATH where the shell's PATH has it already.</summary>
     public static Words OnPathAlready(string root) => OnShellPathAlready(PathNames.Shown(root, null));
@@ -436,10 +422,9 @@ public static partial class Refusals
     public static Words X86DebuggerMissing(Words why) => X86DebuggerMissingBecause(DotnetProcesses.RunsAs32Bit, why);
 
     /// <summary>A 32-bit x86 program whose x86 .NET installation, in <paramref name="root"/>, lacks what it runs on, each by
-    /// the installer that brings it and its version (<see cref="Run.X86Programs.Installers"/>), with where to download each.</summary>
+    /// the installer that brings it and its version (<see cref="Run.X86Programs.Installers"/>).</summary>
     public static Words X86RuntimeMissing(string root, IReadOnlyList<(string Installer, string Version)> lacking) => X86RuntimeLacking(
-        DotnetProcesses.RunsAs32Bit, PathNames.Shown(root, null), Plural.Listed(Words.Names(lacking.Select(l => $"{l.Installer} {l.Version}"))),
-        string.Join(", ", lacking.Select(l => $"https://dotnet.microsoft.com/download/dotnet/{l.Version}").Distinct(StringComparer.Ordinal)));
+        DotnetProcesses.RunsAs32Bit, PathNames.Shown(root, null), Plural.Listed(Words.Names(lacking.Select(l => $"{l.Installer} {l.Version}"))));
 
     /// <summary>An Android app run where this machine (<paramref name="host"/>, "Linux on Arm64") builds none.</summary>
     public static Words AndroidBuiltElsewhere(Words host) => AndroidBuiltOnlyOn(AndroidHosts.Builders, AndroidHosts.Why(host));

@@ -202,11 +202,6 @@
         <target state="translated" state-qualifier="leveraged-mt">{root} ਦੇ .NET ਵਿੱਚ</target>
         <note>Where a workload install puts the workloads, in an offer or a question.</note>
       </trans-unit>
-      <trans-unit id="GetXcode">
-        <source>Get Xcode</source>
-        <target state="translated" state-qualifier="leveraged-mt">Xcode ਪ੍ਰਾਪਤ ਕਰੋ</target>
-        <note>The mobile banner's link to Xcode's page, where an Apple project needs it.</note>
-      </trans-unit>
       <trans-unit id="MakingMobileEdits">
         <source>Making the mobile edits</source>
         <target state="translated" state-qualifier="leveraged-mt">ਮੋਬਾਈਲ ਲਈ ਸੋਧਾਂ ਕੀਤੀਆਂ ਜਾ ਰਹੀਆਂ ਹਨ</target>

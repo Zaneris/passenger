@@ -28,7 +28,6 @@ public sealed class ArchiveRulesTests
         ("src/Passenger.Profiler/HeapWire.cs", "unpacks what Passenger's own dump tool packed"),
         ("src/Passenger.App/Updates/ReleaseAssets.cs", "unpacks Passenger's release files once checked by the SHA-256 their build or the release's SHA256SUMS gives"),
         ("src/Passenger.App/Updates/LinuxUpdater.cs", "unpacks Passenger's release once checked by the release's SHA256SUMS"),
-        ("src/Passenger.Core/DotnetInstall.cs", "unpacks .NET's SDK once checked by the SHA-512 Microsoft publishes"),
     ];
 
     [Fact]

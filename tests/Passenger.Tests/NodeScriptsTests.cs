@@ -225,7 +225,7 @@ public sealed class NodeScriptsTests
             Ui.Run(window, AppActions.RunProgram);
             Ui.WaitFor(() => window.Status?.StartsWith("shop runs its scripts", StringComparison.Ordinal) == true, () => $"the run to say why it cannot start: {window.Status}");
             Assert.Equal("shop runs its scripts with yarn (yarn.lock), and yarn was not found beside Node.js or on the PATH: "
-                + "corepack enable yarn puts it there with Node.js, or see https://yarnpkg.com/getting-started/install", window.Status);
+                + "corepack enable yarn puts it there with Node.js", window.Status);
             Assert.Equal("shop: start", window.Shown(window.Configuration!).English);
             lock (started)
             {

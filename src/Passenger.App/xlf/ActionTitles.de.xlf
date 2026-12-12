@@ -387,11 +387,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Ordner vertrauen</target>
         <note>The title of the action app.trustFolder, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
-      <trans-unit id="InstallDotnetSdk">
-        <source>Install .NET SDK…</source>
-        <target state="translated" state-qualifier="leveraged-mt">.NET SDK installieren…</target>
-        <note>The title of the action app.dotnet.install, as the menus, Find Action and its tips show it.</note>
-      </trans-unit>
       <trans-unit id="AddDotnetToPath">
         <source>Add .NET to the Shell's PATH…</source>
         <target state="translated" state-qualifier="leveraged-mt">.NET zum PATH der Shell hinzufügen…</target>

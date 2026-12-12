@@ -172,10 +172,6 @@
     <value>into the .NET in {root}</value>
     <comment>Where a workload install puts the workloads, in an offer or a question.</comment>
   </data>
-  <data name="GetXcode" xml:space="preserve">
-    <value>Get Xcode</value>
-    <comment>The mobile banner's link to Xcode's page, where an Apple project needs it.</comment>
-  </data>
   <data name="MakingMobileEdits" xml:space="preserve">
     <value>Making the mobile edits</value>
     <comment>What Make the Mobile Edits is doing.</comment>

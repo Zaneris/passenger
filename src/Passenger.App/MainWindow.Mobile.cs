@@ -17,7 +17,7 @@ namespace Passenger.App;
 /// once in the banner over the window (<see cref="MobileWant"/>), in place of the load errors it explains in the status
 /// bar. Install Workloads installs the missing workloads where the .NET Passenger builds with keeps them (<see
 /// cref="WorkloadFolders"/>), the one install of them New Project's Install runs too; Install Android SDK and Java runs the Android workload's own installer once the person
-/// accepted the SDK's licences; Get Xcode names where Xcode comes from. Each install has the projects loaded again. Make the
+/// accepted the SDK's licences; an Xcode missing or refused is named, never fetched. Each install has the projects loaded again. Make the
 /// Mobile Edits, or the fix on a line they change, makes the edits a project's heads need to build here in its project and
 /// Info.plist, one command of Undo.</summary>
 public partial class MainWindow
@@ -42,7 +42,6 @@ public partial class MainWindow
 
     private Button? workloadsLink;
     private Button? androidLink;
-    private Button? xcodeLink;
     private Button? headsLink;
     private Button? mobileHide;
 
@@ -55,9 +54,6 @@ public partial class MainWindow
 
     /// <summary>What a test's workload installs take in place of the .NET they install into, and of its dotnet.</summary>
     public static WorkloadStandIn? WorkloadStandIn { get; set; }
-
-    /// <summary>Where Xcode comes from.</summary>
-    private static readonly Uri XcodePage = new("https://developer.apple.com/xcode/");
 
     private void AddMobile()
     {
@@ -94,7 +90,6 @@ public partial class MainWindow
         headsLink = MobileBanner.Link(actions[AppActions.MakeMobileEdits]!.Title, () => Request(AppActions.MakeMobileEdits));
         workloadsLink = MobileBanner.Link(actions[AppActions.InstallWorkloads]!.Title, () => Request(AppActions.InstallWorkloads));
         androidLink = MobileBanner.Link(actions[AppActions.InstallAndroidDependencies]!.Title, () => Request(AppActions.InstallAndroidDependencies));
-        xcodeLink = MobileBanner.Link(MobileWords.GetXcode, () => Browse(XcodePage));
         mobileHide = HideLink(MobileBanner, () => MobileWant.Said is { } said ? MobileKey(said) : null, ShowMobile);
         // What the person installed outside Passenger is seen as they come back to it: a window never left has not been away.
         bool left = false;
@@ -247,7 +242,6 @@ public partial class MainWindow
         MobileBanner.Say(said is not null && !BannerHidden(MobileKey(said)) ? said : null);
         workloadsLink!.IsVisible = MobileWant.Workloads.Count > 0;
         androidLink!.IsVisible = MobileWant.AndroidLacks;
-        xcodeLink!.IsVisible = MobileWant is { Xcode: not null, UnchosenXcode: null };
         headsLink!.IsVisible = MobileWant.Heads.Any(h => h.Makes);
         if (mobileHeld is { } held)
         {

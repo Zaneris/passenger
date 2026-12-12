@@ -4972,15 +4972,14 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         return session.Projects.Where(p => p.Evaluated?.Inputs.Any(i => PathNames.Same(i.Path, items)) == true).Select(p => p.Name);
     }
 
-    /// <summary>What .NET the machine or the folder lacks and how it is mended, as workspace says it; null lacking nothing.</summary>
+    /// <summary>What .NET the machine or the folder lacks, named as the banner names it, as workspace says it; null lacking
+    /// nothing. For a Passenger the system translates that loads no SDK there is, where the person downloads the Passenger
+    /// built for this computer.</summary>
     private string? SdkMissingSaid(ProjectSession session) =>
-        window.DotnetWant is { Installs: not null } wanted && Refusals.Dotnet(wanted, session.Folder) is { } lacking
-            ? window.AgentsOwn
-                ? $"{lacking.English}. This Passenger, an agent's own, installs nothing: the person installs it with Install .NET SDK in the banner over their Passenger's window"
-                : $"{lacking.English}. Install .NET SDK installs it: the person's, from the banner over Passenger's window, or an agent's ide_action {AppActions.InstallDotnetSdk}, which asks them first"
-            : window.DotnetWant is { Lack: DotnetLack.OtherProcessor } or { Translated: true, Install: not null } && Refusals.Dotnet(window.DotnetWant, session.Folder) is { } loadsNone
-                ? $"{loadsNone.English}{(window.DotnetWant.Install is null ? string.Empty : $". {Refusals.InstallsOnlyNative.English}")}. "
-                    + $"The person downloads the Passenger built for this computer from {Updates.Releases.ThisSystemsDownload}"
+        window.DotnetWant is { Lack: not (DotnetLack.None or DotnetLack.OffPath) } want && Refusals.Dotnet(want, session.Folder) is { } lacking
+            ? want.Lack == DotnetLack.OtherProcessor
+                ? $"{lacking.English}. The person downloads the Passenger built for this computer from {Updates.Releases.ThisSystemsDownload}"
+                : lacking.English
             : session.Models.MissingSdk is { } missing ? Refusals.NoSdk(missing, session.Folder).English : null;
 
     /// <summary>Why the folder's projects cannot load for the C# code tools to search: they have no .NET SDK to load with,

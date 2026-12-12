@@ -1597,11 +1597,6 @@
         <target state="translated" state-qualifier="leveraged-mt">{building}: इसके ख़त्म होने के बाद पब्लिश करें</target>
         <note>Why a publish does not start now: a build runs ({building}).</note>
       </trans-unit>
-      <trans-unit id="GodotTemplatesDownload">
-        <source>Godot's download of them</source>
-        <target state="translated" state-qualifier="leveraged-mt">Godot का इनका डाउनलोड</target>
-        <note>The Godot export dialog's link to Godot's export templates' download.</note>
-      </trans-unit>
       <trans-unit id="ExportButton">
         <source>Export</source>
         <target state="translated" state-qualifier="leveraged-mt">एक्सपोर्ट करें</target>

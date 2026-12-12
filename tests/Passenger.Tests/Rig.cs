@@ -239,8 +239,6 @@ public sealed class TestRun : IAsyncDisposable
         Environment.SetEnvironmentVariable(Passenger.App.Updates.ReleaseFeed.Variable, "http://127.0.0.1:9/repos/Zaneris/passenger/releases");
         // Nor any host a browser Passenger starts asks of its own accord (its updates, its services): they go where nothing listens.
         Environment.SetEnvironmentVariable(Passenger.App.Debugging.BrowserRun.ProxyVariable, "127.0.0.1:9");
-        // Nor Microsoft's .NET release metadata: Install .NET SDK without a stand-in asks where nothing listens.
-        Environment.SetEnvironmentVariable(Passenger.Core.DotnetReleases.Variable, "http://127.0.0.1:9/");
         // Nor a symbol server: a theme's sources and a debugged library's symbols are asked of none but a test's own stand-in, so no time is spent on one.
         Environment.SetEnvironmentVariable(Passenger.Core.SymbolKey.Variable, Passenger.Core.SymbolKey.None);
         // Nor the web for a JSON schema a file names: those Passenger does not carry are asked of where nothing listens.

@@ -13,14 +13,14 @@
         <note>Why the web languages' servers cannot run; {chosen} is what chose the runtime (its package.json), {place} a place in Settings.</note>
       </trans-unit>
       <trans-unit id="RuntimeNotFound">
-        <source>{runtime} was not found on the PATH: install it from {site}, or choose another runtime in {place}</source>
-        <target state="translated" state-qualifier="leveraged-mt">PATH पर {runtime} नहीं मिला: इसे {site} से इंस्टॉल करें, या {place} में कोई अन्य रनटाइम चुनें</target>
-        <note>Why the web languages' servers cannot run; {runtime} is Bun or Deno, {site} its web address, {place} a place in Settings.</note>
+        <source>{runtime} was not found on the PATH: install it, or choose another runtime in {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">PATH पर {runtime} नहीं मिला: इसे इंस्टॉल करें, या {place} में कोई अन्य रनटाइम चुनें</target>
+        <note>Why the web languages' servers cannot run; {runtime} is Bun or Deno, {place} a place in Settings.</note>
       </trans-unit>
       <trans-unit id="RuntimeNotFoundChosen">
-        <source>The folder runs on {runtime}, as {chosen} says, and {runtime} was not found on the PATH: install it from {site}, or choose another runtime in {place}</source>
-        <target state="translated" state-qualifier="leveraged-mt">फ़ोल्डर {runtime} पर चलता है, जैसा {chosen} कहता है, और PATH पर {runtime} नहीं मिला: इसे {site} से इंस्टॉल करें, या {place} में कोई अन्य रनटाइम चुनें</target>
-        <note>Why the web languages' servers cannot run; {runtime} is Bun or Deno, {chosen} what chose it (its bun.lock), {site} its web address, {place} a place in Settings.</note>
+        <source>The folder runs on {runtime}, as {chosen} says, and {runtime} was not found on the PATH: install it, or choose another runtime in {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">फ़ोल्डर {runtime} पर चलता है, जैसा {chosen} कहता है, और PATH पर {runtime} नहीं मिला: इसे इंस्टॉल करें, या {place} में कोई अन्य रनटाइम चुनें</target>
+        <note>Why the web languages' servers cannot run; {runtime} is Bun or Deno, {chosen} what chose it (its bun.lock), {place} a place in Settings.</note>
       </trans-unit>
       <trans-unit id="NoNodeAt">
         <source>there is no Node.js at {path}, which {place} names</source>
@@ -323,23 +323,23 @@
         <note>Why a package's script cannot run; {manager} is npm, pnpm, Yarn or Bun, {source} what chose it (its lockfile), {how} how to get it.</note>
       </trans-unit>
       <trans-unit id="NpmHow">
-        <source>it comes with Node.js: install Node.js again from https://nodejs.org</source>
-        <target state="translated" state-qualifier="leveraged-mt">यह Node.js के साथ आता है: https://nodejs.org से Node.js फिर से इंस्टॉल करें</target>
+        <source>it comes with Node.js: install Node.js again</source>
+        <target state="translated" state-qualifier="leveraged-mt">यह Node.js के साथ आता है: Node.js फिर से इंस्टॉल करें</target>
         <note>How to get npm, after why it cannot run.</note>
       </trans-unit>
       <trans-unit id="PnpmHow">
-        <source>corepack enable pnpm puts it there with Node.js, or see https://pnpm.io/installation</source>
-        <target state="translated" state-qualifier="leveraged-mt">corepack enable pnpm इसे Node.js के साथ वहाँ रख देता है, या https://pnpm.io/installation देखें</target>
+        <source>corepack enable pnpm puts it there with Node.js</source>
+        <target state="translated" state-qualifier="leveraged-mt">corepack enable pnpm इसे Node.js के साथ वहाँ रख देता है</target>
         <note>How to get pnpm, after why it cannot run; corepack enable pnpm is a command.</note>
       </trans-unit>
       <trans-unit id="YarnHow">
-        <source>corepack enable yarn puts it there with Node.js, or see https://yarnpkg.com/getting-started/install</source>
-        <target state="translated" state-qualifier="leveraged-mt">corepack enable yarn इसे Node.js के साथ वहाँ रख देता है, या https://yarnpkg.com/getting-started/install देखें</target>
+        <source>corepack enable yarn puts it there with Node.js</source>
+        <target state="translated" state-qualifier="leveraged-mt">corepack enable yarn इसे Node.js के साथ वहाँ रख देता है</target>
         <note>How to get Yarn, after why it cannot run; corepack enable yarn is a command.</note>
       </trans-unit>
       <trans-unit id="BunHow">
-        <source>see https://bun.sh</source>
-        <target state="translated" state-qualifier="leveraged-mt">https://bun.sh देखें</target>
+        <source>install Bun</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bun इंस्टॉल करें</target>
         <note>How to get Bun, after why it cannot run.</note>
       </trans-unit>
       <trans-unit id="PrettierDisabled">

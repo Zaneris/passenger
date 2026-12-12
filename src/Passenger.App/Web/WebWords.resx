@@ -21,12 +21,12 @@
     <comment>Why the web languages' servers cannot run; {chosen} is what chose the runtime (its package.json), {place} a place in Settings.</comment>
   </data>
   <data name="RuntimeNotFound" xml:space="preserve">
-    <value>{runtime} was not found on the PATH: install it from {site}, or choose another runtime in {place}</value>
-    <comment>Why the web languages' servers cannot run; {runtime} is Bun or Deno, {site} its web address, {place} a place in Settings.</comment>
+    <value>{runtime} was not found on the PATH: install it, or choose another runtime in {place}</value>
+    <comment>Why the web languages' servers cannot run; {runtime} is Bun or Deno, {place} a place in Settings.</comment>
   </data>
   <data name="RuntimeNotFoundChosen" xml:space="preserve">
-    <value>The folder runs on {runtime}, as {chosen} says, and {runtime} was not found on the PATH: install it from {site}, or choose another runtime in {place}</value>
-    <comment>Why the web languages' servers cannot run; {runtime} is Bun or Deno, {chosen} what chose it (its bun.lock), {site} its web address, {place} a place in Settings.</comment>
+    <value>The folder runs on {runtime}, as {chosen} says, and {runtime} was not found on the PATH: install it, or choose another runtime in {place}</value>
+    <comment>Why the web languages' servers cannot run; {runtime} is Bun or Deno, {chosen} what chose it (its bun.lock), {place} a place in Settings.</comment>
   </data>
   <data name="NoNodeAt" xml:space="preserve">
     <value>there is no Node.js at {path}, which {place} names</value>
@@ -269,19 +269,19 @@
     <comment>Why a package's script cannot run; {manager} is npm, pnpm, Yarn or Bun, {source} what chose it (its lockfile), {how} how to get it.</comment>
   </data>
   <data name="NpmHow" xml:space="preserve">
-    <value>it comes with Node.js: install Node.js again from https://nodejs.org</value>
+    <value>it comes with Node.js: install Node.js again</value>
     <comment>How to get npm, after why it cannot run.</comment>
   </data>
   <data name="PnpmHow" xml:space="preserve">
-    <value>corepack enable pnpm puts it there with Node.js, or see https://pnpm.io/installation</value>
+    <value>corepack enable pnpm puts it there with Node.js</value>
     <comment>How to get pnpm, after why it cannot run; corepack enable pnpm is a command.</comment>
   </data>
   <data name="YarnHow" xml:space="preserve">
-    <value>corepack enable yarn puts it there with Node.js, or see https://yarnpkg.com/getting-started/install</value>
+    <value>corepack enable yarn puts it there with Node.js</value>
     <comment>How to get Yarn, after why it cannot run; corepack enable yarn is a command.</comment>
   </data>
   <data name="BunHow" xml:space="preserve">
-    <value>see https://bun.sh</value>
+    <value>install Bun</value>
     <comment>How to get Bun, after why it cannot run.</comment>
   </data>
   <data name="PrettierDisabled" xml:space="preserve">

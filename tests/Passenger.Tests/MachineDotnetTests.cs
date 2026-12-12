@@ -15,7 +15,7 @@ namespace Passenger.Tests;
 /// its helpers are given, Roslyn's server still starts and colours a lone C# file, its runtime's diagnostic port where
 /// the profiler reads its counters though its temporary folder is its own; with only the .NET 8 SDK, a .NET 8
 /// project loads, completes, builds, runs and debugs, Passenger's helpers running on the runtime Passenger runs on; an x64
-/// Passenger the system translates, with no SDK it loads, offers Passenger for this computer and installs no SDK. It
+/// Passenger the system translates, with no SDK it loads, offers Passenger for this computer and names the x64 SDK. It
 /// changes what Passenger finds and the process's PATH and DOTNET_ROOT, so it runs alone.</summary>
 [Collection(Alone.Name)]
 [AboutMacOS]
@@ -30,18 +30,15 @@ public sealed class MachineDotnetTests : IDisposable
     private readonly string folder = PathNames.Canonical(TestFolders.Create("machine-dotnet-"));
     private readonly string? path = Environment.GetEnvironmentVariable("PATH");
     private readonly string? root = Environment.GetEnvironmentVariable(RuntimeVariables.Root);
-    private readonly string? releases = Environment.GetEnvironmentVariable(DotnetReleases.Variable);
 
     public void Dispose()
     {
         Dotnet.HostSearch = null;
         Dotnet.PlacesStandIn = null;
         Dotnet.TranslatedStandIn = null;
-        DotnetInstall.FolderStandIn = null;
         Dotnet.ForgetSdks();
         Environment.SetEnvironmentVariable("PATH", path);
         Environment.SetEnvironmentVariable(RuntimeVariables.Root, root);
-        Environment.SetEnvironmentVariable(DotnetReleases.Variable, releases);
         TestFolders.Delete(folder);
     }
 
@@ -56,7 +53,7 @@ public sealed class MachineDotnetTests : IDisposable
     }
 
     /// <summary>With no dotnet found the language server still colours a lone file, and a Passenger translated by
-    /// Rosetta says it needs an x64 SDK, offering this computer's download and installing none it cannot load, as one
+    /// Rosetta says it needs an x64 SDK, offering this computer's download and nothing else, as one
     /// flow, each step the check one test made in an instance of its own.</summary>
     [AvaloniaFact]
     public void The_language_server_and_a_translated_Passenger_need_only_the_dotnet_they_can_load()
@@ -65,7 +62,7 @@ public sealed class MachineDotnetTests : IDisposable
         Flow.StepApart<MachineDotnetTests>("the language server's runtime keeps its diagnostic port where the profiler reads its counters", t => t.The_language_servers_runtime_keeps_its_diagnostic_port_where_the_profiler_reads_its_counters());
         Flow.StepApart<MachineDotnetTests>("a translated passenger whose only sdk is the systems own says in the window that it needs an x64 one", t => t.A_translated_passenger_whose_only_sdk_is_the_systems_own_says_in_the_window_that_it_needs_an_x64_one());
         Flow.StepApart<MachineDotnetTests>("a translated passenger whose x64 dotnet holds a runtime alone beside the systems own sdk offers this computers download", t => t.A_translated_passenger_whose_x64_dotnet_holds_a_runtime_alone_beside_the_systems_own_sdk_offers_this_computers_download());
-        Flow.StepApart<MachineDotnetTests>("a translated passenger with no dotnet offers this computers download and installs no sdk it cannot load", t => t.A_translated_passenger_with_no_dotnet_offers_this_computers_download_and_installs_no_sdk_it_cannot_load());
+        Flow.StepApart<MachineDotnetTests>("a translated passenger with no dotnet offers this computers download and nothing else", t => t.A_translated_passenger_with_no_dotnet_offers_this_computers_download_and_nothing_else());
     }
 
     private void With_no_dotnet_found_the_language_server_starts_and_colours_a_lone_cs_file()
@@ -199,12 +196,11 @@ public sealed class MachineDotnetTests : IDisposable
             window.OpenFolder(app);
             Ui.WaitFor(() => window.DotnetSaid == Refusals.OnlyNativeSdk.Shown && window.Status == Refusals.OnlyNativeSdk.Shown,
                 () => $"the banner and the status bar to say an x64 SDK is needed; the banner says \"{window.DotnetSaid}\" and the status bar \"{window.Status}\"");
-            Assert.True(window.DotnetWant is { Lack: DotnetLack.OtherProcessor, Install: null } want && want.SystemsOwn == systems,
-                $"The window took the want for {window.DotnetWant.Lack}, the system's own SDK in {window.DotnetWant.SystemsOwn}, with {window.DotnetWant.Install} to install");
+            Assert.True(window.DotnetWant is { Lack: DotnetLack.OtherProcessor } want && want.SystemsOwn == systems,
+                $"The window took the want for {window.DotnetWant.Lack}, the system's own SDK in {window.DotnetWant.SystemsOwn}");
             Assert.True(window.Session.Models.MissingSdk is { ForOtherProcessor: true } refused && refused.Said.Contains(x64, StringComparison.Ordinal),
                 $"The project host refused the folder saying: {window.Session.Models.MissingSdk?.Said}");
             Assert.Equal(Refusals.OnlyNativeSdk.Shown, window.Actions.WhyNot(AppActions.Build, window.Actions.Context())?.Shown);
-            Assert.Equal(Refusals.InstallsOnlyNative.Shown, window.Actions.WhyNot(AppActions.InstallDotnetSdk, window.Actions.Context())?.Shown);
             string? told = Ui.Await(new App.Mcp.PassengerTools(window).GetWorkspace(), "an agent's workspace").SdkMissing;
             Assert.True(told is not null && told.StartsWith(Refusals.OnlyNativeSdk.Shown, StringComparison.Ordinal) && told.Contains(Releases.ThisSystemsDownload.AbsoluteUri, StringComparison.Ordinal),
                 $"An agent's workspace said of .NET: {told}");
@@ -223,17 +219,12 @@ public sealed class MachineDotnetTests : IDisposable
 
     /// <summary>An x64 Passenger the system translates on a computer with no .NET at all says, in the banner and the status
     /// bar, that it loads projects only with an x64 SDK and that Passenger for this computer suits it, whose link and a click
-    /// on the status bar download it. Install .NET SDK, which would install the computer's own SDK this build cannot load, is
-    /// no link in the banner and refuses saying so, to the person and to an agent, asking Microsoft's release metadata
-    /// nothing and installing nothing; an agent's workspace says the want with the download's address.</summary>
-    private void A_translated_passenger_with_no_dotnet_offers_this_computers_download_and_installs_no_sdk_it_cannot_load()
+    /// on the status bar download it, the banner offering nothing else; an agent's workspace says the want with the
+    /// download's address.</summary>
+    private void A_translated_passenger_with_no_dotnet_offers_this_computers_download_and_nothing_else()
     {
         Find(null);
         Dotnet.TranslatedStandIn = true;
-        string installs = Path.Combine(folder, "user-dotnet");
-        DotnetInstall.FolderStandIn = installs;
-        using StandInHttp feed = new(exchange => exchange.ReplyAsync(404, "text/plain", "not here"));
-        Environment.SetEnvironmentVariable(DotnetReleases.Variable, feed.Root + "/");
         string app = App();
         MainWindow window = new() { Width = 1200, Height = 800, StartsLanguageServer = false };
         window.Show();
@@ -243,23 +234,14 @@ public sealed class MachineDotnetTests : IDisposable
             string said = Refusals.TranslatedWithoutSdk(null).Shown;
             Ui.WaitFor(() => window.DotnetSaid == said && window.Status == said,
                 () => $"the banner and the status bar to say Passenger for this computer suits it; the banner says \"{window.DotnetSaid}\" and the status bar \"{window.Status}\"");
-            Assert.True(window.DotnetWant is { Lack: DotnetLack.OtherProcessor, Install: null, Root: null, SystemsOwn: null },
-                $"The window took the want for {window.DotnetWant.Lack} of {window.DotnetWant.Root}, the system's own SDK in {window.DotnetWant.SystemsOwn}, with {window.DotnetWant.Install} to install");
+            Assert.True(window.DotnetWant is { Lack: DotnetLack.OtherProcessor, Root: null, SystemsOwn: null },
+                $"The window took the want for {window.DotnetWant.Lack} of {window.DotnetWant.Root}, the system's own SDK in {window.DotnetWant.SystemsOwn}");
             string[] links = BannerLinks(window);
-            Assert.True(!links.Contains("Install .NET SDK…") && !links.Contains("Download Page") && links.Contains(SystemsOwnLink),
-                $"The banner offers [{string.Join(", ", links)}]");
+            Assert.True(links.Contains(SystemsOwnLink) && !links.Contains("Install .NET SDK…") && !links.Contains("Download Page"),
+                $"The window offers [{string.Join(", ", links)}], where Passenger for this computer alone is Passenger's to offer");
             ActionContext here = window.Actions.Context();
             Assert.Equal(said, window.Actions.WhyNot(AppActions.Build, here)?.Shown);
             Assert.Equal(said, window.Actions.WhyNot(AppActions.NewSolution, here)?.Shown);
-            Assert.Equal(Refusals.InstallsOnlyNative.Shown, window.Actions.WhyNot(AppActions.InstallDotnetSdk, here)?.Shown);
-
-            bool ran = window.Perform(AppActions.InstallDotnetSdk);
-            string? agents = window.Actions.RunForAgent(AppActions.InstallDotnetSdk)?.English;
-            Ui.Settle();
-            Assert.True(!ran && agents == Refusals.InstallsOnlyNative.Shown, $"Install .NET SDK {(ran ? "ran" : "was refused")} for the person, and for an agent said: {agents}");
-            Assert.True(!window.OwnedWindows.OfType<ConfirmDialog>().Any() && window.Actions.Work.Of(AppActions.InstallDotnetSdk) is null && feed.Connections == 0 && !Directory.Exists(installs),
-                $"Install .NET SDK went on: {window.OwnedWindows.Count} windows over the window, its work {window.Actions.Work.Of(AppActions.InstallDotnetSdk)?.Stage.Shown}, "
-                + $"{feed.Connections} requests of the release metadata, {installs} {(Directory.Exists(installs) ? "made" : "not made")}");
             string? told = Ui.Await(new App.Mcp.PassengerTools(window).GetWorkspace(), "an agent's workspace").SdkMissing;
             Assert.True(told is not null && told.StartsWith(said, StringComparison.Ordinal) && told.Contains(Releases.ThisSystemsDownload.AbsoluteUri, StringComparison.Ordinal),
                 $"An agent's workspace said of .NET: {told}");

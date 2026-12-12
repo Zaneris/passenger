@@ -114,7 +114,7 @@ public partial class MainWindow
         asking?.Close();
         string name = GodotProject.Read(folder)?.Name ?? Path.GetFileName(folder);
         GodotExportDialog dialog = new(folder, name, GodotExports.ReadIn(folder), preset, () => ExportGodotAsync(folder),
-            presets => InstallGodotTemplatesAsync(folder, presets), Browse);
+            presets => InstallGodotTemplatesAsync(folder, presets));
         GodotExportDialog = dialog;
         LastPublish = null;
         dialog.Closed += (_, _) =>

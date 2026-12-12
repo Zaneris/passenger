@@ -186,16 +186,6 @@
         <target state="translated" state-qualifier="leveraged-mt">mostrar o log no {fileManager}</target>
         <note>Where a click on the status bar's words goes, as its tip says after Click to: Passenger's log chosen in the file manager; {fileManager} is Finder, Explorer or File Manager.</note>
       </trans-unit>
-      <trans-unit id="DownloadSdk">
-        <source>download the .NET SDK</source>
-        <target state="translated" state-qualifier="leveraged-mt">baixar o SDK do .NET</target>
-        <note>Where a click on the status bar's words goes, as its tip says after Click to: the download page of the .NET SDK the folder wants, no version named.</note>
-      </trans-unit>
-      <trans-unit id="DownloadSdkVersion">
-        <source>download the .NET SDK {version}</source>
-        <target state="translated" state-qualifier="leveraged-mt">baixar o SDK do .NET {version}</target>
-        <note>Where a click on the status bar's words goes, as its tip says after Click to: the download page of the .NET SDK version the folder asks for.</note>
-      </trans-unit>
       <trans-unit id="DownloadThisComputers">
         <source>download the Passenger built for this computer</source>
         <target state="translated" state-qualifier="leveraged-mt">baixar a versão do Passenger para este computador</target>

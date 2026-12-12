@@ -158,14 +158,6 @@
     <value>show the log in {fileManager}</value>
     <comment>Where a click on the status bar's words goes, as its tip says after Click to: Passenger's log chosen in the file manager; {fileManager} is Finder, Explorer or File Manager.</comment>
   </data>
-  <data name="DownloadSdk" xml:space="preserve">
-    <value>download the .NET SDK</value>
-    <comment>Where a click on the status bar's words goes, as its tip says after Click to: the download page of the .NET SDK the folder wants, no version named.</comment>
-  </data>
-  <data name="DownloadSdkVersion" xml:space="preserve">
-    <value>download the .NET SDK {version}</value>
-    <comment>Where a click on the status bar's words goes, as its tip says after Click to: the download page of the .NET SDK version the folder asks for.</comment>
-  </data>
   <data name="DownloadThisComputers" xml:space="preserve">
     <value>download the Passenger built for this computer</value>
     <comment>Where a click on the status bar's words goes, as its tip says after Click to: the latest Passenger for this computer's own processor.</comment>

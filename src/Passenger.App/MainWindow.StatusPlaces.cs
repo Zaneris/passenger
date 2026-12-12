@@ -67,11 +67,12 @@ public partial class MainWindow
     /// <summary>Help, Show Log: the log chosen in the file manager.</summary>
     private StatusPlace LogPlace => new(WindowWords.ShowLogIn(FileManager.Name), ShowLog);
 
-    /// <summary>The download page of the .NET SDK the folder wants (<see cref="MissingSdk.Download"/>), in the browser; for a
-    /// Passenger the system translates that loads none of the system's own SDKs, the Passenger built for this computer.</summary>
-    private StatusPlace SdkPlace(MissingSdk missing) => missing.ForOtherProcessor || DotnetWant.Lack == DotnetLack.OtherProcessor
-        ? SystemsOwnPlace
-        : new(missing.Asked is { } asked ? WindowWords.DownloadSdkVersion(asked) : WindowWords.DownloadSdk, () => Browse(missing.Download));
+    /// <summary>For a Passenger the system translates that loads none of the system's own SDKs, the Passenger built for this
+    /// computer; for an SDK a global.json asks for, that global.json opened, as a build that failed on the SDK it chose
+    /// opens it; else none, the words naming what is missing.</summary>
+    private StatusPlace? SdkPlace(MissingSdk missing) => missing.ForOtherProcessor || DotnetWant.Lack == DotnetLack.OtherProcessor ? SystemsOwnPlace
+        : missing is { Asked: not null, GlobalJson: { } file } ? new(Run.BuildWords.OpenFile(Path.GetFileName(file)), () => NavigateTo(PathNames.Canonical(file), new Text.TextPosition(0, 0)))
+        : null;
 
     /// <summary>The latest release's Passenger for this system's own processor, downloaded in the browser.</summary>
     private StatusPlace SystemsOwnPlace => new(WindowWords.DownloadThisComputers, () => Browse(Updates.Releases.ThisSystemsDownload));

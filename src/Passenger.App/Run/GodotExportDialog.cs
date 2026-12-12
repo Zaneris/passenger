@@ -19,8 +19,7 @@ public sealed record GodotExportGodot(string? Version, string? Templates, Words?
 
 /// <summary>Publish of a Godot project: its export_presets.cfg's presets, the one chosen exported as a release or a debug
 /// build to its path (the preset's own, or another typed), with the command line Godot runs; whether the Godot found has the
-/// templates the export takes, with Install Templates… from a .tpz the person picks and the link to Godot's download of
-/// them. Export closes with the export to run, greyed with why while the templates are missing or Godot's export would build
+/// templates the export takes, naming those missing, with Install Templates… from a .tpz the person picks. Export closes with the export to run, greyed with why while the templates are missing or Godot's export would build
 /// no C# of the game.</summary>
 public sealed class GodotExportDialog : IdeWindow
 {
@@ -37,15 +36,13 @@ public sealed class GodotExportDialog : IdeWindow
     private readonly IReadOnlyList<GodotPreset> presets;
     private readonly Func<Task<GodotExportGodot>> read;
     private readonly Func<IReadOnlyList<GodotPreset>, Task<bool>> install;
-    private readonly Action<Uri> browse;
     private readonly ComboBox presetBox = new FormDropDown();
     private readonly ComboBox kindBox = new FormDropDown { ItemsSource = new[] { Release, Debug }, SelectedIndex = 0 };
     private readonly TextBox pathBox = new();
     private readonly TextBlock destination = FormRows.Note(path: true);
     private readonly TextBlock platform = new() { VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock templates = new WrappingWords { VerticalAlignment = VerticalAlignment.Center };
-    private readonly Button installButton = new() { Content = InstallWords };
-    private readonly Button download = new() { Classes = { StyleClasses.Link }, [ShownWords.ContentProperty] = LaunchWords.GodotTemplatesDownload, Margin = new Thickness(Gaps.Wide, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+    private readonly Button installButton = new() { Content = InstallWords, HorizontalAlignment = HorizontalAlignment.Left };
     private readonly TextBlock command = FormRows.Note();
     private readonly TextBlock problem = new WrappingWords { VerticalAlignment = VerticalAlignment.Center };
     private readonly Button export = DialogFooter.Default(LaunchWords.ExportButton);
@@ -55,14 +52,13 @@ public sealed class GodotExportDialog : IdeWindow
     /// <param name="read">The Godot found, read again after an install.</param>
     /// <param name="install">The templates the presets take installed from an archive the person picks; true once installed.</param>
     public GodotExportDialog(string folder, string name, IReadOnlyList<GodotPreset> presets, string? chosen, Func<Task<GodotExportGodot>> read,
-        Func<IReadOnlyList<GodotPreset>, Task<bool>> install, Action<Uri> browse)
+        Func<IReadOnlyList<GodotPreset>, Task<bool>> install)
     {
         FormRows.Scope(this);
         this.folder = folder;
         this.presets = presets;
         this.read = read;
         this.install = install;
-        this.browse = browse;
         ShownWords.Set(this, TitleProperty, LaunchWords.ExportTitle(name));
         DialogWidths.Fix(this, DialogWidths.Form);
         problem.Classes.Add(StyleClasses.Error);
@@ -70,7 +66,6 @@ public sealed class GodotExportDialog : IdeWindow
         presetBox.SelectedIndex = Math.Max(0, presets.ToList().FindIndex(p => p.Name == chosen));
         export.Click += (_, _) => Chosen();
         installButton.Click += (_, _) => IdeErrors.Observe(InstallAsync());
-        download.Click += (_, _) => browse(DownloadPage);
         presetBox.SelectionChanged += (_, _) =>
         {
             TypedText.Set(pathBox, Preset?.ExportPath ?? string.Empty);
@@ -89,7 +84,7 @@ public sealed class GodotExportDialog : IdeWindow
                 FormRows.Of(LaunchWords.ExportKindLabel, kindBox),
                 FormRows.Of(LaunchWords.PathLabel, pathBox, [destination]),
                 FormRows.Of(LaunchWords.TemplatesLabel, templates),
-                FormRows.Of(null, new StackPanel { Orientation = Orientation.Horizontal, Children = { installButton, download } }),
+                FormRows.Of(null, installButton),
             },
         };
         Content = DialogFooter.Headed(LaunchWords.ExportWithGodot(name), command, fields, DialogFooter.OkCancel(export, () => Close(null), problem));
@@ -111,17 +106,6 @@ public sealed class GodotExportDialog : IdeWindow
 
     /// <summary>The Godot found has been read, the templates said.</summary>
     public bool IsRead => godot is not null && !installing;
-
-    /// <summary>Where Godot offers its export templates for download, its archive of releases.</summary>
-    private Uri DownloadPage
-    {
-        get
-        {
-            string[] words = (godot?.Version ?? string.Empty).Split('.');
-            words = words is [.., "mono"] ? words[..^1] : words;
-            return new Uri(words.Length >= 3 ? $"https://godotengine.org/download/archive/{string.Join('.', words[..^1])}-{words[^1]}/" : "https://godotengine.org/download/archive/");
-        }
-    }
 
     private async Task ReadAsync()
     {
@@ -173,7 +157,6 @@ public sealed class GodotExportDialog : IdeWindow
             : godot.Templates is { } where ? LaunchWords.TemplatesMissingIn(godot.Version ?? string.Empty, Plural.Listed(Words.Names(missing)), PathNames.Shown(where, null))
             : LaunchWords.TemplatesMissing(godot.Version ?? string.Empty, Plural.Listed(Words.Names(missing))));
         ToolButtons.Grey(installButton, installing ? Refusals.UnderWay : godot is null ? LaunchWords.LookingForTemplates : godot.Problem);
-        download.IsVisible = godot is { Problem: null } && missing.Count > 0;
         Words? unexported = presets.Count == 0 ? LaunchWords.NoExportPresets(GodotExports.FileName, Godot.GodotEditorPlaces.Export)
             : path.Length == 0 ? LaunchWords.GiveExportFile
             : godot is { Problem: { } cannot } ? cannot

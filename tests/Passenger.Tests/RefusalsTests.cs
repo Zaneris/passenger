@@ -178,6 +178,68 @@ public sealed class RefusalsTests
             + $"reads it in English inside their own language's sentence: {string.Join("; ", found)}");
     }
 
+    /// <summary>The places whose pages offer the program they are the home of, any page of theirs counting as its download.</summary>
+    private static readonly HashSet<string> SoftwareHomes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "dotnet.microsoft.com", "visualstudio.microsoft.com", "nodejs.org", "bun.sh", "deno.com", "pnpm.io", "yarnpkg.com", "rustup.rs",
+        "git-scm.com", "docker.com", "www.docker.com", "desktop.docker.com", "godotengine.org", "developer.apple.com", "developer.android.com",
+        "adoptium.net", "java.com", "www.java.com", "python.org", "www.python.org", "unity.com",
+    };
+
+    /// <summary>The addresses a page of downloads may begin with that Passenger reads as data, never offering a program, each
+    /// with why.</summary>
+    private static readonly (string Address, string Why)[] DataAddresses =
+    [
+        ("https://msdl.microsoft.com/download/symbols", "Microsoft's symbol server, whose PDBs the debugger reads as data (SymbolKey)"),
+        ("https://symbols.nuget.org/download/symbols", "NuGet's symbol server, whose PDBs the debugger reads as data (SymbolKey)"),
+    ];
+
+    /// <summary>The folders of src whose files Passenger carries as their makers wrote them, read as data, with why.</summary>
+    private static readonly (string Folder, string Why)[] CarriedAsWritten =
+    [
+        ("src/Passenger.Lsp/WebServers/schemas/", "the JSON schemas the web servers read, their makers' documentation kept whole (CarriedSchemasTests)"),
+    ];
+
+    /// <summary>No link to or download of software Passenger doesn't make: where an SDK or program is missing, Passenger
+    /// names it and the version needed, never an install, a download or a download page's link. No address in src (code,
+    /// words in every language, markup, build files) reads as such a page, by its words or its place (<see cref="SoftwareHomes"/>),
+    /// but Passenger's own (its repository, its site) and the data it reads (<see cref="DataAddresses"/>), so a changed
+    /// line cannot point the window elsewhere (#3000).</summary>
+    [Fact]
+    public void No_source_links_to_or_offers_a_download_of_software_Passenger_does_not_make()
+    {
+        Regex address = new(@"https?://[^\s""'<>()\[\]{}`\\]+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        Regex download = new(@"download|install|setup|/releases(?:/|$)|get-?started|getting-started", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        Regex own = new(@"^https?://(?:(?:www\.)?passenger-ide\.net|github\.com/Zaneris/passenger|api\.github\.com/repos/Zaneris/passenger)(?:[/?#]|$)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        string root = Debugging.Helpers.Debuggees.Root;
+        List<string> found = [];
+        foreach (string file in Directory.EnumerateFiles(Path.Combine(root, "src"), "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
+        {
+            string relative = Path.GetRelativePath(root, file).Replace('\\', '/');
+            if (relative.Contains("/obj/", StringComparison.Ordinal) || relative.Contains("/bin/", StringComparison.Ordinal) || relative.Contains("/node_modules/", StringComparison.Ordinal)
+                || CarriedAsWritten.Any(c => relative.StartsWith(c.Folder, StringComparison.Ordinal)) || File.ReadAllBytes(file) is var bytes && bytes.Contains((byte)0))
+            {
+                continue;
+            }
+            string[] lines = File.ReadAllLines(file);
+            for (int line = 0; line < lines.Length; line++)
+            {
+                foreach (Match link in address.Matches(lines[line]))
+                {
+                    string named = link.Value.TrimEnd('.', ',', ';', ':');
+                    bool home = Uri.TryCreate(named, UriKind.Absolute, out Uri? uri) && SoftwareHomes.Contains(uri.Host);
+                    if ((home || download.IsMatch(named)) && !own.IsMatch(named) && !DataAddresses.Any(d => named.StartsWith(d.Address, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        found.Add($"{relative}:{line + 1}: {named}");
+                    }
+                }
+            }
+        }
+        Assert.True(found.Count == 0, $"{found.Count} addresses in src lead to a download, release or install page of a program Passenger does not make, which a "
+            + $"changed line could point anywhere: name what is missing instead, or list a data endpoint with why:\n{string.Join("\n", found)}");
+        Assert.Matches(download, "https://dotnet.microsoft.com/download/dotnet/10.0");
+    }
+
     /// <summary>The App's source files, by their paths from the repository's root, each read as C#.</summary>
     private static IEnumerable<(string Relative, SyntaxTree Tree)> Sources() => Sources(Path.Combine("src", "Passenger.App"));
 

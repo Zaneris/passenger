@@ -28,7 +28,7 @@ public sealed class GlobalJsonSdkTests : IDisposable
         Version framework = DotnetWant.Targeted(TestProjects.Framework)!;
         string? old = sdks.FirstOrDefault(s => ChannelOf(s) < framework);
         Assert.SkipWhen(old is null, $"No .NET SDK older than .NET {framework.ToString(2)} is installed beside the newer ones ({string.Join(", ", sdks)}): "
-            + "the test needs one, such as the .NET 9 SDK from https://dotnet.microsoft.com/download/dotnet/9.0");
+            + "the test needs one, such as the .NET 9 SDK");
         List<string> builders = [.. sdks.Where(s => ChannelOf(s) >= framework).DistinctBy(ChannelOf)];
         TestFolders.Write(folder, "global.json", $"{{\n  \"sdk\": {{\n    \"version\": \"{old}\",\n    \"rollForward\": \"major\"\n  }}\n}}\n");
         TestFolders.Write(folder, "Old.csproj", TestProjects.Console());
@@ -45,7 +45,6 @@ public sealed class GlobalJsonSdkTests : IDisposable
             Assert.True(said.StartsWith($"Old targets .NET {framework.ToString(2)}, which the .NET SDK {old} does not build: ", StringComparison.Ordinal)
                 && builders.All(b => said.Contains(b, StringComparison.Ordinal)) && said.EndsWith("have global.json ask for " + (builders.Count == 1 ? "it" : "one of them"), StringComparison.Ordinal),
                 $"The banner does not name the project's .NET, the SDK global.json chose and the SDKs installed that build it ({string.Join(", ", builders)}): {said}");
-            Assert.Null(window.DotnetWant.Install);
 
             Ui.Run(window, AppActions.Build);
             Ui.WaitFor(() => !window.IsBuilding && window.Status?.StartsWith("Build failed", StringComparison.Ordinal) == true,

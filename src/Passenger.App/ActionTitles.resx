@@ -320,10 +320,6 @@
     <value>Trust Folder</value>
     <comment>The title of the action app.trustFolder, as the menus, Find Action and its tips show it.</comment>
   </data>
-  <data name="InstallDotnetSdk" xml:space="preserve">
-    <value>Install .NET SDK…</value>
-    <comment>The title of the action app.dotnet.install, as the menus, Find Action and its tips show it.</comment>
-  </data>
   <data name="AddDotnetToPath" xml:space="preserve">
     <value>Add .NET to the Shell's PATH…</value>
     <comment>The title of the action app.dotnet.addToPath, as the menus, Find Action and its tips show it.</comment>

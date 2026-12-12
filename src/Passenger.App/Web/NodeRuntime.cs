@@ -48,13 +48,12 @@ public sealed partial record NodeRuntime(string? Path, Version? Version, Words? 
             : configured is { Length: > 0 } named ? named : Programs.Node();
         if (path is null)
         {
-            string site = kind == ScriptRuntime.Bun ? "https://bun.sh" : "https://deno.com";
             return new NodeRuntime(null, null, (kind, chosen) switch
             {
                 (ScriptRuntime.Node, null) => WebWords.NodeNotFound(SettingsPlace),
                 (ScriptRuntime.Node, { } said) => WebWords.NodeNotFoundChosen(said, SettingsPlace),
-                (_, null) => WebWords.RuntimeNotFound(name, site, SettingsPlace),
-                (_, { } said) => WebWords.RuntimeNotFoundChosen(name, said, site, SettingsPlace),
+                (_, null) => WebWords.RuntimeNotFound(name, SettingsPlace),
+                (_, { } said) => WebWords.RuntimeNotFoundChosen(name, said, SettingsPlace),
             }) { Kind = kind };
         }
         if (!File.Exists(path))

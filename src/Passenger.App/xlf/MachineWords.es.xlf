@@ -2,11 +2,6 @@
 <xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
   <file datatype="xml" source-language="en" target-language="es" original="../MachineWords.resx">
     <body>
-      <trans-unit id="DownloadPage">
-        <source>Download Page</source>
-        <target state="translated" state-qualifier="leveraged-mt">Página de descarga</target>
-        <note>A link of the banner over the window saying what .NET the machine or folder lacks: the download page of the .NET SDK it wants.</note>
-      </trans-unit>
       <trans-unit id="DownloadForAppleSilicon">
         <source>Download Passenger for Apple Silicon</source>
         <target state="translated" state-qualifier="leveraged-mt">Descargar Passenger para Apple Silicon</target>
@@ -21,106 +16,6 @@
         <source>Open global.json</source>
         <target state="translated" state-qualifier="leveraged-mt">Abrir global.json</target>
         <note>A link of the banner over the window where the folder's global.json chose the SDK it lacks: opens global.json at its version.</note>
-      </trans-unit>
-      <trans-unit id="AskingWhichSdk">
-        <source>Asking Microsoft which .NET SDK to install</source>
-        <target state="translated" state-qualifier="leveraged-mt">Preguntando a Microsoft qué SDK de .NET instalar</target>
-        <note>Install .NET SDK's work while it reads Microsoft's metadata for the SDK that mends what the folder or machine lacks.</note>
-      </trans-unit>
-      <trans-unit id="NoSdkInstalledWhy">
-        <source>No .NET SDK was installed: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">No se instaló ningún SDK de .NET: {why}</target>
-        <note>What Install .NET SDK came to where Microsoft's metadata named no SDK to install: why.</note>
-      </trans-unit>
-      <trans-unit id="NoSdkInstalledStopped">
-        <source>No .NET SDK was installed: stopped</source>
-        <target state="translated" state-qualifier="leveraged-mt">No se instaló ningún SDK de .NET: detenido</target>
-        <note>What Install .NET SDK came to where it was stopped before it chose an SDK.</note>
-      </trans-unit>
-      <trans-unit id="NoSdkInstalled">
-        <source>No .NET SDK was installed</source>
-        <target state="translated" state-qualifier="leveraged-mt">No se instaló ningún SDK de .NET</target>
-        <note>What Install .NET SDK came to where the person said no to its question.</note>
-      </trans-unit>
-      <trans-unit id="AlsoAddToPath">
-        <source>Also add it to your shell's PATH: Passenger {change}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Agregarlo también al PATH de su shell: Passenger {change}</target>
-        <note>The check box under Install .NET SDK's question that also puts the SDK on the shell's PATH; {change} says the change (adds a line to the end of ~/.zprofile).</note>
-      </trans-unit>
-      <trans-unit id="AskingToInstallSdk">
-        <source>Asking to install the .NET SDK {version}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Solicitando instalar el SDK de .NET {version}</target>
-        <note>Install .NET SDK's work while its question waits for the person.</note>
-      </trans-unit>
-      <trans-unit id="InstallSdkAsked">
-        <source>Install the .NET SDK {version}?</source>
-        <target state="translated" state-qualifier="leveraged-mt">¿Instalar el SDK de .NET {version}?</target>
-        <note>The title of Install .NET SDK's question.</note>
-      </trans-unit>
-      <trans-unit id="InstallSdkSays">
-        <source>Passenger downloads the .NET SDK {version}{withRuntime, select, true { (with the .NET runtime {runtime})} other {}}{sized, select, true {, {size},} other {}} from Microsoft ({host}), checks it against the SHA-512 Microsoft publishes, and installs it into {folder}, for you alone: no administrator rights are needed. Passenger, its terminal and the programs it starts use it at once{replacing, select, true { in place of the one in {found}} other {}}.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger descarga el SDK de .NET {version}{withRuntime, select, true { (con el runtime de .NET {runtime})} other {}}{sized, select, true {, {size},} other {}} de Microsoft ({host}), lo comprueba con el SHA-512 que publica Microsoft y lo instala en {folder}, solo para usted: no se necesitan derechos de administrador. Passenger, su terminal y los programas que inicia lo usan de inmediato{replacing, select, true { en lugar del de {found}} other {}}.</target>
-        <note>Install .NET SDK's question: the SDK, the runtime it carries (withRuntime true) and its download's size (sized true), the host it comes from, the folder it goes into, and the installation it takes the place of (replacing true, {found} its folder).</note>
-      </trans-unit>
-      <trans-unit id="Install">
-        <source>Install</source>
-        <target state="translated" state-qualifier="leveraged-mt">Instalar</target>
-        <note>The answer of Install .NET SDK's question that installs the SDK.</note>
-      </trans-unit>
-      <trans-unit id="DontInstall">
-        <source>Don't Install</source>
-        <target state="translated" state-qualifier="leveraged-mt">No instalar</target>
-        <note>The answer of an agent's question to install a .NET SDK that installs nothing.</note>
-      </trans-unit>
-      <trans-unit id="SdkNotInstalledStopped">
-        <source>The .NET SDK {version} was not installed: stopped, nothing of it left</source>
-        <target state="translated" state-qualifier="leveraged-mt">El SDK de .NET {version} no se instaló: se detuvo sin dejar nada</target>
-        <note>What Install .NET SDK came to where it was stopped while it downloaded or installed the SDK.</note>
-      </trans-unit>
-      <trans-unit id="SdkInstalled">
-        <source>The .NET SDK {version} is installed in {folder}: Passenger uses it now</source>
-        <target state="translated" state-qualifier="leveraged-mt">El SDK de .NET {version} está instalado en {folder}: Passenger ya lo usa</target>
-        <note>What Install .NET SDK came to.</note>
-      </trans-unit>
-      <trans-unit id="SdkInstalledOnPath">
-        <source>The .NET SDK {version} is installed in {folder}: Passenger uses it now; {path}</source>
-        <target state="translated" state-qualifier="leveraged-mt">El SDK de .NET {version} está instalado en {folder}: Passenger ya lo usa; {path}</target>
-        <note>What Install .NET SDK came to where it also put the SDK on the shell's PATH: {path} says how (~/.zprofile puts it on the PATH of shells started from now on).</note>
-      </trans-unit>
-      <trans-unit id="AnAgent">
-        <source>an agent</source>
-        <target state="translated" state-qualifier="leveraged-mt">un agente</target>
-        <note>An agent connected through Passenger's MCP server whose name is not known, as a question names it.</note>
-      </trans-unit>
-      <trans-unit id="AgentInstallAsked">
-        <source>Let {agent} install the .NET SDK {version}?</source>
-        <target state="translated" state-qualifier="leveraged-mt">¿Permitir que {agent} instale el SDK de .NET {version}?</target>
-        <note>The title of an agent's question to install a .NET SDK, put to the person at the window.</note>
-      </trans-unit>
-      <trans-unit id="AgentInstallSays">
-        <source>{agent}, connected through Passenger's MCP server, asks to install it. {text}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{agent}, conectado a través del servidor MCP de Passenger, solicita instalarlo. {text}</target>
-        <note>An agent's question to install a .NET SDK: who asks, then Install .NET SDK's question's words.</note>
-      </trans-unit>
-      <trans-unit id="WaitingToAllowInstall">
-        <source>Waiting for the person to allow installing the .NET SDK {version}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Esperando a que la persona permita instalar el SDK de .NET {version}</target>
-        <note>Install .NET SDK's work while an agent's question waits for the person.</note>
-      </trans-unit>
-      <trans-unit id="WaitsToInstall">
-        <source>{agent} waits for you: install the .NET SDK {version}?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{agent} le espera: ¿instalar el SDK de .NET {version}?</target>
-        <note>The status bar while an agent's question to install a .NET SDK waits for the person; {agent} is the agent's name, or An agent, at the sentence's start.</note>
-      </trans-unit>
-      <trans-unit id="InstallNotAllowed">
-        <source>The person did not allow installing the .NET SDK {version}, so nothing was installed</source>
-        <target state="translated" state-qualifier="leveraged-mt">La persona no permitió instalar el SDK de .NET {version}, así que no se instaló nada</target>
-        <note>What an agent's Install .NET SDK came to where the person said no.</note>
-      </trans-unit>
-      <trans-unit id="InstallUnanswered">
-        <source>Nobody at the window answered within {limit} whether to install the .NET SDK {version}, so nothing was installed</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nadie en la ventana respondió en {limit} si instalar el SDK de .NET {version}, así que no se instaló nada</target>
-        <note>What an agent's Install .NET SDK came to where nobody answered its question in time.</note>
       </trans-unit>
       <trans-unit id="AskingToAddToPath">
         <source>Asking to add .NET to your shell's PATH</source>

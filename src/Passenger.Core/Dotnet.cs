@@ -356,8 +356,8 @@ public static partial class Dotnet
         return WorkloadFolders.Of(installation, sdk, CliHome());
     }
 
-    /// <summary>Where Microsoft's installers, the package managers, then the install script and Passenger
-    /// (<see cref="DotnetInstall.Folder"/>) put the .NET command line, the person's own under <paramref name="home"/>.</summary>
+    /// <summary>Where Microsoft's installers, the package managers, then the install script put the .NET command line, the
+    /// person's own under <paramref name="home"/>.</summary>
     private static IEnumerable<string> Installed(string name, string home)
     {
         if (OperatingSystem.IsWindows())

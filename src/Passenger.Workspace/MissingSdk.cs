@@ -36,17 +36,9 @@ public sealed partial record MissingSdk(string? Asked, string? GlobalJson, bool 
     /// <summary>The SDK found is built for another processor than this Passenger's.</summary>
     public bool ForOtherProcessor { get; init; }
 
-    /// <summary>Where the SDK is downloaded: the page of the channel of the version asked for, else the page of them all.</summary>
-    public Uri Download => Asked is { } asked && Channel().Match(asked) is { Success: true } channel
-        ? new Uri($"https://dotnet.microsoft.com/download/dotnet/{channel.Groups[1].Value}")
-        : new Uri("https://dotnet.microsoft.com/download");
-
     [GeneratedRegex(@"^Requested SDK version: *(\S+)", RegexOptions.Multiline)]
     private static partial Regex Requested();
 
     [GeneratedRegex(@"^global\.json file: *(\S.*)$", RegexOptions.Multiline)]
     private static partial Regex GlobalJsonFile();
-
-    [GeneratedRegex(@"^(\d+\.\d+)\.")]
-    private static partial Regex Channel();
 }

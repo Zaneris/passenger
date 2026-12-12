@@ -1597,11 +1597,6 @@
         <target state="translated" state-qualifier="leveraged-mt">{building}: 終了したら発行してください</target>
         <note>Why a publish does not start now: a build runs ({building}).</note>
       </trans-unit>
-      <trans-unit id="GodotTemplatesDownload">
-        <source>Godot's download of them</source>
-        <target state="translated" state-qualifier="leveraged-mt">Godot によるダウンロード</target>
-        <note>The Godot export dialog's link to Godot's export templates' download.</note>
-      </trans-unit>
       <trans-unit id="ExportButton">
         <source>Export</source>
         <target state="translated" state-qualifier="leveraged-mt">エクスポート</target>

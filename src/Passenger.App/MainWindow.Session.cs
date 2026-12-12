@@ -764,7 +764,7 @@ public partial class MainWindow
     /// <summary>The want of a .NET SDK in the banner's words, or dotnet's before the machine's .NET is read.</summary>
     private Words SdkWords(MissingSdk missing) => WithoutSdk() ?? Refusals.NoSdk(missing, Folder);
 
-    /// <summary>The want of a .NET SDK said in the status bar as an error, a click there opening its download page.</summary>
+    /// <summary>The want of a .NET SDK said in the status bar as an error.</summary>
     private void SaySdk(MissingSdk missing)
     {
         sdkSaid = SdkWords(missing);

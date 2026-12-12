@@ -562,16 +562,6 @@ Les bases de données que ses fichiers désignent</target>
         <target state="translated" state-qualifier="leveraged-mt">Aucun .NET n’est installé : les fichiers s’ouvrent et se modifient, Git et le terminal fonctionnent, mais les projets ont besoin du SDK .NET pour se charger, se générer, s’exécuter et se tester</target>
         <note>No dotnet at all, runtime or SDK, was found.</note>
       </trans-unit>
-      <trans-unit id="AgentInstallsAt">
-        <source>An agent's own Passenger, which nobody is at, never installs software: ask the person, who does it with the banner over Passenger's window, or {place}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Le Passenger propre à un agent, devant lequel personne ne se trouve, n’installe jamais de logiciel : demandez à la personne, qui le fait avec la bannière au-dessus de la fenêtre de Passenger, ou {place}</target>
-        <note>What an agent's ide_action of Install .NET SDK or Add .NET to the Shell's PATH is refused with; {place} is where Install .NET SDK is in the menus (Tools | Install .NET SDK).</note>
-      </trans-unit>
-      <trans-unit id="InstallIsThePersons">
-        <source>Only the person installs the .NET SDK by Passenger's window, never an agent's input: an agent's ide_action of Install .NET SDK… asks the person at their window</source>
-        <target state="translated" state-qualifier="leveraged-mt">Seule la personne installe le SDK .NET par la fenêtre de Passenger, jamais la saisie d’un agent : l’ide_action d’un agent pour Installer le SDK .NET… demande à la personne devant sa fenêtre</target>
-        <note>An agent's input into Passenger's window asking to install the .NET SDK, or answering the person's question whether to: only the person installs it there, an agent asking them through ide_action.</note>
-      </trans-unit>
       <trans-unit id="AgentChangesPathAt">
         <source>An agent never changes the person's shell PATH: ask the person, who does it with the banner over Passenger's window, or {place}</source>
         <target state="translated" state-qualifier="leveraged-mt">Un agent ne modifie jamais le PATH du shell de la personne : demandez à la personne, qui le fait avec la bannière au-dessus de la fenêtre de Passenger, ou {place}</target>
@@ -1688,8 +1678,8 @@ Les bases de données que ses fichiers désignent</target>
         <note>Make the Mobile Edits with no mobile head needing an edit Passenger makes.</note>
       </trans-unit>
       <trans-unit id="NoFunc">
-        <source>{project} is an Azure Functions app, which Azure Functions Core Tools' func runs, and none is on the PATH: install them (https://learn.microsoft.com/azure/azure-functions/functions-run-local#install-the-azure-functions-core-tools)</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} est une application Azure Functions, qu’exécute le func des Azure Functions Core Tools, et aucun n’est dans le PATH : installez-les (https://learn.microsoft.com/azure/azure-functions/functions-run-local#install-the-azure-functions-core-tools)</target>
+        <source>{project} is an Azure Functions app, which Azure Functions Core Tools' func runs, and none is on the PATH: install them</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} est une application Azure Functions, qu’exécute le func des Azure Functions Core Tools, et aucun n’est dans le PATH : installez-les</target>
         <note>A Functions app an AppHost asks for, with no Azure Functions Core Tools' func on the PATH to host it.</note>
       </trans-unit>
       <trans-unit id="LoadsOthersCode">
@@ -2348,19 +2338,14 @@ Les bases de données que ses fichiers désignent</target>
         <note>An x64 Passenger the system translates (macos: Rosetta) found only a .NET SDK of the system's own processor, whose MSBuild it cannot load.</note>
       </trans-unit>
       <trans-unit id="TranslatedWithoutDotnet">
-        <source>No .NET is installed, and this {system, select, macos {Intel build of Passenger, run by Rosetta, loads projects only with an Intel (x64) .NET SDK: download Passenger for Apple Silicon, which suits this Mac} other {x64 build of Passenger, run by emulation, loads projects only with an x64 .NET SDK: download Passenger for Arm64, which suits this computer}} and installs the .NET SDK for it, or install the x64 .NET SDK yourself</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aucun .NET n’est installé, et cette {system, select, macos {build Intel de Passenger, exécutée par Rosetta, ne charge les projets qu’avec un SDK .NET Intel (x64) : téléchargez Passenger pour Apple Silicon, qui convient à ce Mac} other {build x64 de Passenger, exécutée par émulation, ne charge les projets qu’avec un SDK .NET x64 : téléchargez Passenger pour Arm64, qui convient à cet ordinateur}} et installe le SDK .NET pour lui, ou installez vous-même le SDK .NET x64</target>
+        <source>No .NET is installed, and this {system, select, macos {Intel build of Passenger, run by Rosetta, loads projects only with an Intel (x64) .NET SDK: download Passenger for Apple Silicon, which suits this Mac} other {x64 build of Passenger, run by emulation, loads projects only with an x64 .NET SDK: download Passenger for Arm64, which suits this computer}}, or install the x64 .NET SDK yourself</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aucun .NET n’est installé, et cette {system, select, macos {build Intel de Passenger, exécutée par Rosetta, ne charge les projets qu’avec un SDK .NET Intel (x64) : téléchargez Passenger pour Apple Silicon, qui convient à ce Mac} other {build x64 de Passenger, exécutée par émulation, ne charge les projets qu’avec un SDK .NET x64 : téléchargez Passenger pour Arm64, qui convient à cet ordinateur}}, ou installez vous-même le SDK .NET x64</target>
         <note>An x64 Passenger the system translates (macos: Rosetta) with no .NET at all.</note>
       </trans-unit>
       <trans-unit id="TranslatedWithRuntimeAlone">
-        <source>Only the .NET runtime is installed, in {root}, and this {system, select, macos {Intel build of Passenger, run by Rosetta, loads projects only with an Intel (x64) .NET SDK: download Passenger for Apple Silicon, which suits this Mac} other {x64 build of Passenger, run by emulation, loads projects only with an x64 .NET SDK: download Passenger for Arm64, which suits this computer}} and installs the .NET SDK for it, or install the x64 .NET SDK yourself</source>
-        <target state="translated" state-qualifier="leveraged-mt">Seul le runtime .NET est installé, dans {root}, et cette {system, select, macos {build Intel de Passenger, exécutée par Rosetta, ne charge les projets qu’avec un SDK .NET Intel (x64) : téléchargez Passenger pour Apple Silicon, qui convient à ce Mac} other {build x64 de Passenger, exécutée par émulation, ne charge les projets qu’avec un SDK .NET x64 : téléchargez Passenger pour Arm64, qui convient à cet ordinateur}} et installe le SDK .NET pour lui, ou installez vous-même le SDK .NET x64</target>
+        <source>Only the .NET runtime is installed, in {root}, and this {system, select, macos {Intel build of Passenger, run by Rosetta, loads projects only with an Intel (x64) .NET SDK: download Passenger for Apple Silicon, which suits this Mac} other {x64 build of Passenger, run by emulation, loads projects only with an x64 .NET SDK: download Passenger for Arm64, which suits this computer}}, or install the x64 .NET SDK yourself</source>
+        <target state="translated" state-qualifier="leveraged-mt">Seul le runtime .NET est installé, dans {root}, et cette {system, select, macos {build Intel de Passenger, exécutée par Rosetta, ne charge les projets qu’avec un SDK .NET Intel (x64) : téléchargez Passenger pour Apple Silicon, qui convient à ce Mac} other {build x64 de Passenger, exécutée par émulation, ne charge les projets qu’avec un SDK .NET x64 : téléchargez Passenger pour Arm64, qui convient à cet ordinateur}}, ou installez vous-même le SDK .NET x64</target>
         <note>An x64 Passenger the system translates (macos: Rosetta) with a .NET runtime alone, in {root}.</note>
-      </trans-unit>
-      <trans-unit id="InstallsOnlyNativeOn">
-        <source>Install .NET SDK installs only {system, select, macos {this Mac's own .NET SDK, Apple Silicon's, which this Intel build of Passenger, run by Rosetta, cannot load: download Passenger for Apple Silicon, which suits this Mac} other {this computer's own .NET SDK, Arm64's, which this x64 build of Passenger, run by emulation, cannot load: download Passenger for Arm64, which suits this computer}}, or install the x64 .NET SDK yourself</source>
-        <target state="translated" state-qualifier="leveraged-mt">Installer le SDK .NET n’installe que {system, select, macos {le SDK .NET propre à ce Mac, celui pour Apple Silicon, que cette build Intel de Passenger, exécutée par Rosetta, ne peut pas charger : téléchargez Passenger pour Apple Silicon, qui convient à ce Mac} other {le SDK .NET propre à cet ordinateur, celui pour Arm64, que cette build x64 de Passenger, exécutée par émulation, ne peut pas charger : téléchargez Passenger pour Arm64, qui convient à cet ordinateur}}, ou installez vous-même le SDK .NET x64</target>
-        <note>Install .NET SDK in an x64 Passenger the system translates (macos: Rosetta): the SDK it installs is one this Passenger cannot load.</note>
       </trans-unit>
       <trans-unit id="SdkTooOldChosen">
         <source>{project} targets .NET {framework}, which the .NET SDK {sdk} does not build: {file} chose it, asking for {version}; {count, plural, =0 {no .NET SDK installed builds .NET {framework}: install the .NET {framework} SDK, and have global.json ask for it} one {the .NET SDK {builders} installed builds it: have global.json ask for it} other {the .NET SDKs {builders} installed build it: have global.json ask for one of them}}</source>
@@ -2461,16 +2446,6 @@ Les bases de données que ses fichiers désignent</target>
         <source>There is no {command} command at {link} to remove</source>
         <target state="translated" state-qualifier="leveraged-mt">Il n’y a aucune commande {command} à {link} à retirer</target>
         <note>Remove the shell command ({command}) where nothing is at its place.</note>
-      </trans-unit>
-      <trans-unit id="SdkInstalledAlready">
-        <source>The .NET SDK {sdk} is installed, in {root}: nothing is missing</source>
-        <target state="translated" state-qualifier="leveraged-mt">Le SDK .NET {sdk} est installé, dans {root} : rien ne manque</target>
-        <note>Install .NET SDK with nothing it installs mending what is missing.</note>
-      </trans-unit>
-      <trans-unit id="StillLookingForDotnet">
-        <source>Passenger is still looking for .NET</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger recherche encore .NET</target>
-        <note>Install .NET SDK while Passenger has not yet found what .NET is installed.</note>
       </trans-unit>
       <trans-unit id="OnShellPathAlready">
         <source>{root} is on your shell's PATH already</source>
@@ -2773,8 +2748,8 @@ Les bases de données que ses fichiers désignent</target>
         <note>Why a 32-bit program is not debugged: it runs as one ({runs}), and the debugger's 32-bit host could not be had ({why}).</note>
       </trans-unit>
       <trans-unit id="X86RuntimeLacking">
-        <source>it {runs}, on the x86 .NET in {root}, which has no {named}: install the {named} for x86, from {where}</source>
-        <target state="translated" state-qualifier="leveraged-mt">il {runs}, sur le .NET x86 dans {root}, qui n’a pas {named} : installez {named} pour x86, depuis {where}</target>
+        <source>it {runs}, on the x86 .NET in {root}, which has no {named}: install the {named} for x86</source>
+        <target state="translated" state-qualifier="leveraged-mt">il {runs}, sur le .NET x86 dans {root}, qui n’a pas {named} : installez {named} pour x86</target>
         <note>Why a 32-bit program does not run: it runs as one ({runs}) on an x86 .NET that lacks what it runs on.</note>
       </trans-unit>
       <trans-unit id="AndroidBuiltOnlyOn">

@@ -15,7 +15,7 @@ namespace Passenger.Tests;
 /// project lacking its SDK's platform and a JDK (stand-ins of its targets) offers the workload's installer, run once the
 /// person accepted the licences Google's repository (a stand-in) gives; the JDK it installs is found after with no
 /// JAVA_HOME, one where the workload finds no JDK said and never given to it; on a Mac an iOS project lacking its simulator
-/// runtime says how Xcode installs one, one whose Xcode the workload refuses offers Get Xcode, and its needs are asked with
+/// runtime says how Xcode installs one, one whose Xcode the workload refuses names it with no link, and its needs are asked with
 /// nothing of the window waiting, once for every window; New Project offers each mobile template a missing workload brings.
 /// It sets process-wide stand-ins (the .NET's too) and ANDROID_HOME, DEVELOPER_DIR, HOME, JAVA_HOME, TMPDIR: it runs alone.</summary>
 [Collection(Alone.Name)]
@@ -82,7 +82,7 @@ public sealed class MobileNeedsWindowTests : IDisposable
     [AvaloniaFact]
     public void An_iOS_projects_Xcode_refused_or_lacking_a_simulator_runtime_is_said_with_how_to_get_one()
     {
-        Flow.StepApart<MobileNeedsWindowTests>("an iOS project whose Xcode the workload refuses says why, and Get Xcode opens where Xcode comes from", t => t.An_iOS_project_whose_Xcode_the_workload_refuses_says_why_and_Get_Xcode_opens_where_Xcode_comes_from());
+        Flow.StepApart<MobileNeedsWindowTests>("an iOS project whose Xcode the workload refuses names it and links nowhere", t => t.An_iOS_project_whose_Xcode_the_workload_refuses_names_it_and_links_nowhere());
         Flow.StepApart<MobileNeedsWindowTests>("an iOS project whose Xcode has no simulator runtime of its SDK says so, with how Xcode installs one", t => t.An_iOS_project_whose_Xcode_has_no_simulator_runtime_of_its_SDK_says_so_with_how_Xcode_installs_one());
         Flow.StepApart<MobileNeedsWindowTests>("what an iOS project needs is asked with nothing of the window waiting, Install Workloads waiting for it saying so, and a second window on it asks MSBuild nothing, the banner hidden in the first hidden there",
             t => t.What_an_iOS_project_needs_is_asked_with_nothing_of_the_window_waiting_Install_Workloads_waiting_for_it_saying_so_and_a_second_window_on_it_asks_MSBuild_nothing_the_banner_hidden_in_the_first_hidden_there());
@@ -562,7 +562,7 @@ public sealed class MobileNeedsWindowTests : IDisposable
         window.Close();
     }
 
-    private void An_iOS_project_whose_Xcode_the_workload_refuses_says_why_and_Get_Xcode_opens_where_Xcode_comes_from()
+    private void An_iOS_project_whose_Xcode_the_workload_refuses_names_it_and_links_nowhere()
     {
         if (!OperatingSystem.IsMacOS())
         {
@@ -576,8 +576,7 @@ public sealed class MobileNeedsWindowTests : IDisposable
         Ui.Await(window.MobileAsked(), "what the project needs to be asked", Slow);
         Assert.Equal($"Ios needs Xcode ({refused.TrimEnd('.')})", window.MobileSaid);
 
-        Ui.ClickButton(window, "Get Xcode");
-        Assert.Equal("https://developer.apple.com/xcode/", Assert.Single(window.Browsed).AbsoluteUri);
+        Assert.True(!ShownButtons(window).Contains("Get Xcode") && window.Browsed.Count == 0, "The banner offered a link to fetch Xcode, which Passenger does not make");
         window.Close();
     }
 

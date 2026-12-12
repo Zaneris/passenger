@@ -531,7 +531,6 @@ uses for branch.
 | seam (a fake's) | punto di innesto | | Refusals FakeNeedsSeam; plain Italian |
 | instrumentation (Android tests) | strumentazione | | Refusals NoInstrumentation; Android's Italian docs (strumentazione) |
 | SSH host key | chiave host SSH | | Refusals SshHostKeyUnknown; OpenSSH's Italian writing |
-| Install .NET SDK… (title, in prose too) | Installa .NET SDK… | | Refusals AgentInstalls; the action's title |
 | Replace Them (the container replace question's button) | Sostituiscili | | ContainerWords, ReplaceThem; plain Italian |
 | a menu path in a sentence | each step's title, " \| " between (Esegui \| Modifica configurazioni; a title's … kept or left as the English writes it) | | LaunchWords, ConfigurationPlace |
 | moment (step back debugging) | momento |  | DebuggingWords, MomentOf; plain Italian |
