@@ -218,12 +218,8 @@ public partial class MainWindow
     }
 
     /// <summary>Where the Dependency Map's bars and row menus run their actions: on its chosen node, as with the keys in the
-    /// window, though a menu holds the keys as it runs one.</summary>
-    private ActionContext MapContext()
-    {
-        ActionContext now = actions!.Context();
-        return new ActionContext(now.Shown, now.Editor, dependencyMap, Dock[ToolWindowIds.DependencyMap], now.Debugging);
-    }
+    /// window.</summary>
+    private ActionContext MapContext() => ToolContext(ToolWindowIds.DependencyMap, dependencyMap);
 
     /// <summary>Goes to where a node of the map is written: a project's file, else the declaration's name.</summary>
     private void GoToMapNode(MapNode node)

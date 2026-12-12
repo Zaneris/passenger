@@ -127,7 +127,7 @@ public partial class MainWindow
             return;
         }
         Editors.CodeEditor.Focus();
-        Request(id, new ActionContext(Editors.Active, Editors.CodeEditor, Editors.CodeEditor, null, session.Debug.IsDebugging ? session.Debug.Session?.State : null));
+        Request(id, ContextAt(Editors.CodeEditor, null));
     }
 
     private void AddDiagramAction(string id, Words title, Func<Task> run) => actions!.Add(new IdeAction(id, title, ActionGroups.Ide, _ => IdeErrors.Observe(run()))

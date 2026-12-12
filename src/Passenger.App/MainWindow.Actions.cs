@@ -98,8 +98,17 @@ public partial class MainWindow
         Docking.ToolWindow? tool = focused is Visual visual
             ? Dock.Windows.FirstOrDefault(w => w.IsBuilt && (w.Content == visual || w.Content.IsVisualAncestorOf(visual)))
             : null;
-        return new ActionContext(Editors.Active, Editors.CodeEditor, focused, tool, session.Debug.IsDebugging ? session.Debug.Session?.State : null);
+        return ContextAt(focused, tool);
     }
+
+    /// <summary>Where an action runs with <paramref name="focused"/> taken as having the keys, in <paramref name="tool"/> (none:
+    /// outside every tool window): the file shown and its caret, and the debugger's state.</summary>
+    private ActionContext ContextAt(object? focused, Docking.ToolWindow? tool) =>
+        new(Editors.Active, Editors.CodeEditor, focused, tool, session.Debug.IsDebugging ? session.Debug.Session?.State : null);
+
+    /// <summary>Where a tool window's buttons, row menu and keys ask for an action: on what is chosen in its <paramref
+    /// name="view"/>, wherever the keys are, as a menu holds them while it runs one.</summary>
+    private ActionContext ToolContext(string id, object? view) => ContextAt(view, Dock[id]);
 
     private Words? NeedsFolder(ActionContext _) => Folder is null ? Refusals.NoFolder : null;
 
