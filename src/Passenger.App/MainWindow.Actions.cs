@@ -385,7 +385,7 @@ public partial class MainWindow
         });
         actions.Add(new IdeAction(A.ToggleSolutionAnalysis, ActionTitles.ToggleSolutionAnalysis, ActionGroups.Ide, _ => ToggleSolutionAnalysis())
         {
-            WhyNot = _ => session.CSharp is null ? session.WhyNoCSharp : null,
+            WhyNot = _ => SetByRepository(nameof(Passenger.App.Settings.AppSettings.SolutionWideAnalysis)) ?? (session.CSharp is null ? session.WhyNoCSharp : null),
             IsChecked = _ => settings.SolutionWideAnalysis,
             Menus = [new MenuPlace("Code", 4, 0)],
         });

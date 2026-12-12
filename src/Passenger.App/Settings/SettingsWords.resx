@@ -3289,4 +3289,12 @@
     <value>When a trusted folder with .NET projects opens, Passenger looks for the AI agents installed on this computer, by their commands and their own settings files, and offers once to connect those that aren't. It reads those files alone and sends nothing anywhere. Off, Passenger doesn't look, and this page lists no agents.</value>
     <comment>Settings row note: OfferAgents.</comment>
   </data>
+  <data name="ScopeYou" xml:space="preserve">
+    <value>You</value>
+    <comment>Settings' choice of whose settings its pages show and change: the person's own, in force in every folder where the repository sets none.</comment>
+  </data>
+  <data name="ScopeRepository" xml:space="preserve">
+    <value>This repository</value>
+    <comment>Settings' choice of whose settings its pages show and change: those of the repository the window's folder is in, kept in its .passenger/settings.json over the person's own.</comment>
+  </data>
 </root>

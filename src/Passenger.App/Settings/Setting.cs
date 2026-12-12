@@ -81,9 +81,14 @@ public abstract class Setting
     public virtual IReadOnlyList<string> EditorConfigValues => [];
 
     /// <summary>Its name in settings.json, as the agents' settings tool names it: the member <see cref="Other"/> changes.</summary>
-    public string Member => member ??= SettingMembers.Changed(new AppSettings(), Other(new AppSettings()))[0].Split('.')[0];
+    public string Member => member ??= MemberPath.Split('.')[0];
 
     private string? member;
+
+    /// <summary>Where settings.json keeps it, a member of an object after a dot ("xamlFormat.attributeStyle").</summary>
+    public string MemberPath => memberPath ??= SettingMembers.Changed(new AppSettings(), Other(new AppSettings()))[0];
+
+    private string? memberPath;
 }
 
 /// <summary>A setting on or off, edited by a check box.</summary>

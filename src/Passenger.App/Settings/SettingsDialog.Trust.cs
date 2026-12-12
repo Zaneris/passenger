@@ -34,7 +34,7 @@ public sealed partial class SettingsDialog
         trustApplied = trust.Kept;
         TrustedFolders.Set(trust.Kept);
         Add(TrustPage, SettingsWords.TrustedFoldersLabel, new StackPanel { MaxWidth = OptionRow.EditorWidth, Children = { TrustedFolders } },
-            SettingsWords.TrustedFoldersWords, SettingsWords.TrustedFoldersNote);
+            SettingsWords.TrustedFoldersWords, SettingsWords.TrustedFoldersNote, personsAlone: Refusals.NotTheRepositorys(SettingsWords.TrustedFoldersLabel, Refusals.PersonsTrust));
     }
 
     /// <summary>The answers' change put in force, from those applied last to those the table has now.</summary>

@@ -3047,6 +3047,61 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <target state="translated" state-qualifier="leveraged-mt">{name} ਦਾ ਡਿਕਲੇਰੇਸ਼ਨ ਨਹੀਂ ਖੋਲ੍ਹਿਆ ਜਾ ਸਕਿਆ</target>
         <note>A refactoring asked in a class diagram, whose type's or member's file could not be opened in the editor to run it there. {name} is the type's or member's name.</note>
       </trans-unit>
+      <trans-unit id="NotTheRepositorys">
+        <source>{setting} is yours alone to set, never a repository's: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{setting} ਸਿਰਫ਼ ਤੁਸੀਂ ਸੈੱਟ ਕਰਦੇ ਹੋ, ਕਦੇ ਕੋਈ ਰਿਪੋਜ਼ਟਰੀ ਨਹੀਂ: {why}</target>
+        <note>A setting ({setting}, as settings.json names it) that a repository's .passenger/settings.json may not set, said where that file sets it and on its row greyed in Settings under This repository; {why} is one of the Persons… reasons.</note>
+      </trans-unit>
+      <trans-unit id="PersonsEverywhere">
+        <source>it is in force in every window at once</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਇੱਕੋ ਵੇਲੇ ਹਰ ਵਿੰਡੋ ਵਿੱਚ ਲਾਗੂ ਹੁੰਦੀ ਹੈ</target>
+        <note>Why a repository may not set a setting: the look, the language, the keys and the logs are the whole app's, in every window. Follows "… never a repository's:".</note>
+      </trans-unit>
+      <trans-unit id="PersonsLayout">
+        <source>it lays out your windows</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਤੁਹਾਡੀਆਂ ਵਿੰਡੋਆਂ ਦੀ ਤਰਤੀਬ ਤੈਅ ਕਰਦੀ ਹੈ</target>
+        <note>Why a repository may not set a setting: the tool windows' and menus' arrangement is the person's. Follows "… never a repository's:".</note>
+      </trans-unit>
+      <trans-unit id="PersonsSight">
+        <source>it is how you see the code</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਤੈਅ ਕਰਦੀ ਹੈ ਕਿ ਤੁਸੀਂ ਕੋਡ ਕਿਵੇਂ ਦੇਖਦੇ ਹੋ</target>
+        <note>Why a repository may not set a setting: fonts, hints, folds and what the editor shows are the person's. Follows "… never a repository's:".</note>
+      </trans-unit>
+      <trans-unit id="PersonsHands">
+        <source>it is how you type and work</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਤੈਅ ਕਰਦੀ ਹੈ ਕਿ ਤੁਸੀਂ ਕਿਵੇਂ ਟਾਈਪ ਅਤੇ ਕੰਮ ਕਰਦੇ ਹੋ</target>
+        <note>Why a repository may not set a setting: Vim mode, typing help, saving and how things open are the person's. Follows "… never a repository's:".</note>
+      </trans-unit>
+      <trans-unit id="PersonsAttention">
+        <source>it asks you, or calls on your attention</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਤੁਹਾਨੂੰ ਪੁੱਛਦੀ ਹੈ, ਜਾਂ ਤੁਹਾਡਾ ਧਿਆਨ ਮੰਗਦੀ ਹੈ</target>
+        <note>Why a repository may not set a setting: questions Passenger asks, sounds and a window coming forward are the person's. Follows "… never a repository's:".</note>
+      </trans-unit>
+      <trans-unit id="PersonsReach">
+        <source>it names a program, a server or a host, or reaches the network</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਕਿਸੇ ਪ੍ਰੋਗਰਾਮ, ਸਰਵਰ ਜਾਂ ਹੋਸਟ ਦਾ ਨਾਂ ਦਿੰਦੀ ਹੈ, ਜਾਂ ਨੈੱਟਵਰਕ ਤੱਕ ਪਹੁੰਚਦੀ ਹੈ</target>
+        <note>Why a repository may not set a setting: what runs on the person's computer and what it sends out are theirs. Follows "… never a repository's:".</note>
+      </trans-unit>
+      <trans-unit id="PersonsAgents">
+        <source>it decides what agents may do</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਤੈਅ ਕਰਦੀ ਹੈ ਕਿ ਏਜੰਟ ਕੀ ਕਰ ਸਕਦੇ ਹਨ</target>
+        <note>Why a repository may not set a setting: what AI agents may do in Passenger is the person's. Follows "… never a repository's:".</note>
+      </trans-unit>
+      <trans-unit id="PersonsTrust">
+        <source>it decides whose code runs on your computer</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਤੈਅ ਕਰਦੀ ਹੈ ਕਿ ਤੁਹਾਡੇ ਕੰਪਿਊਟਰ 'ਤੇ ਕਿਸ ਦਾ ਕੋਡ ਚੱਲਦਾ ਹੈ</target>
+        <note>Why a repository may not set the folders trusted. Follows "… never a repository's:".</note>
+      </trans-unit>
+      <trans-unit id="PersonsUnasked">
+        <source>it runs the folder's tests unasked</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਬਿਨਾਂ ਪੁੱਛੇ ਫੋਲਡਰ ਦੇ ਟੈਸਟ ਚਲਾਉਂਦੀ ਹੈ</target>
+        <note>Why a repository may not turn continuous testing on. Follows "… never a repository's:".</note>
+      </trans-unit>
+      <trans-unit id="SetByRepository">
+        <source>This repository's .passenger/settings.json sets {setting}: change it there, or in Settings under This repository</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਰਿਪੋਜ਼ਟਰੀ ਦੀ .passenger/settings.json {setting} ਸੈੱਟ ਕਰਦੀ ਹੈ: ਇਸ ਨੂੰ ਉੱਥੇ ਬਦਲੋ, ਜਾਂ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਇਹ ਰਿਪੋਜ਼ਟਰੀ ਹੇਠ</target>
+        <note>An action that changes a setting ({setting}, as settings.json names it) refused while the repository the window's folder is in sets it, so the person's own value would not take effect here.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

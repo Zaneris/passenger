@@ -2441,4 +2441,48 @@ The databases its files name</value>
     <value>{name}'s declaration could not be opened</value>
     <comment>A refactoring asked in a class diagram, whose type's or member's file could not be opened in the editor to run it there. {name} is the type's or member's name.</comment>
   </data>
+  <data name="NotTheRepositorys" xml:space="preserve">
+    <value>{setting} is yours alone to set, never a repository's: {why}</value>
+    <comment>A setting ({setting}, as settings.json names it) that a repository's .passenger/settings.json may not set, said where that file sets it and on its row greyed in Settings under This repository; {why} is one of the Persons… reasons.</comment>
+  </data>
+  <data name="PersonsEverywhere" xml:space="preserve">
+    <value>it is in force in every window at once</value>
+    <comment>Why a repository may not set a setting: the look, the language, the keys and the logs are the whole app's, in every window. Follows "… never a repository's:".</comment>
+  </data>
+  <data name="PersonsLayout" xml:space="preserve">
+    <value>it lays out your windows</value>
+    <comment>Why a repository may not set a setting: the tool windows' and menus' arrangement is the person's. Follows "… never a repository's:".</comment>
+  </data>
+  <data name="PersonsSight" xml:space="preserve">
+    <value>it is how you see the code</value>
+    <comment>Why a repository may not set a setting: fonts, hints, folds and what the editor shows are the person's. Follows "… never a repository's:".</comment>
+  </data>
+  <data name="PersonsHands" xml:space="preserve">
+    <value>it is how you type and work</value>
+    <comment>Why a repository may not set a setting: Vim mode, typing help, saving and how things open are the person's. Follows "… never a repository's:".</comment>
+  </data>
+  <data name="PersonsAttention" xml:space="preserve">
+    <value>it asks you, or calls on your attention</value>
+    <comment>Why a repository may not set a setting: questions Passenger asks, sounds and a window coming forward are the person's. Follows "… never a repository's:".</comment>
+  </data>
+  <data name="PersonsReach" xml:space="preserve">
+    <value>it names a program, a server or a host, or reaches the network</value>
+    <comment>Why a repository may not set a setting: what runs on the person's computer and what it sends out are theirs. Follows "… never a repository's:".</comment>
+  </data>
+  <data name="PersonsAgents" xml:space="preserve">
+    <value>it decides what agents may do</value>
+    <comment>Why a repository may not set a setting: what AI agents may do in Passenger is the person's. Follows "… never a repository's:".</comment>
+  </data>
+  <data name="PersonsTrust" xml:space="preserve">
+    <value>it decides whose code runs on your computer</value>
+    <comment>Why a repository may not set the folders trusted. Follows "… never a repository's:".</comment>
+  </data>
+  <data name="PersonsUnasked" xml:space="preserve">
+    <value>it runs the folder's tests unasked</value>
+    <comment>Why a repository may not turn continuous testing on. Follows "… never a repository's:".</comment>
+  </data>
+  <data name="SetByRepository" xml:space="preserve">
+    <value>This repository's .passenger/settings.json sets {setting}: change it there, or in Settings under This repository</value>
+    <comment>An action that changes a setting ({setting}, as settings.json names it) refused while the repository the window's folder is in sets it, so the person's own value would not take effect here.</comment>
+  </data>
 </root>

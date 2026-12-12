@@ -785,6 +785,31 @@ internal static class StateFile
         }
     }
 
+    /// <summary>What was last said of each file's members a reader passed over as not its to set, by its path, under
+    /// <see cref="Unsaid"/>: each said once, and again only once it changed.</summary>
+    private static readonly Dictionary<string, Words?> RefusedSaid = new(StringComparer.Ordinal);
+
+    /// <summary>A file's members a reader passed over as not the file's to set (a repository's setting only the person
+    /// sets), each in its refusal's words, logged and said when they differ from those said last.</summary>
+    public static void Refused(string file, IReadOnlyList<Words> refused)
+    {
+        Words? said = refused.Count == 0 ? null
+            : StateWords.NotTheFiles(file: Words.Verbatim(Path.GetFileName(file)), refused: refused.Skip(1).Aggregate(refused[0], Clauses.Then));
+        lock (Unsaid)
+        {
+            if (RefusedSaid.GetValueOrDefault(file) == said)
+            {
+                return;
+            }
+            RefusedSaid[file] = said;
+        }
+        if (said is not null)
+        {
+            Log($"{file}: {said.English}");
+            Tell(file, said, file);
+        }
+    }
+
     /// <summary>Something for a window keeping its state where a file is to say, a click there showing <paramref name="kept"/>.</summary>
     private static void Tell(string file, Words said, string kept)
     {

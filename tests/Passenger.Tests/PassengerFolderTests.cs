@@ -3,6 +3,7 @@ using Avalonia.Headless.XUnit;
 using Passenger.App;
 using Passenger.App.Debugging;
 using Passenger.App.Run;
+using Passenger.App.Settings;
 using Passenger.App.State;
 using Passenger.Core;
 using Passenger.Editor;
@@ -47,6 +48,56 @@ public sealed class PassengerFolderTests : IDisposable
         Flow.StepApart<PassengerFolderTests>("an untrusted folders passenger folder is read for nothing and its documents stay in the state folder", t => t.An_untrusted_folders_passenger_folder_is_read_for_nothing_and_its_documents_stay_in_the_state_folder());
         Flow.StepApart<PassengerFolderTests>("a folder whose passenger is a file and a window on a state apart keep the documents in the state folder", t => t.A_folder_whose_passenger_is_a_file_and_a_window_on_a_state_apart_keep_the_documents_in_the_state_folder());
         Flow.StepApart<PassengerFolderTests>("a worktree made from the window has its own passenger folder with what configures the work carried over and no editors", t => t.A_worktree_made_from_the_window_has_its_own_passenger_folder_with_what_configures_the_work_carried_over_and_no_editors());
+        Flow.StepApart<PassengerFolderTests>("every setting is one a repository may set or the persons alone with why", t => t.Every_setting_is_one_a_repository_may_set_or_the_persons_alone_with_why());
+        Flow.StepApart<PassengerFolderTests>("a repositorys settings say over the persons where it may set them and settings shows and changes them under this repository", t => t.A_repositorys_settings_say_over_the_persons_where_it_may_set_them_and_settings_shows_and_changes_them_under_this_repository());
+    }
+
+    private void Every_setting_is_one_a_repository_may_set_or_the_persons_alone_with_why()
+    {
+        string[] settings = [.. typeof(AppSettings).GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance).Select(p => p.Name)];
+        string[] unclassified = [.. settings.Where(s => AppSettings.ByRepository.Contains(s) == AppSettings.NotByRepository.ContainsKey(s))];
+        Assert.True(unclassified.Length == 0,
+            $"These settings are neither ones a repository may set nor the person's alone, or are both, so a repository's .passenger/settings.json takes them unjudged: {string.Join(", ", unclassified)}");
+        Assert.True(AppSettings.ByRepository.Concat(AppSettings.NotByRepository.Keys).All(settings.Contains), "A setting classified for repositories is no setting");
+    }
+
+    private void A_repositorys_settings_say_over_the_persons_where_it_may_set_them_and_settings_shows_and_changes_them_under_this_repository()
+    {
+        TestGit.Init(folder);
+        TestFolders.Write(Kept, RepositorySettings.FileName, new JsonObject { ["version"] = 1, ["reformatOnSave"] = true, ["solutionWideAnalysis"] = false, ["theme"] = "Dark" }.ToJsonString());
+        MainWindow window = Keeping(folder);
+        try
+        {
+            Assert.True(window.Settings is { ReformatOnSave: true, SolutionWideAnalysis: false, Theme: ThemeChoice.System },
+                $"The repository's settings came in as reformat on save {window.Settings.ReformatOnSave}, analysis {window.Settings.SolutionWideAnalysis}, theme {window.Settings.Theme}");
+            Ui.WaitFor(() => window.Status?.Contains("theme is yours alone to set", StringComparison.Ordinal) == true,
+                () => $"the theme the repository sets passed over and said, the status bar saying {window.Status}");
+            Assert.True(window.Actions.WhyNot(AppActions.ToggleSolutionAnalysis, window.Actions.Context())?.English.Contains("sets solutionWideAnalysis", StringComparison.Ordinal) == true,
+                "Turning solution-wide analysis on and off was offered while the repository sets it, so the toggle would do nothing");
+
+            SettingsDialog dialog = window.ShowSettings();
+            dialog.Page = SettingsDialog.SavingPage;
+            Ui.Settle();
+            Assert.Equal("./.passenger/settings.json sets reformatOnSave = true", dialog.SaidOver("Reformat on save"));
+            Assert.True(dialog.Scopes.IsVisible, "Settings offered no choice of the repository's settings in a trusted folder of the person's own");
+            dialog.Scope = SettingsScope.Repository;
+            Ui.Settle();
+            dialog.Page = SettingsDialog.EditorPage;
+            Ui.Settle();
+            Assert.True(dialog.WhyGreyed("Show line numbers")?.English.Contains("it is how you see the code", StringComparison.Ordinal) == true,
+                $"Show line numbers was not greyed under This repository, saying why: {dialog.WhyGreyed("Show line numbers")?.English}");
+            dialog.Change(s => s with { OptimizeImportsOnSave = true, ShowLineNumbers = false });
+            dialog.Ok();
+            Ui.Settle();
+            string written = Ui.Shared(Path.Combine(Kept, RepositorySettings.FileName));
+            Assert.True(written.Contains("\"optimizeImportsOnSave\": true", StringComparison.Ordinal) && !written.Contains("showLineNumbers", StringComparison.Ordinal),
+                $"This repository's change was written as\n{written}");
+            Assert.True(window.Settings is { OptimizeImportsOnSave: true, ShowLineNumbers: true }, "The window did not follow the repository's change, or took one only the person sets");
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     private void A_repositorys_documents_are_kept_in_its_passenger_folder_from_its_top_which_git_leaves_out_and_come_back()
@@ -168,9 +219,11 @@ public sealed class PassengerFolderTests : IDisposable
             ["version"] = 1,
             ["breakpoints"] = new JsonArray(new JsonObject { ["path"] = "./One.cs", ["line"] = 4 }),
         }.ToJsonString());
+        TestFolders.Write(Kept, RepositorySettings.FileName, new JsonObject { ["version"] = 1, ["reformatOnSave"] = true }.ToJsonString());
         using IDisposable asked = WorkspaceTrust.Ask(folder);
         MainWindow window = Keeping(folder);
         Assert.True(!window.Debugger.Breakpoints.All.Any(), "An untrusted folder's .passenger was read: its breakpoint was set");
+        Assert.False(window.Settings.ReformatOnSave, "An untrusted folder's repository settings were put in force");
         window.OpenFile(Path.Combine(folder, "One.cs"));
         Ui.Settle();
         window.Close();

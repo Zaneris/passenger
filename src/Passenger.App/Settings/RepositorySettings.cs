@@ -1,0 +1,187 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
+using Passenger.App.State;
+using Passenger.App.Workspace;
+using Passenger.Core;
+
+namespace Passenger.App.Settings;
+
+/// <summary>A repository's settings, in its .passenger's settings.json, by the names the person's settings.json gives them:
+/// kept as written, whatever they are, so a hand edit or a later build's stays.</summary>
+public sealed record RepositorySettingsState : IStateDocument<RepositorySettingsState>
+{
+    /// <summary>The file's members but its version.</summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement> Values { get; init; } = [];
+
+    public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned];
+
+    public RepositorySettingsState Clamped() => this with { Values = (Values ?? []).Where(v => v.Key != "version").ToDictionary(StringComparer.Ordinal) };
+}
+
+/// <summary>The settings of the repository a window's folder is in (the top of the innermost work tree holding it), read
+/// once the folder is trusted, and followed as its file changes: those it may set (<see cref="AppSettings.ByRepository"/>)
+/// put over the person's own in the window, an object's entry by entry; one it may not passed over and said once. Only a
+/// window on the person's own state writes it (<see cref="Writes"/>). A UI-thread object of its window.</summary>
+public sealed class RepositorySettings : IDisposable
+{
+    /// <summary>The file in a .passenger.</summary>
+    public const string FileName = "settings.json";
+
+    private readonly StateDocument<RepositorySettingsState> document;
+    private readonly WatchedFile watched;
+
+    private RepositorySettings(string top, bool writes)
+    {
+        Top = top;
+        Writes = writes;
+        File = Path.Join(top, PassengerFolder.Name, FileName);
+        document = new StateDocument<RepositorySettingsState>(File);
+        watched = new WatchedFile(File, "Repository settings", _ =>
+        {
+            UiThread.Post(ReadAgain);
+            return true;
+        }, makesFolder: false);
+        document.Wrote += Saw;
+    }
+
+    /// <summary>The repository settings of a trusted folder, read off the window's thread; null for one not trusted.</summary>
+    public static async Task<RepositorySettings?> OpenAsync(string folder, bool writes)
+    {
+        UiThread.Check();
+        if (!WorkspaceTrust.Trusts(folder))
+        {
+            return null;
+        }
+        string top = await BackgroundWork.Run(() => PassengerFolder.TopOf(folder));
+        RepositorySettings settings = new(top, writes);
+        await settings.document.ValueAsync();
+        return settings;
+    }
+
+    /// <summary>The top of the work tree whose .passenger holds the file.</summary>
+    public string Top { get; }
+
+    /// <summary>The file, there or not yet.</summary>
+    public string File { get; }
+
+    /// <summary>Whether this window writes the file: one on the person's own state.</summary>
+    public bool Writes { get; }
+
+    /// <summary>The file changed, by this window or another program.</summary>
+    public event EventHandler? Changed;
+
+    /// <summary>The members the file sets, as written.</summary>
+    public IReadOnlyDictionary<string, JsonElement> Values => document.Value.Values;
+
+    /// <summary>The person's settings with those the repository may set put over them, each object's entries one by one; the
+    /// file's members a repository may not set are said once (<see cref="StateFile.Refused"/>), and a value of the wrong
+    /// kind passed over as the person's file's is.</summary>
+    public AppSettings Over(AppSettings persons)
+    {
+        JsonObject whole = (JsonObject)JsonSerializer.SerializeToNode(persons, StateFile.Options)!;
+        List<Words> refused = [];
+        foreach ((string member, JsonElement value) in Values)
+        {
+            string? property = AppSettings.PropertyNamed(member);
+            if (property is null)
+            {
+                continue;
+            }
+            if (AppSettings.NotTheRepositorys(property, member) is { } why)
+            {
+                refused.Add(why);
+                continue;
+            }
+            JsonNode? given = JsonNode.Parse(value.GetRawText());
+            if (whole[member] is JsonObject mine && given is JsonObject theirs)
+            {
+                foreach ((string entry, JsonNode? set) in theirs)
+                {
+                    mine[entry] = set?.DeepClone();
+                }
+            }
+            else
+            {
+                whole[member] = given;
+            }
+        }
+        StateFile.Refused(File, refused);
+        return StateFile.Read<AppSettings>(File, whole).Clamped();
+    }
+
+    /// <summary>What the file sets of a member at a path from its top ("xamlFormat.attributeStyle"), as a person reads it
+    /// beside what an .editorconfig sets: "./.passenger/settings.json sets reformatOnSave = true"; null where it sets none.</summary>
+    public string? Said(string path, string folder)
+    {
+        string[] names = path.Split('.');
+        if (!Values.TryGetValue(names[0], out JsonElement value))
+        {
+            return null;
+        }
+        foreach (string name in names.Skip(1))
+        {
+            if (JsonMembers.Value(value, name) is not { } member)
+            {
+                return null;
+            }
+            value = member;
+        }
+        string way = PathNames.Route(File, folder);
+        return $"{(way.StartsWith("..", StringComparison.Ordinal) ? way : "./" + way)} sets {path} = {value.GetRawText()}";
+    }
+
+    /// <summary>Puts the members changed (each a member, or an object's entry, at its path from the top) over the file as it
+    /// is, its .passenger made with its .gitignore first.</summary>
+    public async Task WriteAsync(IReadOnlyDictionary<string, JsonNode?> changed)
+    {
+        UiThread.Check();
+        if (!Writes || changed.Count == 0)
+        {
+            return;
+        }
+        string top = Top;
+        await BackgroundWork.Run(() => PassengerFolder.Make(top));
+        JsonObject values = new(Values.Select(v => KeyValuePair.Create(v.Key, JsonNode.Parse(v.Value.GetRawText()))));
+        foreach ((string path, JsonNode? set) in changed)
+        {
+            string[] names = path.Split('.', 2);
+            if (names.Length == 1)
+            {
+                values[path] = set?.DeepClone();
+            }
+            else
+            {
+                if (values[names[0]] is not JsonObject held)
+                {
+                    held = [];
+                    values[names[0]] = held;
+                }
+                held[names[1]] = set?.DeepClone();
+            }
+        }
+        document.Set(document.Value with { Values = values.ToDictionary(v => v.Key, v => JsonSerializer.SerializeToElement(v.Value), StringComparer.Ordinal) });
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Looks again whether the file moved since it was last read, as a window comes in front.</summary>
+    public void LookAgain() => watched.LookAgain();
+
+    public void Dispose()
+    {
+        document.Wrote -= Saw;
+        watched.Dispose();
+    }
+
+    /// <summary>The file as this window just wrote it, on the writing thread: no change for a look to read again.</summary>
+    private void Saw(FileStamp stamp) => watched.Saw(stamp);
+
+    private void ReadAgain()
+    {
+        if (document.Reread())
+        {
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+    }
+}

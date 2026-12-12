@@ -256,6 +256,8 @@ public sealed partial class SettingsDialog
     private void AddKeymapHeader()
     {
         keymapTable.Children.AddRange([keymapTitles, keymapList]);
+        Owned(keymapTable, NotTheRepositorys(nameof(AppSettings.Shortcuts), null));
+        Owned(KeymapChoice, NotTheRepositorys(nameof(AppSettings.Keymap), null));
         KeymapChoice.ItemsSource = KeymapChoices.Select(DefaultKeymaps.NameOf).ToArray();
         KeymapChoice.SelectedIndex = Array.IndexOf(KeymapChoices, Working.Keymap);
         KeymapChoice.HorizontalAlignment = HorizontalAlignment.Left;

@@ -67,6 +67,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{why}, in Zeile {line}</target>
         <note>Why a state file did not read, with the line where its text stopped reading: {why} the JSON reader's own words, {line} the line.</note>
       </trans-unit>
+      <trans-unit id="NotTheFiles">
+        <source>Passed over in {file}: {refused}</source>
+        <target state="translated" state-qualifier="leveraged-mt">In {file} übergangen: {refused}</target>
+        <note>The status bar where a repository's .passenger/settings.json ({file}) sets a setting only the person sets; {refused} says each, as "theme is yours alone to set, never a repository's: …".</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -4099,6 +4099,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Güvenilen ve .NET projeleri içeren bir klasör açıldığında Passenger, bu bilgisayarda yüklü yapay zekâ ajanlarını komutlarına ve kendi ayar dosyalarına bakarak arar ve bağlı olmayanları bağlamayı bir kez önerir. Yalnızca bu dosyaları okur ve hiçbir yere hiçbir şey göndermez. Kapalıyken Passenger aramaz ve bu sayfa hiçbir ajanı listelemez.</target>
         <note>Settings row note: OfferAgents.</note>
       </trans-unit>
+      <trans-unit id="ScopeYou">
+        <source>You</source>
+        <target state="translated" state-qualifier="leveraged-mt">Siz</target>
+        <note>Settings' choice of whose settings its pages show and change: the person's own, in force in every folder where the repository sets none.</note>
+      </trans-unit>
+      <trans-unit id="ScopeRepository">
+        <source>This repository</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bu depo</target>
+        <note>Settings' choice of whose settings its pages show and change: those of the repository the window's folder is in, kept in its .passenger/settings.json over the person's own.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

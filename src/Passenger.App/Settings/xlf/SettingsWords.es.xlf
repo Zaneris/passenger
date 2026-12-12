@@ -4099,6 +4099,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Cuando se abre una carpeta de confianza con proyectos .NET, Passenger busca los agentes de IA instalados en este equipo, por sus comandos y sus propios archivos de configuración, y ofrece una vez conectar los que no lo están. Solo lee esos archivos y no envía nada a ningún sitio. Desactivado, Passenger no busca, y esta página no muestra ningún agente.</target>
         <note>Settings row note: OfferAgents.</note>
       </trans-unit>
+      <trans-unit id="ScopeYou">
+        <source>You</source>
+        <target state="translated" state-qualifier="leveraged-mt">Tú</target>
+        <note>Settings' choice of whose settings its pages show and change: the person's own, in force in every folder where the repository sets none.</note>
+      </trans-unit>
+      <trans-unit id="ScopeRepository">
+        <source>This repository</source>
+        <target state="translated" state-qualifier="leveraged-mt">Este repositorio</target>
+        <note>Settings' choice of whose settings its pages show and change: those of the repository the window's folder is in, kept in its .passenger/settings.json over the person's own.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

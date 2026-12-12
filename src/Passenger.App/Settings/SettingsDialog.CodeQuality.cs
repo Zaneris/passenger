@@ -16,26 +16,29 @@ public sealed partial class SettingsDialog
 
     private void AddEslint() => AddTool(EslintPage, "ESLint", SettingsWords.EslintWords, SettingsWords.EslintConfigurationNote, SettingsWords.EslintPackageLabel,
         "…/node_modules/eslint", AppSettings.DefaultEslintFiles, (s => s.Eslint, (s, v) => s with { Eslint = v }),
-        (s => s.EslintPackage, (s, v) => s with { EslintPackage = v }), (s => s.EslintFiles, (s, v) => s with { EslintFiles = v }));
+        (s => s.EslintPackage, (s, v) => s with { EslintPackage = v }), (s => s.EslintFiles, (s, v) => s with { EslintFiles = v }),
+        (nameof(AppSettings.Eslint), nameof(AppSettings.EslintPackage), nameof(AppSettings.EslintFiles)));
 
     private void AddPrettier() => AddTool(PrettierPage, "Prettier", SettingsWords.PrettierWords, SettingsWords.PrettierConfigurationNote, SettingsWords.PrettierPackageLabel,
         "…/node_modules/prettier", AppSettings.DefaultPrettierFiles, (s => s.Prettier, (s, v) => s with { Prettier = v }),
-        (s => s.PrettierPackage, (s, v) => s with { PrettierPackage = v }), (s => s.PrettierFiles, (s, v) => s with { PrettierFiles = v }));
+        (s => s.PrettierPackage, (s, v) => s with { PrettierPackage = v }), (s => s.PrettierFiles, (s, v) => s with { PrettierFiles = v }),
+        (nameof(AppSettings.Prettier), nameof(AppSettings.PrettierPackage), nameof(AppSettings.PrettierFiles)));
 
     /// <summary>A tool's first rows on its page: how it is configured, the package a Manual one names (greyed otherwise, saying
-    /// why), and the files it works on, its default where none are written; each read and set through its pair.</summary>
+    /// why), and the files it works on, its default where none are written; each read and set through its pair, each the
+    /// setting <paramref name="properties"/> names.</summary>
     private void AddTool(string page, string tool, Words named, Words note, Words packageLabel, string packagePlaceholder, string defaultFiles,
         (Func<AppSettings, ToolConfiguration> Get, Func<AppSettings, ToolConfiguration, AppSettings> Set) configuration,
         (Func<AppSettings, string?> Get, Func<AppSettings, string?, AppSettings> Set) package,
-        (Func<AppSettings, string> Get, Func<AppSettings, string, AppSettings> Set) files)
+        (Func<AppSettings, string> Get, Func<AppSettings, string, AppSettings> Set) files, (string Configuration, string Package, string Files) properties)
     {
         TextBox packageBox = Following(packageLabel, Text(package.Get(Working) ?? string.Empty, packagePlaceholder, text => Change(s => package.Set(s, text.Length == 0 ? null : text))),
             new SettingWhen(s => configuration.Get(s) == ToolConfiguration.Manual, SettingsWords.ToolPackageNotManual(tool)));
         Add(page, SettingsWords.ToolConfigurationLabel, Configuration(tool, configuration.Get(Working), v => Change(s => configuration.Set(s, v))),
-            SettingsWords.ToolConfigurationWords(named), note);
-        Add(page, packageLabel, packageBox, SettingsWords.ToolPackageWords(named));
-        Add(page, SettingsWords.ToolFilesLabel, Text(files.Get(Working), defaultFiles, text => Change(s => files.Set(s, text.Length == 0 ? defaultFiles : text))),
-            SettingsWords.ToolFilesWords(named), SettingsWords.ToolFilesNote);
+            SettingsWords.ToolConfigurationWords(named), note, property: properties.Configuration);
+        Add(page, packageLabel, packageBox, SettingsWords.ToolPackageWords(named), property: properties.Package);
+        Add(page, SettingsWords.ToolFilesLabel, () => Text(files.Get(Working), defaultFiles, text => Change(s => files.Set(s, text.Length == 0 ? defaultFiles : text))),
+            SettingsWords.ToolFilesWords(named), SettingsWords.ToolFilesNote, property: properties.Files);
     }
 
     /// <summary>The three radio buttons for how a tool is configured.</summary>

@@ -66,7 +66,7 @@ public sealed partial class SettingsDialog
         AgentFolders.Changed += (_, _) => Change(s => s with { AgentFolders = [.. AgentFolders.Names] });
         ShownWords.Set(AgentFolders, Avalonia.Automation.AutomationProperties.NameProperty, SettingsWords.AgentFoldersLabel);
         Add(AgentsPage, SettingsWords.AgentFoldersLabel, new StackPanel { MaxWidth = OptionRow.EditorWidth, Children = { AgentFolders } },
-            SettingsWords.AgentFoldersWords(SettingsWords.McpWords), SettingsWords.AgentFoldersNote);
+            SettingsWords.AgentFoldersWords(SettingsWords.McpWords), SettingsWords.AgentFoldersNote, property: nameof(AppSettings.AgentFolders));
 
         Control heading = Column(new StackPanel
         {

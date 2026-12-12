@@ -217,8 +217,12 @@ public sealed partial class SettingsDialog : IdeWindow
     /// <param name="trust">The folders the person answered for, which the Trusted Folders page shows, where the window keeps them.</param>
     /// <param name="questions">The window's first-time questions, whose answers their rows show and change.</param>
     public SettingsDialog(AppSettings current, ActionRegistry actions, Action<AppSettings, AppSettings> apply, Mcp.AgentSetup? agents = null, SettingsPreview? preview = null,
-        FolderEditorConfigs? editorConfigs = null, TrustAnswers? trust = null, FirstTimeQuestions? questions = null, Agents.AgentConnector? connector = null)
+        FolderEditorConfigs? editorConfigs = null, TrustAnswers? trust = null, FirstTimeQuestions? questions = null, Agents.AgentConnector? connector = null,
+        RepositorySettings? repository = null)
     {
+        this.repository = repository;
+        repositoryApplied = repository?.Over(current) ?? current;
+        repositoryWorking = repositoryApplied;
         this.apply = apply;
         this.connector = connector;
         this.trust = trust;
@@ -227,7 +231,7 @@ public sealed partial class SettingsDialog : IdeWindow
         this.editorConfigs = editorConfigs;
         Closed += (_, _) => preview?.Dispose();
         this.actions = actions;
-        Working = current;
+        persons = current;
         applied = current;
         ShownWords.Set(this, TitleProperty, SettingsWords.SettingsTitle);
         Width = DialogWidths.Workspace;
@@ -260,6 +264,17 @@ public sealed partial class SettingsDialog : IdeWindow
 
         Border leftPane = DialogSide.Of(search, pages, 240);
         DockPanel right = new() { Margin = new Thickness(Gaps.Page, Edge, 0, 0) };
+        if (repository is { Writes: true })
+        {
+            Scopes.Add(SettingsScope.You, SettingsWords.ScopeYou, "settings.scope.you");
+            Scopes.Add(SettingsScope.Repository, SettingsWords.ScopeRepository, "settings.scope.repository");
+            Scopes.Choice = SettingsScope.You;
+            Scopes.Margin = new Thickness(0, 0, Gutter, Gaps.Normal);
+            Scopes.HorizontalAlignment = HorizontalAlignment.Left;
+            Scopes.Chosen += (_, chosen) => Scope = chosen;
+            DockPanel.SetDock(Scopes, Dock.Top);
+            right.Children.Add(Scopes);
+        }
         DockPanel.SetDock(heading, Dock.Top);
         DockPanel.SetDock(pageTop, Dock.Top);
         right.Children.Add(heading);
@@ -276,10 +291,122 @@ public sealed partial class SettingsDialog : IdeWindow
             Closed += (_, _) => editorConfigs.Changed -= EditorConfigsChanged;
             IdeErrors.Observe(ShowSaidOverAsync());
         }
+        if (repository is not null)
+        {
+            repository.Changed += RepositoryChanged;
+            Closed += (_, _) => repository.Changed -= RepositoryChanged;
+        }
     }
 
-    /// <summary>The settings as the options now stand.</summary>
-    public AppSettings Working { get; private set; }
+    /// <summary>The settings as the options now stand, the person's own or the repository's as <see cref="Scope"/> says.</summary>
+    public AppSettings Working
+    {
+        get => scope == SettingsScope.Repository ? repositoryWorking : persons;
+        private set
+        {
+            if (scope == SettingsScope.Repository)
+            {
+                repositoryWorking = value;
+            }
+            else
+            {
+                persons = value;
+            }
+        }
+    }
+
+    /// <summary>The person's own settings as the options now stand.</summary>
+    private AppSettings persons;
+
+    /// <summary>The settings of the repository the window's folder is in; null with none.</summary>
+    private readonly RepositorySettings? repository;
+
+    /// <summary>The person's settings with the repository's over them, as the dialog opened on them or last applied them, and
+    /// as "This repository"'s options now stand: what changed between them is written to the repository's file.</summary>
+    private AppSettings repositoryApplied;
+    private AppSettings repositoryWorking;
+
+    /// <summary>"You · This repository": whose settings the options show and change, where the window writes the
+    /// repository's.</summary>
+    public Segments<SettingsScope> Scopes { get; } = new();
+
+    private SettingsScope scope = SettingsScope.You;
+
+    /// <summary>Whose settings the options show and change: the person's, or the repository's, whose rows it may not set
+    /// greyed, saying why.</summary>
+    public SettingsScope Scope
+    {
+        get => scope;
+        set
+        {
+            if (value == scope || (value == SettingsScope.Repository && repository is not { Writes: true }))
+            {
+                return;
+            }
+            scope = value;
+            Scopes.Choice = value;
+            // The rows a repository may set show the scope's values, made again; the rest stay, greyed or not.
+            foreach (Option option in options.Where(o => o.Made is not null))
+            {
+                if (option.Property is { } property && AppSettings.ByRepository.Contains(property))
+                {
+                    option.Forget();
+                }
+            }
+            templates = null;
+            foreach ((Control editor, Words? tip, Words why) in personsOwn)
+            {
+                if (value == SettingsScope.Repository)
+                {
+                    ToolButtons.Grey(editor, why, tip);
+                }
+                else if (dependents.Any(d => d.Editor == editor))
+                {
+                    Follow(editor);
+                }
+                else
+                {
+                    ToolButtons.Grey(editor, null, tip);
+                }
+            }
+            ShowPage();
+        }
+    }
+
+    /// <summary>The editors of the rows a repository may not set, each with its own tip and why, greyed under "This
+    /// repository".</summary>
+    private readonly List<(Control Editor, Words? Tip, Words Why)> personsOwn = [];
+
+    /// <summary>Why a repository may not set a row's setting; null for one it may.</summary>
+    private static Words? NotTheRepositorys(string? property, Words? personsAlone) =>
+        property is null ? personsAlone ?? Refusals.NotTheRepositorys(string.Empty, Refusals.PersonsEverywhere)
+        : AppSettings.NotTheRepositorys(property, State.StateFile.Options.PropertyNamingPolicy!.ConvertName(property));
+
+    /// <summary>What "This repository"'s options changed from the settings applied last, for its file: each changed member a
+    /// repository may set, an object's entry by entry, by its path from the file's top.</summary>
+    private static Dictionary<string, System.Text.Json.Nodes.JsonNode?> RepositoryChanges(AppSettings from, AppSettings to)
+    {
+        System.Text.Json.Nodes.JsonObject now = (System.Text.Json.Nodes.JsonObject)System.Text.Json.JsonSerializer.SerializeToNode(to, State.StateFile.Options)!;
+        Dictionary<string, System.Text.Json.Nodes.JsonNode?> changed = new(StringComparer.Ordinal);
+        foreach (string path in SettingMembers.Changed(from, to).Select(p => string.Join('.', p.Split('.').Take(2))).Distinct(StringComparer.Ordinal))
+        {
+            string[] names = path.Split('.');
+            if (AppSettings.PropertyNamed(names[0]) is { } property && AppSettings.ByRepository.Contains(property))
+            {
+                changed[path] = (names.Length == 1 ? now[names[0]] : (now[names[0]] as System.Text.Json.Nodes.JsonObject)?[names[1]])?.DeepClone();
+            }
+        }
+        return changed;
+    }
+
+    /// <summary>The repository's file changed: each row says again what it sets.</summary>
+    private void RepositoryChanged(object? sender, EventArgs e)
+    {
+        foreach ((_, EditorConfigOver? over, string? path, TextBlock said) in saidOver)
+        {
+            SayOver(over, path, said);
+        }
+    }
 
     /// <summary>The chosen page's rows, scrolled under its heading: a panel of them, one under another.</summary>
     public ScrollViewer Rows { get; }
@@ -364,7 +491,7 @@ public sealed partial class SettingsDialog : IdeWindow
 
     /// <summary>Why the options as they stand cannot be put in force, naming the setting whose value Settings refuses;
     /// null when they can.</summary>
-    public string? Refused => Declared.All.Select(s => s.Refused(applied, Working)).FirstOrDefault(r => r is not null);
+    public string? Refused => Declared.All.Select(s => s.Refused(applied, persons) ?? s.Refused(repositoryApplied, repositoryWorking)).FirstOrDefault(r => r is not null);
 
     /// <summary>OK: the settings applied, and the dialog closed; nothing while a value is refused.</summary>
     public void Ok()
@@ -381,11 +508,16 @@ public sealed partial class SettingsDialog : IdeWindow
     {
         if (Refused is null)
         {
-            apply(applied, Working);
-            applied = Working;
-            preview?.Update(applied, Working);
+            apply(applied, persons);
+            applied = persons;
+            preview?.Update(applied, persons);
             ApplyTrust();
             ApplyQuestions();
+            if (repository is not null)
+            {
+                IdeErrors.Observe(repository.WriteAsync(RepositoryChanges(repositoryApplied, repositoryWorking)));
+                repositoryApplied = repositoryWorking;
+            }
         }
     }
 
@@ -394,7 +526,7 @@ public sealed partial class SettingsDialog : IdeWindow
     {
         Working = change(Working);
         ok.IsEnabled = applyButton.IsEnabled = Refused is null;
-        preview?.Update(applied, Working);
+        preview?.Update(applied, persons);
         foreach (Control editor in dependents.Select(d => d.Editor).Distinct())
         {
             Follow(editor);
@@ -618,9 +750,11 @@ public sealed partial class SettingsDialog : IdeWindow
             Add(question);
         }
         AddPage(PostfixPage, () => Postfix,
-            [SettingsWords.PostfixWords, .. Languages.CSharp.PostfixTemplates.All.SelectMany(t => (Words[])[Words.Verbatim(t.Name), t.Description, Words.Verbatim(t.Example)])]);
+            [SettingsWords.PostfixWords, .. Languages.CSharp.PostfixTemplates.All.SelectMany(t => (Words[])[Words.Verbatim(t.Name), t.Description, Words.Verbatim(t.Example)])],
+            nameof(AppSettings.PostfixTemplates));
         AddPage(LiveTemplatesPage, () => Templates,
-            [SettingsWords.LiveTemplatesWords, .. CSharp.LiveTemplates.BuiltIn.SelectMany(t => (Words[])[Words.Verbatim(t.Abbreviation), t.Described])]);
+            [SettingsWords.LiveTemplatesWords, .. CSharp.LiveTemplates.BuiltIn.SelectMany(t => (Words[])[Words.Verbatim(t.Abbreviation), t.Described])],
+            nameof(AppSettings.LiveTemplates));
     }
 
     /// <summary>Whether the main menu merges with the window's title, where the system's title bars let it: greyed, saying
@@ -632,7 +766,7 @@ public sealed partial class SettingsDialog : IdeWindow
             CheckBox merge = Check(Working.MergeMainMenuWithWindowTitle, v => Change(s => s with { MergeMainMenuWithWindowTitle = v }));
             merge.IsEnabled = TitleBars.NotOnThisDesktop is null;
             Add(LayoutPage, SettingsWords.MergeMainMenuWithWindowTitleLabel, merge, SettingsWords.MergeMainMenuWithWindowTitleWords,
-                TitleBars.NotOnThisDesktop ?? TitleBars.OwnFrame);
+                TitleBars.NotOnThisDesktop ?? TitleBars.OwnFrame, property: nameof(AppSettings.MergeMainMenuWithWindowTitle));
         }
     }
 
@@ -654,7 +788,7 @@ public sealed partial class SettingsDialog : IdeWindow
             openIn.Children.Add(radio);
         }
         return openIn;
-    }, SettingsWords.OpenProjectInWords);
+    }, SettingsWords.OpenProjectInWords, property: nameof(AppSettings.OpenProjectIn));
 
     /// <summary>The Discord page: whether the folder shows in Discord, what it shows, and whether it says so while idle, each
     /// greyed, saying why, while what it follows is off.</summary>
@@ -670,9 +804,11 @@ public sealed partial class SettingsDialog : IdeWindow
             CheckBox discord = Check(Working.ShowInDiscord, v => Change(s => s with { ShowInDiscord = v }));
             return (discord, shows, new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Normal, Children = { whenIdle, NumberSetting.WithUnit(idleMinutes, SettingsWords.UnitMinutes) } });
         });
-        Add(DiscordPage, SettingsWords.ShowInDiscordLabel, () => discordRows.Value.Discord, SettingsWords.ShowInDiscordWords(SettingsWords.DiscordWords), SettingsWords.ShowInDiscordNote);
-        Add(DiscordPage, SettingsWords.DiscordShowsLabel, () => discordRows.Value.Shows, SettingsWords.DiscordShowsWords(SettingsWords.DiscordWords), SettingsWords.DiscordShowsNote);
-        Add(DiscordPage, SettingsWords.DiscordIdleLabel, () => discordRows.Value.Idle, SettingsWords.DiscordIdleWords(SettingsWords.DiscordWords));
+        Add(DiscordPage, SettingsWords.ShowInDiscordLabel, () => discordRows.Value.Discord, SettingsWords.ShowInDiscordWords(SettingsWords.DiscordWords), SettingsWords.ShowInDiscordNote,
+            property: nameof(AppSettings.ShowInDiscord));
+        Add(DiscordPage, SettingsWords.DiscordShowsLabel, () => discordRows.Value.Shows, SettingsWords.DiscordShowsWords(SettingsWords.DiscordWords), SettingsWords.DiscordShowsNote,
+            property: nameof(AppSettings.DiscordShows));
+        Add(DiscordPage, SettingsWords.DiscordIdleLabel, () => discordRows.Value.Idle, SettingsWords.DiscordIdleWords(SettingsWords.DiscordWords), property: nameof(AppSettings.DiscordIdle));
     }
 
     /// <summary>Which files wrap their lines, greyed, saying why, while wrapping is off.</summary>
@@ -685,7 +821,7 @@ public sealed partial class SettingsDialog : IdeWindow
         CheckBox wrapFiles = Check(Working.SoftWrap, v => Change(s => s with { SoftWrap = v }));
         DockPanel.SetDock(wrapFiles, Dock.Left);
         return new DockPanel { HorizontalSpacing = 8, MaxWidth = OptionRow.EditorWidth, Children = { wrapFiles, masks } };
-    }, SettingsWords.SoftWrapFilesWords);
+    }, SettingsWords.SoftWrapFilesWords, property: nameof(AppSettings.SoftWrapFiles));
 
     /// <summary>Whether files save once the person is idle, and after how many seconds, greyed, saying why, while it is off.</summary>
     private void AddSaveWhenIdle() => Add(SavingPage, SettingsWords.SaveWhenIdleLabel, () =>
@@ -693,7 +829,7 @@ public sealed partial class SettingsDialog : IdeWindow
         NumericUpDown seconds = Following(SettingsWords.SaveWhenIdleLabel, Declared.IdleSeconds.Box(Working, Change), new SettingWhen(s => s.SaveWhenIdle, SettingsWords.SaveWhenIdleOff));
         CheckBox idle = Check(Working.SaveWhenIdle, v => Change(s => s with { SaveWhenIdle = v }));
         return new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Normal, Children = { idle, NumberSetting.WithUnit(seconds, SettingsWords.UnitSeconds) } };
-    }, SettingsWords.SaveWhenIdleWords);
+    }, SettingsWords.SaveWhenIdleWords, property: nameof(AppSettings.SaveWhenIdle));
 
     /// <summary>Whether the Build window opens on a build, and on one another action asks for, greyed, saying why, while the
     /// first is off.</summary>
@@ -707,8 +843,10 @@ public sealed partial class SettingsDialog : IdeWindow
             CheckBox explicitly = Check(Working.OpenBuildWindowOnBuild, v => Change(s => s with { OpenBuildWindowOnBuild = v }));
             return (explicitly, implicitly);
         });
-        Add(BuildPage, SettingsWords.OpenBuildWindowOnBuildLabel, () => buildWindow.Value.Explicitly, SettingsWords.OpenBuildWindowOnBuildWords);
-        Add(BuildPage, SettingsWords.OpenBuildWindowOnImplicitBuildLabel, () => buildWindow.Value.Implicitly, SettingsWords.OpenBuildWindowOnImplicitBuildWords);
+        Add(BuildPage, SettingsWords.OpenBuildWindowOnBuildLabel, () => buildWindow.Value.Explicitly, SettingsWords.OpenBuildWindowOnBuildWords,
+            property: nameof(AppSettings.OpenBuildWindowOnBuild));
+        Add(BuildPage, SettingsWords.OpenBuildWindowOnImplicitBuildLabel, () => buildWindow.Value.Implicitly, SettingsWords.OpenBuildWindowOnImplicitBuildWords,
+            property: nameof(AppSettings.OpenBuildWindowOnImplicitBuild));
     }
 
     /// <summary>The Node.js the web languages' servers and scripts run on, else the PATH's.</summary>
@@ -721,7 +859,7 @@ public sealed partial class SettingsDialog : IdeWindow
         };
         TypedText.Hear(node, () => Change(s => s with { NodeInterpreter = string.IsNullOrWhiteSpace(node.Text) ? null : node.Text.Trim() }));
         return node;
-    }, SettingsWords.NodeInterpreterWords, SettingsWords.NodeInterpreterNote);
+    }, SettingsWords.NodeInterpreterWords, SettingsWords.NodeInterpreterNote, property: nameof(AppSettings.NodeInterpreter));
 
     /// <summary>A declared setting's own row, on its page, its editor made from the declaration as the page is first shown.</summary>
     private void Add(Setting setting) => Add(setting, () => setting.Editor(Working, Change));
@@ -737,7 +875,7 @@ public sealed partial class SettingsDialog : IdeWindow
         {
             Control made = editor();
             return row.When is { } when ? Following(row.Label, made, when) : made;
-        }, row.Searched, row.NoteShown, over: row.Over);
+        }, row.Searched, row.NoteShown, over: row.Over, property: AppSettings.PropertyNamed(setting.Member), path: setting.MemberPath);
     }
 
     /// <summary>The editors another setting greys, each by its row's label, with its own tip and what it takes effect under,
@@ -765,9 +903,13 @@ public sealed partial class SettingsDialog : IdeWindow
         ToolButtons.Grey(editor, follows.FirstOrDefault(d => !d.When.Holds(Working)).When?.Why, follows.FirstOrDefault().Tip);
     }
 
-    /// <summary>Why a row is greyed as the settings stand; null where it takes effect, or is no row another greys.</summary>
+    /// <summary>Why a row is greyed as the settings stand: a setting the repository may not set under "This repository", or
+    /// one another setting leaves no effect; null where it takes effect.</summary>
     public Words? WhyGreyed(string label) =>
-        Made(label) && dependents.FirstOrDefault(d => d.Label == label && !d.When.Holds(Working) && !d.Editor.IsEnabled) is { When: { } when } ? when.Why : null;
+        !Made(label) ? null
+        : scope == SettingsScope.Repository && options.First(o => o.Label == label).Made is OptionRow { Editor: var editor }
+            && personsOwn.FirstOrDefault(p => p.Editor == editor) is { Why: { } why } ? why
+        : dependents.FirstOrDefault(d => d.Label == label && !d.When.Holds(Working) && !d.Editor.IsEnabled) is { When: { } when } ? when.Why : null;
 
     /// <summary>Makes the row of a label, if not made yet, as its page shows it; whether there is one.</summary>
     private bool Made(string label) => options.FirstOrDefault(o => o.Label == label) is { } option && option.Row is not null;
@@ -775,8 +917,9 @@ public sealed partial class SettingsDialog : IdeWindow
     /// <summary>What the folder's .editorconfig files set over the rows, followed while the dialog is open.</summary>
     private readonly FolderEditorConfigs? editorConfigs;
 
-    /// <summary>Each row the folder's .editorconfig files may set, by its label, with what says so under it.</summary>
-    private readonly List<(string Label, EditorConfigOver Over, TextBlock Said)> saidOver = [];
+    /// <summary>Each row the folder's .editorconfig files or its repository's settings may set, by its label, with the keys
+    /// and the settings.json member saying over it and what says so under it.</summary>
+    private readonly List<(string Label, EditorConfigOver? Over, string? Path, TextBlock Said)> saidOver = [];
 
     /// <summary>Reads of what the .editorconfig files set, the last asked alone landing.</summary>
     private int saidAsked;
@@ -800,37 +943,61 @@ public sealed partial class SettingsDialog : IdeWindow
             return;
         }
         saidRead = read;
-        foreach ((_, EditorConfigOver over, TextBlock said) in saidOver)
+        foreach ((_, EditorConfigOver? over, string? path, TextBlock said) in saidOver)
         {
-            Say(read, over, said);
+            SayOver(over, path, said);
         }
     }
 
-    /// <summary>What the .editorconfig files set over a row, said under it.</summary>
-    private static void Say(EditorConfigLines read, EditorConfigOver over, TextBlock said)
+    /// <summary>What the .editorconfig files and the repository's settings set over a row, as last read, said under it.</summary>
+    private void SayOver(EditorConfigOver? over, string? path, TextBlock said)
     {
-        IReadOnlyList<string> lines = read.Shortly(over);
+        IReadOnlyList<string> lines = [.. over is not null && saidRead is { } read ? read.Shortly(over) : [],
+            .. path is not null && repository?.Said(path, repository.Top) is { } set ? [set] : Array.Empty<string>()];
         said.Text = string.Join('\n', lines);
         said.IsVisible = lines.Count > 0;
     }
 
     /// <summary>A page that is one control of its own (the live templates' list and editor), the whole of its width, made
     /// as it is first shown, found by a search for any of its words.</summary>
-    private void AddPage(string page, Func<Control> content, IReadOnlyList<Words> keywords) => options.Add(new Option(page, NameOf(page), content, keywords) { Lists = true });
+    private void AddPage(string page, Func<Control> content, IReadOnlyList<Words> keywords, string property) =>
+        options.Add(new Option(page, NameOf(page), () => Owned(content(), NotTheRepositorys(property, null)), keywords) { Lists = true, Property = property });
 
-    /// <summary>An option's row (<see cref="Add(string, Words, Func{Control}, Words, Words?, EditorConfigOver?)"/>) of an
-    /// editor already made.</summary>
-    private Option Add(string page, Words label, Control editor, Words keywords, Words? note = null, EditorConfigOver? over = null) =>
-        Add(page, label, () => editor, keywords, note, over);
+    /// <summary>An option's editor, greyed under "This repository", saying why, where a repository may not set its setting
+    /// (<paramref name="notTheRepositorys"/>), and again as the choice changes.</summary>
+    private T Owned<T>(T editor, Words? notTheRepositorys)
+        where T : Control
+    {
+        if (repository is { Writes: true } && notTheRepositorys is not null)
+        {
+            ToolTip.SetShowOnDisabled(editor, true);
+            Words? tip = ShownWords.Of(editor, ToolTip.TipProperty);
+            personsOwn.Add((editor, tip, notTheRepositorys));
+            if (scope == SettingsScope.Repository)
+            {
+                ToolButtons.Grey(editor, notTheRepositorys, tip);
+            }
+        }
+        return editor;
+    }
+
+    /// <summary>An option's row (<see cref="Add(string, Words, Func{Control}, Words, Words?, EditorConfigOver?, string?, string?, Words?)"/>)
+    /// of an editor already made.</summary>
+    private Option Add(string page, Words label, Control editor, Words keywords, Words? note = null, EditorConfigOver? over = null, string? property = null,
+        Words? personsAlone = null) =>
+        Add(page, label, () => editor, keywords, note, over, property, personsAlone: personsAlone);
 
     /// <summary>An option's row: its label, what edits it, and a note under the editor when it needs saying what it
     /// does; one the folder's .editorconfig files may set the keys it is said over by. Found by a search from its words
     /// alone, its label's in either language, it is made as its page is first shown.</summary>
-    private Option Add(string page, Words label, Func<Control> editor, Words keywords, Words? note = null, EditorConfigOver? over = null)
+    private Option Add(string page, Words label, Func<Control> editor, Words keywords, Words? note = null, EditorConfigOver? over = null, string? property = null,
+        string? path = null, Words? personsAlone = null)
     {
         // A row an .editorconfig says over is found by the keys that do, as a person reads them in the file.
         string keys = over is null ? string.Empty : $" editorconfig {string.Join(' ', over.Keys.Concat(over.Aliases))}";
-        Option option = new(page, label, () => Row(label, editor(), note, over), [keywords], keys: keys);
+        Words? notTheRepositorys = NotTheRepositorys(property, personsAlone);
+        string? said = notTheRepositorys is null ? path ?? (property is null ? null : State.StateFile.Options.PropertyNamingPolicy!.ConvertName(property)) : null;
+        Option option = new(page, label, () => Row(label, editor(), note, over, said, notTheRepositorys), [keywords], keys: keys) { Property = property };
         options.Add(option);
         return option;
     }
@@ -845,8 +1012,9 @@ public sealed partial class SettingsDialog : IdeWindow
     }
 
     /// <summary>An option's row as its page first shows it: its label, its editor, its note, and what the folder's
-    /// .editorconfig files set over it, as last read.</summary>
-    private OptionRow Row(Words label, Control editor, Words? note, EditorConfigOver? over)
+    /// .editorconfig files and its repository's settings (at <paramref name="path"/>) set over it, as last read; greyed under
+    /// "This repository", saying why, where a repository may not set it (<paramref name="notTheRepositorys"/>).</summary>
+    private OptionRow Row(Words label, Control editor, Words? note, EditorConfigOver? over, string? path, Words? notTheRepositorys)
     {
         // Beside an editor of several lines the label stands level with its first line.
         double firstLine = editor switch
@@ -871,16 +1039,13 @@ public sealed partial class SettingsDialog : IdeWindow
         TextBlock? said = note is null ? null
             : new WrappingWords { [ShownWords.TextProperty] = note, HorizontalAlignment = HorizontalAlignment.Left, Classes = { StyleClasses.Muted } };
         TextBlock? setOver = null;
-        if (over is not null)
+        if (over is not null || (path is not null && repository is not null))
         {
             setOver = new WrappingWords { HorizontalAlignment = HorizontalAlignment.Left, IsVisible = false, Classes = { StyleClasses.SaidOver } };
-            saidOver.Add((label.English, over, setOver));
-            if (saidRead is { } read)
-            {
-                Say(read, over, setOver);
-            }
+            saidOver.Add((label.English, over, path, setOver));
+            SayOver(over, path, setOver);
         }
-        return new OptionRow(name, editor, said, firstLine, setOver);
+        return new OptionRow(name, Owned(editor, notTheRepositorys), said, firstLine, setOver);
     }
 
     private static CheckBox Check(bool value, Action<bool> changed)
@@ -947,9 +1112,22 @@ public sealed partial class SettingsDialog : IdeWindow
 
         public bool Kept { get; set; } = true;
 
+        /// <summary>The setting its row changes, by its property; null for a row of no one setting.</summary>
+        public string? Property { get; init; }
+
         /// <summary>The row, once made.</summary>
         public Control? Made { get; private set; }
 
         public Control Row => Made ??= make();
+
+        /// <summary>Its row made again as its page next shows it, from the settings as they stand then.</summary>
+        public void Forget() => Made = null;
     }
+}
+
+/// <summary>Whose settings Settings shows and changes, in the order its choice lists them.</summary>
+public enum SettingsScope
+{
+    You,
+    Repository,
 }

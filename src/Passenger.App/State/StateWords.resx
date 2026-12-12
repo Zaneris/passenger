@@ -64,4 +64,8 @@
     <value>{why}, at line {line}</value>
     <comment>Why a state file did not read, with the line where its text stopped reading: {why} the JSON reader's own words, {line} the line.</comment>
   </data>
+  <data name="NotTheFiles" xml:space="preserve">
+    <value>Passed over in {file}: {refused}</value>
+    <comment>The status bar where a repository's .passenger/settings.json ({file}) sets a setting only the person sets; {refused} says each, as "theme is yours alone to set, never a repository's: …".</comment>
+  </data>
 </root>

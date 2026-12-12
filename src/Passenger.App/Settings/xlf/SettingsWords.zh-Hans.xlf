@@ -4099,6 +4099,16 @@
         <target state="translated" state-qualifier="leveraged-mt">打开包含 .NET 项目的受信任文件夹时，Passenger 会根据命令和各自的设置文件查找此计算机上安装的 AI 智能体，并提议一次连接尚未连接的智能体。它只读取这些文件，不向任何地方发送任何内容。关闭后，Passenger 不再查找，此页面也不会列出任何智能体。</target>
         <note>Settings row note: OfferAgents.</note>
       </trans-unit>
+      <trans-unit id="ScopeYou">
+        <source>You</source>
+        <target state="translated" state-qualifier="leveraged-mt">你</target>
+        <note>Settings' choice of whose settings its pages show and change: the person's own, in force in every folder where the repository sets none.</note>
+      </trans-unit>
+      <trans-unit id="ScopeRepository">
+        <source>This repository</source>
+        <target state="translated" state-qualifier="leveraged-mt">此存储库</target>
+        <note>Settings' choice of whose settings its pages show and change: those of the repository the window's folder is in, kept in its .passenger/settings.json over the person's own.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

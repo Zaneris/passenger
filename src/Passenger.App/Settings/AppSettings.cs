@@ -670,6 +670,91 @@ public sealed record AppSettings : IStateDocument<AppSettings>
         : NamingServers.Contains(property) ? Refusals.SettingNamesServers(name)
         : null;
 
+    /// <summary>The settings a repository may set for its folders in its .passenger's settings.json, over the person's own
+    /// (<see cref="RepositorySettingsState"/>): what a save or Reformat does to its files, how its code is checked, how the
+    /// person's own Run, Debug and Profile run its programs, and its live templates, entry by entry. None starts, connects,
+    /// sends or downloads anything by itself.</summary>
+    public static IReadOnlySet<string> ByRepository { get; } = new HashSet<string>(StringComparer.Ordinal)
+    {
+        nameof(ReformatOnSave), nameof(OptimizeImportsOnSave), nameof(EnsureFinalLineBreak), nameof(CSharpFormatter), nameof(XamlFormat), nameof(GDScriptFormat),
+        nameof(GDScriptFormatOnSave), nameof(SqlKeywords), nameof(EslintFiles), nameof(EslintFixOnSave), nameof(PrettierFiles), nameof(PrettierOnReformat),
+        nameof(PrettierOnSave), nameof(SolutionWideAnalysis), nameof(SignpostComplexityMinimum), nameof(SignpostComplexityYellowFrom), nameof(SignpostComplexityRedFrom),
+        nameof(HotReload), nameof(HotReloadWhileDebugging), nameof(HotReloadOnSave), nameof(XamlHotReloadOnSave), nameof(JustMyCode), nameof(RecordCalls),
+        nameof(RecordedCallsASecond), nameof(ProfileAsyncOperations), nameof(LiveTemplates),
+    };
+
+    /// <summary>Why every other setting is the person's alone, never a repository's, by its property (<see cref="PersonsOwn"/>).</summary>
+    public static IReadOnlyDictionary<string, PersonsOwn> NotByRepository { get; } = new Dictionary<string, PersonsOwn>(StringComparer.Ordinal)
+    {
+        [nameof(Theme)] = PersonsOwn.Everywhere, [nameof(Look)] = PersonsOwn.Everywhere, [nameof(ColourScheme)] = PersonsOwn.Everywhere,
+        [nameof(DisplayLanguage)] = PersonsOwn.Everywhere, [nameof(FollowSystemContrast)] = PersonsOwn.Everywhere, [nameof(StatePalette)] = PersonsOwn.Everywhere,
+        [nameof(DisplayScale)] = PersonsOwn.Everywhere, [nameof(WindowFontFamily)] = PersonsOwn.Everywhere, [nameof(EditorFontFamily)] = PersonsOwn.Everywhere,
+        [nameof(ConsoleFontSize)] = PersonsOwn.Everywhere, [nameof(CaretWidth)] = PersonsOwn.Everywhere, [nameof(PlainFolderIcons)] = PersonsOwn.Everywhere,
+        [nameof(FilledFolderIcons)] = PersonsOwn.Everywhere, [nameof(Keymap)] = PersonsOwn.Everywhere, [nameof(Shortcuts)] = PersonsOwn.Everywhere,
+        [nameof(VSCodeShortcuts)] = PersonsOwn.Everywhere, [nameof(IntelliJShortcuts)] = PersonsOwn.Everywhere, [nameof(EmacsShortcuts)] = PersonsOwn.Everywhere,
+        [nameof(TraceProtocols)] = PersonsOwn.Everywhere, [nameof(LogEveryProgram)] = PersonsOwn.Everywhere, [nameof(ContainerEngine)] = PersonsOwn.Everywhere,
+        [nameof(MergeMainMenuWithWindowTitle)] = PersonsOwn.Layout, [nameof(MainMenuBar)] = PersonsOwn.Layout, [nameof(EditorTabs)] = PersonsOwn.Layout,
+        [nameof(ToolWindowLook)] = PersonsOwn.Layout, [nameof(ClosedToolWindows)] = PersonsOwn.Layout, [nameof(FindResults)] = PersonsOwn.Layout,
+        [nameof(WideLayout)] = PersonsOwn.Layout, [nameof(XamlWorkspace)] = PersonsOwn.Layout, [nameof(OpenDiffsIn)] = PersonsOwn.Layout,
+        [nameof(OpenBuildWindowOnBuild)] = PersonsOwn.Layout, [nameof(OpenBuildWindowOnImplicitBuild)] = PersonsOwn.Layout, [nameof(ShowBuildResults)] = PersonsOwn.Layout,
+        [nameof(EditorFontSize)] = PersonsOwn.Sight, [nameof(EditorLineSpacing)] = PersonsOwn.Sight, [nameof(Ligatures)] = PersonsOwn.Sight,
+        [nameof(ShowLineNumbers)] = PersonsOwn.Sight, [nameof(ShowNavigationBar)] = PersonsOwn.Sight, [nameof(RainbowBraces)] = PersonsOwn.Sight,
+        [nameof(ShowWhitespaces)] = PersonsOwn.Sight, [nameof(SoftWrap)] = PersonsOwn.Sight, [nameof(SoftWrapFiles)] = PersonsOwn.Sight,
+        [nameof(SoftWrapIndent)] = PersonsOwn.Sight, [nameof(FoldFileHeader)] = PersonsOwn.Sight, [nameof(FoldImports)] = PersonsOwn.Sight,
+        [nameof(FoldDocComments)] = PersonsOwn.Sight, [nameof(FoldMethodBodies)] = PersonsOwn.Sight, [nameof(FoldPreprocessorRegions)] = PersonsOwn.Sight,
+        [nameof(FoldComments)] = PersonsOwn.Sight, [nameof(FoldXmlTags)] = PersonsOwn.Sight, [nameof(FullDocumentationOnHover)] = PersonsOwn.Sight,
+        [nameof(ParameterHints)] = PersonsOwn.Sight, [nameof(TypeHints)] = PersonsOwn.Sight, [nameof(Signposts)] = PersonsOwn.Sight,
+        [nameof(SignpostUsages)] = PersonsOwn.Sight, [nameof(SignpostInheriting)] = PersonsOwn.Sight, [nameof(SignpostAuthors)] = PersonsOwn.Sight,
+        [nameof(SignpostComplexity)] = PersonsOwn.Sight, [nameof(ShowElapsedAtStops)] = PersonsOwn.Sight, [nameof(GreyCodeAhead)] = PersonsOwn.Sight,
+        [nameof(DiffHighlighting)] = PersonsOwn.Sight, [nameof(ChangePopupWords)] = PersonsOwn.Sight, [nameof(GodotLiveValues)] = PersonsOwn.Sight,
+        [nameof(NestFiles)] = PersonsOwn.Sight, [nameof(AlwaysSelectOpenedFile)] = PersonsOwn.Sight, [nameof(TerminalFontSize)] = PersonsOwn.Sight,
+        [nameof(TerminalFontFamily)] = PersonsOwn.Sight, [nameof(TerminalCursorStyle)] = PersonsOwn.Sight, [nameof(TerminalCursorBlinking)] = PersonsOwn.Sight,
+        [nameof(VimMode)] = PersonsOwn.Hands, [nameof(VimKeysToKeymap)] = PersonsOwn.Hands, [nameof(ChordWaitSeconds)] = PersonsOwn.Hands,
+        [nameof(CloseTags)] = PersonsOwn.Hands, [nameof(TabStepsOverClosers)] = PersonsOwn.Hands, [nameof(CompletionParentheses)] = PersonsOwn.Hands,
+        [nameof(FormatOnType)] = PersonsOwn.Hands, [nameof(PostfixTemplates)] = PersonsOwn.Hands, [nameof(PostfixCompletion)] = PersonsOwn.Hands,
+        [nameof(PostfixInCompletion)] = PersonsOwn.Hands, [nameof(WheelZoom)] = PersonsOwn.Hands, [nameof(MiddleClick)] = PersonsOwn.Hands,
+        [nameof(OpenFormsInDesigner)] = PersonsOwn.Hands, [nameof(OpenFilesWithSingleClick)] = PersonsOwn.Hands, [nameof(OpenProjectFileOnDoubleClick)] = PersonsOwn.Hands,
+        [nameof(TerminalCopyOnSelection)] = PersonsOwn.Hands, [nameof(SaveOnDeactivation)] = PersonsOwn.Hands, [nameof(SaveWhenIdle)] = PersonsOwn.Hands,
+        [nameof(IdleSeconds)] = PersonsOwn.Hands, [nameof(ReopenProjectsOnStartup)] = PersonsOwn.Hands, [nameof(OpenProjectIn)] = PersonsOwn.Hands,
+        [nameof(GodotTestsWindowed)] = PersonsOwn.Hands, [nameof(GodotDebugPlays)] = PersonsOwn.Hands, [nameof(GodotSelectionFollows)] = PersonsOwn.Hands,
+        [nameof(ConsoleBufferKb)] = PersonsOwn.Hands,
+        [nameof(ConfirmBeforeClosing)] = PersonsOwn.Attention, [nameof(AskBeforeRerun)] = PersonsOwn.Attention, [nameof(RestartOnRudeEdit)] = PersonsOwn.Attention,
+        [nameof(ChangesAtCheckout)] = PersonsOwn.Attention, [nameof(WhenDebuggerStops)] = PersonsOwn.Attention, [nameof(SoundCues)] = PersonsOwn.Attention,
+        [nameof(SoundOnErrorLine)] = PersonsOwn.Attention, [nameof(SoundOnWarningLine)] = PersonsOwn.Attention, [nameof(SoundOnBreakpointLine)] = PersonsOwn.Attention,
+        [nameof(SoundOnFoldedLine)] = PersonsOwn.Attention, [nameof(SoundOnChangedLine)] = PersonsOwn.Attention, [nameof(SoundOnBuildEnd)] = PersonsOwn.Attention,
+        [nameof(SoundOnTestsEnd)] = PersonsOwn.Attention, [nameof(SoundOnDebuggerStop)] = PersonsOwn.Attention, [nameof(SoundOnTerminalFailure)] = PersonsOwn.Attention,
+        [nameof(SoundOnSaveRefused)] = PersonsOwn.Attention,
+        [nameof(TerminalShell)] = PersonsOwn.Reach, [nameof(NodeInterpreter)] = PersonsOwn.Reach, [nameof(Browser)] = PersonsOwn.Reach,
+        [nameof(GodotExecutable)] = PersonsOwn.Reach, [nameof(EslintPackage)] = PersonsOwn.Reach, [nameof(PrettierPackage)] = PersonsOwn.Reach,
+        [nameof(SymbolServers)] = PersonsOwn.Reach, [nameof(SymbolServerAddresses)] = PersonsOwn.Reach, [nameof(CheckForUpdates)] = PersonsOwn.Reach,
+        [nameof(WebRuntime)] = PersonsOwn.Reach, [nameof(Eslint)] = PersonsOwn.Reach, [nameof(Prettier)] = PersonsOwn.Reach,
+        [nameof(DownloadJsonSchemas)] = PersonsOwn.Reach, [nameof(DownloadStylesheets)] = PersonsOwn.Reach, [nameof(DockerHubTags)] = PersonsOwn.Reach,
+        [nameof(BuildKitChecks)] = PersonsOwn.Reach, [nameof(ThemeSources)] = PersonsOwn.Reach, [nameof(ShowInDiscord)] = PersonsOwn.Reach,
+        [nameof(DiscordShows)] = PersonsOwn.Reach, [nameof(DiscordIdle)] = PersonsOwn.Reach, [nameof(DiscordIdleMinutes)] = PersonsOwn.Reach,
+        [nameof(McpServer)] = PersonsOwn.Agents, [nameof(AgentFolders)] = PersonsOwn.Agents, [nameof(OfferAgents)] = PersonsOwn.Agents,
+    };
+
+    /// <summary>A settings.json member's property; null for one these settings have not (a later build's).</summary>
+    public static string? PropertyNamed(string member) => Members.GetValueOrDefault(member);
+
+    private static readonly Dictionary<string, string> Members = typeof(AppSettings).GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance)
+        .Where(p => p.CanRead && p.GetIndexParameters().Length == 0)
+        .ToDictionary(p => StateFile.Options.PropertyNamingPolicy!.ConvertName(p.Name), p => p.Name, StringComparer.Ordinal);
+
+    /// <summary>Why a repository may not set a setting (a property's name), in Refusals' words naming it as settings.json does
+    /// (<paramref name="name"/>); null for one it may.</summary>
+    public static Passenger.Core.Words? NotTheRepositorys(string property, string name) =>
+        ByRepository.Contains(property) ? null : Refusals.NotTheRepositorys(name, NotByRepository.GetValueOrDefault(property) switch
+        {
+            PersonsOwn.Layout => Refusals.PersonsLayout,
+            PersonsOwn.Sight => Refusals.PersonsSight,
+            PersonsOwn.Hands => Refusals.PersonsHands,
+            PersonsOwn.Attention => Refusals.PersonsAttention,
+            PersonsOwn.Reach => Refusals.PersonsReach,
+            PersonsOwn.Agents => Refusals.PersonsAgents,
+            _ => Refusals.PersonsEverywhere,
+        });
+
     /// <summary>The name <see cref="Browser"/> was kept under while it named the browser of debugging alone.</summary>
     private const string FormerBrowser = "debugBrowser";
 
@@ -892,6 +977,31 @@ public sealed record AppSettings : IStateDocument<AppSettings>
         }
         return name.Length == 0;
     }
+}
+
+/// <summary>Why a setting is the person's alone, never a repository's (<see cref="AppSettings.NotByRepository"/>).</summary>
+public enum PersonsOwn
+{
+    /// <summary>In force in every window at once: the look, the language, the keys, the logs.</summary>
+    Everywhere,
+
+    /// <summary>How the person's windows are laid out.</summary>
+    Layout,
+
+    /// <summary>How the person sees the code.</summary>
+    Sight,
+
+    /// <summary>How the person types and works.</summary>
+    Hands,
+
+    /// <summary>What Passenger asks the person, or calls on their attention for.</summary>
+    Attention,
+
+    /// <summary>A program, server or host it names, or what it reaches on the network.</summary>
+    Reach,
+
+    /// <summary>What agents are let do.</summary>
+    Agents,
 }
 
 /// <summary>The choices for "Bring the Build window forward as a build ends", in the order Settings lists them.</summary>

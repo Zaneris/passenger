@@ -4099,6 +4099,16 @@
         <target state="translated" state-qualifier="leveraged-mt">.NET プロジェクトを含む信頼済みフォルダーを開くと、Passenger はこのコンピューターにインストールされている AI エージェントを、そのコマンドとエージェント自身の設定ファイルから検索し、未接続のものの接続を一度だけ提案します。読み取るのはそれらのファイルのみで、どこにも何も送信しません。オフの場合、Passenger は検索せず、このページにエージェントは表示されません。</target>
         <note>Settings row note: OfferAgents.</note>
       </trans-unit>
+      <trans-unit id="ScopeYou">
+        <source>You</source>
+        <target state="translated" state-qualifier="leveraged-mt">あなた</target>
+        <note>Settings' choice of whose settings its pages show and change: the person's own, in force in every folder where the repository sets none.</note>
+      </trans-unit>
+      <trans-unit id="ScopeRepository">
+        <source>This repository</source>
+        <target state="translated" state-qualifier="leveraged-mt">このリポジトリ</target>
+        <note>Settings' choice of whose settings its pages show and change: those of the repository the window's folder is in, kept in its .passenger/settings.json over the person's own.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -4099,6 +4099,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Wenn ein vertrauenswürdiger Ordner mit .NET-Projekten geöffnet wird, sucht Passenger anhand ihrer Befehle und ihrer eigenen Einstellungsdateien nach den auf diesem Computer installierten KI-Agenten und bietet einmal an, die nicht verbundenen zu verbinden. Es liest nur diese Dateien und sendet nichts irgendwohin. Ist dies aus, sucht Passenger nicht, und diese Seite listet keine Agenten auf.</target>
         <note>Settings row note: OfferAgents.</note>
       </trans-unit>
+      <trans-unit id="ScopeYou">
+        <source>You</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sie</target>
+        <note>Settings' choice of whose settings its pages show and change: the person's own, in force in every folder where the repository sets none.</note>
+      </trans-unit>
+      <trans-unit id="ScopeRepository">
+        <source>This repository</source>
+        <target state="translated" state-qualifier="leveraged-mt">Dieses Repository</target>
+        <note>Settings' choice of whose settings its pages show and change: those of the repository the window's folder is in, kept in its .passenger/settings.json over the person's own.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

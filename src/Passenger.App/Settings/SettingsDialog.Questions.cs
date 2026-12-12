@@ -26,7 +26,7 @@ public sealed partial class SettingsDialog
             ToolTip.SetShowOnDisabled(box, true);
             ToolButtons.Grey(box, SettingsWords.OpenFolderToChoose);
         }
-        Add(row.Page, row.Label, box, row.Searched, row.Note);
+        Add(row.Page, row.Label, box, row.Searched, row.Note, personsAlone: Refusals.NotTheRepositorys(row.Label, Refusals.PersonsUnasked));
     }
 
     private void ApplyQuestions()
