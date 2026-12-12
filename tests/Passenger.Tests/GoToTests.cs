@@ -147,7 +147,8 @@ public sealed class GoToTests : IClassFixture<GoToTests.Project>
         int abstractArea = editor.Document.Snapshot.GetLineStart(7) + "    public abstract double Ar".Length;
         Ui.RightClick(editor, editor.PointOf(abstractArea) + new Vector(1, editor.LineHeight / 2));
         Avalonia.Controls.MenuItem goTo = window.OpenContextMenu!.Items.OfType<Avalonia.Controls.MenuItem>().First(i => (string?)i.Header == "Go To");
-        Assert.Equal(["Go to Declaration", "Derived Symbols", "Go to Implementation", "Go to Type Declaration", "Base Symbols", "Call Hierarchy", "Type Hierarchy", "Show Dependency Map"],
+        Assert.Equal(["Go to Declaration", "Derived Symbols", "Go to Implementation", "Go to Type Declaration", "Base Symbols", "Call Hierarchy", "Type Hierarchy", "Show Dependency Map",
+            "Show in Class Diagram"],
             goTo.Items.OfType<Avalonia.Controls.MenuItem>().Select(i => i.Header as string));
         Ui.Choose(window.OpenContextMenu, "Go To", "Derived Symbols");
         Ui.WaitFor(() => window.Assist.Offered.Count > 0, "the overrides of Shape's abstract Area to choose from");
