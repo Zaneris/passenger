@@ -1553,6 +1553,10 @@ furnished to do so, subject to the following conditions:
 
 The above copyright notice and this permission notice shall be included in all
 copies or substantial portions of the Software.
+And one that colours F#'s .fs, .fsi and .fsx files: `fsharp.tmLanguage.json`, the Ionide project's F# grammar, the file
+`grammars/fsharp.json` of ionide/ionide-fsgrammar (https://github.com/ionide/ionide-fsgrammar, MIT, Copyright (c) 2015
+Krzysztof Cieslak) at commit 0cb968a4, unchanged; it colours a doc comment's Markdown by the Markdown grammar here.
+
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,

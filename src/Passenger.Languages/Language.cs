@@ -8,7 +8,7 @@ using Passenger.Text;
 namespace Passenger.Languages;
 
 /// <summary>What answers for a language's files beyond the editor: the C# language server (C# and Razor), Passenger's
-/// XAML, an MSBuild evaluation, one of the web languages' servers, Godot's for GDScript, or nothing.</summary>
+/// XAML, an MSBuild evaluation, one of the web languages' servers, Godot's for GDScript, FsAutoComplete for F#, or nothing.</summary>
 public enum LanguageService
 {
     None,
@@ -22,6 +22,7 @@ public enum LanguageService
     Dockerfile,
     Yaml,
     GDScript,
+    FSharp,
 }
 
 /// <summary>A file name a language claims, matched without regard to case: a name, or one <c>*</c> standing for any run
@@ -182,6 +183,11 @@ public sealed class Language
     public static readonly Language Razor = new(LanguageIds.Razor, "Razor", ["*" + RazorFiles.Component, "*" + RazorFiles.Page], block: ("@*", "*@"),
         grammar: new("text.aspnetcorerazor", "aspnetcorerazor.tmLanguage.json", Tags.Html), serverFolds: true, service: LanguageService.CSharp,
         literals: LiteralLines.Preformatted);
+
+    /// <summary>F#'s code, signature files and scripts, coloured by the Ionide project's grammar and folded as its server
+    /// (<see cref="LanguageService.FSharp"/>) answers.</summary>
+    public static readonly Language FSharp = new("fsharp", "F#", ["*.fs", "*.fsi", "*.fsx"], line: "//", block: ("(*", "*)"),
+        grammar: new("source.fsharp", "fsharp.tmLanguage.json"), serverFolds: true, service: LanguageService.FSharp);
 
     /// <summary>XAML, MSBuild's files and the rest of XML are one markup to the editor, each named and answered as its own.</summary>
     public static readonly Language Xaml = XmlKind("xaml", "XAML", ["*.axaml", "*.paml", "*.xaml"], LanguageService.Xaml);
