@@ -90,6 +90,17 @@ public sealed class MapDiagram
     /// <summary>The member a node lists; none for a type's or a compartment's.</summary>
     public DiagramMember? MemberOf(MapNode node) => members.GetValueOrDefault(node.Id);
 
+    /// <summary>Whether a node of a diagram is what a refactoring run on it acts on: a type's or a member's (never a
+    /// compartment's), a type's, a member's, a method's (a constructor's, a delegate's), or a field's.</summary>
+    public static bool Takes(DiagramTarget target, MapNode node) => target switch
+    {
+        DiagramTarget.TypeOrMember => node.Kind != CompartmentKind,
+        DiagramTarget.Type => node.Parent is null,
+        DiagramTarget.Member => node.Parent is not null && node.Kind != CompartmentKind,
+        DiagramTarget.Method => node.Kind is "method" or "constructor" or "delegate",
+        _ => node.Kind == "field",
+    };
+
     /// <summary>Whether a line stands for a field or property holding several of what it joins.</summary>
     public bool Many(MapEdge edge) => many.Contains((edge.From.Id, edge.To.Id));
 
@@ -358,4 +369,14 @@ public static class ClassDiagramLayout
 
     /// <summary>The map's units in inches, on Class Designer's quarter-inch grid.</summary>
     public static double Inches(double units) => Math.Round(units / ClassDiagramFile.Inch * 4) / 4;
+}
+
+/// <summary>What a refactoring a class diagram runs on its chosen node acts on.</summary>
+public enum DiagramTarget
+{
+    TypeOrMember,
+    Type,
+    Member,
+    Method,
+    Field,
 }

@@ -2441,4 +2441,28 @@ The databases its files name</value>
     <value>The class diagram has no file yet: Save Diagram As writes one</value>
     <comment>Opening a class diagram's .cd as text where the diagram is new and not yet saved.</comment>
   </data>
+  <data name="DiagramTakesType" xml:space="preserve">
+    <value>{action} acts on a type: choose one in the class diagram</value>
+    <comment>A refactoring that acts on a type (Move, Extract Interface, Generate), asked in a class diagram where a member or a compartment (Fields, Methods) is chosen. {action} is its title, as Move.</comment>
+  </data>
+  <data name="DiagramTakesMember" xml:space="preserve">
+    <value>{action} acts on a member: choose one of a type's members in the class diagram</value>
+    <comment>A refactoring that acts on a member (Pull Members Up, Push Members Down), asked in a class diagram where a type or a compartment (Fields, Methods) is chosen. {action} is its title.</comment>
+  </data>
+  <data name="DiagramTakesTypeOrMember" xml:space="preserve">
+    <value>{action} acts on a type or a member, not on a compartment</value>
+    <comment>Rename or Safe Delete asked in a class diagram where a type's compartment (Fields, Properties, Methods, Events) is chosen. {action} is its title.</comment>
+  </data>
+  <data name="DiagramTakesMethod" xml:space="preserve">
+    <value>{action} acts on a method, a constructor or a delegate</value>
+    <comment>Change Signature asked in a class diagram where something else is chosen (a field, a property, a class). {action} is its title.</comment>
+  </data>
+  <data name="DiagramTakesField" xml:space="preserve">
+    <value>{action} acts on a field</value>
+    <comment>Encapsulate Field asked in a class diagram where something else is chosen (a property, a method, a type). {action} is its title.</comment>
+  </data>
+  <data name="DiagramDeclarationNotOpened" xml:space="preserve">
+    <value>{name}'s declaration could not be opened</value>
+    <comment>A refactoring asked in a class diagram, whose type's or member's file could not be opened in the editor to run it there. {name} is the type's or member's name.</comment>
+  </data>
 </root>

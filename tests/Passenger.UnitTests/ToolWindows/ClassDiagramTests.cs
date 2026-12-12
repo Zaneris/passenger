@@ -98,6 +98,34 @@ public sealed class ClassDiagramTests
             return Task.CompletedTask;
         }));
 
+    /// <summary>A refactoring a diagram runs acts on the nodes of its target: a type or member (Rename, Safe Delete), a
+    /// type (Move, Extract Interface, Generate), a member (Pull and Push), a method, constructor or delegate (Change
+    /// Signature) or a field (Encapsulate Field); never a compartment.</summary>
+    [Fact]
+    public void A_diagrams_refactoring_acts_on_the_types_or_members_its_target_names()
+    {
+        MapNode disc = new(new DependencyNode("d|Shop.Disc", "Disc", "class", "Disc.cs", new Place(0, 6), Expands: true), null);
+        MapNode fields = new(new DependencyNode("d|Shop.Disc|Fields", "Fields", MapDiagram.CompartmentKind, "Disc.cs", new Place(0, 6), Expands: true), disc);
+        MapNode[] nodes =
+        [
+            disc,
+            new(new DependencyNode("d|Shop.Draw", "Draw", "delegate", "Draw.cs", new Place(0, 21), Expands: false), null),
+            fields,
+            new(new DependencyNode("F:Shop.Disc.radius", "radius", "field", "Disc.cs", new Place(2, 11), Expands: false), fields),
+            new(new DependencyNode("P:Shop.Disc.Area", "Area", "property", "Disc.cs", new Place(3, 18), Expands: false), fields),
+            new(new DependencyNode("M:Shop.Disc.Grow(System.Int32)", "Grow(int)", "method", "Disc.cs", new Place(4, 16), Expands: false), fields),
+            new(new DependencyNode("M:Shop.Disc.#ctor", "Disc()", "constructor", "Disc.cs", new Place(5, 11), Expands: false), fields),
+        ];
+        Assert.Equal(
+        [
+            "TypeOrMember: Disc Draw radius Area Grow(int) Disc()",
+            "Type: Disc Draw",
+            "Member: radius Area Grow(int) Disc()",
+            "Method: Draw Grow(int) Disc()",
+            "Field: radius",
+        ], Enum.GetValues<DiagramTarget>().Select(target => $"{target}: {string.Join(' ', nodes.Where(n => MapDiagram.Takes(target, n)).Select(n => n.Name))}"));
+    }
+
     private static void ReadsTheTypes()
     {
         ClassDiagramFile file = ClassDiagramFile.Read(Designed);
