@@ -474,6 +474,7 @@ a new name, and `just site-shots` retakes its images.
 
 ## Traps
 
+- **WinGet's validation starts every program an install leaves, bare,** about 10 s each and five times one that fails, and its Arm64 runs meet Defender's own scan from about 7 minutes in: an install carries only programs Passenger starts (`tools/package-win.sh`'s list; a helper built with `UseAppHost` false) (#2989).
 - **Roslyn's server** is carried patched (`tools/Passenger.RoslynPatch`, `PatchRoslynServer`): until a carried build holds
   dotnet/roslyn#86130, every build since 5.12 starts Visual Studio Telemetry's session even with telemetry off, so its
   `CreateSession` returns null, the assembly is written IL-only, and the build fails on any other session start (#234);
