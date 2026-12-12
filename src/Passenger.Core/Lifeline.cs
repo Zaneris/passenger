@@ -128,6 +128,13 @@ internal static partial class Lifeline
     /// the processes in its groups, which a crash or a kill of Passenger leaves to the watchdog's kill.</summary>
     private static readonly Dictionary<int, RuntimeFiles> Told = [];
 
+    /// <summary>The command lines of the processes whose runtime files were followed last, by id and start, each read as it
+    /// was first followed: what left files was, where a process ends otherwise than as followed (<see cref="CommandOf"/>).</summary>
+    private static readonly Queue<(int Id, long Started, string Command)> Commands = new();
+
+    /// <summary>How many processes' command lines <see cref="Commands"/> keeps.</summary>
+    private const int CommandsKept = 256;
+
     /// <summary>How often the processes of the groups listed are looked through for what the watchdog has not been told of
     /// (a build's nodes, a debugged program): its count of those is seconds behind at most.</summary>
     private static readonly TimeSpan FollowEvery = TimeSpan.FromSeconds(1);
@@ -184,26 +191,29 @@ internal static partial class Lifeline
         }
     }
 
-    /// <summary>Puts a child that has started, and so its group, on the watchdog's list.</summary>
-    public static void Adopt(Process process) => AdoptGroup(process.Id);
+    /// <summary>Puts a child that has started, and so its group, on the watchdog's list, with the command it was started
+    /// as.</summary>
+    public static void Adopt(Process process, string command) => AdoptGroup(process.Id, command);
 
     /// <summary>Puts a process group that leads itself on the watchdog's list: a child's, or a program the terminal started
     /// in its pseudo-terminal. Its leader's runtime files are followed at once, not at the next look through the groups,
-    /// so a leader killed within a second of its start leaves them no more than one killed later.</summary>
-    public static void AdoptGroup(int group)
+    /// so a leader killed within a second of its start leaves them no more than one killed later; its command line is read
+    /// where it is not given.</summary>
+    public static void AdoptGroup(int group, string? command = null)
     {
         if (OperatingSystem.IsWindows())
         {
             return;
         }
         RuntimeFiles? leader = Followable(group);
+        command = leader is null ? null : command ?? DotnetProcesses.Describe(group)?.CommandLine;
         lock (Gate)
         {
             Groups.Add(group);
             Tell(string.Create(CultureInfo.InvariantCulture, $"+{group}"));
             if (leader is not null)
             {
-                Follow(leader);
+                Follow(leader, command);
             }
             pruning ??= new Timer(_ => Prune(), null, PruneEvery, PruneEvery);
             following ??= new Timer(_ => FollowRuntimeFiles(), null, TimeSpan.Zero, FollowEvery);
@@ -526,6 +536,10 @@ internal static partial class Lifeline
         {
             return;
         }
+        foreach (RuntimeFiles files in room.Come)
+        {
+            room.Commands.Add(DotnetProcesses.Describe(files.Id)?.CommandLine);
+        }
         lock (Gate)
         {
             foreach (int id in room.Gone)
@@ -537,9 +551,9 @@ internal static partial class Lifeline
                     room.Left.Add(files);
                 }
             }
-            foreach (RuntimeFiles files in room.Come)
+            for (int i = 0; i < room.Come.Count; i++)
             {
-                Follow(files);
+                Follow(room.Come[i], room.Commands[i]);
             }
         }
         foreach (RuntimeFiles files in room.Left)
@@ -615,6 +629,9 @@ internal static partial class Lifeline
         public readonly List<int> Apart = [];
         public readonly List<(int Id, long Started)> Forgotten = [];
         public readonly List<RuntimeFiles> Come = [];
+
+        /// <summary>The command line of each of <see cref="Come"/>, in its order.</summary>
+        public readonly List<string?> Commands = [];
         public readonly List<RuntimeFiles> Left = [];
 
         public void Clear()
@@ -628,6 +645,7 @@ internal static partial class Lifeline
             Apart.Clear();
             Forgotten.Clear();
             Come.Clear();
+            Commands.Clear();
             Left.Clear();
         }
     }
@@ -642,7 +660,7 @@ internal static partial class Lifeline
     /// <summary>Follows a process's runtime files, told to the watchdog, unless they are followed already: those of an
     /// earlier process of its id are struck off as it is found gone, and those it named before it exec'd the program it
     /// runs now struck off for those this program names. Under the gate.</summary>
-    private static void Follow(RuntimeFiles files)
+    private static void Follow(RuntimeFiles files, string? command)
     {
         if (Told.TryGetValue(files.Id, out RuntimeFiles? told))
         {
@@ -654,6 +672,32 @@ internal static partial class Lifeline
         }
         Told[files.Id] = files;
         TellFiles(files);
+        if (command is not null)
+        {
+            Commands.Enqueue((files.Id, files.Started, command));
+            if (Commands.Count > CommandsKept)
+            {
+                Commands.Dequeue();
+            }
+        }
+    }
+
+    /// <summary>The command line of a process whose runtime files were followed, by its id and start, the latest kept;
+    /// null for one never followed or no longer kept, and on Windows.</summary>
+    internal static string? CommandOf(int id, long started)
+    {
+        lock (Gate)
+        {
+            string? found = null;
+            foreach ((int Id, long Started, string Command) followed in Commands)
+            {
+                if (followed.Id == id && followed.Started == started)
+                {
+                    found = followed.Command;
+                }
+            }
+            return found;
+        }
     }
 
     /// <summary>Lists a process's runtime files with the watchdog. Under the gate.</summary>

@@ -154,6 +154,8 @@ public sealed class TestRun : IAsyncDisposable
         Nice.Normal();
         // What the IDE has in flight is recorded from the first window on, for the quiet wait (Ui.Settle) to wait out.
         Passenger.Core.InFlight.Watched = true;
+        // The programs the run starts, by which a failure names one that left its runtime files.
+        LeftRuntimeFiles.Watch();
         // Every folder a test opens is trusted, but one it holds to the person's answer (WorkspaceTrust.Ask).
         Passenger.Core.WorkspaceTrust.TrustEverything();
         List<string> ended = [];
