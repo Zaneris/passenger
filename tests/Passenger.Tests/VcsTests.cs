@@ -200,8 +200,8 @@ public sealed partial class VcsTests : IDisposable
     /// <summary>A diff's window as one flow, each step the check one test made in an instance of its own: the IDE's keys
     /// on the side that has them, Escape closing it, F4 opening the file at the caret's line from either side, the next
     /// and previous difference by the keymap, a closed diff let go by the open file it showed, an edit after the file's tab
-    /// closed saved, the sides at the editor's font size, spacing and wheel zoom, and Go to Declaration from a diff of a
-    /// file no tab shows.</summary>
+    /// closed saved, the sides at the editor's font size, spacing and wheel zoom, and a diff of a file no tab shows taking
+    /// Go to Declaration and typing, saved as the file's own edit.</summary>
     [AvaloniaFact]
     public void A_diff_window_takes_the_IDEs_keys_opens_its_file_walks_its_changes_and_loses_no_edit()
     {
@@ -212,6 +212,7 @@ public sealed partial class VcsTests : IDisposable
         Flow.StepApart<VcsTests>("an edit in a diffs window after the files tab closed is saved with the others and as the window closes", t => t.An_edit_in_a_diffs_window_after_the_files_tab_closed_is_saved_with_the_others_and_as_the_window_closes());
         Flow.StepApart<VcsTests>("a diffs sides take the editors font size and spacing follow a change and zoom with the wheel", t => t.A_diffs_sides_take_the_editors_font_size_and_spacing_follow_a_change_and_zoom_with_the_wheel());
         Flow.StepApart<VcsTests>("go to declaration on a diffs side of a file no tab shows goes to the declaration", t => t.Go_to_Declaration_on_a_diffs_side_of_a_file_no_tab_shows_goes_to_the_declaration());
+        Flow.StepApart<VcsTests>("a diffs side of a file no tab shows takes typing saved as the files own edit", t => t.A_diffs_side_of_a_file_no_tab_shows_takes_typing_saved_as_the_files_own_edit());
     }
 
     /// <summary>Changes made outside the IDE as one flow, each step the check one test made in an instance of its own:
@@ -978,6 +979,38 @@ public sealed partial class VcsTests : IDisposable
         Ui.WaitFor(() => window.EditorArea.Active is { Diff: null } file && PathNames.Same(file.Path, shop) && window.EditorArea.CodeEditor.CaretPosition.Line == 2,
             () => $"Go to Declaration on count in the diff to land at its declaration on Shop.cs's line 3, where {window.EditorArea.Active?.Title} is shown, "
                 + $"its caret on line {window.EditorArea.CodeEditor.CaretPosition.Line + 1}, the status bar saying {window.Status}");
+        window.Close();
+    }
+
+    /// <summary>A diff's side of a file no tab shows is the file's own text: what is typed there reaches the disk as the diff
+    /// closes, as an edit in the file's own editor is saved; and a diff made before the file is opened shows the very text
+    /// the file's tab then edits.</summary>
+    private void A_diffs_side_of_a_file_no_tab_shows_takes_typing_saved_as_the_files_own_edit()
+    {
+        string shop = PathNames.Canonical(Path.Combine(folder, "Shop.cs"));
+        string changed = Original.Replace("count++", "count += 2", StringComparison.Ordinal);
+        File.WriteAllText(shop, changed);
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        Ui.Settle();
+        IDiffHost diff = Ui.Landed(window.ShowDiffAsync(shop), "the diff of Shop.cs, which no tab shows")!;
+        DiffView view = OpenDiffs.ViewOf(diff);
+        Assert.True(view.IsEditable && !view.Right.IsReadOnly, "The diff's side of Shop.cs, which no tab shows, is read-only");
+        view.Right.Focus();
+        view.Right.GoTo(new TextPosition(4, 4));
+        Ui.Landed(() => view.Right.IsKeyboardFocusWithin, "the diff's side of the file to have the keys");
+        OpenDiffs.KeysOf(diff).KeyTextInput("public ");
+        Ui.Settle();
+        string typed = changed.Replace("    void Add()", "    public void Add()", StringComparison.Ordinal);
+        Assert.Equal(typed, view.Right.Document.Snapshot.ToString());
+        diff.Close();
+        Ui.WaitFor(() => File.ReadAllText(shop) == typed, () => $"what was typed in the diff on disk once it closed, where Shop.cs reads [{File.ReadAllText(shop)}]");
+
+        diff = Ui.Landed(window.ShowDiffAsync(shop), "the diff of Shop.cs again, which no tab shows")!;
+        TextDocument side = OpenDiffs.ViewOf(diff).Right.Document;
+        window.OpenFile(shop);
+        Ui.Settle();
+        Assert.True(ReferenceEquals(side, window.EditorArea.Active?.Text), "The diff made before Shop.cs was opened shows a text other than the one its tab edits");
+        diff.Close();
         window.Close();
     }
 

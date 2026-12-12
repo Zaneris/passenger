@@ -25,12 +25,13 @@ public partial class MainWindow
     }
 
     /// <summary>Two files side by side in a diff, each change tinted and joined as Show Diff's are, the left's
-    /// text as the editor shows it when it is open. The right side is the open file's own text when it is open, so an
-    /// edit there is the file's; otherwise it is read-only.</summary>
+    /// text as the editor shows it when it is open. The right side is the file's own text, open in a tab or not
+    /// (<see cref="WorkingFile"/>), so an edit there is the file's.</summary>
     public async Task<IDiffHost> CompareFilesAsync(string left, string right)
     {
         string before = Editors.TextOf(left)?.ToString() ?? string.Empty;
-        OpenDocument? open = Editors.Find(right) is { HoldsText: true } held ? held : null;
+        (OpenDocument? open, IDisposable? lent) = WorkingFile(right);
+        using IDisposable? lending = lent;
         TextDocument mine = open?.Text ?? new TextDocument(EditorArea.ReadText(right) ?? string.Empty);
         TextSnapshot text = mine.Snapshot;
         FileDiff diff = await ComparedAsync(before, text);
