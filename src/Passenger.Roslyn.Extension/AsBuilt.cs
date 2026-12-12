@@ -104,24 +104,46 @@ internal static class AsBuilt
         {
             return parsed;
         }
+        AsyncQueue<CompilationEvent> events = new();
+        Compilation driven = compilation.WithSemanticModelProvider(CachingSemanticModelProvider.Instance).WithEventQueue(events);
+        (AnalyzerDriver driver, AnalysisScope scope) = await StartedAsync(project, driven, analyzers, OwnOf, BuildFilter, cancel).ConfigureAwait(false);
+        using (driver)
+        {
+            driver.AttachQueueAndStartProcessingEvents(events, scope, usingPrePopulatedEventQueue: false, cancel);
+            // Asked only to drive the analyzers' events: the compiler analyzer reports what the server's analysis does of them.
+            _ = driven.GetDiagnostics(cancel);
+            ImmutableArray<Diagnostic> analysed = await driver.GetDiagnosticsAsync(driven, cancel).ConfigureAwait(false);
+            return driver.ApplyProgrammaticSuppressionsAndFilterDiagnostics(parsed.AddRange(analysed), driven, cancel);
+        }
+    }
+
+    /// <summary>The compiler's driver over a compilation, started with a severity filter for the server's analyzers of the
+    /// project, each as <paramref name="instance"/> gives it, with the options the server gives it: a project's own analyzers
+    /// the project's alone, the server's its own. The caller disposes of it.</summary>
+    internal static async Task<(AnalyzerDriver Driver, AnalysisScope Scope)> StartedAsync(Project project, Compilation compilation,
+        ImmutableArray<DiagnosticAnalyzer> analyzers, Func<DiagnosticAnalyzer, DiagnosticAnalyzer> instance, SeverityFilter filter, CancellationToken cancel)
+    {
+        DiagnosticAnalyzerService service = (DiagnosticAnalyzerService)project.Solution.Services.GetRequiredService<IDiagnosticAnalyzerService>();
         DiagnosticAnalyzerService.HostAnalyzerInfo host = service.GetOrCreateHostAnalyzerInfo_OnlyCallInProcess(project);
-        ImmutableArray<DiagnosticAnalyzer> own = [.. analyzers.Select(OwnOf)];
-        HashSet<DiagnosticAnalyzer> projects = [.. analyzers.Where(a => !host.IsHostAnalyzer(a)).Select(OwnOf)];
+        ImmutableArray<DiagnosticAnalyzer> run = [.. analyzers.Select(instance)];
+        HashSet<DiagnosticAnalyzer> projects = [.. analyzers.Where(a => !host.IsHostAnalyzer(a)).Select(instance)];
         CompilationWithAnalyzersOptions options = new(project.State.HostAnalyzerOptions, onAnalyzerException: null, concurrentAnalysis: false,
             logAnalyzerExecutionTime: false, reportSuppressedDiagnostics: false, analyzerExceptionFilter: null,
             getAnalyzerConfigOptionsProvider: projects.Count == 0 ? null
                 : analyzer => (projects.Contains(analyzer) ? project.State.ProjectAnalyzerOptions : project.State.HostAnalyzerOptions).AnalyzerConfigOptionsProvider);
-        AsyncQueue<CompilationEvent> events = new();
-        Compilation driven = compilation.WithSemanticModelProvider(CachingSemanticModelProvider.Instance).WithEventQueue(events);
-        AnalysisScope scope = AnalysisScope.CreateForBatchCompile(driven, options.Options?.AdditionalFiles ?? [], own);
-        using AnalyzerDriver driver = driven.CreateAnalyzerDriver(own, new AnalyzerManager(own), BuildFilter);
-        driver.Initialize(driven, options, new AnalyzerDriver.CompilationData(driven), scope, categorizeDiagnostics: false, trackSuppressedDiagnosticIds: false, cancel);
-        await driver.WhenInitializedTask.ConfigureAwait(false);
-        driver.AttachQueueAndStartProcessingEvents(events, scope, usingPrePopulatedEventQueue: false, cancel);
-        // Asked only to drive the analyzers' events: the compiler analyzer reports what the server's analysis does of them.
-        _ = driven.GetDiagnostics(cancel);
-        ImmutableArray<Diagnostic> analysed = await driver.GetDiagnosticsAsync(driven, cancel).ConfigureAwait(false);
-        return driver.ApplyProgrammaticSuppressionsAndFilterDiagnostics(parsed.AddRange(analysed), driven, cancel);
+        AnalysisScope scope = AnalysisScope.CreateForBatchCompile(compilation, options.Options?.AdditionalFiles ?? [], run);
+        AnalyzerDriver driver = compilation.CreateAnalyzerDriver(run, new AnalyzerManager(run), filter);
+        try
+        {
+            driver.Initialize(compilation, options, new AnalyzerDriver.CompilationData(compilation), scope, categorizeDiagnostics: false, trackSuppressedDiagnosticIds: false, cancel);
+            await driver.WhenInitializedTask.ConfigureAwait(false);
+            return (driver, scope);
+        }
+        catch (Exception)
+        {
+            driver.Dispose();
+            throw;
+        }
     }
 
     /// <summary>This analysis's own instance of an analyzer, made as the server makes one; the server's own where it can't be.</summary>

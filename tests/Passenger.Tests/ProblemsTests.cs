@@ -39,6 +39,7 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         Flow.StepApart("turned off, it narrows the running server's scope to its own", () => new ProblemsTests(project), t => t.Solution_wide_analysis_turned_off_narrows_the_running_servers_scope_to_its_own());
         Flow.StepApart("its first round ends once the server has analysed every source, though its answer waits", () => new ProblemsTests(project), t => t.The_first_round_ends_once_the_server_has_analysed_every_source_though_its_answer_waits());
         Flow.StepApart("closed files are analysed as a build analyses them: a suggestion left out, listed where .editorconfig raises it to a warning", () => new ProblemsTests(project), t => t.Closed_files_are_analysed_as_a_build_leaving_out_a_suggestion_and_listing_it_where_editorconfig_raises_it_to_a_warning());
+        Flow.StepApart("an open file's project-wide diagnostics come from the analyzers that report elsewhere alone, its suggestions and fading kept", () => new ProblemsTests(project), t => t.An_open_files_project_wide_diagnostics_come_from_the_analyzers_that_report_elsewhere_alone_its_suggestions_and_fading_kept());
         Flow.StepApart("it goes on following edits after the server refuses a pull", () => new ProblemsTests(project), t => t.Solution_wide_analysis_goes_on_following_edits_after_the_server_refuses_a_pull());
         Flow.StepApart("keys typed in a burst have it ask the server again once typing pauses", () => new ProblemsTests(project), t => t.Keys_typed_in_a_burst_have_solution_wide_analysis_ask_the_server_again_once_typing_pauses());
         Flow.StepApart("a kept server loading its project again between windows has its builds from the next window, which lists a new file's error", () => new ProblemsTests(project), t => t.A_kept_server_loading_its_project_again_between_windows_has_its_builds_from_the_next_window_which_lists_a_new_files_error());
@@ -356,6 +357,126 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
             + "and warns where the folder's .editorconfig raises it, by the rule's severity and by its option's");
         window.Close();
     }
+
+    /// <summary>An open file's diagnostics from analysing its whole project run only the analyzers that can report outside
+    /// the file they analyse, those with a compilation-end or symbol-start action, never every analyzer over every other file,
+    /// which on a project with one huge method took minutes after each pause (#3011): reports into the open file from a
+    /// compilation's end and from a partial type's end in other files show at their own severity, a suggestion, where an
+    /// analyzer of another file's tree is not run for it; and the open file's unused private field still fades.</summary>
+    private void An_open_files_project_wide_diagnostics_come_from_the_analyzers_that_report_elsewhere_alone_its_suggestions_and_fading_kept()
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("elsewhere-"));
+        TestProjects.CompileLibrary(Path.Combine(Directory.CreateDirectory(Path.Combine(folder, "Analyzers")).FullName, "Elsewhere.dll"), ElsewhereAnalyzers, "the project's analyzers reporting into Open.cs",
+            typeof(Microsoft.CodeAnalysis.Diagnostics.DiagnosticAnalyzer).Assembly.Location);
+        TestFolders.Write(folder, "Sample.csproj", TestProjects.Console().With("  <ItemGroup>\n    <Analyzer Include=\"Analyzers/Elsewhere.dll\" />\n  </ItemGroup>\n"));
+        TestFolders.Write(folder, "Program.cs", "class Program\n{\n    static void Main()\n    {\n        new Open().Set();\n    }\n}\n");
+        TestFolders.Write(folder, "Open.cs", "class Open\n{\n    private int never;\n\n    public void Set()\n    {\n    }\n}\n");
+        TestFolders.Write(folder, "Other.cs", "static class Other\n{\n    public static int Two() => 2;\n}\n");
+        TestFolders.Write(folder, "Halves/One.cs", "partial class Halves\n{\n    public int One() => 1;\n}\n");
+        TestFolders.Write(folder, "Halves/Two.cs", "partial class Halves\n{\n    public int Two() => 2;\n}\n");
+        Restore.Run(folder);
+        MainWindow window = Ui.OpenFolder(folder);
+        AnalyseSolution(window);
+        window.OpenFile("Open.cs");
+        string text = window.EditorArea.CodeEditor.Document.Snapshot.ToString();
+        IReadOnlyList<Marker> Markers() => window.EditorArea.Active!.Markers;
+        string Marked() => string.Join("; ", Markers().Select(m => $"{m.Code} {m.Kind}{(m.Faded ? " faded" : "")} {text[m.Range.Start..m.Range.End]}"));
+        Ui.WaitFor(() => Markers().Any(m => m.Code == "PSGE1") && Markers().Any(m => m.Code == "PSGE3") && Markers().Any(m => m.Code == "IDE0051"),
+            () => $"the reports from the compilation's end and from Halves' end, and the unused field's fading, in Open.cs; it is marked [{Marked()}]",
+            TimeSpan.FromMinutes(2));
+        Marker unused = Markers().First(m => m.Code == "IDE0051");
+        Assert.True(Markers().Where(m => m.Code is "PSGE1" or "PSGE3").All(m => m.Kind == MarkerKind.Info)
+            && unused is { Kind: MarkerKind.Unnecessary } or { Faded: true } && text[unused.Range.Start..unused.Range.End] == "never" && Markers().All(m => m.Code != "PSGE2"),
+            $"Open.cs is marked [{Marked()}], where an analyzer's reports from the compilation's end and from a partial type's end in other files are "
+            + "suggestions, the unused field fades, and an analyzer of another file's tree is not run for the open file's project-wide diagnostics");
+        window.Close();
+    }
+
+    /// <summary>A project's analyzers reporting into Open.cs: PSGE1 at its compilation's end, PSGE2 from its analysis of
+    /// Other.cs's tree, PSGE3 at the end of Halves, a partial type of two other files; all three suggestions.</summary>
+    private const string ElsewhereAnalyzers = """
+        using System.Collections.Immutable;
+        using System.Linq;
+        using Microsoft.CodeAnalysis;
+        using Microsoft.CodeAnalysis.Diagnostics;
+        using Microsoft.CodeAnalysis.Text;
+
+        [DiagnosticAnalyzer(LanguageNames.CSharp)]
+        public sealed class AtTheEnd : DiagnosticAnalyzer
+        {
+            private static readonly DiagnosticDescriptor Rule = new("PSGE1", "At the end", "Said at the compilation's end", "Test", DiagnosticSeverity.Info, true,
+                customTags: WellKnownDiagnosticTags.CompilationEnd);
+
+            public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
+
+            public override void Initialize(AnalysisContext context)
+            {
+                context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
+                context.EnableConcurrentExecution();
+                context.RegisterCompilationStartAction(start => start.RegisterCompilationEndAction(end =>
+                {
+                    SyntaxTree open = end.Compilation.SyntaxTrees.FirstOrDefault(t => t.FilePath.EndsWith("Open.cs"));
+                    if (open != null)
+                    {
+                        end.ReportDiagnostic(Diagnostic.Create(Rule, Location.Create(open, new TextSpan(0, 5))));
+                    }
+                }));
+            }
+        }
+
+        [DiagnosticAnalyzer(LanguageNames.CSharp)]
+        public sealed class FromAnother : DiagnosticAnalyzer
+        {
+            private static readonly DiagnosticDescriptor Rule = new("PSGE2", "From another file", "Said from Other.cs's tree", "Test", DiagnosticSeverity.Info, true);
+
+            public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
+
+            public override void Initialize(AnalysisContext context)
+            {
+                context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
+                context.EnableConcurrentExecution();
+                context.RegisterCompilationStartAction(start =>
+                {
+                    SyntaxTree open = start.Compilation.SyntaxTrees.FirstOrDefault(t => t.FilePath.EndsWith("Open.cs"));
+                    start.RegisterSyntaxTreeAction(tree =>
+                    {
+                        if (open != null && tree.Tree.FilePath.EndsWith("Other.cs"))
+                        {
+                            tree.ReportDiagnostic(Diagnostic.Create(Rule, Location.Create(open, new TextSpan(0, 5))));
+                        }
+                    });
+                });
+            }
+        }
+
+        [DiagnosticAnalyzer(LanguageNames.CSharp)]
+        public sealed class AtHalvesEnd : DiagnosticAnalyzer
+        {
+            private static readonly DiagnosticDescriptor Rule = new("PSGE3", "At the type's end", "Said at Halves' end", "Test", DiagnosticSeverity.Info, true);
+
+            public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
+
+            public override void Initialize(AnalysisContext context)
+            {
+                context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
+                context.EnableConcurrentExecution();
+                context.RegisterSymbolStartAction(start =>
+                {
+                    if (start.Symbol.Name == "Halves")
+                    {
+                        start.RegisterSymbolEndAction(end =>
+                        {
+                            SyntaxTree open = end.Compilation.SyntaxTrees.FirstOrDefault(t => t.FilePath.EndsWith("Open.cs"));
+                            if (open != null)
+                            {
+                                end.ReportDiagnostic(Diagnostic.Create(Rule, Location.Create(open, new TextSpan(0, 5))));
+                            }
+                        });
+                    }
+                }, SymbolKind.NamedType);
+            }
+        }
+        """;
 
     /// <summary>Solution-wide analysis turned on by the status bar's action, from off whatever the settings opened on.</summary>
     internal static void AnalyseSolution(MainWindow window)

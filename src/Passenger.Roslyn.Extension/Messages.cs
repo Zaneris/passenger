@@ -156,6 +156,12 @@ public static class ExtensionMethods
     /// <summary>textDocument/signatureHelp, answered as the server answers it, with each signature's label in parts
     /// (<see cref="CodeParts"/>).</summary>
     public const string SignatureHelp = "passenger/signatureHelp";
+
+    /// <summary>The source of a document's diagnostics the extension adds to the server's, in place of its NonLocal one: what
+    /// analysing the document's whole project reports in it, by the analyzers that can report outside the document they
+    /// analyse alone, at every severity.</summary>
+    [IdentifierHome]
+    public const string ProjectWideSource = "PassengerProjectWide";
 }
 
 /// <summary>The code a C# card shows (a symbol's description, a signature) in the parts Roslyn tags it in, each with the
