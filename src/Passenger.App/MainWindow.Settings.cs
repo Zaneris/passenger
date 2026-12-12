@@ -1,4 +1,5 @@
 using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 using Passenger.App.Settings;
 using Passenger.Core;
 using Passenger.Editor;
@@ -23,7 +24,7 @@ public partial class MainWindow
 
     private void AddSettings()
     {
-        Editors.ForEachEditor(editor => ApplyTo(editor, settingsStore.Effective));
+        Editors.ForEachEditor(editor => TakeEditorSettings(editor, whole: true));
         settingsStore.Changed += OnSettingsChanged;
         settingsStore.PreviewChanged += OnPreviewChanged;
         Activated += (_, _) =>
@@ -123,23 +124,14 @@ public partial class MainWindow
     private AppSettings visualSettings = new();
 
     /// <summary>The editors take the theme's code size where the person set none.</summary>
-    private void OnThemeFonts(object? sender, EventArgs args)
-    {
-        foreach (Editors.EditorGroup group in Editors.Groups)
-        {
-            ApplyTo(group.Editor, settingsStore.Effective);
-        }
-    }
+    private void OnThemeFonts(object? sender, EventArgs args) => FollowEditorSettings(settingsStore.Effective);
 
     /// <summary>The window's share of the look follows the settings shown: each editor's, the title bar's, the menu's, the
     /// terminal's.</summary>
     private void OnPreviewChanged(object? sender, EventArgs args)
     {
         AppSettings next = settingsStore.Effective;
-        foreach (Editors.EditorGroup group in Editors.Groups)
-        {
-            ApplyTo(group.Editor, next);
-        }
+        FollowEditorSettings(next);
         Editors.ShowsNavigationBar = next.ShowNavigationBar;
         FollowViewSettings(visualSettings, next);
         FollowArrangement(next);
@@ -292,22 +284,57 @@ public partial class MainWindow
         return dialog;
     }
 
-    private static void ApplyTo(CodeEditor editor, AppSettings with)
+    /// <summary>The window's code editors in it now that take the editor's settings, each with whether it takes them all.</summary>
+    private readonly Dictionary<CodeEditor, bool> settingsTakers = [];
+
+    /// <summary>The one way a code editor of the window takes the editor's settings: now, again each time it comes into the
+    /// window, and as they change while it is there; its Ctrl+wheel and its keys' zoom change them for every editor. A tab
+    /// group's editor takes every one (<paramref name="whole"/>), a diff's or a merge's pane those of how its code looks
+    /// and is read: its size, spacing, ligatures and brace colours, the wheel's zoom and the middle button's scroll.</summary>
+    internal void TakeEditorSettings(CodeEditor editor, bool whole)
+    {
+        Take(editor, whole, settingsStore.Effective);
+        editor.AttachedToVisualTree += (_, _) =>
+        {
+            settingsTakers[editor] = whole;
+            Take(editor, whole, settingsStore.Effective);
+        };
+        editor.DetachedFromVisualTree += (_, _) => settingsTakers.Remove(editor);
+        if (editor.IsAttachedToVisualTree())
+        {
+            settingsTakers[editor] = whole;
+        }
+        editor.ZoomRequested += (_, points) => Zoom(settings.CodeSize() + points);
+    }
+
+    /// <summary>Every editor taking the editor's settings takes them as they are now.</summary>
+    private void FollowEditorSettings(AppSettings with)
+    {
+        foreach ((CodeEditor editor, bool whole) in settingsTakers)
+        {
+            Take(editor, whole, with);
+        }
+    }
+
+    private static void Take(CodeEditor editor, bool whole, AppSettings with)
     {
         editor.FontSize = with.CodeSize();
         editor.LineSpacing = with.EditorLineSpacing;
         editor.Ligatures = with.Ligatures;
-        editor.ShowLineNumbers = with.ShowLineNumbers;
-        editor.ShowParameterHints = with.ParameterHints;
-        editor.ShowTypeHints = with.TypeHints;
         editor.RainbowBraces = with.RainbowBraces;
-        editor.UsesVim = with.VimMode;
-        editor.VimLeavesKeys = Declared.VimKeysToKeymap.Given(with);
-        editor.ClosesTags = with.CloseTags;
-        editor.TabStepsOverClosers = with.TabStepsOverClosers;
-        editor.WrapIndent = with.SoftWrapIndent;
         editor.ZoomsWithWheel = with.WheelZoom;
         editor.MiddleClickScrolls = with.MiddleClick == MiddleClick.Autoscroll;
+        if (whole)
+        {
+            editor.ShowLineNumbers = with.ShowLineNumbers;
+            editor.ShowParameterHints = with.ParameterHints;
+            editor.ShowTypeHints = with.TypeHints;
+            editor.UsesVim = with.VimMode;
+            editor.VimLeavesKeys = Declared.VimKeysToKeymap.Given(with);
+            editor.ClosesTags = with.CloseTags;
+            editor.TabStepsOverClosers = with.TabStepsOverClosers;
+            editor.WrapIndent = with.SoftWrapIndent;
+        }
         editor.InvalidateVisual();
     }
 }

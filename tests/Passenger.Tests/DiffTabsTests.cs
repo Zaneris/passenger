@@ -227,6 +227,7 @@ public sealed class DiffTabsTests : IDisposable
         ListBox changes = ChangesList(window);
         Ui.Click(CommitRowOf(window, "Shop.cs"));
         Ui.Landed(() => first.Shown.Path == shop, "Shop.cs's diff taken as its row is chosen");
+        Assert.True(window.EditorArea.Diffs.Contains(first.Document), "The tab that follows closed as it let go of Notes.txt, which no other tab shows");
         Assert.True(changes.IsKeyboardFocusWithin, "Following the choice took the keys from the Commit window's list");
         bool notesBelow = window.CommitView.Rows.ToList().IndexOf(window.CommitView.Rows.OfType<CommitRow>().First(r => r.Change.Name == "Notes.txt"))
             > window.CommitView.Rows.ToList().IndexOf(window.CommitView.Rows.OfType<CommitRow>().First(r => r.Change.Name == "Shop.cs"));
@@ -299,8 +300,8 @@ public sealed class DiffTabsTests : IDisposable
 
     /// <summary>Rollback Lines' keys in the Commit window's diff put back the change at the caret, as its band's arrow does,
     /// whose tip names those keys: from the file's side, then from the last commit's, each an edit of the file Undo takes
-    /// back. Where the file is not open, the diff's copy of it puts the change back on disk, one command its copy's Undo
-    /// takes back, the copy following the file each way.</summary>
+    /// back. Where the file is open in no tab, the diff's side is still the file's own text: the change put back is its
+    /// edit, which Undo takes back and which reaches the disk as the diff closes.</summary>
     private void Rollback_lines_in_the_commit_windows_diff_puts_back_the_change_at_the_caret_and_the_arrows_tip_names_its_keys()
     {
         MainWindow window = Open();
@@ -335,7 +336,7 @@ public sealed class DiffTabsTests : IDisposable
         Ui.Press(window, Ui.Shortcut(EditorActions.Undo));
         Ui.Landed(() => file.Text.Snapshot.ToString().Contains("long count", StringComparison.Ordinal) && view.Hunks.Count == 1, "Undo to bring the first change back");
 
-        // Saved and closed, the diff's side of it is a copy, whose rollback writes the file.
+        // Saved and closed, the diff's side of it is still the file's own text, whose rollback is its edit.
         Ui.Run(window, AppActions.Save);
         Assert.False(file.IsModified, "Save from the diff tab left Shop.cs unsaved");
         Ui.Run(window, AppActions.CloseTab);
@@ -347,22 +348,20 @@ public sealed class DiffTabsTests : IDisposable
         Ui.Landed(() => copy.Right.IsKeyboardFocusWithin && copy.Hunks.Count == 1, "the diff of the closed Shop.cs, its one change left, to have the keys");
         Assert.Contains(copy.GetVisualDescendants().OfType<Button>(), b => b.IsEffectivelyVisible && Avalonia.Automation.AutomationProperties.GetName(b) == "Roll back change 1 to HEAD");
         string saved = File.ReadAllText(file.Path);
-        List<string> asked = [];
-        window.Confirm = (_, text, _) =>
-        {
-            asked.Add(text);
-            return Task.FromResult(true);
-        };
+        Assert.True(copy.IsEditable, "The diff of Shop.cs, open in no tab, shows its side read-only");
         copy.Right.GoTo(new TextPosition(2, 2));
         Ui.Press(window, Ui.Shortcut(AppActions.RollbackLines));
-        Ui.WaitFor(() => File.ReadAllText(file.Path) == Original && copy.Hunks.Count == 0, () => $"the closed Shop.cs rolled back on disk and in its copy, where the disk has\n{File.ReadAllText(file.Path)}");
-        Assert.Equal("Roll back change 1 of Shop.cs to HEAD", window.EditorArea.Commands.ToUndo(null)?.Name.English);
+        Ui.WaitFor(() => copy.Right.Document.Snapshot.ToString() == Original && copy.Hunks.Count == 0,
+            () => $"the change put back in the diff's side of the closed Shop.cs, which reads\n{copy.Right.Document.Snapshot}");
 
-        // The copy's Undo takes the write back, and the copy follows the file.
+        // Undo takes it back, as in the file's own editor; put back again, it reaches the disk as the diff closes.
         Ui.Press(window, Ui.Shortcut(EditorActions.Undo));
-        Ui.WaitFor(() => File.ReadAllText(file.Path) == saved && copy.Right.Document.Snapshot.ToString() == saved && copy.Hunks.Count == 1,
-            () => $"Undo in the copy to put Shop.cs back as saved, where the disk has\n{File.ReadAllText(file.Path)}\nand the copy\n{copy.Right.Document.Snapshot}");
-        Assert.True(asked is [{ } question] && question.Contains("Roll back change 1 of Shop.cs", StringComparison.Ordinal), $"Undo asked [{string.Join(" | ", asked)}]");
+        Ui.WaitFor(() => copy.Right.Document.Snapshot.ToString() == saved && copy.Hunks.Count == 1,
+            () => $"Undo in the diff to put Shop.cs back as saved, where its side reads\n{copy.Right.Document.Snapshot}");
+        Ui.Press(window, Ui.Shortcut(AppActions.RollbackLines));
+        Ui.WaitFor(() => copy.Hunks.Count == 0, () => "the change put back again");
+        Ui.Run(window, AppActions.CloseTab);
+        Ui.WaitFor(() => File.ReadAllText(file.Path) == Original, () => $"the change put back on disk once the diff closed, where the disk has\n{File.ReadAllText(file.Path)}");
         window.Close();
     }
 

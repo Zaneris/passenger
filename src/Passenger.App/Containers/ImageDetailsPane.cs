@@ -66,9 +66,9 @@ public sealed class ImageDetailsPane : DetailsTables
         Show(() =>
         {
             List<(Words, Avalonia.Controls.Control)> about = [(ContainerWords.DetailsName, Words(shown.Name)), (ContainerWords.DetailsId, Words(shown.Id, code: true))];
-            if (shown.Detail.Length > 0)
+            if (shown.Bytes is not null || shown.Detail.Length > 0)
             {
-                about.Add((ContainerWords.DetailsSize, Words(shown.Detail)));
+                about.Add((ContainerWords.DetailsSize, Words(shown.SizeShown)));
             }
             if (shown.Created is { } created)
             {

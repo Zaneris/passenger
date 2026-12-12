@@ -197,11 +197,11 @@ public sealed partial class VcsTests : IDisposable
         Flow.StepApart<VcsTests>("the explorer adds to gitignore and goes to the ignoring line and a gitignore says what each line ignores as git answers", t => t.The_explorer_adds_to_gitignore_and_goes_to_the_ignoring_line_and_a_gitignore_says_what_each_line_ignores_as_git_answers());
     }
 
-    /// <summary>A diff's window as one flow, each step the check one test made in an instance of its own: the IDE's
-    /// keys working on the side that has them with Escape still closing it, F4 opening the file at the caret's line
-    /// from either side, the next and previous difference by the keymap, a closed diff let go by the open file it
-    /// showed, and an edit in the diff's window after the file's tab closed saved with the others and as the window
-    /// closes.</summary>
+    /// <summary>A diff's window as one flow, each step the check one test made in an instance of its own: the IDE's keys
+    /// on the side that has them, Escape closing it, F4 opening the file at the caret's line from either side, the next
+    /// and previous difference by the keymap, a closed diff let go by the open file it showed, an edit after the file's tab
+    /// closed saved, the sides at the editor's font size, spacing and wheel zoom, and a diff of a file no tab shows taking
+    /// Go to Declaration and typing, saved as the file's own edit.</summary>
     [AvaloniaFact]
     public void A_diff_window_takes_the_IDEs_keys_opens_its_file_walks_its_changes_and_loses_no_edit()
     {
@@ -210,6 +210,9 @@ public sealed partial class VcsTests : IDisposable
         Flow.StepApart<VcsTests>("a diffs next and previous difference are F7 and F8 off the Mac and F7 alone on it", t => t.A_diffs_next_and_previous_difference_are_F7_and_F8_off_the_Mac_and_F7_alone_on_it());
         Flow.StepApart<VcsTests>("a closed diff is let go by the open file it showed", t => t.A_closed_diff_is_let_go_by_the_open_file_it_showed());
         Flow.StepApart<VcsTests>("an edit in a diffs window after the files tab closed is saved with the others and as the window closes", t => t.An_edit_in_a_diffs_window_after_the_files_tab_closed_is_saved_with_the_others_and_as_the_window_closes());
+        Flow.StepApart<VcsTests>("a diffs sides take the editors font size and spacing follow a change and zoom with the wheel", t => t.A_diffs_sides_take_the_editors_font_size_and_spacing_follow_a_change_and_zoom_with_the_wheel());
+        Flow.StepApart<VcsTests>("go to declaration on a diffs side of a file no tab shows goes to the declaration", t => t.Go_to_Declaration_on_a_diffs_side_of_a_file_no_tab_shows_goes_to_the_declaration());
+        Flow.StepApart<VcsTests>("a diffs side of a file no tab shows takes typing saved as the files own edit", t => t.A_diffs_side_of_a_file_no_tab_shows_takes_typing_saved_as_the_files_own_edit());
     }
 
     /// <summary>Changes made outside the IDE as one flow, each step the check one test made in an instance of its own:
@@ -917,6 +920,96 @@ public sealed partial class VcsTests : IDisposable
         Assert.DoesNotContain("int total;", file.Text.Snapshot.ToString(), StringComparison.Ordinal);
         Assert.Equal([new DiffHunk(2, 1, 2, 1)], view.Hunks);
         Assert.True(file.IsModified, "A change put back from the diff left the file it edits unchanged");
+        diff.Close();
+        window.Close();
+    }
+
+    /// <summary>A diff reads as the editor does: both sides open at the editor's font size and line spacing, follow a change
+    /// to them while the diff is open, and with Settings' wheel zoom on, a turn of the wheel with the command key over a
+    /// side makes the text bigger, in every editor, as over a file's tab.</summary>
+    private void A_diffs_sides_take_the_editors_font_size_and_spacing_follow_a_change_and_zoom_with_the_wheel()
+    {
+        MainWindow window = Open();
+        window.ApplySettings(window.Settings with { EditorFontSize = 18, EditorLineSpacing = 1.5 });
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        editor.GoTo(new TextPosition(2, 4));
+        window.KeyTextInput("long ");
+        window.Perform(AppActions.Save);
+        IDiffHost diff = Ui.Landed(window.ShowDiffAsync(window.EditorArea.Active!.Path), "the diff open")!;
+        DiffView view = OpenDiffs.ViewOf(diff);
+        Ui.Settle();
+        string Sides() => $"left {view.Left.FontSize} pt × {view.Left.LineSpacing}, right {view.Right.FontSize} pt × {view.Right.LineSpacing}";
+        Assert.True(view.Left.FontSize == 18 && view.Right.FontSize == 18 && view.Left.LineSpacing == 1.5 && view.Right.LineSpacing == 1.5,
+            $"The diff opened at {Sides()} where the editor's text is 18 pt × 1.5");
+
+        window.ApplySettings(window.Settings with { EditorFontSize = 20, EditorLineSpacing = 1.2 });
+        Ui.Settle();
+        Assert.True(view.Left.FontSize == 20 && view.Right.FontSize == 20 && view.Left.LineSpacing == 1.2 && view.Right.LineSpacing == 1.2,
+            $"The open diff stayed at {Sides()} as the editor's text went to 20 pt × 1.2");
+
+        window.ApplySettings(window.Settings with { WheelZoom = true });
+        Ui.Settle();
+        Window shown = (Window)TopLevel.GetTopLevel(view.Left)!;
+        Point over = view.Left.TranslatePoint(new Point(view.Left.Bounds.Width / 2, view.Left.Bounds.Height / 2), shown)!.Value;
+        shown.MouseWheel(over, new Vector(0, 1), OperatingSystem.IsMacOS() ? Avalonia.Input.RawInputModifiers.Meta : Avalonia.Input.RawInputModifiers.Control);
+        Ui.Settle();
+        Assert.True(view.Left.FontSize == 21 && view.Right.FontSize == 21 && editor.FontSize == 21,
+            $"A zooming turn of the wheel over the diff left it at {Sides()} and the file's editor at {editor.FontSize} pt, where both go to 21 pt");
+        diff.Close();
+        window.Close();
+    }
+
+    /// <summary>Go to Declaration on a diff's side of a file no tab shows goes where it goes from the file's own editor: the
+    /// file is opened at the diff's caret and the caret goes on to the declaration of the name it was on.</summary>
+    private void Go_to_Declaration_on_a_diffs_side_of_a_file_no_tab_shows_goes_to_the_declaration()
+    {
+        string shop = PathNames.Canonical(Path.Combine(folder, "Shop.cs"));
+        File.WriteAllText(shop, Original.Replace("count++", "count += 2", StringComparison.Ordinal));
+        // A project of its own, so the C# language server reads Shop.cs.
+        File.WriteAllText(Path.Combine(folder, "Shop.csproj"), TestProjects.Library());
+        MainWindow window = Ui.OpenFolder(folder);
+        Ui.Settle();
+        IDiffHost diff = Ui.Landed(window.ShowDiffAsync(shop), "the diff of Shop.cs, which no tab shows")!;
+        DiffView view = OpenDiffs.ViewOf(diff);
+        int use = view.Right.Document.Snapshot.ToString().IndexOf("count +=", StringComparison.Ordinal);
+        view.Right.Focus();
+        view.Right.GoTo(view.Right.Document.Snapshot.GetPosition(use + 2));
+        Ui.Landed(() => view.Right.IsKeyboardFocusWithin, "the diff's side of the file to have the keys");
+        Ui.Press(OpenDiffs.KeysOf(diff), Ui.Shortcut(AppActions.GoToDeclaration));
+        Ui.WaitFor(() => window.EditorArea.Active is { Diff: null } file && PathNames.Same(file.Path, shop) && window.EditorArea.CodeEditor.CaretPosition.Line == 2,
+            () => $"Go to Declaration on count in the diff to land at its declaration on Shop.cs's line 3, where {window.EditorArea.Active?.Title} is shown, "
+                + $"its caret on line {window.EditorArea.CodeEditor.CaretPosition.Line + 1}, the status bar saying {window.Status}");
+        window.Close();
+    }
+
+    /// <summary>A diff's side of a file no tab shows is the file's own text: what is typed there reaches the disk as the diff
+    /// closes, as an edit in the file's own editor is saved; and a diff made before the file is opened shows the very text
+    /// the file's tab then edits.</summary>
+    private void A_diffs_side_of_a_file_no_tab_shows_takes_typing_saved_as_the_files_own_edit()
+    {
+        string shop = PathNames.Canonical(Path.Combine(folder, "Shop.cs"));
+        string changed = Original.Replace("count++", "count += 2", StringComparison.Ordinal);
+        File.WriteAllText(shop, changed);
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        Ui.Settle();
+        IDiffHost diff = Ui.Landed(window.ShowDiffAsync(shop), "the diff of Shop.cs, which no tab shows")!;
+        DiffView view = OpenDiffs.ViewOf(diff);
+        Assert.True(view.IsEditable && !view.Right.IsReadOnly, "The diff's side of Shop.cs, which no tab shows, is read-only");
+        view.Right.Focus();
+        view.Right.GoTo(new TextPosition(4, 4));
+        Ui.Landed(() => view.Right.IsKeyboardFocusWithin, "the diff's side of the file to have the keys");
+        OpenDiffs.KeysOf(diff).KeyTextInput("public ");
+        Ui.Settle();
+        string typed = changed.Replace("    void Add()", "    public void Add()", StringComparison.Ordinal);
+        Assert.Equal(typed, view.Right.Document.Snapshot.ToString());
+        diff.Close();
+        Ui.WaitFor(() => File.ReadAllText(shop) == typed, () => $"what was typed in the diff on disk once it closed, where Shop.cs reads [{File.ReadAllText(shop)}]");
+
+        diff = Ui.Landed(window.ShowDiffAsync(shop), "the diff of Shop.cs again, which no tab shows")!;
+        TextDocument side = OpenDiffs.ViewOf(diff).Right.Document;
+        window.OpenFile(shop);
+        Ui.Settle();
+        Assert.True(ReferenceEquals(side, window.EditorArea.Active?.Text), "The diff made before Shop.cs was opened shows a text other than the one its tab edits");
         diff.Close();
         window.Close();
     }

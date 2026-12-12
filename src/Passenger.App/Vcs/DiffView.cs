@@ -454,6 +454,10 @@ public sealed class DiffView : DockPanel, IOwnKeys
 
     public bool IsEditable { get; }
 
+    /// <summary>Whether the right side is the file on disk as it is now, open or not: the open file's own text, or a copy
+    /// of the file whose changes put back are written to it.</summary>
+    public bool IsWorkingFile => IsEditable || putsBackOnDisk is not null;
+
     /// <summary>Where the file's side is a copy of a file not open, how a change put back is written to the file: given the
     /// text it was found in, the edit that puts it back and the change named ("change 2"), null once written, else why not.
     /// Null where the file's side is the open file's own text, or a version nothing is put back to (a commit's).</summary>
@@ -470,7 +474,7 @@ public sealed class DiffView : DockPanel, IOwnKeys
     private Func<TextSnapshot, TextEdit, Words, Task<Words?>>? putsBackOnDisk;
 
     /// <summary>Whether a change can be put back: in the open file's text, or written to a file not open.</summary>
-    public bool RollsBack => IsEditable || putsBackOnDisk is not null;
+    public bool RollsBack => IsWorkingFile;
 
     /// <summary>Why no change of the diff can be put back: its file's side is a version of its own.</summary>
     public Words? WhyNotRollBack => RollsBack ? null : Refusals.ReadOnly(named.Right);

@@ -559,18 +559,19 @@ public partial class MainWindow
     }
 
     /// <summary>Show Diff: the last commit's text beside the file's, where Settings opens diffs (<see cref="ShowDiff"/>).
-    /// The right side is the open file's own text when it is open, so an edit or a change put back there is the file's, in
-    /// the file's colours as they change; a change of the file's encoding, byte order mark or mode is said over them. A
-    /// binary file has no lines to compare: the status bar says how it differs.</summary>
-    public async Task<IDiffHost?> ShowDiffAsync(string path) => await HeadDiffAsync(path) is { } shown ? ShowDiff(shown) : null;
+    /// The right side is the file's own text, open in a tab or not (<see cref="WorkingFile"/>), so an edit or a change put
+    /// back there is the file's, in the file's colours as they change; a change of the file's encoding, byte order mark or
+    /// mode is said over them. A binary file has no lines to compare: the status bar says how it differs.</summary>
+    public Task<IDiffHost?> ShowDiffAsync(string path) => HeadDiffAsync(path, shown => ShowDiff(shown));
 
     /// <summary>Show Diff from the Commit window: the file's diff in the tab that follows the Commit window's choice, made
     /// where none does (<see cref="DiffTab.Follows"/>), unless a tab the person kept shows that diff already.</summary>
-    public async Task<IDiffHost?> ShowChosenDiffAsync(string path) => await HeadDiffAsync(path) is { } shown ? ShowDiff(shown, follows: true) : null;
+    public Task<IDiffHost?> ShowChosenDiffAsync(string path) => HeadDiffAsync(path, shown => ShowDiff(shown, follows: true));
 
-    /// <summary>The last commit's text beside the file's, as Show Diff shows it; null, said in the status bar, where the
-    /// folder is in no working tree or the file is binary.</summary>
-    private async Task<DiffContent?> HeadDiffAsync(string path)
+    /// <summary>The last commit's text beside the file's, as Show Diff shows it, given to <paramref name="show"/> while the
+    /// file borrowed for it is still held; null, said in the status bar, where the folder is in no working tree or the file
+    /// is binary.</summary>
+    private async Task<IDiffHost?> HeadDiffAsync(string path, Func<DiffContent, IDiffHost?> show)
     {
         VcsController vcs = session.VcsFor(path);
         if (vcs.Repository is null)
@@ -580,7 +581,7 @@ public partial class MainWindow
         }
         if (vcs.Changes.FirstOrDefault(c => PathNames.Same(c.Path, path))?.Moved is { } moved)
         {
-            return SubmoduleDiff(path, moved, "HEAD", VcsWords.HeadAndYours(Path.GetFileName(path)).Shown, (Words.Verbatim("HEAD"), VcsWords.YourVersionReadOnly));
+            return show(SubmoduleDiff(path, moved, "HEAD", VcsWords.HeadAndYours(Path.GetFileName(path)).Shown, (Words.Verbatim("HEAD"), VcsWords.YourVersionReadOnly)));
         }
         ModeChange? mode = vcs.Changes.FirstOrDefault(c => PathNames.Same(c.Path, path))?.Mode;
         if (await vcs.BinaryChangeAsync(path) is { } binary)
@@ -588,7 +589,8 @@ public partial class MainWindow
             status.Text = (mode is null ? binary.Said(Path.GetFileName(path)) : Clauses.Then(binary.Said(Path.GetFileName(path)), mode.Said));
             return null;
         }
-        OpenDocument? open = Editors.Find(path) is { HoldsText: true } held ? held : null;
+        (OpenDocument? open, IDisposable? lent) = WorkingFile(path);
+        using IDisposable? lending = lent;
         Task<Words?> encoding = vcs.EncodingChangeAsync(path);
         Task<bool> breaksAlike = vcs.BreaksStoredAlikeAsync(path);
         TextDocument mine = open?.Text ?? new TextDocument(EditorArea.ReadText(path) ?? string.Empty);
@@ -603,7 +605,19 @@ public partial class MainWindow
         }
         diff = diff.StoringBreaksAlike(await breaksAlike);
         string[] besides = [.. new[] { (await encoding)?.Shown, mode?.Said.Shown }.OfType<string>()];
-        return LocalDiff(path, open, mine, diff, "HEAD", note: besides.Length == 0 ? null : string.Join("; ", besides), again: () => ShowDiffAsync(path), noFile: noFile);
+        return show(LocalDiff(path, open, mine, diff, "HEAD", note: besides.Length == 0 ? null : string.Join("; ", besides), again: () => ShowDiffAsync(path), noFile: noFile));
+    }
+
+    /// <summary>The file a diff's right side shows as it is now, so that what is typed or put back there is the file's own
+    /// edit, saved as its tab's would be: its open document, else one borrowed with no tab, held by the hold given until
+    /// the diff's host holds it; neither for a file not on disk, or not text, a copy of which is shown read-only.</summary>
+    private (OpenDocument? File, IDisposable? Lending) WorkingFile(string path)
+    {
+        if (Editors.Find(path) is { } open)
+        {
+            return (open.HoldsText ? open : null, null);
+        }
+        return File.Exists(path) && Editors.Borrow(path) is { } lent ? (lent.Document, lent.Hold) : (null, null);
     }
 
     /// <summary>A version's text (the last commit's, a branch's, a revision's), or another file's (Compare With, named by
@@ -666,8 +680,9 @@ public partial class MainWindow
     private static Task<FileDiff> ComparedAsync(string before, TextSnapshot after) => BackgroundWork.Run(() => FileDiff.Compare(before, after));
 
     /// <summary>How the window's diffs and merges are made: Highlighting Differences as Settings has it, kept when a diff
-    /// changes it.</summary>
-    private DiffPanes Diffs => diffs ??= new(() => settings.DiffHighlighting, way => ApplySettings(settings with { DiffHighlighting = way }));
+    /// changes it, and each pane taking the editor's settings as the window's editors do.</summary>
+    private DiffPanes Diffs => diffs ??= new(() => settings.DiffHighlighting, way => ApplySettings(settings with { DiffHighlighting = way }),
+        pane => TakeEditorSettings(pane, whole: false));
 
     /// <summary>What a commit did to a file: its first parent's text beside its own, both read-only.</summary>
     public async Task<IDiffHost?> ShowCommitDiffAsync(CommitInfo commit, FileChange file)
@@ -764,16 +779,21 @@ public partial class MainWindow
 
     private async Task FollowChoiceAsync()
     {
-        if (diffChosen is not { } path || await HeadDiffAsync(path) is not { } shown)
+        if (diffChosen is not { } path)
         {
             return;
         }
-        // Chosen again meanwhile, or the tab kept or closed: the later choice, or none, is followed.
-        if (diffChosen is { } now && PathNames.Same(now, path) && FollowingDiff is { } following)
+        await HeadDiffAsync(path, shown =>
         {
-            diffChosen = null;
-            following.Take(shown);
-        }
+            // Chosen again meanwhile, or the tab kept or closed: the later choice, or none, is followed.
+            if (diffChosen is { } now && PathNames.Same(now, path) && FollowingDiff is { } following)
+            {
+                diffChosen = null;
+                following.Take(shown);
+                return following;
+            }
+            return null;
+        });
     }
 
     /// <summary>A diff's view as its host shows it: its Jump to Source opens the file here (<see cref="JumpToSource"/>), and
@@ -807,19 +827,17 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Go to Declaration asked on a diff's side that is the open file's own text, by its keys or gesture: the file is
-    /// shown at the diff's caret (Jump to Source), where it goes from, as from the file's editor, Back returning to the diff;
-    /// null where no such side has the keys.</summary>
+    /// <summary>Go to Declaration asked on a diff's side that is the working file, by its keys or gesture, whether or not
+    /// the file is open in a tab: the file is shown at the diff's caret (Jump to Source), where it goes from, as from the
+    /// file's editor, Back returning to the diff; null where no such side has the keys.</summary>
     private ActionContext? FromDiff(string action, ActionContext context)
     {
-        if (action != AppActions.GoToDeclaration || DiffWithKeys(context) is not { IsEditable: true } diff || !diff.Right.IsKeyboardFocusWithin)
+        if (action != AppActions.GoToDeclaration || DiffWithKeys(context) is not { IsWorkingFile: true, Source: { } file } diff || !diff.Right.IsKeyboardFocusWithin)
         {
             return null;
         }
-        // Taken before the jump, which hides the diff's tab and the text its side showed with it.
-        TextDocument side = diff.Right.Document;
         diff.AskForSource();
-        return Editors.Active?.Text == side ? actions!.Context() : null;
+        return Editors.Active is { } shown && PathNames.Same(shown.Path, file) ? actions!.Context() : null;
     }
 
     /// <summary>The diffs open go where Settings now opens them: each window's into a tab, or each tab's into a window,

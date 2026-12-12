@@ -253,10 +253,8 @@ public partial class MainWindow
             status.Text = (was is null ? VcsWords.NotInVersion(Path.GetFileName(then), version) : VcsWords.BinaryInVersion(Path.GetFileName(then), version));
             return null;
         }
-        // A file not open is borrowed for the diff, so what is taken from the version or typed there is the file's own edit.
-        (OpenDocument Document, IDisposable Hold)? lent = Editors.Find(path) is null && File.Exists(path) ? Editors.Borrow(path) : null;
-        using IDisposable? lending = lent?.Hold;
-        OpenDocument? open = lent?.Document ?? (Editors.Find(path) is { HoldsText: true } held ? held : null);
+        (OpenDocument? open, IDisposable? lent) = WorkingFile(path);
+        using IDisposable? lending = lent;
         TextDocument mine = open?.Text ?? new TextDocument(EditorArea.ReadText(path) ?? string.Empty);
         TextSnapshot text = mine.Snapshot;
         Task<bool> breaksAlike = was is null ? Task.FromResult(false) : session.Vcs.BreaksStoredAlikeAsync(revision, then, was, path);

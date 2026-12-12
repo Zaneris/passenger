@@ -9,11 +9,13 @@ using Passenger.Vcs;
 namespace Passenger.App.Vcs;
 
 /// <summary>Every diff and merge a window shows, made one way whoever opens it: each pane coloured by its file's language,
-/// a pane of an open file's own text in that file's colours as they change; a diff's Highlighting Differences as Settings
-/// has it, a change to it kept for every diff after; and the colours made let go once the view leaves its window.</summary>
+/// a pane of an open file's own text in that file's colours as they change, and taking the editor's settings as the
+/// window's editors do; a diff's Highlighting Differences as Settings has it, a change to it kept for every diff after;
+/// and the colours made let go once the view leaves its window.</summary>
 /// <param name="chosen">Highlighting Differences as Settings has it now.</param>
 /// <param name="keep">Keeps the way a person chose in a diff.</param>
-public sealed class DiffPanes(Func<DiffHighlighting> chosen, Action<DiffHighlighting> keep)
+/// <param name="takeSettings">Has a pane take the editor's settings, as the window's editors take them.</param>
+public sealed class DiffPanes(Func<DiffHighlighting> chosen, Action<DiffHighlighting> keep, Action<CodeEditor> takeSettings)
 {
     /// <summary>A file's diff: <paramref name="diff"/>'s other text on the left in <paramref name="leftPath"/>'s colours,
     /// <paramref name="mine"/> on the right in <paramref name="rightPath"/>'s, editable while it is <paramref name="open"/>'s
@@ -24,14 +26,20 @@ public sealed class DiffPanes(Func<DiffHighlighting> chosen, Action<DiffHighligh
         DiffView view = new(name, diff, mine, editable: open is not null, titles, chosen(), noFile) { Source = rightPath };
         view.HighlightingChanged += (_, way) => keep(way);
         Colour(view, [(view.Left, leftPath, null), (view.Right, rightPath, open)]);
+        takeSettings(view.Left);
+        takeSettings(view.Right);
         return view;
     }
 
     /// <summary>A file's three-way merge, its three panes in the file's colours.</summary>
-    public static MergeView ForMerge(MergeTexts texts, string path)
+    public MergeView ForMerge(MergeTexts texts, string path)
     {
         MergeView view = new(texts, Path.GetFileName(path));
         Colour(view, [(view.Left, path, null), (view.Result, path, null), (view.Right, path, null)]);
+        foreach (CodeEditor pane in (CodeEditor[])[view.Left, view.Result, view.Right])
+        {
+            takeSettings(pane);
+        }
         return view;
     }
 

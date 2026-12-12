@@ -72,11 +72,12 @@ public sealed class DiffTab : IDiffHost
     /// <summary>The diff asked for again: what it is now, which the groups showing it show afresh.</summary>
     public void Take(DiffContent shown)
     {
-        IDisposable? held = shown.File is { } file ? editors.Hold(file) : null;
-        hold?.Dispose();
-        hold = held;
+        IDisposable? letGo = hold;
+        hold = shown.File is { } file ? editors.Hold(file) : null;
         Shown = shown;
         Document.DiffChanged();
+        // Let go of once shown no more, as the file it held, closing with no tab, would close this tab.
+        letGo?.Dispose();
     }
 
     public void Close() => editors.Close(Document);
