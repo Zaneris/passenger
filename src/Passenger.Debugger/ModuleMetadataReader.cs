@@ -498,12 +498,15 @@ public partial class ModuleMetadataReader : IDisposable
         }
     }
 
-    public static ModuleMetadataReader? TryLoadFromBytes(byte[] inMemoryModuleBytes)
+    /// <summary>A module loaded from memory, its image's bytes, with its symbols where its image names them: a path named
+    /// whole as it is, one named relative under <paramref name="pathsFrom"/>, the folder the program's builds name their
+    /// paths from, where given.</summary>
+    public static ModuleMetadataReader? TryLoadFromBytes(byte[] inMemoryModuleBytes, string? pathsFrom = null)
     {
         try
         {
             using MemoryStream stream = new MemoryStream(inMemoryModuleBytes, writable: false);
-            return TryLoadInternal(stream);
+            return TryLoadInternal(stream, pathsFrom: pathsFrom);
         }
         catch (Exception error) when (Failures.OfReading(error))
         {
@@ -511,7 +514,7 @@ public partial class ModuleMetadataReader : IDisposable
         }
     }
 
-    private static ModuleMetadataReader? TryLoadInternal(Stream assemblyStream, string? assemblyPath = null)
+    private static ModuleMetadataReader? TryLoadInternal(Stream assemblyStream, string? assemblyPath = null, string? pathsFrom = null)
     {
         PEReader? peReader = null;
         try
@@ -540,7 +543,7 @@ public partial class ModuleMetadataReader : IDisposable
 
             if (codeViewEntry.DataSize != 0)
             {
-                result.TryLoadFromCodeView(codeViewEntry, assemblyPath);
+                result.TryLoadFromCodeView(codeViewEntry, assemblyPath, pathsFrom);
             }
 
             if (embeddedPdbEntry.DataSize != 0)
@@ -557,22 +560,17 @@ public partial class ModuleMetadataReader : IDisposable
         }
     }
 
-    private bool TryLoadFromCodeView(DebugDirectoryEntry codeViewEntry, string? assemblyPath)
+    private bool TryLoadFromCodeView(DebugDirectoryEntry codeViewEntry, string? assemblyPath, string? pathsFrom)
     {
         MetadataReaderProvider? provider = null;
         try
         {
             CodeViewDebugDirectoryData codeViewData = _peReader!.ReadCodeViewDebugDirectoryData(codeViewEntry);
-            string pdbPath = codeViewData.Path;
+            string? pdbPath = Path.GetDirectoryName(assemblyPath) is { } assemblyDir
+                ? Path.Combine(assemblyDir, Path.GetFileName(codeViewData.Path))
+                : NamedSymbols(codeViewData.Path, pathsFrom);
 
-            string? assemblyDir = Path.GetDirectoryName(assemblyPath);
-            if (assemblyDir is not null)
-            {
-                string pdbFileName = Path.GetFileName(pdbPath);
-                pdbPath = Path.Combine(assemblyDir, pdbFileName);
-            }
-
-            if (!File.Exists(pdbPath))
+            if (pdbPath is null || !File.Exists(pdbPath))
             {
                 return false;
             }
@@ -605,6 +603,15 @@ public partial class ModuleMetadataReader : IDisposable
             return false;
         }
     }
+
+    /// <summary>Where a module with no file of its own has its symbols, by the path its image names: one named whole as it
+    /// is, where it may be asked of the disk; one named relative under <paramref name="pathsFrom"/>, never out of it; null
+    /// for any other.</summary>
+    private static string? NamedSymbols(string named, string? pathsFrom) =>
+        named.Length == 0 ? null
+        : MappedSources.NamedWhole(named) ? (FoundPaths.Askable(named) ? named : null)
+        : pathsFrom is null ? null
+        : FoldersUp.Found(pathsFrom, named.Replace('\\', '/'));
 
     private bool TryLoadEmbeddedPdb(DebugDirectoryEntry embeddedPdbEntry)
     {

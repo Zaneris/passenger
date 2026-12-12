@@ -105,6 +105,11 @@ public abstract record SessionArguments
     /// <summary>Passenger's own: what the console says to do where the user's code was compiled optimized before the
     /// debugger came, in place of the debugger's own advice (how the program's host compiles it for debugging).</summary>
     public string? OptimizedAdvice { get; init; }
+
+    /// <summary>Passenger's own: the folder the program's builds name relative paths from (an engine's editor compiling its
+    /// project's code there): a module loaded from memory finds its symbols at a relative path its image names under it, and a
+    /// document its symbols name relative is that folder's file.</summary>
+    public string? PathsFrom { get; init; }
 }
 
 /// <summary>Passenger's own: the C# <see cref="Expression"/> the debugger evaluates in the frame of the first call of
@@ -993,12 +998,17 @@ public sealed record BreakpointEvent
 public sealed record ModuleEvent([IdentifierOf(typeof(EventReasons))][property: IdentifierOf(typeof(EventReasons))] string Reason, DapModule Module);
 
 /// <summary>A module the program loaded, its id the debugger's own for the one load of it (one assembly in two load contexts
-/// is two modules); with the protocol's version, Just My Code's verdict (<see cref="IsUserCode"/>), whether its code runs
-/// optimized, where its symbols came from and its address.</summary>
+/// is two modules); with the protocol's version, Just My Code's verdict (<see cref="IsUserCode"/>), whether it is the
+/// person's own (<see cref="IsOwn"/>), whether its code runs optimized, where its symbols came from and its address.</summary>
 public sealed record DapModule(string Id, string Name, string? Path = null)
 {
     public string? Version { get; init; }
     public bool? IsUserCode { get; init; }
+
+    /// <summary>Passenger's own: the person's own code, however the runtime compiles it, as their frames are shown (a
+    /// Release build's attached to keeps its optimized code, which Just My Code passes over).</summary>
+    public bool? IsOwn { get; init; }
+
     public bool? IsOptimized { get; init; }
 
     /// <summary>Whether its symbols are loaded, in words (<see cref="DapSymbolStatus"/>).</summary>

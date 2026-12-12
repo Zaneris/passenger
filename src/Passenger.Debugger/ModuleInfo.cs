@@ -35,7 +35,14 @@ public class ModuleInfo : IDisposable
     /// <summary>Base address of the module's image in memory, which another module of the same image shares (the assembly
     /// loaded into another load context); one emitted as the program runs has none, and a key of its own.</summary>
     public CORDB_ADDRESS BaseAddress { get; }
+
+    /// <summary>Just My Code's verdict: the person's own code (<see cref="IsOwn"/>) whose code the runtime compiles
+    /// unoptimized, so its steps stop there.</summary>
     public bool IsUserCode { get; }
+
+    /// <summary>The person's own code, however the runtime compiles it: its symbols name a file of theirs, or it was built
+    /// unoptimized where no host runs its own code so; never emitted or carried in.</summary>
+    public bool IsOwn { get; init; }
 
     /// <summary>The user's code built optimized (a Release build), which the runtime compiles unoptimized for the debugger as
     /// it loads but never lets be edited.</summary>

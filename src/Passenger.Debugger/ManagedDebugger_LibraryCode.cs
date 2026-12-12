@@ -55,12 +55,14 @@ public partial class ManagedDebugger
 
     /// <summary>A frame's document as a client opens it: one its module's symbols name from a folder above the module (a
     /// build whose paths were mapped, as Unity's of a package), as the file that folder holds (<see cref="MappedSources"/>),
-    /// looked for once; any other as the symbols name it. Under the engine's lock.</summary>
+    /// else as the file under the folder the program's paths are named from (<see cref="NamePathsFrom"/>; a module loaded
+    /// from memory has no file), looked for once; any other as the symbols name it. Under the engine's lock.</summary>
     private string ShownDocument(ModuleInfo module, string document)
     {
         if (!_mappedDocuments.TryGetValue((module, document), out string? file))
         {
-            _mappedDocuments[(module, document)] = file = module.IsDynamic || !FoundPaths.Askable(module.ModulePath) ? null : MappedSources.FileOf(document, module.ModulePath);
+            _mappedDocuments[(module, document)] = file = (module.IsDynamic || !FoundPaths.Askable(module.ModulePath) ? null : MappedSources.FileOf(document, module.ModulePath))
+                ?? (_pathsFrom is { } from ? MappedSources.FileIn(document, from) : null);
         }
         return file ?? document;
     }

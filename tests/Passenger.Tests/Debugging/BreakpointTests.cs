@@ -242,13 +242,14 @@ public class BreakpointTests(ITestOutputHelper testOutputHelper)
         Assert.False(again.Breakpoints.Single().Verified);
     }
 
-    /// <summary>A breakpoint given a lambda's column stops inside the lambda each time it runs, and one in a file
-    /// compiled into two assemblies stops in each.</summary>
+    /// <summary>A breakpoint given a lambda's column stops inside the lambda each time it runs, one in a file compiled into
+    /// two assemblies stops in each, and one in a library loaded from memory stops there by its symbols named relative.</summary>
     [Fact]
-    public async Task A_breakpoint_given_a_lambdas_column_or_in_a_file_of_two_assemblies_stops_in_each()
+    public async Task A_breakpoint_stops_in_a_lambdas_column_in_each_assembly_of_its_file_and_in_a_library_loaded_from_memory()
     {
         await Flow.StepApartAsync<BreakpointTests>("a breakpoint given a lambda's column stops inside the lambda each time it runs", () => new BreakpointTests(testOutputHelper), t => t.A_breakpoint_given_a_lambdas_column_stops_inside_the_lambda_each_time_it_runs());
         await Flow.StepApartAsync<BreakpointTests>("a breakpoint in a file compiled into two assemblies stops in each", () => new BreakpointTests(testOutputHelper), t => t.A_breakpoint_in_a_file_compiled_into_two_assemblies_stops_in_each());
+        await Flow.StepApartAsync<BreakpointTests>("a breakpoint in a library loaded from memory stops by its symbols named from the programs folder", () => new BreakpointTests(testOutputHelper), t => t.A_breakpoint_in_a_library_loaded_from_memory_stops_by_its_symbols_named_from_the_programs_folder());
     }
 
     private async Task A_breakpoint_given_a_lambdas_column_stops_inside_the_lambda_each_time_it_runs()
@@ -293,6 +294,47 @@ public class BreakpointTests(ITestOutputHelper testOutputHelper)
             Assert.Equal(value, Assert.Single(await host.LocalsAsync(stop), v => v.Name == "value").Value);
         }
         Assert.Contains("linked 4 6", (await host.ContinueAsync().WaitForEnd()).Output, StringComparison.Ordinal);
+    }
+
+    /// <summary>A library loaded from its bytes, as an engine's editor loads a package's scripts, so its module has no file,
+    /// built with its paths mapped to the folder the program's paths are named from, its symbols' file and documents named
+    /// ./Library/PackageCache/…: given that folder, a breakpoint in its source binds and stops, its frame in that file.</summary>
+    private async Task A_breakpoint_in_a_library_loaded_from_memory_stops_by_its_symbols_named_from_the_programs_folder()
+    {
+        string project = Passenger.Core.PathNames.Canonical(TestFolders.Create("from-memory-"));
+        try
+        {
+            string kit = Path.Combine(project, "Library", "PackageCache", "com.example.kit@1.2.0");
+            string source = TestFolders.Write(kit, "Kit.cs", "namespace Example.Kit;\n\npublic static class Wheel\n{\n    public static int Turn(int value)\n    {\n        int turned = value + 1;\n        return turned;\n    }\n}\n");
+            TestFolders.Write(kit, "Kit.csproj", $"""
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup>
+                    <TargetFramework>{TestProjects.Framework}</TargetFramework>
+                    <PathMap>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/../../..'))=.</PathMap>
+                  </PropertyGroup>
+                </Project>
+                """);
+            Passenger.Core.ChildResult built = await Passenger.Core.ChildProcesses.RunAsync(
+                Passenger.Core.ChildProcesses.DotnetCommand(["build", Path.Combine(kit, "Kit.csproj"), "-nologo", "-v:q"], kit), limit: Restore.Limit.Scaled());
+            Assert.True(built.Succeeded, $"The library could not be built with its paths mapped:\n{built.Output}{built.Error}");
+            string library = Path.Combine(kit, "bin", "Debug", TestProjects.Framework, "Kit.dll");
+
+            await using DebugSession host = DebugSession.ForLaunch(testOutputHelper);
+            await host.InitializeAsync().LaunchAsync(Debuggees.Program("PassengerCases"), stopAtEntry: false, justMyCode: true,
+                arguments: ["from memory", library, "Example.Kit.Wheel", "Turn"], pathsFrom: project).WaitForInitializedEvent();
+            await host.BreakpointsAsync(7, source).ConfigurationDoneAsync();
+
+            StoppedEvent stop = await host.WaitForStoppedEvent();
+            DapStackFrame top = await host.TopFrameAsync(stop.ThreadId!.Value);
+            Assert.True(stop.ReadStopInfo().line == 7 && top.Source?.Path == source,
+                $"The breakpoint in the library loaded from memory was to stop at Kit.cs:7 in {source}, but stopped at line {stop.ReadStopInfo().line} in {top.Name}, {top.Source?.Path}");
+            Assert.Equal("1", Assert.Single(await host.LocalsAsync(stop), v => v.Name == "value").Value);
+            Assert.Contains("from memory 2", (await host.ContinueAsync().WaitForEnd()).Output, StringComparison.Ordinal);
+        }
+        finally
+        {
+            TestFolders.Delete(project);
+        }
     }
 
     private const string Stepping = "SteppingConsoleApp";

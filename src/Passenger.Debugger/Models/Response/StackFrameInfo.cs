@@ -13,7 +13,11 @@ public class StackFrameInfo
     public required int Column { get; set; }
     public required int? EndColumn { get; set; }
     public required string? Source { get; set; }
-    public required bool IsUserCode { get; set; }
+
+    /// <summary>Whether it is the person's own code (its module's <see cref="ModuleInfo.IsOwn"/>, its method none its code
+    /// says is not theirs under Just My Code), which a client shows as theirs.</summary>
+    public required bool IsOwn { get; set; }
+
     public required bool IsResolved { get; set; }
     public required DecompiledSourceInfo? DecompiledSourceInfo { get; set; }
 
