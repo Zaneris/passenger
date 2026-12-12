@@ -340,6 +340,54 @@ internal sealed class EvaluationMetadataResolver(ManagedDebugger debugger, Metad
         return ((ICorDebugClass2)primitiveRuntimeType.Class).GetParameterizedType(elementType, 0, []);
     }
 
+    /// <summary>Whether two types are one in the runtime: arrays or pointers alike of one element type, or one definition
+    /// of one module (a primitive as CoreLib defines it) with its arguments alike; null where either is none of these.</summary>
+    public bool? SameType(ResolvedCilType left, ResolvedCilType right)
+    {
+        if (left.ElementType is { } leftElement && right.ElementType is { } rightElement)
+        {
+            return left.IsPointer == right.IsPointer && left.IsSzArray == right.IsSzArray && left.ArrayRank == right.ArrayRank
+                ? SameType(leftElement, rightElement)
+                : false;
+        }
+        if (left.ElementType is not null || right.ElementType is not null)
+        {
+            return Defined(left.ElementType is null ? left : right) is null ? null : false;
+        }
+        if (Defined(left) is not { } leftDefinition || Defined(right) is not { } rightDefinition)
+        {
+            return null;
+        }
+        ImmutableArray<ResolvedCilType> leftArguments = leftDefinition.TypeArguments.IsDefault ? [] : leftDefinition.TypeArguments;
+        ImmutableArray<ResolvedCilType> rightArguments = rightDefinition.TypeArguments.IsDefault ? [] : rightDefinition.TypeArguments;
+        if (leftDefinition.Module != rightDefinition.Module || leftDefinition.Handle != rightDefinition.Handle || leftArguments.Length != rightArguments.Length)
+        {
+            return false;
+        }
+        bool? alike = true;
+        for (int argument = 0; argument < leftArguments.Length && alike is not false; argument++)
+        {
+            alike = SameType(leftArguments[argument], rightArguments[argument]) is { } same ? alike & same : null;
+        }
+        return alike;
+
+        ResolvedRuntimeType? Defined(ResolvedCilType type)
+        {
+            if (type.RuntimeType is { } runtimeType)
+            {
+                return runtimeType;
+            }
+            try
+            {
+                return type is { Primitive: { } primitive, ElementType: null } ? FindRuntimeType("System", PrimitiveTypes.Of(primitive).Name) : null;
+            }
+            catch (TypeNotLoadedException)
+            {
+                return null;
+            }
+        }
+    }
+
     public string GetRuntimeTypeName(ResolvedRuntimeType type) => GetTypeName(type);
     public int GetRuntimeTypeGenericArity(ResolvedRuntimeType type) =>
         type.Module.MetadataReader.PeMetadataReader.GetTypeDefinition(type.Handle).GetGenericParameters().Count();

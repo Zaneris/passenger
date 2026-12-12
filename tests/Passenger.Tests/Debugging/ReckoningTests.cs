@@ -11,8 +11,9 @@ public class ReckoningTests(ITestOutputHelper testOutputHelper)
     private const string Reckoning = "Console.WriteLine(\"reckoning\");";
 
     /// <summary>A long-based flags enum keeps its bits above 32 in a bitwise operation; a pointer type is its own
-    /// type; a property a class takes from a closed generic base is read; a proxy in another library shows its members
-    /// and one in no library leaves the raw members.</summary>
+    /// type, two typeof's compared running nothing in the program and a typeof's System.Type made once a session; a
+    /// property a class takes from a closed generic base is read; a proxy in another library shows its members and one
+    /// in no library leaves the raw members.</summary>
     [Fact]
     public async Task A_value_is_reckoned_at_its_own_type_through_its_enum_pointer_base_and_proxy()
     {
@@ -38,9 +39,28 @@ public class ReckoningTests(ITestOutputHelper testOutputHelper)
         await using DebugSession host = DebugSession.ForLaunch(testOutputHelper);
         (_, int frame) = await StoppedAtReckoningAsync(host);
 
-        string same = await Evaluate(host, frame, "typeof(int*) == typeof(int)");
+        const string Compared = "typeof(int*) == typeof(int)";
+        string same = await Evaluate(host, frame, Compared);
         Assert.True(same == "false", $"typeof(int*) == typeof(int) is {same}, where the program finds them different");
-        Assert.Equal("true", await Evaluate(host, frame, "typeof(int*).IsPointer"));
+        int compared = CallsIn(host.EngineLog(), Compared);
+        Assert.True(compared == 0, $"{Compared} ran {compared} evaluations in the program, where two typeof's are told apart by their types alone, "
+            + "so a loaded program runs the expression past its time");
+        const string Pointer = "typeof(int*).IsPointer";
+        Assert.Equal("true", await Evaluate(host, frame, Pointer));
+        Assert.Equal("true", await Evaluate(host, frame, Pointer));
+        int again = CallsIn(host.EngineLog(), Pointer);
+        Assert.True(again == 1, $"{Pointer} asked again ran {again} evaluations in the program, where the session keeps int*'s System.Type "
+            + "made the first time and only IsPointer is called");
+    }
+
+    /// <summary>How many evaluations the last evaluation of <paramref name="expression"/> ran in the program, by the
+    /// engine's log: the ends it heard between that expression and the next.</summary>
+    private static int CallsIn(string log, string expression)
+    {
+        int begun = log.LastIndexOf($"Evaluate: {expression}", StringComparison.Ordinal);
+        Assert.True(begun >= 0, $"The engine's log says nothing of {expression}:\n{log}");
+        int next = log.IndexOf("Evaluate: ", begun + 1, StringComparison.Ordinal);
+        return log[begun..(next < 0 ? log.Length : next)].Split('\n').Count(line => line.Contains("Event: Eval", StringComparison.Ordinal));
     }
 
     private async Task A_property_a_class_takes_from_a_closed_generic_base_is_read()

@@ -43,7 +43,7 @@ internal sealed class CilInterpreter(ManagedDebugger debugger, RuntimeAssemblyPr
             {
                 await delegateAssemblyLoader.LoadOwnTypesAsync();
             }
-            CilValue result = await InterpretAsync(run, decoded, arguments, locals);
+            CilValue result = await MadeAsync(await InterpretAsync(run, decoded, arguments, locals), run);
             ResolvedCilType returned = resolver.ResolveMethodReturnType(compiled.EntryMethod);
             if (addressOnly)
             {
@@ -77,6 +77,14 @@ internal sealed class CilInterpreter(ManagedDebugger debugger, RuntimeAssemblyPr
             debugger.EvalStatus.Expression = null;
         }
     }
+
+    /// <summary>Whether an instruction leaves a typeof not yet made as it is: it pushes, copies or drops a value, branches,
+    /// returns, or is a call, which makes what it reads itself (<see cref="CallAsync"/>).</summary>
+    private static bool PassesTypesOn(ILOpCode code) => code is ILOpCode.Nop or ILOpCode.Break or ILOpCode.Constrained
+        or >= ILOpCode.Ldarg_0 and <= ILOpCode.Ldloc_3 or ILOpCode.Ldarg or ILOpCode.Ldarg_s or ILOpCode.Ldarga or ILOpCode.Ldarga_s
+        or ILOpCode.Ldloc or ILOpCode.Ldloc_s or ILOpCode.Ldloca or ILOpCode.Ldloca_s or >= ILOpCode.Ldnull and <= ILOpCode.Ldc_r8
+        or ILOpCode.Ldstr or ILOpCode.Ldtoken or ILOpCode.Ldftn or ILOpCode.Dup or ILOpCode.Pop or ILOpCode.Br or ILOpCode.Br_s
+        or ILOpCode.Call or ILOpCode.Callvirt or ILOpCode.Ret;
 
     /// <summary>Only instructions that read existing values or compute an address may run for Memory.</summary>
     private static bool ReadsAddress(ILOpCode code) => code is ILOpCode.Nop or ILOpCode.Ret
@@ -260,6 +268,10 @@ internal sealed class CilInterpreter(ManagedDebugger debugger, RuntimeAssemblyPr
             stepped = instruction;
             try
             {
+                if (!PassesTypesOn(instruction.Code))
+                {
+                    await MakeTypesAsync(stack, run);
+                }
                 switch (instruction.Code)
                 {
                     case ILOpCode.Nop or ILOpCode.Break:
@@ -805,6 +817,26 @@ internal sealed class CilInterpreter(ManagedDebugger debugger, RuntimeAssemblyPr
             await DebuggerIntrinsicAsync(debuggerIntrinsic, stack, run);
             return;
         }
+        ResolvedRuntimeMethod? typeMethod = resolver.TryResolveEvaluationMethod(instruction.Token, out _)
+            || resolver.TryResolveArrayMethod(instruction.Token, out _, out _, out _) ? null : resolver.ResolveMethod(instruction.Token);
+        if (typeMethod is { } named && resolver.GetRuntimeTypeName(named.DeclaringType) == "System.Type")
+        {
+            if (named.Name == "GetTypeFromHandle")
+            {
+                ResolvedCilType tokenType = stack.Pop().Value as ResolvedCilType
+                    ?? throw new UnreachableException("GetTypeFromHandle requires a type token");
+                stack.Push(CilValue.FromVirtual(new EvaluationTypeObject(tokenType)));
+                return;
+            }
+            if (named.Name is "op_Equality" or "op_Inequality" && TopTypesAlike(stack, resolver) is bool same)
+            {
+                stack.Pop();
+                stack.Pop();
+                stack.Push(CilValue.FromPrimitive(same == (named.Name == "op_Equality")));
+                return;
+            }
+        }
+        await MakeTypesAsync(stack, run);
         if (resolver.TryResolveEvaluationMethod(instruction.Token, out ResolvedEvaluationMethod evaluationMethod))
         {
             CilValue[] methodArguments = Pop(stack, evaluationMethod.Signature.ParameterTypes.Length + (evaluationMethod.IsStatic ? 0 : 1));
@@ -829,20 +861,10 @@ internal sealed class CilInterpreter(ManagedDebugger debugger, RuntimeAssemblyPr
             await ArrayAccessorAsync(accessor, arrayType.ArrayRank, stack, context, handles);
             return;
         }
-        ResolvedRuntimeMethod method = resolver.ResolveMethod(instruction.Token);
+        ResolvedRuntimeMethod method = typeMethod ?? resolver.ResolveMethod(instruction.Token);
         CilValue[] argumentValues = Pop(stack, method.Signature.ParameterTypes.Length);
         CilValue? receiverValue = method.IsStatic ? null : stack.Pop();
 
-        if (resolver.GetRuntimeTypeName(method.DeclaringType) == "System.Type" && method.Name == "GetTypeFromHandle")
-        {
-            ResolvedCilType tokenType = argumentValues[0].Value as ResolvedCilType
-                ?? throw new UnreachableException("GetTypeFromHandle requires a type token");
-            ICorDebugValue? typeValue = await GetSystemTypeAsync(tokenType, resolver, context, handles);
-            // A typeof may be the expression's answer, which a weak handle kept for the session would not hold.
-            typeValue = typeValue is ICorDebugHandleValue held && debugger.SystemTypes.Holds(held) ? handles.CreateOwnedHandle(held) : typeValue;
-            stack.Push(typeValue is null ? CilValue.Null() : CilValue.FromTypeToken(tokenType, typeValue));
-            return;
-        }
         if (argumentValues is [.., { Value: EvaluationFieldToken constants }])
         {
             await ConstantsAsync(method, argumentValues, constants, stack, run);
@@ -981,7 +1003,7 @@ internal sealed class CilInterpreter(ManagedDebugger debugger, RuntimeAssemblyPr
                 stack.Pop();
                 stack.Pop();
                 string name = stack.Pop().Value as string ?? throw new UnreachableException("Synthetic variable name is unavailable");
-                ResolvedCilType type = stack.Pop().Value as ResolvedCilType ?? throw new UnreachableException("Synthetic variable type is unavailable");
+                ResolvedCilType type = TypeNamed(stack.Pop()) ?? throw new UnreachableException("Synthetic variable type is unavailable");
                 run.SyntheticVariables[name] = await CreateSyntheticVariableLocationAsync(type, run.Resolver, run.Context, run.Handles);
                 break;
             }
@@ -1426,6 +1448,52 @@ internal sealed class CilInterpreter(ManagedDebugger debugger, RuntimeAssemblyPr
         return result is not null && CilValue.FromCorValue(result).IsTrue();
     }
 
+    /// <summary>The type a typeof's value names, made in the program or not yet; null for any other value.</summary>
+    private static ResolvedCilType? TypeNamed(CilValue value) => value.Value switch
+    {
+        EvaluationTypeObject unmade => unmade.Type,
+        ResolvedCilType made when value.CorValue is not null => made,
+        _ => null,
+    };
+
+    /// <summary>Whether the two values on top of the stack, both typeof's, are one type, as == between them answers in
+    /// the program, each type one System.Type there; null where either is no typeof or their types cannot be told apart
+    /// here.</summary>
+    private static bool? TopTypesAlike(Stack<CilValue> stack, EvaluationMetadataResolver resolver) =>
+        stack.Count >= 2 && TypeNamed(stack.ElementAt(1)) is { } left && TypeNamed(stack.Peek()) is { } right ? resolver.SameType(left, right) : null;
+
+    /// <summary>Makes in the program each typeof the stack holds not yet made, before an instruction that reads it.</summary>
+    private async Task MakeTypesAsync(Stack<CilValue> stack, Interpretation run)
+    {
+        if (!stack.Any(value => value.Value is EvaluationTypeObject))
+        {
+            return;
+        }
+        CilValue[] held = [.. stack];
+        stack.Clear();
+        for (int below = held.Length - 1; below >= 0; below--)
+        {
+            stack.Push(await MadeAsync(held[below], run));
+        }
+    }
+
+    /// <summary>A typeof's value made in the program (once, however often it is read), or any other value as it is.</summary>
+    private async Task<CilValue> MadeAsync(CilValue value, Interpretation run)
+    {
+        if (value.Value is not EvaluationTypeObject unmade)
+        {
+            return value;
+        }
+        if (unmade.Made is null)
+        {
+            ICorDebugValue? typeValue = await GetSystemTypeAsync(unmade.Type, run.Resolver, run.Context, run.Handles);
+            // A typeof may be the expression's answer, which a weak handle kept for the session would not hold.
+            typeValue = typeValue is ICorDebugHandleValue held && debugger.SystemTypes.Holds(held) ? run.Handles.CreateOwnedHandle(held) : typeValue;
+            unmade.Made = typeValue is null ? CilValue.Null() : CilValue.FromTypeToken(unmade.Type, typeValue);
+        }
+        return unmade.Made;
+    }
+
     /// <summary>The program's System.Type for <paramref name="type"/>: made there by its name (two calls in the program) the
     /// first time in the session, then the one kept (<see cref="SystemTypes"/>), which is held weakly, so a caller whose
     /// value may outlive the expression roots it.</summary>
@@ -1452,9 +1520,10 @@ internal sealed class CilInterpreter(ManagedDebugger debugger, RuntimeAssemblyPr
             1,
             [typeName],
             throwOnException: true));
-        if (made is not null && exact is not null)
+        // Kept by the type as the runtime knows it once made: one the program had not loaded had no identity before.
+        if (made is not null && ExactType(type, resolver) is { } loaded)
         {
-            debugger.SystemTypes.Keep(exact, made);
+            debugger.SystemTypes.Keep(loaded, made);
         }
         return made;
     }
