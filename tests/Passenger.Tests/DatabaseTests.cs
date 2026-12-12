@@ -897,7 +897,8 @@ public sealed partial class DatabaseTests
                 Assert.True(window.Perform(AppActions.DatabaseProduction), "Production Connection did not run");
                 Assert.Equal(DatabaseMark.Production, window.Database.Sources.Single(s => s.Name == "Shop").Mark);
             });
-            Flow.Step("choosing Entra ID's sign-in gives its line its place at once, saying the accounts are read, so Connect stands still as they land", () =>
+            Flow.Step("choosing Entra ID's sign-in gives its line its place at once, saying the accounts are read, so Connect stands still as they land, "
+                + "and its account's drop-down starts where the form's fields do, Sign In at its end", () =>
             {
                 // No account signed in, as on a machine that never signed one in: the line then asks for a sign-in.
                 Ui.Await(Waiting.Apart(() => AzureSignIn.SignOutAsync(null)), "every Entra ID account signed out");
@@ -922,6 +923,16 @@ public sealed partial class DatabaseTests
                 Assert.True(chosen == ConnectAt(), $"Connect moved from {chosen} to {ConnectAt()} as the accounts' read landed, so a click aimed at it as Entra ID was chosen misses it");
                 Assert.Equal(DatabaseWords.ReadingAccounts.English, reading);
                 Assert.Equal(DatabaseWords.SignInToList.English, Ui.WordsOf(said));
+                // The account's drop-down starts where the form's other fields do, its Sign In ending where a whole row's field ends.
+                double Edge(string name, double across)
+                {
+                    Control field = Field<Control>(name);
+                    return Avalonia.VisualExtensions.TranslatePoint(field, new Avalonia.Point(across * field.Bounds.Width, 0), dialog)!.Value.X;
+                }
+                Assert.True(Edge("DatabaseEntraAccount", 0) == Edge("DatabaseEntraServer", 0),
+                    $"The account's drop-down starts at {Edge("DatabaseEntraAccount", 0)}, where the Server's and the form's other fields start at {Edge("DatabaseEntraServer", 0)}");
+                Assert.True(Edge("DatabaseEntraSignIn", 1) == Edge("DatabaseEntraTenant", 1),
+                    $"Sign In ends at {Edge("DatabaseEntraSignIn", 1)}, where the Tenant's field, a whole row's, ends at {Edge("DatabaseEntraTenant", 1)}");
                 Ui.ClickButton(dialog, "Cancel");
                 Ui.WaitFor(() => !dialog.IsVisible, "the connection dialog closed");
             });

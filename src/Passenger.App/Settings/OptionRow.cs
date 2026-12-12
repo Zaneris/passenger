@@ -196,7 +196,9 @@ public sealed class NarrowingField : Panel
     {
         this.field = field;
         this.after = after;
+        // The panel alone gives the field its width: a most of the field's own (a form's drop-down) would centre it in its room.
         field.Width = double.NaN;
+        field.MaxWidth = double.PositiveInfinity;
         field.HorizontalAlignment = HorizontalAlignment.Stretch;
         Children.Add(field);
         Children.Add(after);
