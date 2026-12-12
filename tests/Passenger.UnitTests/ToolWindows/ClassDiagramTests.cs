@@ -96,13 +96,17 @@ public sealed class ClassDiagramTests
         {
             JoinsAndPlaces();
             return Task.CompletedTask;
+        }),
+        ("a refactoring the diagram runs acts on the nodes its target names, never a compartment", () =>
+        {
+            RefactoringsTakeTheirTargets();
+            return Task.CompletedTask;
         }));
 
     /// <summary>A refactoring a diagram runs acts on the nodes of its target: a type or member (Rename, Safe Delete), a
     /// type (Move, Extract Interface, Generate), a member (Pull and Push), a method, constructor or delegate (Change
     /// Signature) or a field (Encapsulate Field); never a compartment.</summary>
-    [Fact]
-    public void A_diagrams_refactoring_acts_on_the_types_or_members_its_target_names()
+    private static void RefactoringsTakeTheirTargets()
     {
         MapNode disc = new(new DependencyNode("d|Shop.Disc", "Disc", "class", "Disc.cs", new Place(0, 6), Expands: true), null);
         MapNode fields = new(new DependencyNode("d|Shop.Disc|Fields", "Fields", MapDiagram.CompartmentKind, "Disc.cs", new Place(0, 6), Expands: true), disc);
