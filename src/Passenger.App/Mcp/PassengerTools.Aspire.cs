@@ -158,11 +158,11 @@ public sealed partial class PassengerTools
     /// <summary>An AppHost's resource as its run's answer says it: its state (Not started where its run left it so), health and
     /// exit code, and how it stands as <see cref="AspireStates"/> reads it.</summary>
     private static Standing StandingOf(AspireAppRun app, AspireResource resource) =>
-        new(resource.Name, resource.State, resource.HealthStatus, ExitCode(resource))
+        new(resource.Name, resource.State, resource.HealthStatus is { } health ? ToolWindows.HealthStates.Said(health).English : null, ExitCode(resource))
         {
             Shown = app.StateOf(resource),
             Runs = resource.State == AspireStates.Running,
-            IsUp = resource.State == AspireStates.Running && resource.HealthStatus != "Unhealthy",
+            IsUp = resource.State == AspireStates.Running && !ToolWindows.HealthStates.IsUnhealthy(resource.HealthStatus),
             HasEnded = AspireStates.HasEnded(resource.State),
             Failed = AspireStates.IsFailed(resource.State),
         };
@@ -211,7 +211,7 @@ public sealed partial class PassengerTools
     /// left unstarted, as its configuration says Don't start), its container's id where it is one, and what reaches its .NET
     /// service from here.</summary>
     private ResourceInfo ResourceInfoOf(AspireAppRun app, AspireResource resource) => Reached(new ResourceInfo(resource.Name,
-        AspireJson.String(resource.Data, "resourceType"), app.StateOf(resource), resource.HealthStatus)
+        AspireJson.String(resource.Data, "resourceType"), app.StateOf(resource), resource.HealthStatus is { } health ? ToolWindows.HealthStates.Said(health).English : null)
     {
         Target = $"{app.Configuration.Project}::{resource.Name}",
         Generation = resource.Generation,

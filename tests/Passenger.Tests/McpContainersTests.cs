@@ -54,7 +54,7 @@ public sealed class McpContainersTests : McpRig, IClassFixture<RestoredFolders>
             JsonElement listed = await Call(client, McpTools.Containers);
             Assert.Equal("Ready", listed.GetProperty("status").GetString());
             JsonElement mine = listed.GetProperty("containers").EnumerateArray().Single(c => c.GetProperty("name").GetString() == name);
-            Assert.Equal("running", mine.GetProperty("state").GetString());
+            Assert.Equal("Running", mine.GetProperty("state").GetString());
             Assert.Equal(Docker.Image, Docker.Short(mine.GetProperty("image").GetString()!));
 
             Assert.Contains("agent-hello", Text(await Call(client, McpTools.Containers, new() { ["container"] = name })), StringComparison.Ordinal);
@@ -120,7 +120,7 @@ public sealed class McpContainersTests : McpRig, IClassFixture<RestoredFolders>
         Assert.True(ran.GetProperty("stillRunning").GetBoolean(), $"The run did not go on: {ran}");
         string status = ran.GetProperty("status").GetString()!;
         Assert.Contains($"Compose project {project}", status, StringComparison.Ordinal);
-        Assert.Contains("ticker: running", status, StringComparison.Ordinal);
+        Assert.Contains("ticker: Running", status, StringComparison.Ordinal);
         Assert.Equal("running", await Docker.RunAsync("compose", "-p", project, "ps", "--format", "{{.State}}"));
         Assert.True(await Waiting.UntilAsync(async () => Text(await Call(client, McpTools.Output)).Contains("ticker-up", StringComparison.Ordinal), TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken),
             "output never had the service's log");
@@ -215,7 +215,7 @@ public sealed class McpContainersTests : McpRig, IClassFixture<RestoredFolders>
             JsonElement listed = Await(listing, "the engine's containers, though its CLI has no compose to list projects");
             Assert.Equal("NoCompose", listed.GetProperty("status").GetString());
             JsonElement project = Assert.Single(listed.GetProperty("projects").EnumerateArray());
-            Assert.Equal(("shop", "running(1)"), (project.GetProperty("name").GetString(), project.GetProperty("status").GetString()));
+            Assert.Equal(("shop", "Running (1)"), (project.GetProperty("name").GetString(), project.GetProperty("status").GetString()));
             Assert.Equal(["shop-web-1", "solo"], listed.GetProperty("containers").EnumerateArray().Select(c => c.GetProperty("name").GetString()));
             Assert.Contains("hello from the stand-in web", Text(Await(Waiting.Apart(() => Call(client, McpTools.Containers, new() { ["container"] = "shop-web-1" })), "the container's log")),
                 StringComparison.Ordinal);

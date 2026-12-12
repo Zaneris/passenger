@@ -630,7 +630,7 @@ public sealed class AspireView : DockPanel, IDisposable
     /// stopped.</summary>
     private static RunState StateOf(AspireResource resource) =>
         AspireJson.String(resource.Data, "stateStyle") == "error" || AspireStates.IsFailed(resource.State) ? RunState.Failed
-        : resource.State == AspireStates.Running ? resource.HealthStatus == "Unhealthy" ? RunState.Unhealthy : RunState.Running
+        : resource.State == AspireStates.Running ? ToolWindows.HealthStates.IsUnhealthy(resource.HealthStatus) ? RunState.Unhealthy : RunState.Running
         : AspireStates.IsBetween(resource.State) ? RunState.Between
         : RunState.Stopped;
 

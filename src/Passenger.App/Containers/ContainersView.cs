@@ -486,7 +486,7 @@ public sealed class ContainersView : DockPanel
                 {
                     string key = $"project:{project.Name}";
                     bool open = !collapsed.Contains(key);
-                    rows.Add(new ContainerRow(ContainerRowKind.Project, 1, key, project.Name) { Detail = Words.Verbatim(project.Status), Project = project, Expands = true, Expanded = open });
+                    rows.Add(new ContainerRow(ContainerRowKind.Project, 1, key, project.Name) { Detail = project.Status, Project = project, Expands = true, Expanded = open });
                     if (!open)
                     {
                         continue;
@@ -559,8 +559,8 @@ public sealed class ContainersView : DockPanel
                     bool open = !collapsed.Contains(key);
                     rows.Add(new ContainerRow(ContainerRowKind.AppHost, 1, key, name)
                     {
-                        // Said as Compose says a project's states, the engine's names of them.
-                        Detail = Words.Verbatim(string.Join(", ", containers.GroupBy(c => c.State).Select(g => $"{g.Key}({Numbers.Said(g.Count())})"))),
+                        // Said as a Compose project's states are.
+                        Detail = ContainerStates.Counted(containers),
                         Grouped = containers,
                         Expands = true,
                         Expanded = open,
@@ -588,7 +588,7 @@ public sealed class ContainersView : DockPanel
             if (objects.Count > 0)
             {
                 Group(name, Numbers.Words(objects.Count), () => rows.AddRange(objects.Select(o =>
-                    new ContainerRow(kind, 1, $"{o.Kind}:{o.Id}", o.Name) { Detail = Words.Verbatim(o.Detail), Object = o })));
+                    new ContainerRow(kind, 1, $"{o.Kind}:{o.Id}", o.Name) { Detail = DetailOf(o), Object = o })));
             }
         }
         // Rows taken out may choose nothing for a moment, which must not end the chosen row's streams.
@@ -617,6 +617,12 @@ public sealed class ContainersView : DockPanel
         }
     }
 
+
+    /// <summary>An image's, a volume's or a network's muted words: an image's size and when it was made, the moment in the
+    /// person's words, a volume's or network's driver.</summary>
+    private static Words DetailOf(EngineObject thing) => thing.Created is not { } at ? Words.Verbatim(thing.Detail)
+        : thing.Detail.Length > 0 ? ContainerWords.ImageSizeCreated(Words.Verbatim(thing.Detail), Moments.Words(at))
+        : ContainerWords.ImageCreated(Moments.Words(at));
 
     private static ContainerRow ContainerRowOf(ContainerInfo container, int depth) =>
         new(ContainerRowKind.Container, depth, $"container:{container.Name}", container.Name) { Detail = Words.Verbatim(container.Image), Container = container };
@@ -881,13 +887,13 @@ public sealed class ContainersView : DockPanel
             Expanded = row.Expanded,
             State = runs ? StateOf(containers) : RunState.None,
             StateTip = row.LeftUnstarted ? ContainerWords.NotStartedTip(Refusals.DontStart, ContainerRun.StartsService)
-                : containers.Select(c => ContainerWords.NamedStatus(Words.Verbatim(c.Name), Words.Verbatim(c.Status))).Aggregate((Words?)null, (said, next) => said is null ? next : Clauses.Beside(said, next)),
+                : containers.Select(c => ContainerWords.NamedStatus(Words.Verbatim(c.Name), ContainerStates.Told(c))).Aggregate((Words?)null, (said, next) => said is null ? next : Clauses.Beside(said, next)),
             Health = serves ? containers.Select(c => c.Health).FirstOrDefault(h => h is not null) : null,
             Links = serves ? [.. containers.SelectMany(c => c.Ports).Distinct().Take(3).Select(port =>
                 new RunLink(port.ToString(), containers.Any(c => c.IsRunning) ? port.LinkOn(State?.Endpoint) : null))] : [],
             Detail = trailing ? null : row.Detail,
             Trailing = trailing ? row.Detail ?? Words.Verbatim(string.Empty) : null,
-            Tip = row.Container is { } one ? ContainerWords.ContainerTip(Words.Verbatim(one.Name), Words.Verbatim(one.Id), Words.Verbatim(one.Image), Words.Verbatim(one.Status))
+            Tip = row.Container is { } one ? ContainerWords.ContainerTip(Words.Verbatim(one.Name), Words.Verbatim(one.Id), Words.Verbatim(one.Image), ContainerStates.Told(one))
                 : Words.Verbatim(row.Object is { } thing ? $"{thing.Name}\n{thing.Id}" : row.Name),
         };
     }
@@ -906,7 +912,7 @@ public sealed class ContainersView : DockPanel
     /// (unhealthy while its health check fails), paused between states, the rest stopped.</summary>
     private static RunState StateOf(IReadOnlyList<ContainerInfo> containers) =>
         containers.Any(c => c.IsFailed) ? RunState.Failed
-        : containers.Any(c => c.IsRunning && c.Health == "unhealthy") ? RunState.Unhealthy
+        : containers.Any(c => c.IsRunning && HealthStates.IsUnhealthy(c.Health)) ? RunState.Unhealthy
         : containers.Any(c => c.IsRunning) ? RunState.Running
         : containers.Any(c => c.IsPaused) ? RunState.Between
         : RunState.Stopped;

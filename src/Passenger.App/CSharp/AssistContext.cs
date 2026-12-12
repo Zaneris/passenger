@@ -243,7 +243,8 @@ internal sealed class AssistContext(EditorArea editors, Func<CSharpService?> ser
                 Say(stage);
             }
         });
-        return Patience.RunAsync(Editors.Commands, () => CSharp?.Session, attempt, refused, stage => waits(stage is null ? null : AssistWords.Waiting(stage)), CancellationToken.None);
+        return Patience.RunAsync(Editors.Commands, () => CSharp?.Session, attempt, refused, stage => waits(stage is null ? null : AssistWords.Waiting(stage)), CancellationToken.None,
+            stages: waits);
     }
 
     private static Words? NotTakenIn(IReadOnlyList<(string Path, string Project)> left) =>

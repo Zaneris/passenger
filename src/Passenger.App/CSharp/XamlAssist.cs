@@ -267,6 +267,12 @@ internal sealed partial class XamlAssist : LanguageAssist
         TextDocument asked = Editor.Document;
         (XamlDocument, int, int) at = (xaml, asked.Version, caret);
         xamlAsked = at;
+        // The project's types still read for the list are said as completion's stage, gone as it comes.
+        Action<Words?> stages = context.Work?.Waits(AppActions.Complete, context.Say) ?? (_ => { });
+        if (xaml.Reading is { } reading)
+        {
+            stages(reading);
+        }
         try
         {
             (int Start, IReadOnlyList<(CompletionItem Item, XamlItem Offered)> Items, bool Head)? code = await ExpressionItemsAsync(xaml, caret, cancel.Token)
@@ -308,6 +314,10 @@ internal sealed partial class XamlAssist : LanguageAssist
         catch (OperationCanceledException)
         {
             // Typed on: the list is asked for again.
+        }
+        finally
+        {
+            stages(null);
         }
     }
 
@@ -830,12 +840,12 @@ internal sealed partial class XamlAssist : LanguageAssist
     };
 
     /// <summary>The edits the XAML of the projects that can use a C# symbol the server named takes as it is renamed to
-    /// <paramref name="name"/> (<see cref="XamlService.RenamesAsync"/>), a MAUI page's C# expressions reading it among them
-    /// (<see cref="XamlService.ExpressionUsesAsync"/>), each open file's in its text as the rename's request
-    /// found it (<paramref name="asked"/>), by path; or why the rename cannot follow its uses. None for a symbol XAML never
-    /// names, or with no XAML Passenger reads.</summary>
+    /// <paramref name="name"/> (<see cref="XamlService.RenamesAsync"/>, its read said through <paramref name="patience"/>), a
+    /// MAUI page's C# expressions reading it among them (<see cref="XamlService.ExpressionUsesAsync"/>), each open file's in
+    /// its text as the rename's request found it (<paramref name="asked"/>), by path; or why the rename cannot follow its
+    /// uses. None for a symbol XAML never names, or with no XAML Passenger reads.</summary>
     internal async Task<(IReadOnlyList<(string Path, IReadOnlyList<LspTextEdit> Edits)> Files, Words? Problem)> CodeRenameAsync(Roslyn.Extension.NamedSymbol? named,
-        string name, Asked asked)
+        string name, Asked asked, Patience? patience = null)
     {
         // Only what the folder's code declares is renamed: a library's symbol is the library's.
         if (named is not { Path: not null } || context.Xaml?.Invoke() is not { } xaml || context.CSharp is not { } csharp
@@ -850,7 +860,16 @@ internal sealed partial class XamlAssist : LanguageAssist
         }
         Func<string, TextSnapshot?> open = xaml.OpenSnapshots();
         TextSnapshot? Texts(string path) => held.TryGetValue(path, out TextSnapshot? text) ? text : open(path);
-        (IReadOnlyList<(string Path, TextSnapshot Text, IReadOnlyList<TextEdit> Edits)> files, Words? problem) = await xaml.RenamesAsync(projects, symbol, name, Texts);
+        IReadOnlyList<(string Path, TextSnapshot Text, IReadOnlyList<TextEdit> Edits)> files;
+        Words? problem;
+        try
+        {
+            (files, problem) = await xaml.RenamesAsync(projects, symbol, name, Texts, patience is null ? null : patience.Say);
+        }
+        finally
+        {
+            patience?.Say(null);
+        }
         if (problem is not null)
         {
             return ([], problem);

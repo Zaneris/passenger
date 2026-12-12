@@ -70,6 +70,10 @@ public sealed class ImageDetailsPane : DetailsTables
             {
                 about.Add((ContainerWords.DetailsSize, Words(shown.Detail)));
             }
+            if (shown.Created is { } created)
+            {
+                about.Add((ContainerWords.DetailsCreated, Words(ContainerDetailsPane.When(created))));
+            }
             Section(ContainerWords.DetailsImage, about);
             Words none = Core.Words.Verbatim(string.Empty);
             if (engine().Known is { IsWslc: true })

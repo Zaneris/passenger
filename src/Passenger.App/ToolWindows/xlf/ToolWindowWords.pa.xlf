@@ -2844,6 +2844,26 @@ Hold {key} to select multiple filters</source>
         <target state="translated" state-qualifier="leveraged-mt">ਹੈਲਥ</target>
         <note>A Details tab's heading over a container's health check or an Aspire resource's health reports.</note>
       </trans-unit>
+      <trans-unit id="HealthHealthy">
+        <source>Healthy</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਿਹਤਮੰਦ</target>
+        <note>A container's or an Aspire resource's health, on its tag in the Containers and Aspire windows, in its Details and its tips: its health check passes, or every health report says it works.</note>
+      </trans-unit>
+      <trans-unit id="HealthUnhealthy">
+        <source>Unhealthy</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਅਸਿਹਤਮੰਦ</target>
+        <note>A container's or an Aspire resource's health, on its tag in the Containers and Aspire windows, in its Details and its tips: its health check fails, or a health report says it does not work.</note>
+      </trans-unit>
+      <trans-unit id="HealthStarting">
+        <source>Starting</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸ਼ੁਰੂ ਹੋ ਰਿਹਾ ਹੈ</target>
+        <note>A container's or an Aspire resource's health, on its tag in the Containers and Aspire windows, in its Details and its tips: its health check has not passed yet, nor failed often enough to call it unhealthy (Docker's and Podman's word for a container's first checks).</note>
+      </trans-unit>
+      <trans-unit id="HealthDegraded">
+        <source>Degraded</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਘਟਿਆ ਹੋਇਆ</target>
+        <note>A container's or an Aspire resource's health, on its tag in the Containers and Aspire windows, in its Details and its tips: a health report says it works, though not wholly (Aspire's).</note>
+      </trans-unit>
       <trans-unit id="DetailsEnvironment">
         <source>Environment</source>
         <target state="translated" state-qualifier="leveraged-mt">ਇਨਵਾਇਰਨਮੈਂਟ</target>

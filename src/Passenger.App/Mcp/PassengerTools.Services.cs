@@ -391,7 +391,8 @@ public sealed partial class PassengerTools
         /// <summary>It could not start, or cannot where it is.</summary>
         public bool Failed { get; init; }
 
-        public static Standing Of(ServiceState state) => new(state.Service, state.State, state.Health, state.ExitCode)
+        public static Standing Of(ServiceState state) => new(state.Service, ContainerStates.Said(state.State).English,
+            state.Health is { } health ? ToolWindows.HealthStates.Said(health).English : null, state.ExitCode)
         {
             Runs = state.Runs,
             IsUp = state.IsUp,

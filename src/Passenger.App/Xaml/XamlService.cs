@@ -83,11 +83,11 @@ public sealed class XamlService : IDisposable
     /// once it waits.</summary>
     private (Task Until, TaskCompletionSource Holding)? textHeld;
 
+    /// <summary>What the next project's load waits for before it begins (<see cref="HoldNextLoad"/>); null when nothing.</summary>
+    private Task? loadHeld;
+
     /// <summary>A project's types or XAML files were read again; raised on the UI thread.</summary>
     public event EventHandler<XamlProject>? ProjectChanged;
-
-    /// <summary>Something to say in the status bar (a project's XAML still loading).</summary>
-    public event EventHandler<Words>? Message;
 
     /// <summary>Where a library's own files come from (a theme's XAML for go to declaration): its Source Link, through the
     /// symbol servers the window's settings allow, as its session sets it; asking none until set.</summary>
@@ -515,7 +515,9 @@ public sealed class XamlService : IDisposable
         }
         ProjectsRead++;
         Dictionary<string, TextSnapshot> texts = OpenTexts();
-        Task<XamlProjectBuilder?> builder = BuilderAsync(project, Evaluations);
+        Task? held = loadHeld;
+        loadHeld = null;
+        Task<XamlProjectBuilder?> builder = BuilderAsync(project, Evaluations, held);
         loading = new XamlLoading(project, builder, LoadAsync(builder, texts));
         projects[project] = loading;
         IdeErrors.Observe(AnnounceAsync(loading));
@@ -525,8 +527,12 @@ public sealed class XamlService : IDisposable
     /// <summary>A project's builder, made on the thread pool once the window has laid out and drawn what it had to (the
     /// file whose opening asked for it): the read that follows keeps every processor and the collector busy for a while,
     /// which that first frame would otherwise wait behind. None for a session ended meanwhile.</summary>
-    private async Task<XamlProjectBuilder?> BuilderAsync(string project, Func<string, ProjectEvaluation?>? evaluations)
+    private async Task<XamlProjectBuilder?> BuilderAsync(string project, Func<string, ProjectEvaluation?>? evaluations, Task? until = null)
     {
+        if (until is not null)
+        {
+            await until;
+        }
         using IDisposable held = BackgroundWork.Scope();
         await Dispatcher.Yield(DispatcherPriority.Background);
         return disposed ? null : await BackgroundWork.Run(async () => XamlProjectBuilder.For(project, await DotnetAsync(project), CSharpParsing.Default, IdeErrors.Report, evaluations));
@@ -660,6 +666,14 @@ public sealed class XamlService : IDisposable
         TaskCompletionSource holding = new(TaskCreationOptions.RunContinuationsAsynchronously);
         textHeld = (until, holding);
         return holding.Task;
+    }
+
+    /// <summary>Holds the next project's load from its beginning until <paramref name="until"/> ends, for a test to ask of a
+    /// project whose XAML is still read.</summary>
+    public void HoldNextLoad(Task until)
+    {
+        UiThread.Check();
+        loadHeld = until;
     }
 
     /// <summary>Done once the C# typed in and changed on disk that the projects have yet to read is theirs, so a XAML file read
@@ -1149,9 +1163,6 @@ public sealed class XamlService : IDisposable
         }
         return null;
     }
-
-    /// <summary>Says something in the status bar.</summary>
-    internal void Say(Words message) => Message?.Invoke(this, message);
 
     /// <summary>Lets go of the open files and every project read, as the folder's session ends.</summary>
     public void Dispose()

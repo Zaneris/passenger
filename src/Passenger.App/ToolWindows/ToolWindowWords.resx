@@ -2282,6 +2282,22 @@ Hold {key} to select multiple filters</value>
     <value>Health</value>
     <comment>A Details tab's heading over a container's health check or an Aspire resource's health reports.</comment>
   </data>
+  <data name="HealthHealthy" xml:space="preserve">
+    <value>Healthy</value>
+    <comment>A container's or an Aspire resource's health, on its tag in the Containers and Aspire windows, in its Details and its tips: its health check passes, or every health report says it works.</comment>
+  </data>
+  <data name="HealthUnhealthy" xml:space="preserve">
+    <value>Unhealthy</value>
+    <comment>A container's or an Aspire resource's health, on its tag in the Containers and Aspire windows, in its Details and its tips: its health check fails, or a health report says it does not work.</comment>
+  </data>
+  <data name="HealthStarting" xml:space="preserve">
+    <value>Starting</value>
+    <comment>A container's or an Aspire resource's health, on its tag in the Containers and Aspire windows, in its Details and its tips: its health check has not passed yet, nor failed often enough to call it unhealthy (Docker's and Podman's word for a container's first checks).</comment>
+  </data>
+  <data name="HealthDegraded" xml:space="preserve">
+    <value>Degraded</value>
+    <comment>A container's or an Aspire resource's health, on its tag in the Containers and Aspire windows, in its Details and its tips: a health report says it works, though not wholly (Aspire's).</comment>
+  </data>
   <data name="DetailsEnvironment" xml:space="preserve">
     <value>Environment</value>
     <comment>A Details tab's heading over a container's or an Aspire resource's environment variables.</comment>

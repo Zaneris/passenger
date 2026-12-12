@@ -269,7 +269,7 @@ public sealed class RunRowView : DockPanel
             {
                 right.Children.Remove(healthTag);
             }
-            healthTag = health is null ? null : Containers.ContainerDetailsPane.HealthTag(health);
+            healthTag = health is null ? null : HealthStates.Tag(health);
             if (healthTag is not null)
             {
                 right.Children.Insert(0, healthTag);

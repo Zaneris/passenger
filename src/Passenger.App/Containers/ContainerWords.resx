@@ -348,6 +348,14 @@
     <value>on failure</value>
     <comment>A container's restart policy on-failure, in its restarts (restarted on failure).</comment>
   </data>
+  <data name="DetailsStarted" xml:space="preserve">
+    <value>Started</value>
+    <comment>A row of a container's Details tab: when its program, which still runs, was started (a time of day, or a date and time).</comment>
+  </data>
+  <data name="DetailsCreated" xml:space="preserve">
+    <value>Created</value>
+    <comment>A row of an image's Details tab: when the image was made (a time of day, or a date and time).</comment>
+  </data>
   <data name="DetailsLastExit" xml:space="preserve">
     <value>Last exit</value>
     <comment>A row of a container's Details tab: how it last ended.</comment>
@@ -373,8 +381,8 @@
     <comment>A row of a container's Details tab: its health check's state (healthy, unhealthy, starting).</comment>
   </data>
   <data name="UnhealthyStreak" xml:space="preserve">
-    <value>unhealthy: its last {count, plural, one {# check} other {# checks}} failed</value>
-    <comment>A container's health in its Details tab where its last checks failed: how many.</comment>
+    <value>{health}: its last {count, plural, one {# check} other {# checks}} failed</value>
+    <comment>A container's health in its Details tab where its last checks failed: its health (Unhealthy), then how many checks failed.</comment>
   </data>
   <data name="ProbeAt" xml:space="preserve">
     <value>{when}, exit {code}</value>
@@ -682,13 +690,73 @@
   </data>
   <data name="NamedStatus" xml:space="preserve">
     <value>{name}: {status}</value>
-    <comment>A container in the tip on a row's state mark in the Containers window: its name, then its status as the engine says it (Up 2 minutes); several are listed one after another.</comment>
+    <comment>A container in the tip on a row's state mark in the Containers window: its name, then its state (Running; Exited, exit code 1); several are listed one after another.</comment>
   </data>
   <data name="ContainerTip" xml:space="preserve">
     <value>{name} ({id})
 {image}
 {status}</value>
-    <comment>The tip on a container's row in the Containers window: its name and id, its image, and its status as the engine says it, each on a line of its own.</comment>
+    <comment>The tip on a container's row in the Containers window: its name and id, its image, and its state (Running; Exited, exit code 1), each on a line of its own.</comment>
+  </data>
+  <data name="ImageSizeCreated" xml:space="preserve">
+    <value>{size}, created {when}</value>
+    <comment>The muted words after an image's name in the Containers window: its size as the engine writes it (4.27MB), then when it was made (a date and time).</comment>
+  </data>
+  <data name="ImageCreated" xml:space="preserve">
+    <value>Created {when}</value>
+    <comment>The muted words after an image's name in the Containers window where the engine gives no size: when it was made (a date and time).</comment>
+  </data>
+  <data name="StateCreated" xml:space="preserve">
+    <value>Created</value>
+    <comment>A container's state, as the Containers window, its tips and its Details say it: made, and never started.</comment>
+  </data>
+  <data name="StateInitialized" xml:space="preserve">
+    <value>Initialized</value>
+    <comment>A container's state, as the Containers window, its tips and its Details say it: made, and set up to start (Podman's).</comment>
+  </data>
+  <data name="StateRunning" xml:space="preserve">
+    <value>Running</value>
+    <comment>A container's state, as the Containers window, its tips and its Details say it: its program runs.</comment>
+  </data>
+  <data name="StatePaused" xml:space="preserve">
+    <value>Paused</value>
+    <comment>A container's state, as the Containers window, its tips and its Details say it: its program is paused, to go on where it was.</comment>
+  </data>
+  <data name="StateRestarting" xml:space="preserve">
+    <value>Restarting</value>
+    <comment>A container's state, as the Containers window, its tips and its Details say it: its program ended and the engine starts it again, as its restart policy says.</comment>
+  </data>
+  <data name="StateStopping" xml:space="preserve">
+    <value>Stopping</value>
+    <comment>A container's state, as the Containers window, its tips and its Details say it: its program is being ended (Podman's).</comment>
+  </data>
+  <data name="StateStopped" xml:space="preserve">
+    <value>Stopped</value>
+    <comment>A container's state, as the Containers window, its tips and its Details say it: its program ended, and Podman has yet to clean up after it.</comment>
+  </data>
+  <data name="StateExited" xml:space="preserve">
+    <value>Exited</value>
+    <comment>A container's state, as the Containers window, its tips and its Details say it: its program ended.</comment>
+  </data>
+  <data name="StateRemoving" xml:space="preserve">
+    <value>Removing</value>
+    <comment>A container's state, as the Containers window, its tips and its Details say it: it is being removed.</comment>
+  </data>
+  <data name="StateDead" xml:space="preserve">
+    <value>Dead</value>
+    <comment>A container's state, as the Containers window, its tips and its Details say it: the engine failed to stop or remove it, a resource it holds being busy.</comment>
+  </data>
+  <data name="StateUnknown" xml:space="preserve">
+    <value>Unknown</value>
+    <comment>A container's state, as the Containers window, its tips and its Details say it: the engine says none, or says it cannot tell.</comment>
+  </data>
+  <data name="StateWithExitCode" xml:space="preserve">
+    <value>{state}, {exit}</value>
+    <comment>A container's state in the Containers window's tips where its program ended, then how it ended (exit code 1, exit code 137 (SIGKILL)): Exited, exit code 1; Restarting, exit code 1.</comment>
+  </data>
+  <data name="StateCount" xml:space="preserve">
+    <value>{state} ({count, number, integer})</value>
+    <comment>How many of a Compose project's or an Aspire AppHost's containers stand in one state, in the muted words after its name in the Containers window, listed one after another: Running (2), Exited (1).</comment>
   </data>
   <data name="ContainersHeading" xml:space="preserve">
     <value>Containers</value>
