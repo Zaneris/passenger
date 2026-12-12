@@ -39,6 +39,8 @@ just debug-relay [android] [apple]  # the debugger's relay into artifacts/debug-
                            # workload's linker, Xcode's SDKs); the app carries Android's under debugger/relay/<rid>/
 just container-tools [RID] [--archive]  # the in-container tools (linux[-musl]-x64/arm64) into artifacts/container-tools
 just notices               # fail naming any carried package the notices miss
+just versions [--check]    # every pin and supported program against its maker's newest stable, on the channel it
+                           # follows, with advisories and upstream fixes; holds in tools/versions.json, dated (60 days)
 just mcp [FOLDER]          # Passenger as an MCP server over a folder, from a clone of the last build
 just mcp-call FOLDER TOOL [JSON]  # one MCP tool over a folder (a worktree) from the shell, its server kept
 just site-shots [--language TAG]... [SCENE...] # site/images/<scene>-<dark|light>.webp retaken (macOS, cwebp),
@@ -223,7 +225,7 @@ tests run with a 4 MB `System.GC.Gen0MaxBudget`, so a young collection fits a 14
   `Keymap.Bind` takes Rider's notation (`meta shift button1`); an editor asks its window's keymap and names no IDE
   action; the side buttons run window-wide; an action's `shortcuts` list gives exactly its keys and gestures; a gesture
   gives one click (run on release where pressed) and one drag (`EditorActions.IsDrag`).
-- **Workflows run only by hand** (the owner's choice): never `gh workflow run` unless the owner says. Commit messages go
+- **Workflows run only by hand** (the owner's choice): never `gh workflow run` unless the owner says; the one exception is `versions.yml`'s weekly `just versions --check`. Commit messages go
   through a file (`git commit -F msg.txt`): backticks in a `-m` string are zsh command substitution.
 
 ## Where things are
