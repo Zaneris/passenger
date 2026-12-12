@@ -49,7 +49,37 @@ public sealed class PassengerFolderTests : IDisposable
         Flow.StepApart<PassengerFolderTests>("a folder whose passenger is a file and a window on a state apart keep the documents in the state folder", t => t.A_folder_whose_passenger_is_a_file_and_a_window_on_a_state_apart_keep_the_documents_in_the_state_folder());
         Flow.StepApart<PassengerFolderTests>("a worktree made from the window has its own passenger folder with what configures the work carried over and no editors", t => t.A_worktree_made_from_the_window_has_its_own_passenger_folder_with_what_configures_the_work_carried_over_and_no_editors());
         Flow.StepApart<PassengerFolderTests>("every setting is one a repository may set or the persons alone with why", t => t.Every_setting_is_one_a_repository_may_set_or_the_persons_alone_with_why());
+        Flow.StepApart<PassengerFolderTests>("a team file git does not track moves in as the folder opens and one it tracks only by the persons move", t => t.A_team_file_git_does_not_track_moves_in_as_the_folder_opens_and_one_it_tracks_only_by_the_persons_move());
         Flow.StepApart<PassengerFolderTests>("a repositorys settings say over the persons where it may set them and settings shows and changes them under this repository", t => t.A_repositorys_settings_say_over_the_persons_where_it_may_set_them_and_settings_shows_and_changes_them_under_this_repository());
+    }
+
+    private void A_team_file_git_does_not_track_moves_in_as_the_folder_opens_and_one_it_tracks_only_by_the_persons_move()
+    {
+        File.WriteAllText(Path.Combine(folder, Passenger.Workspace.RunsFile.FileName), "{ \"passengerRuns\": 1, \"runs\": [ { \"name\": \"Web\", \"parts\": [ { \"command\": \"echo hi\" } ] } ] }\n");
+        TestGit.Init(folder);
+        string layers = Passenger.Roslyn.Extension.LayerRules.FileName;
+        File.WriteAllText(Path.Combine(folder, layers), "{ \"passengerLayers\": 1, \"layers\": [ { \"name\": \"App\", \"folders\": [\"src/**\"] } ] }\n");
+        MainWindow window = Keeping(folder);
+        try
+        {
+            Ui.WaitFor(() => File.Exists(Path.Combine(Kept, layers)), "the layer rules, which Git does not track, moved into the .passenger");
+            Assert.False(File.Exists(Path.Combine(folder, layers)), "The layer rules moved in were left at the folder's top too");
+            string runs = Path.Combine(folder, Passenger.Workspace.RunsFile.FileName);
+            Assert.True(File.Exists(runs) && !File.Exists(Path.Combine(Kept, Passenger.Workspace.RunsFile.FileName)),
+                "The runs Git tracks were moved by Passenger alone, which would delete them from everyone's checkout");
+            Ui.WaitFor(() => window.Status?.Contains(ActionTitles.MoveTeamFilesIn.English, StringComparison.Ordinal) == true,
+                () => $"the move of the runs Git tracks offered, the status bar saying {window.Status}");
+            Assert.Contains(window.Session.Configurations.FileRuns, r => r.Name == "Web");
+            window.Perform(AppActions.MoveTeamFilesIn);
+            Ui.Settle();
+            Assert.True(!File.Exists(runs) && File.Exists(Path.Combine(Kept, Passenger.Workspace.RunsFile.FileName)), "Move Team Files into .passenger left the runs where they were");
+            Assert.Contains(window.Session.Configurations.FileRuns, r => r.Name == "Web");
+            Assert.True(window.Actions.WhyNot(AppActions.MoveTeamFilesIn, window.Actions.Context()) is not null, "Move Team Files into .passenger was offered with nothing left to move");
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     private void Every_setting_is_one_a_repository_may_set_or_the_persons_alone_with_why()

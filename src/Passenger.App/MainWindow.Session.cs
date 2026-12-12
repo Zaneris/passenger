@@ -241,6 +241,7 @@ public partial class MainWindow
         // Hidden while the folder is open; made again as it shows (Welcome).
         welcome = null;
         RestoreWorkspace();
+        IdeErrors.Observe(TeamFilesInAsync(folder));
         ShowWorkspaceName();
         UpdateStatus();
         ShowUnreadSolution();

@@ -2892,6 +2892,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Diagramm als Text öffnen</target>
         <note>The title of the action app.dependencyMap.diagramText: the class diagram's .cd file opened in the editor as its XML.</note>
       </trans-unit>
+      <trans-unit id="MoveTeamFilesIn">
+        <source>Move Team Files into .passenger</source>
+        <target state="translated" state-qualifier="leveraged-mt">Teamdateien nach .passenger verschieben</target>
+        <note>The title of the action app.moveTeamFilesIn, as Find Action and its tips show it: moves passenger-runs.json and passenger-layers.json, which Git tracks at the folder's top, into the folder's .passenger.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

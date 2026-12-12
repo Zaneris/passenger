@@ -25,10 +25,50 @@ it edits or removes that file and commits what it chooses.
 | `database.json` | DB Deck's connections made by hand (no secrets), its consoles, their marks and diagrams. |
 | `consoles/` | DB Deck's consoles. |
 | `publish.json` | The publish profile each project last published with. |
+| `passenger-runs.json` | The folder's runs of several parts ([runs](runs.md)). |
+| `passenger-layers.json` | The folder's layer rules ([layers](layers.md)). |
+| `settings.json` | The repository's settings, below. |
 | `folders/<path>/` | The same documents for a folder you open below the top, at its path from the top. |
 
 Paths below the top are written from it (`"./src/App/Program.cs"`), so the folder can move and a clone can use what is
 shared.
+
+## A repository's settings
+
+`.passenger/settings.json` at the top sets some of Passenger's settings for every folder of the repository, over your own.
+It uses the names your own `settings.json` gives them:
+
+```json
+{ "reformatOnSave": true, "optimizeImportsOnSave": true, "solutionWideAnalysis": false }
+```
+
+A repository may set:
+
+- what a save or Reformat Code does: `reformatOnSave`, `optimizeImportsOnSave`, `ensureFinalLineBreak`, `cSharpFormatter`,
+  `xamlFormat`, `gdScriptFormat`, `gdScriptFormatOnSave`, `sqlKeywords`, `eslintFiles`, `eslintFixOnSave`, `prettierFiles`,
+  `prettierOnReformat` and `prettierOnSave`;
+- how its code is checked: `solutionWideAnalysis`, and the complexity bands `signpostComplexityMinimum`,
+  `signpostComplexityYellowFrom` and `signpostComplexityRedFrom`;
+- how your Run, Debug and Profile run its programs: `hotReload`, `hotReloadWhileDebugging`, `hotReloadOnSave`,
+  `xamlHotReloadOnSave`, `justMyCode`, `recordCalls`, `recordedCallsASecond` and `profileAsyncOperations`;
+- `liveTemplates`, each template on its own.
+
+Every other setting is yours alone. Where the file sets one, Passenger passes it over and says so once. That covers:
+
+- your look, language and keys;
+- your layout;
+- how you see and type code;
+- what Passenger asks you or calls your attention to;
+- any program, server or host;
+- what agents may do.
+
+A file's `.editorconfig` comes first, then the repository's settings, then your own, then Passenger's default.
+
+**In Settings:**
+
+- Under each row the repository sets, Settings says what it sets: `./.passenger/settings.json sets reformatOnSave = true`.
+- **You · This repository**, at Settings' top, chooses whose settings the pages show and change. Under This repository, a
+  setting the repository may not set is greyed, saying why, and Apply writes what you changed into `.passenger/settings.json`.
 
 ## What stays in Passenger's state folder
 
@@ -52,7 +92,11 @@ Passenger's state folder keeps two kinds of thing, never `.passenger`:
 - **Where it can't be made.** A disk's root, your home folder, a package's folder, or a folder Passenger cannot write
   keeps its state in the state folder.
 - **Only on your own state.** An agent's `--mcp` Passenger, a test's, or a Passenger launched from Passenger keeps its own
-  state and never writes `.passenger`.
+  state and never writes `.passenger`. Any Passenger on a trusted folder reads its repository's settings.
+- **Team files.** An earlier Passenger kept `passenger-runs.json` and `passenger-layers.json` at the folder's top.
+  - One Git doesn't track moves in as the folder opens.
+  - One Git tracks stays where it is: moving it would delete it from everyone's checkout at the next pull. Passenger
+    reads it there and offers **Move Team Files into .passenger**, one command of Undo.
 
 ## Worktrees
 

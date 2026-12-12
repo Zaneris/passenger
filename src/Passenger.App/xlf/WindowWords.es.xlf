@@ -2721,6 +2721,11 @@ La codificación «{encoding}» no admite algunos caracteres del texto, el prime
         <target state="translated" state-qualifier="leveraged-mt">Ocultar</target>
         <note>A link of a banner over the window's middle (.NET, the mobile projects' needs): hides what it says in every window until it says something else.</note>
       </trans-unit>
+      <trans-unit id="MoveTeamFilesCommand">
+        <source>Move {files} into .passenger</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mover {files} a .passenger</target>
+        <note>The name Undo gives Move Team Files into .passenger: the files moved, listed.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

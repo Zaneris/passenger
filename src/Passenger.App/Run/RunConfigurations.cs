@@ -188,7 +188,7 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
     /// configuration is (<paramref name="taken"/>), which its file's name for it stays; with why the file does not read.</summary>
     private static (IReadOnlyList<RunConfiguration> Runs, Words? Problem) ReadRuns(string folder, IEnumerable<string> taken)
     {
-        (IReadOnlyList<RunsFileRun> read, Words? problem) = RunsFile.Read(folder);
+        (IReadOnlyList<RunsFileRun> read, Words? problem) = RunsFile.Read(folder, State.TeamFiles.Of(folder, RunsFile.FileName));
         return (Named(read.Select(OfRun), taken), problem);
     }
 

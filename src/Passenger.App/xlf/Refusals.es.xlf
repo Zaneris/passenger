@@ -3102,6 +3102,11 @@ Las bases de datos que designan sus archivos</target>
         <target state="translated" state-qualifier="leveraged-mt">.passenger/settings.json de este repositorio configura {setting}: cámbialo ahí, o en Configuración en Este repositorio</target>
         <note>An action that changes a setting ({setting}, as settings.json names it) refused while the repository the window's folder is in sets it, so the person's own value would not take effect here.</note>
       </trans-unit>
+      <trans-unit id="NoTeamFilesToMove">
+        <source>No team file Git tracks is left at the folder's top to move into .passenger</source>
+        <target state="translated" state-qualifier="leveraged-mt">No queda en la raíz de la carpeta ningún archivo del equipo que Git siga para mover a .passenger</target>
+        <note>Move Team Files into .passenger with nothing to move: passenger-runs.json and passenger-layers.json are in the folder's .passenger, or not tracked by Git at its top.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

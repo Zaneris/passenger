@@ -189,7 +189,7 @@ public partial class MainWindow
             }
         }
         List<RunsFileRun> runs = [.. filed.Select(r => RunConfigurations.ToRun(r, before.FirstOrDefault(b => b.RunRead is not null && ReferenceEquals(b.RunRead, r.RunRead))?.Name))];
-        files.Add((RunsFile.PathIn(top), had => RunsFile.Written(had, runs, top), runs.Count > 0));
+        files.Add((State.TeamFiles.Of(top, RunsFile.FileName), had => RunsFile.Written(had, runs, top), runs.Count > 0));
         (string? Text, Words? Problem) Written((string File, Func<string?, (string? Text, Words? Problem)> Write, bool Holds) each)
         {
             bool there = File.Exists(each.File);

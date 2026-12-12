@@ -2177,4 +2177,8 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
     <value>Hide</value>
     <comment>A link of a banner over the window's middle (.NET, the mobile projects' needs): hides what it says in every window until it says something else.</comment>
   </data>
+  <data name="MoveTeamFilesCommand" xml:space="preserve">
+    <value>Move {files} into .passenger</value>
+    <comment>The name Undo gives Move Team Files into .passenger: the files moved, listed.</comment>
+  </data>
 </root>

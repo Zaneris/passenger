@@ -389,6 +389,7 @@ public partial class MainWindow
             IsChecked = _ => settings.SolutionWideAnalysis,
             Menus = [new MenuPlace("Code", 4, 0)],
         });
+        Add(A.MoveTeamFilesIn, ActionTitles.MoveTeamFilesIn, ActionGroups.Ide, _ => MoveTeamFilesIn(), _ => teamFilesLeft.Count == 0 ? Refusals.NoTeamFilesToMove : null);
         Add(A.RestartCSharpServer, ActionTitles.RestartCSharpServer, ActionGroups.Ide, _ => RestartCSharpServer(),
             _ => session.CSharp is null ? session.WhyNoCSharp : null, ("Code", 4, 1), words: ["Roslyn"]);
     }

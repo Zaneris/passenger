@@ -118,22 +118,23 @@ public static class RunsFile
     private const string RunsKey = "runs";
     private const string PartsKey = "parts";
 
-    /// <summary>The file of a folder's runs.</summary>
+    /// <summary>The file of a folder's runs at its top, where a Passenger kept it before its .passenger held it.</summary>
     public static string PathIn(string folder) => Path.Combine(folder, FileName);
 
     /// <summary>Whether a path is a folder's file of runs, by its name.</summary>
     public static bool IsFile(ReadOnlySpan<char> path) => Path.GetFileName(path).Equals(FileName, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>A folder's runs as its file holds them, with why where it cannot be read; none for no file. On any thread.</summary>
-    public static (IReadOnlyList<RunsFileRun> Runs, Words? Problem) Read(string folder) =>
-        Files.Read(PathIn(folder), ReadFile) is { } read ? (read.Runs, read.Problem) : ([], null);
+    /// <summary>A folder's runs as a file of them holds them (at its top, or in its .passenger), their paths read from the
+    /// folder, with why where it cannot be read; none for no file. On any thread.</summary>
+    public static (IReadOnlyList<RunsFileRun> Runs, Words? Problem) Read(string folder, string file) =>
+        Files.Read(file, f => ReadFile(f, folder)) is { } read ? (read.Runs, read.Problem) : ([], null);
 
     /// <summary>The file's runs and why it does not read, kept by its stamp, so a read again reads only a file changed since.</summary>
     private sealed record FileRead(IReadOnlyList<RunsFileRun> Runs, Words? Problem);
 
     private static readonly FileMemo<FileRead> Files = new();
 
-    private static FileRead ReadFile(string file)
+    private static FileRead ReadFile(string file, string folder)
     {
         string? text;
         try
@@ -148,7 +149,7 @@ public static class RunsFile
         {
             return new FileRead([], RunFileWords.FileNotText(FileName));
         }
-        (IReadOnlyList<RunsFileRun> runs, Words? problem) = Parse(text, Path.GetDirectoryName(file)!);
+        (IReadOnlyList<RunsFileRun> runs, Words? problem) = Parse(text, folder);
         return new FileRead(runs, problem);
     }
 

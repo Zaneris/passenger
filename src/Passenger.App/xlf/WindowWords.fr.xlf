@@ -2721,6 +2721,11 @@ L’encodage « {encoding} » ne prend pas en charge certains caractères du t
         <target state="translated" state-qualifier="leveraged-mt">Masquer</target>
         <note>A link of a banner over the window's middle (.NET, the mobile projects' needs): hides what it says in every window until it says something else.</note>
       </trans-unit>
+      <trans-unit id="MoveTeamFilesCommand">
+        <source>Move {files} into .passenger</source>
+        <target state="translated" state-qualifier="leveraged-mt">Déplacer {files} dans .passenger</target>
+        <note>The name Undo gives Move Team Files into .passenger: the files moved, listed.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

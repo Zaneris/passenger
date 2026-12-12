@@ -531,6 +531,9 @@ public static class AppActions
     public const string ShowFind = "app.showFind";
     public const string ToggleSolutionAnalysis = "app.toggleSolutionAnalysis";
 
+    // Passenger's own: the team files an earlier Passenger kept at a folder's top, which Git tracks, moved into its .passenger; no keys.
+    public const string MoveTeamFilesIn = "app.moveTeamFilesIn";
+
     // The C# language server started again in place of the one running, or of one left stopped for ending too often: no
     // key of Rider's.
     public const string RestartCSharpServer = "app.restartCSharpServer";

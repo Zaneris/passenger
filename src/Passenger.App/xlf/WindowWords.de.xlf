@@ -2721,6 +2721,11 @@ Die Codierung „{encoding}“ unterstützt einige Zeichen des Textes nicht, als
         <target state="translated" state-qualifier="leveraged-mt">Ausblenden</target>
         <note>A link of a banner over the window's middle (.NET, the mobile projects' needs): hides what it says in every window until it says something else.</note>
       </trans-unit>
+      <trans-unit id="MoveTeamFilesCommand">
+        <source>Move {files} into .passenger</source>
+        <target state="translated" state-qualifier="leveraged-mt">{files} nach .passenger verschieben</target>
+        <note>The name Undo gives Move Team Files into .passenger: the files moved, listed.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

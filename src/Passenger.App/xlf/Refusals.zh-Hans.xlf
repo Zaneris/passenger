@@ -3102,6 +3102,11 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">此存储库的 .passenger/settings.json 设置了 {setting}：请在那里更改，或在设置的“此存储库”下更改</target>
         <note>An action that changes a setting ({setting}, as settings.json names it) refused while the repository the window's folder is in sets it, so the person's own value would not take effect here.</note>
       </trans-unit>
+      <trans-unit id="NoTeamFilesToMove">
+        <source>No team file Git tracks is left at the folder's top to move into .passenger</source>
+        <target state="translated" state-qualifier="leveraged-mt">文件夹顶层没有剩下需要移入 .passenger 的、由 Git 跟踪的团队文件</target>
+        <note>Move Team Files into .passenger with nothing to move: passenger-runs.json and passenger-layers.json are in the folder's .passenger, or not tracked by Git at its top.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

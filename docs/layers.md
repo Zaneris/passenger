@@ -1,6 +1,7 @@
 # Layer rules
 
-A folder's `passenger-layers.json`, at its top, puts the code into layers and says which layer's code may use which.
+A folder's `passenger-layers.json`, in its [`.passenger`](passenger-folder.md), puts the code into layers and says which
+layer's code may use which. One an earlier Passenger kept at the folder's top is read there until it moves in.
 Passenger checks every open C# file against it as you write: a use of code in a layer its own may not use is a warning
 where it is written, listed in Problems, whose fix (Show Context Actions) lets the one layer use the other in the file.
 An open project file's reference to a project in a layer its own may not use is marked on its `Include` the same way,
@@ -26,7 +27,7 @@ node's edges says so; an agent's `dependencies` answer marks such an edge `broke
   - `namespaces`, by pattern: `*` stands for any run of a name's characters, `**` for any number of its parts, and a
     last part of `*` for the namespace before it and every namespace under it (`Shop.Data.*` holds `Shop.Data` and
     `Shop.Data.Sql`);
-  - `folders`, by the folder of the file a type is declared in, named from the folder `passenger-layers.json` is in, in
+  - `folders`, by the folder of the file a type is declared in, named from the folder the rules are of, in
     forward slashes, `*` and `**` as for namespaces (`src/Domain/**` holds `src/Domain` and every folder under it).
 - Code is in the first layer that holds it, in the file's order; code in no layer is held to nothing, and every layer may use it.
 - `mayUse` names the layers a layer's code may use beside its own. Code using code in any other layer breaks the rules.

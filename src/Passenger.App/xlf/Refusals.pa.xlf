@@ -3102,6 +3102,11 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਰਿਪੋਜ਼ਟਰੀ ਦੀ .passenger/settings.json {setting} ਸੈੱਟ ਕਰਦੀ ਹੈ: ਇਸ ਨੂੰ ਉੱਥੇ ਬਦਲੋ, ਜਾਂ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਇਹ ਰਿਪੋਜ਼ਟਰੀ ਹੇਠ</target>
         <note>An action that changes a setting ({setting}, as settings.json names it) refused while the repository the window's folder is in sets it, so the person's own value would not take effect here.</note>
       </trans-unit>
+      <trans-unit id="NoTeamFilesToMove">
+        <source>No team file Git tracks is left at the folder's top to move into .passenger</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਫੋਲਡਰ ਦੇ ਸਿਖਰ 'ਤੇ Git ਵੱਲੋਂ ਟ੍ਰੈਕ ਕੀਤੀ ਕੋਈ ਟੀਮ ਫਾਈਲ .passenger ਵਿੱਚ ਲੈ ਜਾਣ ਲਈ ਨਹੀਂ ਬਚੀ</target>
+        <note>Move Team Files into .passenger with nothing to move: passenger-runs.json and passenger-layers.json are in the folder's .passenger, or not tracked by Git at its top.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>
