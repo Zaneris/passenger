@@ -113,6 +113,8 @@
 
 
 
+
+
 <main class="wrap page" id="main">
     <h1>Linux 'ਤੇ Passenger</h1>
     <p>Passenger ਦੇ Linux ਬਿਲਡ ਉਸੇ ਕੋਡ ਤੋਂ ਬਣਦੇ ਹਨ ਜਿਸ ਤੋਂ ਉਸਦੇ Windows ਅਤੇ macOS ਵਾਲੇ, ਅਤੇ ਹਰ CI ਰਨ ਉਹਨਾਂ ਨੂੰ Ubuntu 'ਤੇ ਟੈਸਟ ਕਰਦਾ ਹੈ, ਫਿਰ ਉੱਥੇ ਆਰਕਾਈਵ ਇੰਸਟਾਲ ਕਰਦਾ ਹੈ, ਉਸ ਨਾਲ ਇੱਕ ਪ੍ਰੋਗਰਾਮ ਡੀਬੱਗ ਕਰਦਾ ਹੈ ਅਤੇ ਉਸਨੂੰ ਅਣਇੰਸਟਾਲ ਕਰਦਾ ਹੈ। ਅਜੇ ਘੱਟ ਲੋਕ ਉਹਨਾਂ ਨੂੰ ਵਰਤਦੇ ਹਨ, ਇਸ ਲਈ ਜੋ ਵੀ ਗਲਤ ਹੋਵੇ ਕਿਰਪਾ ਕਰਕੇ ਉਸਦੀ <a href="https://github.com/Zaneris/passenger/issues">ਰਿਪੋਰਟ ਕਰੋ</a>।</p>
@@ -123,7 +125,7 @@
     <ul>
         <li><strong>ਤੁਹਾਡੇ ਖੋਲ੍ਹੇ ਪ੍ਰੋਜੈਕਟਾਂ ਲਈ ਇੱਕ .NET SDK, .NET 8 ਜਾਂ ਬਾਅਦ ਵਾਲਾ</strong>, Microsoft ਦੇ Linux ਪੈਕੇਜਾਂ ਜਾਂ ਇੰਸਟਾਲ ਸਕ੍ਰਿਪਟ ਤੋਂ, ਤੁਹਾਡੇ PATH 'ਤੇ <code>dotnet</code> ਨਾਲ (ਜਾਂ ਉਸਦਾ ਫੋਲਡਰ ਦੱਸਣ ਵਾਲੇ <code>DOTNET_ROOT</code> ਨਾਲ)। Passenger ਉਸੇ ਨਾਲ ਤੁਹਾਡੇ ਪ੍ਰੋਜੈਕਟ ਬਿਲਡ ਅਤੇ ਰਨ ਕਰਦਾ ਹੈ; ਜੇ ਨਹੀਂ ਹੈ, ਤਾਂ ਉਸ SDK ਦਾ ਨਾਮ ਦੱਸਦਾ ਹੈ ਜੋ ਨਹੀਂ ਹੈ। ਇਸਦਾ ਆਪਣਾ ਲੈਂਗੂਏਜ ਸਰਵਰ, ਪ੍ਰੋਜੈਕਟ ਹੋਸਟ ਅਤੇ ਡੀਬੱਗਰ ਇਸਦੇ ਨਾਲ ਆਉਣ ਵਾਲੇ .NET 'ਤੇ ਚੱਲਦੇ ਹਨ।</li>
         <li><strong>Git</strong>, X11 ਅਤੇ fontconfig ਲਾਇਬ੍ਰੇਰੀਆਂ, ਅਤੇ ਇੱਕ ਫੌਂਟ, ਜੋ ਜ਼ਿਆਦਾਤਰ ਡੈਸਕਟਾਪਾਂ ਕੋਲ ਪਹਿਲਾਂ ਹੀ ਹੁੰਦੇ ਹਨ। Passenger ਆਪਣੇ ਫੌਂਟ ਨਾਲ ਲਿਆਉਂਦਾ ਹੈ, ਵਿੰਡੋ ਲਈ Inter ਅਤੇ ਕੋਡ ਲਈ JetBrains Mono, ਅਤੇ ਜਿਹੜੇ ਅੱਖਰ ਉਹਨਾਂ ਵਿੱਚ ਨਹੀਂ (ਹੋਰ ਲਿਪੀਆਂ, ਬਹੁਤ ਸਾਰੇ ਚਿੰਨ੍ਹ, ਇਮੋਜੀ) ਉਹਨਾਂ ਨੂੰ fontconfig ਦੀ ਸੂਚੀ ਵਾਲੇ ਫੌਂਟਾਂ ਵਿੱਚ ਬਣਾਉਂਦਾ ਹੈ। Wayland ਡੈਸਕਟਾਪ 'ਤੇ Passenger, XWayland ਰਾਹੀਂ ਚੱਲਦਾ ਹੈ।</li>
-        <li><strong>Node.js</strong>, ਜਾਂ ਉਸਨੂੰ ਵਰਤਣ ਵਾਲੇ ਫੋਲਡਰ ਲਈ Bun, ਸਿਰਫ਼ JavaScript, TypeScript, HTML, CSS, JSON, Dockerfile ਅਤੇ YAML ਲਈ (TypeScript ਲਈ 22.22.2 ਜਾਂ ਬਾਅਦ ਵਾਲਾ, YAML ਲਈ 22.15 ਜਾਂ ਬਾਅਦ ਵਾਲਾ)। ਤੁਹਾਡੀ ਡਿਸਟ੍ਰੀਬਿਊਸ਼ਨ ਦਾ ਪੈਕੇਜ ਪੁਰਾਣਾ ਹੋ ਸਕਦਾ ਹੈ; ਸੈਟਿੰਗਾਂ | ਭਾਸ਼ਾਵਾਂ ਅਤੇ ਫ੍ਰੇਮਵਰਕ | ਵੈੱਬ ਵਰਤਣ ਵਾਲਾ ਦੱਸ ਸਕਦੀਆਂ ਹਨ।</li>
+        <li><strong>Node.js</strong>, ਜਾਂ ਉਸਨੂੰ ਵਰਤਣ ਵਾਲੇ ਫੋਲਡਰ ਲਈ Bun, ਸਿਰਫ਼ JavaScript, TypeScript, HTML, CSS, JSON, Dockerfile ਅਤੇ YAML ਲਈ (TypeScript ਲਈ <data value="node.least.typescript">22.22.2</data> ਜਾਂ ਬਾਅਦ ਵਾਲਾ, YAML ਲਈ <data value="node.least.yaml.0">22.15.0</data> ਜਾਂ ਬਾਅਦ ਵਾਲਾ)। ਤੁਹਾਡੀ ਡਿਸਟ੍ਰੀਬਿਊਸ਼ਨ ਦਾ ਪੈਕੇਜ ਪੁਰਾਣਾ ਹੋ ਸਕਦਾ ਹੈ; ਸੈਟਿੰਗਾਂ | ਭਾਸ਼ਾਵਾਂ ਅਤੇ ਫ੍ਰੇਮਵਰਕ | ਵੈੱਬ ਵਰਤਣ ਵਾਲਾ ਦੱਸ ਸਕਦੀਆਂ ਹਨ।</li>
         <li><strong>WebKitGTK 4.1</strong>, ਸਿਰਫ਼ HTML ਪੂਰਵਦਰਸ਼ਨ ਲਈ, ਜੋ ਇਸਦੇ ਨਾ ਹੋਣ 'ਤੇ ਦੱਸਦਾ ਹੈ।</li>
         <li><strong>Android ਐਪਾਂ ਲਈ x64 ਮਸ਼ੀਨ</strong>, ਜਿਨ੍ਹਾਂ ਨੂੰ .NET, x64 Linux 'ਤੇ ਬਿਲਡ ਕਰਦਾ ਹੈ ਪਰ Arm64 'ਤੇ ਨਹੀਂ; Passenger ਤੁਹਾਡੀ ਸਹਿਮਤੀ 'ਤੇ Android SDK ਅਤੇ JDK ਇੰਸਟਾਲ ਕਰਦਾ ਹੈ।</li>
     </ul>

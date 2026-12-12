@@ -113,6 +113,8 @@
 
 
 
+
+
 <main class="wrap page" id="main">
     <h1>Passenger no Linux</h1>
     <p>Os builds para Linux do Passenger vêm do mesmo código que os de Windows e macOS, e cada execução de CI os testa no Ubuntu, depois instala o arquivo lá, depura um programa com ele e o desinstala. Ainda há menos gente usando, então <a href="https://github.com/Zaneris/passenger/issues">relate</a> qualquer coisa que der errado.</p>
@@ -123,7 +125,7 @@
     <ul>
         <li><strong>Um SDK do .NET para os projetos que você abre, .NET 8 ou posterior</strong>, dos pacotes para Linux ou do script de instalação da Microsoft, com <code>dotnet</code> no seu PATH (ou <code>DOTNET_ROOT</code> indicando a pasta dele). O Passenger compila e executa seus projetos com ele, e sem um diz qual falta. O próprio servidor de linguagem, o host de projetos e o depurador dele rodam no .NET que ele traz.</li>
         <li><strong>Git</strong>, as bibliotecas do X11 e do fontconfig, e uma fonte, que a maioria dos desktops já tem. O Passenger traz as próprias fontes, Inter para a janela e JetBrains Mono para o código, e desenha os caracteres que faltam nelas (outras escritas, muitos símbolos, emoji) com as fontes que o fontconfig lista. Em um desktop Wayland, o Passenger roda pelo XWayland.</li>
-        <li><strong>Node.js</strong>, ou Bun para uma pasta que o use, só para JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles e YAML (22.22.2 ou posterior para TypeScript, 22.15 ou posterior para YAML). O pacote da sua distribuição pode ser mais antigo; Configurações | Linguagens e Frameworks | Web pode indicar qual usar.</li>
+        <li><strong>Node.js</strong>, ou Bun para uma pasta que o use, só para JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles e YAML (<data value="node.least.typescript">22.22.2</data> ou posterior para TypeScript, <data value="node.least.yaml.0">22.15.0</data> ou posterior para YAML). O pacote da sua distribuição pode ser mais antigo; Configurações | Linguagens e Frameworks | Web pode indicar qual usar.</li>
         <li><strong>WebKitGTK 4.1</strong>, só para a visualização de HTML, que avisa quando ele falta.</li>
         <li><strong>Uma máquina x64 para aplicativos Android</strong>, que o .NET compila no Linux x64 mas não no Arm64; o Passenger instala o SDK do Android e um JDK assim que você concorda.</li>
     </ul>

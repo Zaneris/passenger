@@ -1752,9 +1752,9 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Git&lt;/strong&gt;，用于版本控制。</target>
         <note>index: li 2</note>
       </trans-unit>
-      <trans-unit id="63b3f6b584cb">
-        <source>&lt;strong&gt;Node.js&lt;/strong&gt;, or Bun for a folder that uses it, for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML: Node.js 22.22.2 or later for TypeScript, 22.15 or later for YAML. C#, XAML, GDScript and shaders do without them.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Node.js&lt;/strong&gt;，或在使用 Bun 的文件夹中使用 Bun，用于 JavaScript、TypeScript、HTML、CSS、JSON、Dockerfile 和 YAML：TypeScript 需要 Node.js 22.22.2 或更高版本，YAML 需要 22.15 或更高版本。C#、XAML、GDScript 和着色器无需它们。</target>
+      <trans-unit id="d12dccd97231">
+        <source>&lt;strong&gt;Node.js&lt;/strong&gt;, or Bun for a folder that uses it, for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML: Node.js &lt;data value="node.least.typescript"&gt;&lt;/data&gt; or later for TypeScript, &lt;data value="node.least.yaml.0"&gt;&lt;/data&gt; or later for YAML. C#, XAML, GDScript and shaders do without them.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Node.js&lt;/strong&gt;，或在使用 Bun 的文件夹中使用 Bun，用于 JavaScript、TypeScript、HTML、CSS、JSON、Dockerfile 和 YAML：TypeScript 需要 Node.js &lt;data value="node.least.typescript"&gt;&lt;/data&gt; 或更高版本，YAML 需要 &lt;data value="node.least.yaml.0"&gt;&lt;/data&gt; 或更高版本。C#、XAML、GDScript 和着色器无需它们。</target>
         <note>index: li 3</note>
       </trans-unit>
       <trans-unit id="cc348cff5062">
@@ -3852,9 +3852,9 @@
         <target state="translated" state-qualifier="leveraged-mt">在 Passenger 中探查的 Godot 游戏：一棵调用树里，温室的 C# 方法 Forecast 及其调用位于植物的 GDScript 函数 _process 和 grow 之上，各自附带耗时，GDScript 已在对应行打开</target>
         <note>godot: img alt 8</note>
       </trans-unit>
-      <trans-unit id="47dbc08b0d9b">
-        <source>&lt;strong&gt;Godot 4.&lt;/strong&gt; GDScript works with any Godot 4; C# needs Godot's .NET build. Passenger finds it from &lt;code&gt;GODOT&lt;/code&gt;, the PATH or your applications, or where Settings | Languages and Frameworks | Godot names it, and is tested on Godot 4.7 and 4.8.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Godot 4。&lt;/strong&gt;GDScript 适用于任何 Godot 4；C# 需要 Godot 的 .NET 版本。Passenger 会通过 &lt;code&gt;GODOT&lt;/code&gt;、PATH 或你的应用程序找到它，或使用“设置” | “语言和框架” | “Godot”中指定的位置，并已在 Godot 4.7 和 4.8 上测试。</target>
+      <trans-unit id="3f3d1c555c64">
+        <source>&lt;strong&gt;Godot 4.&lt;/strong&gt; GDScript works with any Godot 4; C# needs Godot's .NET build. Passenger finds it from &lt;code&gt;GODOT&lt;/code&gt;, the PATH or your applications, or where Settings | Languages and Frameworks | Godot names it, and is tested on Godot &lt;data value="godot.tested.0"&gt;&lt;/data&gt; and &lt;data value="godot.tested.1"&gt;&lt;/data&gt;.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Godot 4。&lt;/strong&gt;GDScript 适用于任何 Godot 4；C# 需要 Godot 的 .NET 版本。Passenger 会通过 &lt;code&gt;GODOT&lt;/code&gt;、PATH 或你的应用程序找到它，或使用“设置” | “语言和框架” | “Godot”中指定的位置，并已在 Godot &lt;data value="godot.tested.0"&gt;&lt;/data&gt; 和 &lt;data value="godot.tested.1"&gt;&lt;/data&gt; 上测试。</target>
         <note>godot: li 1</note>
       </trans-unit>
       <trans-unit id="efba7e573cea">
@@ -4147,9 +4147,9 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Git&lt;/strong&gt;、X11 和 fontconfig 库，以及一种字体，大多数桌面环境都已具备。Passenger 自带字体：窗口使用 Inter，代码使用 JetBrains Mono，二者缺少的字符（其他文字、许多符号、表情符号）则使用 fontconfig 列出的字体绘制。在 Wayland 桌面上，Passenger 通过 XWayland 运行。</target>
         <note>linux: li 2</note>
       </trans-unit>
-      <trans-unit id="342c587535fb">
-        <source>&lt;strong&gt;Node.js&lt;/strong&gt;, or Bun for a folder that uses it, only for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML (22.22.2 or later for TypeScript, 22.15 or later for YAML). Your distribution's package may be older; Settings | Languages and Frameworks | Web can name the one to use.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Node.js&lt;/strong&gt;，或在使用 Bun 的文件夹中使用 Bun，仅用于 JavaScript、TypeScript、HTML、CSS、JSON、Dockerfile 和 YAML（TypeScript 需要 22.22.2 或更高版本，YAML 需要 22.15 或更高版本）。发行版自带的软件包可能较旧；可以在“设置” | “语言和框架” | “Web”中指定要使用的版本。</target>
+      <trans-unit id="54bd54e7efa5">
+        <source>&lt;strong&gt;Node.js&lt;/strong&gt;, or Bun for a folder that uses it, only for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML ( &lt;data value="node.least.typescript"&gt;&lt;/data&gt; or later for TypeScript, &lt;data value="node.least.yaml.0"&gt;&lt;/data&gt; or later for YAML). Your distribution's package may be older; Settings | Languages and Frameworks | Web can name the one to use.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Node.js&lt;/strong&gt;，或在使用 Bun 的文件夹中使用 Bun，仅用于 JavaScript、TypeScript、HTML、CSS、JSON、Dockerfile 和 YAML（TypeScript 需要 &lt;data value="node.least.typescript"&gt;&lt;/data&gt; 或更高版本，YAML 需要 &lt;data value="node.least.yaml.0"&gt;&lt;/data&gt; 或更高版本）。发行版自带的软件包可能较旧；可以在“设置” | “语言和框架” | “Web”中指定要使用的版本。</target>
         <note>linux: li 3</note>
       </trans-unit>
       <trans-unit id="21ee928a158c">

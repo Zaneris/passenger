@@ -128,6 +128,8 @@
 
 
 
+
+
 <main class="wrap page" id="main">
     <h1>Passenger on Linux</h1>
     <p>Passenger's Linux builds come from the same code as its Windows and macOS ones, and each CI run tests them
@@ -146,8 +148,11 @@
             Passenger carries its own faces, Inter for the window and JetBrains Mono for code, and draws the characters
             they lack (other scripts, many symbols, emoji) in the fonts fontconfig lists. On a Wayland desktop, Passenger runs through XWayland.</li>
         <li><strong>Node.js</strong>, or Bun for a
-            folder that uses it, only for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML (22.22.2 or
-            later for TypeScript, 22.15 or later for YAML). Your distribution's package may be older; Settings |
+            folder that uses it, only for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML
+            (
+<data value="node.least.typescript">22.22.2</data> or later for TypeScript, 
+<data value="node.least.yaml.0">22.15.0</data> or later for
+            YAML). Your distribution's package may be older; Settings |
             Languages and Frameworks | Web can name the one to use.</li>
         <li><strong>WebKitGTK 4.1</strong>, only for the HTML preview, which says so where it's missing.</li>
         <li><strong>An x64 machine for Android apps</strong>, which .NET builds on x64 Linux but not on Arm64; Passenger

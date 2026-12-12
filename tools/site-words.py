@@ -188,6 +188,15 @@ def collapsed(text):
     return re.sub(r"\s+", " ", text).strip()
 
 
+VALUE = re.compile(r'(<data value="[^"]*">)[^<]*(</data>)')
+
+
+def valueless(text):
+    """A text without the versions it holds in data elements (the site's Version.svelte), the page's own in every
+    language, which the build writes in again from the English page."""
+    return VALUE.sub(r"\1\2", text)
+
+
 @dataclass
 class Segment:
     """A text of a page to translate: an element's inner markup, an attribute's value, or a string of its JSON-LD."""
@@ -241,7 +250,7 @@ def segments(page, source, root):
             text = collapsed(source[element.open_end:element.close_start])
             if "lang" in element.attributes or named(text):
                 return
-            found.append(Segment("inner", collapsed(source[element.open_end:element.close_start]), element.open_end,
+            found.append(Segment("inner", valueless(collapsed(source[element.open_end:element.close_start])), element.open_end,
                                  element.close_start, placed(element.tag), element))
             return
         for child in element.children:

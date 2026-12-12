@@ -1752,9 +1752,9 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Git&lt;/strong&gt; (バージョン管理用)。</target>
         <note>index: li 2</note>
       </trans-unit>
-      <trans-unit id="63b3f6b584cb">
-        <source>&lt;strong&gt;Node.js&lt;/strong&gt;, or Bun for a folder that uses it, for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML: Node.js 22.22.2 or later for TypeScript, 22.15 or later for YAML. C#, XAML, GDScript and shaders do without them.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Node.js&lt;/strong&gt;、またはそれを使うフォルダーでは Bun (JavaScript、TypeScript、HTML、CSS、JSON、Dockerfile、YAML 用): TypeScript には Node.js 22.22.2 以降、YAML には 22.15 以降が必要です。C#、XAML、GDScript、シェーダーには不要です。</target>
+      <trans-unit id="d12dccd97231">
+        <source>&lt;strong&gt;Node.js&lt;/strong&gt;, or Bun for a folder that uses it, for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML: Node.js &lt;data value="node.least.typescript"&gt;&lt;/data&gt; or later for TypeScript, &lt;data value="node.least.yaml.0"&gt;&lt;/data&gt; or later for YAML. C#, XAML, GDScript and shaders do without them.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Node.js&lt;/strong&gt;、またはそれを使うフォルダーでは Bun (JavaScript、TypeScript、HTML、CSS、JSON、Dockerfile、YAML 用): TypeScript には Node.js &lt;data value="node.least.typescript"&gt;&lt;/data&gt; 以降、YAML には &lt;data value="node.least.yaml.0"&gt;&lt;/data&gt; 以降が必要です。C#、XAML、GDScript、シェーダーには不要です。</target>
         <note>index: li 3</note>
       </trans-unit>
       <trans-unit id="cc348cff5062">
@@ -3852,9 +3852,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger でプロファイルした Godot ゲーム。1 つの呼び出しツリーで、C# の温室の Forecast メソッドとその呼び出しが、GDScript の植物の _process 関数と grow 関数の上に、それぞれの時間とともに表示され、GDScript がその行で開かれています</target>
         <note>godot: img alt 8</note>
       </trans-unit>
-      <trans-unit id="47dbc08b0d9b">
-        <source>&lt;strong&gt;Godot 4.&lt;/strong&gt; GDScript works with any Godot 4; C# needs Godot's .NET build. Passenger finds it from &lt;code&gt;GODOT&lt;/code&gt;, the PATH or your applications, or where Settings | Languages and Frameworks | Godot names it, and is tested on Godot 4.7 and 4.8.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Godot 4。&lt;/strong&gt; GDScript はどの Godot 4 でも使えます。C# には Godot の .NET ビルドが必要です。Passenger は &lt;code&gt;GODOT&lt;/code&gt;、PATH、アプリケーション、または [設定] の [言語とフレームワーク] の [Godot] で指定された場所からそれを見つけます。Godot 4.7 と 4.8 でテストしています。</target>
+      <trans-unit id="3f3d1c555c64">
+        <source>&lt;strong&gt;Godot 4.&lt;/strong&gt; GDScript works with any Godot 4; C# needs Godot's .NET build. Passenger finds it from &lt;code&gt;GODOT&lt;/code&gt;, the PATH or your applications, or where Settings | Languages and Frameworks | Godot names it, and is tested on Godot &lt;data value="godot.tested.0"&gt;&lt;/data&gt; and &lt;data value="godot.tested.1"&gt;&lt;/data&gt;.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Godot 4。&lt;/strong&gt; GDScript はどの Godot 4 でも使えます。C# には Godot の .NET ビルドが必要です。Passenger は &lt;code&gt;GODOT&lt;/code&gt;、PATH、アプリケーション、または [設定] の [言語とフレームワーク] の [Godot] で指定された場所からそれを見つけます。Godot &lt;data value="godot.tested.0"&gt;&lt;/data&gt; と &lt;data value="godot.tested.1"&gt;&lt;/data&gt; でテストしています。</target>
         <note>godot: li 1</note>
       </trans-unit>
       <trans-unit id="efba7e573cea">
@@ -4147,9 +4147,9 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Git&lt;/strong&gt;、X11 と fontconfig のライブラリ、フォント。ほとんどのデスクトップには既にあります。Passenger は独自の書体 (ウィンドウには Inter、コードには JetBrains Mono) を同梱し、それにない文字 (ほかの文字体系、多くの記号、絵文字) は fontconfig が一覧表示するフォントで描画します。Wayland のデスクトップでは、Passenger は XWayland を通じて実行されます。</target>
         <note>linux: li 2</note>
       </trans-unit>
-      <trans-unit id="342c587535fb">
-        <source>&lt;strong&gt;Node.js&lt;/strong&gt;, or Bun for a folder that uses it, only for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML (22.22.2 or later for TypeScript, 22.15 or later for YAML). Your distribution's package may be older; Settings | Languages and Frameworks | Web can name the one to use.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Node.js&lt;/strong&gt;、またはそれを使うフォルダーでは Bun。JavaScript、TypeScript、HTML、CSS、JSON、Dockerfile、YAML にのみ必要です (TypeScript には 22.22.2 以降、YAML には 22.15 以降)。ディストリビューションのパッケージは古い場合があります。[設定] の [言語とフレームワーク] の [Web] で使うものを指定できます。</target>
+      <trans-unit id="54bd54e7efa5">
+        <source>&lt;strong&gt;Node.js&lt;/strong&gt;, or Bun for a folder that uses it, only for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML ( &lt;data value="node.least.typescript"&gt;&lt;/data&gt; or later for TypeScript, &lt;data value="node.least.yaml.0"&gt;&lt;/data&gt; or later for YAML). Your distribution's package may be older; Settings | Languages and Frameworks | Web can name the one to use.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Node.js&lt;/strong&gt;、またはそれを使うフォルダーでは Bun。JavaScript、TypeScript、HTML、CSS、JSON、Dockerfile、YAML にのみ必要です (TypeScript には &lt;data value="node.least.typescript"&gt;&lt;/data&gt; 以降、YAML には &lt;data value="node.least.yaml.0"&gt;&lt;/data&gt; 以降)。ディストリビューションのパッケージは古い場合があります。[設定] の [言語とフレームワーク] の [Web] で使うものを指定できます。</target>
         <note>linux: li 3</note>
       </trans-unit>
       <trans-unit id="21ee928a158c">

@@ -18,6 +18,7 @@
 <script>
     import Card from "../components/Card.svelte";
     import Shot from "../components/Shot.svelte";
+    import Version from "../components/Version.svelte";
 </script>
 
 <main id="main">
@@ -193,7 +194,7 @@
             <ul class="limits">
                 <li><strong>Godot 4.</strong> GDScript works with any Godot 4; C# needs Godot's .NET build. Passenger finds
                     it from <code>GODOT</code>, the PATH or your applications, or where Settings | Languages and Frameworks | Godot names it,
-                    and is tested on Godot 4.7 and 4.8.</li>
+                    and is tested on Godot <Version of="godot.tested.0" /> and <Version of="godot.tested.1" />.</li>
                 <li><strong>The Game window</strong> takes Godot 4.4 or newer (4.5 or newer on macOS), and under Wayland it
                     needs XWayland; otherwise the game draws in a window of its own.</li>
                 <li><strong>GdUnit4 on Godot 4.8:</strong> its tests that need the engine don't run yet, since

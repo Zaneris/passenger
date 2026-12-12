@@ -1752,9 +1752,9 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Git&lt;/strong&gt;, para el control de versiones.</target>
         <note>index: li 2</note>
       </trans-unit>
-      <trans-unit id="63b3f6b584cb">
-        <source>&lt;strong&gt;Node.js&lt;/strong&gt;, or Bun for a folder that uses it, for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML: Node.js 22.22.2 or later for TypeScript, 22.15 or later for YAML. C#, XAML, GDScript and shaders do without them.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Node.js&lt;/strong&gt;, o Bun para una carpeta que lo use, para JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles y YAML: Node.js 22.22.2 o posterior para TypeScript, 22.15 o posterior para YAML. C#, XAML, GDScript y los shaders funcionan sin ellos.</target>
+      <trans-unit id="d12dccd97231">
+        <source>&lt;strong&gt;Node.js&lt;/strong&gt;, or Bun for a folder that uses it, for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML: Node.js &lt;data value="node.least.typescript"&gt;&lt;/data&gt; or later for TypeScript, &lt;data value="node.least.yaml.0"&gt;&lt;/data&gt; or later for YAML. C#, XAML, GDScript and shaders do without them.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Node.js&lt;/strong&gt;, o Bun para una carpeta que lo use, para JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles y YAML: Node.js &lt;data value="node.least.typescript"&gt;&lt;/data&gt; o posterior para TypeScript, &lt;data value="node.least.yaml.0"&gt;&lt;/data&gt; o posterior para YAML. C#, XAML, GDScript y los shaders funcionan sin ellos.</target>
         <note>index: li 3</note>
       </trans-unit>
       <trans-unit id="cc348cff5062">
@@ -3852,9 +3852,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Un juego de Godot perfilado en Passenger: un solo árbol de llamadas con el método de C# Forecast del invernadero y sus llamadas sobre las funciones de GDScript _process y grow de las plantas, cada una con su tiempo, y el GDScript abierto en su línea</target>
         <note>godot: img alt 8</note>
       </trans-unit>
-      <trans-unit id="47dbc08b0d9b">
-        <source>&lt;strong&gt;Godot 4.&lt;/strong&gt; GDScript works with any Godot 4; C# needs Godot's .NET build. Passenger finds it from &lt;code&gt;GODOT&lt;/code&gt;, the PATH or your applications, or where Settings | Languages and Frameworks | Godot names it, and is tested on Godot 4.7 and 4.8.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Godot 4.&lt;/strong&gt; GDScript funciona con cualquier Godot 4; C# necesita la compilación .NET de Godot. Passenger la encuentra mediante &lt;code&gt;GODOT&lt;/code&gt;, el PATH o sus aplicaciones, o donde la indique Configuración | Lenguajes y marcos | Godot, y está probado con Godot 4.7 y 4.8.</target>
+      <trans-unit id="3f3d1c555c64">
+        <source>&lt;strong&gt;Godot 4.&lt;/strong&gt; GDScript works with any Godot 4; C# needs Godot's .NET build. Passenger finds it from &lt;code&gt;GODOT&lt;/code&gt;, the PATH or your applications, or where Settings | Languages and Frameworks | Godot names it, and is tested on Godot &lt;data value="godot.tested.0"&gt;&lt;/data&gt; and &lt;data value="godot.tested.1"&gt;&lt;/data&gt;.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Godot 4.&lt;/strong&gt; GDScript funciona con cualquier Godot 4; C# necesita la compilación .NET de Godot. Passenger la encuentra mediante &lt;code&gt;GODOT&lt;/code&gt;, el PATH o sus aplicaciones, o donde la indique Configuración | Lenguajes y marcos | Godot, y está probado con Godot &lt;data value="godot.tested.0"&gt;&lt;/data&gt; y &lt;data value="godot.tested.1"&gt;&lt;/data&gt;.</target>
         <note>godot: li 1</note>
       </trans-unit>
       <trans-unit id="efba7e573cea">
@@ -4147,9 +4147,9 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Git&lt;/strong&gt;, las bibliotecas de X11 y fontconfig, y una fuente, que la mayoría de los escritorios ya tienen. Passenger incluye sus propias fuentes, Inter para la ventana y JetBrains Mono para el código, y dibuja los caracteres que les faltan (otras escrituras, muchos símbolos, emoji) con las fuentes que enumera fontconfig. En un escritorio Wayland, Passenger se ejecuta mediante XWayland.</target>
         <note>linux: li 2</note>
       </trans-unit>
-      <trans-unit id="342c587535fb">
-        <source>&lt;strong&gt;Node.js&lt;/strong&gt;, or Bun for a folder that uses it, only for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML (22.22.2 or later for TypeScript, 22.15 or later for YAML). Your distribution's package may be older; Settings | Languages and Frameworks | Web can name the one to use.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Node.js&lt;/strong&gt;, o Bun para una carpeta que lo use, solo para JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles y YAML (22.22.2 o posterior para TypeScript, 22.15 o posterior para YAML). El paquete de su distribución puede ser más antiguo; Configuración | Lenguajes y marcos | Web puede indicar cuál usar.</target>
+      <trans-unit id="54bd54e7efa5">
+        <source>&lt;strong&gt;Node.js&lt;/strong&gt;, or Bun for a folder that uses it, only for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML ( &lt;data value="node.least.typescript"&gt;&lt;/data&gt; or later for TypeScript, &lt;data value="node.least.yaml.0"&gt;&lt;/data&gt; or later for YAML). Your distribution's package may be older; Settings | Languages and Frameworks | Web can name the one to use.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Node.js&lt;/strong&gt;, o Bun para una carpeta que lo use, solo para JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles y YAML (&lt;data value="node.least.typescript"&gt;&lt;/data&gt; o posterior para TypeScript, &lt;data value="node.least.yaml.0"&gt;&lt;/data&gt; o posterior para YAML). El paquete de su distribución puede ser más antiguo; Configuración | Lenguajes y marcos | Web puede indicar cuál usar.</target>
         <note>linux: li 3</note>
       </trans-unit>
       <trans-unit id="21ee928a158c">

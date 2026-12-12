@@ -1752,9 +1752,9 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Git&lt;/strong&gt;, ਵਰਜ਼ਨ ਕੰਟਰੋਲ ਲਈ।</target>
         <note>index: li 2</note>
       </trans-unit>
-      <trans-unit id="63b3f6b584cb">
-        <source>&lt;strong&gt;Node.js&lt;/strong&gt;, or Bun for a folder that uses it, for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML: Node.js 22.22.2 or later for TypeScript, 22.15 or later for YAML. C#, XAML, GDScript and shaders do without them.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Node.js&lt;/strong&gt;, ਜਾਂ ਉਸਨੂੰ ਵਰਤਣ ਵਾਲੇ ਫੋਲਡਰ ਲਈ Bun, JavaScript, TypeScript, HTML, CSS, JSON, Dockerfile ਅਤੇ YAML ਲਈ: TypeScript ਲਈ Node.js 22.22.2 ਜਾਂ ਬਾਅਦ ਵਾਲਾ, YAML ਲਈ 22.15 ਜਾਂ ਬਾਅਦ ਵਾਲਾ। C#, XAML, GDScript ਅਤੇ ਸ਼ੇਡਰ ਇਹਨਾਂ ਤੋਂ ਬਿਨਾਂ ਚੱਲਦੇ ਹਨ।</target>
+      <trans-unit id="d12dccd97231">
+        <source>&lt;strong&gt;Node.js&lt;/strong&gt;, or Bun for a folder that uses it, for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML: Node.js &lt;data value="node.least.typescript"&gt;&lt;/data&gt; or later for TypeScript, &lt;data value="node.least.yaml.0"&gt;&lt;/data&gt; or later for YAML. C#, XAML, GDScript and shaders do without them.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Node.js&lt;/strong&gt;, ਜਾਂ ਉਸਨੂੰ ਵਰਤਣ ਵਾਲੇ ਫੋਲਡਰ ਲਈ Bun, JavaScript, TypeScript, HTML, CSS, JSON, Dockerfile ਅਤੇ YAML ਲਈ: TypeScript ਲਈ Node.js &lt;data value="node.least.typescript"&gt;&lt;/data&gt; ਜਾਂ ਬਾਅਦ ਵਾਲਾ, YAML ਲਈ &lt;data value="node.least.yaml.0"&gt;&lt;/data&gt; ਜਾਂ ਬਾਅਦ ਵਾਲਾ। C#, XAML, GDScript ਅਤੇ ਸ਼ੇਡਰ ਇਹਨਾਂ ਤੋਂ ਬਿਨਾਂ ਚੱਲਦੇ ਹਨ।</target>
         <note>index: li 3</note>
       </trans-unit>
       <trans-unit id="cc348cff5062">
@@ -3852,9 +3852,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger ਵਿੱਚ ਪ੍ਰੋਫਾਈਲ ਕੀਤੀ Godot ਗੇਮ: ਇੱਕ ਕਾਲ ਟ੍ਰੀ ਜਿਸ ਵਿੱਚ C# ਗ੍ਰੀਨਹਾਊਸ ਦਾ Forecast ਮੈਥਡ ਅਤੇ ਉਸਦੀਆਂ ਕਾਲਾਂ GDScript ਪੌਦਿਆਂ ਦੇ _process ਅਤੇ grow ਫੰਕਸ਼ਨਾਂ ਤੋਂ ਉੱਪਰ ਹਨ, ਹਰ ਇੱਕ ਆਪਣੇ ਸਮੇਂ ਨਾਲ, GDScript ਆਪਣੀ ਲਾਈਨ 'ਤੇ ਖੁੱਲ੍ਹੀ</target>
         <note>godot: img alt 8</note>
       </trans-unit>
-      <trans-unit id="47dbc08b0d9b">
-        <source>&lt;strong&gt;Godot 4.&lt;/strong&gt; GDScript works with any Godot 4; C# needs Godot's .NET build. Passenger finds it from &lt;code&gt;GODOT&lt;/code&gt;, the PATH or your applications, or where Settings | Languages and Frameworks | Godot names it, and is tested on Godot 4.7 and 4.8.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Godot 4।&lt;/strong&gt; GDScript ਕਿਸੇ ਵੀ Godot 4 ਨਾਲ ਕੰਮ ਕਰਦਾ ਹੈ; C# ਨੂੰ Godot ਦਾ .NET ਬਿਲਡ ਚਾਹੀਦਾ ਹੈ। Passenger ਉਸਨੂੰ &lt;code&gt;GODOT&lt;/code&gt;, PATH ਜਾਂ ਤੁਹਾਡੀਆਂ ਐਪਲੀਕੇਸ਼ਨਾਂ ਤੋਂ ਲੱਭਦਾ ਹੈ, ਜਾਂ ਜਿੱਥੇ ਸੈਟਿੰਗਾਂ | ਭਾਸ਼ਾਵਾਂ ਅਤੇ ਫ੍ਰੇਮਵਰਕ | Godot ਉਸਨੂੰ ਦੱਸਦੀਆਂ ਹਨ, ਅਤੇ Godot 4.7 ਅਤੇ 4.8 'ਤੇ ਟੈਸਟ ਕੀਤਾ ਗਿਆ ਹੈ।</target>
+      <trans-unit id="3f3d1c555c64">
+        <source>&lt;strong&gt;Godot 4.&lt;/strong&gt; GDScript works with any Godot 4; C# needs Godot's .NET build. Passenger finds it from &lt;code&gt;GODOT&lt;/code&gt;, the PATH or your applications, or where Settings | Languages and Frameworks | Godot names it, and is tested on Godot &lt;data value="godot.tested.0"&gt;&lt;/data&gt; and &lt;data value="godot.tested.1"&gt;&lt;/data&gt;.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Godot 4।&lt;/strong&gt; GDScript ਕਿਸੇ ਵੀ Godot 4 ਨਾਲ ਕੰਮ ਕਰਦਾ ਹੈ; C# ਨੂੰ Godot ਦਾ .NET ਬਿਲਡ ਚਾਹੀਦਾ ਹੈ। Passenger ਉਸਨੂੰ &lt;code&gt;GODOT&lt;/code&gt;, PATH ਜਾਂ ਤੁਹਾਡੀਆਂ ਐਪਲੀਕੇਸ਼ਨਾਂ ਤੋਂ ਲੱਭਦਾ ਹੈ, ਜਾਂ ਜਿੱਥੇ ਸੈਟਿੰਗਾਂ | ਭਾਸ਼ਾਵਾਂ ਅਤੇ ਫ੍ਰੇਮਵਰਕ | Godot ਉਸਨੂੰ ਦੱਸਦੀਆਂ ਹਨ, ਅਤੇ Godot &lt;data value="godot.tested.0"&gt;&lt;/data&gt; ਅਤੇ &lt;data value="godot.tested.1"&gt;&lt;/data&gt; 'ਤੇ ਟੈਸਟ ਕੀਤਾ ਗਿਆ ਹੈ।</target>
         <note>godot: li 1</note>
       </trans-unit>
       <trans-unit id="efba7e573cea">
@@ -4147,9 +4147,9 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Git&lt;/strong&gt;, X11 ਅਤੇ fontconfig ਲਾਇਬ੍ਰੇਰੀਆਂ, ਅਤੇ ਇੱਕ ਫੌਂਟ, ਜੋ ਜ਼ਿਆਦਾਤਰ ਡੈਸਕਟਾਪਾਂ ਕੋਲ ਪਹਿਲਾਂ ਹੀ ਹੁੰਦੇ ਹਨ। Passenger ਆਪਣੇ ਫੌਂਟ ਨਾਲ ਲਿਆਉਂਦਾ ਹੈ, ਵਿੰਡੋ ਲਈ Inter ਅਤੇ ਕੋਡ ਲਈ JetBrains Mono, ਅਤੇ ਜਿਹੜੇ ਅੱਖਰ ਉਹਨਾਂ ਵਿੱਚ ਨਹੀਂ (ਹੋਰ ਲਿਪੀਆਂ, ਬਹੁਤ ਸਾਰੇ ਚਿੰਨ੍ਹ, ਇਮੋਜੀ) ਉਹਨਾਂ ਨੂੰ fontconfig ਦੀ ਸੂਚੀ ਵਾਲੇ ਫੌਂਟਾਂ ਵਿੱਚ ਬਣਾਉਂਦਾ ਹੈ। Wayland ਡੈਸਕਟਾਪ 'ਤੇ Passenger, XWayland ਰਾਹੀਂ ਚੱਲਦਾ ਹੈ।</target>
         <note>linux: li 2</note>
       </trans-unit>
-      <trans-unit id="342c587535fb">
-        <source>&lt;strong&gt;Node.js&lt;/strong&gt;, or Bun for a folder that uses it, only for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML (22.22.2 or later for TypeScript, 22.15 or later for YAML). Your distribution's package may be older; Settings | Languages and Frameworks | Web can name the one to use.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Node.js&lt;/strong&gt;, ਜਾਂ ਉਸਨੂੰ ਵਰਤਣ ਵਾਲੇ ਫੋਲਡਰ ਲਈ Bun, ਸਿਰਫ਼ JavaScript, TypeScript, HTML, CSS, JSON, Dockerfile ਅਤੇ YAML ਲਈ (TypeScript ਲਈ 22.22.2 ਜਾਂ ਬਾਅਦ ਵਾਲਾ, YAML ਲਈ 22.15 ਜਾਂ ਬਾਅਦ ਵਾਲਾ)। ਤੁਹਾਡੀ ਡਿਸਟ੍ਰੀਬਿਊਸ਼ਨ ਦਾ ਪੈਕੇਜ ਪੁਰਾਣਾ ਹੋ ਸਕਦਾ ਹੈ; ਸੈਟਿੰਗਾਂ | ਭਾਸ਼ਾਵਾਂ ਅਤੇ ਫ੍ਰੇਮਵਰਕ | ਵੈੱਬ ਵਰਤਣ ਵਾਲਾ ਦੱਸ ਸਕਦੀਆਂ ਹਨ।</target>
+      <trans-unit id="54bd54e7efa5">
+        <source>&lt;strong&gt;Node.js&lt;/strong&gt;, or Bun for a folder that uses it, only for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML ( &lt;data value="node.least.typescript"&gt;&lt;/data&gt; or later for TypeScript, &lt;data value="node.least.yaml.0"&gt;&lt;/data&gt; or later for YAML). Your distribution's package may be older; Settings | Languages and Frameworks | Web can name the one to use.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Node.js&lt;/strong&gt;, ਜਾਂ ਉਸਨੂੰ ਵਰਤਣ ਵਾਲੇ ਫੋਲਡਰ ਲਈ Bun, ਸਿਰਫ਼ JavaScript, TypeScript, HTML, CSS, JSON, Dockerfile ਅਤੇ YAML ਲਈ (TypeScript ਲਈ &lt;data value="node.least.typescript"&gt;&lt;/data&gt; ਜਾਂ ਬਾਅਦ ਵਾਲਾ, YAML ਲਈ &lt;data value="node.least.yaml.0"&gt;&lt;/data&gt; ਜਾਂ ਬਾਅਦ ਵਾਲਾ)। ਤੁਹਾਡੀ ਡਿਸਟ੍ਰੀਬਿਊਸ਼ਨ ਦਾ ਪੈਕੇਜ ਪੁਰਾਣਾ ਹੋ ਸਕਦਾ ਹੈ; ਸੈਟਿੰਗਾਂ | ਭਾਸ਼ਾਵਾਂ ਅਤੇ ਫ੍ਰੇਮਵਰਕ | ਵੈੱਬ ਵਰਤਣ ਵਾਲਾ ਦੱਸ ਸਕਦੀਆਂ ਹਨ।</target>
         <note>linux: li 3</note>
       </trans-unit>
       <trans-unit id="21ee928a158c">

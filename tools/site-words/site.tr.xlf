@@ -1752,9 +1752,9 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Git&lt;/strong&gt;, sürüm denetimi için.</target>
         <note>index: li 2</note>
       </trans-unit>
-      <trans-unit id="63b3f6b584cb">
-        <source>&lt;strong&gt;Node.js&lt;/strong&gt;, or Bun for a folder that uses it, for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML: Node.js 22.22.2 or later for TypeScript, 22.15 or later for YAML. C#, XAML, GDScript and shaders do without them.</source>
-        <target state="translated" state-qualifier="leveraged-mt">JavaScript, TypeScript, HTML, CSS, JSON, Dockerfile’lar ve YAML için &lt;strong&gt;Node.js&lt;/strong&gt; ya da onu kullanan bir klasör için Bun: TypeScript için Node.js 22.22.2 veya sonrası, YAML için 22.15 veya sonrası. C#, XAML, GDScript ve gölgelendiriciler onlar olmadan çalışır.</target>
+      <trans-unit id="d12dccd97231">
+        <source>&lt;strong&gt;Node.js&lt;/strong&gt;, or Bun for a folder that uses it, for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML: Node.js &lt;data value="node.least.typescript"&gt;&lt;/data&gt; or later for TypeScript, &lt;data value="node.least.yaml.0"&gt;&lt;/data&gt; or later for YAML. C#, XAML, GDScript and shaders do without them.</source>
+        <target state="translated" state-qualifier="leveraged-mt">JavaScript, TypeScript, HTML, CSS, JSON, Dockerfile’lar ve YAML için &lt;strong&gt;Node.js&lt;/strong&gt; ya da onu kullanan bir klasör için Bun: TypeScript için Node.js &lt;data value="node.least.typescript"&gt;&lt;/data&gt; veya sonrası, YAML için &lt;data value="node.least.yaml.0"&gt;&lt;/data&gt; veya sonrası. C#, XAML, GDScript ve gölgelendiriciler onlar olmadan çalışır.</target>
         <note>index: li 3</note>
       </trans-unit>
       <trans-unit id="cc348cff5062">
@@ -3852,9 +3852,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger’da profili oluşturulan bir Godot oyunu: C# serasının Forecast yöntemi ve çağrıları GDScript bitkilerinin _process ve grow işlevlerinin üzerinde, her biri süresiyle, tek bir çağrı ağacında; GDScript satırında açık</target>
         <note>godot: img alt 8</note>
       </trans-unit>
-      <trans-unit id="47dbc08b0d9b">
-        <source>&lt;strong&gt;Godot 4.&lt;/strong&gt; GDScript works with any Godot 4; C# needs Godot's .NET build. Passenger finds it from &lt;code&gt;GODOT&lt;/code&gt;, the PATH or your applications, or where Settings | Languages and Frameworks | Godot names it, and is tested on Godot 4.7 and 4.8.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Godot 4.&lt;/strong&gt; GDScript her Godot 4 ile çalışır; C# için Godot’nun .NET derlemesi gerekir. Passenger onu &lt;code&gt;GODOT&lt;/code&gt;, PATH veya uygulamalarınızdan ya da Ayarlar | Diller ve Çerçeveler | Godot’nun adlandırdığı yerden bulur; Godot 4.7 ve 4.8’de test edilmiştir.</target>
+      <trans-unit id="3f3d1c555c64">
+        <source>&lt;strong&gt;Godot 4.&lt;/strong&gt; GDScript works with any Godot 4; C# needs Godot's .NET build. Passenger finds it from &lt;code&gt;GODOT&lt;/code&gt;, the PATH or your applications, or where Settings | Languages and Frameworks | Godot names it, and is tested on Godot &lt;data value="godot.tested.0"&gt;&lt;/data&gt; and &lt;data value="godot.tested.1"&gt;&lt;/data&gt;.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Godot 4.&lt;/strong&gt; GDScript her Godot 4 ile çalışır; C# için Godot’nun .NET derlemesi gerekir. Passenger onu &lt;code&gt;GODOT&lt;/code&gt;, PATH veya uygulamalarınızdan ya da Ayarlar | Diller ve Çerçeveler | Godot’nun adlandırdığı yerden bulur; Godot &lt;data value="godot.tested.0"&gt;&lt;/data&gt; ve &lt;data value="godot.tested.1"&gt;&lt;/data&gt;’de test edilmiştir.</target>
         <note>godot: li 1</note>
       </trans-unit>
       <trans-unit id="efba7e573cea">
@@ -4147,9 +4147,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Çoğu masaüstünde zaten bulunan &lt;strong&gt;Git&lt;/strong&gt;, X11 ve fontconfig kitaplıkları ve bir yazı tipi. Passenger kendi yazı yüzlerini taşır, pencere için Inter ve kod için JetBrains Mono; bunlarda eksik olan karakterleri (diğer yazı sistemleri, birçok sembol, emoji) fontconfig’in listelediği yazı tipleriyle çizer. Bir Wayland masaüstünde Passenger XWayland üzerinden çalışır.</target>
         <note>linux: li 2</note>
       </trans-unit>
-      <trans-unit id="342c587535fb">
-        <source>&lt;strong&gt;Node.js&lt;/strong&gt;, or Bun for a folder that uses it, only for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML (22.22.2 or later for TypeScript, 22.15 or later for YAML). Your distribution's package may be older; Settings | Languages and Frameworks | Web can name the one to use.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Yalnızca JavaScript, TypeScript, HTML, CSS, JSON, Dockerfile’lar ve YAML için &lt;strong&gt;Node.js&lt;/strong&gt; ya da onu kullanan bir klasör için Bun (TypeScript için 22.22.2 veya sonrası, YAML için 22.15 veya sonrası). Dağıtımınızın paketi daha eski olabilir; Ayarlar | Diller ve Çerçeveler | Web kullanılacak olanı adlandırabilir.</target>
+      <trans-unit id="54bd54e7efa5">
+        <source>&lt;strong&gt;Node.js&lt;/strong&gt;, or Bun for a folder that uses it, only for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML ( &lt;data value="node.least.typescript"&gt;&lt;/data&gt; or later for TypeScript, &lt;data value="node.least.yaml.0"&gt;&lt;/data&gt; or later for YAML). Your distribution's package may be older; Settings | Languages and Frameworks | Web can name the one to use.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yalnızca JavaScript, TypeScript, HTML, CSS, JSON, Dockerfile’lar ve YAML için &lt;strong&gt;Node.js&lt;/strong&gt; ya da onu kullanan bir klasör için Bun (TypeScript için &lt;data value="node.least.typescript"&gt;&lt;/data&gt; veya sonrası, YAML için &lt;data value="node.least.yaml.0"&gt;&lt;/data&gt; veya sonrası). Dağıtımınızın paketi daha eski olabilir; Ayarlar | Diller ve Çerçeveler | Web kullanılacak olanı adlandırabilir.</target>
         <note>linux: li 3</note>
       </trans-unit>
       <trans-unit id="21ee928a158c">

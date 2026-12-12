@@ -4,7 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { ENGLISH, ORIGIN, address } from "./languages.js";
-import { parsed, segments } from "./reading.js";
+import { parsed, segments, valued } from "./reading.js";
 import { SITE, said, unescape } from "./words.js";
 
 function picturedIn(language, name) {
@@ -66,7 +66,7 @@ export function translated(page, language, source, have) {
             }
             continue;
         }
-        edits.push([segment.start, segment.end, text]);
+        edits.push([segment.start, segment.end, segment.kind === "inner" ? valued(text, source.slice(segment.start, segment.end)) : text]);
     }
     for (const [key, changes] of json) {
         const [start, end] = key.split(":").map(Number);

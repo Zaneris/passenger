@@ -1752,9 +1752,9 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Git&lt;/strong&gt;, per il controllo della versione.</target>
         <note>index: li 2</note>
       </trans-unit>
-      <trans-unit id="63b3f6b584cb">
-        <source>&lt;strong&gt;Node.js&lt;/strong&gt;, or Bun for a folder that uses it, for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML: Node.js 22.22.2 or later for TypeScript, 22.15 or later for YAML. C#, XAML, GDScript and shaders do without them.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Node.js&lt;/strong&gt;, o Bun per una cartella che lo usa, per JavaScript, TypeScript, HTML, CSS, JSON, Dockerfile e YAML: Node.js 22.22.2 o successivo per TypeScript, 22.15 o successivo per YAML. C#, XAML, GDScript e gli shader ne fanno a meno.</target>
+      <trans-unit id="d12dccd97231">
+        <source>&lt;strong&gt;Node.js&lt;/strong&gt;, or Bun for a folder that uses it, for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML: Node.js &lt;data value="node.least.typescript"&gt;&lt;/data&gt; or later for TypeScript, &lt;data value="node.least.yaml.0"&gt;&lt;/data&gt; or later for YAML. C#, XAML, GDScript and shaders do without them.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Node.js&lt;/strong&gt;, o Bun per una cartella che lo usa, per JavaScript, TypeScript, HTML, CSS, JSON, Dockerfile e YAML: Node.js &lt;data value="node.least.typescript"&gt;&lt;/data&gt; o successivo per TypeScript, &lt;data value="node.least.yaml.0"&gt;&lt;/data&gt; o successivo per YAML. C#, XAML, GDScript e gli shader ne fanno a meno.</target>
         <note>index: li 3</note>
       </trans-unit>
       <trans-unit id="cc348cff5062">
@@ -3852,9 +3852,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Un gioco Godot profilato in Passenger: un unico albero delle chiamate con il metodo C# Forecast della serra e le sue chiamate sopra le funzioni GDScript _process e grow delle piante, ciascuna con il suo tempo, e il GDScript aperto alla sua riga</target>
         <note>godot: img alt 8</note>
       </trans-unit>
-      <trans-unit id="47dbc08b0d9b">
-        <source>&lt;strong&gt;Godot 4.&lt;/strong&gt; GDScript works with any Godot 4; C# needs Godot's .NET build. Passenger finds it from &lt;code&gt;GODOT&lt;/code&gt;, the PATH or your applications, or where Settings | Languages and Frameworks | Godot names it, and is tested on Godot 4.7 and 4.8.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Godot 4.&lt;/strong&gt; GDScript funziona con qualsiasi Godot 4; C# richiede la build .NET di Godot. Passenger la trova tramite &lt;code&gt;GODOT&lt;/code&gt;, il PATH o le applicazioni, o dove la indica Impostazioni | Linguaggi e framework | Godot, ed è testato con Godot 4.7 e 4.8.</target>
+      <trans-unit id="3f3d1c555c64">
+        <source>&lt;strong&gt;Godot 4.&lt;/strong&gt; GDScript works with any Godot 4; C# needs Godot's .NET build. Passenger finds it from &lt;code&gt;GODOT&lt;/code&gt;, the PATH or your applications, or where Settings | Languages and Frameworks | Godot names it, and is tested on Godot &lt;data value="godot.tested.0"&gt;&lt;/data&gt; and &lt;data value="godot.tested.1"&gt;&lt;/data&gt;.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Godot 4.&lt;/strong&gt; GDScript funziona con qualsiasi Godot 4; C# richiede la build .NET di Godot. Passenger la trova tramite &lt;code&gt;GODOT&lt;/code&gt;, il PATH o le applicazioni, o dove la indica Impostazioni | Linguaggi e framework | Godot, ed è testato con Godot &lt;data value="godot.tested.0"&gt;&lt;/data&gt; e &lt;data value="godot.tested.1"&gt;&lt;/data&gt;.</target>
         <note>godot: li 1</note>
       </trans-unit>
       <trans-unit id="efba7e573cea">
@@ -4147,9 +4147,9 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Git&lt;/strong&gt;, le librerie X11 e fontconfig, e un font, che la maggior parte dei desktop ha già. Passenger include i propri font, Inter per la finestra e JetBrains Mono per il codice, e disegna i caratteri che mancano loro (altre scritture, molti simboli, emoji) con i font elencati da fontconfig. Su un desktop Wayland, Passenger gira tramite XWayland.</target>
         <note>linux: li 2</note>
       </trans-unit>
-      <trans-unit id="342c587535fb">
-        <source>&lt;strong&gt;Node.js&lt;/strong&gt;, or Bun for a folder that uses it, only for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML (22.22.2 or later for TypeScript, 22.15 or later for YAML). Your distribution's package may be older; Settings | Languages and Frameworks | Web can name the one to use.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Node.js&lt;/strong&gt;, o Bun per una cartella che lo usa, solo per JavaScript, TypeScript, HTML, CSS, JSON, Dockerfile e YAML (22.22.2 o successivo per TypeScript, 22.15 o successivo per YAML). Il pacchetto della distribuzione potrebbe essere più vecchio; Impostazioni | Linguaggi e framework | Web può indicare quello da usare.</target>
+      <trans-unit id="54bd54e7efa5">
+        <source>&lt;strong&gt;Node.js&lt;/strong&gt;, or Bun for a folder that uses it, only for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML ( &lt;data value="node.least.typescript"&gt;&lt;/data&gt; or later for TypeScript, &lt;data value="node.least.yaml.0"&gt;&lt;/data&gt; or later for YAML). Your distribution's package may be older; Settings | Languages and Frameworks | Web can name the one to use.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Node.js&lt;/strong&gt;, o Bun per una cartella che lo usa, solo per JavaScript, TypeScript, HTML, CSS, JSON, Dockerfile e YAML (&lt;data value="node.least.typescript"&gt;&lt;/data&gt; o successivo per TypeScript, &lt;data value="node.least.yaml.0"&gt;&lt;/data&gt; o successivo per YAML). Il pacchetto della distribuzione potrebbe essere più vecchio; Impostazioni | Linguaggi e framework | Web può indicare quello da usare.</target>
         <note>linux: li 3</note>
       </trans-unit>
       <trans-unit id="21ee928a158c">

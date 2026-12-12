@@ -113,6 +113,8 @@
 
 
 
+
+
 <main class="wrap page" id="main">
     <h1>Linux’ta Passenger</h1>
     <p>Passenger’ın Linux derlemeleri Windows ve macOS derlemeleriyle aynı koddan gelir ve her CI çalıştırması onları Ubuntu’da test eder, ardından arşivi orada yükler, onunla bir programda hata ayıklar ve kaldırır. Henüz daha az kişi onları kullanıyor, bu nedenle lütfen ters giden her şeyi <a href="https://github.com/Zaneris/passenger/issues">bildirin</a>.</p>
@@ -123,7 +125,7 @@
     <ul>
         <li><strong>Açtığınız projeler için bir .NET SDK, .NET 8 veya sonrası</strong>; Microsoft’un Linux paketlerinden veya yükleme betiğinden, PATH’inizde <code>dotnet</code> ile (ya da klasörünü adlandıran <code>DOTNET_ROOT</code> ile). Passenger projelerinizi onunla derler ve çalıştırır; yoksa eksik olanı adıyla söyler. Kendi dil sunucusu, proje konağı ve hata ayıklayıcısı taşıdığı .NET üzerinde çalışır.</li>
         <li>Çoğu masaüstünde zaten bulunan <strong>Git</strong>, X11 ve fontconfig kitaplıkları ve bir yazı tipi. Passenger kendi yazı yüzlerini taşır, pencere için Inter ve kod için JetBrains Mono; bunlarda eksik olan karakterleri (diğer yazı sistemleri, birçok sembol, emoji) fontconfig’in listelediği yazı tipleriyle çizer. Bir Wayland masaüstünde Passenger XWayland üzerinden çalışır.</li>
-        <li>Yalnızca JavaScript, TypeScript, HTML, CSS, JSON, Dockerfile’lar ve YAML için <strong>Node.js</strong> ya da onu kullanan bir klasör için Bun (TypeScript için 22.22.2 veya sonrası, YAML için 22.15 veya sonrası). Dağıtımınızın paketi daha eski olabilir; Ayarlar | Diller ve Çerçeveler | Web kullanılacak olanı adlandırabilir.</li>
+        <li>Yalnızca JavaScript, TypeScript, HTML, CSS, JSON, Dockerfile’lar ve YAML için <strong>Node.js</strong> ya da onu kullanan bir klasör için Bun (TypeScript için <data value="node.least.typescript">22.22.2</data> veya sonrası, YAML için <data value="node.least.yaml.0">22.15.0</data> veya sonrası). Dağıtımınızın paketi daha eski olabilir; Ayarlar | Diller ve Çerçeveler | Web kullanılacak olanı adlandırabilir.</li>
         <li>Yalnızca HTML önizlemesi için <strong>WebKitGTK 4.1</strong>; önizleme, eksik olduğu yerde bunu söyler.</li>
         <li><strong>Android uygulamaları için bir x64 makine</strong>; .NET onları x64 Linux’ta derler ama Arm64’te derlemez; Passenger siz onayladığınızda Android SDK’yı ve bir JDK’yı yükler.</li>
     </ul>

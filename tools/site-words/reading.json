@@ -2,7 +2,7 @@
  "//": "How a page's words are read, by tools/site-words.py for the units and by the site's build (site-src) for each language's page: which elements hold words read whole, which never hold words to translate, which attributes are said, the names said as written in every language, how many characters of a heading a no-break space between two words may join (joined; a wide character, Chinese's or Japanese's, counts two), a longer run's written as plain spaces by the build so it wraps on a phone's screen, and what the build writes into a page for each language, read again from no page.",
  "void": ["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"],
  "raw": ["script", "style"],
- "inline": ["a", "abbr", "b", "br", "cite", "code", "em", "i", "img", "kbd", "mark", "q", "s", "small", "span", "strong",
+ "inline": ["a", "abbr", "b", "br", "cite", "code", "data", "em", "i", "img", "kbd", "mark", "q", "s", "small", "span", "strong",
             "sub", "sup", "time", "u", "wbr", "svg", "path"],
  "holders": ["title", "h1", "h2", "h3", "h4", "h5", "h6", "p", "li", "dt", "dd", "td", "th", "figcaption", "summary",
              "caption", "label", "button", "a", "span", "small", "strong", "em", "b", "i"],

@@ -116,6 +116,18 @@ function collapsed(text) {
     return text.replace(/\s+/g, " ").trim();
 }
 
+// A supported program's version stands in a data element (Version.svelte), the page's own in every language: a text's
+// words are read without it, and the build writes it in again from the English page.
+export function valueless(text) {
+    return text.replace(/(<data value="[^"]*">)[^<]*(<\/data>)/g, "$1$2");
+}
+
+// A translation's data elements filled with what its English's hold.
+export function valued(text, english) {
+    const values = new Map([...english.matchAll(/<data value="([^"]*)">([^<]*)<\/data>/g)].map(match => [match[1], match[2]]));
+    return text.replace(/<data value="([^"]*)"><\/data>/g, (whole, key) => values.has(key) ? `<data value="${key}">${values.get(key)}</data>` : whole);
+}
+
 // The JSON-LD strings a person reads: its description and its features.
 function* jsonStrings(data) {
     if (typeof data.description === "string") {
@@ -173,7 +185,7 @@ export function segments(page, source, root) {
             if ("lang" in element.attributes || named(text)) {
                 return;
             }
-            found.push({ kind: "inner", english: text, start: element.openEnd, end: element.closeStart, place: placed(element.tag), element });
+            found.push({ kind: "inner", english: valueless(text), start: element.openEnd, end: element.closeStart, place: placed(element.tag), element });
             return;
         }
         for (const child of element.children) {

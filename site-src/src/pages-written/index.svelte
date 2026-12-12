@@ -75,6 +75,7 @@
     import Asks from "../components/Asks.svelte";
     import Card from "../components/Card.svelte";
     import Shot from "../components/Shot.svelte";
+    import Version from "../components/Version.svelte";
 </script>
 
 <main id="main">
@@ -937,7 +938,8 @@
                     <li><strong>Git</strong>, for version control.</li>
                     <li><strong>Node.js</strong>, or Bun
                         for a folder that uses it, for JavaScript, TypeScript, HTML,
-                        CSS, JSON, Dockerfiles and YAML: Node.js 22.22.2 or later for TypeScript, 22.15 or later for YAML.
+                        CSS, JSON, Dockerfiles and YAML: Node.js <Version of="node.least.typescript" /> or later for TypeScript,
+                        <Version of="node.least.yaml.0" /> or later for YAML.
                         C#, XAML, GDScript and shaders do without them.</li>
                     <li><strong>Chrome, Edge or another Chromium browser</strong>, for debugging Blazor's WebAssembly.</li>
                     <li><strong>For mobile apps</strong>, .NET's workload for each platform, with the Android SDK and a JDK
