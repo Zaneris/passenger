@@ -1056,6 +1056,14 @@
     <value>Choose a commit to see its files and message</value>
     <comment>The Git window's place for a commit's changed files and message while no commit is chosen.</comment>
   </data>
+  <data name="GraphLineGoesOn" xml:space="preserve">
+    <value>Goes on to {commit} below; click to go there</value>
+    <comment>The tip of an arrow in the Git log's graph where a line too long to follow is cut short, leading down to a parent commit far below. {commit} is its short hash and subject.</comment>
+  </data>
+  <data name="GraphLineComesFrom" xml:space="preserve">
+    <value>Comes from {commit} above; click to go there</value>
+    <comment>The tip of an arrow in the Git log's graph where a line cut short begins again over its parent, coming from a child commit far above. {commit} is its short hash and subject.</comment>
+  </data>
   <data name="NoCommitChangedLines" xml:space="preserve">
     <value>No commit changed these lines of {file}</value>
     <comment>The history of chosen lines' words while no commit changed them.</comment>

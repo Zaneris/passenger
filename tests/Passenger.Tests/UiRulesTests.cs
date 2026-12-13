@@ -1688,7 +1688,11 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         try
         {
             Assert.True(window.Perform(AppActions.ShowGit), "Git did not show");
-            Ui.WaitFor(() => window.DockHost.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text?.EndsWith("v1.0", StringComparison.Ordinal) == true && t.IsEffectivelyVisible), "the Git log's v1.0 tag");
+            Ui.WaitFor(
+                () => window.GitLog.GetVisualDescendants()
+                    .OfType<Border>()
+                    .Any(b => b.IsEffectivelyVisible && b.Classes.Contains(StyleClasses.Tag) && Tags.WordsOf(b).Text == "+2"),
+                "the Git log's badge for the other branch and the v1.0 tag");
             UnderEachLook(window, () =>
             {
                 Radii(window, "the window with the Git log");
