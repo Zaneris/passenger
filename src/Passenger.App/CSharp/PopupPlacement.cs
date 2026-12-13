@@ -272,10 +272,12 @@ internal sealed class PopupPlacement
         return new Rect(0, from, whole.Width, Math.Clamp(top.Y + editor.Bounds.Height, from, whole.Height) - from);
     }
 
-    /// <summary>The size a popup takes as it is now held, measured again.</summary>
+    /// <summary>The size a popup takes as it is now held, laid out again, which every placement reads: a popup on the
+    /// layer measured alone keeps the size it was last laid out at where only a part of it changed (a list's rows, a
+    /// card's words held to another height), and one placed by that size is laid out at another, so placed again
+    /// without end.</summary>
     private static Size Measured(Control popup)
     {
-        // A list shown again measures as its last rows did until a layout pass measures the rows it shows now.
         if (popup.IsAttachedToVisualTree())
         {
             popup.UpdateLayout();
@@ -345,14 +347,8 @@ internal sealed class PopupPlacement
     {
         card.Within(double.PositiveInfinity);
         card.WithinHeight(double.PositiveInfinity);
-        card.Measure(Size.Infinity);
-        double width = card.DesiredSize.Width;
-        // A popup just shown has no bounds until the next layout: its measure says how big it will be.
-        if (beside.Bounds.Width == 0)
-        {
-            beside.Measure(Size.Infinity);
-        }
-        Size popup = beside.Bounds.Width > 0 ? beside.Bounds.Size : beside.DesiredSize;
+        double width = Measured(card).Width;
+        Size popup = beside.Bounds.Width > 0 ? beside.Bounds.Size : Measured(beside);
         Rect room = HeldIn(Editor, layer).Deflate(Edge);
         // A popup placed past the editor stands on the window's overflow, the card on the layer.
         Point stands = new(Canvas.GetLeft(beside), Canvas.GetTop(beside));
@@ -398,11 +394,10 @@ internal sealed class PopupPlacement
     /// parts then scrolling in it.</summary>
     private static void Lowered(InfoCard card, double room)
     {
-        card.Measure(Size.Infinity);
-        if (card.DesiredSize.Height > room)
+        if (Measured(card).Height > room)
         {
             card.WithinHeight(room);
-            card.Measure(Size.Infinity);
+            Measured(card);
         }
     }
 
