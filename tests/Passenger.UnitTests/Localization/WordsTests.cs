@@ -302,6 +302,7 @@ public class WordsTests
             ("three names, in French", three.In(canada), "Api, Web et Worker"),
             ("a choice of two, in Punjabi", Plural.Either(Words.Names(["Api", "Web"])).In(punjabi), "Api ਜਾਂ Web"),
             ("three names, in Japanese", three.In(japanese), "Api、Web、Worker"),
+            ("a choice of three, in Japanese, a space between its or and a Latin name", Plural.Either(Words.Names(["Float", "Cube", "Any"])).In(japanese), "Float、Cube、または Any"),
             ("three names, in Turkish", three.In(turkish), "Api, Web ve Worker"),
             ("a while of minutes, in English", Durations.Words(TimeSpan.FromSeconds(90)).English, "1.5 minutes"),
             ("a while of minutes, French's one", Durations.Words(TimeSpan.FromSeconds(90)).In(canada), $"{Grouped(1.5)} minute"),
