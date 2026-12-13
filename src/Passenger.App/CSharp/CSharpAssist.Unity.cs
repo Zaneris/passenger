@@ -15,8 +15,10 @@ using Passenger.Workspace;
 namespace Passenger.App.CSharp;
 
 /// <summary>A Unity project's C# symbols as its text-serialized assets name them: a script's class by its .meta's guid
-/// (each object running it), a field each such object stores under its name (and each prefab instance's change of it), and
-/// a method each UnityEvent call on such an object names (<see cref="UnityAssets"/>). Find Usages lists those places beside
+/// (each object running it), a field each object of its script, or of a script deriving from its class, stores under its
+/// name, nested under the fields holding it where its class is <c>[Serializable]</c> data (and each prefab instance's change
+/// of it), and a method each UnityEvent call on such an object names, a prefab instance's change of a call's method too, and
+/// each event of an animation clip such an object plays (<see cref="UnityAssets"/>). Find Usages lists those places beside
 /// the code's, and a rename of a field or method follows into them in the one command of Undo the code's rename is; a
 /// field may keep its stored values under its old name instead (<c>[FormerlySerializedAs]</c>).</summary>
 internal sealed partial class CSharpAssist
@@ -28,15 +30,16 @@ internal sealed partial class CSharpAssist
         Method,
     }
 
-    /// <summary>A symbol a Unity project's assets name: the assets read, its script's guid and class's full name, what it
-    /// is and its name as the assets write it (an auto-property's backing field's).</summary>
-    internal sealed record UnityNamed(UnityAssets Assets, string Guid, string TypeName, UnityKind Kind, string Name);
+    /// <summary>A symbol a Unity project's assets name: the assets read, what it is, its name as the assets write it (an
+    /// auto-property's backing field's) and the scripts that may store or call it (its own class's alone for a script).</summary>
+    internal sealed record UnityNamed(UnityAssets Assets, UnityKind Kind, string Name, IReadOnlyList<UnityScript> Scripts);
 
     /// <summary>Whether a C# file is a script of the folder's Unity project, whose symbols its assets may name.</summary>
     internal bool InUnityProject(OpenDocument document) => document.Language == Languages.Language.CSharp && context.UnityOf(document.Path) is not null;
 
-    /// <summary>What a symbol the server named is to a Unity project's assets; null for one of no script's class, or of a
-    /// class whose file is not named after it (which Unity runs as no script).</summary>
+    /// <summary>What a symbol the server named is to a Unity project's assets: a script's class (one whose file is named
+    /// after it), or a field or method with the scripts that may store or call it, as the extension reads the solution's
+    /// types (<see cref="Handlers.UnityStored"/>), else its own class's script alone; null for anything else.</summary>
     internal async Task<UnityNamed?> UnityNamedAsync(NamedSymbol? named)
     {
         if (named is not { Id: { Length: > 2 } id, Path: { } declared } || context.UnityOf(PathNames.Canonical(declared)) is not ({ } index, { } folder))
@@ -51,29 +54,57 @@ internal sealed partial class CSharpAssist
         {
             return null;
         }
-        string script = Path.Combine(Path.GetDirectoryName(PathNames.Canonical(declared)) ?? string.Empty, simple + ".cs");
         UnityAssets assets = await index.AssetsAsync(folder);
-        if (assets.GuidOf(script) is not { } guid)
+        string? own = assets.GuidOf(Path.Combine(Path.GetDirectoryName(PathNames.Canonical(declared)) ?? string.Empty, simple + ".cs"));
+        string name = member[(member.LastIndexOf('.') + 1)..];
+        (UnityKind Kind, string Name)? read = id[0] switch
+        {
+            'T' => (UnityKind.Script, simple),
+            'F' => (UnityKind.Field, name),
+            'P' => (UnityKind.Field, $"<{name}>k__BackingField"),
+            'M' when name is not ".ctor" and not ".cctor" => (UnityKind.Method, name),
+            _ => null,
+        };
+        if (read is not { } what || what.Kind == UnityKind.Script && own is null)
         {
             return null;
         }
-        string name = member[(member.LastIndexOf('.') + 1)..];
-        return id[0] switch
+        if (what.Kind == UnityKind.Script)
         {
-            'T' => new UnityNamed(assets, guid, fullType, UnityKind.Script, simple),
-            'F' => new UnityNamed(assets, guid, fullType, UnityKind.Field, name),
-            'P' => new UnityNamed(assets, guid, fullType, UnityKind.Field, $"<{name}>k__BackingField"),
-            'M' when name is not ".ctor" and not ".cctor" => new UnityNamed(assets, guid, fullType, UnityKind.Method, name),
-            _ => null,
-        };
+            return new UnityNamed(assets, what.Kind, what.Name, [new UnityScript(own!, fullType, what.Name)]);
+        }
+        IReadOnlyList<UnityScript> scripts = await UnityScriptsAsync(assets, declared, id) ?? (own is null ? [] : [new UnityScript(own, fullType, what.Name)]);
+        return scripts.Count == 0 ? null : new UnityNamed(assets, what.Kind, what.Name, scripts);
+    }
+
+    /// <summary>The scripts whose objects may store or call a member, as the extension reads the solution's types: each type
+    /// it names whose file is named after it and has a .meta's guid; null where the server can't say.</summary>
+    private async Task<IReadOnlyList<UnityScript>?> UnityScriptsAsync(UnityAssets assets, string declared, string id)
+    {
+        if (context.CSharp?.Session is not { } roslyn)
+        {
+            return null;
+        }
+        UnityStoredFound found;
+        try
+        {
+            found = await roslyn.ExtensionAsync<UnityStoredFound>(Handlers.UnityStored, new UnityStoredAsked(declared, id), CancellationToken.None);
+        }
+        catch (LanguageServerFailed)
+        {
+            return null;
+        }
+        return [.. found.Stores.Select(store => (Store: store, Guid: store.Files.Select(PathNames.Canonical)
+                .FirstOrDefault(f => Path.GetFileNameWithoutExtension(f) == store.Name) is { } script ? assets.GuidOf(script) : null))
+            .Where(s => s.Guid is not null).Select(s => new UnityScript(s.Guid!, s.Store.Type, s.Store.Path)).Distinct()];
     }
 
     /// <summary>Where the assets name a symbol (<see cref="UnityNamed"/>), off the window's thread.</summary>
     internal static IReadOnlyList<UnityUse> UnityUses(UnityNamed named) => named.Kind switch
     {
-        UnityKind.Script => [.. named.Assets.ScriptUses(named.Guid)],
-        UnityKind.Field => [.. named.Assets.FieldUses(named.Guid, named.Name)],
-        _ => [.. named.Assets.MethodUses(named.Guid, named.TypeName, named.Name)],
+        UnityKind.Script => [.. named.Assets.ScriptUses(named.Scripts[0].Guid)],
+        UnityKind.Field => [.. named.Assets.FieldUses(named.Scripts)],
+        _ => [.. named.Assets.MethodUses(named.Scripts, named.Name)],
     };
 
     /// <summary>Where the assets name the C# symbol at an offset, as places for the Find window; none for a symbol they never

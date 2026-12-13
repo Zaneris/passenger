@@ -11,7 +11,8 @@ namespace Passenger.App.Unity;
 /// files, under its own folders (<see cref="UnityProject.OwnFolders"/>, never Library), found by one walk of them the first
 /// time the project is asked about (<see cref="FolderWalk"/>), then followed through the folder's watcher: a file written is
 /// read again, one come or gone put in or taken out, the folders walked again only when changes were lost. An open file is
-/// read as the editor has it. Asked on the UI thread; every read is made off it.</summary>
+/// read as the editor has it. Its fetched packages' scripts are known by their guids alone, their .meta files under
+/// Library/PackageCache read once, again as Unity resolves the packages anew. Asked on the UI thread; every read is made off it.</summary>
 public sealed class UnityAssetIndex
 {
     private readonly Dictionary<string, Project> projects = new(PathNames.Comparer);
@@ -44,10 +45,12 @@ public sealed class UnityAssetIndex
             .Concat(Settings(project.Folder).Where(File.Exists)).ToHashSet(PathNames.Comparer));
         HashSet<string> paths = await project.Walking;
         project.Paths ??= paths;
+        project.Packaging ??= BackgroundWork.Run(() => Packaged(project.Folder));
+        IReadOnlyDictionary<string, string> packaged = await project.Packaging;
         await ReadInTurn.CameAsync(project.Come, Read, project.Paths, project.Dirty);
         OpenTexts texts = Texts();
         List<(string Path, TextSnapshot? Open)> unread = Unread(project, texts);
-        if (unread.Count == 0 && project.Gone.Count == 0 && project.Assets is { } kept)
+        if (unread.Count == 0 && project.Gone.Count == 0 && project.Assets is { } kept && kept.Packaged == packaged)
         {
             return kept;
         }
@@ -66,7 +69,26 @@ public sealed class UnityAssetIndex
             project.Take(gone, null, null, null, null);
         }
         project.Gone.Clear();
-        return project.Assets = new UnityAssets(project.Folder, project.Files, project.Guids, project.PathsByGuid, project.Raw);
+        return project.Assets = new UnityAssets(project.Folder, project.Files, project.Guids, project.PathsByGuid, project.Raw, packaged);
+    }
+
+    /// <summary>The scripts of a project's fetched packages by the guids their .meta files give them.</summary>
+    private static IReadOnlyDictionary<string, string> Packaged(string folder)
+    {
+        Dictionary<string, string> scripts = new(StringComparer.OrdinalIgnoreCase);
+        string cache = Path.Combine(folder, UnityProject.PackageCache);
+        if (!Directory.Exists(cache))
+        {
+            return scripts;
+        }
+        foreach (string meta in FolderWalk.Files(cache, built: true).Where(p => p.EndsWith(".cs.meta", StringComparison.OrdinalIgnoreCase)))
+        {
+            if (EditorArea.ReadText(meta) is { } text && UnityAssetFile.GuidOf(text) is { } guid)
+            {
+                scripts.TryAdd(guid, meta[..^".meta".Length]);
+            }
+        }
+        return scripts;
     }
 
     /// <summary>The files of a project to read again (<see cref="ReadInTurn.Unread"/>), it primed from then on.</summary>
@@ -135,6 +157,11 @@ public sealed class UnityAssetIndex
         bool settings = false;
         foreach (string path in paths)
         {
+            foreach (Project project in projects.Values.Where(p => PathNames.Same(path, UnityManifest.LockIn(p.Folder))))
+            {
+                project.Packaging = null;
+                changed = true;
+            }
             foreach (Project project in projects.Values.Where(p => p.Paths?.Contains(path) == true))
             {
                 project.Dirty.Add(path);
@@ -203,6 +230,10 @@ public sealed class UnityAssetIndex
     private sealed class Project(string folder)
     {
         public string Folder => folder;
+
+        /// <summary>The read of its fetched packages' scripts' guids, begun the first time it is asked about and again once
+        /// Unity resolved its packages anew.</summary>
+        public Task<IReadOnlyDictionary<string, string>>? Packaging { get; set; }
 
         /// <summary>The walk of its own folders, begun the first time it is asked about.</summary>
         public Task<HashSet<string>>? Walking { get; set; }

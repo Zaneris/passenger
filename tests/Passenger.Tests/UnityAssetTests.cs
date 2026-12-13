@@ -15,7 +15,9 @@ namespace Passenger.Tests;
 /// needed), its engine stood in for by the few classes its scripts name: Find Usages of a script lists each object running
 /// it by its .meta's guid, Go to Declaration from a scene's reference opens the script, a stored field's rename keeps its
 /// values under the old name with [FormerlySerializedAs] or, asked, writes the scene and prefab anew, a method a UnityEvent
-/// calls renamed follows into its calls, each one step of Undo, and Structure shows a scene's GameObjects and components.</summary>
+/// calls renamed follows into its calls, each one step of Undo, and Structure shows a scene's GameObjects and components;
+/// a base class's field found on a derived script's objects, a nested field's key reached and renamed, an animation event's
+/// and a prefab instance's change of a call followed, a fetched package's script opened read-only, and a scene coloured.</summary>
 public sealed class UnityAssetTests(UnityAssetTests.Project project) : IClassFixture<UnityAssetTests.Project>
 {
     private const string MoverGuid = "17d3ec1c2fd9541fba4eb0331ef754dd";
@@ -81,7 +83,136 @@ public sealed class UnityAssetTests(UnityAssetTests.Project project) : IClassFix
 
         """;
 
+    private const string HeroGuid = "a1b2c3d4e5f60718293a4b5c6d7e8f90";
+    private const string RunGuid = "0f1e2d3c4b5a69788796a5b4c3d2e1f0";
+    private const string ControllerGuid = "11112222333344445555666677778888";
+    private const string ButtonGuid = "4e29b1a8efbd4b44bb3f3716e73f07ff";
+
+    /// <summary>A base class of scripts, a [Serializable] class of data, and a script deriving from the first holding the second.</summary>
+    private const string Actor = """
+        using UnityEngine;
+
+        public class Actor : MonoBehaviour
+        {
+            public int health = 5;
+
+            public void Die()
+            {
+            }
+        }
+
+        """;
+
+    private const string Stats = """
+        [System.Serializable]
+        public class Stats
+        {
+            public int hp = 10;
+        }
+
+        """;
+
+    private const string Hero = """
+        public class Hero : Actor
+        {
+            public Stats stats;
+        }
+
+        """;
+
+    /// <summary>A fetched package's script, as Unity keeps it under Library/PackageCache.</summary>
+    private const string Button = """
+        namespace UnityEngine.UI
+        {
+            public class Button : UnityEngine.MonoBehaviour
+            {
+            }
+        }
+
+        """;
+
     private const string Head = "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n";
+
+    /// <summary>A Hero storing its base class's field and a Stats, its UnityEvent calling Die, its Animator playing Run, a
+    /// button of a fetched package, and an Enemy prefab's instance changing a call's method and its target.</summary>
+    private const string Arena = Head + $$"""
+        --- !u!1 &100
+        GameObject:
+          m_Component:
+          - component: {fileID: 101}
+          - component: {fileID: 102}
+          - component: {fileID: 103}
+          - component: {fileID: 104}
+          m_Name: Hero
+          m_TagString: Untagged
+        --- !u!4 &101
+        Transform:
+          m_GameObject: {fileID: 100}
+          m_Children: []
+          m_Father: {fileID: 0}
+        --- !u!114 &102
+        MonoBehaviour:
+          m_GameObject: {fileID: 100}
+          m_Script: {fileID: 11500000, guid: {{HeroGuid}}, type: 3}
+          m_Name:
+          m_EditorClassIdentifier: Assembly-CSharp::Hero
+          health: 5
+          stats:
+            hp: 10
+          onFell:
+            m_PersistentCalls:
+              m_Calls:
+              - m_Target: {fileID: 102}
+                m_TargetAssemblyTypeName: Hero, Assembly-CSharp
+                m_MethodName: Die
+        --- !u!95 &103
+        Animator:
+          m_GameObject: {fileID: 100}
+          m_Controller: {fileID: 9100000, guid: {{ControllerGuid}}, type: 2}
+        --- !u!114 &104
+        MonoBehaviour:
+          m_GameObject: {fileID: 100}
+          m_Script: {fileID: 11500000, guid: {{ButtonGuid}}, type: 3}
+          m_Name:
+          m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
+        --- !u!1001 &200
+        PrefabInstance:
+          m_Modification:
+            m_TransformParent: {fileID: 0}
+            m_Modifications:
+            - target: {fileID: 2847316308664064229, guid: {{EnemyGuid}}, type: 3}
+              propertyPath: onLanded.m_PersistentCalls.m_Calls.Array.data[0].m_MethodName
+              value: Jump
+              objectReference: {fileID: 0}
+            - target: {fileID: 2847316308664064229, guid: {{EnemyGuid}}, type: 3}
+              propertyPath: onLanded.m_PersistentCalls.m_Calls.Array.data[0].m_Target
+              value:
+              objectReference: {fileID: 2847316308664064229, guid: {{EnemyGuid}}, type: 3}
+          m_SourcePrefab: {fileID: 100100000, guid: {{EnemyGuid}}, type: 3}
+
+        """;
+
+    private const string Run = Head + """
+        --- !u!74 &7400000
+        AnimationClip:
+          m_Name: Run
+          m_Events:
+          - time: 0.5
+            functionName: Die
+            data:
+
+        """;
+
+    private const string Controller = Head + $$"""
+        --- !u!91 &9100000
+        AnimatorController:
+          m_Name: Hero
+        --- !u!1102 &110200000
+        AnimatorState:
+          m_Name: Run
+          m_Motion: {fileID: 7400000, guid: {{RunGuid}}, type: 2}
+
+        """;
 
     private const string Scene = Head + """
         --- !u!1 &22739350
@@ -189,6 +320,20 @@ public sealed class UnityAssetTests(UnityAssetTests.Project project) : IClassFix
             TestFolders.Write(Folder, "Assets/Scenes/Main.unity.meta", "fileFormatVersion: 2\nguid: 12625db4b32ea420ca800c3cb197e3da\nDefaultImporter:\n  externalObjects: {}\n");
             TestFolders.Write(Folder, "Assets/Prefabs/Enemy.prefab", Prefab);
             TestFolders.Write(Folder, "Assets/Prefabs/Enemy.prefab.meta", $"fileFormatVersion: 2\nguid: {EnemyGuid}\nPrefabImporter:\n  externalObjects: {{}}\n");
+            TestFolders.Write(Folder, "Assets/Scripts/Actor.cs", Actor);
+            TestFolders.Write(Folder, "Assets/Scripts/Actor.cs.meta", "fileFormatVersion: 2\nguid: 9a8b7c6d5e4f30211203f4e5d6c7b8a9");
+            TestFolders.Write(Folder, "Assets/Scripts/Stats.cs", Stats);
+            TestFolders.Write(Folder, "Assets/Scripts/Stats.cs.meta", "fileFormatVersion: 2\nguid: 5f4e3d2c1b0a99887766554433221100");
+            TestFolders.Write(Folder, "Assets/Scripts/Hero.cs", Hero);
+            TestFolders.Write(Folder, "Assets/Scripts/Hero.cs.meta", $"fileFormatVersion: 2\nguid: {HeroGuid}");
+            TestFolders.Write(Folder, "Assets/Scenes/Arena.unity", Arena);
+            TestFolders.Write(Folder, "Assets/Scenes/Arena.unity.meta", "fileFormatVersion: 2\nguid: 77776666555544443333222211110000\n");
+            TestFolders.Write(Folder, "Assets/Animations/Run.anim", Run);
+            TestFolders.Write(Folder, "Assets/Animations/Run.anim.meta", $"fileFormatVersion: 2\nguid: {RunGuid}\n");
+            TestFolders.Write(Folder, "Assets/Animations/Hero.controller", Controller);
+            TestFolders.Write(Folder, "Assets/Animations/Hero.controller.meta", $"fileFormatVersion: 2\nguid: {ControllerGuid}\n");
+            TestFolders.Write(Folder, "Library/PackageCache/com.unity.ugui@1.0.0/Runtime/UI/Core/Button.cs", Button);
+            TestFolders.Write(Folder, "Library/PackageCache/com.unity.ugui@1.0.0/Runtime/UI/Core/Button.cs.meta", $"fileFormatVersion: 2\nguid: {ButtonGuid}");
         }
     }
 
@@ -197,6 +342,10 @@ public sealed class UnityAssetTests(UnityAssetTests.Project project) : IClassFix
     private string PrefabPath => project.PathOf("Assets/Prefabs/Enemy.prefab");
 
     private string MoverPath => project.PathOf("Assets/Scripts/Mover.cs");
+
+    private string ArenaPath => project.PathOf("Assets/Scenes/Arena.unity");
+
+    private string RunPath => project.PathOf("Assets/Animations/Run.anim");
 
     [AvaloniaFact]
     public void A_Unity_projects_scenes_and_prefabs_are_read_as_Unity_reads_them()
@@ -212,6 +361,11 @@ public sealed class UnityAssetTests(UnityAssetTests.Project project) : IClassFix
             Flow.Step("A stored fields rename asked to writes the scene and prefab anew in one step of Undo", () => A_stored_fields_rename_asked_to_writes_the_scene_and_prefab_anew_in_one_step_of_Undo(window));
             Flow.Step("A method a UnityEvent calls renamed follows into the call", () => A_method_a_UnityEvent_calls_renamed_follows_into_the_call(window));
             Flow.Step("A tag the project lacks is marked and the projects tags are offered", () => A_tag_the_project_lacks_is_marked_and_the_projects_tags_are_offered(window));
+            Flow.Step("A field a base class declares is found on the objects of a script deriving from it", () => A_field_a_base_class_declares_is_found_on_the_objects_of_a_script_deriving_from_it(window));
+            Flow.Step("A nested fields key leads to its field and its rename follows into the key", () => A_nested_fields_key_leads_to_its_field_and_its_rename_follows_into_the_key(window));
+            Flow.Step("A method an animation event calls renamed follows into the clip and Go to Declaration leads back", () => A_method_an_animation_event_calls_renamed_follows_into_the_clip_and_Go_to_Declaration_leads_back(window));
+            Flow.Step("Go to Declaration from a fetched packages script opens its source read only", () => Go_to_Declaration_from_a_fetched_packages_script_opens_its_source_read_only(window));
+            Flow.Step("A scene is coloured as Unity writes it with no language server", () => A_scene_is_coloured_as_Unity_writes_it_with_no_language_server(window));
         }
         finally
         {
@@ -330,12 +484,14 @@ public sealed class UnityAssetTests(UnityAssetTests.Project project) : IClassFix
         Ui.Settle();
         Assert.True(File.ReadAllText(ScenePath) == Scene.Replace("m_MethodName: Jump", "m_MethodName: Leap", StringComparison.Ordinal),
             $"The UnityEvent's call did not follow its method's rename: {File.ReadAllText(ScenePath)}");
+        Assert.True(File.ReadAllText(ArenaPath) == Arena.Replace("value: Jump", "value: Leap", StringComparison.Ordinal),
+            $"A prefab instance's change of a call's method did not follow its rename: {File.ReadAllText(ArenaPath)}");
         Ui.Run(window, AppActions.FocusExplorer);
         Ui.Run(window, EditorActions.Undo);
         Ui.Settle();
         Ui.Run(window, AppActions.SaveAll);
         Ui.Settle();
-        Assert.True(File.ReadAllText(ScenePath) == Scene, "Undo did not take the call's rename back with the method's");
+        Assert.True(File.ReadAllText(ScenePath) == Scene && File.ReadAllText(ArenaPath) == Arena, "Undo did not take the calls' rename back with the method's");
     }
 
     private void A_tag_the_project_lacks_is_marked_and_the_projects_tags_are_offered(MainWindow window)
@@ -350,5 +506,103 @@ public sealed class UnityAssetTests(UnityAssetTests.Project project) : IClassFix
         Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("Enemy") && window.Assist.CompletionLabels.Contains("Untagged"),
             () => $"the project's tags and Unity's own to be offered in CompareTag's string: {string.Join(", ", window.Assist.CompletionLabels)}");
         Ui.Press(window, "ESCAPE");
+    }
+
+    private void A_field_a_base_class_declares_is_found_on_the_objects_of_a_script_deriving_from_it(MainWindow window)
+    {
+        window.OpenFile(project.PathOf("Assets/Scripts/Actor.cs"));
+        Ui.PlaceAfter(window.EditorArea.CodeEditor, "int heal");
+        Ui.Run(window, AppActions.FindUsages);
+        Ui.WaitFor(() => window.Find.Rows.Select(r => r.Usage).OfType<Usage>().Any(u => PathNames.Same(u.Path, ArenaPath)),
+            () => $"Find Usages of Actor.health to list the Hero's stored value, its script deriving from Actor ({window.Status}): {Listed(window)}");
+        Assert.True(window.Find.Rows.Select(r => r.Usage).OfType<Usage>().Single(u => PathNames.Same(u.Path, ArenaPath)).Line == LineOf(Arena, "health: 5"),
+            $"Find Usages of Actor.health listed the Hero's object away from its key: {Listed(window)}");
+    }
+
+    private void A_nested_fields_key_leads_to_its_field_and_its_rename_follows_into_the_key(MainWindow window)
+    {
+        window.OpenFile(ArenaPath);
+        Ui.Settle();
+        Ui.PlaceAfter(window.EditorArea.CodeEditor, "    h");
+        Ui.Run(window, AppActions.GoToDeclaration);
+        string stats = project.PathOf("Assets/Scripts/Stats.cs");
+        Ui.WaitFor(() => window.EditorArea.Active?.Path is { } open && PathNames.Same(open, stats),
+            () => $"Go to Declaration from the Hero's stats.hp to open Stats.cs ({window.Status}), at {window.EditorArea.Active?.Name}");
+        Assert.True(window.EditorArea.CodeEditor.Document.Snapshot.GetPosition(window.EditorArea.CodeEditor.Selections.Primary.Caret).Line == LineOf(Stats, "public int hp"),
+            "Go to Declaration from a nested key opened its class away from its field");
+        CheckBox option = Renaming(window, "int h");
+        Ui.Click(option);
+        window.KeyTextInput("vigor");
+        Ui.Press(window, "ENTER");
+        Ui.Settle();
+        Ui.Run(window, AppActions.SaveAll);
+        Ui.Settle();
+        Assert.True(File.ReadAllText(ArenaPath) == Arena.Replace("    hp: 10", "    vigor: 10", StringComparison.Ordinal),
+            $"The Hero's stored stats did not follow the nested field's rename: {File.ReadAllText(ArenaPath)}");
+        Ui.Run(window, AppActions.FocusExplorer);
+        Ui.Run(window, EditorActions.Undo);
+        Ui.Settle();
+        Ui.Run(window, AppActions.SaveAll);
+        Ui.Settle();
+        Assert.True(File.ReadAllText(ArenaPath) == Arena && File.ReadAllText(stats) == Stats, "Undo did not take the nested field's rename back in the code and the scene at once");
+        window.Assist.RenameSettings = window.Assist.RenameSettings with { KeepStoredValues = true };
+    }
+
+    private void A_method_an_animation_event_calls_renamed_follows_into_the_clip_and_Go_to_Declaration_leads_back(MainWindow window)
+    {
+        window.OpenFile(RunPath);
+        Ui.Settle();
+        Ui.PlaceAfter(window.EditorArea.CodeEditor, "functionName: Di");
+        Ui.Run(window, AppActions.GoToDeclaration);
+        string actor = project.PathOf("Assets/Scripts/Actor.cs");
+        Ui.WaitFor(() => window.EditorArea.Active?.Path is { } open && PathNames.Same(open, actor),
+            () => $"Go to Declaration from Run.anim's event to open the method the Hero inherits from Actor ({window.Status}), at {window.EditorArea.Active?.Name}");
+        Ui.PlaceAfter(window.EditorArea.CodeEditor, "void Di");
+        window.EditorArea.CodeEditor.Focus();
+        Ui.Run(window, AppActions.Rename, settle: false);
+        Ui.PumpUntil(() => window.Assist.Renaming is not null, "Rename's box");
+        window.KeyTextInput("Fall");
+        Ui.Press(window, "ENTER");
+        Ui.Settle();
+        Ui.Run(window, AppActions.SaveAll);
+        Ui.Settle();
+        Assert.True(File.ReadAllText(RunPath) == Run.Replace("functionName: Die", "functionName: Fall", StringComparison.Ordinal)
+            && File.ReadAllText(ArenaPath) == Arena.Replace("m_MethodName: Die", "m_MethodName: Fall", StringComparison.Ordinal),
+            $"The animation event and the Hero's UnityEvent did not follow the inherited method's rename:\n{File.ReadAllText(RunPath)}\n{File.ReadAllText(ArenaPath)}");
+        Ui.Run(window, AppActions.FocusExplorer);
+        Ui.Run(window, EditorActions.Undo);
+        Ui.Settle();
+        Ui.Run(window, AppActions.SaveAll);
+        Ui.Settle();
+        Assert.True(File.ReadAllText(RunPath) == Run && File.ReadAllText(ArenaPath) == Arena, "Undo did not take the event's rename back with the method's");
+    }
+
+    private void Go_to_Declaration_from_a_fetched_packages_script_opens_its_source_read_only(MainWindow window)
+    {
+        window.OpenFile(ArenaPath);
+        Ui.Settle();
+        Ui.PlaceAfter(window.EditorArea.CodeEditor, "guid: 4e29b1");
+        Ui.Run(window, AppActions.GoToDeclaration);
+        string button = project.PathOf("Library/PackageCache/com.unity.ugui@1.0.0/Runtime/UI/Core/Button.cs");
+        Ui.WaitFor(() => window.EditorArea.Active?.Path is { } open && PathNames.Same(open, button),
+            () => $"Go to Declaration from the Button's script reference to open the package's Button.cs ({window.Status}), at {window.EditorArea.Active?.Name}");
+        Assert.True(window.EditorArea.CodeEditor.Document.Snapshot.GetPosition(window.EditorArea.CodeEditor.Selections.Primary.Caret).Line == LineOf(Button, "public class Button"),
+            "Go to Declaration from a package script's guid opened its source away from its class");
+        Assert.True(window.EditorArea.Active!.Text.IsReadOnly, "A fetched package's source opened for editing, which Unity puts back as it was");
+    }
+
+    private void A_scene_is_coloured_as_Unity_writes_it_with_no_language_server(MainWindow window)
+    {
+        window.OpenFile(ArenaPath);
+        Ui.Settle();
+        Passenger.App.Workspace.OpenDocument scene = window.EditorArea.Active!;
+        Assert.True(scene.Language == Passenger.Languages.Language.UnityAsset && scene.Language.Service == Passenger.Languages.LanguageService.None,
+            $"A scene opened as {scene.Language.Name}, not a Unity asset that no language server serves");
+        Passenger.Text.TextSnapshot text = scene.Text.Snapshot;
+        IReadOnlyList<SyntaxSpan> spans = window.EditorArea.CodeEditor.Highlighter!.GetSpans(text, 0, text.Length);
+        TokenKind KindAt(string piece) => spans.FirstOrDefault(s => s.Start <= Arena.IndexOf(piece, StringComparison.Ordinal) && Arena.IndexOf(piece, StringComparison.Ordinal) < s.End).Kind;
+        Assert.True(KindAt("MonoBehaviour:") == TokenKind.Class && KindAt("m_Name: Hero") == TokenKind.YamlKey && KindAt("Hero\n") == TokenKind.String
+            && KindAt(HeroGuid) == TokenKind.Constant && KindAt("11500000") == TokenKind.Number && KindAt("%YAML") == TokenKind.Preprocessor,
+            $"The scene's header, type, keys, values or a reference's guid were not coloured as Unity writes them: {string.Join(", ", spans.Take(40))}");
     }
 }

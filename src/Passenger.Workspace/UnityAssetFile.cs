@@ -14,14 +14,27 @@ public readonly record struct UnityKey(string Name, int Start);
 public sealed record UnityCall(long Target, string? TypeName, string Method, int MethodStart);
 
 /// <summary>A prefab instance's change of a property: the object it changes in the prefab, the property's path
-/// (<c>speed</c>, <c>words.Array.size</c>) and where the path starts.</summary>
-public sealed record UnityModification(UnityReference Target, string Path, int PathStart);
+/// (<c>speed</c>, <c>words.Array.size</c>) and where the path starts, and the value it sets, where its text starts, or the
+/// object it names.</summary>
+public sealed record UnityModification(UnityReference Target, string Path, int PathStart)
+{
+    public string? Value { get; init; }
+
+    public int ValueStart { get; init; } = -1;
+
+    public UnityReference? Reference { get; init; }
+}
+
+/// <summary>A key an object stores, by its property path as a prefab instance's change names it (<c>stats.hp</c>,
+/// <c>waves.Array.data[2].count</c>), where its name starts and how long, and its value's text on its line.</summary>
+public readonly record struct UnityProperty(string Path, int Start, int Length, int ValueStart, int ValueLength);
 
 /// <summary>An object of a text-serialized asset, one document of its YAML: its class id and file id, whether it is a stub
 /// of an object a prefab instance brings in (stripped), its type's name, where it starts and ends, and what Passenger reads
 /// of it by its type: a GameObject's name, tag and components; a transform's GameObject, parent and children; a component's
 /// GameObject; a MonoBehaviour's script, the fields it stores and the calls its UnityEvents make; a prefab instance's
-/// prefab, parent and changes; a stub's object in its prefab and the instance bringing it in.</summary>
+/// prefab, parent and changes; a stub's object in its prefab and the instance bringing it in; an animation clip's events'
+/// functions; an Animator's controller and a legacy Animation's clips.</summary>
 public sealed class UnityObject
 {
     internal UnityObject(int classId, long fileId, bool stripped, string type, int start, int line)
@@ -94,6 +107,12 @@ public sealed class UnityObject
 
     public long PrefabInstance { get; internal set; }
 
+    /// <summary>An animation clip's events, each by the function it calls on the GameObject playing it.</summary>
+    public IReadOnlyList<UnityKey> Events { get; internal set; } = [];
+
+    /// <summary>What an Animator plays (its controller) or a legacy Animation (its clips).</summary>
+    public IReadOnlyList<UnityReference> Plays { get; internal set; } = [];
+
     /// <summary>Whether it is a transform, which Unity nests GameObjects by.</summary>
     public bool IsTransform => ClassId is UnityAssetFile.TransformClass or UnityAssetFile.RectTransformClass;
 }
@@ -109,6 +128,12 @@ public sealed class UnityAssetFile
 
     public const int TransformClass = 4;
 
+    public const int AnimationClipClass = 74;
+
+    public const int AnimatorClass = 95;
+
+    public const int AnimationClass = 111;
+
     public const int MonoBehaviourClass = 114;
 
     public const int RectTransformClass = 224;
@@ -119,9 +144,10 @@ public sealed class UnityAssetFile
     public const long ScriptFileId = 11500000;
 
     /// <summary>The extensions of the assets Unity serializes as YAML under Force Text that may name a script or a method:
-    /// scenes, prefabs, ScriptableObjects, animator controllers (a state's behaviour), timelines, signals and presets.</summary>
+    /// scenes, prefabs, ScriptableObjects, animation clips (an event's function), animator controllers (a state's behaviour,
+    /// the clips an Animator plays), timelines, signals and presets.</summary>
     public static IReadOnlySet<string> Extensions { get; } = new HashSet<string>(
-        [".unity", ".prefab", ".asset", ".controller", ".overrideController", ".playable", ".signal", ".preset"],
+        [".unity", ".prefab", ".asset", GodotFileKinds.Animation, ".controller", ".overrideController", ".playable", ".signal", ".preset"],
         StringComparer.OrdinalIgnoreCase);
 
     private const string Header = "--- !u!";
@@ -252,6 +278,113 @@ public sealed class UnityAssetFile
         return new UnityReference(id, value.Slice(guidAt + guid.Length, 32).ToString(), at + guidAt + guid.Length);
     }
 
+    /// <summary>Every key an object stores below its type's line, read from its text as it is asked: a mapping's keys deeper
+    /// than their parent's, a sequence's items at their key's indent (each item's keys under <c>Array.data[i]</c>), a quoted
+    /// value's lines passed over.</summary>
+    public IEnumerable<UnityProperty> Properties(UnityObject read)
+    {
+        List<(int Indent, string Path)> frames = [(2, string.Empty)];
+        Dictionary<int, string?> sequences = [];
+        Dictionary<string, int> items = new(StringComparer.Ordinal);
+        char quoted = '\0';
+        int start = Next(Next(read.Start));
+        for (; start < read.End; start = Next(start))
+        {
+            int end = Math.Min(read.End, Text.IndexOf('\n', start) is >= 0 and int newline ? newline : Text.Length);
+            string line = Text[start..end].TrimEnd('\r');
+            if (quoted != '\0')
+            {
+                quoted = Closes(line, 0, quoted) ? '\0' : quoted;
+                continue;
+            }
+            int indent = line.Length - line.TrimStart(' ').Length;
+            if (indent == line.Length)
+            {
+                continue;
+            }
+            while (frames.Count > 1 && frames[^1].Indent > indent)
+            {
+                frames.RemoveAt(frames.Count - 1);
+            }
+            int key = indent;
+            string within;
+            if (line[indent] == '-' && (indent + 1 == line.Length || line[indent + 1] == ' '))
+            {
+                if (sequences.GetValueOrDefault(indent) is not { } sequence)
+                {
+                    continue;
+                }
+                foreach (int deeper in sequences.Keys.Where(k => k > indent).ToList())
+                {
+                    sequences.Remove(deeper);
+                }
+                int index = items.GetValueOrDefault(sequence);
+                items[sequence] = index + 1;
+                within = string.Create(CultureInfo.InvariantCulture, $"{sequence}.Array.data[{index}]");
+                key = indent + 2;
+                frames.Add((key, within));
+            }
+            else if (frames[^1].Indent == indent)
+            {
+                within = frames[^1].Path;
+            }
+            else if (sequences.GetValueOrDefault(frames[^1].Indent) is { } opened && indent > frames[^1].Indent)
+            {
+                within = opened;
+                frames.Add((indent, within));
+            }
+            else
+            {
+                continue;
+            }
+            int colon = line.IndexOf(':', key);
+            if (colon <= key || (colon + 1 < line.Length && line[colon + 1] != ' ') || line[key] is '{' or '[' or '\'' or '"')
+            {
+                continue;
+            }
+            int from = colon + 1;
+            while (from < line.Length && line[from] == ' ')
+            {
+                from++;
+            }
+            string path = within.Length == 0 ? line[key..colon] : $"{within}.{line[key..colon]}";
+            foreach (int deeper in sequences.Keys.Where(k => k >= key).ToList())
+            {
+                sequences.Remove(deeper);
+            }
+            sequences[key] = from == line.Length ? path : null;
+            if (from < line.Length && line[from] is '\'' or '"' && !Closes(line, from + 1, line[from]))
+            {
+                quoted = line[from];
+            }
+            yield return new UnityProperty(path, start + key, colon - key, start + from, line.Length - from);
+        }
+
+        int Next(int at) => Text.IndexOf('\n', at) is >= 0 and int newline ? newline + 1 : Text.Length;
+    }
+
+    /// <summary>Whether a quoted value closes on a line from a place: its quote not doubled (single) or escaped (double).</summary>
+    private static bool Closes(string line, int from, char quote)
+    {
+        for (int at = from; at < line.Length; at++)
+        {
+            if (quote == '"' && line[at] == '\\')
+            {
+                at++;
+            }
+            else if (line[at] == quote)
+            {
+                if (quote == '\'' && at + 1 < line.Length && line[at + 1] == '\'')
+                {
+                    at++;
+                    continue;
+                }
+                return true;
+            }
+        }
+        return false;
+    }
+
     /// <summary>The value of a <c>key: value</c> line at its indent, and where it starts; false for a line of another key.</summary>
     private static bool Value(ReadOnlySpan<char> line, int indent, string key, int lineStart, out ReadOnlySpan<char> value, out int at)
     {
@@ -279,9 +412,12 @@ public sealed class UnityAssetFile
         private List<UnityKey>? fields;
         private List<UnityCall>? calls;
         private List<UnityModification>? modifications;
+        private List<UnityKey>? events;
+        private List<UnityReference>? plays;
         private bool afterIdentifier;
         private bool inComponents;
         private bool inChildren;
+        private bool inAnimations;
         private UnityReference? callTarget;
         private long callTargetId;
         private string? callType;
@@ -297,7 +433,7 @@ public sealed class UnityAssetFile
             }
             if (line[2] != ' ' && line[2] != '-')
             {
-                inComponents = inChildren = false;
+                inComponents = inChildren = inAnimations = false;
                 Top(text, line, start);
                 return;
             }
@@ -310,6 +446,10 @@ public sealed class UnityAssetFile
                 else if (inChildren && ReferenceIn(line[4..], 0) is { } child)
                 {
                     (children ??= []).Add(child.FileId);
+                }
+                else if (inAnimations && ReferenceIn(line[4..], start + 4) is { } clip)
+                {
+                    (plays ??= []).Add(clip);
                 }
                 return;
             }
@@ -382,6 +522,17 @@ public sealed class UnityAssetFile
             {
                 read.PrefabInstance = ReferenceIn(value, at)?.FileId ?? 0;
             }
+            else if (read.ClassId is AnimatorClass or AnimationClass && (Value(line, 2, "m_Controller", start, out value, out at) || Value(line, 2, "m_Animation", start, out value, out at)))
+            {
+                if (ReferenceIn(value, at) is { Guid: not null } played)
+                {
+                    (plays ??= []).Add(played);
+                }
+            }
+            else if (read.ClassId == AnimationClass && Value(line, 2, "m_Animations", start, out value, out _))
+            {
+                inAnimations = value.IsEmpty;
+            }
         }
 
         /// <summary>Whether the document going on from a line holds an m_EditorClassIdentifier before its next document.</summary>
@@ -391,7 +542,7 @@ public sealed class UnityAssetFile
             return text.IndexOf("\n  m_EditorClassIdentifier:", from, next - from, StringComparison.Ordinal) >= 0;
         }
 
-        /// <summary>A line deeper than the top: a UnityEvent's call or a prefab instance's change.</summary>
+        /// <summary>A line deeper than the top: a UnityEvent's call, a prefab instance's change or an animation clip's event.</summary>
         private void Deep(ReadOnlySpan<char> line, int start)
         {
             int indent = 0;
@@ -401,6 +552,14 @@ public sealed class UnityAssetFile
             }
             ReadOnlySpan<char> value;
             int at;
+            if (read.ClassId == AnimationClipClass)
+            {
+                if ((Value(line, indent, "functionName", start, out value, out at) || Value(line, indent, "- functionName", start, out value, out at)) && !value.IsEmpty)
+                {
+                    (events ??= []).Add(new UnityKey(value.ToString(), at));
+                }
+                return;
+            }
             if (read.ClassId == PrefabInstanceClass)
             {
                 if (Value(line, indent, "- target", start, out value, out at))
@@ -411,6 +570,14 @@ public sealed class UnityAssetFile
                 {
                     (modifications ??= []).Add(new UnityModification(target, value.ToString(), at));
                     modified = null;
+                }
+                else if (modifications is [.., { ValueStart: < 0, Reference: null } last] && Value(line, indent, "value", start, out value, out at))
+                {
+                    modifications[^1] = last with { Value = YamlScalars.Read(value.ToString()), ValueStart = value.Length > 0 && value[0] is '\'' or '"' ? at + 1 : at };
+                }
+                else if (modifications is [.., { Reference: null } named] && Value(line, indent, "objectReference", start, out value, out at))
+                {
+                    modifications[^1] = named with { Reference = ReferenceIn(value, at) };
                 }
                 else if (Value(line, indent, "m_TransformParent", start, out value, out at))
                 {
@@ -446,6 +613,8 @@ public sealed class UnityAssetFile
             read.Fields = fields ?? [];
             read.Calls = calls ?? [];
             read.Modifications = modifications ?? [];
+            read.Events = events ?? [];
+            read.Plays = plays ?? [];
         }
     }
 

@@ -126,7 +126,7 @@ public sealed class Language
     private readonly Func<ReadOnlySpan<char>, IReadOnlySet<int>>? blockless;
 
     private Language([IdentifierOf(typeof(LanguageIds))] string id, string name, IReadOnlyList<FilePattern> patterns, string? line = null,
-        (string Start, string End)? block = null, int indent = 4, GrammarFile? grammar = null, Func<TextDocument, IFoldFinder>? folds = null, bool serverFolds = false,
+        (string Start, string End)? block = null, int indent = 4, GrammarFile? grammar = null, Func<IHighlighter>? colours = null, Func<TextDocument, IFoldFinder>? folds = null, bool serverFolds = false,
         LanguageService service = LanguageService.None, MarkupKind markup = MarkupKind.None, bool reindentsPaste = true, bool parsed = false, bool tabs = false,
         bool spacesAlone = false, HashSet<string>? blockWords = null, Func<TextSnapshot, IReadOnlySet<int>>? literals = null,
         Func<TextSnapshot, IReadOnlySet<int>>? continued = null, Func<ReadOnlySpan<char>, IReadOnlySet<int>>? blockless = null)
@@ -138,6 +138,7 @@ public sealed class Language
         BlockComment = block;
         Indent = new IndentOptions(indent, tabs, indent);
         Grammar = grammar;
+        Colours = colours;
         Folds = folds;
         FoldsByServer = serverFolds;
         Service = service;
@@ -323,6 +324,13 @@ public sealed class Language
     public static readonly Language Cql = new("cql", "CQL", ["*.cql"], line: "--", block: ("/*", "*/"),
         grammar: new("source.sql", "sql.tmLanguage.json"));
 
+    /// <summary>Unity's text-serialized assets (a scene, a prefab, a ScriptableObject's .asset, an animation clip, a controller),
+    /// YAML under Unity's tag, coloured a line at a time by Passenger's own reading (<see cref="UnityAssetColours"/>), as a scene
+    /// may hold many megabytes, and served by no language server.</summary>
+    public static readonly Language UnityAsset = new("unity-yaml", "Unity Asset",
+        [.. Passenger.Workspace.UnityAssetFile.Extensions.Order(StringComparer.Ordinal).Select(extension => new FilePattern("*" + extension))], line: "#", indent: 2,
+        colours: () => new UnityAssetColours(), spacesAlone: true);
+
     /// <summary>Languages with no grammar here, commented as C's are or as scripts are.</summary>
     public static readonly Language Code = new("code", "Code", ["*.rs", "*.go", "*.java", "*.kt", "*.swift", "*.c", "*.h", "*.cpp"],
         line: "//", block: ("/*", "*/"));
@@ -371,6 +379,9 @@ public sealed class Language
     public Func<TextSnapshot, IReadOnlySet<int>>? Continued { get; }
 
     internal GrammarFile? Grammar { get; }
+
+    /// <summary>What colours a file of the language a line at a time in place of a grammar; null for one coloured otherwise.</summary>
+    internal Func<IHighlighter>? Colours { get; }
 
     /// <summary>What finds a file of the language's folds where its colours' parse does not: a scan of its text.</summary>
     internal Func<TextDocument, IFoldFinder>? Folds { get; }

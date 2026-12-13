@@ -188,7 +188,124 @@ public sealed class UnityAssetsTests
         ("A fields uses are its keys and the prefab instances changes of it followed into nested prefabs", A_fields_uses_are_its_keys_and_the_prefab_instances_changes_of_it_followed_into_nested_prefabs),
         ("A methods uses are the UnityEvent calls whose target runs its script", A_methods_uses_are_the_UnityEvent_calls_whose_target_runs_its_script),
         ("A metas guid is read and a text that is no Unity serialization holds no objects", A_metas_guid_is_read_and_a_text_that_is_no_Unity_serialization_holds_no_objects),
-        ("A projects tags layers scenes inputs and actions are read from its settings as Unity writes them", A_projects_tags_layers_scenes_inputs_and_actions_are_read_from_its_settings_as_Unity_writes_them));
+        ("A projects tags layers scenes inputs and actions are read from its settings as Unity writes them", A_projects_tags_layers_scenes_inputs_and_actions_are_read_from_its_settings_as_Unity_writes_them),
+        ("An objects keys are read by their property paths nested lists and quoted lines too", An_objects_keys_are_read_by_their_property_paths_nested_lists_and_quoted_lines_too),
+        ("A fields uses are found on each script storing it nested ones under their holders", A_fields_uses_are_found_on_each_script_storing_it_nested_ones_under_their_holders),
+        ("A methods uses take in a prefab instances change of a call and the events of the clips its objects play", A_methods_uses_take_in_a_prefab_instances_change_of_a_call_and_the_events_of_the_clips_its_objects_play));
+
+    private const string HeroGuid = "a1b2c3d4e5f60718293a4b5c6d7e8f90";
+    private const string RunGuid = "0f1e2d3c4b5a69788796a5b4c3d2e1f0";
+    private const string ControllerGuid = "11112222333344445555666677778888";
+    private const string ButtonGuid = "4e29b1a8efbd4b44bb3f3716e73f07ff";
+
+    /// <summary>A Hero storing a field its base class declares, a [Serializable] Stats, a list of waves, and a UnityEvent
+    /// calling Die, an Animator playing its controller, and an Enemy prefab's instance changing a call's method and its target.</summary>
+    private const string Arena = Head + $$"""
+        --- !u!1 &100
+        GameObject:
+          m_Component:
+          - component: {fileID: 101}
+          - component: {fileID: 102}
+          - component: {fileID: 103}
+          m_Name: Hero
+        --- !u!4 &101
+        Transform:
+          m_GameObject: {fileID: 100}
+          m_Children: []
+          m_Father: {fileID: 0}
+        --- !u!114 &102
+        MonoBehaviour:
+          m_GameObject: {fileID: 100}
+          m_Script: {fileID: 11500000, guid: {{HeroGuid}}, type: 3}
+          m_Name:
+          m_EditorClassIdentifier: Assembly-CSharp::Hero
+          health: 5
+          stats:
+            hp: 10
+            motto: 'Never: give
+              up: ever'
+            luck: 1
+          waves:
+          - count: 3
+            hp: 4
+          - count: 5
+          onFell:
+            m_PersistentCalls:
+              m_Calls:
+              - m_Target: {fileID: 102}
+                m_TargetAssemblyTypeName: Hero, Assembly-CSharp
+                m_MethodName: Die
+        --- !u!95 &103
+        Animator:
+          m_GameObject: {fileID: 100}
+          m_Controller: {fileID: 9100000, guid: {{ControllerGuid}}, type: 2}
+        --- !u!1001 &200
+        PrefabInstance:
+          m_Modification:
+            m_TransformParent: {fileID: 0}
+            m_Modifications:
+            - target: {fileID: 2847316308664064229, guid: {{Enemy}}, type: 3}
+              propertyPath: onLanded.m_PersistentCalls.m_Calls.Array.data[0].m_MethodName
+              value: Jump
+              objectReference: {fileID: 0}
+            - target: {fileID: 2847316308664064229, guid: {{Enemy}}, type: 3}
+              propertyPath: onLanded.m_PersistentCalls.m_Calls.Array.data[0].m_Target
+              value:
+              objectReference: {fileID: 2847316308664064229, guid: {{Enemy}}, type: 3}
+            - target: {fileID: 2847316308664064229, guid: {{Enemy}}, type: 3}
+              propertyPath: stats.hp
+              value: 8
+              objectReference: {fileID: 0}
+          m_SourcePrefab: {fileID: 100100000, guid: {{Enemy}}, type: 3}
+
+        """;
+
+    /// <summary>A clip whose events call Die and Step, played by the Hero's controller; one calling Die no Animator plays.</summary>
+    private const string Run = Head + """
+        --- !u!74 &7400000
+        AnimationClip:
+          m_Name: Run
+          m_Events:
+          - time: 0.5
+            functionName: Die
+            data:
+          - time: 0.75
+            functionName: Step
+            data:
+
+        """;
+
+    private const string Controller = Head + $$"""
+        --- !u!91 &9100000
+        AnimatorController:
+          m_Name: Hero
+        --- !u!1102 &110200000
+        AnimatorState:
+          m_Name: Run
+          m_Motion: {fileID: 7400000, guid: {{RunGuid}}, type: 2}
+
+        """;
+
+    private static UnityAssets Arenas() => new("/p",
+        new Dictionary<string, UnityAssetFile>
+        {
+            ["/p/Assets/Arena.unity"] = UnityAssetFile.Parse(Arena),
+            ["/p/Assets/Enemy.prefab"] = UnityAssetFile.Parse(EnemyPrefab),
+            ["/p/Assets/Run.anim"] = UnityAssetFile.Parse(Run),
+            ["/p/Assets/Idle.anim"] = UnityAssetFile.Parse(Run.Replace("m_Name: Run", "m_Name: Idle", StringComparison.Ordinal)),
+            ["/p/Assets/Hero.controller"] = UnityAssetFile.Parse(Controller),
+        },
+        new Dictionary<string, string>
+        {
+            ["/p/Assets/Mover.cs.meta"] = Mover,
+            ["/p/Assets/Hero.cs.meta"] = HeroGuid,
+            ["/p/Assets/Enemy.prefab.meta"] = Enemy,
+            ["/p/Assets/Run.anim.meta"] = RunGuid,
+            ["/p/Assets/Hero.controller.meta"] = ControllerGuid,
+        },
+        new Dictionary<string, string> { [Mover] = "/p/Assets/Mover.cs", [HeroGuid] = "/p/Assets/Hero.cs", [Enemy] = "/p/Assets/Enemy.prefab", [RunGuid] = "/p/Assets/Run.anim", [ControllerGuid] = "/p/Assets/Hero.controller" },
+        new Dictionary<string, string>(),
+        new Dictionary<string, string> { [ButtonGuid] = "/p/Library/PackageCache/com.unity.ugui@1.0.0/Runtime/Button.cs" });
 
     private static UnityAssets Assets() => new("/p",
         new Dictionary<string, UnityAssetFile>
@@ -259,20 +376,20 @@ public sealed class UnityAssetsTests
     private static void A_fields_uses_are_its_keys_and_the_prefab_instances_changes_of_it_followed_into_nested_prefabs()
     {
         UnityAssets assets = Assets();
-        string[] uses = [.. assets.FieldUses(Mover, "speed").Select(u => $"{Path.GetFileName(u.Path)}:{At(assets.Files[u.Path].Text, u)}:{Line(assets.Files[u.Path].Text, u.Start)}")];
+        string[] uses = [.. assets.FieldUses([new UnityScript(Mover, "Mover", "speed")]).Select(u => $"{Path.GetFileName(u.Path)}:{At(assets.Files[u.Path].Text, u)}:{Line(assets.Files[u.Path].Text, u.Start)}")];
         Assert.True(uses.SequenceEqual(["Enemy.prefab:speed:speed: 5", "Main.unity:speed:speed: 3", "Main.unity:speed:propertyPath: speed", "Squads.unity:speed:propertyPath: speed"]),
             $"A field's uses were not its keys on each object running its script and each prefab instance's change of it, nested prefabs followed: {string.Join(" | ", uses)}");
-        Assert.True(!assets.FieldUses(Mover, "title").Any() && !assets.FieldUses(Enemy, "speed").Any(),
+        Assert.True(!assets.FieldUses([new UnityScript(Mover, "Mover", "title")]).Any() && !assets.FieldUses([new UnityScript(Enemy, "Enemy", "speed")]).Any(),
             "A field was found stored on objects running another script");
     }
 
     private static void A_methods_uses_are_the_UnityEvent_calls_whose_target_runs_its_script()
     {
         UnityAssets assets = Assets();
-        string[] jumps = [.. assets.MethodUses(Mover, "Mover", "Jump").Select(u => $"{Path.GetFileName(u.Path)}:{Line(assets.Files[u.Path].Text, u.Start)}")];
+        string[] jumps = [.. assets.MethodUses([new UnityScript(Mover, "Mover", "Jump")], "Jump").Select(u => $"{Path.GetFileName(u.Path)}:{Line(assets.Files[u.Path].Text, u.Start)}")];
         Assert.True(jumps.SequenceEqual(["Main.unity:m_MethodName: Jump", "Main.unity:m_MethodName: Jump"]),
             $"A method's uses were not the button's and the UnityEvent's calls whose target runs its script: {string.Join(" | ", jumps)}");
-        Assert.True(assets.MethodUses(Mover, "Mover", "Say").Count() == 1 && !assets.MethodUses("b531701b42d3f435892798bf34843c48", "Settings", "Jump").Any(),
+        Assert.True(assets.MethodUses([new UnityScript(Mover, "Mover", "Say")], "Say").Count() == 1 && !assets.MethodUses([new UnityScript("b531701b42d3f435892798bf34843c48", "Settings", "Jump")], "Jump").Any(),
             "A call was taken for another script's method of the same name");
     }
 
@@ -306,5 +423,52 @@ public sealed class UnityAssetsTests
             $"The build's scene list was misread from EditorBuildSettings.asset: [{string.Join(", ", listed)}]");
         UnityProjectNames none = UnityProjectNames.Read(null, null, null, []);
         Assert.True(none is { Tags: null, Layers: null, Scenes: null, Inputs: null, Actions: null }, "A project lacking its settings was read as defining no names, so every name would be marked");
+    }
+
+    private static void An_objects_keys_are_read_by_their_property_paths_nested_lists_and_quoted_lines_too()
+    {
+        UnityAssetFile arena = UnityAssetFile.Parse(Arena);
+        string[] paths = [.. arena.Properties(arena.Find(102)!).Select(p => p.Path)];
+        Assert.True(paths.SequenceEqual(["m_GameObject", "m_Script", "m_Name", "m_EditorClassIdentifier", "health", "stats", "stats.hp", "stats.motto", "stats.luck", "waves",
+            "waves.Array.data[0].count", "waves.Array.data[0].hp", "waves.Array.data[1].count", "onFell", "onFell.m_PersistentCalls", "onFell.m_PersistentCalls.m_Calls",
+            "onFell.m_PersistentCalls.m_Calls.Array.data[0].m_Target", "onFell.m_PersistentCalls.m_Calls.Array.data[0].m_TargetAssemblyTypeName", "onFell.m_PersistentCalls.m_Calls.Array.data[0].m_MethodName"]),
+            $"An object's keys were not read by the property paths Unity names them by, so a nested field's uses are missed: {string.Join(", ", paths)}");
+        UnityProperty luck = arena.Properties(arena.Find(102)!).Single(p => p.Path == "stats.luck");
+        Assert.True(Arena.Substring(luck.Start, luck.Length) == "luck" && Arena.Substring(luck.ValueStart, luck.ValueLength) == "1",
+            "A nested key's name or value was not read where it stands, so its rename would write elsewhere");
+        Assert.True(UnityAssets.Pattern("waves.Array.data[12].hp") == "waves.Array.data[].hp" && UnityAssets.Pattern("speed") == "speed",
+            "A property path's indices were not taken out, so a list's items are not matched to the field's path");
+        UnityModification change = arena.Find(200)!.Modifications[0];
+        Assert.True(change is { Value: "Jump" } && Arena.Substring(change.ValueStart, 4) == "Jump" && arena.Find(200)!.Modifications[1].Reference is { FileId: 2847316308664064229, Guid: Enemy },
+            "A prefab instance's change was read without its value or the object it names");
+        Assert.True(UnityAssetFile.Parse(Run).Objects[0].Events.Select(e => e.Name).SequenceEqual(["Die", "Step"]) && arena.Find(103)!.Plays is [{ Guid: ControllerGuid }],
+            "An animation clip's events or an Animator's controller were misread");
+    }
+
+    private static void A_fields_uses_are_found_on_each_script_storing_it_nested_ones_under_their_holders()
+    {
+        UnityAssets assets = Arenas();
+        string Listed(IEnumerable<UnityUse> uses) => string.Join(" | ", uses.Select(u => $"{Path.GetFileName(u.Path)}:{At(assets.Files[u.Path].Text, u)}:{Line(assets.Files[u.Path].Text, u.Start)}"));
+        Assert.True(Listed(assets.FieldUses([new UnityScript(HeroGuid, "Hero", "health")])) == "Arena.unity:health:health: 5",
+            "A field a base class declares was not found on the objects of the script deriving from it");
+        string nested = Listed(assets.FieldUses([new UnityScript(HeroGuid, "Hero", "stats.hp"), new UnityScript(HeroGuid, "Hero", "waves.Array.data[].hp"), new UnityScript(Mover, "Mover", "stats.hp")]));
+        Assert.True(nested == "Arena.unity:hp:hp: 10 | Arena.unity:hp:hp: 4 | Arena.unity:hp:propertyPath: stats.hp",
+            $"A nested field's uses were not its keys under the fields holding it and the part naming it in a prefab instance's change: {nested}");
+        Assert.True(assets.PathOf(ButtonGuid) == "/p/Library/PackageCache/com.unity.ugui@1.0.0/Runtime/Button.cs" && assets.PathOf("00000000000000000000000000000000") is null,
+            "A fetched package's script was not found by its guid, so Go to Declaration from an object running it leads nowhere");
+    }
+
+    private static void A_methods_uses_take_in_a_prefab_instances_change_of_a_call_and_the_events_of_the_clips_its_objects_play()
+    {
+        UnityAssets assets = Arenas();
+        string Listed(IEnumerable<UnityUse> uses) => string.Join(" | ", uses.Select(u => $"{Path.GetFileName(u.Path)}:{At(assets.Files[u.Path].Text, u)}:{Line(assets.Files[u.Path].Text, u.Start)}"));
+        string dies = Listed(assets.MethodUses([new UnityScript(HeroGuid, "Hero", "Die")], "Die"));
+        Assert.True(dies == "Arena.unity:Die:m_MethodName: Die | Run.anim:Die:functionName: Die",
+            $"A method's uses were not its UnityEvent's call and the event of the clip its object's Animator plays, and only that clip: {dies}");
+        string jumps = Listed(assets.MethodUses([new UnityScript(Mover, "Mover", "Jump")], "Jump"));
+        Assert.True(jumps == "Arena.unity:Jump:value: Jump", $"A prefab instance's change of a call's method was not taken for the method of the script its target runs: {jumps}");
+        Assert.True(!assets.MethodUses([new UnityScript(Mover, "Mover", "Die")], "Die").Any() && assets.PlayingScripts("/p/Assets/Run.anim").SetEquals([HeroGuid])
+            && assets.PlayingScripts("/p/Assets/Idle.anim").Count == 0,
+            "A clip's events were taken for a method of a script no GameObject playing it runs");
     }
 }
