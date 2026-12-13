@@ -92,8 +92,8 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
     /// <summary>An agent's code questions while the server loads as one flow, each step one test's check in an instance
     /// of its own: a file come into a project that did not load said why, find_symbol answering without a file still
     /// loading and naming it, Reformat of a file not taken in refused naming it, a MAUI expression's rename waiting for
-    /// its moved file, a compose file's definition waiting for the YAML server, and a definition asked while the server
-    /// loads again refused past the wait.</summary>
+    /// its moved file, a compose file's definition waiting for the YAML server, a definition asked while the server
+    /// loads again refused past the wait, and the solution's diagnostics past the wait naming what is not analyzed yet.</summary>
     [AvaloniaFact]
     public void An_agents_code_question_waits_for_what_its_file_needs_loaded_and_is_refused_saying_what_past_the_wait()
     {
@@ -103,6 +103,7 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
         Flow.StepApart("an agents rename in a maui expression asked as a type rename moved its file waits for the server to take the file in", () => new McpWindowTests(restored), t => t.An_agents_rename_in_a_maui_expression_asked_as_a_type_rename_moved_its_file_waits_for_the_server_to_take_the_file_in());
         Flow.StepApart("an agents definition on a compose file waits saying so for the yaml server to start and past the wait is refused as still starting", () => new McpWindowTests(restored), t => t.An_agents_definition_on_a_compose_file_waits_saying_so_for_the_yaml_server_to_start_and_past_the_wait_is_refused_as_still_starting());
         Flow.StepApart("an agents definition asked while the server loads again past the wait is refused as still loading", () => new McpWindowTests(restored), t => t.An_agents_definition_asked_while_the_server_loads_again_past_the_wait_is_refused_as_still_loading());
+        Flow.StepApart("an agents solution diagnostics past the wait name the projects not analyzed yet and list them once analyzed", () => new McpWindowTests(restored), t => t.An_agents_solution_diagnostics_past_the_wait_name_the_projects_not_analyzed_yet_and_list_them_once_analyzed());
     }
 
     /// <summary>An agent's questions of a restore's and a generator's code as one flow, each step one test's check in
@@ -1375,6 +1376,65 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
             }
             window.Close();
             Environment.SetEnvironmentVariable(PassengerTools.ServerLimitVariable, limitWas);
+        }
+    }
+
+    /// <summary>An agent's diagnostics with no path, asked while solution-wide analysis's first round is held (its pull of the
+    /// documents unsent, as a large solution's takes minutes), answers once its one wait runs out with what the analysis found
+    /// so far, naming both projects as not analyzed yet and how to ask again, never as the whole; asked again once the round
+    /// has ended, it lists each project's error in a file nobody opened, saying nothing more.</summary>
+    private void An_agents_solution_diagnostics_past_the_wait_name_the_projects_not_analyzed_yet_and_list_them_once_analyzed()
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("mcp-analysing-"));
+        DeleteAtEnd(folder);
+        TestFolders.Write(folder, "Core/Core.csproj", TestProjects.Library());
+        TestFolders.Write(folder, "Core/Bad.cs", "namespace Core;\n\npublic class Bad\n{\n    public int Count = \"none\";\n}\n");
+        TestFolders.Write(folder, "Tools/Tools.csproj", TestProjects.Library());
+        TestFolders.Write(folder, "Tools/Worse.cs", "namespace Tools;\n\npublic class Worse\n{\n    public string Name = 1;\n}\n");
+        string? limitWas = Environment.GetEnvironmentVariable(PassengerTools.ServerLimitVariable);
+        MainWindow window = AgentsWindow(folder);
+        Ui.WaitFor(() => window.CSharpService is { IsReady: true }, () => $"the language server to load Core and Tools ({window.CSharpService?.State})", TimeSpan.FromMinutes(3));
+        global::Passenger.App.CSharp.CSharpService service = window.CSharpService!;
+        TaskCompletionSource released = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        McpClient? client = null;
+        try
+        {
+            // Held again as a pull let go is asked anew, so the round stays under way until let go.
+            Task held = Enumerable.Range(0, 3).Select(_ => service.Session!.Server.HoldNext(global::Passenger.Roslyn.Extension.ExtensionMethods.WorkspaceDiagnostic,
+                p => p is global::Passenger.Lsp.WorkspaceDiagnosticParams { Identifier: "WorkspaceDocumentsAndProject" }, released.Task)).ToArray()[0];
+            window.ApplySettings(window.Settings with { SolutionWideAnalysis = true });
+            // Pumped, not settled: a held pull is work in flight.
+            Ui.PumpUntil(() => held.IsCompleted && service.IsAnalysing, "solution-wide analysis's first pull of the documents to be held", AgentLimit);
+            client = Ui.AwaitPumped(Waiting.Apart(() => Start(["--mcp-attach", ProcessId])), "the agent attaching", AgentLimit);
+            Environment.SetEnvironmentVariable(PassengerTools.ServerLimitVariable,
+                ((int)Waits.Of(TimeSpan.FromSeconds(4)).TotalMilliseconds).ToString(System.Globalization.CultureInfo.InvariantCulture));
+            CallToolResult partial = Ui.AwaitPumped(Waiting.Apart(() => Result(client, McpTools.Diagnostics)), "the agent's diagnostics as the first round is held", AgentLimit);
+            Environment.SetEnvironmentVariable(PassengerTools.ServerLimitVariable, limitWas);
+            string said = Text(partial);
+            Assert.True(partial.IsError != true && said.Contains("Solution-wide analysis was still under way after a wait of", StringComparison.Ordinal)
+                && said.Contains("nothing yet of Core and Tools, which it has not analyzed", StringComparison.Ordinal)
+                && said.Contains("diagnostics asked again waits for the rest", StringComparison.Ordinal),
+                $"diagnostics, asked as solution-wide analysis's first round was held past the agent's wait, answered: {said}");
+
+            released.SetResult();
+            Ui.PumpUntil(() => !service.IsAnalysing, "solution-wide analysis's first round to end once let go", AgentLimit);
+            CallToolResult whole = Ui.AwaitPumped(Waiting.Apart(() => Result(client, McpTools.Diagnostics)), "the agent's diagnostics once the first round ended", AgentLimit);
+            using JsonDocument answer = JsonDocument.Parse(Text(whole));
+            string[] errors = [.. answer.RootElement.GetProperty("solution").EnumerateArray().Where(p => p.GetProperty("severity").GetString() == "error")
+                .Select(p => $"{p.GetProperty("code").GetString()} {p.GetProperty("path").GetString()}:{p.GetProperty("line").GetInt32()}")];
+            Assert.True(whole.IsError != true && errors.SequenceEqual([$"CS0029 {Path.Combine("Core", "Bad.cs")}:5", $"CS0029 {Path.Combine("Tools", "Worse.cs")}:5"])
+                && !answer.RootElement.TryGetProperty("more", out _),
+                $"diagnostics, asked once solution-wide analysis's first round ended, answered: {Text(whole)}");
+        }
+        finally
+        {
+            released.TrySetResult();
+            Environment.SetEnvironmentVariable(PassengerTools.ServerLimitVariable, limitWas);
+            if (client is not null)
+            {
+                Gone(client);
+            }
+            window.Close();
         }
     }
 

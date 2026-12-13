@@ -677,6 +677,10 @@ public sealed class WebLanguages : IAsyncDisposable
     /// <summary>Whether a file's server cannot start (no Node.js, one too old, a server missing), so none will answer for it.</summary>
     public bool CannotStart(OpenDocument document) => ServerOf(document) is { Problem: not null };
 
+    /// <summary>The server answering for a file once it runs, which says how the projects it loads itself stand (F#'s,
+    /// <see cref="LanguageServer.ProjectLoadOf"/>); null while none does.</summary>
+    public LanguageServer? RunningServerOf(OpenDocument document) => ServerOf(document)?.Session?.Server;
+
     /// <summary>Why no server checks a file: its server cannot start, as <see cref="CannotStart"/> finds; null where one may.</summary>
     public Words? WhyUnchecked(OpenDocument document) => ServerOf(document)?.Problem;
 

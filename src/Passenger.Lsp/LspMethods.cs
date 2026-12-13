@@ -73,6 +73,9 @@ public static class LspMethods
 
     /// <summary>Godot's word, as it is initialized, that it works on another folder than the client's: the project open in it.</summary>
     public const string GodotChangeWorkspace = "gdscript_client/changeWorkspace";
+
+    /// <summary>F#'s server's word of its projects' load: one loading, loaded, or failed with why, and the workspace's load.</summary>
+    public const string FSharpNotifyWorkspace = "fsharp/notifyWorkspace";
     public const string ShowMessageRequest = "window/showMessageRequest";
     public const string ShowDocument = "window/showDocument";
     public const string LogMessage = "window/logMessage";

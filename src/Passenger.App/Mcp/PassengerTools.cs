@@ -454,6 +454,10 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             {
                 await XamlCheckedAsync(xaml, cancel);
             }
+            if (Session.Web is { } own && own.For(marked) is { Kind: WebServerKind.FSharp } && own.RunningServerOf(marked) is { } fsharp && Session.ProjectOf(marked.Path) is { } project)
+            {
+                await ProjectLoadedAsync(fsharp, project, marked, cancel);
+            }
             TimeSpan waited = await Checked(marked, cancel);
             List<Finding> missing = [];
             if (unmatched is not null)
@@ -551,6 +555,26 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                 throw new InvalidOperationException(notLoaded);
             }
             await xaml.CheckedByServerAsync().WaitAsync(cancel);
+        }
+    }
+
+    /// <summary>Waits, up to <see cref="ServerLimit"/>, while a server that loads its own projects (F#'s) still loads the one
+    /// a file is compiled in, checking none of its files before: refused at once, saying why, where it could not load it,
+    /// and past the wait where it still loads it.</summary>
+    private static async Task ProjectLoadedAsync(LanguageServer server, ProjectModel project, OpenDocument file, CancellationToken cancel)
+    {
+        await When(() => server.ProjectLoadOf(project.Path) is not { State: ServerProjectState.Loading }, ServerLimit, cancel,
+            On(h => server.ProjectLoadsChanged += h, h => server.ProjectLoadsChanged -= h));
+        string name = Path.GetFileName(file.Path);
+        switch (server.ProjectLoadOf(project.Path))
+        {
+            case { State: ServerProjectState.Failed, Why: var why }:
+                throw new InvalidOperationException($"The {LanguageOf(file)} language server could not load {project.Name}"
+                    + (string.IsNullOrWhiteSpace(why) ? string.Empty : $" ({why.TrimEnd('.')})") + $", so it checks none of its files, {name} among them: "
+                    + "diagnostics answers for them once the project file reads and the server loads it again");
+            case { State: ServerProjectState.Loading }:
+                throw new TimeoutException($"The {LanguageOf(file)} language server was still loading {project.Name} after {Durations.Said(ServerLimit)}, "
+                    + $"so it has checked none of its files, {name} among them, yet: ask again in a moment");
         }
     }
 

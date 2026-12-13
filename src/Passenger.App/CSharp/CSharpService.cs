@@ -826,6 +826,15 @@ public sealed partial class CSharpService : IAsyncDisposable
     /// named: the empty name): its problems are of every change the server was told before then.</summary>
     private readonly Dictionary<string, long> analysedAt = new(StringComparer.Ordinal);
 
+    /// <summary>Where the server's answers stood as the latest pull to reach each project's own report was asked, by the
+    /// project's file: a pull's sources come a project at a time, its own report last, so the project's problems are of
+    /// every change the server was told before then (<see cref="UnanalysedSince"/>).</summary>
+    private readonly Dictionary<string, long> projectsAnalysedAt = new(PathNames.Comparer);
+
+    /// <summary>Each project's file by the URI its own report names, from its first full report: an unchanged one names
+    /// no more than its URI.</summary>
+    private readonly Dictionary<string, string> projectReports = new(StringComparer.Ordinal);
+
     /// <summary>A source's pull analysed every document, or answered (<see cref="AnalysedSince"/>); raised on the UI thread.</summary>
     public event EventHandler? PullAnalysed;
 
@@ -860,6 +869,35 @@ public sealed partial class CSharpService : IAsyncDisposable
             analysedAt[key] = changes;
         }
         PullAnalysed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>The projects the server holds whose problems solution-wide analysis has not found as of every change it was
+    /// told before <paramref name="changes"/> (<see cref="AnalysedSince"/>), each with whether an earlier pull analysed it:
+    /// those whose own report has not come in a pull asked since.</summary>
+    public IReadOnlyList<(ProjectModel Project, bool Earlier)> UnanalysedSince(long changes)
+    {
+        UiThread.Check();
+        if (!solutionWide || session is not { } running || workspace is not { } opened)
+        {
+            return [];
+        }
+        return [.. (ProjectsNow?.Invoke() ?? opened.Projects).Where(p => Holds(running, p.Path) && !LoadFailed(p.Path))
+            .Select(p => (Project: p, At: projectsAnalysedAt.GetValueOrDefault(p.Path, -1)))
+            .Where(p => p.At < changes)
+            .Select(p => (p.Project, p.At >= 0))];
+    }
+
+    /// <summary>Whether a server holds a project: one it said it loaded, or with no word of its loads, one it was started on.</summary>
+    private bool Holds(RoslynSession running, string project) =>
+        reported.Server == running.Server ? reported.Projects.Contains(project) : running.Projects.Contains(project, PathNames.Comparer);
+
+    /// <summary>A project's own report came in a pull asked as the server's answers stood at <paramref name="stood"/>.</summary>
+    private void ProjectAnalysed(string project, long stood)
+    {
+        if (stood > projectsAnalysedAt.GetValueOrDefault(project, -1))
+        {
+            projectsAnalysedAt[project] = stood;
+        }
     }
 
     /// <summary>How many pulls the analysis has asked of each source (none named: the empty name).</summary>
@@ -1152,6 +1190,8 @@ public sealed partial class CSharpService : IAsyncDisposable
         reportsOf.Clear();
         analysed.Clear();
         analysedAt.Clear();
+        projectsAnalysedAt.Clear();
+        projectReports.Clear();
     }
 
     /// <summary>The reports a pull changed, each URI made a path once and each file with problems looked at as the server read
@@ -1345,14 +1385,19 @@ public sealed partial class CSharpService : IAsyncDisposable
                         {
                             // Every source analysed, and the pull held open: the first round has its answer, though the pull has none yet.
                             told = pull;
-                            changed += await TakeAsync(Drain(streamed.Reader));
+                            changed += await TakeAsync(Drain(streamed.Reader), stood);
                             Step(AnalysisStepKind.Analysed, source, first ? 1 : 0);
                             Answered();
                             Analysed(source, stood);
                             continue;
                         }
-                        askedPulls[round] = false;
-                        changed += await TakeAsync(Drain(streamed.Reader));
+                        List<WorkspaceDocumentDiagnosticReport> reports = Drain(streamed.Reader);
+                        // A project's own report unchanged says only that the pull reached the project, not that it reported anything.
+                        if (reports.Any(r => r.Kind != "unchanged" || !projectReports.ContainsKey(r.Uri)))
+                        {
+                            askedPulls[round] = false;
+                        }
+                        changed += await TakeAsync(reports, stood);
                         more = streamed.Reader.WaitToReadAsync(CancellationToken.None).AsTask();
                     }
                     answered = await pull;
@@ -1378,7 +1423,7 @@ public sealed partial class CSharpService : IAsyncDisposable
                     }
                 }
                 // What a pull sent before it answered or failed is the server's word as much as its answer.
-                changed += await TakeAsync([.. Drain(streamed.Reader), .. answered]);
+                changed += await TakeAsync([.. Drain(streamed.Reader), .. answered], stood);
                 cancel.ThrowIfCancellationRequested();
                 Step(letGo ? AnalysisStepKind.LetGo : refused is not null ? AnalysisStepKind.Refused : AnalysisStepKind.Answered, source, changed);
                 if (letGo)
@@ -1438,10 +1483,22 @@ public sealed partial class CSharpService : IAsyncDisposable
             Unanswered(-1);
         }
 
-        // The reports that changed placed off the UI thread and merged into each file's problems, which are said: how many.
-        async Task<int> TakeAsync(List<WorkspaceDocumentDiagnosticReport> reports)
+        // The reports that changed placed off the UI thread and merged into each file's problems, which are said: how many;
+        // each project's own, unchanged too, heard as its analysis in the pull asked as the server's answers stood at stood.
+        async Task<int> TakeAsync(List<WorkspaceDocumentDiagnosticReport> reports, long stood)
         {
-            List<WorkspaceDocumentDiagnosticReport> changed = [.. reports.Where(r => r.Kind != "unchanged")];
+            List<WorkspaceDocumentDiagnosticReport> changed = [];
+            foreach (WorkspaceDocumentDiagnosticReport report in reports)
+            {
+                if (report.Kind != "unchanged")
+                {
+                    changed.Add(report);
+                }
+                else if (projectReports.GetValueOrDefault(report.Uri) is { } project)
+                {
+                    ProjectAnalysed(project, stood);
+                }
+            }
             if (changed.Count == 0)
             {
                 return 0;
@@ -1452,6 +1509,11 @@ public sealed partial class CSharpService : IAsyncDisposable
             HashSet<string> files = new(PathNames.Comparer);
             foreach (WorkspaceReport report in placed)
             {
+                if (report.Previous is not null && Holds(running, report.Path))
+                {
+                    projectReports[report.Uri] = report.Path;
+                    ProjectAnalysed(report.Path, stood);
+                }
                 ReportKey key = new(source, report.Uri, report.Context?.Id);
                 files.Add(report.Path);
                 if (solutionReports.TryGetValue(key, out WorkspaceReport? kept) && !PathNames.Same(kept.Path, report.Path))

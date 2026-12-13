@@ -20,7 +20,8 @@ namespace Passenger.Roslyn.Extension;
 /// with solution-wide analysis taking each multi-targeted project the client names in the one framework chosen for it, its
 /// other frameworks left unanalysed. Every report names its project and a previous result is read in the project it names,
 /// so a file several projects compile keeps a report for each, and a framework no longer chosen has its reports said to be
-/// gone. A partial result of no reports says the pull has analysed every source and is held open from then on.</summary>
+/// gone. A project's own report, unchanged too, says the pull has analysed that project, and a partial result of no
+/// reports that it has analysed every source and is held open from then on.</summary>
 [Method(ExtensionMethods.WorkspaceDiagnostic)]
 internal sealed class ChosenFrameworksHandler(LspWorkspaceManager workspaces, LspWorkspaceRegistrationService registrations, IDiagnosticSourceManager sources,
     IDiagnosticsRefresher refresher, IGlobalOptionService options)
@@ -36,12 +37,17 @@ internal sealed class ChosenFrameworksHandler(LspWorkspaceManager workspaces, Ls
     /// open would keep.</summary>
     private static readonly AsyncLocal<Microsoft.CodeAnalysis.Workspace?> Analysed = new();
 
+    /// <summary>The URI each own report of a project the pull handled on this flow analyses names (its project file), which
+    /// <see cref="TryCreateUnchangedReport"/> says unchanged where it is.</summary>
+    private static readonly AsyncLocal<HashSet<DocumentUri>?> ProjectsOwn = new();
+
     /// <summary>The pull, a previous result whose project no longer compiles its document (a framework no longer targeted, a
     /// project loaded anew) said to be gone first and passed over: read in the document of another project, it would never
     /// be said to be gone.</summary>
     public new async Task<WorkspaceDiagnosticReport?> HandleRequestAsync(ChosenFrameworksParams request, RequestContext context, CancellationToken cancellationToken)
     {
         Streamed.Value = request.PartialResultToken;
+        ProjectsOwn.Value = [];
         Solution solution = await context.GetRequiredSolutionAsync(cancellationToken).ConfigureAwait(false);
         Analysed.Value = solution.Workspace;
         if (request.PartialResultToken is { } progress)
@@ -116,7 +122,12 @@ internal sealed class ChosenFrameworksHandler(LspWorkspaceManager workspaces, Ls
             {
                 found.Add(full ? AsBuilt.ForDocument(document, filter) : AbstractWorkspaceDocumentDiagnosticSource.CreateForCodeAnalysisDiagnostics(document, codeAnalysis));
             }
-            found.Add(full ? AsBuilt.ForProject(project, filter) : AbstractProjectDiagnosticSource.CreateForCodeAnalysisDiagnostics(project, codeAnalysis));
+            IDiagnosticSource own = full ? AsBuilt.ForProject(project, filter) : AbstractProjectDiagnosticSource.CreateForCodeAnalysisDiagnostics(project, codeAnalysis);
+            found.Add(own);
+            if (own.GetDocumentIdentifier()?.DocumentUri is { } file)
+            {
+                ProjectsOwn.Value?.Add(file);
+            }
         }
         return found.ToImmutable();
     }
@@ -168,11 +179,20 @@ internal sealed class ChosenFrameworksHandler(LspWorkspaceManager workspaces, Ls
     });
 
     /// <summary>A document unchanged since its result is said by saying nothing of it: a solution's unchanged reports would
-    /// cost more to send and read than they say.</summary>
+    /// cost more to send and read than they say. A project's own is said, one a project, as the last of its sources: the
+    /// client hears from it that the pull has analysed the project.</summary>
     public override bool TryCreateUnchangedReport(TextDocumentIdentifier identifier, string resultId, out WorkspacePartialReport report)
     {
-        report = default;
-        return false;
+        if (ProjectsOwn.Value?.Contains(identifier.DocumentUri) != true)
+        {
+            report = default;
+            return false;
+        }
+        report = new(new WorkspaceDiagnosticReport
+        {
+            Items = [new WorkspaceUnchangedDocumentDiagnosticReport { Uri = identifier.DocumentUri, ResultId = resultId }],
+        });
+        return true;
     }
 
     public override WorkspaceDiagnosticReport? CreateReturn(BufferedProgress<WorkspacePartialReport> progress) => new()
