@@ -94,6 +94,10 @@ public sealed class FSharpTests
         Ui.WaitFor(() => window.EditorArea.Active is { } shown && PathNames.Same(shown.Path, pricing), "Pricing.fs opened at the function the program calls", Limits.Server);
         OpenDocument library = window.EditorArea.Active!;
         Assert.Equal(new TextPosition(5, "    let ".Length), window.EditorArea.CodeEditor.CaretPosition);
+        // The server names the namespace a module, as it names the module: the outline tells them apart by their declarations.
+        string outline = Ui.Await(new Passenger.App.Mcp.PassengerTools(window).Outline(Path.Combine("Lib", "Pricing.fs")), "the library's outline");
+        Assert.True(outline.Contains("Shop (namespace", StringComparison.Ordinal) && outline.Contains("Pricing (module", StringComparison.Ordinal),
+            $"The library's namespace and module read as other kinds than they are:\n{outline}");
 
         Ui.Run(window, AppActions.Rename);
         Ui.WaitFor(() => window.Assist.Renaming == "total", "the rename box on the function");
