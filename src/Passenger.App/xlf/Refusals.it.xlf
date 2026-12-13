@@ -2692,6 +2692,31 @@ I database indicati dai suoi file</target>
         <target state="translated" state-qualifier="leveraged-mt">L’estensione di Passenger in {project} è la versione {version}, che non accetta azioni degli agenti: Installa l’estensione Godot di Passenger… la aggiorna, e l’editor di Godot la acquisisce alla prossima apertura del progetto</target>
         <note>An agent's act in Godot's editor whose addon is older than one that takes it.</note>
       </trans-unit>
+      <trans-unit id="UnityEditorOfPersonBy">
+        <source>{tool} acts in the person's own Unity Editor, which connects to the Passenger window they use, never to an agent's own: attach to that window (--mcp-attach)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{tool} agisce nell’editor di Unity della persona, che si connette alla finestra di Passenger che questa usa, mai a quello di un agente: connettiti a quella finestra (--mcp-attach)</target>
+        <note>An agent's act in the Unity Editor ({tool}) from its own Passenger, which no editor of the person's reaches.</note>
+      </trans-unit>
+      <trans-unit id="NoUnityPackageIn">
+        <source>Passenger's Unity package is not in {project}: {install} puts it there (asking the person), and the Unity Editor connects once it next loads the project's code</source>
+        <target state="translated" state-qualifier="leveraged-mt">Il pacchetto Unity di Passenger non è in {project}: {install} lo mette lì (chiedendo alla persona), e l’editor di Unity si connette al prossimo caricamento del codice del progetto</target>
+        <note>An agent's act in the Unity Editor on a project without Passenger's package: {project} the Unity project's name, {install} the menu place of Install Passenger's Unity Package….</note>
+      </trans-unit>
+      <trans-unit id="NoUnityEditorConnected">
+        <source>No Unity Editor on {project} is connected: open the project in Unity ({open}), whose Passenger's package connects to this window</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nessun editor di Unity connesso su {project}: apri il progetto in Unity ({open}), il cui pacchetto di Passenger si connette a questa finestra</target>
+        <note>An agent's act in the Unity Editor on a project whose editor is not connected: {project} the Unity project's name, {open} the menu place of Open in Unity Editor.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackageOlderAt">
+        <source>Passenger's Unity package in {project} is version {version}, which takes no agent's edits: {install} updates it, and the Unity Editor takes it as it next loads the project's code</source>
+        <target state="translated" state-qualifier="leveraged-mt">Il pacchetto Unity di Passenger in {project} è la versione {version}, che non accetta modifiche degli agenti: {install} lo aggiorna, e l’editor di Unity lo acquisisce al prossimo caricamento del codice del progetto</target>
+        <note>An agent's act in the Unity Editor whose package is older than one that takes it: {project} the Unity project's name, {version} the package's link version, {install} the menu place of Install Passenger's Unity Package….</note>
+      </trans-unit>
+      <trans-unit id="UnityEditorPlaysFor">
+        <source>{tool} acts on the Unity Editor's scenes outside Play mode, and the editor on {project} plays: the app_ tools reach its scenes until it stops</source>
+        <target state="translated" state-qualifier="leveraged-mt">{tool} agisce sulle scene dell’editor di Unity fuori dalla modalità Play, e l’editor su {project} è in modalità Play: gli strumenti app_ raggiungono le sue scene finché non si ferma</target>
+        <note>An agent's act in the Unity Editor ({tool}) while it is in Play mode, whose scenes the agent's app_ tools reach then: {project} the Unity project's name.</note>
+      </trans-unit>
       <trans-unit id="GodotSolutionNamesNone">
         <source>Godot carries a game's C# in an export only where a .sln or .slnx in {folder} names {project}, and none there does: Make Godot's Solution makes one</source>
         <target state="translated" state-qualifier="leveraged-mt">Godot include il C# di un gioco in un’esportazione solo dove un .sln o .slnx in {folder} indica {project}, e lì nessuno lo fa: Crea la soluzione di Godot ne crea una</target>

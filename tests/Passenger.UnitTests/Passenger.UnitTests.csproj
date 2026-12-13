@@ -313,6 +313,7 @@
   <!-- What godot_editor tells an agent of the scene Godot's editor edits, compiled in since its project is the app's. -->
   <ItemGroup>
     <Compile Include="../../src/Passenger.App/Mcp/GodotEditedScenes.cs" Link="App/GodotEditedScenes.cs" />
+    <Compile Include="../../src/Passenger.App/Mcp/UnityEditedScenes.cs" Link="App/UnityEditedScenes.cs" />
   </ItemGroup>
 
   <!-- Files a command writes byte for byte, what its Undo puts back and asks first, compiled in since their project is the

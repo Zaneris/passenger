@@ -2692,6 +2692,31 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <target state="translated" state-qualifier="leveraged-mt">{project} ਵਿੱਚ Passenger ਦਾ ਐਡਆਨ ਵਰਜ਼ਨ {version} ਹੈ, ਜੋ ਏਜੰਟ ਦੇ ਕੰਮ ਨਹੀਂ ਲੈਂਦਾ: Passenger ਦਾ Godot ਐਡਆਨ ਇੰਸਟਾਲ ਕਰੋ… ਇਸ ਨੂੰ ਅੱਪਡੇਟ ਕਰਦਾ ਹੈ, ਅਤੇ Godot ਦਾ ਐਡੀਟਰ ਅਗਲੀ ਵਾਰ ਪ੍ਰੋਜੈਕਟ ਖੋਲ੍ਹਣ 'ਤੇ ਇਸ ਨੂੰ ਲੈਂਦਾ ਹੈ</target>
         <note>An agent's act in Godot's editor whose addon is older than one that takes it.</note>
       </trans-unit>
+      <trans-unit id="UnityEditorOfPersonBy">
+        <source>{tool} acts in the person's own Unity Editor, which connects to the Passenger window they use, never to an agent's own: attach to that window (--mcp-attach)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{tool} ਵਿਅਕਤੀ ਦੇ ਆਪਣੇ Unity ਐਡੀਟਰ ਵਿੱਚ ਕੰਮ ਕਰਦਾ ਹੈ, ਜੋ ਉਨ੍ਹਾਂ ਦੀ ਵਰਤੀ ਜਾ ਰਹੀ Passenger ਵਿੰਡੋ ਨਾਲ ਜੁੜਦਾ ਹੈ, ਕਿਸੇ ਏਜੰਟ ਦੀ ਆਪਣੀ ਨਾਲ ਕਦੇ ਨਹੀਂ: ਉਸ ਵਿੰਡੋ ਨਾਲ ਜੁੜੋ (--mcp-attach)</target>
+        <note>An agent's act in the Unity Editor ({tool}) from its own Passenger, which no editor of the person's reaches.</note>
+      </trans-unit>
+      <trans-unit id="NoUnityPackageIn">
+        <source>Passenger's Unity package is not in {project}: {install} puts it there (asking the person), and the Unity Editor connects once it next loads the project's code</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger ਦਾ Unity ਪੈਕੇਜ {project} ਵਿੱਚ ਨਹੀਂ ਹੈ: {install} ਇਸ ਨੂੰ ਉੱਥੇ ਰੱਖਦਾ ਹੈ (ਵਿਅਕਤੀ ਨੂੰ ਪੁੱਛ ਕੇ), ਅਤੇ Unity ਐਡੀਟਰ ਅਗਲੀ ਵਾਰ ਪ੍ਰੋਜੈਕਟ ਦਾ ਕੋਡ ਲੋਡ ਕਰਦੇ ਸਮੇਂ ਜੁੜਦਾ ਹੈ</target>
+        <note>An agent's act in the Unity Editor on a project without Passenger's package: {project} the Unity project's name, {install} the menu place of Install Passenger's Unity Package….</note>
+      </trans-unit>
+      <trans-unit id="NoUnityEditorConnected">
+        <source>No Unity Editor on {project} is connected: open the project in Unity ({open}), whose Passenger's package connects to this window</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 'ਤੇ ਕੋਈ Unity ਐਡੀਟਰ ਜੁੜਿਆ ਨਹੀਂ ਹੈ: ਪ੍ਰੋਜੈਕਟ ਨੂੰ Unity ਵਿੱਚ ਖੋਲ੍ਹੋ ({open}), ਜਿਸ ਦਾ Passenger ਪੈਕੇਜ ਇਸ ਵਿੰਡੋ ਨਾਲ ਜੁੜਦਾ ਹੈ</target>
+        <note>An agent's act in the Unity Editor on a project whose editor is not connected: {project} the Unity project's name, {open} the menu place of Open in Unity Editor.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackageOlderAt">
+        <source>Passenger's Unity package in {project} is version {version}, which takes no agent's edits: {install} updates it, and the Unity Editor takes it as it next loads the project's code</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} ਵਿੱਚ Passenger ਦਾ Unity ਪੈਕੇਜ ਵਰਜ਼ਨ {version} ਹੈ, ਜੋ ਏਜੰਟ ਦੀਆਂ ਤਬਦੀਲੀਆਂ ਨਹੀਂ ਲੈਂਦਾ: {install} ਇਸ ਨੂੰ ਅੱਪਡੇਟ ਕਰਦਾ ਹੈ, ਅਤੇ Unity ਐਡੀਟਰ ਅਗਲੀ ਵਾਰ ਪ੍ਰੋਜੈਕਟ ਦਾ ਕੋਡ ਲੋਡ ਕਰਨ 'ਤੇ ਇਸ ਨੂੰ ਲੈਂਦਾ ਹੈ</target>
+        <note>An agent's act in the Unity Editor whose package is older than one that takes it: {project} the Unity project's name, {version} the package's link version, {install} the menu place of Install Passenger's Unity Package….</note>
+      </trans-unit>
+      <trans-unit id="UnityEditorPlaysFor">
+        <source>{tool} acts on the Unity Editor's scenes outside Play mode, and the editor on {project} plays: the app_ tools reach its scenes until it stops</source>
+        <target state="translated" state-qualifier="leveraged-mt">{tool} Play ਮੋਡ ਤੋਂ ਬਾਹਰ Unity ਐਡੀਟਰ ਦੇ ਸੀਨਾਂ 'ਤੇ ਕੰਮ ਕਰਦਾ ਹੈ, ਅਤੇ {project} 'ਤੇ ਐਡੀਟਰ ਪਲੇ ਕਰ ਰਿਹਾ ਹੈ: ਰੁਕਣ ਤੱਕ app_ ਟੂਲ ਉਸ ਦੇ ਸੀਨਾਂ ਤੱਕ ਪਹੁੰਚਦੇ ਹਨ</target>
+        <note>An agent's act in the Unity Editor ({tool}) while it is in Play mode, whose scenes the agent's app_ tools reach then: {project} the Unity project's name.</note>
+      </trans-unit>
       <trans-unit id="GodotSolutionNamesNone">
         <source>Godot carries a game's C# in an export only where a .sln or .slnx in {folder} names {project}, and none there does: Make Godot's Solution makes one</source>
         <target state="translated" state-qualifier="leveraged-mt">Godot ਕਿਸੇ ਗੇਮ ਦਾ C# ਐਕਸਪੋਰਟ ਵਿੱਚ ਤਦ ਹੀ ਰੱਖਦਾ ਹੈ ਜਦੋਂ {folder} ਵਿੱਚ ਕੋਈ .sln ਜਾਂ .slnx {project} ਦਾ ਨਾਂ ਦਿੰਦਾ ਹੈ, ਅਤੇ ਉੱਥੇ ਕੋਈ ਨਹੀਂ ਦਿੰਦਾ: Godot ਦਾ ਸੋਲਿਊਸ਼ਨ ਬਣਾਓ ਇੱਕ ਬਣਾਉਂਦਾ ਹੈ</target>

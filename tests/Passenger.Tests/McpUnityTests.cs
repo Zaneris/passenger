@@ -78,6 +78,174 @@ public sealed class McpUnityTests : McpRig
         }
     }
 
+    /// <summary>Keeps the editor up until the stop file is there or the time passes, takes one step of Unity's Undo each time
+    /// the undo file comes beside it, writing the name of each step undone to the undone file, and opens the scene, made
+    /// at first with a camera alone beside an empty prefab.</summary>
+    private const string EditKeep = """
+        using System;
+        using System.IO;
+        using Unity.Scripting.LifecycleManagement;
+        using UnityEditor;
+        using UnityEditor.SceneManagement;
+        using UnityEngine;
+
+        public static partial class EditKeep
+        {
+            [OnCodeInitializing]
+            private static void Keep()
+            {
+                string stop = Environment.GetEnvironmentVariable("EDIT_KEEP_STOP") ?? "";
+                long until = long.TryParse(Environment.GetEnvironmentVariable("EDIT_KEEP_UNTIL"), out long given) ? given : 0;
+                if (stop.Length == 0)
+                {
+                    return;
+                }
+                string folder = Path.GetDirectoryName(stop);
+                Undo.undoRedoEvent += (in UndoRedoInfo undone) => File.AppendAllText(Path.Combine(folder, "undone"), undone.undoName + "\n");
+                EditorApplication.update += () =>
+                {
+                    if (File.Exists(stop) || DateTimeOffset.UtcNow.ToUnixTimeSeconds() > until)
+                    {
+                        EditorApplication.Exit(0);
+                    }
+                    string undo = Path.Combine(folder, "undo");
+                    if (File.Exists(undo))
+                    {
+                        File.Delete(undo);
+                        Undo.PerformUndo();
+                    }
+                };
+            }
+
+            public static void Open()
+            {
+                const string path = "Assets/Scenes/Main.unity";
+                if (File.Exists(path))
+                {
+                    EditorSceneManager.OpenScene(path);
+                    return;
+                }
+                Directory.CreateDirectory("Assets/Scenes");
+                Directory.CreateDirectory("Assets/Prefabs");
+                var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+                GameObject crate = new GameObject("Crate");
+                PrefabUtility.SaveAsPrefabAsset(crate, "Assets/Prefabs/Crate.prefab");
+                UnityEngine.Object.DestroyImmediate(crate);
+                new GameObject("Main Camera").AddComponent<Camera>();
+                EditorSceneManager.SaveScene(scene, path);
+            }
+        }
+        """;
+
+    /// <summary>The Unity 7 editor installed here, windowless on a project of the test's own and on the agent's state, so its
+    /// package links there (else skipped): unity_editor, refused while none links, reads the scene, adds a GameObject with the
+    /// project's script and sets its property, each one step of Unity's Undo, the file as it was; Unity's undo takes the set
+    /// back, save writes the scene as held, and a prefab in Prefab Mode takes a GameObject and is saved. While the editor
+    /// plays it is refused, the app_ tools reaching the scene.</summary>
+    [Fact]
+    public async Task An_agent_changes_the_Unity_Editors_scene_through_Unitys_undo_and_saves_it()
+    {
+        UnityEditor unity = UnityLiveTests.Installed();
+        using IDisposable hang = Limits.BeginHang();
+        string project = PathNames.Canonical(TestFolders.Create("unity-mcp-edit-"));
+        string keep = TestFolders.Create("unity-mcp-edit-keep-");
+        string stop = Path.Combine(keep, "stop");
+        string log = Path.Combine(project, "Logs", "live.log");
+        string scene = Path.Combine(project, "Assets", "Scenes", "Main.unity");
+        System.Diagnostics.Process? editor = null;
+        try
+        {
+            TestFolders.Write(project, UnityProject.VersionFile, $"m_EditorVersion: {unity.Version}\n");
+            TestFolders.Write(project, "ProjectSettings/ProjectSettings.asset", UnityLiveTests.Settings + "\n");
+            TestFolders.Write(project, "ProjectSettings/EditorSettings.asset", UnityLiveTests.OwnCompilation + "\n");
+            TestFolders.Write(project, "Packages/manifest.json", """{ "dependencies": { "com.unity.ide.visualstudio": "2.0.30" } }""");
+            foreach ((string file, string text) in App.Unity.UnityPackageFiles.Carried)
+            {
+                TestFolders.Write(UnityPackage.FolderIn(project), file, text);
+            }
+            TestFolders.Write(project, "Assets/Scripts/Spinner.cs", "using UnityEngine;\n\npublic class Spinner : MonoBehaviour\n{\n    public float Speed = 1;\n}\n");
+            TestFolders.Write(project, "Assets/Editor/EditKeep.cs", EditKeep + "\n");
+            await using McpClient client = await Start(["--mcp", project], languageServer: false);
+            await Until(() => UnityEditorStandIn.ListingOf(project, OwnState) is not null, "the agent's Passenger to list itself in its state for the Unity project's editors");
+            CallToolResult unlinked = await Result(client, McpTools.UnityEditor, new() { ["action"] = "read" });
+            Assert.True(unlinked.IsError == true && Text(unlinked).Contains(Refusals.UnityEditorOfPerson.English, StringComparison.Ordinal),
+                $"unity_editor, with no editor linked to the agent's own Passenger, did not refuse as the person's editor: {Text(unlinked)}");
+
+            System.Diagnostics.ProcessStartInfo start = ChildProcesses.Command(unity.Executable,
+                [.. UnityPrograms.Windowless, UnityPrograms.ProjectFlag, project, "-executeMethod", "EditKeep.Open", "-logFile", log], project);
+            start.Environment[UnityLiveTests.FixedHome] = TestFolders.Create("unity-mcp-edit-home-");
+            start.Environment[StateStore.Variable] = OwnState;
+            start.Environment["EDIT_KEEP_STOP"] = stop;
+            start.Environment["EDIT_KEEP_UNTIL"] = DateTimeOffset.UtcNow.AddMinutes(30).ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture);
+            editor = await ChildProcesses.StartAsync(start);
+            // Unity imports the project first, a minute or more, and its package links once the editor loaded its code.
+            string said = string.Empty;
+            bool linked = await Waiting.UntilAsync(async () => !DotnetProcesses.Runs(editor)
+                || (said = Text(await Result(client, McpTools.UnityEditor, new() { ["action"] = "read" }))).Contains("Main Camera", StringComparison.Ordinal),
+                TimeSpan.FromMinutes(10), Cancel, TimeSpan.FromSeconds(2));
+            Assert.True(linked && DotnetProcesses.Runs(editor), $"The Unity Editor did not link and read its scene ({said}): "
+                + string.Join('\n', File.Exists(log) ? File.ReadLines(log).Where(l => l.Contains("error", StringComparison.Ordinal)).Distinct().Take(5) : []));
+            JsonElement read = await Call(client, McpTools.UnityEditor, new() { ["action"] = "read" });
+            Assert.True(JsonMembers.Text(read, "scene") == "Assets/Scenes/Main.unity" && JsonMembers.Bool(read, "unsaved") != true
+                && JsonMembers.Items(read, "objects").Any(o => JsonMembers.Text(o, "path") == "Main Camera" && JsonMembers.Texts(o, "components").Contains("Camera")),
+                $"unity_editor's read did not give the open scene's camera with its components, saved: {read}");
+
+            JsonElement added = await Call(client, McpTools.UnityEditor, new() { ["action"] = "add", ["object"] = "Wheel", ["type"] = "Spinner" });
+            Assert.Equal("Wheel", JsonMembers.Text(added, "object"));
+            Assert.Equal("1", Speed(await Call(client, McpTools.UnityEditor, new() { ["action"] = "read", ["object"] = "Wheel" })));
+            await Call(client, McpTools.UnityEditor, new() { ["action"] = "set", ["object"] = "Wheel", ["properties"] = new Dictionary<string, object?> { ["Spinner.Speed"] = 5 } });
+            JsonElement set = await Call(client, McpTools.UnityEditor, new() { ["action"] = "read", ["object"] = "Wheel" });
+            Assert.True(Speed(set) == "5" && JsonMembers.Bool(set, "unsaved") == true && !File.ReadAllText(scene).Contains("Wheel", StringComparison.Ordinal),
+                $"The Spinner's Speed was not set in the scene as the editor holds it, unsaved, its file as it was: {set}");
+
+            // One undo in Unity takes back the property alone, the step the agent's set made.
+            string undone = Path.Combine(keep, "undone");
+            File.WriteAllText(Path.Combine(keep, "undo"), "undo\n");
+            await Until(() => File.Exists(undone) && File.ReadAllText(undone).Contains("Passenger: set Spinner.Speed of Wheel", StringComparison.Ordinal),
+                $"Unity's undo to take back the agent's set as one step: it undid '{(File.Exists(undone) ? File.ReadAllText(undone) : string.Empty)}'");
+            Assert.Equal("1", Speed(await Call(client, McpTools.UnityEditor, new() { ["action"] = "read", ["object"] = "Wheel" })));
+
+            await Call(client, McpTools.UnityEditor, new() { ["action"] = "save" });
+            string saved = File.ReadAllText(scene);
+            Assert.True(saved.Contains("m_Name: Wheel", StringComparison.Ordinal) && saved.Contains("Speed: 1", StringComparison.Ordinal),
+                $"The scene's file, saved, does not hold the Wheel added with its Speed as undone:\n{saved}");
+
+            // A prefab reached in Prefab Mode: a GameObject added under its root, saved to its file, then the scene opened again.
+            Assert.Equal("Assets/Prefabs/Crate.prefab", JsonMembers.Text(await Call(client, McpTools.UnityEditor, new() { ["action"] = "open", ["scene"] = "Assets/Prefabs/Crate.prefab" }), "scene"));
+            await Call(client, McpTools.UnityEditor, new() { ["action"] = "add", ["object"] = "Crate/Lid", ["type"] = "Light" });
+            await Call(client, McpTools.UnityEditor, new() { ["action"] = "save" });
+            string prefab = File.ReadAllText(Path.Combine(project, "Assets", "Prefabs", "Crate.prefab"));
+            Assert.True(prefab.Contains("m_Name: Lid", StringComparison.Ordinal), $"The prefab's file, saved in Prefab Mode, does not hold the Lid added:\n{prefab}");
+            Assert.Equal("Assets/Scenes/Main.unity", JsonMembers.Text(await Call(client, McpTools.UnityEditor, new() { ["action"] = "open", ["scene"] = "Assets/Scenes/Main.unity" }), "scene"));
+
+            // Play mode's scenes are the app_ tools': unity_editor is refused until the editor stops.
+            await Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.UnityPlay });
+            string plays = Refusals.UnityEditorPlays(Path.GetFileName(project)).English;
+            await Until(async () => (said = Text(await Result(client, McpTools.UnityEditor, new() { ["action"] = "read" }))).Contains(plays, StringComparison.Ordinal),
+                $"unity_editor to be refused while the editor plays: {said}");
+            await Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.UnityStop });
+        }
+        finally
+        {
+            File.WriteAllText(stop, "stop");
+            if (editor is not null)
+            {
+                if (!await Waiting.Within(editor.WaitForExitAsync(Cancel), TimeSpan.FromMinutes(2), Cancel))
+                {
+                    ChildProcesses.Kill(editor);
+                }
+                editor.Dispose();
+            }
+        }
+        UnityLiveTests.PackageSaidNothing(project);
+        TestFolders.Delete(project);
+    }
+
+    /// <summary>The Spinner's Speed as unity_editor read it of a GameObject.</summary>
+    private static string? Speed(JsonElement read) => JsonMembers.Items(read, "components").Where(c => JsonMembers.Text(c, "type") == "Spinner")
+        .SelectMany(c => JsonMembers.Items(c, "properties")).Where(p => JsonMembers.Text(p, "path") == "Speed")
+        .Select(p => JsonMembers.Value(p, "value")?.GetRawText()).FirstOrDefault();
+
     /// <summary>The folder Unity fetches the stand-in package into, under a project's Library/PackageCache.</summary>
     private const string Kit = "com.example.kit@1.2.0";
 

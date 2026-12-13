@@ -2157,6 +2157,26 @@ The databases its files name</value>
     <value>Passenger's addon in {project} is version {version}, which takes no agent's acts: Install Passenger's Godot Addon… updates it, and Godot's editor takes it as it next opens the project</value>
     <comment>An agent's act in Godot's editor whose addon is older than one that takes it.</comment>
   </data>
+  <data name="UnityEditorOfPersonBy" xml:space="preserve">
+    <value>{tool} acts in the person's own Unity Editor, which connects to the Passenger window they use, never to an agent's own: attach to that window (--mcp-attach)</value>
+    <comment>An agent's act in the Unity Editor ({tool}) from its own Passenger, which no editor of the person's reaches.</comment>
+  </data>
+  <data name="NoUnityPackageIn" xml:space="preserve">
+    <value>Passenger's Unity package is not in {project}: {install} puts it there (asking the person), and the Unity Editor connects once it next loads the project's code</value>
+    <comment>An agent's act in the Unity Editor on a project without Passenger's package: {project} the Unity project's name, {install} the menu place of Install Passenger's Unity Package….</comment>
+  </data>
+  <data name="NoUnityEditorConnected" xml:space="preserve">
+    <value>No Unity Editor on {project} is connected: open the project in Unity ({open}), whose Passenger's package connects to this window</value>
+    <comment>An agent's act in the Unity Editor on a project whose editor is not connected: {project} the Unity project's name, {open} the menu place of Open in Unity Editor.</comment>
+  </data>
+  <data name="UnityPackageOlderAt" xml:space="preserve">
+    <value>Passenger's Unity package in {project} is version {version}, which takes no agent's edits: {install} updates it, and the Unity Editor takes it as it next loads the project's code</value>
+    <comment>An agent's act in the Unity Editor whose package is older than one that takes it: {project} the Unity project's name, {version} the package's link version, {install} the menu place of Install Passenger's Unity Package….</comment>
+  </data>
+  <data name="UnityEditorPlaysFor" xml:space="preserve">
+    <value>{tool} acts on the Unity Editor's scenes outside Play mode, and the editor on {project} plays: the app_ tools reach its scenes until it stops</value>
+    <comment>An agent's act in the Unity Editor ({tool}) while it is in Play mode, whose scenes the agent's app_ tools reach then: {project} the Unity project's name.</comment>
+  </data>
   <data name="GodotSolutionNamesNone" xml:space="preserve">
     <value>Godot carries a game's C# in an export only where a .sln or .slnx in {folder} names {project}, and none there does: Make Godot's Solution makes one</value>
     <comment>A Godot game's C# export, from Godot 4.6, where no solution in the folder Godot looks in (project.godot's dotnet/project/solution_directory) names the game's C# project: Godot's export would build and carry none of its C#.</comment>

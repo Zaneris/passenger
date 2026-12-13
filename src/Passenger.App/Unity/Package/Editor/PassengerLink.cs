@@ -33,8 +33,8 @@ namespace Passenger.Unity
     [NoAutoStaticsCleanup]
     public static partial class PassengerLink
     {
-        /// <summary>The link's version, which Passenger reads from its hello.</summary>
-        public const int Version = 1;
+        /// <summary>The link's version, which Passenger reads from its hello: 2 takes an agent's edits (PassengerEditing).</summary>
+        public const int Version = 2;
 
         private const string ListingFolder = "unity-editors";
         private const int Kept = 1000;

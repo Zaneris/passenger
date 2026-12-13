@@ -2692,6 +2692,31 @@ Dosyalarının adlandırdığı veritabanları</target>
         <target state="translated" state-qualifier="leveraged-mt">{project} içindeki Passenger eklentisi {version} sürümünde ve hiçbir ajanın eylemini almıyor: Passenger’ın Godot Eklentisini Yükle… onu güncelleştirir ve Godot’nun düzenleyicisi projeyi bir sonraki açışında onu alır</target>
         <note>An agent's act in Godot's editor whose addon is older than one that takes it.</note>
       </trans-unit>
+      <trans-unit id="UnityEditorOfPersonBy">
+        <source>{tool} acts in the person's own Unity Editor, which connects to the Passenger window they use, never to an agent's own: attach to that window (--mcp-attach)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{tool}, kişinin kendi Unity Editor uygulamasında çalışır; Unity Editor kişinin kullandığı Passenger penceresine bağlanır, asla bir ajanın kendisininkine bağlanmaz: o pencereye iliştirin (--mcp-attach)</target>
+        <note>An agent's act in the Unity Editor ({tool}) from its own Passenger, which no editor of the person's reaches.</note>
+      </trans-unit>
+      <trans-unit id="NoUnityPackageIn">
+        <source>Passenger's Unity package is not in {project}: {install} puts it there (asking the person), and the Unity Editor connects once it next loads the project's code</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger’ın Unity paketi {project} içinde değil: {install} onu oraya koyar (kişiye sorarak) ve Unity Editor projenin kodunu bir sonraki yüklediğinde bağlanır</target>
+        <note>An agent's act in the Unity Editor on a project without Passenger's package: {project} the Unity project's name, {install} the menu place of Install Passenger's Unity Package….</note>
+      </trans-unit>
+      <trans-unit id="NoUnityEditorConnected">
+        <source>No Unity Editor on {project} is connected: open the project in Unity ({open}), whose Passenger's package connects to this window</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} üzerinde bağlı Unity Editor yok: projeyi Unity’de açın ({open}); onun Passenger paketi bu pencereye bağlanır</target>
+        <note>An agent's act in the Unity Editor on a project whose editor is not connected: {project} the Unity project's name, {open} the menu place of Open in Unity Editor.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackageOlderAt">
+        <source>Passenger's Unity package in {project} is version {version}, which takes no agent's edits: {install} updates it, and the Unity Editor takes it as it next loads the project's code</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} içindeki Passenger’ın Unity paketi {version} sürümünde ve hiçbir ajanın düzenlemesini almıyor: {install} onu güncelleştirir ve Unity Editor projenin kodunu bir sonraki yüklediğinde onu alır</target>
+        <note>An agent's act in the Unity Editor whose package is older than one that takes it: {project} the Unity project's name, {version} the package's link version, {install} the menu place of Install Passenger's Unity Package….</note>
+      </trans-unit>
+      <trans-unit id="UnityEditorPlaysFor">
+        <source>{tool} acts on the Unity Editor's scenes outside Play mode, and the editor on {project} plays: the app_ tools reach its scenes until it stops</source>
+        <target state="translated" state-qualifier="leveraged-mt">{tool}, Play modu dışında Unity Editor’ün sahnelerinde çalışır ve {project} üzerindeki düzenleyici oynatıyor: app_ araçları, o durana kadar sahnelerine ulaşır</target>
+        <note>An agent's act in the Unity Editor ({tool}) while it is in Play mode, whose scenes the agent's app_ tools reach then: {project} the Unity project's name.</note>
+      </trans-unit>
       <trans-unit id="GodotSolutionNamesNone">
         <source>Godot carries a game's C# in an export only where a .sln or .slnx in {folder} names {project}, and none there does: Make Godot's Solution makes one</source>
         <target state="translated" state-qualifier="leveraged-mt">Godot bir oyunun C# kodunu bir dışa aktarmada yalnızca {folder} içindeki bir .sln veya .slnx {project} projesini adlandırdığında taşır ve oradakilerin hiçbiri adlandırmıyor: Godot’nun Çözümünü Oluştur bir tane oluşturur</target>

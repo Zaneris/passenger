@@ -413,7 +413,7 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
     }
 
     /// <summary>An agent in a person's window whose folder they opened without trusting is refused at once the tools that
-    /// would run its code (a terminal command among them), in the words the window greys its actions with, and a search of
+    /// would run its code (a terminal command and the Unity Editor's edits among them), in the words the window greys its actions with, and a search of
     /// the feeds its nuget.config names, asking the person nothing; workspace says why, C# answers and a build are refused
     /// too, as the server's instructions say with each tool the rule refuses named; the agent cannot trust the folder
     /// itself, and once the person trusts it the agent's terminal command runs.</summary>
@@ -430,9 +430,10 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
         try
         {
             Dictionary<string, object?> command = new() { ["command"] = "echo ran-in-the-folder", ["waitSeconds"] = 60 };
-            foreach (string tool in (string[])[McpTools.Build, McpTools.Run, McpTools.DebugStart, McpTools.TestsRun, McpTools.TerminalRun])
+            foreach (string tool in (string[])[McpTools.Build, McpTools.Run, McpTools.DebugStart, McpTools.TestsRun, McpTools.TerminalRun, McpTools.UnityEditor])
             {
-                CallToolResult refused = Await(Waiting.Apart(() => Result(client, tool, tool == McpTools.TerminalRun ? command : null)), tool);
+                Dictionary<string, object?>? arguments = tool == McpTools.TerminalRun ? command : tool == McpTools.UnityEditor ? new() { ["action"] = "read" } : null;
+                CallToolResult refused = Await(Waiting.Apart(() => Result(client, tool, arguments)), tool);
                 Assert.True(refused.IsError == true && Text(refused).Contains(Refusals.Untrusted.English, StringComparison.Ordinal),
                     $"{tool} in a window whose folder is not trusted answered: {Text(refused)}");
             }

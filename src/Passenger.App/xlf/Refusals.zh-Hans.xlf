@@ -2692,6 +2692,31 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">{project} 中的 Passenger 插件版本为 {version}，不接受智能体的操作：“安装 Passenger 的 Godot 插件…”会更新它，Godot 编辑器会在下次打开项目时加载它</target>
         <note>An agent's act in Godot's editor whose addon is older than one that takes it.</note>
       </trans-unit>
+      <trans-unit id="UnityEditorOfPersonBy">
+        <source>{tool} acts in the person's own Unity Editor, which connects to the Passenger window they use, never to an agent's own: attach to that window (--mcp-attach)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{tool} 在用户自己的 Unity 编辑器中执行操作，该编辑器连接到用户使用的 Passenger 窗口，而不会连接到智能体自己的 Passenger：请附加到该窗口（--mcp-attach）</target>
+        <note>An agent's act in the Unity Editor ({tool}) from its own Passenger, which no editor of the person's reaches.</note>
+      </trans-unit>
+      <trans-unit id="NoUnityPackageIn">
+        <source>Passenger's Unity package is not in {project}: {install} puts it there (asking the person), and the Unity Editor connects once it next loads the project's code</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 的 Unity 包不在 {project} 中：{install} 会将其放入（会询问用户），Unity 编辑器在下次加载项目代码时即会连接</target>
+        <note>An agent's act in the Unity Editor on a project without Passenger's package: {project} the Unity project's name, {install} the menu place of Install Passenger's Unity Package….</note>
+      </trans-unit>
+      <trans-unit id="NoUnityEditorConnected">
+        <source>No Unity Editor on {project} is connected: open the project in Unity ({open}), whose Passenger's package connects to this window</source>
+        <target state="translated" state-qualifier="leveraged-mt">没有连接到 {project} 的 Unity 编辑器：请在 Unity 中打开该项目（{open}），其 Passenger 包会连接到此窗口</target>
+        <note>An agent's act in the Unity Editor on a project whose editor is not connected: {project} the Unity project's name, {open} the menu place of Open in Unity Editor.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackageOlderAt">
+        <source>Passenger's Unity package in {project} is version {version}, which takes no agent's edits: {install} updates it, and the Unity Editor takes it as it next loads the project's code</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 中的 Passenger Unity 包版本为 {version}，不接受智能体的编辑：{install} 会更新它，Unity 编辑器会在下次加载项目代码时加载它</target>
+        <note>An agent's act in the Unity Editor whose package is older than one that takes it: {project} the Unity project's name, {version} the package's link version, {install} the menu place of Install Passenger's Unity Package….</note>
+      </trans-unit>
+      <trans-unit id="UnityEditorPlaysFor">
+        <source>{tool} acts on the Unity Editor's scenes outside Play mode, and the editor on {project} plays: the app_ tools reach its scenes until it stops</source>
+        <target state="translated" state-qualifier="leveraged-mt">{tool} 在播放模式之外操作 Unity 编辑器的场景，而 {project} 上的编辑器正在播放：在它停止之前，app_ 工具可访问其场景</target>
+        <note>An agent's act in the Unity Editor ({tool}) while it is in Play mode, whose scenes the agent's app_ tools reach then: {project} the Unity project's name.</note>
+      </trans-unit>
       <trans-unit id="GodotSolutionNamesNone">
         <source>Godot carries a game's C# in an export only where a .sln or .slnx in {folder} names {project}, and none there does: Make Godot's Solution makes one</source>
         <target state="translated" state-qualifier="leveraged-mt">只有当 {folder} 中的 .sln 或 .slnx 指定了 {project} 时，Godot 才会在导出中包含游戏的 C#，而那里没有这样的文件：“创建 Godot 的解决方案”会创建一个</target>

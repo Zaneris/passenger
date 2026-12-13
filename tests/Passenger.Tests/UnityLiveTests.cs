@@ -230,10 +230,10 @@ public sealed class UnityLiveTests
         """;
 
     /// <summary>The home CoreFoundation gives the editor in place of the person's, which its folders under Library follow.</summary>
-    private const string FixedHome = "CFFIXED_USER_HOME";
+    internal const string FixedHome = "CFFIXED_USER_HOME";
 
     /// <summary>The company and product the project names, which Unity keeps its preferences domain by (unity.Passenger.UnityLiveTests on macOS).</summary>
-    private const string Settings = """
+    internal const string Settings = """
         %YAML 1.1
         %TAG !u! tag:unity3d.com,2011:
         --- !u!129 &1
@@ -245,7 +245,7 @@ public sealed class UnityLiveTests
 
     /// <summary>The editor's settings of a project Unity compiles on its own, the Visual Studio Editor package writing its
     /// projects, where Unity would otherwise compile it through MSBuild with projects of its own.</summary>
-    private const string OwnCompilation = """
+    internal const string OwnCompilation = """
         %YAML 1.1
         %TAG !u! tag:unity3d.com,2011:
         --- !u!159 &1
@@ -434,7 +434,7 @@ public sealed class UnityLiveTests
 
     /// <summary>The editor's log, once it quit, holds no compiler warning or error of Passenger's package and none of its
     /// warnings that the project has no Visual Studio Editor package to write its projects, where Unity writes them itself.</summary>
-    private static void PackageSaidNothing(string project)
+    internal static void PackageSaidNothing(string project)
     {
         string[] said = [.. File.ReadLines(Path.Combine(project, "Logs", "live.log")).Where(line =>
             (line.Contains(UnityPackage.Name, StringComparison.Ordinal) && System.Text.RegularExpressions.Regex.IsMatch(line, @"\.cs\(\d+,\d+\): (warning|error) "))
@@ -443,7 +443,7 @@ public sealed class UnityLiveTests
     }
 
     /// <summary>The Unity 7 editor installed here; the test skips where there is none.</summary>
-    private static UnityEditor Installed()
+    internal static UnityEditor Installed()
     {
         UnityEditor? unity = UnityEditors.Installed().FirstOrDefault(e => e.Version.StartsWith("7000.", StringComparison.Ordinal));
         if (unity is null)

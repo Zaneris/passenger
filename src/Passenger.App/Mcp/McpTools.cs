@@ -67,6 +67,7 @@ public static class McpTools
     public const string TerminalRun = "terminal_run";
     public const string TestsList = "tests_list";
     public const string TestsRun = "tests_run";
+    public const string UnityEditor = "unity_editor";
     public const string Usages = "usages";
     public const string VcsCheckout = "vcs_checkout";
     public const string VcsCommit = "vcs_commit";
@@ -126,9 +127,9 @@ public static class McpTools
         tools.SelectMany(tool => tool.Actions.Select(action => (Action: action, tool.Tool))).ToDictionary(c => c.Action, c => c.Tool, StringComparer.Ordinal);
 
     /// <summary>The tools a window whose folder is not trusted refuses, each with why: those that run the open folder's code
-    /// (build it, run, debug, test or profile its programs, restore its packages, apply Hot Reload to them, or type any
-    /// command in a shell there, <see cref="Refusals.Untrusted"/>), and nuget_search, which asks the feeds the folder's
-    /// nuget.config names (<see cref="Refusals.UntrustedFeeds"/>).</summary>
+    /// (build it, run, debug, test or profile its programs, restore its packages, apply Hot Reload to them, type any
+    /// command in a shell there, or add the project's components in the Unity Editor, <see cref="Refusals.Untrusted"/>),
+    /// and nuget_search, which asks the feeds the folder's nuget.config names (<see cref="Refusals.UntrustedFeeds"/>).</summary>
     public static IReadOnlyDictionary<string, string> Untrusted { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         [Build] = Refusals.Untrusted.English,
@@ -139,6 +140,7 @@ public static class McpTools
         [HotReload] = Refusals.Untrusted.English,
         [NugetInstall] = Refusals.Untrusted.English,
         [TerminalRun] = Refusals.Untrusted.English,
+        [UnityEditor] = Refusals.Untrusted.English,
         [NugetSearch] = Refusals.UntrustedFeeds.English,
     };
 }
