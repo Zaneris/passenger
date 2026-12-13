@@ -551,7 +551,7 @@ public partial class MainWindow
         Add(A.RebuildSelected, ActionTitles.RebuildSelected, ActionGroups.Build, _ => Build(BuildKind.Rebuild, SelectedProjects()), NoneSelected, ("Build", 1, 1), works: A.Build);
         Add(A.CleanSelected, ActionTitles.CleanSelected, ActionGroups.Build, _ => Build(BuildKind.Clean, SelectedProjects()), NoneSelected, ("Build", 1, 2), works: A.Build);
 
-        // Run, Debug and Profile grey as their start refuses a configuration that cannot launch here (a WPF app off Windows).
+        // Run, Debug and Profile grey as their start refuses one that cannot launch here, the debugger's tools first with their own.
         Add(A.RunProgram, ActionTitles.RunProgram, ActionGroups.Run, _ => RunSelected(), _ => Unconfigured("run") ?? session.Configurations.ChosenWhyNotHere, ("Run", 0, 0));
         Add(A.Debug, ActionTitles.Debug, ActionGroups.Run, _ => DebugSelected(), _ => Untrusted() ?? (Configuration is { IsScript: true } script ? Refusals.ScriptOnlyRuns(script.Name)
             : Unconfigured("debug") ?? Configuration?.NotDebugged(session.Projects) ?? session.Configurations.ChosenWhyNotHere),

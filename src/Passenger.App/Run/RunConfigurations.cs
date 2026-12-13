@@ -139,8 +139,9 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
     /// when it can.</summary>
     public Words? WhyNotHere(RunConfiguration configuration) => configuration.WhyNotHere(projects);
 
-    /// <summary>Why the configuration chosen cannot launch here (<see cref="WhyNotHere"/>), the one refusal Run, Debug and
-    /// Profile grey with as their start refuses it; null with none chosen, or one that can.</summary>
+    /// <summary>Why the configuration chosen cannot launch here (<see cref="WhyNotHere"/>), which Run greys with as its start
+    /// refuses it, and Debug and Profile where the debugger's own refusal (<see cref="RunConfiguration.NotDebugged"/>) says
+    /// nothing first; null with none chosen, or one that can.</summary>
     public Words? ChosenWhyNotHere => Chosen is { } chosen ? WhyNotHere(chosen) : null;
 
     /// <summary>Makes the list from the launch files as they stand, each parsed again only once its stamp moved; <paramref

@@ -106,8 +106,10 @@ public sealed class NetFrameworkTests
             Button run = window.FindControl<Button>("RunButton")!;
             Assert.True(!run.IsEnabled && Ui.WordsOf(run, ToolTip.TipProperty)?.Contains(windows.Shown, StringComparison.Ordinal) == true,
                 $"Run stays lit, or its tip says \"{Ui.WordsOf(run, ToolTip.TipProperty)}\", for a .NET Framework program it refuses to start off Windows");
+            // The debugger's tools say one refusal, which names both: Debug and Profile alike.
             Words undebugged = Refusals.NetFrameworkNotDebuggedOffWindows("Console48", "net48");
             Assert.Equal(undebugged.Shown, window.Actions.WhyNot(AppActions.Debug, window.Actions.Context())?.Shown);
+            Assert.Equal(undebugged.Shown, window.Actions.WhyNot(AppActions.Profile, window.Actions.Context())?.Shown);
             Assert.Contains(undebugged.Shown, Ui.WordsOf(window.FindControl<Button>("DebugButton")!, ToolTip.TipProperty), StringComparison.Ordinal);
             Assert.Equal(LaunchWords.CannotRunHere("Console48", windows).English, Ui.Await(window.RunAsync(), "Run of the net48 program to be refused")?.English);
 

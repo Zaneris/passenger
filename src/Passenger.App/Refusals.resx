@@ -518,11 +518,11 @@ The databases its files name</value>
     <comment>Run or Debug in the Terminal asked for while no program the window's console holds said it needs one.</comment>
   </data>
   <data name="NetFrameworkNotDebugged" xml:space="preserve">
-    <value>{name} runs on .NET Framework ({framework}), which Passenger builds, runs and tests but does not debug: its debugger and tools need .NET (CoreCLR)</value>
+    <value>{name} runs on .NET Framework ({framework}), which Passenger builds, runs and tests but does not debug or profile: its debugger and tools need .NET (CoreCLR)</value>
     <comment>Debug, Attach, Profile, Hot Reload, recording or an app's inspector asked of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's.</comment>
   </data>
   <data name="NetFrameworkNotDebuggedOffWindows" xml:space="preserve">
-    <value>{name} runs on .NET Framework ({framework}), which Passenger compiles here, and runs and tests on Windows, but does not debug: its debugger and tools need .NET (CoreCLR)</value>
+    <value>{name} runs on .NET Framework ({framework}), which Passenger compiles here, and runs and tests on Windows, but does not debug or profile: its debugger and tools need .NET (CoreCLR)</value>
     <comment>As NetFrameworkNotDebugged, on macOS or Linux, where a .NET Framework program compiles but runs on Windows alone: Debug, Profile, Hot Reload or a test's debugging asked of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's.</comment>
   </data>
   <data name="ScriptOnlyRuns" xml:space="preserve">

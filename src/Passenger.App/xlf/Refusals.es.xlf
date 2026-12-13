@@ -643,13 +643,13 @@ Las bases de datos que designan sus archivos</target>
         <note>Run or Debug in the Terminal asked for while no program the window's console holds said it needs one.</note>
       </trans-unit>
       <trans-unit id="NetFrameworkNotDebugged">
-        <source>{name} runs on .NET Framework ({framework}), which Passenger builds, runs and tests but does not debug: its debugger and tools need .NET (CoreCLR)</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} se ejecuta en .NET Framework ({framework}), que Passenger compila, ejecuta y prueba, pero no depura: su depurador y sus herramientas necesitan .NET (CoreCLR)</target>
+        <source>{name} runs on .NET Framework ({framework}), which Passenger builds, runs and tests but does not debug or profile: its debugger and tools need .NET (CoreCLR)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} se ejecuta en .NET Framework ({framework}), que Passenger compila, ejecuta y prueba, pero no depura ni perfila: su depurador y sus herramientas necesitan .NET (CoreCLR)</target>
         <note>Debug, Attach, Profile, Hot Reload, recording or an app's inspector asked of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's.</note>
       </trans-unit>
       <trans-unit id="NetFrameworkNotDebuggedOffWindows">
-        <source>{name} runs on .NET Framework ({framework}), which Passenger compiles here, and runs and tests on Windows, but does not debug: its debugger and tools need .NET (CoreCLR)</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} se ejecuta en .NET Framework ({framework}), que Passenger compila aquí y ejecuta y prueba en Windows, pero no depura: su depurador y sus herramientas necesitan .NET (CoreCLR)</target>
+        <source>{name} runs on .NET Framework ({framework}), which Passenger compiles here, and runs and tests on Windows, but does not debug or profile: its debugger and tools need .NET (CoreCLR)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} se ejecuta en .NET Framework ({framework}), que Passenger compila aquí y ejecuta y prueba en Windows, pero no depura ni perfila: su depurador y sus herramientas necesitan .NET (CoreCLR)</target>
         <note>As NetFrameworkNotDebugged, on macOS or Linux, where a .NET Framework program compiles but runs on Windows alone: Debug, Profile, Hot Reload or a test's debugging asked of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's.</note>
       </trans-unit>
       <trans-unit id="ScriptOnlyRuns">

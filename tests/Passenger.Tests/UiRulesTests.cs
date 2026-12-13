@@ -5689,8 +5689,9 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     }
 
     /// <summary>Every kind of code symbol a language server names takes a lettered badge of its kind (an F# or Visual Basic
-    /// module its own), as do a scene's GameObject or node and a component, each its own, so no row of Structure, the
-    /// breadcrumbs or Go to Symbol stands behind a blank dot: a kind that falls to the blank badge fails here, naming it.</summary>
+    /// module its own, a namespace a server names a module, written with modifiers or none, a namespace's), as do a scene's
+    /// GameObject or node and a component, each its own, so no row of Structure, the breadcrumbs or Go to Symbol stands
+    /// behind a blank dot or the wrong letter: a kind that falls to the blank badge fails here, naming it.</summary>
     [Fact]
     public void Every_kind_of_code_symbol_takes_a_badge_of_its_kind()
     {
@@ -5702,6 +5703,15 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         (string Letter, string Brush) component = Passenger.App.Navigation.SymbolPopup.Badge(Passenger.App.Navigation.SymbolRow.ComponentKind);
         Assert.True(node.Letter != component.Letter && node.Brush != component.Brush,
             "A scene's GameObject and a component it holds show one badge, its letter or its colour, so Structure cannot tell them apart at a glance");
+        // TypeScript's server and F#'s name a namespace a module: its declaration's keyword says which it is.
+        string[] declared = ["namespace Shapes {}", "export namespace Round {}", "declare namespace Ambient {}", "namespace rec Shop", "declare module \"shop\" {}", "module Pricing ="];
+        string[] names = ["Shapes", "Round", "Ambient", "Shop", "\"shop\"", "Pricing"];
+        Passenger.Text.TextSnapshot written = Passenger.Text.TextSnapshot.From(string.Join('\n', declared));
+        Passenger.Lsp.DocumentSymbol[] symbols = [.. names.Select((name, line) => new Passenger.Lsp.DocumentSymbol(name, null, Passenger.Lsp.SymbolKind.Module,
+            new(new(line, 0), new(line, declared[line].Length)), new(new(line, declared[line].IndexOf(name, StringComparison.Ordinal)), new(line, declared[line].IndexOf(name, StringComparison.Ordinal) + name.Length))))];
+        Passenger.Lsp.SymbolKind[] read = [.. Passenger.App.ToolWindows.StructureView.OutlineOf(symbols, "shapes.ts", Passenger.Lsp.ServerLines.Of(written), cancel: TestContext.Current.CancellationToken).Rows.Select(r => r.Kind)];
+        Assert.Equal([Passenger.Lsp.SymbolKind.Namespace, Passenger.Lsp.SymbolKind.Namespace, Passenger.Lsp.SymbolKind.Namespace, Passenger.Lsp.SymbolKind.Namespace,
+            Passenger.Lsp.SymbolKind.Module, Passenger.Lsp.SymbolKind.Module], read);
     }
 
     /// <summary>Passenger's own templates (a Unity project, a WinUI app) word their options and the choices they make in the

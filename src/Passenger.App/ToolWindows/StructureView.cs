@@ -275,20 +275,30 @@ public sealed class StructureView : DockPanel
             return (Row(symbol, depth, path, lines, last.Line), PlaceOf(lines, symbol.Range.Start), last);
         }, before, cancel);
 
-    /// <summary>Whether a symbol is declared by the <c>namespace</c> keyword on the line its name is on (<c>namespace Shop</c>,
-    /// <c>namespace rec Shop</c>), as a server that names a namespace a module writes it.</summary>
+    /// <summary>Whether a symbol is declared by the <c>namespace</c> keyword on the line its name is on, past the modifiers
+    /// before it (<c>export namespace Round</c>, <c>declare namespace Ambient</c>, <c>namespace rec Shop</c>, <c>namespace
+    /// global</c>), as a server that names a namespace a module writes it; <c>declare module "shop"</c> is a module.</summary>
     private static bool DeclaredAsNamespace(ServerLines lines, DocumentSymbol symbol)
     {
         int line = PlaceOf(lines, symbol.SelectionRange.Start).Line;
-        string declared = line < lines.Text.LineCount ? lines.Text.GetLineText(line).TrimStart() : string.Empty;
-        if (!declared.StartsWith("namespace", StringComparison.Ordinal) || declared.Length == "namespace".Length || !char.IsWhiteSpace(declared["namespace".Length]))
+        string[] words = line < lines.Text.LineCount ? lines.Text.GetLineText(line).Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries) : [];
+        int at = 0;
+        while (at < words.Length && NamespaceModifiers.Contains(words[at]))
+        {
+            at++;
+        }
+        if (at >= words.Length || words[at] != "namespace")
         {
             return false;
         }
-        string rest = declared["namespace".Length..].TrimStart();
-        rest = rest.StartsWith("rec ", StringComparison.Ordinal) ? rest["rec ".Length..].TrimStart() : rest;
-        return rest.StartsWith(symbol.Name, StringComparison.Ordinal);
+        at++;
+        at += at < words.Length && words[at] == "rec" ? 1 : 0;
+        return at < words.Length && words[at].StartsWith(symbol.Name, StringComparison.Ordinal);
     }
+
+    /// <summary>What may stand before a namespace's keyword: TypeScript's export and declare, and the access modifiers a
+    /// language writes there.</summary>
+    private static readonly HashSet<string> NamespaceModifiers = new(StringComparer.Ordinal) { "export", "declare", "public", "internal", "private" };
 
     /// <summary>A place the server names, in the editor's lines and columns.</summary>
     private static TextPosition PlaceOf(ServerLines lines, LspPosition at) => lines.Text.GetPosition(lines.OffsetOf(at));
