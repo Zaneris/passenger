@@ -310,9 +310,10 @@
     <Compile Include="../../src/Passenger.App/Godot/GodotPictures.cs" Link="App/GodotPictures.cs" />
   </ItemGroup>
 
-  <!-- What godot_editor tells an agent of the scene Godot's editor edits, compiled in since its project is the app's. -->
+  <!-- What engine_editor tells an agent of the scene an engine's editor edits, compiled in since its project is the app's. -->
   <ItemGroup>
     <Compile Include="../../src/Passenger.App/Mcp/GodotEditedScenes.cs" Link="App/GodotEditedScenes.cs" />
+    <Compile Include="../../src/Passenger.App/Mcp/EngineEditorAnswer.cs" Link="App/EngineEditorAnswer.cs" />
     <Compile Include="../../src/Passenger.App/Mcp/UnityEditedScenes.cs" Link="App/UnityEditedScenes.cs" />
   </ItemGroup>
 

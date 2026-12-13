@@ -309,8 +309,8 @@ public sealed class GodotAddonTests : IDisposable
         Flow.StepApart<GodotAddonTests>(nameof(A_scene_Godot_has_open_is_read_again_after_a_write_here_and_its_selection_shows_in_the_outline),
             test => test.A_scene_Godot_has_open_is_read_again_after_a_write_here_and_its_selection_shows_in_the_outline());
         OpenWindows.CloseAll();
-        Flow.StepApart<GodotAddonTests>(nameof(An_agents_godot_editor_changes_the_edited_scene_through_Godots_undo_and_reads_it_back),
-            test => test.An_agents_godot_editor_changes_the_edited_scene_through_Godots_undo_and_reads_it_back());
+        Flow.StepApart<GodotAddonTests>(nameof(An_agents_engine_editor_changes_Godots_edited_scene_through_Godots_undo_and_reads_it_back),
+            test => test.An_agents_engine_editor_changes_Godots_edited_scene_through_Godots_undo_and_reads_it_back());
         OpenWindows.CloseAll();
         Flow.StepApart<GodotAddonTests>(nameof(Open_in_Godot_Editor_shows_the_scripts_node_the_caret_paths_node_and_the_scenes_in_the_editor_running),
             test => test.Open_in_Godot_Editor_shows_the_scripts_node_the_caret_paths_node_and_the_scenes_in_the_editor_running());
@@ -799,11 +799,11 @@ public sealed class GodotAddonTests : IDisposable
         }
     }
 
-    /// <summary>An agent attached to the window acting in Godot's editor (godot_editor): refused, saying what opens one, while
+    /// <summary>An agent attached to the window acting in Godot's editor (engine_editor): refused, saying what opens one, while
     /// none is connected; then it opens the scene and reads it unasked, is asked before its first change, sets a node's
     /// property and adds a node through Godot's undo, and reads both back from the edited scene, its file as it was and the
     /// scene held unsaved for Passenger's writes; one undo in Godot takes the node added away, the next the property set.</summary>
-    private void An_agents_godot_editor_changes_the_edited_scene_through_Godots_undo_and_reads_it_back()
+    private void An_agents_engine_editor_changes_Godots_edited_scene_through_Godots_undo_and_reads_it_back()
     {
         MainWindow window = Opened();
         using Agent agent = new();
@@ -812,24 +812,24 @@ public sealed class GodotAddonTests : IDisposable
             window.ApplySettings(window.Settings with { McpServer = true });
             Assert.True(window.AgentSocket is not null, $"The window does not listen for agents: {window.Status}");
             McpClient client = agent.Attach();
-            CallToolResult none = agent.Await(agent.Answer(client, McpTools.GodotEditor, new() { ["action"] = "read" }), "godot_editor with no editor connected");
+            CallToolResult none = agent.Await(agent.Answer(client, McpTools.EngineEditor, new() { ["action"] = "read" }), "engine_editor with no editor connected");
             Assert.True(none.IsError == true && agent.Words(none).Contains("No Godot editor on", StringComparison.Ordinal),
-                $"godot_editor with no editor connected did not say what opens one: {agent.Words(none)}");
+                $"engine_editor with no editor connected did not say what opens one: {agent.Words(none)}");
 
             StartEditor([]);
             Ui.WaitFor(() => window.GodotEditorsConnected == 1, () => $"Godot's editor to connect through the addon ({window.Status}; Godot said: {Said()})", TimeSpan.FromMinutes(2));
             string scene = File.ReadAllText(ScenePath);
-            JsonElement opened = agent.Unasked(window, client, McpTools.GodotEditor, new() { ["action"] = "open", ["scene"] = "main.tscn" });
+            JsonElement opened = agent.Unasked(window, client, McpTools.EngineEditor, new() { ["action"] = "open", ["scene"] = "main.tscn" });
             Assert.Equal("res://main.tscn", opened.GetProperty("scene").GetString());
-            Assert.Equal("\"Press\"", Stored(agent.Unasked(window, client, McpTools.GodotEditor, new() { ["action"] = "read" }), "Ui/Press", "text"));
+            Assert.Equal("\"Press\"", Stored(agent.Unasked(window, client, McpTools.EngineEditor, new() { ["action"] = "read" }), "Ui/Press", "text"));
 
-            agent.Asked(window, client, McpTools.GodotEditor, "act in Godot's editor",
-                new() { ["action"] = "set", ["node"] = "Ui/Press", ["properties"] = new Dictionary<string, object?> { ["text"] = "Go" } });
-            JsonElement added = agent.Unasked(window, client, McpTools.GodotEditor,
-                new() { ["action"] = "add", ["node"] = "Ui", ["type"] = "Label", ["name"] = "Score", ["properties"] = new Dictionary<string, object?> { ["text"] = "0" } });
-            Assert.Equal("Ui/Score", added.GetProperty("node").GetString());
+            agent.Asked(window, client, McpTools.EngineEditor, "act in Godot's or Unity's editor",
+                new() { ["action"] = "set", ["object"] = "Ui/Press", ["properties"] = new Dictionary<string, object?> { ["text"] = "Go" } });
+            JsonElement added = agent.Unasked(window, client, McpTools.EngineEditor,
+                new() { ["action"] = "add", ["object"] = "Ui/Score", ["type"] = "Label", ["properties"] = new Dictionary<string, object?> { ["text"] = "0" } });
+            Assert.Equal("Ui/Score", added.GetProperty("object").GetString());
 
-            JsonElement read = agent.Unasked(window, client, McpTools.GodotEditor, new() { ["action"] = "read" });
+            JsonElement read = agent.Unasked(window, client, McpTools.EngineEditor, new() { ["action"] = "read" });
             Assert.Equal("\"Go\"", Stored(read, "Ui/Press", "text"));
             Assert.Equal("\"0\"", Stored(read, "Ui/Score", "text"));
             Assert.Equal("Label", Node(read, "Ui/Score")!.Value.GetProperty("type").GetString());
@@ -844,12 +844,12 @@ public sealed class GodotAddonTests : IDisposable
 
             TestFolders.Write(folder, "undo.txt", "undo\n");
             Ui.WaitFor(() => said.Any(l => l.Contains("TEST: undid Passenger: add Score", StringComparison.Ordinal)), () => $"Godot's undo of the node added (Godot said: {Said()})");
-            read = agent.Unasked(window, client, McpTools.GodotEditor, new() { ["action"] = "read" });
+            read = agent.Unasked(window, client, McpTools.EngineEditor, new() { ["action"] = "read" });
             Assert.Null(Node(read, "Ui/Score"));
             Assert.Equal("\"Go\"", Stored(read, "Ui/Press", "text"));
             TestFolders.Write(folder, "undo.txt", "undo\n");
             Ui.WaitFor(() => said.Any(l => l.Contains("TEST: undid Passenger: set text of Press", StringComparison.Ordinal)), () => $"Godot's undo of the property set (Godot said: {Said()})");
-            Assert.Equal("\"Press\"", Stored(agent.Unasked(window, client, McpTools.GodotEditor, new() { ["action"] = "read" }), "Ui/Press", "text"));
+            Assert.Equal("\"Press\"", Stored(agent.Unasked(window, client, McpTools.EngineEditor, new() { ["action"] = "read" }), "Ui/Press", "text"));
             Assert.DoesNotContain(said, l => l.Contains("SCRIPT ERROR", StringComparison.Ordinal));
         }
         finally
@@ -858,7 +858,7 @@ public sealed class GodotAddonTests : IDisposable
         }
     }
 
-    /// <summary>A node of the edited scene godot_editor read, by its path.</summary>
+    /// <summary>A node of the edited scene engine_editor read, by its path.</summary>
     private static JsonElement? Node(JsonElement read, string path) =>
         read.GetProperty("nodes").EnumerateArray().Where(n => n.GetProperty("path").GetString() == path).Select(n => (JsonElement?)n).FirstOrDefault();
 

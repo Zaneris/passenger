@@ -2692,6 +2692,16 @@ Dosyalarının adlandırdığı veritabanları</target>
         <target state="translated" state-qualifier="leveraged-mt">{project} içindeki Passenger eklentisi {version} sürümünde ve hiçbir ajanın eylemini almıyor: Passenger’ın Godot Eklentisini Yükle… onu güncelleştirir ve Godot’nun düzenleyicisi projeyi bir sonraki açışında onu alır</target>
         <note>An agent's act in Godot's editor whose addon is older than one that takes it.</note>
       </trans-unit>
+      <trans-unit id="NoEngineProjectFor">
+        <source>The open folder holds no Godot project (project.godot) and no Unity project (ProjectSettings/ProjectVersion.txt beside an Assets folder), whose editors {tool} acts in</source>
+        <target state="translated" state-qualifier="leveraged-mt">Açık klasör, {tool} aracının düzenleyicilerinde çalıştığı bir Godot projesi (project.godot) ya da Unity projesi (bir Assets klasörünün yanında ProjectSettings/ProjectVersion.txt) içermiyor</target>
+        <note>An agent's act in a game engine's editor ({tool}) asked of a folder that holds no Godot or Unity project.</note>
+      </trans-unit>
+      <trans-unit id="EngineProjectUnnamedFor">
+        <source>The folder holds a Godot project and a Unity project: name the scene by its path, which tells whose editor {tool} acts in</source>
+        <target state="translated" state-qualifier="leveraged-mt">Klasör bir Godot projesi ve bir Unity projesi içeriyor: sahneyi, {tool} aracının hangi düzenleyicide çalışacağını söyleyen yoluyla adlandırın</target>
+        <note>An agent's act in a game engine's editor ({tool}) naming no scene, in a folder holding both a Godot project and a Unity project.</note>
+      </trans-unit>
       <trans-unit id="UnityEditorOfPersonBy">
         <source>{tool} acts in the person's own Unity Editor, which connects to the Passenger window they use, never to an agent's own: attach to that window (--mcp-attach)</source>
         <target state="translated" state-qualifier="leveraged-mt">{tool}, kişinin kendi Unity Editor uygulamasında çalışır; Unity Editor kişinin kullandığı Passenger penceresine bağlanır, asla bir ajanın kendisininkine bağlanmaz: o pencereye iliştirin (--mcp-attach)</target>

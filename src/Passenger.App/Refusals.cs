@@ -363,7 +363,7 @@ public static partial class Refusals
     public static Words ChangedAsRead(string old, string file) => NotRenamed(old, FileChangedAsRead(file));
 
     /// <summary>An agent's act in Godot's editor from its own Passenger (<c>--mcp</c>), which no editor of the person's reaches.</summary>
-    public static Words GodotEditorOfPerson => GodotEditorOfPersonBy(Mcp.McpTools.GodotEditor);
+    public static Words GodotEditorOfPerson => GodotEditorOfPersonBy(Mcp.McpTools.EngineEditor);
 
     /// <summary>An agent's act in Godot's editor on a project whose editor is not connected: what puts Passenger's addon in the
     /// project (<paramref name="addon"/> false), or what opens the editor, a configuration of the folder's where one does.</summary>
@@ -377,8 +377,15 @@ public static partial class Refusals
     /// <summary>An agent's act in Godot's editor whose addon is older than one that takes it.</summary>
     public static Words GodotAddonOlder(string project, int version) => GodotAddonOlderAt(project, version.ToString(CultureInfo.InvariantCulture));
 
+    /// <summary>An agent's act in an engine's editor where the open folder holds no project of Godot's or Unity's.</summary>
+    public static Words NoEngineProject => NoEngineProjectFor(Mcp.McpTools.EngineEditor);
+
+    /// <summary>An agent's act in an engine's editor naming no scene, in a folder holding a Godot project and a Unity one,
+    /// whose editors each take such an act: the engine is told by the scene's path alone.</summary>
+    public static Words EngineProjectUnnamed => EngineProjectUnnamedFor(Mcp.McpTools.EngineEditor);
+
     /// <summary>An agent's act in the Unity Editor from its own Passenger (<c>--mcp</c>), which no editor of the person's reaches.</summary>
-    public static Words UnityEditorOfPerson => UnityEditorOfPersonBy(Mcp.McpTools.UnityEditor);
+    public static Words UnityEditorOfPerson => UnityEditorOfPersonBy(Mcp.McpTools.EngineEditor);
 
     /// <summary>An agent's act in the Unity Editor on a project whose editor is not connected: what puts Passenger's package in
     /// the project (<paramref name="package"/> false), else what opens the editor.</summary>
@@ -390,7 +397,7 @@ public static partial class Refusals
         UnityPackageOlderAt(project, version.ToString(CultureInfo.InvariantCulture), MainMenu.PlaceOf("Tools", ActionTitles.UnityPackage));
 
     /// <summary>An agent's act in the Unity Editor while it plays, whose scenes the app_ tools reach then.</summary>
-    public static Words UnityEditorPlays(string project) => UnityEditorPlaysFor(Mcp.McpTools.UnityEditor, project);
+    public static Words UnityEditorPlays(string project) => UnityEditorPlaysFor(Mcp.McpTools.EngineEditor, project);
 
     /// <summary>A C# game's export Godot would build and carry none of the C# of, for want of the solution Godot takes it from
     /// (<see cref="GodotProject.SolutionTaken"/>): one naming its project, or before Godot 4.6 one of the game's C# name, which

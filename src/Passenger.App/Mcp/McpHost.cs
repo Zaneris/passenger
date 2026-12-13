@@ -95,10 +95,7 @@ public static partial class McpHost
         "app_screenshot, app_click, app_type, app_key, app_scroll, app_binding_errors. A Godot game the same, Passenger its remote debugger: its " +
         "nodes are the elements, input reaching it through a helper node Passenger adds under its root; ide_action app.godot.pauseLoop " +
         "and app.godot.nextFrame pause its loop and step it a frame, and with app.liveTree.selectElement on, app_click picks the node at " +
-        "a point. godot_editor and unity_editor act in the person's Godot editor or Unity Editor on the folder's project, through " +
-        "Passenger's plugin there: read gives the scene it edits as it holds it, unsaved changes too; a scene given is opened first; node, " +
-        "object and to are paths from its root; each change is one step of that editor's Undo, written to the scene's file only as it is " +
-        "saved; open and read never ask the person. Also version control (vcs_status, " +
+        "a point. Also version control (vcs_status, " +
         "vcs_commit), NuGet (nuget_search, nuget_install), Problems and Local History (diagnostics with no path, local_history), the settings (settings, " +
         "settings_set), the container engine (containers, container_exec, container_action), DB Deck's connections, read " +
         "alone (database), and Passenger's own " +

@@ -2692,6 +2692,16 @@ Godot का हेडलेस एडिटर
         <target state="translated" state-qualifier="leveraged-mt">{project} में Passenger का ऐडऑन संस्करण {version} है, जो एजेंट के काम नहीं लेता: Passenger का Godot ऐडऑन इंस्टॉल करें… इसे अपडेट करता है, और Godot का एडिटर अगली बार प्रोजेक्ट खोलने पर इसे लेता है</target>
         <note>An agent's act in Godot's editor whose addon is older than one that takes it.</note>
       </trans-unit>
+      <trans-unit id="NoEngineProjectFor">
+        <source>The open folder holds no Godot project (project.godot) and no Unity project (ProjectSettings/ProjectVersion.txt beside an Assets folder), whose editors {tool} acts in</source>
+        <target state="translated" state-qualifier="leveraged-mt">खुले फ़ोल्डर में न कोई Godot प्रोजेक्ट (project.godot) है, न कोई Unity प्रोजेक्ट (किसी Assets फ़ोल्डर के बगल में ProjectSettings/ProjectVersion.txt), जिनके एडिटर में {tool} काम करता है</target>
+        <note>An agent's act in a game engine's editor ({tool}) asked of a folder that holds no Godot or Unity project.</note>
+      </trans-unit>
+      <trans-unit id="EngineProjectUnnamedFor">
+        <source>The folder holds a Godot project and a Unity project: name the scene by its path, which tells whose editor {tool} acts in</source>
+        <target state="translated" state-qualifier="leveraged-mt">फ़ोल्डर में एक Godot प्रोजेक्ट और एक Unity प्रोजेक्ट है: सीन का नाम उसके पथ से दें, जो बताता है कि {tool} किसके एडिटर में काम करे</target>
+        <note>An agent's act in a game engine's editor ({tool}) naming no scene, in a folder holding both a Godot project and a Unity project.</note>
+      </trans-unit>
       <trans-unit id="UnityEditorOfPersonBy">
         <source>{tool} acts in the person's own Unity Editor, which connects to the Passenger window they use, never to an agent's own: attach to that window (--mcp-attach)</source>
         <target state="translated" state-qualifier="leveraged-mt">{tool} व्यक्ति के अपने Unity एडिटर में काम करता है, जो उनकी उपयोग की जा रही Passenger विंडो से जुड़ता है, किसी एजेंट की अपनी से कभी नहीं: उस विंडो से जुड़ें (--mcp-attach)</target>

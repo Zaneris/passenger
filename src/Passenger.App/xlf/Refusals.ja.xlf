@@ -2692,6 +2692,16 @@ Git 構成が指定するプログラム
         <target state="translated" state-qualifier="leveraged-mt">{project} の Passenger のアドオンはバージョン {version} で、エージェントの操作を受け付けません: [Passenger の Godot アドオンのインストール…] で更新すると、Godot エディターは次にプロジェクトを開くときにそれを取り込みます</target>
         <note>An agent's act in Godot's editor whose addon is older than one that takes it.</note>
       </trans-unit>
+      <trans-unit id="NoEngineProjectFor">
+        <source>The open folder holds no Godot project (project.godot) and no Unity project (ProjectSettings/ProjectVersion.txt beside an Assets folder), whose editors {tool} acts in</source>
+        <target state="translated" state-qualifier="leveraged-mt">開いているフォルダーには、{tool} が操作するエディターの Godot プロジェクト (project.godot) も Unity プロジェクト (Assets フォルダーの横の ProjectSettings/ProjectVersion.txt) もありません</target>
+        <note>An agent's act in a game engine's editor ({tool}) asked of a folder that holds no Godot or Unity project.</note>
+      </trans-unit>
+      <trans-unit id="EngineProjectUnnamedFor">
+        <source>The folder holds a Godot project and a Unity project: name the scene by its path, which tells whose editor {tool} acts in</source>
+        <target state="translated" state-qualifier="leveraged-mt">フォルダーには Godot プロジェクトと Unity プロジェクトがあります: {tool} がどちらのエディターで操作するかが分かるよう、パスでシーンを指定してください</target>
+        <note>An agent's act in a game engine's editor ({tool}) naming no scene, in a folder holding both a Godot project and a Unity project.</note>
+      </trans-unit>
       <trans-unit id="UnityEditorOfPersonBy">
         <source>{tool} acts in the person's own Unity Editor, which connects to the Passenger window they use, never to an agent's own: attach to that window (--mcp-attach)</source>
         <target state="translated" state-qualifier="leveraged-mt">{tool} はユーザー自身の Unity エディターで動作し、それはユーザーが使う Passenger のウィンドウに接続し、エージェント専用のものには接続しません: そのウィンドウにアタッチしてください (--mcp-attach)</target>

@@ -4,7 +4,7 @@ using Passenger.Workspace;
 
 namespace Passenger.App;
 
-/// <summary>The Unity Editor as an agent's acts reach it outside Play mode (<see cref="Mcp.PassengerTools.UnityEditor"/>): the
+/// <summary>The Unity Editor as an agent's acts reach it outside Play mode (<see cref="Mcp.PassengerTools.EngineEditor"/>): the
 /// editor on the folder's Unity project connected through Passenger's package, or why none is (an agent's own Passenger no
 /// editor of its own links to, the package not in the project or older than one that takes them, no editor open), and none
 /// while it plays, whose scenes the app_ tools reach then.</summary>

@@ -6,7 +6,7 @@ using Passenger.Core;
 
 namespace Passenger.Tests;
 
-/// <summary>godot_editor on an agent's own Passenger (--mcp), which no person's Godot editor connects to: every action, a play
+/// <summary>engine_editor on an agent's own Passenger (--mcp), which no person's Godot editor connects to: every action, a play
 /// too, refused saying the person's editor connects to their own window and how to reach it. Needs no Godot. Its Passenger is
 /// a process of its own, so it runs beside the window tests.</summary>
 [Collection(Beside.Name)]
@@ -22,9 +22,9 @@ public sealed class McpGodotEditorTests : McpRig
             await using McpClient client = await Start(["--mcp", folder], languageServer: false);
             foreach (string action in new[] { "read", "play" })
             {
-                CallToolResult refused = await Result(client, McpTools.GodotEditor, new() { ["action"] = action });
+                CallToolResult refused = await Result(client, McpTools.EngineEditor, new() { ["action"] = action });
                 Assert.True(refused.IsError == true && Text(refused).Contains(Refusals.GodotEditorOfPerson.English, StringComparison.Ordinal),
-                    $"godot_editor {action} on an agent's own Passenger answered: {Text(refused)}");
+                    $"engine_editor {action} on an agent's own Passenger answered: {Text(refused)}");
             }
         }
         finally
