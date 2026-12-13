@@ -128,6 +128,10 @@ public static class Screenshot
             {
                 settled &= (picture ?? throw new InvalidOperationException("A picture step was given no camera."))(taken.Path, true);
             }
+            else if (step is ScriptStep.ClickNamed named && Shown(window.Frontmost, named.Name) is null)
+            {
+                RunNamed(window, named.Name);
+            }
             else
             {
                 // A dialog a step opened takes the next ones, as it takes a person's keys and clicks.
@@ -266,13 +270,31 @@ public static class Screenshot
     /// name; a name no control shown has is refused, since a step that clicks nothing would picture the wrong thing.</summary>
     private static Point Centre(Avalonia.Controls.Window window, string name)
     {
-        Avalonia.Controls.Control control = window.GetVisualDescendants().OfType<Avalonia.Controls.Control>()
-            .Where(c => c.Name == name && c.IsEffectivelyVisible && c.Bounds.Width > 0 && c.Bounds.Height > 0)
-            .OrderBy(c => c.TemplatedParent is null ? 0 : 1)
-            .FirstOrDefault()
+        Avalonia.Controls.Control control = Shown(window, name)
             ?? throw new StepRefused($"--click-name {name}: no control named {name} is shown in the window");
         return control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window)
             ?? throw new StepRefused($"--click-name {name}: {name} is not in the window");
+    }
+
+    private static Avalonia.Controls.Control? Shown(Avalonia.Controls.Window window, string name) =>
+        window.GetVisualDescendants().OfType<Avalonia.Controls.Control>()
+            .Where(c => c.Name == name && c.IsEffectivelyVisible && c.Bounds.Width > 0 && c.Bounds.Height > 0)
+            .OrderBy(c => c.TemplatedParent is null ? 0 : 1)
+            .FirstOrDefault();
+
+    /// <summary>Runs the action of an id no shown control is named, as Find Action runs one; a name neither a control
+    /// nor an action has, or an action that can't run now, is refused, since a step that does nothing would picture the
+    /// wrong thing.</summary>
+    private static void RunNamed(MainWindow window, string name)
+    {
+        if (window.Actions[name] is null)
+        {
+            throw new StepRefused($"--click-name {name}: no control named {name} is shown in the window, nor is it an action's id");
+        }
+        if (window.Actions.Run(name) is { } refused)
+        {
+            throw new StepRefused($"--click-name {name}: {refused.English}");
+        }
     }
 
     /// <summary>Runs an agent in the Terminal window, its calls answered by the window as they come, until it ends: held as

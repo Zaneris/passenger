@@ -322,7 +322,7 @@ public sealed record LaunchOptions(string? Folder, IReadOnlyList<string> Files, 
                     break;
                 case "--click-name":
                     string controlName = Value(args, ref i, flag);
-                    // A control's name: an x:Name, or the id of the action a button asks for (app.debug.stop).
+                    // A control's x:Name, or an action's id (app.debug.stop), run where no shown control has the name.
                     steps.Add(controlName.Length > 0 && controlName.All(c => c == '.' || CSharp.AssistContext.IsIdentifierChar(c))
                         ? new ScriptStep.ClickNamed(controlName)
                         : throw new MalformedException(CommandLineWords.ClickNameTakes(Words.Verbatim(controlName))));
