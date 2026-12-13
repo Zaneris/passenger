@@ -14,7 +14,7 @@ public static class Highlighters
     /// <param name="options">A C# file's preprocessor symbols (<see cref="CSharpParsing"/>), a Debug build's when not given.</param>
     public static IHighlighter? For(Language language, TextDocument document, CSharpParseOptions? options = null) =>
         language.Parsed ? new CSharpHighlighter(document, options)
-        : language.Colours is { } colours ? colours()
+        : language.Colours is { } colours ? colours(document)
         : language.Grammar is { } grammar ? TextMateHighlighter.For(grammar, document, language.LineComment)
         : null;
 

@@ -199,6 +199,24 @@ public sealed class UnityAssetTests(UnityAssetTests.Project project) : IClassFix
 
         """;
 
+    /// <summary>An asset with comments, words, escapes, and a single-quoted and a plain value Unity wrapped over two lines.</summary>
+    private const string Notes = Head + """
+        --- !u!114 &11400000
+        MonoBehaviour:
+          m_Name: Notes
+          # a note kept beside the values
+          speed: 3 # trailing
+          ready: true
+          owner: null
+          line: "Tab\tthen \"quoted\""
+          text: 'A long line Unity wraps
+            word: goes on here'
+          plain: A plain value Unity wraps
+            onto a line that says key: value
+          after: 1
+
+        """;
+
     private const string Run = Head + """
         --- !u!74 &7400000
         AnimationClip:
@@ -335,6 +353,7 @@ public sealed class UnityAssetTests(UnityAssetTests.Project project) : IClassFix
             TestFolders.Write(Folder, "Assets/Scripts/Hero.cs.meta", $"fileFormatVersion: 2\nguid: {HeroGuid}");
             TestFolders.Write(Folder, "Assets/Scenes/Arena.unity", Arena);
             TestFolders.Write(Folder, "Assets/Scenes/Big.unity", Big(10000));
+            TestFolders.Write(Folder, "Assets/Data/Notes.asset", Notes);
             TestFolders.Write(Folder, "Assets/Scenes/Arena.unity.meta", "fileFormatVersion: 2\nguid: 77776666555544443333222211110000\n");
             TestFolders.Write(Folder, "Assets/Animations/Run.anim", Run);
             TestFolders.Write(Folder, "Assets/Animations/Run.anim.meta", $"fileFormatVersion: 2\nguid: {RunGuid}\n");
@@ -619,8 +638,21 @@ public sealed class UnityAssetTests(UnityAssetTests.Project project) : IClassFix
         IReadOnlyList<SyntaxSpan> spans = window.EditorArea.CodeEditor.Highlighter!.GetSpans(text, 0, text.Length);
         TokenKind KindAt(string piece) => spans.FirstOrDefault(s => s.Start <= Arena.IndexOf(piece, StringComparison.Ordinal) && Arena.IndexOf(piece, StringComparison.Ordinal) < s.End).Kind;
         Assert.True(KindAt("MonoBehaviour:") == TokenKind.Class && KindAt("m_Name: Hero") == TokenKind.YamlKey && KindAt("Hero\n") == TokenKind.String
-            && KindAt(HeroGuid) == TokenKind.Constant && KindAt("11500000") == TokenKind.Number && KindAt("%YAML") == TokenKind.Preprocessor,
+            && KindAt(HeroGuid) == Passenger.Languages.UnityAssetColours.Guid && KindAt("11500000") == TokenKind.Number && KindAt("%YAML") == TokenKind.Preprocessor,
             $"The scene's header, type, keys, values or a reference's guid were not coloured as Unity writes them: {string.Join(", ", spans.Take(40))}");
+        window.OpenFile(project.PathOf("Assets/Data/Notes.asset"));
+        Ui.Settle();
+        Passenger.Text.TextSnapshot notes = window.EditorArea.Active!.Text.Snapshot;
+        IReadOnlyList<SyntaxSpan> noted = window.EditorArea.CodeEditor.Highlighter!.GetSpans(notes, notes.GetLineStart(notes.GetLineFromOffset(Notes.IndexOf("word:", StringComparison.Ordinal))), 10);
+        IReadOnlyList<SyntaxSpan> all = window.EditorArea.CodeEditor.Highlighter.GetSpans(notes, 0, notes.Length);
+        TokenKind NotedAt(string piece, IReadOnlyList<SyntaxSpan> from) => from.FirstOrDefault(s => s.Start <= Notes.IndexOf(piece, StringComparison.Ordinal) && Notes.IndexOf(piece, StringComparison.Ordinal) < s.End).Kind;
+        Assert.True(NotedAt("word:", noted) == TokenKind.String && NotedAt("goes", noted) == TokenKind.String && NotedAt("word:", all) == TokenKind.String && NotedAt("after", all) == TokenKind.YamlKey
+            && NotedAt("key: value", all) == TokenKind.String && NotedAt("plain", all) == TokenKind.YamlKey,
+            "A quoted or plain value Unity wrapped onto a second line had its words there coloured as a key and a value, asked alone or with the lines before");
+        Assert.True(NotedAt("# a note", all) == TokenKind.Comment && NotedAt("# trailing", all) == TokenKind.Comment && NotedAt("3 #", all) == TokenKind.Number
+            && NotedAt("true", all) == TokenKind.Keyword && NotedAt("null", all) == TokenKind.Keyword && NotedAt("\\t", all) == TokenKind.StringEscape
+            && NotedAt("\\\"quoted", all) == TokenKind.StringEscape && NotedAt("then", all) == TokenKind.String,
+            $"A comment, true or null, or a double-quoted value's escapes were not coloured as YAML's: {string.Join(", ", all.Take(60))}");
     }
 
     private void An_actions_reference_is_checked_through_the_linked_Unity_Editor_and_noted_as_unchecked_without_one(MainWindow window)
