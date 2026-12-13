@@ -1,0 +1,235 @@
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Passenger.Core;
+
+namespace Passenger.Workspace;
+
+/// <summary>Where a Unity project's package comes from: a registry, the editor itself, a folder under the project's
+/// Packages, a folder or tarball elsewhere, or a Git repository.</summary>
+public enum UnityPackageSource
+{
+    Registry,
+    Builtin,
+    Embedded,
+    Local,
+    LocalTarball,
+    Git,
+}
+
+/// <summary>A registry the manifest names for the packages its scopes match (<c>scopedRegistries</c>).</summary>
+public sealed record UnityScopedRegistry(string Name, string Url, IReadOnlyList<string> Scopes);
+
+/// <summary>A package the manifest's <c>dependencies</c> name, with what it gives for it: a version, a <c>file:</c> path
+/// or a Git address.</summary>
+public sealed record UnityDependency(string Name, string Given)
+{
+    public UnityPackageSource Source => UnityManifest.SourceOf(Given);
+}
+
+/// <summary>A Unity project's package manifest, Packages/manifest.json: the packages it depends on and the registries it
+/// names, Unity's own for every package no scope matches. Changed only as text where its values stand (<see cref="With"/>),
+/// which Unity resolves and fetches as its editor next refreshes.</summary>
+public sealed record UnityManifest(IReadOnlyList<UnityDependency> Dependencies, IReadOnlyList<UnityScopedRegistry> Scoped, string? Registry)
+{
+    /// <summary>The manifest's file, under the project's Packages.</summary>
+    public const string File = "manifest.json";
+
+    /// <summary>The lock file Unity writes beside it as it resolves (<see cref="UnityPackagesLock"/>).</summary>
+    public const string LockFile = "packages-lock.json";
+
+    /// <summary>Unity's own registry, the one a manifest naming no other takes every package no scope matches from.</summary>
+    public const string UnityRegistry = "https://packages.unity.com";
+
+    public static UnityManifest None { get; } = new([], [], null);
+
+    private static readonly JsonDocumentOptions Lenient = new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
+
+    /// <summary>A project's manifest file.</summary>
+    public static string PathIn(string project) => Path.Combine(project, UnityProject.Packages, File);
+
+    /// <summary>A project's lock file.</summary>
+    public static string LockIn(string project) => Path.Combine(project, UnityProject.Packages, LockFile);
+
+    /// <summary>The registry every package no scope matches comes from: the manifest's own, else Unity's.</summary>
+    public string Default => Registry is { Length: > 0 } named ? named : UnityRegistry;
+
+    /// <summary>The manifest a text gives, or none with why where it does not read as JSON or its root is no object.</summary>
+    public static (UnityManifest Manifest, Words? Problem) Read(string text)
+    {
+        if (Parsed(text) is not { } read)
+        {
+            return (None, JsonText.TryRead(text, out _, out Words? unread) ? JsonText.RootNotObject : JsonText.NotJson(unread));
+        }
+        using JsonDocument document = read;
+        JsonElement root = document.RootElement;
+        List<UnityDependency> dependencies = [.. JsonMembers.Properties(root, "dependencies")
+            .Where(p => p.Value.ValueKind == JsonValueKind.String && p.Name.Length > 0)
+            .Select(p => new UnityDependency(p.Name, p.Value.GetString() ?? string.Empty))];
+        List<UnityScopedRegistry> scoped = [.. JsonMembers.Items(root, "scopedRegistries")
+            .Where(r => JsonMembers.Text(r, "url") is { Length: > 0 })
+            .Select(r => new UnityScopedRegistry(JsonMembers.Text(r, "name") ?? JsonMembers.Text(r, "url")!, JsonMembers.Text(r, "url")!, JsonMembers.Texts(r, "scopes")))];
+        return (new UnityManifest(dependencies, scoped, JsonMembers.Text(root, "registry")), null);
+    }
+
+    /// <summary>A text's JSON document whose root is an object, read as Unity reads its manifest; null where it is not one.</summary>
+    public static JsonDocument? Parsed(string text) => Parsed(Encoding.UTF8.GetBytes(text));
+
+    /// <summary>A JSON document in UTF-8 whose root is an object, comments and trailing commas passed over; null where it is not one.</summary>
+    public static JsonDocument? Parsed(ReadOnlyMemory<byte> utf8)
+    {
+        try
+        {
+            JsonDocument document = JsonDocument.Parse(utf8, Lenient);
+            if (document.RootElement.ValueKind == JsonValueKind.Object)
+            {
+                return document;
+            }
+            document.Dispose();
+            return null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Where a dependency's value has its package come from: a <c>file:</c> path a folder or a tarball, a Git
+    /// address, else a version of a registry's.</summary>
+    public static UnityPackageSource SourceOf(string given)
+    {
+        string value = given.Trim();
+        if (value.StartsWith("file:", StringComparison.OrdinalIgnoreCase))
+        {
+            return value.EndsWith(".tgz", StringComparison.OrdinalIgnoreCase) || value.EndsWith(".tar.gz", StringComparison.OrdinalIgnoreCase)
+                ? UnityPackageSource.LocalTarball : UnityPackageSource.Local;
+        }
+        return IsGit(value) ? UnityPackageSource.Git : UnityPackageSource.Registry;
+    }
+
+    /// <summary>Whether a dependency's value is a Git repository's address, which no registry's version is: one with a
+    /// scheme (<c>https://</c>, <c>ssh://</c>, <c>git+https://</c>, <c>git:</c>) or a host before a colon (<c>git@</c>).</summary>
+    private static bool IsGit(string value) => value.Contains("://", StringComparison.Ordinal)
+        || value.StartsWith("git@", StringComparison.OrdinalIgnoreCase) || value.StartsWith("git:", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The scoped registry a package comes from: the one whose scope is the closest match of its name, the name
+    /// itself or a namespace it is in; null where none matches, so the default registry has it.</summary>
+    public UnityScopedRegistry? ScopedOf(string name)
+    {
+        UnityScopedRegistry? closest = null;
+        int longest = -1;
+        foreach (UnityScopedRegistry registry in Scoped)
+        {
+            foreach (string scope in registry.Scopes)
+            {
+                bool matches = name.Equals(scope, StringComparison.Ordinal)
+                    || (name.Length > scope.Length && name[scope.Length] == '.' && name.StartsWith(scope, StringComparison.Ordinal));
+                if (matches && scope.Length > longest)
+                {
+                    (closest, longest) = (registry, scope.Length);
+                }
+            }
+        }
+        return closest;
+    }
+
+    /// <summary>The address of the registry a package comes from (<see cref="ScopedOf"/>, else <see cref="Default"/>).</summary>
+    public string RegistryOf(string name) => ScopedOf(name)?.Url ?? Default;
+
+    /// <summary>The manifest's text with a package's dependency set to <paramref name="given"/> (a version, a path, an
+    /// address), added after its last where it has none, or taken out with its line for null; every other character as it
+    /// was. Null with why where the text does not read as JSON or its root or its dependencies are no object.</summary>
+    public static (string? Text, Words? Problem) With(string text, string name, string? given) =>
+        JsonText.SetMember(text, ["dependencies", name], given is null ? null : JsonValue.Create(given));
+}
+
+/// <summary>A package as a Unity project's lock file says Unity resolved it: its version (a path or address for one of
+/// those), how deep among the dependencies it lies (0 for one the manifest names), where it came from, the packages it
+/// depends on with their versions, and its registry's address for one from a registry.</summary>
+public sealed record UnityLockedPackage(string Name, string Version, int Depth, UnityPackageSource? Source, IReadOnlyDictionary<string, string> Dependencies, string? Url);
+
+/// <summary>A Unity project's lock file, Packages/packages-lock.json, which Unity writes as it resolves the manifest and
+/// never takes a change of by hand: read only.</summary>
+public static class UnityPackagesLock
+{
+    /// <summary>The packages a lock file's text says Unity resolved, by name; none where it does not read.</summary>
+    public static IReadOnlyDictionary<string, UnityLockedPackage> Read(string text)
+    {
+        Dictionary<string, UnityLockedPackage> locked = new(StringComparer.Ordinal);
+        if (UnityManifest.Parsed(text) is not { } read)
+        {
+            return locked;
+        }
+        using JsonDocument document = read;
+        foreach (JsonProperty package in JsonMembers.Properties(document.RootElement, "dependencies"))
+        {
+            if (package.Value.ValueKind != JsonValueKind.Object || package.Name.Length == 0)
+            {
+                continue;
+            }
+            Dictionary<string, string> dependencies = new(StringComparer.Ordinal);
+            foreach (JsonProperty dependency in JsonMembers.Properties(package.Value, "dependencies"))
+            {
+                if (dependency.Value.ValueKind == JsonValueKind.String)
+                {
+                    dependencies[dependency.Name] = dependency.Value.GetString() ?? string.Empty;
+                }
+            }
+            locked[package.Name] = new UnityLockedPackage(package.Name, JsonMembers.Text(package.Value, "version") ?? string.Empty,
+                JsonMembers.Number(package.Value, "depth") ?? 0, SourceNamed(JsonMembers.Text(package.Value, "source")), dependencies, JsonMembers.Text(package.Value, "url"));
+        }
+        return locked;
+    }
+
+    /// <summary>A source as the lock file names it; null for one it names otherwise.</summary>
+    private static UnityPackageSource? SourceNamed(string? source) => source switch
+    {
+        "registry" => UnityPackageSource.Registry,
+        "builtin" => UnityPackageSource.Builtin,
+        "embedded" => UnityPackageSource.Embedded,
+        "local" => UnityPackageSource.Local,
+        "local-tarball" => UnityPackageSource.LocalTarball,
+        "git" => UnityPackageSource.Git,
+        _ => null,
+    };
+}
+
+/// <summary>A package of a Unity project as its packages view lists it: its version (as resolved, else as the manifest
+/// gives it), where it comes from, what the manifest gives for it (null for one only others bring in, or one embedded), the
+/// packages that bring it in where the manifest names none of it, and those it depends on.</summary>
+public sealed record UnityPackageEntry(string Name, string Version, UnityPackageSource Source, string? Given, IReadOnlyList<string> BroughtBy,
+    IReadOnlyDictionary<string, string> Dependencies)
+{
+    /// <summary>Whether the manifest names it, so a change of its line moves it.</summary>
+    public bool Direct => Given is not null;
+
+    /// <summary>Whether it comes only through others the project has.</summary>
+    public bool Transitive => Given is null && Source != UnityPackageSource.Embedded;
+
+    /// <summary>Its listing of a project: each package the manifest names, each the lock file says Unity resolved besides,
+    /// and each embedded package found under Packages, by name; an embedded package is the project's own however the
+    /// manifest names it.</summary>
+    public static IReadOnlyList<UnityPackageEntry> Of(UnityManifest manifest, IReadOnlyDictionary<string, UnityLockedPackage> locked,
+        IReadOnlyList<(string Name, string Version)> embedded)
+    {
+        Dictionary<string, UnityPackageEntry> listed = new(StringComparer.Ordinal);
+        foreach (UnityDependency dependency in manifest.Dependencies)
+        {
+            UnityLockedPackage? at = locked.GetValueOrDefault(dependency.Name);
+            listed[dependency.Name] = new UnityPackageEntry(dependency.Name, at is { Version.Length: > 0 } ? at.Version : dependency.Given,
+                at?.Source ?? dependency.Source, dependency.Given, [], at?.Dependencies ?? new Dictionary<string, string>());
+        }
+        foreach (UnityLockedPackage package in locked.Values.Where(p => !listed.ContainsKey(p.Name)))
+        {
+            string[] by = [.. locked.Values.Where(p => p.Dependencies.ContainsKey(package.Name)).Select(p => p.Name).Order(StringComparer.Ordinal)];
+            listed[package.Name] = new UnityPackageEntry(package.Name, package.Version, package.Source ?? UnityPackageSource.Registry, null, by, package.Dependencies);
+        }
+        foreach ((string name, string version) in embedded)
+        {
+            listed[name] = listed.TryGetValue(name, out UnityPackageEntry? found)
+                ? found with { Source = UnityPackageSource.Embedded, Version = version.Length > 0 ? version : found.Version, Given = null, BroughtBy = [] }
+                : new UnityPackageEntry(name, version, UnityPackageSource.Embedded, null, [], new Dictionary<string, string>());
+        }
+        return [.. listed.Values.OrderBy(p => p.Name, StringComparer.Ordinal)];
+    }
+}

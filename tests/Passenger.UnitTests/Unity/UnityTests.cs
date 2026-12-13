@@ -45,7 +45,132 @@ public sealed class UnityTests : IDisposable
         ("A new script is written as Unitys template writes it in its root namespace with a meta of an id of its own",
             test => test.A_new_script_is_written_as_Unitys_template_writes_it_in_its_root_namespace_with_a_meta_of_an_id_of_its_own()),
         ("A platforms player is exported only where the editors build support builds it on CoreCLR and asked of the package as the export reads it",
-            test => test.A_platforms_player_is_exported_only_where_the_editors_build_support_builds_it_on_CoreCLR_and_asked_of_the_package_as_the_export_reads_it()));
+            test => test.A_platforms_player_is_exported_only_where_the_editors_build_support_builds_it_on_CoreCLR_and_asked_of_the_package_as_the_export_reads_it()),
+        ("A projects packages are listed from its manifest and lock file and a change writes its line alone",
+            test => test.A_projects_packages_are_listed_from_its_manifest_and_lock_file_and_a_change_writes_its_line_alone()),
+        ("A registrys answers are read as the npm protocol gives them and a version is offered only to an editor it takes",
+            test => test.A_registrys_answers_are_read_as_the_npm_protocol_gives_them_and_a_version_is_offered_only_to_an_editor_it_takes()));
+
+    /// <summary>A Unity 7 project's manifest as a person writes one (a registry's version, a folder, a tarball, a Git
+    /// repository, a module, two scoped registries, a comment), and its lock file as Unity wrote one: each package with its
+    /// version and where it comes from, those only others bring in with what brings them, the embedded one the project's own
+    /// whatever the manifest names; each package's registry its closest scope's, else Unity's; and a change of a line
+    /// written where it stands, one added after the last and one taken out with its line, every other character kept.</summary>
+    private Task A_projects_packages_are_listed_from_its_manifest_and_lock_file_and_a_change_writes_its_line_alone()
+    {
+        const string Manifest = """
+            {
+              // Kept as written.
+              "dependencies": {
+                "com.example.kit": "1.2.0",
+                "com.example.tools.physics": "file:../Physics",
+                "com.example.art": "file:../art-1.0.0.tgz",
+                "com.example.net": "https://github.com/example/net.git?path=/Package#v2.0.0",
+                "com.unity.modules.ui": "1.0.0",
+                "net.passenger-ide.unity": "1.0.0"
+              },
+              "scopedRegistries": [
+                { "name": "General", "url": "https://example.com/registry", "scopes": [ "com.example" ] },
+                { "name": "Physics", "url": "https://physics.example.com", "scopes": [ "com.example.tools.physics", "com.example.tools.phys" ] }
+              ]
+            }
+            """;
+        const string Lock = """
+            {
+              "dependencies": {
+                "com.example.kit": { "version": "1.2.3", "depth": 0, "source": "registry", "dependencies": { "com.example.core": "1.0.0" }, "url": "https://example.com/registry" },
+                "com.example.core": { "version": "1.0.4", "depth": 1, "source": "registry", "dependencies": {}, "url": "https://example.com/registry" },
+                "com.example.net": { "version": "https://github.com/example/net.git?path=/Package#v2.0.0", "depth": 0, "source": "git", "dependencies": {}, "hash": "1a2b3c" },
+                "com.unity.modules.ui": { "version": "1.0.0", "depth": 0, "source": "builtin", "dependencies": {} }
+              }
+            }
+            """;
+        (UnityManifest manifest, Words? problem) = UnityManifest.Read(Manifest);
+        Assert.Null(problem);
+        IReadOnlyList<UnityPackageEntry> listed = UnityPackageEntry.Of(manifest, UnityPackagesLock.Read(Lock), [("net.passenger-ide.unity", "1.0.0")]);
+        Assert.Equal<(string, string, UnityPackageSource, bool, string)>(
+        [
+            ("com.example.art", "file:../art-1.0.0.tgz", UnityPackageSource.LocalTarball, true, ""),
+            ("com.example.core", "1.0.4", UnityPackageSource.Registry, false, "com.example.kit"),
+            ("com.example.kit", "1.2.3", UnityPackageSource.Registry, true, ""),
+            ("com.example.net", "https://github.com/example/net.git?path=/Package#v2.0.0", UnityPackageSource.Git, true, ""),
+            ("com.example.tools.physics", "file:../Physics", UnityPackageSource.Local, true, ""),
+            ("com.unity.modules.ui", "1.0.0", UnityPackageSource.Builtin, true, ""),
+            ("net.passenger-ide.unity", "1.0.0", UnityPackageSource.Embedded, false, ""),
+        ], listed.Select(p => (p.Name, p.Version, p.Source, p.Direct, string.Join(",", p.BroughtBy))));
+        Assert.True(listed.Single(p => p.Name == "net.passenger-ide.unity") is { Transitive: false } && listed.Single(p => p.Name == "com.example.core").Transitive,
+            "An embedded package was read as one others bring in, or one others bring in as the project's own");
+        Cases.Each<(string Name, string Registry)>(
+        [
+            ("com.example.kit", "https://example.com/registry"),
+            ("com.example.tools.physics", "https://physics.example.com"),
+            ("com.example.tools.physics.joints", "https://physics.example.com"),
+            ("com.example.tools.physicsx", "https://example.com/registry"),
+            ("com.examples", UnityManifest.UnityRegistry),
+            ("com.unity.timeline", UnityManifest.UnityRegistry),
+        ], row => Assert.True(manifest.RegistryOf(row.Name) == row.Registry, $"{row.Name} was taken from {manifest.RegistryOf(row.Name)}, not its closest scope's {row.Registry}"));
+        Assert.Equal("https://own.example.com", UnityManifest.Read("""{ "registry": "https://own.example.com", "dependencies": {} }""").Manifest.RegistryOf("com.unity.timeline"));
+        Assert.NotNull(UnityManifest.Read("[]").Problem);
+        Assert.NotNull(UnityManifest.Read("{ \"dependencies\": ").Problem);
+
+        Cases.Each<(string Name, string? Given, string Line, bool Kept)>(
+        [
+            ("com.example.kit", "1.3.0", "\"com.example.kit\": \"1.3.0\",", true),
+            ("com.unity.timeline", "1.8.13", "\"com.unity.timeline\": \"1.8.13\"", true),
+            ("com.example.art", null, "com.example.art", false),
+        ], row =>
+        {
+            (string? text, Words? unwritten) = UnityManifest.With(Manifest, row.Name, row.Given);
+            Assert.True(text is not null && unwritten is null, $"{row.Name} could not be set: {unwritten?.English}");
+            Assert.True(text.Contains(row.Line, StringComparison.Ordinal) == row.Kept && text.Contains("// Kept as written.", StringComparison.Ordinal)
+                && text.Split('\n').Length == Manifest.Split('\n').Length + (row.Given is null ? -1 : 0) + (manifest.Dependencies.Any(d => d.Name == row.Name) ? 0 : 1)
+                && UnityManifest.Read(text).Manifest.Dependencies.FirstOrDefault(d => d.Name == row.Name)?.Given == row.Given,
+                $"Setting {row.Name} to {row.Given ?? "nothing"} wrote:\n{text}");
+        });
+        return Task.CompletedTask;
+    }
+
+    /// <summary>A registry's answers as npm's protocol gives them (a package's document, a search, a listing of every
+    /// package), its versions newest first, and the newest version offered only to an editor its least version takes.</summary>
+    private Task A_registrys_answers_are_read_as_the_npm_protocol_gives_them_and_a_version_is_offered_only_to_an_editor_it_takes()
+    {
+        byte[] document = System.Text.Encoding.UTF8.GetBytes("""
+            {
+              "name": "com.example.kit", "dist-tags": { "latest": "1.10.0" },
+              "versions": {
+                "1.2.0": { "name": "com.example.kit", "version": "1.2.0", "unity": "2022.3", "description": "Old" },
+                "1.10.0": { "name": "com.example.kit", "version": "1.10.0", "unity": "7000.0", "displayName": "Kit", "description": "Tools for kits" },
+                "2.0.0-pre.1": { "name": "com.example.kit", "version": "2.0.0-pre.1", "unity": "7000.0" },
+                "1.11.0": { "name": "com.example.kit", "version": "1.11.0", "unity": "7000.1" }
+              }
+            }
+            """);
+        UnityPackageDocument? read = UnityRegistryAnswers.Document(document);
+        Assert.True(read is { Name: "com.example.kit", DisplayName: "Kit", Description: "Tools for kits", Latest: "1.10.0" }, $"The document read as {read}");
+        Assert.Equal(["1.11.0", "1.10.0", "1.2.0"], read.Offered(prerelease: false));
+        Assert.Equal(["2.0.0-pre.1", "1.11.0", "1.10.0", "1.2.0"], read.Offered(prerelease: true));
+        Cases.Each<(string? Editor, bool Prerelease, string? Newest)>(
+        [
+            ("7000.0.0a23", false, "1.10.0"),
+            ("7000.0.0a23", true, "2.0.0-pre.1"),
+            ("7000.1.2f1", false, "1.11.0"),
+            ("6000.3.1f1", false, "1.2.0"),
+            ("2021.3.0f1", false, null),
+            (null, false, "1.11.0"),
+        ], row => Assert.True(read.NewestFor(row.Editor, row.Prerelease) == row.Newest,
+            $"An editor of {row.Editor ?? "no known version"} was offered {read.NewestFor(row.Editor, row.Prerelease)}, not {row.Newest}"));
+        Assert.Null(UnityRegistryAnswers.Document("[]"u8.ToArray()));
+        IReadOnlyList<UnityRegistryPackage> found = UnityRegistryAnswers.Search("""
+            { "objects": [ { "package": { "name": "com.example.kit", "version": "1.10.0", "displayName": "Kit", "description": "Tools" } }, { "package": { "version": "1" } } ], "total": 2 }
+            """u8.ToArray());
+        Assert.Equal([new UnityRegistryPackage("com.example.kit", "1.10.0", "Kit", "Tools")], found);
+        IReadOnlyList<UnityRegistryPackage> all = UnityRegistryAnswers.All("""
+            { "_updated": 99, "com.example.kit": { "name": "com.example.kit", "description": "Tools for kits", "dist-tags": { "latest": "1.10.0" } },
+              "com.example.art": { "name": "com.example.art", "description": "Pictures" } }
+            """u8.ToArray(), "kit tools");
+        Assert.Equal([new UnityRegistryPackage("com.example.kit", "1.10.0", "com.example.kit", "Tools for kits")], all);
+        return Task.CompletedTask;
+    }
 
     /// <summary>Unity 7000.0.0a23's own files as they lie on a Mac with its Mac support alone (the variations it carries, the
     /// modules Unity Hub lists beside it): its Mac player CoreCLR's, a module bringing a CoreCLR player named where it is not

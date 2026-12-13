@@ -35,6 +35,9 @@ public enum FolderHolds
 
     /// <summary>A project that builds with Windows Forms, whose forms the Toolbox adds to.</summary>
     WindowsForms = 128,
+
+    /// <summary>A Unity project the folder is or lies in.</summary>
+    UnityProject = 256,
 }
 
 /// <summary>What a tool window serves, declared as each is made (<see cref="Docking.ToolWindow.Serves"/>): every folder, or
@@ -62,6 +65,9 @@ public sealed class ToolWindowServes
 
     /// <summary>An Aspire AppHost, whose resources the Aspire window shows.</summary>
     public static ToolWindowServes AppHosts { get; } = new(FolderHolds.AppHost, Refusals.NoAppHost);
+
+    /// <summary>A Unity project, whose packages the Unity Packages window lists.</summary>
+    public static ToolWindowServes UnityProjects { get; } = new(FolderHolds.UnityProject, Refusals.NoUnityProject);
 
     /// <summary>An ASP.NET Core app, whose live requests the Requests window hears.</summary>
     public static ToolWindowServes WebApps { get; } = new(FolderHolds.WebApp, Refusals.NoWebApp);

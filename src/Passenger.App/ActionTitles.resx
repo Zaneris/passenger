@@ -2084,6 +2084,14 @@
     <value>Update Selected NuGet Packages</value>
     <comment>The title of the action app.nuget.updateSelected, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="UnityPackagesRefresh" xml:space="preserve">
+    <value>Refresh Unity Packages</value>
+    <comment>The title of the action app.unity.packages.refresh, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="UnityPackagesUpdateAll" xml:space="preserve">
+    <value>Update All Unity Packages</value>
+    <comment>The title of the action app.unity.packages.updateAll, as the menus, Find Action and its tips show it.</comment>
+  </data>
   <data name="LiveTreeRefresh" xml:space="preserve">
     <value>Refresh Live Visual Tree</value>
     <comment>The title of the action app.liveTree.refresh, as the menus, Find Action and its tips show it.</comment>

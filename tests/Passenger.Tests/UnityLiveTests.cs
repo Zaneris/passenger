@@ -948,6 +948,124 @@ public sealed class UnityLiveTests
         return DialogButtonsTests.Check(window.UnityExportDialog!);
     }
 
+    /// <summary>A package of a registry the manifest names, stood in for here over npm's protocol: fetched by the editor as it
+    /// opens the project, its update from the Unity Packages window written into the manifest and resolved by the editor
+    /// linked, which fetches the new version, and Undo putting the manifest back, which the editor resolves again.</summary>
+    [AvaloniaFact]
+    public void A_package_updated_from_the_Unity_Packages_window_is_resolved_and_fetched_by_the_editor_and_Undo_takes_it_back()
+    {
+        UnityEditor unity = Installed();
+        using StandInPackages registry = new("com.passenger-test.kit", "1.0.0", "1.1.0");
+        string project = Made(unity, $$"""
+            {
+              "dependencies": { "com.passenger-test.kit": "1.0.0" },
+              "scopedRegistries": [ { "name": "Stand-in", "url": "{{registry.Root}}", "scopes": [ "com.passenger-test" ] } ]
+            }
+            """);
+        TestFolders.Write(project, "Assets/Editor/LiveScene.cs", KeepNew + "\n");
+        string manifest = Path.Combine(project, "Packages", UnityManifest.File);
+        string written = File.ReadAllText(manifest);
+        (MainWindow window, Process started, string stop) = Linked(unity, project);
+        using Process editor = started;
+        try
+        {
+            Ui.WaitFor(() => Locked(project) == "1.0.0", () => $"the editor to fetch the kit 1.0.0 as it opened the project: {Locked(project) ?? "not locked"}; asked {string.Join(", ", registry.Asked)}", TimeSpan.FromMinutes(2));
+            Assert.True(window.Perform(App.AppActions.ShowUnityPackages));
+            App.ToolWindows.UnityPackagesView view = window.UnityPackages;
+            view.ShowTab(updates: true);
+            Ui.WaitFor(() => view.Rows is [{ MovesTo: "1.1.0" }], () => $"the Updates tab to offer the kit 1.1.0: {string.Join(", ", view.Rows.Select(r => $"{r.Name} {r.MovesTo}"))}; {view.ListSays}; {view.Status}");
+            Assert.True(window.Perform(App.AppActions.UnityPackagesUpdateAll));
+            Ui.WaitFor(() => view.Status == App.Packages.UnityPackagesWords.Resolved.Shown, () => $"the editor to resolve the update: {view.Status}");
+            Ui.WaitFor(() => Locked(project) == "1.1.0" && registry.Asked.Any(a => a.EndsWith("-1.1.0.tgz", StringComparison.Ordinal)),
+                () => $"the editor to fetch the kit 1.1.0: {Locked(project) ?? "not locked"}; asked {string.Join(", ", registry.Asked)}", TimeSpan.FromMinutes(2));
+            Ui.WaitFor(() => view.Rows.Count == 0 && view.ListSays == App.ToolWindows.ToolWindowWords.EveryPackageUpToDate.Shown,
+                () => $"the Updates tab to list nothing once the editor resolved: {string.Join(", ", view.Rows.Select(r => $"{r.Name} {r.Version}"))}; {view.ListSays}");
+
+            // Undo in the manifest's own editor, which has no step of its own, reaches the change.
+            Assert.Null(window.OpenFile(manifest));
+            Ui.Settle();
+            Ui.Run(window, Passenger.Editor.EditorActions.Undo);
+            Ui.WaitFor(() => File.ReadAllText(manifest) == written && Locked(project) == "1.0.0",
+                () => $"Undo to put the kit back at 1.0.0 and the editor to resolve it: {Locked(project) ?? "not locked"}\n{File.ReadAllText(manifest)}", TimeSpan.FromMinutes(2));
+        }
+        finally
+        {
+            Quit(window, editor, stop);
+        }
+        PackageSaidNothing(project);
+    }
+
+    /// <summary>The version the project's lock file says the editor resolved the kit at, or null.</summary>
+    private static string? Locked(string project) => File.Exists(UnityManifest.LockIn(project))
+        ? UnityPackagesLock.Read(File.ReadAllText(UnityManifest.LockIn(project))).GetValueOrDefault("com.passenger-test.kit")?.Version : null;
+
+    /// <summary>A registry of one package at some versions over npm's protocol, as Unity's Package Manager reads one: its
+    /// document naming each version's tarball and its SHA-1, and each tarball a package.json under package/; each path
+    /// asked recorded.</summary>
+    private sealed class StandInPackages : IDisposable
+    {
+        private readonly StandInHttp http;
+        private readonly string name;
+        private readonly Dictionary<string, byte[]> tarballs = [];
+        private readonly System.Collections.Concurrent.ConcurrentQueue<string> asked = new();
+
+        public StandInPackages(string name, params string[] versions)
+        {
+            this.name = name;
+            foreach (string version in versions)
+            {
+                tarballs[$"/{name}/-/{name}-{version}.tgz"] = Tarball(name, version);
+            }
+            http = new StandInHttp(AnswerAsync, keepAlive: true);
+        }
+
+        public string Root => http.Root;
+
+        public IReadOnlyList<string> Asked => [.. asked];
+
+        public void Dispose() => http.Dispose();
+
+        private Task AnswerAsync(StandInHttp.Exchange exchange)
+        {
+            asked.Enqueue(exchange.Path);
+            string path = exchange.Path.Split('?')[0];
+            if (tarballs.TryGetValue(path, out byte[]? tarball))
+            {
+                // Unity's Package Manager asks a tarball's length first, which has no body.
+                return exchange.Method == "HEAD" ? exchange.HeadAsync(200, "application/octet-stream", tarball.Length) : exchange.ReplyAsync(200, "application/octet-stream", tarball);
+            }
+            if (path != "/" + name)
+            {
+                return exchange.ReplyAsync(404, "application/json", "{}");
+            }
+            System.Text.Json.Nodes.JsonObject versions = [];
+            foreach ((string at, byte[] bytes) in tarballs)
+            {
+                string version = at[(at.LastIndexOf('-') + 1)..^".tgz".Length];
+                versions[version] = new System.Text.Json.Nodes.JsonObject
+                {
+                    ["name"] = name, ["version"] = version, ["displayName"] = "Kit", ["description"] = "A kit", ["unity"] = "7000.0",
+                    ["dist"] = new System.Text.Json.Nodes.JsonObject { ["tarball"] = Root + at, ["shasum"] = Convert.ToHexStringLower(System.Security.Cryptography.SHA1.HashData(bytes)) },
+                };
+            }
+            System.Text.Json.Nodes.JsonObject document = new() { ["name"] = name, ["dist-tags"] = new System.Text.Json.Nodes.JsonObject { ["latest"] = versions.Last().Key }, ["versions"] = versions };
+            return exchange.ReplyAsync(200, "application/json", document.ToJsonString());
+        }
+
+        /// <summary>A package's tarball as npm packs one: its package.json under package/, gzipped.</summary>
+        private static byte[] Tarball(string name, string version)
+        {
+            using MemoryStream packed = new();
+            using (System.IO.Compression.GZipStream zipped = new(packed, System.IO.Compression.CompressionLevel.Fastest, leaveOpen: true))
+            using (System.Formats.Tar.TarWriter tar = new(zipped, System.Formats.Tar.TarEntryFormat.Ustar, leaveOpen: true))
+            {
+                byte[] json = System.Text.Encoding.UTF8.GetBytes($$"""{ "name": "{{name}}", "version": "{{version}}", "displayName": "Kit", "description": "A kit", "unity": "7000.0" }""");
+                tar.WriteEntry(new System.Formats.Tar.UstarTarEntry(System.Formats.Tar.TarEntryType.RegularFile, "package/package.json") { DataStream = new MemoryStream(json) });
+            }
+            return packed.ToArray();
+        }
+    }
+
     /// <summary>Keeps the editor up as <see cref="Keep"/> does, opening the scene a template's project starts with.</summary>
     private const string KeepNew = """
         using System.IO;

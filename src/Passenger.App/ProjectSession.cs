@@ -281,6 +281,7 @@ public sealed class ProjectSession : IAsyncDisposable
             SaveFirst = setup.Editors.SaveAllLandedAsync,
             Commands = setup.Editors.Commands,
             History = () => LocalHistory,
+            UnityProject = () => Workspace?.Unity,
         };
         EfProjects = new Migrations.EfProjects(Packages.RestoredSince);
         EfProjects.Landed += (_, _) => FollowHolds(projects: true);
@@ -1062,7 +1063,7 @@ public sealed class ProjectSession : IAsyncDisposable
         if (projects)
         {
             projectsHold = FolderHolding.Of(Projects, Workspace?.GodotGames ?? [], Configurations.SingleFileAppHosts.Count > 0, holdsRequests,
-                EfProjects.ReachedByRestore);
+                EfProjects.ReachedByRestore) | (Workspace?.Unity is null ? FolderHolds.None : FolderHolds.UnityProject);
         }
         FolderHolds now = projectsHold | (LiveSource is not null || Inspecting.Count > 0 ? FolderHolds.InspectedApp : FolderHolds.None);
         if (now != Holds)

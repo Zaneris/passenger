@@ -253,6 +253,8 @@ public sealed class TestRun : IAsyncDisposable
         Environment.SetEnvironmentVariable(Passenger.App.Database.AzureSignIn.EndpointVariable, "http://127.0.0.1:9/");
         // Nor Open VSX for VS Code themes: the explorer and a theme's base without a stand-in of the test's ask where nothing listens.
         Environment.SetEnvironmentVariable(Passenger.App.OpenVsx.Variable, "http://127.0.0.1:9/");
+        // Nor Unity's registry: a Unity project's packages are looked up only at a stand-in of the test's, else where nothing listens.
+        Environment.SetEnvironmentVariable(Passenger.App.Packages.UnityRegistries.Variable, "http://127.0.0.1:9/");
         // Nor GitHub for Passenger's themes repository: it is read from the copy the tests carry.
         Environment.SetEnvironmentVariable(Passenger.App.ThemeSource.Variable, Path.Combine(AppContext.BaseDirectory, "Themes"));
         // Nor Docker Hub for an image's tags: a Dockerfile server without a stand-in asks where nothing listens.

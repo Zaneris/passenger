@@ -2592,6 +2592,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Ausgewählte NuGet-Pakete aktualisieren</target>
         <note>The title of the action app.nuget.updateSelected, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="UnityPackagesRefresh">
+        <source>Refresh Unity Packages</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity-Pakete aktualisieren</target>
+        <note>The title of the action app.unity.packages.refresh, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackagesUpdateAll">
+        <source>Update All Unity Packages</source>
+        <target state="translated" state-qualifier="leveraged-mt">Alle Unity-Pakete aktualisieren</target>
+        <note>The title of the action app.unity.packages.updateAll, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
       <trans-unit id="LiveTreeRefresh">
         <source>Refresh Live Visual Tree</source>
         <target state="translated" state-qualifier="leveraged-mt">Visuelle Livestruktur aktualisieren</target>

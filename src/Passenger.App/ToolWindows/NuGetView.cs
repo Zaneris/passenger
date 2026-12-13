@@ -87,10 +87,8 @@ public sealed record PackageRow(string Id, string Version, string Description, s
 /// marked with its advisories, and Update offers the least version that fixes it; one its owner deprecated (the feed's
 /// registration, read while the window is shown) with why and what to use instead. Sources: the files and their feeds
 /// (<see cref="NuGetSourcesView"/>). A view over the folder's <see cref="FolderPackages"/>, its session's.</summary>
-public sealed partial class NuGetView : DockPanel
+public sealed partial class NuGetView : DockPanel, IPackageWindow
 {
-    private static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(300);
-
     private readonly ToolTabs.Strip<string> tabs = new();
 
     /// <summary>Its tabs' names, Packages, Updates and Sources, in their order.</summary>
@@ -156,38 +154,12 @@ public sealed partial class NuGetView : DockPanel
         };
         model = folder;
         search = SearchBox.Searching(ToolWindowWords.SearchPackages);
-        chooser = new ToolDropDown { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Small, 0, Gaps.Normal, 0) };
-        chooser[ShownWords.NameProperty] = ToolWindowWords.FeedsSearched;
-        chooser[ShownWords.TipProperty] = ToolWindowWords.FeedsSearchedTip;
-        chooser.SelectionChanged += (_, _) =>
-        {
-            if (!choosing)
-            {
-                Hold(null);
-                IdeErrors.Observe(RefreshAsync());
-            }
-        };
-        prerelease = new CheckBox { [ShownWords.ContentProperty] = ToolWindowWords.Prerelease, VerticalAlignment = VerticalAlignment.Center };
-        status = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Wide, 0), TextTrimming = TextTrimming.CharacterEllipsis };
-        status.Classes.Add(StyleClasses.Muted);
-        Button refresh = ToolButtons.Of(AppActions.NuGetRefresh, IconKeys.Rerun, ActionTitles.NuGetRefresh, action => ActionRequested?.Invoke(this, action));
-        refresh.Margin = new Thickness(Gaps.Small, 0, 0, 0);
-        updateAll = new Button { [ShownWords.ContentProperty] = ToolWindowWords.UpdateAll, Focusable = false, IsVisible = false, Margin = new Thickness(Gaps.Normal, 0, 0, 0) };
-        ToolButtons.Grey(updateAll, Refusals.UpdatesNotShown);
-        updateAll.Click += (_, _) => ActionRequested?.Invoke(this, AppActions.NuGetUpdateAll);
+        PackageBar bar = new(this, ToolWindowWords.FeedsSearched, ToolWindowWords.FeedsSearchedTip, (AppActions.NuGetRefresh, ActionTitles.NuGetRefresh), AppActions.NuGetUpdateAll);
+        (chooser, prerelease, status, updateAll) = (bar.Chooser, bar.Prerelease, bar.Status, bar.UpdateAll);
+        Button refresh = bar.Refresh;
         updateSelected = new Button { [ShownWords.ContentProperty] = ToolWindowWords.UpdateSelectedPackages, Focusable = false, IsVisible = false, Margin = new Thickness(Gaps.Normal, 0, 0, 0) };
         updateSelected.Click += (_, _) => ActionRequested?.Invoke(this, AppActions.NuGetUpdateSelected);
-        typing = new Debounce(Pause, SearchAsync);
-        TypedText.Hear(search, () =>
-        {
-            Hold(null);
-            typing.Restart();
-        });
-        prerelease.IsCheckedChanged += (_, _) =>
-        {
-            Hold(null);
-            IdeErrors.Observe(RefreshAsync());
-        };
+        typing = bar.Typing(search, SearchAsync);
         filters = new FilterMenu(ToolWindowWords.SortFilterPackages, FilterItems);
         (projectSearch, projectFilters, projectsHeader) = MakeProjectsHeader();
         // Inside the search, so the bar's parts keep their room at the window's least width.
@@ -239,6 +211,12 @@ public sealed partial class NuGetView : DockPanel
 
     /// <summary>The folder's packages the window shows, its session's.</summary>
     public FolderPackages Packages => model;
+
+    bool IPackageWindow.Choosing => choosing;
+
+    void IPackageWindow.LetGo() => Hold(null);
+
+    void IPackageWindow.Request(string action) => ActionRequested?.Invoke(this, action);
 
     /// <summary>Shows another folder's packages from now on, its session's in place of the last's: the last folder's rows
     /// and words cleared at once, and its own listed while the window is shown (again as its projects are evaluated), else

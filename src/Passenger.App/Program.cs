@@ -94,6 +94,7 @@ internal static class Program
             _ = Database.AwsProfiles.StandIn;
             _ = Database.AzureSignIn.StandIn;
             _ = OpenVsx.Registry;
+            _ = Packages.UnityRegistries.StandIn;
             _ = Mobile.AndroidLicences.Repository;
             _ = SymbolKey.StandIns;
             _ = Discord.DiscordIpc.Default;

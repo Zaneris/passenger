@@ -1,0 +1,217 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="fr" original="../UnityPackagesWords.resx">
+    <body>
+      <trans-unit id="UnityRegistry">
+        <source>Unity Registry</source>
+        <target state="translated" state-qualifier="leveraged-mt">Registre Unity</target>
+        <note>Unity's own registry as the Unity Packages window names it among the registries a project's packages come from; Unity is a name.</note>
+      </trans-unit>
+      <trans-unit id="AllRegistries">
+        <source>All Registries</source>
+        <target state="translated" state-qualifier="leveraged-mt">Tous les registres</target>
+        <note>The Unity Packages window's registry choice that searches every registry the project's manifest names.</note>
+      </trans-unit>
+      <trans-unit id="RegistriesSearched">
+        <source>Registries searched</source>
+        <target state="translated" state-qualifier="leveraged-mt">Registres interrogés</target>
+        <note>The accessible name of the Unity Packages window's choice of the registries a search asks.</note>
+      </trans-unit>
+      <trans-unit id="RegistriesSearchedTip">
+        <source>The registries the search asks: every one the project's manifest names, or one of them</source>
+        <target state="translated" state-qualifier="leveraged-mt">Les registres que la recherche interroge : tous ceux que nomme le manifeste du projet, ou l’un d’eux</target>
+        <note>The tip of the Unity Packages window's choice of registries.</note>
+      </trans-unit>
+      <trans-unit id="SearchPackages">
+        <source>Search Unity packages</source>
+        <target state="translated" state-qualifier="leveraged-mt">Rechercher des packages Unity</target>
+        <note>The Unity Packages window's search field: its placeholder.</note>
+      </trans-unit>
+      <trans-unit id="Searching">
+        <source>Searching {registries}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Recherche dans {registries}…</target>
+        <note>The Unity Packages window's status while it asks registries; {registries} names them.</note>
+      </trans-unit>
+      <trans-unit id="NothingFound">
+        <source>No package on the registries matches the search</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aucun package des registres ne correspond à la recherche</target>
+        <note>The Unity Packages window's list and status where no registry found a package.</note>
+      </trans-unit>
+      <trans-unit id="NoSearch">
+        <source>{registry} offers no search: type a package's whole name to find it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{registry} n’offre aucune recherche : tapez le nom complet d’un package pour le trouver</target>
+        <note>Why a registry found nothing: it answers neither of the npm protocol's searches; {registry} its name or address.</note>
+      </trans-unit>
+      <trans-unit id="NotWebAddress">
+        <source>{registry} is no web address</source>
+        <target state="translated" state-qualifier="leveraged-mt">{registry} n’est pas une adresse web</target>
+        <note>Why a registry the Unity project's manifest names is not asked: its address is not http or https.</note>
+      </trans-unit>
+      <trans-unit id="PackageDocument">
+        <source>{package}'s document</source>
+        <target state="translated" state-qualifier="leveraged-mt">le document de {package}</target>
+        <note>What an answer too large to read is: a package's document from its Unity registry; {package} its name.</note>
+      </trans-unit>
+      <trans-unit id="SearchAnswer">
+        <source>{registry}'s search</source>
+        <target state="translated" state-qualifier="leveraged-mt">la recherche de {registry}</target>
+        <note>What an answer too large to read is: a Unity registry's search; {registry} its address.</note>
+      </trans-unit>
+      <trans-unit id="NotInRegistry">
+        <source>There is no package {package} in {registry}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Il n’y a aucun package {package} dans {registry}</target>
+        <note>Why a package's versions are unknown: its registry answers that it has no such package.</note>
+      </trans-unit>
+      <trans-unit id="UnreadAnswer">
+        <source>{registry} answered with no package's document</source>
+        <target state="translated" state-qualifier="leveraged-mt">{registry} n’a répondu par aucun document de package</target>
+        <note>Why a package's versions are unknown: its registry's answer does not read as a package's document.</note>
+      </trans-unit>
+      <trans-unit id="NoManifest">
+        <source>{file} is missing</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} est introuvable</target>
+        <note>Why a Unity project's packages are not listed or changed: its package manifest is missing; {file} its path.</note>
+      </trans-unit>
+      <trans-unit id="ManifestUnwritten">
+        <source>Packages/manifest.json could not be written: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Impossible d’écrire Packages/manifest.json : {why}</target>
+        <note>Why a Unity package change failed: the manifest could not be written; Packages/manifest.json is a path, kept as written.</note>
+      </trans-unit>
+      <trans-unit id="PassengerWrites">
+        <source>Passenger writes the lines of {packages} in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger écrit les lignes de {packages} dans {file}</target>
+        <note>The Unity Packages window's log: the manifest lines Passenger writes for a change; {packages} the packages, {file} the manifest.</note>
+      </trans-unit>
+      <trans-unit id="UpdateAllTip">
+        <source>Update the {count, plural, one {# package} other {# packages}} listed, one change of the manifest</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mettre à jour {count, plural, one {le # package listé} many {les # de packages listés} other {les # packages listés}}, en une seule modification du manifeste</target>
+        <note>The tip of the Unity Packages window's Update All.</note>
+      </trans-unit>
+      <trans-unit id="UpdatingAll">
+        <source>Updating {count, plural, one {# Unity package} other {# Unity packages}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mise à jour de {count, plural, one {# package Unity} many {# de packages Unity} other {# packages Unity}}</target>
+        <note>The work's stage while Update All writes the Unity manifest.</note>
+      </trans-unit>
+      <trans-unit id="UpdateAllNamed">
+        <source>Update {count, plural, one {# Unity package} other {# Unity packages}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mettre à jour {count, plural, one {# package Unity} many {# de packages Unity} other {# packages Unity}}</target>
+        <note>Update All's change as Undo and Local History name it.</note>
+      </trans-unit>
+      <trans-unit id="Adding">
+        <source>Adding {package} {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ajout de {package} {version}</target>
+        <note>The work's stage while a Unity package is added to the manifest.</note>
+      </trans-unit>
+      <trans-unit id="Moving">
+        <source>Moving {package} to {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passage de {package} à {version}</target>
+        <note>The work's stage while a Unity package's version is changed in the manifest.</note>
+      </trans-unit>
+      <trans-unit id="Removing">
+        <source>Removing {package}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Suppression de {package}</target>
+        <note>The work's stage while a Unity package's line is taken out of the manifest.</note>
+      </trans-unit>
+      <trans-unit id="AddNamed">
+        <source>Add Unity package {package} {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ajouter le package Unity {package} {version}</target>
+        <note>A Unity package added, as Undo and Local History name the change.</note>
+      </trans-unit>
+      <trans-unit id="MoveNamed">
+        <source>Move Unity package {package} to {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passer le package Unity {package} à {version}</target>
+        <note>A Unity package's version changed, as Undo and Local History name the change.</note>
+      </trans-unit>
+      <trans-unit id="RemoveNamed">
+        <source>Remove Unity package {package}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Supprimer le package Unity {package}</target>
+        <note>A Unity package taken out of the manifest, as Undo and Local History name the change.</note>
+      </trans-unit>
+      <trans-unit id="AddPackage">
+        <source>Add</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ajouter</target>
+        <note>The button that adds the chosen Unity package to the project's manifest at the chosen version.</note>
+      </trans-unit>
+      <trans-unit id="BroughtInBy">
+        <source>Brought in by {packages}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Apporté par {packages}</target>
+        <note>The chosen Unity package's details: the packages that depend on it, where the manifest names none of it.</note>
+      </trans-unit>
+      <trans-unit id="DependsOn">
+        <source>Depends on {packages}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Dépend de {packages}</target>
+        <note>The chosen Unity package's details: the packages it depends on, each with its version.</note>
+      </trans-unit>
+      <trans-unit id="FromRegistry">
+        <source>From {registry}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Provient de {registry}</target>
+        <note>The chosen Unity package's details: the registry it comes from.</note>
+      </trans-unit>
+      <trans-unit id="FromEditor">
+        <source>Built into the Unity editor</source>
+        <target state="translated" state-qualifier="leveraged-mt">Intégré à l’éditeur Unity</target>
+        <note>The chosen Unity package's details: one that comes with the editor itself.</note>
+      </trans-unit>
+      <trans-unit id="Embedded">
+        <source>Embedded in {folder}, the project's own</source>
+        <target state="translated" state-qualifier="leveraged-mt">Incorporé dans {folder}, propre au projet</target>
+        <note>The chosen Unity package's details: one whose folder lies in the project's Packages folder; {folder} that folder.</note>
+      </trans-unit>
+      <trans-unit id="FromFolder">
+        <source>From the folder {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Provient du dossier {path}</target>
+        <note>The chosen Unity package's details: one the manifest takes from a folder; {path} as the manifest writes it.</note>
+      </trans-unit>
+      <trans-unit id="FromTarball">
+        <source>From the tarball {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Provient de l’archive tar {path}</target>
+        <note>The chosen Unity package's details: one the manifest takes from a tarball; {path} as the manifest writes it.</note>
+      </trans-unit>
+      <trans-unit id="FromGit">
+        <source>From the Git repository {address}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Provient du dépôt Git {address}</target>
+        <note>The chosen Unity package's details: one the manifest takes from a Git repository; {address} as the manifest writes it.</note>
+      </trans-unit>
+      <trans-unit id="NeedsEditor">
+        <source>{version} needs Unity {least} or newer; the project's editor is {editor}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{version} nécessite Unity {least} ou une version plus récente ; l’éditeur du projet est {editor}</target>
+        <note>Why the chosen version of a Unity package is not added: it needs a newer editor than the project's.</note>
+      </trans-unit>
+      <trans-unit id="BuiltinTag">
+        <source>built-in</source>
+        <target state="translated" state-qualifier="leveraged-mt">intégré</target>
+        <note>A Unity package row's tag: it comes with the editor.</note>
+      </trans-unit>
+      <trans-unit id="EmbeddedTag">
+        <source>embedded</source>
+        <target state="translated" state-qualifier="leveraged-mt">incorporé</target>
+        <note>A Unity package row's tag: its folder lies in the project's Packages folder.</note>
+      </trans-unit>
+      <trans-unit id="LocalTag">
+        <source>local</source>
+        <target state="translated" state-qualifier="leveraged-mt">local</target>
+        <note>A Unity package row's tag: the manifest takes it from a folder or tarball.</note>
+      </trans-unit>
+      <trans-unit id="GitTag">
+        <source>Git</source>
+        <target state="translated" state-qualifier="leveraged-mt">Git</target>
+        <note>A Unity package row's tag: the manifest takes it from a Git repository; Git is a name.</note>
+      </trans-unit>
+      <trans-unit id="TakenAtRefresh">
+        <source>Unity takes the change as its editor next refreshes</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity prend en compte la modification à la prochaine actualisation de son éditeur</target>
+        <note>What a Unity package change came to where no Unity editor is linked to the window.</note>
+      </trans-unit>
+      <trans-unit id="Resolved">
+        <source>The Unity editor resolved the packages</source>
+        <target state="translated" state-qualifier="leveraged-mt">L’éditeur Unity a résolu les packages</target>
+        <note>What a Unity package change came to once the linked Unity editor resolved the manifest.</note>
+      </trans-unit>
+      <trans-unit id="ResolveRefused">
+        <source>The Unity editor did not resolve the packages: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">L’éditeur Unity n’a pas résolu les packages : {why}</target>
+        <note>What a Unity package change came to where the linked Unity editor refused to resolve; {why} its words.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>
