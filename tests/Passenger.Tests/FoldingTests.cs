@@ -831,7 +831,7 @@ public sealed class FoldingTests : IDisposable
         Assert.Equal([(0, "…}"), (2, "…]"), (5, "…}"), (9, "…]"), (13, "…*/")], Regions(editor));
         Assert.Equal(5, editor.Document.Snapshot.GetLineFromOffset(Assert.Single(editor.FoldRegions, r => r.Folded).Start));
 
-        // A brace or bracket alone on its line folds onto its header, as C#'s do; one with code after it, or a block on one line, never does.
+        // A brace or bracket alone on its line under a header folds onto it, as C#'s do; one under a sibling, a blank or a comment, with code after it, or on one line, never does.
         (string File, string Text, (int, string)[] Folds)[] alone =
         [
             ("data.json", "{\n    \"name\": \"glow\",\n    \"passes\":\n    [\n        { \"name\": \"ForwardLit\", \"cull\": \"Back\" },\n"
@@ -841,6 +841,18 @@ public sealed class FoldingTests : IDisposable
             ("Inline.shader", "Shader \"Fable/Inline\"\n{\n    SubShader\n    {\n        Tags\n        { \"RenderType\" = \"Opaque\" }\n        Pass\n        {\n"
                 + "            Name \"A\"\n            Cull Back\n        }\n    }\n}\n",
                 [(0, "{…}"), (2, "{…}"), (6, "{…}")]),
+            ("items.json", "{\n  \"name\": \"items\",\n  \"configurations\": [\n    {\n      \"name\": \"Run\",\n      \"type\": \"coreclr\"\n    },\n    {\n"
+                + "      \"name\": \"Debug\",\n      \"type\": \"coreclr\"\n    },\n    {\n      \"name\": \"Attach\",\n      \"type\": \"coreclr\"\n    }\n  ],\n"
+                + "  \"version\": \"0.2.0\"\n}\n",
+                [(0, "…}"), (2, "…]"), (3, "…}"), (7, "…}"), (11, "…}")]),
+            ("edges.jsonc", "{\n    \"blank\":\n\n    {\n        \"a\": 1\n    },\n    \"commented\": // why\n    {\n        \"b\": 2\n    },\n    \"above\":\n"
+                + "    // a comment line\n    {\n        \"c\": 3\n    },\n    \"pair\":\n    [\n        {\n            \"d\": 4\n        },\n        {\n            \"e\": 5\n"
+                + "        }\n    ],\n    \"closer\": [\n        1\n    ], \"after\":\n    {\n        \"f\": 6\n    }\n}\n",
+                [(0, "…}"), (3, "…}"), (6, "{…}"), (12, "…}"), (15, "[…]"), (17, "…}"), (20, "…}"), (24, "…]"), (26, "{…}")]),
+            ("nested.json", "{\n    \"matrix\":\n    [\n        [\n            { \"x\": 1 },\n            { \"x\": 3 }\n        ],\n        [\n            {\n"
+                + "                \"x\": 5\n            }\n        ]\n    ]\n}\n",
+                [(0, "…}"), (1, "[…]"), (3, "…]"), (7, "…]"), (8, "…}")]),
+            ("Wave.hlsl", "float Wave(float x)\n{\n    float y = x;\n    {\n        y += 1;\n    }\n    return y;\n}\n", [(0, "{…}"), (3, "…}")]),
         ];
         foreach ((string file, string text, (int, string)[] folds) in alone)
         {

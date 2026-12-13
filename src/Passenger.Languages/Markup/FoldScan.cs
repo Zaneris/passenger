@@ -43,7 +43,7 @@ public sealed class FoldScan : IFoldFinder, IDisposable
     public static FoldScan Json(TextDocument document) => new(document, JsonFolds.Find);
 
     /// <summary>A file of C's braces and comments (HLSL's) folded as JSON's are: each brace's block over several lines (onto its
-    /// header's line where the brace stands alone on its line, as C#'s), each block comment and each run of line comments.</summary>
+    /// header's line where the brace stands alone under one, as C#'s), each block comment and each run of line comments.</summary>
     public static FoldScan Braces(TextDocument document) => new(document, JsonFolds.Find);
 
     /// <summary>A Unity shader's folds: its ShaderLab blocks and its programs' code by their braces (<see cref="Braces"/>), and
@@ -538,8 +538,9 @@ public sealed class FoldScan : IFoldFinder, IDisposable
     }
 
     /// <summary>The JSON scan: braces and brackets outside strings paired, a closer that pairs with nothing open passed
-    /// over, a brace or bracket alone on its line (but for white space and a comment) folded onto the line before as C# folds
-    /// a brace, and the comments JSON with comments allows (appsettings.json, tsconfig.json).</summary>
+    /// over, a brace or bracket alone on its line (but for white space and a comment) folded onto the line before where that
+    /// is its header, code ending in no brace, bracket, comma or semicolon, as C# folds a brace, and the comments JSON with
+    /// comments allows (appsettings.json, tsconfig.json).</summary>
     private static class JsonFolds
     {
         public static void Find(TextSnapshot text, List<FoldRegion> found)
@@ -582,6 +583,11 @@ public sealed class FoldScan : IFoldFinder, IDisposable
             /// <summary>The stack's entry of a brace or bracket that began the line being read, alone on it so far; -1 for none.</summary>
             private int tentative = -1;
 
+            /// <summary>The last character of code (no comment's) on the line being read, and on the line before; '\0' for none.</summary>
+            private char lastCode;
+
+            private char previousCode;
+
             private CommentRun run;
 
             protected override int Skip(ReadOnlySpan<char> rest) => state switch
@@ -605,13 +611,19 @@ public sealed class FoldScan : IFoldFinder, IDisposable
 
             private int Passed(ReadOnlySpan<char> rest, int skip)
             {
-                if ((skip < 0 ? rest : rest[..skip]).ContainsAnyExcept(Blank))
+                ReadOnlySpan<char> passed = skip < 0 ? rest : rest[..skip];
+                if (passed.LastIndexOfAnyExcept(Blank) is int last and >= 0)
                 {
                     code = true;
+                    lastCode = passed[last];
                     Demote();
                 }
                 return skip;
             }
+
+            /// <summary>Whether a line whose code ends in <paramref name="last"/> is a header a brace or bracket alone on the next line
+            /// folds onto: it holds code ('\0' none, a blank or comment's line), ending in no brace, bracket, comma or semicolon.</summary>
+            private static bool Header(char last) => last is not ('\0' or '{' or '[' or ',' or '}' or ']' or ';');
 
             /// <summary>The brace or bracket that began the line, code found after it there, folded from its own line after all.</summary>
             private void Demote()
@@ -631,10 +643,17 @@ public sealed class FoldScan : IFoldFinder, IDisposable
                 if (c == '\n')
                 {
                     tentative = -1;
+                    previousCode = lastCode;
+                    lastCode = '\0';
                 }
                 else if (state == State.Value && c != '/' || state == State.Slash && c is not ('/' or '*'))
                 {
                     Demote();
+                    lastCode = c;
+                }
+                else if (state == State.String && c == '"')
+                {
+                    lastCode = c;
                 }
                 if (c == '\n')
                 {
@@ -711,7 +730,7 @@ public sealed class FoldScan : IFoldFinder, IDisposable
                     case '/':
                         state = State.Slash;
                         break;
-                    case '{' or '[' when !codeBefore && line > 0:
+                    case '{' or '[' when !codeBefore && line > 0 && Header(previousCode):
                         tentative = depth;
                         Push(new Opened { Line = line - 1, LineEnd = previousLineEnd, Bracket = c, Alone = true });
                         break;
