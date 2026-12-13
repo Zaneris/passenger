@@ -22,15 +22,13 @@ public sealed partial class PassengerTools
     };
 
     [McpServerTool(Name = McpTools.UnityEditor, Title = "Act in the Unity Editor"), Description(
-        "Acts in the person's Unity Editor on the folder's Unity project, outside Play mode, through Passenger's Unity package. action: " +
-        "open (scene: a .unity, or a .prefab in Prefab Mode), read (the open scene or prefab as the editor holds it, unsaved changes " +
-        "too: each GameObject's path and components; with object, its components' serialized properties: path, Unity's type, value), " +
-        "save, and, each one step of Unity's Undo: set (object's properties), add (a GameObject at object's path, of type: a .prefab " +
-        "to instance, or component types joined by commas; properties), add_component (type to object; properties), move (object " +
-        "under to, / the root; index), remove (object, or its component type). A scene given is opened first, never over unsaved " +
-        "changes. Paths run from the root, names joined by / (a second of one name Name[1]); properties are keyed Component.path " +
-        "(Transform.m_LocalPosition, GameObject.m_Name, Type[1] for a second), valued as read gives them (3, true, \"text\", [1, 2, 3], " +
-        "an enum's name, an asset's or GameObject's path, null). open and read never ask.")]
+        "Acts in the person's Unity Editor outside Play mode. action: open (scene: a .unity, or a .prefab in Prefab Mode; never " +
+        "over unsaved changes), read (each GameObject's path and components; with object, its components' serialized properties: " +
+        "path, Unity's type, value), save, and as changes: set (object's properties), add (a GameObject at object's path, of type: " +
+        "a .prefab to instance, or component types joined by commas; properties), add_component (type to object; properties), move " +
+        "(object under to, / the root; index), remove (object, or its component type). Names are joined by / (a second of one name " +
+        "Name[1]); properties are keyed Component.path (Transform.m_LocalPosition, GameObject.m_Name, Type[1] for a second), valued " +
+        "as read gives them (3, true, \"text\", [1, 2, 3], an enum's name, an asset's or GameObject's path, null).")]
     public Task<UnityEditorAnswer> UnityEditor(string action, string? scene = null, string? @object = null, string? type = null, string? to = null,
         int? index = null, JsonElement? properties = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {

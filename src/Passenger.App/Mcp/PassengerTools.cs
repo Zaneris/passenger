@@ -598,7 +598,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     });
 
     [McpServerTool(Name = McpTools.Definition, Title = "Go to definition", ReadOnly = true), Description(
-        "Where the symbol at a position is declared, as Go to Declaration goes: a library's C# symbol in the read-only code the " +
+        "Where the symbol at a position is declared: a library's C# symbol in the read-only code the " +
         "language server writes (its sources, else decompiled), where usages work too. Beyond the language servers': from XAML, " +
         "the C# or XAML declaring a type, property, event, resource or element, a theme's XAML by Source Link; package.json's dependencies and npm " +
         "run scripts; a compose file's build (Dockerfile, project), names, variables (.env) and env_files; Aspire's AddProject, " +
@@ -633,7 +633,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     });
 
     [McpServerTool(Name = McpTools.Usages, Title = "Find usages", ReadOnly = true), Description(
-        "Every place the symbol at a position is used, its declaration included, as Find Usages finds them (a C# symbol's in " +
+        "Every place the symbol at a position is used, its declaration included (a C# symbol's in " +
         "XAML too), by file, each as line:column and its line's text, after the C# symbol the place took; in XAML, an " +
         "element's name in its file, code-behind and C# expressions, a resource's key across the project, or a C# type or " +
         "member as from its declaration; a Reqnroll step's or step definition's, every step it binds in .feature files. JSON " +
@@ -984,7 +984,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     }
 
     [McpServerTool(Name = McpTools.Rename, Title = "Rename a symbol", Destructive = true), Description(
-        "Renames the symbol at a position everywhere it is used, as Rename does, and saves the files: a C# symbol's XAML too " +
+        "Renames the symbol at a position everywhere it is used: a C# symbol's XAML too " +
         "(bindings, x:DataType, x:Static, handlers, tags; from any of them as from its declaration) and the MVVM Toolkit's " +
         "property or command made of it, a type's files named " +
         "after it (Foo.cs, Foo.Designer.cs, Foo.axaml) unless renameFiles is false, and always its XAML's x:Class and " +
@@ -1213,8 +1213,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     });
 
     [McpServerTool(Name = McpTools.ApplyCodeAction, Title = "Apply a fix or refactoring", Destructive = true), Description(
-        "Applies the action titled as code_actions lists it there, as Show Context Actions does, choice naming one of its choices, and " +
-        "saves the files. name is XAML's Extract Resource or Extract Style's new key or style (else their dialog's), which " +
+        "Applies the action titled as code_actions lists it there, choice naming one of its choices. name is XAML's Extract Resource or Extract Style's new key or style (else their dialog's), which " +
         "replace every use of the value, or an Aspire parameter's Set… value.")]
     public Task<string> ApplyCodeAction(string path, int line, int column, string title, int? endLine = null, int? endColumn = null,
         string? choice = null,
@@ -1412,7 +1411,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     }
 
     [McpServerTool(Name = McpTools.Format, Title = "Reformat a file", Destructive = true), Description(
-        "Reformats a file as Reformat Code does, and saves it: XAML and XML (project files, NuGet.config, .resx) by its .editorconfig, " +
+        "Reformats a file: XAML and XML (project files, NuGet.config, .resx) by its .editorconfig, " +
         "GDScript by Godot's style guide, a .feature file by its gherkin_* editorconfig keys, a web " +
         "language by the formatter its folder names (Oxfmt, Biome) or its Prettier where it formats it, else the language server.")]
     public Task<string> Format(string path, CancellationToken cancel = default) => OnUi(cancel, async () =>
@@ -1840,7 +1839,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     });
 
     [McpServerTool(Name = McpTools.Run, Title = "Run a configuration", Destructive = true), Description(
-        "Runs a configuration as Run does, built first when it says so, and waits for it to end or be up. Returns its output so " +
+        "Runs a configuration, built first when it says so, and waits for it to end or be up. Returns its output so " +
         "far and its exit code once it has one; a run refused (one running, a failed build with its errors) is an error. A " +
         "terminal configuration runs in a Terminal tab (terminal_run types into it); a container configuration answers once its " +
         "services are up, with each one's state.")]
@@ -2167,9 +2166,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
     }
 
-    [McpServerTool(Name = McpTools.Stop, Title = "Stop", Destructive = false), Description("Stops whatever runs or is debugged, as Stop All does, a " +
+    [McpServerTool(Name = McpTools.Stop, Title = "Stop", Destructive = false), Description("Stops whatever runs or is debugged, a " +
         "container run's containers taken down; with session or resource, that one alone. With detach, lets go of the program " +
-        "the debugger attached to instead, as Detach does: its breakpoints are taken out and it runs on.")]
+        "the debugger attached to instead: its breakpoints are taken out and it runs on.")]
     public Task<string> Stop(string? session = null, string? resource = null, bool detach = false, CancellationToken cancel = default) => detach
         ? resource is null ? DebugDetach(session, cancel) : throw new ModelContextProtocol.McpException("Detach lets go of a debugged program: name its session, not a resource")
         : OnUi(cancel, async () =>
@@ -2848,8 +2847,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     }
 
     [McpServerTool(Name = McpTools.DebugStart, Title = "Debug a configuration", Destructive = true), Description(
-        "Builds and launches a configuration under the debugger, as Debug does, and waits for a stop, its end or it to be up. " +
-        "Returns where it is. It records the calls of the program's own code from its start (debug_step back) unless record " +
+        "Builds and launches a configuration under the debugger. It records the calls of the program's own code from its start (debug_step back) unless record " +
         "is false or Settings turns recording off (record true records then too).")]
     public Task<DebugSnapshot> DebugStart(
         string? configuration = null,
@@ -3201,9 +3199,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     });
 
     [McpServerTool(Name = McpTools.DebugAttach, Title = "Attach to a running program", Destructive = true), Description(
-        "Attaches the debugger to a running .NET program, as Attach to Process does: processId, or program when one has that " +
-        "name, in container when it runs in one (debug_state of processes lists them), or resource. Waits for a stop or its end and " +
-        "returns where it is; stop with detach lets it go on, stop ends it.")]
+        "Attaches the debugger to a running .NET program: processId, or program when one has that " +
+        "name, in container when it runs in one (debug_state of processes lists them), or resource; stop with detach lets it " +
+        "go on, stop ends it.")]
     public Task<DebugSnapshot> DebugAttach(int? processId = null, string? program = null,
         string? container = null, int waitSeconds = 10, string? resource = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
@@ -3271,7 +3269,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     };
 
     [McpServerTool(Name = McpTools.DebugContinue, Title = "Resume", Destructive = false), Description(
-        "Resumes the program and waits for it to stop again or end; with path and line, runs to that line as Run to Cursor " +
+        "Resumes the program; with path and line, runs to that line as Run to Cursor " +
         "does, stopping sooner at a breakpoint. A debugged test run that ends answers its tally and failures too (tests).")]
     public Task<DebugSnapshot> DebugContinue(int waitSeconds = 30, string? session = null, string? path = null, int? line = null, CancellationToken cancel = default) =>
         (path, line) switch
@@ -3283,7 +3281,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         };
 
     [McpServerTool(Name = McpTools.DebugStep, Title = "Step", Destructive = false), Description(
-        "Steps (kind) over, into or out of the current line and waits for it to stop. back and forward step through the calls " +
+        "Steps (kind) over, into or out of the current line. back and forward step through the calls " +
         "recorded before the stop on the shown method's own lines (a call it made, its start, the line that called it), their " +
         "frames and values as they were, forward from the newest to the live stop; over, into and out from there go forward, " +
         "into the call at the line, out to its caller's; moment, from debug_state of timeline, goes to one.")]
@@ -3412,7 +3410,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     });
 
     [McpServerTool(Name = McpTools.DebugSetNextStatement, Title = "Set Next Statement", Destructive = false), Description(
-        "Moves where the paused program goes on to another line of its method, as Set Next Statement does, skipping or " +
+        "Moves where the paused program goes on to another line of its method, skipping or " +
         "repeating the lines between; nothing runs. Returns the new stop.")]
     public Task<DebugSnapshot> DebugSetNextStatement(string path, int line, string? session = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {

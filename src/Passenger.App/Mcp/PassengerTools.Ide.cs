@@ -234,7 +234,7 @@ public sealed partial class PassengerTools
     // Find in Files
 
     [McpServerTool(Name = McpTools.FindInFiles, Title = "Find in Files", ReadOnly = true), Description(
-        "Every match of text in the folder's files, as Find in Files finds them: an open file as the editor has it, every " +
+        "Every match of text in the folder's files: an open file as the editor has it, every " +
         "other text file on disk (binary and very large files left out, and build output, dependencies and version control " +
         "unless the directory scope is inside one), each with its line's text, at most limit (1000; capped says so); stopped names the files a regex ran too long in. scope: solution (the default; project or directory given alone takes its own), project (project, a .shproj too), " +
         "directory (directory, its subdirectories unless recursive is false), openFiles, currentFile or recentlyViewed. mask: " +
@@ -264,8 +264,8 @@ public sealed partial class PassengerTools
     });
 
     [McpServerTool(Name = McpTools.ReplaceInFiles, Title = "Replace in Files", Destructive = true), Description(
-        "Replaces every match find_in_files finds (its text, options, scope and mask) with replacement, as Replace All does, as " +
-        "one Undo step: an open file's saved; a closed one's in its own encoding (UTF-8 where that cannot hold the " +
+        "Replaces every match find_in_files finds (its text, options, scope and mask) with replacement, as Replace All does, " +
+        "a closed file written in its own encoding (UTF-8 where that cannot hold the " +
         "replacement, as the answer says). A regex's replacement takes its groups ($1, ${name}) and \\n, \\t, \\\\ for a line break, a tab, a backslash; " +
         "every line break is written as the file's own. Returns how many matches in " +
         "which files, and each file left as it was with why.")]
@@ -326,8 +326,8 @@ public sealed partial class PassengerTools
 
     [McpServerTool(Name = McpTools.Edit, Title = "Edit a file", Destructive = true), Description(
         "Replaces text in one file as the editor does: oldText exactly as the file has it (case, spaces and indentation; lines " +
-        "joined by \\n), found once (every time with all), becomes newText (empty deletes it), as one Undo step, kept by Local " +
-        "History, and saved. Returns where it changed and those lines as they are now, numbered as editor_text's. Text not " +
+        "joined by \\n), found once (every time with all), becomes newText (empty deletes it), kept by Local " +
+        "History. Returns where it changed and those lines as they are now, numbered as editor_text's. Text not " +
         "there, or there more than once without all, changes nothing and says so. A new file is written on disk; a symbol's " +
         "every use, renamed.")]
     public Task<string> Edit(
@@ -570,7 +570,7 @@ public sealed partial class PassengerTools
 
     [McpServerTool(Name = McpTools.LocalHistoryRevert, Title = "Revert to a Local History version", Destructive = true), Description(
         "Puts a file or folder back as it was before Local History's change set set, as Revert Selected and Later Changes " +
-        "does: an open file's text as one Undo step, saved; a closed one's bytes; a file that did not exist then deleted. The " +
+        "does: an open file's text, a closed one's bytes; a file that did not exist then deleted. The " +
         "revert is kept in the history too.")]
     public Task<string> LocalHistoryRevert(string path, long set, CancellationToken cancel = default) =>
         OnUi(cancel, async () =>
@@ -586,7 +586,7 @@ public sealed partial class PassengerTools
     });
 
     [McpServerTool(Name = McpTools.LocalHistoryLabel, Title = "Put a Local History label", Destructive = false), Description(
-        "Puts a label across the folder's Local History now, as Put Label does: a point local_history lists by its name, to go " +
+        "Puts a label across the folder's Local History now: a point local_history lists by its name, to go " +
         "back to with local_history_revert.")]
     public Task<string> LocalHistoryLabel(string name, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {

@@ -707,7 +707,7 @@ public sealed partial class PassengerTools
         + "without seconds the profile lasts until the program ends, when there is no heap to read: give seconds with memory";
 
     [McpServerTool(Name = McpTools.Profile, Title = "Profile a configuration", Destructive = true), Description(
-        "Profiles a configuration from its start, as Profile does, until it ends or for seconds (then the snapshot; it runs on " +
+        "Profiles a configuration from its start until it ends or for seconds (then the snapshot; it runs on " +
         "until stop). Returns its length, the hot spots by own time (the folder's with source, path:line), the busiest " +
         "thread's hot path, the async operations and what each awaited, and for an Avalonia app its frames: the UI thread's " +
         "median and longest, measure, arrange, render and compositor totals, the layout table by control type with the " +

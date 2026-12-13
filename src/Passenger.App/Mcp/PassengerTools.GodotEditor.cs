@@ -23,14 +23,12 @@ public sealed partial class PassengerTools
     private static TimeSpan GodotPlayLimit => Waits.Of(TimeSpan.FromMinutes(5));
 
     [McpServerTool(Name = McpTools.GodotEditor, Title = "Act in Godot's editor"), Description(
-        "Acts in the person's Godot editor on the folder's Godot project, through Passenger's addon there. action: open (scene), " +
-        "read (the edited scene as the editor holds it, unsaved changes too: each node's path, type, script and the properties its " +
+        "Acts in the person's Godot editor. action: open (scene), read (each node's path, type, script and the properties its " +
         "file stores, its connections and the selection), select (node), play (scene, else the main scene: played there, debugged " +
-        "here, the app_ tools reaching it), and, each one step of Godot's Undo there, written to the file only as the person saves: " +
-        "set (node's properties), add (a node of type, a class or a res:// scene, under node, with name and properties), move " +
-        "(node under to, at index), remove (node), connect (node's signal to method on to). Each acts on scene where given, else " +
-        "the one edited; node and to are paths from its root (. the root); properties' values are as a .tscn writes them (12, " +
-        "true, \"text\", Vector2(4, 8), res://icon.svg). open, read and select never ask the person.")]
+        "here, the app_ tools reaching it), and as changes: set (node's properties), add (a node of type, a class or a res:// " +
+        "scene, under node, with name and properties), move (node under to, at index), remove (node), connect (node's signal to " +
+        "method on to). Each acts on scene where given, else the one edited, . its root; properties' values are as a .tscn writes " +
+        "them (12, true, \"text\", Vector2(4, 8), res://icon.svg). select never asks either.")]
     public Task<GodotEditorAnswer> GodotEditor(string action, string? scene = null, string? node = null, JsonElement? properties = null,
         string? type = null, string? name = null, string? to = null, int? index = null, string? signal = null, string? method = null,
         CancellationToken cancel = default) => OnUi(cancel, async () =>
