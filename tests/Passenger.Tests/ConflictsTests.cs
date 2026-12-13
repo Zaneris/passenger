@@ -56,7 +56,7 @@ public sealed class ConflictsTests : IDisposable
     /// <summary>Conflicts beyond the gate's as one flow, each step one test's check in an instance of its own: a binary
     /// file never merged, a Windows-1252 file written back in 1252 with CRLF, a last line break one side added, a
     /// resolved rebase said, a cherry-pick or revert aborted by its own abort, a side's edits greyed, a file in
-    /// conflict saying so, and Commit greyed until it is resolved.</summary>
+    /// conflict saying so, the merge window's panes wrapped by Soft-Wrap, and Commit greyed until it is resolved.</summary>
     [AvaloniaFact]
     public void A_conflict_is_resolved_into_each_sides_bytes_and_nothing_is_committed_or_changed_until_it_is()
     {
@@ -67,6 +67,7 @@ public sealed class ConflictsTests : IDisposable
         Flow.StepApart<ConflictsTests>("a cherry pick or a revert stopped for conflicts is aborted by its own abort and head is as it was", t => t.A_cherry_pick_or_a_revert_stopped_for_conflicts_is_aborted_by_its_own_abort_and_head_is_as_it_was());
         Flow.StepApart<ConflictsTests>("every action of the edit menu that would change a merges side greys saying the result takes changes", t => t.Every_action_of_the_edit_menu_that_would_change_a_merges_side_greys_saying_the_result_takes_changes());
         Flow.StepApart<ConflictsTests>("a file in conflict says so over its text and its Merge opens the merge window in the editors size writing nothing until applied", t => t.A_file_in_conflict_says_so_over_its_text_and_its_Merge_opens_the_merge_window_in_the_editors_size_writing_nothing_until_applied());
+        Flow.StepApart<ConflictsTests>("a merges Soft Wrap wraps its three panes with each change still facing itself by its Settings menu and the keys", t => t.A_merges_Soft_Wrap_wraps_its_three_panes_with_each_change_still_facing_itself_by_its_Settings_menu_and_the_keys());
         Flow.StepApart<ConflictsTests>("commit is greyed saying why while a file is in conflict and takes a press once it is resolved", t => t.Commit_is_greyed_saying_why_while_a_file_is_in_conflict_and_takes_a_press_once_it_is_resolved());
     }
 
@@ -674,6 +675,101 @@ public sealed class ConflictsTests : IDisposable
             double[] sizes = [merge.View.Left.FontSize, merge.View.Result.FontSize, merge.View.Right.FontSize];
             Assert.True(sizes.All(size => size == 17), $"The merge's panes are at {string.Join(", ", sizes)} where the editor's font size is 17");
             return merge;
+        }
+    }
+
+    /// <summary>A merge of a file with a line wider than its panes: Diff Settings' keys open the merge window's Settings
+    /// menu, whose Soft-Wrap wraps the three panes, none scrolling sideways, a change scrolled to from any pane still at one
+    /// height in all three; the Soft-Wrap action's keys turn it off again, Settings untouched, and a new merge starts as
+    /// Settings' Version Control page says.</summary>
+    private void A_merges_Soft_Wrap_wraps_its_three_panes_with_each_change_still_facing_itself_by_its_Settings_menu_and_the_keys()
+    {
+        string text = "class Prices\n{\n    int Base() => 10;\n\n    int Tax() => 2; // " + string.Join(' ', Enumerable.Repeat("wrapped", 150)) + "\n"
+            + string.Concat(Enumerable.Range(0, 120).Select(i => $"    int f{i};\n")) + "    int Total() => Base() + Tax();\n}\n";
+        const int Total = 125;
+        Write("Prices.cs", text);
+        Git("commit", "-q", "-am", "Wide prices");
+        Git("switch", "-q", "-c", "feature");
+        // Their side alone has a second wide line, so the panes wrap to different heights above the last change.
+        Write("Prices.cs", text.Replace("Base() => 10", "Base() => 12", StringComparison.Ordinal)
+            .Replace("int f10;", "int f10; // " + string.Join(' ', Enumerable.Repeat("theirs", 300)), StringComparison.Ordinal));
+        Git("commit", "-q", "-am", "Feature prices");
+        Git("switch", "-q", "main");
+        Write("Prices.cs", text.Replace("Base() => 10", "Base() => 11", StringComparison.Ordinal).Replace("Base() + Tax()", "Tax() + Base()", StringComparison.Ordinal));
+        Git("commit", "-q", "-am", "Main prices");
+        Conflicting("merge", "feature");
+
+        MainWindow window = Open();
+        EditorGroup group = window.EditorArea.ActiveGroup;
+        window.OpenFile(Path.Combine(folder, "Prices.cs"));
+        Ui.WaitFor(() => group.MergeLink.IsEffectivelyVisible, "Prices.cs's banner with Merge…");
+        Ui.Click(group.MergeLink);
+        Ui.Landed(() => window.Frontmost is MergeWindow, "the merge window over Prices.cs");
+        MergeWindow merge = (MergeWindow)window.Frontmost!;
+        MergeView view = merge.View;
+        Ui.Settle();
+        Assert.True(!view.SoftWrap && Panes(view).All(p => !p.SoftWrap && p.RowsShown == p.Document.Snapshot.LineCount && Sideways(p)),
+            $"A merge opened with Soft-Wrap off in Settings is {Rows(view)}");
+
+        view.Result.Focus();
+        Ui.Press(merge, Ui.Shortcut(AppActions.DiffSettings));
+        Assert.True(view.SettingsButton.ContextMenu?.IsOpen, "Diff Settings' keys did not open the merge window's Settings menu");
+        view.SettingsButton.ContextMenu!.Close();
+        Ui.ChooseFromMenu(view.SettingsButton, "Soft-Wrap");
+        Wrapped(view, "Soft-Wrap chosen in the merge's Settings menu");
+        OpenDiffs.Banded(view, 3, "Wrapped with nothing scrolled");
+        foreach (Passenger.Editor.CodeEditor scrolled in Panes(view))
+        {
+            scrolled.ScrollTo(new Vector(0, scrolled.HeightOf(Total - 5)));
+            Ui.Settle();
+            double[] tops = [.. Panes(view).Select(p => p.HeightOf(Total) - p.ScrollOffset.Y)];
+            Assert.True(tops.All(top => Math.Abs(top - tops[0]) < 1 && top >= 0 && top < scrolled.Bounds.Height),
+                $"Wrapped, with one pane scrolled to the changed last line, it begins {string.Join(", ", tops.Select(t => t.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)))} down the three panes, so the change no longer faces itself");
+            OpenDiffs.Banded(view, 3, "Wrapped, with one pane scrolled to the changed last line and the changes above it out of sight", inSight: 2);
+            scrolled.ScrollTo(default);
+            Ui.Settle();
+        }
+
+        view.Left.Focus();
+        Ui.Run(merge, AppActions.SoftWrap);
+        Ui.Settle();
+        OpenDiffs.Banded(view, 3, "Unwrapped by the Soft-Wrap action's keys with nothing scrolled");
+        Assert.True(!view.SoftWrap && Panes(view).All(p => !p.SoftWrap && p.RowsShown == p.Document.Snapshot.LineCount && Sideways(p)),
+            $"After the Soft-Wrap action's keys in a wrapped merge it is {Rows(view)}");
+        Assert.False(window.Settings.DiffSoftWrap, "A merge's own Soft-Wrap changed Settings' choice for new merges");
+        Press(merge, "Cancel");
+        Ui.Landed(() => !merge.IsVisible, "the merge window closed by Cancel");
+
+        window.ApplySettings(window.Settings with { DiffSoftWrap = true });
+        Ui.Click(group.MergeLink);
+        Ui.Landed(() => window.Frontmost is MergeWindow, "the merge window over Prices.cs again");
+        merge = (MergeWindow)window.Frontmost!;
+        Wrapped(merge.View, "Soft-wrap diffs and merges on in Settings as the merge opened");
+        OpenDiffs.Banded(merge.View, 3, "In a merge opened wrapped by Settings");
+        Press(merge, "Cancel");
+        Ui.Landed(() => !merge.IsVisible, "the second merge window closed by Cancel");
+        window.Close();
+
+        static Passenger.Editor.CodeEditor[] Panes(MergeView view) => [view.Left, view.Result, view.Right];
+
+        static string Rows(MergeView view) => string.Join(", ", Panes(view).Select(p =>
+            $"{p.RowsShown} rows for {p.Document.Snapshot.LineCount} lines{(p.SoftWrap ? ", wrapping" : string.Empty)}{(Sideways(p) ? ", scrolling sideways" : string.Empty)}"));
+
+        // Whether a pane scrolls sideways, tried and put back.
+        static bool Sideways(Passenger.Editor.CodeEditor pane)
+        {
+            Vector was = pane.ScrollOffset;
+            pane.ScrollTo(new Vector(400, was.Y));
+            bool moved = pane.ScrollOffset.X > 0;
+            pane.ScrollTo(was);
+            return moved;
+        }
+
+        static void Wrapped(MergeView view, string after)
+        {
+            Ui.Settle();
+            Assert.True(view.SoftWrap && Panes(view).All(p => p.SoftWrap && p.RowsShown > p.Document.Snapshot.LineCount && !Sideways(p)),
+                $"After {after} the merge's panes are {Rows(view)}, where each wraps its wide line and none scrolls sideways");
         }
     }
 

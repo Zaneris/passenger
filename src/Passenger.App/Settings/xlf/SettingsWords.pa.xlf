@@ -1117,6 +1117,16 @@
         <target state="translated" state-qualifier="leveraged-mt">ਡਿਫ ਬਦਲੀਆਂ ਲਾਈਨਾਂ ਦੇ ਅੰਦਰ ਕੀ ਚਿੰਨ੍ਹਿਤ ਕਰਦਾ ਹੈ। ਡਿਫ ਦੀਆਂ ਆਪਣੀਆਂ ਸੈਟਿੰਗਾਂ ਵੀ ਇਸ ਨੂੰ ਬਦਲਦੀਆਂ ਹਨ।</target>
         <note>Settings row note: DiffHighlighting.</note>
       </trans-unit>
+      <trans-unit id="DiffSoftWrapLabel">
+        <source>Soft-wrap diffs and merges</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਡਿਫ ਅਤੇ ਮਰਜ ਨੂੰ ਸਾਫਟ ਰੈਪ ਕਰੋ</target>
+        <note>Settings row label: DiffSoftWrap.</note>
+      </trans-unit>
+      <trans-unit id="DiffSoftWrapNote">
+        <source>Whether a new diff or merge wraps the lines wider than its panes. A diff's or a merge's own Settings changes it for that one alone.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੀ ਨਵਾਂ ਡਿਫ ਜਾਂ ਮਰਜ ਆਪਣੇ ਹਿੱਸਿਆਂ ਤੋਂ ਚੌੜੀਆਂ ਲਾਈਨਾਂ ਨੂੰ ਰੈਪ ਕਰਦਾ ਹੈ। ਕਿਸੇ ਡਿਫ ਜਾਂ ਮਰਜ ਦੀਆਂ ਆਪਣੀਆਂ ਸੈਟਿੰਗਾਂ ਇਸ ਨੂੰ ਸਿਰਫ਼ ਉਸੇ ਲਈ ਬਦਲਦੀਆਂ ਹਨ।</target>
+        <note>Settings row note: DiffSoftWrap.</note>
+      </trans-unit>
       <trans-unit id="ChangesAtCheckoutLabel">
         <source>Uncommitted changes at a checkout</source>
         <target state="translated" state-qualifier="leveraged-mt">ਚੈੱਕਆਊਟ 'ਤੇ ਬਿਨਾਂ ਕਮਿਟ ਦੀਆਂ ਤਬਦੀਲੀਆਂ</target>
@@ -1961,6 +1971,11 @@
         <source>diff highlight highlighting differences words characters lines inline changed git vcs</source>
         <target state="translated" state-qualifier="leveraged-mt">ਡਿਫ ਹਾਈਲਾਈਟ ਅੰਤਰ ਸ਼ਬਦ ਅੱਖਰ ਲਾਈਨਾਂ ਬਦਲਿਆ</target>
         <note>Settings' search: the words that find the row “Highlighting differences”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="DiffSoftWrapWords">
+        <source>diff merge soft wrap wrapping wrapped long lines conflicts git vcs</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਡਿਫ ਮਰਜ ਸਾਫਟ ਰੈਪ ਰੈਪਿੰਗ ਲੰਮੀਆਂ ਲਾਈਨਾਂ ਕੌਨਫ਼ਲਿਕਟ</target>
+        <note>Settings' search: the words that find the row “Soft-wrap diffs and merges”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ChangesAtCheckoutWords">
         <source>checkout check out switch branch revision uncommitted changes local modifications stash shelve discard bring carry keep smart git vcs</source>

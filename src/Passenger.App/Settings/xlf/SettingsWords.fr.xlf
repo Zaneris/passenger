@@ -1117,6 +1117,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Ce qu’un diff marque à l’intérieur des lignes modifiées. Les Paramètres du diff le modifient aussi.</target>
         <note>Settings row note: DiffHighlighting.</note>
       </trans-unit>
+      <trans-unit id="DiffSoftWrapLabel">
+        <source>Soft-wrap diffs and merges</source>
+        <target state="translated" state-qualifier="leveraged-mt">Retour automatique à la ligne dans les diffs et les fusions</target>
+        <note>Settings row label: DiffSoftWrap.</note>
+      </trans-unit>
+      <trans-unit id="DiffSoftWrapNote">
+        <source>Whether a new diff or merge wraps the lines wider than its panes. A diff's or a merge's own Settings changes it for that one alone.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Si un nouveau diff ou une nouvelle fusion renvoie à la ligne les lignes plus larges que ses volets. Les Paramètres d’un diff ou d’une fusion ne le modifient que pour cette vue.</target>
+        <note>Settings row note: DiffSoftWrap.</note>
+      </trans-unit>
       <trans-unit id="ChangesAtCheckoutLabel">
         <source>Uncommitted changes at a checkout</source>
         <target state="translated" state-qualifier="leveraged-mt">Modifications non commitées lors d’une extraction</target>
@@ -1961,6 +1971,11 @@
         <source>diff highlight highlighting differences words characters lines inline changed git vcs</source>
         <target state="translated" state-qualifier="leveraged-mt">diff surligner surbrillance différences mots caractères lignes inline modifié contrôle de version</target>
         <note>Settings' search: the words that find the row “Highlighting differences”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="DiffSoftWrapWords">
+        <source>diff merge soft wrap wrapping wrapped long lines conflicts git vcs</source>
+        <target state="translated" state-qualifier="leveraged-mt">diff fusion fusionner retour automatique ligne renvoi renvoyé longues lignes conflits contrôle de version</target>
+        <note>Settings' search: the words that find the row “Soft-wrap diffs and merges”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ChangesAtCheckoutWords">
         <source>checkout check out switch branch revision uncommitted changes local modifications stash shelve discard bring carry keep smart git vcs</source>

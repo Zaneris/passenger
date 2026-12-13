@@ -28,7 +28,8 @@ public sealed record MergeChange(MergeChunk Chunk, int ResultStart, int ResultEn
 /// whose X ignores it; Apply All Non-Conflicting Changes takes every change only one side made, and Resolve Simple
 /// Conflicts those and every conflict whose sides changed different words. The result can be edited too; undo takes
 /// back a change taken. F7 and Shift+F7 (F8 and Shift+F8 too off the Mac) go to the next and previous change; Accept
-/// Left Side and Accept Right Side take the one at the caret.</summary>
+/// Left Side and Accept Right Side take the one at the caret; its Settings (Diff Settings' keys) chooses whether the
+/// lines wrap (<see cref="SoftWrap"/>).</summary>
 public sealed class MergeView : DockPanel
 {
     private const double StripWidth = 48;
@@ -58,7 +59,12 @@ public sealed class MergeView : DockPanel
     private readonly TextBlock status;
     private readonly Button applyNonConflicting;
     private readonly Button resolveSimple;
+    private readonly Button settings;
     private bool following;
+
+    /// <summary>The pane the others are levelled with: the one last scrolled (<see cref="DiffLines.Leads"/>).</summary>
+    private CodeEditor leader;
+    private bool softWrap;
     private bool closed;
 
     public MergeView(MergeTexts texts, string name)
@@ -82,6 +88,7 @@ public sealed class MergeView : DockPanel
         Result.Show(result, SelectionSet.Single(0), default);
         Right = new CodeEditor { IsReadOnly = true, ReadOnlyWhy = Refusals.MergeSideReadOnly, ChangeBackgrounds = true };
         Right.Show(new TextDocument(texts.Right), SelectionSet.Single(0), default);
+        leader = Result;
         string language = Languages.Language.ForPath(name).Id;
         foreach (CodeEditor pane in (CodeEditor[])[Left, Result, Right])
         {
@@ -113,7 +120,9 @@ public sealed class MergeView : DockPanel
         meeting.Bind(PathIcon.DataProperty, meeting.GetResourceObservable(IconKeys.ApplyNonConflicts));
         applyNonConflicting = ToolButtons.Of(meeting, VcsWords.ApplyNonConflicting, ApplyNonConflicting);
         resolveSimple = ToolButtons.Of(IconKeys.Wand, VcsWords.ResolveSimple, ResolveSimpleConflicts);
-        Children.Add(DiffLines.Bar(name, Step, status, [applyNonConflicting, resolveSimple, ToolWindows.ToolBars.Rule()]));
+        settings = DiffLines.SettingsButton(ShowSettings);
+        settings.ContextMenu = SettingsMenu();
+        Children.Add(DiffLines.Bar(name, Step, status, [applyNonConflicting, resolveSimple, ToolWindows.ToolBars.Rule()], settings));
         Children.Add(sides);
 
         Left.ScrollChanged += (_, _) => Follow(Left);
@@ -171,6 +180,33 @@ public sealed class MergeView : DockPanel
     public CodeEditor Right { get; }
 
     public string ResultText => result.Snapshot.ToString();
+
+    /// <summary>Whether the three panes wrap the lines wider than they are (Soft-Wrap), in this merge alone: as Settings
+    /// starts a merge, until its Settings or the action's keys turn it.</summary>
+    public bool SoftWrap
+    {
+        get => softWrap;
+        set
+        {
+            if (value == softWrap)
+            {
+                return;
+            }
+            softWrap = value;
+            Left.SoftWrap = value;
+            Result.SoftWrap = value;
+            Right.SoftWrap = value;
+            settings.ContextMenu = SettingsMenu();
+        }
+    }
+
+    /// <summary>The toolbar's Settings, whose menu is Soft-Wrap.</summary>
+    public Button SettingsButton => settings;
+
+    private ContextMenu SettingsMenu() => DiffLines.SettingsMenu([DiffLines.SoftWrapItem(softWrap, on => SoftWrap = on)]);
+
+    /// <summary>Opens Settings' menu: whether lines wrap.</summary>
+    public void ShowSettings() => settings.ContextMenu?.Open(settings);
 
     /// <summary>Whether anything was done to the result since the window opened.</summary>
     public bool IsModified => !ReferenceEquals(result.Snapshot, started) || state.Where((r, i) => r.Left != !chunks[i].LeftChanged || r.Right != !chunks[i].RightChanged).Any();
@@ -601,6 +637,7 @@ public sealed class MergeView : DockPanel
             return;
         }
         following = true;
+        from = DiffLines.Leads(ref leader, from);
         double top = DiffLines.Top(from);
         double middle = from == Result ? top : Map(top, from == Left ? MergeSide.Left : MergeSide.Right, toResult: true);
         if (from != Result)
@@ -699,25 +736,20 @@ public sealed class MergeView : DockPanel
         })
         { Width = StripWidth };
 
-    /// <summary>Each change of a side not dealt with, from its lines on the left of its strip to its lines on the right.</summary>
-    private IEnumerable<DiffBand> Bands(MergeSide side)
+    /// <summary>Each change of a side in view not dealt with, from its lines on the left of its strip to its lines on the right.</summary>
+    private IEnumerable<DiffBand> Bands(MergeSide side) => (side == MergeSide.Left ? leftStrip : rightStrip)
+        .InView(chunks.Count, i => BandOf(i, side))
+        .Where(band => chunks[band.Index].Changed(side) && !state[band.Index].Has(side));
+
+    /// <summary>A change's band on a side's strip, where its lines stand on the side and in the result now.</summary>
+    private DiffBand BandOf(int index, MergeSide side)
     {
-        CodeEditor editor = side == MergeSide.Left ? Left : Right;
-        for (int i = 0; i < chunks.Count; i++)
-        {
-            MergeChunk chunk = chunks[i];
-            Resolution now = state[i];
-            if (!chunk.Changed(side) || now.Has(side))
-            {
-                continue;
-            }
-            double sideTop = (chunk.Start(side) * editor.LineHeight) - editor.ScrollOffset.Y;
-            double sideBottom = sideTop + ((chunk.End(side) - chunk.Start(side)) * editor.LineHeight);
-            double resultTop = (now.Start * Result.LineHeight) - Result.ScrollOffset.Y;
-            double resultBottom = resultTop + ((now.End - now.Start) * Result.LineHeight);
-            yield return side == MergeSide.Left
-                ? new DiffBand(i, sideTop, sideBottom, resultTop, resultBottom, Kind(chunk, side))
-                : new DiffBand(i, resultTop, resultBottom, sideTop, sideBottom, Kind(chunk, side));
-        }
+        MergeChunk chunk = chunks[index];
+        Resolution now = state[index];
+        (double sideTop, double sideBottom) = DiffLines.Span(side == MergeSide.Left ? Left : Right, chunk.Start(side), chunk.End(side) - chunk.Start(side));
+        (double resultTop, double resultBottom) = DiffLines.Span(Result, now.Start, now.End - now.Start);
+        return side == MergeSide.Left
+            ? new DiffBand(index, sideTop, sideBottom, resultTop, resultBottom, Kind(chunk, side))
+            : new DiffBand(index, resultTop, resultBottom, sideTop, sideBottom, Kind(chunk, side));
     }
 }

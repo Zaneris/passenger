@@ -561,6 +561,10 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// diff's Settings changes it for every diff after.</summary>
     public DiffHighlighting DiffHighlighting { get; init; } = DiffHighlighting.Words;
 
+    /// <summary>Whether a diff or a merge opens with its lines soft-wrapped, off at first: what a new one starts with, its
+    /// own Settings and Soft-Wrap's keys turning it for that view alone.</summary>
+    public bool DiffSoftWrap { get; init; }
+
     /// <summary>Where a diff opens (Show Diff, Compare With, a commit's file in the log, Compare Files): a tab of the
     /// editors at first, or a window of its own over the IDE's.</summary>
     public DiffPlace OpenDiffsIn { get; init; } = DiffPlace.Tab;

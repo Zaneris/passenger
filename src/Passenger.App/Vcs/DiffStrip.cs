@@ -18,15 +18,18 @@ public readonly record struct DiffBand(int Index, double LeftTop, double LeftBot
 /// on the right, tinted by its kind, with the button whose arrow takes it (pointing away from the icons' side) and beside
 /// it the one whose X ignores it, or whose plus stages it and minus unstages it, while what made the strip allows them,
 /// each named by its tip, which names the keys of the action doing its work at the caret where one does. Only the changes
-/// in view have buttons, so a diff of thousands scrolls as lightly as one of a few; <see cref="Refresh"/> follows a scroll
-/// or a change of the bands. It takes no press but on its buttons, so a drag anywhere else on it moves the divider it
-/// stands over (<see cref="DiffLines.Divide"/>).</summary>
+/// in view are read and have buttons (<see cref="InView"/>), so a diff of thousands scrolls as lightly as one of a few;
+/// <see cref="Refresh"/> follows a scroll or a change of the bands. It takes no press but on its buttons, so a drag
+/// anywhere else on it moves the divider it stands over (<see cref="DiffLines.Divide"/>).</summary>
 public sealed class DiffStrip : Control, ICustomHitTest
 {
     private const double IconSize = 9;
 
     /// <summary>How far round its icon a button takes the pointer.</summary>
     private const double Reach = 3;
+
+    /// <summary>How far past the strip's top or foot a band may stand and still have its icon or button in it.</summary>
+    private const double Beyond = 2 * IconSize;
 
     /// <summary>A band's two buttons, the arrow's and the one beside it (the X, or the stage button).</summary>
     private static readonly bool[] Ignoring = [false, true];
@@ -76,6 +79,26 @@ public sealed class DiffStrip : Control, ICustomHitTest
         InvalidateVisual();
         Place();
     }
+
+    /// <summary>The bands of <paramref name="count"/> changes, each made by <paramref name="band"/> in order down both
+    /// panes, that stand in the strip now: the first found by halving, the rest read until they pass its foot, so a scroll
+    /// reads the changes in view alone, however many the diff has and however its lines wrap.</summary>
+    public IEnumerable<DiffBand> InView(int count, Func<int, DiffBand> band)
+    {
+        double foot = Bounds.Height + Beyond;
+        for (int i = Sorted.FirstAtOrAfter(count, band, static (made, at) => Lowest(made(at)), -Beyond); i < count; i++)
+        {
+            DiffBand shown = band(i);
+            if (Math.Min(shown.LeftTop, shown.RightTop) > foot)
+            {
+                yield break;
+            }
+            yield return shown;
+        }
+    }
+
+    /// <summary>Where a band's lower end stands, on whichever pane it reaches further down.</summary>
+    private static double Lowest(DiffBand band) => Math.Max(band.LeftBottom, band.RightBottom);
 
     /// <summary>Each band in view, tinted and edged in its change's colour: closed at the panes' edges only while its arrow
     /// is drawn in it, as a band one line high each side is otherwise an empty box.</summary>
@@ -129,7 +152,8 @@ public sealed class DiffStrip : Control, ICustomHitTest
         _ => (TokenKeys.Diff_Modified, TokenKeys.Vcs_Modified),
     };
 
-    /// <summary>Where the change of <paramref name="index"/> has its arrow or X, or null while it has none.</summary>
+    /// <summary>Where the change of <paramref name="index"/> has its arrow or X, or null while it has none or stands out of
+    /// the strip (<see cref="InView"/>).</summary>
     public Rect? Icon(int index, bool ignore) =>
         bands().Where(b => b.Index == index).Select(b => Icon(b, ignore)).FirstOrDefault();
 

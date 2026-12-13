@@ -241,7 +241,25 @@ public sealed partial class CodeEditor
     {
         Redraw();
         UpdateScrollBars();
-        ScrollChanged?.Invoke(this, EventArgs.Empty);
+        TellRowsMoved();
+    }
+
+    /// <summary>Whether <see cref="ScrollChanged"/> is being raised for rows that changed under the view (wraps landed, a
+    /// new width, soft wrap turned, folds or rows above lines landing after a jump), the view kept on what it showed, and
+    /// not for a scroll.</summary>
+    public bool RowsMoved { get; private set; }
+
+    private void TellRowsMoved()
+    {
+        RowsMoved = true;
+        try
+        {
+            ScrollChanged?.Invoke(this, EventArgs.Empty);
+        }
+        finally
+        {
+            RowsMoved = false;
+        }
     }
 
     /// <summary>The width a row's text may take: the view's, less room for the caret and the wrap's sign at a row's end, and
@@ -279,6 +297,32 @@ public sealed partial class CodeEditor
 
     /// <summary>The bottom of a line's last row in the content.</summary>
     private double BottomOf(int line) => (RowOf(line) + Rows.RowsOf(line)) * metrics.LineHeight;
+
+    /// <summary>How far down the content a line (fractional, from zero) stands, a part of a wrapped line by its rows and a
+    /// line past the last as far below the last row; one multiplication while nothing is wrapped, folded or drawn
+    /// above a line.</summary>
+    public double HeightOf(double line)
+    {
+        RowMap rows = Rows;
+        if (rows.IsLines)
+        {
+            return line * metrics.LineHeight;
+        }
+        int count = document.Snapshot.LineCount;
+        int whole = (int)Math.Floor(line);
+        double row = whole >= count ? rows.Count + (line - count) : rows.RowOf(whole) + ((line - whole) * rows.RowsOf(whole));
+        return row * metrics.LineHeight;
+    }
+
+    /// <summary>The line (fractional, from zero) at a height in the content: <see cref="HeightOf"/> the other way.</summary>
+    public double LineAtHeight(double height)
+    {
+        double at = height / metrics.LineHeight;
+        int row = (int)Math.Floor(at);
+        RowMap rows = Rows;
+        (int line, int sub) = rows.LineOfRow(row);
+        return sub < 0 ? line : line + ((sub + (at - row)) / rows.RowsOf(line));
+    }
 
     /// <summary>The row at a height in the control.</summary>
     private int RowAtY(double y) => (int)Math.Floor((y + scroll.Y) / metrics.LineHeight);
@@ -601,6 +645,8 @@ public sealed partial class CodeEditor
             change();
             UpdateScrollBars();
             Redraw();
+            // The rows below moved though the view did not: a host placing things by them hears of it as when scrolled.
+            TellRowsMoved();
             return;
         }
         TextSnapshot text = document.Snapshot;
@@ -613,7 +659,7 @@ public sealed partial class CodeEditor
         scroll = new Vector(scroll.X, Math.Clamp((row * metrics.LineHeight) + Math.Min(within, metrics.LineHeight - 1), 0, MaxScrollY));
         UpdateScrollBars();
         Redraw();
-        ScrollChanged?.Invoke(this, EventArgs.Empty);
+        TellRowsMoved();
     }
 
     protected override void OnSizeChanged(SizeChangedEventArgs e)
@@ -1505,6 +1551,9 @@ public sealed partial class CodeEditor
         public RowAboveList Above { get; }
 
         public int Count { get; }
+
+        /// <summary>Whether each row is its line: nothing wrapped, folded or drawn above a line.</summary>
+        public bool IsLines => Wraps is null && AboveCount == 0 && Folds.HiddenCount == 0;
 
         /// <summary>The rows of what one edit carried these rows' folds, wraps and rows above lines to: a folded range the
         /// edit did not reach, whose lines it left as they were, hides of the wraps' rows and the rows above what it did.</summary>

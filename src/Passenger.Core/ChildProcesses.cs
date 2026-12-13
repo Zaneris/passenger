@@ -387,7 +387,7 @@ public static partial class ChildProcesses
         {
             givenBack?.Invoke();
         }
-        Lifeline.Adopt(process);
+        Lifeline.Adopt(process, command);
         // An id the IDE ended before, whose end went untold (its process disposed first), is another child's now.
         EndedHere.TryRemove(process.Id, out _);
         Started?.Invoke(null, new ChildStart(process.Id, command, start.WorkingDirectory) { Start = start });
@@ -1006,6 +1006,10 @@ public static partial class ChildProcesses
     /// <summary>Whether something of a child, by its id, may still be left for <see cref="KillLeft"/> to end: its process
     /// group still has a process, or its family is still held.</summary>
     public static bool Leaves(int id) => Lifeline.Holds(id);
+
+    /// <summary>The command line of a process whose runtime files were followed (<see cref="RuntimeFiles"/>), by its id and
+    /// start, read as it was first followed; null for one never followed or no longer kept, and on Windows.</summary>
+    public static string? FollowedAs(int id, long started) => Lifeline.CommandOf(id, started);
 
     /// <summary>Ends a child and everything it started, now, passing over what has ended: its tree on Windows
     /// (<see cref="ProcessTree"/>), whatever another thread does with the process meanwhile, and the whole of a family held

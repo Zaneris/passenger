@@ -680,9 +680,9 @@ public partial class MainWindow
     private static Task<FileDiff> ComparedAsync(string before, TextSnapshot after) => BackgroundWork.Run(() => FileDiff.Compare(before, after));
 
     /// <summary>How the window's diffs and merges are made: Highlighting Differences as Settings has it, kept when a diff
-    /// changes it, and each pane taking the editor's settings as the window's editors do.</summary>
+    /// changes it, each pane taking the editor's settings as the window's editors do, and Soft-Wrap as Settings starts one.</summary>
     private DiffPanes Diffs => diffs ??= new(() => settings.DiffHighlighting, way => ApplySettings(settings with { DiffHighlighting = way }),
-        pane => TakeEditorSettings(pane, whole: false));
+        pane => TakeEditorSettings(pane, whole: false), () => settings.DiffSoftWrap);
 
     /// <summary>What a commit did to a file: its first parent's text beside its own, both read-only.</summary>
     public async Task<IDiffHost?> ShowCommitDiffAsync(CommitInfo commit, FileChange file)
@@ -1064,10 +1064,20 @@ public partial class MainWindow
         });
         Add(AppActions.NextChange, ActionTitles.NextChange, _ => GoToChange(1), new("Navigate", 3, 4), onFile: true);
         Add(AppActions.PreviousChange, ActionTitles.PreviousChange, _ => GoToChange(-1), new("Navigate", 3, 5), onFile: true);
-        // A diff's own, whatever it compares: how its differences are highlighted.
-        actions!.Add(new IdeAction(AppActions.DiffSettings, ActionTitles.DiffSettings, ActionGroups.Git, context => DiffWithKeys(context)!.ShowSettings())
+        // A diff's own, whatever it compares, and a merge's: how its differences are highlighted, whether its lines wrap.
+        actions!.Add(new IdeAction(AppActions.DiffSettings, ActionTitles.DiffSettings, ActionGroups.Git, context =>
         {
-            WhyNot = context => DiffWithKeys(context) is null ? NoDiff : null,
+            if (DiffWithKeys(context) is { } diff)
+            {
+                diff.ShowSettings();
+            }
+            else
+            {
+                MergeWithKeys(context)!.ShowSettings();
+            }
+        })
+        {
+            WhyNot = context => DiffWithKeys(context) is null && MergeWithKeys(context) is null ? NoDiff : null,
         });
         actions.Add(new IdeAction(AppActions.DiffJumpToSource, ActionTitles.DiffJumpToSource, ActionGroups.Git, context => DiffWithKeys(context)!.AskForSource())
         {
@@ -1196,6 +1206,9 @@ public partial class MainWindow
     }
 
     private static DiffView? DiffWithKeys(ActionContext context) => (context.Focused as Visual)?.FindAncestorOfType<DiffView>(includeSelf: true);
+
+    /// <summary>The merge whose window has the keys, wherever in it they are.</summary>
+    private static MergeView? MergeWithKeys(ActionContext context) => context.Focused is Visual focused ? (TopLevel.GetTopLevel(focused) as MergeWindow)?.View : null;
 
     /// <summary>The Git window's Reset Current Branch to Here: a hard reset, which drops changes, only once confirmed.</summary>
     private async Task ResetToAsync((CommitInfo Commit, ResetMode Mode) reset)
