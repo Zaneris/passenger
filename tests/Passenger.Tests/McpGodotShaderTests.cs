@@ -17,7 +17,7 @@ public sealed class McpGodotShaderTests : McpRig
     /// instance of its own: a shader's tools from Godot's front end and one nested too deep read in part, a GDScript's
     /// warnings named as Godot names them and one nested too deep read in part with its folder's build refused, a script reformatted by Godot's style
     /// guide, a scene's diagnostics answering for an edit, its outline naming an imported model, a node renamed again and
-    /// again and the binary animations a rename leaves, and godot_editor saying the person's editor connects to them.</summary>
+    /// again and the binary animations a rename leaves, and engine_editor saying the person's editor connects to them.</summary>
     [Fact]
     public async Task An_agent_reads_reformats_and_renames_Godots_files_with_no_Godot_started()
     {

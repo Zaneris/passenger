@@ -3,19 +3,19 @@ using Passenger.Core;
 
 namespace Passenger.App.Mcp;
 
-/// <summary>What Passenger's Unity package answers of the scene the Unity Editor edits, as unity_editor gives it to an agent:
+/// <summary>What Passenger's Unity package answers of the scene the Unity Editor edits, as engine_editor gives it to an agent:
 /// its GameObjects with their components, held to what an answer holds (<see cref="AgentAnswers.MostCharacters"/>), or one
 /// GameObject's components with their serialized properties; whether it is saved; or what a change came to. Pure.</summary>
 public static class UnityEditedScenes
 {
     /// <summary>The package's answer as the agent reads it.</summary>
-    public static UnityEditorAnswer Of(JsonElement read)
+    public static EngineEditorAnswer Of(JsonElement read)
     {
         string scene = JsonMembers.Text(read, "scene") ?? string.Empty;
         bool? unsaved = JsonMembers.Bool(read, "unsaved");
         if (JsonMembers.Text(read, "said") is { } said)
         {
-            return new UnityEditorAnswer(said, scene, unsaved, JsonMembers.Text(read, "object"));
+            return new EngineEditorAnswer(said, scene, unsaved, JsonMembers.Text(read, "object"));
         }
         string held = unsaved == true ? $"{scene} as the Unity Editor holds it, with changes not yet saved" : $"{scene} as the Unity Editor holds it, saved";
         if (JsonMembers.Text(read, "object") is { } named)
@@ -24,7 +24,7 @@ public static class UnityEditedScenes
                 JsonMembers.Value(c, "properties") is not { ValueKind: JsonValueKind.Array } ? null : [.. JsonMembers.Items(c, "properties").Select(p => new UnityProperty(JsonMembers.Text(p, "path") ?? string.Empty,
                     JsonMembers.Text(p, "type") ?? string.Empty, JsonMembers.Value(p, "value") is { ValueKind: not JsonValueKind.Null } value ? value : null))]))];
             string beyond = JsonMembers.Bool(read, "beyond") == true ? "; its properties past the first 500 left out" : string.Empty;
-            return new UnityEditorAnswer($"{named} in {held}{beyond}", scene, unsaved, named, Components: components);
+            return new EngineEditorAnswer($"{named} in {held}{beyond}", scene, unsaved, named, Components: components);
         }
         List<UnityGameObject> objects = [];
         int room = AgentAnswers.MostCharacters;
@@ -42,14 +42,9 @@ public static class UnityEditedScenes
             objects.Add(one);
         }
         string more = left > 0 ? $"; {Numbers.Said(left)} more GameObjects left out: read one by its object for its components" : string.Empty;
-        return new UnityEditorAnswer($"{held}{more}", scene, unsaved, Objects: objects);
+        return new EngineEditorAnswer($"{held}{more}", scene, unsaved, Objects: objects);
     }
 }
-
-/// <summary>What unity_editor came to: in words, with the scene (or prefab) and GameObject it reached; a read with the scene's
-/// GameObjects, or with one GameObject's components and their properties.</summary>
-public sealed record UnityEditorAnswer(string Said, string? Scene = null, bool? Unsaved = null, string? Object = null,
-    IReadOnlyList<UnityGameObject>? Objects = null, IReadOnlyList<UnityComponent>? Components = null);
 
 /// <summary>A GameObject of the scene: its path from the scene's root, its components' types, and whether it is inactive.</summary>
 public sealed record UnityGameObject(string Path, IReadOnlyList<string> Components, bool? Inactive = null);

@@ -2692,6 +2692,16 @@ Die Datenbanken, die seine Dateien nennen</target>
         <target state="translated" state-qualifier="leveraged-mt">Das Add-on von Passenger in {project} hat die Version {version}, die keine Aktionen von Agenten annimmt: „Godot-Add-on von Passenger installieren…“ aktualisiert es, und der Godot-Editor übernimmt es, wenn er das Projekt das nächste Mal öffnet</target>
         <note>An agent's act in Godot's editor whose addon is older than one that takes it.</note>
       </trans-unit>
+      <trans-unit id="NoEngineProjectFor">
+        <source>The open folder holds no Godot project (project.godot) and no Unity project (ProjectSettings/ProjectVersion.txt beside an Assets folder), whose editors {tool} acts in</source>
+        <target state="translated" state-qualifier="leveraged-mt">Der geöffnete Ordner enthält kein Godot-Projekt (project.godot) und kein Unity-Projekt (ProjectSettings/ProjectVersion.txt neben einem Assets-Ordner), in deren Editoren {tool} handelt</target>
+        <note>An agent's act in a game engine's editor ({tool}) asked of a folder that holds no Godot or Unity project.</note>
+      </trans-unit>
+      <trans-unit id="EngineProjectUnnamedFor">
+        <source>The folder holds a Godot project and a Unity project: name the scene by its path, which tells whose editor {tool} acts in</source>
+        <target state="translated" state-qualifier="leveraged-mt">Der Ordner enthält ein Godot-Projekt und ein Unity-Projekt: Nenne die Szene über ihren Pfad, der sagt, in wessen Editor {tool} handelt</target>
+        <note>An agent's act in a game engine's editor ({tool}) naming no scene, in a folder holding both a Godot project and a Unity project.</note>
+      </trans-unit>
       <trans-unit id="UnityEditorOfPersonBy">
         <source>{tool} acts in the person's own Unity Editor, which connects to the Passenger window they use, never to an agent's own: attach to that window (--mcp-attach)</source>
         <target state="translated" state-qualifier="leveraged-mt">{tool} handelt im eigenen Unity-Editor der Person, der sich mit dem Passenger-Fenster verbindet, das sie verwendet, nie mit dem eigenen eines Agenten: Hänge dich an dieses Fenster an (--mcp-attach)</target>

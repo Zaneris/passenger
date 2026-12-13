@@ -2692,6 +2692,16 @@ Os bancos de dados que os arquivos dela indicam</target>
         <target state="translated" state-qualifier="leveraged-mt">O complemento do Passenger em {project} está na versão {version}, que não aceita ações de agentes: Instalar o Complemento Godot do Passenger… o atualiza, e o editor do Godot o carrega na próxima vez que abrir o projeto</target>
         <note>An agent's act in Godot's editor whose addon is older than one that takes it.</note>
       </trans-unit>
+      <trans-unit id="NoEngineProjectFor">
+        <source>The open folder holds no Godot project (project.godot) and no Unity project (ProjectSettings/ProjectVersion.txt beside an Assets folder), whose editors {tool} acts in</source>
+        <target state="translated" state-qualifier="leveraged-mt">A pasta aberta não contém nenhum projeto Godot (project.godot) nem do Unity (ProjectSettings/ProjectVersion.txt ao lado de uma pasta Assets), em cujos editores {tool} age</target>
+        <note>An agent's act in a game engine's editor ({tool}) asked of a folder that holds no Godot or Unity project.</note>
+      </trans-unit>
+      <trans-unit id="EngineProjectUnnamedFor">
+        <source>The folder holds a Godot project and a Unity project: name the scene by its path, which tells whose editor {tool} acts in</source>
+        <target state="translated" state-qualifier="leveraged-mt">A pasta contém um projeto Godot e um projeto do Unity: indique a cena pelo caminho dela, que diz em qual editor {tool} age</target>
+        <note>An agent's act in a game engine's editor ({tool}) naming no scene, in a folder holding both a Godot project and a Unity project.</note>
+      </trans-unit>
       <trans-unit id="UnityEditorOfPersonBy">
         <source>{tool} acts in the person's own Unity Editor, which connects to the Passenger window they use, never to an agent's own: attach to that window (--mcp-attach)</source>
         <target state="translated" state-qualifier="leveraged-mt">{tool} age no próprio editor do Unity do usuário, que se conecta à janela do Passenger que ele usa, nunca ao Passenger de um agente: anexe-se a essa janela (--mcp-attach)</target>

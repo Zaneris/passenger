@@ -17,7 +17,7 @@ namespace Passenger.Unity
     /// serialized properties as Unity serializes them, read; a scene or prefab opened, and saved; GameObjects and components
     /// added, set, moved and removed, each one named step of Unity's Undo, so the person undoes it here, and written to the
     /// file only as it is saved. A GameObject is named by its path from its scene's root, the nth of several siblings of one
-    /// name as Name[n] counting from 0 (the first bare); a property by its component's type and its path there
+    /// name as Name[n] counting from 0 (the first bare), the root . (or /); a property by its component's type and its path there
     /// (Spinner.Speed, Transform.m_LocalPosition), the nth component of a type as Type[n], the GameObject's own as GameObject.</summary>
     [NoAutoStaticsCleanup]
     public static partial class PassengerEditing
@@ -67,7 +67,7 @@ namespace Passenger.Unity
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)
             {
-                throw new PassengerRefused("The Unity Editor is in Play mode, whose scenes the app_ tools reach: unity_editor acts once it stops");
+                throw new PassengerRefused("The Unity Editor is in Play mode, whose scenes the app_ tools reach: engine_editor acts once it stops");
             }
             string action = Text(asked, "action") ?? string.Empty;
             string scene = Text(asked, "scene");
@@ -91,7 +91,7 @@ namespace Passenger.Unity
                 case "remove":
                     return Changed(action, place, path, asked);
                 default:
-                    throw new PassengerRefused($"{action} is no action of unity_editor's: open, read, set, add, add_component, move, remove or save");
+                    throw new PassengerRefused($"{action} is no action in the Unity Editor: open, read, set, add, add_component, move, remove or save");
             }
         }
 
@@ -237,7 +237,7 @@ namespace Passenger.Unity
         {
             IEnumerable<GameObject> among = place.Roots;
             GameObject found = null;
-            foreach (string step in path.Split('/'))
+            foreach (string step in (path.StartsWith("./", StringComparison.Ordinal) ? path.Substring(2) : path).Split('/'))
             {
                 found = Named(among).Where(n => n.Name == step).Select(n => n.Node).FirstOrDefault();
                 if (found == null)
@@ -479,7 +479,8 @@ namespace Passenger.Unity
         private static (string, GameObject) Add(Place place, string path, JsonObject asked)
         {
             int last = path?.LastIndexOf('/') ?? -1;
-            Transform parent = last > 0 ? Find(place, path.Substring(0, last)).transform : place.Stage?.prefabContentsRoot.transform;
+            Transform parent = last > 0 && path.Substring(0, last) is not ("." or "/") ? Find(place, path.Substring(0, last)).transform
+                : place.Stage?.prefabContentsRoot.transform;
             string name = path is null ? null : path.Substring(last + 1) is { Length: > 0 } named ? named : null;
             string type = Text(asked, "type");
             GameObject made;
@@ -567,7 +568,7 @@ namespace Passenger.Unity
                 throw new PassengerRefused($"{node.name} is part of a prefab's instance, whose prefab sets its place: open the prefab");
             }
             string to = Text(asked, "to");
-            Transform parent = to is null ? node.transform.parent : to == "/" ? null : Find(place, to).transform;
+            Transform parent = to is null ? node.transform.parent : to is "/" or "." ? null : Find(place, to).transform;
             if (parent == null && place.Stage != null)
             {
                 throw new PassengerRefused("A prefab keeps one root: move it under a GameObject of the prefab");
@@ -765,7 +766,7 @@ namespace Passenger.Unity
                     }
                     break;
                 default:
-                    throw new PassengerRefused($"{name} is a {TypeOf(property)}, which unity_editor sets by its own properties' paths");
+                    throw new PassengerRefused($"{name} is a {TypeOf(property)}, which engine_editor sets by its own properties' paths");
             }
         }
 

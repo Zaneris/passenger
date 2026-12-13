@@ -2692,6 +2692,16 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <target state="translated" state-qualifier="leveraged-mt">{project} ਵਿੱਚ Passenger ਦਾ ਐਡਆਨ ਵਰਜ਼ਨ {version} ਹੈ, ਜੋ ਏਜੰਟ ਦੇ ਕੰਮ ਨਹੀਂ ਲੈਂਦਾ: Passenger ਦਾ Godot ਐਡਆਨ ਇੰਸਟਾਲ ਕਰੋ… ਇਸ ਨੂੰ ਅੱਪਡੇਟ ਕਰਦਾ ਹੈ, ਅਤੇ Godot ਦਾ ਐਡੀਟਰ ਅਗਲੀ ਵਾਰ ਪ੍ਰੋਜੈਕਟ ਖੋਲ੍ਹਣ 'ਤੇ ਇਸ ਨੂੰ ਲੈਂਦਾ ਹੈ</target>
         <note>An agent's act in Godot's editor whose addon is older than one that takes it.</note>
       </trans-unit>
+      <trans-unit id="NoEngineProjectFor">
+        <source>The open folder holds no Godot project (project.godot) and no Unity project (ProjectSettings/ProjectVersion.txt beside an Assets folder), whose editors {tool} acts in</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਖੁੱਲ੍ਹੇ ਫੋਲਡਰ ਵਿੱਚ ਨਾ ਕੋਈ Godot ਪ੍ਰੋਜੈਕਟ (project.godot) ਹੈ, ਨਾ ਕੋਈ Unity ਪ੍ਰੋਜੈਕਟ (ਕਿਸੇ Assets ਫੋਲਡਰ ਦੇ ਨਾਲ ProjectSettings/ProjectVersion.txt), ਜਿਨ੍ਹਾਂ ਦੇ ਐਡੀਟਰ ਵਿੱਚ {tool} ਕੰਮ ਕਰਦਾ ਹੈ</target>
+        <note>An agent's act in a game engine's editor ({tool}) asked of a folder that holds no Godot or Unity project.</note>
+      </trans-unit>
+      <trans-unit id="EngineProjectUnnamedFor">
+        <source>The folder holds a Godot project and a Unity project: name the scene by its path, which tells whose editor {tool} acts in</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਫੋਲਡਰ ਵਿੱਚ ਇੱਕ Godot ਪ੍ਰੋਜੈਕਟ ਅਤੇ ਇੱਕ Unity ਪ੍ਰੋਜੈਕਟ ਹੈ: ਸੀਨ ਦਾ ਨਾਂ ਉਸ ਦੇ ਪਾਥ ਨਾਲ ਦਿਓ, ਜੋ ਦੱਸਦਾ ਹੈ ਕਿ {tool} ਕਿਸ ਦੇ ਐਡੀਟਰ ਵਿੱਚ ਕੰਮ ਕਰੇ</target>
+        <note>An agent's act in a game engine's editor ({tool}) naming no scene, in a folder holding both a Godot project and a Unity project.</note>
+      </trans-unit>
       <trans-unit id="UnityEditorOfPersonBy">
         <source>{tool} acts in the person's own Unity Editor, which connects to the Passenger window they use, never to an agent's own: attach to that window (--mcp-attach)</source>
         <target state="translated" state-qualifier="leveraged-mt">{tool} ਵਿਅਕਤੀ ਦੇ ਆਪਣੇ Unity ਐਡੀਟਰ ਵਿੱਚ ਕੰਮ ਕਰਦਾ ਹੈ, ਜੋ ਉਨ੍ਹਾਂ ਦੀ ਵਰਤੀ ਜਾ ਰਹੀ Passenger ਵਿੰਡੋ ਨਾਲ ਜੁੜਦਾ ਹੈ, ਕਿਸੇ ਏਜੰਟ ਦੀ ਆਪਣੀ ਨਾਲ ਕਦੇ ਨਹੀਂ: ਉਸ ਵਿੰਡੋ ਨਾਲ ਜੁੜੋ (--mcp-attach)</target>

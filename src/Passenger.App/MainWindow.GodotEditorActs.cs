@@ -6,7 +6,7 @@ using Passenger.Workspace;
 
 namespace Passenger.App;
 
-/// <summary>The person's Godot editor as an agent's acts reach it (<see cref="Mcp.PassengerTools.GodotEditor"/>): the
+/// <summary>The person's Godot editor as an agent's acts reach it (<see cref="Mcp.PassengerTools.EngineEditor"/>): the
 /// editor on the folder's Godot project connected through Passenger's addon, or why none is (an agent's own Passenger no
 /// editor of its own links to, the addon not in the project, older than one that takes them, or no editor open); and a
 /// scene played there, debugged here.</summary>

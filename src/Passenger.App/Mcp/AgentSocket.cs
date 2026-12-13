@@ -661,16 +661,11 @@ internal sealed class ConnectedTool(McpServerTool tool, MainWindow? window, Agen
     internal static bool Asks(Tool tool) => tool.Annotations is not ({ ReadOnlyHint: true } or { DestructiveHint: false });
 
     /// <summary>Whether a call of a tool that may change something changes nothing by what it is given, and so asks nobody:
-    /// an engine editor's reads (<see cref="PassengerTools.GodotEditorReads"/>, <see cref="PassengerTools.UnityEditorReads"/>),
-    /// and ide_action of an action a tool does, which it refuses (<see cref="McpTools.Covered"/>).</summary>
+    /// engine_editor's reads (<see cref="PassengerTools.EngineEditorReads"/>), and ide_action of an action a tool does, which it
+    /// refuses (<see cref="McpTools.Covered"/>).</summary>
     private static bool ChangesNothing(Tool tool, IDictionary<string, JsonElement>? arguments) =>
         arguments is not null && arguments.TryGetValue("action", out JsonElement action) && action.ValueKind == JsonValueKind.String
-        && (tool.Name switch
-        {
-            McpTools.GodotEditor => PassengerTools.GodotEditorReads,
-            McpTools.UnityEditor => PassengerTools.UnityEditorReads,
-            _ => null,
-        } is { } reads && reads.Contains(action.GetString()!.Trim().ToLowerInvariant())
+        && (tool.Name == McpTools.EngineEditor && PassengerTools.EngineEditorReads.Contains(action.GetString()!.Trim().ToLowerInvariant())
             || tool.Name == McpTools.IdeAction && McpTools.Covered.ContainsKey(action.GetString()!));
 
     /// <summary>What is wrong with a call's arguments by its tool's schema (a parameter it lacks, a required one missing, a

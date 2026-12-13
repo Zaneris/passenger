@@ -2692,6 +2692,16 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">{project} 中的 Passenger 插件版本为 {version}，不接受智能体的操作：“安装 Passenger 的 Godot 插件…”会更新它，Godot 编辑器会在下次打开项目时加载它</target>
         <note>An agent's act in Godot's editor whose addon is older than one that takes it.</note>
       </trans-unit>
+      <trans-unit id="NoEngineProjectFor">
+        <source>The open folder holds no Godot project (project.godot) and no Unity project (ProjectSettings/ProjectVersion.txt beside an Assets folder), whose editors {tool} acts in</source>
+        <target state="translated" state-qualifier="leveraged-mt">打开的文件夹中既没有 Godot 项目（project.godot），也没有 Unity 项目（Assets 文件夹旁的 ProjectSettings/ProjectVersion.txt），{tool} 在它们的编辑器中执行操作</target>
+        <note>An agent's act in a game engine's editor ({tool}) asked of a folder that holds no Godot or Unity project.</note>
+      </trans-unit>
+      <trans-unit id="EngineProjectUnnamedFor">
+        <source>The folder holds a Godot project and a Unity project: name the scene by its path, which tells whose editor {tool} acts in</source>
+        <target state="translated" state-qualifier="leveraged-mt">该文件夹包含一个 Godot 项目和一个 Unity 项目：请按路径指定场景，路径决定 {tool} 在哪个编辑器中执行操作</target>
+        <note>An agent's act in a game engine's editor ({tool}) naming no scene, in a folder holding both a Godot project and a Unity project.</note>
+      </trans-unit>
       <trans-unit id="UnityEditorOfPersonBy">
         <source>{tool} acts in the person's own Unity Editor, which connects to the Passenger window they use, never to an agent's own: attach to that window (--mcp-attach)</source>
         <target state="translated" state-qualifier="leveraged-mt">{tool} 在用户自己的 Unity 编辑器中执行操作，该编辑器连接到用户使用的 Passenger 窗口，而不会连接到智能体自己的 Passenger：请附加到该窗口（--mcp-attach）</target>

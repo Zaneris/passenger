@@ -430,9 +430,9 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
         try
         {
             Dictionary<string, object?> command = new() { ["command"] = "echo ran-in-the-folder", ["waitSeconds"] = 60 };
-            foreach (string tool in (string[])[McpTools.Build, McpTools.Run, McpTools.DebugStart, McpTools.TestsRun, McpTools.TerminalRun, McpTools.GodotEditor, McpTools.UnityEditor])
+            foreach (string tool in (string[])[McpTools.Build, McpTools.Run, McpTools.DebugStart, McpTools.TestsRun, McpTools.TerminalRun, McpTools.EngineEditor])
             {
-                Dictionary<string, object?>? arguments = tool == McpTools.TerminalRun ? command : tool is McpTools.GodotEditor or McpTools.UnityEditor ? new() { ["action"] = "read" } : null;
+                Dictionary<string, object?>? arguments = tool == McpTools.TerminalRun ? command : tool == McpTools.EngineEditor ? new() { ["action"] = "read" } : null;
                 CallToolResult refused = Await(Waiting.Apart(() => Result(client, tool, arguments)), tool);
                 Assert.True(refused.IsError == true && Text(refused).Contains(Refusals.Untrusted.English, StringComparison.Ordinal),
                     $"{tool} in a window whose folder is not trusted answered: {Text(refused)}");

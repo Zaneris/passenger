@@ -36,10 +36,10 @@ public static class McpTools
     public const string Diagnostics = "diagnostics";
     public const string Edit = "edit";
     public const string EditorText = "editor_text";
+    public const string EngineEditor = "engine_editor";
     public const string FindInFiles = "find_in_files";
     public const string FindSymbol = "find_symbol";
     public const string Format = "format";
-    public const string GodotEditor = "godot_editor";
     public const string Hierarchy = "hierarchy";
     public const string HotReload = "hot_reload";
     public const string IdeAction = "ide_action";
@@ -67,7 +67,6 @@ public static class McpTools
     public const string TerminalRun = "terminal_run";
     public const string TestsList = "tests_list";
     public const string TestsRun = "tests_run";
-    public const string UnityEditor = "unity_editor";
     public const string Usages = "usages";
     public const string VcsCheckout = "vcs_checkout";
     public const string VcsCommit = "vcs_commit";
@@ -141,8 +140,7 @@ public static class McpTools
         [HotReload] = Refusals.Untrusted.English,
         [NugetInstall] = Refusals.Untrusted.English,
         [TerminalRun] = Refusals.Untrusted.English,
-        [GodotEditor] = Refusals.Untrusted.English,
-        [UnityEditor] = Refusals.Untrusted.English,
+        [EngineEditor] = Refusals.Untrusted.English,
         [NugetSearch] = Refusals.UntrustedFeeds.English,
     };
 }

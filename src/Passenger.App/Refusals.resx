@@ -2157,6 +2157,14 @@ The databases its files name</value>
     <value>Passenger's addon in {project} is version {version}, which takes no agent's acts: Install Passenger's Godot Addon… updates it, and Godot's editor takes it as it next opens the project</value>
     <comment>An agent's act in Godot's editor whose addon is older than one that takes it.</comment>
   </data>
+  <data name="NoEngineProjectFor" xml:space="preserve">
+    <value>The open folder holds no Godot project (project.godot) and no Unity project (ProjectSettings/ProjectVersion.txt beside an Assets folder), whose editors {tool} acts in</value>
+    <comment>An agent's act in a game engine's editor ({tool}) asked of a folder that holds no Godot or Unity project.</comment>
+  </data>
+  <data name="EngineProjectUnnamedFor" xml:space="preserve">
+    <value>The folder holds a Godot project and a Unity project: name the scene by its path, which tells whose editor {tool} acts in</value>
+    <comment>An agent's act in a game engine's editor ({tool}) naming no scene, in a folder holding both a Godot project and a Unity project.</comment>
+  </data>
   <data name="UnityEditorOfPersonBy" xml:space="preserve">
     <value>{tool} acts in the person's own Unity Editor, which connects to the Passenger window they use, never to an agent's own: attach to that window (--mcp-attach)</value>
     <comment>An agent's act in the Unity Editor ({tool}) from its own Passenger, which no editor of the person's reaches.</comment>
