@@ -1,0 +1,191 @@
+using System.Globalization;
+using Passenger.Core;
+
+namespace Passenger.Workspace.WinForms;
+
+/// <summary>A form's or user control's design as its InitializeComponent says it, with no Windows Forms underneath: its
+/// statements in order, each by the component it belongs to (the root's empty, a container's own part, a split container's
+/// panel, by its full name), the components in the order the code makes them (the root last, as the designer writes its
+/// section last), what each holds in its Controls in order (the first in front), and where the classic designer writes each
+/// part of InitializeComponent: the container, the locals, the components made, the layouts suspended, each component's
+/// section (its properties by name, then its events by name), the layouts resumed.</summary>
+public sealed class FormModel
+{
+    private readonly HashSet<string> locals;
+    private readonly List<string> components;
+    private readonly string[] owners;
+
+    public FormModel(IReadOnlyList<DesignerStatement> statements, IReadOnlyList<DesignerField> fields, bool qualified)
+    {
+        Statements = statements;
+        Fields = fields;
+        locals = [.. statements.Where(s => s.Act == DesignerAct.Other && s.Target.Length > 0).Select(s => s.Target)];
+        components = [.. statements.Where(s => s.Act == DesignerAct.Create && s.Target != Container).Select(s => s.Target).Distinct()];
+        // A part a component makes of its own is named by the section the designer heads its statements with.
+        foreach (string section in statements.Select(s => s.Section).OfType<string>().Distinct())
+        {
+            if (section.Contains('.') && !components.Contains(section) && components.Contains(section[..section.IndexOf('.')]))
+            {
+                components.Add(section);
+            }
+        }
+        components.Add(string.Empty);
+        owners = [.. statements.Select(OwnerOf)];
+        Code = new FormCode(qualified, new HashSet<string>([.. fields.Select(f => f.Name), Container], StringComparer.Ordinal));
+    }
+
+    /// <summary>The field of the container the class's tray components are made in.</summary>
+    public const string Container = "components";
+
+    public IReadOnlyList<DesignerStatement> Statements { get; }
+
+    public IReadOnlyList<DesignerField> Fields { get; }
+
+    /// <summary>The code the design's statements are written in, as its file writes it.</summary>
+    public FormCode Code { get; }
+
+    /// <summary>The components in the order the code makes them, a container's own part after it, the root (empty) last.</summary>
+    public IReadOnlyList<string> Components => components;
+
+    /// <summary>The component a statement belongs to: the one it makes, or the deepest one its target's path names (a split
+    /// container's panel for <c>splitContainer1.Panel1.Controls.Add</c>); a call of a local (the resource manager's) the
+    /// section's it stands in; the root's (empty) for the rest.</summary>
+    public string Owner(int statement) => owners[statement];
+
+    private string OwnerOf(DesignerStatement statement)
+    {
+        if (statement.Act == DesignerAct.Create)
+        {
+            return statement.Target;
+        }
+        string path = statement.Target.Length == 0 ? statement.Member ?? string.Empty : $"{statement.Target}.{statement.Member}";
+        if (path.Split('.')[0] is var first && locals.Contains(first))
+        {
+            return statement.Section is { } section && components.Contains(section) ? section : string.Empty;
+        }
+        return components.Where(c => c.Length > 0 && path.StartsWith(c + ".", StringComparison.Ordinal)).MaxBy(c => c.Length) ?? string.Empty;
+    }
+
+    /// <summary>A statement's member on the component it belongs to (<c>Controls.Add</c> of <c>splitContainer1.Panel1</c>).</summary>
+    public string MemberOf(int statement)
+    {
+        DesignerStatement s = Statements[statement];
+        string path = s.Target.Length == 0 ? s.Member ?? string.Empty : $"{s.Target}.{s.Member}";
+        string owner = owners[statement];
+        return owner.Length == 0 ? path : path[(owner.Length + 1)..];
+    }
+
+    /// <summary>Where a component's property is given its value whole; null where the code does not set it.</summary>
+    public int? SetAt(string component, string property)
+    {
+        for (int i = 0; i < Statements.Count; i++)
+        {
+            if (Statements[i].Act == DesignerAct.Assign && owners[i] == component && MemberOf(i) == property)
+            {
+                return i;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>The value the code gives a component's property; null where it gives none.</summary>
+    public DesignerValue? ValueOf(string component, string property) => SetAt(component, property) is int at ? Statements[at].Value : null;
+
+    /// <summary>The controls a component holds, in its Controls' order (the first in front), as the code adds them.</summary>
+    public IReadOnlyList<string> ControlsOf(string component) =>
+        [.. AddsOf(component).SelectMany(i => Added(Statements[i]))];
+
+    /// <summary>The statements adding controls to a component, in order.</summary>
+    private IEnumerable<int> AddsOf(string component) =>
+        Enumerable.Range(0, Statements.Count).Where(i => Statements[i].Act == DesignerAct.Call && owners[i] == component && MemberOf(i) is "Controls.Add" or "Controls.AddRange");
+
+    /// <summary>The components a statement adds to a collection, by their fields, in order.</summary>
+    private static IEnumerable<string> Added(DesignerStatement statement) => (statement.Arguments ?? []) switch
+    {
+        [{ Kind: DesignerValueKinds.Array, Arguments: { } items }] => items.Where(v => v.Kind == DesignerValueKinds.Name).Select(v => v.Name!),
+        [{ Kind: DesignerValueKinds.Name, Name: { } control }, ..] => [control],
+        _ => [],
+    };
+
+    /// <summary>The component whose Controls hold a component; null for the root, a tray component, a strip's item.</summary>
+    public string? ParentOf(string component)
+    {
+        int dot = component.LastIndexOf('.');
+        if (dot > 0 && components.Contains(component[..dot]))
+        {
+            return component[..dot];
+        }
+        return components.FirstOrDefault(c => ControlsOf(c).Contains(component));
+    }
+
+    /// <summary>The type a component is made of, as the code writes it; null for the root and a container's own part.</summary>
+    public string? TypeOf(string component) =>
+        Statements.FirstOrDefault(s => s.Act == DesignerAct.Create && s.Target == component)?.Value?.Type;
+
+    /// <summary>A component and every one it holds, deepest last: its own parts, its controls and the items its collections
+    /// add (a strip's items, a grid's columns), and theirs.</summary>
+    public IReadOnlyList<string> Within(string component)
+    {
+        List<string> within = [component];
+        for (int i = 0; i < within.Count; i++)
+        {
+            string at = within[i];
+            IEnumerable<string> held = Enumerable.Range(0, Statements.Count)
+                .Where(s => Statements[s].Act == DesignerAct.Call && owners[s] == at && MemberOf(s).Split('.')[^1] is "Add" or "AddRange")
+                .SelectMany(s => Added(Statements[s])).Where(components.Contains);
+            within.AddRange(held.Concat(components.Where(c => c.Length > at.Length && c.StartsWith(at + ".", StringComparison.Ordinal))).Where(c => !within.Contains(c)).Distinct());
+        }
+        return within;
+    }
+
+    /// <summary>Whether a value reads one of the code's locals (the resource manager's <c>GetObject</c>).</summary>
+    public bool ReadsLocal(DesignerValue? value) => value is not null
+        && (value is { Kind: DesignerValueKinds.Call or DesignerValueKinds.Name, Name: { } name } && locals.Contains(name.Split('.')[0])
+            || (value.Arguments ?? []).Any(ReadsLocal));
+
+    /// <summary>Whether a statement calls a method of one of the code's locals (the resource manager's <c>ApplyResources</c>).</summary>
+    public bool CallsLocal(int statement) => Statements[statement].Act == DesignerAct.Call && owners[statement] is var owner
+        && MemberOf(statement).Split('.') is [var local, ..] && locals.Contains(local) && Statements[statement].Target.Length == 0;
+
+    /// <summary>Whether a value names a component, itself or a part of it (<c>splitContainer1.Panel1</c>).</summary>
+    public static bool Names(DesignerValue? value, string component) => value is not null
+        && (value is { Kind: DesignerValueKinds.Name, Name: { } name } && (name == component || name.StartsWith(component + ".", StringComparison.Ordinal))
+            || (value.Arguments ?? []).Any(a => Names(a, component)));
+
+    /// <summary>Whether a statement is one the designer writes before every section (a layout suspended, an initialization
+    /// begun) or after them (a layout resumed or performed, an initialization ended).</summary>
+    public bool Bracketing(int statement) => Statements[statement] is { Act: DesignerAct.Call } call
+        && (call.Via is not null && call.Member is "BeginInit" or "EndInit" or "LoadComponentSettings"
+            || MemberOf(statement) is "SuspendLayout" or "ResumeLayout" or "PerformLayout");
+
+    /// <summary>The statements of a component's own section in order: its properties, its collections' calls and its events,
+    /// those it makes, brackets and those of its own parts left out.</summary>
+    public IReadOnlyList<int> SectionOf(string component) =>
+        [.. Enumerable.Range(0, Statements.Count).Where(i => owners[i] == component && Statements[i].Act is DesignerAct.Assign or DesignerAct.Hook or DesignerAct.Call && !Bracketing(i))];
+
+    /// <summary>The name a property or a collection's call is sorted by in a section: its first name.</summary>
+    public string KeyOf(int statement) => MemberOf(statement).Split('.')[0];
+
+    /// <summary>Names sorted as the designer sorts a component's properties and events.</summary>
+    public static int Compare(string left, string right) => string.Compare(left, right, StringComparison.InvariantCulture);
+
+    /// <summary>A number as code writes it.</summary>
+    public static DesignerValue Number(int number) =>
+        number < 0 ? new DesignerValue(DesignerValueKinds.Negate) { Arguments = [Number(-number)] }
+            : new DesignerValue(DesignerValueKinds.Literal) { Type = "int", Text = number.ToString(CultureInfo.InvariantCulture) };
+
+    /// <summary>A pair of numbers as a value of their type (a Point, a Size) makes them.</summary>
+    public static DesignerValue Pair(string type, int first, int second) =>
+        new(DesignerValueKinds.New) { Type = type, Arguments = [Number(first), Number(second)] };
+
+    /// <summary>The two whole numbers a value of a pair (a Point, a Size) is made of; null for any other.</summary>
+    public static (int First, int Second)? PairOf(DesignerValue? value) =>
+        value is { Kind: DesignerValueKinds.New, Arguments: [var first, var second] } && Whole(first) is int x && Whole(second) is int y ? (x, y) : null;
+
+    private static int? Whole(DesignerValue value) => value switch
+    {
+        { Kind: DesignerValueKinds.Literal, Type: "int", Text: { } text } when int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int number) => number,
+        { Kind: DesignerValueKinds.Negate, Arguments: [var negated] } when Whole(negated) is int number => -number,
+        _ => null,
+    };
+}

@@ -64,12 +64,15 @@ public static partial class DesignerCode
                 continue;
             }
             List<FieldDeclarationSyntax> declared = [.. type.Members.OfType<FieldDeclarationSyntax>()];
-            List<DesignerField> fields = [.. declared.SelectMany(f => f.Declaration.Variables.Select(v => new DesignerField(v.Identifier.ValueText, Written(f.Declaration.Type))))];
+            List<DesignerField> fields = [.. declared.SelectMany(f => f.Declaration.Variables.Select(v => new DesignerField(v.Identifier.ValueText, Written(f.Declaration.Type))
+            {
+                Modifiers = f.Modifiers.ToString(),
+            }))];
             HashSet<string> named = [.. fields.Select(f => f.Name)];
             IReadOnlyList<StatementSyntax> statements = method.Body?.Statements ?? [];
             string? section = null;
             List<DesignerStatement> read = [.. statements.Select(s => Statement(s, named) with { Section = section = SectionAbove(s) ?? section })];
-            int qualified = statements.Count(s => s is ExpressionStatementSyntax { Expression: AssignmentExpressionSyntax { Left: MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax } } });
+            int qualified = statements.Count(s => s is ExpressionStatementSyntax { Expression: AssignmentExpressionSyntax { Left: var left } } && FromThis(left));
             DesignerLayout layout = new(
                 [.. statements.Select(s => (s.SpanStart, s.Span.End))],
                 [.. declared.SelectMany(f => f.Declaration.Variables.Select(v => (f.SpanStart, f.Span.End, f.Declaration.Variables.Count == 1, v.Identifier.SpanStart)))],
@@ -258,17 +261,29 @@ public static partial class DesignerCode
             case ExpressionStatementSyntax { Expression: InvocationExpressionSyntax { Expression: var called } invoked } when Path(called) is { } method:
                 return Of(DesignerAct.Call, method, fields, Start(called)) with { Arguments = [.. invoked.ArgumentList.Arguments.Select(a => Value(a.Expression))] };
             case ExpressionStatementSyntax { Expression: InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Expression: var on, Name: var name } } invoked }
-                when Inside(on) is CastExpressionSyntax { Expression: var cast } && Path(Inside(cast)) is { } target:
+                when Inside(on) is CastExpressionSyntax { Type: var via, Expression: var cast } && Path(Inside(cast)) is { } target:
                 // ((ISupportInitialize)(grid)).BeginInit(): the method of an interface the component implements.
                 return Of(DesignerAct.Call, [.. target, name.Identifier.ValueText], fields, Start(Inside(cast))) with
                 {
                     Arguments = [.. invoked.ArgumentList.Arguments.Select(a => Value(a.Expression))],
+                    Via = Written(via),
                 };
         }
         // A local the code declares (a resource manager) is the designer's own: its name tells it from another, its value what it is.
         return statement is LocalDeclarationStatementSyntax { Declaration.Variables: [var local] }
             ? new DesignerStatement(DesignerAct.Other, local.Identifier.ValueText, null, statement.SpanStart) { Value = local.Initializer is { } made ? Value(made.Value) : null }
             : new DesignerStatement(DesignerAct.Other, string.Empty, null, statement.SpanStart);
+    }
+
+    /// <summary>Whether a chain of member accesses starts at <c>this</c> (<c>this.button1.Text</c>).</summary>
+    private static bool FromThis(ExpressionSyntax expression)
+    {
+        ExpressionSyntax at = expression;
+        while (at is MemberAccessExpressionSyntax { Expression: var inner })
+        {
+            at = inner;
+        }
+        return at is ThisExpressionSyntax;
     }
 
     /// <summary>An expression without the parentheses around it.</summary>
@@ -310,6 +325,9 @@ public static partial class DesignerCode
                 return new DesignerValue(DesignerValueKinds.Cast) { Type = Written(cast.Type), Arguments = [Value(cast.Expression)] };
             case BinaryExpressionSyntax { RawKind: (int)SyntaxKind.BitwiseOrExpression } ored:
                 return new DesignerValue(DesignerValueKinds.Or) { Arguments = [Value(ored.Left), Value(ored.Right)] };
+            case PrefixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.UnaryMinusExpression, Operand: LiteralExpressionSyntax { Token.Value: uint and 2147483648 } }:
+                // int.MinValue, whose digits alone are a uint's.
+                return new DesignerValue(DesignerValueKinds.Literal) { Type = "int", Text = int.MinValue.ToString(CultureInfo.InvariantCulture) };
             case PrefixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.UnaryMinusExpression } negated:
                 return new DesignerValue(DesignerValueKinds.Negate) { Arguments = [Value(negated.Operand)] };
             case PrefixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.UnaryPlusExpression } plus:

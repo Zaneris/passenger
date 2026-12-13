@@ -1085,6 +1085,43 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE
 ```
 
+## Windows Forms' designer code as CodeDOM and the classic designer write it
+
+`src/Passenger.Workspace/WinForms/FormCode.cs` writes a string's and a number's literal as CodeDOM's C# generator does,
+ported from `QuoteSnippetString`, `QuoteSnippetStringCStyle` and `GeneratePrimitiveExpression` of
+`src/libraries/System.CodeDom/src/Microsoft/CSharp/CSharpCodeGenerator.cs` in https://github.com/dotnet/runtime (commit
+ae989d4dc9599943d80ff5ba833ec07eead71a11), and flags ored as its `GenerateBinaryOperatorExpression` breaks them.
+`src/Passenger.Workspace/WinForms/FormModel.cs` and `FormEdits.cs` place InitializeComponent's parts in the order
+`CodeMethodMap.cs`, `ComponentCodeDomSerializer.cs`, `CodeDomSerializerBase.cs` and `ControlCodeDomSerializer.cs` of
+https://github.com/dotnet/winforms (commit 8b8398f0dfb4e6c7ffabc4008c8e30317a781aa0) write them. Both under the MIT
+License below.
+
+```
+The MIT License (MIT)
+
+Copyright (c) .NET Foundation and Contributors
+
+All rights reserved.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ## Avalonia's Fluent check box and radio button
 
 The check box's and the radio button's templates in `src/Passenger.App/Theme/Shell.axaml` are those of Avalonia's Fluent

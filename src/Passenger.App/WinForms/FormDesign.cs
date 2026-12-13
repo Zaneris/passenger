@@ -3,6 +3,7 @@ using Passenger.App.Xaml;
 using Passenger.Core;
 using Passenger.Languages.WinForms;
 using Passenger.Text;
+using Passenger.Workspace.WinForms;
 using Passenger.Xaml.Features;
 using Passenger.Xaml.Localization;
 
@@ -311,6 +312,12 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         // Held from before the request is read, so no redraw or other edit is sent meanwhile.
         TaskCompletionSource<FormDesignReply?> answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
         editing = (int.MaxValue, answer);
+        if (await ModelEditAsync(edit, name, write) is { } modelled)
+        {
+            editing = null;
+            IdeErrors.Observe(UpdateAsync());
+            return modelled;
+        }
         if (await RequestAsync(edit) is not { } request || host is null || answer.Task.IsCompleted)
         {
             editing = null;
@@ -323,6 +330,72 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         DesignEdited made = await WrittenAsync(request, reply, name, write);
         IdeErrors.Observe(UpdateAsync());
         return made;
+    }
+
+    /// <summary>An edit the design's model makes as the classic designer would (<see cref="FormEdits"/>), read and made off the
+    /// window's thread and written into the designer file where it still stands as read, one command of Undo; null where the
+    /// model leaves it to the drawing's designer.</summary>
+    private async Task<DesignEdited?> ModelEditAsync(DesignEdit edit, Words name, Func<Words, IReadOnlyList<XamlFileChange>, Task<Words?>> write)
+    {
+        if (texts(Files.Designer) is not { } designer)
+        {
+            return null;
+        }
+        FormFiles files = Files;
+        IReadOnlyList<DesignedBox> drawn = Components;
+        string was = designer.ToString();
+        if (await BackgroundWork.Run(() => Modelled(was, files.Class, edit, drawn)) is not { } made)
+        {
+            return null;
+        }
+        if (made.Changes.Count == 0)
+        {
+            return new DesignEdited(Refusals.DesignChangesNothing, null);
+        }
+        Words? refused = await write(name, [new XamlFileChange(files.Designer, now => now == was ? DesignerWriter.Edits(now, made.Source, made.Changes) : [])]);
+        return new DesignEdited(refused, made.Chosen);
+    }
+
+    /// <summary>An edit made on the model of the designer code it reads (<see cref="FormEdits"/>): the code it changes and the
+    /// component to choose after it; null where the model leaves it to the drawing's designer. A resize is placed in its
+    /// control's holder by the client area the drawing gives it.</summary>
+    internal static (DesignerSource Source, IReadOnlyList<DesignerChange> Changes, string? Chosen)? Modelled(string text, string cls, DesignEdit edit, IReadOnlyList<DesignedBox> drawn)
+    {
+        if (DesignerCode.Read(text, cls) is not { } source)
+        {
+            return null;
+        }
+        FormModel model = new(source.Statements, source.Fields, source.Layout.Qualified);
+        string? first = edit.Components is [var named, ..] ? named : null;
+        IReadOnlyList<DesignerChange>? changes = (edit.Kind, edit.Components) switch
+        {
+            (DesignEditKinds.Move, _) when edit.Parent is null => FormEdits.Move(model, edit.Components, edit.X, edit.Y),
+            (DesignEditKinds.Resize, [var sized]) => Resized(model, sized, edit, drawn),
+            (DesignEditKinds.Delete, [_, ..]) => FormEdits.Delete(model, edit.Components),
+            (DesignEditKinds.Front or DesignEditKinds.Back, [var ordered]) => FormEdits.Order(model, ordered, edit.Kind == DesignEditKinds.Front),
+            _ => null,
+        };
+        if (changes is null)
+        {
+            return null;
+        }
+        return (source, changes, edit.Kind == DesignEditKinds.Delete ? model.ParentOf(first!) ?? string.Empty : first);
+    }
+
+    /// <summary>A resize's box in the frame as its control's place in its holder's client area and its size; the form's own,
+    /// its client area's size under its title bar.</summary>
+    private static IReadOnlyList<DesignerChange>? Resized(FormModel model, string sized, DesignEdit edit, IReadOnlyList<DesignedBox> drawn)
+    {
+        if (sized.Length == 0)
+        {
+            int bar = (int)(drawn.FirstOrDefault(b => b.Field.Length == 0)?.ClientY ?? 0);
+            return bar > 0 && model.SetAt(string.Empty, "ClientSize") is null ? null : FormEdits.Resize(model, sized, 0, 0, edit.Width, Math.Max(0, edit.Height - bar));
+        }
+        if (drawn.FirstOrDefault(b => b.Field == sized)?.Parent is not { } holder || drawn.FirstOrDefault(b => b.Field == holder) is not { ClientX: { } x, ClientY: { } y })
+        {
+            return null;
+        }
+        return FormEdits.Resize(model, sized, edit.X - (int)x, edit.Y - (int)y, edit.Width, edit.Height);
     }
 
     /// <summary>An edit's answer written into the designer file, where the file is still as the edit read it.</summary>

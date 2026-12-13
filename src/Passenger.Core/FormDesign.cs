@@ -32,6 +32,10 @@ public sealed record DesignerStatement(DesignerAct Act, string Target, string? M
 
     /// <summary>The component whose section comment it stands under (the last one above it); none before the first.</summary>
     public string? Section { get; init; }
+
+    /// <summary>The interface a call is made through, as written (<c>System.ComponentModel.ISupportInitialize</c>); none for a
+    /// call on the component itself.</summary>
+    public string? Via { get; init; }
 }
 
 /// <summary>A value of designer code as the code writes it, its names unresolved (the designer resolves them by the file's
@@ -80,8 +84,11 @@ public static class DesignerValueKinds
     public const string Unread = "unread";
 }
 
-/// <summary>A field of the class: its name and its type as written.</summary>
-public sealed record DesignerField(string Name, string Type);
+/// <summary>A field of the class: its name and its type as written, with its modifiers as written (<c>private</c>).</summary>
+public sealed record DesignerField(string Name, string Type)
+{
+    public string Modifiers { get; init; } = "private";
+}
 
 /// <summary>A form or user control to draw: its class's full name, the type it derives from as written, the namespaces its
 /// names are read in (its file's usings, its project's global ones, its own namespace's), its fields and its
@@ -385,6 +392,12 @@ public sealed record DesignedBox(string Field, string Type, string? Parent, doub
 
     /// <summary>The lines its designer snaps others to and it to others (<see cref="DesignSnap"/>); none for one drawn nowhere.</summary>
     public IReadOnlyList<DesignSnap>? Snaps { get; init; }
+
+    /// <summary>Where its client area starts in the frame, from which what it holds is placed (a form's under its title bar,
+    /// a bordered panel's inside its border); its box's corner where the drawing says none.</summary>
+    public double? ClientX { get; init; }
+
+    public double? ClientY { get; init; }
 }
 
 /// <summary>A line a control's designer snaps by, as Windows Forms' designers give it: its kind (an edge, Left, Right, Top or

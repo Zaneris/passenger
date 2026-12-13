@@ -84,6 +84,8 @@ internal static class Components
             new DesignedBox(string.Empty, root.GetType().Name, null, 0, 0, root.ClientSize.Width, bar + root.ClientSize.Height, true)
             {
                 DefaultEvent = DefaultEvent(root),
+                ClientX = 0,
+                ClientY = bar,
                 Snaps = Snaps(root, host, root.Parent is { } frame ? Framed(frame.RectangleToScreen(root.Bounds), origin) : Rectangle.Empty),
             },
         ];
@@ -139,7 +141,13 @@ internal static class Components
             {
                 placed.Add(control);
                 Rectangle at = drawn ? Framed(control.Parent!.RectangleToScreen(control.Bounds), origin) : Rectangle.Empty;
-                boxes.Add(Box(control, root, Named(holder, root), at, host.GetDesigner(control) is ParentControlDesigner) with { Snaps = drawn ? Snaps(control, host, at) : null });
+                Rectangle? client = drawn ? Framed(control.RectangleToScreen(control.ClientRectangle), origin) : null;
+                boxes.Add(Box(control, root, Named(holder, root), at, host.GetDesigner(control) is ParentControlDesigner) with
+                {
+                    Snaps = drawn ? Snaps(control, host, at) : null,
+                    ClientX = client?.X,
+                    ClientY = client?.Y,
+                });
             }
             Walk(control, host, root, origin, boxes, placed, drawn);
         }
