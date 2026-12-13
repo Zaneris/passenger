@@ -973,6 +973,7 @@ public sealed partial class VcsTests : IDisposable
         view.Right.ScrollTo(new Vector(0, view.Right.HeightOf(view.Hunks[1].NewStart - 5)));
         Ui.Settle();
         Faces(view, 1, "with the right side scrolled to it");
+        OpenDiffs.Banded(view, 2, "Wrapped, with the right side scrolled to its second change and its first out of sight", inSight: 1);
         view.Left.ScrollTo(new Vector(0, view.Left.HeightOf(view.Hunks[1].OldStart - 8)));
         Ui.Settle();
         Faces(view, 1, "with the left side scrolled to it");

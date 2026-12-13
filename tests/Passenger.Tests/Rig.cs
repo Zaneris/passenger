@@ -2811,10 +2811,14 @@ public static class OpenDiffs
 
     /// <summary>Fails unless the strips between a diff's or a merge's panes have their buttons where the first
     /// <paramref name="changes"/> changes' lines stand now: each button placed beside a change, and each change whose icon
-    /// is whole in its strip with its button, so a strip left as it was <paramref name="when"/> the rows moved is caught.</summary>
-    public static void Banded(Control view, int changes, string when)
+    /// is whole in its strip with its button, so a strip left as it was <paramref name="when"/> the rows moved is caught;
+    /// and unless <paramref name="inSight"/>, a change whose lines stand in sight, has its icon whole in some strip.</summary>
+    public static void Banded(Control view, int changes, string when, int inSight = -1)
     {
-        foreach (Passenger.App.Vcs.DiffStrip strip in Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(view).OfType<Passenger.App.Vcs.DiffStrip>())
+        Passenger.App.Vcs.DiffStrip[] strips = [.. Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(view).OfType<Passenger.App.Vcs.DiffStrip>()];
+        Assert.True(inSight < 0 || strips.Any(s => s.Icon(inSight, false) is { } icon && icon.Top >= 0 && icon.Bottom <= s.Bounds.Height),
+            $"{when}, change {inSight + 1} stands in sight with no icon in any strip, so the strips passed over a change in view");
+        foreach (Passenger.App.Vcs.DiffStrip strip in strips)
         {
             double[] placed = [.. Avalonia.VisualTree.VisualExtensions.GetVisualChildren(strip).OfType<Button>().Where(b => b.IsVisible).Select(b => b.Bounds.Center.Y)];
             Rect[] icons = [.. Enumerable.Range(0, changes).SelectMany(i => new[] { strip.Icon(i, false), strip.Icon(i, true) }).OfType<Rect>()];

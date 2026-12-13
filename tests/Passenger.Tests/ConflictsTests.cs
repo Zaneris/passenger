@@ -725,6 +725,7 @@ public sealed class ConflictsTests : IDisposable
             double[] tops = [.. Panes(view).Select(p => p.HeightOf(Total) - p.ScrollOffset.Y)];
             Assert.True(tops.All(top => Math.Abs(top - tops[0]) < 1 && top >= 0 && top < scrolled.Bounds.Height),
                 $"Wrapped, with one pane scrolled to the changed last line, it begins {string.Join(", ", tops.Select(t => t.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)))} down the three panes, so the change no longer faces itself");
+            OpenDiffs.Banded(view, 3, "Wrapped, with one pane scrolled to the changed last line and the changes above it out of sight", inSight: 2);
             scrolled.ScrollTo(default);
             Ui.Settle();
         }
