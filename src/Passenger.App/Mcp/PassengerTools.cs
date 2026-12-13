@@ -677,6 +677,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                 script.Web.AskServer?.Invoke();
                 throw new InvalidOperationException($"No member or local of a script is at {place} as Passenger reads the project's scripts, and no Godot server serves "
                     + $"{Path.GetFileName(script.Document.Path)} yet to be asked: one is starting for it");
+            case ShaderLabServed:
+                throw Lacks(served, "Find Usages", ShaderLabHas);
             case ShaderServed shader:
                 return await window.Assist.Languages.Shaders.UsesAsync(shader.Document, offset) is (_, { } shaderUses)
                     ? ByFile(inside, from, null, await Places(shaderUses, cancel))
@@ -1074,6 +1076,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                 throw Lacks(served, "Rename", MSBuildHas);
             case ShaderServed:
                 throw Lacks(served, "Rename", ShaderHas);
+            case ShaderLabServed:
+                throw Lacks(served, "Rename", ShaderLabHas);
             case ConfigServed:
                 throw Lacks(served, "Rename", ConfigHas);
             case FeatureServed feature:
@@ -1190,6 +1194,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                 throw new InvalidOperationException(SceneFixesHere);
             case ShaderServed:
                 throw Lacks(served, "fixes or refactorings", ShaderHas);
+            case ShaderLabServed:
+                throw Lacks(served, "fixes or refactorings", ShaderLabHas);
             case ConfigServed:
                 throw Lacks(served, "fixes or refactorings", ConfigHas);
             case FeatureServed feature:
@@ -1251,6 +1257,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                 throw new InvalidOperationException(SceneFixesHere);
             case ShaderServed:
                 throw Lacks(served, "fixes or refactorings", ShaderHas);
+            case ShaderLabServed:
+                throw Lacks(served, "fixes or refactorings", ShaderLabHas);
             case ConfigServed:
                 throw Lacks(served, "fixes or refactorings", ConfigHas);
             case FeatureServed feature:
@@ -1429,7 +1437,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         else
         {
             Served file = await Serve(path, cancel);
-            ServerServed served = file as ServerServed ?? throw Lacks(file, "Reformat Code", file switch { GodotServed => GodotHas, ShaderServed => ShaderHas, ConfigServed => ConfigHas, _ => MSBuildHas });
+            ServerServed served = file as ServerServed ?? throw Lacks(file, "Reformat Code", file switch { GodotServed => GodotHas, ShaderServed => ShaderHas, ShaderLabServed => ShaderLabHas, ConfigServed => ConfigHas, _ => MSBuildHas });
             (document, lsp) = (served.Document, served.Lsp);
         }
         CSharp.CodeActions.Reformatted done = await window.Assist.Actions.ReformatAsync(document, null, () => lsp)
@@ -1714,6 +1722,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             case ShaderServed shader:
                 return CSharp.GodotShaderAssist.Outline(shader.Document.Text.Snapshot.ToString()) is { Count: > 0 } declared
                     ? string.Join('\n', declared.Select(d => string.Create(CultureInfo.InvariantCulture, $"{d.Written} ({d.Kind}, line {d.Line})"))) : "Nothing is declared in this file";
+            case ShaderLabServed shader:
+                Outline<Navigation.SymbolRow> blocks = await BackgroundWork.Run(() => Unity.ShaderLabOutline.Of(shader.Document.Text.Snapshot, shader.Document.Path), cancel);
+                return blocks.Rows.Count == 0 ? "The file has no Shader block" : SymbolLines(blocks);
             case FeatureServed feature:
                 Outline<Navigation.SymbolRow> parts = await new Editors.FeatureOutline(feature.Document.Text, () => Session.FeatureProjectFolder(feature.Document.Path))
                     .ReadAsync(feature.Document.Path, null, cancel);

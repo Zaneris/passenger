@@ -41,6 +41,9 @@ public sealed partial class PassengerTools
     /// <summary>A Godot shader or shader include, read against Godot's shading language and checked by Godot's compiler.</summary>
     private sealed record ShaderServed(OpenDocument Document) : Served(Document, "Godot shader");
 
+    /// <summary>A Unity shader, which Passenger's own reading of ShaderLab answers for (<see cref="Passenger.Workspace.ShaderLabFile"/>).</summary>
+    private sealed record ShaderLabServed(OpenDocument Document) : Served(Document, "ShaderLab");
+
     /// <summary>A .feature file, which Passenger's own reading of Gherkin answers for (<see cref="Bdd.FeatureChecks"/>).</summary>
     private sealed record FeatureServed(OpenDocument Document) : Served(Document, "Gherkin");
 
@@ -61,6 +64,9 @@ public sealed partial class PassengerTools
     private const string ShaderHas = "definition goes to a uniform, varying, function, struct or constant, an include's too, and from an #include to "
         + "its file; symbol_info says what a built-in, mode, hint or declaration is; usages lists a uniform's uses, the scenes and C# naming it; "
         + "outline gives its declarations; diagnostics Godot's compiler's errors";
+
+    private const string ShaderLabHas = "symbol_info says how a command is written and the blocks it goes in; outline gives its Shader, Properties, "
+        + "SubShaders and Passes; diagnostics gives its marks";
 
     private const string FeatureHas = "definition goes from a step to its step definition and from a header to its hooks; usages lists a step's "
         + "definition's steps; rename renames a step; code_actions defines a missing step; format lays the file out; outline gives its scenarios";
@@ -137,6 +143,10 @@ public sealed partial class PassengerTools
         {
             return new ShaderServed(document);
         }
+        if (document.Language == Languages.Language.ShaderLab)
+        {
+            return new ShaderLabServed(document);
+        }
         if (Bdd.FeatureChecks.IsFeature(document.Path))
         {
             // Its steps are matched once the C# server has read the step definitions.
@@ -149,7 +159,7 @@ public sealed partial class PassengerTools
             return new ServerServed(document, document.Language.Name, lsp);
         }
         throw new InvalidOperationException($"Passenger has no code help for {LanguageOf(document)} files such as {name}: the code tools answer C#, Razor, "
-            + "XAML, JavaScript, TypeScript, HTML, CSS, SCSS, Less, JSON, YAML, Dockerfiles, MSBuild files, Gherkin's .feature files, Godot's scenes and shaders, and .editorconfig, .gitattributes and .gitignore files");
+            + "XAML, JavaScript, TypeScript, HTML, CSS, SCSS, Less, JSON, YAML, Dockerfiles, MSBuild files, Gherkin's .feature files, Godot's scenes and shaders, Unity's shaders, and .editorconfig, .gitattributes and .gitignore files");
     }
 
     /// <summary>An MSBuild file's elements, indented, each with its line: a property or metadata with its value as written,

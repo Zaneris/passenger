@@ -37,6 +37,8 @@ public sealed class McpUnityTests : McpRig
             t => t.An_agents_usages_of_a_script_list_the_objects_a_scene_runs_it_on_by_its_metas_guid());
         await Flow.StepApartAsync("an agents package tools search a unity projects registries and set its manifests line", () => new McpUnityTests(),
             t => t.An_agents_package_tools_search_a_Unity_projects_registries_and_set_its_manifests_line());
+        await Flow.StepApartAsync("an agents diagnostics and outline of a shader read its ShaderLab", () => new McpUnityTests(),
+            t => t.An_agents_diagnostics_and_outline_of_a_shader_read_its_ShaderLab());
     }
 
     /// <summary>In a Unity project, nuget_search asks the registries its manifest names (a scoped one stood in for here) and
@@ -69,6 +71,30 @@ public sealed class McpUnityTests : McpRig
             $"nuget_install did not write the kit's line at 2.0.0, the newest Unity {SupportedVersions.Unity.Tested} takes: {installed}\n{File.ReadAllText(manifest)}");
         await Call(client, McpTools.NugetInstall, new() { ["project"] = "Assembly-CSharp", ["id"] = "com.example.kit", ["remove"] = true });
         Assert.DoesNotContain("com.example.kit", File.ReadAllText(manifest), StringComparison.Ordinal);
+    }
+
+    /// <summary>A Unity shader with a misspelt command (no Unity needed): an agent's diagnostics of it give Passenger's mark of
+    /// the word at its line, and its outline the Shader, its properties, SubShader and Pass.</summary>
+    internal async Task An_agents_diagnostics_and_outline_of_a_shader_read_its_ShaderLab()
+    {
+        string project = PathNames.Canonical(TestFolders.Create("unity-mcp-shader-"));
+        try
+        {
+            string shader = Path.Combine(UnityProject.Assets, "Ripple.shader");
+            TestFolders.Write(project, shader, "Shader \"Custom/Ripple\"\n{\n    Properties\n    {\n        _Tint (\"Tint\", Color) = (1, 1, 1, 1)\n    }\n"
+                + "    SubShader\n    {\n        Pass\n        {\n            Name \"Ripple\"\n            Cul Back\n        }\n    }\n}\n");
+            await using McpClient client = await Start(["--mcp", project], environment: new() { [StateStore.Variable] = FreshState() });
+            JsonElement marked = Assert.Single((await Call(client, McpTools.Diagnostics, new() { ["path"] = shader })).EnumerateArray());
+            Assert.True(JsonMembers.Text(marked, "message") == "ShaderLab has no command Cul" && JsonMembers.Value(marked, "line")?.GetInt32() == 12,
+                $"An agent's diagnostics of the shader did not give the misspelt command's mark at its line: {marked}");
+            string outline = (await Call(client, McpTools.Outline, new() { ["path"] = shader })).GetString()!;
+            Assert.True(new[] { "Custom/Ripple", "Properties", "_Tint Color", "SubShader", "Ripple" }.All(row => outline.Contains(row, StringComparison.Ordinal)),
+                $"An agent's outline of the shader did not give its Shader, property, SubShader and Pass: {outline}");
+        }
+        finally
+        {
+            TestFolders.Delete(project);
+        }
     }
 
     /// <summary>A Unity project of one script and a scene running it, as Unity 7 writes them (no Unity needed): an agent's
