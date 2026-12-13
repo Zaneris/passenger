@@ -427,7 +427,8 @@ internal static class DesignTimeBuilds
     {
         string? Absolute(string? value) => string.IsNullOrWhiteSpace(value) ? null : Path.GetFullPath(Path.Combine(directory, value));
         string? Property(string name) => instance.GetProperty(name)?.EvaluatedValue is { Length: > 0 } value ? value : null;
-        string[] arguments = [.. instance.GetItems(language == "C#" ? "CscCommandLineArgs" : "VbcCommandLineArgs").Select(i => i.EvaluatedInclude)];
+        string[] arguments = language == "C#" ? [.. instance.GetItems("CscCommandLineArgs").Select(i => i.EvaluatedInclude)]
+            : VisualBasicArguments.AsWritten([.. instance.GetItems("VbcCommandLineArgs").Select(i => i.EvaluatedInclude)]);
         return new RoslynProjectFileInfo
         {
             Language = language,

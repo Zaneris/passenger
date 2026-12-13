@@ -9,12 +9,13 @@ using Passenger.Core;
 
 namespace Passenger.Tests;
 
-/// <summary>A WPF app and a Windows Forms app as <c>dotnet new wpf</c> and <c>dotnet new winforms</c> make them, in a
-/// solution never restored, opened off Windows: Passenger restores, evaluates and builds them with EnableWindowsTargeting
-/// (the SDK's own way to build a Windows app elsewhere) without writing it into any of their files, so their code has the
-/// language server's whole help and they load with no problems; the Solution view marks them Windows only, their run
-/// configurations are listed greyed with why, and Run, Debug and Profile say they need Windows before anything is built,
-/// rather than fail as the program starts. On Windows they are apps like any other: no mark, nothing greyed.</summary>
+/// <summary>A WPF app and Windows Forms apps in C# and Visual Basic as <c>dotnet new wpf</c> and <c>dotnet new
+/// winforms</c> make them, in a solution never restored, opened off Windows: Passenger restores, evaluates and builds
+/// them with EnableWindowsTargeting (the SDK's own way to build a Windows app elsewhere) without writing it into any of
+/// their files, so their code has the language server's whole help and they load with no problems; the Solution view
+/// marks them Windows only, their run configurations are listed greyed with why, and Run, Debug and Profile say they
+/// need Windows before anything is built, rather than fail as the program starts. On Windows they are apps like any
+/// other: no mark, nothing greyed.</summary>
 public sealed class WindowsOnlyProjectsTests : IClassFixture<WindowsOnlyProjectsTests.Apps>
 {
     private readonly Apps apps;
@@ -29,14 +30,18 @@ public sealed class WindowsOnlyProjectsTests : IClassFixture<WindowsOnlyProjects
         MainWindow window = apps.Open();
         try
         {
-            // Each probe is checked (its own #warning) with no error for a type it uses once the server's restore is in.
-            foreach ((string probe, string type) in new[] { ("Gallery/Probe.cs", "System.Windows.Controls.Button"), ("Forms/Probe.cs", "System.Windows.Forms.Button") })
+            // Each probe is checked (its own warning) with no error for a type it uses once the server's restore is in.
+            foreach ((string probe, string type, string warning) in new[]
+            {
+                ("Gallery/Probe.cs", "System.Windows.Controls.Button", "CS1030"), ("Forms/Probe.cs", "System.Windows.Forms.Button", "CS1030"),
+                ("VbForms/Probe.vb", "System.Windows.Forms.Button", "BC42024"),
+            })
             {
                 window.OpenFile(apps.PathOf(probe));
                 OpenDocument document = window.EditorArea.Active!;
-                Until(() => Codes(window, document, warnings: true) is ["CS1030"] && Codes(window, document, warnings: false) is [], TimeSpan.FromMinutes(4),
+                Until(() => Codes(window, document, warnings: true).SequenceEqual([warning]) && Codes(window, document, warnings: false) is [], TimeSpan.FromMinutes(4),
                     () => $"{probe}, which makes a {type}, has errors [{string.Join(", ", Codes(window, document, warnings: false))}] and warnings "
-                        + $"[{string.Join(", ", Codes(window, document, warnings: true))}] rather than its own #warning alone: its framework's reference assemblies never loaded");
+                        + $"[{string.Join(", ", Codes(window, document, warnings: true))}] rather than its own {warning} alone: its framework's reference assemblies never loaded");
             }
             Until(() => window.CSharpService!.ProjectProblems.Count == 0, TimeSpan.FromMinutes(2),
                 () => $"The projects did not load without problems: {string.Join("; ", window.CSharpService!.ProjectProblems.Select(p => $"{p.Project}: {p.Message}"))}");
@@ -47,6 +52,7 @@ public sealed class WindowsOnlyProjectsTests : IClassFixture<WindowsOnlyProjects
             Assert.True(window.Status?.StartsWith("Build succeeded", StringComparison.Ordinal) == true, $"The solution of a WPF and a Windows Forms app did not build ({window.Status}):\n{built}");
             Assert.True(File.Exists(apps.PathOf($"Gallery/bin/Debug/{Framework}/Gallery.dll")), $"Build made no Gallery.dll for {Framework}:\n{built}");
             Assert.True(File.Exists(apps.PathOf($"Forms/bin/Debug/{Framework}/Forms.dll")), $"Build made no Forms.dll for {Framework}:\n{built}");
+            Assert.True(File.Exists(apps.PathOf($"VbForms/bin/Debug/{Framework}/VbForms.dll")), $"Build made no VbForms.dll for {Framework}:\n{built}");
             // The property is the build's own, as the SDK's error suggests: on its command line, and only where it is needed.
             Assert.True(built.Contains("-p:EnableWindowsTargeting=true", StringComparison.Ordinal) != OperatingSystem.IsWindows(),
                 $"The build's command line {(OperatingSystem.IsWindows() ? "gives" : "lacks")} EnableWindowsTargeting:\n{built}");
@@ -65,15 +71,15 @@ public sealed class WindowsOnlyProjectsTests : IClassFixture<WindowsOnlyProjects
         try
         {
             ExplorerTree tree = window.ExplorerView.Tree;
-            Ui.WaitFor(() => tree.Rows.Count(r => r.Kind == NodeKind.Project && r.Detail?.English.EndsWith(Framework, StringComparison.Ordinal) == true) == 2,
-                "both projects evaluated in the Solution view");
+            Ui.WaitFor(() => tree.Rows.Count(r => r.Kind == NodeKind.Project && r.Detail?.English.EndsWith(Framework, StringComparison.Ordinal) == true) == 3,
+                "the three projects evaluated in the Solution view");
             // Loaded first: a load that comes clean after one with a problem says so in the status bar, over a refusal.
             Ui.WaitFor(() => window.CSharpService is { IsReady: true, ProjectProblems.Count: 0 },
                 () => $"the projects loaded without problems ({window.CSharpService?.State}: "
                     + $"{string.Join("; ", window.CSharpService?.ProjectProblems.Select(p => $"{p.Project}: {p.Message}") ?? [])})", TimeSpan.FromMinutes(3));
             ExplorerNode gallery = Assert.Single(tree.Rows, r => r.Kind == NodeKind.Project && r.Name == "Gallery");
             ExplorerNode forms = Assert.Single(tree.Rows, r => r.Kind == NodeKind.Project && r.Name == "Forms");
-            Assert.Equal(["Gallery", "Forms"], window.Configurations.Select(c => c.Name));
+            Assert.Equal(["Gallery", "Forms", "VbForms"], window.Configurations.Select(c => c.Name));
             if (OperatingSystem.IsWindows())
             {
                 Assert.Equal(Framework, gallery.Detail?.English);
@@ -150,14 +156,18 @@ public sealed class WindowsOnlyProjectsTests : IClassFixture<WindowsOnlyProjects
             {
                 await WpfApp.CreateAsync(PathOf("Gallery"), "Gallery", asMade: true);
                 await WpfApp.CreateWindowsFormsAsync(PathOf("Forms"), "Forms");
+                await WpfApp.CreateWindowsFormsAsync(PathOf("VbForms"), "VbForms", "VB");
                 AvaloniaApp.UseFeed(Folder);
-                File.WriteAllText(PathOf("Desktop.slnx"), "<Solution>\n  <Project Path=\"Gallery/Gallery.csproj\" />\n  <Project Path=\"Forms/Forms.csproj\" />\n</Solution>\n");
+                File.WriteAllText(PathOf("Desktop.slnx"),
+                    "<Solution>\n  <Project Path=\"Gallery/Gallery.csproj\" />\n  <Project Path=\"Forms/Forms.csproj\" />\n  <Project Path=\"VbForms/VbForms.vbproj\" />\n</Solution>\n");
                 foreach (string file in Directory.EnumerateFiles(Folder, "*", SearchOption.AllDirectories))
                 {
                     made[file] = File.ReadAllText(file);
                 }
                 File.WriteAllText(PathOf("Gallery/Probe.cs"), "namespace Gallery;\n\n#warning The probe was checked\npublic static class Probe\n{\n    public static System.Windows.Controls.Button Make() => new() { Content = \"Hi\" };\n}\n");
                 File.WriteAllText(PathOf("Forms/Probe.cs"), "namespace Forms;\n\n#warning The probe was checked\npublic static class Probe\n{\n    public static System.Windows.Forms.Button Make() => new() { Text = \"Hi\" };\n}\n");
+                File.WriteAllText(PathOf("VbForms/Probe.vb"), "Public Module Probe\n    Public Function Make() As System.Windows.Forms.Button\n        Dim unused As Integer\n"
+                    + "        Return New System.Windows.Forms.Button() With {.Text = \"Hi\"}\n    End Function\nEnd Module\n");
             }, Folder);
         }
 
