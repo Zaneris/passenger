@@ -650,9 +650,9 @@ public sealed class UnityAssetTests(UnityAssetTests.Project project) : IClassFix
             && NotedAt("key: value", all) == TokenKind.String && NotedAt("plain", all) == TokenKind.YamlKey,
             "A quoted or plain value Unity wrapped onto a second line had its words there coloured as a key and a value, asked alone or with the lines before");
         Assert.True(NotedAt("# a note", all) == TokenKind.Comment && NotedAt("# trailing", all) == TokenKind.Comment && NotedAt("3 #", all) == TokenKind.Number
-            && NotedAt("true", all) == TokenKind.Keyword && NotedAt("null", all) == TokenKind.Keyword && NotedAt("\\t", all) == TokenKind.StringEscape
+            && NotedAt("true", all) == TokenKind.Text && NotedAt("null", all) == TokenKind.Text && NotedAt("\\t", all) == TokenKind.StringEscape
             && NotedAt("\\\"quoted", all) == TokenKind.StringEscape && NotedAt("then", all) == TokenKind.String,
-            $"A comment, true or null, or a double-quoted value's escapes were not coloured as YAML's: {string.Join(", ", all.Take(60))}");
+            $"A comment, true or null (plain, as YAML's grammar draws them), or a double-quoted value's escapes were not coloured as YAML's: {string.Join(", ", all.Take(60))}");
     }
 
     private void An_actions_reference_is_checked_through_the_linked_Unity_Editor_and_left_unsaid_without_one(MainWindow window)

@@ -4,8 +4,8 @@ using Passenger.Text;
 namespace Passenger.Languages;
 
 /// <summary>Unity's text-serialized assets coloured a line at a time, as Unity writes them: a document's header (its class
-/// and its object's file id), its type, each key, a value's numbers, words (true, false, null), text with its escapes, and a
-/// reference's parts and guid, and a comment. A line's colours hang only on whether it goes on with a value Unity wrapped
+/// and its object's file id), its type, each key, a value's numbers, text with its escapes, and a reference's parts and
+/// guid, and a comment. A line's colours hang only on whether it goes on with a value Unity wrapped
 /// from the line before (<see cref="Within"/>), read back no further than the line beginning that value, so only the lines
 /// drawn are read, however many megabytes the scene holds; an edit has the lines after it drawn again as far as a value it
 /// opened may reach.</summary>
@@ -93,6 +93,11 @@ public sealed class UnityAssetColours : IHighlighter, IDisposable
     /// given what it goes on with: what the next goes on with.</summary>
     internal static Within Line(string line, int at, List<SyntaxSpan>? spans, Within within)
     {
+        // One rule for every way the lines are read: a line at a property's indent or less is no value's going on.
+        if (within != Within.Nothing && Begins(line))
+        {
+            within = Within.Nothing;
+        }
         int code = Past(line, 0);
         if (within.Quote != '\0')
         {
@@ -336,10 +341,10 @@ public sealed class UnityAssetColours : IHighlighter, IDisposable
         return -1;
     }
 
-    /// <summary>What a plain value is: true, false or null, a number, a guid (32 hexadecimal digits, as Unity names an asset),
-    /// or text.</summary>
+    /// <summary>What a plain value is: true, false or null, drawn as YAML's grammar draws them, plain, so a value reads apart
+    /// from its key in every theme; a number, a guid (32 hexadecimal digits, as Unity names an asset), or text.</summary>
     private static TokenKind KindOf(ReadOnlySpan<char> value) =>
-        value is "true" or "false" or "null" or "~" ? TokenKind.Keyword
+        value is "true" or "false" or "null" or "~" ? TokenKind.Text
         : value.Length == 32 && !value.ContainsAnyExcept(Hexadecimal) ? Guid
         : double.TryParse(value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out _) ? TokenKind.Number
         : TokenKind.String;

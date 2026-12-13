@@ -186,6 +186,7 @@ public sealed class FileColoursTests : FileColoursFolder
     public void Colours_follow_typing_and_a_line_too_long_or_slow_to_colour_never_holds_the_window()
     {
         Flow.StepApart<FileColoursTests>("typing keeps colours right after an XML comment and a Markdown code fence open and close", t => t.Typing_keeps_colours_right_after_an_XML_comment_and_a_Markdown_code_fence_open_and_close());
+        Flow.StepApart<FileColoursTests>("a Unity asset's quote left open colours the same drawn whole line by line or after typing and never past its property", t => t.A_unity_assets_quote_left_open_colours_the_same_drawn_whole_line_by_line_or_after_typing_and_never_past_its_property());
         Flow.StepApart<FileColoursTests>("a comment line the grammar runs out of time on leaves the next line's keyword a keyword", t => t.A_comment_line_the_grammar_runs_out_of_time_on_leaves_the_next_lines_keyword_a_keyword());
         Flow.StepApart<FileColoursTests>("a line too long to colour that opens a comment leaves the next line in the comment", t => t.A_line_too_long_to_colour_that_opens_a_comment_leaves_the_next_line_in_the_comment());
         Flow.StepApart<FileColoursTests>("a line too long to colour is read once a pass and not for a key that leaves its state as it was", t => t.A_line_too_long_to_colour_is_read_once_a_pass_and_not_for_a_key_that_leaves_its_state_as_it_was());
@@ -472,6 +473,33 @@ public sealed class FileColoursTests : FileColoursFolder
             window.ApplySettings(new Passenger.App.Settings.AppSettings());
             window.Close();
         }
+    }
+
+    /// <summary>A Unity asset whose wrapped quoted value is left open by a key: the next property stays a key, drawn so after
+    /// the key as the text drawn whole, a line at a time, or freshly opened has it.</summary>
+    private void A_unity_assets_quote_left_open_colours_the_same_drawn_whole_line_by_line_or_after_typing_and_never_past_its_property()
+    {
+        const string asset = "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 &11400000\nMonoBehaviour:\n  m_Name: Notes\n"
+            + "  text: 'A long line Unity wraps\n    word: goes on here'\n  next: 1\n  enabled: true\n";
+        MainWindow window = Window();
+        CodeEditor editor = Open(window, "Notes.asset", asset);
+        editor.Focus();
+        editor.Selections = SelectionSet.Single(asset.IndexOf("here'", StringComparison.Ordinal) + "here'".Length);
+        Ui.Press(window, "BACK_SPACE");
+        Ui.Settle();
+        TextSnapshot text = editor.Document.Snapshot;
+        string Said(IEnumerable<SyntaxSpan> spans) => string.Join(", ", spans.Select(s => $"{s.Kind} {text.GetText(s.Start, s.Length)}"));
+        string whole = Said(editor.Highlighter!.GetSpans(text, 0, text.Length));
+        string lines = Said(Enumerable.Range(0, text.LineCount).SelectMany(l => editor.Highlighter.GetSpans(text, text.GetLine(l).Start, text.GetLine(l).Length)));
+        Assert.True(whole == lines, $"The asset's colours drawn a line at a time differ from those drawn whole:\n{lines}\n{whole}");
+        Assert.Equal(TokenKind.YamlKey, KindOf(editor, "next"));
+        Assert.Equal(TokenKind.String, KindOf(editor, "word: goes"));
+        Assert.Equal(TokenKind.Text, KindOf(editor, "true"));
+        int next = text.ToString().IndexOf("next", StringComparison.Ordinal);
+        Color key = Token(window.ActualThemeVariant, $"Passenger.Syntax.{TokenKind.YamlKey}");
+        Assert.True(Distance(Ink(window, editor, next, 4), key) < 90, $"After the quote was left open the next property's key is drawn {Ink(window, editor, next, 4)}, not as a key's {key}");
+        Assert.True(whole == Colours(Open(window, "Fresh.asset", text.ToString())), "The asset's colours after the key differ from those of the same text opened afresh");
+        window.Close();
     }
 
     private void Typing_keeps_colours_right_after_an_XML_comment_and_a_Markdown_code_fence_open_and_close()
