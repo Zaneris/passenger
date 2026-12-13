@@ -88,21 +88,7 @@ public sealed class GodotSceneIndex
         {
             projects[folder] = project = new Project(folder);
         }
-        // One reading at a time, so none is made of a project's files while another is still putting them in.
-        while (project.Reading is { IsCompleted: false } reading)
-        {
-            await reading;
-        }
-        TaskCompletionSource done = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        project.Reading = done.Task;
-        try
-        {
-            return await ReadAsync(folder, project);
-        }
-        finally
-        {
-            done.SetResult();
-        }
+        return await project.Turn.RunAsync(() => ReadAsync(folder, project));
     }
 
     private async Task<GodotScenes> ReadAsync(string folder, Project project)
@@ -111,16 +97,7 @@ public sealed class GodotSceneIndex
         project.Cache ??= BackgroundWork.Run(() => CacheOf(folder));
         HashSet<string> paths = await project.Walking;
         project.Paths ??= paths;
-        if (project.Come.Count > 0)
-        {
-            List<string> come = [.. project.Come];
-            project.Come.Clear();
-            foreach (string file in await BackgroundWork.Run(() => come.Where(Directory.Exists).SelectMany(f => FolderWalk.Files(f, built: true)).Where(Read).ToList()))
-            {
-                project.Paths.Add(file);
-                project.Dirty.Add(file);
-            }
-        }
+        await ReadInTurn.CameAsync(project.Come, Read, project.Paths, project.Dirty);
         OpenTexts texts = Texts();
         List<(string Path, TextSnapshot? Open)> unread = Unread(project, texts);
         IReadOnlyList<(string Uid, string Res)>? cached = await project.Cache;
@@ -165,41 +142,12 @@ public sealed class GodotSceneIndex
         return project.Scenes = new GodotScenes(folder, project.Files, project.Uids!, cached is not null, project.Texts);
     }
 
-    /// <summary>The files of a project to read again: every one the first time, then those written, come or gone, and those
-    /// whose open text is not the one last read (opened, typed in, or closed since), never a walk of every file.</summary>
+    /// <summary>The files of a project to read again (<see cref="ReadInTurn.Unread"/>), it primed from then on.</summary>
     private static List<(string Path, TextSnapshot? Open)> Unread(Project project, OpenTexts texts)
     {
-        List<(string Path, TextSnapshot? Open)> unread = [];
-        HashSet<string> paths = project.Paths!;
-        if (!project.Primed)
-        {
-            project.Primed = true;
-            foreach (string known in project.Read.Keys.Concat(project.Beside.Keys).Concat(project.Raw.Keys).Where(p => !paths.Contains(p)).ToList())
-            {
-                project.Gone.Add(known);
-            }
-            foreach (string path in paths)
-            {
-                unread.Add((path, texts.Open(path)));
-            }
-            return unread;
-        }
-        HashSet<string> taken = new(PathNames.Comparer);
-        foreach (string path in project.Dirty)
-        {
-            if (paths.Contains(path) && taken.Add(path))
-            {
-                unread.Add((path, texts.Open(path)));
-            }
-        }
-        foreach (string path in texts.Paths.Concat(project.FromOpen))
-        {
-            TextSnapshot? open = texts.Open(path);
-            if (paths.Contains(path) && !ReferenceEquals(project.ReadFrom(path), open) && taken.Add(path))
-            {
-                unread.Add((path, open));
-            }
-        }
+        List<(string Path, TextSnapshot? Open)> unread = ReadInTurn.Unread(project.Paths!, project.Primed, project.Read.Keys.Concat(project.Beside.Keys).Concat(project.Raw.Keys),
+            project.Gone, project.Dirty, project.FromOpen, project.ReadFrom, texts);
+        project.Primed = true;
         return unread;
     }
 
@@ -303,18 +251,8 @@ public sealed class GodotSceneIndex
                         changed = true;
                     }
                 }
-                else if (Directory.Exists(path) || known.Any(k => PathNames.IsUnder(k, path)))
+                else if (ReadInTurn.FolderCameOrWent(path, known, project.Gone, project.Come))
                 {
-                    // A folder gone takes its files with it; one come is walked for its own as the project is next asked about.
-                    foreach (string under in known.Where(k => PathNames.IsUnder(k, path)).ToList())
-                    {
-                        known.Remove(under);
-                        project.Gone.Add(under);
-                    }
-                    if (Directory.Exists(path))
-                    {
-                        project.Come.Add(path);
-                    }
                     project.Scenes = null;
                     changed = true;
                 }
@@ -389,8 +327,8 @@ public sealed class GodotSceneIndex
         /// <summary>The scenes last made, kept until a file changes.</summary>
         public GodotScenes? Scenes { get; set; }
 
-        /// <summary>The reading under way, which another waits out.</summary>
-        public Task? Reading { get; set; }
+        /// <summary>Its readings, one at a time.</summary>
+        public ReadInTurn Turn { get; } = new();
 
         /// <summary>Whether its files have been read once since its folder was walked, after which only those that changed are.</summary>
         public bool Primed { get; set; }

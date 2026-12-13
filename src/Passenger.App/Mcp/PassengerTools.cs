@@ -711,7 +711,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         // A step definition's steps, which no language server knows, beside its C# uses.
         IReadOnlyList<LspLocation> steps = served.Document.Language == Languages.Language.CSharp
             && await window.Assist.Languages.Gherkin.AgentUsesAsync(served.Document, offset) is (_, { } bound) ? bound : [];
-        found = [.. found, .. await window.Assist.Languages.Xaml.CodeUsesAsync(named, served.Document.Path), .. DocumentUris.Besides(godot, found), .. steps];
+        // A Unity script's uses its project's scenes, prefabs and assets store, by its .meta's guid, as Find Usages lists them.
+        IReadOnlyList<LspLocation> assets = component is null ? await window.Assist.Languages.CSharp.UnityUsesAsync(served.Document, server.Lsp, offset) : [];
+        found = [.. found, .. await window.Assist.Languages.Xaml.CodeUsesAsync(named, served.Document.Path), .. DocumentUris.Besides(godot, found), .. steps, .. assets];
         // Answered now, saying which files that could use it the server has yet to take in.
         IReadOnlyList<(string Path, string Project)> untaken = server.Web is null && Session.CSharp is { } csharp ? await csharp.UntakenAsync(served.Document, offset, cancel) : [];
         // A project whose scripts no scene reaches lists none of its scenes, and says why.

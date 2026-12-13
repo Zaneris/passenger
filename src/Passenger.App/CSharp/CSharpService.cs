@@ -3006,6 +3006,13 @@ public sealed partial class CSharpService : IAsyncDisposable
     /// <summary>The folder's Godot scenes and resources, read once and followed; none without a session.</summary>
     public Godot.GodotSceneIndex? GodotScenes { get; init; }
 
+    /// <summary>The assets of the Unity project a file lies in among its own folders, with the project's folder; null for a
+    /// file of none, and without a session.</summary>
+    public Func<string, (Unity.UnityAssetIndex Index, string Folder)?>? UnityOf { get; init; }
+
+    /// <summary>A Unity project's settings or actions assets changed: each open file of a Unity project pulls again.</summary>
+    internal void UnitySettingsChanged() => Each(document => document.UnityChanged());
+
     /// <summary>The person's Godot editors open on the folder's projects, which completion asks; none without a session.</summary>
     internal Godot.GodotIdeLink? GodotIde { get; init; }
 

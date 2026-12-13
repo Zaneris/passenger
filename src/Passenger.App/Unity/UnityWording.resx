@@ -216,4 +216,28 @@
     <value>Select Element: {game} draws no GameObject there</value>
     <comment>The Live Visual Tree window: a click in a Unity Editor's Game view picked nothing; {game} its run configuration's name.</comment>
   </data>
+  <data name="PrefabInstance" xml:space="preserve">
+    <value>prefab instance</value>
+    <comment>A Unity scene's or prefab's outline (Structure): what a row is, an instance of the prefab the row is named after.</comment>
+  </data>
+  <data name="NoTag" xml:space="preserve">
+    <value>No tag {name} is defined in the project's Tags and Layers</value>
+    <comment>A warning on a Unity script's string given to CompareTag or set as a tag: {name} is no tag Unity's Tags and Layers settings (ProjectSettings/TagManager.asset) define, nor one of Unity's own.</comment>
+  </data>
+  <data name="NoLayer" xml:space="preserve">
+    <value>No layer {name} is defined in the project's Tags and Layers</value>
+    <comment>A warning on a Unity script's string given to LayerMask.NameToLayer or GetMask: {name} is no layer the project's Tags and Layers settings name.</comment>
+  </data>
+  <data name="NoScene" xml:space="preserve">
+    <value>No scene {name} is in the build's scene list</value>
+    <comment>A warning on a Unity script's string given to SceneManager.LoadScene: {name} is no scene of the build's scene list (ProjectSettings/EditorBuildSettings.asset), so Unity cannot load it.</comment>
+  </data>
+  <data name="NoInput" xml:space="preserve">
+    <value>No axis or button {name} is defined in the Input Manager</value>
+    <comment>A warning on a Unity script's string given to Input.GetButton or GetAxis: {name} is no axis of the Input Manager's settings (ProjectSettings/InputManager.asset).</comment>
+  </data>
+  <data name="NoAction" xml:space="preserve">
+    <value>No action {name} is defined in the project's input actions</value>
+    <comment>A warning on a Unity script's string given to FindAction: {name} is no action of the Input System's actions assets (.inputactions) of the project.</comment>
+  </data>
 </root>

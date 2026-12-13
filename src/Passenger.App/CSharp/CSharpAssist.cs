@@ -25,7 +25,7 @@ internal sealed partial class CSharpAssist(AssistContext context, PopupPlacement
         {
             IdeErrors.Observe(completion.Start(last.ToString()));
         }
-        else if (last is '"' or '/' or '%' && !context.InRazor && InGodotPath(caret) || last == '"' && !context.InRazor && InGodotFile() && InGodotKind(caret))
+        else if (last is '"' or '/' or '%' && !context.InRazor && InGodotPath(caret) || last == '"' && !context.InRazor && (InGodotFile() && InGodotKind(caret) || InUnityName(caret)))
         {
             IdeErrors.Observe(completion.Start(null));
         }
@@ -53,7 +53,7 @@ internal sealed partial class CSharpAssist(AssistContext context, PopupPlacement
         }
         await completion.ServerListAsync(lsp, trigger, incomplete, null,
             async (text, caret, cancel) => await LocalizedCompletionAsync(lsp, text, caret, cancel) is { } keys ? new CodeCompletion.OwnItems(keys.Start, keys.Items, keys.Tail)
-                : await GodotCompletionAsync(lsp, text, caret, cancel),
+                : await GodotCompletionAsync(lsp, text, caret, cancel) ?? await UnityCompletionAsync(lsp, text, caret, cancel),
             cancel => StartAspireCompletion(lsp, cancel));
         return true;
     }

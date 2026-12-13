@@ -248,6 +248,8 @@ public partial class MainWindow
         IdeErrors.Observe(XamlWrittenAsync(changes.Paths));
         session.GodotScenes.CameOrWent(changes.ComeOrGone, every: changes.Lost);
         session.GodotScenes.FilesChanged(changes.Paths);
+        session.UnityAssets.CameOrWent(changes.ComeOrGone, every: changes.Lost);
+        session.UnityAssets.FilesChanged(changes.Paths);
         session.MSBuild.FilesChanged(changes.Paths, changes.Structure);
         session.MSBuild.Restored(changes.Restored);
         session.Web?.FilesChanged(changes.Paths);

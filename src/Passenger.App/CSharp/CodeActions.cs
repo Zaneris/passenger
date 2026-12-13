@@ -527,7 +527,12 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         }
         RenameBox box = ShowRenameBox(document, text, word);
         box.RenamesFilesChanged += (_, on) => RenameSettings = RenameSettings with { RenameFiles = on };
+        box.KeepsStoredChanged += (_, on) => RenameSettings = RenameSettings with { KeepStoredValues = on };
         IdeErrors.Observe(OfferFileRenamesAsync(box, document, served, text, word.Start));
+        if (context.Languages.CSharp.InUnityProject(document))
+        {
+            IdeErrors.Observe(OfferKeepStoredAsync(box, document, served, text, word.Start));
+        }
         if (document.Language == Languages.Language.CSharp && !served.IsRazor && popups.Modal == box)
         {
             IdeErrors.Observe(OfferRenameSuggestionsAsync(box, document, served, text, word.Start));
@@ -556,6 +561,26 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         catch (LanguageServerFailed)
         {
             // Names may still not come while the box's name is already usable.
+        }
+    }
+
+    /// <summary>Keep the stored values under the old name, offered in Rename's box once the name is a Unity script's field the
+    /// project's assets store, while the box is open on the text it was opened on.</summary>
+    private async Task OfferKeepStoredAsync(RenameBox box, OpenDocument document, LspDocument served, TextSnapshot text, int offset)
+    {
+        CancellationToken open = popups.WhileOpen(box);
+        try
+        {
+            if (await context.Languages.CSharp.UnityStoresAsync(await served.SymbolAtAsync(offset)) && !open.IsCancellationRequested && popups.Modal == box
+                && document.Text.Snapshot == text)
+            {
+                box.OfferKeepStored(RenameSettings.KeepStoredValues);
+                popups.Place(box, offset, above: true);
+            }
+        }
+        catch (LanguageServerFailed)
+        {
+            // The rename asks the same server, and says why it could not.
         }
     }
 
@@ -880,6 +905,8 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         {
             return RefactorOutcome.Refused(Refusals.NotApplied(Renaming, unscened));
         }
+        // Its uses in a Unity project's assets: a UnityEvent call's method, a stored field's key, or the field's old name kept.
+        IReadOnlyList<PlacedEdits> inAssets = symbol is not null ? await context.Languages.CSharp.UnityRenameAsync(symbol, own, RenameSettings.KeepStoredValues) : [];
         // What the MVVM Toolkit makes of a field or method, which no rename of its own name reaches: its property or command, its change methods.
         ToolkitFound toolkit = symbol is not null ? await context.Now(document).ToolkitRenamesAsync(at.Offset, own) : ToolkitFound.None;
         if (toolkit.Problem is { } unmade)
@@ -909,6 +936,10 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         {
             edit = TypeRename.With(edit, inScenes);
         }
+        if (inAssets.Count > 0)
+        {
+            edit = TypeRename.With(edit, inAssets);
+        }
         if (toolkit.Uses.Count > 0)
         {
             edit = TypeRename.With(edit, [.. toolkit.Uses.GroupBy(u => u.Path, PathNames.Comparer).Select(file => (file.Key, (IReadOnlyList<LspTextEdit>)[.. file.Select(u =>
@@ -924,7 +955,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         List<(string From, string To)> moves = [.. along.Moves];
         IReadOnlyList<RefactoredFile> edited = await WorkspaceEdits.FilesAsync(context.Editors, edit, asked);
         // A scene's places were read from the project's index, which a save the folder's watcher has yet to tell of leaves behind.
-        if (await context.Languages.CSharp.GodotOutOfDateAsync([.. inScenes, .. scripted], asked, patience) is { } overtaken)
+        if (await context.Languages.CSharp.GodotOutOfDateAsync([.. inScenes, .. scripted, .. inAssets], asked, patience) is { } overtaken)
         {
             return RefactorOutcome.Refused(Refusals.NotApplied(Renaming, overtaken));
         }

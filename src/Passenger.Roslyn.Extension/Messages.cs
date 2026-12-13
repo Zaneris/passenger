@@ -102,6 +102,7 @@ public static class Handlers
     public const string ValueFlow = "Passenger.Roslyn.Extension.ValueFlow";
     public const string Inspections = "Passenger.Roslyn.Extension.Inspections";
     public const string RunInspection = "Passenger.Roslyn.Extension.RunInspection";
+    public const string UnityNames = "Passenger.Roslyn.Extension.UnityNames";
 
     public static readonly IReadOnlyList<string> All =
     [
@@ -112,7 +113,7 @@ public static class Handlers
         MauiExpressionCompletion, MauiExpressionSymbol, MauiXamlChecks, MauiExpressionUses, MauiExpressionHover, XamlCodeCompletion, XamlCodeSymbol, XamlCodeChecks, XamlCodeHover, XamlCodeUses,
         XamlCodeRename, XamlCodeSignatures,
         CompletionCall, RenameSuggestions, StepBindings, EditorConfigKeys, EditorConfigValues, Signposts, CodeClones, ExtractClones, Dependencies, DependencyAt, ClassDiagram, LayerChecks,
-        TestDoublesOffered, CreateFake, FillArguments, ExpressionType, SymbolReference, TypeFits, InspectAt, ValueFlow, Inspections, RunInspection,
+        TestDoublesOffered, CreateFake, FillArguments, ExpressionType, SymbolReference, TypeFits, InspectAt, ValueFlow, Inspections, RunInspection, UnityNames,
     ];
 }
 
@@ -1100,6 +1101,32 @@ public sealed record GodotKindRead(
     [property: JsonPropertyName("node")] string? Node,
     [property: JsonPropertyName("export")] string? Export,
     [property: JsonPropertyName("member")] string? Member);
+
+/// <summary>The strings a C# file of a Unity project names its project's names by (<see cref="Handlers.UnityNames"/>), by its path.</summary>
+public sealed record UnityNamesAsked([property: JsonPropertyName("path")] string Path);
+
+/// <summary>What a Unity project defines outside its code that a script's string may name: a tag or layer (TagManager.asset),
+/// a scene (EditorBuildSettings.asset), an Input Manager axis or button (InputManager.asset), or an Input System action (an
+/// .inputactions asset).</summary>
+public enum UnityNameKind
+{
+    Tag,
+    Layer,
+    Scene,
+    Input,
+    Action,
+}
+
+/// <summary>A string naming one of a Unity project's names: its kind, its value, where its characters are and whether they
+/// are its value as written (no escape, not verbatim), so a fix or completion may write over them.</summary>
+public sealed record UnityNameRead(
+    [property: JsonPropertyName("kind")] UnityNameKind Kind,
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("at")] Place At,
+    [property: JsonPropertyName("end")] Place End,
+    [property: JsonPropertyName("exact")] bool Exact);
+
+public sealed record UnityNamesFound([property: JsonPropertyName("names")] IReadOnlyList<UnityNameRead> Names);
 
 public sealed record GodotKindAdded([property: JsonPropertyName("kind")] GodotStringKind Kind, [property: JsonPropertyName("name")] string Name);
 

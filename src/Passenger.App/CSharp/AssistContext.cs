@@ -48,6 +48,13 @@ internal sealed class AssistContext(EditorArea editors, Func<CSharpService?> ser
     /// <summary>The project of a game engine keeping companions beside its files that a path is of; null for none.</summary>
     public Func<string, Passenger.Workspace.CompanionProject?> CompanionsOf { get; set; } = _ => null;
 
+    /// <summary>The text-serialized assets of the window's Unity project.</summary>
+    public Func<Unity.UnityAssetIndex?>? UnityAssets { get; set; }
+
+    /// <summary>The assets of the Unity project a file lies in among its own folders and that project's folder; null for a file of none.</summary>
+    public (Unity.UnityAssetIndex Index, string Folder)? UnityOf(string path) =>
+        UnityAssets?.Invoke() is { } index && CompanionsOf(path) is { Engine: Passenger.Workspace.GameEngine.Unity, Folder: var folder } ? (index, folder) : null;
+
     /// <summary>The scenes of the Godot project a file is of and that project's folder; null for a file of none.</summary>
     public (Godot.GodotSceneIndex Index, string Folder)? GodotOf(string path) =>
         GodotScenes?.Invoke() is { } index && index.GameOf(path) is { } folder ? (index, folder) : null;

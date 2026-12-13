@@ -1,0 +1,354 @@
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.VisualTree;
+using Passenger.App;
+using Passenger.App.CSharp;
+using Passenger.App.ToolWindows;
+using Passenger.Core;
+using Passenger.Editor;
+using Passenger.Workspace;
+
+namespace Passenger.Tests;
+
+/// <summary>A Unity project's scenes and prefabs read as Unity reads them, written here as Unity 7 wrote them (no Unity
+/// needed), its engine stood in for by the few classes its scripts name: Find Usages of a script lists each object running
+/// it by its .meta's guid, Go to Declaration from a scene's reference opens the script, a stored field's rename keeps its
+/// values under the old name with [FormerlySerializedAs] or, asked, writes the scene and prefab anew, a method a UnityEvent
+/// calls renamed follows into its calls, each one step of Undo, and Structure shows a scene's GameObjects and components.</summary>
+public sealed class UnityAssetTests(UnityAssetTests.Project project) : IClassFixture<UnityAssetTests.Project>
+{
+    private const string MoverGuid = "17d3ec1c2fd9541fba4eb0331ef754dd";
+    private const string EnemyGuid = "d06d275d75aec4cb0a761ffdd6cd7f49";
+
+    private const string Mover = """
+        using UnityEngine;
+        using UnityEngine.Events;
+
+        public class Mover : MonoBehaviour
+        {
+            public int speed = 3;
+
+            public UnityEvent onLanded;
+
+            public void Jump()
+            {
+            }
+        }
+
+        """;
+
+    /// <summary>The few classes of Unity's the scripts name, so the project compiles without Unity.</summary>
+    private const string Engine = """
+        namespace UnityEngine
+        {
+            public class Component
+            {
+                public bool CompareTag(string tag) => false;
+            }
+
+            public class MonoBehaviour : Component
+            {
+            }
+        }
+
+        namespace UnityEngine.Events
+        {
+            public class UnityEvent
+            {
+            }
+        }
+
+        namespace UnityEngine.Serialization
+        {
+            [System.AttributeUsage(System.AttributeTargets.Field, AllowMultiple = true)]
+            public sealed class FormerlySerializedAsAttribute(string oldName) : System.Attribute
+            {
+                public string OldName { get; } = oldName;
+            }
+        }
+
+        """;
+
+    /// <summary>A script naming a tag its project lacks.</summary>
+    private const string Spotter = """
+        using UnityEngine;
+
+        public class Spotter : MonoBehaviour
+        {
+            public bool Sees() => CompareTag("Enemyy");
+        }
+
+        """;
+
+    private const string Head = "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n";
+
+    private const string Scene = Head + """
+        --- !u!1 &22739350
+        GameObject:
+          m_Component:
+          - component: {fileID: 22739351}
+          m_Name: Eye
+          m_TagString: Untagged
+        --- !u!4 &22739351
+        Transform:
+          m_GameObject: {fileID: 22739350}
+          m_Children: []
+          m_Father: {fileID: 655319631}
+        --- !u!1 &655319629
+        GameObject:
+          m_Component:
+          - component: {fileID: 655319631}
+          - component: {fileID: 655319630}
+          m_Name: Player
+          m_TagString: Untagged
+        --- !u!114 &655319630
+        MonoBehaviour:
+          m_GameObject: {fileID: 655319629}
+          m_Enabled: 1
+          m_Script: {fileID: 11500000, guid: 17d3ec1c2fd9541fba4eb0331ef754dd, type: 3}
+          m_Name:
+          m_EditorClassIdentifier: Assembly-CSharp::Mover
+          speed: 3
+          onLanded:
+            m_PersistentCalls:
+              m_Calls:
+              - m_Target: {fileID: 655319630}
+                m_TargetAssemblyTypeName: Mover, Assembly-CSharp
+                m_MethodName: Jump
+                m_Mode: 0
+        --- !u!4 &655319631
+        Transform:
+          m_GameObject: {fileID: 655319629}
+          m_Children:
+          - {fileID: 22739351}
+          m_Father: {fileID: 0}
+        --- !u!1001 &1060317208
+        PrefabInstance:
+          m_Modification:
+            m_TransformParent: {fileID: 0}
+            m_Modifications:
+            - target: {fileID: 2847316308664064229, guid: d06d275d75aec4cb0a761ffdd6cd7f49, type: 3}
+              propertyPath: speed
+              value: 7
+              objectReference: {fileID: 0}
+          m_SourcePrefab: {fileID: 100100000, guid: d06d275d75aec4cb0a761ffdd6cd7f49, type: 3}
+        --- !u!1660057539 &9223372036854775807
+        SceneRoots:
+          m_Roots:
+          - {fileID: 655319631}
+          - {fileID: 1060317208}
+
+        """;
+
+    private const string Prefab = Head + """
+        --- !u!1 &4496289987747284826
+        GameObject:
+          m_Component:
+          - component: {fileID: 1345916479221313670}
+          - component: {fileID: 2847316308664064229}
+          m_Name: Enemy
+          m_TagString: Untagged
+        --- !u!4 &1345916479221313670
+        Transform:
+          m_GameObject: {fileID: 4496289987747284826}
+          m_Children: []
+          m_Father: {fileID: 0}
+        --- !u!114 &2847316308664064229
+        MonoBehaviour:
+          m_GameObject: {fileID: 4496289987747284826}
+          m_Script: {fileID: 11500000, guid: 17d3ec1c2fd9541fba4eb0331ef754dd, type: 3}
+          m_Name:
+          m_EditorClassIdentifier: Assembly-CSharp::Mover
+          speed: 5
+
+        """;
+
+    public sealed class Project : SharedProject
+    {
+        public Project() : base("unity-assets-")
+        {
+            TestFolders.Write(Folder, UnityProject.VersionFile, $"m_EditorVersion: {SupportedVersions.Unity.Tested}\n");
+            TestFolders.Write(Folder, "Assembly-CSharp.csproj", $"""
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup>
+                    <TargetFramework>{TestProjects.Framework}</TargetFramework>
+                    <EnableDefaultItems>false</EnableDefaultItems>
+                  </PropertyGroup>
+                  <ItemGroup>
+                    <Compile Include="Assets/**/*.cs" />
+                  </ItemGroup>
+                </Project>
+                """);
+            TestFolders.Write(Folder, "Assets/Scripts/Mover.cs", Mover);
+            TestFolders.Write(Folder, "Assets/Scripts/Mover.cs.meta", $"fileFormatVersion: 2\nguid: {MoverGuid}");
+            TestFolders.Write(Folder, "Assets/Engine/Engine.cs", Engine);
+            TestFolders.Write(Folder, "Assets/Scripts/Spotter.cs", Spotter);
+            TestFolders.Write(Folder, UnityProjectNames.TagManager, Head + "--- !u!78 &1\nTagManager:\n  serializedVersion: 3\n  tags:\n  - Enemy\n  layers:\n  - Default\n  - \n");
+            TestFolders.Write(Folder, "Assets/Scenes/Main.unity", Scene);
+            TestFolders.Write(Folder, "Assets/Scenes/Main.unity.meta", "fileFormatVersion: 2\nguid: 12625db4b32ea420ca800c3cb197e3da\nDefaultImporter:\n  externalObjects: {}\n");
+            TestFolders.Write(Folder, "Assets/Prefabs/Enemy.prefab", Prefab);
+            TestFolders.Write(Folder, "Assets/Prefabs/Enemy.prefab.meta", $"fileFormatVersion: 2\nguid: {EnemyGuid}\nPrefabImporter:\n  externalObjects: {{}}\n");
+        }
+    }
+
+    private string ScenePath => project.PathOf("Assets/Scenes/Main.unity");
+
+    private string PrefabPath => project.PathOf("Assets/Prefabs/Enemy.prefab");
+
+    private string MoverPath => project.PathOf("Assets/Scripts/Mover.cs");
+
+    [AvaloniaFact]
+    public void A_Unity_projects_scenes_and_prefabs_are_read_as_Unity_reads_them()
+    {
+        MainWindow window = project.Open(MoverPath);
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+        try
+        {
+            Flow.Step("Find Usages of a script lists each object running it by its metas guid", () => Find_Usages_of_a_script_lists_each_object_running_it_by_its_metas_guid(window));
+            Flow.Step("Go to Declaration from a scenes script reference opens the script at its class", () => Go_to_Declaration_from_a_scenes_script_reference_opens_the_script_at_its_class(window));
+            Flow.Step("Structure shows a scenes GameObjects with their components and a prefab instance", () => Structure_shows_a_scenes_GameObjects_with_their_components_and_a_prefab_instance(window));
+            Flow.Step("A stored fields rename keeps its values under the old name by default", () => A_stored_fields_rename_keeps_its_values_under_the_old_name_by_default(window));
+            Flow.Step("A stored fields rename asked to writes the scene and prefab anew in one step of Undo", () => A_stored_fields_rename_asked_to_writes_the_scene_and_prefab_anew_in_one_step_of_Undo(window));
+            Flow.Step("A method a UnityEvent calls renamed follows into the call", () => A_method_a_UnityEvent_calls_renamed_follows_into_the_call(window));
+            Flow.Step("A tag the project lacks is marked and the projects tags are offered", () => A_tag_the_project_lacks_is_marked_and_the_projects_tags_are_offered(window));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>The line (from zero) of a text where a piece of it stands.</summary>
+    private static int LineOf(string text, string piece) => text[..text.IndexOf(piece, StringComparison.Ordinal)].Count(c => c == '\n');
+
+    private static string Listed(MainWindow window) => string.Join("; ", window.Find.Rows.Select(r => r.Usage).OfType<Usage>().Select(u => $"{Path.GetFileName(u.Path)}:{u.Line + 1}"));
+
+    private void Find_Usages_of_a_script_lists_each_object_running_it_by_its_metas_guid(MainWindow window)
+    {
+        window.OpenFile(MoverPath);
+        Ui.PlaceAfter(window.EditorArea.CodeEditor, "class Mo");
+        Ui.Run(window, AppActions.FindUsages);
+        Ui.WaitFor(() => window.Find.Rows.Select(r => r.Usage).OfType<Usage>().Count(u => u.Path.EndsWith(".unity", StringComparison.Ordinal) || u.Path.EndsWith(".prefab", StringComparison.Ordinal)) == 2,
+            () => $"Find Usages of Mover to list the scene's and the prefab's objects running it, by its .meta's guid ({window.Status}): {Listed(window)}");
+        Usage[] inAssets = [.. window.Find.Rows.Select(r => r.Usage).OfType<Usage>().Where(u => !u.Path.EndsWith(".cs", StringComparison.Ordinal)).OrderBy(u => u.Path, StringComparer.Ordinal)];
+        Assert.True(inAssets is [{ } prefab, { } scene] && PathNames.Same(prefab.Path, PrefabPath) && PathNames.Same(scene.Path, ScenePath)
+            && prefab.Line == LineOf(Prefab, "m_Script") && scene.Line == LineOf(Scene, "m_Script"),
+            $"Find Usages of Mover listed its uses in the assets at other places than their m_Script lines: {Listed(window)}");
+    }
+
+    private void Go_to_Declaration_from_a_scenes_script_reference_opens_the_script_at_its_class(MainWindow window)
+    {
+        window.OpenFile(ScenePath);
+        Ui.Settle();
+        Ui.PlaceAfter(window.EditorArea.CodeEditor, "guid: 17d3ec");
+        Ui.Run(window, AppActions.GoToDeclaration);
+        Ui.WaitFor(() => window.EditorArea.Active?.Path is { } open && PathNames.Same(open, MoverPath),
+            () => $"Go to Declaration from the scene's m_Script to open Mover.cs ({window.Status}), at {window.EditorArea.Active?.Name}");
+        Assert.True(window.EditorArea.CodeEditor.Selections.Primary.Caret is var caret && window.EditorArea.CodeEditor.Document.Snapshot.GetPosition(caret).Line == 3,
+            $"Go to Declaration from the scene's reference opened Mover.cs away from its class: {window.EditorArea.CodeEditor.Document.Snapshot.GetPosition(window.EditorArea.CodeEditor.Selections.Primary.Caret)}");
+    }
+
+    private void Structure_shows_a_scenes_GameObjects_with_their_components_and_a_prefab_instance(MainWindow window)
+    {
+        window.OpenFile(ScenePath);
+        Ui.Run(window, AppActions.ShowStructure, settle: false);
+        StructureView structure = window.StructureView;
+        (string, int)[] expected = [("Player", 0), ("Mover", 1), ("Eye", 1), ("Enemy", 0)];
+        Ui.WaitFor(() => structure.Rows.Select(r => (r.Name, r.Depth)).SequenceEqual(expected),
+            () => $"Structure to show the scene's Hierarchy: {string.Join(", ", structure.Rows.Select(r => $"{new string(' ', r.Depth)}{r.Name}{r.Detail?.English}"))} ({structure.Said})");
+        Assert.True(structure.Rows[1].Detail?.English == ": MonoBehaviour" && structure.Rows[3].Detail?.English == Passenger.App.Unity.UnityWording.PrefabInstance.English,
+            $"Structure did not say what the script's component and the prefab's instance are: {string.Join(", ", structure.Rows.Select(r => r.Detail?.English))}");
+    }
+
+    /// <summary>Rename's box on a field the assets store: its option, checked by default (Unity's own way of renaming one), and the box's.</summary>
+    private static CheckBox Renaming(MainWindow window, string field)
+    {
+        Ui.PlaceAfter(window.EditorArea.CodeEditor, field);
+        window.EditorArea.CodeEditor.Focus();
+        Ui.Run(window, AppActions.Rename, settle: false);
+        Ui.PumpUntil(() => window.Assist.Renaming is not null, "Rename's box");
+        string offered = AssistWords.KeepStoredValues.Shown;
+        Ui.PumpUntil(() => window.GetVisualDescendants().OfType<CheckBox>().Any(c => c.IsEffectivelyVisible && (string?)c.Content == offered), "Rename's box to offer keeping the stored values");
+        return window.GetVisualDescendants().OfType<CheckBox>().First(c => c.IsEffectivelyVisible && (string?)c.Content == offered);
+    }
+
+    private void A_stored_fields_rename_keeps_its_values_under_the_old_name_by_default(MainWindow window)
+    {
+        window.OpenFile(MoverPath);
+        CheckBox option = Renaming(window, "int spe");
+        Assert.True(option.IsChecked == true, "Keeping a stored field's values under its old name is not the default, as Unity's documentation renames one");
+        window.KeyTextInput("pace");
+        Ui.Press(window, "ENTER");
+        Ui.Settle();
+        string code = window.EditorArea.Active?.Text.Snapshot.ToString() ?? string.Empty;
+        Assert.True(code.Contains("using UnityEngine.Serialization;\n", StringComparison.Ordinal) && code.Contains("    [FormerlySerializedAs(\"speed\")]\n    public int pace = 3;", StringComparison.Ordinal),
+            $"The field renamed did not keep its stored values under its old name: {code}");
+        Assert.True(File.ReadAllText(ScenePath) == Scene && File.ReadAllText(PrefabPath) == Prefab, "The scene or prefab was written though their values were kept under the old name");
+        window.EditorArea.CodeEditor.Focus();
+        Ui.Run(window, EditorActions.Undo);
+        Ui.Settle();
+        Assert.True(window.EditorArea.Active?.Text.Snapshot.ToString() == Mover, $"Undo did not take the rename back whole: {window.EditorArea.Active?.Text.Snapshot}");
+    }
+
+    private void A_stored_fields_rename_asked_to_writes_the_scene_and_prefab_anew_in_one_step_of_Undo(MainWindow window)
+    {
+        window.OpenFile(MoverPath);
+        CheckBox option = Renaming(window, "int spe");
+        Ui.Click(option);
+        window.KeyTextInput("pace");
+        Ui.Press(window, "ENTER");
+        Ui.Settle();
+        Ui.Run(window, AppActions.SaveAll);
+        Ui.Settle();
+        Assert.True(File.ReadAllText(ScenePath) == Scene.Replace("speed:", "pace:", StringComparison.Ordinal).Replace("propertyPath: speed", "propertyPath: pace", StringComparison.Ordinal)
+            && File.ReadAllText(PrefabPath) == Prefab.Replace("speed:", "pace:", StringComparison.Ordinal),
+            $"The scene and prefab were not written anew under the field's new name:\n{File.ReadAllText(ScenePath)}\n{File.ReadAllText(PrefabPath)}");
+        Assert.DoesNotContain("FormerlySerializedAs", window.EditorArea.Active?.Text.Snapshot.ToString() ?? string.Empty, StringComparison.Ordinal);
+        window.OpenFile(MoverPath);
+        Ui.Run(window, AppActions.FocusExplorer);
+        Ui.Run(window, EditorActions.Undo);
+        Ui.Settle();
+        Ui.Run(window, AppActions.SaveAll);
+        Ui.Settle();
+        Assert.True(File.ReadAllText(ScenePath) == Scene && File.ReadAllText(PrefabPath) == Prefab && window.EditorArea.Active?.Text.Snapshot.ToString() == Mover,
+            "Undo did not take the rename back in the code, the scene and the prefab at once");
+        window.Assist.RenameSettings = window.Assist.RenameSettings with { KeepStoredValues = true };
+    }
+
+    private void A_method_a_UnityEvent_calls_renamed_follows_into_the_call(MainWindow window)
+    {
+        window.OpenFile(MoverPath);
+        Ui.PlaceAfter(window.EditorArea.CodeEditor, "void Ju");
+        window.EditorArea.CodeEditor.Focus();
+        Ui.Run(window, AppActions.Rename, settle: false);
+        Ui.PumpUntil(() => window.Assist.Renaming is not null, "Rename's box");
+        window.KeyTextInput("Leap");
+        Ui.Press(window, "ENTER");
+        Ui.Settle();
+        Ui.Run(window, AppActions.SaveAll);
+        Ui.Settle();
+        Assert.True(File.ReadAllText(ScenePath) == Scene.Replace("m_MethodName: Jump", "m_MethodName: Leap", StringComparison.Ordinal),
+            $"The UnityEvent's call did not follow its method's rename: {File.ReadAllText(ScenePath)}");
+        Ui.Run(window, AppActions.FocusExplorer);
+        Ui.Run(window, EditorActions.Undo);
+        Ui.Settle();
+        Ui.Run(window, AppActions.SaveAll);
+        Ui.Settle();
+        Assert.True(File.ReadAllText(ScenePath) == Scene, "Undo did not take the call's rename back with the method's");
+    }
+
+    private void A_tag_the_project_lacks_is_marked_and_the_projects_tags_are_offered(MainWindow window)
+    {
+        window.OpenFile(project.PathOf("Assets/Scripts/Spotter.cs"));
+        string lacking = Passenger.App.Unity.UnityWording.NoTag(Words.Verbatim("Enemyy")).Shown;
+        Ui.WaitFor(() => window.EditorArea.Active!.Markers.Any(m => m.Kind == Passenger.Editor.MarkerKind.Warning && m.Message == lacking
+                && window.EditorArea.Active.Text.Snapshot.GetText(m.Range.Start, m.Range.Length) == "Enemyy"),
+            () => $"the tag TagManager.asset lacks to be marked: {string.Join("; ", window.EditorArea.Active!.Markers.Select(m => m.Message))}", TimeSpan.FromMinutes(1));
+        Ui.PlaceAfter(window.EditorArea.CodeEditor, "CompareTag(\"");
+        Ui.Run(window, AppActions.Complete);
+        Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("Enemy") && window.Assist.CompletionLabels.Contains("Untagged"),
+            () => $"the project's tags and Unity's own to be offered in CompareTag's string: {string.Join(", ", window.Assist.CompletionLabels)}");
+        Ui.Press(window, "ESCAPE");
+    }
+}

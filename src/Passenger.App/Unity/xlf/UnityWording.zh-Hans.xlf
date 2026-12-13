@@ -257,6 +257,36 @@
         <target state="translated" state-qualifier="leveraged-mt">选择元素：{game} 在该处没有绘制任何 GameObject</target>
         <note>The Live Visual Tree window: a click in a Unity Editor's Game view picked nothing; {game} its run configuration's name.</note>
       </trans-unit>
+      <trans-unit id="PrefabInstance">
+        <source>prefab instance</source>
+        <target state="translated" state-qualifier="leveraged-mt">预制件实例</target>
+        <note>A Unity scene's or prefab's outline (Structure): what a row is, an instance of the prefab the row is named after.</note>
+      </trans-unit>
+      <trans-unit id="NoTag">
+        <source>No tag {name} is defined in the project's Tags and Layers</source>
+        <target state="translated" state-qualifier="leveraged-mt">项目的标签和图层中未定义标签 {name}</target>
+        <note>A warning on a Unity script's string given to CompareTag or set as a tag: {name} is no tag Unity's Tags and Layers settings (ProjectSettings/TagManager.asset) define, nor one of Unity's own.</note>
+      </trans-unit>
+      <trans-unit id="NoLayer">
+        <source>No layer {name} is defined in the project's Tags and Layers</source>
+        <target state="translated" state-qualifier="leveraged-mt">项目的标签和图层中未定义图层 {name}</target>
+        <note>A warning on a Unity script's string given to LayerMask.NameToLayer or GetMask: {name} is no layer the project's Tags and Layers settings name.</note>
+      </trans-unit>
+      <trans-unit id="NoScene">
+        <source>No scene {name} is in the build's scene list</source>
+        <target state="translated" state-qualifier="leveraged-mt">生成的场景列表中没有场景 {name}</target>
+        <note>A warning on a Unity script's string given to SceneManager.LoadScene: {name} is no scene of the build's scene list (ProjectSettings/EditorBuildSettings.asset), so Unity cannot load it.</note>
+      </trans-unit>
+      <trans-unit id="NoInput">
+        <source>No axis or button {name} is defined in the Input Manager</source>
+        <target state="translated" state-qualifier="leveraged-mt">Input Manager 中未定义轴或按钮 {name}</target>
+        <note>A warning on a Unity script's string given to Input.GetButton or GetAxis: {name} is no axis of the Input Manager's settings (ProjectSettings/InputManager.asset).</note>
+      </trans-unit>
+      <trans-unit id="NoAction">
+        <source>No action {name} is defined in the project's input actions</source>
+        <target state="translated" state-qualifier="leveraged-mt">项目的输入操作中未定义操作 {name}</target>
+        <note>A warning on a Unity script's string given to FindAction: {name} is no action of the Input System's actions assets (.inputactions) of the project.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

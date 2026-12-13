@@ -257,6 +257,36 @@
         <target state="translated" state-qualifier="leveraged-mt">Seleziona elemento: {game} non disegna alcun GameObject lì</target>
         <note>The Live Visual Tree window: a click in a Unity Editor's Game view picked nothing; {game} its run configuration's name.</note>
       </trans-unit>
+      <trans-unit id="PrefabInstance">
+        <source>prefab instance</source>
+        <target state="translated" state-qualifier="leveraged-mt">istanza di prefab</target>
+        <note>A Unity scene's or prefab's outline (Structure): what a row is, an instance of the prefab the row is named after.</note>
+      </trans-unit>
+      <trans-unit id="NoTag">
+        <source>No tag {name} is defined in the project's Tags and Layers</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nessun tag {name} è definito in Tag e livelli del progetto</target>
+        <note>A warning on a Unity script's string given to CompareTag or set as a tag: {name} is no tag Unity's Tags and Layers settings (ProjectSettings/TagManager.asset) define, nor one of Unity's own.</note>
+      </trans-unit>
+      <trans-unit id="NoLayer">
+        <source>No layer {name} is defined in the project's Tags and Layers</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nessun livello {name} è definito in Tag e livelli del progetto</target>
+        <note>A warning on a Unity script's string given to LayerMask.NameToLayer or GetMask: {name} is no layer the project's Tags and Layers settings name.</note>
+      </trans-unit>
+      <trans-unit id="NoScene">
+        <source>No scene {name} is in the build's scene list</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nessuna scena {name} è nell’elenco delle scene della build</target>
+        <note>A warning on a Unity script's string given to SceneManager.LoadScene: {name} is no scene of the build's scene list (ProjectSettings/EditorBuildSettings.asset), so Unity cannot load it.</note>
+      </trans-unit>
+      <trans-unit id="NoInput">
+        <source>No axis or button {name} is defined in the Input Manager</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nessun asse o pulsante {name} è definito nell’Input Manager</target>
+        <note>A warning on a Unity script's string given to Input.GetButton or GetAxis: {name} is no axis of the Input Manager's settings (ProjectSettings/InputManager.asset).</note>
+      </trans-unit>
+      <trans-unit id="NoAction">
+        <source>No action {name} is defined in the project's input actions</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nessuna azione {name} è definita nelle azioni di input del progetto</target>
+        <note>A warning on a Unity script's string given to FindAction: {name} is no action of the Input System's actions assets (.inputactions) of the project.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

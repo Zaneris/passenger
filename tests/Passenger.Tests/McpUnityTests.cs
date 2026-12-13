@@ -33,6 +33,49 @@ public sealed class McpUnityTests : McpRig
             t => t.A_Unity_projects_code_is_read_as_Unity_compiled_it_and_a_packages_type_declared_in_its_source());
         await Flow.StepApartAsync("a project unity compiles itself declares a packages type in its source", () => new McpUnityTests(),
             t => t.A_project_Unity_compiles_itself_declares_a_packages_type_in_its_source());
+        await Flow.StepApartAsync("an agents usages of a script list the objects a scene runs it on by its metas guid", () => new McpUnityTests(),
+            t => t.An_agents_usages_of_a_script_list_the_objects_a_scene_runs_it_on_by_its_metas_guid());
+    }
+
+    /// <summary>A Unity project of one script and a scene running it, as Unity 7 writes them (no Unity needed): an agent's
+    /// usages of the script's class list the scene's object running it, where its m_Script names the script's .meta's guid,
+    /// and of its field the key the scene stores it under.</summary>
+    internal async Task An_agents_usages_of_a_script_list_the_objects_a_scene_runs_it_on_by_its_metas_guid()
+    {
+        string project = PathNames.Canonical(TestFolders.Create("unity-mcp-uses-"));
+        try
+        {
+            TestFolders.Write(project, UnityProject.VersionFile, $"m_EditorVersion: {SupportedVersions.Unity.Tested}\n");
+            TestFolders.Write(project, "Assembly-CSharp.csproj", $"""
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup>
+                    <TargetFramework>{TestProjects.Framework}</TargetFramework>
+                    <EnableDefaultItems>false</EnableDefaultItems>
+                  </PropertyGroup>
+                  <ItemGroup>
+                    <Compile Include="Assets/**/*.cs" />
+                  </ItemGroup>
+                </Project>
+                """);
+            TestFolders.Write(project, "Assets/Mover.cs", "public class Mover\n{\n    public int speed;\n}\n");
+            TestFolders.Write(project, "Assets/Mover.cs.meta", "fileFormatVersion: 2\nguid: 17d3ec1c2fd9541fba4eb0331ef754dd");
+            TestFolders.Write(project, "Assets/Main.unity", "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!1 &655319629\nGameObject:\n  m_Component:\n  - component: {fileID: 655319630}\n  m_Name: Player\n"
+                + "--- !u!114 &655319630\nMonoBehaviour:\n  m_GameObject: {fileID: 655319629}\n  m_Script: {fileID: 11500000, guid: 17d3ec1c2fd9541fba4eb0331ef754dd, type: 3}\n"
+                + "  m_Name: \n  m_EditorClassIdentifier: Assembly-CSharp::Mover\n  speed: 3\n");
+            await Restore.RunAsync(project);
+            await using McpClient client = await Start(["--mcp", project], environment: new() { [StateStore.Variable] = FreshState() });
+            foreach ((string symbol, string place) in ((string, string)[])[("Mover", "11:38"), ("Mover.speed", "14:3")])
+            {
+                JsonElement used = await Call(client, McpTools.Usages, new() { ["symbol"] = symbol });
+                string[] places = [.. JsonMembers.Items(used, "files").SelectMany(file => JsonMembers.Texts(file, "places").Select(p => $"{JsonMembers.Text(file, "path")} {p.Split(' ')[0]}"))];
+                Assert.True(places.Contains($"{Path.Combine(UnityProject.Assets, "Main.unity")} {place}", StringComparer.Ordinal),
+                    $"An agent's usages of {symbol} did not list where the scene stores it, by the script's .meta's guid: {used}");
+            }
+        }
+        finally
+        {
+            TestFolders.Delete(project);
+        }
     }
 
     /// <summary>The folder Unity fetches the stand-in package into, under a project's Library/PackageCache.</summary>

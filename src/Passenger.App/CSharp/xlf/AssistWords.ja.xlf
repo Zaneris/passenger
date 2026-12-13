@@ -2844,6 +2844,11 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
         <target state="translated" state-qualifier="leveraged-mt">名前の候補</target>
         <note>The heading of the names Rename's box suggests.</note>
       </trans-unit>
+      <trans-unit id="KeepStoredValues">
+        <source>Keep the values scenes and prefabs store under the old name ([FormerlySerializedAs])</source>
+        <target state="translated" state-qualifier="leveraged-mt">シーンとプレハブが古い名前で保存している値を保持する ([FormerlySerializedAs])</target>
+        <note>The check box under Rename's box for a Unity script's field that the project's scenes, prefabs or assets store: checked, the field gets [FormerlySerializedAs("old")] (code, kept as written); cleared, the assets are written anew under the new name.</note>
+      </trans-unit>
       <trans-unit id="AlsoRenameFiles">
         <source>Also rename files to reflect this change</source>
         <target state="translated" state-qualifier="leveraged-mt">この変更を反映するようにファイルの名前も変更する</target>

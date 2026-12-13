@@ -193,6 +193,7 @@ public sealed class ProjectSession : IAsyncDisposable
         Frameworks.Changed += (_, project) => FollowFramework(project);
         BuildChoices.Changed += (_, _) => FollowBuildChoice();
         GodotScenes = new Godot.GodotSceneIndex { Texts = setup.Editors.Texts, Files = () => (Index.Root, Index.Files), FilesWhole = () => Index.IsWhole, GameOf = GodotOf };
+        UnityAssets = new Unity.UnityAssetIndex { Texts = setup.Editors.Texts };
         // Where a GoDotTest game's tests start: read from its scenes and the C# their nodes run.
         Tests.GoDotStartOf = project => UiThread.InvokeAsync(async () => Godot.GodotScripts.ProjectOf(project) is { } folder
             ? await GoDotStartAsync(await GodotScenes.ScenesAsync(folder), await GoDotChosenAsync(project),
@@ -211,6 +212,7 @@ public sealed class ProjectSession : IAsyncDisposable
             Web?.StylesheetsChanged();
         };
         GodotScenes.Changed += (_, _) => CSharp?.GodotScenesChanged();
+        UnityAssets.SettingsChanged += (_, _) => CSharp?.UnitySettingsChanged();
         GodotApis = new Godot.GodotEngineApis(() => setup.Settings().GodotExecutable, () => setup.GodotEnvironment);
         GodotShaderChecker = new Godot.GodotShaderChecker(GodotApis);
         GodotShaders = new Godot.GodotShaderMarks(GodotScenes, GodotOf, GodotShaderChecker);
@@ -1707,6 +1709,9 @@ public sealed class ProjectSession : IAsyncDisposable
     /// <summary>The scenes and resources of the folder's Godot projects, read once each is asked about and followed.</summary>
     public Godot.GodotSceneIndex GodotScenes { get; }
 
+    /// <summary>The text-serialized assets of the folder's Unity project, read as asked and followed through the folder's watcher.</summary>
+    public Unity.UnityAssetIndex UnityAssets { get; }
+
     /// <summary>The run settings file a GoDotTest game's project names (RunSettingsFilePath, as MSBuild evaluates it) and
     /// the test scene it names (<see cref="Testing.GoDotTests.SceneParameter"/>); nulls for none.</summary>
     private async Task<(string? Settings, string? Scene)> GoDotChosenAsync(string project)
@@ -1842,7 +1847,8 @@ public sealed class ProjectSession : IAsyncDisposable
 
     /// <summary>Where an open file's outline comes from, which File Structure, the Structure window and an agent's outline
     /// read: a Markdown file's headings, a XAML file's elements and a GDScript's members as Passenger reads them, else the C#
-    /// server's document, else its web language's, else a Godot project's scene as Passenger reads it; null while none has it.</summary>
+    /// server's document, else its web language's, else a Godot project's scene or a Unity project's asset as Passenger reads
+    /// it; null while none has it.</summary>
     public Passenger.App.Navigation.FileOutline? OutlineOf(OpenDocument document) =>
         document.Language == Languages.Language.Markdown ? new Editors.MarkdownOutline(document.Text)
         : document.Language == Languages.Language.Xaml ? new Xaml.XamlOutline(document.Text)
@@ -1850,6 +1856,8 @@ public sealed class ProjectSession : IAsyncDisposable
         : Godot.GodotScriptTypes.IsScript(document.Path) ? new Godot.GDScriptOutline(document.Text)
         : (CSharp?.For(document)?.Lsp ?? Web?.For(document)?.Lsp) is { } lsp ? Passenger.App.Navigation.FileOutline.Served(lsp)
         : Passenger.Workspace.GodotFileKinds.IsText(document.Path) && GodotOf(document.Path) is { } folder ? new Godot.GodotSceneOutline.Source(GodotScenes, folder)
+        : Passenger.Workspace.UnityAssetFile.IsAsset(document.Path) && CompanionsOf(document.Path) is { Engine: Passenger.Workspace.GameEngine.Unity } unity
+            ? new Unity.UnityAssetOutline.Source(UnityAssets, unity.Folder)
         : null;
 
     /// <summary>The folder of the project a .feature file belongs to, whose configuration says the language it is read in;
@@ -2463,6 +2471,7 @@ public sealed class ProjectSession : IAsyncDisposable
                 GodotOf = BuiltGodotOf,
                 GodotProjects = folder => WorkspaceModel.BuildingGodot(Projects, folder),
                 GodotScenes = GodotScenes,
+                UnityOf = path => CompanionsOf(path) is { Engine: Passenger.Workspace.GameEngine.Unity } unity ? (UnityAssets, unity.Folder) : null,
                 GodotIde = GodotIde,
                 GodotCodeRead = GodotMarks.Changed,
                 Stylesheets = Stylesheets,

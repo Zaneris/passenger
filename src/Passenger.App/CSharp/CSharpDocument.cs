@@ -457,6 +457,7 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
         IReadOnlyList<Diagnostic> configuration = await ConfigurationFindingsAsync([.. aspire, .. compose], cancel);
         IReadOnlyList<Diagnostic> localization = await LocalizationFindingsAsync(cancel);
         IReadOnlyList<Diagnostic> godot = await GodotFindingsAsync(cancel);
+        IReadOnlyList<Diagnostic> unity = await UnityFindingsAsync(cancel);
         IReadOnlyList<Diagnostic> classes = await StylesheetFindingsAsync(lsp, cancel);
         IReadOnlyList<Diagnostic> layers = await LayerFindingsAsync(lsp, cancel);
         IReadOnlyList<Diagnostic> steps = await StepFindingsAsync(lsp, cancel);
@@ -464,7 +465,7 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
         {
             return null;
         }
-        IReadOnlyList<Diagnostic> own = [.. found, .. aspire, .. compose, .. configuration, .. localization, .. godot, .. classes, .. layers, .. steps];
+        IReadOnlyList<Diagnostic> own = [.. found, .. aspire, .. compose, .. configuration, .. localization, .. godot, .. unity, .. classes, .. layers, .. steps];
         IReadOnlyList<Diagnostic> carried = lsp.PullsProjectWide ? diagnostics.Late : [];
         Show(diagnostics.Take([.. own, .. carried], DiagnosticMarks.Marker, carried.Count));
         ShowGodotMarks();
@@ -498,14 +499,14 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
 
     /// <summary>Passenger's own diagnostics of the file for the text as it stands, as its pull marks them: Aspire's, its reads
     /// of configuration keys nothing gives (<see cref="ConfigurationFindingsAsync"/>), of localized strings a language lacks
-    /// (<see cref="LocalizationFindingsAsync"/>), what its Godot scenes say of it (<see cref="GodotFindingsAsync"/>), its uses
-    /// breaking the folder's layer rules (<see cref="LayerFindingsAsync"/>) and its step definitions taking more or fewer
-    /// parameters than their steps give (<see cref="StepFindingsAsync"/>); an agent's <c>diagnostics</c> lists them.</summary>
+    /// (<see cref="LocalizationFindingsAsync"/>), what its Godot scenes say of it (<see cref="GodotFindingsAsync"/>), the names
+    /// its Unity project lacks (<see cref="UnityFindingsAsync"/>), its uses breaking the folder's layer rules (<see cref="LayerFindingsAsync"/>)
+    /// and its step definitions taking more or fewer parameters than their steps give (<see cref="StepFindingsAsync"/>).</summary>
     internal async Task<IReadOnlyList<Diagnostic>> PassengerFindingsAsync(LspDocument lsp, CancellationToken cancel)
     {
         IReadOnlyList<Diagnostic> aspire = await AspireFindingsAsync(lsp, cancel);
         return [.. aspire, .. await ConfigurationFindingsAsync(aspire, cancel), .. await LocalizationFindingsAsync(cancel), .. await GodotFindingsAsync(cancel),
-            .. await LayerFindingsAsync(lsp, cancel), .. await StepFindingsAsync(lsp, cancel)];
+            .. await UnityFindingsAsync(cancel), .. await LayerFindingsAsync(lsp, cancel), .. await StepFindingsAsync(lsp, cancel)];
     }
 
     /// <summary>The file's diagnostics pulled and shown now, Aspire's with them, as a typing pause's pull shows them: for an

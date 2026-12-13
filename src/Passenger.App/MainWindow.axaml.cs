@@ -267,6 +267,7 @@ public partial class MainWindow : IdeWindow
             GodotShaders = () => session.GodotShaders,
             GodotScriptTypes = () => session.GodotScriptTypes,
             CompanionsOf = path => session.CompanionsOf(path),
+            UnityAssets = () => session.UnityAssets,
             Stylesheets = () => session.Stylesheets,
             Projects = () => session.Workspace?.Projects ?? [],
         };

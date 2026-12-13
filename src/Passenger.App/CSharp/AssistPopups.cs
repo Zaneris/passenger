@@ -1200,6 +1200,7 @@ public sealed class RenameBox : Border, IHeardPopup, IGivesWayInHeight
     private readonly TextBox name;
     private readonly StackPanel body;
     private CheckBox? renameFiles;
+    private CheckBox? keepStored;
     private ListBox? suggestionList;
 
     public RenameBox(string current, Words? caption = null)
@@ -1268,6 +1269,22 @@ public sealed class RenameBox : Border, IHeardPopup, IGivesWayInHeight
 
     /// <summary>Also rename files to reflect this change, checked or cleared.</summary>
     public event EventHandler<bool>? RenamesFilesChanged;
+
+    /// <summary>Whether a Unity field's stored values are kept under its old name, once offered (<see cref="OfferKeepStored"/>).</summary>
+    public bool KeepsStored => keepStored?.IsChecked == true;
+
+    /// <summary>Keep the stored values under the old name, checked or cleared.</summary>
+    public event EventHandler<bool>? KeepsStoredChanged;
+
+    /// <summary>A Unity field's choice offered under the name, for a field the project's assets store: keep their values
+    /// under the old name (<c>[FormerlySerializedAs]</c>), or, cleared, write the assets anew under the new one.</summary>
+    public void OfferKeepStored(bool on)
+    {
+        keepStored = PopupFrame.Option(AssistWords.KeepStoredValues, on);
+        keepStored.IsCheckedChanged += (_, _) => KeepsStoredChanged?.Invoke(this, KeepsStored);
+        body.Children.Add(keepStored);
+        InvalidateMeasure();
+    }
 
     /// <summary>Names offered in place of the one renamed, best first: shown under the name, at most six at a time, those the
     /// name as typed matches as completion matches its names (<see cref="FuzzyMatch.Label"/>), best way first and the
