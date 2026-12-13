@@ -16,9 +16,9 @@ namespace Passenger.App.Vcs;
 /// open, as Rollback Lines does to the change at the caret (<see cref="RollBackAtCaretAsync"/>); F7 and Shift+F7 (F8
 /// and Shift+F8 too off the Mac) go to the next and previous one; F4 asks for its file at the caret's line (Jump to
 /// Source); Settings (its keys <see cref="AppActions.DiffSettings"/>'s) chooses how differences are highlighted, by
-/// words at first; Find searches the side with the caret (<see cref="ShowFind"/>). A side whose version has no such
-/// file (a file new since it, or gone) shows a pane saying so in place of its lines (<see cref="NoFile"/>). Made by
-/// <see cref="DiffPanes"/>.</summary>
+/// words at first, and whether the lines wrap (<see cref="SoftWrap"/>); Find searches the side with the caret
+/// (<see cref="ShowFind"/>). A side whose version has no such file (a file new since it, or gone) shows a pane saying
+/// so in place of its lines (<see cref="NoFile"/>). Made by <see cref="DiffPanes"/>.</summary>
 public sealed class DiffView : DockPanel, IOwnKeys
 {
     /// <summary>How long editing pauses before the differences are worked out again.</summary>

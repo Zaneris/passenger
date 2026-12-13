@@ -299,8 +299,8 @@ public sealed partial class CodeEditor
     private double BottomOf(int line) => (RowOf(line) + Rows.RowsOf(line)) * metrics.LineHeight;
 
     /// <summary>How far down the content a line (fractional, from zero) stands, a part of a wrapped line by its rows and a
-    /// line past the last as far below the last row: what a host keeps another view level with this one by, and asks for
-    /// each of a diff's changes at every scroll, so with nothing wrapped, folded or above a line it is one multiplication.</summary>
+    /// line past the last as far below the last row; one multiplication while nothing is wrapped, folded or drawn
+    /// above a line.</summary>
     public double HeightOf(double line)
     {
         RowMap rows = Rows;

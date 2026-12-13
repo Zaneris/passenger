@@ -134,7 +134,8 @@ public sealed partial class CodeEditor : Control
         Carets.FollowWidth(this, CaretWidthProperty);
     }
 
-    /// <summary>Raised when the view scrolls.</summary>
+    /// <summary>Raised when the view scrolls, and when the rows under it move with the view kept on them
+    /// (<see cref="RowsMoved"/>).</summary>
     public event EventHandler? ScrollChanged;
 
     /// <summary>Text this editor put on the clipboard (a copy, a cut, Vim's yank), and whether it was whole lines.</summary>

@@ -28,7 +28,8 @@ public sealed record MergeChange(MergeChunk Chunk, int ResultStart, int ResultEn
 /// whose X ignores it; Apply All Non-Conflicting Changes takes every change only one side made, and Resolve Simple
 /// Conflicts those and every conflict whose sides changed different words. The result can be edited too; undo takes
 /// back a change taken. F7 and Shift+F7 (F8 and Shift+F8 too off the Mac) go to the next and previous change; Accept
-/// Left Side and Accept Right Side take the one at the caret.</summary>
+/// Left Side and Accept Right Side take the one at the caret; its Settings (Diff Settings' keys) chooses whether the
+/// lines wrap (<see cref="SoftWrap"/>).</summary>
 public sealed class MergeView : DockPanel
 {
     private const double StripWidth = 48;
