@@ -1,3 +1,4 @@
+using System.Xml.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -272,7 +273,7 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
             FormDesignPane pane = Drawn(window);
             pane.Design.AskWritten();
             Ui.WaitFor(() => pane.Design.WindowsFormsWrote is not null, () => $"the designer to write {form}'s code, not \"{pane.Design.Status}\"", TimeSpan.FromMinutes(1));
-            (IReadOnlyList<string> lines, IReadOnlyList<string> fields) = pane.Design.WindowsFormsWrote!.Value;
+            (IReadOnlyList<string> lines, IReadOnlyList<string> fields, _) = pane.Design.WindowsFormsWrote!.Value;
             string text = File.ReadAllText(app.PathOf($"{form}.Designer.cs"));
             DesignerSource source = DesignerCode.Read(text, cls) ?? throw new Xunit.Sdk.XunitException($"{form}'s designer code was not read");
             // Windows Forms' own code, read again, as the model's serializer writes it.
@@ -304,10 +305,11 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Assert.True(unlike.Count == 0, string.Join("\n\n", unlike));
     }
 
-    /// <summary>A panel's only control dragged out of it, each Toolbox kind the design's model makes itself added to a form,
-    /// then a panel's first control into it, the panel copied and pasted, a button cut and pasted back, a grid's and a list
-    /// view's columns added, a tab control's second page moved up, and a split container filling a form holding nothing, each
-    /// made by the model and written as Windows Forms' own serializers write the form it makes, line for line, its fields too.</summary>
+    /// <summary>A panel's only control dragged out of it, each Toolbox kind the design's model makes itself added to a form (the
+    /// strips and the tray's among them), then a panel's first control into it, the panel copied and pasted, a button cut and
+    /// pasted back, a grid's and a list view's columns and a tab page added, a page moved up, a menu's first item, a picture,
+    /// and deletes of the item, the picture box and a timer, and a split container filling a form with a menu then over it,
+    /// each made by the model and written as Windows Forms' own serializers write the form and its .resx, line for line.</summary>
     private void Each_toolbox_kind_the_design_model_makes_is_written_as_windows_forms_writes_it()
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
@@ -349,6 +351,23 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
             pane.Choose("tabPage2");
             MovedUp(window, pane);
         });
+        Made("a tab page", () => ItemAdded(window, pane, "tabControl1", "TabPages", "System.Windows.Forms.TabPage"));
+        // A strip's first item and a picture, each then taken out with what they hold; a timer taken out of the tray.
+        Made("a menu's first item", () => ItemAdded(window, pane, "menuStrip1", "Items", "System.Windows.Forms.ToolStripMenuItem"));
+        void Deleted(string component)
+        {
+            pane.Choose(component);
+            pane.Focus();
+            Ui.Settle();
+            Ui.Press(window, "DELETE");
+        }
+        Made("the menu's item deleted", () => Deleted("toolStripMenuItem1"));
+        string picture = app.PathOf("Dot.png");
+        File.WriteAllBytes(picture, Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg=="));
+        window.PickFiles = (_, _, _) => Task.FromResult<IReadOnlyList<string>>([picture]);
+        Made("a picture box's picture", () => Inspected(window, pane, "pictureBox1", "Image", editor => Ui.Click(editor)));
+        Made("pictureBox1 deleted", () => Deleted("pictureBox1"));
+        Made("timer1 deleted", () => Deleted("timer1"));
         window.Close();
         // A split container filling a form that holds nothing, its splitter where Windows Forms lays it.
         (string filled, string filledCode) = DesignedForms.Blank("Filled");
@@ -359,6 +378,9 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         FormDesignPane splitPane = Drawn(split);
         splitPane.Choose(string.Empty);
         Judged(split, splitPane, filledFile, "FormsTreeApp.Filled", "SplitContainer filling the form", () => AddFromToolbox(split, "SplitContainer"), unlike);
+        // A menu over it, the split moving down for it.
+        splitPane.Choose(string.Empty);
+        Judged(split, splitPane, filledFile, "FormsTreeApp.Filled", "MenuStrip over the filling split", () => AddFromToolbox(split, "MenuStrip"), unlike);
         split.Close();
         Assert.True(unlike.Count == 0, string.Join("\n\n", unlike));
     }
@@ -378,19 +400,77 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Compared(pane, file, cls, what, unlike);
     }
 
-    /// <summary>A form's designer file held to what Windows Forms' own serializers write of the form drawn, line for line,
-    /// fields too; what differs said in <paramref name="unlike"/>.</summary>
+    /// <summary>A form's designer file and .resx files held to what Windows Forms' own serializers write of the form drawn,
+    /// line for line, fields too, a .resx element by element, a picture by its pixels; what differs said in <paramref name="unlike"/>.</summary>
     private static void Compared(FormDesignPane pane, string file, string cls, string what, List<string> unlike)
     {
         pane.Design.AskWritten();
         Ui.WaitFor(() => pane.Design.WindowsFormsWrote is not null, () => $"the designer to write the form after {what}, not \"{pane.Design.Status}\"", TimeSpan.FromMinutes(1));
-        (IReadOnlyList<string> lines, IReadOnlyList<string> fields) = pane.Design.WindowsFormsWrote!.Value;
+        (IReadOnlyList<string> lines, IReadOnlyList<string> fields, IReadOnlyList<DesignResourceFile> resources) = pane.Design.WindowsFormsWrote!.Value;
         DesignerSource source = DesignerCode.Read(File.ReadAllText(file), cls) ?? throw new Xunit.Sdk.XunitException($"The form after {what} was not read");
         IReadOnlyList<string> ours = new FormModel(source.Statements, source.Fields, source.Layout.Qualified).Code.Method(source.Statements) ?? [];
         if (!ours.SequenceEqual(lines) || !source.Fields.Where(f => f.Name != FormModel.Container).Select(FormCode.Field).SequenceEqual(fields))
         {
             unlike.Add($"{what}, first at line {ours.Zip(lines).TakeWhile(p => p.First == p.Second).Count() + 1}; Windows Forms writes:\n{string.Join("\n", lines)}\n{string.Join("\n", fields)}");
         }
+        string stem = file[..^".Designer.cs".Length];
+        foreach (string culture in resources.Select(r => r.Culture).Append(string.Empty).Distinct())
+        {
+            string resx = culture.Length == 0 ? $"{stem}.resx" : $"{stem}.{culture}.resx";
+            if (ResxDiffers(File.Exists(resx) ? File.ReadAllText(resx) : null, resources.FirstOrDefault(r => r.Culture == culture)?.Text) is { } differs)
+            {
+                unlike.Add($"{what}: {Path.GetFileName(resx)} {differs}");
+            }
+        }
+    }
+
+    /// <summary>What a form's .resx holds otherwise than Windows Forms writes (its values, metadata and assemblies, a picture by
+    /// its pixels), none of either counting as no file; null where they hold the same.</summary>
+    private static string? ResxDiffers(string? ours, string? theirs)
+    {
+        Dictionary<(string, string), XElement> mine = Elements(ours);
+        Dictionary<(string, string), XElement> written = Elements(theirs);
+        foreach ((string Kind, string Name) key in mine.Keys.Union(written.Keys))
+        {
+            if (!mine.TryGetValue(key, out XElement? own))
+            {
+                return $"lacks {key.Kind} {key.Name}, which Windows Forms writes as {written[key]}";
+            }
+            if (!written.TryGetValue(key, out XElement? its))
+            {
+                return $"holds {key.Kind} {key.Name}, which Windows Forms writes none of: {own}";
+            }
+            bool pictures = own.Attribute("mimetype")?.Value == "application/x-microsoft.net.object.bytearray.base64" && own.Attribute("type")?.Value == its.Attribute("type")?.Value;
+            if (pictures ? !Pixels(own.Value).SequenceEqual(Pixels(its.Value)) : own.ToString(SaveOptions.DisableFormatting) != its.ToString(SaveOptions.DisableFormatting))
+            {
+                return $"writes {key.Kind} {key.Name} as {own}, Windows Forms as {its}";
+            }
+        }
+        return null;
+
+        static Dictionary<(string, string), XElement> Elements(string? resx) => resx is null ? []
+            : XDocument.Parse(resx.ReplaceLineEndings("\n"), LoadOptions.PreserveWhitespace).Root!.Elements().Where(e => e.Name.LocalName is "data" or "metadata" or "assembly")
+                .ToDictionary(e => (e.Name.LocalName, e.Attribute(e.Name.LocalName == "assembly" ? "alias" : "name")?.Value ?? string.Empty));
+    }
+
+    /// <summary>A picture's pixels, its size first, from its bytes in base64.</summary>
+    private static int[] Pixels(string base64)
+    {
+        using MemoryStream bytes = new(Convert.FromBase64String(string.Concat(base64.Where(c => !char.IsWhiteSpace(c)))));
+        using Avalonia.Media.Imaging.Bitmap picture = new(bytes);
+        int[] pixels = new int[(picture.PixelSize.Width * picture.PixelSize.Height) + 2];
+        System.Runtime.InteropServices.GCHandle pinned = System.Runtime.InteropServices.GCHandle.Alloc(pixels, System.Runtime.InteropServices.GCHandleType.Pinned);
+        try
+        {
+            picture.CopyPixels(new PixelRect(picture.PixelSize), pinned.AddrOfPinnedObject() + 8, (pixels.Length - 2) * 4, picture.PixelSize.Width * 4);
+        }
+        finally
+        {
+            pinned.Free();
+        }
+        pixels[0] = picture.PixelSize.Width;
+        pixels[1] = picture.PixelSize.Height;
+        return pixels;
     }
 
     /// <summary>A control dragged by its middle to a point of the frame.</summary>
@@ -449,15 +529,20 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
     }
 
     /// <summary>An item of a type added to a component's collection, from that component's properties chosen in the outline.</summary>
-    private static void ItemAdded(MainWindow window, FormDesignPane pane, string component, string collection, string type)
+    private static void ItemAdded(MainWindow window, FormDesignPane pane, string component, string collection, string type) =>
+        Inspected(window, pane, component, collection, _ => Pick(window.FormProperties!, collection, type + ","));
+
+    /// <summary>A component chosen in the outline and one of its properties' editors used, once the Properties window shows it.</summary>
+    private static void Inspected(MainWindow window, FormDesignPane pane, string component, string property, Action<Control> use)
     {
         window.ShowToolWindow(ToolWindowIds.Structure);
         Ui.WaitFor(() => window.StructureView.Rows.Any(r => r.Name == component), () => $"the outline to list {component}");
         window.StructureView.ChooseRow(r => r.Name == component);
         ListBox outline = window.StructureView.GetVisualDescendants().OfType<ListBox>().First();
         Ui.Click((Control)outline.ContainerFromItem(window.StructureView.Rows.First(r => r.Name == component))!);
-        Ui.WaitFor(() => window.FormProperties?.EditorOf(collection) is ComboBox, () => $"{component}'s {collection} to offer items to add, {pane.Chosen?.Field} chosen");
-        Pick(window.FormProperties!, collection, type + ",");
+        Ui.WaitFor(() => pane.Chosen?.Field == component && window.FormProperties?.EditorOf(property) is ComboBox or Button,
+            () => $"{component}'s {property} to offer an editor, {pane.Chosen?.Field} chosen");
+        use(window.FormProperties!.EditorOf(property)!);
     }
 
     /// <summary>The chosen item moved up its list by Move Up.</summary>
@@ -514,6 +599,8 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
         string file = app.PathOf("MainForm.Designer.cs");
         string resx = app.PathOf("MainForm.resx");
+        // A form with no .resx yet, which the picture makes.
+        File.Delete(resx);
         string picture = app.PathOf("Dot.png");
         // A PNG of one red pixel.
         File.WriteAllBytes(picture, Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg=="));

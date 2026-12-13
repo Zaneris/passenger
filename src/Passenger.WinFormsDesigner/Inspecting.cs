@@ -43,7 +43,10 @@ internal static class Inspecting
                 .Select(p => Listed(component, value, p, $"{path}.{p.Name}", host, written, spell, depth + 1))];
         }
         bool extended = property.Attributes[typeof(ExtenderProvidedPropertyAttribute)] is ExtenderProvidedPropertyAttribute { Provider: not null };
-        (IReadOnlyList<string>? lines, IReadOnlyList<string>? adds) = content && value is System.Collections.IList items ? Collected(property, items, owner) : (null, null);
+        // A collection of components the code fills through another (a tab control's pages, its Controls) still takes them.
+        bool edited = content || property.GetEditor(typeof(System.Drawing.Design.UITypeEditor)) is CollectionEditor;
+        (IReadOnlyList<string>? lines, IReadOnlyList<string>? adds) = edited && value is System.Collections.IList items ? Collected(property, items, owner) : (null, null);
+        lines = content ? lines : null;
         return new DesignProperty(path, property.Category, type.Name, Written(converter, context, value))
         {
             Set = extended || depth > 0 ? Serialized(property, owner) && (depth == 0 || written(path[..path.IndexOf('.')])) : written(path),

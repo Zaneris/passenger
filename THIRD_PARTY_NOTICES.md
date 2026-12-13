@@ -1094,8 +1094,9 @@ ae989d4dc9599943d80ff5ba833ec07eead71a11), and flags ored as its `GenerateBinary
 `src/Passenger.Workspace/WinForms/FormModel.cs` and `FormEdits.cs` place InitializeComponent's parts in the order
 `CodeMethodMap.cs`, `ComponentCodeDomSerializer.cs`, `CodeDomSerializerBase.cs` and `ControlCodeDomSerializer.cs` of
 https://github.com/dotnet/winforms (commit 8b8398f0dfb4e6c7ffabc4008c8e30317a781aa0) write them, and `FormEdits.cs`
-places a pasted control as `UpdatePastePositions` and `UpdatePasteTabIndex` of that repository's `CommandSet.cs` do. Both
-under the MIT License below.
+places a pasted control as `UpdatePastePositions` and `UpdatePasteTabIndex` of that repository's `CommandSet.cs` do.
+`src/Passenger.Xaml/Localization/ResourceFiles.cs` begins a .resx it makes with the schema and headers that repository's
+`ResXResourceWriter` writes. All under the MIT License below.
 
 ```
 The MIT License (MIT)

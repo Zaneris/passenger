@@ -497,6 +497,77 @@ public static class ResourceFiles
         return made.ToString();
     }
 
+    /// <summary>A .resx made whole as Windows Forms' resource writer writes one: its schema and headers, then the elements a
+    /// designer wrote (each as <see cref="WithElement"/> takes one), metadata first, then assemblies, then data, in the order
+    /// given within each kind; its lines broken with <paramref name="newline"/>.</summary>
+    public static string Made(IEnumerable<(string Kind, string Element)> elements, string newline) =>
+        string.Join(newline, [.. Written.Split('\n'), .. elements.OrderBy(e => e.Kind switch { "metadata" => 0, "assembly" => 1, _ => 2 }).SelectMany(e => $"  {e.Element}".Split('\n')),
+            "</root>", string.Empty]);
+
+    /// <summary>What Windows Forms' resource writer (dotnet/winforms' ResXResourceWriter, MIT) writes before a .resx's elements.</summary>
+    private const string Written = """
+        <?xml version="1.0" encoding="utf-8"?>
+        <root>
+          <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+            <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+            <xsd:element name="root" msdata:IsDataSet="true">
+              <xsd:complexType>
+                <xsd:choice maxOccurs="unbounded">
+                  <xsd:element name="metadata">
+                    <xsd:complexType>
+                      <xsd:sequence>
+                        <xsd:element name="value" type="xsd:string" minOccurs="0" />
+                      </xsd:sequence>
+                      <xsd:attribute name="name" use="required" type="xsd:string" />
+                      <xsd:attribute name="type" type="xsd:string" />
+                      <xsd:attribute name="mimetype" type="xsd:string" />
+                      <xsd:attribute ref="xml:space" />
+                    </xsd:complexType>
+                  </xsd:element>
+                  <xsd:element name="assembly">
+                    <xsd:complexType>
+                      <xsd:attribute name="alias" type="xsd:string" />
+                      <xsd:attribute name="name" type="xsd:string" />
+                    </xsd:complexType>
+                  </xsd:element>
+                  <xsd:element name="data">
+                    <xsd:complexType>
+                      <xsd:sequence>
+                        <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                        <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+                      </xsd:sequence>
+                      <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+                      <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+                      <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+                      <xsd:attribute ref="xml:space" />
+                    </xsd:complexType>
+                  </xsd:element>
+                  <xsd:element name="resheader">
+                    <xsd:complexType>
+                      <xsd:sequence>
+                        <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                      </xsd:sequence>
+                      <xsd:attribute name="name" type="xsd:string" use="required" />
+                    </xsd:complexType>
+                  </xsd:element>
+                </xsd:choice>
+              </xsd:complexType>
+            </xsd:element>
+          </xsd:schema>
+          <resheader name="resmimetype">
+            <value>text/microsoft-resx</value>
+          </resheader>
+          <resheader name="version">
+            <value>2.0</value>
+          </resheader>
+          <resheader name="reader">
+            <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+          </resheader>
+          <resheader name="writer">
+            <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+          </resheader>
+        """;
+
     /// <summary>A .resx's text with an element a designer wrote (<paramref name="kind"/> <c>data</c>, <c>metadata</c> or
     /// <c>assembly</c>, named by its name or an assembly's alias) given as <paramref name="element"/>: in place of the one there,
     /// else after the last of its kind, else where the designer's resource writer puts that kind (metadata first, an assembly
@@ -539,6 +610,39 @@ public static class ResourceFiles
         }
         (int start, int end) = Cut(text, held.Start, held.End);
         return text[..start] + text[end..];
+    }
+
+    /// <summary>A .resx's text with the elements a designer wrote put in (<see cref="WithElement"/>) or taken out, the assemblies
+    /// no element names then taken out too; where there is no text, one made whole of those it puts in (<see cref="Made"/>),
+    /// its lines broken with <paramref name="newline"/>.</summary>
+    public static string WithElements(string? text, IReadOnlyList<DesignResourceChange> elements, string newline)
+    {
+        if (text is null)
+        {
+            return Made([.. elements.Where(e => e.Xml is not null).Select(e => (e.Kind, e.Xml!))], newline);
+        }
+        foreach (DesignResourceChange element in elements)
+        {
+            text = element.Xml is { } xml ? WithElement(text, element.Kind, element.Name, xml) ?? text : WithoutElement(text, element.Kind, element.Name);
+        }
+        return elements.Any(e => e.Xml is null) ? WithoutUnnamedAssemblies(text) : text;
+    }
+
+    /// <summary>A .resx's text without the assemblies no element's type names by their aliases (<c>System.Drawing.Bitmap,
+    /// System.Drawing</c>), as Windows Forms' resource writer writes an alias only for what it writes by it; every other
+    /// character kept.</summary>
+    public static string WithoutUnnamedAssemblies(string text)
+    {
+        if (XmlTree.Parse(text).Root is not { Name: "root" } root)
+        {
+            return text;
+        }
+        HashSet<string> named = [.. root.Children.Select(c => c.Attribute("type")?.Value?.Split(',')).OfType<string[]>().Where(parts => parts.Length == 2).Select(parts => parts[1].Trim())];
+        foreach (string alias in root.Children.Where(c => c.Name == "assembly").Select(c => c.Attribute("alias")?.Value).OfType<string>().Where(a => !named.Contains(a)).ToList())
+        {
+            text = WithoutElement(text, "assembly", alias);
+        }
+        return text;
     }
 
     /// <summary>What an element's removal cuts: its whole lines where it stands alone on them, else the element.</summary>

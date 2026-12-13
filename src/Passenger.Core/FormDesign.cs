@@ -398,6 +398,9 @@ public sealed record FormDesignReply
 
     /// <summary>The components' fields as those serializers declare them, the container's left out.</summary>
     public IReadOnlyList<string>? WrittenFields { get; init; }
+
+    /// <summary>The .resx files those serializers write of the form as drawn, whole, by culture (the form's own empty).</summary>
+    public IReadOnlyList<DesignResourceFile>? WrittenResources { get; init; }
 }
 
 /// <summary>A .resx of a form for a culture (empty for its own, the neutral one) and its text.</summary>
@@ -448,6 +451,10 @@ public sealed record DesignedBox(string Field, string Type, string? Parent, doub
     /// <summary>Its place in its holder and its size as Windows Forms lays it out, drawn or not (a tab page not chosen, a
     /// menu's items), as the code is to write them; none for what has no bounds of its own (a list's column, the tray's).</summary>
     public DesignBounds? Laid { get; init; }
+
+    /// <summary>Its place in the component tray, as the form's .resx keeps it (a strip's, and that of each component drawn
+    /// nowhere), its size none; none for one not in the tray.</summary>
+    public DesignBounds? Tray { get; init; }
 }
 
 /// <summary>A place and a size in whole pixels: a control's in its holder's client area, a strip's item's in its strip.</summary>

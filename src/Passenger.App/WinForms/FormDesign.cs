@@ -127,9 +127,9 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     /// <summary>The assembly of the build the designer draws from; null while none runs, or one runs without a build.</summary>
     public string? DrawnFrom => host?.Build?.Assembly;
 
-    /// <summary>The form's InitializeComponent and fields as the drawing's designer last wrote them with Windows Forms' own
-    /// serializers, which the design's model is held to; none until asked (<see cref="AskWritten"/>) and answered.</summary>
-    public (IReadOnlyList<string> Lines, IReadOnlyList<string> Fields)? WindowsFormsWrote { get; private set; }
+    /// <summary>The form's InitializeComponent, fields and .resx files as the drawing's designer last wrote them with Windows
+    /// Forms' own serializers, which the design's model is held to; none until asked (<see cref="AskWritten"/>) and answered.</summary>
+    public (IReadOnlyList<string> Lines, IReadOnlyList<string> Fields, IReadOnlyList<DesignResourceFile> Resources)? WindowsFormsWrote { get; private set; }
 
     /// <summary>Whether the next frame is to come with the code Windows Forms writes of the form.</summary>
     private bool asksWritten;
@@ -421,7 +421,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             return null;
         }
         // What Windows Forms lays out is laid out by the drawing as the edit would make it, and made again at the bounds measured.
-        if (made.Measures.Count > 0)
+        if (made.Measures.Count > 0 || made.LaysOut)
         {
             string trial = TextEdit.Applied(was, DesignerWriter.Edits(was, made.Source, made.Changes));
             if (await TrialAsync(trial) is not { } laid)
@@ -447,6 +447,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             string cls = files.Class;
             changes.Add(new XamlFileChange(files.Code, now => DesignerCode.MethodOf(now, cls, method) is null && DesignerWriter.Handler(now, cls, declaration) is { } declared ? [declared] : []));
         }
+        changes.AddRange(Resourced(files, made.Resources, Newline(was)));
         if (changes.Count == 0)
         {
             return made.Handler is { } hooked ? new DesignEdited(null, made.Chosen, hooked.Method) : new DesignEdited(Refusals.DesignChangesNothing, null);
@@ -454,7 +455,8 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         return new DesignEdited(await write(name, changes), made.Chosen, made.Handler?.Method);
     }
 
-    /// <summary>Each component's bounds as Windows Forms laid it out, by its field.</summary>
+    /// <summary>Each component's bounds as Windows Forms laid it out, by its field, and its place in the component tray, by the
+    /// name the form's .resx keeps it by.</summary>
     private static Dictionary<string, DesignBounds> Bounds(IReadOnlyList<DesignedBox> boxes)
     {
         Dictionary<string, DesignBounds> bounds = new(StringComparer.Ordinal);
@@ -463,6 +465,10 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             if (box.Laid is { } laid)
             {
                 bounds.TryAdd(box.Field, laid);
+            }
+            if (box.Tray is { } tray)
+            {
+                bounds.TryAdd(FormEdits.TrayOf(box.Field), tray);
             }
         }
         return bounds;
@@ -502,6 +508,20 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
                 ? Laid(source, model, added, drawn, measured)
                 : null;
         }
+        if (edit is { Kind: DesignEditKinds.Delete, Components: [_, ..] })
+        {
+            return FormEdits.Delete(model, edit.Components) is { } taken ? Laid(source, model, taken, drawn, measured) : null;
+        }
+        if (edit is { Kind: DesignEditKinds.Reset, Components: [var reset], Member: { } member } && listed?.Field == reset
+            && listed.Properties.FirstOrDefault(p => p.Name == member) is { DesignOnly: false, Shown: null })
+        {
+            return FormEdits.Reset(model, reset, member) is { } unset ? Laid(source, model, unset, drawn, measured) : null;
+        }
+        if (edit is { Kind: DesignEditKinds.Picture, Components: [var pictured], Member: { } property, Text: { } file } && listed?.Field == pictured
+            && listed.Properties.FirstOrDefault(p => p.Name == property) is { } given && Bytes(file) is { } bytes)
+        {
+            return FormEdits.Picture(model, cls, pictured, given, bytes) is { } kept ? Laid(source, model, kept, drawn, measured) : null;
+        }
         string? first = edit.Components is [var named, ..] ? named : null;
         (string Method, string Declaration)? handler = null;
         IReadOnlyList<DesignerChange>? changes = (edit.Kind, edit.Components) switch
@@ -509,12 +529,9 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             (DesignEditKinds.Move, _) when edit.Parent is null => FormEdits.Move(model, edit.Components, edit.X, edit.Y),
             (DesignEditKinds.Move, [var moved]) => MovedInto(model, moved, edit, drawn),
             (DesignEditKinds.Resize, [var sized]) => Resized(model, sized, edit, drawn),
-            (DesignEditKinds.Delete, [_, ..]) => FormEdits.Delete(model, edit.Components),
             (DesignEditKinds.Front or DesignEditKinds.Back, [var ordered]) => FormEdits.Order(model, ordered, edit.Kind == DesignEditKinds.Front),
             (DesignEditKinds.Order, [var moved]) => FormEdits.OrderItem(model, moved, edit.X),
             (DesignEditKinds.Set, [var set]) when listed?.Field == set => Given(model, set, edit, listed, culture),
-            (DesignEditKinds.Reset, [var reset]) when listed?.Field == reset && edit.Member is { } member
-                && listed.Properties.FirstOrDefault(p => p.Name == member) is { DesignOnly: false, Shown: null } => FormEdits.Reset(model, reset, member),
             (DesignEditKinds.Hook, [var hooked]) when listed?.Field == hooked => Hooked(model, cls, hooked, edit, listed, out handler),
             (DesignEditKinds.Unhook, [var unhooked]) when listed?.Field == unhooked && edit.Member is { } raised => FormEdits.Unhook(model, unhooked, raised),
             (DesignEditKinds.Items, [var listing]) when listed?.Field == listing && edit.Member is { } items && listed.Properties.Any(p => p is { Lines: not null } && p.Name == items)
@@ -525,15 +542,31 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         {
             return null;
         }
-        return new ModelEdit(source, changes, edit.Kind == DesignEditKinds.Delete ? model.ParentOf(first!) ?? string.Empty : first, handler);
+        return new ModelEdit(source, changes, first, handler);
+    }
+
+    /// <summary>A file's bytes as they stand; none where the file cannot be read, which the drawing's designer then says.</summary>
+    private static byte[]? Bytes(string file)
+    {
+        try
+        {
+            return File.ReadAllBytes(file);
+        }
+        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            return null;
+        }
     }
 
     /// <summary>An addition the model made: to be laid out by the drawing where it measures something and is not yet
-    /// (<paramref name="measured"/> none), else with what its layout moved of the others written too.</summary>
-    private static ModelEdit Laid(DesignerSource source, FormModel model, (IReadOnlyList<DesignerChange> Changes, string Name, IReadOnlyList<string> Measures) added,
-        IReadOnlyList<DesignedBox> drawn, IReadOnlyDictionary<string, DesignBounds>? measured) => measured is null
-        ? new ModelEdit(source, added.Changes, added.Name, null) { Measures = added.Measures }
-        : new ModelEdit(source, [.. added.Changes, .. FormEdits.Relaid(model, Bounds(drawn), measured)], added.Name, null);
+    /// (<paramref name="measured"/> none), else with what its layout moved of the others written too, their tray places too.</summary>
+    private static ModelEdit Laid(DesignerSource source, FormModel model, FormEdited made, IReadOnlyList<DesignedBox> drawn, IReadOnlyDictionary<string, DesignBounds>? measured) =>
+        measured is null
+            ? new ModelEdit(source, made.Changes, made.Chosen, null) { Measures = made.Measures, LaysOut = made.LaysOut, Resources = made.Resources }
+            : new ModelEdit(source, [.. made.Changes, .. FormEdits.Relaid(model, Bounds(drawn), measured)], made.Chosen, null)
+            {
+                Resources = [.. made.Resources, .. FormEdits.Retrayed(Bounds(drawn), measured, made.Resources)],
+            };
 
     /// <summary>Where a Toolbox item goes: the container chosen, at its client area's corner, or the front-most container
     /// under the point it was dropped at, the point in its client area; null where the drawing gives no client area.</summary>
@@ -665,7 +698,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             if ((culture.Key.Length == 0 ? request.Resources : request.Cultures.GetValueOrDefault(culture.Key)) is { } resx)
             {
                 List<DesignResourceChange> elements = [.. culture];
-                changes.Add(new XamlFileChange(Files.ResourcesOf(culture.Key), now => now == resx ? [TextEdit.Between(now, Written(now, elements))] : []));
+                changes.Add(new XamlFileChange(Files.ResourcesOf(culture.Key), now => now == resx ? [TextEdit.Between(now, ResourceFiles.WithElements(now, elements, Newline(now)))] : []));
             }
         }
         if (changes.Count == 0)
@@ -675,14 +708,24 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         return new DesignEdited(await write(name, changes), chosen, handler);
     }
 
-    /// <summary>A .resx's text with the elements an edit wrote put in and those it took out taken away.</summary>
-    private static string Written(string resx, IReadOnlyList<DesignResourceChange> elements)
+    /// <summary>What an edit of the model writes in the form's .resx files, a culture's file at a time: its elements put in and
+    /// taken out of a file there, a file made whole, as Windows Forms' resource writer makes one, where none is and the edit
+    /// puts any in.</summary>
+    private IEnumerable<XamlFileChange> Resourced(FormFiles files, IReadOnlyList<DesignResourceChange> resources, string newline)
     {
-        foreach (DesignResourceChange element in elements)
+        foreach (IGrouping<string, DesignResourceChange> culture in resources.GroupBy(c => c.Culture))
         {
-            resx = element.Xml is { } xml ? ResourceFiles.WithElement(resx, element.Kind, element.Name, xml) ?? resx : ResourceFiles.WithoutElement(resx, element.Kind, element.Name);
+            string path = files.ResourcesOf(culture.Key);
+            List<DesignResourceChange> elements = [.. culture];
+            if (texts(path)?.ToString() is { } resx)
+            {
+                yield return new XamlFileChange(path, now => now == resx ? [TextEdit.Between(now, ResourceFiles.WithElements(now, elements, newline))] : []);
+            }
+            else if (elements.Any(e => e.Xml is not null))
+            {
+                yield return new XamlFileChange(path, null, ResourceFiles.WithElements(null, elements, newline));
+            }
         }
-        return resx;
     }
 
     /// <summary>The line break a text writes, CRLF where it has one, as a file made beside it takes it.</summary>
@@ -754,7 +797,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         if (answer.Written is { } lines)
         {
             asksWritten = false;
-            WindowsFormsWrote = (lines, answer.WrittenFields ?? []);
+            WindowsFormsWrote = (lines, answer.WrittenFields ?? [], answer.WrittenResources ?? []);
         }
         if (answer.Toolbox is { } toolbox)
         {
@@ -861,10 +904,15 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
 }
 
 /// <summary>An edit the design's model made: the code it changes, the component to choose after it, a handler it hooks with its
-/// declaration, and the components whose bounds the drawing is to lay out before it is written (<see cref="DesignedBox.Laid"/>).</summary>
+/// declaration, the components whose bounds the drawing is to lay out before it is written (<see cref="DesignedBox.Laid"/>),
+/// whether what its layout moves of the others is written too, and what it writes in the form's .resx files.</summary>
 public sealed record ModelEdit(DesignerSource Source, IReadOnlyList<DesignerChange> Changes, string? Chosen, (string Method, string Declaration)? Handler)
 {
     public IReadOnlyList<string> Measures { get; init; } = [];
+
+    public bool LaysOut { get; init; }
+
+    public IReadOnlyList<DesignResourceChange> Resources { get; init; } = [];
 }
 
 /// <summary>The component inspected, with its properties and events as listed, which an edit of one of them reads.</summary>

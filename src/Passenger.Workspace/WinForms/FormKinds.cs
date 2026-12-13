@@ -10,8 +10,27 @@ namespace Passenger.Workspace.WinForms;
 /// hold the model to.</summary>
 public sealed record FormKind(string Type, int Width, int Height)
 {
-    /// <summary>Its name is its Text.</summary>
+    /// <summary>Its name is its Text (or the property <see cref="TextIs"/> names).</summary>
     public bool Texted { get; init; }
+
+    /// <summary>The property its name is given to where it is <see cref="Texted"/>: a dialog's FileName.</summary>
+    public string TextIs { get; init; } = "Text";
+
+    /// <summary>It stands in the component tray alone, in no holder, with no place, tab index or name of its own (a timer), but
+    /// a context menu's name and measured size.</summary>
+    public bool Tray { get; init; }
+
+    /// <summary>It is made in the form's container of components, which disposes of it with the form.</summary>
+    public bool Contained { get; init; }
+
+    /// <summary>The component tray shows it, its place there kept in the form's .resx (every tray kind, and a strip).</summary>
+    public bool Trayed { get; init; }
+
+    /// <summary>Its holder's layout docks it by default (a strip), placing and sizing it.</summary>
+    public bool Docks { get; init; }
+
+    /// <summary>It is the form's main menu where the form has none.</summary>
+    public bool Main { get; init; }
 
     /// <summary>It is made and set up between BeginInit and EndInit (ISupportInitialize).</summary>
     public bool Initialized { get; init; }
@@ -47,9 +66,8 @@ public sealed record FormKind(string Type, int Width, int Height)
 }
 
 /// <summary>The Toolbox kinds the design's model makes itself (<see cref="FormKind"/>), by their types' full names, what its
-/// layout decides (a size to its text, a split container's filling its holder, a tab control's pages) measured by the
-/// drawing. A kind on the form's .resx (a tray component, a strip) is left to the drawing's designer, as is every kind on a
-/// form whose font is not the default one.</summary>
+/// layout decides (a size to its text, a split container's filling its holder, a strip's docked place, a tab control's
+/// pages, a place in the component tray) measured by the drawing.</summary>
 public static class FormKinds
 {
     private const string Forms = "System.Windows.Forms.";
@@ -99,6 +117,31 @@ public static class FormKinds
         [Forms + "FlowLayoutPanel"] = new(Forms + "FlowLayoutPanel", 200, 100) { Holds = true },
         [Forms + "TabControl"] = new(Forms + "TabControl", 200, 100) { Holds = true, Pages = 2, Suspends = true, Set = [("SelectedIndex", FormModel.Number(0))] },
         [Forms + "SplitContainer"] = new(Forms + "SplitContainer", 150, 100) { Texted = true, Initialized = true, Fills = true, Suspends = true },
+        [Forms + "MenuStrip"] = new(Forms + "MenuStrip", 0, 0) { Texted = true, Sizing = true, Docks = true, Trayed = true, Main = true },
+        [Forms + "ToolStrip"] = new(Forms + "ToolStrip", 0, 0) { Texted = true, Sizing = true, Docks = true, Trayed = true },
+        [Forms + "StatusStrip"] = new(Forms + "StatusStrip", 0, 0) { Texted = true, Sizing = true, Docks = true, Trayed = true },
+        [Forms + "ContextMenuStrip"] = new(Forms + "ContextMenuStrip", 0, 0) { Tray = true, Trayed = true, Contained = true, Measured = true },
+        [Forms + "Timer"] = new(Forms + "Timer", 0, 0) { Tray = true, Trayed = true, Contained = true },
+        [Forms + "ToolTip"] = new(Forms + "ToolTip", 0, 0) { Tray = true, Trayed = true, Contained = true },
+        [Forms + "NotifyIcon"] = new(Forms + "NotifyIcon", 0, 0) { Tray = true, Trayed = true, Contained = true, Texted = true, Set = [("Visible", Truth(true))] },
+        [Forms + "ImageList"] = new(Forms + "ImageList", 0, 0)
+        {
+            Tray = true, Trayed = true, Contained = true,
+            Set = [("ColorDepth", Member(Forms + "ColorDepth", "Depth32Bit")), ("ImageSize", FormModel.Pair("System.Drawing.Size", 16, 16)), ("TransparentColor", Member("System.Drawing.Color", "Transparent"))],
+        },
+        [Forms + "BindingSource"] = new(Forms + "BindingSource", 0, 0) { Tray = true, Trayed = true, Contained = true, Initialized = true },
+        [Forms + "ErrorProvider"] = new(Forms + "ErrorProvider", 0, 0)
+        {
+            Tray = true, Trayed = true, Contained = true, Initialized = true, Set = [("ContainerControl", new DesignerValue(DesignerValueKinds.Name) { Name = FormModel.This })],
+        },
+        [Forms + "HelpProvider"] = new(Forms + "HelpProvider", 0, 0) { Tray = true, Trayed = true },
+        [Forms + "OpenFileDialog"] = new(Forms + "OpenFileDialog", 0, 0) { Tray = true, Trayed = true, Texted = true, TextIs = "FileName" },
+        [Forms + "SaveFileDialog"] = new(Forms + "SaveFileDialog", 0, 0) { Tray = true, Trayed = true },
+        [Forms + "ColorDialog"] = new(Forms + "ColorDialog", 0, 0) { Tray = true, Trayed = true },
+        [Forms + "FontDialog"] = new(Forms + "FontDialog", 0, 0) { Tray = true, Trayed = true },
+        [Forms + "FolderBrowserDialog"] = new(Forms + "FolderBrowserDialog", 0, 0) { Tray = true, Trayed = true },
+        [Forms + "PageSetupDialog"] = new(Forms + "PageSetupDialog", 0, 0) { Tray = true, Trayed = true },
+        [Forms + "PrintDialog"] = new(Forms + "PrintDialog", 0, 0) { Tray = true, Trayed = true, Set = [("UseEXDialog", Truth(true))] },
         [Forms + "TableLayoutPanel"] = new(Forms + "TableLayoutPanel", 200, 100)
         {
             Holds = true,

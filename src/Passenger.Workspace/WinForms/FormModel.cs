@@ -37,6 +37,9 @@ public sealed class FormModel
     /// <summary>The field of the container the class's tray components are made in.</summary>
     public const string Container = "components";
 
+    /// <summary>The form itself as its code names it.</summary>
+    public const string This = "this";
+
     public IReadOnlyList<DesignerStatement> Statements { get; }
 
     public IReadOnlyList<DesignerField> Fields { get; }
@@ -140,8 +143,9 @@ public sealed class FormModel
 
     /// <summary>The components in the order Windows Forms' serializer first meets them, which it declares their fields in: each
     /// in the order the code makes them, the root last, and as one is met, what its statements name (a container's
-    /// controls, a strip's items, a grid's columns) at once, depth first. <paramref name="added"/>, a component the code
-    /// does not hold yet, is met at its holder's statement it is to stand before (or after, where <c>after</c>).</summary>
+    /// controls, a strip's items, a grid's columns, the form itself and so what the form's statements name) at once, depth
+    /// first. <paramref name="added"/>, a component the code does not hold yet, is met at its holder's statement it is to
+    /// stand before (or after, where <c>after</c>).</summary>
     public IReadOnlyList<string> MetOrder((string Name, int At, bool After)? added = null)
     {
         List<string> met = [];
@@ -164,7 +168,7 @@ public sealed class FormModel
                 {
                     Visit(before.Name);
                 }
-                foreach (string named in Named([Statements[i].Value, .. Statements[i].Arguments ?? []]).Where(c => c.Length > 0 && components.Contains(c)))
+                foreach (string named in Named([Statements[i].Value, .. Statements[i].Arguments ?? []]).Select(c => c == This ? string.Empty : c).Where(c => c.Length == 0 || components.Contains(c)))
                 {
                     Visit(named);
                 }
@@ -206,6 +210,33 @@ public sealed class FormModel
     public bool ReadsLocal(DesignerValue? value) => value is not null
         && (value is { Kind: DesignerValueKinds.Call or DesignerValueKinds.Name, Name: { } name } && locals.Contains(name.Split('.')[0])
             || (value.Arguments ?? []).Any(ReadsLocal));
+
+    /// <summary>The names of the values a statement reads from the form's resources (<c>resources.GetObject("pictureBox1.Image")</c>).</summary>
+    public IEnumerable<string> ResourcesRead(DesignerStatement statement) => ResourcesRead([statement.Value, .. statement.Arguments ?? []]);
+
+    private IEnumerable<string> ResourcesRead(IEnumerable<DesignerValue?> values)
+    {
+        foreach (DesignerValue? value in values)
+        {
+            if (value is { Kind: DesignerValueKinds.Call, Name: { } called, Arguments: [{ Kind: DesignerValueKinds.Literal, Type: "string", Text: { } key }] } && locals.Contains(called.Split('.')[0]))
+            {
+                yield return key;
+            }
+            foreach (string inner in ResourcesRead(value?.Arguments ?? []))
+            {
+                yield return inner;
+            }
+        }
+    }
+
+    /// <summary>Whether a statement reads a local, by a value or as what it calls a method of.</summary>
+    public bool Reads(DesignerStatement statement, string local) =>
+        statement is { Act: DesignerAct.Call, Target.Length: 0, Member: { } member } && member.StartsWith(local + ".", StringComparison.Ordinal)
+        || ((DesignerValue?[])[statement.Value, .. statement.Arguments ?? []]).Any(v => Names(v, local) || Calls(v, local));
+
+    /// <summary>Whether a value calls a method of a local, itself or within it.</summary>
+    private static bool Calls(DesignerValue? value, string local) => value is not null
+        && (value is { Kind: DesignerValueKinds.Call, Name: { } name } && name.StartsWith(local + ".", StringComparison.Ordinal) || (value.Arguments ?? []).Any(a => Calls(a, local)));
 
     /// <summary>Whether a statement calls a method of one of the code's locals (the resource manager's <c>ApplyResources</c>).</summary>
     public bool CallsLocal(int statement) => Statements[statement] is { Act: DesignerAct.Call, Target.Length: 0, Member: { } member }

@@ -30,7 +30,7 @@ internal static class Components
         {
             return held;
         }
-        return Controls(root).FirstOrDefault(c => c.Site is not null && NameOf(c, root) == name);
+        return Controls(root).FirstOrDefault(c => Own(c) && NameOf(c, root) == name);
     }
 
     private static IEnumerable<Control> Controls(Control holder)
@@ -120,6 +120,7 @@ internal static class Components
                 ToolStripItem item => new DesignBounds(item.Bounds.X, item.Bounds.Y, item.Width, item.Height),
                 _ => null,
             },
+            Tray = TypeDescriptor.GetProperties(component)["TrayLocation"]?.GetValue(component) is Point place ? new DesignBounds(place.X, place.Y, 0, 0) : null,
         };
 
     /// <summary>The list a component is an item of, in order (a strip's or a menu item's items, a list's or a grid's columns, a
@@ -135,17 +136,18 @@ internal static class Components
     };
 
     /// <summary>The boxes of what a control holds: its controls (those not shown, a tab page not chosen, with none), a strip's
-    /// items and the items under them.</summary>
+    /// items and the items under them. A designer's own controls are left out, a strip's Type Here sited as its strip and a
+    /// context menu's stand-in menu, whose item is sited as the menu's part.</summary>
     private static void Walk(Control holder, IDesignerHost host, Control root, Point origin, List<DesignedBox> boxes, HashSet<IComponent> placed, bool shown)
     {
-        if (holder is ToolStrip strip)
+        if (holder is ToolStrip strip && Own(strip))
         {
             Items(strip.Items, strip, host, root, origin, boxes, placed, shown);
         }
         foreach (Control control in holder.Controls)
         {
             bool drawn = shown && control.IsHandleCreated && Visible(control);
-            if (control.Site is not null)
+            if (Own(control))
             {
                 placed.Add(control);
                 Rectangle at = drawn ? Framed(control.Parent!.RectangleToScreen(control.Bounds), origin) : Rectangle.Empty;
@@ -162,6 +164,9 @@ internal static class Components
             Walk(control, host, root, origin, boxes, placed, drawn);
         }
     }
+
+    /// <summary>Whether a control is one of the design's, sited as itself.</summary>
+    private static bool Own(Control control) => control.Site?.Component == control;
 
     /// <summary>A strip's or a menu item's items, a box each (the designer's own, a strip's Type Here, sited in no container,
     /// left out): one the strip shows where it is, the rest, a menu's, with none.</summary>

@@ -4,6 +4,7 @@ using Passenger.Languages.WinForms;
 using Passenger.TestTables;
 using Passenger.Text;
 using Passenger.Workspace.WinForms;
+using Passenger.Xaml.Localization;
 
 namespace Passenger.UnitTests.Languages;
 
@@ -27,7 +28,59 @@ public sealed class WinFormsDesignModelTests
             ("a control moved into a panel and one moved out of a panel it leaves empty write their holders' lines and brackets, and a list's items a line each", MovedBetweenHolders),
             ("a menu's items and a grid's column are added last of their lists at the sizes laid out, and an item moved up declares its field where Windows Forms meets it",
                 ItemsAdded),
-            ("a tab control comes with its pages, one moved up, a split container fills a form holding nothing as laid out, and what an addition's layout moved is written again", LaidOut));
+            ("a tab control comes with its pages, one moved up, a split container fills a form holding nothing as laid out, and what an addition's layout moved is written again", LaidOut),
+            ("a timer and a menu strip keep their tray places and a picture its bytes in a .resx made for the form, and a deleted item, timer or picture box takes what the .resx keeps of it",
+                Resourced));
+    }
+
+    private static void Resourced()
+    {
+        Func<string, string> modern = FormKinds.Spelling(false, ["System", "System.Drawing", "System.Threading", "System.Windows.Forms"]);
+        FormEdited timed = FormEdits.Add(Model(Tree), FormKinds.All["System.Windows.Forms.Timer"], string.Empty, 0, 0, modern, Laid("timer1.TrayLocation", 17, 17, 0, 0))
+            ?? throw new InvalidOperationException("The model made no timer");
+        string timer = Edited(Tree, _ => timed.Changes);
+        Assert.Equal(Tree.Replace("        Strip = new MenuStrip();\n", "        components = new System.ComponentModel.Container();\n        Strip = new MenuStrip();\n")
+            .Replace("        List = new ListBox();\n", "        List = new ListBox();\n        timer1 = new System.Windows.Forms.Timer(components);\n")
+            .Replace("    private ListBox List;\n", "    private ListBox List;\n    private System.Windows.Forms.Timer timer1;\n"), timer);
+        string resx = ResourceFiles.WithElements(null, timed.Resources, "\n");
+        Assert.StartsWith("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<root>\n  <xsd:schema id=\"root\"", resx);
+        Assert.EndsWith("  </resheader>\n  <metadata name=\"timer1.TrayLocation\" type=\"System.Drawing.Point, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a\">\n"
+            + "    <value>17, 17</value>\n  </metadata>\n</root>\n", resx);
+        (string blank, _) = DesignedForms.Blank("Blank");
+        FormEdited menu = FormEdits.Add(Model(blank, "FormsTreeApp.Blank"), FormKinds.All["System.Windows.Forms.MenuStrip"], string.Empty, 0, 0, modern,
+            new Dictionary<string, DesignBounds> { ["menuStrip1"] = new(0, 0, 400, 24), ["menuStrip1.TrayLocation"] = new(17, 17, 0, 0) }) ?? throw new InvalidOperationException("The model made no menu");
+        Assert.Equal(blank.Replace("        SuspendLayout();\n", "        menuStrip1 = new MenuStrip();\n        SuspendLayout();\n        // \n        // menuStrip1\n        // \n"
+                + "        menuStrip1.Location = new Point(0, 0);\n        menuStrip1.Name = \"menuStrip1\";\n        menuStrip1.Size = new Size(400, 24);\n        menuStrip1.TabIndex = 0;\n"
+                + "        menuStrip1.Text = \"menuStrip1\";\n")
+            .Replace("        Name = \"Blank\";\n", "        Controls.Add(menuStrip1);\n        MainMenuStrip = menuStrip1;\n        Name = \"Blank\";\n")
+            .Replace("        ResumeLayout(false);\n", "        ResumeLayout(false);\n        PerformLayout();\n")
+            .Replace("    #endregion\n", "    #endregion\n\n    private MenuStrip menuStrip1;\n"), Edited(blank, _ => menu.Changes, "FormsTreeApp.Blank"));
+        Assert.Equal(["menuStrip1.TrayLocation"], menu.Resources.Select(r => r.Name));
+        // A picture, then the picture box deleted with it.
+        byte[] png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==");
+        DesignProperty image = new("Image", "Appearance", "Image", "(none)") { TypeWritten = "Image", Picture = true };
+        FormEdited pictured = FormEdits.Picture(Model(Tree), "FormsTreeApp.MainForm", "Count", image, png) ?? throw new InvalidOperationException("The model kept no picture");
+        string withPicture = Edited(Tree, _ => pictured.Changes);
+        Assert.Equal(Tree.Replace("        Strip = new MenuStrip();\n", "        System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(MainForm));\n"
+                + "        Strip = new MenuStrip();\n")
+            .Replace("        Count.Location = ", "        Count.Image = (Image)resources.GetObject(\"Count.Image\");\n        Count.Location = "), withPicture);
+        string pictures = ResourceFiles.WithElements(resx, pictured.Resources, "\n");
+        Assert.Contains("  </metadata>\n  <assembly alias=\"System.Drawing\" name=\"System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a\" />\n"
+            + "  <data name=\"Count.Image\" type=\"System.Drawing.Bitmap, System.Drawing\" mimetype=\"application/x-microsoft.net.object.bytearray.base64\">\n    <value>\n"
+            + "        iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAA\n        AABJRU5ErkJggg==\n</value>\n  </data>\n</root>\n", pictures);
+        Assert.Null(FormEdits.Picture(Model(Tree), "FormsTreeApp.MainForm", "Count", image, [1, 2, 3, 4]));
+        FormEdited taken = FormEdits.Delete(Model(withPicture), ["Count"]) ?? throw new InvalidOperationException("The model deleted nothing");
+        Assert.Equal(Edited(Tree, model => FormEdits.Delete(model, ["Count"])?.Changes), Edited(withPicture, _ => taken.Changes));
+        Assert.Equal(resx, ResourceFiles.WithElements(pictures, taken.Resources, "\n"));
+        // A strip's only item, then a timer, deleted.
+        string itemless = Edited(Tree, model => FormEdits.Delete(model, ["HelpItem"])?.Changes);
+        Assert.DoesNotContain("HelpItem", itemless);
+        Assert.DoesNotContain("Strip.SuspendLayout();", itemless);
+        Assert.DoesNotContain("Strip.PerformLayout();", itemless);
+        FormEdited untimed = FormEdits.Delete(Model(timer), ["timer1"]) ?? throw new InvalidOperationException("The timer was not deleted");
+        Assert.Equal(Tree.Replace("        Strip = new MenuStrip();\n", "        components = new System.ComponentModel.Container();\n        Strip = new MenuStrip();\n"),
+            Edited(timer, _ => untimed.Changes));
+        Assert.DoesNotContain("timer1", ResourceFiles.WithElements(resx, untimed.Resources, "\n"));
     }
 
     private static void ItemsAdded()
@@ -145,26 +198,25 @@ public sealed class WinFormsDesignModelTests
 
     private static void Deleted()
     {
-        string deleted = Edited(Tree, model => FormEdits.Delete(model, ["Count"]));
+        string deleted = Edited(Tree, model => FormEdits.Delete(model, ["Count"])?.Changes);
         string expected = Tree.Replace("        Count = new Button();\n", string.Empty)
             .Replace("        // \n        // Count\n        // \n        Count.Location = new Point(12, 36);\n        Count.Name = \"Count\";\n        Count.Size = new Size(100, 30);\n"
                 + "        Count.TabIndex = 1;\n        Count.Text = \"Count\";\n        Count.UseVisualStyleBackColor = true;\n        Count.Click += OnCount;\n", string.Empty)
             .Replace("        Controls.Add(Count);\n", string.Empty).Replace("    private Button Count;\n", string.Empty);
         Assert.Equal(expected, deleted);
-        string emptied = Edited(Tree, model => FormEdits.Delete(model, ["Bold"]));
+        string emptied = Edited(Tree, model => FormEdits.Delete(model, ["Bold"])?.Changes);
         Assert.DoesNotContain("Inside", emptied);
         Assert.DoesNotContain("Bold", emptied);
-        string inner = Edited(Tree, model => FormEdits.Delete(model, ["Inside"]));
+        string inner = Edited(Tree, model => FormEdits.Delete(model, ["Inside"])?.Changes);
         Assert.DoesNotContain("Bold.SuspendLayout();", inner);
         Assert.DoesNotContain("Bold.ResumeLayout(false);", inner);
         Assert.Contains("        Bold.Font = new Font(\"Segoe UI\", 9F, FontStyle.Bold);\n", inner);
-        string table = Edited(DesignedForms.Every, model => FormEdits.Delete(model, ["table"]), "Shop.EveryControl");
+        string table = Edited(DesignedForms.Every, model => FormEdits.Delete(model, ["table"])?.Changes, "Shop.EveryControl");
         Assert.DoesNotContain("table", table);
         Assert.DoesNotContain("radio", table);
         Assert.DoesNotContain("this.split.Panel1.SuspendLayout();", table);
         Assert.Contains("this.split.Panel2.SuspendLayout();", table);
-        Assert.Null(FormEdits.Delete(Model(DesignedForms.Every, "Shop.EveryControl"), ["page"]));
-        string grid = Edited(DesignedForms.Every, model => FormEdits.Delete(model, ["grid"]), "Shop.EveryControl");
+        string grid = Edited(DesignedForms.Every, model => FormEdits.Delete(model, ["grid"])?.Changes, "Shop.EveryControl");
         Assert.DoesNotContain("nameColumn", grid);
         Assert.DoesNotContain("this.grid", grid);
         Assert.Contains("this.page.Controls.Add(this.picture);", grid);
@@ -191,7 +243,7 @@ public sealed class WinFormsDesignModelTests
             .Replace("Count.UseVisualStyleBackColor = true;", "Count.UseVisualStyleBackColor = false;"), set);
         string part = Edited(Tree, model => FormEdits.Set(model, "Count", location.Parts![0], "20", FormValues.OfPart(location, "X", "20", false, english)!, listed));
         Assert.Equal(Tree.Replace("Count.Location = new Point(12, 36);", "Count.Location = new Point(20, 36);"), part);
-        Assert.Equal(Tree.Replace("        Count.Text = \"Count\";\n", string.Empty), Edited(Tree, model => FormEdits.Reset(model, "Count", "Text")));
+        Assert.Equal(Tree.Replace("        Count.Text = \"Count\";\n", string.Empty), Edited(Tree, model => FormEdits.Reset(model, "Count", "Text")?.Changes));
         Assert.Null(FormEdits.Set(Model(Tree), "Counter", new DesignProperty("Text", "Appearance", "String", "Not clicked yet") { TypeWritten = "string" }, "Clicked",
             new DesignerValue(DesignerValueKinds.Literal) { Type = "string", Text = "Clicked" }, []));
         string localized = Tree.Replace("        Strip = new MenuStrip();\n", "        System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(MainForm));\n        Strip = new MenuStrip();\n")
@@ -230,7 +282,7 @@ public sealed class WinFormsDesignModelTests
             Laid("label1", 5, 6, 41, 17))?.Changes);
         Assert.Contains("        label1.AutoSize = true;\n        label1.Location = new Point(5, 6);\n        label1.Name = \"label1\";\n        label1.Size = new Size(41, 17);\n"
             + "        label1.TabIndex = 7;\n        label1.Text = \"label1\";\n", labelled);
-        string empty = Edited(Tree, model => FormEdits.Delete(model, ["Inside"])).Replace("        Bold.Font = new Font(\"Segoe UI\", 9F, FontStyle.Bold);\n", string.Empty);
+        string empty = Edited(Tree, model => FormEdits.Delete(model, ["Inside"])?.Changes).Replace("        Bold.Font = new Font(\"Segoe UI\", 9F, FontStyle.Bold);\n", string.Empty);
         Assert.Null(FormEdits.Add(Model(Tree), FormKinds.All["System.Windows.Forms.TextBox"], "Bold", 0, 0, modern));
         string boxed = Edited(empty, model => FormEdits.Add(model, FormKinds.All["System.Windows.Forms.TextBox"], "Bold", 0, 0, modern)?.Changes);
         Assert.Equal(empty.Replace("        List = new ListBox();\n", "        List = new ListBox();\n        textBox1 = new TextBox();\n")

@@ -111,7 +111,8 @@ internal sealed class Designer(Assembly? project) : IDisposable
         }
         // A type as the form's code names it: CodeDOM's full name in a qualified file.
         Func<Type, string> spell = request.Qualified ? t => (t.FullName ?? t.Name).Replace('+', '.') : types.Spelled;
-        (List<string> Lines, List<string> Fields)? asked = request.Written && request.Edit is null ? Written(host, new CodeText(request.Qualified, types), resources) : null;
+        (List<string> Lines, List<string> Fields, List<DesignResourceFile> Resources)? asked = request.Written && request.Edit is null
+            ? Written(host, new CodeText(request.Qualified, types), resources) : null;
         if (request.Trial)
         {
             LaidOut(root);
@@ -136,12 +137,13 @@ internal sealed class Designer(Assembly? project) : IDisposable
             Events = inspected is null ? null : Inspecting.Events(inspected, events, spell, types.Spelled, request.Nullable),
             Written = asked?.Lines,
             WrittenFields = asked?.Fields,
+            WrittenResources = asked?.Resources,
         };
     }
 
     /// <summary>The surface's InitializeComponent as Windows Forms' serializers write it, a section's comment over its first
-    /// statement, and its components' fields, the container's left out.</summary>
-    private static (List<string> Lines, List<string> Fields) Written(IDesignerHost host, CodeText text, FormResources resources)
+    /// statement, its components' fields, the container's left out, and the .resx files they write with it.</summary>
+    private static (List<string> Lines, List<string> Fields, List<DesignResourceFile> Resources) Written(IDesignerHost host, CodeText text, FormResources resources)
     {
         Serialized serialized = Serialized.Of(host, text, resources);
         List<string> lines = [];
@@ -155,7 +157,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
             section = line.Section;
             lines.AddRange(line.Text.Split('\n'));
         }
-        return (lines, [.. serialized.Fields.Where(f => f.Name != "components").Select(f => f.Text)]);
+        return (lines, [.. serialized.Fields.Where(f => f.Name != "components").Select(f => f.Text)], [.. serialized.Resources.Select(r => new DesignResourceFile(r.Key, r.Value))]);
     }
 
     /// <summary>Whether the code the request was read from sets a component's member (its dotted name, a part of it set or

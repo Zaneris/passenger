@@ -10,13 +10,14 @@ public static partial class FormEdits
 {
     private const string Forms = "System.Windows.Forms.";
 
-    /// <summary>What an item of a kind is made with: the type its collection's AddRange makes an array of, whether its name is
-    /// its Text, and whether its size is its layout's.</summary>
-    private sealed record ItemKind(string Element, bool Texted, bool Sized);
+    /// <summary>What an item of a kind is made with: the type its collection's AddRange makes an array of (none for a tab page,
+    /// its tab control's Controls adding one at a time), whether its name is its Text, and whether its size is its layout's.</summary>
+    private sealed record ItemKind(string? Element, bool Texted, bool Sized);
 
     /// <summary>An item kind by its type's full name; null for one the model does not make.</summary>
     private static ItemKind? ItemOf(string type) => type switch
     {
+        FormKinds.TabPage => new ItemKind(null, Texted: true, Sized: true),
         Forms + "ColumnHeader" => new ItemKind(Forms + "ColumnHeader", Texted: false, Sized: false),
         _ when type.StartsWith(Forms + "DataGridView", StringComparison.Ordinal) && type.EndsWith("Column", StringComparison.Ordinal)
             => new ItemKind(Forms + "DataGridViewColumn", Texted: false, Sized: false),
@@ -27,10 +28,10 @@ public static partial class FormEdits
 
     /// <summary>An item added last to a component's collection (its property's name) as the classic designer's collection
     /// editor adds one: named after its type, its Text its name where its kind shows one, its size the drawing's layout
-    /// (<paramref name="laid"/>); its collection's AddRange written again with it last, else made at its place by name, a
-    /// strip's first item bracketing the strip's layout; with its name and what the drawing is to lay out. Null for a kind
-    /// the model does not make, a collection of another kind, and a localizable form.</summary>
-    public static (IReadOnlyList<DesignerChange> Changes, string Name, IReadOnlyList<string> Measures)? AddItem(FormModel model, string owner, string collection, string type,
+    /// (<paramref name="laid"/>), a tab page placed there too, its tab index its place, in the system's colour; its
+    /// collection's AddRange written again with it last (a tab page added after the others), a strip's or tab control's
+    /// first bracketing its layout. Null for a kind the model does not make, another kind's collection, a localizable form.</summary>
+    public static FormEdited? AddItem(FormModel model, string owner, string collection, string type,
         Func<string, string> spell, IReadOnlyDictionary<string, DesignBounds>? laid = null)
     {
         if (ItemOf(type) is not { } kind || Localized(model) || owner.Length == 0 || owner.Contains('.') || model.TypeOf(owner) is not { } held
@@ -41,13 +42,17 @@ public static partial class FormEdits
         }
         string name = FormKinds.NameFor(type, [.. model.Fields.Select(f => f.Name), .. model.Components]);
         DesignBounds? size = laid?.GetValueOrDefault(name);
-        List<string> items = [.. RangeOf(model, owner, collection) is int at && model.Statements[at].Arguments is [{ Kind: DesignerValueKinds.Array, Arguments: { } named }]
-            ? named.Where(v => v.Kind == DesignerValueKinds.Name).Select(v => v.Name!) : []];
+        bool page = kind.Element is null;
+        List<string> items = page ? [.. model.ControlsOf(owner)]
+            : [.. RangeOf(model, owner, collection) is int at && model.Statements[at].Arguments is [{ Kind: DesignerValueKinds.Array, Arguments: { } named }]
+                ? named.Where(v => v.Kind == DesignerValueKinds.Name).Select(v => v.Name!) : []];
         List<(string Key, DesignerStatement Statement)> section =
         [
             ("Name", Assigned(name, "Name", Literal(name))),
             .. kind.Texted ? [("Text", Assigned(name, "Text", Literal(name)))] : Array.Empty<(string, DesignerStatement)>(),
             .. kind.Sized ? [("Size", Assigned(name, "Size", FormModel.Pair(spell("System.Drawing.Size"), size?.Width ?? 0, size?.Height ?? 0)))] : Array.Empty<(string, DesignerStatement)>(),
+            .. page ? [("Location", Assigned(name, "Location", FormModel.Pair(spell("System.Drawing.Point"), size?.X ?? 0, size?.Y ?? 0))), ("TabIndex", Assigned(name, "TabIndex", FormModel.Number(items.Count))),
+                ("UseVisualStyleBackColor", Assigned(name, "UseVisualStyleBackColor", Truth(true)))] : Array.Empty<(string, DesignerStatement)>(),
         ];
         List<DesignerStatement> made =
         [
@@ -57,18 +62,23 @@ public static partial class FormEdits
         FormModel set = new(made, [new DesignerField(name, spell(type))], model.Code.Qualified);
         FormCode code = Knowing(model, set);
         // A strip lays its items out as its layout resumes; a context menu, only as it drops down.
-        IEnumerable<DesignerChange> brackets = held.EndsWith("Strip", StringComparison.Ordinal)
-            ? Holding(model, owner, items.Count == 0, sizing: !held.EndsWith("ContextMenuStrip", StringComparison.Ordinal), begins, ends) : [];
-        return (Made(model, set, code, name, begins, ends, brackets, Ranged(model, code, owner, collection, spell(kind.Element), [.. items, name])), name, kind.Sized ? [name] : []);
+        IEnumerable<DesignerChange> brackets = held.EndsWith("Strip", StringComparison.Ordinal) || page
+            ? Holding(model, owner, items.Count == 0, sizing: !page && !held.EndsWith("ContextMenuStrip", StringComparison.Ordinal), begins, ends) : [];
+        DesignerChange holding = kind.Element is { } element ? Ranged(model, code, owner, collection, spell(element), [.. items, name]) : PageAdded(model, code, owner, name);
+        return new FormEdited(Made(model, set, code, name, begins, ends, brackets, holding), name)
+        {
+            Measures = kind.Sized ? [name] : [],
+        };
     }
 
     /// <summary>Whether a component's collection takes items of a kind: a strip's or a menu item's items strip items, a grid's
-    /// or a list view's columns its own kind of column.</summary>
+    /// or a list view's columns its own kind of column, a tab control's pages tab pages.</summary>
     private static bool Takes(string owner, string collection, ItemKind kind) => (collection, kind.Element) switch
     {
         ("Items" or "DropDownItems", Forms + "ToolStripItem") => true,
         ("Columns", Forms + "DataGridViewColumn") => owner.EndsWith("DataGridView", StringComparison.Ordinal),
         ("Columns", Forms + "ColumnHeader") => owner.EndsWith("ListView", StringComparison.Ordinal),
+        ("TabPages", null) => owner.EndsWith("TabControl", StringComparison.Ordinal),
         _ => false,
     };
 
@@ -93,6 +103,15 @@ public static partial class FormEdits
             new DesignerValue(DesignerValueKinds.Array) { Type = element, Arguments = [.. items.Select(i => new DesignerValue(DesignerValueKinds.Name) { Name = i })] });
         string text = code.Statement(adding)!;
         return RangeOf(model, owner, collection) is int at ? new DesignerChange(DesignerChangeKinds.Replace, at) { Text = text } : Placed(model, owner, collection, text, hook: false);
+    }
+
+    /// <summary>A tab page added last of its tab control's Controls: after the last line adding one, else at the place by
+    /// name of its Controls in the tab control's section.</summary>
+    private static DesignerChange PageAdded(FormModel model, FormCode code, string owner, string page)
+    {
+        string text = code.Statement(Called(owner, "Controls.Add", new DesignerValue(DesignerValueKinds.Name) { Name = page }))!;
+        int last = Enumerable.Range(0, model.Statements.Count).LastOrDefault(i => model.Statements[i].Act == DesignerAct.Call && model.Owner(i) == owner && model.MemberOf(i) == "Controls.Add", -1);
+        return last >= 0 ? new DesignerChange(DesignerChangeKinds.Insert, last) { Text = text } : Placed(model, owner, "Controls", text, hook: false);
     }
 
     /// <summary>An item moved by <paramref name="by"/> places in its list (up where negative), no further than its ends: the
