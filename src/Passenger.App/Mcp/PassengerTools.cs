@@ -3218,6 +3218,12 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         List<DotnetProcess> named = processId is int id and not 0 ? [.. running.Where(p => p.Id == id)]
             : program is { Length: > 0 } name ? [.. running.Where(p => p.Program.Equals(name, StringComparison.OrdinalIgnoreCase) || p.Name.Equals(name, StringComparison.OrdinalIgnoreCase))]
             : throw new ArgumentException("Name the program to attach to by its processId, or by its program's name");
+        // The Run window's program on .NET Framework is none the debugger attaches to: it says why in the window's words.
+        if (named.Count == 0 && processId is int ran && Session.Runner.ProcessId == ran && Session.RunPlan is { } plan
+            && Passenger.App.Run.BuildRunController.NotDebugged(plan, plan.Name) is { } notDebugged)
+        {
+            throw new RefusedException(notDebugged);
+        }
         DotnetProcess chosen = named switch
         {
             [{ } only] => only,

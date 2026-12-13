@@ -642,6 +642,11 @@ Dosyalarının adlandırdığı veritabanları</target>
         <target state="translated" state-qualifier="leveraged-mt">{window, select, run {Çalıştır} debug {Hata Ayıklama} other {Profil Oluşturucu}} penceresindeki hiçbir program terminal gerektirdiğini söylemedi</target>
         <note>Run or Debug in the Terminal asked for while no program the window's console holds said it needs one.</note>
       </trans-unit>
+      <trans-unit id="NetFrameworkNotDebugged">
+        <source>{name} runs on .NET Framework ({framework}), which Passenger builds, runs and tests but does not debug: its debugger and tools need .NET (CoreCLR)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name}, .NET Framework ({framework}) üzerinde çalışır; Passenger onu derler, çalıştırır ve test eder ama hatalarını ayıklamaz: hata ayıklayıcısı ve araçları .NET (CoreCLR) gerektirir</target>
+        <note>Debug, Attach, Profile, Hot Reload, recording or an app's inspector asked of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's.</note>
+      </trans-unit>
       <trans-unit id="ScriptOnlyRuns">
         <source>{name} runs a package.json script with its package manager, which Run starts: Passenger debugs and profiles .NET programs</source>
         <target state="translated" state-qualifier="leveraged-mt">{name}, Çalıştır’ın başlattığı paket yöneticisiyle bir package.json betiği çalıştırıyor: Passenger .NET programlarında hata ayıklar ve onların profilini oluşturur</target>

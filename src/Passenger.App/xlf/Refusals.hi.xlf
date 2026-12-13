@@ -642,6 +642,11 @@ Godot का हेडलेस एडिटर
         <target state="translated" state-qualifier="leveraged-mt">{window, select, run {रन} debug {डीबग} other {प्रोफ़ाइलर}} विंडो के किसी प्रोग्राम ने नहीं कहा कि उसे टर्मिनल चाहिए</target>
         <note>Run or Debug in the Terminal asked for while no program the window's console holds said it needs one.</note>
       </trans-unit>
+      <trans-unit id="NetFrameworkNotDebugged">
+        <source>{name} runs on .NET Framework ({framework}), which Passenger builds, runs and tests but does not debug: its debugger and tools need .NET (CoreCLR)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} .NET Framework ({framework}) पर चलता है, जिसे Passenger बिल्ड, रन और टेस्ट करता है पर डीबग नहीं करता: इसके डीबगर और टूल्स को .NET (CoreCLR) चाहिए</target>
+        <note>Debug, Attach, Profile, Hot Reload, recording or an app's inspector asked of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's.</note>
+      </trans-unit>
       <trans-unit id="ScriptOnlyRuns">
         <source>{name} runs a package.json script with its package manager, which Run starts: Passenger debugs and profiles .NET programs</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} अपने पैकेज मैनेजर से package.json की एक स्क्रिप्ट चलाता है, जिसे रन शुरू करता है: Passenger .NET प्रोग्राम डीबग और प्रोफ़ाइल करता है</target>

@@ -13,14 +13,6 @@ public sealed partial class CSharpService
     /// <summary>The folder's choice of framework for each multi-targeted project; none leaves the server's own.</summary>
     public TargetFrameworkChoices? Frameworks { get; init; }
 
-    /// <summary>The contexts a file's switcher offers: the server's but those of .NET Framework's targets, which Passenger
-    /// never runs, while another is left.</summary>
-    internal static IReadOnlyList<ProjectContext> Offered(IReadOnlyList<ProjectContext> contexts)
-    {
-        List<ProjectContext> runs = [.. contexts.Where(c => ProjectContext.FrameworkOf(c.Label) is not { } framework || !FrameworkNames.IsNetFramework(framework))];
-        return runs.Count > 0 ? runs : contexts;
-    }
-
     /// <summary>A file's contexts in the order its project lists its frameworks, where they are that project's, as the
     /// Explorer and a XAML file's switcher list them (the server gives its own order); as given otherwise.</summary>
     internal IReadOnlyList<ProjectContext> InProjectsOrder(string path, IReadOnlyList<ProjectContext> contexts)

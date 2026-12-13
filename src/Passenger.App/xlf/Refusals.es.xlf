@@ -642,6 +642,11 @@ Las bases de datos que designan sus archivos</target>
         <target state="translated" state-qualifier="leveraged-mt">Ningún programa de la ventana {window, select, run {Ejecución} debug {Depuración} other {Generador de perfiles}} dijo que necesitara un terminal</target>
         <note>Run or Debug in the Terminal asked for while no program the window's console holds said it needs one.</note>
       </trans-unit>
+      <trans-unit id="NetFrameworkNotDebugged">
+        <source>{name} runs on .NET Framework ({framework}), which Passenger builds, runs and tests but does not debug: its debugger and tools need .NET (CoreCLR)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} se ejecuta en .NET Framework ({framework}), que Passenger compila, ejecuta y prueba, pero no depura: su depurador y sus herramientas necesitan .NET (CoreCLR)</target>
+        <note>Debug, Attach, Profile, Hot Reload, recording or an app's inspector asked of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's.</note>
+      </trans-unit>
       <trans-unit id="ScriptOnlyRuns">
         <source>{name} runs a package.json script with its package manager, which Run starts: Passenger debugs and profiles .NET programs</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} ejecuta un script de package.json con su administrador de paquetes, que inicia Ejecutar: Passenger depura y genera perfiles de programas .NET</target>

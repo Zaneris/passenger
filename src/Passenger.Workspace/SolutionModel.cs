@@ -518,11 +518,15 @@ public sealed record ProjectModel(
         }
     }
 
-    /// <summary>Why its program cannot run here, as Run, Debug and Profile say it ("WPF runs only on Windows"), for the
-    /// framework given or its first; null when it can.</summary>
+    /// <summary>Why its program cannot run here, as Run, Debug and Profile say it ("WPF runs only on Windows", ".NET Framework
+    /// (net48) runs only on Windows"), for the framework given or its first; null when it can.</summary>
     public Words? RunsOnlyOnWindows(string? framework = null)
     {
         string? running = framework is { Length: > 0 } ? framework : TargetFrameworks.FirstOrDefault();
+        if (!OperatingSystem.IsWindows() && NetFrameworkOf(framework) is { } netFramework)
+        {
+            return ProjectWords.NetFrameworkOnWindowsAlone(netFramework);
+        }
         foreach ((string name, string desktop) in WindowsOnly)
         {
             if (running is null || string.Equals(name, running, StringComparison.OrdinalIgnoreCase))
@@ -532,6 +536,11 @@ public sealed record ProjectModel(
         }
         return null;
     }
+
+    /// <summary>The framework its program runs on (<paramref name="framework"/>, else its first) where that is .NET
+    /// Framework's, which Passenger runs and tests but never debugs; null for .NET's, or none.</summary>
+    public string? NetFrameworkOf(string? framework = null) =>
+        (framework is { Length: > 0 } ? framework : TargetFrameworks.FirstOrDefault()) is { } running && FrameworkNames.IsNetFramework(running) ? running : null;
 
     /// <summary>The Windows desktop UI a framework's references name: WindowsDesktop's WPF or Windows Forms profile, or
     /// the whole of it (both, as UseWPF with UseWindowsForms references it); null for none.</summary>

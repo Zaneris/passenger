@@ -129,6 +129,21 @@
     <XunitAppAnalyzersVersion>2.4.0</XunitAppAnalyzersVersion>
     <XunitAppAccessControlVersion>6.0.1</XunitAppAccessControlVersion>
     <TestingPlatformTwoVersion>2.5.3</TestingPlatformTwoVersion>
+    <!-- What a .NET Framework (net48) program, library and test projects of xunit v2 and NUnit 4 beside VSTest's SDK resolve
+         that no other restore brings, for NetFrameworkTests (tests/UnitTestGraphs/NetFramework): .NET Framework's reference
+         assemblies at the version the SDK implies, the object model xunit's adapter names there, and the BCL packages
+         NUnit's adapter and the Testing Platform take on .NET Framework. -->
+    <NetFrameworkReferenceAssembliesVersion>1.0.3</NetFrameworkReferenceAssembliesVersion>
+    <NetFrameworkTestObjectModelVersion>17.13.0</NetFrameworkTestObjectModelVersion>
+    <NetFrameworkBuffersVersion>4.5.1</NetFrameworkBuffersVersion>
+    <NetFrameworkImmutableVersion>1.5.0</NetFrameworkImmutableVersion>
+    <NetFrameworkDiagnosticSourceVersion>6.0.0</NetFrameworkDiagnosticSourceVersion>
+    <NetFrameworkMemoryVersion>4.5.4</NetFrameworkMemoryVersion>
+    <NetFrameworkVectorsVersion>4.5.0</NetFrameworkVectorsVersion>
+    <NetFrameworkMetadataVersion>1.6.0</NetFrameworkMetadataVersion>
+    <NetFrameworkUnsafeVersion>6.0.0</NetFrameworkUnsafeVersion>
+    <NetFrameworkTaskExtensionsVersion>4.5.4</NetFrameworkTaskExtensionsVersion>
+    <NetFrameworkValueTupleVersion>4.5.0</NetFrameworkValueTupleVersion>
     <!-- Reqnroll on xunit v3 for the BDD tests' Reqnroll projects (tests/UnitTestGraphs/Reqnroll), with what it depends on
          that the tests' own xunit v3, VSTest adapter and test SDK do not bring, at the versions its restore resolves. -->
     <ReqnrollVersion>3.3.4</ReqnrollVersion>

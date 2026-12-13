@@ -2,6 +2,11 @@
 <xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
   <file datatype="xml" source-language="en" target-language="pt" original="../ProjectWords.resx">
     <body>
+      <trans-unit id="NetFrameworkOnWindowsAlone">
+        <source>.NET Framework ({framework}) runs only on Windows</source>
+        <target state="translated" state-qualifier="leveraged-mt">o .NET Framework ({framework}) só é executado no Windows</target>
+        <note>Why a project's program or tests cannot run here, off Windows: its target framework ({framework}, as net48) is .NET Framework's, after its name and "cannot run here:".</note>
+      </trans-unit>
       <trans-unit id="RunsOnlyOnWindows">
         <source>{desktop, select, wpf {WPF runs} forms {Windows Forms runs} other {WPF and Windows Forms run}} only on Windows</source>
         <target state="translated" state-qualifier="leveraged-mt">{desktop, select, wpf {o WPF só é executado} forms {o Windows Forms só é executado} other {o WPF e o Windows Forms só são executados}} no Windows</target>
