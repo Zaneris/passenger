@@ -241,6 +241,44 @@ public sealed class McpUnityTests : McpRig
         TestFolders.Delete(project);
     }
 
+    /// <summary>An agent's build on a Unity 7 project no editor has open (else skipped): Android's player refused in Passenger's
+    /// words, as Unity builds no CoreCLR player of it, and this machine's exported by Unity headless through Passenger's
+    /// package to the folder the agent names.</summary>
+    [Fact]
+    public async Task An_agents_build_exports_a_Unity_player_where_Unity_builds_it_on_CoreCLR_and_refuses_one_it_does_not()
+    {
+        UnityEditor unity = UnityLiveTests.Installed();
+        using IDisposable hang = Limits.BeginHang();
+        string project = PathNames.Canonical(TestFolders.Create("unity-mcp-export-"));
+        try
+        {
+            TestFolders.Write(project, UnityProject.VersionFile, $"m_EditorVersion: {unity.Version}\n");
+            TestFolders.Write(project, "ProjectSettings/ProjectSettings.asset", UnityLiveTests.Settings + "\n");
+            TestFolders.Write(project, "Packages/manifest.json", """{ "dependencies": {} }""");
+            foreach ((string file, string text) in App.Unity.UnityPackageFiles.Carried)
+            {
+                TestFolders.Write(UnityPackage.FolderIn(project), file, text);
+            }
+            TestFolders.Write(project, "Assets/Scripts/Spinner.cs", "using UnityEngine;\n\npublic class Spinner : MonoBehaviour\n{\n    public float Speed = 1;\n}\n");
+            UnityLiveTests.WriteScenes(project);
+            Dictionary<string, string?> home = new() { [UnityLiveTests.FixedHome] = TestFolders.Create("unity-mcp-export-home-") };
+            await using McpClient client = await Start(["--mcp", project], environment: home, languageServer: false);
+            UnityPlatformSupport android = UnityPlatforms.Of(unity).First(p => p.Platform.Name == "Android");
+            JsonElement refused = await Call(client, McpTools.Build, new() { ["preset"] = "Android" });
+            Assert.True(!refused.GetProperty("succeeded").GetBoolean() && refused.GetProperty("outcome").GetString()!
+                .Contains(Refusals.UnityPlayerRefused(android, unity.Version)!.English, StringComparison.Ordinal), $"build's export of Android's player was not refused as Unity builds it: {refused}");
+            UnityPlatform here = UnityPlatforms.All.First(p => p.RunsHere);
+            JsonElement exported = await Call(client, McpTools.Build, new() { ["preset"] = here.Name, ["exportPath"] = "Builds/Agent" });
+            string agent = Path.Combine(project, "Builds", "Agent");
+            Assert.True(exported.GetProperty("succeeded").GetBoolean() && PathNames.Same(exported.GetProperty("folder").GetString()!, agent)
+                && Path.Exists(UnityPlatforms.OutputIn(agent, here, Path.GetFileName(project))), $"build did not export {here.Name}'s player to Builds/Agent: {exported}");
+        }
+        finally
+        {
+            TestFolders.Delete(project);
+        }
+    }
+
     /// <summary>The Spinner's Speed as engine_editor read it of a GameObject.</summary>
     private static string? Speed(JsonElement read) => JsonMembers.Items(read, "components").Where(c => JsonMembers.Text(c, "type") == "Spinner")
         .SelectMany(c => JsonMembers.Items(c, "properties")).Where(p => JsonMembers.Text(p, "path") == "Speed")

@@ -3687,11 +3687,6 @@
         <target state="translated" state-qualifier="leveraged-mt">डेवलपमेंट बिल्ड</target>
         <note>The Unity Export dialog's check box for a development build, as Unity's Build Profiles call it: a player with its debugging on.</note>
       </trans-unit>
-      <trans-unit id="RunOnceBuilt">
-        <source>Run once built</source>
-        <target state="translated" state-qualifier="leveraged-mt">बिल्ड होने पर रन करें</target>
-        <note>The Unity Export dialog's check box that runs the player once it is built.</note>
-      </trans-unit>
       <trans-unit id="RunsElsewhere">
         <source>{platform}'s player runs on another system</source>
         <target state="translated" state-qualifier="leveraged-mt">{platform} का प्लेयर किसी दूसरे सिस्टम पर चलता है</target>
@@ -3716,6 +3711,31 @@
         <source>Give the folder to export to</source>
         <target state="translated" state-qualifier="leveraged-mt">वह फ़ोल्डर दें जिसमें एक्सपोर्ट करना है</target>
         <note>Why the Unity Export dialog's Export is greyed: its output folder is empty.</note>
+      </trans-unit>
+      <trans-unit id="OnceBuiltLabel">
+        <source>Once built</source>
+        <target state="translated" state-qualifier="leveraged-mt">बिल्ड होने पर</target>
+        <note>The Unity Export dialog's label of what starts once the player is built: nothing, Run or Debug.</note>
+      </trans-unit>
+      <trans-unit id="OnceNothing">
+        <source>Nothing</source>
+        <target state="translated" state-qualifier="leveraged-mt">कुछ नहीं</target>
+        <note>The Unity Export dialog's choice of starting nothing once the player is built.</note>
+      </trans-unit>
+      <trans-unit id="OnceRun">
+        <source>Run</source>
+        <target state="translated" state-qualifier="leveraged-mt">रन करें</target>
+        <note>The Unity Export dialog's choice of running the player once it is built, as the project's Unity Player configuration runs it.</note>
+      </trans-unit>
+      <trans-unit id="OnceDebug">
+        <source>Debug</source>
+        <target state="translated" state-qualifier="leveraged-mt">डीबग करें</target>
+        <note>The Unity Export dialog's choice of debugging the player once it is built, as the project's Unity Player configuration debugs it.</note>
+      </trans-unit>
+      <trans-unit id="DebugNeedsDevelopment">
+        <source>Debug takes a development build: check Development build</source>
+        <target state="translated" state-qualifier="leveraged-mt">डीबग के लिए डेवलपमेंट बिल्ड चाहिए: डेवलपमेंट बिल्ड चुनें</target>
+        <note>Why the Unity Export dialog's Export is greyed: Debug is chosen once built and Development build is not checked; Development build is the check box's words.</note>
       </trans-unit>
     </body>
   </file>

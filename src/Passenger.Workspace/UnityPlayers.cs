@@ -75,6 +75,17 @@ public static class UnityPlayers
     public static UnityPlayerBuilt? Read(JsonElement answer) =>
         JsonMembers.Text(answer, "program") is { Length: > 0 } program ? new UnityPlayerBuilt(program, JsonMembers.Text(answer, "backend") ?? string.Empty) : null;
 
+    /// <summary>What a batch-mode build's line begins with where the package refused the player, why after.</summary>
+    public const string UnbuiltLine = "Passenger's player was not built: ";
+
+    /// <summary>Why the package says a batch-mode build built no player, in its words and Unity's, or null for any other line.</summary>
+    [VerbatimWords("the package's own words and Unity's, as the editor's log writes them")]
+    public static Words? RefusalIn(string line)
+    {
+        int at = line.IndexOf(UnbuiltLine, StringComparison.Ordinal);
+        return at >= 0 && line[(at + UnbuiltLine.Length)..].Trim() is { Length: > 0 } why ? Words.Verbatim(TextCuts.To(why, 400)) : null;
+    }
+
     /// <summary>The player a batch-mode build's line says it built, or null for any other line.</summary>
     public static UnityPlayerBuilt? ReadLine(string line)
     {

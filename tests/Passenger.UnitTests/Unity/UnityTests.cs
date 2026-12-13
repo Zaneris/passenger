@@ -276,6 +276,8 @@ public sealed class UnityTests : IDisposable
             ("""Passenger's player: {"program":""", null),
         ], row => Assert.True(UnityPlayers.ReadLine(row.Line) == row.Read, $"'{row.Line}' was read as {UnityPlayers.ReadLine(row.Line)?.ToString() ?? "no player"}"),
             row => row.Line);
+        Assert.True(UnityPlayers.RefusalIn("UnityEngine.Debug:LogError - Passenger's player was not built: Scenes are missing")?.English == "Scenes are missing"
+            && UnityPlayers.RefusalIn("""Passenger's player: {"program":"/p/Probe.exe","backend":"CoreCLR"}""") is null, "The package's refusal of a batch build was misread");
         Assert.True(new UnityPlayerBuilt("p", "CoreCLR").Debuggable && !new UnityPlayerBuilt("p", "IL2CPP").Debuggable, "A player's backend is misjudged for the debugger");
         string log = Path.Combine(root, "editor.log");
         Assert.True(UnityEditors.LogOf(["Unity", "-projectPath", project, "-logFile", log]) == log, "An editor's -logFile is not the log followed");

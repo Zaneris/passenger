@@ -5,21 +5,59 @@ using Passenger.Workspace;
 
 namespace Passenger.App.Run;
 
+/// <summary>What an export of a Unity player starts once it is built: nothing, or the player run or debugged as the
+/// project's Unity Player configuration runs or debugs it.</summary>
+public enum UnityAfterExport
+{
+    Nothing,
+    Run,
+    Debug,
+}
+
 /// <summary>An export of a Unity project's player asked for: the project's folder, the platform, its scenes in their order
-/// (the build's own list where null), whether it is a development build, the folder it goes to, and whether it runs once
+/// (the build's own list where null), whether it is a development build, the folder it goes to, and what starts once it is
 /// built.</summary>
-public sealed record UnityExportRequest(string Project, UnityPlatform Platform, IReadOnlyList<string>? Scenes, bool Development, string Folder, bool Run = false);
+public sealed record UnityExportRequest(string Project, UnityPlatform Platform, IReadOnlyList<string>? Scenes, bool Development, string Folder,
+    UnityAfterExport Then = UnityAfterExport.Nothing);
 
 /// <summary>A Unity project's export: a platform's CoreCLR player built through Unity's own build pipeline by the project's
 /// editor (the one linked to the window, else its version headless), refused before it starts where that editor builds no
 /// CoreCLR player of the platform (<see cref="UnityPlatforms.Judge"/>) or the project's copy of Passenger's package is not
 /// this Passenger's; a <see cref="Working"/> saying each stage, the editor's log in the Build window, its compilers' errors
-/// in Problems, and the player run in the Run window once built where asked and it runs here. Stop ends it.</summary>
+/// in Problems. Where asked and the player runs here, it is then run or debugged through the project's Unity Player
+/// configuration, its one plan (<see cref="UnityLaunch"/>), taking the player the export built in place of building its own
+/// (<see cref="handedPlayer"/>). Stop ends it.</summary>
 public sealed partial class BuildRunController
 {
+    /// <summary>The player an export built, which the next start of its project's Unity Player configuration takes in place
+    /// of building its own; null while no export hands one over.</summary>
+    private (string Project, UnityPlayerBuilt Built)? handedPlayer;
+
     /// <summary>Exports a player as Publish of a Unity project does; says how it ended once it has, an export never said to
     /// have succeeded unless Unity built the player.</summary>
     public async Task<BuildOutcome> ExportUnityAsync(UnityExportRequest request, CancellationToken cancel = default)
+    {
+        (BuildOutcome exported, UnityPlayerBuilt? built) = await ExportUnityPlayerAsync(request, cancel);
+        if (built is null || request.Then == UnityAfterExport.Nothing || !request.Platform.RunsHere || session.IsEnded
+            || session.Configurations.All.FirstOrDefault(c => c.UnityPlayer && PathNames.Same(c.Project, request.Project)) is not { } player)
+        {
+            return exported;
+        }
+        handedPlayer = (request.Project, built);
+        try
+        {
+            Words? unstarted = request.Then == UnityAfterExport.Debug ? await DebugAsync(player, null, cancel) : await RunAsync(player, null, null, cancel, null);
+            return unstarted is null ? exported : exported with { Message = Clauses.Then(exported.Message, unstarted) };
+        }
+        finally
+        {
+            handedPlayer = null;
+        }
+    }
+
+    /// <summary>The export itself, its <see cref="Working"/> ended before what starts once built: how it ended, and the player
+    /// built where it was.</summary>
+    private async Task<(BuildOutcome Outcome, UnityPlayerBuilt? Built)> ExportUnityPlayerAsync(UnityExportRequest request, CancellationToken cancel)
     {
         UiThread.Check();
         string platform = request.Platform.Name;
@@ -31,7 +69,7 @@ public sealed partial class BuildRunController
         {
             return Refused(Refusals.Building);
         }
-        if (request.Run && RunsInConsole)
+        if (request.Then == UnityAfterExport.Run && request.Platform.RunsHere && RunsInConsole)
         {
             return Refused(AlreadyRunning());
         }
@@ -72,7 +110,7 @@ public sealed partial class BuildRunController
             }
             if (session.IsEnded || work.IsStopped)
             {
-                return Said(new BuildOutcome(BuildStatus.Stopped, BuildWords.ExportOfStopped(platform)));
+                return (Said(new BuildOutcome(BuildStatus.Stopped, BuildWords.ExportOfStopped(platform))), null);
             }
             Words building = BuildWords.ExportingUnity(platform: platform, development: request.Development ? "true" : "false");
             work.Say(building);
@@ -86,45 +124,23 @@ public sealed partial class BuildRunController
             await ProblemsOfUnityAsync(project);
             if (work.IsStopped || session.IsEnded)
             {
-                return Said(new BuildOutcome(BuildStatus.Stopped, BuildWords.ExportOfStopped(platform)));
+                return (Said(new BuildOutcome(BuildStatus.Stopped, BuildWords.ExportOfStopped(platform))), null);
             }
             if (built is null)
             {
                 Words why = unbuilt ?? BuildWords.UnityPlayerUnbuilt(name, BuildWords.UnityPlayerUnnamed);
                 parts.Views.Build.Say(why);
-                return Said(new BuildOutcome(BuildStatus.Failed, why));
+                return (Said(new BuildOutcome(BuildStatus.Failed, why)), null);
             }
             parts.Views.Build.Say(BuildWords.Exported(platform, PathNames.Canonical(output)));
             BuildOutcome exported = new(BuildStatus.Succeeded, BuildWords.Exported(platform, PathNames.Shown(PathNames.Canonical(output), session.Folder)))
             {
                 Published = request.Folder,
             };
-            if (request.Run && request.Platform.RunsHere && !session.IsEnded)
-            {
-                string ranAs = $"{name} ({platform})";
-                ran = ranAs;
-                RunProject = project;
-                session.RunPlan = null;
-                parts.Views.Run.Fold = null;
-                UnfollowWatched();
-                parts.Views.Run.Clear();
-                editorConsole = string.Empty;
-                ShowInRun(null);
-                session.InTerminal = null;
-                parts.Views.Run.SetRunning(true);
-                parts.Dock.Show(ToolWindowIds.Run);
-                List<string> arguments = ["-logFile", "-", .. parts.Unseen ? UnityPrograms.Windowless : []];
-                if (Started(await session.Runner.StartAsync(built.Program, arguments, project)) is { } unstarted)
-                {
-                    return new BuildOutcome(BuildStatus.Succeeded, Clauses.Then(exported.Message, unstarted)) { Published = request.Folder };
-                }
-                Running(work, LaunchWords.Running(ranAs));
-                return exported;
-            }
-            return Said(exported);
+            return (Said(exported), built);
         }
 
-        BuildOutcome Refused(Words why) => Said(new BuildOutcome(BuildStatus.Refused, why));
+        (BuildOutcome, UnityPlayerBuilt?) Refused(Words why) => (Said(new BuildOutcome(BuildStatus.Refused, why)), null);
     }
 
     /// <summary>The problems the Build window's lines name, as Unity's compilers write them (from the project's folder), in

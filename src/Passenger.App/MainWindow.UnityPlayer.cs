@@ -62,12 +62,17 @@ public partial class MainWindow
         }
         console.Say(BuildWords.BuildingUnityPlayerInBatch(name, installed.Version));
         UnityPlayerBuilt? found = null;
+        Words? unbuilt = null;
         try
         {
             ConsoleOutcome ran = await ConsoleCommand.RunAsync(console, ChildProcesses.Command(installed.Executable, UnityPlayers.ExportArguments(project, ask), project), stop,
-                lines: line => found ??= UnityPlayers.ReadLine(line));
+                lines: line =>
+                {
+                    found ??= UnityPlayers.ReadLine(line);
+                    unbuilt ??= UnityPlayers.RefusalIn(line);
+                });
             return found is not null && ran.Succeeded ? (found, null)
-                : (null, BuildWords.UnityPlayerUnbuilt(name, BuildWords.UnityBatchEnded(ran.ExitCode)));
+                : (null, BuildWords.UnityPlayerUnbuilt(name, unbuilt ?? BuildWords.UnityBatchEnded(ran.ExitCode)));
         }
         catch (OperationCanceledException) when (stop.IsCancellationRequested)
         {

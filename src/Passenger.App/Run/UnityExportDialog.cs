@@ -16,8 +16,9 @@ public sealed record UnityExportRead(string? Version, string? Editor, IReadOnlyL
 /// <summary>Publish of a Unity project: the platform (each Unity builds a player for, one whose player runs on no CoreCLR or
 /// whose build support is not installed refused in words as the dialog opens), the scenes of the project's build list in
 /// their order (Up and Down move the one chosen, each checked to build), a development build or not, the output folder (from
-/// the project's), and whether the player runs once built, where it runs on this machine. Export closes with the export to
-/// run, greyed with why while it cannot.</summary>
+/// the project's), and what starts once it is built where the player runs on this machine: nothing, Run or Debug, as the
+/// project's Unity Player configuration runs or debugs it (Debug a development build's alone). Export closes with the export
+/// to run, greyed with why while it cannot.</summary>
 public sealed class UnityExportDialog : IdeWindow
 {
     private readonly string project;
@@ -30,17 +31,20 @@ public sealed class UnityExportDialog : IdeWindow
     private readonly CheckBox developmentBox = new() { [ShownWords.ContentProperty] = LaunchWords.DevelopmentBuild };
     private readonly TextBox folderBox = new();
     private readonly TextBlock destination = FormRows.Note(path: true);
-    private readonly CheckBox runBox = new() { [ShownWords.ContentProperty] = LaunchWords.RunOnceBuilt };
+    private readonly ComboBox onceBox = new FormDropDown { ItemsSource = DropDown.Choices([LaunchWords.OnceNothing, LaunchWords.OnceRun, LaunchWords.OnceDebug]) };
     private readonly TextBlock editorNote = FormRows.Note(path: true);
     private readonly TextBlock problem = new WrappingWords { VerticalAlignment = VerticalAlignment.Center };
     private readonly Button export = DialogFooter.Default(LaunchWords.ExportButton);
     private UnityExportRead? found;
 
+    /// <summary>The scenes the last export took, in its order, which the list opens on; null for the build's own list.</summary>
+    private readonly IReadOnlyList<string>? kept;
+
     /// <summary>The folder as the platform's default put it, which a change of platform moves while nobody typed another.</summary>
     private string? defaulted;
 
     /// <param name="last">The export this project's dialog closed with last, whose choices it opens on; null for the
-    /// platform of this machine, a development build to the platform's folder under Builds.</param>
+    /// platform of this machine, a development build to the platform's folder under Builds, nothing started once built.</param>
     /// <param name="read">What the export takes, read as the dialog opens.</param>
     public UnityExportDialog(string project, UnityExportRequest? last, Func<Task<UnityExportRead>> read)
     {
@@ -54,7 +58,8 @@ public sealed class UnityExportDialog : IdeWindow
         UnityPlatform first = last?.Platform ?? UnityPlatforms.All.First(p => p.RunsHere);
         platformBox.SelectedIndex = UnityPlatforms.All.ToList().IndexOf(first);
         developmentBox.IsChecked = last?.Development ?? true;
-        runBox.IsChecked = last?.Run ?? false;
+        onceBox.SelectedIndex = (int)(last?.Then ?? UnityAfterExport.Nothing);
+        kept = last?.Scenes;
         string folder = last is null ? PathNames.Relative(UnityPlatforms.DefaultFolder(project, first), project) ?? string.Empty
             : PathNames.Relative(last.Folder, project) ?? last.Folder;
         defaulted = last is null ? folder : null;
@@ -75,6 +80,8 @@ public sealed class UnityExportDialog : IdeWindow
             Paint();
         };
         TypedText.Hear(folderBox, Paint);
+        developmentBox.IsCheckedChanged += (_, _) => Paint();
+        onceBox.SelectionChanged += (_, _) => Paint();
         StackPanel fields = new()
         {
             Spacing = FormRows.Between,
@@ -84,7 +91,7 @@ public sealed class UnityExportDialog : IdeWindow
                 FormRows.Of(LaunchWords.ScenesLabel, sceneRows, top: true),
                 FormRows.Of(null, developmentBox),
                 FormRows.Of(LaunchWords.OutputFolderLabel, BrowseRow.Of(folderBox, BrowseAsync), [destination]),
-                FormRows.Of(null, runBox),
+                FormRows.Of(LaunchWords.OnceBuiltLabel, onceBox),
             },
         };
         Content = DialogFooter.Headed(LaunchWords.ExportWithUnity(name), editorNote, fields, DialogFooter.OkCancel(export, () => Close(null), problem));
@@ -113,7 +120,11 @@ public sealed class UnityExportDialog : IdeWindow
 
     public TextBox FolderBox => folderBox;
 
-    public CheckBox RunBox => runBox;
+    /// <summary>What starts once the player is built: nothing, Run or Debug.</summary>
+    public ComboBox OnceBox => onceBox;
+
+    /// <summary>What starts once the player is built, as chosen.</summary>
+    public UnityAfterExport Then => onceBox.SelectedIndex is int index and >= 0 and <= (int)UnityAfterExport.Debug ? (UnityAfterExport)index : UnityAfterExport.Nothing;
 
     /// <summary>Why Export is greyed, null while it is not.</summary>
     public string? Problem => problem.Text is { Length: > 0 } said ? said : null;
@@ -127,9 +138,12 @@ public sealed class UnityExportDialog : IdeWindow
     private async Task ReadAsync()
     {
         found = await read();
-        foreach (UnityBuildScene scene in found.Scenes)
+        // The scenes the last export took first, in its order and checked, then the rest of the build's list unchecked.
+        IEnumerable<(string Path, bool Chosen)> listed = kept is null ? found.Scenes.Select(s => (s.Path, s.Enabled))
+            : kept.Where(k => found.Scenes.Any(s => s.Path == k)).Select(k => (k, true)).Concat(found.Scenes.Where(s => !kept.Contains(s.Path, StringComparer.Ordinal)).Select(s => (s.Path, false)));
+        foreach ((string path, bool chosen) in listed)
         {
-            CheckChoice choice = new(scene.Path, Words.Verbatim(string.Empty), scene.Enabled, scene.Path);
+            CheckChoice choice = new(path, Words.Verbatim(string.Empty), chosen, path);
             choice.PropertyChanged += (_, _) => Paint();
             scenes.Add(choice);
         }
@@ -166,7 +180,7 @@ public sealed class UnityExportDialog : IdeWindow
         if (Platform is { } platform && Problem is null && found is not null && Folder is { } folder)
         {
             Close(new UnityExportRequest(project, platform, [.. scenes.Where(s => s.IsChosen).Select(s => s.Name)], developmentBox.IsChecked == true, folder,
-                runBox.IsEnabled && runBox.IsChecked == true));
+                onceBox.IsEnabled ? Then : UnityAfterExport.Nothing));
         }
     }
 
@@ -178,13 +192,14 @@ public sealed class UnityExportDialog : IdeWindow
         ShownWords.Set(platformNote, TextBlock.TextProperty, found is null ? LaunchWords.ReadingUnityPlatforms
             : support is { Support: UnityPlayerSupport.Builds } && platform is not null ? LaunchWords.UnityBuildsPlayer(version: found.Version ?? string.Empty, platform: platform.Name)
             : null);
-        ToolButtons.Grey(runBox, platform is null || platform.RunsHere ? null : LaunchWords.RunsElsewhere(platform.Name));
+        ToolButtons.Grey(onceBox, platform is null || platform.RunsHere ? null : LaunchWords.RunsElsewhere(platform.Name));
         ShownWords.Set(destination, TextBlock.TextProperty, Folder is { } folder && platform is not null
             ? LaunchWords.ExportsTo(PathNames.Shown(UnityPlatforms.OutputIn(folder, platform, name), null)) : null);
         Words? unexported = found?.Problem
             ?? refused
             ?? (found is not null && !scenes.Any(s => s.IsChosen) ? LaunchWords.ChooseScene : null)
-            ?? (Folder is null ? LaunchWords.GiveExportFolder : null);
+            ?? (Folder is null ? LaunchWords.GiveExportFolder : null)
+            ?? (onceBox.IsEnabled && Then == UnityAfterExport.Debug && developmentBox.IsChecked != true ? LaunchWords.DebugNeedsDevelopment : null);
         ShownWords.Set(problem, TextBlock.TextProperty, unexported);
         ToolButtons.Grey(export, unexported ?? (found is null ? LaunchWords.ReadingUnityPlatforms : null));
     }

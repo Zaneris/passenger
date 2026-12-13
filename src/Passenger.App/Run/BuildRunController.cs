@@ -1374,12 +1374,12 @@ public sealed partial class BuildRunController
     /// uses the terminal; under dotnet watch as Settings' Hot Reload says, or as <paramref name="hotReload"/> does (an agent's
     /// run, whose headless IDE keeps the default settings). Null once it runs (<see cref="RunEnd"/> is its end), else why it
     /// could not (a program Profile started has the Run console, say), which the status bar says too.</summary>
-    public async Task<Words?> RunAsync(string? arguments = null, bool? hotReload = null, CancellationToken cancellation = default, string? scene = null)
+    public async Task<Words?> RunAsync(string? arguments = null, bool? hotReload = null, CancellationToken cancellation = default, string? scene = null) =>
+        session.Configurations.Chosen is { } chosen ? await RunAsync(chosen, arguments, hotReload, cancellation, scene) : Said(session.NothingTo("run"));
+
+    /// <summary>Run of a configuration, the chosen one's or another's (an exported Unity player's own), as Run starts it.</summary>
+    private async Task<Words?> RunAsync(RunConfiguration chosen, string? arguments, bool? hotReload, CancellationToken cancellation, string? scene)
     {
-        if (session.Configurations.Chosen is not { } chosen)
-        {
-            return Said(session.NothingTo("run"));
-        }
         if (chosen.IsMultiple)
         {
             return await StartProjectsAsync(chosen, debug: false, hotReload, cancellation);

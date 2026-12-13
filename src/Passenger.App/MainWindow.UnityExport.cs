@@ -7,14 +7,11 @@ namespace Passenger.App;
 /// <summary>Publish of a Unity project: its Export dialog (<see cref="UnityExportDialog"/>), what the export takes read off
 /// the window's thread as it opens (the editor of the project's version, what it builds of each platform, the build's
 /// scenes), the export it closes with run by Unity's own build pipeline (<see cref="BuildRunController.ExportUnityAsync"/>),
-/// its choices kept for the dialog's next opening while the folder is open.</summary>
+/// its choices kept with the folder for the dialog's next opening (<see cref="PublishMemory.UnityExportOf"/>).</summary>
 public partial class MainWindow
 {
     /// <summary>The Export dialog of a Unity project open over the window, or null.</summary>
     public UnityExportDialog? UnityExportDialog { get; private set; }
-
-    /// <summary>The export the dialog closed with last, which it opens on next.</summary>
-    private UnityExportRequest? lastUnityExport;
 
     /// <summary>The Unity project Publish exports: the folder's, where no project of another kind is chosen to publish.</summary>
     private string? UnityExportOf(ActionContext context) =>
@@ -25,12 +22,13 @@ public partial class MainWindow
     /// <summary>The Unity project an agent's export is of: the folder's.</summary>
     internal string? UnityExportFolder() => Folder is null ? null : session.Workspace?.Unity;
 
-    /// <summary>The Export dialog over a Unity project, on the choices it closed with last; Export runs the export it closes with.</summary>
+    /// <summary>The Export dialog over a Unity project, on the choices it closed with last, kept with the folder; Export runs
+    /// the export it closes with.</summary>
     public UnityExportDialog ShowUnityExport(string project)
     {
         UiThread.Check();
         UnityExportDialog?.Close();
-        UnityExportDialog dialog = new(project, lastUnityExport is { } last && PathNames.Same(last.Project, project) ? last : null, () => ReadUnityExportAsync(project));
+        UnityExportDialog dialog = new(project, session.Publishing.UnityExportOf(project), () => ReadUnityExportAsync(project));
         UnityExportDialog = dialog;
         LastPublish = null;
         dialog.Closed += (_, _) =>
@@ -49,7 +47,7 @@ public partial class MainWindow
         {
             if (await dialog.ShowDialog<UnityExportRequest?>(this) is { } request && !asked.IsEnded)
             {
-                lastUnityExport = request;
+                asked.Publishing.ExportedUnity(request);
                 await (LastPublish = exporting.ExportUnityAsync(request));
             }
         }

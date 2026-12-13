@@ -33,7 +33,7 @@ public sealed class McpGodotExportTests : McpRig
             string debugged = debug.GetProperty("outcome").GetString()!;
             Assert.False(debug.GetProperty("succeeded").GetBoolean(), $"A debug export without its templates succeeded: {debugged}");
             Assert.Contains($"has no {GodotExportTests.DebugTemplate} among its export templates", debugged, StringComparison.Ordinal);
-            Assert.True(Text(await Result(client, McpTools.Build, new() { ["debug"] = true })).Contains("debug is a Godot export's", StringComparison.Ordinal),
+            Assert.True(Text(await Result(client, McpTools.Build, new() { ["debug"] = true })).Contains("debug is an export's", StringComparison.Ordinal),
                 "build with debug and no preset was not refused as no export");
 
             JsonElement unknown = await Call(client, McpTools.Build, new() { ["preset"] = "Elsewhere" });

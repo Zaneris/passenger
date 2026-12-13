@@ -2960,10 +2960,6 @@
     <value>Development build</value>
     <comment>The Unity Export dialog's check box for a development build, as Unity's Build Profiles call it: a player with its debugging on.</comment>
   </data>
-  <data name="RunOnceBuilt" xml:space="preserve">
-    <value>Run once built</value>
-    <comment>The Unity Export dialog's check box that runs the player once it is built.</comment>
-  </data>
   <data name="RunsElsewhere" xml:space="preserve">
     <value>{platform}'s player runs on another system</value>
     <comment>Why the Unity Export dialog's Run once built is greyed: {platform} the platform chosen, as Unity names it (Windows).</comment>
@@ -2983,5 +2979,25 @@
   <data name="GiveExportFolder" xml:space="preserve">
     <value>Give the folder to export to</value>
     <comment>Why the Unity Export dialog's Export is greyed: its output folder is empty.</comment>
+  </data>
+  <data name="OnceBuiltLabel" xml:space="preserve">
+    <value>Once built</value>
+    <comment>The Unity Export dialog's label of what starts once the player is built: nothing, Run or Debug.</comment>
+  </data>
+  <data name="OnceNothing" xml:space="preserve">
+    <value>Nothing</value>
+    <comment>The Unity Export dialog's choice of starting nothing once the player is built.</comment>
+  </data>
+  <data name="OnceRun" xml:space="preserve">
+    <value>Run</value>
+    <comment>The Unity Export dialog's choice of running the player once it is built, as the project's Unity Player configuration runs it.</comment>
+  </data>
+  <data name="OnceDebug" xml:space="preserve">
+    <value>Debug</value>
+    <comment>The Unity Export dialog's choice of debugging the player once it is built, as the project's Unity Player configuration debugs it.</comment>
+  </data>
+  <data name="DebugNeedsDevelopment" xml:space="preserve">
+    <value>Debug takes a development build: check Development build</value>
+    <comment>Why the Unity Export dialog's Export is greyed: Debug is chosen once built and Development build is not checked; Development build is the check box's words.</comment>
   </data>
 </root>
