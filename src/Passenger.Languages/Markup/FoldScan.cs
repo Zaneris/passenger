@@ -6,10 +6,10 @@ using Passenger.Workspace.Gherkin;
 
 namespace Passenger.Languages.Markup;
 
-/// <summary>What folds in a file no parser reads (XML and the project files, JSON), found by one scan of its text off the
-/// UI thread, a chunk of the rope at a time with nothing copied: one scan at a time, the keys typed while one runs read
-/// by one more scan of the newest text. A scan of 20,000 lines takes a few milliseconds and allocates the regions it
-/// finds, handed on once.</summary>
+/// <summary>What folds in a file no parser reads (XML and the project files, JSON, HLSL, a Unity shader), found by one
+/// scan of its text off the UI thread, a chunk of the rope at a time with nothing copied: one scan at a time, the keys
+/// typed while one runs read by one more scan of the newest text. A scan of 20,000 lines takes a few milliseconds and
+/// allocates the regions it finds, handed on once.</summary>
 public sealed class FoldScan : IFoldFinder, IDisposable
 {
     private readonly TextDocument document;
@@ -40,6 +40,10 @@ public sealed class FoldScan : IFoldFinder, IDisposable
     /// <summary>A JSON file's folds: each object and array over several lines, each block comment, and each run of line
     /// comments (<see cref="CommentRun"/>).</summary>
     public static FoldScan Json(TextDocument document) => new(document, JsonFolds.Find);
+
+    /// <summary>A file of C's braces and comments (HLSL's) folded as JSON's are: each brace's block over several lines, each
+    /// block comment and each run of line comments.</summary>
+    public static FoldScan Braces(TextDocument document) => new(document, JsonFolds.Find);
 
     /// <summary>A .feature file's folds, as Gherkin's reader reads it (<see cref="FeatureReading.Folds"/>): the feature, its
     /// rules, scenarios and examples, its doc strings and tables, each folded after its first line, and its runs of comments

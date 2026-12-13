@@ -1561,6 +1561,12 @@ And one that colours F#'s .fs, .fsi and .fsx files: `fsharp.tmLanguage.json`, th
 `grammars/fsharp.json` of ionide/ionide-fsgrammar (https://github.com/ionide/ionide-fsgrammar, MIT, Copyright (c) 2015
 Krzysztof Cieslak) at commit 0cb968a4, unchanged; it colours a doc comment's Markdown by the Markdown grammar here.
 
+And two that colour Unity's shaders, from tgjones/shaders-tmLanguage (https://github.com/tgjones/shaders-tmLanguage, MIT,
+Copyright (c) 2017 Tim Jones) at commit 87c0dca3, its `grammars/` folder, unchanged: `shaderlab.tmLanguage.json`
+(`grammars/shaderlab.json`, ShaderLab's .shader files, which embeds the other) and `hlsl.tmLanguage.json`
+(`grammars/hlsl.json`, HLSL's .hlsl, .cginc and .compute files and a shader's programs), the grammar VS Code's own HLSL
+colouring is converted from.
+
 `gitattributes.tmLanguage.json`, which colours .gitattributes files, is Passenger's own, under Passenger's licence, as is
 `datetime-format.tmLanguage.json`, which colours a C# string's date and time format.
 

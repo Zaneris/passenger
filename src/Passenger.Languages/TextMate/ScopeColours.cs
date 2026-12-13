@@ -211,6 +211,32 @@ internal static class ScopeColours
         ("entity.name.fragment.graphql", TokenKind.Method),
         ("variable.fragment.graphql", TokenKind.Method),
 
+        // ShaderLab: commands as keywords, property types and attributes as types, properties as fields, a command's values as constants.
+        ("support.type.propertyname.shaderlab", TokenKind.Keyword),
+        ("support.type.basic.shaderlab", TokenKind.Class),
+        ("support.type.attributename.shaderlab", TokenKind.Class),
+        ("support.variable.declaration.shaderlab", TokenKind.Field),
+        ("support.variable.reference.shaderlab", TokenKind.Field),
+        ("support.constant.property-value.shaderlab", TokenKind.EnumMember),
+        ("support.constant.property-value.comparisonfunction.shaderlab", TokenKind.EnumMember),
+        ("support.constant.property-value.stenciloperation.shaderlab", TokenKind.EnumMember),
+        ("support.constant.property-value.texturecombiners.shaderlab", TokenKind.EnumMember),
+        ("support.constant.property-value.fog.shaderlab", TokenKind.EnumMember),
+        ("support.constant.property-value.bindchannels.shaderlab", TokenKind.EnumMember),
+        ("support.constant.property-value.blendoperations.shaderlab", TokenKind.EnumMember),
+        ("support.constant.property-value.blendfactors.shaderlab", TokenKind.EnumMember),
+
+        // HLSL: its objects, textures and samplers as types.
+        ("support.type.object.hlsl", TokenKind.Class),
+        ("support.type.object.rasterizerordered.hlsl", TokenKind.Class),
+        ("support.type.object.rw.hlsl", TokenKind.Class),
+        ("support.type.object.geometryshader.hlsl", TokenKind.Class),
+        ("support.type.sampler.hlsl", TokenKind.Class),
+        ("support.type.sampler.legacy.hlsl", TokenKind.Class),
+        ("support.type.texture.hlsl", TokenKind.Class),
+        ("support.type.texture.legacy.hlsl", TokenKind.Class),
+        ("support.type.fx.hlsl", TokenKind.Class),
+
         // Shell: commands, their arguments and variables plain.
         ("string.unquoted.argument", TokenKind.Text),
         ("string.unquoted.shell", TokenKind.Text),
