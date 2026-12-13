@@ -161,15 +161,9 @@ public sealed class UnityTests : IDisposable
         Assert.True(read is { Name: "com.example.kit", DisplayName: "Kit", Description: "Tools for kits", Latest: "1.10.0" }, $"The document read as {read}");
         Assert.Equal(["1.11.0", "1.10.0", "1.2.0"], read.Offered(prerelease: false));
         Assert.Equal(["2.0.0-pre.1", "1.11.0", "1.10.0", "1.2.0"], read.Offered(prerelease: true));
-        Cases.Each<(string? Editor, bool Prerelease, string? Newest)>(
-        [
-            ("7000.0.0a23", false, "1.10.0"),
-            ("7000.0.0a23", true, "2.0.0-pre.1"),
-            ("7000.1.2f1", false, "1.11.0"),
-            ("6000.3.1f1", false, "1.2.0"),
-            ("2021.3.0f1", false, null),
-            (null, false, "1.11.0"),
-        ], row => Assert.True(read.NewestFor(row.Editor, row.Prerelease) == row.Newest,
+        // Editors against the least Unity each version asks: an alpha of the line it names, a later line, an earlier one, one before all, none.
+        (string? Editor, bool Prerelease, string? Newest)[] offered = [("7000.0.0a9", false, "1.10.0"), ("7000.0.0a9", true, "2.0.0-pre.1"), ("7000.1.2f1", false, "1.11.0"), ("6000.3.1f1", false, "1.2.0"), ("2021.3.0f1", false, null), (null, false, "1.11.0")];
+        Cases.Each(offered, row => Assert.True(read.NewestFor(row.Editor, row.Prerelease) == row.Newest,
             $"An editor of {row.Editor ?? "no known version"} was offered {read.NewestFor(row.Editor, row.Prerelease)}, not {row.Newest}"));
         Assert.Null(UnityRegistryAnswers.Document("[]"u8.ToArray()));
         IReadOnlyList<UnityRegistryPackage> found = UnityRegistryAnswers.Search("""
@@ -184,7 +178,7 @@ public sealed class UnityTests : IDisposable
         return Task.CompletedTask;
     }
 
-    /// <summary>Unity 7000.0.0a23's own files as they lie on a Mac with its Mac support alone (the variations it carries, the
+    /// <summary>Unity 7's own files as they lie on a Mac with its Mac support alone (the variations it carries, the
     /// modules Unity Hub lists beside it): its Mac player CoreCLR's, a module bringing a CoreCLR player named where it is not
     /// installed, a platform whose modules name no CoreCLR refused, an installed one carrying IL2CPP alone refused naming it,
     /// and an editor with no Hub list beside it naming no module; and the batch export's arguments as the package reads them.</summary>
