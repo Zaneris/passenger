@@ -47,14 +47,14 @@ public sealed class CommandLineTests : IDisposable
     }
 
     /// <summary>The gate's screenshot steps and a double-clicked solution as one flow: a crop and a click at the
-    /// window's corner, a click by name, the window buttons, an agent through --mcp-attach, and a solution or project
-    /// opened as the workspace.</summary>
+    /// window's corner, a click by name or an action by its id, the window buttons, an agent through --mcp-attach, and a
+    /// solution or project opened as the workspace.</summary>
     [Gate]
     [AvaloniaFact]
     public async Task The_gates_screenshot_steps_and_a_double_click_hold_as_one_flow()
     {
         await Flow.StepApartAsync("a screenshot named with the file before its folder and a click at the corner is taken at its crop, AppKit's own arguments left to AppKit", () => new CommandLineTests(), t => t.A_screenshot_named_with_the_file_before_its_folder_and_a_click_at_the_corner_is_taken_at_its_crop_AppKits_own_arguments_left_to_AppKit());
-        await Flow.StepApartAsync("a screenshot step clicks a control by its name and a name no shown control has ends it with exit code 2", () => new CommandLineTests(), t => t.A_screenshot_step_clicks_a_control_by_its_name_and_a_name_no_shown_control_has_ends_it_with_exit_code_2());
+        await Flow.StepApartAsync("a screenshot step clicks a control by its name or runs an action by its id and a name neither has ends it with exit code 2", () => new CommandLineTests(), t => t.A_screenshot_step_clicks_a_control_by_its_name_or_runs_an_action_by_its_id_and_a_name_neither_has_ends_it_with_exit_code_2());
         await Flow.StepApartAsync("a screenshot with window buttons shows the traffic lights a person sees on macOS and changes nothing elsewhere", () => new CommandLineTests(), t => t.A_screenshot_with_window_buttons_shows_the_traffic_lights_a_person_sees_on_macOS_and_changes_nothing_elsewhere());
         await Flow.StepApartAsync("a screenshot s agent uses the window s tools unasked through mcp attach and one that fails takes no picture", () => new CommandLineTests(), t => t.A_screenshot_s_agent_uses_the_window_s_tools_unasked_through_mcp_attach_and_one_that_fails_takes_no_picture());
         Flow.StepApart<CommandLineTests>("a solution or project given as a double click gives it opens as the workspace and neither as text", t => t.A_solution_or_project_given_as_a_double_click_gives_it_opens_as_the_workspace_and_neither_as_text());
@@ -184,15 +184,25 @@ public sealed class CommandLineTests : IDisposable
         Assert.True(code == 0 && File.Exists(Path.Combine(folder, "cubicle.png")), $"The screenshot in Cubicle was not taken: exit code {code}\n{error}");
     }
 
-    private async Task A_screenshot_step_clicks_a_control_by_its_name_and_a_name_no_shown_control_has_ends_it_with_exit_code_2()
+    private async Task A_screenshot_step_clicks_a_control_by_its_name_or_runs_an_action_by_its_id_and_a_name_neither_has_ends_it_with_exit_code_2()
     {
         (int code, string error) = await Run(". --click-name RunConfigButton --size 960x500 --scale 1 --screenshot out.png");
         Assert.True(code == 0 && File.Exists(Path.Combine(folder, "out.png")), $"The screenshot after a click on RunConfigButton was not taken: exit code {code}\n{error}");
 
         (code, error) = await Run(". --click-name Nothing --screenshot nothing.png");
-        Assert.True(code == 2 && error.Contains("screenshot: --click-name Nothing: no control named Nothing is shown in the window", StringComparison.Ordinal)
+        Assert.True(code == 2 && error.Contains("screenshot: --click-name Nothing: no control named Nothing is shown in the window, and no action has it as its id", StringComparison.Ordinal)
             && !File.Exists(Path.Combine(folder, "nothing.png")),
             $"A click on a name no control has was to end the screenshot with exit code 2 saying so; it exited {code} and wrote:\n{error}");
+
+        // An action's id no shown control has runs the action: Settings, whose search for IntelliJ shows its Keymap choice to click.
+        (code, error) = await Run([".", "--click-name", AppActions.ShowSettings, "--type", "IntelliJ", "--click-name", "KeymapChoice", "--size", "1600x1000", "--scale", "1",
+            "--screenshot", "settings.png"], settings);
+        Assert.True(code == 0 && File.Exists(Path.Combine(folder, "settings.png")),
+            $"--click-name {AppActions.ShowSettings} was to open Settings as its keys do; the run exited {code} and wrote:\n{error}");
+
+        (code, error) = await Run($". --click-name {AppActions.Rename} --screenshot renamed.png");
+        Assert.True(code == 2 && error.Contains($"screenshot: --click-name {AppActions.Rename}: ", StringComparison.Ordinal) && !File.Exists(Path.Combine(folder, "renamed.png")),
+            $"--click-name of an action that cannot run with no file open was to end the screenshot with exit code 2 saying why; it exited {code} and wrote:\n{error}");
     }
 
     /// <summary>A screenshot's picture is of the dialog its steps left in front, so a crop that fits the main window but
