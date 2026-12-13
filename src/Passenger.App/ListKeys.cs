@@ -90,13 +90,12 @@ public static class ListKeys
         }
     }
 
-    /// <summary>Does on the list's chosen row what its Enter does (<see cref="ListActs.Enter"/>, else
-    /// <see cref="ListActs.Open"/>), as a filter's Enter does over it; nothing where its rows do nothing by Enter.</summary>
-    public static void Enter(ListBox list)
+    /// <summary>Enter in a filter acts on the chosen row as the list's Enter does, unless the filter has its own action.</summary>
+    public static void EnterFromFilter(ListBox list)
     {
-        if (list.SelectedItem is not null && given.TryGetValue(list, out ListActs? acts) && (acts.Enter ?? acts.Open) is { } act)
+        if (list.SelectedItem is not null && given.TryGetValue(list, out ListActs? acts))
         {
-            act();
+            (acts.FilterEnter ?? acts.Enter ?? acts.Open)?.Invoke();
         }
     }
 
@@ -273,6 +272,9 @@ public sealed record ListActs
     /// <summary>Enter, where it does what a stray double click must never do (sends a request, writes into a file): the
     /// double click goes on doing <see cref="Open"/>.</summary>
     public Action? Enter { get; init; }
+
+    /// <summary>Enter while typing a filter, where acting on the first match needs a different choice than on the list.</summary>
+    public Action? FilterEnter { get; init; }
 
     /// <summary>F4: goes to what the row stands for in the code or the file.</summary>
     public Action? Source { get; init; }
