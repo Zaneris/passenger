@@ -271,6 +271,11 @@ public static class FuzzyMatch
     /// "CoEd" for CodeEditor, "fm" for fuzzy_match.</summary>
     private static bool Humps(string query, ReadOnlySpan<char> name)
     {
+        if (query.Length < 2)
+        {
+            return false;
+        }
+
         int q = 0;
         for (int start = 0; start < name.Length && q < query.Length; start++)
         {
@@ -291,7 +296,7 @@ public static class FuzzyMatch
                 i++;
             }
         }
-        return q == query.Length && query.Length > 1;
+        return q == query.Length;
     }
 
     /// <summary>Whether a letter or digit starts a word: the first character, one after a separator,

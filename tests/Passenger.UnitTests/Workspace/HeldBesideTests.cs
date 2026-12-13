@@ -25,9 +25,30 @@ public sealed class HeldBesideTests
     private void A_file_linked_in_from_outside_the_folder_is_beside_it_and_one_the_walk_lists_is_not()
     {
         string linked = Path.Join(Elsewhere, "Book.cs");
-        ProjectModel shop = Project("Shop", new EvaluatedItem(MSBuildNames.Compile, Path.Join(Root, "Shop", "Order.cs")),
-            new EvaluatedItem(MSBuildNames.Compile, linked, Link: "Ledger/Book.cs"), new EvaluatedItem(MSBuildNames.None, Path.Join(Root, "docs", "guide.md"), Link: "guide.md"));
-        Assert.Equal([linked], FolderWalk.HeldBeside([shop], Root));
+        string second = Path.Join(Elsewhere, "Rate.cs");
+        ProjectModel shop = Project(
+            "Shop",
+            new EvaluatedItem(MSBuildNames.Compile, Path.Join(Root, "Shop", "Order.cs")),
+            new EvaluatedItem(MSBuildNames.Compile, linked, Link: "Ledger/Book.cs"),
+            new EvaluatedItem(MSBuildNames.Compile, second, Link: "Ledger/Rate.cs"),
+            new EvaluatedItem(MSBuildNames.None, Path.Join(Root, "docs", "guide.md"), Link: "guide.md"));
+        Assert.Equal([linked, second], FolderWalk.HeldBeside([shop], Root));
+
+        long few = Allocated(10);
+        long many = Allocated(10_000);
+        Assert.True(many <= few, $"Files already in the walk allocated {few:N0} bytes for 10 files and {many:N0} for 10,000");
+
+        static long Allocated(int count)
+        {
+            ProjectModel project = Project("Shop", [.. Enumerable.Range(0, count)
+                .Select(i => new EvaluatedItem(MSBuildNames.Compile, Path.Join(Root, "Shop", $"Order{i}.cs")))]);
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            IReadOnlyList<string> found = FolderWalk.HeldBeside([project], Root);
+            long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+            Assert.Empty(found);
+            return allocated;
+        }
     }
 
     private void A_file_in_a_folder_the_walk_passes_over_is_beside_it_and_a_hidden_ones_only_past_a_projects_walk()
