@@ -3346,23 +3346,31 @@
     <comment>Words a search of Settings finds the Unity package's row by.</comment>
   </data>
   <data name="UnityPackageNoProject" xml:space="preserve">
-    <value>Passenger carries its package {version}: open a Unity project, then {place} installs it there</value>
-    <comment>The Unity package's row where the window has no Unity project open; {place} the menu item.</comment>
+    <value>Passenger carries its package {version}, which it installs in a Unity project open in its window</value>
+    <comment>The Unity package's row's note where the window has no Unity project open.</comment>
   </data>
   <data name="UnityPackageInstalled" xml:space="preserve">
     <value>{project} has Passenger's package {version}, as Passenger carries it</value>
-    <comment>The Unity package's row where the open project has the package Passenger carries.</comment>
+    <comment>The Unity package's row's note where the open project has the package Passenger carries.</comment>
   </data>
   <data name="UnityPackageOlder" xml:space="preserve">
-    <value>{project} has an earlier Passenger's package: {place} brings it to {version}</value>
-    <comment>The Unity package's row where the open project has an earlier package; {place} the menu item.</comment>
+    <value>{project} has an earlier Passenger's package, which installing brings to {version}</value>
+    <comment>The Unity package's row's note where the open project has an earlier package, under the action's link that installs it.</comment>
   </data>
   <data name="UnityPackageMissing" xml:space="preserve">
-    <value>{project} has no Passenger's package: {place} installs {version}</value>
-    <comment>The Unity package's row where the open project has none; {place} the menu item.</comment>
+    <value>{project} has no Passenger's package; installing it brings {version}</value>
+    <comment>The Unity package's row's note where the open project has none, under the action's link that installs it.</comment>
+  </data>
+  <data name="RepositorySets" xml:space="preserve">
+    <value>{file} sets {setting} = {value}</value>
+    <comment>Under a Settings row, what the repository's own settings set over the setting: {file} its settings file by its way from the open folder (./.passenger/settings.json), {setting} the setting's name in that file, {value} its value as JSON writes it; each kept as written in every language.</comment>
+  </data>
+  <data name="AndMoreSet" xml:space="preserve">
+    <value>{count, plural, one {and # more} other {and # more}}</value>
+    <comment>Under a Settings row, after the first lines saying what .editorconfig files set over the setting: how many more lines there are.</comment>
   </data>
   <data name="UnityPackageNewer" xml:space="preserve">
     <value>{project} has Passenger's package {newer}, later than the {version} this Passenger carries, which leaves it as it is</value>
-    <comment>The Unity package's row where the open project has a later package than Passenger carries.</comment>
+    <comment>The Unity package's row's note where the open project has a later package than Passenger carries.</comment>
   </data>
 </root>

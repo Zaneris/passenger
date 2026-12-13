@@ -156,9 +156,24 @@ public sealed record TemplateOption(string Name, string Option, string Label, Wo
     /// another (Blazor's Include sample pages, the command line's --empty): that one's name and whether it is the opposite;
     /// null where the command line takes the option itself.</summary>
     public (string Option, bool Opposite)? Through { get; init; }
+
+    /// <summary>Its label in the language in force, for an option of Passenger's own templates; null for a template's
+    /// own, named in every language as its template names it (<see cref="Label"/>).</summary>
+    public Words? Worded { get; init; }
+
+    /// <summary>Its label as shown: worded where Passenger's own template words it, else as its template names it.</summary>
+    public Words Shown => Worded ?? Words.Verbatim(Label);
 }
 
-public sealed record TemplateChoice(string Value, string Label, string? Description);
+public sealed record TemplateChoice(string Value, string Label, string? Description)
+{
+    /// <summary>Its label in the language in force, for a choice Passenger's own template makes; null for one named in
+    /// every language as its template or the program it comes from names it (<see cref="Label"/>).</summary>
+    public Words? Worded { get; init; }
+
+    /// <summary>Its label as shown: worded where Passenger's own template words it, else as named.</summary>
+    public Words Shown => Worded ?? Words.Verbatim(Label);
+}
 
 /// <summary>Reads the templates from what <c>dotnet new</c> itself keeps: <c>dotnet new list</c> brings its cache of the
 /// installed templates up to date, and the cache (templatecache.json, per SDK under DOTNET_CLI_HOME or the home folder)

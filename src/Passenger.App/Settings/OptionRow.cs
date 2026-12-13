@@ -142,12 +142,15 @@ public sealed class OptionRow : Panel
 
     private double UnderWidth() => Under().Select(t => t.DesiredSize.Width).DefaultIfEmpty(0).Max();
 
-    /// <summary>Lays the lines under the editor out from <paramref name="top"/>, each a gap below what is above it.</summary>
+    /// <summary>Lays the lines under the editor out from <paramref name="top"/>, each a gap below what is above it, the first
+    /// at the editor's own place where the editor is hidden (an action's link with nothing to do), at the label's line.</summary>
     private void ArrangeUnder(double left, double top, double room)
     {
+        bool first = !Editor.IsVisible;
         foreach (TextBlock under in Under())
         {
-            top += Gap;
+            top += first ? 0 : Gap;
+            first = false;
             under.Arrange(new Rect(left, top, room, under.DesiredSize.Height));
             top += under.DesiredSize.Height;
         }
@@ -157,6 +160,10 @@ public sealed class OptionRow : Panel
     /// was given beside a tall editor, else its first line centred on the editor, the rest of it running on below.</summary>
     private (double Label, double Editor) Tops()
     {
+        if (!Editor.IsVisible)
+        {
+            return (0, 0);
+        }
         if (labelTop >= 0)
         {
             return (labelTop, 0);
@@ -166,7 +173,7 @@ public sealed class OptionRow : Panel
         return (middle - centre, middle - Editor.DesiredSize.Height / 2);
     }
 
-    private double Below() => Under().Sum(t => Gap + t.DesiredSize.Height);
+    private double Below() => Under().Sum(t => Gap + t.DesiredSize.Height) - (Editor.IsVisible || !Under().Any() ? 0 : Gap);
 
     /// <summary>What a note takes of the room beside or under the label: up to where the widest editor ends.</summary>
     private static double NoteRoom(double room) => Math.Min(room, EditorWidth);

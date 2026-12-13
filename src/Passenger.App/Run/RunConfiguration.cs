@@ -323,7 +323,7 @@ public sealed record RunConfiguration
     public Words? NotDebugged(IEnumerable<ProjectModel> projects) =>
         Kind == RunKind.Project && !IsMultiple && !IsScript && !IsContainer && Program.Length == 0
             && projects.FirstOrDefault(p => Core.PathNames.Same(p.Path, Project)) is { } project && project.NetFrameworkOf(Framework) is { } framework
-            ? Refusals.NetFrameworkNotDebugged(Name, framework) : null;
+            ? Refusals.NetFrameworkUndebugged(Name, framework) : null;
 
     /// <summary>Why a run of several parts cannot start here among these projects: it starts none, or a part it starts cannot
     /// be read, or is a .NET project that is not loaded, runs only on Windows, is an AppHost, or takes an action Passenger

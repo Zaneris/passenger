@@ -860,30 +860,54 @@ public sealed partial class SettingsDialog : IdeWindow
             property: nameof(AppSettings.OpenBuildWindowOnImplicitBuild));
     }
 
-    /// <summary>Passenger's package for the Unity editor: the version Passenger carries and its state in the window's Unity
-    /// project, read off the window's thread as the page is first shown (<see cref="global::Passenger.Workspace.UnityPackage.Plan"/>).</summary>
-    private void AddUnityPackage() => Add(UnityPage, SettingsWords.UnityPackageLabel, () =>
+    /// <summary>Passenger's package for the Unity editor: the action that installs or updates it in the window's Unity project,
+    /// offered as its link while there is something to install, and under it the version Passenger carries and the project's
+    /// state, read off the window's thread as the page is first shown and again once the link's install has ended
+    /// (<see cref="global::Passenger.Workspace.UnityPackage.Plan"/>).</summary>
+    private void AddUnityPackage()
     {
-        TextBlock state = new WrappingWords { MaxWidth = OptionRow.EditorWidth, HorizontalAlignment = HorizontalAlignment.Left };
-        IdeErrors.Observe(SayAsync());
-        return state;
-
-        async Task SayAsync()
+        IReadOnlyList<(string Name, string Text)> carried = Unity.UnityPackageFiles.Carried;
+        string ours = carried.Where(c => c.Name == global::Passenger.Workspace.UnityPackage.Manifest).Select(c => global::Passenger.Workspace.UnityPackage.VersionIn(c.Text)).FirstOrDefault() ?? "?";
+        Add(UnityPage, SettingsWords.UnityPackageLabel, () =>
         {
-            IReadOnlyList<(string Name, string Text)> carried = Unity.UnityPackageFiles.Carried;
-            string ours = carried.Where(c => c.Name == global::Passenger.Workspace.UnityPackage.Manifest).Select(c => global::Passenger.Workspace.UnityPackage.VersionIn(c.Text)).FirstOrDefault() ?? "?";
+            Words title = actions[AppActions.UnityPackage]?.TitleWhere(actions.Context()) ?? ActionTitles.UnityPackage;
+            // Named by its action, as every link asking for one is, so a test, a screen reader or a screenshot finds it.
+            Button install = new() { Name = AppActions.UnityPackage, Classes = { StyleClasses.Link }, HorizontalAlignment = HorizontalAlignment.Left, IsVisible = false };
+            ActionTips.SetWords(install, AppActions.UnityPackage, keys => ActionTips.Named(title, keys));
+            install.Click += (_, _) =>
+            {
+                actions.Run(AppActions.UnityPackage);
+                IdeErrors.Observe(SayAgainAsync(install));
+            };
+            IdeErrors.Observe(SayAsync(install));
+            return install;
+        }, SettingsWords.UnityPackageWords, SettingsWords.UnityPackageNoProject(version: ours));
+
+        async Task SayAgainAsync(Button install)
+        {
+            if (actions.Work.Of(AppActions.UnityPackage) is { } working)
+            {
+                await working.Ended;
+            }
+            await SayAsync(install);
+        }
+
+        async Task SayAsync(Button install)
+        {
             global::Passenger.Workspace.UnityPackageInstall? plan = unityProject is not { } project ? null : await BackgroundWork.Run(() =>
                 global::Passenger.Workspace.UnityPackage.Plan(project, carried, path => File.Exists(path) ? global::Passenger.Text.FileText.Load(path)?.Text ?? string.Empty : null));
-            Words title = actions[AppActions.UnityPackage]?.TitleWhere(actions.Context()) ?? ActionTitles.UnityPackage;
-            Words place = MainMenu.PlaceOf("Tools", title);
             string named = Path.GetFileName(unityProject ?? string.Empty);
-            ShownWords.Set(state, TextBlock.TextProperty, plan is null ? SettingsWords.UnityPackageNoProject(version: ours, place: place)
-                : plan.Newer is { } newer ? SettingsWords.UnityPackageNewer(project: named, newer: newer, version: ours)
-                : plan.Done ? SettingsWords.UnityPackageInstalled(project: named, version: ours)
-                : plan.Updated ? SettingsWords.UnityPackageOlder(project: named, place: place, version: ours)
-                : SettingsWords.UnityPackageMissing(project: named, place: place, version: ours));
+            install.IsVisible = plan is { Newer: null, Done: false };
+            if (install.Parent is OptionRow { Note: { } note })
+            {
+                ShownWords.Set(note, TextBlock.TextProperty, plan is null ? SettingsWords.UnityPackageNoProject(version: ours)
+                    : plan.Newer is { } newer ? SettingsWords.UnityPackageNewer(project: named, newer: newer, version: ours)
+                    : plan.Done ? SettingsWords.UnityPackageInstalled(project: named, version: ours)
+                    : plan.Updated ? SettingsWords.UnityPackageOlder(project: named, version: ours)
+                    : SettingsWords.UnityPackageMissing(project: named, version: ours));
+            }
         }
-    }, SettingsWords.UnityPackageWords);
+    }
 
     /// <summary>The Node.js the web languages' servers and scripts run on, else the PATH's.</summary>
     private void AddNodeInterpreter() => Add(WebPage, SettingsWords.NodeInterpreterLabel, () =>
@@ -988,9 +1012,9 @@ public sealed partial class SettingsDialog : IdeWindow
     /// <summary>What the .editorconfig files and the repository's settings set over a row, as last read, said under it.</summary>
     private void SayOver(EditorConfigOver? over, string? path, TextBlock said)
     {
-        IReadOnlyList<string> lines = [.. over is not null && saidRead is { } read ? read.Shortly(over) : [],
-            .. path is not null && repository?.Said(path, repository.Top) is { } set ? [set] : Array.Empty<string>()];
-        said.Text = string.Join('\n', lines);
+        IReadOnlyList<Words> lines = [.. over is not null && saidRead is { } read ? read.Shortly(over) : [],
+            .. path is not null && repository?.Said(path, repository.Top) is { } set ? [set] : Array.Empty<Words>()];
+        ShownWords.Set(said, TextBlock.TextProperty, lines.Count > 0 ? Words.Joined("\n", lines) : null);
         said.IsVisible = lines.Count > 0;
     }
 

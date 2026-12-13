@@ -420,7 +420,8 @@ public sealed class WebLanguages : IAsyncDisposable
     private static (ToolConfiguration, string?, string) Linting(AppSettings settings) => (settings.Eslint, settings.EslintPackage, settings.EslintFiles);
 
     /// <summary>What a file's banner says: why its language server cannot run (no Node.js), offering to start one left
-    /// stopped again; else what it lacks that an install brings (<see cref="LackOf"/>), offering that install; else nothing.</summary>
+    /// stopped again, but nothing where the folder's trust holds it back, which the window's banner says with Trust Folder;
+    /// else what it lacks that an install brings (<see cref="LackOf"/>), offering that install; else nothing.</summary>
     private void Announce(OpenDocument document)
     {
         if (!documents.TryGetValue(document, out WebDocument? features))
@@ -430,8 +431,8 @@ public sealed class WebLanguages : IAsyncDisposable
         if (ServerOf(document) is { Problem: { } problem } server)
         {
             ServerPlace place = PlaceOf(features);
-            document.Notice = Notice(Language.ForPath(document.Path), problem);
-            document.NoticeAction = server.LeftStopped ? new NoticeAction(WebWords.StartItAgain, () => StartAgain(place)) : null;
+            document.Notice = problem == Refusals.Untrusted ? null : Notice(Language.ForPath(document.Path), problem);
+            document.NoticeAction = document.Notice is not null && server.LeftStopped ? new NoticeAction(WebWords.StartItAgain, () => StartAgain(place)) : null;
             return;
         }
         if (LackOf(features, document) is not { } lack)
@@ -675,6 +676,9 @@ public sealed class WebLanguages : IAsyncDisposable
 
     /// <summary>Whether a file's server cannot start (no Node.js, one too old, a server missing), so none will answer for it.</summary>
     public bool CannotStart(OpenDocument document) => ServerOf(document) is { Problem: not null };
+
+    /// <summary>Why no server checks a file: its server cannot start, as <see cref="CannotStart"/> finds; null where one may.</summary>
+    public Words? WhyUnchecked(OpenDocument document) => ServerOf(document)?.Problem;
 
     /// <summary>What the status bar says when a command (<paramref name="what"/>) asks a file's server before it can answer.</summary>
     public Words Unready(Words what, OpenDocument document) =>
@@ -954,11 +958,9 @@ public sealed class WebLanguages : IAsyncDisposable
         StateChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>The banner over a file whose server cannot run, in the file's own language; a server that waits for the folder's
-    /// trust says so as every refusal of a folder's code does.</summary>
+    /// <summary>The banner over a file whose server cannot run, in the file's own language.</summary>
     private static Words Notice(Language language, Words problem) =>
-        problem == Refusals.Untrusted ? problem
-        : language == Language.Dockerfile ? WebWords.DockerfileColoursOnly(problem) : WebWords.ColoursOnly(language.Name, problem);
+        language == Language.Dockerfile ? WebWords.DockerfileColoursOnly(problem) : WebWords.ColoursOnly(language.Name, problem);
 
     /// <summary>The npm package a server is, whose package.json says which Node.js it needs.</summary>
     private static string Package(WebServerKind kind) => kind switch

@@ -31,7 +31,9 @@ internal static class DiagnosticMarks
         {
             return null;
         }
-        Marker marker = Editor.Marker.Coded(range, k, diagnostic.Code, diagnostic.Message) with { Worded = diagnostic.Worded };
+        // A server's own words flow across the lines it broke a sentence at; Passenger's own are worded already.
+        Marker marker = Editor.Marker.Coded(range, k, diagnostic.Code, diagnostic.Worded is null ? MessageFlow.Of(diagnostic.Message) : diagnostic.Message)
+            with { Worded = diagnostic.Worded };
         return k is not MarkerKind.Unnecessary && !diagnostic.CodeIsNumber && diagnostic.Code is { } code && RoslynNames.UnusedLocals.Contains(code)
             ? marker with { Faded = true }
             : marker;

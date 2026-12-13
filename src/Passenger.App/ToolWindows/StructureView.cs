@@ -275,6 +275,31 @@ public sealed class StructureView : DockPanel
             return (Row(symbol, depth, path, lines, last.Line), PlaceOf(lines, symbol.Range.Start), last);
         }, before, cancel);
 
+    /// <summary>Whether a symbol is declared by the <c>namespace</c> keyword on the line its name is on, past the modifiers
+    /// before it (<c>export namespace Round</c>, <c>declare namespace Ambient</c>, <c>namespace rec Shop</c>, <c>namespace
+    /// global</c>), as a server that names a namespace a module writes it; <c>declare module "shop"</c> is a module.</summary>
+    private static bool DeclaredAsNamespace(ServerLines lines, DocumentSymbol symbol)
+    {
+        int line = PlaceOf(lines, symbol.SelectionRange.Start).Line;
+        string[] words = line < lines.Text.LineCount ? lines.Text.GetLineText(line).Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries) : [];
+        int at = 0;
+        while (at < words.Length && NamespaceModifiers.Contains(words[at]))
+        {
+            at++;
+        }
+        if (at >= words.Length || words[at] != "namespace")
+        {
+            return false;
+        }
+        at++;
+        at += at < words.Length && words[at] == "rec" ? 1 : 0;
+        return at < words.Length && words[at].StartsWith(symbol.Name, StringComparison.Ordinal);
+    }
+
+    /// <summary>What may stand before a namespace's keyword: TypeScript's export and declare, and the access modifiers a
+    /// language writes there.</summary>
+    private static readonly HashSet<string> NamespaceModifiers = new(StringComparer.Ordinal) { "export", "declare", "public", "internal", "private" };
+
     /// <summary>A place the server names, in the editor's lines and columns.</summary>
     private static TextPosition PlaceOf(ServerLines lines, LspPosition at) => lines.Text.GetPosition(lines.OffsetOf(at));
 
@@ -289,7 +314,11 @@ public sealed class StructureView : DockPanel
             name = name[..typed];
         }
         // Roslyn's server gives a constructor a method's kind, its name with no type after it as every method of its has.
-        SymbolKind kind = symbol.Kind == SymbolKind.Method && type is null && name.EndsWith(')') && !name.StartsWith('~') ? SymbolKind.Constructor : symbol.Kind;
+        SymbolKind kind = symbol.Kind == SymbolKind.Method && type is null && name.EndsWith(')') && !name.StartsWith('~') ? SymbolKind.Constructor
+            // The JSON and YAML servers give an object a module's kind, F#'s server (and TypeScript's) a namespace one too.
+            : symbol.Kind == SymbolKind.Module && Web.WebLanguages.LanguageOf(path) is { Kind: Web.WebServerKind.Json or Web.WebServerKind.Yaml } ? SymbolKind.Object
+            : symbol.Kind == SymbolKind.Module && DeclaredAsNamespace(lines, symbol) ? SymbolKind.Namespace
+            : symbol.Kind;
         return new SymbolRow(name, type is null ? null : Words.Verbatim($": {type}"), null, kind, path,
             lines.Text.GetPosition(lines.OffsetOf(symbol.SelectionRange.Start)), depth, lastLine);
     }

@@ -46,9 +46,14 @@ public sealed class FSharpTests
         Assert.Equal(Passenger.Languages.Language.FSharp, program.Language);
         Assert.Equal(TokenKind.Keyword, GDScriptColoursTests.KindAt(editor, "open Shop", "open".Length));
         Assert.Equal(TokenKind.String, GDScriptColoursTests.KindAt(editor, "\"tea\"", "\"tea\"".Length));
+        Assert.Equal(TokenKind.Number, GDScriptColoursTests.KindAt(editor, "3.5m", "3.5m".Length));
         Assert.True(window.Session.Web?.For(program) is { Serving: false } && window.Session.Web.CannotStart(program),
             "F#'s language server started, or waits to, in a folder not trusted, though it loads the folder's projects, which runs their code");
-        Assert.Equal(Refusals.Untrusted.Shown, program.Notice?.Shown);
+        // The window's banner says it, with Trust Folder; the status bar's hollow mark says nothing checks the file, as a C# file's does.
+        Assert.Null(program.Notice);
+        Ui.Settle();
+        Assert.True(window.FileUncheckedShown == Refusals.Untrusted.Shown && window.LanguageShown == "F#",
+            $"The status bar marks Program.fs \"{window.FileUncheckedShown}\" beside \"{window.LanguageShown}\", where it says nothing checks it as a C# file's does");
     }
 
     private static void Once_trusted_a_type_error_shows_as_it_is_typed_and_a_member_completes(MainWindow window)
@@ -89,6 +94,10 @@ public sealed class FSharpTests
         Ui.WaitFor(() => window.EditorArea.Active is { } shown && PathNames.Same(shown.Path, pricing), "Pricing.fs opened at the function the program calls", Limits.Server);
         OpenDocument library = window.EditorArea.Active!;
         Assert.Equal(new TextPosition(5, "    let ".Length), window.EditorArea.CodeEditor.CaretPosition);
+        // The server names the namespace a module, as it names the module: the outline tells them apart by their declarations.
+        string outline = Ui.Await(new Passenger.App.Mcp.PassengerTools(window).Outline(Path.Combine("Lib", "Pricing.fs")), "the library's outline");
+        Assert.True(outline.Contains("Shop (namespace", StringComparison.Ordinal) && outline.Contains("Pricing (module", StringComparison.Ordinal),
+            $"The library's namespace and module read as other kinds than they are:\n{outline}");
 
         Ui.Run(window, AppActions.Rename);
         Ui.WaitFor(() => window.Assist.Renaming == "total", "the rename box on the function");

@@ -1545,7 +1545,8 @@ public partial class MainWindow : IdeWindow
     }
 
     /// <summary>The file's language, with the language server's state beside it while it is not ready, or the work it
-    /// reports under way (its projects loading, and how far) whenever there is some.</summary>
+    /// reports under way (its projects loading, and how far) whenever there is some; a file no server can check says its
+    /// language alone, the status bar's hollow mark saying why (<see cref="WhyFileUnchecked"/>).</summary>
     private string LanguageLabel()
     {
         if (Editors.Active?.DatabaseTab is not null) { return ToolWindowTitles.Database.Shown; }
@@ -1553,6 +1554,10 @@ public partial class MainWindow : IdeWindow
         string language = Editors.ActiveFile is { } file ? file.Language.Name : string.Empty;
         if (Editors.ActiveFile is { } active && Web.WebLanguages.LanguageOf(active.Path) is not null)
         {
+            if (session.Web?.CannotStart(active) == true)
+            {
+                return language;
+            }
             // A web file's server, not C#'s, is what it waits on; one named as its language is said once (TypeScript's TypeScript).
             return (session.Web?.StateOf(active) ?? session.Web?.DetailOf(active)) is { Length: > 0 } said
                 ? said.StartsWith(language + " ", StringComparison.Ordinal) ? said : WindowWords.LanguageSaying(language, said).Shown

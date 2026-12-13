@@ -257,8 +257,8 @@
     <comment>Keeping values set in a Unity Editor's Play mode: the values are set in the scene, which held the person's own unsaved changes, so Passenger left it unsaved; {scene} is the scene's file name (Main.unity).</comment>
   </data>
   <data name="KeepThroughUnity" xml:space="preserve">
-    <value>{playing, select, true {Once Play mode stops, the Unity Editor writes them to their scene} other {The Unity Editor writes them to their scene}} as one step of its Undo, and saves it unless it holds other changes not saved</value>
-    <comment>Keeping values set in a Unity Editor's Play mode: under the preview of what Keep writes; {playing} is true while the editor still plays.</comment>
+    <value>{playing, select, true {Once Play mode stops, the Unity Editor} other {The Unity Editor}} {count, plural, one {writes it to its scene as one step of its Undo, and saves the scene} other {writes each to its scene as one step of its Undo, and saves each scene}} unless it holds other changes not saved</value>
+    <comment>Keeping values set in a Unity Editor's Play mode: under the preview of what Keep writes; {playing} is true while the editor still plays, {count} how many values it keeps.</comment>
   </data>
   <data name="KeepsAsPlayStops" xml:space="preserve">
     <value>{count, plural, one {# value is} other {# values are}} kept in {scenes} once Play mode stops</value>

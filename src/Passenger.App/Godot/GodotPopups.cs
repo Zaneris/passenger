@@ -46,7 +46,7 @@ public sealed class GodotResourcePicker : Border
         Width = PopupFrame.Narrow;
         Padding = PopupFrame.Inset;
         filter = SearchBox.InPopup(title, filterTip);
-        list = new ListBox { Classes = { StyleClasses.Tree }, Height = ListRow.Height * 12 };
+        list = new ListBox { Classes = { StyleClasses.Tree }, MaxHeight = ListRow.Height * 12, IsVisible = false };
         ReusedRows.Use(list, Row);
         empty = new EmptyState(looking);
         TypedText.Hear(filter, Show);
@@ -108,6 +108,8 @@ public sealed class GodotResourcePicker : Border
                 && (WordsMatch.Finds(name.Shown, typed) || where.Contains(typed, StringComparison.OrdinalIgnoreCase))).ToList();
         empty.Say(all.Count == 0 ? emptyWords.None : emptyWords.NoneMatches);
         empty.IsVisible = Listed.Count == 0;
+        // The list takes no room of the empty state's while it lists nothing.
+        list.IsVisible = !empty.IsVisible;
     }
 
     private void Choose()

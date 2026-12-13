@@ -648,9 +648,14 @@ Die Datenbanken, die seine Dateien nennen</target>
         <note>Run or Debug in the Terminal asked for while no program the window's console holds said it needs one.</note>
       </trans-unit>
       <trans-unit id="NetFrameworkNotDebugged">
-        <source>{name} runs on .NET Framework ({framework}), which Passenger builds, runs and tests but does not debug: its debugger and tools need .NET (CoreCLR)</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} läuft auf .NET Framework ({framework}), das Passenger erstellt, ausführt und testet, aber nicht debuggt: Sein Debugger und seine Werkzeuge benötigen .NET (CoreCLR)</target>
+        <source>{name} runs on .NET Framework ({framework}), which Passenger builds, runs and tests but does not debug or profile: its debugger and tools need .NET (CoreCLR)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} läuft auf .NET Framework ({framework}), das Passenger erstellt, ausführt und testet, aber weder debuggt noch profiliert: Sein Debugger und seine Werkzeuge benötigen .NET (CoreCLR)</target>
         <note>Debug, Attach, Profile, Hot Reload, recording or an app's inspector asked of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's.</note>
+      </trans-unit>
+      <trans-unit id="NetFrameworkNotDebuggedOffWindows">
+        <source>{name} runs on .NET Framework ({framework}), which Passenger compiles here, and runs and tests on Windows, but does not debug or profile: its debugger and tools need .NET (CoreCLR)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} läuft auf .NET Framework ({framework}), das Passenger hier kompiliert und unter Windows ausführt und testet, aber weder debuggt noch profiliert: Sein Debugger und seine Werkzeuge benötigen .NET (CoreCLR)</target>
+        <note>As NetFrameworkNotDebugged, on macOS or Linux, where a .NET Framework program compiles but runs on Windows alone: Debug, Profile, Hot Reload or a test's debugging asked of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's.</note>
       </trans-unit>
       <trans-unit id="ScriptOnlyRuns">
         <source>{name} runs a package.json script with its package manager, which Run starts: Passenger debugs and profiles .NET programs</source>

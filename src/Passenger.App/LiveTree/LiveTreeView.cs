@@ -35,10 +35,10 @@ public sealed class LiveTreeRow(Element element, int depth, bool expanded) : Obs
 /// <summary>The Live Visual Tree window: Select Element and Refresh atop the app's windows and their visual trees (a
 /// control's type, #name and .classes; a template's parts dimmed; at first open down to the app's own XAML); for a Godot
 /// game, what Select Element picks (2D or 3D) and Pause Game Loop and Next Frame beside them. The element chosen shows in
-/// the Properties window (<see cref="LiveDetailsView"/>), whose button the window offers; a short tree asks its place no
-/// more height than its rows need (<see cref="Needs"/>). The window only shows; <see cref="LiveTreeController"/> asks the
-/// app.</summary>
-public sealed class LiveTreeView : DockPanel
+/// the Properties window (<see cref="LiveDetailsView"/>), whose button the window offers; its place keeps its bars and a few
+/// rows of the tree in reach, and asks no more height than its rows and a game's charts need (<see cref="Docking.IWantsHeight"/>).
+/// The window only shows; <see cref="LiveTreeController"/> asks the app.</summary>
+public sealed class LiveTreeView : DockPanel, Docking.IWantsHeight
 {
     private readonly TreeRows<LiveTreeRow> rows = [];
     private readonly TreeList tree;
@@ -106,13 +106,15 @@ public sealed class LiveTreeView : DockPanel
         monitors = new TextBlock { Classes = { StyleClasses.Muted, StyleClasses.Caption }, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
         ChartsLink = new Button { Classes = { StyleClasses.Link, StyleClasses.Caption }, [ShownWords.ContentProperty] = LiveTreeWords.ShowCharts, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0, 0, 0) };
         ChartsLink[ShownWords.TipProperty] = LiveTreeWords.ChartsTip;
-        ChartsLink.Click += (_, _) => ChartsRequested?.Invoke(this, EventArgs.Empty);
+        // The link says what a click does to what shows: Show charts asks for them however often, Hide charts hides them.
+        ChartsLink.Click += (_, _) => ChartsRequested?.Invoke(this, !chartsFit);
         DockPanel.SetDock(ChartsLink, Dock.Right);
         monitorsRow = new DockPanel { [DockProperty] = Dock.Top, Margin = new Thickness(ListRow.TextStart, Gaps.Tight), IsVisible = false, Children = { ChartsLink, monitors } };
         Children.Add(monitorsRow);
-        // The charts take the rows they have, up to a bound, the tree keeping the rest.
-        charts = new ContentControl { [DockProperty] = Dock.Top, MaxHeight = 240, IsVisible = false };
-        Children.Add(charts);
+        noRoom = new WrappingWords { Classes = { StyleClasses.Muted, StyleClasses.Caption }, [DockProperty] = Dock.Top, Margin = new Thickness(ListRow.TextStart, 0, ListRow.TextStart, Gaps.Tight), IsVisible = false };
+        noRoom[ShownWords.TextProperty] = LiveTreeWords.NoRoomForCharts;
+        Children.Add(noRoom);
+        charts = new ContentControl();
         Children.Add(banner);
 
         tree = new TreeList
@@ -141,36 +143,133 @@ public sealed class LiveTreeView : DockPanel
         });
         placeholder = new EmptyState();
         treePane = new Panel { Children = { tree, placeholder } };
-        rows.CollectionChanged += (_, _) => FollowNeeds();
-        treePane.PropertyChanged += (_, e) =>
+        rows.CollectionChanged += (_, _) =>
         {
-            if (e.Property == BoundsProperty)
-            {
-                FollowNeeds();
-            }
+            InvalidateMeasure();
+            FollowNeeds();
         };
-        Children.Add(treePane);
+        // The charts over the tree as tall as they are, up to a bound, giving way first to keep the tree's least in reach.
+        chartsSplit = new PaneSplit(charts, treePane, "*,1,*", "auto,1,*");
+        chartsSplit.SetPresentation(stack: true, onlySecond: true);
+        Children.Add(chartsSplit);
         ShowStatus(LiveTreeController.NothingShown, null);
     }
 
     /// <summary>The room under a short tree's last row, for the list's edges and a sideways scrollbar.</summary>
     private const double TreeSlack = 10;
 
-    /// <summary>The height the window's view needs to show every row of the tree, with what stands over it (its bars, a
-    /// game's monitors); 0 while it shows no tree, or something in the tree's place.</summary>
-    public double Needs { get; private set; }
+    /// <summary>The rows the tree keeps in reach under the charts, and in its place however short its side.</summary>
+    private const int RowsKept = 3;
 
-    /// <summary>What the view needs to show every row changed (<see cref="Needs"/>).</summary>
-    public event EventHandler? NeedsChanged;
+    /// <summary>The most the charts take over a tree that has the rows to fill the rest; over a short tree they take what its
+    /// rows leave, up to all of them.</summary>
+    private const double ChartsMost = 240;
 
+    /// <summary>The charts over the tree, the charts shown only while a game's monitors are and a row of them has the room.</summary>
+    private readonly PaneSplit chartsSplit;
+
+    /// <summary>Said in the charts' place while they are asked for and a row of them has no room.</summary>
+    private readonly TextBlock noRoom;
+
+    /// <summary>Whether the charts are asked for, a game's monitors there to chart.</summary>
+    private bool chartsAsked;
+
+    /// <summary>Whether a row of the charts has the room and they stand over the tree.</summary>
+    private bool chartsFit;
+
+    /// <summary>The height of what stands over the charts and the tree (the bars, the monitors' line, a note), each read
+    /// whole as last measured.</summary>
+    private double over;
+
+    /// <summary>The words in the tree's place, read whole as last measured, while they show.</summary>
+    private double placeholderHigh;
+
+    /// <summary>The tree's own room round its rows: its edges and the slack under its last row.</summary>
+    private double TreeChrome => tree.Padding.Top + tree.Padding.Bottom + tree.BorderThickness.Top + tree.BorderThickness.Bottom + TreeSlack;
+
+    /// <summary>The tree's least under the charts and in its place: its rows up to a few, with its own room round them.</summary>
+    private double TreeKept => (Math.Min(rows.Count, RowsKept) * ListRow.Height) + TreeChrome;
+
+    public double HeightLeast { get; private set; }
+
+    public double HeightWanted { get; private set; }
+
+    /// <summary>Its rows show in part where its place is short: only the charts come whole, by their rows, in its own room.</summary>
+    public bool WantedWhole => false;
+
+    public event EventHandler? HeightWantedChanged;
+
+    /// <summary>Shows the charts over the tree while there are monitors and charts of them, else the tree alone.</summary>
+    private void FollowCharts()
+    {
+        chartsAsked = monitorsText is not null && charts.Content is not null;
+        InvalidateMeasure();
+        FollowNeeds();
+    }
+
+    /// <summary>Each part over the tree read whole, as its place may cut it, the charts shown over the tree only where a row
+    /// of them has the room the tree's least leaves, ending at a chart's foot (else a note saying so in their place, the link
+    /// still offering them), and the heights its place keeps and asks told.</summary>
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        double above = 0;
+        foreach (Control part in Children.Where(part => part != chartsSplit && part != noRoom))
+        {
+            part.Measure(new Size(availableSize.Width, double.PositiveInfinity));
+            above += part.IsVisible ? part.DesiredSize.Height : 0;
+        }
+        double room = availableSize.Height - above - 1;
+        double chartsRoom = Math.Min(room - TreeKept, Math.Max(ChartsMost, room - RowsHeight));
+        double chartsHigh = ChartsHigh(chartsRoom);
+        bool fit = chartsHigh > 0;
+        if (fit != chartsFit)
+        {
+            chartsFit = fit;
+            ChartsLink[ShownWords.ContentProperty] = fit ? LiveTreeWords.HideCharts : LiveTreeWords.ShowCharts;
+        }
+        chartsSplit.SecondLeastHigh = TreeKept;
+        chartsSplit.SetPresentation(stack: true, onlySecond: !fit);
+        charts.MaxHeight = chartsHigh;
+        noRoom.IsVisible = chartsAsked && !fit;
+        noRoom.Measure(new Size(availableSize.Width, double.PositiveInfinity));
+        over = above + noRoom.DesiredSize.Height;
+        if (placeholder.IsVisible)
+        {
+            placeholder.Measure(new Size(availableSize.Width, double.PositiveInfinity));
+        }
+        placeholderHigh = placeholder.IsVisible ? placeholder.DesiredSize.Height : 0;
+        Size measured = base.MeasureOverride(availableSize);
+        FollowNeeds();
+        // Shown, the charts read where their rows end anew: where that moves their height, they are laid again.
+        if (fit && Math.Abs(ChartsHigh(chartsRoom) - chartsHigh) > 0.5)
+        {
+            UiThread.Post(InvalidateMeasure);
+        }
+        return measured;
+    }
+
+    /// <summary>The height the charts take of a room, while they are asked for: to a chart's foot, all of them where the room
+    /// holds them; 0 where not even the first has room.</summary>
+    private double ChartsHigh(double room) => !chartsAsked ? 0
+        : charts.Content is Telemetry.MetricsPane pane ? pane.WholeRowsWithin(room)
+        : room >= ListRow.Height ? Math.Min(room, ChartsMost) : 0;
+
+    /// <summary>The height every row of the tree takes, with its own room round them.</summary>
+    private double RowsHeight => (rows.Count * ListRow.Height) + TreeChrome;
+
+    /// <summary>The heights its place keeps and asks: its bars and its tree's rows up to a few, or the words in its place;
+    /// and its bars, the charts asked for whole and every row, or the words alone. A view laid over the tree (the values a game
+    /// changed) asks all its place has.</summary>
     private void FollowNeeds()
     {
-        double rowsHeight = (rows.Count * ListRow.Height) + tree.Padding.Top + tree.Padding.Bottom + tree.BorderThickness.Top + tree.BorderThickness.Bottom + TreeSlack;
-        double needs = rows.Count > 0 && aside is null ? treePane.Bounds.Top + rowsHeight : 0;
-        if (Math.Abs(needs - Needs) > 0.5)
+        double chartsWhole = charts.Content is Telemetry.MetricsPane pane ? pane.WholeHigh : ChartsMost;
+        (double least, double wanted) = aside is not null ? (over + (RowsKept * ListRow.Height) + TreeChrome, double.PositiveInfinity)
+            : rows.Count > 0 ? (over + TreeKept, over + (chartsAsked ? chartsWhole + 1 : 0) + RowsHeight)
+            : (over + placeholderHigh, over + placeholderHigh);
+        if (Math.Abs(least - HeightLeast) > 0.5 || !(wanted == HeightWanted || Math.Abs(wanted - HeightWanted) <= 0.5))
         {
-            Needs = needs;
-            NeedsChanged?.Invoke(this, EventArgs.Empty);
+            (HeightLeast, HeightWanted) = (least, wanted);
+            HeightWantedChanged?.Invoke(this, EventArgs.Empty);
         }
     }
 
@@ -298,7 +397,7 @@ public sealed class LiveTreeView : DockPanel
         monitors[ShownWords.TipProperty] = text;
         monitorsRow.IsVisible = text is not null || coming;
         ToolButtons.Grey(ChartsLink, text is null ? LiveTreeWords.NoMonitorsYet : null, LiveTreeWords.ChartsTip);
-        charts.IsVisible = text is not null && charts.Content is not null;
+        FollowCharts();
     }
 
     /// <summary>The game's monitors as last shown, null while none have come.</summary>
@@ -310,19 +409,22 @@ public sealed class LiveTreeView : DockPanel
     /// <summary>The link after the monitors' line that shows or hides their charts.</summary>
     public Button ChartsLink { get; }
 
-    /// <summary>The monitors' charts were asked shown or hidden, by their link.</summary>
-    public event EventHandler? ChartsRequested;
+    /// <summary>The monitors' charts were asked shown (true) or hidden, by their link.</summary>
+    public event EventHandler<bool>? ChartsRequested;
 
-    /// <summary>The monitors' charts under their line (a <see cref="Telemetry.MetricsPane"/>), or none.</summary>
+    /// <summary>The monitors' charts under their line (a <see cref="Telemetry.MetricsPane"/>), or none: shown where a row of
+    /// them has the room.</summary>
     public void ShowCharts(Control? chart)
     {
         charts.Content = chart;
-        charts.IsVisible = chart is not null && monitorsText is not null;
-        ChartsLink[ShownWords.ContentProperty] = chart is null ? LiveTreeWords.ShowCharts : LiveTreeWords.HideCharts;
+        FollowCharts();
     }
 
-    /// <summary>The monitors' charts shown, while they are.</summary>
-    public Telemetry.MetricsPane? Charts => charts.IsVisible ? charts.Content as Telemetry.MetricsPane : null;
+    /// <summary>The monitors' charts shown, while a row of them has the room.</summary>
+    public Telemetry.MetricsPane? Charts => chartsAsked && chartsFit ? charts.Content as Telemetry.MetricsPane : null;
+
+    /// <summary>What the charts' place says while they are asked for and have no room, while it says it.</summary>
+    public string? NoRoomSaid => noRoom.IsVisible ? noRoom.Text : null;
 
     private readonly ComboBox sources;
     private bool choosingSource;

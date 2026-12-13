@@ -4170,29 +4170,39 @@
         <note>Words a search of Settings finds the Unity package's row by.</note>
       </trans-unit>
       <trans-unit id="UnityPackageNoProject">
-        <source>Passenger carries its package {version}: open a Unity project, then {place} installs it there</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger kendi paketi {version} sürümünü taşır: bir Unity projesi açın, ardından {place} onu oraya yükler</target>
-        <note>The Unity package's row where the window has no Unity project open; {place} the menu item.</note>
+        <source>Passenger carries its package {version}, which it installs in a Unity project open in its window</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger kendi paketi {version} sürümünü taşır ve onu penceresinde açık bir Unity projesine yükler</target>
+        <note>The Unity package's row's note where the window has no Unity project open.</note>
       </trans-unit>
       <trans-unit id="UnityPackageInstalled">
         <source>{project} has Passenger's package {version}, as Passenger carries it</source>
         <target state="translated" state-qualifier="leveraged-mt">{project} projesinde, Passenger’ın taşıdığı gibi Passenger’ın paketi {version} var</target>
-        <note>The Unity package's row where the open project has the package Passenger carries.</note>
+        <note>The Unity package's row's note where the open project has the package Passenger carries.</note>
       </trans-unit>
       <trans-unit id="UnityPackageOlder">
-        <source>{project} has an earlier Passenger's package: {place} brings it to {version}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} projesinde Passenger’ın daha eski bir paketi var: {place} onu {version} sürümüne getirir</target>
-        <note>The Unity package's row where the open project has an earlier package; {place} the menu item.</note>
+        <source>{project} has an earlier Passenger's package, which installing brings to {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} projesinde Passenger’ın daha eski bir paketi var; yükleme onu {version} sürümüne getirir</target>
+        <note>The Unity package's row's note where the open project has an earlier package, under the action's link that installs it.</note>
       </trans-unit>
       <trans-unit id="UnityPackageMissing">
-        <source>{project} has no Passenger's package: {place} installs {version}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} projesinde Passenger’ın paketi yok: {place}, {version} sürümünü yükler</target>
-        <note>The Unity package's row where the open project has none; {place} the menu item.</note>
+        <source>{project} has no Passenger's package; installing it brings {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} projesinde Passenger’ın paketi yok; yüklemek {version} sürümünü getirir</target>
+        <note>The Unity package's row's note where the open project has none, under the action's link that installs it.</note>
+      </trans-unit>
+      <trans-unit id="RepositorySets">
+        <source>{file} sets {setting} = {value}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file}, {setting} = {value} ayarlar</target>
+        <note>Under a Settings row, what the repository's own settings set over the setting: {file} its settings file by its way from the open folder (./.passenger/settings.json), {setting} the setting's name in that file, {value} its value as JSON writes it; each kept as written in every language.</note>
+      </trans-unit>
+      <trans-unit id="AndMoreSet">
+        <source>{count, plural, one {and # more} other {and # more}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {ve # tane daha} other {ve # tane daha}}</target>
+        <note>Under a Settings row, after the first lines saying what .editorconfig files set over the setting: how many more lines there are.</note>
       </trans-unit>
       <trans-unit id="UnityPackageNewer">
         <source>{project} has Passenger's package {newer}, later than the {version} this Passenger carries, which leaves it as it is</source>
         <target state="translated" state-qualifier="leveraged-mt">{project} projesinde Passenger’ın paketi {newer} var; bu Passenger’ın taşıdığı {version} sürümünden yeni olduğundan olduğu gibi bırakılır</target>
-        <note>The Unity package's row where the open project has a later package than Passenger carries.</note>
+        <note>The Unity package's row's note where the open project has a later package than Passenger carries.</note>
       </trans-unit>
     </body>
   </file>

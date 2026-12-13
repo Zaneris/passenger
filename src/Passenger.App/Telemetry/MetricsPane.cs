@@ -27,9 +27,15 @@ public sealed class MetricsPane : DockPanel
     /// <summary>Where each shipped meter comes among the headings, the program's own after them.</summary>
     private static readonly Dictionary<string, int> ShippedOrder = LiveMetrics.Shipped.Select((meter, at) => (meter, at)).ToDictionary(m => m.meter, m => m.at, StringComparer.Ordinal);
 
-    private readonly StackPanel rows = new() { Margin = new Thickness(Gaps.Normal, Gaps.Tight, Gaps.Normal, Gaps.Normal) };
+    /// <summary>The least a chart gives way to before its row's name is cut.</summary>
+    private const double ChartLeast = 64;
+
+    /// <summary>The column the charts' names share, as wide as the widest of them, so the charts stand in one column.</summary>
+    private const string Names = "MetricNames";
+
+    private readonly StackPanel rows = new() { Margin = new Thickness(Gaps.Normal, Gaps.Tight, Gaps.Normal, Gaps.Normal), [Grid.IsSharedSizeScopeProperty] = true };
     private readonly EmptyState waiting = new();
-    private readonly TextBlock status = new() { Classes = { StyleClasses.Muted }, Margin = new Thickness(Gaps.Normal, Gaps.Small, Gaps.Normal, 0), TextTrimming = TextTrimming.CharacterEllipsis, [DockProperty] = Dock.Top };
+    private readonly TextBlock status = new WrappingWords { Classes = { StyleClasses.Muted }, Margin = new Thickness(Gaps.Normal, Gaps.Small, Gaps.Normal, 0), [DockProperty] = Dock.Top };
     private readonly Dictionary<(string Meter, string Instrument), Chart> charts = [];
     private readonly Dictionary<string, TextBlock> headings = new(StringComparer.Ordinal);
     private readonly HashSet<string> meters = new(StringComparer.Ordinal);
@@ -69,6 +75,44 @@ public sealed class MetricsPane : DockPanel
 
     /// <summary>What the pane says of its program: in place of the charts while it has none, over them once it has.</summary>
     public string Said => said.Shown;
+
+    /// <summary>A chart's row as laid out, its room round it included.</summary>
+    private const double RowHigh = 44 + (2 * Gaps.Hair);
+
+    /// <summary>The heights at which each of its charts ends whole, from its top (its words and a meter's heading over the
+    /// first), at the width it was last measured at, whatever room it had then; a row's alone before it was first measured.</summary>
+    private IReadOnlyList<double> rowEnds = [RowHigh];
+
+    /// <summary>The height that shows its first chart whole with what stands over it.</summary>
+    public double FirstRowHigh => rowEnds[0];
+
+    /// <summary>The height that shows every chart, with the room under the last.</summary>
+    public double WholeHigh { get; private set; } = RowHigh;
+
+    /// <summary>The most of a room that ends at a chart's foot, its charts whole, or all of the pane; 0 where not even the
+    /// first chart has room.</summary>
+    public double WholeRowsWithin(double room) => room >= WholeHigh ? WholeHigh : rowEnds.LastOrDefault(end => end <= room);
+
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        // Read whole, as a short pane's own measure cuts the words over its rows.
+        status.Measure(new Size(availableSize.Width, double.PositiveInfinity));
+        double over = (status.IsVisible ? status.DesiredSize.Height : 0) + rows.Margin.Top;
+        Size measured = base.MeasureOverride(availableSize);
+        // The rows stand in a scroller, so each reads whole: each chart's foot, or a row's room where none came yet.
+        List<double> ends = [];
+        foreach (Control row in rows.Children)
+        {
+            over += row.DesiredSize.Height;
+            if (row is Grid)
+            {
+                ends.Add(over);
+            }
+        }
+        rowEnds = ends.Count == 0 ? [over + RowHigh] : ends;
+        WholeHigh = rowEnds[^1] + rows.Margin.Bottom;
+        return measured;
+    }
 
     /// <summary>The instruments charted, by name, with how many readings each line holds.</summary>
     public IReadOnlyDictionary<string, int> Charted => charts.ToDictionary(chart => chart.Key.Instrument, chart => chart.Value.Line.Count, StringComparer.Ordinal);
@@ -491,10 +535,10 @@ public sealed class MetricsPane : DockPanel
             Value = MutedText.Caption(string.Empty);
             StackPanel words = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, Gaps.Normal, 0), Children = { title, Value } };
             Border frame = new() { Classes = { StyleClasses.Framed }, Child = Line, [Grid.ColumnProperty] = 1 };
-            // The words a third of a narrow pane's width (a tool window's), at most 280 of a wide one's, the line the rest.
+            // The names whole in the column they share, up to 280, the line the rest: a narrow pane's lines give way, its names last.
             Row = new Grid
             {
-                ColumnDefinitions = { new ColumnDefinition(1, GridUnitType.Star) { MaxWidth = 280 }, new ColumnDefinition(2, GridUnitType.Star) },
+                ColumnDefinitions = { new ColumnDefinition(GridLength.Auto) { SharedSizeGroup = Names, MaxWidth = 280 }, new ColumnDefinition(GridLength.Star) { MinWidth = ChartLeast } },
                 Height = 44,
                 Margin = new Thickness(0, Gaps.Hair),
                 Children = { words, frame },

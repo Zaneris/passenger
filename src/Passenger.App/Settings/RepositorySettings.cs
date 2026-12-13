@@ -113,7 +113,7 @@ public sealed class RepositorySettings : IDisposable
 
     /// <summary>What the file sets of a member at a path from its top ("xamlFormat.attributeStyle"), as a person reads it
     /// beside what an .editorconfig sets: "./.passenger/settings.json sets reformatOnSave = true"; null where it sets none.</summary>
-    public string? Said(string path, string folder)
+    public Words? Said(string path, string folder)
     {
         string[] names = path.Split('.');
         if (!Values.TryGetValue(names[0], out JsonElement value))
@@ -129,7 +129,7 @@ public sealed class RepositorySettings : IDisposable
             value = member;
         }
         string way = PathNames.Route(File, folder);
-        return $"{(way.StartsWith("..", StringComparison.Ordinal) ? way : "./" + way)} sets {path} = {value.GetRawText()}";
+        return SettingsWords.RepositorySets(file: way.StartsWith("..", StringComparison.Ordinal) ? way : "./" + way, setting: path, value: value.GetRawText());
     }
 
     /// <summary>Puts the members changed (each a member, or an object's entry, at its path from the top) over the file as it

@@ -103,9 +103,11 @@ public static class OwnTemplates
     {
         TemplateOption template = new(UnityTemplate, UnityTemplate, "Template", TemplateWords.UnityTemplateDescription, TemplateOptionKind.Choice,
             carried.FirstOrDefault()?.Name ?? EmptyUnityProject,
-            [.. carried.Select(t => new TemplateChoice(t.Name, t.DisplayName, t.Description)), new(EmptyUnityProject, "Empty", null)], Inverted: false, Required: false, EnabledWhen: null)
+            [.. carried.Select(t => new TemplateChoice(t.Name, t.DisplayName, t.Description)), new(EmptyUnityProject, "Empty", null) { Worded = TemplateWords.UnityEmptyTemplate }],
+            Inverted: false, Required: false, EnabledWhen: null)
         {
             Picked = true,
+            Worded = TemplateWords.UnityTemplateLabel,
         };
         TemplateVariant csharp = new("Unity.Project.CSharp", "C#", 0, TemplateWords.UnityProjectDescription, null, [], null, [template]);
         return new ProjectTemplate("Unity 7 Project", ["unity"], "Passenger", ["Game", "Unity"], "UnityProject", [csharp]) { UnityProject = true };
@@ -123,10 +125,11 @@ public static class OwnTemplates
     public static ProjectTemplate WinUIApp(IReadOnlyList<string> frameworks, string? framework)
     {
         TemplateOption packaging = new(Packaging, Packaging, "Packaging", TemplateWords.WinUIPackagingDescription, TemplateOptionKind.Choice, Packaged,
-            [new(Packaged, "Packaged (MSIX)", "Registered from its build as a development package and started by Windows, as a Store app is"),
-                new("None", "Unpackaged", "Run as a plain program, the Windows App SDK carried in its output")], Inverted: false, Required: false, EnabledWhen: null)
+            [new(Packaged, "Packaged (MSIX)", null) { Worded = TemplateWords.WinUIPackaged }, new("None", "Unpackaged", null) { Worded = TemplateWords.WinUIUnpackaged }],
+            Inverted: false, Required: false, EnabledWhen: null)
         {
             Picked = true,
+            Worded = TemplateWords.WinUIPackagingLabel,
         };
         TemplateVariant csharp = new("WinUI.App.CSharp", "C#", 0, TemplateWords.WinUIDescription(WinUIApps.WindowsAppSdk), null, frameworks, framework, [packaging])
         {

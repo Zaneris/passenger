@@ -717,6 +717,21 @@
         <target state="translated" state-qualifier="leveraged-mt">{stage}…</target>
         <note>Under New Project's template list while a workload installs: the stage it is at.</note>
       </trans-unit>
+      <trans-unit id="WinUIPackagingLabel">
+        <source>Packaging</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪੈਕੇਜਿੰਗ</target>
+        <note>The label of the Packaging option of Passenger's own WinUI App template in New Project: how Windows runs the app.</note>
+      </trans-unit>
+      <trans-unit id="WinUIPackaged">
+        <source>Packaged (MSIX)</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪੈਕੇਜ ਕੀਤਾ (MSIX)</target>
+        <note>A choice of the Packaging option of Passenger's own WinUI App template: the app registered from its build as a development MSIX package; MSIX is the format's name.</note>
+      </trans-unit>
+      <trans-unit id="WinUIUnpackaged">
+        <source>Unpackaged</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਬਿਨਾਂ ਪੈਕੇਜ</target>
+        <note>A choice of the Packaging option of Passenger's own WinUI App template: the app run as a plain program.</note>
+      </trans-unit>
       <trans-unit id="WinUIPackagingDescription">
         <source>How Windows runs the app</source>
         <target state="translated" state-qualifier="leveraged-mt">Windows ਐਪ ਨੂੰ ਕਿਵੇਂ ਚਲਾਉਂਦਾ ਹੈ</target>
@@ -737,10 +752,20 @@
         <target state="translated" state-qualifier="leveraged-mt">{kind, select, MonoBehaviour {MonoBehaviour ਸਕ੍ਰਿਪਟ} ScriptableObject {ScriptableObject ਸਕ੍ਰਿਪਟ} Editor {ਕਸਟਮ Editor ਸਕ੍ਰਿਪਟ} other {ਐਡੀਟਰ ਵਿੰਡੋ ਸਕ੍ਰਿਪਟ}}</target>
         <note>The name of a Unity script template, a title: in New Item's list and Add | New's menu; MonoBehaviour and ScriptableObject are Unity's own class names, kept as written.</note>
       </trans-unit>
+      <trans-unit id="UnityTemplateLabel">
+        <source>Template</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਟੈਂਪਲੇਟ</target>
+        <note>The label of a Unity project's Template option in New Project: which of the Unity editor's own templates the project starts from.</note>
+      </trans-unit>
+      <trans-unit id="UnityEmptyTemplate">
+        <source>Empty</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਖਾਲੀ</target>
+        <note>The choice of a Unity project's Template option in New Project that starts from no template.</note>
+      </trans-unit>
       <trans-unit id="UnityTemplateDescription">
-        <source>The Unity editor's own template the project starts from, or Empty for none</source>
-        <target state="translated" state-qualifier="leveraged-mt">Unity ਐਡੀਟਰ ਦਾ ਆਪਣਾ ਟੈਂਪਲੇਟ ਜਿਸ ਤੋਂ ਪ੍ਰੋਜੈਕਟ ਸ਼ੁਰੂ ਹੁੰਦਾ ਹੈ, ਜਾਂ ਕੋਈ ਨਹੀਂ ਲਈ Empty</target>
-        <note>A Unity project's Template option in New Project; Empty is the choice of no template.</note>
+        <source>The Unity editor's own template the project starts from, if any</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity ਐਡੀਟਰ ਦਾ ਆਪਣਾ ਟੈਂਪਲੇਟ ਜਿਸ ਤੋਂ ਪ੍ਰੋਜੈਕਟ ਸ਼ੁਰੂ ਹੁੰਦਾ ਹੈ, ਜੇ ਕੋਈ ਹੋਵੇ</target>
+        <note>A Unity project's Template option in New Project, which offers the editor's templates and the choice of none.</note>
       </trans-unit>
       <trans-unit id="UnityProjectDescription">
         <source>A Unity 7 project your Unity editor makes, with nothing shown, from one of its own templates, with Passenger's package for the editor and Unity's compilation through MSBuild</source>

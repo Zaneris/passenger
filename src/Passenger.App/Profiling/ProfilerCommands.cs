@@ -102,7 +102,7 @@ public sealed class ProfilerCommands
                 : Session.Configurations.Chosen is { IsMultiple: true } several ? LaunchPlan.SeveralProjects(several.Name)
                 : Session.Configurations.Chosen is { IsScript: true } script ? Refusals.ScriptOnlyRuns(script.Name)
                 : Session.Configurations.Chosen is { UnityEditor: true } unity ? Refusals.UnityEditorProfiled(unity.Name)
-                : Session.Configurations.Chosen?.NotDebugged(Session.Projects)),
+                : Session.Configurations.Chosen?.NotDebugged(Session.Projects) ?? Session.Configurations.ChosenWhyNotHere),
             Menus = [new MenuPlace("Run", 0, 2)],
         });
         // Nothing of the folder's running, it offers the programs of the engine's running containers to choose from.

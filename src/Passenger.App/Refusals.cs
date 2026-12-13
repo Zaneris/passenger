@@ -336,6 +336,11 @@ public static partial class Refusals
     /// <summary>A NuGet package's file shown read-only, as its banner says it.</summary>
     public static Words PackagesFileReadOnly(string package) => PackagesFileShownReadOnly(package);
 
+    /// <summary>Why a .NET Framework program is not debugged, as true on this system: built, run and tested on Windows, and
+    /// compiled elsewhere, never debugged (<see cref="Run.RunConfiguration.NotDebugged"/>).</summary>
+    public static Words NetFrameworkUndebugged(string name, string framework) =>
+        OperatingSystem.IsWindows() ? NetFrameworkNotDebugged(name, framework) : NetFrameworkNotDebuggedOffWindows(name, framework);
+
     /// <summary>A file of a package Unity fetched into a project's Library (<see cref="Unity.UnityPackageCache"/>), which
     /// Unity keeps as fetched.</summary>
     public static Words OfUnityPackage(string name, string package) => NamedOfUnityPackage(name, package);

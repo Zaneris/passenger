@@ -199,11 +199,12 @@ public sealed class SymbolPopup : SearchPopup<SymbolRow>
         return badge.Badge;
     }
 
-    /// <summary>The letter and colour of a symbol of each kind (the protocol's SymbolKind), a Godot node's and a Markdown
-    /// heading's their own, as every badge has them (<see cref="KindBadges"/>).</summary>
+    /// <summary>The letter and colour of a symbol of each kind (the protocol's SymbolKind), a scene's node, a component and
+    /// a Markdown heading their own, as every badge has them (<see cref="KindBadges"/>).</summary>
     public static (string Letter, string Brush) Badge(SymbolKind kind) => KindBadges.Of(kind switch
     {
-        SymbolRow.NodeKind or SymbolRow.ComponentKind or SymbolRow.ElementKind => BadgeKind.Node,
+        SymbolRow.NodeKind or SymbolRow.ElementKind => BadgeKind.Node,
+        SymbolRow.ComponentKind => BadgeKind.Component,
         SymbolRow.HeadingKind => BadgeKind.Heading,
         _ => KindBadges.Of(kind),
     });

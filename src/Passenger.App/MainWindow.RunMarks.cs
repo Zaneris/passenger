@@ -282,7 +282,8 @@ public partial class MainWindow
 
     private void ShowRunMarks(OpenDocument document)
     {
-        RunMark[] marks = [.. RunTargets(document).Select(t => t.Line).Distinct().Select(l => new RunMark(l))];
+        // A line greys, as Run does, where nothing it runs can launch here.
+        RunMark[] marks = [.. RunTargets(document).GroupBy(t => t.Line).Select(g => new RunMark(g.Key, g.All(t => WhyNotHere(t.Configuration) is not null)))];
         if (!marks.SequenceEqual(document.RunMarks))
         {
             document.RunMarks = marks;

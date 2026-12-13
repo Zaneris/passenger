@@ -7,6 +7,9 @@ public enum BadgeKind
 {
     Other,
     Namespace,
+
+    /// <summary>A module: an F# or Visual Basic one, which compiles to a type of shared members.</summary>
+    Module,
     Class,
     Interface,
     Struct,
@@ -28,8 +31,11 @@ public enum BadgeKind
     Keyword,
     Template,
 
-    /// <summary>A node of a Godot scene.</summary>
+    /// <summary>A node of a Godot scene, a Unity scene's GameObject, an element of a XAML file.</summary>
     Node,
+
+    /// <summary>A component: one a Unity GameObject holds, or one of a Windows Forms form's design.</summary>
+    Component,
 
     /// <summary>A heading of a Markdown file.</summary>
     Heading,
@@ -44,6 +50,7 @@ public static class KindBadges
     public static (string Letter, string Brush) Of(BadgeKind kind) => kind switch
     {
         BadgeKind.Namespace => ("N", TokenKeys.Syntax_Keyword),
+        BadgeKind.Module => ("M", TokenKeys.Syntax_Class),
         BadgeKind.Class => ("C", TokenKeys.Syntax_Class),
         BadgeKind.Interface => ("I", TokenKeys.Syntax_Interface),
         BadgeKind.Struct => ("S", TokenKeys.Syntax_Struct),
@@ -63,6 +70,7 @@ public static class KindBadges
         BadgeKind.Keyword => ("k", TokenKeys.Syntax_Keyword),
         BadgeKind.Template => ("s", TokenKeys.TextMuted),
         BadgeKind.Node => ("n", TokenKeys.Syntax_Class),
+        BadgeKind.Component => ("c", TokenKeys.Syntax_Property),
         BadgeKind.Heading => ("H", TokenKeys.Syntax_Heading),
         _ => ("·", TokenKeys.TextMuted),
     };
@@ -71,6 +79,7 @@ public static class KindBadges
     public static BadgeKind Of(SymbolKind kind) => kind switch
     {
         SymbolKind.Namespace => BadgeKind.Namespace,
+        SymbolKind.Module => BadgeKind.Module,
         SymbolKind.Class => BadgeKind.Class,
         SymbolKind.Method or SymbolKind.Function or SymbolKind.Constructor => BadgeKind.Method,
         SymbolKind.Property => BadgeKind.Property,
