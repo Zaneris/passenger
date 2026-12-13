@@ -436,7 +436,7 @@ public sealed class TestController : IAsyncDisposable
             // The debugger takes CoreCLR's test hosts alone: a .NET Framework target's tests run, never debugged.
             if (debug && asked.FirstOrDefault(t => t.Framework is { } framework && FrameworkNames.IsNetFramework(framework)) is { Framework: { } netFramework } onFramework)
             {
-                Words said = Counted(Refusals.NetFrameworkNotDebugged(Path.GetFileNameWithoutExtension(onFramework.Project), netFramework));
+                Words said = Counted(Refusals.NetFrameworkUndebugged(Path.GetFileNameWithoutExtension(onFramework.Project), netFramework));
                 Summary = said;
                 Message?.Invoke(this, said);
                 return Came(said);

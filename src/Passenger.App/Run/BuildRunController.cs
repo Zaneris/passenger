@@ -2813,7 +2813,7 @@ public sealed partial class BuildRunController
     /// <summary>Why the debugger and its tools take no start of a plan: its program runs on .NET Framework, which Passenger
     /// runs but never debugs (<see cref="RunConfiguration.NotDebugged"/>); null where they can.</summary>
     internal static Words? NotDebugged(LaunchPlan plan, string name) =>
-        plan.RunsOn is { } framework && FrameworkNames.IsNetFramework(framework) ? Refusals.NetFrameworkNotDebugged(name, framework) : null;
+        plan.RunsOn is { } framework && FrameworkNames.IsNetFramework(framework) ? Refusals.NetFrameworkUndebugged(name, framework) : null;
 
     /// <summary>Each configuration Debug launched, by its name, and the arguments it was given, which a restart for Hot
     /// Reload launches again.</summary>

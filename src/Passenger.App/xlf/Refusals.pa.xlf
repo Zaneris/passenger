@@ -647,6 +647,11 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <target state="translated" state-qualifier="leveraged-mt">{name} .NET Framework ({framework}) 'ਤੇ ਚੱਲਦਾ ਹੈ, ਜਿਸ ਨੂੰ Passenger ਬਿਲਡ, ਰਨ ਅਤੇ ਟੈਸਟ ਕਰਦਾ ਹੈ ਪਰ ਡੀਬੱਗ ਨਹੀਂ ਕਰਦਾ: ਇਸ ਦੇ ਡੀਬੱਗਰ ਅਤੇ ਟੂਲਾਂ ਨੂੰ .NET (CoreCLR) ਚਾਹੀਦਾ ਹੈ</target>
         <note>Debug, Attach, Profile, Hot Reload, recording or an app's inspector asked of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's.</note>
       </trans-unit>
+      <trans-unit id="NetFrameworkNotDebuggedOffWindows">
+        <source>{name} runs on .NET Framework ({framework}), which Passenger compiles here, and runs and tests on Windows, but does not debug: its debugger and tools need .NET (CoreCLR)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} .NET Framework ({framework}) 'ਤੇ ਚੱਲਦਾ ਹੈ, ਜਿਸ ਨੂੰ Passenger ਇੱਥੇ ਕੰਪਾਇਲ ਕਰਦਾ ਹੈ ਅਤੇ Windows 'ਤੇ ਰਨ ਅਤੇ ਟੈਸਟ ਕਰਦਾ ਹੈ ਪਰ ਡੀਬੱਗ ਨਹੀਂ ਕਰਦਾ: ਇਸ ਦੇ ਡੀਬੱਗਰ ਅਤੇ ਟੂਲਾਂ ਨੂੰ .NET (CoreCLR) ਚਾਹੀਦਾ ਹੈ</target>
+        <note>As NetFrameworkNotDebugged, on macOS or Linux, where a .NET Framework program compiles but runs on Windows alone: Debug, Profile, Hot Reload or a test's debugging asked of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's.</note>
+      </trans-unit>
       <trans-unit id="ScriptOnlyRuns">
         <source>{name} runs a package.json script with its package manager, which Run starts: Passenger debugs and profiles .NET programs</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} ਆਪਣੇ ਪੈਕੇਜ ਮੈਨੇਜਰ ਨਾਲ package.json ਦੀ ਇੱਕ ਸਕ੍ਰਿਪਟ ਚਲਾਉਂਦਾ ਹੈ, ਜਿਸ ਨੂੰ ਰਨ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ: Passenger .NET ਪ੍ਰੋਗਰਾਮ ਡੀਬੱਗ ਅਤੇ ਪ੍ਰੋਫਾਈਲ ਕਰਦਾ ਹੈ</target>

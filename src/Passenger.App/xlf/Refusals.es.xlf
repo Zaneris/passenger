@@ -647,6 +647,11 @@ Las bases de datos que designan sus archivos</target>
         <target state="translated" state-qualifier="leveraged-mt">{name} se ejecuta en .NET Framework ({framework}), que Passenger compila, ejecuta y prueba, pero no depura: su depurador y sus herramientas necesitan .NET (CoreCLR)</target>
         <note>Debug, Attach, Profile, Hot Reload, recording or an app's inspector asked of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's.</note>
       </trans-unit>
+      <trans-unit id="NetFrameworkNotDebuggedOffWindows">
+        <source>{name} runs on .NET Framework ({framework}), which Passenger compiles here, and runs and tests on Windows, but does not debug: its debugger and tools need .NET (CoreCLR)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} se ejecuta en .NET Framework ({framework}), que Passenger compila aquí y ejecuta y prueba en Windows, pero no depura: su depurador y sus herramientas necesitan .NET (CoreCLR)</target>
+        <note>As NetFrameworkNotDebugged, on macOS or Linux, where a .NET Framework program compiles but runs on Windows alone: Debug, Profile, Hot Reload or a test's debugging asked of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's.</note>
+      </trans-unit>
       <trans-unit id="ScriptOnlyRuns">
         <source>{name} runs a package.json script with its package manager, which Run starts: Passenger debugs and profiles .NET programs</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} ejecuta un script de package.json con su administrador de paquetes, que inicia Ejecutar: Passenger depura y genera perfiles de programas .NET</target>

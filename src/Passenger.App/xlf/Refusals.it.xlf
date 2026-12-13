@@ -647,6 +647,11 @@ I database indicati dai suoi file</target>
         <target state="translated" state-qualifier="leveraged-mt">{name} viene eseguito su .NET Framework ({framework}), che Passenger compila, esegue e testa ma di cui non esegue il debug: il suo debugger e i suoi strumenti richiedono .NET (CoreCLR)</target>
         <note>Debug, Attach, Profile, Hot Reload, recording or an app's inspector asked of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's.</note>
       </trans-unit>
+      <trans-unit id="NetFrameworkNotDebuggedOffWindows">
+        <source>{name} runs on .NET Framework ({framework}), which Passenger compiles here, and runs and tests on Windows, but does not debug: its debugger and tools need .NET (CoreCLR)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} viene eseguito su .NET Framework ({framework}), che Passenger compila qui ed esegue e testa su Windows, ma di cui non esegue il debug: il suo debugger e i suoi strumenti richiedono .NET (CoreCLR)</target>
+        <note>As NetFrameworkNotDebugged, on macOS or Linux, where a .NET Framework program compiles but runs on Windows alone: Debug, Profile, Hot Reload or a test's debugging asked of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's.</note>
+      </trans-unit>
       <trans-unit id="ScriptOnlyRuns">
         <source>{name} runs a package.json script with its package manager, which Run starts: Passenger debugs and profiles .NET programs</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} esegue uno script di package.json con il suo gestore di pacchetti, che Esegui avvia: Passenger esegue il debug e la profilatura di programmi .NET</target>

@@ -1,3 +1,4 @@
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Passenger.App;
 using Passenger.App.Mcp;
@@ -27,7 +28,7 @@ public sealed class NetFrameworkTests
         try
         {
             Ui.WaitFor(() => window.SelectConfiguration("Console48"), () => $"the net48 program's configuration, where there are {string.Join(", ", window.Configurations.Select(c => c.Name))}");
-            Words refusal = Refusals.NetFrameworkNotDebugged("Console48", "net48");
+            Words refusal = Refusals.NetFrameworkUndebugged("Console48", "net48");
             foreach (string action in (string[])[AppActions.Debug, AppActions.Profile, AppActions.ApplyHotReloadChanges])
             {
                 Assert.Equal(refusal.Shown, window.Actions.WhyNot(action, window.Actions.Context())?.Shown);
@@ -84,9 +85,10 @@ public sealed class NetFrameworkTests
         }
     }
 
-    /// <summary>Off Windows the solution compiles, its net48 targets too, the net48 program's Run is refused before anything
-    /// builds, and Run All Tests finds the net48 tests' assemblies but runs none of them, saying why where their tests are
-    /// missed.</summary>
+    /// <summary>Off Windows the solution compiles, its net48 targets too, the net48 program's Run greys saying .NET Framework
+    /// runs only on Windows and is refused before anything builds, Debug's tip says it compiles here and runs and tests on
+    /// Windows, never debugged, and Run All Tests finds the net48 tests' assemblies but runs none of them, saying why where
+    /// their tests are missed.</summary>
     [AvaloniaFact]
     public void Off_windows_a_net_framework_programs_run_and_its_tests_are_refused_saying_it_runs_only_on_windows()
     {
@@ -99,6 +101,14 @@ public sealed class NetFrameworkTests
             Assert.True(built.Succeeded, $"The .NET Framework solution did not compile off Windows: {built.Message.English}\n{string.Join("\n", built.Output)}");
             Ui.WaitFor(() => window.SelectConfiguration("Console48"), () => $"the net48 program's configuration, where there are {string.Join(", ", window.Configurations.Select(c => c.Name))}");
             Words windows = ProjectWords.NetFrameworkOnWindowsAlone("net48");
+            Assert.Equal(windows.Shown, window.Actions.WhyNot(AppActions.RunProgram, window.Actions.Context())?.Shown);
+            Ui.Settle();
+            Button run = window.FindControl<Button>("RunButton")!;
+            Assert.True(!run.IsEnabled && Ui.WordsOf(run, ToolTip.TipProperty)?.Contains(windows.Shown, StringComparison.Ordinal) == true,
+                $"Run stays lit, or its tip says \"{Ui.WordsOf(run, ToolTip.TipProperty)}\", for a .NET Framework program it refuses to start off Windows");
+            Words undebugged = Refusals.NetFrameworkNotDebuggedOffWindows("Console48", "net48");
+            Assert.Equal(undebugged.Shown, window.Actions.WhyNot(AppActions.Debug, window.Actions.Context())?.Shown);
+            Assert.Contains(undebugged.Shown, Ui.WordsOf(window.FindControl<Button>("DebugButton")!, ToolTip.TipProperty), StringComparison.Ordinal);
             Assert.Equal(LaunchWords.CannotRunHere("Console48", windows).English, Ui.Await(window.RunAsync(), "Run of the net48 program to be refused")?.English);
 
             Ui.WaitFor(() => window.Tests.Tree.Methods.Any(m => m.Name == "Adds"), () => $"the net48 test read from its code: {Ui.Said(window)}");
