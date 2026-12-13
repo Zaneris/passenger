@@ -35,6 +35,40 @@ public sealed class McpUnityTests : McpRig
             t => t.A_project_Unity_compiles_itself_declares_a_packages_type_in_its_source());
         await Flow.StepApartAsync("an agents usages of a script list the objects a scene runs it on by its metas guid", () => new McpUnityTests(),
             t => t.An_agents_usages_of_a_script_list_the_objects_a_scene_runs_it_on_by_its_metas_guid());
+        await Flow.StepApartAsync("an agents package tools search a unity projects registries and set its manifests line", () => new McpUnityTests(),
+            t => t.An_agents_package_tools_search_a_Unity_projects_registries_and_set_its_manifests_line());
+    }
+
+    /// <summary>In a Unity project, nuget_search asks the registries its manifest names (a scoped one stood in for here) and
+    /// nuget_install writes the package's line of Packages/manifest.json alone, at the newest version the project's editor
+    /// takes where none is named, and takes it out with remove.</summary>
+    private async Task An_agents_package_tools_search_a_Unity_projects_registries_and_set_its_manifests_line()
+    {
+        await using StandInHttp registry = new(exchange => exchange.Path switch
+        {
+            "/-/v1/search?text=kit&size=50" => exchange.ReplyAsync(200, "application/json",
+                """{ "objects": [ { "package": { "name": "com.example.kit", "version": "2.0.0", "displayName": "Kit", "description": "Tools" } } ], "total": 1 }"""),
+            "/com.example.kit" => exchange.ReplyAsync(200, "application/json", """
+                { "name": "com.example.kit", "dist-tags": { "latest": "3.0.0" },
+                  "versions": { "1.0.0": { "unity": "2022.3" }, "2.0.0": { "unity": "7000.0" }, "3.0.0": { "unity": "7001.0" } } }
+                """),
+            _ => exchange.ReplyAsync(404, "text/plain", "not found"),
+        });
+        string project = PathNames.Canonical(TestFolders.Create("unity-mcp-packages-"));
+        Directory.CreateDirectory(Path.Combine(project, UnityProject.Assets));
+        TestFolders.Write(project, UnityProject.VersionFile, $"m_EditorVersion: {SupportedVersions.Unity.Tested}\n");
+        string manifest = TestFolders.Write(project, "Packages/manifest.json",
+            $$"""{ "dependencies": { "com.unity.modules.ui": "1.0.0" }, "scopedRegistries": [ { "name": "Example", "url": "{{registry.Root}}", "scopes": [ "com.example" ] } ] }""");
+        await using McpClient client = await Start(["--mcp", project], languageServer: false);
+        JsonElement found = Assert.Single((await Call(client, McpTools.NugetSearch, new() { ["query"] = "kit", ["feed"] = "Example" })).EnumerateArray());
+        Assert.True(JsonMembers.Text(found, "id") == "com.example.kit" && JsonMembers.Texts(found, "feeds").SequenceEqual(["Example"]),
+            $"nuget_search did not find the kit on the Unity project's Example registry: {found}");
+        JsonElement installed = await Call(client, McpTools.NugetInstall, new() { ["project"] = "Assembly-CSharp", ["id"] = "com.example.kit" });
+        Assert.True(JsonMembers.Text(installed, "version") == "2.0.0" && JsonMembers.Texts(installed, "changed").SequenceEqual([Path.Combine("Packages", "manifest.json")])
+            && File.ReadAllText(manifest).Contains("\"com.example.kit\": \"2.0.0\"", StringComparison.Ordinal),
+            $"nuget_install did not write the kit's line at 2.0.0, the newest Unity {SupportedVersions.Unity.Tested} takes: {installed}\n{File.ReadAllText(manifest)}");
+        await Call(client, McpTools.NugetInstall, new() { ["project"] = "Assembly-CSharp", ["id"] = "com.example.kit", ["remove"] = true });
+        Assert.DoesNotContain("com.example.kit", File.ReadAllText(manifest), StringComparison.Ordinal);
     }
 
     /// <summary>A Unity project of one script and a scene running it, as Unity 7 writes them (no Unity needed): an agent's
