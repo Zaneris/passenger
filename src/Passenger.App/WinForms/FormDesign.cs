@@ -48,6 +48,9 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     /// <summary>The edit the designer is making, by its request's sequence, answered when its reply or a later one comes.</summary>
     private (int Sequence, TaskCompletionSource<FormDesignReply?> Answer)? editing;
 
+    /// <summary>The trial layouts asked (<see cref="TrialAsync"/>), by their requests' sequences, answered with their boxes.</summary>
+    private readonly Dictionary<int, TaskCompletionSource<IReadOnlyList<DesignedBox>?>> trials = [];
+
     /// <summary>What each request sent read, by its sequence, so an answer's notes are placed at their lines.</summary>
     private readonly Dictionary<int, (TextSnapshot Text, DesignerSource Source)> sent = [];
 
@@ -253,7 +256,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
 
     /// <summary>A request of the designer code as it stands, read off the window's thread, with an edit to make of it; null,
     /// said in the pane, where the files no longer give the class its code.</summary>
-    private async Task<FormDesignRequest?> RequestAsync(DesignEdit? edit)
+    private async Task<FormDesignRequest?> RequestAsync(DesignEdit? edit, string? trial = null)
     {
         if (texts(Files.Designer) is not { } designer || texts(Files.Code) is not { } code)
         {
@@ -273,22 +276,25 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         }
         string? language = Language;
         // Asked until an answer gives it: a request may be passed over for a later one.
-        bool toolbox = !listed;
-        bool written = asksWritten && edit is null;
-        string? inspect = inspected;
+        bool toolbox = !listed && trial is null;
+        bool written = asksWritten && edit is null && trial is null;
+        string? inspect = trial is null ? inspected : null;
         FormProject now = project();
         FormDesignRequest? request = await BackgroundWork.Run(() =>
         {
             IReadOnlyList<string> global = now.Usings(files);
             bool annotated = now.Nullable(files);
-            if (DesignerCode.Read(designer.ToString(), files.Class) is not { } source)
+            if (DesignerCode.Read(trial ?? designer.ToString(), files.Class) is not { } source)
             {
                 return null;
             }
             (string Base, IReadOnlyList<string> Usings)? based = DesignerCode.BaseOf(code.ToString(), files.Class) ?? DesignerCode.BaseOf(designer.ToString(), files.Class);
-            lock (sent)
+            if (trial is null)
             {
-                sent[asked] = (designer, source);
+                lock (sent)
+                {
+                    sent[asked] = (designer, source);
+                }
             }
             return new FormDesignRequest
             {
@@ -308,6 +314,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
                 Cultures = cultures,
                 Language = language,
                 Written = written,
+                Trial = trial is not null,
             };
         });
         if (request is null)
@@ -362,6 +369,22 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         return made;
     }
 
+    /// <summary>The form a designer code would make, laid out by the drawing's designer and drawn nowhere: each component's
+    /// box, which the sizes Windows Forms measures (an auto-sized control's) are read from; null where it lays out none.</summary>
+    private async Task<IReadOnlyList<DesignedBox>?> TrialAsync(string designer)
+    {
+        if (host is null || await RequestAsync(null, designer) is not { } request || host is null)
+        {
+            return null;
+        }
+        TaskCompletionSource<IReadOnlyList<DesignedBox>?> answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        trials[request.Sequence] = answer;
+        lastSent = Math.Max(lastSent, request.Sequence);
+        drawing.Hold();
+        host.Send(request);
+        return await answer.Task;
+    }
+
     /// <summary>A control and what it holds as their designer code (<see cref="FormEdits.Copied"/>), read off the window's
     /// thread from the designer code as it stands; null where the model copies none of it.</summary>
     public async Task<string?> CopiedAsync(string component)
@@ -392,9 +415,26 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         string was = designer.ToString();
         string? code = PathNames.Same(files.Code, files.Designer) ? null : texts(files.Code)?.ToString();
         FormProject now = project();
-        if (await BackgroundWork.Run(() => Modelled(was, files.Class, edit, drawn, listed, CultureInfo.CurrentCulture, UsingsOf(now, files, was, code))) is not { } made)
+        IReadOnlyCollection<string> usings = await BackgroundWork.Run(() => UsingsOf(now, files, was, code));
+        if (await BackgroundWork.Run(() => Modelled(was, files.Class, edit, drawn, listed, CultureInfo.CurrentCulture, usings, null)) is not { } made)
         {
             return null;
+        }
+        // What sizes itself is laid out by the drawing as the edit would make it, and made again at the sizes measured.
+        if (made.Measures.Count > 0)
+        {
+            string trial = TextEdit.Applied(was, DesignerWriter.Edits(was, made.Source, made.Changes));
+            if (await TrialAsync(trial) is not { } laid)
+            {
+                return null;
+            }
+            Dictionary<string, (int, int)> measured = laid.Where(b => made.Measures.Contains(b.Field) && b.Width > 0).ToDictionary(b => b.Field, b => ((int)b.Width, (int)b.Height));
+            if (measured.Count < made.Measures.Count
+                || await BackgroundWork.Run(() => Modelled(was, files.Class, edit, drawn, listed, CultureInfo.CurrentCulture, usings, measured)) is not { } sized)
+            {
+                return null;
+            }
+            made = sized;
         }
         List<XamlFileChange> changes = [];
         if (made.Changes.Count > 0)
@@ -419,8 +459,8 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     /// drawing's designer. A resize is placed in its control's holder by the client area the drawing gives it; a property's
     /// or an event's edit reads them as listed for the component inspected (<paramref name="listed"/>), a value typed in the
     /// person's culture.</summary>
-    internal static (DesignerSource Source, IReadOnlyList<DesignerChange> Changes, string? Chosen, (string Method, string Declaration)? Handler)? Modelled(string text,
-        string cls, DesignEdit edit, IReadOnlyList<DesignedBox> drawn, Inspection? listed, CultureInfo culture, IReadOnlyCollection<string> usings)
+    internal static ModelEdit? Modelled(string text, string cls, DesignEdit edit, IReadOnlyList<DesignedBox> drawn, Inspection? listed, CultureInfo culture,
+        IReadOnlyCollection<string> usings, IReadOnlyDictionary<string, (int Width, int Height)>? measured)
     {
         if (DesignerCode.Read(text, cls) is not { } source)
         {
@@ -432,14 +472,14 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             string holder = edit.Parent ?? string.Empty;
             return edit.Text is { } copied && DesignerCode.Read(copied, FormEdits.Copies) is { } copy && drawn.FirstOrDefault(b => b.Field == holder) is { ClientWidth: { } width, ClientHeight: { } height }
                 && FormEdits.Pasted(model, new FormModel(copy.Statements, copy.Fields, copy.Layout.Qualified), holder, ((int)width, (int)height)) is { } pasted
-                ? (source, pasted.Changes, pasted.Name, null)
+                ? new ModelEdit(source, pasted.Changes, pasted.Name, null)
                 : null;
         }
         if (edit.Kind == DesignEditKinds.Add)
         {
             return edit.Type?.Split(',')[0].Trim() is { } type && FormKinds.All.TryGetValue(type, out FormKind? kind) && PlaceOf(edit, drawn) is { } place
-                && FormEdits.Add(model, kind, place.Holder, place.X, place.Y, FormKinds.Spelling(source.Layout.Qualified, usings)) is { } added
-                ? (source, added.Changes, added.Name, null)
+                && FormEdits.Add(model, kind, place.Holder, place.X, place.Y, FormKinds.Spelling(source.Layout.Qualified, usings), measured) is { } added
+                ? new ModelEdit(source, added.Changes, added.Name, null) { Measures = kind.Measured && measured is null ? [added.Name] : [] }
                 : null;
         }
         string? first = edit.Components is [var named, ..] ? named : null;
@@ -447,6 +487,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         IReadOnlyList<DesignerChange>? changes = (edit.Kind, edit.Components) switch
         {
             (DesignEditKinds.Move, _) when edit.Parent is null => FormEdits.Move(model, edit.Components, edit.X, edit.Y),
+            (DesignEditKinds.Move, [var moved]) => MovedInto(model, moved, edit, drawn),
             (DesignEditKinds.Resize, [var sized]) => Resized(model, sized, edit, drawn),
             (DesignEditKinds.Delete, [_, ..]) => FormEdits.Delete(model, edit.Components),
             (DesignEditKinds.Front or DesignEditKinds.Back, [var ordered]) => FormEdits.Order(model, ordered, edit.Kind == DesignEditKinds.Front),
@@ -455,13 +496,15 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
                 && listed.Properties.FirstOrDefault(p => p.Name == member) is { DesignOnly: false, Shown: null } => FormEdits.Reset(model, reset, member),
             (DesignEditKinds.Hook, [var hooked]) when listed?.Field == hooked => Hooked(model, cls, hooked, edit, listed, out handler),
             (DesignEditKinds.Unhook, [var unhooked]) when listed?.Field == unhooked && edit.Member is { } raised => FormEdits.Unhook(model, unhooked, raised),
+            (DesignEditKinds.Items, [var listing]) when listed?.Field == listing && edit.Member is { } items && listed.Properties.Any(p => p is { Lines: not null } && p.Name == items)
+                => FormEdits.Items(model, listing, items, edit.Text ?? string.Empty),
             _ => null,
         };
         if (changes is null)
         {
             return null;
         }
-        return (source, changes, edit.Kind == DesignEditKinds.Delete ? model.ParentOf(first!) ?? string.Empty : first, handler);
+        return new ModelEdit(source, changes, edit.Kind == DesignEditKinds.Delete ? model.ParentOf(first!) ?? string.Empty : first, handler);
     }
 
     /// <summary>Where a Toolbox item goes: the container chosen, at its client area's corner, or the front-most container
@@ -525,6 +568,14 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         handler = (method, $"private {returns} {method}({parameters})");
         return FormEdits.Hook(model, component, raised, method, hooked.Delegate);
     }
+
+    /// <summary>A control moved by a distance into another holder, its place there in that one's client area, as the drawing
+    /// places both client areas in the frame.</summary>
+    private static IReadOnlyList<DesignerChange>? MovedInto(FormModel model, string moved, DesignEdit edit, IReadOnlyList<DesignedBox> drawn) =>
+        edit.Parent is { } into && model.ParentOf(moved) is { } holder && FormModel.PairOf(model.ValueOf(moved, "Location")) is { } at
+            && drawn.FirstOrDefault(b => b.Field == holder) is { ClientX: { } fromX, ClientY: { } fromY } && drawn.FirstOrDefault(b => b.Field == into) is { ClientX: { } toX, ClientY: { } toY }
+            ? FormEdits.MoveInto(model, moved, into, at.First + edit.X + (int)fromX - (int)toX, at.Second + edit.Y + (int)fromY - (int)toY)
+            : null;
 
     /// <summary>A resize's box in the frame as its control's place in its holder's client area and its size; the form's own,
     /// its client area's size under its title bar.</summary>
@@ -662,6 +713,12 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         {
             return;
         }
+        if (trials.Remove(answer.Sequence, out TaskCompletionSource<IReadOnlyList<DesignedBox>?>? trial))
+        {
+            drawing.Let();
+            trial.TrySetResult(answer.Kind == PreviewKinds.Frame ? answer.Components : null);
+            return;
+        }
         if (answer.Sequence >= lastSent)
         {
             drawing.Let();
@@ -757,6 +814,11 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         host?.Dispose();
         host = null;
         editing?.Answer.TrySetResult(null);
+        foreach (TaskCompletionSource<IReadOnlyList<DesignedBox>?> trial in trials.Values)
+        {
+            trial.TrySetResult(null);
+        }
+        trials.Clear();
     }
 
     public void Dispose()
@@ -768,6 +830,13 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         disposed = true;
         Stop();
     }
+}
+
+/// <summary>An edit the design's model made: the code it changes, the component to choose after it, a handler it hooks with its
+/// declaration, and the components whose size the drawing is to measure before it is written (<see cref="FormKind.Measured"/>).</summary>
+public sealed record ModelEdit(DesignerSource Source, IReadOnlyList<DesignerChange> Changes, string? Chosen, (string Method, string Declaration)? Handler)
+{
+    public IReadOnlyList<string> Measures { get; init; } = [];
 }
 
 /// <summary>The component inspected, with its properties and events as listed, which an edit of one of them reads.</summary>

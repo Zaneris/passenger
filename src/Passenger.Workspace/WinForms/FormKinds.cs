@@ -25,6 +25,9 @@ public sealed record FormKind(string Type, int Width, int Height)
     /// <summary>It writes no Size.</summary>
     public bool Unsized { get; init; }
 
+    /// <summary>Its Size is what the drawing measures of it (its text's, in its font), its kind's own but a stand-in.</summary>
+    public bool Measured { get; init; }
+
     /// <summary>The other properties its designer sets, as full type names write them, in no order.</summary>
     public IReadOnlyList<(string Property, DesignerValue Value)> Set { get; init; } = [];
 
@@ -33,10 +36,10 @@ public sealed record FormKind(string Type, int Width, int Height)
     public IReadOnlyList<(string Method, DesignerValue Argument)> Calls { get; init; } = [];
 }
 
-/// <summary>The Toolbox kinds the design's model makes itself (<see cref="FormKind"/>), by their types' full names. A kind
-/// whose code depends on its text's measure (a label, a check box), on its holder's size (a docked split container, a
-/// strip), on the form's .resx (a tray component) or on tab metrics (a tab control's pages) is left to the drawing's
-/// designer, as is every kind on a form whose font is not the default one.</summary>
+/// <summary>The Toolbox kinds the design's model makes itself (<see cref="FormKind"/>), by their types' full names, a kind
+/// sizing itself to its text measured by the drawing. A kind whose code depends on its holder's size (a docked split
+/// container, a strip), on the form's .resx (a tray component) or on tab metrics (a tab control's pages) is left to the
+/// drawing's designer, as is every kind on a form whose font is not the default one.</summary>
 public static class FormKinds
 {
     private const string Forms = "System.Windows.Forms.";
@@ -57,7 +60,14 @@ public static class FormKinds
     public static IReadOnlyDictionary<string, FormKind> All { get; } = new Dictionary<string, FormKind>(StringComparer.Ordinal)
     {
         [Forms + "Button"] = new(Forms + "Button", 75, 23) { Texted = true, Set = [("UseVisualStyleBackColor", Truth(true))] },
+        [Forms + "CheckBox"] = new(Forms + "CheckBox", 82, 19) { Texted = true, Sizing = true, Measured = true, Set = [("AutoSize", Truth(true)), ("UseVisualStyleBackColor", Truth(true))] },
         [Forms + "CheckedListBox"] = new(Forms + "CheckedListBox", 120, 94) { Set = [Formatting] },
+        [Forms + "Label"] = new(Forms + "Label", 38, 15) { Texted = true, Sizing = true, Measured = true, Set = [("AutoSize", Truth(true))] },
+        [Forms + "LinkLabel"] = new(Forms + "LinkLabel", 60, 15) { Texted = true, Sizing = true, Measured = true, Set = [("AutoSize", Truth(true)), ("TabStop", Truth(true))] },
+        [Forms + "RadioButton"] = new(Forms + "RadioButton", 94, 19)
+        {
+            Texted = true, Sizing = true, Measured = true, Set = [("AutoSize", Truth(true)), ("TabStop", Truth(true)), ("UseVisualStyleBackColor", Truth(true))],
+        },
         [Forms + "ComboBox"] = new(Forms + "ComboBox", 121, 23) { Set = [Formatting] },
         [Forms + "DateTimePicker"] = new(Forms + "DateTimePicker", 200, 23),
         [Forms + "DomainUpDown"] = new(Forms + "DomainUpDown", 120, 23) { Texted = true },

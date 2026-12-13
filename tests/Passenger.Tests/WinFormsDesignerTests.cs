@@ -253,8 +253,8 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
 
     /// <summary>The code Windows Forms' own serializers write of a form as drawn, read into the design's model, is written
     /// again by the model's serializer line for line, FormsTreeApp's form in .NET's designer's style and a form of every kind
-    /// of control and layout panel in .NET Framework's; and that form's designer file is what Windows Forms writes of it, so
-    /// the model's own tests read the designer's code. Both backends of a design share the model's code this way.</summary>
+    /// of control and layout panel in .NET Framework's, each designer file what Windows Forms writes of it; and a control the
+    /// model moves into a panel is written as Windows Forms writes it.</summary>
     private void The_code_windows_forms_writes_of_a_form_is_the_code_its_design_model_writes()
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
@@ -287,19 +287,26 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
                 unlike.Add($"the model writes Windows Forms' own code of {form} otherwise, first at line {rewritten.Zip(lines).TakeWhile(p => p.First == p.Second).Count() + 1}");
             }
             IReadOnlyList<string> ours = new FormModel(source.Statements, source.Fields, source.Layout.Qualified).Code.Method(source.Statements) ?? [];
-            if (form == "EveryControl" && (!ours.SequenceEqual(lines) || !source.Fields.Where(f => f.Name != FormModel.Container).Select(FormCode.Field).SequenceEqual(fields)))
+            if (!ours.SequenceEqual(lines) || !source.Fields.Where(f => f.Name != FormModel.Container).Select(FormCode.Field).SequenceEqual(fields))
             {
                 unlike.Add($"Windows Forms writes {form} otherwise than its designer file, first at line {ours.Zip(lines).TakeWhile(p => p.First == p.Second).Count() + 1}:\n"
                     + $"{string.Join("\n", lines)}\n{string.Join("\n", fields)}");
             }
         }
+        // A control dragged into a panel, as the model moves it.
+        window.OpenFile(PathNames.Canonical(app.PathOf("MainForm.cs")));
+        Ui.WaitFor(() => window.EditorArea.ActiveGroup.Side is FormDesignPane shown && shown.Design.Files.Code.EndsWith("MainForm.cs", StringComparison.Ordinal), "MainForm's design to show");
+        FormDesignPane main = Drawn(window);
+        string designer = app.PathOf("MainForm.Designer.cs");
+        DesignedBox bold = Component(main, "Bold");
+        Judged(window, main, designer, "FormsTreeApp.MainForm", "Count dragged into Bold", () => DraggedTo(window, main, "Count", new Point(bold.X + 150, bold.Y + 20)), unlike);
         window.Close();
         Assert.True(unlike.Count == 0, string.Join("\n\n", unlike));
     }
 
-    /// <summary>Each Toolbox kind the design's model makes itself, added to a form holding nothing, then a panel's first control
-    /// into it, the panel copied and pasted and a button cut and pasted back, is made by the model and written as Windows
-    /// Forms' own serializers write the form it makes, line for line, its fields too.</summary>
+    /// <summary>A panel's only control dragged out of it, each Toolbox kind the design's model makes itself added to a form,
+    /// then a panel's first control into it, the panel copied and pasted and a button cut and pasted back, each made by the
+    /// model and written as Windows Forms' own serializers write the form it makes, line for line, its fields too.</summary>
     private void Each_toolbox_kind_the_design_model_makes_is_written_as_windows_forms_writes_it()
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
@@ -310,26 +317,13 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         MainWindow window = app.Open(app.PathOf("Blank.cs"), languageServer: false);
         FormDesignPane pane = Drawn(window);
         List<string> unlike = [];
-        void Made(string what, Action edit)
-        {
-            string before = File.ReadAllText(file);
-            edit();
-            Ui.WaitFor(() => File.ReadAllText(file) != before, () => $"{what} to be written, where the status bar says {window.Status}");
-            if (!pane.Design.LastEditModelled)
-            {
-                unlike.Add($"{what} was made by the drawing's designer, not the design's model");
-                return;
-            }
-            pane.Design.AskWritten();
-            Ui.WaitFor(() => pane.Design.WindowsFormsWrote is not null, () => $"the designer to write the form after {what}, not \"{pane.Design.Status}\"", TimeSpan.FromMinutes(1));
-            (IReadOnlyList<string> lines, IReadOnlyList<string> fields) = pane.Design.WindowsFormsWrote!.Value;
-            DesignerSource source = DesignerCode.Read(File.ReadAllText(file), "FormsTreeApp.Blank") ?? throw new Xunit.Sdk.XunitException($"The form after {what} was not read");
-            IReadOnlyList<string> ours = new FormModel(source.Statements, source.Fields, source.Layout.Qualified).Code.Method(source.Statements) ?? [];
-            if (!ours.SequenceEqual(lines) || !source.Fields.Where(f => f.Name != FormModel.Container).Select(FormCode.Field).SequenceEqual(fields))
-            {
-                unlike.Add($"{what}, first at line {ours.Zip(lines).TakeWhile(p => p.First == p.Second).Count() + 1}; Windows Forms writes:\n{string.Join("\n", lines)}\n{string.Join("\n", fields)}");
-            }
-        }
+        void Made(string what, Action edit) => Judged(window, pane, file, "FormsTreeApp.Blank", what, edit, unlike);
+        // A panel's only control dragged out of it, which the panel then holds nothing of, before any other stands over them.
+        pane.Choose(string.Empty);
+        Made("Panel in ''", () => AddFromToolbox(window, "Panel"));
+        pane.Choose("panel1");
+        Made("TextBox in 'panel1'", () => AddFromToolbox(window, "TextBox"));
+        Made("textBox1 dragged out of panel1", () => DraggedTo(window, pane, "textBox1", new Point(300, 250)));
         foreach ((string kind, string holder) in FormKinds.All.Keys.Select(k => (k[(k.LastIndexOf('.') + 1)..], string.Empty)).Append(("TextBox", "panel1")))
         {
             pane.Choose(holder);
@@ -348,6 +342,44 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Made("button1 pasted back", () => Pressed(string.Empty, EditorActions.Paste));
         window.Close();
         Assert.True(unlike.Count == 0, string.Join("\n\n", unlike));
+    }
+
+    /// <summary>An edit made in a design (<paramref name="edit"/>), which the design's model is to make, held to what Windows
+    /// Forms' own serializers write of the form it makes, line for line, fields too; what differs said in <paramref name="unlike"/>.</summary>
+    private static void Judged(MainWindow window, FormDesignPane pane, string file, string cls, string what, Action edit, List<string> unlike)
+    {
+        string before = File.ReadAllText(file);
+        edit();
+        Ui.WaitFor(() => File.ReadAllText(file) != before, () => $"{what} to be written, where the status bar says {window.Status}");
+        if (!pane.Design.LastEditModelled)
+        {
+            unlike.Add($"{what} was made by the drawing's designer, not the design's model");
+            return;
+        }
+        Compared(pane, file, cls, what, unlike);
+    }
+
+    /// <summary>A form's designer file held to what Windows Forms' own serializers write of the form drawn, line for line,
+    /// fields too; what differs said in <paramref name="unlike"/>.</summary>
+    private static void Compared(FormDesignPane pane, string file, string cls, string what, List<string> unlike)
+    {
+        pane.Design.AskWritten();
+        Ui.WaitFor(() => pane.Design.WindowsFormsWrote is not null, () => $"the designer to write the form after {what}, not \"{pane.Design.Status}\"", TimeSpan.FromMinutes(1));
+        (IReadOnlyList<string> lines, IReadOnlyList<string> fields) = pane.Design.WindowsFormsWrote!.Value;
+        DesignerSource source = DesignerCode.Read(File.ReadAllText(file), cls) ?? throw new Xunit.Sdk.XunitException($"The form after {what} was not read");
+        IReadOnlyList<string> ours = new FormModel(source.Statements, source.Fields, source.Layout.Qualified).Code.Method(source.Statements) ?? [];
+        if (!ours.SequenceEqual(lines) || !source.Fields.Where(f => f.Name != FormModel.Container).Select(FormCode.Field).SequenceEqual(fields))
+        {
+            unlike.Add($"{what}, first at line {ours.Zip(lines).TakeWhile(p => p.First == p.Second).Count() + 1}; Windows Forms writes:\n{string.Join("\n", lines)}\n{string.Join("\n", fields)}");
+        }
+    }
+
+    /// <summary>A control dragged by its middle to a point of the frame.</summary>
+    private static void DraggedTo(MainWindow window, FormDesignPane pane, string field, Point to)
+    {
+        DesignedBox box = Component(pane, field);
+        Point from = new(box.X + (box.Width / 2), box.Y + (box.Height / 2));
+        Ui.Drag(window, pane.Frame.TranslatePoint(from, window)!.Value, pane.Frame.TranslatePoint(to, window)!.Value);
     }
 
     private void A_lists_items_are_written_a_line_an_item_and_a_menu_item_is_added_under_the_help_menu()
@@ -370,6 +402,9 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Ui.ClickButton(popup, "OK");
         Ui.WaitFor(() => File.ReadAllText(file).Contains("List.Items.AddRange(new object[] { \"One\", \"Two\" });", StringComparison.Ordinal),
             () => $"List's items to be written, where the status bar says {window.Status}");
+        List<string> unlike = [];
+        Compared(pane, file, "FormsTreeApp.MainForm", "List's items", unlike);
+        Assert.True(unlike.Count == 0 && pane.Design.LastEditModelled, $"List's items were {(pane.Design.LastEditModelled ? "made by the model" : "made by the drawing's designer")}: {string.Join("\n", unlike)}");
         DesignedBox help = Component(pane, "HelpItem");
         Ui.Click(pane.Frame, new Point(help.X + (help.Width / 2), help.Y + (help.Height / 2)));
         Ui.WaitFor(() => properties.EditorOf("DropDownItems") is ComboBox, () => $"HelpItem's DropDownItems to offer items to add, not \"{properties.Said}\", {pane.Chosen?.Field} chosen, "

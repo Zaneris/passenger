@@ -112,6 +112,10 @@ internal sealed class Designer(Assembly? project) : IDisposable
         // A type as the form's code names it: CodeDOM's full name in a qualified file.
         Func<Type, string> spell = request.Qualified ? t => (t.FullName ?? t.Name).Replace('+', '.') : types.Spelled;
         (List<string> Lines, List<string> Fields)? asked = request.Written && request.Edit is null ? Written(host, new CodeText(request.Qualified, types), resources) : null;
+        if (request.Trial)
+        {
+            return new FormDesignReply { Kind = PreviewKinds.Frame, Sequence = request.Sequence, Components = Components.Boxes(host, root, origin, bar), Notes = notes };
+        }
         (byte[] png, List<DesignedBox> boxes) = Drawn(host, root, bar, origin);
         IComponent? inspected = request.Inspect is { } field ? Components.Find(host, root, field) : null;
         return new FormDesignReply

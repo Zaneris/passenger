@@ -23,7 +23,8 @@ public sealed class WinFormsDesignModelTests
                 Deleted),
             ("a value typed, a part of one, a reset, a handler hooked and unhooked write the lines the designer writes, in either style", PropertiesAndEvents),
             ("a Toolbox kind added to the form, a panel's first control and one dropped in a qualified form are written where the designer writes them", Added),
-            ("a panel copied with its label is pasted renamed, centred and after the others' tab order, as the designer pastes it", CopiedAndPasted));
+            ("a panel copied with its label is pasted renamed, centred and after the others' tab order, as the designer pastes it", CopiedAndPasted),
+            ("a control moved into a panel and one moved out of a panel it leaves empty write their holders' lines and brackets, and a list's items a line each", MovedBetweenHolders));
     }
 
     private static void WrittenAgain()
@@ -152,6 +153,10 @@ public sealed class WinFormsDesignModelTests
                 + "        button1.Size = new Size(75, 23);\n        button1.TabIndex = 7;\n        button1.Text = \"button1\";\n        button1.UseVisualStyleBackColor = true;\n")
             .Replace("        Controls.Add(List);\n", "        Controls.Add(button1);\n        Controls.Add(List);\n")
             .Replace("    private ListBox List;\n", "    private ListBox List;\n    private Button button1;\n"), button);
+        string labelled = Edited(Tree, model => FormEdits.Add(model, FormKinds.All["System.Windows.Forms.Label"], string.Empty, 5, 6, modern,
+            new Dictionary<string, (int, int)> { ["label1"] = (41, 17) })?.Changes);
+        Assert.Contains("        label1.AutoSize = true;\n        label1.Location = new Point(5, 6);\n        label1.Name = \"label1\";\n        label1.Size = new Size(41, 17);\n"
+            + "        label1.TabIndex = 7;\n        label1.Text = \"label1\";\n", labelled);
         string empty = Edited(Tree, model => FormEdits.Delete(model, ["Inside"])).Replace("        Bold.Font = new Font(\"Segoe UI\", 9F, FontStyle.Bold);\n", string.Empty);
         Assert.Null(FormEdits.Add(Model(Tree), FormKinds.All["System.Windows.Forms.TextBox"], "Bold", 0, 0, modern));
         string boxed = Edited(empty, model => FormEdits.Add(model, FormKinds.All["System.Windows.Forms.TextBox"], "Bold", 0, 0, modern)?.Changes);
@@ -192,6 +197,23 @@ public sealed class WinFormsDesignModelTests
             .Replace("        Controls.Add(List);\n", "        Controls.Add(panel1);\n        Controls.Add(List);\n")
             .Replace("        ResumeLayout(false);\n        PerformLayout();\n", "        panel1.ResumeLayout(false);\n        panel1.PerformLayout();\n        ResumeLayout(false);\n        PerformLayout();\n")
             .Replace("    private ListBox List;\n", "    private ListBox List;\n    private Panel panel1;\n    private Label label1;\n"), pasted);
+    }
+
+    private static void MovedBetweenHolders()
+    {
+        string into = Edited(Tree, model => FormEdits.MoveInto(model, "Count", "Bold", 150, 5));
+        Assert.Equal(Tree.Replace("        Bold.Controls.Add(Inside);\n", "        Bold.Controls.Add(Count);\n        Bold.Controls.Add(Inside);\n")
+            .Replace("Count.Location = new Point(12, 36);", "Count.Location = new Point(150, 5);").Replace("        Controls.Add(Count);\n", string.Empty), into);
+        Assert.Null(FormEdits.MoveInto(Model(Tree), "Inside", string.Empty, 15, 126));
+        string plain = Tree.Replace("        Bold.Font = new Font(\"Segoe UI\", 9F, FontStyle.Bold);\n", string.Empty);
+        string outOf = Edited(plain, model => FormEdits.MoveInto(model, "Inside", string.Empty, 15, 126));
+        Assert.Equal(plain.Replace("        Bold.SuspendLayout();\n", string.Empty).Replace("        Bold.Controls.Add(Inside);\n", string.Empty)
+            .Replace("Inside.Location = new Point(3, 10);", "Inside.Location = new Point(15, 126);").Replace("        Controls.Add(List);\n", "        Controls.Add(Inside);\n        Controls.Add(List);\n")
+            .Replace("        Bold.ResumeLayout(false);\n        Bold.PerformLayout();\n", string.Empty), outOf);
+        Assert.Null(FormEdits.MoveInto(Model(Tree), "Bold", "Bold", 0, 0));
+        string listed = Edited(Tree, model => FormEdits.Items(model, "List", "Items", "One\r\nTwo\r\n"));
+        Assert.Equal(Tree.Replace("        List.ItemHeight = 15;\n", "        List.ItemHeight = 15;\n        List.Items.AddRange(new object[] { \"One\", \"Two\" });\n"), listed);
+        Assert.Equal(Tree, Edited(listed, model => FormEdits.Items(model, "List", "Items", string.Empty)));
     }
 
     private static FormModel Model(string text, string cls = "FormsTreeApp.MainForm")

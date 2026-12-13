@@ -136,6 +136,9 @@ public sealed record FormDesignRequest
     /// <summary>Whether to answer with the code Windows Forms' own serializers write of the form as drawn
     /// (<see cref="FormDesignReply.Written"/>).</summary>
     public bool Written { get; init; }
+
+    /// <summary>A form an edit would make, laid out for the sizes it measures (each component's box) and drawn nowhere.</summary>
+    public bool Trial { get; init; }
 }
 
 /// <summary>A change to a design, as a gesture or a key makes it (<see cref="DesignEditKinds"/>): the components it is made to
