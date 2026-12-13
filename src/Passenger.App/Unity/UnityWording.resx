@@ -244,10 +244,6 @@
     <value>This reference names no action of {actions}, as the Unity Editor imported it</value>
     <comment>A warning on a Unity scene's or prefab's reference to an Input System action (an InputActionReference a script's field holds): the project's linked Unity Editor lists no action of {actions}, the actions asset's file name (Controls.inputactions), under the id the reference names, so the action was removed or the asset made anew.</comment>
   </data>
-  <data name="ActionUncheckedOffline" xml:space="preserve">
-    <value>Which action of {actions} this reference names is known only to the Unity Editor: open the project in Unity, linked to Passenger, to check it</value>
-    <comment>A note on a Unity scene's or prefab's reference to an Input System action while no Unity Editor is linked to Passenger: the asset's text names the action only by an id Unity's import makes, so Passenger can't check it alone; {actions} is the actions asset's file name (Controls.inputactions).</comment>
-  </data>
   <data name="KeepTip" xml:space="preserve">
     <value>Keep this value in its scene: the Unity Editor writes it there once Play mode stops</value>
     <comment>A Unity Play mode value's editor in the Live Visual Tree's properties: the tip of a changed value's Keep link.</comment>

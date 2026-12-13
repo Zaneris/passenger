@@ -15,8 +15,8 @@ namespace Passenger.App.Unity;
 /// <summary>Each open Unity asset's references into an Input System actions asset (an InputActionReference a script's field
 /// holds), checked as it opens and once typing pauses (<see cref="TypingPauses.UnityAsset"/>) against the objects the actions
 /// asset holds as the project's linked Unity Editor imported it, as a reference names its action only by an id Unity's
-/// import makes, which no text of the project holds: one naming none of them marked as a warning, and while no editor is
-/// linked (or its package takes no such request) each noted as checked only through one. A UI-thread object.</summary>
+/// import makes, which no text of the project holds: one naming none of them marked as a warning. With no editor linked,
+/// or its package taking no such request, nothing is said, Passenger not knowing. A UI-thread object.</summary>
 internal sealed class UnityAssetChecks(Func<string, (UnityAssetIndex Index, string Folder)?> unityOf, Func<string, UnityEditorPeer?> editorOf)
     : OpenFileChecks<UnityAssetChecks.Kept>(TypingPauses.UnityAsset)
 {
@@ -35,20 +35,25 @@ internal sealed class UnityAssetChecks(Func<string, (UnityAssetIndex Index, stri
             Show(document, reading, []);
             return;
         }
+        if (editorOf(folder) is not { } editor)
+        {
+            Show(document, reading, []);
+            return;
+        }
         UnityAssets assets = await index.AssetsAsync(folder);
         string text = assets.Files.TryGetValue(document.Path, out UnityAssetFile? read) ? read.Text : document.Text.Snapshot.ToString();
         IReadOnlyList<(TextRange Range, AssetReference Reference, string Actions)> found = await BackgroundWork.Run(() => ActionReferences(assets, text));
         List<Marker> marks = [];
         foreach (IGrouping<string, (TextRange Range, AssetReference Reference, string Actions)> asset in found.GroupBy(f => f.Reference.Guid!, StringComparer.OrdinalIgnoreCase))
         {
-            IReadOnlySet<long>? held = editorOf(folder) is { } editor ? await HeldAsync(editor, asset.Key) : null;
-            foreach ((TextRange range, AssetReference reference, string actions) in asset)
+            if (await HeldAsync(editor, asset.Key) is not { } held)
             {
-                Words said = held is null ? UnityWording.ActionUncheckedOffline(actions) : UnityWording.NoActionReferenced(actions);
-                if (held is null || !held.Contains(reference.FileId))
-                {
-                    marks.Add(new Marker(range, held is null ? MarkerKind.Info : MarkerKind.Warning, said.English) { Worded = said });
-                }
+                continue;
+            }
+            foreach ((TextRange range, AssetReference reference, string actions) in asset.Where(f => !held.Contains(f.Reference.FileId)))
+            {
+                Words said = UnityWording.NoActionReferenced(actions);
+                marks.Add(new Marker(range, MarkerKind.Warning, said.English) { Worded = said });
             }
         }
         Show(document, reading, marks);

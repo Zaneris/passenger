@@ -401,7 +401,7 @@ public sealed class UnityAssetTests(UnityAssetTests.Project project) : IClassFix
             Flow.Step("A method an animation event calls renamed follows into the clip and Go to Declaration leads back", () => A_method_an_animation_event_calls_renamed_follows_into_the_clip_and_Go_to_Declaration_leads_back(window));
             Flow.Step("Go to Declaration from a fetched packages script opens its source read only", () => Go_to_Declaration_from_a_fetched_packages_script_opens_its_source_read_only(window));
             Flow.Step("A scene is coloured as Unity writes it with no language server", () => A_scene_is_coloured_as_Unity_writes_it_with_no_language_server(window));
-            Flow.Step("An actions reference is checked through the linked Unity Editor and noted as unchecked without one", () => An_actions_reference_is_checked_through_the_linked_Unity_Editor_and_noted_as_unchecked_without_one(window));
+            Flow.Step("An actions reference is checked through the linked Unity Editor and left unsaid without one", () => An_actions_reference_is_checked_through_the_linked_Unity_Editor_and_left_unsaid_without_one(window));
         }
         finally
         {
@@ -655,14 +655,13 @@ public sealed class UnityAssetTests(UnityAssetTests.Project project) : IClassFix
             $"A comment, true or null, or a double-quoted value's escapes were not coloured as YAML's: {string.Join(", ", all.Take(60))}");
     }
 
-    private void An_actions_reference_is_checked_through_the_linked_Unity_Editor_and_noted_as_unchecked_without_one(MainWindow window)
+    private void An_actions_reference_is_checked_through_the_linked_Unity_Editor_and_left_unsaid_without_one(MainWindow window)
     {
         window.OpenFile(ArenaPath);
         Passenger.App.Workspace.OpenDocument scene = window.EditorArea.Active!;
-        string offline = Passenger.App.Unity.UnityWording.ActionUncheckedOffline("Controls.inputactions").Shown;
         string Marks() => string.Join("; ", scene.Markers.Select(m => $"{m.Kind} {scene.Text.Snapshot.GetText(m.Range.Start, m.Range.Length)}: {m.Message}"));
-        Ui.WaitFor(() => scene.Markers.Count(m => m.Kind == Passenger.Editor.MarkerKind.Info && m.Message == offline) == 2,
-            () => $"both references into Controls.inputactions to be noted as checked only through a linked Unity Editor: {Marks()}");
+        Ui.Settle();
+        Assert.True(scene.Markers.Count == 0, $"With no Unity Editor linked, a reference into Controls.inputactions was marked, though only the editor knows what it names: {Marks()}");
         Ui.WaitFor(() => UnityEditorStandIn.ListingOf(project.Folder) is not null, () => $"the window to list itself for the Unity project's editors: {Ui.Said(window)}");
         using UnityEditorStandIn editor = Ui.Await(Waiting.Apart(() => UnityEditorStandIn.ConnectAsync(UnityEditorStandIn.ListingOf(project.Folder)!.Value, project.Folder)), "the Unity Editor's package to link");
         editor.Results["objects"] = () => new System.Text.Json.Nodes.JsonObject
@@ -677,6 +676,7 @@ public sealed class UnityAssetTests(UnityAssetTests.Project project) : IClassFix
                 && scene.Text.Snapshot.GetText(mark.Range.Start, mark.Range.Length).Contains("fileID: -42", StringComparison.Ordinal),
             () => $"the linked editor's import to leave only the reference naming no action marked: {Marks()} (asked {string.Join(", ", editor.Asked)})");
     }
+
     /// <summary>A member a scene alone uses: its signpost says nothing while the scenes are read (held here as a large scene
     /// holds them), the server's count of no uses never shown as its count, then the scene's use.</summary>
     private void A_members_signpost_waits_for_the_scenes_uses_and_never_says_no_usages_before(MainWindow window)
