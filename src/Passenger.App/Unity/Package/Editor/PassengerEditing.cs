@@ -816,10 +816,7 @@ namespace Passenger.Unity
             string named = TextOf(value, property.propertyPath);
             if (named.StartsWith("Assets/", StringComparison.Ordinal) || named.StartsWith("Packages/", StringComparison.Ordinal))
             {
-                int hash = named.IndexOf('#');
-                UnityEngine.Object asset = hash < 0 ? AssetDatabase.LoadMainAssetAtPath(named)
-                    : AssetDatabase.LoadAllAssetsAtPath(named.Substring(0, hash)).FirstOrDefault(a => a != null && a.name == named.Substring(hash + 1));
-                return asset != null ? asset : throw new PassengerRefused($"The project has no asset {named}");
+                return AssetAt(named);
             }
             PrefabStage stage = PrefabStageUtility.GetCurrentPrefabStage();
             Place place = stage != null && stage.scene == node.scene ? new Place(stage.scene, stage) : new Place(node.scene, null);
@@ -832,6 +829,15 @@ namespace Passenger.Unity
             }
             return found.GetComponents<Component>().FirstOrDefault(c => c != null && Derives(c.GetType(), wanted))
                 ?? throw new PassengerRefused($"{named} has no {wanted} for {property.propertyPath}");
+        }
+
+        /// <summary>The asset a path names, a part of one as path#name; refused where the project has none.</summary>
+        internal static UnityEngine.Object AssetAt(string named)
+        {
+            int hash = named.IndexOf('#');
+            UnityEngine.Object asset = hash < 0 ? AssetDatabase.LoadMainAssetAtPath(named)
+                : AssetDatabase.LoadAllAssetsAtPath(named.Substring(0, hash)).FirstOrDefault(a => a != null && a.name == named.Substring(hash + 1));
+            return asset != null ? asset : throw new PassengerRefused($"The project has no asset {named}");
         }
 
         private static bool Derives(Type type, string name)

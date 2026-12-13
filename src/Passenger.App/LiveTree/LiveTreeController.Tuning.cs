@@ -246,7 +246,7 @@ public sealed partial class LiveTreeController : IGodotTuner
         }
         bool playing = play.State == LiveAppState.Connected;
         GodotKeepPreview preview = new(title, [.. kept.Select(t => (Words.Verbatim($"{Path.GetFileName(play.KeptAs(t)?.Scene)} · {t.NodeName}"),
-            (string?)$"{t.Label}: {GodotValueCell.Written(t.Original)}", $"{t.Label}: {GodotValueCell.Written(t.Value)}"))], refused, Unity.UnityWording.KeepThroughUnity(playing ? "true" : "false"));
+            (string?)$"{t.Label}: {t.Writes(t.Original)}", $"{t.Label}: {t.Writes(t.Value)}"))], refused, Unity.UnityWording.KeepThroughUnity(playing ? "true" : "false"));
         if (!await PreviewAsync(preview, from))
         {
             return;

@@ -264,4 +264,40 @@
     <value>{count, plural, one {# value is} other {# values are}} kept in {scenes} once Play mode stops</value>
     <comment>Keeping values set in a Unity Editor's Play mode: the status bar's words once Keep was asked while the editor plays; {scenes} lists the scenes' file names (Main.unity).</comment>
   </data>
+  <data name="ChooseReference" xml:space="preserve">
+    <value>Choose what it names: a {type} of the scenes the editor plays, or of the project's assets</value>
+    <comment>A Unity Play mode reference's editor in the Live Visual Tree's properties: the tip of its button; {type} is the type the reference takes (GameObject, Material, a script's class).</comment>
+  </data>
+  <data name="ChooseReferenceTitle" xml:space="preserve">
+    <value>Choose a {type}</value>
+    <comment>The list of what a Unity Play mode reference may name: its title; {type} is the type the reference takes (GameObject, Material, a script's class).</comment>
+  </data>
+  <data name="LookingForReferences" xml:space="preserve">
+    <value>Looking for each {type} of the scenes and the project…</value>
+    <comment>The list of what a Unity Play mode reference may name, while the Unity Editor lists them; {type} is the type the reference takes.</comment>
+  </data>
+  <data name="NoReferenceToTake" xml:space="preserve">
+    <value>Neither the scenes the editor plays nor the project hold a {type}</value>
+    <comment>The list of what a Unity Play mode reference may name, where nothing but None is of its type; {type} is the type the reference takes.</comment>
+  </data>
+  <data name="NoReferenceMatches" xml:space="preserve">
+    <value>No name or place listed has those letters</value>
+    <comment>The list of what a Unity Play mode reference may name: nothing listed matches the letters typed in its filter.</comment>
+  </data>
+  <data name="NamesMadeAtRunTime" xml:space="preserve">
+    <value>it names {object}, which the game made as it ran, so no scene holds it</value>
+    <comment>Keeping values set in a Unity Editor's Play mode: why a reference's value is not kept, after "{value} is not kept:"; {object} is the object it names, with its type (Enemy (GameObject)).</comment>
+  </data>
+  <data name="Monitors" xml:space="preserve">
+    <value>{fps, number, integer} FPS · {time} ms main thread · {allocated} allocated a frame · {used} used · {draws, plural, one {# draw call} other {# draw calls}}</value>
+    <comment>A Unity Editor Play mode's counters in a line, in the Live Visual Tree: frames a second, the main thread's time in the last frame in milliseconds, what the GC allocated in that frame, the memory Unity uses, and that frame's draw calls.</comment>
+  </data>
+  <data name="WaitingForCounters" xml:space="preserve">
+    <value>Waiting for {game}'s counters, which Passenger reads from Unity's profiler every second while they show</value>
+    <comment>The Live Visual Tree window: the charts of a Unity Editor Play mode's counters before the first are read; {game} is its run configuration's name.</comment>
+  </data>
+  <data name="CountersRead" xml:space="preserve">
+    <value>{game}: read from Unity's profiler every second</value>
+    <comment>The Live Visual Tree window: over the charts of a Unity Editor Play mode's counters once they come; {game} is its run configuration's name.</comment>
+  </data>
 </root>

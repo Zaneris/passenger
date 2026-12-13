@@ -16,7 +16,8 @@ namespace Passenger.App.Godot;
 
 /// <summary>A running game's array (a packed one too) as its items, or a dictionary as its keys and values: a row each,
 /// typed as its value reads (as the property's element type where it names one, else as the item's own, else as the text
-/// reads), taken at Enter or as the field is left; Add makes one more, a row's remove takes it away. An item that is itself
+/// reads), taken at Enter or as the field is left; Add makes one more, a row's remove takes it away, and an item's arrows
+/// (or Move Line Up and Down's keys in its field) move it up or down the list. An item that is itself
 /// an array or a dictionary opens its own form under the rows, and one that is an object its own properties. Each change
 /// sends the whole value to the game (a nested item's through the form it is in), and the rows then show what it holds;
 /// changes go one at a time, each made on what the one before left.</summary>
@@ -181,18 +182,51 @@ public sealed class GodotItemsEditor : Border
 
     private Control ItemRow(int index)
     {
-        Grid row = new() { ColumnDefinitions = new ColumnDefinitions("32,*,Auto") };
+        Grid row = new() { ColumnDefinitions = new ColumnDefinitions("32,*,Auto,Auto,Auto") };
         object asked = rowsNow[index];
         TextBlock at = new TextBlock { Classes = { StyleClasses.Muted, StyleClasses.Code }, Text = index.ToString(System.Globalization.CultureInfo.InvariantCulture), VerticalAlignment = VerticalAlignment.Center };
         Control field = Opens(Listed[index], string.Create(CultureInfo.InvariantCulture, $"{name}[{index}]"), asked, Replaced) is { } opens ? opens
             : Field(Listed[index], asked, text => InTurn(asked, now => SetItemAsync(now, text)));
         Grid.SetColumn(field, 1);
+        Button up = ToolButtons.Of(IconKeys.ArrowUp, Settings.SettingsWords.MoveUp, () => Move(asked, -1));
+        Button down = ToolButtons.Of(IconKeys.ArrowDown, Settings.SettingsWords.MoveDown, () => Move(asked, 1));
+        up.IsEnabled = index > 0;
+        down.IsEnabled = index < Listed.Count - 1;
+        Grid.SetColumn(up, 2);
+        Grid.SetColumn(down, 3);
         Button remove = ToolButtons.Glyph(IconKeys.Close, GodotWording.RemoveItem(index), () => Remove(asked));
-        Grid.SetColumn(remove, 2);
+        Grid.SetColumn(remove, 4);
         row.Children.Add(at);
         row.Children.Add(field);
+        row.Children.Add(up);
+        row.Children.Add(down);
         row.Children.Add(remove);
         return row;
+    }
+
+    /// <summary>An item moved one place up (-1) or down (1) the list, what is typed in the rows handed on first, as a
+    /// remove hands it on.</summary>
+    private void Move(object row, int by)
+    {
+        foreach ((object _, Action take) in typed.ToList())
+        {
+            take();
+        }
+        InTurn(row, at => MoveAsync(at, by));
+    }
+
+    /// <summary>The list with the item at an index and its neighbour swapped, sent whole; nothing where it has no neighbour there.</summary>
+    private async Task MoveAsync(int index, int by)
+    {
+        int to = index + by;
+        if (to < 0 || to >= Listed.Count)
+        {
+            return;
+        }
+        List<object?> moved = [.. Listed];
+        (moved[index], moved[to]) = (moved[to], moved[index]);
+        (rowsNow[index], rowsNow[to]) = (rowsNow[to], rowsNow[index]);
+        await SendAsync(GodotVariant.Packed(type, moved, items), () => (rowsNow[index], rowsNow[to]) = (rowsNow[to], rowsNow[index]));
     }
 
     private Control EntryRow(int index)
@@ -304,7 +338,8 @@ public sealed class GodotItemsEditor : Border
     }
 
     /// <summary>A field showing a value as it is typed back in a row, which hands what was typed on at Enter or as it is left,
-    /// where that differs from what it showed; Escape puts back what it showed.</summary>
+    /// where that differs from what it showed; Escape puts back what it showed; an item's moves it up or down the list at
+    /// Move Line Up's or Down's keys.</summary>
     private TextBox Field(object? value, object row, Action<string> taken)
     {
         string was = GodotVariant.Shown(value, quoted: value is string or GodotName or GodotNodePath);
@@ -315,6 +350,11 @@ public sealed class GodotItemsEditor : Border
             {
                 e.Handled = true;
                 Take();
+            }
+            else if (!Entries && (AppActions.Presses(EditorActions.MoveLineUp, e) || AppActions.Presses(EditorActions.MoveLineDown, e)))
+            {
+                e.Handled = true;
+                Move(row, AppActions.Presses(EditorActions.MoveLineUp, e) ? -1 : 1);
             }
             else if (e.Key == Key.Escape && field.Text != was)
             {

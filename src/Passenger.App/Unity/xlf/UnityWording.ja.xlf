@@ -317,6 +317,51 @@
         <target state="translated" state-qualifier="leveraged-mt">再生モードが終了すると、{count, plural, other {値 # 個}}を {scenes} に保持します</target>
         <note>Keeping values set in a Unity Editor's Play mode: the status bar's words once Keep was asked while the editor plays; {scenes} lists the scenes' file names (Main.unity).</note>
       </trans-unit>
+      <trans-unit id="ChooseReference">
+        <source>Choose what it names: a {type} of the scenes the editor plays, or of the project's assets</source>
+        <target state="translated" state-qualifier="leveraged-mt">参照先を選択します: エディターが再生しているシーンの {type}、またはプロジェクトのアセット</target>
+        <note>A Unity Play mode reference's editor in the Live Visual Tree's properties: the tip of its button; {type} is the type the reference takes (GameObject, Material, a script's class).</note>
+      </trans-unit>
+      <trans-unit id="ChooseReferenceTitle">
+        <source>Choose a {type}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} を選択</target>
+        <note>The list of what a Unity Play mode reference may name: its title; {type} is the type the reference takes (GameObject, Material, a script's class).</note>
+      </trans-unit>
+      <trans-unit id="LookingForReferences">
+        <source>Looking for each {type} of the scenes and the project…</source>
+        <target state="translated" state-qualifier="leveraged-mt">シーンとプロジェクトの {type} を探しています…</target>
+        <note>The list of what a Unity Play mode reference may name, while the Unity Editor lists them; {type} is the type the reference takes.</note>
+      </trans-unit>
+      <trans-unit id="NoReferenceToTake">
+        <source>Neither the scenes the editor plays nor the project hold a {type}</source>
+        <target state="translated" state-qualifier="leveraged-mt">エディターが再生しているシーンにもプロジェクトにも {type} はありません</target>
+        <note>The list of what a Unity Play mode reference may name, where nothing but None is of its type; {type} is the type the reference takes.</note>
+      </trans-unit>
+      <trans-unit id="NoReferenceMatches">
+        <source>No name or place listed has those letters</source>
+        <target state="translated" state-qualifier="leveraged-mt">一覧の名前や場所にその文字を含むものはありません</target>
+        <note>The list of what a Unity Play mode reference may name: nothing listed matches the letters typed in its filter.</note>
+      </trans-unit>
+      <trans-unit id="NamesMadeAtRunTime">
+        <source>it names {object}, which the game made as it ran, so no scene holds it</source>
+        <target state="translated" state-qualifier="leveraged-mt">ゲームの実行中に作成された {object} を参照しているため、どのシーンにも含まれていません</target>
+        <note>Keeping values set in a Unity Editor's Play mode: why a reference's value is not kept, after "{value} is not kept:"; {object} is the object it names, with its type (Enemy (GameObject)).</note>
+      </trans-unit>
+      <trans-unit id="Monitors">
+        <source>{fps, number, integer} FPS · {time} ms main thread · {allocated} allocated a frame · {used} used · {draws, plural, one {# draw call} other {# draw calls}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{fps, number, integer} FPS · メイン スレッド {time} ms · フレームあたり {allocated} 割り当て · {used} 使用中 · {draws, plural, other {ドロー コール # 回}}</target>
+        <note>A Unity Editor Play mode's counters in a line, in the Live Visual Tree: frames a second, the main thread's time in the last frame in milliseconds, what the GC allocated in that frame, the memory Unity uses, and that frame's draw calls.</note>
+      </trans-unit>
+      <trans-unit id="WaitingForCounters">
+        <source>Waiting for {game}'s counters, which Passenger reads from Unity's profiler every second while they show</source>
+        <target state="translated" state-qualifier="leveraged-mt">{game} のカウンターを待っています。表示されている間、Passenger が Unity のプロファイラーから毎秒読み取ります</target>
+        <note>The Live Visual Tree window: the charts of a Unity Editor Play mode's counters before the first are read; {game} is its run configuration's name.</note>
+      </trans-unit>
+      <trans-unit id="CountersRead">
+        <source>{game}: read from Unity's profiler every second</source>
+        <target state="translated" state-qualifier="leveraged-mt">{game}: Unity のプロファイラーから毎秒読み取り</target>
+        <note>The Live Visual Tree window: over the charts of a Unity Editor Play mode's counters once they come; {game} is its run configuration's name.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -146,3 +146,28 @@ public abstract class LiveValueCell
     /// takes the place of its source.</summary>
     public abstract (bool Edits, bool Notes) Show(long element, PropertyValue value);
 }
+
+/// <summary>A game whose engine's counters the Live Visual Tree says on its line under the buttons and charts (its
+/// monitors): a Godot game's, which it sends each second, a Unity Editor's Play mode's, read each second while the window
+/// shows them. Events on the UI thread.</summary>
+public interface IMonitoredGame : ILiveGame
+{
+    /// <summary>The frames its loop has run, once counted.</summary>
+    long? Frame { get; }
+
+    /// <summary>Its counters in a line of words, as last read; null before.</summary>
+    Words? MonitorsSaid { get; }
+
+    /// <summary>Its counters as last read, as readings a chart takes; none before.</summary>
+    IReadOnlyList<Passenger.Profiler.MetricReading> MonitorReadings { get; }
+
+    /// <summary>Its counters came, about once a second.</summary>
+    event EventHandler? MonitorsChanged;
+
+    /// <summary>What its charts say before its first counters come, and once they have: how they come.</summary>
+    (Words Waiting, Words Coming) MonitorsCome { get; }
+
+    /// <summary>Whether the window shows its counters: a game read only while they show is read from now, or no longer; one
+    /// that sends its own sends them regardless.</summary>
+    void ShowMonitors(bool shown);
+}

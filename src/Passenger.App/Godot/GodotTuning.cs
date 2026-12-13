@@ -17,6 +17,10 @@ public sealed class GodotTuned(ulong node, GodotNodePlace place, GodotProperty p
     /// <summary>What the property is said by: its name, or a Unity component's type and property (Spinner.Speed).</summary>
     public string Label { get; init; } = property.Name;
 
+    /// <summary>How a value of it is written where a person reads it (a note, a list, a preview): a Godot value's way, or a
+    /// Unity reference to nothing as None.</summary>
+    public Func<object?, string> Writes { get; init; } = GodotValueCell.Written;
+
     /// <summary>The node's name, as its rows say it; a resource's, its file's name or its id in the scene that holds it.</summary>
     public string NodeName => Place.Chain.Count > 0 ? Place.Chain[^1].Name : Place.Path;
 
@@ -59,13 +63,14 @@ public sealed class GodotTuning(string folder)
 
     /// <summary>A value sent to a node's property, or to a resource's own (<paramref name="resource"/> its path, as
     /// <see cref="GodotTuned.Resource"/>): recorded, the first time against the value the property had as read, said by
-    /// <paramref name="label"/> where it is not its name.</summary>
-    public void Set(ulong node, GodotNodePlace place, GodotProperty property, object? value, string? resource = null, string? label = null)
+    /// <paramref name="label"/> where it is not its name, its values written by <paramref name="writes"/> where not as Godot's.</summary>
+    public void Set(ulong node, GodotNodePlace place, GodotProperty property, object? value, string? resource = null, string? label = null,
+        Func<object?, string>? writes = null)
     {
         UiThread.Check();
         if (!tuned.TryGetValue((node, property.Name), out GodotTuned? record))
         {
-            tuned[(node, property.Name)] = record = new GodotTuned(node, place, property) { Resource = resource, Label = label ?? property.Name };
+            tuned[(node, property.Name)] = record = new GodotTuned(node, place, property) { Resource = resource, Label = label ?? property.Name, Writes = writes ?? GodotValueCell.Written };
         }
         record.Value = value;
         Changed?.Invoke(this, EventArgs.Empty);

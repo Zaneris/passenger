@@ -143,10 +143,10 @@ public sealed class MetricsPane : DockPanel
         }
     }
 
-    /// <summary>Charts what a source of its own feeds it (<see cref="Feed"/>: a Godot game's monitors), or nothing
-    /// (<paramref name="shown"/> null), saying <paramref name="waiting"/> until the first readings come. The same source again
-    /// leaves its charts as they are.</summary>
-    public void ShowFed(string? shown, Words waiting)
+    /// <summary>Charts what a source of its own feeds it (<see cref="Feed"/>: a game's monitors), or nothing
+    /// (<paramref name="shown"/> null), saying <paramref name="waiting"/> until the first readings come and
+    /// <paramref name="fedSaid"/> once they have. The same source again leaves its charts as they are.</summary>
+    public void ShowFed(string? shown, Words waiting, Words fedSaid)
     {
         UiThread.Check();
         if (shown is null)
@@ -166,6 +166,7 @@ public sealed class MetricsPane : DockPanel
         key = next;
         name = shown;
         fed = true;
+        told = fedSaid;
         Say(waiting);
     }
 
@@ -181,6 +182,9 @@ public sealed class MetricsPane : DockPanel
 
     /// <summary>Whether its readings are fed it (<see cref="ShowFed"/>) rather than read from a program's runtime.</summary>
     private bool fed;
+
+    /// <summary>What a fed source's charts say once its first readings come: how it feeds them.</summary>
+    private Words? told;
 
     /// <summary>The source whose readings it is fed, while it is.</summary>
     public string? Feeding => fed ? name : null;
@@ -326,6 +330,7 @@ public sealed class MetricsPane : DockPanel
         }
         key = null;
         fed = false;
+        told = null;
         held = false;
         process = 0;
         said = Words.Verbatim(string.Empty);
@@ -422,7 +427,7 @@ public sealed class MetricsPane : DockPanel
         }
         if (first && charts.Count > 0)
         {
-            Say(fed ? TelemetryWords.SentEverySecond(Words.Verbatim(name))
+            Say(fed && told is { } said ? said
                 : TelemetryWords.ReadEverySecond(Words.Verbatim(name), Words.Verbatim(process.ToString(CultureInfo.InvariantCulture)), place is null ? "false" : "true"));
         }
     }

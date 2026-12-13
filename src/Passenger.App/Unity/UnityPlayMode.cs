@@ -12,16 +12,15 @@ using Passenger.Inspector;
 namespace Passenger.App.Unity;
 
 /// <summary>A Unity Editor's Play mode as the Live Visual Tree and agents' app_ tools read it, through Passenger's package
-/// linked to the window (scene, object): each loaded scene with its GameObjects as their transforms nest them, by the
-/// component that says most of each, every component among its classes; one looked at closely, its components' serialized
-/// properties as Unity's Inspector shows them and its project script, each set (<see cref="UnitySetting"/>) from typed text
-/// or by the typed editors a Godot game's values take (<see cref="Godot.IGodotValues"/>); a picture of its Game view, and
-/// input given the game (picture, click, key, type, scroll); its loop paused, stepped and let go on, and its audio muted, as
-/// the editor's Pause, Step and Mute Audio do; Select Element's click picking the GameObject drawn there, which the package
-/// outlines as it does the one chosen (pick, pickAt, outline). Up while the editor plays, ended as it stops or goes; its tree
-/// asked again as the package tells the hierarchy changed. Each value set from here is recorded (<see cref="Tuning"/>) with
-/// where the package says it is kept outside Play mode, which Keep writes there through the editor (keep). On the UI thread.</summary>
-internal sealed class UnityPlayMode : Godot.ITunedGame, ILiveTreeValues, Godot.IGodotValues
+/// linked to the window (scene, object): each loaded scene with its GameObjects as their transforms nest them, each by its
+/// telling component; one looked at closely, its components' serialized properties as the Inspector shows them and its
+/// script, each set (<see cref="UnitySetting"/>) from typed text or by the typed editors a Godot game's values take, a
+/// rotation by its Euler angles, a reference by what its type takes (references), a list by its items; its Game view's
+/// picture and input given the game (picture, click, key, type, scroll); its loop paused, stepped and let go, its audio
+/// muted; Select Element's pick, outlined (pick, pickAt, outline); its counters read each second while someone looks
+/// (counters). Up while the editor plays, ended as it stops; its tree asked again as the hierarchy changes. Each value set
+/// here is recorded (<see cref="Tuning"/>) with where it is kept outside Play mode, where Keep writes it (keep). UI thread.</summary>
+internal sealed class UnityPlayMode : Godot.ITunedGame, IMonitoredGame, ILiveTreeValues, Godot.IGodotValues
 {
     internal UnityPlayMode(string name, UnityEditorPeer editor, Func<UnityEditorPeer?> linked)
     {
@@ -29,6 +28,8 @@ internal sealed class UnityPlayMode : Godot.ITunedGame, ILiveTreeValues, Godot.I
         Editor = editor;
         this.linked = linked;
         Tuning = new Godot.GodotTuning(editor.Project);
+        monitorReads = new Passenger.Editor.Debounce(MonitorsEvery, ReadMonitorsAsync,
+            unheld: "Play mode's counters are read each second while someone looks at them, which nothing waits on");
     }
 
     /// <summary>The editor linked to the window on the project now, which keeps values once Play mode has stopped.</summary>
@@ -199,6 +200,7 @@ internal sealed class UnityPlayMode : Godot.ITunedGame, ILiveTreeValues, Godot.I
         UiThread.Check();
         if (State != LiveAppState.Ended)
         {
+            monitorReads.Stop();
             read.Clear();
             Picking = false;
             State = LiveAppState.Ended;
@@ -267,9 +269,13 @@ internal sealed class UnityPlayMode : Godot.ITunedGame, ILiveTreeValues, Godot.I
             JsonMembers.Text(p, "name") ?? string.Empty, JsonMembers.Text(p, "owner") ?? string.Empty, false, JsonMembers.Text(p, "type") ?? string.Empty,
             JsonMembers.Text(p, "value") ?? string.Empty, InspectorSays.AsWritten(JsonMembers.Text(p, "owner") ?? string.Empty), null, null),
             JsonMembers.Text(p, "path") is { Length: > 0 } path && JsonMembers.Text(p, "kind") is { Length: > 0 } kind
-                ? new UnitySetting(JsonMembers.Number(p, "component") ?? -1, path, kind, [.. JsonMembers.Texts(p, "choices")], UnityValues.Held(JsonMembers.Value(p, "held"))) : null))];
+                ? new UnitySetting(JsonMembers.Number(p, "component") ?? -1, path, kind, [.. JsonMembers.Texts(p, "choices")], UnityValues.Held(JsonMembers.Value(p, "held"), kind, JsonMembers.Text(p, "element")))
+                {
+                    Element = JsonMembers.Text(p, "element"),
+                }
+                : null))];
         read[element] = settings;
-        Tuning.Read((ulong)element, settings.Select(s => s.Setting is { } setting && UnityValues.Reads(setting.Kind) ? UnityValues.Typed(setting) : null).OfType<Godot.GodotProperty>());
+        Tuning.Read((ulong)element, settings.Select(s => s.Setting is { } setting ? UnityValues.Typed(setting) : null).OfType<Godot.GodotProperty>());
         List<PropertyValue> properties = [.. settings.Select(s => s.Value)];
         Box none = new(0, 0, 0, 0);
         Edges flat = new(0, 0, 0, 0);
@@ -298,13 +304,13 @@ internal sealed class UnityPlayMode : Godot.ITunedGame, ILiveTreeValues, Godot.I
         }
         JsonElement answer = await AskAsync("set", new() { ["id"] = Id(element), ["component"] = setting.Component, ["path"] = setting.Path, ["value"] = typed?.DeepClone() });
         using JsonDocument given = JsonDocument.Parse(typed?.ToJsonString() ?? "null");
-        Tuned(element, value, setting, UnityValues.Typed(setting with { Held = UnityValues.Held(given.RootElement) })?.Value, answer);
+        Tuned(element, value, setting, UnityValues.Typed(setting with { Held = UnityValues.Held(given.RootElement, setting.Kind, setting.Element) })?.Value, answer);
     }
 
     /// <summary>A property shown as the typed editors take it (a check box, a choice, a colour, a vector's axes), named by its
     /// component and path, as names repeat across components.</summary>
     public Godot.GodotProperty? PropertyOf(long element, PropertyValue shown) =>
-        SettingOf(element, shown) is { Setting: { } setting } && UnityValues.Reads(setting.Kind) ? UnityValues.Typed(setting) : null;
+        SettingOf(element, shown) is { Setting: { } setting } ? UnityValues.Typed(setting) : null;
 
     public Words? WhyNotSet(long element, string name) =>
         State != LiveAppState.Connected ? Refusals.NotRunning(Name) : Keyed(element, name) is null ? LiveTreeWords.NotAPropertyRead(name) : null;
@@ -342,7 +348,8 @@ internal sealed class UnityPlayMode : Godot.ITunedGame, ILiveTreeValues, Godot.I
         JsonElement? keep = JsonMembers.Object(answer, "keep");
         keeps[(element, setting.Key)] = new UnityKept(JsonMembers.Text(keep, "object"), JsonMembers.Text(keep, "scene"), setting);
         IReadOnlyList<string> chain = chains.GetValueOrDefault(element) ?? [shown.Owner];
-        Tuning.Set((ulong)element, new Godot.GodotNodePlace([.. chain.Select(n => (n, string.Empty))], null), property, value, label: $"{shown.Owner}.{shown.Name}");
+        Tuning.Set((ulong)element, new Godot.GodotNodePlace([.. chain.Select(n => (n, string.Empty))], null), property, value, label: $"{shown.Owner}.{shown.Name}",
+            writes: Written);
     }
 
     /// <summary>Where each value set from here is kept outside Play mode, by its GameObject and its key, as last set.</summary>
@@ -356,6 +363,7 @@ internal sealed class UnityPlayMode : Godot.ITunedGame, ILiveTreeValues, Godot.I
     internal Words? WhyNotKept(Godot.GodotTuned tuned) =>
         (linked() ?? Editor) is { Package: < PackageKeeps } older ? Refusals.UnityPackageOlder(Path.GetFileName(older.Project), older.Package)
         : KeptAs(tuned) is not { Object: not null } ? UnityWording.MadeAtRunTime
+        : tuned.Value is UnityReference { Asset: null, Keep: null, IsNone: false } named ? UnityWording.NamesMadeAtRunTime(named.Shown)
         : null;
 
     /// <summary>Values set from here kept in their scenes through the editor linked now, as one named step of Unity's Undo
@@ -392,6 +400,10 @@ internal sealed class UnityPlayMode : Godot.ITunedGame, ILiveTreeValues, Godot.I
         }
         return done;
     }
+
+    /// <summary>A value as a person reads it in a note, a list or a preview: as the typed editors write values, a reference
+    /// to nothing as None.</summary>
+    private static string Written(object? value) => value is null ? Godot.GodotWording.None.Shown : Godot.GodotValueCell.Written(value);
 
     /// <summary>A keep's step of Unity's Undo, as an agent's steps there are named: keep Spinner.Speed of Wheel, keep 2 values
     /// of Wheel, keep 3 values.</summary>
@@ -476,6 +488,123 @@ internal sealed class UnityPlayMode : Godot.ITunedGame, ILiveTreeValues, Godot.I
         using MemoryStream png = new();
         bitmap.Save(png, PngBitmapEncoderOptions.Default);
         return png.ToArray();
+    }
+
+    /// <summary>How often the counters are read while someone looks at them.</summary>
+    private static readonly TimeSpan MonitorsEvery = TimeSpan.FromSeconds(1);
+
+    /// <summary>The next read of the counters, put off a second after each.</summary>
+    private readonly Passenger.Editor.Debounce monitorReads;
+
+    /// <summary>How many look at the counters: the Live Visual Tree while it shows, each agent's read while it waits.</summary>
+    private int monitorsLooking;
+    private bool monitorsShown;
+
+    /// <summary>The counters as last read, null before.</summary>
+    internal UnityMonitors? Monitors { get; private set; }
+
+    public long? Frame => Monitors?.Frame;
+
+    public Words? MonitorsSaid => Monitors?.Said;
+
+    public IReadOnlyList<Passenger.Profiler.MetricReading> MonitorReadings => Monitors?.Readings() ?? [];
+
+    public event EventHandler? MonitorsChanged;
+
+    /// <summary>Its counters are read from Unity's profiler, not sent.</summary>
+    public (Words Waiting, Words Coming) MonitorsCome => (UnityWording.WaitingForCounters(Name), UnityWording.CountersRead(Name));
+
+    public void ShowMonitors(bool shown)
+    {
+        UiThread.Check();
+        if (shown != monitorsShown)
+        {
+            monitorsShown = shown;
+            Look(shown ? 1 : -1);
+        }
+    }
+
+    /// <summary>The counters read each second until the one looking lets go.</summary>
+    internal IDisposable LookAtMonitors()
+    {
+        Look(1);
+        return new LookedAway(this);
+    }
+
+    private sealed class LookedAway(UnityPlayMode play) : IDisposable
+    {
+        private bool done;
+
+        public void Dispose()
+        {
+            if (!done)
+            {
+                done = true;
+                play.Look(-1);
+            }
+        }
+    }
+
+    private void Look(int by)
+    {
+        monitorsLooking += by;
+        if (monitorsLooking > 0 && State == LiveAppState.Connected)
+        {
+            if (!monitorReads.IsWaiting)
+            {
+                monitorReads.Restart();
+            }
+        }
+        else
+        {
+            monitorReads.Stop();
+        }
+    }
+
+    /// <summary>The counters read, while someone looks and Play mode is up, and the next read put off a second; a read the
+    /// package refuses (a moment it is busy) is tried again at the next.</summary>
+    private async Task ReadMonitorsAsync()
+    {
+        if (monitorsLooking == 0 || State != LiveAppState.Connected)
+        {
+            return;
+        }
+        try
+        {
+            Monitors = UnityMonitors.Read(await AskAsync("counters", []));
+            MonitorsChanged?.Invoke(this, EventArgs.Empty);
+        }
+        catch (LiveAppException)
+        {
+            // The next read, a second on, says it again where it lasts.
+        }
+        if (monitorsLooking > 0 && State == LiveAppState.Connected)
+        {
+            monitorReads.Restart();
+        }
+    }
+
+    /// <summary>What a GameObject's reference may name, as the package lists it: the loaded scenes' GameObjects or components
+    /// of its type, then the project's assets of it, with each one's place, how many more there were, and the type.</summary>
+    internal async Task<(IReadOnlyList<(UnityReference Reference, string Where)> Items, int Beyond, string Type)> ReferencesAsync(long element, string key)
+    {
+        UnitySetting setting = Keyed(element, key) ?? throw new LiveAppException(LiveTreeWords.NotAPropertyRead(key));
+        JsonElement answer = await AskAsync("references", new() { ["id"] = Id(element), ["component"] = setting.Component, ["path"] = setting.Path });
+        return ([.. JsonMembers.Items(answer, "items").Select(i => (UnityReference.Read(i), JsonMembers.Text(i, "where") ?? string.Empty))],
+            JsonMembers.Number(answer, "beyond") ?? 0, JsonMembers.Text(answer, "type") ?? setting.Choices.FirstOrDefault() ?? string.Empty);
+    }
+
+    /// <summary>A list's items to set (<see cref="Godot.GodotItemsEditor"/>), named as its row is, each change sent whole and
+    /// the list read again from the GameObject after.</summary>
+    internal Godot.GodotItemsEditor ItemsEditor(long element, Godot.GodotProperty property, Godot.GodotHint hint, Godot.IGodotTuner tuner)
+    {
+        string named = read.GetValueOrDefault(element)?.FirstOrDefault(p => p.Setting?.Key == property.Name).Value is { } shown ? $"{shown.Owner}.{shown.Name}" : property.Name;
+        return new Godot.GodotItemsEditor(named, property.Type, property.Value, hint, tuner, async value =>
+        {
+            await SetValueAsync(element, property.Name, value, settles: true);
+            await DetailsAsync(element);
+            return Keyed(element, property.Name) is { } now ? UnityValues.Typed(now)?.Value : value;
+        }, () => tuner.Settled(element), (_, _) => new Avalonia.Controls.Border());
     }
 
     /// <summary>A request of the package, its refusal or silence said as the Live Visual Tree says an app's.</summary>

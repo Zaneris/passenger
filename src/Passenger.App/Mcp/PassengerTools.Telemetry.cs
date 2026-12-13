@@ -18,7 +18,7 @@ public sealed partial class PassengerTools
         "A run's structured logs or traces (kind) from its dashboard: an Aspire AppHost's, or a container or project run's when its "
         + "configuration collects them; a resource's, Compose service's or project's (resource) or one trace's (traceId) alone. "
         + "kind metrics: a resource's .NET program's instruments read from its runtime a few seconds, each one's latest value and rate; "
-        + "or a running Godot game's monitors, its own custom ones among them (resource the game's name, the chosen game when none is given).")]
+        + "or a running Godot game's monitors (its own custom ones too) or a Unity Editor Play mode's counters (resource the game's name, the chosen game when none is given).")]
     public Task<TelemetryInfo> GetTelemetry(string kind = "logs", string? appHost = null,
         string? resource = null, string? traceId = null, int limit = 200,
         CancellationToken cancel = default) => OnUi(cancel, async () =>
@@ -136,9 +136,32 @@ public sealed partial class PassengerTools
         await When(() => game.Monitors is not null && !ReferenceEquals(game.Monitors, before), Waits.Of(TimeSpan.FromSeconds(3)), cancel,
             On(h => game.MonitorsChanged += h, h => game.MonitorsChanged -= h));
         GodotMonitors monitors = game.Monitors ?? throw new InvalidOperationException($"{game.Name} sent no monitors in 3 s: it sends them once a second as it runs");
-        MetricInfo[] heard = [.. MetricsPane.Combined(monitors.Readings()).Select(v => new MetricInfo(v.Meter, v.Instrument, v.Unit, v.Said.English))];
-        (IReadOnlyList<MetricInfo> kept, string? more) = AgentAnswers.Listed(heard, Math.Max(1, limit), "monitor", "a larger limit gives them");
+        return Readings(monitors.Readings(), limit, "monitor");
+    }
+
+    /// <summary>A game's readings as an agent's metrics, each its latest value, at most <paramref name="limit"/>.</summary>
+    private static TelemetryInfo Readings(IReadOnlyList<MetricReading> readings, int limit, string each)
+    {
+        MetricInfo[] heard = [.. MetricsPane.Combined(readings).Select(v => new MetricInfo(v.Meter, v.Instrument, v.Unit, v.Said.English))];
+        (IReadOnlyList<MetricInfo> kept, string? more) = AgentAnswers.Listed(heard, Math.Max(1, limit), each, "a larger limit gives them");
         return new TelemetryInfo([], []) { Metrics = kept, More = more };
+    }
+
+    /// <summary>A Unity Editor's Play mode's counters for an agent, as the Live Visual Tree charts them: read each second while
+    /// it waits, the first read that holds a frame's, at most <paramref name="limit"/>.</summary>
+    private static async Task<TelemetryInfo> PlayMetricsAsync(Unity.UnityPlayMode play, int limit, CancellationToken cancel)
+    {
+        if (play.State != LiveAppState.Connected)
+        {
+            throw new InvalidOperationException($"{play.Name} has stopped playing: ide_action {AppActions.UnityPlay} plays it again");
+        }
+        using IDisposable looking = play.LookAtMonitors();
+        Unity.UnityMonitors? before = play.Monitors;
+        await When(() => play.Monitors is { MainThread: not null } now && !ReferenceEquals(now, before), Waits.Of(TimeSpan.FromSeconds(5)), cancel,
+            On(h => play.MonitorsChanged += h, h => play.MonitorsChanged -= h));
+        Unity.UnityMonitors monitors = play.Monitors is { MainThread: not null } read ? read
+            : throw new InvalidOperationException($"{play.Name}'s counters held no frame in 5 s: Unity's profiler counts the frames the editor draws, which one started with -nographics never does");
+        return Readings(monitors.Readings(), limit, "counter");
     }
 
     /// <summary>A resource's .NET program's metrics for an agent, as the Aspire window's Stats tab reads them: its runtime's
@@ -150,6 +173,10 @@ public sealed partial class PassengerTools
         if (appHost is null && (resource is null ? current.Game : current.Games.FirstOrDefault(g => g.Name.Equals(resource, StringComparison.OrdinalIgnoreCase))) is { } game)
         {
             return await GameMetricsAsync(game, limit, cancel);
+        }
+        if (appHost is null && current.UnityPlay is { } play && (resource is null ? current.Game is null : play.Name.Equals(resource, StringComparison.OrdinalIgnoreCase)))
+        {
+            return await PlayMetricsAsync(play, limit, cancel);
         }
         if (resource is null)
         {

@@ -542,6 +542,184 @@ public sealed class UnityLiveTests
         PackageSaidNothing(project);
     }
 
+    /// <summary>A Rig of a reference to a GameObject, one to a Palette asset and a list of numbers.</summary>
+    private const string Rig = """
+        using UnityEngine;
+
+        public class Rig : MonoBehaviour
+        {
+            public GameObject Target;
+            public Palette Look;
+            public int[] Steps = { 1, 2, 3 };
+        }
+        """;
+
+    private const string Palette = """
+        using UnityEngine;
+
+        public class Palette : ScriptableObject
+        {
+        }
+        """;
+
+    /// <summary>Opens a scene of a Wheel with a Rig, a Hub and a camera, beside two Palettes, Red and Blue.</summary>
+    private const string RigScene = """
+        using System.IO;
+        using UnityEditor;
+        using UnityEditor.SceneManagement;
+        using UnityEngine;
+
+        public static partial class LiveKeep
+        {
+            public static void Open()
+            {
+                const string path = "Assets/Scenes/Main.unity";
+                if (File.Exists(path))
+                {
+                    EditorSceneManager.OpenScene(path);
+                    return;
+                }
+                Directory.CreateDirectory("Assets/Scenes");
+                AssetDatabase.CreateAsset(ScriptableObject.CreateInstance<Palette>(), "Assets/Red.asset");
+                AssetDatabase.CreateAsset(ScriptableObject.CreateInstance<Palette>(), "Assets/Blue.asset");
+                var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+                new GameObject("Wheel").AddComponent<Rig>();
+                new GameObject("Hub");
+                new GameObject("Main Camera").AddComponent<Camera>();
+                EditorSceneManager.SaveScene(scene, path);
+            }
+        }
+        """;
+
+    /// <summary>The Live Visual Tree's typed editors over Play mode, each value written through Unity's serialization: a
+    /// transform's rotation as Euler angles, a reference to a GameObject and one to an asset chosen from what their types
+    /// take, and a list's items added, set, moved and removed; Keep All then keeps them in the saved scene. Unity's counters
+    /// show on the line under the tree and chart once asked, and an agent's telemetry reads them.</summary>
+    [AvaloniaFact]
+    public void Play_modes_rotations_references_and_lists_are_set_with_typed_editors_and_its_counters_charted()
+    {
+        UnityEditor unity = Installed();
+        string project = Made(unity, """{ "dependencies": { "com.unity.ide.visualstudio": "2.0.30" } }""");
+        TestFolders.Write(project, "ProjectSettings/EditorSettings.asset", OwnCompilation + "\n");
+        TestFolders.Write(project, "Assets/Scripts/Rig.cs", Rig + "\n");
+        TestFolders.Write(project, "Assets/Scripts/Palette.cs", Palette + "\n");
+        TestFolders.Write(project, "Assets/Editor/LiveScene.cs", RigScene + "\n");
+        string scene = Path.Combine(project, "Assets", "Scenes", "Main.unity");
+        (MainWindow window, Process started, string stop) = Linked(unity, project);
+        using Process editor = started;
+        try
+        {
+            Assert.Null(window.Actions.Run(App.AppActions.UnityPlay)?.Shown);
+            Ui.WaitFor(() => window.LiveTree.Rows.Any(r => r.Element.Name == "Hub"),
+                () => $"the Live Visual Tree to show the scene the editor plays: {string.Join(", ", window.LiveTree.Rows.Select(r => r.Element.Name))}; {window.LiveTree.StatusLine}", TimeSpan.FromMinutes(2));
+
+            // Unity's counters on the line under the tree, then charted, and read by an agent.
+            Ui.WaitFor(() => window.LiveTree.MonitorsLine?.Contains(" FPS · ", StringComparison.Ordinal) == true && window.LiveTree.MonitorsLine.Contains(" ms ", StringComparison.Ordinal),
+                () => $"the editor's counters to show under the tree: '{window.LiveTree.MonitorsLine}'", TimeSpan.FromMinutes(1));
+            Ui.Click(window.LiveTree.ChartsLink);
+            Ui.WaitFor(() => window.LiveTree.Charts?.Charted.GetValueOrDefault("Main thread time") > 1,
+                () => $"the counters to chart: {string.Join(", ", window.LiveTree.Charts?.Charted.Select(c => $"{c.Key} {c.Value}") ?? [])}", TimeSpan.FromMinutes(1));
+            Assert.Equal(UnityWording.CountersRead(window.Session.LiveSource!.Name).Shown, window.LiveTree.Charts!.Said);
+            Passenger.App.Mcp.TelemetryInfo read = Ui.Await(new PassengerTools(window).GetTelemetry("metrics"), "an agent's telemetry of the counters", TimeSpan.FromMinutes(1));
+            Assert.True(read.Metrics?.Any(m => m.Meter == "Unity" && m.Instrument == "Main thread time") == true,
+                $"An agent's telemetry did not read the editor's counters: {string.Join(", ", read.Metrics?.Select(m => $"{m.Meter}/{m.Instrument}") ?? [])}");
+
+            window.LiveTree.Tree.SelectedItem = window.LiveTree.Rows.First(r => r.Element.Name == "Wheel");
+            // A rotation's Euler angles, its Y typed.
+            window.LiveDetails.PropertyFilter.Text = "Local Rotation";
+            Ui.WaitFor(() => window.LiveDetails.Details?.Name == "Wheel" && Fields<App.LiveTree.ScrubField>(window, "Local Rotation").Count == 3,
+                () => $"the Wheel's rotation to show three angles: {string.Join(" ", RowEditors(window, "Local Rotation"))}", TimeSpan.FromMinutes(1));
+            Avalonia.Controls.TextBox y = Fields<App.LiveTree.ScrubField>(window, "Local Rotation")[1].Box;
+            y.Focus();
+            y.SelectAll();
+            window.KeyTextInput("90");
+            Ui.Press(window, "ENTER");
+            Ui.WaitFor(() => window.LiveDetails.PropertyRows.Any(p => p.Name == "Local Rotation" && p.Value == "(0.00, 90.00, 0.00)"),
+                () => $"the editor to turn the Wheel 90° about Y: {string.Join(", ", window.LiveDetails.PropertyRows.Select(p => $"{p.Name}={p.Value}"))}; {Ui.Said(window)}", TimeSpan.FromMinutes(1));
+
+            // References chosen from what their types take: a GameObject of the scene, an asset of the project.
+            Referenced(window, "Target", "Hub", "Hub (GameObject)");
+            Referenced(window, "Look", "Red", "Red (Palette)");
+
+            // A list's items: one added and typed, moved up, the first removed.
+            window.LiveDetails.PropertyFilter.Text = "Steps";
+            Ui.WaitFor(() => ItemsButton(window, "Steps") is not null, () => $"the Steps' items to show: {string.Join(" ", RowEditors(window, "Steps"))}", TimeSpan.FromMinutes(1));
+            Ui.Click(ItemsButton(window, "Steps")!);
+            Ui.WaitFor(() => Popup<App.Godot.GodotItemsEditor>(window) is not null, "the Steps' items over its row");
+            App.Godot.GodotItemsEditor steps = Popup<App.Godot.GodotItemsEditor>(window)!;
+            Ui.Click(steps.Add);
+            Ui.WaitFor(() => steps.Fields.Count == 4, () => $"an item added: {string.Join(", ", steps.Fields.Select(f => f.Text))}; {Ui.Said(window)}", TimeSpan.FromMinutes(1));
+            Avalonia.Controls.TextBox added = steps.Fields[3];
+            added.Focus();
+            added.SelectAll();
+            window.KeyTextInput("7");
+            Ui.Press(window, "ENTER");
+            Ui.WaitFor(() => steps.Fields.Select(f => f.Text).SequenceEqual(["1", "2", "3", "7"]), () => $"the item typed: {string.Join(", ", steps.Fields.Select(f => f.Text))}; {Ui.Said(window)}", TimeSpan.FromMinutes(1));
+            // The Steps' row read again with the item typed, as the person would see before going on.
+            Ui.WaitFor(() => ItemsButton(window, "Steps")?.Content is Avalonia.Controls.TextBlock { Text: "[1, 2, 3, 7]" },
+                () => $"the Steps' row to show the item typed: {(ItemsButton(window, "Steps")?.Content as Avalonia.Controls.TextBlock)?.Text}", TimeSpan.FromMinutes(1));
+            Ui.WaitFor(() => steps.Fields[3].Focus() && steps.Fields[3].IsFocused, "the item typed to take the keys");
+            Ui.Press(window, Ui.Shortcut(Passenger.Editor.EditorActions.MoveLineUp));
+            Ui.WaitFor(() => steps.Fields.Select(f => f.Text).SequenceEqual(["1", "2", "7", "3"]), () => $"the item moved up by Move Line Up's keys: {string.Join(", ", steps.Fields.Select(f => f.Text))}; {Ui.Said(window)}", TimeSpan.FromMinutes(1));
+            Ui.Click(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(steps).OfType<Avalonia.Controls.Button>()
+                .First(b => Equals(Avalonia.Controls.ToolTip.GetTip(b), App.Godot.GodotWording.RemoveItem(0).Shown)));
+            Ui.WaitFor(() => steps.Fields.Select(f => f.Text).SequenceEqual(["2", "7", "3"]), () => $"the first item removed: {string.Join(", ", steps.Fields.Select(f => f.Text))}; {Ui.Said(window)}", TimeSpan.FromMinutes(1));
+            Ui.Press(window, "ESCAPE");
+
+            // Keep All keeps each in the scene as Play mode stops.
+            window.LiveDetails.PropertyFilter.Text = string.Empty;
+            Ui.WaitFor(() => window.LiveDetails.HeadingLink is not null, "the Wheel's heading to offer Keep All");
+            Ui.Click(window.LiveDetails.HeadingLink!);
+            Ui.WaitFor(() => window.KeepPreview is not null, "Keep All to show what it keeps");
+            Assert.Contains("+ Rig.Steps: [2, 7, 3]", window.KeepPreview!.Lines);
+            Assert.Contains("+ Rig.Target: Hub (GameObject)", window.KeepPreview.Lines);
+            Ui.Click(window.KeepPreview.KeepButton);
+            Ui.WaitFor(() => window.KeepPreview is null, "Keep All to be taken");
+            Assert.Null(window.Actions.Run(App.AppActions.UnityStop)?.Shown);
+            string red = File.ReadLines(Path.Combine(project, "Assets", "Red.asset.meta")).First(l => l.StartsWith("guid: ", StringComparison.Ordinal))[6..];
+            Ui.WaitFor(() => File.ReadAllText(scene) is { } saved && saved.Contains("m_LocalEulerAnglesHint: {x: 0, y: 90, z: 0}", StringComparison.Ordinal)
+                    && saved.Contains($"guid: {red}", StringComparison.Ordinal) && !saved.Contains("Target: {fileID: 0}", StringComparison.Ordinal),
+                () => $"the rotation, the asset and the GameObject named to be kept in the saved scene ({Ui.Said(window)}):\n{File.ReadAllText(scene)}", TimeSpan.FromMinutes(2));
+        }
+        finally
+        {
+            Quit(window, editor, stop);
+        }
+        PackageSaidNothing(project);
+    }
+
+    /// <summary>A reference's button clicked, what its type takes filtered by a name, the one listed chosen, which the
+    /// playing editor takes.</summary>
+    private static void Referenced(MainWindow window, string property, string name, string shown)
+    {
+        window.LiveDetails.PropertyFilter.Text = property;
+        Ui.WaitFor(() => ReferenceButton(window, property) is not null, () => $"{property} to show a reference's button: {string.Join(" ", RowEditors(window, property))}", TimeSpan.FromMinutes(1));
+        Ui.Click(ReferenceButton(window, property)!);
+        Ui.WaitFor(() => Popup<App.Godot.GodotResourcePicker>(window) is { Listed.Count: > 1 }, () => $"what {property} may name to be listed ({Ui.Said(window)})", TimeSpan.FromMinutes(1));
+        App.Godot.GodotResourcePicker picker = Popup<App.Godot.GodotResourcePicker>(window)!;
+        Avalonia.Controls.TextBox filter = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(picker).OfType<Avalonia.Controls.TextBox>().First();
+        filter.Text = name;
+        Ui.WaitFor(() => picker.Listed.Count == 1, () => $"{name} alone to be listed for {property}: {string.Join(", ", picker.Listed)}");
+        picker.Choose(picker.Listed[0]);
+        Ui.WaitFor(() => window.LiveDetails.PropertyRows.Any(p => p.Name == property && p.Value == shown),
+            () => $"the editor to take {name} for {property}: {string.Join(", ", window.LiveDetails.PropertyRows.Select(p => $"{p.Name}={p.Value}"))}; {Ui.Said(window)}", TimeSpan.FromMinutes(1));
+    }
+
+    /// <summary>The button a reference's row opens what it may name with.</summary>
+    private static Avalonia.Controls.Button? ReferenceButton(MainWindow window, string property) =>
+        Fields<Avalonia.Controls.Button>(window, property).FirstOrDefault(b => b.Content is ShrinkingRow);
+
+    /// <summary>The button a list's row opens its items with.</summary>
+    private static Avalonia.Controls.Button? ItemsButton(MainWindow window, string property) =>
+        Fields<Avalonia.Controls.Button>(window, property).FirstOrDefault(b => b.Content is Avalonia.Controls.TextBlock);
+
+    /// <summary>The controls of a kind a property's row shows, in order.</summary>
+    private static List<T> Fields<T>(MainWindow window, string property) where T : Avalonia.Controls.Control =>
+        [.. (window.LiveDetails.PropertyRowOf(property) is { } row ? Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(row) : []).OfType<T>().Where(c => c.IsEffectivelyVisible)];
+
+    private static T? Popup<T>(MainWindow window) where T : Avalonia.Controls.Control =>
+        Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(window).OfType<T>().FirstOrDefault(p => p.IsEffectivelyVisible);
+
     /// <summary>A GameObject chosen in the Live Visual Tree, a number typed in its property's field, which the playing editor
     /// takes, its row then noting what it was.</summary>
     private static void Typed(MainWindow window, string gameObject, string property, string value)

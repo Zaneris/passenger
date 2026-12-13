@@ -12,26 +12,43 @@ using Passenger.Editor;
 
 namespace Passenger.App.Godot;
 
-/// <summary>The project's resources a property may take, each with its thumbnail and path, filtered as a name is typed:
-/// a click, or Enter, chooses one; Escape leaves it. Shown beside its button (<see cref="IGodotTuner.ShowPopup"/>).</summary>
+/// <summary>What a property may take, each with its name and place, filtered as a name is typed: a Godot game's resources of
+/// the project, each with its thumbnail, or a Unity Editor Play mode's GameObjects, components and assets of a reference's
+/// type (<see cref="Unity.UnityPlayMode.ReferencesAsync"/>). A click, or Enter, chooses one; Escape leaves it. Shown beside its
+/// button (<see cref="IGodotTuner.ShowPopup"/>); each is known by a key the one who made it reads.</summary>
 public sealed class GodotResourcePicker : Border
 {
     private readonly ListBox list;
     private readonly TextBox filter;
     private readonly EmptyState empty;
-    private readonly string folder;
+    private readonly Func<string, (Words Name, string Where)> describe;
+    private readonly Func<string, Task<Avalonia.Media.Imaging.Bitmap?>>? thumbnail;
+    private readonly (Words None, Words NoneMatches) emptyWords;
     private IReadOnlyList<string> all = [];
 
+    /// <summary>The project's resources of <paramref name="classes"/>, by their <c>res://</c> paths.</summary>
     public GodotResourcePicker(string folder, IReadOnlyList<string> classes, string? current)
+        : this(GodotWording.ChooseResource, classes.Count > 0 ? GodotWording.FilterClasses(string.Join(", ", classes)) : GodotWording.FilterResources,
+            GodotWording.LookingForResources, (GodotWording.NoResourceToTake, GodotWording.NoResourceMatches), () => BackgroundWork.Run(() => GodotResources.Under(folder, classes)),
+            path => (Words.Verbatim(path.Split('/')[^1]), FolderOf(path)), path => ThumbnailAsync(folder, path), current)
     {
-        this.folder = folder;
+    }
+
+    /// <summary>What <paramref name="find"/> finds, each by its key, named and placed by <paramref name="describe"/>, with its
+    /// thumbnail where <paramref name="thumbnail"/> draws one.</summary>
+    public GodotResourcePicker(Words title, Words filterTip, Words looking, (Words None, Words NoneMatches) emptyWords, Func<Task<IReadOnlyList<string>>> find,
+        Func<string, (Words Name, string Where)> describe, Func<string, Task<Avalonia.Media.Imaging.Bitmap?>>? thumbnail, string? current)
+    {
+        this.describe = describe;
+        this.thumbnail = thumbnail;
+        this.emptyWords = emptyWords;
         Classes.Add(StyleClasses.Popup);
         Width = PopupFrame.Narrow;
         Padding = PopupFrame.Inset;
-        filter = SearchBox.InPopup(GodotWording.ChooseResource, classes.Count > 0 ? GodotWording.FilterClasses(string.Join(", ", classes)) : GodotWording.FilterResources);
+        filter = SearchBox.InPopup(title, filterTip);
         list = new ListBox { Classes = { StyleClasses.Tree }, Height = ListRow.Height * 12 };
         ReusedRows.Use(list, Row);
-        empty = new EmptyState(GodotWording.LookingForResources);
+        empty = new EmptyState(looking);
         TypedText.Hear(filter, Show);
         filter.KeyDown += (_, e) =>
         {
@@ -47,31 +64,31 @@ public sealed class GodotResourcePicker : Border
             Spacing = Gaps.Small,
             Children =
             {
-                new TextBlock { Classes = { StyleClasses.PaneTitle }, [ShownWords.TextProperty] = GodotWording.ChooseResource },
+                new TextBlock { Classes = { StyleClasses.PaneTitle }, [ShownWords.TextProperty] = title },
                 filter,
                 new Panel { Children = { list, empty } },
             },
         };
-        IdeErrors.Observe(FindAsync(classes, current));
+        IdeErrors.Observe(FindAsync(find, current));
         Dispatcher.UIThread.Post(() => filter.Focus(), DispatcherPriority.Loaded);
     }
 
-    /// <summary>The resource chosen (its <c>res://</c> path), or null when the list was left.</summary>
+    /// <summary>The key of what was chosen, or null when the list was left.</summary>
     public event EventHandler<string?>? Chosen;
 
-    /// <summary>The resources listed, as the filter leaves them.</summary>
+    /// <summary>The keys listed, as the filter leaves them.</summary>
     public IReadOnlyList<string> Listed => list.ItemsSource as IReadOnlyList<string> ?? [];
 
-    /// <summary>Chooses a resource by its path, as a click on its row does.</summary>
-    public void Choose(string path)
+    /// <summary>Chooses one by its key, as a click on its row does.</summary>
+    public void Choose(string key)
     {
-        list.SelectedItem = path;
+        list.SelectedItem = key;
         Choose();
     }
 
-    private async Task FindAsync(IReadOnlyList<string> classes, string? current)
+    private async Task FindAsync(Func<Task<IReadOnlyList<string>>> find, string? current)
     {
-        all = await BackgroundWork.Run(() => GodotResources.Under(folder, classes));
+        all = await find();
         Show();
         if (current is not null && Listed.Contains(current))
         {
@@ -86,8 +103,10 @@ public sealed class GodotResourcePicker : Border
     private void Show()
     {
         string typed = filter.Text?.Trim() ?? string.Empty;
-        list.ItemsSource = typed.Length == 0 ? all : all.Where(p => p.Contains(typed, StringComparison.OrdinalIgnoreCase)).ToList();
-        empty.Say(all.Count == 0 ? GodotWording.NoResourceToTake : GodotWording.NoResourceMatches);
+        list.ItemsSource = typed.Length == 0 ? all
+            : all.Where(key => key.Contains(typed, StringComparison.OrdinalIgnoreCase) || describe(key) is var (name, where)
+                && (WordsMatch.Finds(name.Shown, typed) || where.Contains(typed, StringComparison.OrdinalIgnoreCase))).ToList();
+        empty.Say(all.Count == 0 ? emptyWords.None : emptyWords.NoneMatches);
         empty.IsVisible = Listed.Count == 0;
     }
 
@@ -113,33 +132,47 @@ public sealed class GodotResourcePicker : Border
         }
     }
 
-    /// <summary>A resource's row: its thumbnail, its file's name, and its folder muted after it, which narrowed ends in an
-    /// ellipsis first, then the name.</summary>
+    /// <summary>A row: its thumbnail, its name, and its place muted after it, which narrowed ends in an ellipsis first, then
+    /// the name.</summary>
     private Control Row()
     {
-        Image thumbnail = new() { Width = 18, Height = 18, Stretch = Stretch.Uniform, Margin = new Thickness(0, 0, Gaps.Small, 0) };
+        Image image = new() { Width = 18, Height = 18, Stretch = Stretch.Uniform, Margin = new Thickness(0, 0, Gaps.Small, 0) };
         TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center };
         TextBlock where = ListRow.BesideText();
-        ShrinkingRow line = new() { Height = ListRow.Height, Margin = ListRow.Inset, Children = { thumbnail, name, where } };
-        return line.Showing<string>(path =>
+        ShrinkingRow line = new() { Height = ListRow.Height, Margin = ListRow.Inset, Children = { image, name, where } };
+        image.IsVisible = thumbnail is not null;
+        return line.Showing<string>(key =>
         {
-            name.Text = path.Split('/')[^1];
-            string under = path[..(path.Length - name.Text.Length)];
-            where.Text = under == Passenger.Workspace.GodotResPaths.Scheme ? string.Empty : under;
-            IdeErrors.Observe(ThumbnailAsync(thumbnail, path));
+            (Words named, string place) = describe(key);
+            ShownWords.Set(name, TextBlock.TextProperty, named);
+            where.Text = place;
+            if (thumbnail is not null)
+            {
+                IdeErrors.Observe(ThumbnailAsync(image, key));
+            }
         });
     }
 
-    private async Task ThumbnailAsync(Image image, string path)
+    private async Task ThumbnailAsync(Image image, string key)
     {
-        image.Tag = path;
+        image.Tag = key;
         image.Source = null;
-        Avalonia.Media.Imaging.Bitmap? made = Passenger.Workspace.GodotResPaths.FileOf(folder, path) is { } file ? await GodotResources.ThumbnailAsync(file, 36) : null;
-        if (Equals(image.Tag, path))
+        Avalonia.Media.Imaging.Bitmap? made = await thumbnail!(key);
+        if (Equals(image.Tag, key))
         {
             image.Source = made;
         }
     }
+
+    /// <summary>A resource's folder as its row places it, none at the project's top.</summary>
+    private static string FolderOf(string path)
+    {
+        string under = path[..(path.Length - path.Split('/')[^1].Length)];
+        return under == Passenger.Workspace.GodotResPaths.Scheme ? string.Empty : under;
+    }
+
+    private static async Task<Avalonia.Media.Imaging.Bitmap?> ThumbnailAsync(string folder, string path) =>
+        Passenger.Workspace.GodotResPaths.FileOf(folder, path) is { } file ? await GodotResources.ThumbnailAsync(file, 36) : null;
 }
 
 /// <summary>What Keep will write, shown before it writes: each value's file and line, the line as it reads now struck
@@ -296,7 +329,7 @@ public sealed class GodotUnkeptPanel : DockPanel
         return line.Showing<GodotTuned>(tuned =>
         {
             name.Text = $"{tuned.NodeName}.{tuned.Label}";
-            values.Text = $"{GodotValueCell.Written(tuned.Original)} → {GodotValueCell.Written(tuned.Value)}";
+            values.Text = $"{tuned.Writes(tuned.Original)} → {tuned.Writes(tuned.Value)}";
             ShownWords.Set(name, ToolTip.TipProperty, Words.Verbatim(tuned.Place.Path));
         });
     }

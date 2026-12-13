@@ -113,6 +113,24 @@ public sealed class GodotValueCellsTests
         OpenWindows.CloseAll();
         Flow.Step(nameof(A_removal_the_game_refuses_leaves_the_rows_and_what_waits_behind_it_acts_on_the_row_it_asked_for),
             A_removal_the_game_refuses_leaves_the_rows_and_what_waits_behind_it_acts_on_the_row_it_asked_for);
+        OpenWindows.CloseAll();
+        Flow.Step(nameof(An_item_moved_up_sends_the_list_with_it_and_the_one_above_swapped), An_item_moved_up_sends_the_list_with_it_and_the_one_above_swapped);
+    }
+
+    private void An_item_moved_up_sends_the_list_with_it_and_the_one_above_swapped()
+    {
+        Sends sends = new();
+        GodotItemsEditor form = Form(IntArray(1, 2, 3), Ints, sends, new Tuner());
+        Button[] ups = [.. form.GetVisualDescendants().OfType<Button>().Where(b => Equals(ToolTip.GetTip(b), App.Settings.SettingsWords.MoveUp.Shown))];
+        Button[] downs = [.. form.GetVisualDescendants().OfType<Button>().Where(b => Equals(ToolTip.GetTip(b), App.Settings.SettingsWords.MoveDown.Shown))];
+        Assert.True(ups.Length == 3 && !ups[0].IsEnabled && downs.Length == 3 && !downs[2].IsEnabled,
+            $"The first item can be moved up, or the last down, or not each has its arrows ({ups.Length} up, {downs.Length} down)");
+
+        Ui.Click(ups[2]);
+        Ui.WaitFor(() => sends.Waiting == 1, () => $"the list to be sent with the last item moved up ({sends.Sent.Count} sent)");
+        Assert.Equal([1L, 3L, 2L], Assert.IsType<GodotArray>(sends.Sent[0]));
+        sends.Land();
+        Ui.WaitFor(() => form.Fields.Count == 3 && form.Fields[1].Text == "3", () => $"the rows to show the item moved ({string.Join(", ", form.Fields.Select(f => f.Text))})");
     }
 
     private void What_is_typed_in_a_field_not_yet_left_goes_ahead_of_another_rows_Remove_and_is_not_lost()
