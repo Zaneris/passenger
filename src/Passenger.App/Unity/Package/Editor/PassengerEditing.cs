@@ -433,28 +433,36 @@ namespace Passenger.Unity
             return node != null ? PathOf(node) : $"{referenced.name} ({referenced.GetType().Name})";
         }
 
-        /// <summary>A change asked, one named step of Unity's Undo: anything it did taken back where it is refused partway.</summary>
-        private static JsonObject Changed(string action, Place place, string path, JsonObject asked)
+        /// <summary>A change asked, one named step of Unity's Undo (<see cref="OneStep{T}"/>).</summary>
+        private static JsonObject Changed(string action, Place place, string path, JsonObject asked) => OneStep(() =>
+        {
+            (string said, GameObject reached) = action switch
+            {
+                "set" => Set(Find(place, path ?? throw new PassengerRefused("set names its object")), asked["properties"] as JsonObject),
+                "add" => Add(place, path, asked),
+                "add_component" => AddComponent(Find(place, path ?? throw new PassengerRefused("add_component names its object")), asked),
+                "move" => Move(place, Find(place, path ?? throw new PassengerRefused("move names its object")), asked),
+                _ => Remove(place, Find(place, path ?? throw new PassengerRefused("remove names its object")), Text(asked, "type")),
+            };
+            JsonObject done = new JsonObject { ["said"] = said, ["scene"] = place.Path };
+            if (reached != null)
+            {
+                done["object"] = PathOf(reached);
+            }
+            return (done, said);
+        });
+
+        /// <summary>A change made as one step of Unity's Undo, named "Passenger: " and what it says it did, so the person undoes
+        /// it whole in the editor; anything it did taken back where it throws partway.</summary>
+        internal static T OneStep<T>(Func<(T Done, string Said)> change)
         {
             Undo.IncrementCurrentGroup();
             int group = Undo.GetCurrentGroup();
             try
             {
-                (string said, GameObject reached) = action switch
-                {
-                    "set" => Set(Find(place, path ?? throw new PassengerRefused("set names its object")), asked["properties"] as JsonObject),
-                    "add" => Add(place, path, asked),
-                    "add_component" => AddComponent(Find(place, path ?? throw new PassengerRefused("add_component names its object")), asked),
-                    "move" => Move(place, Find(place, path ?? throw new PassengerRefused("move names its object")), asked),
-                    _ => Remove(place, Find(place, path ?? throw new PassengerRefused("remove names its object")), Text(asked, "type")),
-                };
+                (T done, string said) = change();
                 Undo.SetCurrentGroupName($"Passenger: {said}");
                 Undo.CollapseUndoOperations(group);
-                JsonObject done = new JsonObject { ["said"] = said, ["scene"] = place.Path };
-                if (reached != null)
-                {
-                    done["object"] = PathOf(reached);
-                }
                 return done;
             }
             catch

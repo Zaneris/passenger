@@ -2,7 +2,8 @@ namespace Passenger.App.Godot;
 
 /// <summary>A property of a running game's node set from the properties pane: the node (its id, name and place), the
 /// property as the game first told it (its type and hint), the value it had before the first set, and the value the game
-/// holds now, as last sent or read back.</summary>
+/// holds now, as last sent or read back. A Unity Editor's Play mode's GameObject is a node here, its property's own name
+/// its component's place and path (<see cref="Unity.UnitySetting.Key"/>), said by its <see cref="Label"/>.</summary>
 public sealed class GodotTuned(ulong node, GodotNodePlace place, GodotProperty property)
 {
     public ulong Node { get; } = node;
@@ -12,6 +13,9 @@ public sealed class GodotTuned(ulong node, GodotNodePlace place, GodotProperty p
     public GodotProperty Property { get; } = property;
 
     public string Name => Property.Name;
+
+    /// <summary>What the property is said by: its name, or a Unity component's type and property (Spinner.Speed).</summary>
+    public string Label { get; init; } = property.Name;
 
     /// <summary>The node's name, as its rows say it; a resource's, its file's name or its id in the scene that holds it.</summary>
     public string NodeName => Place.Chain.Count > 0 ? Place.Chain[^1].Name : Place.Path;
@@ -54,25 +58,29 @@ public sealed class GodotTuning(string folder)
     public GodotTuned? Of(ulong node, string name) => tuned.GetValueOrDefault((node, name));
 
     /// <summary>A value sent to a node's property, or to a resource's own (<paramref name="resource"/> its path, as
-    /// <see cref="GodotTuned.Resource"/>): recorded, the first time against the value the property had as read.</summary>
-    public void Set(ulong node, GodotNodePlace place, GodotProperty property, object? value, string? resource = null)
+    /// <see cref="GodotTuned.Resource"/>): recorded, the first time against the value the property had as read, said by
+    /// <paramref name="label"/> where it is not its name.</summary>
+    public void Set(ulong node, GodotNodePlace place, GodotProperty property, object? value, string? resource = null, string? label = null)
     {
         UiThread.Check();
         if (!tuned.TryGetValue((node, property.Name), out GodotTuned? record))
         {
-            tuned[(node, property.Name)] = record = new GodotTuned(node, place, property) { Resource = resource };
+            tuned[(node, property.Name)] = record = new GodotTuned(node, place, property) { Resource = resource, Label = label ?? property.Name };
         }
         record.Value = value;
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>A node's properties as the game read them back: each one set takes the value the game holds.</summary>
-    public void Read(GodotObjectState state)
+    public void Read(GodotObjectState state) => Read(state.Id, state.Properties);
+
+    /// <summary>A node's properties as read back, by their names: each one set takes the value it holds.</summary>
+    public void Read(ulong node, IEnumerable<GodotProperty> properties)
     {
         bool moved = false;
-        foreach (GodotProperty property in state.Properties)
+        foreach (GodotProperty property in properties)
         {
-            if (tuned.TryGetValue((state.Id, property.Name), out GodotTuned? record) && !GodotVariant.Same(record.Value, property.Value))
+            if (tuned.TryGetValue((node, property.Name), out GodotTuned? record) && !GodotVariant.Same(record.Value, property.Value))
             {
                 record.Value = property.Value;
                 moved = true;
@@ -100,4 +108,13 @@ public sealed class GodotTuning(string folder)
         }
         Changed?.Invoke(this, EventArgs.Empty);
     }
+}
+
+/// <summary>A game whose values set from the properties pane are kept back where they come from with Keep and Keep All, those
+/// left unkept listed as it ends: a Godot game's in its scenes' and scripts' text (<see cref="GodotKeep"/>), a Unity Editor's
+/// Play mode's in its scenes through the editor (<see cref="Unity.UnityPlayMode"/>).</summary>
+public interface ITunedGame : LiveTree.ILiveGame
+{
+    /// <summary>The values set, kept or not, which outlive the game.</summary>
+    GodotTuning Tuning { get; }
 }

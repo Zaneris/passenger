@@ -19,14 +19,26 @@ namespace Passenger.App.Unity;
 /// input given the game (picture, click, key, type, scroll); its loop paused, stepped and let go on, and its audio muted, as
 /// the editor's Pause, Step and Mute Audio do; Select Element's click picking the GameObject drawn there, which the package
 /// outlines as it does the one chosen (pick, pickAt, outline). Up while the editor plays, ended as it stops or goes; its tree
-/// asked again as the package tells the hierarchy changed. On the UI thread.</summary>
-internal sealed class UnityPlayMode : ILiveGame, ILiveTreeValues, Godot.IGodotValues
+/// asked again as the package tells the hierarchy changed. Each value set from here is recorded (<see cref="Tuning"/>) with
+/// where the package says it is kept outside Play mode, which Keep writes there through the editor (keep). On the UI thread.</summary>
+internal sealed class UnityPlayMode : Godot.ITunedGame, ILiveTreeValues, Godot.IGodotValues
 {
-    internal UnityPlayMode(string name, UnityEditorPeer editor)
+    internal UnityPlayMode(string name, UnityEditorPeer editor, Func<UnityEditorPeer?> linked)
     {
         Name = name;
         Editor = editor;
+        this.linked = linked;
+        Tuning = new Godot.GodotTuning(editor.Project);
     }
+
+    /// <summary>The editor linked to the window on the project now, which keeps values once Play mode has stopped.</summary>
+    private readonly Func<UnityEditorPeer?> linked;
+
+    /// <summary>The values set from here, kept or not, which outlive Play mode, so those not kept are listed as it stops.</summary>
+    public Godot.GodotTuning Tuning { get; }
+
+    /// <summary>The first link version of Passenger's package that keeps Play mode's values.</summary>
+    internal const int PackageKeeps = 3;
 
     /// <summary>The Unity Editor configuration's name.</summary>
     public string Name { get; }
@@ -219,15 +231,27 @@ internal sealed class UnityPlayMode : ILiveGame, ILiveTreeValues, Godot.IGodotVa
             });
         }
         sceneIds = scenes;
+        AppTree tree;
         try
         {
-            return AppTree.Flat(elements, held);
+            tree = AppTree.Flat(elements, held);
         }
         catch (JsonException misread)
         {
             throw new LiveAppException(UnityWording.SceneMisread(Name, RefusedException.Of(misread)));
         }
+        List<string> above = [];
+        foreach ((Element node, int depth, _) in AppTree.Walk(tree.Roots))
+        {
+            above.RemoveRange(Math.Min(depth, above.Count), above.Count - Math.Min(depth, above.Count));
+            above.Add(node.Name ?? node.Type);
+            chains[node.Id] = [.. above];
+        }
+        return tree;
     }
+
+    /// <summary>Each element's names from its scene down, as the tree read last placed it.</summary>
+    private readonly Dictionary<long, IReadOnlyList<string>> chains = [];
 
     public async Task<ElementDetails> DetailsAsync(long element)
     {
@@ -245,6 +269,7 @@ internal sealed class UnityPlayMode : ILiveGame, ILiveTreeValues, Godot.IGodotVa
             JsonMembers.Text(p, "path") is { Length: > 0 } path && JsonMembers.Text(p, "kind") is { Length: > 0 } kind
                 ? new UnitySetting(JsonMembers.Number(p, "component") ?? -1, path, kind, [.. JsonMembers.Texts(p, "choices")], UnityValues.Held(JsonMembers.Value(p, "held"))) : null))];
         read[element] = settings;
+        Tuning.Read((ulong)element, settings.Select(s => s.Setting is { } setting && UnityValues.Reads(setting.Kind) ? UnityValues.Typed(setting) : null).OfType<Godot.GodotProperty>());
         List<PropertyValue> properties = [.. settings.Select(s => s.Value)];
         Box none = new(0, 0, 0, 0);
         Edges flat = new(0, 0, 0, 0);
@@ -271,7 +296,9 @@ internal sealed class UnityPlayMode : ILiveGame, ILiveTreeValues, Godot.IGodotVa
         {
             throw new LiveAppException(LiveTreeWords.PropertyTakesValue(value.Name, wanted));
         }
-        await AskAsync("set", new() { ["id"] = Id(element), ["component"] = setting.Component, ["path"] = setting.Path, ["value"] = typed });
+        JsonElement answer = await AskAsync("set", new() { ["id"] = Id(element), ["component"] = setting.Component, ["path"] = setting.Path, ["value"] = typed?.DeepClone() });
+        using JsonDocument given = JsonDocument.Parse(typed?.ToJsonString() ?? "null");
+        Tuned(element, value, setting, UnityValues.Typed(setting with { Held = UnityValues.Held(given.RootElement) })?.Value, answer);
     }
 
     /// <summary>A property shown as the typed editors take it (a check box, a choice, a colour, a vector's axes), named by its
@@ -295,11 +322,86 @@ internal sealed class UnityPlayMode : ILiveGame, ILiveTreeValues, Godot.IGodotVa
         {
             throw new LiveAppException(UnityWording.NotSetFromHere(setting.Path, setting.Kind));
         }
-        await AskAsync("set", new() { ["id"] = Id(element), ["component"] = setting.Component, ["path"] = setting.Path, ["value"] = given, ["settles"] = settles });
+        JsonElement answer = await AskAsync("set", new() { ["id"] = Id(element), ["component"] = setting.Component, ["path"] = setting.Path, ["value"] = given, ["settles"] = settles });
+        if (read.TryGetValue(element, out List<(PropertyValue Value, UnitySetting? Setting)>? shown) && shown.FirstOrDefault(p => p.Setting?.Key == name).Value is { } property)
+        {
+            Tuned(element, property, setting, value, answer);
+        }
     }
 
-    /// <summary>Unity's Play mode keeps nothing set in it, so no value waits to be kept.</summary>
-    public Godot.GodotTuned? TunedOf(long element, string name) => null;
+    public Godot.GodotTuned? TunedOf(long element, string name) => Tuning.Of((ulong)element, name);
+
+    /// <summary>A value set from here recorded among the values set, said as its component's and its own name (Spinner.Speed),
+    /// with where the package said it is kept outside Play mode, or that it is kept nowhere.</summary>
+    private void Tuned(long element, PropertyValue shown, UnitySetting setting, object? value, JsonElement answer)
+    {
+        if (UnityValues.Typed(setting) is not { } property)
+        {
+            return;
+        }
+        JsonElement? keep = JsonMembers.Object(answer, "keep");
+        keeps[(element, setting.Key)] = new UnityKept(JsonMembers.Text(keep, "object"), JsonMembers.Text(keep, "scene"), setting);
+        IReadOnlyList<string> chain = chains.GetValueOrDefault(element) ?? [shown.Owner];
+        Tuning.Set((ulong)element, new Godot.GodotNodePlace([.. chain.Select(n => (n, string.Empty))], null), property, value, label: $"{shown.Owner}.{shown.Name}");
+    }
+
+    /// <summary>Where each value set from here is kept outside Play mode, by its GameObject and its key, as last set.</summary>
+    private readonly Dictionary<(long Element, string Key), UnityKept> keeps = [];
+
+    /// <summary>Where a value set from here is kept outside Play mode, or null for one set nowhere from here.</summary>
+    internal UnityKept? KeptAs(Godot.GodotTuned tuned) => keeps.GetValueOrDefault(((long)tuned.Node, tuned.Name));
+
+    /// <summary>Why a value set from here cannot be kept: its GameObject was made as the game ran, the package that set it
+    /// kept nothing, or Passenger's package is older than one that keeps; null where it can.</summary>
+    internal Words? WhyNotKept(Godot.GodotTuned tuned) =>
+        (linked() ?? Editor) is { Package: < PackageKeeps } older ? Refusals.UnityPackageOlder(Path.GetFileName(older.Project), older.Package)
+        : KeptAs(tuned) is not { Object: not null } ? UnityWording.MadeAtRunTime
+        : null;
+
+    /// <summary>Values set from here kept in their scenes through the editor linked now, as one named step of Unity's Undo
+    /// (<paramref name="step"/>, as Unity's Edit menu names it after "Passenger: "): waiting for Play mode to stop while it
+    /// plays; what came of it, each value said kept marked so.</summary>
+    internal async Task<UnityKeeping> KeepAsync(string step, IReadOnlyList<Godot.GodotTuned> values)
+    {
+        UiThread.Check();
+        if (linked() is not { } editor)
+        {
+            throw new LiveAppException(Refusals.NoUnityEditorOn(Path.GetFileName(Editor.Project)));
+        }
+        System.Text.Json.Nodes.JsonArray kept = [];
+        foreach (Godot.GodotTuned tuned in values)
+        {
+            if (KeptAs(tuned) is { Object: { } target } at)
+            {
+                kept.Add(new System.Text.Json.Nodes.JsonObject { ["object"] = target, ["path"] = at.Setting.Path, ["value"] = UnityValues.Given(at.Setting, tuned.Value), ["name"] = NameOf(tuned) });
+            }
+        }
+        JsonElement answer;
+        try
+        {
+            answer = await editor.RequestAsync("keep", new() { ["title"] = step, ["values"] = kept }, UnityEditorLink.Opening, CancellationToken.None);
+        }
+        catch (Exception refused) when (refused is EditorRefused or EditorUnanswered or EditorBroke)
+        {
+            throw new LiveAppException(((IWordedFailure)refused).Why);
+        }
+        UnityKeeping done = UnityKeeping.Read(answer);
+        foreach (Godot.GodotTuned tuned in values.Where(t => done.Waiting || done.Kept.Contains(NameOf(t))))
+        {
+            Tuning.Kept(tuned);
+        }
+        return done;
+    }
+
+    /// <summary>A keep's step of Unity's Undo, as an agent's steps there are named: keep Spinner.Speed of Wheel, keep 2 values
+    /// of Wheel, keep 3 values.</summary>
+    internal static string StepOf(IReadOnlyList<Godot.GodotTuned> values) =>
+        values.Count == 1 ? $"keep {values[0].Label} of {values[0].NodeName}"
+        : values.Select(v => v.Node).Distinct().Count() == 1 ? string.Create(CultureInfo.InvariantCulture, $"keep {values.Count} values of {values[0].NodeName}")
+        : string.Create(CultureInfo.InvariantCulture, $"keep {values.Count} values");
+
+    /// <summary>A value as a keep names it, its GameObject's and its own (Wheel.Spinner.Speed).</summary>
+    internal static string NameOf(Godot.GodotTuned tuned) => $"{tuned.NodeName}.{tuned.Label}";
 
     /// <summary>A property of the GameObject last looked at closely by its component and path.</summary>
     private UnitySetting? Keyed(long element, string key) =>
@@ -399,3 +501,30 @@ internal sealed class UnityPlayMode : ILiveGame, ILiveTreeValues, Godot.IGodotVa
 
 /// <summary>A picture of a Unity Editor's Game view: the PNG, its size, and the Game view's, which it may be drawn smaller than.</summary>
 internal sealed record UnityPicture(byte[] Png, int Width, int Height, int ViewWidth, int ViewHeight);
+
+/// <summary>Where a value set in Play mode is kept outside it, as the package said: its object's id there (null where none
+/// is, one made as the game ran) and its scene, and how the value is set.</summary>
+internal sealed record UnityKept(string? Object, string? Scene, UnitySetting Setting);
+
+/// <summary>What a keep came to, as the package answered or told it once Play mode stopped: waiting for Play mode to stop,
+/// or the values kept by name, those refused each with why ("gone" where its object is no longer in its scene, else the
+/// editor's words), the scenes saved and those left unsaved, holding other changes not saved.</summary>
+internal sealed record UnityKeeping(bool Waiting, IReadOnlyList<string> Kept, IReadOnlyList<(string Name, string Why)> Refused, IReadOnlyList<string> Saved, IReadOnlyList<string> Unsaved)
+{
+    public static UnityKeeping Read(JsonElement answer) => new(JsonMembers.Bool(answer, "waiting") == true, [.. JsonMembers.Texts(answer, "kept")],
+        [.. JsonMembers.Items(answer, "refused").Select(r => (JsonMembers.Text(r, "name") ?? string.Empty, JsonMembers.Text(r, "why") ?? string.Empty))],
+        [.. JsonMembers.Texts(answer, "saved")], [.. JsonMembers.Texts(answer, "unsaved")]);
+
+    /// <summary>What it came to, in words: values waiting for Play mode to stop, or kept in their scenes, each scene left unsaved
+    /// said; and each value refused, with why.</summary>
+    public (Words? Done, IReadOnlyList<Words> Refusals) Said()
+    {
+        List<Words> refusals = [.. Refused.Select(r => Godot.GodotWording.NotKept(r.Name, r.Why == "gone" ? UnityWording.GoneFromScene : Core.Words.Verbatim(r.Why)))];
+        refusals.AddRange(Unsaved.Select(scene => UnityWording.KeptUnsaved(Path.GetFileName(scene))));
+        IReadOnlyList<string> scenes = [.. Saved.Concat(Unsaved).Select(Path.GetFileName).OfType<string>().Distinct(StringComparer.Ordinal)];
+        Words? said = Kept.Count == 0 ? null
+            : Kept.Count == 1 ? Godot.GodotWording.KeptOne(Kept[0], scenes.Count == 1 ? scenes[0] : string.Join(", ", scenes))
+            : Godot.GodotWording.KeptMany(Kept.Count, Plural.Listed(Core.Words.Names(scenes)));
+        return (said, refusals);
+    }
+}

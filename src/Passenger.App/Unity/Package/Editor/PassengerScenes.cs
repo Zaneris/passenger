@@ -15,8 +15,8 @@ namespace Passenger.Unity
     /// GameObjects in the hierarchy's order, carried flat with how many children each holds (scene), each by its entity id,
     /// its components' types and whether it is active in the hierarchy; one GameObject looked at closely, its components'
     /// serialized properties as the Inspector shows them and its project script's file (object), each Passenger sets with how
-    /// to set it; one set through its SerializedObject, one step of Unity's Undo (set). A change of the hierarchy in Play mode
-    /// is told (hierarchy), at most twice a second.</summary>
+    /// to set it; one set through its SerializedObject, one step of Unity's Undo, with where Keep writes it (set). A change of
+    /// the hierarchy in Play mode is told (hierarchy), at most twice a second.</summary>
     [NoAutoStaticsCleanup]
     public static partial class PassengerScenes
     {
@@ -255,7 +255,8 @@ namespace Passenger.Unity
         private static JsonArray Numbers(params float[] numbers) => new JsonArray(Array.ConvertAll(numbers, n => (JsonNode)JsonValue.Create((double)n)));
 
         /// <summary>A property set to the value Passenger read from what the person typed or moved, through its SerializedObject,
-        /// which records it as one step of Unity's Undo, a drag's values one step with the value it settles at: what it holds now.</summary>
+        /// which records it as one step of Unity's Undo, a drag's values one step with the value it settles at: what it holds
+        /// now, and where Keep writes it outside Play mode (<see cref="PassengerKeeping.Of"/>).</summary>
         private static JsonObject Set(JsonObject asked)
         {
             GameObject node = Find(asked["id"]?.GetValue<string>());
@@ -266,7 +267,21 @@ namespace Passenger.Unity
             using SerializedObject serialized = new SerializedObject(target);
             string path = asked["path"]?.GetValue<string>() ?? string.Empty;
             SerializedProperty property = serialized.FindProperty(path) ?? throw new PassengerRefused($"{target.GetType().Name} has no {path} now: read the GameObject again");
-            JsonNode value = asked["value"];
+            Put(property, asked["value"]);
+            (EntityId Target, string Path) setting = (target.GetEntityId(), path);
+            if (dragged is not { } was || was.Target != setting.Target || was.Path != setting.Path)
+            {
+                Undo.IncrementCurrentGroup();
+            }
+            dragged = asked["settles"]?.GetValue<bool>() == false ? setting : null;
+            serialized.ApplyModifiedProperties();
+            Undo.SetCurrentGroupName($"Set {property.displayName}");
+            return new JsonObject { ["value"] = Shown(property), ["keep"] = PassengerKeeping.Of(target) };
+        }
+
+        /// <summary>A property given the value Passenger sends for its kind, as <see cref="Held"/> reads it, unapplied.</summary>
+        internal static void Put(SerializedProperty property, JsonNode value)
+        {
             JsonArray numbers = value as JsonArray;
             float Part(int index) => numbers != null && index < numbers.Count ? numbers[index].GetValue<float>() : 0;
             int Whole(int index) => numbers != null && index < numbers.Count ? numbers[index].GetValue<int>() : 0;
@@ -308,15 +323,6 @@ namespace Passenger.Unity
                 default:
                     throw new PassengerRefused($"{property.displayName} is a {property.type}, which Passenger does not set");
             }
-            (EntityId Target, string Path) setting = (target.GetEntityId(), path);
-            if (dragged is not { } was || was.Target != setting.Target || was.Path != setting.Path)
-            {
-                Undo.IncrementCurrentGroup();
-            }
-            dragged = asked["settles"]?.GetValue<bool>() == false ? setting : null;
-            serialized.ApplyModifiedProperties();
-            Undo.SetCurrentGroupName($"Set {property.displayName}");
-            return new JsonObject { ["value"] = Shown(property) };
         }
 
         private static JsonObject Property(string name, string owner, string type, string value) =>

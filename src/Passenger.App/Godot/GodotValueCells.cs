@@ -101,7 +101,7 @@ internal sealed class GodotValueCell : LiveValueCell
         note.Children.Add(mark);
         note.Children.Add(changed);
         note.Children.Add(keep);
-        keep[ShownWords.TipProperty] = GodotWording.KeepTip;
+        keep[ShownWords.TipProperty] = values is Unity.UnityPlayMode ? Unity.UnityWording.KeepTip : GodotWording.KeepTip;
         keep.Click += (_, _) =>
         {
             if (property is { } named && values.TunedOf(element, named.Name) is { Changed: true } tuned)
@@ -161,7 +161,7 @@ internal sealed class GodotValueCell : LiveValueCell
     private bool Noted(GodotTuned tuned)
     {
         ShownWords.Set(changed, TextBlock.TextProperty, GodotWording.ChangedFrom(Written(tuned.Original)));
-        changed[ShownWords.TipProperty] = GodotWording.ChangedTip(tuned.Name, Written(tuned.Original), Written(tuned.Value));
+        changed[ShownWords.TipProperty] = GodotWording.ChangedTip(tuned.Label, Written(tuned.Original), Written(tuned.Value));
         return true;
     }
 

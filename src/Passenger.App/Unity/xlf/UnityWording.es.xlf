@@ -287,6 +287,36 @@
         <target state="translated" state-qualifier="leveraged-mt">No hay ninguna acción {name} definida en las acciones de entrada del proyecto</target>
         <note>A warning on a Unity script's string given to FindAction: {name} is no action of the Input System's actions assets (.inputactions) of the project.</note>
       </trans-unit>
+      <trans-unit id="KeepTip">
+        <source>Keep this value in its scene: the Unity Editor writes it there once Play mode stops</source>
+        <target state="translated" state-qualifier="leveraged-mt">Conservar este valor en su escena: el editor de Unity lo escribe ahí cuando termina el modo Play</target>
+        <note>A Unity Play mode value's editor in the Live Visual Tree's properties: the tip of a changed value's Keep link.</note>
+      </trans-unit>
+      <trans-unit id="MadeAtRunTime">
+        <source>its GameObject was made as the game ran, so no scene holds it: set it where the code or prefab that makes it does</source>
+        <target state="translated" state-qualifier="leveraged-mt">su GameObject se creó mientras se ejecutaba el juego, así que ninguna escena lo contiene: establézcalo donde lo hace el código o el prefab que lo crea</target>
+        <note>Keeping values set in a Unity Editor's Play mode: why a value is not kept, after "{value} is not kept:"; the GameObject was made by the game's code (a prefab instantiated or a GameObject made) rather than loaded from a scene.</note>
+      </trans-unit>
+      <trans-unit id="GoneFromScene">
+        <source>its GameObject is no longer in its scene</source>
+        <target state="translated" state-qualifier="leveraged-mt">su GameObject ya no está en su escena</target>
+        <note>Keeping values set in a Unity Editor's Play mode: why a value is not kept, after "{value} is not kept:"; the GameObject was deleted or its scene closed since.</note>
+      </trans-unit>
+      <trans-unit id="KeptUnsaved">
+        <source>{scene} holds other changes not saved, so the values kept there are unsaved too: save it in the Unity Editor</source>
+        <target state="translated" state-qualifier="leveraged-mt">{scene} contiene otros cambios sin guardar, así que los valores conservados ahí tampoco se guardaron: guarde la escena en el editor de Unity</target>
+        <note>Keeping values set in a Unity Editor's Play mode: the values are set in the scene, which held the person's own unsaved changes, so Passenger left it unsaved; {scene} is the scene's file name (Main.unity).</note>
+      </trans-unit>
+      <trans-unit id="KeepThroughUnity">
+        <source>{playing, select, true {Once Play mode stops, the Unity Editor writes them to their scene} other {The Unity Editor writes them to their scene}} as one step of its Undo, and saves it unless it holds other changes not saved</source>
+        <target state="translated" state-qualifier="leveraged-mt">{playing, select, true {Cuando termina el modo Play, el editor de Unity los escribe en su escena} other {El editor de Unity los escribe en su escena}} como un paso de su Deshacer, y la guarda salvo que contenga otros cambios sin guardar</target>
+        <note>Keeping values set in a Unity Editor's Play mode: under the preview of what Keep writes; {playing} is true while the editor still plays.</note>
+      </trans-unit>
+      <trans-unit id="KeepsAsPlayStops">
+        <source>{count, plural, one {# value is} other {# values are}} kept in {scenes} once Play mode stops</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# valor se conservará} many {# de valores se conservarán} other {# valores se conservarán}} en {scenes} cuando termine el modo Play</target>
+        <note>Keeping values set in a Unity Editor's Play mode: the status bar's words once Keep was asked while the editor plays; {scenes} lists the scenes' file names (Main.unity).</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

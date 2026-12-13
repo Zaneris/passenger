@@ -7,16 +7,18 @@ using Passenger.Xaml.Features;
 
 namespace Passenger.App.LiveTree;
 
-/// <summary>A running Godot game's values tuned from the properties pane, and kept: Keep writes a value where it comes from
-/// (<see cref="GodotKeep"/>), shown before it writes and one command of Undo; Keep All a node's; and the values each game that
-/// ended changed and did not keep listed over the tree in turn, a game's until each is kept or the lot discarded.</summary>
+/// <summary>A running game's values tuned from the properties pane, and kept, shown before it writes: Keep writes a Godot
+/// game's value where it comes from (<see cref="GodotKeep"/>), one command of Undo, and has the Unity Editor write a Play
+/// mode's in its scene (<see cref="Unity.UnityPlayMode.KeepAsync"/>), one step of Unity's Undo; Keep All a node's; and the
+/// values each game that ended changed and did not keep listed over the tree in turn, a game's until each is kept or the lot
+/// discarded.</summary>
 public sealed partial class LiveTreeController : IGodotTuner
 {
     /// <summary>What lists the values the first of the games that ended left unkept, while one did.</summary>
     private GodotUnkeptPanel? unkept;
 
     /// <summary>The games that ended with values unkept, each held until they are kept or discarded, the first listed.</summary>
-    private readonly List<GodotGame> unkeptOf = [];
+    private readonly List<ITunedGame> unkeptOf = [];
 
     /// <summary>The list of values a game that ended left unkept, while it shows.</summary>
     public GodotUnkeptPanel? Unkept => unkept;
@@ -31,9 +33,9 @@ public sealed partial class LiveTreeController : IGodotTuner
 
     public void Keep(GodotTuned tuned, Control from)
     {
-        if (TuningOf(tuned) is { } tuning)
+        if (GameOf(tuned) is { } game)
         {
-            IdeErrors.Observe(KeepAsync(GodotWording.KeepValue($"{tuned.NodeName}.{tuned.Name}"), tuning, [tuned], from));
+            IdeErrors.Observe(KeepAsync(GodotWording.KeepValue($"{tuned.NodeName}.{tuned.Label}"), game, [tuned], from));
         }
     }
 
@@ -44,10 +46,10 @@ public sealed partial class LiveTreeController : IGodotTuner
 
     public void Refuse(Words why) => parts.Refuse(why);
 
-    /// <summary>The tuning a value set belongs to: the game followed's, or that of a game whose unkept values are held.</summary>
-    private GodotTuning? TuningOf(GodotTuned tuned) =>
-        app is GodotGame game && game.Tuning.Of(tuned.Node, tuned.Name) == tuned ? game.Tuning
-        : unkeptOf.FirstOrDefault(ended => ended.Tuning.Of(tuned.Node, tuned.Name) == tuned)?.Tuning;
+    /// <summary>The game a value set belongs to: the game followed, or one whose unkept values are held.</summary>
+    private ITunedGame? GameOf(GodotTuned tuned) =>
+        app is ITunedGame game && game.Tuning.Of(tuned.Node, tuned.Name) == tuned ? game
+        : unkeptOf.FirstOrDefault(ended => ended.Tuning.Of(tuned.Node, tuned.Name) == tuned);
 
     /// <summary>The followed game's values set or read back: the rows show them where they stand, the chosen node's Keep
     /// All its count, and the list of a game that ended what is left to keep.</summary>
@@ -64,13 +66,13 @@ public sealed partial class LiveTreeController : IGodotTuner
         {
             return;
         }
-        if (app is GodotGame game && details.Details is { } shown && game.Tuning.UnkeptOf((ulong)shown.Id) is { Count: > 0 } values)
+        if (app is ITunedGame game && details.Details is { } shown && game.Tuning.UnkeptOf((ulong)shown.Id) is { Count: > 0 } values)
         {
             view.ShowHeadingLink(GodotWording.KeepAllCounted(values.Count), () =>
             {
                 if (view.HeadingLink is { } link)
                 {
-                    IdeErrors.Observe(KeepAsync(GodotWording.KeepAllOf(values[0].NodeName), game.Tuning, game.Tuning.UnkeptOf((ulong)shown.Id), link));
+                    IdeErrors.Observe(KeepAsync(GodotWording.KeepAllOf(values[0].NodeName), game, game.Tuning.UnkeptOf((ulong)shown.Id), link));
                 }
             });
         }
@@ -81,7 +83,7 @@ public sealed partial class LiveTreeController : IGodotTuner
     }
 
     /// <summary>A game left for another while it runs and holds values unkept, whose end says so as no one follows it then.</summary>
-    private void WatchLeft(GodotGame game)
+    private void WatchLeft(ITunedGame game)
     {
         game.StateChanged -= OnLeftGameState;
         if (game.State != LiveAppState.Ended && game.Tuning.Unkept.Count > 0)
@@ -92,7 +94,7 @@ public sealed partial class LiveTreeController : IGodotTuner
 
     private void OnLeftGameState(object? sender, EventArgs e)
     {
-        if (sender is GodotGame { State: LiveAppState.Ended } game)
+        if (sender is ITunedGame { State: LiveAppState.Ended } game)
         {
             game.StateChanged -= OnLeftGameState;
             OfferUnkept(game);
@@ -102,7 +104,7 @@ public sealed partial class LiveTreeController : IGodotTuner
     /// <summary>A game's values left unkept as it ends, held until they are kept or discarded, listed over the tree with Keep,
     /// Keep All and Discard once the games before it are done with, the window shown and the status bar saying so; nothing for
     /// a game that left none.</summary>
-    private void OfferUnkept(GodotGame game)
+    private void OfferUnkept(ITunedGame game)
     {
         if (game.State != LiveAppState.Ended || game.Tuning.Unkept is not { Count: > 0 } values || unkeptOf.Contains(game))
         {
@@ -124,11 +126,11 @@ public sealed partial class LiveTreeController : IGodotTuner
             view?.ShowAside(null);
             return;
         }
-        GodotGame game = unkeptOf[0];
+        ITunedGame game = unkeptOf[0];
         if (unkept?.Of != game.Tuning)
         {
             unkept = new GodotUnkeptPanel(game.Name, game.Tuning, Keep,
-                from => IdeErrors.Observe(KeepAsync(GodotWording.KeepAllOf(game.Name), game.Tuning, game.Tuning.Unkept, from)),
+                from => IdeErrors.Observe(KeepAsync(GodotWording.KeepAllOf(game.Name), game, game.Tuning.Unkept, from)),
                 () => game.Tuning.Discard());
             view?.ShowAside(unkept);
         }
@@ -137,7 +139,7 @@ public sealed partial class LiveTreeController : IGodotTuner
 
     private void OnUnkeptChanged(object? sender, EventArgs e)
     {
-        foreach (GodotGame done in unkeptOf.Where(g => g.Tuning.Unkept.Count == 0).ToList())
+        foreach (ITunedGame done in unkeptOf.Where(g => g.Tuning.Unkept.Count == 0).ToList())
         {
             done.Tuning.Changed -= OnUnkeptChanged;
             unkeptOf.Remove(done);
@@ -148,9 +150,15 @@ public sealed partial class LiveTreeController : IGodotTuner
     /// <summary>Values kept where each comes from, planned together (<see cref="GodotKeeping"/>): what each write will be is
     /// shown first, beside what asked, with why any cannot be kept; Keep writes them as one command of Undo, and once written
     /// each is the value its changes are marked against. The status bar says what came of it.</summary>
-    private async Task KeepAsync(Words title, GodotTuning tuning, IReadOnlyList<GodotTuned> values, Control from)
+    private async Task KeepAsync(Words title, ITunedGame game, IReadOnlyList<GodotTuned> values, Control from)
     {
         UiThread.Check();
+        if (game is Unity.UnityPlayMode play)
+        {
+            await KeepInUnityAsync(title, play, values, from);
+            return;
+        }
+        GodotTuning tuning = game.Tuning;
         GodotKeeping keeping = new(res => Read(tuning, res));
         List<(GodotTuned Tuned, GodotKept Kept)> made = [];
         List<Words> refused = [];
@@ -165,7 +173,7 @@ public sealed partial class LiveTreeController : IGodotTuner
             }
             else
             {
-                refused.Add(GodotWording.NotKept($"{tuned.NodeName}.{tuned.Name}", whyNot ?? Words.Verbatim(string.Empty)));
+                refused.Add(GodotWording.NotKept($"{tuned.NodeName}.{tuned.Label}", whyNot ?? Words.Verbatim(string.Empty)));
             }
         }
         if (made.Count == 0 && refused.Count == 1)
@@ -173,25 +181,7 @@ public sealed partial class LiveTreeController : IGodotTuner
             parts.Refuse(refused[0]);
             return;
         }
-        GodotKeepPreview preview = new(title, keeping.Planned, refused);
-        TaskCompletionSource<bool> answered = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        preview.Done += (_, keep) =>
-        {
-            parts.ClosePopup();
-            answered.TrySetResult(keep);
-        };
-        ShowPopup(preview, from);
-        Previewing = preview;
-        bool chosen;
-        try
-        {
-            chosen = await answered.Task;
-        }
-        finally
-        {
-            Previewing = null;
-        }
-        if (!chosen)
+        if (!await PreviewAsync(new GodotKeepPreview(title, keeping.Planned, refused), from))
         {
             return;
         }
@@ -208,6 +198,83 @@ public sealed partial class LiveTreeController : IGodotTuner
         parts.Say(made.Count == 1
             ? GodotWording.KeptOne(made[0].Tuned.Name, string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileName(made[0].Kept.File)}:{made[0].Kept.Line + 1}"))
             : GodotWording.KeptMany(made.Count, Plural.Listed(Words.Names(made.Select(m => Path.GetFileName(m.Kept.File)).Distinct()))));
+    }
+
+    /// <summary>What Keep will write shown beside what asked: whether Keep (rather than Cancel) was pressed.</summary>
+    private async Task<bool> PreviewAsync(GodotKeepPreview preview, Control from)
+    {
+        TaskCompletionSource<bool> answered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        preview.Done += (_, keep) =>
+        {
+            parts.ClosePopup();
+            answered.TrySetResult(keep);
+        };
+        ShowPopup(preview, from);
+        Previewing = preview;
+        try
+        {
+            return await answered.Task;
+        }
+        finally
+        {
+            Previewing = null;
+        }
+    }
+
+    /// <summary>A Unity Editor's Play mode's values kept in their scenes: each value's scene, GameObject and property as it was
+    /// and is shown first, with why any cannot be kept (its GameObject made as the game ran); Keep has the editor write them
+    /// as one step of its Undo, once Play mode stops where it plays. The status bar says what came of it, or that it waits.</summary>
+    private async Task KeepInUnityAsync(Words title, Unity.UnityPlayMode play, IReadOnlyList<GodotTuned> values, Control from)
+    {
+        List<GodotTuned> kept = [];
+        List<Words> refused = [];
+        foreach (GodotTuned tuned in values)
+        {
+            if (play.WhyNotKept(tuned) is { } why)
+            {
+                refused.Add(GodotWording.NotKept(Unity.UnityPlayMode.NameOf(tuned), why));
+            }
+            else
+            {
+                kept.Add(tuned);
+            }
+        }
+        if (kept.Count == 0 && refused.Count == 1)
+        {
+            parts.Refuse(refused[0]);
+            return;
+        }
+        bool playing = play.State == LiveAppState.Connected;
+        GodotKeepPreview preview = new(title, [.. kept.Select(t => (Words.Verbatim($"{Path.GetFileName(play.KeptAs(t)?.Scene)} · {t.NodeName}"),
+            (string?)$"{t.Label}: {GodotValueCell.Written(t.Original)}", $"{t.Label}: {GodotValueCell.Written(t.Value)}"))], refused, Unity.UnityWording.KeepThroughUnity(playing ? "true" : "false"));
+        if (!await PreviewAsync(preview, from))
+        {
+            return;
+        }
+        Unity.UnityKeeping done;
+        try
+        {
+            done = await play.KeepAsync(Unity.UnityPlayMode.StepOf(kept), kept);
+        }
+        catch (LiveAppException failed)
+        {
+            parts.Refuse(LiveTreeWords.Titled(title, failed.Why));
+            return;
+        }
+        if (done.Waiting)
+        {
+            parts.Say(Unity.UnityWording.KeepsAsPlayStops(kept.Count, Plural.Listed(Words.Names(kept.Select(t => Path.GetFileName(play.KeptAs(t)?.Scene ?? string.Empty)).Distinct(StringComparer.Ordinal)))));
+            return;
+        }
+        (Words? said, IReadOnlyList<Words> refusals) = done.Said();
+        if (said is not null)
+        {
+            parts.Say(said);
+        }
+        foreach (Words why in refusals)
+        {
+            parts.Refuse(why);
+        }
     }
 
     /// <summary>What Keep is showing before it writes, while it is.</summary>

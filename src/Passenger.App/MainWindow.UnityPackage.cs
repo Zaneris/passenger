@@ -15,7 +15,8 @@ namespace Passenger.App;
 /// an earlier Passenger's copy updated where it is and a newer one left as it is. A person's
 /// window on a Unity project listens for it (<see cref="UnityEditorLink"/>); an editor running it links here, opens its
 /// scripts here at their line, takes Play, Pause, Stop and Refresh from here, once played from here shows its console
-/// in the Run window, and shows its Play mode in the Live Visual Tree (<see cref="UnityPlayMode"/>).</summary>
+/// in the Run window, shows its Play mode in the Live Visual Tree (<see cref="UnityPlayMode"/>), and says what a keep asked
+/// as it played came to once it stopped.</summary>
 public partial class MainWindow
 {
     private void AddUnityPackage()
@@ -128,6 +129,22 @@ public partial class MainWindow
             }
         });
         link.Hear("compiled", (peer, told) => peer.Compiled(told));
+        // A keep asked as the editor played, done once it stopped.
+        link.Hear("kept", (peer, told) =>
+        {
+            if (session == next)
+            {
+                (Words? done, IReadOnlyList<Words> refusals) = UnityKeeping.Read(told).Said();
+                if (done is not null)
+                {
+                    Say(done);
+                }
+                foreach (Words why in refusals)
+                {
+                    Refuse(why);
+                }
+            }
+        });
         link.Hear("hierarchy", (peer, _) =>
         {
             if (session == next && next.UnityPlay is { State: LiveAppState.Connected } play && play.Editor == peer)
@@ -162,7 +179,8 @@ public partial class MainWindow
         }
         else if (playing is not null)
         {
-            next.TakeUnityPlay(new UnityPlayMode(UnityConsole(playing.Project), playing));
+            string project = playing.Project;
+            next.TakeUnityPlay(new UnityPlayMode(UnityConsole(project), playing, () => next.UnityEditors.Editors.FirstOrDefault(e => PathNames.Same(e.Project, project))));
         }
     }
 }

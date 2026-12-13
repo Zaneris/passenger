@@ -588,9 +588,12 @@ public sealed partial class LiveTreeController
             looped.LoopChanged -= OnLoopChanged;
             looped.ElementPicked -= OnGamePicked;
         }
-        if (app is Godot.GodotGame was)
+        if (app is Godot.GodotGame monitored)
         {
-            was.MonitorsChanged -= OnMonitors;
+            monitored.MonitorsChanged -= OnMonitors;
+        }
+        if (app is Godot.ITunedGame was)
+        {
             was.Tuning.Changed -= OnTuning;
             OfferUnkept(was);
             WatchLeft(was);
@@ -635,7 +638,10 @@ public sealed partial class LiveTreeController
         if (next is Godot.GodotGame game)
         {
             game.MonitorsChanged += OnMonitors;
-            game.Tuning.Changed += OnTuning;
+        }
+        if (next is Godot.ITunedGame keeping)
+        {
+            keeping.Tuning.Changed += OnTuning;
         }
         ShowState();
         if (next is { State: LiveAppState.Connected })
@@ -943,7 +949,7 @@ public sealed partial class LiveTreeController
             return;
         }
         ShowState();
-        if (app is Godot.GodotGame { State: LiveAppState.Ended } ended)
+        if (app is Godot.ITunedGame { State: LiveAppState.Ended } ended)
         {
             OfferUnkept(ended);
         }

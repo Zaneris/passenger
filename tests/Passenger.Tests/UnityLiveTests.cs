@@ -19,11 +19,11 @@ namespace Passenger.Tests;
 /// Live Visual Tree showing the scene it plays with a GameObject's properties set there, its loop paused, stepped and muted
 /// from here, an agent's key and click reaching the game, a GameObject picked there selected in the editor's Hierarchy too,
 /// and Apply Hot Reload Changes taking a line added as it plays, Unity's MSBuild compilation off; with it on, its tests run
-/// from here and a breakpoint hit; and a project New Solution has it make, its new scripts compiled and played. Skips where
-/// no Unity 7 is installed. Unity imports the project first, a minute or more, reading its licence as the person's editor
-/// does. Its preferences, caches and application support go to a home of the test's (<see cref="FixedHome"/>); its
-/// preferences domains can't (macOS keeps them by the user whatever the home), so the project names a company and product
-/// of its own, one domain every run reuses.</summary>
+/// from here and a breakpoint hit; a project New Solution has it make, its new scripts compiled and played; and values set
+/// as it plays with typed editors kept in the saved scene, its counters charted. Skips where no Unity 7 is installed. Unity
+/// imports the project first, a minute or more, reading its licence as the person's editor does. Its preferences, caches and
+/// application support go to a home of the test's (<see cref="FixedHome"/>); its preferences domains can't (macOS keeps
+/// them by the user whatever the home), so the project names a company and product of its own, one domain every run reuses.</summary>
 [Collection(Alone.Name)]
 public sealed class UnityLiveTests
 {
@@ -386,6 +386,198 @@ public sealed class UnityLiveTests
         Assert.True(File.ReadAllText(Path.Combine(project, "ProjectSettings", "ProjectSettings.asset")).Contains("productName: UnityLiveTests", StringComparison.Ordinal),
             "Unity took the project's settings for a product of its own, so its preferences domain is named for the folder, one more each run");
         PackageSaidNothing(project);
+    }
+
+    /// <summary>A Spinner of two values, which a Spawner adds to a GameObject it makes as the game starts.</summary>
+    private const string Spinner = """
+        using UnityEngine;
+
+        public class Spinner : MonoBehaviour
+        {
+            public float Speed = 1;
+            public int Count = 2;
+        }
+        """;
+
+    private const string Spawner = """
+        using UnityEngine;
+
+        public class Spawner : MonoBehaviour
+        {
+            private void Start() => new GameObject("Spawned").AddComponent<Spinner>();
+        }
+        """;
+
+    /// <summary>Opens a scene of a Wheel and a Gear, each with a Spinner, and the Spawner.</summary>
+    private const string SpinnerScene = """
+        using System.IO;
+        using UnityEditor.SceneManagement;
+        using UnityEngine;
+
+        public static partial class LiveKeep
+        {
+            public static void Open()
+            {
+                const string path = "Assets/Scenes/Main.unity";
+                if (File.Exists(path))
+                {
+                    EditorSceneManager.OpenScene(path);
+                    return;
+                }
+                Directory.CreateDirectory("Assets/Scenes");
+                var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+                new GameObject("Wheel").AddComponent<Spinner>();
+                new GameObject("Gear").AddComponent<Spinner>();
+                new GameObject("Spawner").AddComponent<Spawner>();
+                EditorSceneManager.SaveScene(scene, path);
+            }
+        }
+        """;
+
+    /// <summary>Takes one step of Unity's Undo each time the undo file comes beside the stop file, writing the name of each
+    /// step undone to the undone file.</summary>
+    private const string Undoes = """
+        using System;
+        using System.IO;
+        using Unity.Scripting.LifecycleManagement;
+        using UnityEditor;
+
+        public static partial class LiveUndo
+        {
+            [OnCodeInitializing]
+            private static void Follow()
+            {
+                string stop = Environment.GetEnvironmentVariable("LIVE_KEEP_STOP") ?? "";
+                if (stop.Length == 0)
+                {
+                    return;
+                }
+                string folder = Path.GetDirectoryName(stop);
+                Undo.undoRedoEvent += (in UndoRedoInfo undone) => File.AppendAllText(Path.Combine(folder, "undone"), undone.undoName + "\n");
+                EditorApplication.update += () =>
+                {
+                    string undo = Path.Combine(folder, "undo");
+                    if (File.Exists(undo))
+                    {
+                        File.Delete(undo);
+                        Undo.PerformUndo();
+                    }
+                };
+            }
+        }
+        """;
+
+    /// <summary>Values set from the Live Visual Tree in Play mode kept in the scene: Keep on the Wheel's Speed as it plays
+    /// shows the value as it was and is and has the editor write it as Play mode stops, a value of a GameObject the game made
+    /// as it ran refused saying why; the Gear's two values, left unkept, are listed as Play stops, and Keep All there writes
+    /// both at once, the made one refused again. The saved scene holds all three, and Unity's Undo takes back each keep as
+    /// one named step.</summary>
+    [AvaloniaFact]
+    public void Play_modes_values_are_kept_in_the_saved_scene_each_keep_one_step_of_Unitys_Undo()
+    {
+        UnityEditor unity = Installed();
+        string project = Made(unity, """{ "dependencies": { "com.unity.ide.visualstudio": "2.0.30" } }""");
+        TestFolders.Write(project, "ProjectSettings/EditorSettings.asset", OwnCompilation + "\n");
+        TestFolders.Write(project, "Assets/Scripts/Spinner.cs", Spinner + "\n");
+        TestFolders.Write(project, "Assets/Scripts/Spawner.cs", Spawner + "\n");
+        TestFolders.Write(project, "Assets/Editor/LiveScene.cs", SpinnerScene + "\n");
+        TestFolders.Write(project, "Assets/Editor/LiveUndo.cs", Undoes + "\n");
+        string scene = Path.Combine(project, "Assets", "Scenes", "Main.unity");
+        (MainWindow window, Process started, string stop) = Linked(unity, project);
+        using Process editor = started;
+        try
+        {
+            Assert.Null(window.Actions.Run(App.AppActions.UnityPlay)?.Shown);
+            Ui.WaitFor(() => window.LiveTree.Rows.Any(r => r.Element.Name == "Spawned"),
+                () => $"the Live Visual Tree to show the scene the editor plays: {string.Join(", ", window.LiveTree.Rows.Select(r => r.Element.Name))}; {window.LiveTree.StatusLine}", TimeSpan.FromMinutes(2));
+
+            // Keep as it plays: the preview, then waiting for Play mode's end.
+            Typed(window, "Wheel", "Speed", "5");
+            Kept(window, "Speed", "− Spinner.Speed: 1", "+ Spinner.Speed: 5");
+            string waits = App.Unity.UnityWording.KeepsAsPlayStops(1, Plural.Listed(Words.Names(["Main.unity"]))).Shown;
+            Ui.WaitFor(() => Ui.Said(window) == waits, () => $"Keep to wait for Play mode's end, saying '{waits}': {Ui.Said(window)}", TimeSpan.FromMinutes(1));
+
+            // A GameObject the game made: Keep refused, saying why.
+            Typed(window, "Spawned", "Speed", "9");
+            Ui.Click(KeepLink(window, "Speed")!);
+            string made = App.Godot.GodotWording.NotKept("Spawned.Spinner.Speed", App.Unity.UnityWording.MadeAtRunTime).Shown;
+            Ui.WaitFor(() => Ui.Said(window) == made, () => $"Keep of a value of the GameObject made as the game ran to be refused, saying '{made}': {Ui.Said(window)}", TimeSpan.FromMinutes(1));
+            Assert.Null(window.KeepPreview);
+
+            Typed(window, "Gear", "Speed", "7");
+            Typed(window, "Gear", "Count", "3");
+            Assert.Equal("Keep All (2)…", window.LiveDetails.HeadingLink?.Content as string);
+
+            // Play mode stops: the Wheel's Speed written and saved, the Gear's values and the made one's listed.
+            Assert.Null(window.Actions.Run(App.AppActions.UnityStop)?.Shown);
+            Ui.WaitFor(() => File.ReadAllText(scene).Contains("Speed: 5", StringComparison.Ordinal),
+                () => $"the Wheel's Speed to be kept in the saved scene as Play mode stopped ({Ui.Said(window)}):\n{File.ReadAllText(scene)}", TimeSpan.FromMinutes(2));
+            Ui.WaitFor(() => window.Unkept is { Values.Count: 3 }, () => $"the values left unkept to be listed as Play mode stopped: {window.Unkept?.Values.Count} ({Ui.Said(window)})", TimeSpan.FromMinutes(1));
+            Ui.Click(window.Unkept!.KeepAllButton);
+            Ui.WaitFor(() => window.KeepPreview is not null, "Keep All to show what it writes");
+            Assert.Contains("+ Spinner.Count: 3", window.KeepPreview!.Lines);
+            Assert.Contains("+ Spinner.Speed: 7", window.KeepPreview.Lines);
+            Ui.Click(window.KeepPreview.KeepButton);
+            string kept = App.Godot.GodotWording.KeptMany(2, Plural.Listed(Words.Names(["Main.unity"]))).Shown;
+            Ui.WaitFor(() => File.ReadAllText(scene) is { } saved && saved.Contains("Speed: 7", StringComparison.Ordinal) && saved.Contains("Count: 3", StringComparison.Ordinal),
+                () => $"Keep All to keep the Gear's two values in the saved scene ({Ui.Said(window)}):\n{File.ReadAllText(scene)}", TimeSpan.FromMinutes(1));
+            Ui.WaitFor(() => Ui.Said(window) == kept && window.Unkept is { Values.Count: 1 }, () => $"Keep All to say '{kept}', the made one's value left listed: {Ui.Said(window)}", TimeSpan.FromMinutes(1));
+            Ui.Click(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(window.Unkept!).OfType<Avalonia.Controls.Button>().First(b => Equals(b.Content, App.Godot.GodotWording.Discard.Shown)));
+            Ui.WaitFor(() => window.Unkept is null, "Discard to let go of the value left");
+            Assert.False(File.ReadAllText(scene).Contains("Speed: 9", StringComparison.Ordinal), "A value of the GameObject made as the game ran reached the scene");
+
+            // Each keep one named step of Unity's Undo, the last first.
+            string undone = Path.Combine(Path.GetDirectoryName(stop)!, "undone");
+            foreach (string step in (string[])["Passenger: keep 2 values of Gear", "Passenger: keep Spinner.Speed of Wheel"])
+            {
+                File.WriteAllText(Path.Combine(Path.GetDirectoryName(stop)!, "undo"), "undo\n");
+                Ui.WaitFor(() => File.Exists(undone) && File.ReadAllLines(undone).Contains(step),
+                    () => $"Unity's Undo to take back '{step}' as one step: it undid '{(File.Exists(undone) ? File.ReadAllText(undone) : string.Empty)}'", TimeSpan.FromMinutes(1));
+            }
+        }
+        finally
+        {
+            Quit(window, editor, stop);
+        }
+        PackageSaidNothing(project);
+    }
+
+    /// <summary>A GameObject chosen in the Live Visual Tree, a number typed in its property's field, which the playing editor
+    /// takes, its row then noting what it was.</summary>
+    private static void Typed(MainWindow window, string gameObject, string property, string value)
+    {
+        if (window.LiveDetails.Details?.Name != gameObject)
+        {
+            window.LiveTree.Tree.SelectedItem = window.LiveTree.Rows.First(r => r.Element.Name == gameObject);
+        }
+        window.LiveDetails.PropertyFilter.Text = property;
+        Ui.WaitFor(() => window.LiveDetails.Details?.Name == gameObject && RowEditor<App.LiveTree.ScrubField>(window, property) is not null,
+            () => $"{gameObject}'s {property} to show a number's field: {string.Join(" ", RowEditors(window, property))}", TimeSpan.FromMinutes(1));
+        Avalonia.Controls.TextBox field = RowEditor<App.LiveTree.ScrubField>(window, property)!.Box;
+        field.Focus();
+        field.SelectAll();
+        window.KeyTextInput(value);
+        Ui.Press(window, "ENTER");
+        Ui.WaitFor(() => window.LiveDetails.PropertyRows.Any(p => p.Name == property && p.Value == value) && KeepLink(window, property) is not null,
+            () => $"the editor to take {gameObject}'s {property} as typed, its row noting the change: {string.Join(", ", window.LiveDetails.PropertyRows.Select(p => $"{p.Name}={p.Value}"))}; {Ui.Said(window)}", TimeSpan.FromMinutes(1));
+    }
+
+    /// <summary>The Keep link under a property's row, while its value is changed and not kept.</summary>
+    private static Avalonia.Controls.Button? KeepLink(MainWindow window, string property) =>
+        (window.LiveDetails.PropertyRowOf(property) is { } row ? Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(row) : []).OfType<Avalonia.Controls.Button>()
+            .FirstOrDefault(b => b.IsEffectivelyVisible && Equals(b.Content, App.Godot.GodotWording.Keep.Shown));
+
+    /// <summary>Keep on a property's row, its preview showing the lines given, and Keep there.</summary>
+    private static void Kept(MainWindow window, string property, params string[] lines)
+    {
+        Ui.Click(KeepLink(window, property)!);
+        Ui.WaitFor(() => window.KeepPreview is not null, () => $"Keep to show what it keeps of {property} ({Ui.Said(window)})");
+        foreach (string line in lines)
+        {
+            Assert.Contains(line, window.KeepPreview!.Lines);
+        }
+        Ui.Click(window.KeepPreview!.KeepButton);
+        Ui.WaitFor(() => window.KeepPreview is null && KeepLink(window, property) is null, () => $"Keep of {property} to be taken, its note gone ({Ui.Said(window)})");
     }
 
     /// <summary>The editor in Unity's MSBuild compilation (its default, -enable-msbuild where it is not), its projects written

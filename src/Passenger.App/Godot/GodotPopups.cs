@@ -143,31 +143,41 @@ public sealed class GodotResourcePicker : Border
 }
 
 /// <summary>What Keep will write, shown before it writes: each value's file and line, the line as it reads now struck
-/// through (none for a line added) and as it will read. Keep (or Enter) writes them, Cancel or Escape leaves them.</summary>
+/// through (none for a line added) and as it will read; or, where an engine's editor writes it, its place and the value as
+/// it was and will be, with how the editor writes them. Keep (or Enter) writes them, Cancel or Escape leaves them.</summary>
 public sealed class GodotKeepPreview : Border
 {
     public GodotKeepPreview(Words title, IReadOnlyList<GodotKept> kept, IReadOnlyList<Words> refused)
+        : this(title, [.. kept.Select(one => (Written(one), one.Before, one.After))], refused, null)
+    {
+    }
+
+    /// <summary>Values each at a place (<paramref name="kept"/>), as they were and will be, <paramref name="how"/> under them.</summary>
+    public GodotKeepPreview(Words title, IReadOnlyList<(Words At, string? Before, string After)> kept, IReadOnlyList<Words> refused, Words? how)
     {
         Classes.Add(StyleClasses.Popup);
         Width = PopupFrame.Medium;
         Padding = PopupFrame.Inset;
         StackPanel page = new() { Spacing = Gaps.Normal };
         page.Children.Add(new TextBlock { Classes = { StyleClasses.PaneTitle }, [ShownWords.TextProperty] = title });
-        foreach (GodotKept one in kept)
+        foreach ((Words at, string? before, string after) in kept)
         {
             StackPanel block = new() { Spacing = Gaps.Hair };
-            string at = string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileName(one.File)}:{one.Line + 1}");
-            block.Children.Add(new TextBlock { Classes = { StyleClasses.Muted, StyleClasses.Caption }, [ShownWords.TextProperty] = one.Before is null ? GodotWording.LineAdded(at) : Words.Verbatim(at) });
-            if (one.Before is { } before)
+            block.Children.Add(new TextBlock { Classes = { StyleClasses.Muted, StyleClasses.Caption }, [ShownWords.TextProperty] = at });
+            if (before is not null)
             {
                 block.Children.Add(Line("− ", before, struck: true));
             }
-            block.Children.Add(Line("+ ", one.After, struck: false));
+            block.Children.Add(Line("+ ", after, struck: false));
             page.Children.Add(block);
         }
         foreach (Words why in refused)
         {
             page.Children.Add(new WrappingWords { Classes = { StyleClasses.Muted, StyleClasses.Caption }, [ShownWords.TextProperty] = why });
+        }
+        if (how is not null && kept.Count > 0)
+        {
+            page.Children.Add(new WrappingWords { Classes = { StyleClasses.Muted, StyleClasses.Caption }, [ShownWords.TextProperty] = how });
         }
         KeepButton = new Button { [ShownWords.ContentProperty] = GodotWording.Keep, Classes = { StyleClasses.Primary }, IsEnabled = kept.Count > 0 };
         KeepButton.Click += (_, _) => Done?.Invoke(this, true);
@@ -189,6 +199,13 @@ public sealed class GodotKeepPreview : Border
             }
         }, RoutingStrategies.Tunnel);
         Dispatcher.UIThread.Post(() => KeepButton.Focus(), DispatcherPriority.Loaded);
+    }
+
+    /// <summary>A text value's file and line, as its heading says it, a line added said so.</summary>
+    private static Words Written(GodotKept one)
+    {
+        string at = string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileName(one.File)}:{one.Line + 1}");
+        return one.Before is null ? GodotWording.LineAdded(at) : Words.Verbatim(at);
     }
 
     /// <summary>Keep (true) or Cancel (false) pressed.</summary>
@@ -278,7 +295,7 @@ public sealed class GodotUnkeptPanel : DockPanel
         };
         return line.Showing<GodotTuned>(tuned =>
         {
-            name.Text = $"{tuned.NodeName}.{tuned.Name}";
+            name.Text = $"{tuned.NodeName}.{tuned.Label}";
             values.Text = $"{GodotValueCell.Written(tuned.Original)} → {GodotValueCell.Written(tuned.Value)}";
             ShownWords.Set(name, ToolTip.TipProperty, Words.Verbatim(tuned.Place.Path));
         });
