@@ -117,24 +117,11 @@ public static class DatabaseSsl
                 return pg.ConnectionString;
             case DatabaseKind.MySql:
                 MySqlConnectionStringBuilder my = new(connection);
-                my.Remove("SslMode");
-                my.Remove("SslCa");
                 my.Remove("SslCert");
                 my.Remove("SslKey");
-                if (ssl.Choice != SslChoice.Driver)
-                {
-                    my.SslMode = ssl.Choice switch
-                    {
-                        SslChoice.Off => MySqlSslMode.None,
-                        SslChoice.Required => MySqlSslMode.Required,
-                        SslChoice.VerifyAuthority => MySqlSslMode.VerifyCA,
-                        _ => MySqlSslMode.VerifyFull,
-                    };
-                    if (authority is not null)
-                    {
-                        my.SslCa = authority;
-                    }
-                }
+                Mode(my, "SslCa", ssl.Choice, authority, MySqlSslMode.None, MySqlSslMode.Required, MySqlSslMode.VerifyCA, MySqlSslMode.VerifyFull,
+                    static (MySqlConnectionStringBuilder builder, MySqlSslMode mode) => builder.SslMode = mode,
+                    static (MySqlConnectionStringBuilder builder, string file) => builder.SslCa = file);
                 if (certificate is not null)
                 {
                     my.SslCert = certificate;
@@ -151,22 +138,9 @@ public static class DatabaseSsl
                 return my.ConnectionString;
             case DatabaseKind.Netezza:
                 JustyBase.NetezzaDriver.NzConnectionStringBuilder nz = new(connection);
-                nz.Remove("SslMode");
-                nz.Remove("SslCertFilePath");
-                if (ssl.Choice != SslChoice.Driver)
-                {
-                    nz.SslMode = ssl.Choice switch
-                    {
-                        SslChoice.Off => NzSslMode.Disable,
-                        SslChoice.Required => NzSslMode.Require,
-                        SslChoice.VerifyAuthority => NzSslMode.VerifyCA,
-                        _ => NzSslMode.VerifyFull,
-                    };
-                    if (authority is not null)
-                    {
-                        nz.SslCertFilePath = authority;
-                    }
-                }
+                Mode(nz, "SslCertFilePath", ssl.Choice, authority, NzSslMode.Disable, NzSslMode.Require, NzSslMode.VerifyCA, NzSslMode.VerifyFull,
+                    static (JustyBase.NetezzaDriver.NzConnectionStringBuilder builder, NzSslMode mode) => builder.SslMode = mode,
+                    static (JustyBase.NetezzaDriver.NzConnectionStringBuilder builder, string file) => builder.SslCertFilePath = file);
                 return nz.ConnectionString;
             case DatabaseKind.SqlServer:
                 SqlConnectionStringBuilder sql = new(connection);
@@ -190,6 +164,33 @@ public static class DatabaseSsl
                 return sql.ConnectionString;
             default:
                 return connection;
+        }
+    }
+
+    /// <summary>A driver's SSL mode and authority file from <paramref name="choice"/>, its mode and authority keys out first;
+    /// the driver's own choice leaves both out. MySQL's and Netezza's builders take the same choice the same way, each in
+    /// its own mode's values and authority key.</summary>
+    private static void Mode<TBuilder, TMode>(TBuilder builder, string authorityKey, SslChoice choice, string? authority,
+        TMode off, TMode required, TMode verifyAuthority, TMode verifyFull,
+        Action<TBuilder, TMode> setMode, Action<TBuilder, string> setAuthority)
+        where TBuilder : System.Data.Common.DbConnectionStringBuilder where TMode : struct, Enum
+    {
+        builder.Remove("SslMode");
+        builder.Remove(authorityKey);
+        if (choice == SslChoice.Driver)
+        {
+            return;
+        }
+        setMode(builder, choice switch
+        {
+            SslChoice.Off => off,
+            SslChoice.Required => required,
+            SslChoice.VerifyAuthority => verifyAuthority,
+            _ => verifyFull,
+        });
+        if (authority is not null)
+        {
+            setAuthority(builder, authority);
         }
     }
 
