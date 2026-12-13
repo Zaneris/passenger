@@ -194,9 +194,10 @@ public sealed class CommandLineTests : IDisposable
         Assert.True(code == 0 && File.Exists(Path.Combine(folder, "settings.png")),
             $"--click-name {AppActions.ShowSettings} was to run Show Settings, whose search for IntelliJ shows its Keymap choice to click; it exited {code} and wrote:\n{error}");
 
-        (code, error) = await Run($". --click-name {AppActions.SelectOpenedFile} --screenshot located.png");
-        Assert.True(code == 2 && error.Contains($"screenshot: --click-name {AppActions.SelectOpenedFile}: ", StringComparison.Ordinal) && !File.Exists(Path.Combine(folder, "located.png")),
-            $"Locate in Explorer, which can't run with no file open, was to end the screenshot with exit code 2 saying why; it exited {code} and wrote:\n{error}");
+        // Context Help has no button of its own, so only the action runs, refused with no file open.
+        (code, error) = await Run($". --click-name {AppActions.ContextHelp} --screenshot helped.png");
+        Assert.True(code == 2 && error.Contains($"screenshot: --click-name {AppActions.ContextHelp}: ", StringComparison.Ordinal) && !File.Exists(Path.Combine(folder, "helped.png")),
+            $"Context Help, which can't run with no file open, was to end the screenshot with exit code 2 saying why; it exited {code} and wrote:\n{error}");
 
         (code, error) = await Run(". --click-name Nothing --screenshot nothing.png");
         Assert.True(code == 2 && error.Contains("screenshot: --click-name Nothing: no control named Nothing is shown in the window, nor is it an action's id", StringComparison.Ordinal)
