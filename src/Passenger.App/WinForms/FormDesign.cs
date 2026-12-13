@@ -146,6 +146,9 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     /// <summary>The Toolbox's items changed; raised on the UI thread.</summary>
     public event EventHandler? ToolboxChanged;
 
+    /// <summary>Whether the last edit was made by the design's model (<see cref="FormEdits"/>), rather than the drawing's designer.</summary>
+    public bool LastEditModelled { get; private set; }
+
     /// <summary>Whether an edit is being made, which the next waits for.</summary>
     public bool Editing => editing is not null;
 
@@ -331,11 +334,19 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         // Held from before the request is read, so no redraw or other edit is sent meanwhile.
         TaskCompletionSource<FormDesignReply?> answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
         editing = (int.MaxValue, answer);
+        LastEditModelled = false;
         if (await ModelEditAsync(edit, name, write) is { } modelled)
         {
+            LastEditModelled = modelled.Refused is null;
             editing = null;
             IdeErrors.Observe(UpdateAsync());
             return modelled;
+        }
+        // A paste is the model's alone: the drawing's designer pastes nothing.
+        if (edit.Kind == DesignEditKinds.Paste)
+        {
+            editing = null;
+            return new DesignEdited(edit.Text is { } copied && DesignerCode.Designed(copied).Contains(FormEdits.Copies) ? Refusals.NotCopiedOrPasted : Refusals.NothingCopied, null);
         }
         if (await RequestAsync(edit) is not { } request || host is null || answer.Task.IsCompleted)
         {
@@ -349,6 +360,21 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         DesignEdited made = await WrittenAsync(request, reply, name, write);
         IdeErrors.Observe(UpdateAsync());
         return made;
+    }
+
+    /// <summary>A control and what it holds as their designer code (<see cref="FormEdits.Copied"/>), read off the window's
+    /// thread from the designer code as it stands; null where the model copies none of it.</summary>
+    public async Task<string?> CopiedAsync(string component)
+    {
+        UiThread.Check();
+        if (texts(Files.Designer)?.ToString() is not { } designer)
+        {
+            return null;
+        }
+        string cls = Files.Class;
+        return await BackgroundWork.Run(() => DesignerCode.Read(designer, cls) is { } source
+            ? FormEdits.Copied(new FormModel(source.Statements, source.Fields, source.Layout.Qualified), component)
+            : null);
     }
 
     /// <summary>An edit the design's model makes as the classic designer would (<see cref="FormEdits"/>), read and made off the
@@ -365,7 +391,8 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         Inspection? listed = inspected is { } field ? new Inspection(field, Properties, Events) : null;
         string was = designer.ToString();
         string? code = PathNames.Same(files.Code, files.Designer) ? null : texts(files.Code)?.ToString();
-        if (await BackgroundWork.Run(() => Modelled(was, files.Class, edit, drawn, listed, CultureInfo.CurrentCulture)) is not { } made)
+        FormProject now = project();
+        if (await BackgroundWork.Run(() => Modelled(was, files.Class, edit, drawn, listed, CultureInfo.CurrentCulture, UsingsOf(now, files, was, code))) is not { } made)
         {
             return null;
         }
@@ -393,13 +420,28 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     /// or an event's edit reads them as listed for the component inspected (<paramref name="listed"/>), a value typed in the
     /// person's culture.</summary>
     internal static (DesignerSource Source, IReadOnlyList<DesignerChange> Changes, string? Chosen, (string Method, string Declaration)? Handler)? Modelled(string text,
-        string cls, DesignEdit edit, IReadOnlyList<DesignedBox> drawn, Inspection? listed, CultureInfo culture)
+        string cls, DesignEdit edit, IReadOnlyList<DesignedBox> drawn, Inspection? listed, CultureInfo culture, IReadOnlyCollection<string> usings)
     {
         if (DesignerCode.Read(text, cls) is not { } source)
         {
             return null;
         }
         FormModel model = new(source.Statements, source.Fields, source.Layout.Qualified);
+        if (edit.Kind == DesignEditKinds.Paste)
+        {
+            string holder = edit.Parent ?? string.Empty;
+            return edit.Text is { } copied && DesignerCode.Read(copied, FormEdits.Copies) is { } copy && drawn.FirstOrDefault(b => b.Field == holder) is { ClientWidth: { } width, ClientHeight: { } height }
+                && FormEdits.Pasted(model, new FormModel(copy.Statements, copy.Fields, copy.Layout.Qualified), holder, ((int)width, (int)height)) is { } pasted
+                ? (source, pasted.Changes, pasted.Name, null)
+                : null;
+        }
+        if (edit.Kind == DesignEditKinds.Add)
+        {
+            return edit.Type?.Split(',')[0].Trim() is { } type && FormKinds.All.TryGetValue(type, out FormKind? kind) && PlaceOf(edit, drawn) is { } place
+                && FormEdits.Add(model, kind, place.Holder, place.X, place.Y, FormKinds.Spelling(source.Layout.Qualified, usings)) is { } added
+                ? (source, added.Changes, added.Name, null)
+                : null;
+        }
         string? first = edit.Components is [var named, ..] ? named : null;
         (string Method, string Declaration)? handler = null;
         IReadOnlyList<DesignerChange>? changes = (edit.Kind, edit.Components) switch
@@ -420,6 +462,33 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             return null;
         }
         return (source, changes, edit.Kind == DesignEditKinds.Delete ? model.ParentOf(first!) ?? string.Empty : first, handler);
+    }
+
+    /// <summary>Where a Toolbox item goes: the container chosen, at its client area's corner, or the front-most container
+    /// under the point it was dropped at, the point in its client area; null where the drawing gives no client area.</summary>
+    private static (string Holder, int X, int Y)? PlaceOf(DesignEdit edit, IReadOnlyList<DesignedBox> drawn)
+    {
+        if (edit.Parent is { } chosen)
+        {
+            return (chosen, 0, 0);
+        }
+        DesignedBox? holder = drawn.FirstOrDefault(b => b.Field.Length == 0);
+        for (DesignedBox? inside = holder; inside is not null; )
+        {
+            holder = inside;
+            inside = drawn.FirstOrDefault(b => b.Parent == holder.Field && b.Holds && b.Width > 0 && b.X <= edit.X && edit.X < b.X + b.Width && b.Y <= edit.Y && edit.Y < b.Y + b.Height);
+        }
+        return holder is { ClientX: { } x, ClientY: { } y } ? (holder.Field, edit.X - (int)x, edit.Y - (int)y) : null;
+    }
+
+    /// <summary>The namespaces the form's code reads names in: its file's usings, its code file's and the project's global
+    /// ones (the SDK's implicit ones where its build wrote none). Read off the window's thread.</summary>
+    private static IReadOnlyCollection<string> UsingsOf(FormProject project, FormFiles files, string designer, string? code)
+    {
+        IReadOnlyList<string> global = project.Usings(files);
+        IReadOnlyList<string> own = DesignerCode.Read(designer, files.Class)?.Usings ?? [];
+        IReadOnlyList<string> based = (code is null ? null : DesignerCode.BaseOf(code, files.Class))?.Usings ?? [];
+        return new HashSet<string>([.. own, .. based, .. global.Count > 0 ? global : ImplicitUsings], StringComparer.Ordinal);
     }
 
     /// <summary>A property given the value typed, whole or a part of it (a Location's X), as the model writes it.</summary>

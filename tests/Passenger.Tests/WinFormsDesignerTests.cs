@@ -69,6 +69,8 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
             t => t.A_form_made_localizable_keeps_its_values_in_its_resx_and_a_text_given_in_french_goes_to_its_french_resx());
         Flow.StepApart("the code windows forms writes of a form is the code its design model writes", () => new WinFormsDesignerTests(app),
             t => t.The_code_windows_forms_writes_of_a_form_is_the_code_its_design_model_writes());
+        Flow.StepApart("each toolbox kind the design model makes is written as windows forms writes it", () => new WinFormsDesignerTests(app),
+            t => t.Each_toolbox_kind_the_design_model_makes_is_written_as_windows_forms_writes_it());
         Flow.StepApart("a forms design in a folder not trusted runs no designer saying so and draws once the folder is trusted", () => new WinFormsDesignerTests(app),
             t => t.A_forms_design_in_a_folder_not_trusted_runs_no_designer_saying_so_and_draws_once_the_folder_is_trusted());
         Flow.StepApart("a form opened before its folder is drawn once the folder has opened", () => new WinFormsDesignerTests(app),
@@ -291,6 +293,59 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
                     + $"{string.Join("\n", lines)}\n{string.Join("\n", fields)}");
             }
         }
+        window.Close();
+        Assert.True(unlike.Count == 0, string.Join("\n\n", unlike));
+    }
+
+    /// <summary>Each Toolbox kind the design's model makes itself, added to a form holding nothing, then a panel's first control
+    /// into it, the panel copied and pasted and a button cut and pasted back, is made by the model and written as Windows
+    /// Forms' own serializers write the form it makes, line for line, its fields too.</summary>
+    private void Each_toolbox_kind_the_design_model_makes_is_written_as_windows_forms_writes_it()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
+        (string designer, string code) = DesignedForms.Blank("Blank");
+        string file = app.PathOf("Blank.Designer.cs");
+        File.WriteAllText(file, designer);
+        File.WriteAllText(app.PathOf("Blank.cs"), code);
+        MainWindow window = app.Open(app.PathOf("Blank.cs"), languageServer: false);
+        FormDesignPane pane = Drawn(window);
+        List<string> unlike = [];
+        void Made(string what, Action edit)
+        {
+            string before = File.ReadAllText(file);
+            edit();
+            Ui.WaitFor(() => File.ReadAllText(file) != before, () => $"{what} to be written, where the status bar says {window.Status}");
+            if (!pane.Design.LastEditModelled)
+            {
+                unlike.Add($"{what} was made by the drawing's designer, not the design's model");
+                return;
+            }
+            pane.Design.AskWritten();
+            Ui.WaitFor(() => pane.Design.WindowsFormsWrote is not null, () => $"the designer to write the form after {what}, not \"{pane.Design.Status}\"", TimeSpan.FromMinutes(1));
+            (IReadOnlyList<string> lines, IReadOnlyList<string> fields) = pane.Design.WindowsFormsWrote!.Value;
+            DesignerSource source = DesignerCode.Read(File.ReadAllText(file), "FormsTreeApp.Blank") ?? throw new Xunit.Sdk.XunitException($"The form after {what} was not read");
+            IReadOnlyList<string> ours = new FormModel(source.Statements, source.Fields, source.Layout.Qualified).Code.Method(source.Statements) ?? [];
+            if (!ours.SequenceEqual(lines) || !source.Fields.Where(f => f.Name != FormModel.Container).Select(FormCode.Field).SequenceEqual(fields))
+            {
+                unlike.Add($"{what}, first at line {ours.Zip(lines).TakeWhile(p => p.First == p.Second).Count() + 1}; Windows Forms writes:\n{string.Join("\n", lines)}\n{string.Join("\n", fields)}");
+            }
+        }
+        foreach ((string kind, string holder) in FormKinds.All.Keys.Select(k => (k[(k.LastIndexOf('.') + 1)..], string.Empty)).Append(("TextBox", "panel1")))
+        {
+            pane.Choose(holder);
+            Made($"{kind} in '{holder}'", () => AddFromToolbox(window, kind));
+        }
+        void Pressed(string component, string action)
+        {
+            pane.Choose(component);
+            pane.Focus();
+            Ui.Settle();
+            Ui.Press(window, Ui.Shortcut(action));
+        }
+        Pressed("panel1", EditorActions.Copy);
+        Made("panel1 pasted", () => Pressed(string.Empty, EditorActions.Paste));
+        Made("button1 cut", () => Pressed("button1", EditorActions.Cut));
+        Made("button1 pasted back", () => Pressed(string.Empty, EditorActions.Paste));
         window.Close();
         Assert.True(unlike.Count == 0, string.Join("\n\n", unlike));
     }

@@ -202,6 +202,9 @@ public static class DesignEditKinds
 
     /// <summary>A picture's property (an Image, an Icon) given the picture in the file at the edit's text.</summary>
     public const string Picture = "picture";
+
+    /// <summary>Components copied as their designer code (the edit's text) added into the container named.</summary>
+    public const string Paste = "paste";
 }
 
 /// <summary>A property of the component inspected, as Windows Forms' property grid shows it: its name, category and type,
@@ -431,6 +434,11 @@ public sealed record DesignedBox(string Field, string Type, string? Parent, doub
     public double? ClientX { get; init; }
 
     public double? ClientY { get; init; }
+
+    /// <summary>Its client area's size, what it holds is placed within; none where the drawing says none.</summary>
+    public double? ClientWidth { get; init; }
+
+    public double? ClientHeight { get; init; }
 }
 
 /// <summary>A line a control's designer snaps by, as Windows Forms' designers give it: its kind (an edge, Left, Right, Top or

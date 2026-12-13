@@ -142,6 +142,11 @@
         <target state="translated" state-qualifier="leveraged-mt">设计器工作期间窗体的代码已更改：请重新进行更改</target>
         <note>The form's code changed (or the designer started again) while the designer made an edit, which it then wrote nowhere.</note>
       </trans-unit>
+      <trans-unit id="NotCopiedOrPasted">
+        <source>Only a control and what it holds is copied, from a form that is not localizable, and pasted into the form, a panel or a tab page of a form in its default font</source>
+        <target state="translated" state-qualifier="leveraged-mt">只能从不可本地化的窗体复制控件及其包含的内容，并且只能粘贴到使用默认字体的窗体本身、面板或选项卡页中</target>
+        <note>Cut, Copy or Paste in a Windows Forms design of what the design's model does not copy or paste there (a tray component, a localizable form, a container that lays out what it holds).</note>
+      </trans-unit>
       <trans-unit id="DesignChangesNothing">
         <source>That changes nothing the form's code says</source>
         <target state="translated" state-qualifier="leveraged-mt">这不会更改窗体代码中的任何内容</target>

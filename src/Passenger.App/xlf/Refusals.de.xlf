@@ -142,6 +142,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Der Code des Formulars hat sich geändert, während der Designer arbeitete: Führe die Änderung erneut aus</target>
         <note>The form's code changed (or the designer started again) while the designer made an edit, which it then wrote nowhere.</note>
       </trans-unit>
+      <trans-unit id="NotCopiedOrPasted">
+        <source>Only a control and what it holds is copied, from a form that is not localizable, and pasted into the form, a panel or a tab page of a form in its default font</source>
+        <target state="translated" state-qualifier="leveraged-mt">Kopiert wird nur ein Steuerelement mit seinem Inhalt, aus einem nicht lokalisierbaren Formular, und eingefügt nur in das Formular, ein Panel oder eine Registerkarte eines Formulars in seiner Standardschriftart</target>
+        <note>Cut, Copy or Paste in a Windows Forms design of what the design's model does not copy or paste there (a tray component, a localizable form, a container that lays out what it holds).</note>
+      </trans-unit>
       <trans-unit id="DesignChangesNothing">
         <source>That changes nothing the form's code says</source>
         <target state="translated" state-qualifier="leveraged-mt">Das ändert nichts an dem, was der Code des Formulars angibt</target>

@@ -66,6 +66,15 @@ public static class DesignedForms
         </root>
         """;
 
+    /// <summary>A form holding nothing as .NET's designer writes one, of a class of FormsTreeApp's namespace: its designer
+    /// file and its code.</summary>
+    public static (string Designer, string Code) Blank(string form) =>
+        ($"namespace FormsTreeApp;\n\npartial class {form}\n{{\n    private System.ComponentModel.IContainer components = null;\n\n    #region Windows Form Designer generated code\n\n"
+            + $"    private void InitializeComponent()\n    {{\n        SuspendLayout();\n        // \n        // {form}\n        // \n        AutoScaleDimensions = new SizeF(7F, 15F);\n"
+            + $"        AutoScaleMode = AutoScaleMode.Font;\n        ClientSize = new Size(400, 300);\n        Name = \"{form}\";\n        Text = \"{form}\";\n        ResumeLayout(false);\n    }}\n\n"
+            + "    #endregion\n}\n",
+            $"namespace FormsTreeApp;\n\npublic partial class {form} : Form\n{{\n    public {form}()\n    {{\n        InitializeComponent();\n    }}\n}}\n");
+
     /// <summary>A form's code with the spaces CodeDOM ends lines with, which a source file keeps none of: an empty comment's,
     /// and one ending flags it breaks.</summary>
     public static string AsWritten(string text) =>

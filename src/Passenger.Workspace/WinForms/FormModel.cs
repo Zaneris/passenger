@@ -21,12 +21,12 @@ public sealed class FormModel
         Fields = fields;
         locals = [.. statements.Where(s => s.Act == DesignerAct.Other && s.Target.Length > 0).Select(s => s.Target)];
         components = [.. statements.Where(s => s.Act == DesignerAct.Create && s.Target != Container).Select(s => s.Target).Distinct()];
-        // A part a component makes of its own is named by the section the designer heads its statements with.
-        foreach (string section in statements.Select(s => s.Section).OfType<string>().Distinct())
+        // A part a component makes of its own, named by its section's comment, stands after it in the sections' order.
+        foreach (string section in statements.Select(s => s.Section).OfType<string>().Distinct().Reverse())
         {
-            if (section.Contains('.') && !components.Contains(section) && components.Contains(section[..section.IndexOf('.')]))
+            if (section.Contains('.') && !components.Contains(section) && components.IndexOf(section[..section.IndexOf('.')]) is int holder and >= 0)
             {
-                components.Add(section);
+                components.Insert(holder + 1, section);
             }
         }
         components.Add(string.Empty);
@@ -138,6 +138,55 @@ public sealed class FormModel
         return within;
     }
 
+    /// <summary>The components in the order Windows Forms' serializer first meets them, which it declares their fields in: each
+    /// in the order the code makes them, the root last, and as one is met, what its statements name (a container's
+    /// controls, a strip's items, a grid's columns) at once, depth first. <paramref name="added"/>, a component the code
+    /// does not hold yet, is met at its holder's statement it is to stand before (or after, where <c>after</c>).</summary>
+    public IReadOnlyList<string> MetOrder((string Name, int At, bool After)? added = null)
+    {
+        List<string> met = [];
+        HashSet<string> seen = [];
+        void Visit(string component)
+        {
+            if (!seen.Add(component))
+            {
+                return;
+            }
+            met.Add(component);
+            for (int i = 0; i < Statements.Count; i++)
+            {
+                string owner = owners[i];
+                if (owner != component && !owner.StartsWith(component + ".", StringComparison.Ordinal) || component.Length == 0 && owner.Length > 0)
+                {
+                    continue;
+                }
+                if (added is { } before && before.At == i && !before.After)
+                {
+                    Visit(before.Name);
+                }
+                foreach (string named in components.Where(c => c.Length > 0 && !c.Contains('.') && (FormModel.Names(Statements[i].Value, c)
+                    || (Statements[i].Arguments ?? []).Any(a => FormModel.Names(a, c)))))
+                {
+                    Visit(named);
+                }
+                if (added is { } after && after.At == i && after.After)
+                {
+                    Visit(after.Name);
+                }
+            }
+        }
+        foreach (string component in components.Where(c => c.Length > 0 && !c.Contains('.')))
+        {
+            Visit(component);
+        }
+        if (added is { } last)
+        {
+            Visit(last.Name);
+        }
+        Visit(string.Empty);
+        return [.. met.Where(c => c.Length > 0)];
+    }
+
     /// <summary>Whether a value reads one of the code's locals (the resource manager's <c>GetObject</c>).</summary>
     public bool ReadsLocal(DesignerValue? value) => value is not null
         && (value is { Kind: DesignerValueKinds.Call or DesignerValueKinds.Name, Name: { } name } && locals.Contains(name.Split('.')[0])
@@ -181,6 +230,9 @@ public sealed class FormModel
     /// <summary>The two whole numbers a value of a pair (a Point, a Size) is made of; null for any other.</summary>
     public static (int First, int Second)? PairOf(DesignerValue? value) =>
         value is { Kind: DesignerValueKinds.New, Arguments: [var first, var second] } && Whole(first) is int x && Whole(second) is int y ? (x, y) : null;
+
+    /// <summary>The whole number a value is; null for any other value.</summary>
+    public static int? WholeOf(DesignerValue? value) => value is null ? null : Whole(value);
 
     private static int? Whole(DesignerValue value) => value switch
     {

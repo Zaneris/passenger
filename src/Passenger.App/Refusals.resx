@@ -124,6 +124,10 @@
     <value>The form's code changed while the designer worked: make the change again</value>
     <comment>The form's code changed (or the designer started again) while the designer made an edit, which it then wrote nowhere.</comment>
   </data>
+  <data name="NotCopiedOrPasted" xml:space="preserve">
+    <value>Only a control and what it holds is copied, from a form that is not localizable, and pasted into the form, a panel or a tab page of a form in its default font</value>
+    <comment>Cut, Copy or Paste in a Windows Forms design of what the design's model does not copy or paste there (a tray component, a localizable form, a container that lays out what it holds).</comment>
+  </data>
   <data name="DesignChangesNothing" xml:space="preserve">
     <value>That changes nothing the form's code says</value>
     <comment>An edit of a design that the form's code says nothing of (a control moved to where it stood).</comment>

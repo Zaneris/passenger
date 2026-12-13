@@ -503,7 +503,7 @@ public partial class MainWindow
 
     /// <summary>An edit of a design made and written as one command of global Undo, named as the Edit menu names it; said to
     /// a screen reader once made, the component it made or moved chosen; why not in the status bar.</summary>
-    private async Task<DesignEdited> EditDesignAsync(ShownDesign shown, DesignEdit edit)
+    private async Task<DesignEdited> EditDesignAsync(ShownDesign shown, DesignEdit edit, Words? titled = null)
     {
         Words named = edit.Components switch
         {
@@ -513,7 +513,7 @@ public partial class MainWindow
         };
         Words member = Words.Verbatim(edit.Member ?? string.Empty);
         Words type = Words.Verbatim(edit.Type?.Split(',')[0].Split('.')[^1] ?? string.Empty);
-        Words title = edit.Kind switch
+        Words title = titled ?? edit.Kind switch
         {
             DesignEditKinds.Add => FormWords.EditAdd(type),
             DesignEditKinds.Move => edit.Parent is { } into ? FormWords.EditMoveInto(named, into.Length == 0 ? FormWords.TheForm : Words.Verbatim(into)) : FormWords.EditMove(named),
@@ -611,9 +611,54 @@ public partial class MainWindow
             case Passenger.Editor.EditorActions.Delete:
                 Request(A.FormDelete);
                 return true;
+            case Passenger.Editor.EditorActions.Copy or Passenger.Editor.EditorActions.Cut:
+                IdeErrors.Observe(CopyDesignAsync(pane, action == Passenger.Editor.EditorActions.Cut));
+                return true;
+            case Passenger.Editor.EditorActions.Paste:
+                IdeErrors.Observe(PasteDesignAsync(pane));
+                return true;
             default:
                 return false;
         }
+    }
+
+    /// <summary>The control chosen in a design copied, with what it holds, to the clipboard as its designer code; a cut takes
+    /// it out after, one command of Undo named as Cut.</summary>
+    private async Task CopyDesignAsync(FormDesignPane pane, bool cut)
+    {
+        if (designs.Values.FirstOrDefault(d => d.Pane == pane) is not { } shown || pane.Chosen is not { } chosen)
+        {
+            Refuse(Refusals.NoComponentChosen);
+            return;
+        }
+        if (chosen.Field.Length == 0)
+        {
+            Refuse(Refusals.FormItselfStays);
+            return;
+        }
+        if (await shown.Design.CopiedAsync(chosen.Field) is not { } copied)
+        {
+            Refuse(Refusals.NotCopiedOrPasted);
+            return;
+        }
+        await ClipboardText.CopyAsync(pane, copied);
+        if (cut)
+        {
+            await EditDesignAsync(shown, new DesignEdit(DesignEditKinds.Delete) { Components = [chosen.Field] }, actions![Passenger.Editor.EditorActions.Cut]?.Title);
+        }
+    }
+
+    /// <summary>The control the clipboard holds the designer code of pasted into the container chosen in a design (the chosen
+    /// control's holder where it holds none), one command of Undo named as Paste.</summary>
+    private async Task PasteDesignAsync(FormDesignPane pane)
+    {
+        if (designs.Values.FirstOrDefault(d => d.Pane == pane) is not { } shown)
+        {
+            return;
+        }
+        string? copied = await ClipboardText.ReadAsync(pane);
+        string holder = pane.Chosen is { Holds: true } chosen ? chosen.Field : pane.Chosen?.Parent ?? string.Empty;
+        await EditDesignAsync(shown, new DesignEdit(DesignEditKinds.Paste) { Text = copied, Parent = holder }, actions![Passenger.Editor.EditorActions.Paste]?.Title);
     }
 
     /// <summary>Undo or Redo asked in a design: the design's file's own step where it is open, else the last command, where

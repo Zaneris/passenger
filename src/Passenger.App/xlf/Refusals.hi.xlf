@@ -142,6 +142,11 @@
         <target state="translated" state-qualifier="leveraged-mt">डिज़ाइनर के काम करते समय फ़ॉर्म का कोड बदल गया: बदलाव फिर से करें</target>
         <note>The form's code changed (or the designer started again) while the designer made an edit, which it then wrote nowhere.</note>
       </trans-unit>
+      <trans-unit id="NotCopiedOrPasted">
+        <source>Only a control and what it holds is copied, from a form that is not localizable, and pasted into the form, a panel or a tab page of a form in its default font</source>
+        <target state="translated" state-qualifier="leveraged-mt">केवल कोई कंट्रोल और उसमें रखी चीज़ें कॉपी होती हैं, ऐसे फ़ॉर्म से जो लोकलाइज़ करने योग्य नहीं है, और डिफ़ॉल्ट फ़ॉन्ट वाले फ़ॉर्म में, किसी पैनल में या किसी टैब पेज में पेस्ट होती हैं</target>
+        <note>Cut, Copy or Paste in a Windows Forms design of what the design's model does not copy or paste there (a tray component, a localizable form, a container that lays out what it holds).</note>
+      </trans-unit>
       <trans-unit id="DesignChangesNothing">
         <source>That changes nothing the form's code says</source>
         <target state="translated" state-qualifier="leveraged-mt">इससे फ़ॉर्म के कोड में कुछ नहीं बदलता</target>

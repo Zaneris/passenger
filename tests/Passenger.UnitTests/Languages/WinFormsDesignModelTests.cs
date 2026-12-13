@@ -16,12 +16,14 @@ public sealed class WinFormsDesignModelTests
     public void A_design_is_written_back_as_its_designer_writes_it()
     {
         Cases.All(
-            ("the template's form, a form of .NET's designer and one of every kind of control and layout panel of .NET Framework's are written again byte for byte",
+            ("the template's form, a form of .NET's designer and one of every kind of control and layout panel of .NET Framework's are written again byte for byte, their fields in the order Windows Forms meets them",
                 WrittenAgain),
             ("an arrow's move, a resize, Bring to Front and Send to Back write only the lines they change, a new property at its place by name", Placed),
             ("a delete takes a control's every line, its section's comment and its field, and what it holds, and a holder left empty its layout's brackets",
                 Deleted),
-            ("a value typed, a part of one, a reset, a handler hooked and unhooked write the lines the designer writes, in either style", PropertiesAndEvents));
+            ("a value typed, a part of one, a reset, a handler hooked and unhooked write the lines the designer writes, in either style", PropertiesAndEvents),
+            ("a Toolbox kind added to the form, a panel's first control and one dropped in a qualified form are written where the designer writes them", Added),
+            ("a panel copied with its label is pasted renamed, centred and after the others' tab order, as the designer pastes it", CopiedAndPasted));
     }
 
     private static void WrittenAgain()
@@ -35,6 +37,7 @@ public sealed class WinFormsDesignModelTests
             string indent = TextNavigation.IndentOf(text, source.Layout.Statements[0].Start);
             string[] lines = [.. body.Split('\n')[1..^1].Select(l => l.StartsWith(indent, StringComparison.Ordinal) ? l[indent.Length..] : l)];
             Assert.Equal(lines, written);
+            Assert.Equal([.. source.Fields.Select(f => f.Name).Where(f => f != FormModel.Container)], model.MetOrder());
             // The container's field is the template's, never the designer's.
             for (int i = 0; i < source.Fields.Count; i++)
             {
@@ -138,6 +141,57 @@ public sealed class WinFormsDesignModelTests
         Assert.Equal("System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))))", Model(DesignedForms.Every, "Shop.EveryControl").Code.Value(red!));
         Assert.Equal("new Padding(3)", Model(Tree).Code.Value(FormValues.Of(new DesignProperty("Padding", "Layout", "Padding", "0, 0, 0, 0") { TypeWritten = "Padding" }, "3, 3, 3, 3", false, english)!));
         Assert.Null(FormValues.Of(new DesignProperty("Font", "Appearance", "Font", "Segoe UI, 9pt") { TypeWritten = "Font" }, "Segoe UI, 12pt", false, english));
+    }
+
+    private static void Added()
+    {
+        Func<string, string> modern = FormKinds.Spelling(false, ["System", "System.Drawing", "System.Threading", "System.Windows.Forms"]);
+        string button = Edited(Tree, model => FormEdits.Add(model, FormKinds.All["System.Windows.Forms.Button"], string.Empty, 0, 0, modern)?.Changes);
+        Assert.Equal(Tree.Replace("        List = new ListBox();\n", "        List = new ListBox();\n        button1 = new Button();\n")
+            .Replace("        List.TabIndex = 6;\n", "        List.TabIndex = 6;\n        // \n        // button1\n        // \n        button1.Location = new Point(0, 0);\n        button1.Name = \"button1\";\n"
+                + "        button1.Size = new Size(75, 23);\n        button1.TabIndex = 7;\n        button1.Text = \"button1\";\n        button1.UseVisualStyleBackColor = true;\n")
+            .Replace("        Controls.Add(List);\n", "        Controls.Add(button1);\n        Controls.Add(List);\n")
+            .Replace("    private ListBox List;\n", "    private ListBox List;\n    private Button button1;\n"), button);
+        string empty = Edited(Tree, model => FormEdits.Delete(model, ["Inside"])).Replace("        Bold.Font = new Font(\"Segoe UI\", 9F, FontStyle.Bold);\n", string.Empty);
+        Assert.Null(FormEdits.Add(Model(Tree), FormKinds.All["System.Windows.Forms.TextBox"], "Bold", 0, 0, modern));
+        string boxed = Edited(empty, model => FormEdits.Add(model, FormKinds.All["System.Windows.Forms.TextBox"], "Bold", 0, 0, modern)?.Changes);
+        Assert.Equal(empty.Replace("        List = new ListBox();\n", "        List = new ListBox();\n        textBox1 = new TextBox();\n")
+            .Replace("        Strip.SuspendLayout();\n", "        Strip.SuspendLayout();\n        Bold.SuspendLayout();\n")
+            .Replace("        List.TabIndex = 6;\n", "        List.TabIndex = 6;\n        // \n        // textBox1\n        // \n        textBox1.Location = new Point(0, 0);\n        textBox1.Name = \"textBox1\";\n"
+                + "        textBox1.Size = new Size(100, 23);\n        textBox1.TabIndex = 0;\n")
+            .Replace("        Bold.Location = ", "        Bold.Controls.Add(textBox1);\n        Bold.Location = ")
+            .Replace("        Strip.PerformLayout();\n", "        Strip.PerformLayout();\n        Bold.ResumeLayout(false);\n        Bold.PerformLayout();\n")
+            .Replace("    private Panel Bold;\n", "    private Panel Bold;\n    private TextBox textBox1;\n"), boxed);
+        Assert.Null(FormEdits.Add(Model(Tree), FormKinds.All["System.Windows.Forms.Button"], "Strip", 0, 0, modern));
+        string dropped = Edited(DesignedForms.Every, model => FormEdits.Add(model, FormKinds.All["System.Windows.Forms.NumericUpDown"], string.Empty, 10, 20, FormKinds.Spelling(true, []))?.Changes,
+            "Shop.EveryControl");
+        Assert.Equal(DesignedForms.Every.Replace("            this.timer = new System.Windows.Forms.Timer(this.components);\n",
+                "            this.timer = new System.Windows.Forms.Timer(this.components);\n            this.numericUpDown1 = new System.Windows.Forms.NumericUpDown();\n")
+            .Replace("            this.SuspendLayout();\n", "            ((System.ComponentModel.ISupportInitialize)(this.numericUpDown1)).BeginInit();\n            this.SuspendLayout();\n")
+            .Replace("            this.timer.Tick += new System.EventHandler(this.OnTick);\n", "            this.timer.Tick += new System.EventHandler(this.OnTick);\n            // \n            // numericUpDown1\n            // \n"
+                + "            this.numericUpDown1.Location = new System.Drawing.Point(10, 20);\n            this.numericUpDown1.Name = \"numericUpDown1\";\n"
+                + "            this.numericUpDown1.Size = new System.Drawing.Size(120, 23);\n            this.numericUpDown1.TabIndex = 3;\n")
+            .Replace("            this.Controls.Add(this.split);\n", "            this.Controls.Add(this.numericUpDown1);\n            this.Controls.Add(this.split);\n")
+            .Replace("            this.ResumeLayout(false);\n", "            ((System.ComponentModel.ISupportInitialize)(this.numericUpDown1)).EndInit();\n            this.ResumeLayout(false);\n")
+            .Replace("        private System.Windows.Forms.Timer timer;\n", "        private System.Windows.Forms.Timer timer;\n        private System.Windows.Forms.NumericUpDown numericUpDown1;\n"), dropped);
+    }
+
+    private static void CopiedAndPasted()
+    {
+        string copied = FormEdits.Copied(Model(Tree), "Bold") ?? throw new InvalidOperationException("Bold was not copied");
+        Assert.Null(FormEdits.Copied(Model(Tree), "HelpItem"));
+        DesignerSource copy = DesignerCode.Read(copied, FormEdits.Copies) ?? throw new InvalidOperationException($"The copy was not read:\n{copied}");
+        string pasted = Edited(Tree, model => FormEdits.Pasted(model, new FormModel(copy.Statements, copy.Fields, copy.Layout.Qualified), string.Empty, (480, 280))?.Changes);
+        Assert.Equal(Tree.Replace("        List = new ListBox();\n", "        List = new ListBox();\n        panel1 = new Panel();\n        label1 = new Label();\n")
+            .Replace("        Bold.SuspendLayout();\n        SuspendLayout();\n", "        Bold.SuspendLayout();\n        panel1.SuspendLayout();\n        SuspendLayout();\n")
+            .Replace("        List.TabIndex = 6;\n", "        List.TabIndex = 6;\n        // \n        // panel1\n        // \n        panel1.Controls.Add(label1);\n"
+                + "        panel1.Font = new Font(\"Segoe UI\", 9F, FontStyle.Bold);\n        panel1.Location = new Point(140, 120);\n        panel1.Name = \"panel1\";\n"
+                + "        panel1.Size = new Size(200, 40);\n        panel1.TabIndex = 7;\n        // \n        // label1\n        // \n        label1.AutoSize = true;\n"
+                + "        label1.Location = new Point(3, 10);\n        label1.Name = \"label1\";\n        label1.Size = new Size(120, 15);\n        label1.TabIndex = 0;\n"
+                + "        label1.Text = \"Bold as its panel\";\n")
+            .Replace("        Controls.Add(List);\n", "        Controls.Add(panel1);\n        Controls.Add(List);\n")
+            .Replace("        ResumeLayout(false);\n        PerformLayout();\n", "        panel1.ResumeLayout(false);\n        panel1.PerformLayout();\n        ResumeLayout(false);\n        PerformLayout();\n")
+            .Replace("    private ListBox List;\n", "    private ListBox List;\n    private Panel panel1;\n    private Label label1;\n"), pasted);
     }
 
     private static FormModel Model(string text, string cls = "FormsTreeApp.MainForm")

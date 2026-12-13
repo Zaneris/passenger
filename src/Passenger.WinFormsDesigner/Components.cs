@@ -86,6 +86,8 @@ internal static class Components
                 DefaultEvent = DefaultEvent(root),
                 ClientX = 0,
                 ClientY = bar,
+                ClientWidth = root.ClientSize.Width,
+                ClientHeight = root.ClientSize.Height,
                 Snaps = Snaps(root, host, root.Parent is { } frame ? Framed(frame.RectangleToScreen(root.Bounds), origin) : Rectangle.Empty),
             },
         ];
@@ -147,6 +149,8 @@ internal static class Components
                     Snaps = drawn ? Snaps(control, host, at) : null,
                     ClientX = client?.X,
                     ClientY = client?.Y,
+                    ClientWidth = client?.Width,
+                    ClientHeight = client?.Height,
                 });
             }
             Walk(control, host, root, origin, boxes, placed, drawn);

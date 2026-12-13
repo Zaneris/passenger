@@ -44,6 +44,287 @@ public static class FormEdits
         return [.. Given(model, component, "Location", FormModel.Pair(point, x, y)), .. Given(model, component, "Size", FormModel.Pair(size, width, height))];
     }
 
+    /// <summary>A Toolbox kind's new control added to a holder (the form, a panel, a tab page) at a place in its client area,
+    /// as the classic designer adds one (<see cref="Inserted"/>): named after its type, its tab index after its holder's
+    /// others', what its kind sets, between an initialization's brackets where its kind takes them; with its name. Null where
+    /// <see cref="Inserted"/> refuses. <paramref name="spell"/> names a type by its full name as the file does.</summary>
+    public static (IReadOnlyList<DesignerChange> Changes, string Name)? Add(FormModel model, FormKind kind, string holder, int x, int y, Func<string, string> spell)
+    {
+        string name = FormKinds.NameFor(kind.Type, [.. model.Fields.Select(f => f.Name), .. model.Components]);
+        int tab = model.ControlsOf(holder).Select(c => FormModel.WholeOf(model.ValueOf(c, "TabIndex")) ?? 0).DefaultIfEmpty(-1).Max() + 1;
+        List<(string Key, DesignerStatement Statement)> section =
+        [
+            ("Location", Assigned(name, "Location", FormModel.Pair(spell("System.Drawing.Point"), x, y))),
+            ("Name", Assigned(name, "Name", new DesignerValue(DesignerValueKinds.Literal) { Type = "string", Text = name })),
+            ("TabIndex", Assigned(name, "TabIndex", FormModel.Number(tab))),
+            .. kind.Unsized ? Array.Empty<(string, DesignerStatement)>() : [("Size", Assigned(name, "Size", FormModel.Pair(spell("System.Drawing.Size"), kind.Width, kind.Height)))],
+            .. kind.Texted ? [("Text", Assigned(name, "Text", new DesignerValue(DesignerValueKinds.Literal) { Type = "string", Text = name }))] : Array.Empty<(string, DesignerStatement)>(),
+            .. kind.Set.Select(p => (p.Property, Assigned(name, p.Property, Spelled(p.Value, spell)))),
+            .. kind.Calls.Select(c => (c.Method.Split('.')[0], new DesignerStatement(DesignerAct.Call, name, c.Method, 0) { Arguments = [Spelled(c.Argument, spell)] })),
+        ];
+        List<DesignerStatement> made =
+        [
+            new(DesignerAct.Create, name, null, 0) { Value = new DesignerValue(DesignerValueKinds.New) { Type = spell(kind.Type), Arguments = [] } },
+            .. kind.Initialized ? [Initialized(name, "BeginInit")] : Array.Empty<DesignerStatement>(),
+            .. section.OrderBy(s => s.Key, Comparer<string>.Create(FormModel.Compare)).Select(s => s.Statement with { Section = name }),
+            .. kind.Initialized ? [Initialized(name, "EndInit")] : Array.Empty<DesignerStatement>(),
+        ];
+        FormModel set = new(made, [new DesignerField(name, spell(kind.Type))], model.Code.Qualified);
+        return Inserted(model, set, name, holder, kind.Sizing) is { } changes ? (changes, name) : null;
+    }
+
+    /// <summary>Components put into a holder (the form, a panel, a tab page) as the classic designer adds them, from their own
+    /// code (<paramref name="set"/>, its control <paramref name="top"/> holding the rest): made, bracketed, sectioned and
+    /// declared after the others (fields where Windows Forms first meets them), the top first of its holder's Controls, a
+    /// holder's first control suspending and resuming its layout. Null for a laid-out, a group box's or a container's own
+    /// part's holder, a form not in the default font, and a localizable form.</summary>
+    private static IReadOnlyList<DesignerChange>? Inserted(FormModel model, FormModel set, string top, string holder, bool sizing)
+    {
+        int? rootBegins = Bracket(model, string.Empty, "SuspendLayout");
+        int? rootEnds = Bracket(model, string.Empty, "ResumeLayout");
+        if (Localized(model) || rootBegins is not int begins || rootEnds is not int ends || !DefaultFont(model, holder)
+            || holder.Length > 0 && (holder.Contains('.') || model.TypeOf(holder) is not { } held || !(held.EndsWith("Panel", StringComparison.Ordinal) && !LaysOut(held) || held.EndsWith("TabPage", StringComparison.Ordinal))))
+        {
+            return null;
+        }
+        FormCode code = set.Fields.Aggregate(model.Code, (known, field) => known.Knowing(field.Name));
+        List<DesignerChange> changes = [];
+        int made = Enumerable.Range(0, model.Statements.Count).LastOrDefault(i => model.Statements[i].Act == DesignerAct.Create || model.Statements[i] is { Act: DesignerAct.Other, Target.Length: > 0 }, -1);
+        List<int> creating = [.. Enumerable.Range(0, set.Statements.Count).Where(i => set.Statements[i].Act == DesignerAct.Create)];
+        List<int> opening = [.. Enumerable.Range(0, set.Statements.Count).Where(i => set.Bracketing(i) && (set.Statements[i].Member == "BeginInit" || set.MemberOf(i) == "SuspendLayout"))];
+        List<int> closing = [.. Enumerable.Range(0, set.Statements.Count).Where(i => set.Bracketing(i) && !opening.Contains(i))];
+        changes.AddRange(creating.Select(i => new DesignerChange(DesignerChangeKinds.Insert, made) { Text = code.Statement(set.Statements[i]) }));
+        bool first = holder.Length > 0 && model.ControlsOf(holder).Count == 0;
+        if (first)
+        {
+            changes.Add(new DesignerChange(DesignerChangeKinds.Insert, After(model, holder, begin: true) ?? begins) { Text = code.Statement(Called(holder, "SuspendLayout")), Before = true });
+        }
+        changes.AddRange(opening.Select(i => new DesignerChange(DesignerChangeKinds.Insert, begins) { Text = code.Statement(set.Statements[i]), Before = true }));
+        int sections = Enumerable.Range(0, model.Statements.Count).LastOrDefault(i => model.Owner(i).Length > 0 && model.SectionOf(model.Owner(i)).Contains(i), -1);
+        int anchor = Math.Max(sections, begins);
+        string? heading = null;
+        foreach (int i in Enumerable.Range(0, set.Statements.Count).Where(i => !creating.Contains(i) && !opening.Contains(i) && !closing.Contains(i)))
+        {
+            DesignerStatement statement = set.Statements[i];
+            changes.Add(new DesignerChange(DesignerChangeKinds.Insert, anchor) { Text = code.Statement(statement), Header = statement.Section != heading ? statement.Section : null });
+            heading = statement.Section;
+        }
+        DesignerStatement adding = new(DesignerAct.Call, holder, "Controls.Add", 0) { Arguments = [new DesignerValue(DesignerValueKinds.Name) { Name = top }] };
+        List<int> adds = [.. Enumerable.Range(0, model.Statements.Count).Where(i => model.Statements[i].Act == DesignerAct.Call && model.Owner(i) == holder && model.MemberOf(i) == "Controls.Add")];
+        DesignerChange added = adds.Count > 0 ? new DesignerChange(DesignerChangeKinds.Insert, adds[0]) { Text = code.Statement(adding), Before = true }
+            : Placed(model, holder, "Controls", code.Statement(adding)!, hook: false);
+        changes.Add(added);
+        if (first)
+        {
+            int resumes = After(model, holder, begin: false) ?? ends;
+            changes.Add(new DesignerChange(DesignerChangeKinds.Insert, resumes) { Text = code.Statement(Called(holder, "ResumeLayout", Truth(false))), Before = true });
+            if (sizing)
+            {
+                changes.Add(new DesignerChange(DesignerChangeKinds.Insert, resumes) { Text = code.Statement(Called(holder, "PerformLayout")), Before = true });
+            }
+        }
+        else if (sizing && Bracket(model, holder, "PerformLayout") is null && Bracket(model, holder, "ResumeLayout") is int resumed)
+        {
+            changes.Add(new DesignerChange(DesignerChangeKinds.Insert, resumed) { Text = code.Statement(Called(holder, "PerformLayout")) });
+        }
+        changes.AddRange(closing.Select(i => new DesignerChange(DesignerChangeKinds.Insert, ends) { Text = code.Statement(set.Statements[i]), Before = true }));
+        IReadOnlyList<string> met = model.MetOrder((top, added.At, !added.Before));
+        string? before = met.TakeWhile(c => c != top).LastOrDefault(c => model.Fields.Any(f => f.Name == c));
+        int declaredAfter = before is null ? -1 : model.Fields.ToList().FindIndex(f => f.Name == before);
+        foreach (string field in set.MetOrder())
+        {
+            changes.Add(new DesignerChange(DesignerChangeKinds.Declare, declaredAfter) { Text = FormCode.Field(set.Fields.First(f => f.Name == field)) });
+        }
+        return changes;
+    }
+
+    /// <summary>A control and what it holds as the classic designer copies them: their code, the class's fields of them and
+    /// the statements of InitializeComponent making, setting up, hooking and holding them, as the file writes it, in a class
+    /// of its own (<see cref="Copies"/>); null for the form, a component no control's holder holds, a container's own part,
+    /// and a control whose values are in the form's .resx.</summary>
+    public static string? Copied(FormModel model, string component)
+    {
+        if (component.Length == 0 || component.Contains('.') || model.ParentOf(component) is null || Localized(model))
+        {
+            return null;
+        }
+        HashSet<string> within = [.. model.Within(component)];
+        List<DesignerStatement> statements = [.. Enumerable.Range(0, model.Statements.Count).Where(i => within.Contains(model.Owner(i))).Select(i => model.Statements[i])];
+        if (statements.Any(s => model.ReadsLocal(s.Value) || (s.Arguments ?? []).Any(model.ReadsLocal)) || model.Code.Method(statements) is not { } lines)
+        {
+            return null;
+        }
+        IEnumerable<DesignerField> fields = model.MetOrder().Where(within.Contains).Select(c => model.Fields.FirstOrDefault(f => f.Name == c)).OfType<DesignerField>();
+        return $"partial class {Copies}\n{{\n    private void InitializeComponent()\n    {{\n{string.Concat(lines.Select(l => $"        {l}\n"))}    }}\n\n"
+            + $"{string.Concat(fields.Select(f => $"    {FormCode.Field(f)}\n"))}}}\n";
+    }
+
+    /// <summary>The class copied components' code is written in.</summary>
+    public const string Copies = "CopiedComponents";
+
+    /// <summary>Components copied (<see cref="Copied"/>, read as <paramref name="copy"/>) pasted as the classic designer pastes
+    /// them: each renamed after its type where the form has its name (its Text too where that was its name), its handlers
+    /// left behind, the holding control centred in the holder's client area (<paramref name="room"/>), bumped by the grid off a
+    /// control standing just there, its tab index after the holder's others; then <see cref="Inserted"/>. Null for no copy of
+    /// one control in the form's style, and where <see cref="Inserted"/> refuses.</summary>
+    public static (IReadOnlyList<DesignerChange> Changes, string Name)? Pasted(FormModel model, FormModel copy, string holder, (int Width, int Height) room)
+    {
+        (FormModel Model, IReadOnlyList<DesignerField> Fields) source = (copy, copy.Fields);
+        if (copy.Code.Qualified != model.Code.Qualified || copy.Components.Where(c => c.Length > 0 && !c.Contains('.') && copy.ParentOf(c) is null).ToList() is not [var top]
+            || FormModel.PairOf(source.Model.ValueOf(top, "Location")) is not { } at || FormModel.PairOf(source.Model.ValueOf(top, "Size")) is not { } size)
+        {
+            return null;
+        }
+        HashSet<string> taken = [.. model.Fields.Select(f => f.Name), .. model.Components];
+        Dictionary<string, string> names = new(StringComparer.Ordinal);
+        foreach (string component in source.Model.Components.Where(c => c.Length > 0 && !c.Contains('.')))
+        {
+            string name = taken.Contains(component) && source.Model.TypeOf(component) is { } type ? FormKinds.NameFor(type, taken) : component;
+            names[component] = name;
+            taken.Add(name);
+        }
+        (int x, int y) = PastePlace(model, holder, room, at, size);
+        int tab = Math.Max(FormModel.WholeOf(source.Model.ValueOf(top, "TabIndex")) ?? 0, model.ControlsOf(holder).Select(c => FormModel.WholeOf(model.ValueOf(c, "TabIndex")) ?? 0).DefaultIfEmpty(0).Max()) + 1;
+        List<DesignerStatement> statements = [];
+        for (int i = 0; i < source.Model.Statements.Count; i++)
+        {
+            DesignerStatement statement = source.Model.Statements[i];
+            if (statement.Act == DesignerAct.Hook)
+            {
+                continue;
+            }
+            DesignerStatement renamed = Renamed(statement, names);
+            string owner = Renamed(source.Model.Owner(i), names);
+            if (statement.Act == DesignerAct.Assign && owner == names[top] && source.Model.MemberOf(i) is "Location" or "TabIndex")
+            {
+                renamed = renamed with { Value = source.Model.MemberOf(i) == "Location" ? FormModel.Pair(statement.Value!.Type!, x, y) : FormModel.Number(tab) };
+            }
+            statements.Add(renamed);
+        }
+        FormModel set = new(statements, [.. source.Fields.Select(f => f with { Name = names.GetValueOrDefault(f.Name, f.Name) })], model.Code.Qualified);
+        bool sizing = set.ValueOf(names[top], "AutoSize") is { Kind: DesignerValueKinds.Literal, Text: var auto } ? auto == "true" : FormKinds.SizesItself(set.TypeOf(names[top]));
+        return Inserted(model, set, names[top], holder, sizing) is { } changes ? (changes, names[top]) : null;
+    }
+
+    /// <summary>Where a pasted control goes in its holder, as Windows Forms' paste places one: centred, bumped by the grid
+    /// (8 by 8) while a control the holder holds has just its bounds, back to the corner once past the holder's room.</summary>
+    private static (int X, int Y) PastePlace(FormModel model, string holder, (int Width, int Height) room, (int X, int Y) at, (int Width, int Height) size)
+    {
+        List<(int X, int Y, int Width, int Height)> standing = [.. model.ControlsOf(holder).Select(c => (FormModel.PairOf(model.ValueOf(c, "Location")), FormModel.PairOf(model.ValueOf(c, "Size"))))
+            .Where(b => b.Item1 is not null && b.Item2 is not null).Select(b => (b.Item1!.Value.First, b.Item1.Value.Second, b.Item2!.Value.First, b.Item2.Value.Second))];
+        (int x, int y) = (room.Width / 2 - size.Width / 2, room.Height / 2 - size.Height / 2);
+        bool wrapped = false;
+        while (standing.Contains((x, y, size.Width, size.Height)))
+        {
+            (x, y) = (x + 8, y + 8);
+            if (x + 8 > room.Width || y + 8 > room.Height)
+            {
+                (x, y) = (0, 0);
+                if (wrapped)
+                {
+                    break;
+                }
+                wrapped = true;
+            }
+        }
+        return (x, y);
+    }
+
+    /// <summary>A statement with its components renamed (its target, the names its values read, its section), and a Name or
+    /// a Text that said a renamed one's old name saying its new one.</summary>
+    private static DesignerStatement Renamed(DesignerStatement statement, Dictionary<string, string> names)
+    {
+        DesignerStatement renamed = statement with
+        {
+            Target = Renamed(statement.Target, names),
+            Section = statement.Section is { } section ? Renamed(section, names) : null,
+            Value = statement.Value is { } value ? Renamed(value, names) : null,
+            Arguments = statement.Arguments is { } arguments ? [.. arguments.Select(a => Renamed(a, names))] : null,
+        };
+        return statement is { Act: DesignerAct.Assign, Member: "Name" or "Text", Value: { Kind: DesignerValueKinds.Literal, Text: { } said } } && names.TryGetValue(statement.Target, out string? now)
+            && said == statement.Target && now != said
+            ? renamed with { Value = statement.Value with { Text = now } }
+            : renamed;
+    }
+
+    private static DesignerValue Renamed(DesignerValue value, Dictionary<string, string> names) => value with
+    {
+        Name = value is { Kind: DesignerValueKinds.Name, Name: { } name } ? Renamed(name, names) : value.Name,
+        Arguments = value.Arguments is { } arguments ? [.. arguments.Select(a => Renamed(a, names))] : null,
+    };
+
+    /// <summary>A dotted name with its first part renamed where it is a renamed component.</summary>
+    private static string Renamed(string dotted, Dictionary<string, string> names)
+    {
+        int dot = dotted.IndexOf('.');
+        string first = dot < 0 ? dotted : dotted[..dot];
+        return names.TryGetValue(first, out string? now) ? now + dotted[first.Length..] : dotted;
+    }
+
+    private static DesignerStatement Assigned(string component, string property, DesignerValue value) =>
+        new(DesignerAct.Assign, component, property, 0) { Value = value };
+
+    private static DesignerStatement Called(string component, string method, params DesignerValue[] arguments)
+    {
+        int dot = component.IndexOf('.');
+        return dot < 0 ? new DesignerStatement(DesignerAct.Call, component, method, 0) { Arguments = arguments }
+            : new DesignerStatement(DesignerAct.Call, component[..dot], $"{component[(dot + 1)..]}.{method}", 0) { Arguments = arguments };
+    }
+
+    private static DesignerStatement Initialized(string component, string method) =>
+        new(DesignerAct.Call, component, method, 0) { Arguments = [], Via = "System.ComponentModel.ISupportInitialize" };
+
+    private static DesignerValue Truth(bool truth) => new(DesignerValueKinds.Literal) { Type = "bool", Text = truth ? "true" : "false" };
+
+    /// <summary>A value of full type names as the file names them: a new object's type, a member's type before its name.</summary>
+    private static DesignerValue Spelled(DesignerValue value, Func<string, string> spell) => value with
+    {
+        Type = value.Type is { } type && type.Contains('.') ? spell(type) : value.Type,
+        Name = value is { Kind: DesignerValueKinds.Name, Name: { } named } && named.StartsWith("System.", StringComparison.Ordinal)
+            ? $"{spell(named[..named.LastIndexOf('.')])}.{named[(named.LastIndexOf('.') + 1)..]}" : value.Name,
+        Arguments = value.Arguments is { } arguments ? [.. arguments.Select(a => Spelled(a, spell))] : null,
+    };
+
+    /// <summary>Where a component's layout is suspended or resumed, or performed; null where its code does neither.</summary>
+    private static int? Bracket(FormModel model, string component, string method)
+    {
+        for (int i = 0; i < model.Statements.Count; i++)
+        {
+            if (model.Owner(i) == component && model.Bracketing(i) && model.MemberOf(i) == method)
+            {
+                return i;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>The first bracket, of those the designer writes before every section (<paramref name="begin"/>) or after them,
+    /// of a component made after the given one, before which that one's own goes; null where the root's own is first.</summary>
+    private static int? After(FormModel model, string component, bool begin)
+    {
+        List<string> order = [.. model.Components];
+        int place = order.IndexOf(component);
+        for (int i = 0; i < model.Statements.Count; i++)
+        {
+            string owner = model.Owner(i);
+            if (model.Bracketing(i) && owner.Length > 0 && order.IndexOf(owner) > place
+                && (begin ? model.MemberOf(i) == "SuspendLayout" || model.Statements[i].Member == "BeginInit" : model.MemberOf(i) is "ResumeLayout" || model.Statements[i].Member == "EndInit"))
+            {
+                return i;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>Whether a holder lays out what it holds itself (a flow or a table).</summary>
+    private static bool LaysOut(string type) => type.EndsWith("FlowLayoutPanel", StringComparison.Ordinal) || type.EndsWith("TableLayoutPanel", StringComparison.Ordinal);
+
+    /// <summary>Whether the form and the holder draw in the default font the kinds' sizes are of: no font set on either, and
+    /// the form scaled from Segoe UI 9's 7 by 15.</summary>
+    private static bool DefaultFont(FormModel model, string holder) =>
+        model.SetAt(string.Empty, "Font") is null && (holder.Length == 0 || model.SetAt(holder, "Font") is null)
+        && model.ValueOf(string.Empty, "AutoScaleDimensions") is { Kind: DesignerValueKinds.New, Arguments: [{ Text: "7" }, { Text: "15" }] };
+
     /// <summary>Controls taken out with what they hold: every statement making, setting, hooking or adding any of them, an
     /// item of an array of others taken out of it, their fields, and a holder's layout brackets once it holds nothing (its
     /// PerformLayout once no control it holds sizes itself).</summary>
@@ -84,7 +365,8 @@ public static class FormEdits
         foreach (string holder in deleted.Select(c => model.ParentOf(c)!).Where(h => !gone.Contains(h)).Distinct())
         {
             List<string> left = [.. model.ControlsOf(holder).Where(c => !gone.Contains(c))];
-            bool sizing = left.Any(c => model.ValueOf(c, "AutoSize") is { Kind: DesignerValueKinds.Literal, Text: "true" });
+            bool sizing = left.Any(c => model.ValueOf(c, "AutoSize") is { Kind: DesignerValueKinds.Literal, Text: var auto }
+                ? auto == "true" : FormKinds.SizesItself(model.TypeOf(c)));
             for (int i = 0; i < model.Statements.Count; i++)
             {
                 string called = model.MemberOf(i);
@@ -276,7 +558,7 @@ public static class FormEdits
     /// <summary>Whether Windows Forms' layout places a control rather than its Location: docked, or held by a layout panel.</summary>
     private static bool Laid(FormModel model, string component) =>
         model.ValueOf(component, "Dock") is not null || Localized(model)
-        || model.ParentOf(component) is { } holder && model.TypeOf(holder) is { } type && (type.EndsWith("FlowLayoutPanel", StringComparison.Ordinal) || type.EndsWith("TableLayoutPanel", StringComparison.Ordinal));
+        || model.ParentOf(component) is { } holder && model.TypeOf(holder) is { } type && LaysOut(type);
 
     /// <summary>Whether Windows Forms sizes a control rather than its Size: sized to its content, or held to a least or most size.</summary>
     private static bool Sized(FormModel model, string component) =>

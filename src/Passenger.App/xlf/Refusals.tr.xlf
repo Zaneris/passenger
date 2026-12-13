@@ -142,6 +142,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Tasarımcı çalışırken formun kodu değişti: değişikliği yeniden yapın</target>
         <note>The form's code changed (or the designer started again) while the designer made an edit, which it then wrote nowhere.</note>
       </trans-unit>
+      <trans-unit id="NotCopiedOrPasted">
+        <source>Only a control and what it holds is copied, from a form that is not localizable, and pasted into the form, a panel or a tab page of a form in its default font</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yalnızca bir denetim, içerdikleriyle birlikte, yerelleştirilebilir olmayan bir formdan kopyalanır ve varsayılan yazı tipindeki bir formun kendisine, bir panele veya bir sekme sayfasına yapıştırılır</target>
+        <note>Cut, Copy or Paste in a Windows Forms design of what the design's model does not copy or paste there (a tray component, a localizable form, a container that lays out what it holds).</note>
+      </trans-unit>
       <trans-unit id="DesignChangesNothing">
         <source>That changes nothing the form's code says</source>
         <target state="translated" state-qualifier="leveraged-mt">Bu, formun kodunun söylediği hiçbir şeyi değiştirmez</target>
