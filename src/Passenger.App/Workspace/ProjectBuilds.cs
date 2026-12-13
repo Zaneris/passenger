@@ -21,6 +21,8 @@ namespace Passenger.App.Workspace;
 /// still starting. A UI-thread object; <see cref="Feed"/> is what the server's client asks on its own threads.</summary>
 public sealed class ProjectBuilds
 {
+    internal ProjectChecks Checks { get; init; } = new(Stamps.Holds);
+
     private readonly Dictionary<string, KeptBuild> known = new(StringComparer.Ordinal);
     private readonly Dictionary<string, TaskCompletionSource<BuiltProject>> waiting = new(StringComparer.Ordinal);
     private readonly List<string> queued = [];
@@ -283,9 +285,17 @@ public sealed class ProjectBuilds
         Dictionary<string, KeptBuild> held = new(known.Where(k => k.Value.Given == GivenOf(givenBy, k.Key)), StringComparer.Ordinal);
         DateTime looked = DateTime.UtcNow;
         // Read off the window's thread: a large solution's builds are megabytes.
-        Dictionary<string, ProjectToOpen> standing = await BackgroundWork.Run(() => all
-            .Where(p => held.TryGetValue(p, out KeptBuild? build) && build.Stands())
-            .ToDictionary(p => p, p => new ProjectToOpen(p, held[p].Read(), Said(held[p].Diagnostics)), StringComparer.Ordinal));
+        Dictionary<string, ProjectToOpen> standing = await BackgroundWork.Run(() =>
+        {
+            using ProjectChecks.Pass pass = Checks.Begin();
+            Func<Stamp, bool> holds = pass.Holds;
+            return all
+                .Where(p => held.TryGetValue(p, out KeptBuild? build) && build.Stands(holds))
+                .ToDictionary(
+                    p => p,
+                    p => new ProjectToOpen(p, held[p].Read(), Said(held[p].Diagnostics)),
+                    StringComparer.Ordinal);
+        });
         if (mine != generation)
         {
             return new FedProjects([], [], null);
@@ -697,7 +707,13 @@ public sealed class ProjectBuilds
         unkept = false;
         if (kept is not null && sdk is not null)
         {
-            kept.Set(new ProjectBuildCache { Sdk = sdk, Solution = builtUnder, Configured = builtConfigured, Projects = new(known, StringComparer.Ordinal) });
+            kept.Set(new ProjectBuildCache
+            {
+                Sdk = sdk,
+                Solution = builtUnder,
+                Configured = builtConfigured,
+                Projects = new(known, StringComparer.Ordinal),
+            });
         }
     }
 
@@ -717,6 +733,8 @@ public sealed class ProjectBuilds
 /// whose inputs changed since is built again, and the SDK they were built with.</summary>
 public sealed record ProjectBuildCache : IStateDocument<ProjectBuildCache>
 {
+    public static bool IsSnapshot => true;
+
     public string? Sdk { get; init; }
 
     /// <summary>The solution they were built under, whose global properties a project's build may read.</summary>
@@ -814,7 +832,9 @@ public sealed record KeptBuild
 
     /// <summary>Whether everything the builds read is as they found it; asked off the window's thread, as a large
     /// solution's inputs are files by the hundred.</summary>
-    public bool Stands() => Inputs.All(Stamps.Holds) && Carried.All(c => c.Holds());
+    public bool Stands() => Stands(Stamps.Holds);
+
+    internal bool Stands(Func<Stamp, bool> holds) => Inputs.All(holds) && Carried.All(c => c.Holds());
 
     public string Read()
     {

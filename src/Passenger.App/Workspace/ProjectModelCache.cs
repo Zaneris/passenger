@@ -12,6 +12,8 @@ namespace Passenger.App.Workspace;
 /// them all.</summary>
 public sealed record ProjectModelCache : IStateDocument<ProjectModelCache>
 {
+    public static bool IsSnapshot => true;
+
     /// <summary>The folder of the SDK whose MSBuild evaluated them.</summary>
     public string? Sdk { get; init; }
 

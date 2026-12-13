@@ -292,7 +292,10 @@ public sealed class ProjectSession : IAsyncDisposable
             Deprecated = Packages.DeprecationOf,
             Layers = () => Layers,
         };
-        DesignTimeBuilds = new ProjectBuilds(LoadOrderAsync, () => Workspace, () => opensOn);
+        DesignTimeBuilds = new ProjectBuilds(LoadOrderAsync, () => Workspace, () => opensOn)
+        {
+            Checks = Models.Checks,
+        };
         Models.MadeBy = project => madeTaken.GetValueOrDefault(project) ?? [];
         madeLanded = new Passenger.Editor.Debounce(MadeLanding, () =>
         {

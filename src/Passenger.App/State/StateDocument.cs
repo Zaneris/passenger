@@ -25,6 +25,10 @@ public interface IStateDocument<TSelf> where TSelf : class, IStateDocument<TSelf
     /// taken whole from the side that changed it, as its order may matter.</summary>
     static virtual IReadOnlyList<string> Sets => [];
 
+    /// <summary>A cache whose values are replaced whole, never mutated, and whose current version needs no
+    /// <see cref="Renamed"/> step. Its text for merging can wait until the first write.</summary>
+    static virtual bool IsSnapshot => false;
+
     /// <summary>Gives what a file of any version keeps under a name since replaced (an action's former id) the name it has
     /// now, so a change is written under that name alone, the former one dropped: a build that still writes the former may
     /// share the file.</summary>
@@ -61,13 +65,13 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
     private bool kept;
 
     /// <summary>The value last read or set, as written: a change to the same is none.</summary>
-    private string? latest;
+    private Lazy<string>? latest;
 
     /// <summary>The file as this side last read or wrote it, held under <see cref="writing"/>: what differs from it in a
     /// change is what this side changed.</summary>
-    private string? known;
+    private Lazy<string>? known;
 
-    private string? pending;
+    private Lazy<string>? pending;
     private bool scheduled;
 
     /// <summary>The tries of the change waiting that failed since one last landed or a change was set, under
@@ -119,7 +123,7 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
     /// none is kept (no file, or one that did not read). The document takes none of it in.</summary>
     public T? KeptNow()
     {
-        (T found, bool isKept, _) = ReadNow();
+        (T found, bool isKept) = ReadClamped();
         return isKept ? found : null;
     }
 
@@ -134,7 +138,7 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
         }
         try
         {
-            return StateFile.Read<T>(path: null, Upgraded(StateFile.ReadHeld(path, makesLock: false)).Document).Clamped();
+            return ReadHeld(path, makesLock: false).Clamped();
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException || StateFile.DoesNotRead(error))
         {
@@ -150,15 +154,15 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
         Load();
         value = next;
         kept = true;
-        string text = JsonSerializer.Serialize(next, StateFile.Options);
+        Lazy<string> text = TextOf(next);
         lock (gate)
         {
-            if (text == latest && (pending is null || scheduled))
+            if (text.IsValueCreated && latest is { IsValueCreated: true } && text.Value == latest.Value && (pending is null || scheduled))
             {
                 return;
             }
             latest = text;
-            pending = text;
+            pending = latest;
             failed = 0;
             LandsAtEnd();
             if (scheduled)
@@ -169,6 +173,11 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
         }
         WriteAfter(Delay);
     }
+
+    // The writer serializes under its lock. Keep the text on success, but let a failed write try again.
+    private static Lazy<string> TextOf(T snapshot) => T.IsSnapshot
+        ? new Lazy<string>(() => JsonSerializer.Serialize(snapshot, StateFile.Options), LazyThreadSafetyMode.PublicationOnly)
+        : new Lazy<string>(JsonSerializer.Serialize(snapshot, StateFile.Options));
 
     /// <summary>Writes a change still waiting, now, on the caller's thread: as the window closes, since the process does
     /// not wait for a timer. One that fails is tried again while the process runs, the log saying it is lost if
@@ -200,7 +209,7 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
             T read;
             try
             {
-                read = StateFile.Read<T>(Path, Upgraded(StateFile.ReadHeld(Path)).Document).Clamped();
+                read = ReadHeld(Path).Clamped();
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
@@ -213,12 +222,12 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
             }
             StateFile.Reads(Path);
             string text = JsonSerializer.Serialize(read, StateFile.Options);
-            known = text;
-            if (text == latest)
+            known = new Lazy<string>(text);
+            if (text == latest?.Value)
             {
                 return false;
             }
-            latest = text;
+            latest = known;
             value = read;
             kept = true;
             return true;
@@ -226,7 +235,7 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
     }
 
     /// <summary>The file's value as read and clamped now, on any thread, without taking it in.</summary>
-    public T Peek() => ReadNow().Value;
+    public T Peek() => ReadClamped().Value;
 
     /// <summary>Changes the value as the file holds it now, with this side's change still waiting (one whose write was
     /// refused) over it, and writes the change at once, merged over the file as a <see cref="Set"/>'s is, on any thread:
@@ -235,19 +244,31 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
     {
         lock (writing)
         {
-            (T read, _, string text) = ReadNow();
-            string? waiting;
+            (T read, _, Lazy<string> original) = ReadNow();
+            string text = original.Value;
+            Lazy<string>? waiting;
             lock (gate)
             {
                 waiting = pending;
             }
             // The change waiting is in no file yet, so this one, which takes its place, is made over it.
-            T from = waiting is null ? read : StateFile.Read<T>(path: null, StateFile.Merged((JsonObject)JsonNode.Parse(text)!, T.Upgrades.Count, known, waiting, T.Sets)).Clamped();
-            known = text;
+            T from = read;
+            if (waiting is not null)
+            {
+                JsonObject merged = StateFile.Merged(
+                    (JsonObject)JsonNode.Parse(text)!,
+                    T.Upgrades.Count,
+                    known?.Value,
+                    waiting.Value,
+                    T.Sets);
+                from = StateFile.Read<T>(path: null, merged).Clamped();
+            }
+
+            known = original;
             string mine = JsonSerializer.Serialize(change(from).Clamped(), StateFile.Options);
             lock (gate)
             {
-                pending = mine == text ? null : mine;
+                pending = mine == text ? null : new Lazy<string>(mine);
                 failed = 0;
             }
             if (mine != text)
@@ -264,7 +285,7 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
         UiThread.Check();
         if (value is null)
         {
-            (T Value, bool Kept, string Known) read = await BackgroundWork.Run(ReadNow);
+            (T Value, bool Kept, Lazy<string> Known) read = await BackgroundWork.Run(ReadNow);
             if (value is null)
             {
                 Take(read);
@@ -284,18 +305,24 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
     }
 
     /// <summary>The file's value as read and clamped, whether one was kept, and its text: on any thread.</summary>
-    private (T Value, bool Kept, string Known) ReadNow()
+    private (T Value, bool Kept, Lazy<string> Known) ReadNow()
+    {
+        (T read, bool isKept) = ReadClamped();
+        return (read, isKept, TextOf(read));
+    }
+
+    /// <summary>Reads the value without serializing it for a later merge.</summary>
+    private (T Value, bool Kept) ReadClamped()
     {
         lock (writing)
         {
             string? file = File.Exists(Path) ? Path : formerly is not null && File.Exists(formerly) ? formerly : null;
             T? read = file is null ? null : Read(file);
-            T clamped = (read ?? new T()).Clamped();
-            return (clamped, read is not null, JsonSerializer.Serialize(clamped, StateFile.Options));
+            return ((read ?? new T()).Clamped(), read is not null);
         }
     }
 
-    private void Take((T Value, bool Kept, string Known) read)
+    private void Take((T Value, bool Kept, Lazy<string> Known) read)
     {
         lock (writing)
         {
@@ -312,7 +339,7 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
     {
         try
         {
-            return StateFile.Read<T>(file, Upgraded(file == Path ? StateFile.ReadHeld(file) : File.ReadAllText(file)).Document);
+            return file == Path ? ReadHeld(file) : StateFile.Read<T>(file, Upgraded(File.ReadAllText(file)).Document);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
@@ -325,6 +352,27 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
             readOnly |= !StateFile.SetAside(file, error, StateWords.DefaultsStand) && file == Path;
             return null;
         }
+    }
+
+    /// <summary>Read a current snapshot straight from UTF-8. Upgrades, other encodings and values needing
+    /// recovery go through the ordinary reader, from the same bytes taken under the file lock.</summary>
+    private static T ReadHeld(string path, bool makesLock = true)
+    {
+        string? report = makesLock ? path : null;
+        if (!T.IsSnapshot)
+        {
+            string text = StateFile.ReadHeld(path, File.ReadAllText, makesLock);
+            return StateFile.Read<T>(report, Upgraded(text).Document);
+        }
+
+        byte[] bytes = StateFile.ReadHeld(path, File.ReadAllBytes, makesLock);
+        if (StateFile.Current<T>(report, bytes) is { } current)
+        {
+            return current;
+        }
+
+        using StreamReader reader = new(new MemoryStream(bytes));
+        return StateFile.Read<T>(report, Upgraded(reader.ReadToEnd()).Document);
     }
 
     private void WriteAfter(TimeSpan wait) => IdeErrors.Observe(Task.Delay(wait).ContinueWith(_ => Write(), TaskScheduler.Default));
@@ -341,16 +389,35 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
         }
         try
         {
-            string? mine;
+            Lazy<string>? change;
             int tries;
             lock (gate)
             {
-                mine = pending;
+                change = pending;
                 pending = null;
                 scheduled = false;
                 tries = failed;
             }
-            if (mine is null || readOnly)
+            if (change is null || readOnly)
+            {
+                Landed();
+                return true;
+            }
+            // A snapshot skipped the comparison in Set. Only a write needs its previous value as JSON.
+            string mine;
+            string? before;
+            try
+            {
+                mine = change.Value;
+                before = known?.Value;
+            }
+            catch (Exception error) when (StateFile.DoesNotRead(error))
+            {
+                Failed(change, error, flushing);
+                return false;
+            }
+
+            if (T.IsSnapshot && mine == before)
             {
                 Landed();
                 return true;
@@ -363,9 +430,9 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
                     Landed();
                     return true;
                 }
-                JsonObject merged = StateFile.Merged(disk.Document, Math.Max(disk.Version, T.Upgrades.Count), known, mine, T.Sets);
+                JsonObject merged = StateFile.Merged(disk.Document, Math.Max(disk.Version, T.Upgrades.Count), before, mine, T.Sets);
                 StateFile.Replace(Path, merged, Wrote is { } told && Holds(merged, mine) ? told : null);
-                known = mine;
+                known = change;
                 Landed();
                 if (tries > 0)
                 {
@@ -379,7 +446,7 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
-                Failed(mine, error, flushing);
+                Failed(change, error, flushing);
                 return false;
             }
         }
@@ -415,13 +482,13 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
     /// <summary>A change whose write failed waits again, unless one set since holds it, and is tried after the next of
     /// <see cref="Again"/>'s waits, a flush's from the first, and as Passenger ends; the log says so at its first failure,
     /// once its tries are spent, and at a flush.</summary>
-    private void Failed(string mine, Exception error, bool flushing)
+    private void Failed(Lazy<string> change, Exception error, bool flushing)
     {
         TimeSpan? wait = null;
         int tries;
         lock (gate)
         {
-            pending ??= mine;
+            pending ??= change;
             failed = flushing ? 1 : failed + 1;
             tries = failed;
             if (!scheduled && tries <= Again.Length)
@@ -572,7 +639,7 @@ internal static class StateFile
     /// any move where the file system has no POSIX semantics); read without it where it is not had in time, or where its
     /// lock file cannot be made (a folder closed to writes, which no Passenger writes), or is not there for a reader that
     /// makes none (<paramref name="makesLock"/> false), as no Passenger that locks has written the file.</summary>
-    public static string ReadHeld(string path, bool makesLock = true)
+    public static TResult ReadHeld<TResult>(string path, Func<string, TResult> read, bool makesLock)
     {
         FileStream? held = null;
         try
@@ -588,7 +655,7 @@ internal static class StateFile
         }
         using (held)
         {
-            return File.ReadAllText(path);
+            return read(path);
         }
     }
 
@@ -714,6 +781,31 @@ internal static class StateFile
                 LastSaid[file] = (last.Passed, null);
             }
         }
+    }
+
+    /// <summary>A snapshot in the version this build writes, or null to leave it to the upgrading reader.</summary>
+    public static T? Current<T>(string? path, ReadOnlyMemory<byte> bytes) where T : class, IStateDocument<T>, new()
+    {
+        T? read;
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(bytes, LenientJson.Document);
+            JsonElement root = document.RootElement;
+            if (JsonMembers.Number(root, "version") != T.Upgrades.Count)
+            {
+                return null;
+            }
+            read = root.Deserialize<T>(Options);
+        }
+        catch (Exception error) when (DoesNotRead(error))
+        {
+            return null;
+        }
+        if (read is not null && path is not null)
+        {
+            Passed(path, []);
+        }
+        return read;
     }
 
     /// <summary>A document's value read from its JSON, each of its own values whose kind its property cannot take (a hand
