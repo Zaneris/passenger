@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.Core;
 using Passenger.Languages.WinForms;
 using Passenger.TestTables;
@@ -19,16 +20,17 @@ public sealed class WinFormsDesignModelTests
                 WrittenAgain),
             ("an arrow's move, a resize, Bring to Front and Send to Back write only the lines they change, a new property at its place by name", Placed),
             ("a delete takes a control's every line, its section's comment and its field, and what it holds, and a holder left empty its layout's brackets",
-                Deleted));
+                Deleted),
+            ("a value typed, a part of one, a reset, a handler hooked and unhooked write the lines the designer writes, in either style", PropertiesAndEvents));
     }
 
     private static void WrittenAgain()
     {
-        foreach ((string text, string cls) in (ReadOnlySpan<(string, string)>)[(Template, "Company.WinFormsApplication1.Form1"), (Tree, "FormsTreeApp.MainForm"), (Every, "Shop.EveryControl")])
+        foreach ((string text, string cls) in (ReadOnlySpan<(string, string)>)[(Template, "Company.WinFormsApplication1.Form1"), (Tree, "FormsTreeApp.MainForm"), (DesignedForms.Every, "Shop.EveryControl")])
         {
             DesignerSource source = DesignerCode.Read(text, cls) ?? throw new InvalidOperationException($"{cls}'s designer code was not read");
             FormModel model = new(source.Statements, source.Fields, source.Layout.Qualified);
-            IReadOnlyList<string> written = model.Code.Method(source.Statements) ?? throw new InvalidOperationException($"{cls} has a statement no designer writes");
+            IReadOnlyList<string> written = model.Code.Body(source.Statements) ?? throw new InvalidOperationException($"{cls} has a statement no designer writes");
             string body = text[source.Layout.BodyStart..source.Layout.BodyEnd];
             string indent = TextNavigation.IndentOf(text, source.Layout.Statements[0].Start);
             string[] lines = [.. body.Split('\n')[1..^1].Select(l => l.StartsWith(indent, StringComparison.Ordinal) ? l[indent.Length..] : l)];
@@ -59,9 +61,9 @@ public sealed class WinFormsDesignModelTests
         Assert.Equal(Tree.Replace("        Controls.Add(Count);\n", string.Empty).Replace("        Controls.Add(List);\n", "        Controls.Add(Count);\n        Controls.Add(List);\n"), front);
         string back = Edited(Tree, model => FormEdits.Order(model, "List", front: false));
         Assert.Equal(Tree.Replace("        Controls.Add(List);\n", string.Empty).Replace("        Controls.Add(Strip);\n", "        Controls.Add(Strip);\n        Controls.Add(List);\n"), back);
-        string qualified = Edited(Every, model => FormEdits.Move(model, ["title"], -2, 5), "Shop.EveryControl");
-        Assert.Equal(Every.Replace("this.title.Location = new System.Drawing.Point(252, 62);", "this.title.Location = new System.Drawing.Point(250, 67);"), qualified);
-        Assert.Null(FormEdits.Move(Model(Every, "Shop.EveryControl"), ["button"], 1, 1));
+        string qualified = Edited(DesignedForms.Every, model => FormEdits.Move(model, ["title"], -2, 5), "Shop.EveryControl");
+        Assert.Equal(DesignedForms.Every.Replace("this.title.Location = new System.Drawing.Point(252, 62);", "this.title.Location = new System.Drawing.Point(250, 67);"), qualified);
+        Assert.Null(FormEdits.Move(Model(DesignedForms.Every, "Shop.EveryControl"), ["button"], 1, 1));
     }
 
     private static void Deleted()
@@ -79,16 +81,63 @@ public sealed class WinFormsDesignModelTests
         Assert.DoesNotContain("Bold.SuspendLayout();", inner);
         Assert.DoesNotContain("Bold.ResumeLayout(false);", inner);
         Assert.Contains("        Bold.Font = new Font(\"Segoe UI\", 9F, FontStyle.Bold);\n", inner);
-        string table = Edited(Every, model => FormEdits.Delete(model, ["table"]), "Shop.EveryControl");
+        string table = Edited(DesignedForms.Every, model => FormEdits.Delete(model, ["table"]), "Shop.EveryControl");
         Assert.DoesNotContain("table", table);
         Assert.DoesNotContain("radio", table);
         Assert.DoesNotContain("this.split.Panel1.SuspendLayout();", table);
         Assert.Contains("this.split.Panel2.SuspendLayout();", table);
-        Assert.Null(FormEdits.Delete(Model(Every, "Shop.EveryControl"), ["page"]));
-        string grid = Edited(Every, model => FormEdits.Delete(model, ["grid"]), "Shop.EveryControl");
+        Assert.Null(FormEdits.Delete(Model(DesignedForms.Every, "Shop.EveryControl"), ["page"]));
+        string grid = Edited(DesignedForms.Every, model => FormEdits.Delete(model, ["grid"]), "Shop.EveryControl");
         Assert.DoesNotContain("nameColumn", grid);
         Assert.DoesNotContain("this.grid", grid);
         Assert.Contains("this.page.Controls.Add(this.picture);", grid);
+    }
+
+    private static void PropertiesAndEvents()
+    {
+        CultureInfo english = CultureInfo.GetCultureInfo("en-US");
+        DesignProperty anchor = new("Anchor", "Layout", "AnchorStyles", "Top, Left")
+        {
+            Enum = true, TypeWritten = "AnchorStyles", Choices = ["None", "Top", "Bottom", "Left", "Right"], Flags = ["Top", "Bottom", "Left", "Right"],
+        };
+        DesignProperty colour = new("BackColor", "Appearance", "Color", "Control") { TypeWritten = "Color", Choices = ["Red", "Control"] };
+        DesignProperty location = new("Location", "Layout", "Point", "12, 36")
+        {
+            TypeWritten = "Point", Parts = [new("Location.X", "Layout", "Int32", "12"), new("Location.Y", "Layout", "Int32", "36")],
+        };
+        DesignProperty[] listed = [anchor, colour, location, new("UseVisualStyleBackColor", "Appearance", "Boolean", "True") { TypeWritten = "bool" }];
+        string set = Edited(Tree, model => FormEdits.Set(model, "Count", anchor, "Top, Bottom, Left", FormValues.Of(anchor, "Top, Bottom, Left", false, english)!, listed)!
+            .Concat(FormEdits.Set(model, "Count", colour, "255, 128, 1", FormValues.Of(colour, "255, 128, 1", false, english)!, listed)!).ToList());
+        Assert.Equal(Tree.Replace("        Count.Location = new Point(12, 36);\n",
+                "        Count.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left;\n        Count.BackColor = Color.FromArgb(255, 128, 1);\n"
+                + "        Count.Location = new Point(12, 36);\n")
+            .Replace("Count.UseVisualStyleBackColor = true;", "Count.UseVisualStyleBackColor = false;"), set);
+        string part = Edited(Tree, model => FormEdits.Set(model, "Count", location.Parts![0], "20", FormValues.OfPart(location, "X", "20", false, english)!, listed));
+        Assert.Equal(Tree.Replace("Count.Location = new Point(12, 36);", "Count.Location = new Point(20, 36);"), part);
+        Assert.Equal(Tree.Replace("        Count.Text = \"Count\";\n", string.Empty), Edited(Tree, model => FormEdits.Reset(model, "Count", "Text")));
+        Assert.Null(FormEdits.Set(Model(Tree), "Counter", new DesignProperty("Text", "Appearance", "String", "Not clicked yet") { TypeWritten = "string" }, "Clicked",
+            new DesignerValue(DesignerValueKinds.Literal) { Type = "string", Text = "Clicked" }, []));
+        string localized = Tree.Replace("        Strip = new MenuStrip();\n", "        System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(MainForm));\n        Strip = new MenuStrip();\n")
+            .Replace("        Count.Text = \"Count\";\n", "        resources.ApplyResources(Count, \"Count\");\n");
+        Assert.Null(FormEdits.Set(Model(localized), "Count", new DesignProperty("Text", "Appearance", "String", "Count") { TypeWritten = "string" }, "Compter",
+            new DesignerValue(DesignerValueKinds.Literal) { Type = "string", Text = "Compter" }, []));
+        string hooked = Edited(Tree, model => FormEdits.Hook(model, "Count", "MouseEnter", "Count_MouseEnter", "EventHandler"));
+        Assert.Equal(Tree.Replace("        Count.Click += OnCount;\n", "        Count.Click += OnCount;\n        Count.MouseEnter += Count_MouseEnter;\n"), hooked);
+        Assert.Equal(Tree.Replace("        HelpItem.Click += OnHelp;\n", string.Empty), Edited(Tree, model => FormEdits.Unhook(model, "HelpItem", "Click")));
+        DesignProperty flags = anchor with { TypeWritten = "System.Windows.Forms.AnchorStyles" };
+        DesignProperty qualifiedColour = colour with { TypeWritten = "System.Drawing.Color" };
+        string qualified = Edited(DesignedForms.Every, model => FormEdits.Set(model, "check", flags, "Top, Bottom, Left, Right", FormValues.Of(flags, "Top, Bottom, Left, Right", true, english)!, [])!
+            .Concat(FormEdits.Set(model, "check", qualifiedColour, "Control", FormValues.Of(qualifiedColour, "Control", true, english)!, [])!)
+            .Concat(FormEdits.Hook(model, "check", "Click", "check_Click", "System.EventHandler")).ToList(), "Shop.EveryControl");
+        Assert.Equal(DesignedForms.Every.Replace("            this.check.AutoSize = true;\n", "            this.check.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top "
+                + "| System.Windows.Forms.AnchorStyles.Bottom) \n            | System.Windows.Forms.AnchorStyles.Left) \n            | System.Windows.Forms.AnchorStyles.Right)));\n"
+                + "            this.check.AutoSize = true;\n            this.check.BackColor = System.Drawing.SystemColors.Control;\n")
+            .Replace("            this.check.CheckedChanged += new System.EventHandler(this.OnChecked);\n",
+                "            this.check.CheckedChanged += new System.EventHandler(this.OnChecked);\n            this.check.Click += new System.EventHandler(this.check_Click);\n"), qualified);
+        DesignerValue? red = FormValues.Of(qualifiedColour, "255, 0, 0", true, english);
+        Assert.Equal("System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))))", Model(DesignedForms.Every, "Shop.EveryControl").Code.Value(red!));
+        Assert.Equal("new Padding(3)", Model(Tree).Code.Value(FormValues.Of(new DesignProperty("Padding", "Layout", "Padding", "0, 0, 0, 0") { TypeWritten = "Padding" }, "3, 3, 3, 3", false, english)!));
+        Assert.Null(FormValues.Of(new DesignProperty("Font", "Appearance", "Font", "Segoe UI, 9pt") { TypeWritten = "Font" }, "Segoe UI, 12pt", false, english));
     }
 
     private static FormModel Model(string text, string cls = "FormsTreeApp.MainForm")
@@ -105,6 +154,10 @@ public sealed class WinFormsDesignModelTests
             ?? throw new InvalidOperationException("The model left the edit to the drawing's designer");
         return TextEdit.Applied(text, DesignerWriter.Edits(text, source, changes));
     }
+
+    private static readonly string Tree = DesignedForms.AsWritten(TreeWritten);
+
+    private static readonly string Template = DesignedForms.AsWritten(TemplateWritten);
 
     /// <summary>The form of `dotnet new winforms`, as its template writes it.</summary>
     private const string TemplateWritten = """
@@ -265,315 +318,4 @@ public sealed class WinFormsDesignModelTests
 
         """;
 
-    /// <summary>A form of every kind of control and layout panel, as .NET Framework's designer writes it (CodeDOM's C#): a
-    /// split container's panels, a table and a flow layout, a menu, tabs, a grid's columns, a tray's timer, a picture from the
-    /// form's resources, flags, colours, a font and handlers; CodeDOM ends a line it breaks flags at with a space.</summary>
-    private static readonly string Every = AsWritten(EveryWritten);
-
-    private static readonly string Tree = AsWritten(TreeWritten);
-
-    private static readonly string Template = AsWritten(TemplateWritten);
-
-    /// <summary>A form's code with the spaces CodeDOM ends lines with: an empty comment's, and one ending flags it breaks.</summary>
-    private static string AsWritten(string text) =>
-        text.Replace("//\n", "// \n", StringComparison.Ordinal).Replace("AnchorStyles.Left)\n", "AnchorStyles.Left) \n", StringComparison.Ordinal);
-
-    private const string EveryWritten = """
-        namespace Shop
-        {
-            partial class EveryControl
-            {
-                private System.ComponentModel.IContainer components = null;
-
-                #region Windows Form Designer generated code
-
-                private void InitializeComponent()
-                {
-                    this.components = new System.ComponentModel.Container();
-                    System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(EveryControl));
-                    this.menu = new System.Windows.Forms.MenuStrip();
-                    this.fileItem = new System.Windows.Forms.ToolStripMenuItem();
-                    this.split = new System.Windows.Forms.SplitContainer();
-                    this.table = new System.Windows.Forms.TableLayoutPanel();
-                    this.check = new System.Windows.Forms.CheckBox();
-                    this.radio = new System.Windows.Forms.RadioButton();
-                    this.flow = new System.Windows.Forms.FlowLayoutPanel();
-                    this.button = new System.Windows.Forms.Button();
-                    this.combo = new System.Windows.Forms.ComboBox();
-                    this.number = new System.Windows.Forms.NumericUpDown();
-                    this.tabs = new System.Windows.Forms.TabControl();
-                    this.page = new System.Windows.Forms.TabPage();
-                    this.grid = new System.Windows.Forms.DataGridView();
-                    this.nameColumn = new System.Windows.Forms.DataGridViewTextBoxColumn();
-                    this.picture = new System.Windows.Forms.PictureBox();
-                    this.title = new System.Windows.Forms.Label();
-                    this.status = new System.Windows.Forms.StatusStrip();
-                    this.timer = new System.Windows.Forms.Timer(this.components);
-                    this.menu.SuspendLayout();
-                    ((System.ComponentModel.ISupportInitialize)(this.split)).BeginInit();
-                    this.split.Panel1.SuspendLayout();
-                    this.split.Panel2.SuspendLayout();
-                    this.split.SuspendLayout();
-                    this.table.SuspendLayout();
-                    this.flow.SuspendLayout();
-                    ((System.ComponentModel.ISupportInitialize)(this.number)).BeginInit();
-                    this.tabs.SuspendLayout();
-                    this.page.SuspendLayout();
-                    ((System.ComponentModel.ISupportInitialize)(this.grid)).BeginInit();
-                    ((System.ComponentModel.ISupportInitialize)(this.picture)).BeginInit();
-                    this.SuspendLayout();
-                    //
-                    // menu
-                    //
-                    this.menu.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
-                    this.fileItem});
-                    this.menu.Location = new System.Drawing.Point(0, 0);
-                    this.menu.Name = "menu";
-                    this.menu.Size = new System.Drawing.Size(800, 24);
-                    this.menu.TabIndex = 0;
-                    this.menu.Text = "menuStrip1";
-                    //
-                    // fileItem
-                    //
-                    this.fileItem.Name = "fileItem";
-                    this.fileItem.Size = new System.Drawing.Size(37, 20);
-                    this.fileItem.Text = "&File";
-                    //
-                    // split
-                    //
-                    this.split.Dock = System.Windows.Forms.DockStyle.Fill;
-                    this.split.Location = new System.Drawing.Point(0, 24);
-                    this.split.Name = "split";
-                    //
-                    // split.Panel1
-                    //
-                    this.split.Panel1.Controls.Add(this.table);
-                    //
-                    // split.Panel2
-                    //
-                    this.split.Panel2.Controls.Add(this.tabs);
-                    this.split.Panel2.Controls.Add(this.flow);
-                    this.split.Size = new System.Drawing.Size(800, 404);
-                    this.split.SplitterDistance = 266;
-                    this.split.TabIndex = 1;
-                    //
-                    // table
-                    //
-                    this.table.ColumnCount = 2;
-                    this.table.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
-                    this.table.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
-                    this.table.Controls.Add(this.check, 0, 0);
-                    this.table.Controls.Add(this.radio, 1, 0);
-                    this.table.Dock = System.Windows.Forms.DockStyle.Fill;
-                    this.table.Location = new System.Drawing.Point(0, 0);
-                    this.table.Name = "table";
-                    this.table.RowCount = 1;
-                    this.table.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
-                    this.table.Size = new System.Drawing.Size(266, 404);
-                    this.table.TabIndex = 0;
-                    //
-                    // check
-                    //
-                    this.check.AutoSize = true;
-                    this.check.Checked = true;
-                    this.check.CheckState = System.Windows.Forms.CheckState.Checked;
-                    this.check.Location = new System.Drawing.Point(3, 3);
-                    this.check.Name = "check";
-                    this.check.Size = new System.Drawing.Size(80, 17);
-                    this.check.TabIndex = 0;
-                    this.check.Text = "checkBox1";
-                    this.check.UseVisualStyleBackColor = true;
-                    this.check.CheckedChanged += new System.EventHandler(this.OnChecked);
-                    //
-                    // radio
-                    //
-                    this.radio.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)
-                    | System.Windows.Forms.AnchorStyles.Right)));
-                    this.radio.Location = new System.Drawing.Point(136, 3);
-                    this.radio.Name = "radio";
-                    this.radio.Size = new System.Drawing.Size(127, 17);
-                    this.radio.TabIndex = 1;
-                    this.radio.TabStop = true;
-                    this.radio.Text = "Don\'t \"stop\"";
-                    this.radio.UseVisualStyleBackColor = true;
-                    //
-                    // flow
-                    //
-                    this.flow.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(128)))), ((int)(((byte)(0)))));
-                    this.flow.Controls.Add(this.button);
-                    this.flow.Controls.Add(this.combo);
-                    this.flow.Controls.Add(this.number);
-                    this.flow.Dock = System.Windows.Forms.DockStyle.Top;
-                    this.flow.Location = new System.Drawing.Point(0, 0);
-                    this.flow.Name = "flow";
-                    this.flow.Size = new System.Drawing.Size(530, 100);
-                    this.flow.TabIndex = 0;
-                    //
-                    // button
-                    //
-                    this.button.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-                    this.button.Location = new System.Drawing.Point(3, 3);
-                    this.button.Name = "button";
-                    this.button.Size = new System.Drawing.Size(75, 23);
-                    this.button.TabIndex = 0;
-                    this.button.Text = "OK";
-                    this.button.UseVisualStyleBackColor = true;
-                    this.button.Click += new System.EventHandler(this.OnOk);
-                    //
-                    // combo
-                    //
-                    this.combo.FormattingEnabled = true;
-                    this.combo.Items.AddRange(new object[] {
-                    "One",
-                    "Two"});
-                    this.combo.Location = new System.Drawing.Point(84, 3);
-                    this.combo.Name = "combo";
-                    this.combo.Size = new System.Drawing.Size(121, 21);
-                    this.combo.TabIndex = 1;
-                    //
-                    // number
-                    //
-                    this.number.DecimalPlaces = 2;
-                    this.number.Location = new System.Drawing.Point(211, 3);
-                    this.number.Maximum = new decimal(new int[] {
-                    1000,
-                    0,
-                    0,
-                    0});
-                    this.number.Minimum = new decimal(new int[] {
-                    5,
-                    0,
-                    0,
-                    -2147483648});
-                    this.number.Name = "number";
-                    this.number.Size = new System.Drawing.Size(120, 20);
-                    this.number.TabIndex = 2;
-                    //
-                    // tabs
-                    //
-                    this.tabs.Controls.Add(this.page);
-                    this.tabs.Dock = System.Windows.Forms.DockStyle.Fill;
-                    this.tabs.Location = new System.Drawing.Point(0, 100);
-                    this.tabs.Name = "tabs";
-                    this.tabs.SelectedIndex = 0;
-                    this.tabs.Size = new System.Drawing.Size(530, 304);
-                    this.tabs.TabIndex = 1;
-                    //
-                    // page
-                    //
-                    this.page.Controls.Add(this.title);
-                    this.page.Controls.Add(this.picture);
-                    this.page.Controls.Add(this.grid);
-                    this.page.Location = new System.Drawing.Point(4, 22);
-                    this.page.Name = "page";
-                    this.page.Padding = new System.Windows.Forms.Padding(3);
-                    this.page.Size = new System.Drawing.Size(522, 278);
-                    this.page.TabIndex = 0;
-                    this.page.Text = "tabPage1";
-                    this.page.UseVisualStyleBackColor = true;
-                    //
-                    // grid
-                    //
-                    this.grid.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-                    this.grid.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
-                    this.nameColumn});
-                    this.grid.Location = new System.Drawing.Point(6, 6);
-                    this.grid.Name = "grid";
-                    this.grid.Size = new System.Drawing.Size(240, 150);
-                    this.grid.TabIndex = 0;
-                    //
-                    // nameColumn
-                    //
-                    this.nameColumn.HeaderText = "Name";
-                    this.nameColumn.Name = "nameColumn";
-                    //
-                    // picture
-                    //
-                    this.picture.Image = ((System.Drawing.Image)(resources.GetObject("picture.Image")));
-                    this.picture.Location = new System.Drawing.Point(252, 6);
-                    this.picture.Name = "picture";
-                    this.picture.Size = new System.Drawing.Size(100, 50);
-                    this.picture.TabIndex = 1;
-                    this.picture.TabStop = false;
-                    //
-                    // title
-                    //
-                    this.title.AutoSize = true;
-                    this.title.ForeColor = System.Drawing.SystemColors.HotTrack;
-                    this.title.Location = new System.Drawing.Point(252, 62);
-                    this.title.Name = "title";
-                    this.title.Size = new System.Drawing.Size(27, 13);
-                    this.title.TabIndex = 2;
-                    this.title.Text = "Title";
-                    //
-                    // status
-                    //
-                    this.status.Location = new System.Drawing.Point(0, 428);
-                    this.status.Name = "status";
-                    this.status.Size = new System.Drawing.Size(800, 22);
-                    this.status.TabIndex = 2;
-                    this.status.Text = "statusStrip1";
-                    //
-                    // timer
-                    //
-                    this.timer.Interval = 250;
-                    this.timer.Tick += new System.EventHandler(this.OnTick);
-                    //
-                    // EveryControl
-                    //
-                    this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
-                    this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-                    this.ClientSize = new System.Drawing.Size(800, 450);
-                    this.Controls.Add(this.split);
-                    this.Controls.Add(this.status);
-                    this.Controls.Add(this.menu);
-                    this.MainMenuStrip = this.menu;
-                    this.Name = "EveryControl";
-                    this.Opacity = 0.95D;
-                    this.Text = "Every Control";
-                    this.Load += new System.EventHandler(this.EveryControl_Load);
-                    this.menu.ResumeLayout(false);
-                    this.menu.PerformLayout();
-                    this.split.Panel1.ResumeLayout(false);
-                    this.split.Panel2.ResumeLayout(false);
-                    ((System.ComponentModel.ISupportInitialize)(this.split)).EndInit();
-                    this.split.ResumeLayout(false);
-                    this.table.ResumeLayout(false);
-                    this.table.PerformLayout();
-                    this.flow.ResumeLayout(false);
-                    ((System.ComponentModel.ISupportInitialize)(this.number)).EndInit();
-                    this.tabs.ResumeLayout(false);
-                    this.page.ResumeLayout(false);
-                    this.page.PerformLayout();
-                    ((System.ComponentModel.ISupportInitialize)(this.grid)).EndInit();
-                    ((System.ComponentModel.ISupportInitialize)(this.picture)).EndInit();
-                    this.ResumeLayout(false);
-                    this.PerformLayout();
-
-                }
-
-                #endregion
-
-                private System.Windows.Forms.MenuStrip menu;
-                private System.Windows.Forms.ToolStripMenuItem fileItem;
-                private System.Windows.Forms.SplitContainer split;
-                private System.Windows.Forms.TableLayoutPanel table;
-                private System.Windows.Forms.CheckBox check;
-                private System.Windows.Forms.RadioButton radio;
-                private System.Windows.Forms.FlowLayoutPanel flow;
-                private System.Windows.Forms.Button button;
-                private System.Windows.Forms.ComboBox combo;
-                private System.Windows.Forms.NumericUpDown number;
-                private System.Windows.Forms.TabControl tabs;
-                private System.Windows.Forms.TabPage page;
-                private System.Windows.Forms.DataGridView grid;
-                private System.Windows.Forms.DataGridViewTextBoxColumn nameColumn;
-                private System.Windows.Forms.PictureBox picture;
-                private System.Windows.Forms.Label title;
-                private System.Windows.Forms.StatusStrip status;
-                private System.Windows.Forms.Timer timer;
-            }
-        }
-
-        """;
 }

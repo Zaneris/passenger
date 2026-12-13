@@ -132,6 +132,10 @@ public sealed record FormDesignRequest
 
     /// <summary>The language a localizable form is designed in, as its Language property shows it; none for its default.</summary>
     public string? Language { get; init; }
+
+    /// <summary>Whether to answer with the code Windows Forms' own serializers write of the form as drawn
+    /// (<see cref="FormDesignReply.Written"/>).</summary>
+    public bool Written { get; init; }
 }
 
 /// <summary>A change to a design, as a gesture or a key makes it (<see cref="DesignEditKinds"/>): the components it is made to
@@ -240,6 +244,19 @@ public sealed record DesignProperty(string Name, string Category, string Type, s
 
     /// <summary>A picture (an Image, an Icon), given from a file and kept in the form's .resx.</summary>
     public bool Picture { get; init; }
+
+    /// <summary>Its type as the form's code names it (<c>AnchorStyles</c>, or <c>System.Windows.Forms.AnchorStyles</c> in a
+    /// qualified file), from which the design's model writes a value of it.</summary>
+    public string? TypeWritten { get; init; }
+
+    /// <summary>The value its type declares the default, as its type converter writes it; none where it declares none.</summary>
+    public string? Default { get; init; }
+
+    /// <summary>Its type is an enum, whose values are its members by name (<see cref="Choices"/>, or <see cref="Flags"/> ored).</summary>
+    public bool Enum { get; init; }
+
+    /// <summary>It is the design's alone (Localizable, Locked), which the form's code never sets.</summary>
+    public bool DesignOnly { get; init; }
 }
 
 /// <summary>An event of the component inspected: its name and category, the handler hooked to it (none where none is), and
@@ -249,6 +266,15 @@ public sealed record DesignEvent(string Name, string Category)
     public string? Handler { get; init; }
 
     public string? Description { get; init; }
+
+    /// <summary>Its delegate's type as the form's code names it, which a qualified file makes a handler of.</summary>
+    public string? Delegate { get; init; }
+
+    /// <summary>A handler's return type and parameters as the form's code declares them (<c>void</c>,
+    /// <c>object? sender, EventArgs e</c>).</summary>
+    public string? Returns { get; init; }
+
+    public string? Parameters { get; init; }
 }
 
 /// <summary>A line of designer code a change writes, by the request's statements: a statement made after the one at
@@ -357,6 +383,13 @@ public sealed record FormDesignReply
     /// <summary>The .resx files an edit makes where the form had none (its own, a culture's), whole, as Windows Forms'
     /// resource writer writes them.</summary>
     public IReadOnlyList<DesignResourceFile>? ResourcesMade { get; init; }
+
+    /// <summary>InitializeComponent's body as Windows Forms' own serializers write the form as drawn, its lines unindented and
+    /// in the file's style, each component's statements under its section's comment; where asked (<see cref="FormDesignRequest.Written"/>).</summary>
+    public IReadOnlyList<string>? Written { get; init; }
+
+    /// <summary>The components' fields as those serializers declare them, the container's left out.</summary>
+    public IReadOnlyList<string>? WrittenFields { get; init; }
 }
 
 /// <summary>A .resx of a form for a culture (empty for its own, the neutral one) and its text.</summary>

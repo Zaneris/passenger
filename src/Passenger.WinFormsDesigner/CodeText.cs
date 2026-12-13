@@ -15,7 +15,8 @@ namespace Passenger.WinFormsDesigner;
 /// together left out, flags ored without parentheses, a handler by its method's name.</summary>
 internal sealed class CodeText(bool qualified, Types types)
 {
-    private static readonly CodeGeneratorOptions Options = new() { BracingStyle = "C", IndentString = "    ", BlankLinesBetweenMembers = false };
+    /// <summary>CodeDOM's options as the designer writes a statement: its later lines (an array's items, flags broken) at its own column.</summary>
+    private static readonly CodeGeneratorOptions Options = new() { BracingStyle = "C", IndentString = string.Empty, BlankLinesBetweenMembers = false };
 
     /// <summary>The types a number's cast to is left out for: C# converts the number itself where it fits.</summary>
     private static readonly HashSet<string> Numbers = ["System.Byte", "System.SByte", "System.Int16", "System.UInt16", "System.Int32", "System.UInt32", "System.Int64",

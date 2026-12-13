@@ -109,6 +109,9 @@ internal sealed class Designer(Assembly? project) : IDisposable
             origin = root.PointToScreen(Point.Empty);
             origin.Offset(0, -bar);
         }
+        // A type as the form's code names it: CodeDOM's full name in a qualified file.
+        Func<Type, string> spell = request.Qualified ? t => (t.FullName ?? t.Name).Replace('+', '.') : types.Spelled;
+        (List<string> Lines, List<string> Fields)? asked = request.Written && request.Edit is null ? Written(host, new CodeText(request.Qualified, types), resources) : null;
         (byte[] png, List<DesignedBox> boxes) = Drawn(host, root, bar, origin);
         IComponent? inspected = request.Inspect is { } field ? Components.Find(host, root, field) : null;
         return new FormDesignReply
@@ -124,9 +127,30 @@ internal sealed class Designer(Assembly? project) : IDisposable
             Chosen = picked,
             Handler = handler,
             Toolbox = request.Toolbox ? Toolbox.Listed(project, based) : null,
-            Properties = inspected is null ? null : Inspecting.Properties(inspected, host, member => Written(request, resources, request.Inspect!, member)),
-            Events = inspected is null ? null : Inspecting.Events(inspected, events),
+            Properties = inspected is null ? null : Inspecting.Properties(inspected, host, member => Written(request, resources, request.Inspect!, member), spell),
+            Events = inspected is null ? null : Inspecting.Events(inspected, events, spell, types.Spelled, request.Nullable),
+            Written = asked?.Lines,
+            WrittenFields = asked?.Fields,
         };
+    }
+
+    /// <summary>The surface's InitializeComponent as Windows Forms' serializers write it, a section's comment over its first
+    /// statement, and its components' fields, the container's left out.</summary>
+    private static (List<string> Lines, List<string> Fields) Written(IDesignerHost host, CodeText text, FormResources resources)
+    {
+        Serialized serialized = Serialized.Of(host, text, resources);
+        List<string> lines = [];
+        string? section = null;
+        foreach (SerializedLine line in serialized.Lines)
+        {
+            if (line.Section is { } heading && heading != section)
+            {
+                lines.AddRange(["// ", $"// {heading}", "// "]);
+            }
+            section = line.Section;
+            lines.AddRange(line.Text.Split('\n'));
+        }
+        return (lines, [.. serialized.Fields.Where(f => f.Name != "components").Select(f => f.Text)]);
     }
 
     /// <summary>Whether the code the request was read from sets a component's member (its dotted name, a part of it set or

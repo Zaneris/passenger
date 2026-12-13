@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia.Media.Imaging;
 using Passenger.App.Xaml;
 using Passenger.Core;
@@ -122,6 +123,22 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
 
     /// <summary>The assembly of the build the designer draws from; null while none runs, or one runs without a build.</summary>
     public string? DrawnFrom => host?.Build?.Assembly;
+
+    /// <summary>The form's InitializeComponent and fields as the drawing's designer last wrote them with Windows Forms' own
+    /// serializers, which the design's model is held to; none until asked (<see cref="AskWritten"/>) and answered.</summary>
+    public (IReadOnlyList<string> Lines, IReadOnlyList<string> Fields)? WindowsFormsWrote { get; private set; }
+
+    /// <summary>Whether the next frame is to come with the code Windows Forms writes of the form.</summary>
+    private bool asksWritten;
+
+    /// <summary>The next frame asked with the code Windows Forms' own serializers write of the form as drawn (<see cref="WindowsFormsWrote"/>).</summary>
+    public void AskWritten()
+    {
+        UiThread.Check();
+        asksWritten = true;
+        WindowsFormsWrote = null;
+        IdeErrors.Observe(UpdateAsync());
+    }
 
     /// <summary>The Toolbox's items as the designer listed them from the project's build; none until it has.</summary>
     public IReadOnlyList<ToolboxEntry> Toolbox { get; private set; } = [];
@@ -254,6 +271,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         string? language = Language;
         // Asked until an answer gives it: a request may be passed over for a later one.
         bool toolbox = !listed;
+        bool written = asksWritten && edit is null;
         string? inspect = inspected;
         FormProject now = project();
         FormDesignRequest? request = await BackgroundWork.Run(() =>
@@ -286,6 +304,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
                 Resources = resources,
                 Cultures = cultures,
                 Language = language,
+                Written = written,
             };
         });
         if (request is null)
@@ -333,8 +352,8 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     }
 
     /// <summary>An edit the design's model makes as the classic designer would (<see cref="FormEdits"/>), read and made off the
-    /// window's thread and written into the designer file where it still stands as read, one command of Undo; null where the
-    /// model leaves it to the drawing's designer.</summary>
+    /// window's thread and written into the designer file where it still stands as read, a handler it hooks declared in the
+    /// form's code where that declares none, all one command of Undo; null where the model leaves it to the drawing's designer.</summary>
     private async Task<DesignEdited?> ModelEditAsync(DesignEdit edit, Words name, Func<Words, IReadOnlyList<XamlFileChange>, Task<Words?>> write)
     {
         if (texts(Files.Designer) is not { } designer)
@@ -343,23 +362,38 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         }
         FormFiles files = Files;
         IReadOnlyList<DesignedBox> drawn = Components;
+        Inspection? listed = inspected is { } field ? new Inspection(field, Properties, Events) : null;
         string was = designer.ToString();
-        if (await BackgroundWork.Run(() => Modelled(was, files.Class, edit, drawn)) is not { } made)
+        string? code = PathNames.Same(files.Code, files.Designer) ? null : texts(files.Code)?.ToString();
+        if (await BackgroundWork.Run(() => Modelled(was, files.Class, edit, drawn, listed, CultureInfo.CurrentCulture)) is not { } made)
         {
             return null;
         }
-        if (made.Changes.Count == 0)
+        List<XamlFileChange> changes = [];
+        if (made.Changes.Count > 0)
         {
-            return new DesignEdited(Refusals.DesignChangesNothing, null);
+            changes.Add(new XamlFileChange(files.Designer, now => now == was ? DesignerWriter.Edits(now, made.Source, made.Changes) : []));
         }
-        Words? refused = await write(name, [new XamlFileChange(files.Designer, now => now == was ? DesignerWriter.Edits(now, made.Source, made.Changes) : [])]);
-        return new DesignEdited(refused, made.Chosen);
+        // A handler hooked that the form's code does not declare yet is declared at the end of its class there.
+        if (made.Handler is (string method, string declaration) && code is not null && DesignerCode.MethodOf(code, files.Class, method) is null)
+        {
+            string cls = files.Class;
+            changes.Add(new XamlFileChange(files.Code, now => DesignerCode.MethodOf(now, cls, method) is null && DesignerWriter.Handler(now, cls, declaration) is { } declared ? [declared] : []));
+        }
+        if (changes.Count == 0)
+        {
+            return made.Handler is { } hooked ? new DesignEdited(null, made.Chosen, hooked.Method) : new DesignEdited(Refusals.DesignChangesNothing, null);
+        }
+        return new DesignEdited(await write(name, changes), made.Chosen, made.Handler?.Method);
     }
 
-    /// <summary>An edit made on the model of the designer code it reads (<see cref="FormEdits"/>): the code it changes and the
-    /// component to choose after it; null where the model leaves it to the drawing's designer. A resize is placed in its
-    /// control's holder by the client area the drawing gives it.</summary>
-    internal static (DesignerSource Source, IReadOnlyList<DesignerChange> Changes, string? Chosen)? Modelled(string text, string cls, DesignEdit edit, IReadOnlyList<DesignedBox> drawn)
+    /// <summary>An edit made on the model of the designer code it reads (<see cref="FormEdits"/>): the code it changes, the
+    /// component to choose after it and a handler it hooks with its declaration; null where the model leaves it to the
+    /// drawing's designer. A resize is placed in its control's holder by the client area the drawing gives it; a property's
+    /// or an event's edit reads them as listed for the component inspected (<paramref name="listed"/>), a value typed in the
+    /// person's culture.</summary>
+    internal static (DesignerSource Source, IReadOnlyList<DesignerChange> Changes, string? Chosen, (string Method, string Declaration)? Handler)? Modelled(string text,
+        string cls, DesignEdit edit, IReadOnlyList<DesignedBox> drawn, Inspection? listed, CultureInfo culture)
     {
         if (DesignerCode.Read(text, cls) is not { } source)
         {
@@ -367,19 +401,60 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         }
         FormModel model = new(source.Statements, source.Fields, source.Layout.Qualified);
         string? first = edit.Components is [var named, ..] ? named : null;
+        (string Method, string Declaration)? handler = null;
         IReadOnlyList<DesignerChange>? changes = (edit.Kind, edit.Components) switch
         {
             (DesignEditKinds.Move, _) when edit.Parent is null => FormEdits.Move(model, edit.Components, edit.X, edit.Y),
             (DesignEditKinds.Resize, [var sized]) => Resized(model, sized, edit, drawn),
             (DesignEditKinds.Delete, [_, ..]) => FormEdits.Delete(model, edit.Components),
             (DesignEditKinds.Front or DesignEditKinds.Back, [var ordered]) => FormEdits.Order(model, ordered, edit.Kind == DesignEditKinds.Front),
+            (DesignEditKinds.Set, [var set]) when listed?.Field == set => Given(model, set, edit, listed, culture),
+            (DesignEditKinds.Reset, [var reset]) when listed?.Field == reset && edit.Member is { } member
+                && listed.Properties.FirstOrDefault(p => p.Name == member) is { DesignOnly: false, Shown: null } => FormEdits.Reset(model, reset, member),
+            (DesignEditKinds.Hook, [var hooked]) when listed?.Field == hooked => Hooked(model, cls, hooked, edit, listed, out handler),
+            (DesignEditKinds.Unhook, [var unhooked]) when listed?.Field == unhooked && edit.Member is { } raised => FormEdits.Unhook(model, unhooked, raised),
             _ => null,
         };
         if (changes is null)
         {
             return null;
         }
-        return (source, changes, edit.Kind == DesignEditKinds.Delete ? model.ParentOf(first!) ?? string.Empty : first);
+        return (source, changes, edit.Kind == DesignEditKinds.Delete ? model.ParentOf(first!) ?? string.Empty : first, handler);
+    }
+
+    /// <summary>A property given the value typed, whole or a part of it (a Location's X), as the model writes it.</summary>
+    private static IReadOnlyList<DesignerChange>? Given(FormModel model, string component, DesignEdit edit, Inspection listed, CultureInfo culture)
+    {
+        if (edit.Member is not { } member || edit.Text is not { } text)
+        {
+            return null;
+        }
+        int dot = member.IndexOf('.');
+        if (dot < 0)
+        {
+            return listed.Properties.FirstOrDefault(p => p.Name == member) is { } property && FormValues.Of(property, text, model.Code.Qualified, culture) is { } value
+                ? FormEdits.Set(model, component, property, text, value, listed.Properties)
+                : null;
+        }
+        return listed.Properties.FirstOrDefault(p => p.Name == member[..dot]) is { Parts: { } parts } whole && parts.FirstOrDefault(p => p.Name == member) is { } part
+            && FormValues.OfPart(whole, member[(dot + 1)..], text, model.Code.Qualified, culture) is { } made
+            ? FormEdits.Set(model, component, part, text, made, listed.Properties)
+            : null;
+    }
+
+    /// <summary>A handler hooked to an event: the one named, else the one hooked, else the designer's name for it (the
+    /// component's, the form's class's for the form, and the event's), declared as the event's delegate takes it.</summary>
+    private static IReadOnlyList<DesignerChange>? Hooked(FormModel model, string cls, string component, DesignEdit edit, Inspection listed, out (string Method, string Declaration)? handler)
+    {
+        handler = null;
+        if (edit.Member is not { } raised || listed.Events.FirstOrDefault(e => e.Name == raised) is not { Returns: { } returns, Parameters: { } parameters } hooked)
+        {
+            return null;
+        }
+        string owner = component.Length == 0 ? cls[(cls.LastIndexOfAny(['.', '+']) + 1)..] : component[(component.LastIndexOf('.') + 1)..];
+        string method = edit.Text is { Length: > 0 } named ? named : FormEdits.HandlerOf(model, component, raised) ?? $"{owner}_{raised}";
+        handler = (method, $"private {returns} {method}({parameters})");
+        return FormEdits.Hook(model, component, raised, method, hooked.Delegate);
     }
 
     /// <summary>A resize's box in the frame as its control's place in its holder's client area and its size; the form's own,
@@ -522,6 +597,11 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         {
             drawing.Let();
         }
+        if (answer.Written is { } lines)
+        {
+            asksWritten = false;
+            WindowsFormsWrote = (lines, answer.WrittenFields ?? []);
+        }
         if (answer.Toolbox is { } toolbox)
         {
             listed = true;
@@ -620,6 +700,9 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         Stop();
     }
 }
+
+/// <summary>The component inspected, with its properties and events as listed, which an edit of one of them reads.</summary>
+public sealed record Inspection(string Field, IReadOnlyList<DesignProperty> Properties, IReadOnlyList<DesignEvent> Events);
 
 /// <summary>What an edit of a design came to: why it was not made (null once written), the component to choose after it, and
 /// the handler a hook hooked.</summary>

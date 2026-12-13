@@ -14,13 +14,14 @@ internal static class Inspecting
 {
     /// <summary>A component's properties; <paramref name="written"/> says whether the form's code sets one, by its dotted
     /// name, which shows it set (an extender's is set where its provider's code says).</summary>
-    public static List<DesignProperty> Properties(IComponent component, IDesignerHost host, Func<string, bool> written) =>
+    public static List<DesignProperty> Properties(IComponent component, IDesignerHost host, Func<string, bool> written, Func<Type, string> spell) =>
         [.. TypeDescriptor.GetProperties(component, [BrowsableAttribute.Yes]).Cast<PropertyDescriptor>().OrderBy(p => p.Name, StringComparer.Ordinal)
-            .Select(p => Listed(component, component, p, p.Name, host, written, depth: 0))];
+            .Select(p => Listed(component, component, p, p.Name, host, written, spell, depth: 0))];
 
     /// <summary>A property as the grid lists it, of <paramref name="owner"/> (the component, or a value whose part it is), its
     /// parts with it where its type lists them, down to a depth the grid opens.</summary>
-    private static DesignProperty Listed(IComponent component, object owner, PropertyDescriptor property, string path, IDesignerHost host, Func<string, bool> written, int depth)
+    private static DesignProperty Listed(IComponent component, object owner, PropertyDescriptor property, string path, IDesignerHost host, Func<string, bool> written,
+        Func<Type, string> spell, int depth)
     {
         Context context = new(component, property, host, owner);
         TypeConverter converter = property.Converter;
@@ -39,7 +40,7 @@ internal static class Inspecting
         if (depth < 2 && value is not null && converter.GetPropertiesSupported(context) && converter.GetProperties(context, value) is { Count: > 0 } listed)
         {
             parts = [.. listed.Cast<PropertyDescriptor>().Where(p => p.IsBrowsable).OrderBy(p => p.Name, StringComparer.Ordinal)
-                .Select(p => Listed(component, value, p, $"{path}.{p.Name}", host, written, depth + 1))];
+                .Select(p => Listed(component, value, p, $"{path}.{p.Name}", host, written, spell, depth + 1))];
         }
         bool extended = property.Attributes[typeof(ExtenderProvidedPropertyAttribute)] is ExtenderProvidedPropertyAttribute { Provider: not null };
         (IReadOnlyList<string>? lines, IReadOnlyList<string>? adds) = content && value is System.Collections.IList items ? Collected(property, items, owner) : (null, null);
@@ -61,6 +62,10 @@ internal static class Inspecting
             Lines = lines,
             Adds = adds,
             Picture = depth == 0 && !property.IsReadOnly && IsPicture(type),
+            TypeWritten = spell(type),
+            Enum = type.IsEnum,
+            DesignOnly = property.DesignTimeOnly,
+            Default = property.Attributes[typeof(DefaultValueAttribute)] is DefaultValueAttribute { Value: var given } ? Written(converter, context, given) : null,
         };
     }
 
@@ -123,13 +128,33 @@ internal static class Inspecting
         changes?.OnComponentChanged(component, property, null, null);
     }
 
-    public static List<DesignEvent> Events(IComponent component, IEventBindingService events) =>
+    /// <summary>A component's events; <paramref name="spell"/> names a type as the designer file does, <paramref name="declare"/>
+    /// as the form's code declares a handler.</summary>
+    public static List<DesignEvent> Events(IComponent component, IEventBindingService events, Func<Type, string> spell, Func<Type, string> declare, bool nullable) =>
         [.. TypeDescriptor.GetEvents(component, [BrowsableAttribute.Yes]).Cast<EventDescriptor>().OrderBy(e => e.Name, StringComparer.Ordinal)
-            .Select(e => new DesignEvent(e.Name, e.Category)
+            .Select(e => Signed(new DesignEvent(e.Name, e.Category)
             {
                 Handler = events.GetEventProperty(e).GetValue(component) as string,
                 Description = e.Description is { Length: > 0 } said ? said : null,
-            })];
+                Delegate = spell(e.EventType),
+            }, e.EventType, declare, nullable))];
+
+    /// <summary>An event with its handler's return type and parameters as the form's code declares them; as it is where its
+    /// type is no delegate.</summary>
+    private static DesignEvent Signed(DesignEvent listed, Type handler, Func<Type, string> spell, bool nullable)
+    {
+        if (handler.GetMethod("Invoke") is not { } invoke)
+        {
+            return listed;
+        }
+        NullabilityInfoContext nullability = new();
+        return listed with
+        {
+            Returns = invoke.ReturnType == typeof(void) ? "void" : spell(invoke.ReturnType),
+            Parameters = string.Join(", ", invoke.GetParameters().Select(p =>
+                $"{spell(p.ParameterType)}{(nullable && !p.ParameterType.IsValueType && nullability.Create(p).WriteState == NullabilityState.Nullable ? "?" : string.Empty)} {p.Name}")),
+        };
+    }
 
     /// <summary>A property given the value its text says, as its type converter reads it in the person's culture; a part of
     /// a value (its dotted name) by the value made again with it where its type makes values whole (a Point, a Font), else

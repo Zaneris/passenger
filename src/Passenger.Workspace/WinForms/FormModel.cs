@@ -72,7 +72,7 @@ public sealed class FormModel
         DesignerStatement s = Statements[statement];
         string path = s.Target.Length == 0 ? s.Member ?? string.Empty : $"{s.Target}.{s.Member}";
         string owner = owners[statement];
-        return owner.Length == 0 ? path : path[(owner.Length + 1)..];
+        return owner.Length > 0 && path.StartsWith(owner + ".", StringComparison.Ordinal) ? path[(owner.Length + 1)..] : path;
     }
 
     /// <summary>Where a component's property is given its value whole; null where the code does not set it.</summary>
@@ -144,8 +144,8 @@ public sealed class FormModel
             || (value.Arguments ?? []).Any(ReadsLocal));
 
     /// <summary>Whether a statement calls a method of one of the code's locals (the resource manager's <c>ApplyResources</c>).</summary>
-    public bool CallsLocal(int statement) => Statements[statement].Act == DesignerAct.Call && owners[statement] is var owner
-        && MemberOf(statement).Split('.') is [var local, ..] && locals.Contains(local) && Statements[statement].Target.Length == 0;
+    public bool CallsLocal(int statement) => Statements[statement] is { Act: DesignerAct.Call, Target.Length: 0, Member: { } member }
+        && locals.Contains(member.Split('.')[0]);
 
     /// <summary>Whether a value names a component, itself or a part of it (<c>splitContainer1.Panel1</c>).</summary>
     public static bool Names(DesignerValue? value, string component) => value is not null

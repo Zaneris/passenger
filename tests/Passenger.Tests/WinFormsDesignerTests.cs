@@ -14,6 +14,8 @@ using Passenger.App.ToolWindows;
 using Passenger.App.WinForms;
 using Passenger.Core;
 using Passenger.Editor;
+using Passenger.Languages.WinForms;
+using Passenger.Workspace.WinForms;
 using static Passenger.Tests.XamlTests;
 using Debuggees = Passenger.Tests.Debugging.Helpers.Debuggees;
 
@@ -65,6 +67,8 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Flow.StepApart("a control dragged near another snaps to its edge", () => new WinFormsDesignerTests(app), t => t.A_control_dragged_near_another_snaps_to_its_edge());
         Flow.StepApart("a form made localizable keeps its values in its resx and a text given in french goes to its french resx", () => new WinFormsDesignerTests(app),
             t => t.A_form_made_localizable_keeps_its_values_in_its_resx_and_a_text_given_in_french_goes_to_its_french_resx());
+        Flow.StepApart("the code windows forms writes of a form is the code its design model writes", () => new WinFormsDesignerTests(app),
+            t => t.The_code_windows_forms_writes_of_a_form_is_the_code_its_design_model_writes());
         Flow.StepApart("a forms design in a folder not trusted runs no designer saying so and draws once the folder is trusted", () => new WinFormsDesignerTests(app),
             t => t.A_forms_design_in_a_folder_not_trusted_runs_no_designer_saying_so_and_draws_once_the_folder_is_trusted());
         Flow.StepApart("a form opened before its folder is drawn once the folder has opened", () => new WinFormsDesignerTests(app),
@@ -243,6 +247,52 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Ui.ClickButton(window, window.Actions[AppActions.TrustFolder]!.Title.English);
         Drawn(window);
         window.Close();
+    }
+
+    /// <summary>The code Windows Forms' own serializers write of a form as drawn, read into the design's model, is written
+    /// again by the model's serializer line for line, FormsTreeApp's form in .NET's designer's style and a form of every kind
+    /// of control and layout panel in .NET Framework's; and that form's designer file is what Windows Forms writes of it, so
+    /// the model's own tests read the designer's code. Both backends of a design share the model's code this way.</summary>
+    private void The_code_windows_forms_writes_of_a_form_is_the_code_its_design_model_writes()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
+        File.WriteAllText(app.PathOf("EveryControl.cs"), DesignedForms.EveryCode);
+        File.WriteAllText(app.PathOf("EveryControl.Designer.cs"), DesignedForms.Every);
+        File.WriteAllText(app.PathOf("EveryControl.resx"), DesignedForms.EveryResources);
+        MainWindow window = app.Open(app.PathOf("MainForm.cs"), languageServer: false);
+        List<string> unlike = [];
+        foreach ((string form, string cls) in (ReadOnlySpan<(string, string)>)[("MainForm", "FormsTreeApp.MainForm"), ("EveryControl", "Shop.EveryControl")])
+        {
+            string code = PathNames.Canonical(app.PathOf($"{form}.cs"));
+            window.OpenFile(code);
+            Ui.WaitFor(() => window.EditorArea.ActiveGroup.Side is FormDesignPane shown && PathNames.Same(shown.Design.Files.Code, code),
+                () => $"{form}'s design to show, not {window.EditorArea.ActiveGroup.Side?.GetType().Name ?? "nothing"}");
+            FormDesignPane pane = Drawn(window);
+            pane.Design.AskWritten();
+            Ui.WaitFor(() => pane.Design.WindowsFormsWrote is not null, () => $"the designer to write {form}'s code, not \"{pane.Design.Status}\"", TimeSpan.FromMinutes(1));
+            (IReadOnlyList<string> lines, IReadOnlyList<string> fields) = pane.Design.WindowsFormsWrote!.Value;
+            string text = File.ReadAllText(app.PathOf($"{form}.Designer.cs"));
+            DesignerSource source = DesignerCode.Read(text, cls) ?? throw new Xunit.Sdk.XunitException($"{form}'s designer code was not read");
+            // Windows Forms' own code, read again, as the model's serializer writes it.
+            string space = cls[..cls.LastIndexOf('.')];
+            string again = $"namespace {space};\n\npartial class {cls[(space.Length + 1)..]}\n{{\n    private void InitializeComponent()\n    {{\n"
+                + string.Concat(lines.Select(l => $"        {l}\n")) + "    }\n\n" + string.Concat(fields.Select(f => $"    {f}\n")) + "}\n";
+            DesignerSource reread = DesignerCode.Read(again, cls) ?? throw new Xunit.Sdk.XunitException($"Windows Forms' code of {form} was not read:\n{again}");
+            FormModel model = new(reread.Statements, reread.Fields, source.Layout.Qualified);
+            IReadOnlyList<string> rewritten = model.Code.Method(reread.Statements) ?? [];
+            if (!rewritten.SequenceEqual(lines) || !reread.Fields.Select(FormCode.Field).SequenceEqual(fields))
+            {
+                unlike.Add($"the model writes Windows Forms' own code of {form} otherwise, first at line {rewritten.Zip(lines).TakeWhile(p => p.First == p.Second).Count() + 1}");
+            }
+            IReadOnlyList<string> ours = new FormModel(source.Statements, source.Fields, source.Layout.Qualified).Code.Method(source.Statements) ?? [];
+            if (form == "EveryControl" && (!ours.SequenceEqual(lines) || !source.Fields.Where(f => f.Name != FormModel.Container).Select(FormCode.Field).SequenceEqual(fields)))
+            {
+                unlike.Add($"Windows Forms writes {form} otherwise than its designer file, first at line {ours.Zip(lines).TakeWhile(p => p.First == p.Second).Count() + 1}:\n"
+                    + $"{string.Join("\n", lines)}\n{string.Join("\n", fields)}");
+            }
+        }
+        window.Close();
+        Assert.True(unlike.Count == 0, string.Join("\n\n", unlike));
     }
 
     private void A_lists_items_are_written_a_line_an_item_and_a_menu_item_is_added_under_the_help_menu()

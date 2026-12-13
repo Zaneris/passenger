@@ -128,6 +128,106 @@ public static class FormEdits
         return [new DesignerChange(DesignerChangeKinds.Remove, line), new DesignerChange(DesignerChangeKinds.Insert, front ? adds[0] : adds[^1]) { Text = text, Before = front }];
     }
 
+    /// <summary>The properties whose value Windows Forms' layout or scaling follows, so other values than their own change with
+    /// them (a docked control's place, an auto-sized one's size, a font's scaling), which the model leaves to the drawing.</summary>
+    private static readonly HashSet<string> Laying = new(StringComparer.Ordinal)
+    {
+        "AutoScaleDimensions", "AutoScaleMode", "AutoSize", "AutoSizeMode", "ClientSize", "Dock", "Font", "Margin", "MaximumSize", "MinimumSize", "Padding", "Size",
+    };
+
+    /// <summary>The properties of an auto-sized control that leave its size as it is.</summary>
+    private static readonly HashSet<string> Unsizing = new(StringComparer.Ordinal)
+    {
+        "Anchor", "BackColor", "Cursor", "Enabled", "ForeColor", "Location", "TabIndex", "TabStop", "Tag", "UseVisualStyleBackColor", "Visible",
+    };
+
+    /// <summary>A component's property given a value as the classic designer gives it: its default by taking its lines out, any
+    /// other written where its code sets it or at its place by name; a button's own colour turning off its system colour
+    /// (UseVisualStyleBackColor), as Windows Forms' ButtonBase does in a design. <paramref name="listed"/> are its properties as
+    /// listed. Null where Windows Forms' layout follows the property, and for a localizable form.</summary>
+    public static IReadOnlyList<DesignerChange>? Set(FormModel model, string component, DesignProperty property, string text, DesignerValue value, IReadOnlyList<DesignProperty> listed)
+    {
+        string name = property.Name.Split('.')[0];
+        // The design's own properties and another component's (an extender's ToolTip on it) are set elsewhere than its code.
+        if (property.DesignOnly || property.Shown is not null || Unset(model, component, name) is not { } leaves)
+        {
+            return null;
+        }
+        if (property.Default is { } given && given == text && !property.Name.Contains('.'))
+        {
+            return leaves;
+        }
+        List<DesignerChange> changes = [.. Given(model, component, name, value)];
+        if (name == "BackColor" && listed.Any(p => p.Name == "UseVisualStyleBackColor"))
+        {
+            changes.AddRange(Given(model, component, "UseVisualStyleBackColor", new DesignerValue(DesignerValueKinds.Literal) { Type = "bool", Text = "false" }));
+        }
+        return changes;
+    }
+
+    /// <summary>A component's property put back to its default, which the code then leaves unset: its lines and its parts'
+    /// taken out. Null where Windows Forms' layout follows it, where its colour also sets another, and for a localizable form.</summary>
+    public static IReadOnlyList<DesignerChange>? Reset(FormModel model, string component, string property) =>
+        property == "BackColor" ? null : Unset(model, component, property);
+
+    /// <summary>The lines setting a property of a component or a part of it taken out; null where the model leaves the
+    /// property to the drawing.</summary>
+    private static IReadOnlyList<DesignerChange>? Unset(FormModel model, string component, string property)
+    {
+        if (Localized(model) || Laying.Contains(property) || property == "Location" && component.Length > 0 && Laid(model, component)
+            || model.ValueOf(component, "AutoSize") is { Kind: DesignerValueKinds.Literal, Text: "true" } && !Unsizing.Contains(property))
+        {
+            return null;
+        }
+        return [.. Enumerable.Range(0, model.Statements.Count).Where(i => model.Statements[i].Act == DesignerAct.Assign && model.Owner(i) == component
+            && (model.MemberOf(i) == property || model.MemberOf(i).StartsWith(property + ".", StringComparison.Ordinal)))
+            .Select(i => new DesignerChange(DesignerChangeKinds.Remove, i))];
+    }
+
+    /// <summary>A handler hooked to a component's event, made in a qualified file as a delegate of the event's type; the one
+    /// hooked there written again only where it is another. None where the code hooks it so already.</summary>
+    public static IReadOnlyList<DesignerChange> Hook(FormModel model, string component, string raised, string handler, string? delegated)
+    {
+        int dot = component.IndexOf('.');
+        DesignerValue method = new(DesignerValueKinds.Name) { Name = handler };
+        DesignerStatement made = new(DesignerAct.Hook, dot < 0 ? component : component[..dot], dot < 0 ? raised : $"{component[(dot + 1)..]}.{raised}", 0)
+        {
+            Value = model.Code.Qualified && delegated is not null ? new DesignerValue(DesignerValueKinds.New) { Type = delegated, Arguments = [method] } : method,
+        };
+        string text = model.Code.Statement(made)!;
+        if (HookedAt(model, component, raised) is int at)
+        {
+            return model.Code.Statement(model.Statements[at]) == text ? [] : [new DesignerChange(DesignerChangeKinds.Replace, at) { Text = text }];
+        }
+        return [Placed(model, component, raised, text, hook: true)];
+    }
+
+    /// <summary>A component's event's handler taken off it: its line taken out.</summary>
+    public static IReadOnlyList<DesignerChange> Unhook(FormModel model, string component, string raised) =>
+        HookedAt(model, component, raised) is int at ? [new DesignerChange(DesignerChangeKinds.Remove, at)] : [];
+
+    /// <summary>The method a component's event is hooked to in the code; null where none is.</summary>
+    public static string? HandlerOf(FormModel model, string component, string raised) => HookedAt(model, component, raised) is int at
+        ? model.Statements[at].Value switch
+        {
+            { Kind: DesignerValueKinds.Name, Name: { } name } => name[(name.LastIndexOf('.') + 1)..],
+            { Kind: DesignerValueKinds.New, Arguments: [{ Kind: DesignerValueKinds.Name, Name: { } name }] } => name[(name.LastIndexOf('.') + 1)..],
+            _ => null,
+        }
+        : null;
+
+    private static int? HookedAt(FormModel model, string component, string raised)
+    {
+        for (int i = 0; i < model.Statements.Count; i++)
+        {
+            if (model.Statements[i].Act == DesignerAct.Hook && model.Owner(i) == component && model.MemberOf(i) == raised)
+            {
+                return i;
+            }
+        }
+        return null;
+    }
+
     /// <summary>A component's property given a value: its statement written again where the code sets it otherwise, else one
     /// made at its place in the component's section; none where the code sets it so already.</summary>
     public static IReadOnlyList<DesignerChange> Given(FormModel model, string component, string property, DesignerValue value)

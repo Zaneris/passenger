@@ -11,6 +11,9 @@ namespace Passenger.Workspace.WinForms;
 /// line at the first's column. Literals follow CodeDOM's C# generator (dotnet/runtime, MIT).</summary>
 public sealed class FormCode(bool qualified, IReadOnlySet<string> members)
 {
+    /// <summary>Whether the file writes its code as .NET Framework's designer did.</summary>
+    public bool Qualified => qualified;
+
     /// <summary>The column CodeDOM breaks a long string's literal at.</summary>
     private const int LineLength = 80;
 
@@ -48,12 +51,15 @@ public sealed class FormCode(bool qualified, IReadOnlySet<string> members)
             }
             lines.AddRange(written.Split('\n'));
         }
-        // .NET Framework's designer leaves a blank line before the method's closing brace.
-        if (qualified)
-        {
-            lines.Add(string.Empty);
-        }
         return lines;
+    }
+
+    /// <summary>InitializeComponent's body as the file holds it: <see cref="Method"/>'s lines, and in a qualified file the
+    /// blank line .NET Framework's designer leaves before the method's closing brace.</summary>
+    public IReadOnlyList<string>? Body(IReadOnlyList<DesignerStatement> statements)
+    {
+        IReadOnlyList<string>? lines = Method(statements);
+        return lines is not null && qualified ? [.. lines, string.Empty] : lines;
     }
 
     /// <summary>What a call is made on and its method: through the interface it names, a cast in parentheses.</summary>
