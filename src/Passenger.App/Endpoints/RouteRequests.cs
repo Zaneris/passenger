@@ -57,11 +57,15 @@ public sealed class RouteCatalog
                 stale.Remove(project);
             }
         }
+        // Refresh by declaration, even when the same library is mapped into several hosts.
+        ILookup<string, WebRoute> declared = found.Routes.ToLookup(r => r.DeclaringProject, PathNames.Comparer);
         foreach (string project in found.Projects)
         {
-            byProject[project] = [.. found.Routes.Where(r => PathNames.Same(r.Project, project))];
+            byProject[project] = [.. declared[project]];
         }
-        All = [.. byProject.OrderBy(p => Path.GetFileNameWithoutExtension(p.Key), StringComparer.OrdinalIgnoreCase).SelectMany(p => p.Value)];
+        All = [.. byProject
+            .OrderBy(p => Path.GetFileNameWithoutExtension(p.Key), StringComparer.OrdinalIgnoreCase)
+            .SelectMany(p => p.Value)];
     }
 
     /// <summary>A project's file changed: its routes are read again at the next read (none for a project that is no web
