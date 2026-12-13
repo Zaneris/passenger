@@ -3157,6 +3157,31 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">所选的 Unity 编辑器是 {found}：新建项目使用 Unity {version} 或更高版本创建 Unity 项目</target>
         <note>The Unity editor found is older than New Project takes: {found} its version, {version} the least.</note>
       </trans-unit>
+      <trans-unit id="UnityPlayerOnBackend">
+        <source>Unity {version} builds {platform}'s player with {backends} alone, and Passenger runs and debugs .NET (CoreCLR) players only</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {version} 仅使用 {backends} 生成 {platform} 的播放器，而 Passenger 只运行和调试 .NET (CoreCLR) 播放器</target>
+        <note>Why Export of a Unity project refuses a platform: {version} the Unity editor's version (7000.0.0a23), {platform} the platform as Unity names it (Android), {backends} the scripting backends its player runs on (IL2CPP); CoreCLR and IL2CPP are Unity's names of its backends.</note>
+      </trans-unit>
+      <trans-unit id="UnityPlayerNoCoreClr">
+        <source>Unity {version} builds no CoreCLR player for {platform}, and Passenger runs and debugs .NET (CoreCLR) players only</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {version} 不为 {platform} 生成 CoreCLR 播放器，而 Passenger 只运行和调试 .NET (CoreCLR) 播放器</target>
+        <note>Why Export of a Unity project refuses a platform whose player runs on no CoreCLR in that editor: {version} the Unity editor's version (7000.0.0a23), {platform} the platform as Unity names it (iOS).</note>
+      </trans-unit>
+      <trans-unit id="UnityModuleMissing">
+        <source>{platform}'s CoreCLR player needs {module} of Unity {version}, which is not installed: add it to that editor with Unity Hub</source>
+        <target state="translated" state-qualifier="leveraged-mt">{platform} 的 CoreCLR 播放器需要 Unity {version} 的 {module}，但它未安装: 请使用 Unity Hub 将其添加到该编辑器</target>
+        <note>Why Export of a Unity project refuses a platform whose build support is not installed: {platform} the platform as Unity names it (Windows), {module} the module's name as Unity Hub lists it (Windows Build Support (CoreCLR)), {version} the editor's version; Unity Hub is Unity's installer.</note>
+      </trans-unit>
+      <trans-unit id="UnityBuildSupportUnlisted">
+        <source>Unity {version} has no build support for {platform} installed</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {version} 未安装 {platform} 的生成支持</target>
+        <note>Why Export of a Unity project refuses a platform whose build support is not installed, where Unity Hub lists no modules for the editor: {version} the editor's version, {platform} the platform as Unity names it.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackageExportsOlder">
+        <source>Passenger's Unity package in {project} is older than the one that exports players: {install} updates it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 中的 Passenger Unity 包早于导出播放器的版本: {install} 会更新它</target>
+        <note>Why Export of a Unity project did not start: the project's copy of Passenger's package differs from this Passenger's. {project} the Unity project's name, {install} the menu place of Install Passenger's Unity Package….</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

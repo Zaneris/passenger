@@ -30,12 +30,16 @@ public partial class MainWindow
 
     private void AddPublishing()
     {
-        // A Godot project's game is exported through its presets, any other project published through its profiles.
+        // A Godot project's game is exported through its presets, a Unity project's players by platform, any other project published through its profiles.
         actions!.Add(new IdeAction(A.Publish, ActionTitles.Publish, ActionGroups.Build, c =>
         {
             if (GodotExportOf(c) is { } game)
             {
                 ShowGodotExport(game, null);
+            }
+            else if (UnityExportOf(c) is { } unity)
+            {
+                ShowUnityExport(unity);
             }
             else
             {
@@ -51,9 +55,9 @@ public partial class MainWindow
             }
         })
         {
-            WhyNot = c => Untrusted() ?? (GodotExportOf(c) is not null ? null : PublishTarget(c).Why),
+            WhyNot = c => Untrusted() ?? (GodotExportOf(c) is not null || UnityExportOf(c) is not null ? null : PublishTarget(c).Why),
             Menus = [new MenuPlace("Build", 2, 0)],
-            Words = ["dotnet publish", "Publish Profile", "Deploy", "Export", "Godot Export Presets", "Container Image", MSBuildNames.PublishContainer, "aspire publish", "Docker Compose"],
+            Words = ["dotnet publish", "Publish Profile", "Deploy", "Export", "Godot Export Presets", "Unity Player", "Build Profiles", "Container Image", MSBuildNames.PublishContainer, "aspire publish", "Docker Compose"],
             Works = A.Publish,
         });
         actions.Add(new IdeAction(A.PublishAgain, ActionTitles.PublishAgain, ActionGroups.Build, c => IdeErrors.Observe(PublishAgainAsync(c)))

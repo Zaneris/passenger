@@ -3157,6 +3157,31 @@ Les bases de données que ses fichiers désignent</target>
         <target state="translated" state-qualifier="leveraged-mt">L’éditeur Unity choisi est {found} : Nouveau projet crée un projet Unity avec Unity {version} ou ultérieur</target>
         <note>The Unity editor found is older than New Project takes: {found} its version, {version} the least.</note>
       </trans-unit>
+      <trans-unit id="UnityPlayerOnBackend">
+        <source>Unity {version} builds {platform}'s player with {backends} alone, and Passenger runs and debugs .NET (CoreCLR) players only</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {version} génère le player de {platform} avec {backends} seulement, et Passenger n’exécute et ne débogue que des players .NET (CoreCLR)</target>
+        <note>Why Export of a Unity project refuses a platform: {version} the Unity editor's version (7000.0.0a23), {platform} the platform as Unity names it (Android), {backends} the scripting backends its player runs on (IL2CPP); CoreCLR and IL2CPP are Unity's names of its backends.</note>
+      </trans-unit>
+      <trans-unit id="UnityPlayerNoCoreClr">
+        <source>Unity {version} builds no CoreCLR player for {platform}, and Passenger runs and debugs .NET (CoreCLR) players only</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {version} ne génère aucun player CoreCLR pour {platform}, et Passenger n’exécute et ne débogue que des players .NET (CoreCLR)</target>
+        <note>Why Export of a Unity project refuses a platform whose player runs on no CoreCLR in that editor: {version} the Unity editor's version (7000.0.0a23), {platform} the platform as Unity names it (iOS).</note>
+      </trans-unit>
+      <trans-unit id="UnityModuleMissing">
+        <source>{platform}'s CoreCLR player needs {module} of Unity {version}, which is not installed: add it to that editor with Unity Hub</source>
+        <target state="translated" state-qualifier="leveraged-mt">Le player CoreCLR de {platform} a besoin de {module} de Unity {version}, qui n’est pas installé : ajoutez-le à cet éditeur avec Unity Hub</target>
+        <note>Why Export of a Unity project refuses a platform whose build support is not installed: {platform} the platform as Unity names it (Windows), {module} the module's name as Unity Hub lists it (Windows Build Support (CoreCLR)), {version} the editor's version; Unity Hub is Unity's installer.</note>
+      </trans-unit>
+      <trans-unit id="UnityBuildSupportUnlisted">
+        <source>Unity {version} has no build support for {platform} installed</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {version} n’a aucune prise en charge de génération pour {platform} installée</target>
+        <note>Why Export of a Unity project refuses a platform whose build support is not installed, where Unity Hub lists no modules for the editor: {version} the editor's version, {platform} the platform as Unity names it.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackageExportsOlder">
+        <source>Passenger's Unity package in {project} is older than the one that exports players: {install} updates it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Le package Unity de Passenger dans {project} est antérieur à celui qui exporte les players : {install} le met à jour</target>
+        <note>Why Export of a Unity project did not start: the project's copy of Passenger's package differs from this Passenger's. {project} the Unity project's name, {install} the menu place of Install Passenger's Unity Package….</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

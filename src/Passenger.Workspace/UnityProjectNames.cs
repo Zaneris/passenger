@@ -3,6 +3,9 @@ using Passenger.Core;
 
 namespace Passenger.Workspace;
 
+/// <summary>A scene of a Unity project's build's scene list: its path from the project, and whether the build takes it.</summary>
+public sealed record UnityBuildScene(string Path, bool Enabled);
+
 /// <summary>What a Unity project defines outside its code that its scripts name by strings, read from its settings as Unity
 /// writes them: its tags and layers (TagManager.asset, beside the tags Unity always has), the scenes of its build's scene list
 /// (EditorBuildSettings.asset), the Input Manager's axes and buttons (InputManager.asset), and the Input System's actions of its
@@ -71,7 +74,7 @@ public sealed record UnityProjectNames(IReadOnlyList<string>? Tags, IReadOnlyLis
     private static IReadOnlyList<string> ScenesOf(string text)
     {
         List<string> names = [];
-        foreach (string path in Keyed(text, "path").Where(p => p.EndsWith(".unity", StringComparison.Ordinal)))
+        foreach (string path in BuildScenes(text).Select(s => s.Path))
         {
             string bare = path[..^".unity".Length];
             names.Add(Path.GetFileNameWithoutExtension(path));
@@ -84,6 +87,34 @@ public sealed record UnityProjectNames(IReadOnlyList<string>? Tags, IReadOnlyLis
             }
         }
         return [.. names.Distinct(StringComparer.Ordinal)];
+    }
+
+    /// <summary>The scenes of the build's scene list (EditorBuildSettings.asset's text), in its order, each with whether the
+    /// build takes it (its <c>enabled</c>); a path that names no scene passed over.</summary>
+    public static IReadOnlyList<UnityBuildScene> BuildScenes(string text)
+    {
+        List<UnityBuildScene> scenes = [];
+        bool enabled = true;
+        foreach (string line in text.Split('\n'))
+        {
+            string read = line.Trim();
+            // Each scene's entry begins "- enabled: 1", its path after it.
+            if (read.StartsWith("- ", StringComparison.Ordinal))
+            {
+                enabled = true;
+                read = read[2..].TrimStart();
+            }
+            if (read.StartsWith("enabled:", StringComparison.Ordinal))
+            {
+                enabled = YamlScalars.Read(read["enabled:".Length..]) != "0";
+            }
+            else if (read.StartsWith("path:", StringComparison.Ordinal) && YamlScalars.Read(read["path:".Length..]) is { } path
+                && path.EndsWith(".unity", StringComparison.Ordinal))
+            {
+                scenes.Add(new UnityBuildScene(path, enabled));
+            }
+        }
+        return scenes;
     }
 
     /// <summary>An actions asset's actions, each by its name and by its map's name before it (<c>Player/Jump</c>), as

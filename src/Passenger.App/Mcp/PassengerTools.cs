@@ -1791,8 +1791,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     [McpServerTool(Name = McpTools.Build, Title = "Build", Destructive = true), Description(
         "Builds the solution (or the folder's project); with publish (a project), publishes it with profile, else its last " +
         "(DefaultContainer: its container image, into the engine; an AppHost through its publishers, to its last folder or aspire-output); " +
-        "with preset, exports the Godot project's game through that export_presets.cfg preset (with debug, a debug export; to exportPath, from " +
-        "the project's folder, in place of its export_path), Godot's output in run's. " +
+        "with preset, exports the Godot project's game through that export_presets.cfg preset, or the Unity project's CoreCLR player for that " +
+        "platform (macOS, Windows, Linux…) of its build's scenes (with debug, a debug or development build; to exportPath, from the project's " +
+        "folder, in place of the preset's export_path or Builds/<platform>), Godot's output in run's, Unity's in build's. " +
         "Returns whether it succeeded, how it ended, its errors and warnings, the folder or image published to, and MSBuild's last " +
         "lines when it failed (output of build has them all).")]
     public Task<BuildResult> Build(string? publish = null, string? profile = null, string? preset = null, bool debug = false, string? exportPath = null,
@@ -1800,7 +1801,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     {
         if ((debug || exportPath is not null) && preset is null)
         {
-            throw new ArgumentException($"{(debug ? "debug" : "exportPath")} is a Godot export's: give preset, the export_presets.cfg preset it exports through");
+            throw new ArgumentException($"{(debug ? "debug" : "exportPath")} is an export's: give preset, the export_presets.cfg preset or the Unity platform it exports");
         }
         if (publish is null && profile is not null)
         {
@@ -1810,18 +1811,25 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             throw new ArgumentException($"{preset} is a Godot export preset: omit publish, a .NET project's");
         }
-        string? game = preset is null ? null : window.GodotExportFolder() ?? throw new RefusedException(Refusals.NoGodotProject);
+        string? game = preset is null ? null : window.GodotExportFolder();
+        string? unity = preset is null || game is not null ? null : window.UnityExportFolder() ?? throw new RefusedException(Refusals.NoGodotProject);
+        global::Passenger.Workspace.UnityPlatform? platform = unity is null ? null : global::Passenger.Workspace.UnityPlatforms.Named(preset!)
+            ?? throw new ArgumentException($"{preset} is no platform Unity builds a player for: give one of {string.Join(", ", global::Passenger.Workspace.UnityPlatforms.All.Select(p => p.Name))}");
         // An export the agent places is written where it may change files.
-        string? exported = game is null || exportPath is null ? null : Resolve(global::Passenger.Workspace.GodotResPaths.Globalized(game, exportPath), changes: true);
+        string? exported = exportPath is null ? null
+            : game is not null ? Resolve(global::Passenger.Workspace.GodotResPaths.Globalized(game, exportPath), changes: true)
+            : unity is not null ? Resolve(Path.GetFullPath(exportPath, unity), changes: true)
+            : null;
         ProjectModel? published = publish is null ? null : Project(publish);
         // A build is refused as Build greys in the window: a GDScript game's or Unity's folder, one building, one untrusted.
-        if (published is null && game is null && window.Actions.WhyNot(AppActions.Build, Beside ? window.Actions.Context().ForAgent() : window.Actions.Context()) is { } refused)
+        if (published is null && game is null && unity is null && window.Actions.WhyNot(AppActions.Build, Beside ? window.Actions.Context().ForAgent() : window.Actions.Context()) is { } refused)
         {
             throw new RefusedException(refused);
         }
-        AgentCall.Follow(window.Actions.Work, published is null && game is null ? AppActions.Build : AppActions.Publish);
+        AgentCall.Follow(window.Actions.Work, published is null && game is null && unity is null ? AppActions.Build : AppActions.Publish);
         // The build, publish or export goes on without an agent that gives up on it, shown in the Build or Run window.
         BuildOutcome built = await (game is not null ? Builds.ExportGodotAsync(new GodotExportRequest(game, preset!, debug, exported))
+            : unity is not null ? Builds.ExportUnityAsync(new UnityExportRequest(unity, platform!, null, debug, exported ?? global::Passenger.Workspace.UnityPlatforms.DefaultFolder(unity, platform!)))
             : published is null ? Builds.BuildAsync(CancellationToken.None)
             : Builds.PublishAsync(new PublishRequest(published.Path, profile ?? Session.Publishing.ProfileOf(published.Path)))).WaitAsync(cancel);
         // So the code tools the agent calls next know what it built.

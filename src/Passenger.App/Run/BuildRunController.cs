@@ -85,9 +85,10 @@ public sealed record BuildRunParts(
     /// (<see cref="RunConfiguration.PlaysInEditor"/>), under the debugger where asked: null once it plays, else why not.</summary>
     public Func<RunConfiguration, bool, CancellationToken, Task<Words?>>? InEditor { get; init; }
 
-    /// <summary>Builds a Unity project's player for this machine through the project's editor, into the output given, what
-    /// the editor says as it builds written to the console given: the player built, or why not (<see cref="LaunchPlan.Unity"/>).</summary>
-    public Func<string, string, ConsoleSink, CancellationToken, Task<(UnityPlayerBuilt? Built, Words? Problem)>>? UnityPlayer { get; init; }
+    /// <summary>Builds a Unity project's player through the project's editor as asked (this machine's for a start, any
+    /// platform's for an export), what the editor says as it builds written to the console given: the player built, or why
+    /// not (<see cref="LaunchPlan.Unity"/>, <see cref="BuildRunController.ExportUnityAsync"/>).</summary>
+    public Func<string, UnityPlayerAsk, ConsoleSink, CancellationToken, Task<(UnityPlayerBuilt? Built, Words? Problem)>>? UnityPlayer { get; init; }
 
     /// <summary>Stop's end of what the engines' editors play because Passenger asked them to.</summary>
     public Func<Task>? StopInEditor { get; init; }

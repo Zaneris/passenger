@@ -1,7 +1,9 @@
 using System.Diagnostics;
 using System.Globalization;
+using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.VisualTree;
 using ModelContextProtocol.Protocol;
 using Passenger.App;
 using Passenger.App.Mcp;
@@ -802,6 +804,83 @@ public sealed class UnityLiveTests
             Quit(window, editor, stop);
         }
         PackageSaidNothing(project);
+    }
+
+    /// <summary>A scene as an empty one's first document, which Unity takes as the scene it is.</summary>
+    private const string EmptyScene = "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!29 &1\nOcclusionCullingSettings:\n  m_ObjectHideFlags: 0\n  serializedVersion: 2\n";
+
+    /// <summary>Publish of a Unity project no editor has open: the Export dialog lists its build's scenes in their order and
+    /// refuses each platform Unity 7 builds no CoreCLR player of, or whose build support is not installed here, as the
+    /// editor's own files say (Android and iOS among the first, whose players run on IL2CPP); every platform whose CoreCLR
+    /// player is installed here exports through Passenger's package in the project's version of Unity, headless, its log in
+    /// the Build window, the scenes chosen in the order given; and this machine's player runs once built.</summary>
+    [AvaloniaFact]
+    public void A_Unity_projects_players_export_where_Unity_builds_them_on_CoreCLR_and_this_machines_runs_once_built()
+    {
+        UnityEditor unity = Installed();
+        string project = Made(unity, """{ "dependencies": {} }""");
+        TestFolders.Write(project, "Assets/Scenes/Main.unity", EmptyScene);
+        TestFolders.Write(project, "Assets/Scenes/Main.unity.meta", "fileFormatVersion: 2\nguid: 4e4508acddf1a4db3975c1aa8e47a182\nDefaultImporter:\n  externalObjects: {}\n");
+        TestFolders.Write(project, "Assets/Scenes/Menu.unity", EmptyScene);
+        TestFolders.Write(project, "Assets/Scenes/Menu.unity.meta", "fileFormatVersion: 2\nguid: 880b40399baa34d8fb6e2291fbc50af2\nDefaultImporter:\n  externalObjects: {}\n");
+        TestFolders.Write(project, "ProjectSettings/EditorBuildSettings.asset", "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!1045 &1\nEditorBuildSettings:\n  m_ObjectHideFlags: 0\n"
+            + "  serializedVersion: 2\n  m_Scenes:\n  - enabled: 1\n    path: Assets/Scenes/Main.unity\n    guid: 4e4508acddf1a4db3975c1aa8e47a182\n"
+            + "  - enabled: 0\n    path: Assets/Scenes/Menu.unity\n    guid: 880b40399baa34d8fb6e2291fbc50af2\n  m_configObjects: {}\n");
+        IReadOnlyList<UnityPlatformSupport> judged = UnityPlatforms.Of(unity);
+        Assert.True(judged.Where(p => p.Platform.Name is "Android" or "iOS").All(p => p.Support != UnityPlayerSupport.Builds),
+            $"Unity {unity.Version} was judged to build a CoreCLR player for a phone, which its build support names none of");
+        // The editors Passenger starts keep their preferences and caches under a home of the test's, as the linked ones do.
+        string? home = Environment.GetEnvironmentVariable(FixedHome);
+        Environment.SetEnvironmentVariable(FixedHome, TestFolders.Create("unity-live-home-"));
+        MainWindow window = Ui.OpenFolder(project, 1400, 900, languageServer: false);
+        try
+        {
+            Assert.True(window.Perform(App.AppActions.Publish));
+            Ui.WaitFor(() => window.UnityExportDialog is { IsRead: true }, "the Export dialog, Unity's build support read", TimeSpan.FromMinutes(1));
+            App.Run.UnityExportDialog dialog = DialogButtonsTests.Check(window.UnityExportDialog!);
+            Assert.Equal([("Assets/Scenes/Main.unity", true), ("Assets/Scenes/Menu.unity", false)], dialog.Scenes);
+            foreach (UnityPlatformSupport refused in judged.Where(p => p.Support != UnityPlayerSupport.Builds))
+            {
+                Assert.True(dialog.Choose(refused.Platform.Name));
+                Ui.Settle();
+                Assert.Equal(Refusals.UnityPlayerRefused(refused, unity.Version)!.Shown, dialog.Problem);
+            }
+            foreach (UnityPlatformSupport builds in judged.Where(p => p.Support == UnityPlayerSupport.Builds && !p.Platform.RunsHere))
+            {
+                App.Run.BuildOutcome other = Ui.Await(window.Builds.ExportUnityAsync(new App.Run.UnityExportRequest(project, builds.Platform, null, true,
+                    UnityPlatforms.DefaultFolder(project, builds.Platform))), $"the export of {builds.Platform.Name}'s player", TimeSpan.FromMinutes(10));
+                Assert.True(other.Succeeded, $"{builds.Platform.Name}'s player, which Unity {unity.Version} builds on CoreCLR here, was not exported: {other.Message.English}");
+            }
+
+            // This machine's player, of both scenes with the second first, run once built.
+            UnityPlatform here = UnityPlatforms.All.First(p => p.RunsHere);
+            Assert.True(dialog.Choose(here.Name));
+            Ui.Settle();
+            Assert.Null(dialog.Problem);
+            Assert.Equal(App.Run.LaunchWords.UnityBuildsPlayer(version: unity.Version, platform: here.Name).Shown, dialog.PlatformSaid);
+            Ui.Click(CheckRows.BoxOf(dialog.SceneList, 1)!);
+            dialog.SceneList.SelectedIndex = 1;
+            Ui.Click(dialog.GetVisualDescendants().OfType<Button>().First(b => ToolTip.GetTip(b) as string == SettingsWords.MoveUp.Shown));
+            Assert.Equal([("Assets/Scenes/Menu.unity", true), ("Assets/Scenes/Main.unity", true)], dialog.Scenes);
+            Ui.Click(dialog.RunBox);
+            Ui.ClickButton(dialog, App.Run.LaunchWords.ExportButton.Shown);
+            Ui.WaitFor(() => window.LastPublish is not null, () => $"the export to start ({window.Status})");
+            App.Run.BuildOutcome exported = Ui.Await(window.LastPublish!, "the export of this machine's player", TimeSpan.FromMinutes(10));
+            window.BottomPanel.Build.Flush();
+            string built = window.BottomPanel.Build.Document.Snapshot.ToString();
+            Assert.True(exported.Succeeded, $"This machine's player was not exported: {exported.Message.English}\n{string.Join('\n', built.Split('\n').TakeLast(30))}");
+            Assert.Contains("Passenger's player: ", built, StringComparison.Ordinal);
+            Assert.True(PathNames.Same(exported.Published!, UnityPlatforms.DefaultFolder(project, here)), $"The player went to {exported.Published}");
+            Ui.WaitFor(() => window.Builds.IsRunning, () => $"the player to run once built: {Ui.Said(window)}", TimeSpan.FromMinutes(1));
+            Ui.Run(window, App.AppActions.Stop);
+            Ui.WaitFor(() => !window.Builds.IsRunning, "the player to stop", TimeSpan.FromMinutes(1));
+        }
+        finally
+        {
+            window.Close();
+            Ui.Settle();
+            Environment.SetEnvironmentVariable(FixedHome, home);
+        }
     }
 
     /// <summary>Keeps the editor up as <see cref="Keep"/> does, opening the scene a template's project starts with.</summary>

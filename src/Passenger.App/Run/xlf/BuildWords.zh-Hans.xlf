@@ -392,6 +392,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Unity 在说明已生成 Player 之前以退出代码 {code, number} 结束：其输出位于上方的“生成”窗口中</target>
         <note>Why a Unity player was not built where the batch-mode editor ended without building it: {code} its exit code.</note>
       </trans-unit>
+      <trans-unit id="ExportingUnity">
+        <source>{development, select, true {Building {platform}'s development player…} other {Building {platform}'s player…}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{development, select, true {正在生成 {platform} 的开发播放器…} other {正在生成 {platform} 的播放器…}}</target>
+        <note>Exporting a Unity project's player: {platform} the platform as Unity names it (macOS); development true for a development build, a player with its debugging on.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

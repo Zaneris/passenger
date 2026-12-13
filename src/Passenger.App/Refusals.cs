@@ -396,6 +396,20 @@ public static partial class Refusals
     public static Words UnityPackageOlder(string project, int version) =>
         UnityPackageOlderAt(project, version.ToString(CultureInfo.InvariantCulture), MainMenu.PlaceOf("Tools", ActionTitles.UnityPackage));
 
+    /// <summary>Why Unity <paramref name="version"/> exports no player of a platform for Passenger, as its build support says
+    /// (<see cref="UnityPlatforms.Judge"/>); null where it builds a CoreCLR one.</summary>
+    public static Words? UnityPlayerRefused(UnityPlatformSupport support, string version) => support.Support switch
+    {
+        UnityPlayerSupport.NotInstalled => UnityModuleMissing(platform: support.Platform.Name, module: support.Module ?? string.Empty, version: version),
+        UnityPlayerSupport.OtherBackend => UnityPlayerOnBackend(version: version, platform: support.Platform.Name, backends: Plural.Listed(Words.Names(support.Backends))),
+        UnityPlayerSupport.NoCoreClr => UnityPlayerNoCoreClr(version: version, platform: support.Platform.Name),
+        UnityPlayerSupport.Unlisted => UnityBuildSupportUnlisted(version: version, platform: support.Platform.Name),
+        _ => null,
+    };
+
+    /// <summary>An export of a Unity project whose copy of Passenger's package is not this Passenger's.</summary>
+    public static Words UnityPackageExports(string project) => UnityPackageExportsOlder(project: project, install: MainMenu.PlaceOf("Tools", ActionTitles.UnityPackage));
+
     /// <summary>An agent's act in the Unity Editor while it plays, whose scenes the app_ tools reach then.</summary>
     public static Words UnityEditorPlays(string project) => UnityEditorPlaysFor(Mcp.McpTools.EngineEditor, project);
 

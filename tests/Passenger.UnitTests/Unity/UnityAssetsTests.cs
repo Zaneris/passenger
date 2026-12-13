@@ -301,6 +301,9 @@ public sealed class UnityAssetsTests
             $"A scene of the build's list was not taken by each name LoadScene takes: [{string.Join(", ", names.Scenes!)}]");
         Assert.True(names.Inputs!.SequenceEqual(["Horizontal", "Jump"]) && names.Actions!.SequenceEqual(["Move", "Player/Move", "Jump", "Player/Jump"]),
             $"The Input Manager's axes or the actions asset's actions were misread: [{string.Join(", ", names.Inputs!)}] [{string.Join(", ", names.Actions!)}]");
+        IReadOnlyList<UnityBuildScene> listed = UnityProjectNames.BuildScenes(build.Replace("  m_configObjects", "  - enabled: 0\n    path: Assets/Scenes/Menu.unity\n    guid: 0\n  m_configObjects", StringComparison.Ordinal));
+        Assert.True(listed.SequenceEqual([new UnityBuildScene("Assets/Scenes/Main.unity", true), new UnityBuildScene("Assets/Scenes/Menu.unity", false)]),
+            $"The build's scene list was misread from EditorBuildSettings.asset: [{string.Join(", ", listed)}]");
         UnityProjectNames none = UnityProjectNames.Read(null, null, null, []);
         Assert.True(none is { Tags: null, Layers: null, Scenes: null, Inputs: null, Actions: null }, "A project lacking its settings was read as defining no names, so every name would be marked");
     }

@@ -324,4 +324,8 @@
     <value>Unity ended with exit code {code, number} before saying it built the player: its words are in the Build window above</value>
     <comment>Why a Unity player was not built where the batch-mode editor ended without building it: {code} its exit code.</comment>
   </data>
+  <data name="ExportingUnity" xml:space="preserve">
+    <value>{development, select, true {Building {platform}'s development player…} other {Building {platform}'s player…}}</value>
+    <comment>Exporting a Unity project's player: {platform} the platform as Unity names it (macOS); development true for a development build, a player with its debugging on.</comment>
+  </data>
 </root>

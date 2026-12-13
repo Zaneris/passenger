@@ -24,7 +24,7 @@ public sealed partial class BuildRunController
         {
             parts.Dock.Show(ToolWindowIds.Build);
         }
-        (UnityPlayerBuilt? built, Words? unbuilt) = await player(project, UnityPlayers.OutputIn(project), parts.Views.Build.Sink, work.Stopping);
+        (UnityPlayerBuilt? built, Words? unbuilt) = await player(project, new UnityPlayerAsk(UnityPlayers.OutputIn(project)), parts.Views.Build.Sink, work.Stopping);
         if (built is null)
         {
             Words why = unbuilt ?? BuildWords.UnityPlayerUnbuilt(name, BuildWords.UnityPlayerUnnamed);

@@ -3672,6 +3672,51 @@
         <target state="translated" state-qualifier="leveraged-mt">Aucun : comme l’indique Compose</target>
         <note>The first choice of a Compose service's project drop-down (Edit Configurations' services table): no project of the solution, the service run as its Compose file says.</note>
       </trans-unit>
+      <trans-unit id="ExportWithUnity">
+        <source>Export {name} with Unity</source>
+        <target state="translated" state-qualifier="leveraged-mt">Exporter {name} avec Unity</target>
+        <note>The Unity Export dialog's heading: {name} the Unity project's name.</note>
+      </trans-unit>
+      <trans-unit id="ScenesLabel">
+        <source>Scenes</source>
+        <target state="translated" state-qualifier="leveraged-mt">Scènes</target>
+        <note>The Unity Export dialog's label of the scenes the player is built of, in their order.</note>
+      </trans-unit>
+      <trans-unit id="DevelopmentBuild">
+        <source>Development build</source>
+        <target state="translated" state-qualifier="leveraged-mt">Build de développement</target>
+        <note>The Unity Export dialog's check box for a development build, as Unity's Build Profiles call it: a player with its debugging on.</note>
+      </trans-unit>
+      <trans-unit id="RunOnceBuilt">
+        <source>Run once built</source>
+        <target state="translated" state-qualifier="leveraged-mt">Exécuter une fois généré</target>
+        <note>The Unity Export dialog's check box that runs the player once it is built.</note>
+      </trans-unit>
+      <trans-unit id="RunsElsewhere">
+        <source>{platform}'s player runs on another system</source>
+        <target state="translated" state-qualifier="leveraged-mt">Le player de {platform} s’exécute sur un autre système</target>
+        <note>Why the Unity Export dialog's Run once built is greyed: {platform} the platform chosen, as Unity names it (Windows).</note>
+      </trans-unit>
+      <trans-unit id="ChooseScene">
+        <source>Choose a scene to build</source>
+        <target state="translated" state-qualifier="leveraged-mt">Choisissez une scène à générer</target>
+        <note>Why the Unity Export dialog's Export is greyed: no scene is checked.</note>
+      </trans-unit>
+      <trans-unit id="ReadingUnityPlatforms">
+        <source>Reading the platforms Unity builds…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Lecture des plateformes que génère Unity…</target>
+        <note>The Unity Export dialog while it reads the editor's build support.</note>
+      </trans-unit>
+      <trans-unit id="UnityBuildsPlayer">
+        <source>Unity {version} builds {platform}'s player on .NET (CoreCLR)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {version} génère le player de {platform} sur .NET (CoreCLR)</target>
+        <note>The Unity Export dialog's note under its platform: {version} the editor's version, {platform} the platform chosen, as Unity names it.</note>
+      </trans-unit>
+      <trans-unit id="GiveExportFolder">
+        <source>Give the folder to export to</source>
+        <target state="translated" state-qualifier="leveraged-mt">Indiquez le dossier vers lequel exporter</target>
+        <note>Why the Unity Export dialog's Export is greyed: its output folder is empty.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

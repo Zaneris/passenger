@@ -43,7 +43,55 @@ public sealed class UnityTests : IDisposable
         ("An assets main object or a prefabs root takes its files name written as Unity writes it",
             test => test.An_assets_main_object_or_a_prefabs_root_takes_its_files_name_written_as_Unity_writes_it()),
         ("A new script is written as Unitys template writes it in its root namespace with a meta of an id of its own",
-            test => test.A_new_script_is_written_as_Unitys_template_writes_it_in_its_root_namespace_with_a_meta_of_an_id_of_its_own()));
+            test => test.A_new_script_is_written_as_Unitys_template_writes_it_in_its_root_namespace_with_a_meta_of_an_id_of_its_own()),
+        ("A platforms player is exported only where the editors build support builds it on CoreCLR and asked of the package as the export reads it",
+            test => test.A_platforms_player_is_exported_only_where_the_editors_build_support_builds_it_on_CoreCLR_and_asked_of_the_package_as_the_export_reads_it()));
+
+    /// <summary>Unity 7000.0.0a23's own files as they lie on a Mac with its Mac support alone (the variations it carries, the
+    /// modules Unity Hub lists beside it): its Mac player CoreCLR's, a module bringing a CoreCLR player named where it is not
+    /// installed, a platform whose modules name no CoreCLR refused, an installed one carrying IL2CPP alone refused naming it,
+    /// and an editor with no Hub list beside it naming no module; and the batch export's arguments as the package reads them.</summary>
+    private Task A_platforms_player_is_exported_only_where_the_editors_build_support_builds_it_on_CoreCLR_and_asked_of_the_package_as_the_export_reads_it()
+    {
+        IReadOnlyList<UnityModule> modules = UnityPlatforms.ReadModules("""
+            [{"id":"android","name":"Android Build Support","parent":""},{"id":"android-sdk-ndk-tools","name":"Android SDK & NDK Tools","parent":"android"},
+             {"id":"ios","name":"iOS Build Support","parent":""},{"id":"linux-il2cpp","name":"Linux Build Support (IL2CPP)","parent":""},
+             {"id":"linux-server","name":"Linux Dedicated Server Build Support","parent":""},{"id":"windows-coreclr","name":"Windows Build Support (CoreCLR)","parent":""},
+             {"id":"linux-coreclr","name":"Linux Build Support (CoreCLR)","parent":""},{"id":"mac-server-coreclr","name":"Mac Dedicated Server Build Support (CoreCLR)","parent":""},
+             {"id":"mac-il2cpp","name":"Mac Build Support (IL2CPP)","parent":""},{"id":"mac-server","name":"Mac Dedicated Server Build Support","parent":""},
+             {"id":"webgl","name":"Web Build Support","parent":""}]
+            """)!;
+        string[] mac = ["coreclr", "CoreCLRShared", "macos_arm64_player_development_coreclr", "macos_arm64_player_nondevelopment_coreclr"];
+        Cases.Each<(string Platform, string[]? Variations, IReadOnlyList<UnityModule>? Modules, UnityPlayerSupport Support, string? Named)>(
+        [
+            ("macOS", mac, modules, UnityPlayerSupport.Builds, null),
+            ("macOS Server", mac, modules, UnityPlayerSupport.NotInstalled, "Mac Dedicated Server Build Support (CoreCLR)"),
+            ("Windows", null, modules, UnityPlayerSupport.NotInstalled, "Windows Build Support (CoreCLR)"),
+            ("Linux", null, modules, UnityPlayerSupport.NotInstalled, "Linux Build Support (CoreCLR)"),
+            ("Linux Server", null, modules, UnityPlayerSupport.NoCoreClr, null),
+            ("Android", null, modules, UnityPlayerSupport.NoCoreClr, null),
+            ("Android", ["il2cpp"], modules, UnityPlayerSupport.OtherBackend, "IL2CPP"),
+            ("Linux", ["linux64_player_development_il2cpp"], modules, UnityPlayerSupport.OtherBackend, "IL2CPP"),
+            ("Windows Server", ["win64_server_development_coreclr"], modules, UnityPlayerSupport.Builds, null),
+            ("tvOS", null, modules, UnityPlayerSupport.NoCoreClr, null),
+            ("Windows", null, null, UnityPlayerSupport.Unlisted, null),
+        ], row =>
+        {
+            UnityPlatformSupport judged = UnityPlatforms.Judge(UnityPlatforms.Named(row.Platform)!, row.Variations, row.Modules);
+            string? named = judged.Module ?? (judged.Support == UnityPlayerSupport.OtherBackend ? string.Join(", ", judged.Backends) : null);
+            Assert.True(judged.Support == row.Support && named == row.Named, $"{row.Platform}'s player was judged {judged.Support} ({named}), where its editor's files say {row.Support} ({row.Named})");
+        }, row => $"{row.Platform} {string.Join(' ', row.Variations ?? [])}");
+        string project = Path.Combine(root, "Probe");
+        UnityPlatform server = UnityPlatforms.Named("macOS Server")!;
+        IReadOnlyList<string> export = UnityPlayers.ExportArguments(project, new UnityPlayerAsk(Path.Combine(project, "Out", "Probe.app"), server, ["Assets/B.unity", "Assets/A.unity"], Development: false));
+        Assert.True(export.SkipWhile(w => w != "-executeMethod").Skip(1).FirstOrDefault() == UnityPlayers.ExportMethod
+            && export.SkipWhile(w => w != "-passengerTarget").Skip(1).FirstOrDefault() == "StandaloneOSX" && export.Contains("-passengerServer") && export.Contains("-passengerRelease")
+            && export.Where((w, i) => i > 0 && export[i - 1] == "-passengerScene").SequenceEqual(["Assets/B.unity", "Assets/A.unity"]) && export.Contains("-nographics"),
+            $"A batch export, which opens no window, is asked as {string.Join(' ', export)}");
+        Assert.True(UnityPlayers.ExportArguments(project, new UnityPlayerAsk("/p/Probe.app")).SequenceEqual(UnityPlayers.BatchArguments(project, "/p/Probe.app")),
+            "A start's player of this machine is no longer built as its configuration builds it");
+        return Task.CompletedTask;
+    }
 
     /// <summary>A script New Item makes in a Unity project, as Unity 7's Create menu was seen to write one: its markers filled,
     /// a line of white space marked to stay kept, the root namespace (an assembly definition's, else the project's Editor
