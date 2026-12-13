@@ -87,6 +87,7 @@ public sealed class UnityAssetTests(UnityAssetTests.Project project) : IClassFix
     private const string RunGuid = "0f1e2d3c4b5a69788796a5b4c3d2e1f0";
     private const string ControllerGuid = "11112222333344445555666677778888";
     private const string ButtonGuid = "4e29b1a8efbd4b44bb3f3716e73f07ff";
+    private const string ActionsGuid = "81d86b491b4e64a5193f2414736d6310";
 
     /// <summary>A base class of scripts, a [Serializable] class of data, and a script deriving from the first holding the second.</summary>
     private const string Actor = """
@@ -131,6 +132,9 @@ public sealed class UnityAssetTests(UnityAssetTests.Project project) : IClassFix
 
         """;
 
+    /// <summary>An Input System actions asset of one action, Player/Jump.</summary>
+    private const string Actions = """{ "name": "Controls", "maps": [ { "name": "Player", "id": "a1", "actions": [ { "name": "Jump", "type": "Button", "id": "11111111-1111-4111-8111-111111111111" } ], "bindings": [] } ], "controlSchemes": [] }""";
+
     private const string Head = "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n";
 
     /// <summary>A Hero storing its base class's field and a Stats, its UnityEvent calling Die, its Animator playing Run, a
@@ -159,6 +163,8 @@ public sealed class UnityAssetTests(UnityAssetTests.Project project) : IClassFix
           health: 5
           stats:
             hp: 10
+          jump: {fileID: 5887583268848220854, guid: {{ActionsGuid}}, type: 3}
+          fire: {fileID: -42, guid: {{ActionsGuid}}, type: 3}
           onFell:
             m_PersistentCalls:
               m_Calls:
@@ -332,6 +338,8 @@ public sealed class UnityAssetTests(UnityAssetTests.Project project) : IClassFix
             TestFolders.Write(Folder, "Assets/Animations/Run.anim.meta", $"fileFormatVersion: 2\nguid: {RunGuid}\n");
             TestFolders.Write(Folder, "Assets/Animations/Hero.controller", Controller);
             TestFolders.Write(Folder, "Assets/Animations/Hero.controller.meta", $"fileFormatVersion: 2\nguid: {ControllerGuid}\n");
+            TestFolders.Write(Folder, "Assets/Input/Controls.inputactions", Actions);
+            TestFolders.Write(Folder, "Assets/Input/Controls.inputactions.meta", $"fileFormatVersion: 2\nguid: {ActionsGuid}\n");
             TestFolders.Write(Folder, "Library/PackageCache/com.unity.ugui@1.0.0/Runtime/UI/Core/Button.cs", Button);
             TestFolders.Write(Folder, "Library/PackageCache/com.unity.ugui@1.0.0/Runtime/UI/Core/Button.cs.meta", $"fileFormatVersion: 2\nguid: {ButtonGuid}");
         }
@@ -350,7 +358,8 @@ public sealed class UnityAssetTests(UnityAssetTests.Project project) : IClassFix
     [AvaloniaFact]
     public void A_Unity_projects_scenes_and_prefabs_are_read_as_Unity_reads_them()
     {
-        MainWindow window = project.Open(MoverPath);
+        // Its state kept, as a window does that lists itself for the project's Unity editors.
+        MainWindow window = project.Open(MoverPath, state: TestFolders.Create("unity-assets-state-"), keepsLayout: true);
         window.Confirm = (_, _, _) => Task.FromResult(true);
         try
         {
@@ -366,6 +375,7 @@ public sealed class UnityAssetTests(UnityAssetTests.Project project) : IClassFix
             Flow.Step("A method an animation event calls renamed follows into the clip and Go to Declaration leads back", () => A_method_an_animation_event_calls_renamed_follows_into_the_clip_and_Go_to_Declaration_leads_back(window));
             Flow.Step("Go to Declaration from a fetched packages script opens its source read only", () => Go_to_Declaration_from_a_fetched_packages_script_opens_its_source_read_only(window));
             Flow.Step("A scene is coloured as Unity writes it with no language server", () => A_scene_is_coloured_as_Unity_writes_it_with_no_language_server(window));
+            Flow.Step("An actions reference is checked through the linked Unity Editor and noted as unchecked without one", () => An_actions_reference_is_checked_through_the_linked_Unity_Editor_and_noted_as_unchecked_without_one(window));
         }
         finally
         {
@@ -604,5 +614,28 @@ public sealed class UnityAssetTests(UnityAssetTests.Project project) : IClassFix
         Assert.True(KindAt("MonoBehaviour:") == TokenKind.Class && KindAt("m_Name: Hero") == TokenKind.YamlKey && KindAt("Hero\n") == TokenKind.String
             && KindAt(HeroGuid) == TokenKind.Constant && KindAt("11500000") == TokenKind.Number && KindAt("%YAML") == TokenKind.Preprocessor,
             $"The scene's header, type, keys, values or a reference's guid were not coloured as Unity writes them: {string.Join(", ", spans.Take(40))}");
+    }
+
+    private void An_actions_reference_is_checked_through_the_linked_Unity_Editor_and_noted_as_unchecked_without_one(MainWindow window)
+    {
+        window.OpenFile(ArenaPath);
+        Passenger.App.Workspace.OpenDocument scene = window.EditorArea.Active!;
+        string offline = Passenger.App.Unity.UnityWording.ActionUncheckedOffline("Controls.inputactions").Shown;
+        string Marks() => string.Join("; ", scene.Markers.Select(m => $"{m.Kind} {scene.Text.Snapshot.GetText(m.Range.Start, m.Range.Length)}: {m.Message}"));
+        Ui.WaitFor(() => scene.Markers.Count(m => m.Kind == Passenger.Editor.MarkerKind.Info && m.Message == offline) == 2,
+            () => $"both references into Controls.inputactions to be noted as checked only through a linked Unity Editor: {Marks()}");
+        Ui.WaitFor(() => UnityEditorStandIn.ListingOf(project.Folder) is not null, () => $"the window to list itself for the Unity project's editors: {Ui.Said(window)}");
+        using UnityEditorStandIn editor = Ui.Await(Waiting.Apart(() => UnityEditorStandIn.ConnectAsync(UnityEditorStandIn.ListingOf(project.Folder)!.Value, project.Folder)), "the Unity Editor's package to link");
+        editor.Results["objects"] = () => new System.Text.Json.Nodes.JsonObject
+        {
+            ["path"] = "Assets/Input/Controls.inputactions",
+            ["objects"] = new System.Text.Json.Nodes.JsonArray(new System.Text.Json.Nodes.JsonObject { ["id"] = "5887583268848220854", ["name"] = "Player/Jump", ["type"] = "InputActionReference" }),
+        };
+        // The editor linked before its answer was set: asked again as the actions asset is written, as Unity writes it again.
+        TestFolders.Write(project.Folder, "Assets/Input/Controls.inputactions", Actions);
+        string missing = Passenger.App.Unity.UnityWording.NoActionReferenced("Controls.inputactions").Shown;
+        Ui.WaitFor(() => scene.Markers.Count == 1 && scene.Markers[0] is { Kind: Passenger.Editor.MarkerKind.Warning } mark && mark.Message == missing
+                && scene.Text.Snapshot.GetText(mark.Range.Start, mark.Range.Length).Contains("fileID: -42", StringComparison.Ordinal),
+            () => $"the linked editor's import to leave only the reference naming no action marked: {Marks()} (asked {string.Join(", ", editor.Asked)})");
     }
 }

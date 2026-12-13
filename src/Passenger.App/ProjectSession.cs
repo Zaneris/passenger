@@ -212,7 +212,13 @@ public sealed class ProjectSession : IAsyncDisposable
             Web?.StylesheetsChanged();
         };
         GodotScenes.Changed += (_, _) => CSharp?.GodotScenesChanged();
-        UnityAssets.SettingsChanged += (_, _) => CSharp?.UnitySettingsChanged();
+        UnityAssets.SettingsChanged += (_, _) =>
+        {
+            CSharp?.UnitySettingsChanged();
+            UnityChecks.Changed();
+        };
+        UnityEditors.EditorsChanged += (_, _) => UnityChecks.Changed();
+        WorkspaceChanged += (_, _) => UnityChecks.Changed();
         GodotApis = new Godot.GodotEngineApis(() => setup.Settings().GodotExecutable, () => setup.GodotEnvironment);
         GodotShaderChecker = new Godot.GodotShaderChecker(GodotApis);
         GodotShaders = new Godot.GodotShaderMarks(GodotScenes, GodotOf, GodotShaderChecker);
@@ -1822,6 +1828,11 @@ public sealed class ProjectSession : IAsyncDisposable
     /// <summary>The open Unity shaders read as ShaderLab, their mistakes marked (<see cref="Unity.ShaderLabChecks"/>).</summary>
     internal Unity.ShaderLabChecks ShaderLab { get; } = new();
 
+    /// <summary>The open Unity assets' references into actions assets checked through the linked Unity Editor (<see cref="Unity.UnityAssetChecks"/>).</summary>
+    internal Unity.UnityAssetChecks UnityChecks => field ??= new Unity.UnityAssetChecks(
+        path => CompanionsOf(path) is { Engine: Passenger.Workspace.GameEngine.Unity } unity ? (UnityAssets, unity.Folder) : null,
+        folder => UnityEditors.Editors.FirstOrDefault(e => PathNames.Same(e.Project, folder)));
+
     /// <summary>For a test: the next check of an AppHost of another language holds once it has read its Aspire secrets,
     /// until let go.</summary>
     public CheckHold HoldNextAppHostCheck() => AppHostChecks.HoldNextCheck();
@@ -2189,7 +2200,7 @@ public sealed class ProjectSession : IAsyncDisposable
         {
             checks.Add(Passenger.App.MSBuild.MSBuildDocument.Checker);
         }
-        foreach (string? check in (string?[])[GodotMarks.CheckOf(document), GodotShaders.CheckOf(document), GodotScriptTypes.CheckOf(document), FileChecks.CheckOf(document), Features.CheckOf(document), ShaderLab.CheckOf(document),
+        foreach (string? check in (string?[])[GodotMarks.CheckOf(document), GodotShaders.CheckOf(document), GodotScriptTypes.CheckOf(document), FileChecks.CheckOf(document), Features.CheckOf(document), ShaderLab.CheckOf(document), UnityChecks.CheckOf(document),
             AppHostChecks.CheckOf(document)])
         {
             if (check is not null)
@@ -2273,6 +2284,7 @@ public sealed class ProjectSession : IAsyncDisposable
         yield return (FileChecks.Attach, FileChecks.Detach);
         yield return (Features.Attach, Features.Detach);
         yield return (ShaderLab.Attach, ShaderLab.Detach);
+        yield return (UnityChecks.Attach, UnityChecks.Detach);
         yield return (AppHostChecks.Attach, AppHostChecks.Detach);
     }
 
@@ -2658,6 +2670,7 @@ public sealed class ProjectSession : IAsyncDisposable
         FileChecks.Dispose();
         Features.Dispose();
         ShaderLab.Dispose();
+        UnityChecks.Dispose();
         AppHostChecks.Dispose();
         return parts;
     }

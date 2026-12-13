@@ -287,6 +287,16 @@
         <target state="translated" state-qualifier="leveraged-mt">项目的输入操作中未定义操作 {name}</target>
         <note>A warning on a Unity script's string given to FindAction: {name} is no action of the Input System's actions assets (.inputactions) of the project.</note>
       </trans-unit>
+      <trans-unit id="NoActionReferenced">
+        <source>This reference names no action of {actions}, as the Unity Editor imported it</source>
+        <target state="translated" state-qualifier="leveraged-mt">此引用未指向 Unity 编辑器所导入的 {actions} 中的任何操作</target>
+        <note>A warning on a Unity scene's or prefab's reference to an Input System action (an InputActionReference a script's field holds): the project's linked Unity Editor lists no action of {actions}, the actions asset's file name (Controls.inputactions), under the id the reference names, so the action was removed or the asset made anew.</note>
+      </trans-unit>
+      <trans-unit id="ActionUncheckedOffline">
+        <source>Which action of {actions} this reference names is known only to the Unity Editor: open the project in Unity, linked to Passenger, to check it</source>
+        <target state="translated" state-qualifier="leveraged-mt">此引用指向 {actions} 中的哪个操作只有 Unity 编辑器知道：请在与 Passenger 连接的 Unity 中打开项目以检查它</target>
+        <note>A note on a Unity scene's or prefab's reference to an Input System action while no Unity Editor is linked to Passenger: the asset's text names the action only by an id Unity's import makes, so Passenger can't check it alone; {actions} is the actions asset's file name (Controls.inputactions).</note>
+      </trans-unit>
       <trans-unit id="KeepTip">
         <source>Keep this value in its scene: the Unity Editor writes it there once Play mode stops</source>
         <target state="translated" state-qualifier="leveraged-mt">在其场景中保留此值：播放模式停止后，Unity 编辑器会将其写入场景</target>
