@@ -287,6 +287,11 @@ public sealed class NuGetTests : IDisposable
             t.The_updates_tab_lists_a_vulnerable_version_brought_in_with_its_fix_and_update_all_makes_the_fix();
             OpenWindows.CloseAll();
         });
+        Flow.StepApart<NuGetTests>("the updates tab lists a fix of a package no project references only with transitive packages", t =>
+        {
+            t.The_updates_tab_lists_a_fix_of_a_package_no_project_references_only_with_transitive_packages();
+            OpenWindows.CloseAll();
+        });
     }
 
     private void Updates_checks_on_entry_filters_locally_and_selects_the_latest_version()
@@ -1601,8 +1606,7 @@ public sealed class NuGetTests : IDisposable
         Assert.True(nuget.Kinds == PackageKinds.Referenced && fixing is { IsVisible: true } && ToolTip.GetTip(fixing) is string told
             && told.StartsWith("Lib: references 1.0.1", StringComparison.Ordinal) && told.EndsWith("in place of the vulnerable 1.0.0 brought in by Passenger.Charts", StringComparison.Ordinal),
             $"The fix, listed under {nuget.Kinds}, is {(fixing?.IsVisible == true ? $"tagged as a vulnerability fix telling \"{ToolTip.GetTip(fixing)}\"" : "not tagged as a vulnerability fix")}");
-
-        // Update All takes what the filters leave: Used By a project with no such fix, nothing.
+// Update All takes what the filters leave: Used By a project with no such fix, nothing.
         nuget.Kinds = PackageKinds.TransitiveOnly;
         Assert.Same(row, Assert.Single(nuget.Rows));
         nuget.UsedBy = Named(window, "App").Path;
@@ -1617,6 +1621,32 @@ public sealed class NuGetTests : IDisposable
         Assert.True(nuget.Status == "Updated 1 package reference" && Assets("Lib").Of(TestProjects.Framework, Id) == "1.0.1" && Assets("Lib").Of(Restorable, Id) == "1.1.0",
             $"Update All says \"{nuget.Status}\", {TestProjects.Framework} resolving {Assets("Lib").Of(TestProjects.Framework, Id)} and {Restorable} "
             + $"{Assets("Lib").Of(Restorable, Id)}:\n{File.ReadAllText(lib)}\n{nuget.Log}");
+        window.Close();
+    }
+
+    /// <summary>A vulnerable version a project gets only through another package, which no project references, is a
+    /// transitive package: the Updates tab's referenced packages leave its fix out whatever it is vulnerable to, and
+    /// listing transitive packages too shows it, tagged as a vulnerability fix (#3051).</summary>
+    private void The_updates_tab_lists_a_fix_of_a_package_no_project_references_only_with_transitive_packages()
+    {
+        const string Charts = "Passenger.Charts";
+        feed.Add(Charts, "1.0.0", (Id, "1.0.0"));
+        Project("Lib", Restorable, $"  <ItemGroup>\n    <PackageReference Include=\"{Charts}\" Version=\"1.0.0\" />\n  </ItemGroup>\n");
+        Restore.Run(Passenger.Core.PathNames.Canonical(lib));
+        MainWindow window = Open();
+        NuGetView nuget = window.NuGet;
+        Ui.Click(nuget.Tabs.GetLogicalDescendants().OfType<ToggleButton>().Single(b => Equals(b.Content, "Updates")));
+        Ui.WaitFor(() => nuget.Status.StartsWith("1 vulnerable transitive version to fix", StringComparison.Ordinal), () => $"the Updates tab's check: {nuget.Status}");
+        Assert.True(nuget.Kinds == PackageKinds.Referenced && nuget.Rows.Count == 0 && nuget.Status == "1 vulnerable transitive version to fix; 0 of 1 shown: referenced",
+            $"Listing referenced packages alone, the Updates tab lists [{string.Join(", ", nuget.Rows.Select(r => r.Id))}] saying \"{nuget.Status}\", "
+            + $"not leaving out {Id}, which only {Charts} brings in, and saying the filter left it out");
+
+        nuget.Kinds = PackageKinds.WithTransitive;
+        PackageRow row = Assert.Single(nuget.Rows);
+        Assert.True(row is { Id: Id, Version: "1.0.0", MovesTo: "1.0.1", IsVulnerable: true, IsTransitive: true }
+            && Tag(Ui.Row(nuget.PackageList, row), "vulnerability fix") is { IsVisible: true },
+            $"With transitive packages the Updates tab lists {row.Id} {row.Version} → {row.MovesTo} ({(row.IsVulnerable ? "marked" : "unmarked")}), "
+            + $"not the vulnerable {Id} 1.0.0 {Charts} brings in, tagged as fixed by 1.0.1");
         window.Close();
     }
 
