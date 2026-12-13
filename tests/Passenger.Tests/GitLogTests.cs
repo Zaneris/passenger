@@ -45,6 +45,9 @@ public sealed class GitLogTests : IDisposable
             "subjects line up beside narrow graphs and stay put as a wide merge scrolls away",
             t => t.Subjects_line_up_beside_narrow_graphs_and_stay_put_as_a_wide_merge_scrolls_away());
         Flow.StepApart<GitLogTests>(
+            "authors and dates stay put as the widest values scroll away",
+            t => t.Authors_and_dates_stay_put_as_the_widest_values_scroll_away());
+        Flow.StepApart<GitLogTests>(
             "long and short lines meet at their Git parents and a narrow log keeps every arrow in reach",
             t => t.Long_and_short_lines_meet_at_their_Git_parents_and_a_narrow_log_keeps_every_arrow_in_reach());
         Flow.StepApart<GitLogTests>(
@@ -177,14 +180,6 @@ public sealed class GitLogTests : IDisposable
         Point Place(Control graph, int lane, double y) =>
             graph.TranslatePoint(new Point(lane < 0 ? graph.Bounds.Width - 2 : 10 + (lane * 12), y), window)!.Value;
 
-        // A row's author and date, after its graph and subject.
-        IEnumerable<TextBlock> Cells(Control row) =>
-            row.GetVisualDescendants()
-                .OfType<ShrinkingRow>()
-                .First()
-                .Children.TakeLast(2)
-                .Select(slot => slot.GetVisualDescendants().OfType<TextBlock>().First());
-
         // Where a cell begins in the list.
         double Left(Control cell) => cell.TranslatePoint(default, list)!.Value.X;
     }
@@ -305,6 +300,68 @@ public sealed class GitLogTests : IDisposable
             .OfType<TextBlock>()
             .Single(t => t.Text == subject)
             .TranslatePoint(default, list)!.Value.X;
+    }
+
+    private void Authors_and_dates_stay_put_as_the_widest_values_scroll_away()
+    {
+        string root = PathNames.Canonical(TestFolders.Create("gitlog-columns-"));
+        folders.Add(root);
+        TestGit.Run(root, "init", "-q", "-b", "main");
+
+        // The oldest commit has both the longest name and a date with wider digits in the window font.
+        StringBuilder stream = new();
+        for (int i = 1; i <= 40; i++)
+        {
+            string author = i == 1 ? "Alexander Robertson" : "Maya Chen";
+            DateTimeOffset when = i == 1
+                ? new DateTime(2025, 12, 8, 20, 8, 0, DateTimeKind.Local)
+                : new DateTime(2025, 12, 1, 11, 11, 0, DateTimeKind.Local);
+            stream.Append("commit refs/heads/main\n");
+            stream.Append(
+                CultureInfo.InvariantCulture,
+                $"committer {author} <test@passenger.invalid> {when.ToUnixTimeSeconds()} +0000\n");
+            stream.Append(CultureInfo.InvariantCulture, $"data 2\n{i:00}\n\n");
+        }
+        TestGit.Feed(root, stream.ToString(), "fast-import", "--quiet");
+
+        MainWindow window = Ui.OpenFolder(
+            root,
+            languageServer: false,
+            width: 1640,
+            height: 900);
+        window.Perform(AppActions.ShowGit);
+        GitLogView log = window.GitLog;
+        Ui.Landed(() => log.Rows.Count == 40, "the log's forty commits");
+        ListBox list = CommitList(log);
+        Ui.Settle();
+
+        (double Author, double Date) before = Positions(log.Rows[1]);
+
+        list.ScrollIntoView(log.Rows.Count - 1);
+        Ui.Settle();
+        Assert.Contains(
+            list.GetVisualDescendants().OfType<TextBlock>(),
+            t => t.Text == "Alexander Robertson");
+        Assert.Equal(before, Positions(log.Rows[^2]));
+
+        list.ScrollIntoView(0);
+        Ui.Settle();
+        Assert.Equal(before, Positions(log.Rows[1]));
+        window.Close();
+
+        (double Author, double Date) Positions(GraphRow watched)
+        {
+            Control row = list.GetRealizedContainers()
+                .Single(c => ReferenceEquals(c.DataContext, watched));
+            TextBlock[] cells = [.. Cells(row)];
+            return (Left(cells[0]), Left(cells[1]));
+        }
+
+        double Left(TextBlock cell)
+        {
+            Assert.True(cell.Bounds.Width > 0);
+            return cell.TranslatePoint(default, list)!.Value.X;
+        }
     }
 
     private void Long_and_short_lines_meet_at_their_Git_parents_and_a_narrow_log_keeps_every_arrow_in_reach()
@@ -515,6 +572,15 @@ public sealed class GitLogTests : IDisposable
             $"Beside the dot of HEAD's commit the graph shows {seen[0]} on its ground {seen[1]}, and beside the next commit's {seen[2]} on {seen[3]}, where HEAD's dot alone is ringed");
         window.Close();
     }
+
+    // A row's author and date, after its graph and subject.
+    private static IEnumerable<TextBlock> Cells(Control row) =>
+        row.GetVisualDescendants()
+            .OfType<ShrinkingRow>()
+            .First()
+            .Children
+            .TakeLast(2)
+            .Select(slot => slot.GetVisualDescendants().OfType<TextBlock>().First());
 
     private static ListBox CommitList(GitLogView log) => log.GetVisualDescendants()
         .OfType<ListBox>()

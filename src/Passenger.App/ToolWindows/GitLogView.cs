@@ -29,10 +29,10 @@ public sealed class GitLogView : DockPanel, IOwnKeys
     /// <summary>The room a narrow log leaves a commit's subject, its first few letters, before its author goes.</summary>
     private const double SubjectLeast = 48;
 
-    /// <summary>The author and date columns are as wide as their widest visible values.</summary>
-    private const string AuthorColumn = "GitLogAuthor";
-
-    private const string DateColumn = "GitLogDate";
+    // Include both margins. A full date and time need the same room even while the log shows only today.
+    private const double DateColumnWidth = 136;
+    private const double NarrowAuthorWidth = 120;
+    private const double WideAuthorWidth = 168;
     private const double RowHeight = ListRow.Height;
 
     private VcsController vcs;
@@ -103,8 +103,6 @@ public sealed class GitLogView : DockPanel, IOwnKeys
             Classes = { StyleClasses.Tree },
         };
         ReusedRows.Use(list, Row);
-        // The authors and dates each share a column across the rows in view.
-        Grid.SetIsSharedSizeScope(list, true);
         list.SelectionChanged += (_, _) => IdeErrors.Observe(ShowCommitAsync());
         ListKeys.Act(list, new ListActs { Open = () => RequestFileDiff() });
         ListMenus.Attach(list, () => Selected is not { } commit ? [] :
@@ -612,21 +610,26 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         ShrinkingRow.SetLeast(tags, 150);
         ShrinkingRow.SetGoesWhole(tags, true);
 
-        // The author and the date stand whole at the row's end, each in a column as wide as its widest shown (Slot).
+        // Size the columns from the pane so scrolling a long name out of view leaves them in place.
         TextBlock author = Muted();
-        Grid authorSlot = Slot(author, AuthorColumn);
+        ColumnCell authorSlot = new() { Child = author, MaxWidth = NarrowAuthorWidth };
         ShrinkingRow.SetAtEnd(authorSlot, true);
         ShrinkingRow.SetKeepsWidth(authorSlot, true);
         ShrinkingRow.SetGoesWhole(authorSlot, true);
         TextBlock date = Muted();
-        Grid dateSlot = Slot(date, DateColumn);
+        ColumnCell dateSlot = new() { Child = date, MaxWidth = DateColumnWidth };
         ShrinkingRow.SetKeepsWidth(dateSlot, true);
         ShrinkingRow line = new()
         {
             Height = RowHeight,
             Children = { graph, subject, tags, authorSlot, dateSlot },
         };
-        line.SizeChanged += (_, e) => graph.Fit(e.NewSize.Width);
+        line.SizeChanged += (_, e) =>
+        {
+            double width = e.NewSize.Width;
+            authorSlot.MaxWidth = Math.Clamp(Math.Round(width / 5), NarrowAuthorWidth, WideAuthorWidth);
+            graph.Fit(width);
+        };
         EventHandler landed = (_, _) => Mark();
         line.AttachedToVisualTree += (_, _) => SignaturesLanded += landed;
         line.DetachedFromVisualTree += (_, _) => SignaturesLanded -= landed;
@@ -685,9 +688,6 @@ public sealed class GitLogView : DockPanel, IOwnKeys
             ShownWords.Set(mark, ToolTip.TipProperty, signature?.Said);
         }
 
-        static Grid Slot(TextBlock cell, string column) =>
-            new ColumnCell { ColumnDefinitions = { new ColumnDefinition(GridLength.Auto) { SharedSizeGroup = column } }, Children = { cell } };
-
         static TextBlock Muted()
         {
             TextBlock block = MutedText.Of(string.Empty);
@@ -717,24 +717,13 @@ public sealed class GitLogView : DockPanel, IOwnKeys
     /// <summary>The lanes' colours as a theme gives them, and a pen of each.</summary>
     private sealed record LaneColours(IBrush[] Fills, Pen[] Lines);
 
-    /// <summary>A row's cell in a column as wide as the widest of the column shown (a shared size group), its words held
-    /// within the room the row gives it: where it gives less, they end in an ellipsis rather than run past the cell.</summary>
-    private sealed class ColumnCell : Grid
+    /// <summary>Reserve the column even for short values. A narrow row can still give the date less room.</summary>
+    private sealed class ColumnCell : Decorator
     {
-        protected override Type StyleKeyOverride => typeof(Grid);
-
-        protected override Size ArrangeOverride(Size finalSize)
+        protected override Size MeasureOverride(Size availableSize)
         {
-            Size arranged = base.ArrangeOverride(finalSize);
-            foreach (Control child in Children)
-            {
-                Rect slot = child.Bounds.Inflate(child.Margin);
-                if (slot.Right > finalSize.Width)
-                {
-                    child.Arrange(new Rect(slot.X, slot.Y, Math.Max(0, finalSize.Width - slot.X), slot.Height));
-                }
-            }
-            return arranged;
+            Size measured = base.MeasureOverride(availableSize);
+            return new Size(Math.Min(MaxWidth, availableSize.Width), measured.Height);
         }
     }
 
