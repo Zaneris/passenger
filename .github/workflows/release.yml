@@ -158,7 +158,7 @@ jobs:
         uses: ./.github/actions/dotnet
 
       - name: The Android workload
-        run: dotnet workload install android --version "$WORKLOAD_SET"
+        run: tools/workload-install.sh android
 
       # The relay is Rust (src/Passenger.DebugRelay): rustup's standard parts for each device's target.
       - name: Rust for the relays
