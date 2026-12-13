@@ -42,8 +42,8 @@ public sealed class FoldScan : IFoldFinder, IDisposable
     /// comments (<see cref="CommentRun"/>).</summary>
     public static FoldScan Json(TextDocument document) => new(document, JsonFolds.Find);
 
-    /// <summary>A file of C's braces and comments (HLSL's) folded as JSON's are: each brace's block over several lines, each
-    /// block comment and each run of line comments.</summary>
+    /// <summary>A file of C's braces and comments (HLSL's) folded as JSON's are: each brace's block over several lines (onto its
+    /// header's line where the brace stands alone, as C#'s), each block comment and each run of line comments.</summary>
     public static FoldScan Braces(TextDocument document) => new(document, JsonFolds.Find);
 
     /// <summary>A Unity shader's folds: its ShaderLab blocks and its programs' code by their braces (<see cref="Braces"/>), and
@@ -170,6 +170,9 @@ public sealed class FoldScan : IFoldFinder, IDisposable
         public int NameStart;
         public int NameLength;
         public char Bracket;
+
+        /// <summary>Whether a brace stood alone on its line, so its region starts at the end of the line before, its header's.</summary>
+        public bool Alone;
     }
 
     /// <summary>What every scan shares: the offset and line being read, and the ends of the lines things opened on,
@@ -188,6 +191,9 @@ public sealed class FoldScan : IFoldFinder, IDisposable
 
         /// <summary>The line end of what is being read that opened on the line being read (a tag, a comment), once known.</summary>
         protected int markupLineEnd = -1;
+
+        /// <summary>Where the line before the one being read ends.</summary>
+        protected int previousLineEnd = -1;
 
         public void Read(TextSnapshot text)
         {
@@ -267,6 +273,7 @@ public sealed class FoldScan : IFoldFinder, IDisposable
             {
                 markupLineEnd = end;
             }
+            previousLineEnd = end;
             line++;
         }
     }
@@ -530,7 +537,8 @@ public sealed class FoldScan : IFoldFinder, IDisposable
     }
 
     /// <summary>The JSON scan: braces and brackets outside strings paired, a closer that pairs with nothing open passed
-    /// over, and the comments JSON with comments allows (appsettings.json, tsconfig.json).</summary>
+    /// over, a brace alone on its line folded onto the line before as C# folds one, and the comments JSON with comments allows
+    /// (appsettings.json, tsconfig.json).</summary>
     private static class JsonFolds
     {
         public static void Find(TextSnapshot text, List<FoldRegion> found)
@@ -567,6 +575,9 @@ public sealed class FoldScan : IFoldFinder, IDisposable
             /// <summary>Whether the line comment being read stands alone on its line.</summary>
             private bool alone;
 
+            /// <summary>Whether the line held anything but white space before the character being read.</summary>
+            private bool codeBefore;
+
             private CommentRun run;
 
             protected override int Skip(ReadOnlySpan<char> rest) => state switch
@@ -596,6 +607,7 @@ public sealed class FoldScan : IFoldFinder, IDisposable
 
             protected override void Next(char c)
             {
+                codeBefore = code;
                 if (c == '\n')
                 {
                     if (state == State.LineComment && alone)
@@ -671,6 +683,9 @@ public sealed class FoldScan : IFoldFinder, IDisposable
                     case '/':
                         state = State.Slash;
                         break;
+                    case '{' when !codeBefore && line > 0:
+                        Push(new Opened { Line = line - 1, LineEnd = previousLineEnd, Bracket = c, Alone = true });
+                        break;
                     case '{' or '[':
                         Push(new Opened { Line = line, LineEnd = -1, Bracket = c });
                         break;
@@ -680,7 +695,8 @@ public sealed class FoldScan : IFoldFinder, IDisposable
                         {
                             if (stack[k].Bracket == opener)
                             {
-                                Close(stack[k].Line, stack[k].LineEnd, c == '}' ? FoldPlaceholder.BeforeBrace : FoldPlaceholder.BeforeBracket, FoldKind.Code);
+                                Close(stack[k].Line, stack[k].LineEnd, c == '}' ? stack[k].Alone ? FoldPlaceholder.InBraces : FoldPlaceholder.BeforeBrace : FoldPlaceholder.BeforeBracket,
+                                    FoldKind.Code);
                                 PopTo(k);
                                 break;
                             }

@@ -113,8 +113,8 @@ public sealed class UnityShaderTests : FileColoursFolder
         int pass = text.GetLineFromOffset(Shader.IndexOf("Pass\n", StringComparison.Ordinal));
         int program = text.GetLineFromOffset(Shader.IndexOf("HLSLPROGRAM", StringComparison.Ordinal));
         Ui.WaitFor(() => shader.FoldRegions.Any(r => text.GetLineFromOffset(r.Start) == program && r.Placeholder.EndsWith("ENDHLSL", StringComparison.Ordinal))
-            && shader.FoldRegions.Any(r => text.GetLineFromOffset(r.Start) == pass + 1),
-            () => $"the shader to fold its Pass and its program: {string.Join(", ", shader.FoldRegions.Select(r => $"{text.GetLineFromOffset(r.Start) + 1}:{r.Placeholder}"))}");
+            && shader.FoldRegions.Any(r => text.GetLineFromOffset(r.Start) == pass && r.Placeholder == FoldPlaceholder.InBraces),
+            () => $"the shader to fold its Pass onto its line, as C# folds a brace alone, and its program: {string.Join(", ", shader.FoldRegions.Select(r => $"{text.GetLineFromOffset(r.Start) + 1}:{r.Placeholder}"))}");
     }
 
     private void A_ShaderLab_mistake_is_marked_in_words_that_say_what_is_wrong(MainWindow window)
