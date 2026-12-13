@@ -66,13 +66,16 @@ public sealed record ProjectTemplate(string Name, IReadOnlyList<string> ShortNam
     /// <summary>Whether it is Passenger's own Godot 4 game, whose files the IDE writes itself (<see cref="OwnTemplates.GodotGame"/>).</summary>
     public bool GodotGame { get; init; }
 
+    /// <summary>Whether it is Passenger's own Unity project, which the person's Unity editor makes (<see cref="OwnTemplates.UnityProject"/>).</summary>
+    public bool UnityProject { get; init; }
+
     /// <summary>Whether it is a project template of Passenger's own whose files the IDE writes in dotnet new's place, the rest of
     /// a creation as dotnet new's (<see cref="OwnTemplates.WinUIApp"/>).</summary>
     public bool OwnProject { get; init; }
 
     /// <summary>Whether Passenger makes it rather than dotnet new, so no list of dotnet new's has it: an item template of
-    /// its own, its Godot game or a project template of its own.</summary>
-    public bool PassengersOwn => Own is not null || GodotGame || OwnProject;
+    /// its own, its Godot game, its Unity project or a project template of its own.</summary>
+    public bool PassengersOwn => Own is not null || GodotGame || UnityProject || OwnProject;
 
     /// <summary>Whether it makes what it makes by the name given: false for one whose name has no default (.gitignore).</summary>
     public bool TakesName { get; init; } = true;

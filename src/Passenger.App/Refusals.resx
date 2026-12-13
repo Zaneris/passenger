@@ -2509,4 +2509,12 @@ The databases its files name</value>
     <value>No team file Git tracks is left at the folder's top to move into .passenger</value>
     <comment>Move Team Files into .passenger with nothing to move: passenger-runs.json and passenger-layers.json are in the folder's .passenger, or not tracked by Git at its top.</comment>
   </data>
+  <data name="NoUnityEditorMakes" xml:space="preserve">
+    <value>New Project makes a Unity project with Unity {version} or later, and none is installed where Unity Hub installs editors or named in {place}</value>
+    <comment>No Unity editor makes a project: {version} the least Unity version (7000.0.0a23), {place} the Settings page that names one; Unity Hub is Unity's installer.</comment>
+  </data>
+  <data name="UnityEditorTooOld" xml:space="preserve">
+    <value>The Unity editor chosen is {found}: New Project makes a Unity project with Unity {version} or later</value>
+    <comment>The Unity editor found is older than New Project takes: {found} its version, {version} the least.</comment>
+  </data>
 </root>

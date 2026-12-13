@@ -4109,6 +4109,76 @@
         <target state="translated" state-qualifier="leveraged-mt">यह रिपॉज़िटरी</target>
         <note>Settings' choice of whose settings its pages show and change: those of the repository the window's folder is in, kept in its .passenger/settings.json over the person's own.</note>
       </trans-unit>
+      <trans-unit id="UnityPage">
+        <source>Unity</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity</target>
+        <note>A Settings page's name, Unity's own.</note>
+      </trans-unit>
+      <trans-unit id="UnityPageAbout">
+        <source>The Unity editor New Project makes Unity projects with, and Passenger's package for the editor in the open project</source>
+        <target state="translated" state-qualifier="leveraged-mt">वह Unity एडिटर जिससे नया प्रोजेक्ट Unity प्रोजेक्ट बनाता है, और खुले प्रोजेक्ट में एडिटर के लिए Passenger का पैकेज</target>
+        <note>What the Unity page is for, said first on it.</note>
+      </trans-unit>
+      <trans-unit id="UnityEditorLabel">
+        <source>Unity editor</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity एडिटर</target>
+        <note>A Settings row's label: the Unity editor's executable.</note>
+      </trans-unit>
+      <trans-unit id="UnityEditorWords">
+        <source>Unity editor executable path Hub version New Project</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity एडिटर एक्ज़ीक्यूटेबल पाथ Hub वर्ज़न नया प्रोजेक्ट editor executable path New Project</target>
+        <note>Words a search of Settings finds the Unity editor's row by.</note>
+      </trans-unit>
+      <trans-unit id="UnityEditorNote">
+        <source>Empty for the newest Unity {version} or later installed where Unity Hub installs editors. A project you open runs on the editor of the version it was last opened with.</source>
+        <target state="translated" state-qualifier="leveraged-mt">खाली छोड़ने पर, Unity Hub जहाँ एडिटर इंस्टॉल करता है वहाँ का सबसे नया Unity {version} या बाद वाला। आपका खोला प्रोजेक्ट उस वर्ज़न के एडिटर पर चलता है जिससे वह पिछली बार खोला गया था।</target>
+        <note>Under the Unity editor's row; {version} the least Unity version.</note>
+      </trans-unit>
+      <trans-unit id="UnityEditorChosen">
+        <source>Unity {version}, at {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {version}, {path} पर</target>
+        <note>Under the Unity editor's row: the editor New Project uses.</note>
+      </trans-unit>
+      <trans-unit id="UnityEditorsInstalled">
+        <source>installed: {editors}</source>
+        <target state="translated" state-qualifier="leveraged-mt">इंस्टॉल हैं: {editors}</target>
+        <note>Under the Unity editor's row, after the editor used: every editor Unity Hub installed, each version with its folder.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackageLabel">
+        <source>Passenger's package</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger का पैकेज</target>
+        <note>A Settings row's label: Passenger's package for the Unity editor.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackageWords">
+        <source>Unity package Passenger External Script Editor installed version</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity पैकेज Passenger External Script Editor इंस्टॉल वर्ज़न package installed</target>
+        <note>Words a search of Settings finds the Unity package's row by.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackageNoProject">
+        <source>Passenger carries its package {version}: open a Unity project, then {place} installs it there</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger अपना पैकेज {version} साथ लाता है: एक Unity प्रोजेक्ट खोलें, फिर {place} उसे वहाँ इंस्टॉल करता है</target>
+        <note>The Unity package's row where the window has no Unity project open; {place} the menu item.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackageInstalled">
+        <source>{project} has Passenger's package {version}, as Passenger carries it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} में Passenger का पैकेज {version} है, जैसा Passenger साथ लाता है</target>
+        <note>The Unity package's row where the open project has the package Passenger carries.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackageOlder">
+        <source>{project} has an earlier Passenger's package: {place} brings it to {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} में Passenger का पहले का पैकेज है: {place} उसे {version} पर लाता है</target>
+        <note>The Unity package's row where the open project has an earlier package; {place} the menu item.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackageMissing">
+        <source>{project} has no Passenger's package: {place} installs {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} में Passenger का पैकेज नहीं है: {place} {version} इंस्टॉल करता है</target>
+        <note>The Unity package's row where the open project has none; {place} the menu item.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackageNewer">
+        <source>{project} has Passenger's package {newer}, later than the {version} this Passenger carries, which leaves it as it is</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} में Passenger का पैकेज {newer} है, जो इस Passenger के साथ आए {version} से नया है, इसलिए उसे वैसा ही छोड़ा जाता है</target>
+        <note>The Unity package's row where the open project has a later package than Passenger carries.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

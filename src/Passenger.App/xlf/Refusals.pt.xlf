@@ -3132,6 +3132,16 @@ Os bancos de dados que os arquivos dela indicam</target>
         <target state="translated" state-qualifier="leveraged-mt">Não resta na raiz da pasta nenhum arquivo da equipe rastreado pelo Git para mover para .passenger</target>
         <note>Move Team Files into .passenger with nothing to move: passenger-runs.json and passenger-layers.json are in the folder's .passenger, or not tracked by Git at its top.</note>
       </trans-unit>
+      <trans-unit id="NoUnityEditorMakes">
+        <source>New Project makes a Unity project with Unity {version} or later, and none is installed where Unity Hub installs editors or named in {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Novo Projeto cria um projeto do Unity com o Unity {version} ou posterior, e nenhum está instalado onde o Unity Hub instala os editores nem indicado em {place}</target>
+        <note>No Unity editor makes a project: {version} the least Unity version (7000.0.0a23), {place} the Settings page that names one; Unity Hub is Unity's installer.</note>
+      </trans-unit>
+      <trans-unit id="UnityEditorTooOld">
+        <source>The Unity editor chosen is {found}: New Project makes a Unity project with Unity {version} or later</source>
+        <target state="translated" state-qualifier="leveraged-mt">O editor do Unity escolhido é o {found}: Novo Projeto cria um projeto do Unity com o Unity {version} ou posterior</target>
+        <note>The Unity editor found is older than New Project takes: {found} its version, {version} the least.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

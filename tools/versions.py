@@ -215,6 +215,7 @@ def program_pins():
     pins.append(Pin("nuget:Microsoft.Maui.Controls least", data["maui"]["least"], place("maui", "least"),
                     ("nuget", "Microsoft.Maui.Controls"), "minimum"))
     pins.append(Pin("compose:least", data["compose"]["least"], place("compose", "least"), ("github-release", "docker/compose"), "minimum"))
+    pins.append(Pin("unity:New Project least", data["unity"]["least"], place("unity", "least"), follow("unity"), "minimum"))
     pins.append(Pin("godot:port's commit", fetched.GODOT_COMMIT, "tools/fetched.py", ("godot-commit",)))
     for path in ["README.md"] + tracked("site-src/src/pages-written/*.svelte"):
         text = read(path)

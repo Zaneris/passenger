@@ -2726,6 +2726,16 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
         <target state="translated" state-qualifier="leveraged-mt">{files} öğesini .passenger içine taşı</target>
         <note>The name Undo gives Move Team Files into .passenger: the files moved, listed.</note>
       </trans-unit>
+      <trans-unit id="UnityProjectMade">
+        <source>{name} is a Unity project your Unity editor made, with Passenger's package</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name}, Unity düzenleyicinizin yaptığı, Passenger’ın paketini içeren bir Unity projesidir</target>
+        <note>The status bar once New Project made a Unity project and opened it.</note>
+      </trans-unit>
+      <trans-unit id="EditorScriptOutsideEditor">
+        <source>{name} is in no {folder} folder, and a player build leaves out only {folder} folders: the Unity editor's code it uses would break the build</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} hiçbir {folder} klasöründe değil ve bir oynatıcı derlemesi yalnızca {folder} klasörlerini dışarıda bırakır: kullandığı Unity düzenleyicisi kodu derlemeyi bozar</target>
+        <note>The status bar once a Unity Editor or EditorWindow script was made where the person named a place outside an Editor folder; {folder} is Unity's folder name Editor, kept as written.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

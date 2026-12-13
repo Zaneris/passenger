@@ -3132,6 +3132,16 @@ Godot का हेडलेस एडिटर
         <target state="translated" state-qualifier="leveraged-mt">फ़ोल्डर के शीर्ष पर Git द्वारा ट्रैक की गई कोई टीम फ़ाइल .passenger में ले जाने के लिए नहीं बची है</target>
         <note>Move Team Files into .passenger with nothing to move: passenger-runs.json and passenger-layers.json are in the folder's .passenger, or not tracked by Git at its top.</note>
       </trans-unit>
+      <trans-unit id="NoUnityEditorMakes">
+        <source>New Project makes a Unity project with Unity {version} or later, and none is installed where Unity Hub installs editors or named in {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">नया प्रोजेक्ट Unity {version} या बाद वाले से Unity प्रोजेक्ट बनाता है, और ऐसा कोई न वहाँ इंस्टॉल है जहाँ Unity Hub एडिटर इंस्टॉल करता है, न {place} में बताया गया है</target>
+        <note>No Unity editor makes a project: {version} the least Unity version (7000.0.0a23), {place} the Settings page that names one; Unity Hub is Unity's installer.</note>
+      </trans-unit>
+      <trans-unit id="UnityEditorTooOld">
+        <source>The Unity editor chosen is {found}: New Project makes a Unity project with Unity {version} or later</source>
+        <target state="translated" state-qualifier="leveraged-mt">चुना गया Unity एडिटर {found} है: नया प्रोजेक्ट Unity {version} या बाद वाले से Unity प्रोजेक्ट बनाता है</target>
+        <note>The Unity editor found is older than New Project takes: {found} its version, {version} the least.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

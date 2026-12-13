@@ -10,12 +10,24 @@ public sealed record OwnTemplate(string Extension, Func<string, string, string> 
 {
     /// <summary>The name given without the extension, where it was written with it ("notes.txt" for "notes").</summary>
     public string Bare(string name) => name.EndsWith(Extension, StringComparison.OrdinalIgnoreCase) ? name[..^Extension.Length] : name;
+
+    /// <summary>The namespace a file of it takes in a folder in place of the folder's C# namespace (a Unity script's root
+    /// namespace, empty for none), read from the disk; null to take the folder's.</summary>
+    public Func<string, string>? NamespaceIn { get; init; }
+
+    /// <summary>Whether a Unity .meta is made beside the file, an id of its own in it (<see cref="CompanionFiles.UnityMade"/>).</summary>
+    public bool MakesMeta { get; init; }
+
+    /// <summary>The folder a file of it chosen for a folder goes in (a Unity script for the editor alone, an Editor folder in
+    /// it, <see cref="UnityScripts.EditorFolderIn"/>); null for the folder chosen.</summary>
+    public Func<string, string>? FolderIn { get; init; }
 }
 
 /// <summary>Passenger's own templates, a source beside dotnet new's: its item templates, which New Item lists and searches
 /// as it does dotnet new's and Add's New offers where they fit, one more being one more entry in <see cref="All"/>;
-/// and its Godot 4 game and WinUI app, which New Project lists beside dotnet new's project templates
-/// (<see cref="GodotGame"/>, <see cref="WinUIApp"/>).</summary>
+/// and its Godot 4 game, Unity project and WinUI app, which New Project lists beside dotnet new's project templates
+/// (<see cref="GodotGame"/>, <see cref="UnityProject"/>, <see cref="WinUIApp"/>), and a Unity project's scripts
+/// (<see cref="UnityScriptsIn"/>).</summary>
 public static class OwnTemplates
 {
     /// <summary>The C# types Class/Interface makes, in the order its popup lists them.</summary>
@@ -38,6 +50,34 @@ public static class OwnTemplates
         return $"namespace {space};\n\n{declaration}";
     }
 
+    /// <summary>The scripts New Item makes in the Unity project <paramref name="project"/>, each as Unity's own template for
+    /// it writes it (<see cref="UnityScripts"/>), the project's editor's where it is installed, a .meta beside it.</summary>
+    public static IReadOnlyList<ProjectTemplate> UnityScriptsIn(string project) =>
+        [.. Enum.GetValues<UnityScriptKind>().Select(kind => UnityScript(kind, project))];
+
+    private static ProjectTemplate UnityScript(UnityScriptKind kind, string project)
+    {
+        string name = kind switch
+        {
+            UnityScriptKind.MonoBehaviour => "MonoBehaviour",
+            UnityScriptKind.ScriptableObject => "ScriptableObject",
+            UnityScriptKind.Editor => "Editor",
+            _ => "EditorWindow",
+        };
+        TemplateVariant variant = new($"Passenger.Unity.{name}.CSharp", "C#", 0, TemplateWords.UnityScriptDescription(name), null, [], null, []);
+        return new ProjectTemplate(name, [$"unity-{name.ToLowerInvariant()}"], "Passenger", ["Unity", "Code"], $"New{name}", [variant])
+        {
+            Own = new OwnTemplate(".cs", (script, space) => UnityScripts.Text(UnityScripts.TemplateOf(kind, project,
+                UnityEditors.For(project) is { } editor ? UnityEditors.ResourcesOf(editor) : null), script, space), DeclaresType: true)
+            {
+                NamespaceIn = folder => UnityScripts.RootNamespace(project, folder),
+                MakesMeta = true,
+                FolderIn = UnityScripts.ForEditorAlone(kind) ? folder => UnityScripts.EditorFolderIn(project, folder) : null,
+            },
+            Titled = TemplateWords.UnityScriptName(name),
+        };
+    }
+
     /// <summary>The language of a Godot game whose scripts are GDScript, which no .NET project builds.</summary>
     public const string GDScript = "GDScript";
 
@@ -49,6 +89,26 @@ public static class OwnTemplates
         TemplateVariant csharp = new("Godot.Game.CSharp", "C#", 0, TemplateWords.GodotCSharpDescription, null, frameworks, framework, []);
         TemplateVariant gdscript = new("Godot.Game.GDScript", GDScript, 0, TemplateWords.GodotScriptDescription, null, [], null, []);
         return new ProjectTemplate("Godot 4 Game", ["godot"], "Passenger", ["Game", "Godot"], "Game", scripts ? [csharp, gdscript] : [csharp]) { GodotGame = true };
+    }
+
+    /// <summary>The option of Passenger's Unity project that names the editor's template it is cloned from (<see cref="UnityProject"/>).</summary>
+    public const string UnityTemplate = "template";
+
+    /// <summary>Its value for an empty project, cloned from none.</summary>
+    public const string EmptyUnityProject = "empty";
+
+    /// <summary>A Unity 7 project New Project has the person's Unity editor make (<see cref="UnityNewProjects"/>), from one of the
+    /// templates the editor carries (<paramref name="carried"/>, its first by default) or empty, with Passenger's package.</summary>
+    public static ProjectTemplate UnityProject(IReadOnlyList<UnityProjectTemplate> carried)
+    {
+        TemplateOption template = new(UnityTemplate, UnityTemplate, "Template", TemplateWords.UnityTemplateDescription, TemplateOptionKind.Choice,
+            carried.FirstOrDefault()?.Name ?? EmptyUnityProject,
+            [.. carried.Select(t => new TemplateChoice(t.Name, t.DisplayName, t.Description)), new(EmptyUnityProject, "Empty", null)], Inverted: false, Required: false, EnabledWhen: null)
+        {
+            Picked = true,
+        };
+        TemplateVariant csharp = new("Unity.Project.CSharp", "C#", 0, TemplateWords.UnityProjectDescription, null, [], null, [template]);
+        return new ProjectTemplate("Unity 7 Project", ["unity"], "Passenger", ["Game", "Unity"], "UnityProject", [csharp]) { UnityProject = true };
     }
 
     /// <summary>The option of Passenger's WinUI app that says how it is packaged (<see cref="WinUIApp"/>).</summary>

@@ -192,6 +192,8 @@ public sealed class TestRun : IAsyncDisposable
         // Nor the person's Godot user folders: every Godot a window starts keeps its settings, logs and user:// in the run's.
         PersonsGodot.Begin();
         Environment.SetEnvironmentVariable(Passenger.App.Godot.GodotUserFolders.HomeVariable, Path.Combine(Root, "godot"));
+        // Nor the person's Unity preferences and caches: the editor New Project starts keeps them in the run's (its licence still the person's licensing client's).
+        Environment.SetEnvironmentVariable(Passenger.App.Unity.UnityUserFolders.HomeVariable, Path.Combine(Root, "unity"));
         // Nor the person's Biome: its daemon's socket, cache and logs, under the run's shortest folder, as its socket's path is long.
         Environment.SetEnvironmentVariable(Passenger.App.Web.WebTool.BiomeHomeVariable, Temporary != PersonsTemporary ? Temporary : Path.Combine(Root, "biome"));
         string gitConfig = Path.Combine(Root, "gitconfig");

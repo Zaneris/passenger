@@ -48,6 +48,7 @@ public sealed partial class SettingsDialog : IdeWindow
     public const string LanguagesPage = "Languages and Frameworks";
     public const string DockerPage = "Docker";
     public const string GodotPage = "Godot";
+    public const string UnityPage = "Unity";
     public const string WebPage = "Web";
     public const string EslintPage = "ESLint";
     public const string PrettierPage = "Prettier";
@@ -87,6 +88,7 @@ public sealed partial class SettingsDialog : IdeWindow
         (LanguagesPage, null, SettingsWords.LanguagesPage, null),
         (DockerPage, LanguagesPage, SettingsWords.DockerPage, SettingsWords.DockerPageAbout),
         (GodotPage, LanguagesPage, SettingsWords.GodotPage, SettingsWords.GodotPageAbout),
+        (UnityPage, LanguagesPage, SettingsWords.UnityPage, SettingsWords.UnityPageAbout),
         (WebPage, LanguagesPage, SettingsWords.WebPage, SettingsWords.WebPageAbout),
         (EslintPage, WebPage, SettingsWords.EslintPage, null), (PrettierPage, WebPage, SettingsWords.PrettierPage, null),
         (AgentsPage, null, SettingsWords.AgentsPage, null),
@@ -215,12 +217,13 @@ public sealed partial class SettingsDialog : IdeWindow
     /// <param name="agents">The agents' setup the Agents page shows: this copy's, and the window's folder.</param>
     /// <param name="editorConfigs">What the window's folder's .editorconfig files set over the rows, followed while it is open.</param>
     /// <param name="trust">The folders the person answered for, which the Trusted Folders page shows, where the window keeps them.</param>
-    /// <param name="questions">The window's first-time questions, whose answers their rows show and change.</param>
+    /// <param name="questions">The window's first-time questions, whose answers their rows show and change; <paramref name="unityProject"/> the window's Unity project, whose package the Unity page tells of.</param>
     public SettingsDialog(AppSettings current, ActionRegistry actions, Action<AppSettings, AppSettings> apply, Mcp.AgentSetup? agents = null, SettingsPreview? preview = null,
         FolderEditorConfigs? editorConfigs = null, TrustAnswers? trust = null, FirstTimeQuestions? questions = null, Agents.AgentConnector? connector = null,
-        RepositorySettings? repository = null)
+        RepositorySettings? repository = null, string? unityProject = null)
     {
         this.repository = repository;
+        this.unityProject = unityProject;
         repositoryApplied = repository?.Over(current) ?? current;
         repositoryWorking = repositoryApplied;
         this.apply = apply;
@@ -320,6 +323,9 @@ public sealed partial class SettingsDialog : IdeWindow
 
     /// <summary>The settings of the repository the window's folder is in; null with none.</summary>
     private readonly RepositorySettings? repository;
+
+    /// <summary>The Unity project the window's folder is; null for none.</summary>
+    private readonly string? unityProject;
 
     /// <summary>The person's settings with the repository's over them, as the dialog opened on them or last applied them, and
     /// as "This repository"'s options now stand: what changed between them is written to the repository's file.</summary>
@@ -727,6 +733,11 @@ public sealed partial class SettingsDialog : IdeWindow
                 Add(Declared.WebRuntime);
                 AddNodeInterpreter();
             },
+            [Declared.UnityEditor] = () =>
+            {
+                Add(Declared.UnityEditor);
+                AddUnityPackage();
+            },
             [Declared.Eslint] = AddEslint,
             [Declared.Prettier] = AddPrettier,
             [Declared.OfferAgents] = () => AddAgents(agents),
@@ -848,6 +859,31 @@ public sealed partial class SettingsDialog : IdeWindow
         Add(BuildPage, SettingsWords.OpenBuildWindowOnImplicitBuildLabel, () => buildWindow.Value.Implicitly, SettingsWords.OpenBuildWindowOnImplicitBuildWords,
             property: nameof(AppSettings.OpenBuildWindowOnImplicitBuild));
     }
+
+    /// <summary>Passenger's package for the Unity editor: the version Passenger carries and its state in the window's Unity
+    /// project, read off the window's thread as the page is first shown (<see cref="global::Passenger.Workspace.UnityPackage.Plan"/>).</summary>
+    private void AddUnityPackage() => Add(UnityPage, SettingsWords.UnityPackageLabel, () =>
+    {
+        TextBlock state = new WrappingWords { MaxWidth = OptionRow.EditorWidth, HorizontalAlignment = HorizontalAlignment.Left };
+        IdeErrors.Observe(SayAsync());
+        return state;
+
+        async Task SayAsync()
+        {
+            IReadOnlyList<(string Name, string Text)> carried = Unity.UnityPackageFiles.Carried;
+            string ours = carried.Where(c => c.Name == global::Passenger.Workspace.UnityPackage.Manifest).Select(c => global::Passenger.Workspace.UnityPackage.VersionIn(c.Text)).FirstOrDefault() ?? "?";
+            global::Passenger.Workspace.UnityPackageInstall? plan = unityProject is not { } project ? null : await BackgroundWork.Run(() =>
+                global::Passenger.Workspace.UnityPackage.Plan(project, carried, path => File.Exists(path) ? global::Passenger.Text.FileText.Load(path)?.Text ?? string.Empty : null));
+            Words title = actions[AppActions.UnityPackage]?.TitleWhere(actions.Context()) ?? ActionTitles.UnityPackage;
+            Words place = MainMenu.PlaceOf("Tools", title);
+            string named = Path.GetFileName(unityProject ?? string.Empty);
+            ShownWords.Set(state, TextBlock.TextProperty, plan is null ? SettingsWords.UnityPackageNoProject(version: ours, place: place)
+                : plan.Newer is { } newer ? SettingsWords.UnityPackageNewer(project: named, newer: newer, version: ours)
+                : plan.Done ? SettingsWords.UnityPackageInstalled(project: named, version: ours)
+                : plan.Updated ? SettingsWords.UnityPackageOlder(project: named, place: place, version: ours)
+                : SettingsWords.UnityPackageMissing(project: named, place: place, version: ours));
+        }
+    }, SettingsWords.UnityPackageWords);
 
     /// <summary>The Node.js the web languages' servers and scripts run on, else the PATH's.</summary>
     private void AddNodeInterpreter() => Add(WebPage, SettingsWords.NodeInterpreterLabel, () =>

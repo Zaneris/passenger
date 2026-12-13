@@ -453,6 +453,10 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// <summary>Whether a node selected in Godot's editor shows here: its scene at the node, its script at its class.</summary>
     public bool GodotSelectionFollows { get; init; } = true;
 
+    /// <summary>The Unity editor New Project makes a Unity project with, its executable with arguments given every start of it,
+    /// as one command line; null for the newest Unity 7 installed where Unity Hub installs editors (<see cref="Passenger.Workspace.UnityNewProjects"/>).</summary>
+    public string? UnityEditor { get; init; }
+
     /// <summary>ESLint's "Run for files" at first.</summary>
     public const string DefaultEslintFiles = "**/*.{js,ts,jsx,tsx,cjs,cts,mjs,mts,html,vue}";
 
@@ -643,11 +647,12 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     public static IReadOnlyList<string> Sets { get; } = [nameof(AgentFolders), nameof(ThemeSources)];
 
     /// <summary>The settings naming a program Passenger runs, or a package of code it loads (the terminal's shell, the Node.js
-    /// the web servers run on, the browser pages open and are debugged in, the Godot games run on, ESLint's and Prettier's
-    /// packages): the person's alone to change, which settings_set refuses an agent.</summary>
+    /// the web servers run on, the browser pages open and are debugged in, the Godot games run on, the Unity editor New Project
+    /// makes a Unity project with, ESLint's and Prettier's packages): the person's alone to change, which settings_set refuses
+    /// an agent.</summary>
     public static IReadOnlySet<string> NamingPrograms { get; } = new HashSet<string>(StringComparer.Ordinal)
     {
-        nameof(TerminalShell), nameof(NodeInterpreter), nameof(Browser), nameof(GodotExecutable), nameof(EslintPackage), nameof(PrettierPackage),
+        nameof(TerminalShell), nameof(NodeInterpreter), nameof(Browser), nameof(GodotExecutable), nameof(UnityEditor), nameof(EslintPackage), nameof(PrettierPackage),
     };
 
     /// <summary>The settings deciding which servers this machine sends requests to of its own accord (the symbol servers a
@@ -725,7 +730,8 @@ public sealed record AppSettings : IStateDocument<AppSettings>
         [nameof(SoundOnTestsEnd)] = PersonsOwn.Attention, [nameof(SoundOnDebuggerStop)] = PersonsOwn.Attention, [nameof(SoundOnTerminalFailure)] = PersonsOwn.Attention,
         [nameof(SoundOnSaveRefused)] = PersonsOwn.Attention,
         [nameof(TerminalShell)] = PersonsOwn.Reach, [nameof(NodeInterpreter)] = PersonsOwn.Reach, [nameof(Browser)] = PersonsOwn.Reach,
-        [nameof(GodotExecutable)] = PersonsOwn.Reach, [nameof(EslintPackage)] = PersonsOwn.Reach, [nameof(PrettierPackage)] = PersonsOwn.Reach,
+        [nameof(GodotExecutable)] = PersonsOwn.Reach, [nameof(UnityEditor)] = PersonsOwn.Reach, [nameof(EslintPackage)] = PersonsOwn.Reach,
+        [nameof(PrettierPackage)] = PersonsOwn.Reach,
         [nameof(SymbolServers)] = PersonsOwn.Reach, [nameof(SymbolServerAddresses)] = PersonsOwn.Reach, [nameof(CheckForUpdates)] = PersonsOwn.Reach,
         [nameof(WebRuntime)] = PersonsOwn.Reach, [nameof(Eslint)] = PersonsOwn.Reach, [nameof(Prettier)] = PersonsOwn.Reach,
         [nameof(DownloadJsonSchemas)] = PersonsOwn.Reach, [nameof(DownloadStylesheets)] = PersonsOwn.Reach, [nameof(DockerHubTags)] = PersonsOwn.Reach,

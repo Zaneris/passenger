@@ -2181,4 +2181,12 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
     <value>Move {files} into .passenger</value>
     <comment>The name Undo gives Move Team Files into .passenger: the files moved, listed.</comment>
   </data>
+  <data name="UnityProjectMade" xml:space="preserve">
+    <value>{name} is a Unity project your Unity editor made, with Passenger's package</value>
+    <comment>The status bar once New Project made a Unity project and opened it.</comment>
+  </data>
+  <data name="EditorScriptOutsideEditor" xml:space="preserve">
+    <value>{name} is in no {folder} folder, and a player build leaves out only {folder} folders: the Unity editor's code it uses would break the build</value>
+    <comment>The status bar once a Unity Editor or EditorWindow script was made where the person named a place outside an Editor folder; {folder} is Unity's folder name Editor, kept as written.</comment>
+  </data>
 </root>

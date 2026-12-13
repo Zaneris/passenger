@@ -727,6 +727,61 @@
         <target state="translated" state-qualifier="leveraged-mt">Configurer pour HTTPS</target>
         <note>New Project's option of a web template whose host file names its HTTPS switch (disableHttpsSymbol) but gives it no name of its own: on, the project is made to serve HTTPS.</note>
       </trans-unit>
+      <trans-unit id="UnityScriptDescription">
+        <source>{kind, select, MonoBehaviour {A MonoBehaviour, a component a GameObject runs} ScriptableObject {A ScriptableObject, data the project keeps as an asset} Editor {A custom Editor: the Inspector of the type the script's name gives without Editor} other {An EditorWindow, a window of the Unity editor's own opened from its Window menu}}, with its .meta, as Unity's own template writes it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, MonoBehaviour {Un MonoBehaviour, un composant qu’exécute un GameObject} ScriptableObject {Un ScriptableObject, des données que le projet garde comme asset} Editor {Un Editor personnalisé : l’Inspector du type que donne le nom du script sans Editor} other {Un EditorWindow, une fenêtre propre à l’éditeur Unity, ouverte depuis son menu Window}}, avec son .meta, tel que l’écrit le modèle propre à Unity</target>
+        <note>A Unity script template's description in New Item; MonoBehaviour, ScriptableObject, Editor, EditorWindow, GameObject and Inspector are Unity's own names, kept as written.</note>
+      </trans-unit>
+      <trans-unit id="UnityScriptName">
+        <source>{kind, select, MonoBehaviour {MonoBehaviour Script} ScriptableObject {ScriptableObject Script} Editor {Custom Editor Script} other {Editor Window Script}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, MonoBehaviour {Script MonoBehaviour} ScriptableObject {Script ScriptableObject} Editor {Script d’Editor personnalisé} other {Script de fenêtre d’éditeur}}</target>
+        <note>The name of a Unity script template, a title: in New Item's list and Add | New's menu; MonoBehaviour and ScriptableObject are Unity's own class names, kept as written.</note>
+      </trans-unit>
+      <trans-unit id="UnityTemplateDescription">
+        <source>The Unity editor's own template the project starts from, or Empty for none</source>
+        <target state="translated" state-qualifier="leveraged-mt">Le modèle propre à l’éditeur Unity dont part le projet, ou Empty pour aucun</target>
+        <note>A Unity project's Template option in New Project; Empty is the choice of no template.</note>
+      </trans-unit>
+      <trans-unit id="UnityProjectDescription">
+        <source>A Unity 7 project your Unity editor makes, with nothing shown, from one of its own templates, with Passenger's package for the editor and Unity's compilation through MSBuild</source>
+        <target state="translated" state-qualifier="leveraged-mt">Un projet Unity 7 que crée votre éditeur Unity, sans rien afficher, à partir de l’un de ses propres modèles, avec le package de Passenger pour l’éditeur et la compilation de Unity par MSBuild</target>
+        <note>Passenger's own Unity project template's description in New Project.</note>
+      </trans-unit>
+      <trans-unit id="UnityFoundVersion">
+        <source>the Unity editor found</source>
+        <target state="translated" state-qualifier="leveraged-mt">l’éditeur Unity trouvé</target>
+        <note>Stands for the Unity editor's version while it is still looked for.</note>
+      </trans-unit>
+      <trans-unit id="UnityMakesEmpty">
+        <source>Unity {editor} makes {name}, an empty project, with Passenger's package in its Packages</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {editor} crée {name}, un projet vide, avec le package de Passenger dans son Packages</target>
+        <note>The line saying what Create does for a Unity project of no template; {editor} the editor's version, {name} the project's.</note>
+      </trans-unit>
+      <trans-unit id="UnityMakesFrom">
+        <source>Unity {editor} makes {name} from {template}, with Passenger's package in its Packages</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {editor} crée {name} à partir de {template}, avec le package de Passenger dans son Packages</target>
+        <note>The line saying what Create does for a Unity project; {editor} the editor's version, {template} the template's archive.</note>
+      </trans-unit>
+      <trans-unit id="WritingUnityPackage">
+        <source>Writing Passenger's package into {name}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Écriture du package de Passenger dans {name}…</target>
+        <note>Create's stage of a Unity project, once the editor made it.</note>
+      </trans-unit>
+      <trans-unit id="UnityMaking">
+        <source>Unity {editor} is making {name} with nothing shown: a template's packages come from Unity's registry first…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {editor} crée {name} sans rien afficher : les packages d’un modèle viennent d’abord du registre de Unity…</target>
+        <note>Create's stage of a Unity project while the editor makes it; {editor} its version.</note>
+      </trans-unit>
+      <trans-unit id="UnityNotMade">
+        <source>Unity made no project {name}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity n’a créé aucun projet {name} : {why}</target>
+        <note>Why Create made no Unity project; {why} is Unity's own words.</note>
+      </trans-unit>
+      <trans-unit id="UnityTakingPackage">
+        <source>Unity {editor} is opening {name} with nothing shown, to take in Passenger's package…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {editor} ouvre {name} sans rien afficher, pour y intégrer le package de Passenger…</target>
+        <note>Create's stage of a Unity project once Passenger's package is written into it; {editor} the editor's version.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

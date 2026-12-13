@@ -2726,6 +2726,16 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
         <target state="translated" state-qualifier="leveraged-mt">{files} को .passenger में ले जाएँ</target>
         <note>The name Undo gives Move Team Files into .passenger: the files moved, listed.</note>
       </trans-unit>
+      <trans-unit id="UnityProjectMade">
+        <source>{name} is a Unity project your Unity editor made, with Passenger's package</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} आपके Unity एडिटर का बनाया एक Unity प्रोजेक्ट है, Passenger के पैकेज के साथ</target>
+        <note>The status bar once New Project made a Unity project and opened it.</note>
+      </trans-unit>
+      <trans-unit id="EditorScriptOutsideEditor">
+        <source>{name} is in no {folder} folder, and a player build leaves out only {folder} folders: the Unity editor's code it uses would break the build</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} किसी {folder} फ़ोल्डर में नहीं है, और प्लेयर बिल्ड केवल {folder} फ़ोल्डर छोड़ता है: इसमें इस्तेमाल हुआ Unity एडिटर का कोड बिल्ड तोड़ देगा</target>
+        <note>The status bar once a Unity Editor or EditorWindow script was made where the person named a place outside an Editor folder; {folder} is Unity's folder name Editor, kept as written.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

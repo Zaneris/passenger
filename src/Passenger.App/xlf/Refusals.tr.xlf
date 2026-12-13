@@ -3132,6 +3132,16 @@ Dosyalarının adlandırdığı veritabanları</target>
         <target state="translated" state-qualifier="leveraged-mt">Klasörün en üstünde .passenger içine taşınacak, Git'in izlediği bir ekip dosyası kalmadı</target>
         <note>Move Team Files into .passenger with nothing to move: passenger-runs.json and passenger-layers.json are in the folder's .passenger, or not tracked by Git at its top.</note>
       </trans-unit>
+      <trans-unit id="NoUnityEditorMakes">
+        <source>New Project makes a Unity project with Unity {version} or later, and none is installed where Unity Hub installs editors or named in {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yeni Proje, Unity {version} veya sonrasıyla bir Unity projesi yapar ve Unity Hub’ın düzenleyicileri yüklediği yerde yüklü ya da {place} içinde adı verilen hiçbiri yok</target>
+        <note>No Unity editor makes a project: {version} the least Unity version (7000.0.0a23), {place} the Settings page that names one; Unity Hub is Unity's installer.</note>
+      </trans-unit>
+      <trans-unit id="UnityEditorTooOld">
+        <source>The Unity editor chosen is {found}: New Project makes a Unity project with Unity {version} or later</source>
+        <target state="translated" state-qualifier="leveraged-mt">Seçilen Unity düzenleyicisi {found}: Yeni Proje, Unity {version} veya sonrasıyla bir Unity projesi yapar</target>
+        <note>The Unity editor found is older than New Project takes: {found} its version, {version} the least.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

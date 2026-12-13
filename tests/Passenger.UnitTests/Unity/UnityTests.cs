@@ -41,7 +41,53 @@ public sealed class UnityTests : IDisposable
         ("A GameObjects property takes the typed editor its kind does and what it gives is set as the package sets it",
             test => test.A_GameObjects_property_takes_the_typed_editor_its_kind_does_and_what_it_gives_is_set_as_the_package_sets_it()),
         ("An assets main object or a prefabs root takes its files name written as Unity writes it",
-            test => test.An_assets_main_object_or_a_prefabs_root_takes_its_files_name_written_as_Unity_writes_it()));
+            test => test.An_assets_main_object_or_a_prefabs_root_takes_its_files_name_written_as_Unity_writes_it()),
+        ("A new script is written as Unitys template writes it in its root namespace with a meta of an id of its own",
+            test => test.A_new_script_is_written_as_Unitys_template_writes_it_in_its_root_namespace_with_a_meta_of_an_id_of_its_own()));
+
+    /// <summary>A script New Item makes in a Unity project, as Unity 7's Create menu was seen to write one: its markers filled,
+    /// a line of white space marked to stay kept, the root namespace (an assembly definition's, else the project's Editor
+    /// settings') wrapping it with each line but the blank ones indented, the project's own template over Passenger's, in
+    /// "\n" lines with no mark before them; one for the editor alone in an Editor folder; its .meta two lines of an id of its
+    /// own; and the editor's arguments that make a project, cloned from a template, with nothing shown.</summary>
+    private Task A_new_script_is_written_as_Unitys_template_writes_it_in_its_root_namespace_with_a_meta_of_an_id_of_its_own()
+    {
+        string project = Path.Combine(root, "Orbit");
+        Directory.CreateDirectory(Path.Combine(project, "ProjectSettings"));
+        File.WriteAllText(Path.Combine(project, "ProjectSettings", "EditorSettings.asset"), "EditorSettings:\n  m_ProjectGenerationRootNamespace: Game\n");
+        string enemies = Directory.CreateDirectory(Path.Combine(project, "Assets", "Gameplay", "Enemies")).FullName;
+        File.WriteAllText(Path.Combine(project, "Assets", "Gameplay", "Gameplay.asmdef"), """{ "name": "Gameplay", "rootNamespace": "Orbit.Gameplay" }""");
+        Cases.Each<(string Folder, string Space)>([(Path.Combine(project, "Assets"), "Game"), (enemies, "Orbit.Gameplay")], row =>
+            Assert.True(UnityScripts.RootNamespace(project, row.Folder) == row.Space,
+                $"A script in {row.Folder} takes the root namespace '{UnityScripts.RootNamespace(project, row.Folder)}', not '{row.Space}', so Unity's own would differ"));
+        string template = UnityScripts.Own(UnityScriptKind.ScriptableObject);
+        Assert.Equal("using UnityEngine;\n\n[CreateAssetMenu(fileName = \"Stats\", menuName = \"Scriptable Objects/Stats\")]\npublic class Stats : ScriptableObject\n{\n    \n}\n",
+            UnityScripts.Text(template, "Stats", string.Empty));
+        Assert.Equal("using UnityEngine;\n\nnamespace Game\n{\n    [CreateAssetMenu(fileName = \"Stats\", menuName = \"Scriptable Objects/Stats\")]\n    public class Stats : ScriptableObject\n    {\n    \n    }\n}\n",
+            UnityScripts.Text(template, "Stats", "Game"));
+        Assert.Contains("[CustomEditor(typeof(Ship))]\npublic class ShipEditor : Editor", UnityScripts.Text(UnityScripts.Own(UnityScriptKind.Editor), "ShipEditor", string.Empty), StringComparison.Ordinal);
+        Directory.CreateDirectory(Path.Combine(project, "Assets", UnityScripts.TemplatesFolder));
+        File.WriteAllText(Path.Combine(project, "Assets", UnityScripts.TemplatesFolder, "81-C# Script-NewMonoBehaviourScript.cs.txt"), "// #SCRIPTNAME#, the team's own\r\n");
+        Assert.Equal("// Ship, the team's own\n", UnityScripts.Text(UnityScripts.TemplateOf(UnityScriptKind.MonoBehaviour, project, null), "Ship", "Game"));
+        string assets = Path.Combine(project, "Assets");
+        Cases.Each<(string Folder, string To)>(
+        [
+            (Path.Combine(assets, "Scripts"), Path.Combine(assets, "Scripts", "Editor")),
+            (Path.Combine(assets, "Editor"), Path.Combine(assets, "Editor")),
+            (Path.Combine(assets, "Editor", "Tools"), Path.Combine(assets, "Editor", "Tools")),
+            (Path.Combine(assets, "LevelEditor"), Path.Combine(assets, "LevelEditor", "Editor")),
+            (assets, Path.Combine(assets, "Editor")),
+        ], row => Assert.True(UnityScripts.EditorFolderIn(project, row.Folder) == row.To,
+            $"An editor script made in {row.Folder} goes in {UnityScripts.EditorFolderIn(project, row.Folder)}, not {row.To}, so a player build takes in code of the editor's"));
+        Assert.True(UnityScripts.ForEditorAlone(UnityScriptKind.Editor) && UnityScripts.ForEditorAlone(UnityScriptKind.EditorWindow)
+            && !UnityScripts.ForEditorAlone(UnityScriptKind.MonoBehaviour) && !UnityScripts.ForEditorAlone(UnityScriptKind.ScriptableObject),
+            "Only the custom Editor and EditorWindow are scripts for the editor alone");
+        Assert.Matches("^fileFormatVersion: 2\\nguid: [0-9a-f]{32}$", CompanionFiles.UnityMade(new Random(7)));
+        Assert.NotEqual(CompanionFiles.UnityMade(new Random(7)), CompanionFiles.UnityMade(new Random(8)));
+        Assert.Equal(["-createProject", project, "-cloneFromTemplate", "urp.tgz", "-batchmode", "-nographics", "-quit", "-logFile", "made.log"],
+            UnityNewProjects.Arguments(project, "urp.tgz", "made.log"));
+        return Task.CompletedTask;
+    }
 
     /// <summary>The object a Unity asset's file names takes the file's name as Unity 7's rename gives it, its m_Name written as
     /// Unity wrote each of these: a native asset's main object (its .meta's mainObjectFileID), a prefab's root GameObject (its

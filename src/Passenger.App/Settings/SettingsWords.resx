@@ -3297,4 +3297,60 @@
     <value>This repository</value>
     <comment>Settings' choice of whose settings its pages show and change: those of the repository the window's folder is in, kept in its .passenger/settings.json over the person's own.</comment>
   </data>
+  <data name="UnityPage" xml:space="preserve">
+    <value>Unity</value>
+    <comment>A Settings page's name, Unity's own.</comment>
+  </data>
+  <data name="UnityPageAbout" xml:space="preserve">
+    <value>The Unity editor New Project makes Unity projects with, and Passenger's package for the editor in the open project</value>
+    <comment>What the Unity page is for, said first on it.</comment>
+  </data>
+  <data name="UnityEditorLabel" xml:space="preserve">
+    <value>Unity editor</value>
+    <comment>A Settings row's label: the Unity editor's executable.</comment>
+  </data>
+  <data name="UnityEditorWords" xml:space="preserve">
+    <value>Unity editor executable path Hub version New Project</value>
+    <comment>Words a search of Settings finds the Unity editor's row by.</comment>
+  </data>
+  <data name="UnityEditorNote" xml:space="preserve">
+    <value>Empty for the newest Unity {version} or later installed where Unity Hub installs editors. A project you open runs on the editor of the version it was last opened with.</value>
+    <comment>Under the Unity editor's row; {version} the least Unity version.</comment>
+  </data>
+  <data name="UnityEditorChosen" xml:space="preserve">
+    <value>Unity {version}, at {path}</value>
+    <comment>Under the Unity editor's row: the editor New Project uses.</comment>
+  </data>
+  <data name="UnityEditorsInstalled" xml:space="preserve">
+    <value>installed: {editors}</value>
+    <comment>Under the Unity editor's row, after the editor used: every editor Unity Hub installed, each version with its folder.</comment>
+  </data>
+  <data name="UnityPackageLabel" xml:space="preserve">
+    <value>Passenger's package</value>
+    <comment>A Settings row's label: Passenger's package for the Unity editor.</comment>
+  </data>
+  <data name="UnityPackageWords" xml:space="preserve">
+    <value>Unity package Passenger External Script Editor installed version</value>
+    <comment>Words a search of Settings finds the Unity package's row by.</comment>
+  </data>
+  <data name="UnityPackageNoProject" xml:space="preserve">
+    <value>Passenger carries its package {version}: open a Unity project, then {place} installs it there</value>
+    <comment>The Unity package's row where the window has no Unity project open; {place} the menu item.</comment>
+  </data>
+  <data name="UnityPackageInstalled" xml:space="preserve">
+    <value>{project} has Passenger's package {version}, as Passenger carries it</value>
+    <comment>The Unity package's row where the open project has the package Passenger carries.</comment>
+  </data>
+  <data name="UnityPackageOlder" xml:space="preserve">
+    <value>{project} has an earlier Passenger's package: {place} brings it to {version}</value>
+    <comment>The Unity package's row where the open project has an earlier package; {place} the menu item.</comment>
+  </data>
+  <data name="UnityPackageMissing" xml:space="preserve">
+    <value>{project} has no Passenger's package: {place} installs {version}</value>
+    <comment>The Unity package's row where the open project has none; {place} the menu item.</comment>
+  </data>
+  <data name="UnityPackageNewer" xml:space="preserve">
+    <value>{project} has Passenger's package {newer}, later than the {version} this Passenger carries, which leaves it as it is</value>
+    <comment>The Unity package's row where the open project has a later package than Passenger carries.</comment>
+  </data>
 </root>

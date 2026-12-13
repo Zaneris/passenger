@@ -699,6 +699,11 @@ public static class Declared
         new(D.GodotPage, SettingsWords.GodotSelectionFollowsLabel, SettingsWords.GodotSelectionFollowsWords,
             SettingsWords.GodotSelectionFollowsNote));
 
+    public static readonly ProgramSetting UnityEditor = new(s => s.UnityEditor, (s, v) => s with { UnityEditor = v },
+        () => Unity.UnityEditorChoice.Found(null) is { } found ? Words.Verbatim(found.Executable) : SettingsWords.NotFound,
+        new(D.UnityPage, SettingsWords.UnityEditorLabel, SettingsWords.UnityEditorWords, SettingsWords.UnityEditorNote(SupportedVersions.Unity.Least)),
+        Unity.UnityEditorChoice.DescribedAsync);
+
     public static readonly ChoiceSetting<RuntimeChoice> WebRuntime = new(s => s.WebRuntime, (s, v) => s with { WebRuntime = v },
         [(RuntimeChoice.FromLockfile, SettingsWords.WebRuntimeFromLockfileChoice), (RuntimeChoice.Node, SettingsWords.WebRuntimeNodeChoice), (RuntimeChoice.Bun, SettingsWords.WebRuntimeBunChoice), (RuntimeChoice.Deno, SettingsWords.WebRuntimeDenoChoice)],
         new(D.WebPage, SettingsWords.WebRuntimeLabel, SettingsWords.WebRuntimeWords,

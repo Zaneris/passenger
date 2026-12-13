@@ -727,6 +727,61 @@
         <target state="translated" state-qualifier="leveraged-mt">配置 HTTPS</target>
         <note>New Project's option of a web template whose host file names its HTTPS switch (disableHttpsSymbol) but gives it no name of its own: on, the project is made to serve HTTPS.</note>
       </trans-unit>
+      <trans-unit id="UnityScriptDescription">
+        <source>{kind, select, MonoBehaviour {A MonoBehaviour, a component a GameObject runs} ScriptableObject {A ScriptableObject, data the project keeps as an asset} Editor {A custom Editor: the Inspector of the type the script's name gives without Editor} other {An EditorWindow, a window of the Unity editor's own opened from its Window menu}}, with its .meta, as Unity's own template writes it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, MonoBehaviour {MonoBehaviour，由 GameObject 运行的组件} ScriptableObject {ScriptableObject，项目以资产形式保存的数据} Editor {自定义 Editor：脚本名称去掉 Editor 后所指类型的 Inspector} other {EditorWindow，从 Unity 编辑器自身的 Window 菜单打开的窗口}}，附带其 .meta，按 Unity 自己的模板写入</target>
+        <note>A Unity script template's description in New Item; MonoBehaviour, ScriptableObject, Editor, EditorWindow, GameObject and Inspector are Unity's own names, kept as written.</note>
+      </trans-unit>
+      <trans-unit id="UnityScriptName">
+        <source>{kind, select, MonoBehaviour {MonoBehaviour Script} ScriptableObject {ScriptableObject Script} Editor {Custom Editor Script} other {Editor Window Script}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, MonoBehaviour {MonoBehaviour 脚本} ScriptableObject {ScriptableObject 脚本} Editor {自定义 Editor 脚本} other {编辑器窗口脚本}}</target>
+        <note>The name of a Unity script template, a title: in New Item's list and Add | New's menu; MonoBehaviour and ScriptableObject are Unity's own class names, kept as written.</note>
+      </trans-unit>
+      <trans-unit id="UnityTemplateDescription">
+        <source>The Unity editor's own template the project starts from, or Empty for none</source>
+        <target state="translated" state-qualifier="leveraged-mt">项目所基于的 Unity 编辑器自带模板，不用模板则选 Empty</target>
+        <note>A Unity project's Template option in New Project; Empty is the choice of no template.</note>
+      </trans-unit>
+      <trans-unit id="UnityProjectDescription">
+        <source>A Unity 7 project your Unity editor makes, with nothing shown, from one of its own templates, with Passenger's package for the editor and Unity's compilation through MSBuild</source>
+        <target state="translated" state-qualifier="leveraged-mt">由你的 Unity 编辑器在不显示任何内容的情况下，从其自带模板之一创建的 Unity 7 项目，附带 Passenger 的编辑器包，并通过 MSBuild 进行 Unity 编译</target>
+        <note>Passenger's own Unity project template's description in New Project.</note>
+      </trans-unit>
+      <trans-unit id="UnityFoundVersion">
+        <source>the Unity editor found</source>
+        <target state="translated" state-qualifier="leveraged-mt">找到的 Unity 编辑器</target>
+        <note>Stands for the Unity editor's version while it is still looked for.</note>
+      </trans-unit>
+      <trans-unit id="UnityMakesEmpty">
+        <source>Unity {editor} makes {name}, an empty project, with Passenger's package in its Packages</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {editor} 创建空项目 {name}，并在其 Packages 中放入 Passenger 的包</target>
+        <note>The line saying what Create does for a Unity project of no template; {editor} the editor's version, {name} the project's.</note>
+      </trans-unit>
+      <trans-unit id="UnityMakesFrom">
+        <source>Unity {editor} makes {name} from {template}, with Passenger's package in its Packages</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {editor} 从 {template} 创建 {name}，并在其 Packages 中放入 Passenger 的包</target>
+        <note>The line saying what Create does for a Unity project; {editor} the editor's version, {template} the template's archive.</note>
+      </trans-unit>
+      <trans-unit id="WritingUnityPackage">
+        <source>Writing Passenger's package into {name}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在将 Passenger 的包写入 {name}…</target>
+        <note>Create's stage of a Unity project, once the editor made it.</note>
+      </trans-unit>
+      <trans-unit id="UnityMaking">
+        <source>Unity {editor} is making {name} with nothing shown: a template's packages come from Unity's registry first…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {editor} 正在不显示任何内容地创建 {name}：模板的包会先从 Unity 的注册表获取…</target>
+        <note>Create's stage of a Unity project while the editor makes it; {editor} its version.</note>
+      </trans-unit>
+      <trans-unit id="UnityNotMade">
+        <source>Unity made no project {name}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity 未创建项目 {name}：{why}</target>
+        <note>Why Create made no Unity project; {why} is Unity's own words.</note>
+      </trans-unit>
+      <trans-unit id="UnityTakingPackage">
+        <source>Unity {editor} is opening {name} with nothing shown, to take in Passenger's package…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {editor} 正在不显示任何内容地打开 {name}，以纳入 Passenger 的包…</target>
+        <note>Create's stage of a Unity project once Passenger's package is written into it; {editor} the editor's version.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -592,4 +592,48 @@
     <value>Configure for HTTPS</value>
     <comment>New Project's option of a web template whose host file names its HTTPS switch (disableHttpsSymbol) but gives it no name of its own: on, the project is made to serve HTTPS.</comment>
   </data>
+  <data name="UnityScriptDescription" xml:space="preserve">
+    <value>{kind, select, MonoBehaviour {A MonoBehaviour, a component a GameObject runs} ScriptableObject {A ScriptableObject, data the project keeps as an asset} Editor {A custom Editor: the Inspector of the type the script's name gives without Editor} other {An EditorWindow, a window of the Unity editor's own opened from its Window menu}}, with its .meta, as Unity's own template writes it</value>
+    <comment>A Unity script template's description in New Item; MonoBehaviour, ScriptableObject, Editor, EditorWindow, GameObject and Inspector are Unity's own names, kept as written.</comment>
+  </data>
+  <data name="UnityScriptName" xml:space="preserve">
+    <value>{kind, select, MonoBehaviour {MonoBehaviour Script} ScriptableObject {ScriptableObject Script} Editor {Custom Editor Script} other {Editor Window Script}}</value>
+    <comment>The name of a Unity script template, a title: in New Item's list and Add | New's menu; MonoBehaviour and ScriptableObject are Unity's own class names, kept as written.</comment>
+  </data>
+  <data name="UnityTemplateDescription" xml:space="preserve">
+    <value>The Unity editor's own template the project starts from, or Empty for none</value>
+    <comment>A Unity project's Template option in New Project; Empty is the choice of no template.</comment>
+  </data>
+  <data name="UnityProjectDescription" xml:space="preserve">
+    <value>A Unity 7 project your Unity editor makes, with nothing shown, from one of its own templates, with Passenger's package for the editor and Unity's compilation through MSBuild</value>
+    <comment>Passenger's own Unity project template's description in New Project.</comment>
+  </data>
+  <data name="UnityFoundVersion" xml:space="preserve">
+    <value>the Unity editor found</value>
+    <comment>Stands for the Unity editor's version while it is still looked for.</comment>
+  </data>
+  <data name="UnityMakesEmpty" xml:space="preserve">
+    <value>Unity {editor} makes {name}, an empty project, with Passenger's package in its Packages</value>
+    <comment>The line saying what Create does for a Unity project of no template; {editor} the editor's version, {name} the project's.</comment>
+  </data>
+  <data name="UnityMakesFrom" xml:space="preserve">
+    <value>Unity {editor} makes {name} from {template}, with Passenger's package in its Packages</value>
+    <comment>The line saying what Create does for a Unity project; {editor} the editor's version, {template} the template's archive.</comment>
+  </data>
+  <data name="WritingUnityPackage" xml:space="preserve">
+    <value>Writing Passenger's package into {name}…</value>
+    <comment>Create's stage of a Unity project, once the editor made it.</comment>
+  </data>
+  <data name="UnityMaking" xml:space="preserve">
+    <value>Unity {editor} is making {name} with nothing shown: a template's packages come from Unity's registry first…</value>
+    <comment>Create's stage of a Unity project while the editor makes it; {editor} its version.</comment>
+  </data>
+  <data name="UnityNotMade" xml:space="preserve">
+    <value>Unity made no project {name}: {why}</value>
+    <comment>Why Create made no Unity project; {why} is Unity's own words.</comment>
+  </data>
+  <data name="UnityTakingPackage" xml:space="preserve">
+    <value>Unity {editor} is opening {name} with nothing shown, to take in Passenger's package…</value>
+    <comment>Create's stage of a Unity project once Passenger's package is written into it; {editor} the editor's version.</comment>
+  </data>
 </root>

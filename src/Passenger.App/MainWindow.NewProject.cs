@@ -47,7 +47,7 @@ public partial class MainWindow
     /// <summary>New Solution: the dialog over this window, and the solution opened, built, once it is made.</summary>
     public NewProjectDialog ShowNewSolution()
     {
-        NewProjectDialog dialog = new(BesideLast(), null, ContainersWhyNot(), settings.GodotExecutable, RecentTemplates(), RepositoryKept())
+        NewProjectDialog dialog = new(BesideLast(), null, ContainersWhyNot(), settings.GodotExecutable, RecentTemplates(), RepositoryKept(), settings.UnityEditor)
         {
             Workloads = InstallAskedWorkloadsAsync, WorkloadPlace = WorkloadFoldersAsync,
         };
@@ -59,7 +59,7 @@ public partial class MainWindow
                 state!.NewSolution.Set(dialog.RepositoryChosen);
             }
             // What Passenger made is the person's own code, opened trusted, but in a Git repository only the person trusts.
-            if (dialog.Created is { } created && (created.Solution is not null || created.Game)
+            if (dialog.Created is { } created && (created.Solution is not null || created.Game || created.Unity)
                 && PathNames.Canonical(created.Solution is { } named ? Path.GetDirectoryName(named)! : created.Folder) is { } own
                 && WorkspaceTrust.TrustsAlone(own))
             {
@@ -73,6 +73,11 @@ public partial class MainWindow
             {
                 // A Godot game of GDScript is its folder, which opens as the workspace.
                 Open(game.Folder, opened => opened.OfferGodotEditor(null));
+            }
+            else if (dialog.Created is { Unity: true } unity)
+            {
+                // A Unity project is its folder, which opens as the workspace.
+                Open(unity.Folder, opened => opened.status.Text = WindowWords.UnityProjectMade(Path.GetFileName(unity.Folder)));
             }
         };
         IdeErrors.Observe(dialog.ShowDialog(this));

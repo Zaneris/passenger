@@ -3132,6 +3132,16 @@ Git 構成が指定するプログラム
         <target state="translated" state-qualifier="leveraged-mt">フォルダーの最上位に、.passenger へ移動する Git 追跡のチーム ファイルは残っていません</target>
         <note>Move Team Files into .passenger with nothing to move: passenger-runs.json and passenger-layers.json are in the folder's .passenger, or not tracked by Git at its top.</note>
       </trans-unit>
+      <trans-unit id="NoUnityEditorMakes">
+        <source>New Project makes a Unity project with Unity {version} or later, and none is installed where Unity Hub installs editors or named in {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">新しいプロジェクトは Unity {version} 以降で Unity プロジェクトを作成しますが、Unity Hub がエディターをインストールする場所にも {place} にも該当するものがありません</target>
+        <note>No Unity editor makes a project: {version} the least Unity version (7000.0.0a23), {place} the Settings page that names one; Unity Hub is Unity's installer.</note>
+      </trans-unit>
+      <trans-unit id="UnityEditorTooOld">
+        <source>The Unity editor chosen is {found}: New Project makes a Unity project with Unity {version} or later</source>
+        <target state="translated" state-qualifier="leveraged-mt">選択されている Unity エディターは {found} です: 新しいプロジェクトは Unity {version} 以降で Unity プロジェクトを作成します</target>
+        <note>The Unity editor found is older than New Project takes: {found} its version, {version} the least.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -2726,6 +2726,16 @@ Die Codierung „{encoding}“ unterstützt einige Zeichen des Textes nicht, als
         <target state="translated" state-qualifier="leveraged-mt">{files} nach .passenger verschieben</target>
         <note>The name Undo gives Move Team Files into .passenger: the files moved, listed.</note>
       </trans-unit>
+      <trans-unit id="UnityProjectMade">
+        <source>{name} is a Unity project your Unity editor made, with Passenger's package</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ist ein Unity-Projekt, das dein Unity-Editor erstellt hat, mit dem Paket von Passenger</target>
+        <note>The status bar once New Project made a Unity project and opened it.</note>
+      </trans-unit>
+      <trans-unit id="EditorScriptOutsideEditor">
+        <source>{name} is in no {folder} folder, and a player build leaves out only {folder} folders: the Unity editor's code it uses would break the build</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} liegt in keinem {folder}-Ordner, und ein Player-Build lässt nur {folder}-Ordner weg: Der Code des Unity-Editors, den es verwendet, würde den Build abbrechen</target>
+        <note>The status bar once a Unity Editor or EditorWindow script was made where the person named a place outside an Editor folder; {folder} is Unity's folder name Editor, kept as written.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

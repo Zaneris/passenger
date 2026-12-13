@@ -15,9 +15,10 @@
     }
   },
   "unity": {
-    "$comment": "Unity 7, on CoreCLR: the editor the tests' Unity projects and their stand-in editor name.",
+    "$comment": "Unity 7, on CoreCLR: the editor the tests' Unity projects and their stand-in editor name, and the least New Project makes a Unity project with, the first that compiles through MSBuild by default (UnityNewProjects).",
     "channel": "alpha",
-    "tested": "7000.0.0a23"
+    "tested": "7000.0.0a23",
+    "least": "7000.0.0a23"
   },
   "maui": {
     "$comment": ".NET MAUI: the first whose source generator sets a C# extension property, below which Passenger's XAML sets none (MauiDialect).",

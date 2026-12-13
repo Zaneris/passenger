@@ -5,6 +5,8 @@ using Avalonia.Headless.XUnit;
 using ModelContextProtocol.Protocol;
 using Passenger.App;
 using Passenger.App.Mcp;
+using Passenger.App.Settings;
+using Passenger.App.Templates;
 using Passenger.App.Unity;
 using Passenger.Core;
 using Passenger.Workspace;
@@ -13,15 +15,15 @@ using SkiaSharp;
 namespace Passenger.Tests;
 
 /// <summary>The Unity 7 editor installed here, in batch mode on a project of the test's own, linked to a window through
-/// Passenger's package: Debug in Unity Editor switching its code to Debug and stopping at a breakpoint with its locals and at
-/// one in a package's source, the Live Visual Tree showing the scene it plays with a GameObject's properties and setting one
-/// typed there, its loop paused and run a frame and its audio muted from here, an agent's key and click reaching the game and
-/// its picture drawn, a GameObject picked there selected in the editor's Hierarchy too, and Apply Hot Reload Changes taking a
-/// line added as it plays, its breakpoint bound and hit, Unity's MSBuild compilation off; with it on, its tests run from here
-/// and a breakpoint hit. Skips where no Unity 7 is installed. Unity imports the project first, a minute or more, reading its
-/// licence as the person's editor does. Its preferences folder, caches and application support go to a home of the test's
-/// (<see cref="FixedHome"/>); its preferences domains can't (macOS keeps them by the user whatever the home), so the project
-/// names a company and product of its own, one domain every run reuses.</summary>
+/// Passenger's package: Debug in Unity Editor stopping at a breakpoint with its locals and at one in a package's source, the
+/// Live Visual Tree showing the scene it plays with a GameObject's properties set there, its loop paused, stepped and muted
+/// from here, an agent's key and click reaching the game, a GameObject picked there selected in the editor's Hierarchy too,
+/// and Apply Hot Reload Changes taking a line added as it plays, Unity's MSBuild compilation off; with it on, its tests run
+/// from here and a breakpoint hit; and a project New Solution has it make, its new scripts compiled and played. Skips where
+/// no Unity 7 is installed. Unity imports the project first, a minute or more, reading its licence as the person's editor
+/// does. Its preferences, caches and application support go to a home of the test's (<see cref="FixedHome"/>); its
+/// preferences domains can't (macOS keeps them by the user whatever the home), so the project names a company and product
+/// of its own, one domain every run reuses.</summary>
 [Collection(Alone.Name)]
 public sealed class UnityLiveTests
 {
@@ -432,6 +434,142 @@ public sealed class UnityLiveTests
         PackageSaidNothing(project);
     }
 
+    /// <summary>Keeps the editor up as <see cref="Keep"/> does, opening the scene a template's project starts with.</summary>
+    private const string KeepNew = """
+        using System.IO;
+        using UnityEditor.SceneManagement;
+
+        public static partial class LiveKeep
+        {
+            public static void Open()
+            {
+                const string path = "Assets/Scenes/SampleScene.unity";
+                if (File.Exists(path))
+                {
+                    EditorSceneManager.OpenScene(path);
+                }
+            }
+        }
+        """;
+
+    /// <summary>New Solution's Unity 7 Project, made by the Unity editor installed here from its first template with nothing
+    /// shown: it opens as its folder with Passenger's package and Unity's MSBuild projects, which Passenger leaves Unity to
+    /// build; each script New Item offers in it is written with a .meta of an id of its own, one command of Undo, and the
+    /// editor compiles them all; the editor linked plays the template's scene from here; and Settings' Unity page shows the
+    /// editor and the package installed.</summary>
+    [AvaloniaFact]
+    public void A_Unity_project_made_from_New_Project_opens_compiles_each_new_script_and_plays_from_here()
+    {
+        UnityEditor unity = Installed();
+        string place = PathNames.Canonical(TestFolders.Create("unity-new-"));
+        MainWindow window = new() { Width = 1400, Height = 900, StateFolder = TestFolders.Create("unity-new-state-"), Autosaves = false };
+        window.Show();
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+        window.KeepLayout();
+        window.ApplySettings(window.Settings with { UnityEditor = unity.Executable });
+        Process? started = null;
+        string stop = Path.Combine(TestFolders.Create("unity-new-stop-"), "stop");
+        try
+        {
+            NewProjectDialog dialog = window.ShowNewSolution();
+            Ui.WaitFor(() => dialog.TemplatesRead.IsCompleted, "dotnet new's templates to be read", TimeSpan.FromMinutes(3));
+            dialog.Folder = place;
+            dialog.SolutionName = "Orbit";
+            Ui.Click(dialog.FamilyRow("Unity 7 Project") ?? throw new InvalidOperationException($"New Solution lists no Unity 7 Project: [{string.Join(", ", dialog.Families.Select(f => f.Name))}]"));
+            Ui.WaitFor(() => dialog.Command.Contains(unity.Version, StringComparison.Ordinal), () => $"the dialog to say Unity {unity.Version} makes the project: {dialog.Command}");
+            Assert.False(dialog.AsksProjectName, "A Unity project, its folder alone, asked a project's name");
+            Assert.Contains("Template", dialog.OptionLabels);
+            DialogButtonsTests.Check(dialog);
+            // Unity makes the project for a minute or more, which the window is never quiet through.
+            Ui.Click(dialog.CreateButton, settle: false);
+            Ui.PumpUntil(() => !dialog.IsVisible || dialog.Problem is not null, "Unity to make the project", TimeSpan.FromMinutes(20));
+            Assert.True(dialog.Problem is null, $"Unity made no project: {dialog.Problem}");
+
+            string project = Path.Combine(place, "Orbit");
+            Ui.WaitFor(() => window.Folder == project, () => $"the Unity project to open ({window.Folder}; {window.Status})", TimeSpan.FromMinutes(2));
+            Ui.WaitFor(() => window.Session.Workspace?.Unity == project, () => $"the folder to be read as a Unity project: {window.Status}", TimeSpan.FromMinutes(2));
+            Assert.True(File.Exists(Path.Combine(UnityPackage.FolderIn(project), UnityPackage.Manifest)) && File.Exists(Path.Combine(UnityPackage.FolderIn(project), UnityPackage.Manifest + ".meta")),
+                "Unity made the project without Passenger's package taken in as its own");
+            Assert.True(File.Exists(Path.Combine(project, "Orbit.slnx")), "Unity made the project without the solution its MSBuild compilation writes");
+            Assert.Equal(Refusals.UnityCompiles.Shown, window.Actions.WhyNot(App.AppActions.Build, window.Actions.Context())?.Shown);
+
+            // Each script New Item offers, with its .meta, one command; those for the editor alone in an Editor folder made for them.
+            string scripts = Path.Combine(project, "Assets", "Scripts");
+            string editors = Path.Combine(scripts, "Editor");
+            Directory.CreateDirectory(scripts);
+            IReadOnlyList<ProjectTemplate> offered = App.Templates.OwnTemplates.UnityScriptsIn(project);
+            (string Kind, string Name, string Folder)[] made = [("MonoBehaviour", "Orbiter", scripts), ("ScriptableObject", "OrbitStats", scripts), ("Editor", "OrbiterEditor", editors),
+                ("EditorWindow", "OrbitWindow", editors)];
+            foreach ((string kind, string name, string folder) in made)
+            {
+                Assert.Null(window.CreateOwn(scripts, name, offered.Single(t => t.Name == kind).Own!)?.Shown);
+                string file = Path.Combine(folder, name + ".cs");
+                Assert.True(File.Exists(file), $"The {kind} script was not made at {file}");
+                Assert.Matches("^fileFormatVersion: 2\\nguid: [0-9a-f]{32}$", File.ReadAllText(file + ".meta"));
+                App.Editors.CommandHistory.Command? command = window.EditorArea.Commands.ToUndo(null);
+                Assert.Equal(App.WindowWords.NewFileCommand(name + ".cs").English, command?.Name.English);
+                Assert.Equal([file, file + ".meta"], command!.Created.Select(c => c.Path).Order(StringComparer.Ordinal));
+                if (kind == "Editor")
+                {
+                    Assert.True(command.Created.Single(c => c.Path == file).Folders.Contains(editors),
+                        "The Editor folder made for the script is no part of its command, so Undo leaves it behind");
+                }
+            }
+            // A place the person names outside an Editor folder is taken, the status bar saying what a player build leaves out.
+            Assert.Null(window.CreateOwn(Path.Combine(project, "Assets"), "Tools/ToolWindow", offered.Single(t => t.Name == "EditorWindow").Own!)?.Shown);
+            Assert.True(File.Exists(Path.Combine(project, "Assets", "Tools", "ToolWindow.cs")), "The EditorWindow was not made where its name said");
+            Assert.Equal(App.WindowWords.EditorScriptOutsideEditor(name: "ToolWindow.cs", folder: UnityScripts.EditorFolder).Shown, window.Status);
+            Directory.Delete(Path.Combine(project, "Assets", "Tools"), recursive: true);
+
+            // The editor linked: it compiles every script with no error, and Run plays the template's scene from here.
+            TestFolders.Write(project, "Assets/Editor/LiveKeep.cs", Keep + "\n");
+            TestFolders.Write(project, "Assets/Editor/LiveScene.cs", KeepNew + "\n");
+            string log = Path.Combine(project, "Logs", "live.log");
+            started = Ui.Await(ChildProcesses.StartAsync(LiveStart(unity, project, stop, log)), "the Unity Editor to start");
+            Ui.WaitFor(() => window.UnityEditorsLinked == 1 || !DotnetProcesses.Runs(started), () => $"the Unity Editor to link: {Ui.Said(window)}", TimeSpan.FromMinutes(10));
+            Assert.True(window.UnityEditorsLinked == 1, "The Unity Editor quit before it linked");
+            string[] errors = [.. File.ReadLines(log).Where(l => System.Text.RegularExpressions.Regex.IsMatch(l, @"\.cs\(\d+,\d+\): error ")).Distinct()];
+            Assert.True(errors.Length == 0, $"A script New Item made does not compile in Unity:\n{string.Join('\n', errors)}");
+            Assert.True(window.SelectConfiguration($"Orbit: {App.Run.RunConfiguration.UnityEditorName}"));
+            Ui.Launched(window, window.RunAsync(), "Run in Unity Editor", TimeSpan.FromMinutes(5));
+            Ui.WaitFor(() => window.LiveTree.Rows.Any(r => r.Element.Name == "Main Camera"),
+                () => $"the editor to play the template's scene: {string.Join(", ", window.LiveTree.Rows.Select(r => r.Element.Name))}; {Ui.Said(window)}", TimeSpan.FromMinutes(3));
+            Ui.Run(window, App.AppActions.Stop);
+
+            // Settings' Unity page: the editor and Passenger's package as the project has it.
+            SettingsDialog settings = window.ShowSettings();
+            settings.Page = SettingsDialog.UnityPage;
+            Ui.Settle();
+            Assert.Equal([SettingsWords.UnityEditorLabel.Shown, SettingsWords.UnityPackageLabel.Shown], settings.Shown);
+            string installed = SettingsWords.UnityPackageInstalled(project: "Orbit", version: UnityPackage.VersionIn(UnityPackageFiles.Carried.Single(c => c.Name == UnityPackage.Manifest).Text) ?? "?").Shown;
+            Ui.WaitFor(() => Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(settings).OfType<Avalonia.Controls.TextBlock>().Any(t => t.Text == installed),
+                $"the Unity page to say '{installed}'");
+            DialogButtonsTests.Check(settings).Close();
+        }
+        finally
+        {
+            if (started is not null)
+            {
+                Quit(window, started, stop);
+                started.Dispose();
+            }
+            else
+            {
+                window.Close();
+            }
+        }
+    }
+
+    /// <summary>The editor's start in batch mode on a project, keeping on until its stop file is there, its log where given.</summary>
+    private static ProcessStartInfo LiveStart(UnityEditor unity, string project, string stop, string log, params string[] flags)
+    {
+        ProcessStartInfo start = ChildProcesses.Command(unity.Executable, ["-batchmode", UnityPrograms.ProjectFlag, project, "-executeMethod", "LiveKeep.Open", "-logFile", log, .. flags], project);
+        start.Environment[FixedHome] = TestFolders.Create("unity-live-home-");
+        start.Environment["LIVE_KEEP_STOP"] = stop;
+        start.Environment["LIVE_KEEP_UNTIL"] = DateTimeOffset.UtcNow.AddMinutes(40).ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
+        return start;
+    }
+
     /// <summary>The editor's log, once it quit, holds no compiler warning or error of Passenger's package and none of its
     /// warnings that the project has no Visual Studio Editor package to write its projects, where Unity writes them itself.</summary>
     internal static void PackageSaidNothing(string project)
@@ -482,11 +620,7 @@ public sealed class UnityLiveTests
         window.OpenFolder(project);
         Ui.Settle();
         string log = Path.Combine(project, "Logs", "live.log");
-        ProcessStartInfo start = ChildProcesses.Command(unity.Executable, ["-batchmode", UnityPrograms.ProjectFlag, project, "-executeMethod", "LiveKeep.Open", "-logFile", log, .. flags], project);
-        start.Environment[FixedHome] = TestFolders.Create("unity-live-home-");
-        start.Environment["LIVE_KEEP_STOP"] = stop;
-        start.Environment["LIVE_KEEP_UNTIL"] = DateTimeOffset.UtcNow.AddMinutes(40).ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
-        Process editor = Ui.Await(ChildProcesses.StartAsync(start), "the Unity Editor to start");
+        Process editor = Ui.Await(ChildProcesses.StartAsync(LiveStart(unity, project, stop, log, flags)), "the Unity Editor to start");
         Ui.WaitFor(() => window.UnityEditorsLinked == 1 || !DotnetProcesses.Runs(editor), () => $"the Unity Editor to import the project and link: {Ui.Said(window)}", TimeSpan.FromMinutes(10));
         if (window.UnityEditorsLinked != 1)
         {

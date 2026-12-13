@@ -84,6 +84,29 @@ public sealed class NewSolutionTests : IDisposable
         Flow.StepApart<NewSolutionTests>("Add New Project puts a class library in the solution folder and the solution file gains only its lines (\"sln\")", t => t.Add_New_Project_puts_a_class_library_in_the_solution_folder_and_the_solution_file_gains_only_its_lines("sln"));
         Flow.StepApart<NewSolutionTests>("Add New Project puts a class library in the solution folder and the solution file gains only its lines (\"slnx\")", t => t.Add_New_Project_puts_a_class_library_in_the_solution_folder_and_the_solution_file_gains_only_its_lines("slnx"));
         Flow.StepApart<NewSolutionTests>("New Project where packages are managed centrally puts its versions in Directory Packages props so it restores and builds", t => t.New_Project_where_packages_are_managed_centrally_puts_its_versions_in_Directory_Packages_props_so_it_restores_and_builds());
+        Flow.StepApart<NewSolutionTests>("a Unity project with no Unity editor says the version it needs and makes nothing", t => t.A_Unity_project_with_no_Unity_editor_says_the_version_it_needs_and_makes_nothing());
+    }
+
+    /// <summary>A Unity project from New Solution where no Unity editor makes one (Settings names an editor that is not there)
+    /// says before Create the Unity version it needs and where an editor is named, links nowhere, and makes nothing.</summary>
+    private void A_Unity_project_with_no_Unity_editor_says_the_version_it_needs_and_makes_nothing()
+    {
+        MainWindow window = Started();
+        window.ApplySettings(window.Settings with { UnityEditor = Path.Combine(place, "Nowhere", "Unity") });
+        Ui.Click(window.Welcome.NewSolutionButton);
+        NewProjectDialog dialog = Templates(window);
+        dialog.Folder = place;
+        dialog.SolutionName = "Orbit";
+        Ui.Click(dialog.FamilyRow("Unity 7 Project") ?? throw new InvalidOperationException($"New Solution lists no Unity 7 Project: [{string.Join(", ", dialog.Families.Select(f => f.Name))}]"));
+        string needed = Refusals.NoUnityEditorMakes(SupportedVersions.Unity.Least, SettingsDialog.PlaceOf(SettingsDialog.UnityPage)).Shown;
+        Ui.WaitFor(() => dialog.WindowsNote == needed, () => $"the dialog to say the Unity version a project needs: {dialog.WindowsNote}");
+        Assert.DoesNotContain("http", needed, StringComparison.OrdinalIgnoreCase);
+        Ui.Click(dialog.CreateButton);
+        Ui.WaitFor(() => dialog.Problem is not null, "Create to refuse a Unity project with no Unity editor");
+        Assert.Equal(needed, dialog.Problem);
+        Assert.False(Directory.Exists(Path.Combine(place, "Orbit")), "Create made the Unity project's folder with no Unity editor to make it");
+        dialog.Close();
+        window.Close();
     }
 
     /// <summary>New Solution reads the templates of the SDK the directory chosen builds with, as dotnet new runs there: a
