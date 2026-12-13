@@ -254,14 +254,13 @@ jobs:
         run: |
           if [ "$RUNNER_OS" = Linux ]; then
             # Into the runner's .NET, which only root may write where the image put it there.
-            dotnet workload install android maui-android --version "$WORKLOAD_SET" \
-              || sudo "$(command -v dotnet)" workload install android maui-android --version "$WORKLOAD_SET"
+            tools/workload-install.sh android maui-android || SUDO=sudo tools/workload-install.sh android maui-android
             echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
             dotnet restore tests/MauiGraphs/Android
             rustup target add aarch64-linux-android x86_64-linux-android
             tools/debug-relay.sh android
           else
-            dotnet workload install android ios maccatalyst maui --version "$WORKLOAD_SET"
+            tools/workload-install.sh android ios maccatalyst maui
             echo "JAVA_HOME=$JAVA_HOME_21_arm64" >> "$GITHUB_ENV"
             xcode=$(ls -d "$DOTNET_ROOT"/packs/Microsoft.iOS.Sdk.net11.0_* | tail -n 1)
             sudo xcode-select --switch "/Applications/Xcode_${xcode##*_}.app"

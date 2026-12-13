@@ -514,6 +514,12 @@
       }
     },
     {
+      "pin": "nuget:DuckDB.NET.Data.Full",
+      "why": "DuckDB.NET 2.0 is a new major version, not taken in a patch release; DB Deck's DuckDB driver moves to it in 0.6.0 (#3063)",
+      "reasoned": "2026-12-13",
+      "line": "1"
+    },
+    {
       "pin": "npm:typescript [src/Passenger.Lsp/WebServers/package.json]",
       "why": "TypeScript 7 is its native port, with no tsserver for typescript-language-server to run",
       "reasoned": "2026-12-12",

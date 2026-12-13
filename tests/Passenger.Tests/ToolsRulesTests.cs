@@ -51,8 +51,8 @@ public sealed partial class ToolsRulesTests
 
     /// <summary>Every workflow sets .NET up through .github/actions/dotnet, never setup-dotnet itself, and that action
     /// installs the SDK tools/dotnet-sdk.py reads from global.json, never global.json's roll-forward, which took each
-    /// servicing release's SDK the day it came out and broke the locked restore; a workload goes in only at the action's
-    /// WORKLOAD_SET, never the newest set. Comments passed over.</summary>
+    /// servicing release's SDK the day it came out and broke the locked restore; a workload goes in only through
+    /// tools/workload-install.sh, at the action's WORKLOAD_SET, never the newest set. Comments passed over.</summary>
     [Fact]
     public void Every_workflow_installs_global_jsons_SDK_and_the_workload_set_exactly_through_one_action()
     {
@@ -66,7 +66,7 @@ public sealed partial class ToolsRulesTests
             {
                 uses += line.Contains("uses: ./.github/actions/dotnet", StringComparison.Ordinal) ? 1 : 0;
                 if (line.Contains("actions/setup-dotnet", StringComparison.Ordinal) || line.Contains("global-json-file", StringComparison.Ordinal)
-                    || (line.Contains("workload install", StringComparison.Ordinal) && !line.Contains("--version \"$WORKLOAD_SET\"", StringComparison.Ordinal)))
+                    || line.Contains("workload install", StringComparison.Ordinal))
                 {
                     found.Add($".github/workflows/{Path.GetFileName(workflow)}:{at + 1}: {line.Trim()}");
                 }
@@ -74,7 +74,10 @@ public sealed partial class ToolsRulesTests
         }
         Assert.True(uses >= 10, $"Only {uses} jobs' steps set .NET up through .github/actions/dotnet: the rule no longer reads the workflows");
         Assert.True(found.Count == 0, "A workflow sets .NET up or installs a workload by its own words, so a .NET servicing release changes what it builds "
-            + "with on the day it comes out: use ./.github/actions/dotnet, and install workloads with --version \"$WORKLOAD_SET\":\n" + string.Join('\n', found));
+            + "with on the day it comes out, or a feed's passing failure fails the job: use ./.github/actions/dotnet, and install workloads through "
+            + "tools/workload-install.sh:\n" + string.Join('\n', found));
+        Assert.True(File.ReadAllLines(Path.Combine(Debuggees.Root, "tools", "workload-install.sh")).Any(line => line.Contains("workload install \"$@\" --version \"$WORKLOAD_SET\"", StringComparison.Ordinal)),
+            "tools/workload-install.sh no longer installs at --version \"$WORKLOAD_SET\", so every workflow's workloads take the newest set the day it comes out");
         int dotnetVersion = Array.FindIndex(action, line => line.Trim() == "dotnet-version: |");
         Assert.True(action.Count(line => line.Contains("uses: actions/setup-dotnet@", StringComparison.Ordinal)) == 1
             && action.Any(line => line.Contains("-I tools/dotnet-sdk.py)", StringComparison.Ordinal))
