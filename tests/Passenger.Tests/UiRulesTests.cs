@@ -6103,6 +6103,22 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.Matches(byHand, "                <TextBlock Name=\"Hint\" Classes=\"emptyText\" Text=\"Nothing open\" />");
     }
 
+    /// <summary>A view telling its side the height it keeps and the most it has to show (IWantsHeight) reads them as it would
+    /// stand whole, measured at an infinite height: read from what its place cut, a want shrinks with its place, which then
+    /// never grows back. A view so telling that measures nothing whole fails here, naming its file.</summary>
+    [Fact]
+    public void Every_view_telling_its_side_a_height_reads_it_whole()
+    {
+        Regex tells = new(@"\bclass\s+\w+\s*:[^{]*\bIWantsHeight\b");
+        Regex whole = new(@"\.Measure\(new Size\([^;]*double\.PositiveInfinity\)\)");
+        string[] views = [.. UiFiles().Where(f => tells.IsMatch(f.Text)).Select(f => f.Path)];
+        string[] found = [.. UiFiles().Where(f => tells.IsMatch(f.Text) && !whole.IsMatch(f.Text)).Select(f => f.Path)];
+        Assert.True(views.Length >= 3 && found.Length == 0, $"{found.Length} of the {views.Length} views telling their side a height read it from what their "
+            + $"place cut, so a short side shrinks them for good: measure what each tells at double.PositiveInfinity first:\n{string.Join("\n", found)}");
+        Assert.Matches(tells, "public sealed class PropertiesView : Panel, Docking.IWantsWidth, Docking.IWantsHeight");
+        Assert.Matches(whole, "        heading.Measure(new Size(availableSize.Width, double.PositiveInfinity));");
+    }
+
     /// <summary>Words to read and copy are SelectableWords, laid out whole at the width they measured at every display
     /// scale: a SelectableTextBlock made or derived from anywhere else fails here, naming its line (#2046).</summary>
     [Fact]

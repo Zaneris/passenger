@@ -1,4 +1,7 @@
+using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Godot;
 using Passenger.App.LiveTree;
@@ -155,13 +158,19 @@ public sealed class GodotGameLoopTests : IClassFixture<GodotGameLoopTests.Game>
                 $"The Frames monitor's value was to be the game's count of frames: {shown.ValueOf("Frames")}");
             Assert.EndsWith(" ms", shown.ValueOf("Frame time"), StringComparison.Ordinal);
             Assert.Contains("Frames a second", shown.Charted.Keys);
-            // At the smallest window the charts give way first: the tree keeps three rows of room under them, or all its place has.
-            window.Width = MainWindow.SmallestWidth;
-            window.Height = 700;
+            // Short, the side keeps the tree's rows in reach, the charts giving way first, then the Properties window's words.
+            foreach (double high in (double[])[700, 600, MainWindow.SmallestHeight])
+            {
+                window.Width = MainWindow.SmallestWidth;
+                window.Height = high;
+                Ui.Settle();
+                InReach(window, high);
+            }
+            window.Width = 1200;
+            window.Height = 800;
             Ui.Settle();
-            double place = ((Avalonia.Controls.Control)tree.TreePart.Parent!).Bounds.Height;
-            Assert.True(tree.TreePart.Bounds.Height >= Math.Min(ListRow.Height * 3, place - 1) - 0.5,
-                $"The charts left the tree {tree.TreePart.Bounds.Height:0.#} px of its place's {place:0.#} at the smallest window, where they give way to its three rows first");
+            Assert.True(tree.Charts is not null && tree.ChartsLink.Content as string == "Hide charts",
+                $"Given the room again the charts did not come back: the link offers {tree.ChartsLink.Content} ({tree.NoRoomSaid})");
 
             Passenger.App.Mcp.TelemetryInfo read = Ui.AwaitPumped(new Passenger.App.Mcp.PassengerTools(window).GetTelemetry("metrics"), "an agent's read of the game's monitors", TimeSpan.FromMinutes(1));
             Assert.True(read.Metrics is { } metrics && metrics.Any(m => m is { Meter: "Game", Instrument: "Frames" }) && metrics.Any(m => m is { Meter: GodotMonitors.Engine, Instrument: "Frame time" }),
@@ -174,6 +183,37 @@ public sealed class GodotGameLoopTests : IClassFixture<GodotGameLoopTests.Game>
         finally
         {
             End(window);
+        }
+    }
+
+    /// <summary>Holds the Live Visual Tree at a short window with the Run window under it: its first three rows whole; the
+    /// charts shown only with their first row whole, the link offering to hide them, else the link offering them still and the
+    /// window saying they have no room; and the Properties window beside it, with nothing chosen, no taller than its words.</summary>
+    private static void InReach(MainWindow window, double high)
+    {
+        LiveTreeView tree = window.LiveTree;
+        ListBox list = tree.Tree;
+        int whole = list.GetRealizedContainers().Count(row => row.IsEffectivelyVisible && row.TranslatePoint(default, list) is { } at
+            && at.Y >= -0.5 && at.Y + row.Bounds.Height <= list.Bounds.Height + 0.5);
+        Assert.True(whole >= Math.Min(3, tree.Rows.Count),
+            $"At 960 by {high} the tree shows {whole} of its {tree.Rows.Count} rows whole in {list.Bounds.Height:0} px, where the side keeps three in reach before anything else");
+        string link = tree.ChartsLink.Content as string ?? string.Empty;
+        if (tree.Charts is { } charts)
+        {
+            Assert.True(link == "Hide charts" && charts.Bounds.Height >= charts.FirstRowHigh - 1,
+                $"At 960 by {high} the charts stand {charts.Bounds.Height:0} px tall, their first row taking {charts.FirstRowHigh:0}, the link offering {link}");
+        }
+        else
+        {
+            Assert.True(link == "Show charts" && tree.NoRoomSaid == "No room to show the charts now",
+                $"At 960 by {high} no chart shows, yet the link offers {link} and the window says {tree.NoRoomSaid ?? "nothing"}, where it says they have no room");
+        }
+        if (window.LiveDetails.Details is null && window.DockHost.IsShown(ToolWindowIds.Properties))
+        {
+            TextBlock words = window.LiveDetails.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == "Choose a node in the tree.");
+            double blank = window.PropertiesWindow.Bounds.Height - (words.TranslatePoint(new Point(0, words.Bounds.Height), window.PropertiesWindow)?.Y ?? 0);
+            Assert.True(blank <= Gaps.Normal + 0.5,
+                $"At 960 by {high} the Properties window, nothing chosen, holds {blank:0} px blank under its words, where it takes what they need and the tree the rest");
         }
     }
 

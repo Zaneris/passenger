@@ -121,11 +121,9 @@ public sealed partial class LiveTreeController
     }
 
     /// <summary>What the window asks of its side's split while a source is followed: the share the person dragged for its
-    /// kind, else, for a short tree, the height its rows need; nothing while none is followed, the split then the person's.</summary>
-    private void FollowHalf() => window.Half = app is null ? null
-        : splits.SplitOf(app) is double share ? new GridLength(share, GridUnitType.Star)
-        : view is { Needs: > 0 } shown ? new GridLength(shown.Needs)
-        : null;
+    /// kind; else nothing, the side then shared by what the tree and the window beside it show (<see cref="LiveTreeView"/>'s
+    /// heights).</summary>
+    private void FollowHalf() => window.Half = splits.SplitOf(app);
 
     /// <summary>A split the person dragged, kept for the kind of source shown; for none, it stands only until one is.</summary>
     private void KeepSplit(double share)
@@ -192,7 +190,6 @@ public sealed partial class LiveTreeController
                 parts.Refuse(why);
             }
         };
-        made.NeedsChanged += (_, _) => FollowHalf();
         made.ShowAside(unkept);
         made.ShowTree(tree);
         if (chosen is long id && tree is not null)
@@ -203,9 +200,9 @@ public sealed partial class LiveTreeController
         made.ShowBanner(banner);
         made.ShowMonitors(monitorsShown, MonitorsComing);
         made.ShowCharts(charting && app is IMonitoredGame ? monitorCharts : null);
-        made.ChartsRequested += (_, _) =>
+        made.ChartsRequested += (_, show) =>
         {
-            charting = !charting;
+            charting = show;
             FollowCharts();
         };
         made.SelectElement.IsChecked = picking;

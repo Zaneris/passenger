@@ -277,10 +277,10 @@ public sealed class ToolWindow([IdentifierOf(typeof(ToolWindowIds))] string id, 
     /// is again.</summary>
     public bool Offered { get; internal set; }
 
-    /// <summary>What it asks of its side's split while it shares the side with another, one over the other: its half's share
-    /// of the side (a star), or the height its view needs (pixels), which its half takes while under half the side; null
-    /// leaves the split as the person last left it.</summary>
-    public GridLength? Half
+    /// <summary>The share of its side its half asks while it shares the side with another, one over the other: a split the
+    /// person dragged for what it shows, which the window keeps; null leaves the split to the side, as the person last dragged
+    /// it there, else by what each view needs (<see cref="IWantsHeight"/>). Each half's least is held whatever it asks.</summary>
+    public double? Half
     {
         get;
         set => Set(ref field, value);

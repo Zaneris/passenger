@@ -59,6 +59,7 @@ public sealed class DockingTests
         Flow.StepApart<DockingTests>("a wide window runs its sides the whole height by itself until it is narrow again each layout keeping its sizes through a restart", t => t.A_wide_window_runs_its_sides_the_whole_height_by_itself_until_it_is_narrow_again_each_layout_keeping_its_sizes_through_a_restart());
         Flow.StepApart<DockingTests>("a place with every window off the stripe is on its stripes checklist through a restart until Restore Default Layout", t => t.A_place_with_every_window_off_the_stripe_is_on_its_stripes_checklist_through_a_restart_until_Restore_Default_Layout());
         Flow.StepApart<DockingTests>("Restore Default Layout puts every tool window back where it first was docked at its first size", t => t.Restore_Default_Layout_puts_every_tool_window_back_where_it_first_was_docked_at_its_first_size());
+        Flow.StepApart<DockingTests>("a sides two windows share its height by what each shows and a drag between them stands for them", t => t.A_sides_two_windows_share_its_height_by_what_each_shows_and_a_drag_between_them_stands_for_them());
         Flow.StepApart<DockingTests>("a hidden tool windows view is built only as it is first shown and a console shows what was written before", t => t.A_hidden_tool_windows_view_is_built_only_as_it_is_first_shown_and_a_console_shows_what_was_written_before());
         Flow.StepApart<DockingTests>("Find in the Run console finds in its output and Replace greys there", t => t.Find_in_the_Run_console_finds_in_its_output_and_Replace_greys_there());
     }
@@ -632,6 +633,51 @@ public sealed class DockingTests
     }
 
     private static Rect Placed(Visual within, Visual control) => new(control.TranslatePoint(default, within) ?? default, control.Bounds.Size);
+
+    /// <summary>The Properties window with nothing to list, under another window at the right with the Run window open below,
+    /// takes its words' height alone, up to half the side, at every height down to the smallest, the window over it the rest,
+    /// the bottom area keeping its height; a drag of the divider between them stands as the window is resized, and is
+    /// forgotten once another window takes the upper place.</summary>
+    private void A_sides_two_windows_share_its_height_by_what_each_shows_and_a_drag_between_them_stands_for_them()
+    {
+        MainWindow window = Open();
+        DockHost dock = window.DockHost;
+        dock.Show(ToolWindowIds.Run);
+        dock.Show(ToolWindowIds.Hierarchy);
+        dock.Show(ToolWindowIds.Properties);
+        Passenger.App.ToolWindows.PropertiesView properties = window.PropertiesWindow;
+        Control upper = dock[ToolWindowIds.Hierarchy].Content;
+        Ui.Settle();
+        double bottom = dock.RowDefinitions[2].ActualHeight;
+        foreach (double high in (double[])[800, 600, MainWindow.SmallestHeight])
+        {
+            window.Width = MainWindow.SmallestWidth;
+            window.Height = high;
+            Ui.Settle();
+            Control words = properties.GetVisualDescendants().OfType<Passenger.App.ToolWindows.EmptyState>().Single(e => e.IsEffectivelyVisible);
+            Assert.True(properties.Bounds.Height <= words.Bounds.Height + 1 && upper.Bounds.Height >= properties.Bounds.Height - 1,
+                $"At 960 by {high} the Properties window, listing nothing, is {properties.Bounds.Height:0} px tall for {words.Bounds.Height:0} px of words, the window over it {upper.Bounds.Height:0}, "
+                + "where the words take their height up to half the side and the window over them the rest");
+            Assert.True(Math.Abs(dock.RowDefinitions[2].ActualHeight - Math.Min(bottom, (dock.Bounds.Height - 1) * 0.75)) < 1,
+                $"At 960 by {high} the bottom area is {dock.RowDefinitions[2].ActualHeight:0} px tall, where it keeps its {bottom:0} as far as the editors' share allows");
+        }
+
+        window.Height = 700;
+        Ui.Settle();
+        Point divider = Ui.Centre(properties.GetVisualAncestors().OfType<Grid>().First(side => side.IsVisualAncestorOf(upper)).Children.OfType<HairlineDivider>().Single().Splitter, window);
+        Ui.Drag(window, divider, divider - new Point(0, 120));
+        Ui.Settle();
+        double share = upper.Bounds.Height / (upper.Bounds.Height + properties.Bounds.Height);
+        window.Height = 800;
+        Ui.Settle();
+        Assert.True(properties.Bounds.Height > 150 && Math.Abs((upper.Bounds.Height / (upper.Bounds.Height + properties.Bounds.Height)) - share) < 0.03,
+            $"The divider dragged 120 px up left the Properties window {properties.Bounds.Height:0} px tall in a taller window, the share {share:P0} not kept");
+
+        dock.Show(ToolWindowIds.Coverage);
+        Ui.Settle();
+        Assert.True(properties.Bounds.Height < 150, $"With Coverage over it the Properties window kept the split dragged for Hierarchy, {properties.Bounds.Height:0} px tall for its words");
+        window.Close();
+    }
 
     private void Restore_Default_Layout_puts_every_tool_window_back_where_it_first_was_docked_at_its_first_size()
     {

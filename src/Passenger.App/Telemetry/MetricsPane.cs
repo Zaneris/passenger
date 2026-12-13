@@ -76,6 +76,30 @@ public sealed class MetricsPane : DockPanel
     /// <summary>What the pane says of its program: in place of the charts while it has none, over them once it has.</summary>
     public string Said => said.Shown;
 
+    /// <summary>A chart's row as laid out, its room round it included.</summary>
+    private const double RowHigh = 44 + (2 * Gaps.Hair);
+
+    /// <summary>The height that shows its first chart whole with what stands over it (its words, a meter's heading), at the
+    /// width it was last measured at, whatever room it had then; a row's alone before it was first measured.</summary>
+    public double FirstRowHigh { get; private set; } = RowHigh;
+
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        // Read whole, as a short pane's own measure cuts the words over its rows.
+        status.Measure(new Size(availableSize.Width, double.PositiveInfinity));
+        double words = status.IsVisible ? status.DesiredSize.Height : 0;
+        Size measured = base.MeasureOverride(availableSize);
+        // The rows stand in a scroller, so each reads whole: those up to the first chart's, or a row's room where none came yet.
+        double first = rows.Margin.Top;
+        Control? chart = rows.Children.FirstOrDefault(row => row is Grid);
+        foreach (Control row in rows.Children.TakeWhile(row => row != chart))
+        {
+            first += row.DesiredSize.Height;
+        }
+        FirstRowHigh = words + first + (chart?.DesiredSize.Height ?? RowHigh);
+        return measured;
+    }
+
     /// <summary>The instruments charted, by name, with how many readings each line holds.</summary>
     public IReadOnlyDictionary<string, int> Charted => charts.ToDictionary(chart => chart.Key.Instrument, chart => chart.Value.Line.Count, StringComparer.Ordinal);
 

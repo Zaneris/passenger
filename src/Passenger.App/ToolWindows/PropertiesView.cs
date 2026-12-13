@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.LogicalTree;
 using Passenger.App.LiveTree;
@@ -8,8 +9,9 @@ namespace Passenger.App.ToolWindows;
 /// <summary>The Properties window: the properties of what is chosen in the design the person works in (a form's component,
 /// the XAML element at the caret, a Godot scene's node) or in a running app's Live Visual Tree, each one's own list shown
 /// in it as that one takes it
-/// (<see cref="Show"/>) and let go of as it leaves (<see cref="LetGo"/>); with none, what would show here.</summary>
-public sealed class PropertiesView : Panel, Docking.IWantsWidth
+/// (<see cref="Show"/>) and let go of as it leaves (<see cref="LetGo"/>); with none, what would show here. While it shows
+/// only words (its own, or a list's saying nothing is chosen) its place asks no more height than they take.</summary>
+public sealed class PropertiesView : Panel, Docking.IWantsWidth, Docking.IWantsHeight
 {
     private readonly ContentControl shown = new();
     private readonly EmptyState placeholder = new(ToolWindowWords.PropertiesShowHere);
@@ -37,9 +39,43 @@ public sealed class PropertiesView : Panel, Docking.IWantsWidth
 
     public event EventHandler? WidthWantedChanged;
 
+    /// <summary>Its words alone, read whole; else the list shown's own, where it says (the Live Visual Tree's with nothing
+    /// chosen); else all its place has.</summary>
+    public double HeightWanted { get; private set; } = double.PositiveInfinity;
+
+    double Docking.IWantsHeight.HeightLeast => 0;
+
+    public event EventHandler? HeightWantedChanged;
+
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        // Its words read whole first, as a short place's own measure cuts them; a list's want once the list is measured.
+        placeholder.Measure(new Size(availableSize.Width, double.PositiveInfinity));
+        double words = placeholder.IsVisible ? placeholder.DesiredSize.Height : 0;
+        Size measured = base.MeasureOverride(availableSize);
+        double wanted = placeholder.IsVisible ? words : Shown is Docking.IWantsHeight list ? list.HeightWanted : double.PositiveInfinity;
+        if (wanted != HeightWanted && !(Math.Abs(wanted - HeightWanted) <= 0.5))
+        {
+            HeightWanted = wanted;
+            HeightWantedChanged?.Invoke(this, EventArgs.Empty);
+        }
+        return measured;
+    }
+
+    /// <summary>The list shown wants another height: measured again, its want is read.</summary>
+    private void OnListWanted(object? sender, EventArgs e) => InvalidateMeasure();
+
     /// <summary>Shows a design's list of properties, or none.</summary>
     public void Show(Control? list)
     {
+        if (Shown is Docking.IWantsHeight was)
+        {
+            was.HeightWantedChanged -= OnListWanted;
+        }
+        if (list is Docking.IWantsHeight wants)
+        {
+            wants.HeightWantedChanged += OnListWanted;
+        }
         shown.Content = list;
         shown.IsVisible = list is not null;
         placeholder.IsVisible = list is null;
