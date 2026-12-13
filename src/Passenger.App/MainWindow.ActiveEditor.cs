@@ -4,7 +4,8 @@ using A = Passenger.App.AppActions;
 
 namespace Passenger.App;
 
-/// <summary>View, Active Editor: Soft-Wrap and Show Whitespaces for the file the editor shows, and Increase, Decrease
+/// <summary>View, Active Editor: Soft-Wrap and Show Whitespaces for the file the editor shows (Soft-Wrap, with the keys
+/// in a diff or a merge, for that view's panes), and Increase, Decrease
 /// and Reset Font Size, which Ctrl+wheel (Cmd+wheel on macOS) also does while Settings allows it. A file opens
 /// soft-wrapped when Settings' masks match its name and with whitespace shown when Settings shows it; the font size is
 /// Settings' own, so a zoom reaches every editor and is kept as Settings keeps it.</summary>
@@ -17,10 +18,24 @@ public partial class MainWindow
             document.SoftWrap = settings.WrapsFile(document.Path);
             document.ShowWhitespaces = settingsStore.Effective.ShowWhitespaces;
         };
-        actions!.Add(new IdeAction(A.SoftWrap, ActionTitles.SoftWrap, ActionGroups.Editor, context => context.File!.SoftWrap = !context.File.SoftWrap)
+        actions!.Add(new IdeAction(A.SoftWrap, ActionTitles.SoftWrap, ActionGroups.Editor, context =>
         {
-            WhyNot = Refusals.NeedsFile,
-            IsChecked = context => context.File?.SoftWrap == true,
+            if (DiffWithKeys(context) is { } diff)
+            {
+                diff.SoftWrap = !diff.SoftWrap;
+            }
+            else if (MergeWithKeys(context) is { } merge)
+            {
+                merge.SoftWrap = !merge.SoftWrap;
+            }
+            else
+            {
+                context.File!.SoftWrap = !context.File.SoftWrap;
+            }
+        })
+        {
+            WhyNot = context => DiffWithKeys(context) is null && MergeWithKeys(context) is null ? Refusals.NeedsFile(context) : null,
+            IsChecked = context => DiffWithKeys(context)?.SoftWrap ?? MergeWithKeys(context)?.SoftWrap ?? context.File?.SoftWrap == true,
             Menus = [new MenuPlace("View/Active Editor", 0, 0)],
         });
         actions.Add(new IdeAction(A.ShowWhitespaces, ActionTitles.ShowWhitespaces, ActionGroups.Editor, context => context.File!.ShowWhitespaces = !context.File.ShowWhitespaces)

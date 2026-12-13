@@ -1117,6 +1117,16 @@
         <target state="translated" state-qualifier="leveraged-mt">O que uma comparação marca dentro das linhas alteradas. As Configurações da própria comparação também alteram isso.</target>
         <note>Settings row note: DiffHighlighting.</note>
       </trans-unit>
+      <trans-unit id="DiffSoftWrapLabel">
+        <source>Soft-wrap diffs and merges</source>
+        <target state="translated" state-qualifier="leveraged-mt">Quebra automática de linha em comparações e mesclagens</target>
+        <note>Settings row label: DiffSoftWrap.</note>
+      </trans-unit>
+      <trans-unit id="DiffSoftWrapNote">
+        <source>Whether a new diff or merge wraps the lines wider than its panes. A diff's or a merge's own Settings changes it for that one alone.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Se uma nova comparação ou mesclagem quebra as linhas mais largas que os seus painéis. As Configurações da própria comparação ou mesclagem alteram isso apenas para ela.</target>
+        <note>Settings row note: DiffSoftWrap.</note>
+      </trans-unit>
       <trans-unit id="ChangesAtCheckoutLabel">
         <source>Uncommitted changes at a checkout</source>
         <target state="translated" state-qualifier="leveraged-mt">Alterações sem commit ao fazer check-out</target>
@@ -1961,6 +1971,11 @@
         <source>diff highlight highlighting differences words characters lines inline changed git vcs</source>
         <target state="translated" state-qualifier="leveraged-mt">comparação realçar realce diferenças palavras caracteres linhas embutido alterado</target>
         <note>Settings' search: the words that find the row “Highlighting differences”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="DiffSoftWrapWords">
+        <source>diff merge soft wrap wrapping wrapped long lines conflicts git vcs</source>
+        <target state="translated" state-qualifier="leveraged-mt">comparação mesclagem mesclar quebra automática de linha quebrar linhas longas conflitos</target>
+        <note>Settings' search: the words that find the row “Soft-wrap diffs and merges”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ChangesAtCheckoutWords">
         <source>checkout check out switch branch revision uncommitted changes local modifications stash shelve discard bring carry keep smart git vcs</source>
