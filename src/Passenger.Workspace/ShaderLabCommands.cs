@@ -1,3 +1,5 @@
+using Passenger.Core;
+
 namespace Passenger.Workspace;
 
 /// <summary>Where a ShaderLab command stands: the file's top, a block of one of its kinds, or a block whose inside Passenger
@@ -60,6 +62,9 @@ public sealed record ShaderLabCommand(string Name, ShaderLabPlace Places, Shader
 
     /// <summary>The one value it takes alone in place of its groups (Blend Off); null for none.</summary>
     public string? Alone { get; init; }
+
+    /// <summary>What a mark says of values that make no groups it takes, given its name; null where groups go unchecked.</summary>
+    public Func<Words, Words>? GroupsSaid { get; init; }
 
     /// <summary>Whether a value stands among those it takes, in any letter case.</summary>
     public bool Takes(string value) =>
@@ -132,14 +137,14 @@ public static class ShaderLabCommands
         new("AlphaToMask", Passes, ShaderLabShape.Values, "AlphaToMask On | Off") { Values = OnOff },
         new("Blend", Passes, ShaderLabShape.Fitting, "Blend [target] Source Destination [, SourceAlpha DestinationAlpha] | Off")
         {
-            Values = BlendFactors, PerGroup = 2, MostGroups = 2, Targeted = true, Alone = "Off",
+            Values = BlendFactors, PerGroup = 2, MostGroups = 2, Targeted = true, Alone = "Off", GroupsSaid = ShaderLabWords.TakesFactors,
         },
         new("BlendOp", Passes, ShaderLabShape.Fitting, "BlendOp [target] Operation [, AlphaOperation]")
         {
-            Values = BlendOperations, PerGroup = 1, MostGroups = 2, Targeted = true,
+            Values = BlendOperations, PerGroup = 1, MostGroups = 2, Targeted = true, GroupsSaid = ShaderLabWords.TakesOperations,
         },
         new("ColorMask", Passes, ShaderLabShape.Fitting, "ColorMask RGBA | RGB | A | 0 [target]") { Values = ["RGBA", "RGB", "R", "G", "B", "A", "0"] },
-        new("Offset", Passes, ShaderLabShape.Fitting, "Offset factor, units") { PerGroup = 1, LeastGroups = 2, MostGroups = 2 },
+        new("Offset", Passes, ShaderLabShape.Fitting, "Offset factor, units") { PerGroup = 1, LeastGroups = 2, MostGroups = 2, GroupsSaid = ShaderLabWords.TakesNumbers },
         new("Stencil", Passes, ShaderLabShape.Block, "Stencil { Ref 1 Comp Always Pass Replace }") { Inner = ShaderLabPlace.Stencil },
         new("Lighting", Passes, ShaderLabShape.Values, "Lighting On | Off") { Values = OnOff },
         new("SeparateSpecular", Passes, ShaderLabShape.Values, "SeparateSpecular On | Off") { Values = OnOff },

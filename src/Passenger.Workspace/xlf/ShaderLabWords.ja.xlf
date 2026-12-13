@@ -107,6 +107,21 @@
         <target state="translated" state-qualifier="leveraged-mt">{places} に書きます</target>
         <note>On the card beside a ShaderLab command in completion's list, under how it is written: the blocks it goes in, {places} their names joined as a choice (SubShader or Pass), each kept as written.</note>
       </trans-unit>
+      <trans-unit id="TakesFactors">
+        <source>{command} takes two factors, then two more for alpha after a comma, or Off</source>
+        <target state="translated" state-qualifier="leveraged-mt">{command} には 2 つの係数を指定し、カンマの後にアルファ用の 2 つを続けるか、Off を指定します</target>
+        <note>A mark on a ShaderLab Blend command of a Unity shader written with another count of factors; {command} the command (Blend), kept as written, as are Off and the factors' place.</note>
+      </trans-unit>
+      <trans-unit id="TakesOperations">
+        <source>{command} takes one operation, then one more for alpha after a comma</source>
+        <target state="translated" state-qualifier="leveraged-mt">{command} には 1 つの演算を指定し、カンマの後にアルファ用の 1 つを続けます</target>
+        <note>A mark on a ShaderLab BlendOp command of a Unity shader written with another count of operations; {command} the command (BlendOp), kept as written.</note>
+      </trans-unit>
+      <trans-unit id="TakesNumbers">
+        <source>{command} takes two numbers with a comma between them, a factor and units</source>
+        <target state="translated" state-qualifier="leveraged-mt">{command} にはカンマで区切った 2 つの数値 (係数と単位) を指定します</target>
+        <note>A mark on a ShaderLab Offset command of a Unity shader written with another count of numbers; {command} the command (Offset), kept as written.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

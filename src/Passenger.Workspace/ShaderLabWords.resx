@@ -96,4 +96,16 @@
     <value>Goes in {places}</value>
     <comment>On the card beside a ShaderLab command in completion's list, under how it is written: the blocks it goes in, {places} their names joined as a choice (SubShader or Pass), each kept as written.</comment>
   </data>
+  <data name="TakesFactors" xml:space="preserve">
+    <value>{command} takes two factors, then two more for alpha after a comma, or Off</value>
+    <comment>A mark on a ShaderLab Blend command of a Unity shader written with another count of factors; {command} the command (Blend), kept as written, as are Off and the factors' place.</comment>
+  </data>
+  <data name="TakesOperations" xml:space="preserve">
+    <value>{command} takes one operation, then one more for alpha after a comma</value>
+    <comment>A mark on a ShaderLab BlendOp command of a Unity shader written with another count of operations; {command} the command (BlendOp), kept as written.</comment>
+  </data>
+  <data name="TakesNumbers" xml:space="preserve">
+    <value>{command} takes two numbers with a comma between them, a factor and units</value>
+    <comment>A mark on a ShaderLab Offset command of a Unity shader written with another count of numbers; {command} the command (Offset), kept as written.</comment>
+  </data>
 </root>

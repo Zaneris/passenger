@@ -300,7 +300,7 @@ public sealed partial class ShaderLabFile
                 }
                 else if (!Grouped(command, taken))
                 {
-                    Say(word.Start, run.ArgumentsEnd, WrittenWords(command));
+                    Say(word.Start, run.ArgumentsEnd, command.GroupsSaid?.Invoke(Words.Code(command.Name)) ?? WrittenWords(command));
                 }
                 return;
             case ShaderLabShape.Number:

@@ -75,31 +75,31 @@ internal sealed class ShaderLabAssist(AssistContext context, CodeCompletion comp
                         ShaderLabShape.Block or ShaderLabShape.Named => ShaderLabWords.BlockDetail,
                         ShaderLabShape.Program => ShaderLabWords.ProgramDetail,
                         _ => ShaderLabWords.CommandDetail,
-                    }, new Said(command, null, null, null));
+                    }, new Said(command, null, null));
                 }
                 break;
             case ShaderLabSpotKind.Value when spot.Command is { } command:
                 foreach (string value in command.Values)
                 {
-                    Add(value, CompletionItemKind.EnumMember, ShaderLabWords.ValueDetail, new Said(command, null, null, null));
+                    Add(value, CompletionItemKind.EnumMember, ShaderLabWords.ValueDetail, new Said(command, null, null));
                 }
                 break;
             case ShaderLabSpotKind.PropertyType:
                 foreach (string type in ShaderLabCommands.PropertyTypes)
                 {
-                    Add(type, CompletionItemKind.TypeParameter, ShaderLabWords.PropertyTypeDetail, new Said(null, type, null, null));
+                    Add(type, CompletionItemKind.TypeParameter, ShaderLabWords.PropertyTypeDetail, new Said(null, type, null));
                 }
                 break;
             case ShaderLabSpotKind.TagKey:
                 foreach (ShaderLabTag tag in ShaderLabCommands.Tags)
                 {
-                    Add(tag.Key, CompletionItemKind.Property, ShaderLabWords.TagDetail, new Said(null, null, tag, null));
+                    Add(tag.Key, CompletionItemKind.Property, ShaderLabWords.TagDetail, new Said(null, null, tag));
                 }
                 break;
             case ShaderLabSpotKind.TagValue when TagNamed(spot.Tag) is { } tag:
                 foreach (string value in tag.Values)
                 {
-                    Add(value, CompletionItemKind.EnumMember, ShaderLabWords.ValueDetail, new Said(null, null, tag, value));
+                    Add(value, CompletionItemKind.EnumMember, ShaderLabWords.ValueDetail, new Said(null, null, tag));
                 }
                 break;
         }
@@ -118,8 +118,8 @@ internal sealed class ShaderLabAssist(AssistContext context, CodeCompletion comp
 
     private static ShaderLabTag? TagNamed(string? key) => ShaderLabCommands.Tags.FirstOrDefault(t => t.Key.Equals(key, StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>The card of a command, a property type, a tag or one of a tag's values: how it is written, as code, and the
-    /// blocks a command goes in. The list's card and the hover card both show it.</summary>
+    /// <summary>The card of a command, a property type or a tag (a tag's value's too): how it is written, as code, a tag with
+    /// the values it takes, and the blocks a command goes in. The list's card and the hover card both show it.</summary>
     private static void Card(IHoverCard card, Said said)
     {
         if (said.Command is { } command)
@@ -137,7 +137,7 @@ internal sealed class ShaderLabAssist(AssistContext context, CodeCompletion comp
         }
         else if (said.Tag is { } tag)
         {
-            card.AddCode(Words.Code($"\"{tag.Key}\" = \"{said.Value ?? string.Join(" | ", tag.Values)}\""), Language.ShaderLab);
+            card.AddCode(Words.Code($"\"{tag.Key}\" = \"{string.Join(" | ", tag.Values)}\""), Language.ShaderLab);
         }
     }
 
@@ -190,12 +190,12 @@ internal sealed class ShaderLabAssist(AssistContext context, CodeCompletion comp
         ShaderLabSpot spot = file.SpotAt(start);
         return spot.Kind switch
         {
-            ShaderLabSpotKind.Command when (ShaderLabCommands.In(word, spot.Place) ?? ShaderLabCommands.Named(word)) is { } command => new Said(command, null, null, null),
-            ShaderLabSpotKind.Value when spot.Command is { } command => new Said(command, null, null, null),
+            ShaderLabSpotKind.Command when (ShaderLabCommands.In(word, spot.Place) ?? ShaderLabCommands.Named(word)) is { } command => new Said(command, null, null),
+            ShaderLabSpotKind.Value when spot.Command is { } command => new Said(command, null, null),
             ShaderLabSpotKind.PropertyType when ShaderLabCommands.PropertyTypes.FirstOrDefault(t => t.Equals(word, StringComparison.OrdinalIgnoreCase)) is { } type =>
-                new Said(null, type, null, null),
-            ShaderLabSpotKind.TagKey when TagNamed(word) is { } tag => new Said(null, null, tag, null),
-            ShaderLabSpotKind.TagValue when TagNamed(spot.Tag) is { } tag => new Said(null, null, tag, tag.Values.FirstOrDefault(v => v.Equals(word, StringComparison.OrdinalIgnoreCase))),
+                new Said(null, type, null),
+            ShaderLabSpotKind.TagKey when TagNamed(word) is { } tag => new Said(null, null, tag),
+            ShaderLabSpotKind.TagValue when TagNamed(spot.Tag) is { } tag => new Said(null, null, tag),
             _ => null,
         };
     }
@@ -210,6 +210,6 @@ internal sealed class ShaderLabAssist(AssistContext context, CodeCompletion comp
         return end;
     }
 
-    /// <summary>What a card shows: a command, a property type, or a tag with one of its values or all of them.</summary>
-    private sealed record Said(ShaderLabCommand? Command, string? Type, ShaderLabTag? Tag, string? Value);
+    /// <summary>What a card shows: a command, a property type, or a tag with every value it takes, a value's own card its key's.</summary>
+    private sealed record Said(ShaderLabCommand? Command, string? Type, ShaderLabTag? Tag);
 }

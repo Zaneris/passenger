@@ -106,7 +106,7 @@ public sealed class ShaderLabTests
             ("(1, .5, 0)", "\"red\"", "\"red\"", "A Color property's default is written (1, 1, 1, 1)"),
             ("\"LightMode\" = \"UniversalForward\"", "\"LightMode\" \"UniversalForward\"", "\"LightMode\"", "A tag is written \"Key\" = \"Value\""),
             ("ENDHLSL", "END", "HLSLPROGRAM", "HLSLPROGRAM is never ended by ENDHLSL"),
-            ("Blend SrcAlpha OneMinusSrcAlpha, One Zero", "Blend SrcAlpha", "Blend SrcAlpha", "Blend is written Blend [target] Source Destination"),
+            ("Blend SrcAlpha OneMinusSrcAlpha, One Zero", "Blend SrcAlpha", "Blend SrcAlpha", "Blend takes two factors, then two more for alpha after a comma, or Off"),
             ("(1, .5, 0)", "(1, .5, 0, 1, 1)", "(1, .5, 0, 1, 1)", "A Color property's default is written (1, 1, 1, 1)"),
         ];
         foreach ((string right, string wrong, string marked, string said) in mistakes)
