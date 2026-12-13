@@ -1819,6 +1819,9 @@ public sealed class ProjectSession : IAsyncDisposable
     /// <summary>The open .feature files read and their steps matched to their project's bindings.</summary>
     internal Bdd.FeatureChecks Features => field ??= new Bdd.FeatureChecks(this);
 
+    /// <summary>The open Unity shaders read as ShaderLab, their mistakes marked (<see cref="Unity.ShaderLabChecks"/>).</summary>
+    internal Unity.ShaderLabChecks ShaderLab { get; } = new();
+
     /// <summary>For a test: the next check of an AppHost of another language holds once it has read its Aspire secrets,
     /// until let go.</summary>
     public CheckHold HoldNextAppHostCheck() => AppHostChecks.HoldNextCheck();
@@ -1847,7 +1850,7 @@ public sealed class ProjectSession : IAsyncDisposable
     public Web.WebLanguages? Web { get; private set; }
 
     /// <summary>Where an open file's outline comes from, which File Structure, the Structure window and an agent's outline
-    /// read: a Markdown file's headings, a XAML file's elements and a GDScript's members as Passenger reads them, else the C#
+    /// read: a Markdown file's headings, a XAML file's elements, a GDScript's members and a Unity shader's blocks as Passenger reads them, else the C#
     /// server's document, else its web language's, else a Godot project's scene or a Unity project's asset as Passenger reads
     /// it; null while none has it.</summary>
     public Passenger.App.Navigation.FileOutline? OutlineOf(OpenDocument document) =>
@@ -1855,6 +1858,7 @@ public sealed class ProjectSession : IAsyncDisposable
         : document.Language == Languages.Language.Xaml ? new Xaml.XamlOutline(document.Text)
         : document.Language == Languages.Language.Gherkin ? new Editors.FeatureOutline(document.Text, () => FeatureProjectFolder(document.Path))
         : Godot.GodotScriptTypes.IsScript(document.Path) ? new Godot.GDScriptOutline(document.Text)
+        : document.Language == Languages.Language.ShaderLab ? new Unity.ShaderLabOutline(document.Text)
         : (CSharp?.For(document)?.Lsp ?? Web?.For(document)?.Lsp) is { } lsp ? Passenger.App.Navigation.FileOutline.Served(lsp)
         : Passenger.Workspace.GodotFileKinds.IsText(document.Path) && GodotOf(document.Path) is { } folder ? new Godot.GodotSceneOutline.Source(GodotScenes, folder)
         : Passenger.Workspace.UnityAssetFile.IsAsset(document.Path) && CompanionsOf(document.Path) is { Engine: Passenger.Workspace.GameEngine.Unity } unity
@@ -2185,7 +2189,7 @@ public sealed class ProjectSession : IAsyncDisposable
         {
             checks.Add(Passenger.App.MSBuild.MSBuildDocument.Checker);
         }
-        foreach (string? check in (string?[])[GodotMarks.CheckOf(document), GodotShaders.CheckOf(document), GodotScriptTypes.CheckOf(document), FileChecks.CheckOf(document), Features.CheckOf(document),
+        foreach (string? check in (string?[])[GodotMarks.CheckOf(document), GodotShaders.CheckOf(document), GodotScriptTypes.CheckOf(document), FileChecks.CheckOf(document), Features.CheckOf(document), ShaderLab.CheckOf(document),
             AppHostChecks.CheckOf(document)])
         {
             if (check is not null)
@@ -2268,6 +2272,7 @@ public sealed class ProjectSession : IAsyncDisposable
         yield return (MSBuild.Attach, MSBuild.Detach);
         yield return (FileChecks.Attach, FileChecks.Detach);
         yield return (Features.Attach, Features.Detach);
+        yield return (ShaderLab.Attach, ShaderLab.Detach);
         yield return (AppHostChecks.Attach, AppHostChecks.Detach);
     }
 
@@ -2652,6 +2657,7 @@ public sealed class ProjectSession : IAsyncDisposable
         MSBuild.Dispose();
         FileChecks.Dispose();
         Features.Dispose();
+        ShaderLab.Dispose();
         AppHostChecks.Dispose();
         return parts;
     }

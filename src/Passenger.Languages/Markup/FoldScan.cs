@@ -2,6 +2,7 @@ using System.Buffers;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Text;
+using Passenger.Workspace;
 using Passenger.Workspace.Gherkin;
 
 namespace Passenger.Languages.Markup;
@@ -44,6 +45,24 @@ public sealed class FoldScan : IFoldFinder, IDisposable
     /// <summary>A file of C's braces and comments (HLSL's) folded as JSON's are: each brace's block over several lines, each
     /// block comment and each run of line comments.</summary>
     public static FoldScan Braces(TextDocument document) => new(document, JsonFolds.Find);
+
+    /// <summary>A Unity shader's folds: its ShaderLab blocks and its programs' code by their braces (<see cref="Braces"/>), and
+    /// each program from its first word's line to its last word (<see cref="ShaderLabFile.Programs"/>).</summary>
+    public static FoldScan ShaderLab(TextDocument document) => new(document, ShaderLabFolds);
+
+    private static void ShaderLabFolds(TextSnapshot text, List<FoldRegion> found)
+    {
+        JsonFolds.Find(text, found);
+        foreach (ShaderLabProgram program in ShaderLabFile.Read(text.ToString()).Programs.Where(p => p.Ended))
+        {
+            int line = text.GetLineFromOffset(program.Start);
+            if (text.GetLineFromOffset(program.End) > line)
+            {
+                string end = ShaderLabCommands.EndOf(program.Begun) ?? string.Empty;
+                found.Add(new FoldRegion(text.GetLine(line).End, program.End, $"{FoldPlaceholder.Hidden} {end}", Kind: FoldKind.Code));
+            }
+        }
+    }
 
     /// <summary>A .feature file's folds, as Gherkin's reader reads it (<see cref="FeatureReading.Folds"/>): the feature, its
     /// rules, scenarios and examples, its doc strings and tables, each folded after its first line, and its runs of comments

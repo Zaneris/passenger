@@ -286,9 +286,9 @@ public sealed class Language
     public static readonly Language GodotShader = new("gdshader", "Godot Shader", ["*.gdshader", "*.gdshaderinc"], line: "//", block: ("/*", "*/"),
         grammar: new("source.gdshader", "GDShader.tmLanguage.json"));
 
-    /// <summary>A Unity shader's ShaderLab, its HLSL and CG programs coloured by HLSL's grammar, folded by its braces.</summary>
+    /// <summary>A Unity shader's ShaderLab, its HLSL and CG programs coloured by HLSL's grammar, folded by its blocks and programs.</summary>
     public static readonly Language ShaderLab = new("shaderlab", "ShaderLab", ["*.shader"], line: "//", block: ("/*", "*/"),
-        grammar: new("source.shaderlab", "shaderlab.tmLanguage.json"), folds: FoldScan.Braces);
+        grammar: new("source.shaderlab", "shaderlab.tmLanguage.json"), folds: FoldScan.ShaderLab);
 
     /// <summary>HLSL: Unity's includes, compute and ray tracing shaders, and DirectX's, folded by their braces.</summary>
     public static readonly Language Hlsl = new("hlsl", "HLSL", ["*.hlsl", "*.hlsli", "*.hlslinc", "*.cginc", "*.compute", "*.raytrace"], line: "//",

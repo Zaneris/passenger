@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Unknown" xml:space="preserve">
+    <value>ShaderLab has no command {name}</value>
+    <comment>A mark on a word of a Unity shader (.shader) that is no ShaderLab command; {name} the word as written.</comment>
+  </data>
+  <data name="Misplaced" xml:space="preserve">
+    <value>{name} goes in {places}, not in {block}</value>
+    <comment>A mark on a ShaderLab command written in a block that does not take it (a Pass in a Shader); {name} the command, {places} the blocks it goes in joined as a choice (SubShader or Pass), {block} the block it is written in. Each is ShaderLab's own word, kept as written.</comment>
+  </data>
+  <data name="OutsideShader" xml:space="preserve">
+    <value>{name} goes inside the Shader block</value>
+    <comment>A mark on a ShaderLab command written outside a Unity shader's Shader block; {name} the command, as written.</comment>
+  </data>
+  <data name="ShaderAtTop" xml:space="preserve">
+    <value>A Shader block goes at the file's top, not inside another block</value>
+    <comment>A mark on a ShaderLab Shader block written inside another block of a Unity shader. Shader is ShaderLab's own word, kept as written.</comment>
+  </data>
+  <data name="NeverClosed" xml:space="preserve">
+    <value>This {name} block is never closed</value>
+    <comment>A mark on the word opening a block of a Unity shader whose closing brace the file never reaches; {name} the block's word (Pass, SubShader), kept as written.</comment>
+  </data>
+  <data name="ClosesNothing" xml:space="preserve">
+    <value>This brace closes no block</value>
+    <comment>A mark on a closing brace of a Unity shader that has no block open to close.</comment>
+  </data>
+  <data name="ProgramNeverEnded" xml:space="preserve">
+    <value>{start} is never ended by {end}</value>
+    <comment>A mark on the word beginning an HLSL or CG program in a Unity shader that the file never ends; {start} that word (HLSLPROGRAM), {end} the word that would end it (ENDHLSL), both kept as written.</comment>
+  </data>
+  <data name="StringNeverClosed" xml:space="preserve">
+    <value>This string is never closed</value>
+    <comment>A mark on a quoted string of a Unity shader whose closing quote its line lacks.</comment>
+  </data>
+  <data name="CommandWritten" xml:space="preserve">
+    <value>{command} is written {form}</value>
+    <comment>A mark on a ShaderLab command of a Unity shader written wrongly; {command} the command, {form} how ShaderLab writes it, as code (Name "Pass name").</comment>
+  </data>
+  <data name="Takes" xml:space="preserve">
+    <value>{command} takes {values}</value>
+    <comment>A mark on a ShaderLab command's value it does not take, or on the command where its value is missing; {command} the command (Cull), {values} the values it takes joined as a choice (Back, Front or Off), each kept as written.</comment>
+  </data>
+  <data name="PropertyWritten" xml:space="preserve">
+    <value>A property is written {form}</value>
+    <comment>A mark on a property of a Unity shader's Properties block written wrongly; {form} how a property is written, as code: _Name ("Shown name", Type) = default.</comment>
+  </data>
+  <data name="PropertyType" xml:space="preserve">
+    <value>ShaderLab has no property type {type}: a property is {types}</value>
+    <comment>A mark on a property's type in a Unity shader that ShaderLab has none of; {type} the type as written, {types} every type ShaderLab has joined as a choice (Float, Int or Color), each kept as written.</comment>
+  </data>
+  <data name="DefaultWritten" xml:space="preserve">
+    <value>A {type} property's default is written {form}</value>
+    <comment>A mark on a property's default value in a Unity shader written otherwise than its type takes; {type} the type (Color), {form} how its default is written, as code: (1, 1, 1, 1).</comment>
+  </data>
+  <data name="TagWritten" xml:space="preserve">
+    <value>A tag is written {form}</value>
+    <comment>A mark on what a ShaderLab Tags block of a Unity shader holds that is no tag; {form} how a tag is written, as code: "Key" = "Value".</comment>
+  </data>
+  <data name="BlockDetail" xml:space="preserve">
+    <value>block</value>
+    <comment>What an item of completion's list is, beside it, in a Unity shader: a ShaderLab block (SubShader, Pass).</comment>
+  </data>
+  <data name="CommandDetail" xml:space="preserve">
+    <value>command</value>
+    <comment>What an item of completion's list is, beside it, in a Unity shader: a ShaderLab command (Cull, ZWrite).</comment>
+  </data>
+  <data name="ValueDetail" xml:space="preserve">
+    <value>value</value>
+    <comment>What an item of completion's list is, beside it, in a Unity shader: a value of the ShaderLab command or tag before it (Back for Cull).</comment>
+  </data>
+  <data name="PropertyTypeDetail" xml:space="preserve">
+    <value>property type</value>
+    <comment>What an item of completion's list is, beside it, in a Unity shader: a type a property of the Properties block is declared as (Float, Color, 2D).</comment>
+  </data>
+  <data name="TagDetail" xml:space="preserve">
+    <value>tag</value>
+    <comment>What an item of completion's list is, beside it, in a Unity shader: a tag of a ShaderLab Tags block (RenderType, Queue).</comment>
+  </data>
+  <data name="ProgramDetail" xml:space="preserve">
+    <value>program</value>
+    <comment>What an item of completion's list is, beside it, in a Unity shader: the word beginning an HLSL or CG program (HLSLPROGRAM).</comment>
+  </data>
+  <data name="GoesIn" xml:space="preserve">
+    <value>Goes in {places}</value>
+    <comment>On the card beside a ShaderLab command in completion's list, under how it is written: the blocks it goes in, {places} their names joined as a choice (SubShader or Pass), each kept as written.</comment>
+  </data>
+</root>
