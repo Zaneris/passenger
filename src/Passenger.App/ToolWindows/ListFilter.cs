@@ -7,7 +7,8 @@ namespace Passenger.App.ToolWindows;
 /// <summary>A tool window's filter over the list it narrows, one piece in every tool window: its field a
 /// <see cref="SearchBox.Finding"/> held to <see cref="SearchBox.InBar"/> in the window's bar (<see cref="ToolBars.Filter"/>
 /// where it stands alone, <see cref="ToolBars.Flow"/> among other parts). Down gives the list the keys on its chosen row,
-/// else the first it offers; Enter does that and then what the list's Enter does (<see cref="ListKeys.Act"/>); Escape empties
+/// else the first it offers; Enter does that and then the list's action, or <see cref="ListActs.FilterEnter"/> where
+/// accepting a search should open the source instead of sending a request. Escape empties
 /// it and gives the list back its keys (on its chosen row, else its first), and with nothing in it is the window's, back to
 /// the editor. Words typed on the list go on in the filter, which takes the keys. Where the filter leaves no row, the list's
 /// empty state says nothing fits.</summary>
@@ -88,7 +89,7 @@ public static class ListFilter
         && filter.IsEffectivelyVisible && filter.IsEffectivelyEnabled;
 
     /// <summary>The list's chosen row, else <paramref name="first"/>'s, else its first, given the keys; and with
-    /// <paramref name="acts"/>, what the list's Enter does done on it.</summary>
+    /// <paramref name="acts"/>, its action for Enter from the filter run on it.</summary>
     private static void Take(ListBox list, Func<object?>? first, bool acts)
     {
         if (list.ItemCount == 0)
@@ -102,7 +103,7 @@ public static class ListFilter
         ListKeys.Hold(list, chooseFirst: true);
         if (acts)
         {
-            ListKeys.Enter(list);
+            ListKeys.EnterFromFilter(list);
         }
     }
 }

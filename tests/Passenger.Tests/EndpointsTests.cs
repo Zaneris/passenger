@@ -10,6 +10,7 @@ using Passenger.App;
 using Passenger.App.Editors;
 using Passenger.App.Endpoints;
 using Passenger.App.State;
+using Passenger.App.ToolWindows;
 
 namespace Passenger.Tests;
 
@@ -31,6 +32,9 @@ public sealed class EndpointsTests : IDisposable
     {
         Flow.StepApart<EndpointsTests>(nameof(The_window_lists_each_request_of_the_folders_http_files_with_its_method_and_name),
             test => test.The_window_lists_each_request_of_the_folders_http_files_with_its_method_and_name());
+        OpenWindows.CloseAll();
+        Flow.StepApart<EndpointsTests>(nameof(Filtering_requests_and_opening_a_match_sends_nothing),
+            test => test.Filtering_requests_and_opening_a_match_sends_nothing());
         OpenWindows.CloseAll();
         Flow.StepApart<EndpointsTests>(nameof(Test_sends_the_request_as_written_and_holds_its_answer_to_the_files_criteria),
             test => test.Test_sends_the_request_as_written_and_holds_its_answer_to_the_files_criteria());
@@ -96,6 +100,51 @@ public sealed class EndpointsTests : IDisposable
         window.Close();
     }
 
+    private void Filtering_requests_and_opening_a_match_sends_nothing()
+    {
+        string folder = Folder();
+        File.AppendAllText(Path.Combine(folder, "api.http"), "\n\n### Token\nPOST {{base}}/connect/token\n");
+        MainWindow window = Open(folder);
+        window.ShowToolWindow(ToolWindowIds.Endpoints);
+        Ui.WaitFor(() => window.Endpoints.Requests.Count == 4, "the .http file's four requests");
+
+        TextBox search = Assert.IsType<TextBox>(SearchBox.FindingIn(window.Endpoints));
+        ToolDropDown environment = window.Endpoints.GetVisualDescendants()
+            .OfType<ToolDropDown>()
+            .First();
+        foreach (int width in new[] { 300, 520 })
+        {
+            window.DockHost.Apply(window.DockHost.Capture() with { RightWidth = width, Wide = null });
+            Ui.Settle();
+            Assert.True(Ui.Centre(search, window).Y > Ui.Centre(environment, window).Y);
+            Assert.Equal(window.Endpoints.Bounds.Width - ToolBars.Inset.Left - ToolBars.Inset.Right, search.Bounds.Width, precision: 1);
+        }
+
+        ListBox list = window.Endpoints.GetVisualDescendants()
+            .OfType<ListBox>()
+            .Single(l => l.Items.OfType<EndpointRequest>().Any());
+        Ui.Click(list.ContainerFromItem(window.Endpoints.Requests[0])!);
+        Ui.Run(window, AppActions.Find);
+        window.KeyTextInput("connect");
+        Ui.Settle();
+        Assert.Equal("Token", Assert.Single(list.Items.OfType<EndpointRequest>()).Name);
+        window.KeyTextInput(" token");
+        Ui.Settle();
+        Assert.Equal("Token", Assert.Single(list.Items.OfType<EndpointRequest>()).Name);
+        search.Text = "post  API.http /items add";
+        Ui.Settle();
+        Assert.Equal(2, list.ItemCount);
+        Assert.IsType<EndpointsView.FileRow>(list.Items[0]);
+        Assert.Equal("Add an item", Assert.IsType<EndpointRequest>(list.Items[1]).Name);
+        Assert.Null(window.Endpoints.Chosen);
+        Assert.Equal(4, window.Endpoints.Requests.Count);
+
+        Ui.Press(window, "ENTER");
+        Assert.Equal(window.Endpoints.Requests[1].File, window.EditorArea.Active?.Path);
+        Assert.Empty(api.Received);
+        window.Close();
+    }
+
     private void Test_sends_the_request_as_written_and_holds_its_answer_to_the_files_criteria()
     {
         string folder = Folder();
@@ -116,6 +165,7 @@ public sealed class EndpointsTests : IDisposable
         Assert.Equal(3, window.Endpoints.Response.Results.Count);
         Assert.Contains("\"name\": \"Ada\"", window.Endpoints.Response.Shown);
         Assert.True(window.Endpoints.Outcome(all));
+        Assert.Equal(IconKeys.TestPassed, ResultIcon(all));
         StandInApi.Request received = Assert.Single(api.Received);
         Assert.Equal("GET /items", received.Line);
         Assert.Equal("application/json", received.Header("Accept"));
@@ -124,10 +174,21 @@ public sealed class EndpointsTests : IDisposable
         Ui.WaitFor(() => window.Endpoints.Response.Response is not null, "the second answer");
         Assert.False(window.Endpoints.Response.Passed, "A 404 passed a test that expects an answer below 400");
         Assert.False(window.Endpoints.Outcome(window.Endpoints.Requests[2]));
+        Assert.Equal(IconKeys.TestFailed, ResultIcon(window.Endpoints.Requests[2]));
+        Assert.Equal(IconKeys.TestPassed, ResultIcon(all));
         Assert.Null(window.OpenFile(Path.Combine(folder, "http-client.env.json.user")));
         Assert.True(window.EditorArea.Active!.Language == Passenger.Languages.Language.Json,
             $"Visual Studio's private environments of an .http file opened as {window.EditorArea.Active.Language.Name}, not as JSON");
         window.Close();
+
+        string? ResultIcon(EndpointRequest request) => RowButton(window, request, "endpointTest")
+            .GetVisualAncestors()
+            .OfType<DockPanel>()
+            .First()
+            .Children
+            .OfType<RowIcon>()
+            .Single()
+            .DataKey;
     }
 
     /// <summary>The send icon on an .http file's request line sends that request as Test does, with the environment the
