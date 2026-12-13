@@ -310,16 +310,24 @@ public sealed class ProjectHost : IAsyncDisposable
 
     /// <summary>Builds projects at design time, handing each over as its builds end, on the reader's thread; done once
     /// every one has been. Some projects may take properties of their own beyond those given all (<paramref name="each"/>,
-    /// by path).</summary>
-    public async Task<BuildDone> BuildAsync(IReadOnlyList<string> projects, IReadOnlyDictionary<string, string> properties, Action<BuiltProject> built, CancellationToken cancel = default,
-        IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? each = null)
+    /// by path). The first <paramref name="first"/> projects finish before the others start.</summary>
+    public async Task<BuildDone> BuildAsync(
+        IReadOnlyList<string> projects,
+        IReadOnlyDictionary<string, string> properties,
+        Action<BuiltProject> built,
+        CancellationToken cancel = default,
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? each = null,
+        int first = 0)
     {
         Interlocked.Increment(ref building);
         try
         {
             await GiveProgramsAsync(projects, cancel).ConfigureAwait(false);
-            return await AskAsync<BuildDone>(HostMethods.Build, new BuildParams(projects, properties) { Each = each },
-                partial => built(BuiltProject.Read(partial)), cancel).ConfigureAwait(false)
+            return await AskAsync<BuildDone>(
+                HostMethods.Build,
+                new BuildParams(projects, properties) { Each = each, First = first },
+                partial => built(BuiltProject.Read(partial)),
+                cancel).ConfigureAwait(false)
                 ?? throw new ProjectHostFailed(ProjectHostWords.NoAnswerBuilds);
         }
         finally

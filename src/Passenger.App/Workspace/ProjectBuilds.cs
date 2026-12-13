@@ -257,7 +257,8 @@ public sealed class ProjectBuilds
         await opensOn().Ended();
         await TakeCacheAsync();
         (IReadOnlyList<string> first, IReadOnlyList<string> all) = await projects();
-        List<string> rest = [.. all.Where(p => !first.Contains(p, StringComparer.Ordinal))];
+        HashSet<string> priority = new(first, StringComparer.Ordinal);
+        List<string> rest = [.. all.Where(p => !priority.Contains(p))];
         string? host = await HostSdkAsync();
         if (mine != generation)
         {
@@ -294,13 +295,11 @@ public sealed class ProjectBuilds
         {
             Queue(path);
         }
-        // The file shown's projects in a round of their own, so the server has them before the rest are built.
-        Pump();
         foreach (string path in rest.Where(p => !standing.ContainsKey(p)))
         {
             Queue(path);
         }
-        Pump();
+        Pump(priority);
         if (first.Count > 0)
         {
             IdeErrors.Write($"C# language server loads {string.Join(", ", first.Select(Path.GetFileNameWithoutExtension))} first, for the file shown ({Numbers.Said(first.Count(standing.ContainsKey))} of them as built before)");
@@ -538,23 +537,37 @@ public sealed class ProjectBuilds
     /// <summary>Whether no folder about to go or move holds a project, or what its last builds read (<see cref="HoldOff"/>).</summary>
     private bool Unheld(string project) => !heldOff.Any(h => h.Holds(project, known.GetValueOrDefault(project)?.Inputs));
 
-    /// <summary>Has the host build what is queued, all of it at once, the next round once this one ends.</summary>
-    private void Pump()
+    /// <summary>Asks the host for one round of the queued projects it may build. The projects at the front in
+    /// <paramref name="priority"/> finish first, so another window can take its turn before the rest.</summary>
+    private void Pump(IReadOnlySet<string>? priority = null)
     {
-        if (building || folder is null || queued.Count(Unheld) is 0)
+        if (building || folder is null || queued.Count == 0)
+        {
+            return;
+        }
+        List<string> round = [.. queued.Where(Unheld)];
+        if (round.Count == 0)
         {
             return;
         }
         building = true;
-        List<string> round = [.. queued.Where(Unheld)];
-        queued.RemoveAll(round.Contains);
+        queued.RemoveAll(Unheld);
         Dictionary<string, string> properties = Properties(solution());
         WorkspaceModel? givenBy = workspace();
         IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? each = ProjectModels.Built(givenBy);
         TaskCompletionSource ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
         running = new DesignTimeRound(round, ended.Task);
         // Not background work: only the language server's load waits on it, and a large solution's round takes minutes.
-        IdeErrors.Observe(RoundAsync(generation, folder, round, properties, each, givenBy, ended, ending.Token));
+        IdeErrors.Observe(RoundAsync(
+            generation,
+            folder,
+            round,
+            priority,
+            properties,
+            each,
+            givenBy,
+            ended,
+            ending.Token));
     }
 
     /// <summary>What a project's design-time build depends on beyond the solution's properties, as a key a kept build
@@ -584,8 +597,16 @@ public sealed class ProjectBuilds
 
     /// <summary>Builds a round in the host, <paramref name="over"/> once the host has answered for all of it, which it does
     /// only once its build session has ended and the processes it started are gone, or once the folder is let go.</summary>
-    private async Task RoundAsync(int mine, string following, List<string> round, Dictionary<string, string> properties,
-        IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? each, WorkspaceModel? givenBy, TaskCompletionSource over, CancellationToken cancel)
+    private async Task RoundAsync(
+        int mine,
+        string following,
+        List<string> round,
+        IReadOnlySet<string>? priority,
+        Dictionary<string, string> properties,
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? each,
+        WorkspaceModel? givenBy,
+        TaskCompletionSource over,
+        CancellationToken cancel)
     {
         string? configured = workspace()?.Build?.Chosen.Key;
         long began = Stopwatch.GetTimestamp();
@@ -648,14 +669,27 @@ public sealed class ProjectBuilds
             {
                 inHost = (asked, watched);
             }
-            return asked.BuildAsync(projects, properties, built =>
+            // A retry has only the projects still waiting, in their original order.
+            int first = priority is null ? 0 : projects
+                .TakeWhile(priority.Contains)
+                .Count();
+
+            return asked.BuildAsync(
+                projects,
+                properties,
+                Built,
+                cancel,
+                each,
+                first);
+
+            void Built(BuiltProject built)
             {
                 lock (landed)
                 {
                     landed.Add(built.Path);
                 }
                 UiThread.Post(() => Land(mine, built, configured, GivenOf(givenBy, built.Path)));
-            }, cancel, each);
+            }
         }
 
         List<string> Left()
