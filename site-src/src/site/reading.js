@@ -116,8 +116,7 @@ function collapsed(text) {
     return text.replace(/\s+/g, " ").trim();
 }
 
-// A supported program's version stands in a data element (Version.svelte), the page's own in every language: a text's
-// words are read without it, and the build writes it in again from the English page.
+// A text's words without its data elements' (Version.svelte), which the build writes in again from the English page.
 export function valueless(text) {
     return text.replace(/(<data value="[^"]*">)[^<]*(<\/data>)/g, "$1$2");
 }
