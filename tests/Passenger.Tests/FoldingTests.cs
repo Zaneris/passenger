@@ -830,6 +830,27 @@ public sealed class FoldingTests : IDisposable
         Ui.Settle();
         Assert.Equal([(0, "…}"), (2, "…]"), (5, "…}"), (9, "…]"), (13, "…*/")], Regions(editor));
         Assert.Equal(5, editor.Document.Snapshot.GetLineFromOffset(Assert.Single(editor.FoldRegions, r => r.Folded).Start));
+
+        // A brace or bracket alone on its line folds onto its header, as C#'s do; one with code after it, or a block on one line, never does.
+        (string File, string Text, (int, string)[] Folds)[] alone =
+        [
+            ("data.json", "{\n    \"name\": \"glow\",\n    \"passes\":\n    [\n        { \"name\": \"ForwardLit\", \"cull\": \"Back\" },\n"
+                + "        { \"name\": \"ShadowCaster\", \"cull\": \"Off\" }\n    ],\n    \"tags\":\n    {\n        \"RenderType\": \"Opaque\",\n"
+                + "        \"Queue\": \"Geometry\"\n    },\n    \"inline\": {\n        \"a\": 1,\n        \"b\": 2\n    }\n}\n",
+                [(0, "…}"), (2, "[…]"), (7, "{…}"), (12, "…}")]),
+            ("Inline.shader", "Shader \"Fable/Inline\"\n{\n    SubShader\n    {\n        Tags\n        { \"RenderType\" = \"Opaque\" }\n        Pass\n        {\n"
+                + "            Name \"A\"\n            Cull Back\n        }\n    }\n}\n",
+                [(0, "{…}"), (2, "{…}"), (6, "{…}")]),
+        ];
+        foreach ((string file, string text, (int, string)[] folds) in alone)
+        {
+            File.WriteAllText(Path.Combine(folder, file), text);
+            window.OpenFile(Path.Combine(folder, file));
+            Ui.Settle();
+            Passenger.App.Workspace.OpenDocument opened = window.EditorArea.Active!;
+            Ui.WaitFor(() => opened.FoldsFound && Regions(window.EditorArea.CodeEditor).SequenceEqual(folds),
+                () => $"{file} to fold only what stands alone onto its header: {string.Join(", ", Regions(window.EditorArea.CodeEditor))}");
+        }
         window.Close();
     }
 
