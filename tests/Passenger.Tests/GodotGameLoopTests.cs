@@ -155,6 +155,13 @@ public sealed class GodotGameLoopTests : IClassFixture<GodotGameLoopTests.Game>
                 $"The Frames monitor's value was to be the game's count of frames: {shown.ValueOf("Frames")}");
             Assert.EndsWith(" ms", shown.ValueOf("Frame time"), StringComparison.Ordinal);
             Assert.Contains("Frames a second", shown.Charted.Keys);
+            // At the smallest window the charts give way first: the tree keeps three rows of room under them, or all its place has.
+            window.Width = MainWindow.SmallestWidth;
+            window.Height = 700;
+            Ui.Settle();
+            double place = ((Avalonia.Controls.Control)tree.TreePart.Parent!).Bounds.Height;
+            Assert.True(tree.TreePart.Bounds.Height >= Math.Min(ListRow.Height * 3, place - 1) - 0.5,
+                $"The charts left the tree {tree.TreePart.Bounds.Height:0.#} px of its place's {place:0.#} at the smallest window, where they give way to its three rows first");
 
             Passenger.App.Mcp.TelemetryInfo read = Ui.AwaitPumped(new Passenger.App.Mcp.PassengerTools(window).GetTelemetry("metrics"), "an agent's read of the game's monitors", TimeSpan.FromMinutes(1));
             Assert.True(read.Metrics is { } metrics && metrics.Any(m => m is { Meter: "Game", Instrument: "Frames" }) && metrics.Any(m => m is { Meter: GodotMonitors.Engine, Instrument: "Frame time" }),

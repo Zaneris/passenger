@@ -110,9 +110,7 @@ public sealed class LiveTreeView : DockPanel
         DockPanel.SetDock(ChartsLink, Dock.Right);
         monitorsRow = new DockPanel { [DockProperty] = Dock.Top, Margin = new Thickness(ListRow.TextStart, Gaps.Tight), IsVisible = false, Children = { ChartsLink, monitors } };
         Children.Add(monitorsRow);
-        // The charts take the rows they have, up to a bound, the tree keeping the rest.
-        charts = new ContentControl { [DockProperty] = Dock.Top, MaxHeight = 240, IsVisible = false };
-        Children.Add(charts);
+        charts = new ContentControl();
         Children.Add(banner);
 
         tree = new TreeList
@@ -149,12 +147,36 @@ public sealed class LiveTreeView : DockPanel
                 FollowNeeds();
             }
         };
-        Children.Add(treePane);
+        // The charts over the tree as tall as they are, up to a bound, giving way first to keep the tree's least in reach.
+        chartsSplit = new PaneSplit(charts, treePane, "*,1,*", "auto,1,*") { SecondLeastHigh = TreeLeast };
+        chartsSplit.SizeChanged += (_, e) => charts.MaxHeight = e.NewSize.Height - TreeLeast - 1 is var room && room >= ListRow.Height ? Math.Min(room, ChartsMost) : 0;
+        chartsSplit.SetPresentation(stack: true, onlySecond: true);
+        Children.Add(chartsSplit);
         ShowStatus(LiveTreeController.NothingShown, null);
     }
 
     /// <summary>The room under a short tree's last row, for the list's edges and a sideways scrollbar.</summary>
     private const double TreeSlack = 10;
+
+    /// <summary>The least the tree keeps under the charts: a few rows.</summary>
+    private const double TreeLeast = ListRow.Height * 3;
+
+    /// <summary>The most the charts take over the tree.</summary>
+    private const double ChartsMost = 240;
+
+    /// <summary>The charts over the tree, the charts shown only while a game's monitors are.</summary>
+    private readonly PaneSplit chartsSplit;
+
+    /// <summary>Whether the charts stand over the tree.</summary>
+    private bool chartsShown;
+
+    /// <summary>Shows the charts over the tree while there are monitors and charts of them, else the tree alone.</summary>
+    private void FollowCharts()
+    {
+        chartsShown = monitorsText is not null && charts.Content is not null;
+        chartsSplit.SetPresentation(stack: true, onlySecond: !chartsShown);
+        FollowNeeds();
+    }
 
     /// <summary>The height the window's view needs to show every row of the tree, with what stands over it (its bars, a
     /// game's monitors); 0 while it shows no tree, or something in the tree's place.</summary>
@@ -166,7 +188,9 @@ public sealed class LiveTreeView : DockPanel
     private void FollowNeeds()
     {
         double rowsHeight = (rows.Count * ListRow.Height) + tree.Padding.Top + tree.Padding.Bottom + tree.BorderThickness.Top + tree.BorderThickness.Bottom + TreeSlack;
-        double needs = rows.Count > 0 && aside is null ? treePane.Bounds.Top + rowsHeight : 0;
+        // The charts, where shown, at the most they take, so the window's half holds them and the tree's rows under them.
+        double over = (chartsSplit.TranslatePoint(default, this)?.Y ?? 0) + (chartsShown ? ChartsMost + 1 : 0);
+        double needs = rows.Count > 0 && aside is null ? over + rowsHeight : 0;
         if (Math.Abs(needs - Needs) > 0.5)
         {
             Needs = needs;
@@ -298,7 +322,7 @@ public sealed class LiveTreeView : DockPanel
         monitors[ShownWords.TipProperty] = text;
         monitorsRow.IsVisible = text is not null || coming;
         ToolButtons.Grey(ChartsLink, text is null ? LiveTreeWords.NoMonitorsYet : null, LiveTreeWords.ChartsTip);
-        charts.IsVisible = text is not null && charts.Content is not null;
+        FollowCharts();
     }
 
     /// <summary>The game's monitors as last shown, null while none have come.</summary>
@@ -317,7 +341,7 @@ public sealed class LiveTreeView : DockPanel
     public void ShowCharts(Control? chart)
     {
         charts.Content = chart;
-        charts.IsVisible = chart is not null && monitorsText is not null;
+        FollowCharts();
         ChartsLink[ShownWords.ContentProperty] = chart is null ? LiveTreeWords.ShowCharts : LiveTreeWords.HideCharts;
     }
 
