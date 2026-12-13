@@ -655,14 +655,13 @@ public sealed class UnityLiveTests
             added.Focus();
             added.SelectAll();
             window.KeyTextInput("7");
-            Ui.Press(window, "ENTER");
-            Ui.WaitFor(() => steps.Fields.Select(f => f.Text).SequenceEqual(["1", "2", "3", "7"]), () => $"the item typed: {string.Join(", ", steps.Fields.Select(f => f.Text))}; {Ui.Said(window)}", TimeSpan.FromMinutes(1));
-            // The Steps' row read again with the item typed, as the person would see before going on.
-            Ui.WaitFor(() => ItemsButton(window, "Steps")?.Content is Avalonia.Controls.TextBlock { Text: "[1, 2, 3, 7]" },
-                () => $"the Steps' row to show the item typed: {(ItemsButton(window, "Steps")?.Content as Avalonia.Controls.TextBlock)?.Text}", TimeSpan.FromMinutes(1));
-            Ui.WaitFor(() => steps.Fields[3].Focus() && steps.Fields[3].IsFocused, "the item typed to take the keys");
-            Ui.Press(window, Ui.Shortcut(Passenger.Editor.EditorActions.MoveLineUp));
-            Ui.WaitFor(() => steps.Fields.Select(f => f.Text).SequenceEqual(["1", "2", "7", "3"]), () => $"the item moved up by Move Line Up's keys: {string.Join(", ", steps.Fields.Select(f => f.Text))}; {Ui.Said(window)}", TimeSpan.FromMinutes(1));
+            Ui.Press(window, "ENTER", settle: false);
+            // Its arrow clicked at once, the change still on its way: the move acts on the list as changed.
+            Ui.Click(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(steps).OfType<Avalonia.Controls.Button>()
+                .Where(b => Equals(Avalonia.Controls.ToolTip.GetTip(b), SettingsWords.MoveUp.Shown)).ElementAt(3), settle: false);
+            Ui.WaitFor(() => steps.Fields.Select(f => f.Text).SequenceEqual(["1", "2", "7", "3"]), () => $"the item typed, then moved up by its arrow: {string.Join(", ", steps.Fields.Select(f => f.Text))}; {Ui.Said(window)}", TimeSpan.FromMinutes(1));
+            Ui.WaitFor(() => ItemsButton(window, "Steps")?.Content is Avalonia.Controls.TextBlock { Text: "[1, 2, 7, 3]" },
+                () => $"the Steps' row to show the item moved: {(ItemsButton(window, "Steps")?.Content as Avalonia.Controls.TextBlock)?.Text}", TimeSpan.FromMinutes(1));
             Ui.Click(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(steps).OfType<Avalonia.Controls.Button>()
                 .First(b => Equals(Avalonia.Controls.ToolTip.GetTip(b), App.Godot.GodotWording.RemoveItem(0).Shown)));
             Ui.WaitFor(() => steps.Fields.Select(f => f.Text).SequenceEqual(["2", "7", "3"]), () => $"the first item removed: {string.Join(", ", steps.Fields.Select(f => f.Text))}; {Ui.Said(window)}", TimeSpan.FromMinutes(1));
