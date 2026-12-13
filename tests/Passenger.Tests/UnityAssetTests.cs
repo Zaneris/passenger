@@ -5,6 +5,7 @@ using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.CSharp;
 using Passenger.App.ToolWindows;
+using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Workspace;
@@ -333,6 +334,7 @@ public sealed class UnityAssetTests(UnityAssetTests.Project project) : IClassFix
             TestFolders.Write(Folder, "Assets/Scripts/Hero.cs", Hero);
             TestFolders.Write(Folder, "Assets/Scripts/Hero.cs.meta", $"fileFormatVersion: 2\nguid: {HeroGuid}");
             TestFolders.Write(Folder, "Assets/Scenes/Arena.unity", Arena);
+            TestFolders.Write(Folder, "Assets/Scenes/Big.unity", Big(10000));
             TestFolders.Write(Folder, "Assets/Scenes/Arena.unity.meta", "fileFormatVersion: 2\nguid: 77776666555544443333222211110000\n");
             TestFolders.Write(Folder, "Assets/Animations/Run.anim", Run);
             TestFolders.Write(Folder, "Assets/Animations/Run.anim.meta", $"fileFormatVersion: 2\nguid: {RunGuid}\n");
@@ -344,6 +346,10 @@ public sealed class UnityAssetTests(UnityAssetTests.Project project) : IClassFix
             TestFolders.Write(Folder, "Library/PackageCache/com.unity.ugui@1.0.0/Runtime/UI/Core/Button.cs.meta", $"fileFormatVersion: 2\nguid: {ButtonGuid}");
         }
     }
+
+    /// <summary>A scene of many objects, each running a script the project lacks and storing a field of its own.</summary>
+    private static string Big(int objects) => Head + string.Concat(Enumerable.Range(0, objects).Select(i => string.Create(System.Globalization.CultureInfo.InvariantCulture,
+        $"--- !u!114 &{1000 + i}\nMonoBehaviour:\n  m_GameObject: {{fileID: 0}}\n  m_Script: {{fileID: 11500000, guid: 0000000000000000000000000000beef, type: 3}}\n  m_Name:\n  m_EditorClassIdentifier: Assembly-CSharp::Crate\n  crate: {i}\n")));
 
     private string ScenePath => project.PathOf("Assets/Scenes/Main.unity");
 
@@ -370,6 +376,7 @@ public sealed class UnityAssetTests(UnityAssetTests.Project project) : IClassFix
             Flow.Step("A stored fields rename asked to writes the scene and prefab anew in one step of Undo", () => A_stored_fields_rename_asked_to_writes_the_scene_and_prefab_anew_in_one_step_of_Undo(window));
             Flow.Step("A method a UnityEvent calls renamed follows into the call", () => A_method_a_UnityEvent_calls_renamed_follows_into_the_call(window));
             Flow.Step("A tag the project lacks is marked and the projects tags are offered", () => A_tag_the_project_lacks_is_marked_and_the_projects_tags_are_offered(window));
+            Flow.Step("A members signpost waits for the scenes uses and never says no usages before", () => A_members_signpost_waits_for_the_scenes_uses_and_never_says_no_usages_before(window));
             Flow.Step("A field a base class declares is found on the objects of a script deriving from it", () => A_field_a_base_class_declares_is_found_on_the_objects_of_a_script_deriving_from_it(window));
             Flow.Step("A nested fields key leads to its field and its rename follows into the key", () => A_nested_fields_key_leads_to_its_field_and_its_rename_follows_into_the_key(window));
             Flow.Step("A method an animation event calls renamed follows into the clip and Go to Declaration leads back", () => A_method_an_animation_event_calls_renamed_follows_into_the_clip_and_Go_to_Declaration_leads_back(window));
@@ -637,5 +644,21 @@ public sealed class UnityAssetTests(UnityAssetTests.Project project) : IClassFix
         Ui.WaitFor(() => scene.Markers.Count == 1 && scene.Markers[0] is { Kind: Passenger.Editor.MarkerKind.Warning } mark && mark.Message == missing
                 && scene.Text.Snapshot.GetText(mark.Range.Start, mark.Range.Length).Contains("fileID: -42", StringComparison.Ordinal),
             () => $"the linked editor's import to leave only the reference naming no action marked: {Marks()} (asked {string.Join(", ", editor.Asked)})");
+    }
+    /// <summary>A member a scene alone uses: its signpost says nothing while the scenes are read (held here as a large scene
+    /// holds them), the server's count of no uses never shown as its count, then the scene's use.</summary>
+    private void A_members_signpost_waits_for_the_scenes_uses_and_never_says_no_usages_before(MainWindow window)
+    {
+        using CheckHold reading = window.Session.UnityAssets.HoldNextRead();
+        window.OpenFile(project.PathOf("Assets/Scripts/Actor.cs"));
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        int line = LineOf(Actor, "public int health");
+        string Counted() => editor.RowsAbove.Where(r => editor.Document.Snapshot.GetLineFromOffset(r.Offset) == line).SelectMany(r => r.Words).Select(w => w.Text).FirstOrDefault() ?? string.Empty;
+        // The signposts count while the scenes are read, so the window is not quiet until they are: it is pumped, not settled.
+        Ui.PumpUntil(() => reading.Reached, "health's signpost to ask the scenes for its uses once the server counted");
+        Ui.Hold(TimeSpan.FromMilliseconds(300), "the rows the server's counts set to be drawn");
+        Assert.True(Counted().Length == 0, $"While the scenes were read, health's signpost said '{Counted()}', as if the Hero's stored value were no use of it");
+        reading.Dispose();
+        Ui.WaitFor(() => Counted() == "1 usage", () => $"health's signpost to count the Hero's stored value once the scenes are read: it says '{Counted()}'");
     }
 }

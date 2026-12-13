@@ -404,7 +404,10 @@ internal sealed class Signposts
             stale = 0;
             for (int i = 0; i < asked.Count; i++)
             {
-                known.Counts[asked[i].Key] = new Counted(counts[i].Usages, counts[i].Inheriting, asking);
+                // A count Passenger adds to beside the server's (CountBesideAsync) keeps what it said until then, else waits.
+                bool more = beside is not null && counts[i] is { Usages: not null, Places: not null };
+                int? said = known.Counts.TryGetValue(asked[i].Key, out Counted was) ? was.Usages : null;
+                known.Counts[asked[i].Key] = new Counted(more ? said : counts[i].Usages, counts[i].Inheriting, asking);
             }
             Set(document, known);
             if (beside is not null && !await CountBesideAsync(document, known, lsp, beside, asked, counts, version, asking, cancel))
@@ -414,12 +417,13 @@ internal sealed class Signposts
         }
     }
 
-    /// <summary>Adds to the counts just set the uses Passenger finds beside the server's (<see cref="UsedBeside"/>), once the
-    /// server's have landed, so no finder of Passenger's holds a signpost back; false where the text or the counting moved on.</summary>
+    /// <summary>Sets each count just asked to the server's with the uses Passenger finds beside them (<see cref="UsedBeside"/>)
+    /// added, a declaration at a time once the server's have landed, so no finder of Passenger's holds the others back and no
+    /// row says a count of the server's alone; one whose finder fails says the server's; false where the text or the counting
+    /// moved on.</summary>
     private async Task<bool> CountBesideAsync(OpenDocument document, Kept known, LspDocument lsp, Func<LspDocument, int, IReadOnlyList<LspLocation>, Task<IReadOnlyList<LspLocation>>> beside,
         List<Declared> asked, IReadOnlyList<Passenger.Roslyn.Extension.SignpostCount> counts, int version, int asking, CancellationToken cancel)
     {
-        bool more = false;
         for (int i = 0; i < asked.Count; i++)
         {
             if (counts[i] is not { Usages: int used, Places: { } places })
@@ -433,20 +437,13 @@ internal sealed class Signposts
             }
             catch (LanguageServerFailed)
             {
-                continue;
+                found = [];
             }
             if (cancel.IsCancellationRequested || version != document.Text.Version || !kept.ContainsKey(document) || asking != generation)
             {
                 return false;
             }
-            if (found.Count > 0)
-            {
-                known.Counts[asked[i].Key] = new Counted(used + found.Count, counts[i].Inheriting, asking);
-                more = true;
-            }
-        }
-        if (more)
-        {
+            known.Counts[asked[i].Key] = new Counted(used + found.Count, counts[i].Inheriting, asking);
             Set(document, known);
         }
         return true;

@@ -38,8 +38,18 @@ public sealed class UnityAssetIndex
         return await project.Turn.RunAsync(() => ReadAsync(project));
     }
 
+    /// <summary>For a test: the next read of a project's assets held as it begins, until let go, as a large scene holds it.</summary>
+    public CheckHold HoldNextRead() => holding = new CheckHold();
+
+    private CheckHold? holding;
+
     private async Task<UnityAssets> ReadAsync(Project project)
     {
+        if (holding is { } hold)
+        {
+            holding = null;
+            await hold.HoldAsync();
+        }
         project.Walking ??= BackgroundWork.Run(() => UnityProject.OwnFolders(project.Folder).Where(Directory.Exists)
             .SelectMany(own => FolderWalk.Files(own, built: true)).Where(Read)
             .Concat(Settings(project.Folder).Where(File.Exists)).ToHashSet(PathNames.Comparer));
