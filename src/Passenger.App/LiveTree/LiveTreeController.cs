@@ -82,6 +82,7 @@ public sealed partial class LiveTreeController
         parts.Dock.Add(window);
         window.PropertyChanged += OnWindowChanged;
         window.HalfDragged += (_, share) => KeepSplit(share);
+        window.HalvesForgotten += (_, _) => ForgetSplits();
         parts.Actions.Add(new IdeAction(AppActions.SelectElement, ActionTitles.SelectElement, ActionGroups.Debug, context => IdeErrors.Observe(PickAsync(!picking)))
         {
             WhyNot = _ => WhyNotPick(),
@@ -133,6 +134,14 @@ public sealed partial class LiveTreeController
             return;
         }
         splits = splits.WithSplit(app, share);
+        keepSplits?.Invoke(splits);
+        FollowHalf();
+    }
+
+    /// <summary>Every split kept, for every kind of source, forgotten as Restore Default Layout forgets the person's drags.</summary>
+    private void ForgetSplits()
+    {
+        splits = new LiveTreeState();
         keepSplits?.Invoke(splits);
         FollowHalf();
     }

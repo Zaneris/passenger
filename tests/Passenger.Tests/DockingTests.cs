@@ -635,9 +635,9 @@ public sealed class DockingTests
     private static Rect Placed(Visual within, Visual control) => new(control.TranslatePoint(default, within) ?? default, control.Bounds.Size);
 
     /// <summary>The Properties window with nothing to list, under another window at the right with the Run window open below,
-    /// takes its words' height alone, up to half the side, at every height down to the smallest, the window over it the rest,
-    /// the bottom area keeping its height; a drag of the divider between them stands as the window is resized, and is
-    /// forgotten once another window takes the upper place.</summary>
+    /// takes its words' height alone, whole or not at all, at every height down to the smallest, the window over it the rest,
+    /// the bottom area keeping its height; a drag of the divider between them stands as the window is resized, is forgotten
+    /// once another window takes the upper place, and is forgotten by Restore Default Layout, a window's own kept one too.</summary>
     private void A_sides_two_windows_share_its_height_by_what_each_shows_and_a_drag_between_them_stands_for_them()
     {
         MainWindow window = Open();
@@ -649,15 +649,17 @@ public sealed class DockingTests
         Control upper = dock[ToolWindowIds.Hierarchy].Content;
         Ui.Settle();
         double bottom = dock.RowDefinitions[2].ActualHeight;
+        double whole = 0;
         foreach (double high in (double[])[800, 600, MainWindow.SmallestHeight])
         {
             window.Width = MainWindow.SmallestWidth;
             window.Height = high;
             Ui.Settle();
             Control words = properties.GetVisualDescendants().OfType<Passenger.App.ToolWindows.EmptyState>().Single(e => e.IsEffectivelyVisible);
-            Assert.True(properties.Bounds.Height <= words.Bounds.Height + 1 && upper.Bounds.Height >= properties.Bounds.Height - 1,
-                $"At 960 by {high} the Properties window, listing nothing, is {properties.Bounds.Height:0} px tall for {words.Bounds.Height:0} px of words, the window over it {upper.Bounds.Height:0}, "
-                + "where the words take their height up to half the side and the window over them the rest");
+            whole = whole > 0 ? whole : words.Bounds.Height;
+            Assert.True(properties.Bounds.Height <= whole + 1 && (properties.Bounds.Height <= 1 || properties.Bounds.Height >= whole - 1) && upper.Bounds.Height >= properties.Bounds.Height - 1,
+                $"At 960 by {high} the Properties window, listing nothing, is {properties.Bounds.Height:0} px tall for {whole:0} px of words, the window over it {upper.Bounds.Height:0}, "
+                + "where the words take their height whole or not at all, up to half the side, and the window over them the rest");
             Assert.True(Math.Abs(dock.RowDefinitions[2].ActualHeight - Math.Min(bottom, (dock.Bounds.Height - 1) * 0.75)) < 1,
                 $"At 960 by {high} the bottom area is {dock.RowDefinitions[2].ActualHeight:0} px tall, where it keeps its {bottom:0} as far as the editors' share allows");
         }
@@ -676,6 +678,20 @@ public sealed class DockingTests
         dock.Show(ToolWindowIds.Coverage);
         Ui.Settle();
         Assert.True(properties.Bounds.Height < 150, $"With Coverage over it the Properties window kept the split dragged for Hierarchy, {properties.Bounds.Height:0} px tall for its words");
+
+        // A window keeping the person's drag as its own, as the Live Visual Tree keeps one for each kind of app.
+        ToolWindow coverage = dock[ToolWindowIds.Coverage];
+        coverage.HalfDragged += (_, kept) => coverage.Half = kept;
+        divider = Ui.Centre(properties.GetVisualAncestors().OfType<Grid>().First(side => side.IsVisualAncestorOf(coverage.Content)).Children.OfType<HairlineDivider>().Single().Splitter, window);
+        Ui.Drag(window, divider, divider - new Point(0, 120));
+        Ui.Settle();
+        Assert.True(coverage.Half is not null && properties.Bounds.Height > 150, $"The divider dragged 120 px up under Coverage left the Properties window {properties.Bounds.Height:0} px tall, Coverage keeping {coverage.Half}");
+        Assert.True(window.Perform(AppActions.RestoreDefaultLayout), "Restore Default Layout did not run");
+        dock.Show(ToolWindowIds.Coverage);
+        dock.Show(ToolWindowIds.Properties);
+        Ui.Settle();
+        Assert.True(coverage.Half is null && properties.Bounds.Height < 150,
+            $"After Restore Default Layout the Properties window, listing nothing, is {properties.Bounds.Height:0} px tall under Coverage, which keeps {coverage.Half}, where every drag is forgotten");
         window.Close();
     }
 

@@ -161,7 +161,8 @@ public sealed class LiveTreeView : DockPanel, Docking.IWantsHeight
     /// <summary>The rows the tree keeps in reach under the charts, and in its place however short its side.</summary>
     private const int RowsKept = 3;
 
-    /// <summary>The most the charts take over the tree.</summary>
+    /// <summary>The most the charts take over a tree that has the rows to fill the rest; over a short tree they take what its
+    /// rows leave, up to all of them.</summary>
     private const double ChartsMost = 240;
 
     /// <summary>The charts over the tree, the charts shown only while a game's monitors are and a row of them has the room.</summary>
@@ -193,6 +194,9 @@ public sealed class LiveTreeView : DockPanel, Docking.IWantsHeight
 
     public double HeightWanted { get; private set; }
 
+    /// <summary>Its rows show in part where its place is short: only the charts come whole, by their rows, in its own room.</summary>
+    public bool WantedWhole => false;
+
     public event EventHandler? HeightWantedChanged;
 
     /// <summary>Shows the charts over the tree while there are monitors and charts of them, else the tree alone.</summary>
@@ -204,8 +208,8 @@ public sealed class LiveTreeView : DockPanel, Docking.IWantsHeight
     }
 
     /// <summary>Each part over the tree read whole, as its place may cut it, the charts shown over the tree only where a row
-    /// of them has the room the tree's least leaves (else a note saying so in their place, the link still offering them), and
-    /// the heights its place keeps and asks told.</summary>
+    /// of them has the room the tree's least leaves, ending at a chart's foot (else a note saying so in their place, the link
+    /// still offering them), and the heights its place keeps and asks told.</summary>
     protected override Size MeasureOverride(Size availableSize)
     {
         double above = 0;
@@ -214,8 +218,10 @@ public sealed class LiveTreeView : DockPanel, Docking.IWantsHeight
             part.Measure(new Size(availableSize.Width, double.PositiveInfinity));
             above += part.IsVisible ? part.DesiredSize.Height : 0;
         }
-        double firstRow = charts.Content is Telemetry.MetricsPane pane ? pane.FirstRowHigh : ListRow.Height;
-        bool fit = chartsAsked && availableSize.Height - above - TreeKept - 1 >= firstRow;
+        double room = availableSize.Height - above - 1;
+        double chartsRoom = Math.Min(room - TreeKept, Math.Max(ChartsMost, room - RowsHeight));
+        double chartsHigh = ChartsHigh(chartsRoom);
+        bool fit = chartsHigh > 0;
         if (fit != chartsFit)
         {
             chartsFit = fit;
@@ -223,7 +229,7 @@ public sealed class LiveTreeView : DockPanel, Docking.IWantsHeight
         }
         chartsSplit.SecondLeastHigh = TreeKept;
         chartsSplit.SetPresentation(stack: true, onlySecond: !fit);
-        charts.MaxHeight = fit ? Math.Min(availableSize.Height - above - TreeKept - 1, ChartsMost) : 0;
+        charts.MaxHeight = chartsHigh;
         noRoom.IsVisible = chartsAsked && !fit;
         noRoom.Measure(new Size(availableSize.Width, double.PositiveInfinity));
         over = above + noRoom.DesiredSize.Height;
@@ -232,24 +238,33 @@ public sealed class LiveTreeView : DockPanel, Docking.IWantsHeight
             placeholder.Measure(new Size(availableSize.Width, double.PositiveInfinity));
         }
         placeholderHigh = placeholder.IsVisible ? placeholder.DesiredSize.Height : 0;
-        FollowNeeds();
         Size measured = base.MeasureOverride(availableSize);
-        // Shown, the charts read what their first row takes anew: where it is more than the room, they give way again.
-        if (fit && charts.Content is Telemetry.MetricsPane shown && shown.FirstRowHigh > firstRow + 0.5)
+        FollowNeeds();
+        // Shown, the charts read where their rows end anew: where that moves their height, they are laid again.
+        if (fit && Math.Abs(ChartsHigh(chartsRoom) - chartsHigh) > 0.5)
         {
             UiThread.Post(InvalidateMeasure);
         }
         return measured;
     }
 
+    /// <summary>The height the charts take of a room, while they are asked for: to a chart's foot, all of them where the room
+    /// holds them; 0 where not even the first has room.</summary>
+    private double ChartsHigh(double room) => !chartsAsked ? 0
+        : charts.Content is Telemetry.MetricsPane pane ? pane.WholeRowsWithin(room)
+        : room >= ListRow.Height ? Math.Min(room, ChartsMost) : 0;
+
+    /// <summary>The height every row of the tree takes, with its own room round them.</summary>
+    private double RowsHeight => (rows.Count * ListRow.Height) + TreeChrome;
+
     /// <summary>The heights its place keeps and asks: its bars and its tree's rows up to a few, or the words in its place;
-    /// and its bars, the charts asked for at their most and every row, or the words alone. A view laid over the tree (the
-    /// values a game changed) asks all its place has.</summary>
+    /// and its bars, the charts asked for whole and every row, or the words alone. A view laid over the tree (the values a game
+    /// changed) asks all its place has.</summary>
     private void FollowNeeds()
     {
-        double rowsHeight = (rows.Count * ListRow.Height) + TreeChrome;
+        double chartsWhole = charts.Content is Telemetry.MetricsPane pane ? pane.WholeHigh : ChartsMost;
         (double least, double wanted) = aside is not null ? (over + (RowsKept * ListRow.Height) + TreeChrome, double.PositiveInfinity)
-            : rows.Count > 0 ? (over + TreeKept, over + (chartsAsked ? ChartsMost + 1 : 0) + rowsHeight)
+            : rows.Count > 0 ? (over + TreeKept, over + (chartsAsked ? chartsWhole + 1 : 0) + RowsHeight)
             : (over + placeholderHigh, over + placeholderHigh);
         if (Math.Abs(least - HeightLeast) > 0.5 || !(wanted == HeightWanted || Math.Abs(wanted - HeightWanted) <= 0.5))
         {

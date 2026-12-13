@@ -291,6 +291,16 @@ public sealed class ToolWindow([IdentifierOf(typeof(ToolWindowIds))] string id, 
 
     internal void DraggedHalf(double share) => HalfDragged?.Invoke(this, share);
 
+    /// <summary>Restore Default Layout forgot every split the person dragged: what the window kept of them goes too, its
+    /// <see cref="Half"/> already null.</summary>
+    public event EventHandler? HalvesForgotten;
+
+    internal void ForgetHalves()
+    {
+        Half = null;
+        HalvesForgotten?.Invoke(this, EventArgs.Empty);
+    }
+
     /// <summary>The name a menu gives a place: "Left Top", "Bottom Right".</summary>
     public static Words Name(ToolAnchor anchor) => anchor switch
     {

@@ -111,6 +111,9 @@ public sealed class LiveDetailsView : DockPanel, Docking.IWantsHeight
 
     double Docking.IWantsHeight.HeightLeast => 0;
 
+    /// <summary>With nothing chosen its words come whole or not at all.</summary>
+    public bool WantedWhole => Details is null;
+
     public event EventHandler? HeightWantedChanged;
 
     protected override Size MeasureOverride(Size availableSize)

@@ -79,24 +79,38 @@ public sealed class MetricsPane : DockPanel
     /// <summary>A chart's row as laid out, its room round it included.</summary>
     private const double RowHigh = 44 + (2 * Gaps.Hair);
 
-    /// <summary>The height that shows its first chart whole with what stands over it (its words, a meter's heading), at the
-    /// width it was last measured at, whatever room it had then; a row's alone before it was first measured.</summary>
-    public double FirstRowHigh { get; private set; } = RowHigh;
+    /// <summary>The heights at which each of its charts ends whole, from its top (its words and a meter's heading over the
+    /// first), at the width it was last measured at, whatever room it had then; a row's alone before it was first measured.</summary>
+    private IReadOnlyList<double> rowEnds = [RowHigh];
+
+    /// <summary>The height that shows its first chart whole with what stands over it.</summary>
+    public double FirstRowHigh => rowEnds[0];
+
+    /// <summary>The height that shows every chart, with the room under the last.</summary>
+    public double WholeHigh { get; private set; } = RowHigh;
+
+    /// <summary>The most of a room that ends at a chart's foot, its charts whole, or all of the pane; 0 where not even the
+    /// first chart has room.</summary>
+    public double WholeRowsWithin(double room) => room >= WholeHigh ? WholeHigh : rowEnds.LastOrDefault(end => end <= room);
 
     protected override Size MeasureOverride(Size availableSize)
     {
         // Read whole, as a short pane's own measure cuts the words over its rows.
         status.Measure(new Size(availableSize.Width, double.PositiveInfinity));
-        double words = status.IsVisible ? status.DesiredSize.Height : 0;
+        double over = (status.IsVisible ? status.DesiredSize.Height : 0) + rows.Margin.Top;
         Size measured = base.MeasureOverride(availableSize);
-        // The rows stand in a scroller, so each reads whole: those up to the first chart's, or a row's room where none came yet.
-        double first = rows.Margin.Top;
-        Control? chart = rows.Children.FirstOrDefault(row => row is Grid);
-        foreach (Control row in rows.Children.TakeWhile(row => row != chart))
+        // The rows stand in a scroller, so each reads whole: each chart's foot, or a row's room where none came yet.
+        List<double> ends = [];
+        foreach (Control row in rows.Children)
         {
-            first += row.DesiredSize.Height;
+            over += row.DesiredSize.Height;
+            if (row is Grid)
+            {
+                ends.Add(over);
+            }
         }
-        FirstRowHigh = words + first + (chart?.DesiredSize.Height ?? RowHigh);
+        rowEnds = ends.Count == 0 ? [over + RowHigh] : ends;
+        WholeHigh = rowEnds[^1] + rows.Margin.Bottom;
         return measured;
     }
 

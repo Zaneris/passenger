@@ -5,8 +5,9 @@ namespace Passenger.App.Docking;
 public static class DockShares
 {
     /// <summary>What a place holds, down a side: its least (its header and what its view keeps in reach), its header's alone,
-    /// and the most it has anything to show in (infinity for all it is given).</summary>
-    public readonly record struct Place(double Least, double Header, double Most);
+    /// the most it has anything to show in (infinity for all it is given), and whether what it shows past its least comes
+    /// whole or not at all (words a cut would halve).</summary>
+    public readonly record struct Place(double Least, double Header, double Most, bool Whole = false);
 
     /// <summary>Two places' leasts within the room they share: where both don't fit, what each view keeps beyond its header
     /// gives way alike, down to its header's.</summary>
@@ -24,9 +25,9 @@ public static class DockShares
 
     /// <summary>A side's height shared by its two places, one over the other: as the person split it (<paramref name="share"/>,
     /// the upper's part), else by need, a place with less to show than half the side (an empty state's words, a short tree)
-    /// taking what it shows and the other the rest, else half each; either way each held at its least (<see cref="Within"/>),
-    /// so what one has to show past its least gives way before the other's least does. The upper's height, in whole units
-    /// where it is not held at its least, and each least as held.</summary>
+    /// taking what it shows, the other the rest, else half each, a place showing it whole or not at all left at its least where
+    /// it cannot have it whole; each held at its least (<see cref="Within"/>). The upper's height, in whole units where it is
+    /// not held at its least, and each least as held.</summary>
     public static (double Top, double LeastTop, double LeastUnder) Halves(double room, Place top, Place under, double? share)
     {
         (double leastTop, double leastUnder) = Within(room, (top.Least, top.Header), (under.Least, under.Header));
@@ -40,6 +41,15 @@ public static class DockShares
             : Math.Min(top.Most, under.Most) >= half ? half
             : top.Most <= under.Most ? top.Most
             : room - under.Most;
-        return (Math.Clamp(Math.Floor(wanted), leastTop, Math.Max(leastTop, room - leastUnder)), leastTop, leastUnder);
+        double high = Math.Clamp(Math.Floor(wanted), leastTop, Math.Max(leastTop, room - leastUnder));
+        if (share is null && top.Whole && high > leastTop && high < top.Most - 0.5)
+        {
+            high = leastTop;
+        }
+        else if (share is null && under.Whole && room - high > leastUnder && room - high < under.Most - 0.5)
+        {
+            high = Math.Max(leastTop, room - leastUnder);
+        }
+        return (high, leastTop, leastUnder);
     }
 }

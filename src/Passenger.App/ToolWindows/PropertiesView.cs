@@ -45,6 +45,9 @@ public sealed class PropertiesView : Panel, Docking.IWantsWidth, Docking.IWantsH
 
     double Docking.IWantsHeight.HeightLeast => 0;
 
+    /// <summary>Its words come whole or not at all, as do the list shown's where it says so.</summary>
+    public bool WantedWhole => placeholder.IsVisible || Shown is Docking.IWantsHeight { WantedWhole: true };
+
     public event EventHandler? HeightWantedChanged;
 
     protected override Size MeasureOverride(Size availableSize)

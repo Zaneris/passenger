@@ -500,10 +500,14 @@ public sealed class DockHost : Grid
 
     /// <summary>Restore Default Layout: every window back in its default place (<see cref="Default"/>), docked (or among the
     /// editors where it starts there), open only if the default opens it, and the areas at their default sizes, halves
-    /// shared by what they show, a drag between them forgotten.</summary>
+    /// shared by what they show, every drag between them forgotten, each window's own kept ones too.</summary>
     public void RestoreDefault()
     {
         halvedBy.Clear();
+        foreach (ToolWindow window in windows)
+        {
+            window.ForgetHalves();
+        }
         bottomArea.ColumnDefinitions[0].Width = bottomArea.ColumnDefinitions[2].Width = new GridLength(1, GridUnitType.Star);
         Apply(Default());
         LayoutChanged?.Invoke(this, EventArgs.Empty);
@@ -1907,7 +1911,7 @@ public sealed class DockHost : Grid
     }
 
     /// <summary>What a side's place holds, as its halves are shared by.</summary>
-    private static DockShares.Place Place(ToolPane pane) => new(pane.LeastHeight, pane.HeaderHigh, pane.MostHeight);
+    private static DockShares.Place Place(ToolPane pane) => new(pane.LeastHeight, pane.HeaderHigh, pane.MostHeight, pane.MostWhole);
 
     /// <summary>The least a side needs for what its halves show: both their leasts and the divider between them, or the one
     /// shown's.</summary>

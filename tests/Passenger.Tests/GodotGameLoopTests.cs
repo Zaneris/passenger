@@ -169,8 +169,11 @@ public sealed class GodotGameLoopTests : IClassFixture<GodotGameLoopTests.Game>
             window.Width = 1200;
             window.Height = 800;
             Ui.Settle();
-            Assert.True(tree.Charts is not null && tree.ChartsLink.Content as string == "Hide charts",
-                $"Given the room again the charts did not come back: the link offers {tree.ChartsLink.Content} ({tree.NoRoomSaid})");
+            MetricsPane back = tree.Charts ?? throw new Xunit.Sdk.XunitException($"Given the room again the charts did not come back: the link offers {tree.ChartsLink.Content} ({tree.NoRoomSaid})");
+            Assert.Equal("Hide charts", tree.ChartsLink.Content as string);
+            ChartsWhole(back, "at 1200 by 800");
+            Assert.True(back.Bounds.Height >= back.WholeHigh - 1 || tree.TreePart.Bounds.Height <= (tree.Rows.Count + 1) * ListRow.Height,
+                $"At 1200 by 800 the charts stand {back.Bounds.Height:0} of their {back.WholeHigh:0} px while the tree of {tree.Rows.Count} rows has {tree.TreePart.Bounds.Height:0}, where the room its rows leave goes to the charts");
 
             Passenger.App.Mcp.TelemetryInfo read = Ui.AwaitPumped(new Passenger.App.Mcp.PassengerTools(window).GetTelemetry("metrics"), "an agent's read of the game's monitors", TimeSpan.FromMinutes(1));
             Assert.True(read.Metrics is { } metrics && metrics.Any(m => m is { Meter: "Game", Instrument: "Frames" }) && metrics.Any(m => m is { Meter: GodotMonitors.Engine, Instrument: "Frame time" }),
@@ -202,6 +205,7 @@ public sealed class GodotGameLoopTests : IClassFixture<GodotGameLoopTests.Game>
         {
             Assert.True(link == "Hide charts" && charts.Bounds.Height >= charts.FirstRowHigh - 1,
                 $"At 960 by {high} the charts stand {charts.Bounds.Height:0} px tall, their first row taking {charts.FirstRowHigh:0}, the link offering {link}");
+            ChartsWhole(charts, $"at 960 by {high}");
         }
         else
         {
@@ -212,9 +216,19 @@ public sealed class GodotGameLoopTests : IClassFixture<GodotGameLoopTests.Game>
         {
             TextBlock words = window.LiveDetails.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == "Choose a node in the tree.");
             double blank = window.PropertiesWindow.Bounds.Height - (words.TranslatePoint(new Point(0, words.Bounds.Height), window.PropertiesWindow)?.Y ?? 0);
-            Assert.True(blank <= Gaps.Normal + 0.5,
-                $"At 960 by {high} the Properties window, nothing chosen, holds {blank:0} px blank under its words, where it takes what they need and the tree the rest");
+            Assert.True(window.PropertiesWindow.Bounds.Height <= 1 || (blank >= -0.5 && blank <= Gaps.Normal + 0.5),
+                $"At 960 by {high} the Properties window, nothing chosen, is {window.PropertiesWindow.Bounds.Height:0} px tall with {blank:0} px under its words, "
+                + "where it takes what they need whole, or gives them up, and the tree the rest");
         }
+    }
+
+    /// <summary>Holds the charts to whole rows: none cut at their foot.</summary>
+    private static void ChartsWhole(MetricsPane charts, string when)
+    {
+        ScrollViewer scroller = charts.GetVisualDescendants().OfType<ScrollViewer>().First();
+        Control[] cut = [.. ((Panel)scroller.Content!).Children.OfType<Grid>().Where(row => row.TranslatePoint(default, scroller) is { } at
+            && at.Y < scroller.Bounds.Height - 0.5 && at.Y + row.Bounds.Height > scroller.Bounds.Height + 0.5)];
+        Assert.True(cut.Length == 0, $"{when} the charts end {scroller.Bounds.Height:0} px down, through a chart's row, where they end at a row's foot");
     }
 
     /// <summary>A window on the project, no C# language server, the Godot editors it starts for GDScript keeping the run's user folders.</summary>

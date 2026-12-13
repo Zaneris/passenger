@@ -273,8 +273,11 @@ internal sealed class ToolPane : DockPanel
     /// (<see cref="IWantsHeight"/>); infinity where the view says nothing, showing all it is given.</summary>
     public double MostHeight => body.Content is IWantsHeight { HeightWanted: var wanted } && double.IsFinite(wanted) ? HeaderHigh + wanted : double.PositiveInfinity;
 
-    /// <summary>Its <see cref="LeastHeight"/> and <see cref="MostHeight"/> as they were last told.</summary>
-    private (double Least, double Most) toldHeights;
+    /// <summary>Whether what its view shows past its least comes whole or not at all (<see cref="IWantsHeight.WantedWhole"/>).</summary>
+    public bool MostWhole => body.Content is IWantsHeight { WantedWhole: true };
+
+    /// <summary>Its <see cref="LeastHeight"/>, <see cref="MostHeight"/> and <see cref="MostWhole"/> as they were last told.</summary>
+    private (double Least, double Most, bool Whole) toldHeights;
 
     /// <summary>Its <see cref="LeastHeight"/> or <see cref="MostHeight"/> changed as it was laid out, told once that layout
     /// is done, so its side shares its height again.</summary>
@@ -296,9 +299,9 @@ internal sealed class ToolPane : DockPanel
             toldLeast = LeastWidth;
             UiThread.Post(() => LeastChanged?.Invoke(this, EventArgs.Empty));
         }
-        if (Math.Abs(LeastHeight - toldHeights.Least) > 0.5 || !Alike(MostHeight, toldHeights.Most))
+        if (Math.Abs(LeastHeight - toldHeights.Least) > 0.5 || !Alike(MostHeight, toldHeights.Most) || MostWhole != toldHeights.Whole)
         {
-            toldHeights = (LeastHeight, MostHeight);
+            toldHeights = (LeastHeight, MostHeight, MostWhole);
             UiThread.Post(() => HeightsChanged?.Invoke(this, EventArgs.Empty));
         }
         return measured;
@@ -544,6 +547,9 @@ public interface IWantsHeight
 
     /// <summary>The height it has anything to show in; infinity where it shows all it is given.</summary>
     double HeightWanted { get; }
+
+    /// <summary>Whether what it shows past its least comes whole or not at all (words a cut would halve), never in part.</summary>
+    bool WantedWhole { get; }
 
     /// <summary>It wants another least or most now.</summary>
     event EventHandler? HeightWantedChanged;
