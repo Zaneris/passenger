@@ -28,6 +28,16 @@ public sealed record FormKind(string Type, int Width, int Height)
     /// <summary>Its Size is what the drawing measures of it (its text's, in its font), its kind's own but a stand-in.</summary>
     public bool Measured { get; init; }
 
+    /// <summary>How many tab pages it is made with, each placed and sized by its tab control's layout.</summary>
+    public int Pages { get; init; }
+
+    /// <summary>It fills its holder where nothing else there stands undocked, placed and sized by the holder's layout, its
+    /// splitter where its first panel's layout ends (a split container's AutoDock).</summary>
+    public bool Fills { get; init; }
+
+    /// <summary>It suspends and resumes its own layout around the sections, as what holds controls of its own does.</summary>
+    public bool Suspends { get; init; }
+
     /// <summary>The other properties its designer sets, as full type names write them, in no order.</summary>
     public IReadOnlyList<(string Property, DesignerValue Value)> Set { get; init; } = [];
 
@@ -36,10 +46,10 @@ public sealed record FormKind(string Type, int Width, int Height)
     public IReadOnlyList<(string Method, DesignerValue Argument)> Calls { get; init; } = [];
 }
 
-/// <summary>The Toolbox kinds the design's model makes itself (<see cref="FormKind"/>), by their types' full names, a kind
-/// sizing itself to its text measured by the drawing. A kind whose code depends on its holder's size (a docked split
-/// container, a strip), on the form's .resx (a tray component) or on tab metrics (a tab control's pages) is left to the
-/// drawing's designer, as is every kind on a form whose font is not the default one.</summary>
+/// <summary>The Toolbox kinds the design's model makes itself (<see cref="FormKind"/>), by their types' full names, what its
+/// layout decides (a size to its text, a split container's filling its holder, a tab control's pages) measured by the
+/// drawing. A kind on the form's .resx (a tray component, a strip) is left to the drawing's designer, as is every kind on a
+/// form whose font is not the default one.</summary>
 public static class FormKinds
 {
     private const string Forms = "System.Windows.Forms.";
@@ -87,6 +97,8 @@ public static class FormKinds
         [Forms + "Panel"] = new(Forms + "Panel", 200, 100) { Holds = true },
         [Forms + "GroupBox"] = new(Forms + "GroupBox", 200, 100) { Texted = true, Holds = true, Set = [("TabStop", Truth(false))] },
         [Forms + "FlowLayoutPanel"] = new(Forms + "FlowLayoutPanel", 200, 100) { Holds = true },
+        [Forms + "TabControl"] = new(Forms + "TabControl", 200, 100) { Holds = true, Pages = 2, Suspends = true, Set = [("SelectedIndex", FormModel.Number(0))] },
+        [Forms + "SplitContainer"] = new(Forms + "SplitContainer", 150, 100) { Texted = true, Initialized = true, Fills = true, Suspends = true },
         [Forms + "TableLayoutPanel"] = new(Forms + "TableLayoutPanel", 200, 100)
         {
             Holds = true,
@@ -99,6 +111,14 @@ public static class FormKinds
             Set = [("ColumnHeadersHeightSizeMode", Member(Forms + "DataGridViewColumnHeadersHeightSizeMode", "AutoSize"))],
         },
     };
+
+    /// <summary>A tab control's page's type, by its full name.</summary>
+    public const string TabPage = Forms + "TabPage";
+
+    /// <summary>The kinds docked by default though their code says nothing of it (a menu, a tool strip, a status strip), by
+    /// their types as written.</summary>
+    public static bool DocksItself(string? written) =>
+        written is not null && ((string[])["MenuStrip", "ToolStrip", "StatusStrip"]).Any(t => written == t || written == Forms + t);
 
     /// <summary>The kinds that size themselves by default though their code says nothing of it, by their types' full names.</summary>
     public static bool SizesItself(string? written) => written is not null && All.Values.Any(k => k.Sizing && (k.Type == written || k.Type.EndsWith("." + written, StringComparison.Ordinal)));

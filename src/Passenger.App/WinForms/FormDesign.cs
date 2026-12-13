@@ -420,7 +420,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         {
             return null;
         }
-        // What sizes itself is laid out by the drawing as the edit would make it, and made again at the sizes measured.
+        // What Windows Forms lays out is laid out by the drawing as the edit would make it, and made again at the bounds measured.
         if (made.Measures.Count > 0)
         {
             string trial = TextEdit.Applied(was, DesignerWriter.Edits(was, made.Source, made.Changes));
@@ -428,8 +428,8 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             {
                 return null;
             }
-            Dictionary<string, (int, int)> measured = laid.Where(b => made.Measures.Contains(b.Field) && b.Width > 0).ToDictionary(b => b.Field, b => ((int)b.Width, (int)b.Height));
-            if (measured.Count < made.Measures.Count
+            IReadOnlyDictionary<string, DesignBounds> measured = Bounds(laid);
+            if (made.Measures.Any(m => !measured.ContainsKey(m))
                 || await BackgroundWork.Run(() => Modelled(was, files.Class, edit, drawn, listed, CultureInfo.CurrentCulture, usings, measured)) is not { } sized)
             {
                 return null;
@@ -454,13 +454,27 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         return new DesignEdited(await write(name, changes), made.Chosen, made.Handler?.Method);
     }
 
+    /// <summary>Each component's bounds as Windows Forms laid it out, by its field.</summary>
+    private static Dictionary<string, DesignBounds> Bounds(IReadOnlyList<DesignedBox> boxes)
+    {
+        Dictionary<string, DesignBounds> bounds = new(StringComparer.Ordinal);
+        foreach (DesignedBox box in boxes)
+        {
+            if (box.Laid is { } laid)
+            {
+                bounds.TryAdd(box.Field, laid);
+            }
+        }
+        return bounds;
+    }
+
     /// <summary>An edit made on the model of the designer code it reads (<see cref="FormEdits"/>): the code it changes, the
     /// component to choose after it and a handler it hooks with its declaration; null where the model leaves it to the
     /// drawing's designer. A resize is placed in its control's holder by the client area the drawing gives it; a property's
     /// or an event's edit reads them as listed for the component inspected (<paramref name="listed"/>), a value typed in the
     /// person's culture.</summary>
     internal static ModelEdit? Modelled(string text, string cls, DesignEdit edit, IReadOnlyList<DesignedBox> drawn, Inspection? listed, CultureInfo culture,
-        IReadOnlyCollection<string> usings, IReadOnlyDictionary<string, (int Width, int Height)>? measured)
+        IReadOnlyCollection<string> usings, IReadOnlyDictionary<string, DesignBounds>? measured)
     {
         if (DesignerCode.Read(text, cls) is not { } source)
         {
@@ -479,7 +493,13 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         {
             return edit.Type?.Split(',')[0].Trim() is { } type && FormKinds.All.TryGetValue(type, out FormKind? kind) && PlaceOf(edit, drawn) is { } place
                 && FormEdits.Add(model, kind, place.Holder, place.X, place.Y, FormKinds.Spelling(source.Layout.Qualified, usings), measured) is { } added
-                ? new ModelEdit(source, added.Changes, added.Name, null) { Measures = kind.Measured && measured is null ? [added.Name] : [] }
+                ? Laid(source, model, added, drawn, measured)
+                : null;
+        }
+        if (edit is { Kind: DesignEditKinds.AddItem, Components: [var owner], Member: { } collection, Type: { } item })
+        {
+            return FormEdits.AddItem(model, owner, collection, item.Split(',')[0].Trim(), FormKinds.Spelling(source.Layout.Qualified, usings), measured) is { } added
+                ? Laid(source, model, added, drawn, measured)
                 : null;
         }
         string? first = edit.Components is [var named, ..] ? named : null;
@@ -491,6 +511,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             (DesignEditKinds.Resize, [var sized]) => Resized(model, sized, edit, drawn),
             (DesignEditKinds.Delete, [_, ..]) => FormEdits.Delete(model, edit.Components),
             (DesignEditKinds.Front or DesignEditKinds.Back, [var ordered]) => FormEdits.Order(model, ordered, edit.Kind == DesignEditKinds.Front),
+            (DesignEditKinds.Order, [var moved]) => FormEdits.OrderItem(model, moved, edit.X),
             (DesignEditKinds.Set, [var set]) when listed?.Field == set => Given(model, set, edit, listed, culture),
             (DesignEditKinds.Reset, [var reset]) when listed?.Field == reset && edit.Member is { } member
                 && listed.Properties.FirstOrDefault(p => p.Name == member) is { DesignOnly: false, Shown: null } => FormEdits.Reset(model, reset, member),
@@ -506,6 +527,13 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         }
         return new ModelEdit(source, changes, edit.Kind == DesignEditKinds.Delete ? model.ParentOf(first!) ?? string.Empty : first, handler);
     }
+
+    /// <summary>An addition the model made: to be laid out by the drawing where it measures something and is not yet
+    /// (<paramref name="measured"/> none), else with what its layout moved of the others written too.</summary>
+    private static ModelEdit Laid(DesignerSource source, FormModel model, (IReadOnlyList<DesignerChange> Changes, string Name, IReadOnlyList<string> Measures) added,
+        IReadOnlyList<DesignedBox> drawn, IReadOnlyDictionary<string, DesignBounds>? measured) => measured is null
+        ? new ModelEdit(source, added.Changes, added.Name, null) { Measures = added.Measures }
+        : new ModelEdit(source, [.. added.Changes, .. FormEdits.Relaid(model, Bounds(drawn), measured)], added.Name, null);
 
     /// <summary>Where a Toolbox item goes: the container chosen, at its client area's corner, or the front-most container
     /// under the point it was dropped at, the point in its client area; null where the drawing gives no client area.</summary>
@@ -833,7 +861,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
 }
 
 /// <summary>An edit the design's model made: the code it changes, the component to choose after it, a handler it hooks with its
-/// declaration, and the components whose size the drawing is to measure before it is written (<see cref="FormKind.Measured"/>).</summary>
+/// declaration, and the components whose bounds the drawing is to lay out before it is written (<see cref="DesignedBox.Laid"/>).</summary>
 public sealed record ModelEdit(DesignerSource Source, IReadOnlyList<DesignerChange> Changes, string? Chosen, (string Method, string Declaration)? Handler)
 {
     public IReadOnlyList<string> Measures { get; init; } = [];

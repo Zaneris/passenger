@@ -305,8 +305,9 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
     }
 
     /// <summary>A panel's only control dragged out of it, each Toolbox kind the design's model makes itself added to a form,
-    /// then a panel's first control into it, the panel copied and pasted and a button cut and pasted back, each made by the
-    /// model and written as Windows Forms' own serializers write the form it makes, line for line, its fields too.</summary>
+    /// then a panel's first control into it, the panel copied and pasted, a button cut and pasted back, a grid's and a list
+    /// view's columns added, a tab control's second page moved up, and a split container filling a form holding nothing, each
+    /// made by the model and written as Windows Forms' own serializers write the form it makes, line for line, its fields too.</summary>
     private void Each_toolbox_kind_the_design_model_makes_is_written_as_windows_forms_writes_it()
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
@@ -340,7 +341,25 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Made("panel1 pasted", () => Pressed(string.Empty, EditorActions.Paste));
         Made("button1 cut", () => Pressed("button1", EditorActions.Cut));
         Made("button1 pasted back", () => Pressed(string.Empty, EditorActions.Paste));
+        // A grid's and a list view's columns, as their lists' editors add them, and a tab control's second page moved up.
+        Made("a grid's column", () => ItemAdded(window, pane, "dataGridView1", "Columns", "System.Windows.Forms.DataGridViewTextBoxColumn"));
+        Made("a list view's column", () => ItemAdded(window, pane, "listView1", "Columns", "System.Windows.Forms.ColumnHeader"));
+        Made("tabPage2 moved up", () =>
+        {
+            pane.Choose("tabPage2");
+            MovedUp(window, pane);
+        });
         window.Close();
+        // A split container filling a form that holds nothing, its splitter where Windows Forms lays it.
+        (string filled, string filledCode) = DesignedForms.Blank("Filled");
+        string filledFile = app.PathOf("Filled.Designer.cs");
+        File.WriteAllText(filledFile, filled);
+        File.WriteAllText(app.PathOf("Filled.cs"), filledCode);
+        MainWindow split = app.Open(app.PathOf("Filled.cs"), languageServer: false);
+        FormDesignPane splitPane = Drawn(split);
+        splitPane.Choose(string.Empty);
+        Judged(split, splitPane, filledFile, "FormsTreeApp.Filled", "SplitContainer filling the form", () => AddFromToolbox(split, "SplitContainer"), unlike);
+        split.Close();
         Assert.True(unlike.Count == 0, string.Join("\n\n", unlike));
     }
 
@@ -409,36 +428,44 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Ui.Click(pane.Frame, new Point(help.X + (help.Width / 2), help.Y + (help.Height / 2)));
         Ui.WaitFor(() => properties.EditorOf("DropDownItems") is ComboBox, () => $"HelpItem's DropDownItems to offer items to add, not \"{properties.Said}\", {pane.Chosen?.Field} chosen, "
             + $"its row {properties.Rows.FirstOrDefault(r => r.Name == "DropDownItems")?.Property?.ToString() ?? "missing"} among [{string.Join(", ", properties.Rows.Select(r => r.Name))}]");
-        Pick(properties, "DropDownItems", "System.Windows.Forms.ToolStripMenuItem,");
-        Ui.WaitFor(() => File.ReadAllText(file).Contains("HelpItem.DropDownItems.AddRange(new ToolStripItem[] { toolStripMenuItem1 });", StringComparison.Ordinal),
-            () => $"a menu item to be added under Help, where the status bar says \"{window.Status}\", the design \"{pane.Design.Status}\" ({string.Join(" | ", pane.Design.Notes)}), "
-                + $"{(pane.Design.Editing ? "an edit under way" : "no edit under way")}, the list's choice {(properties.EditorOf("DropDownItems") as ComboBox)?.SelectedItem ?? "none"}");
+        Judged(window, pane, file, "FormsTreeApp.MainForm", "a menu item under Help", () => Pick(properties, "DropDownItems", "System.Windows.Forms.ToolStripMenuItem,"), unlike);
         string added = File.ReadAllText(file).ReplaceLineEndings("\n");
+        Assert.Contains("        HelpItem.DropDownItems.AddRange(new ToolStripItem[] { toolStripMenuItem1 });\n", added);
         Assert.Contains("        toolStripMenuItem1 = new ToolStripMenuItem();\n", added);
         Assert.Contains("        toolStripMenuItem1.Text = \"toolStripMenuItem1\";\n", added);
         Ui.WaitFor(() => window.StructureView.Rows.Any(r => r is { Name: "toolStripMenuItem1", Depth: 3 }),
             () => $"the new menu item to be outlined under Help, not [{string.Join(", ", window.StructureView.Rows.Select(r => $"{r.Name}@{r.Depth}"))}]");
         Ui.WaitFor(() => pane.Chosen?.Field == "toolStripMenuItem1", () => $"the new menu item to be chosen, not {pane.Chosen?.Field ?? "nothing"}");
-        AddMenuItemBeside(window, pane, properties, "HelpItem");
-        Ui.WaitFor(() => File.ReadAllText(file).Contains("HelpItem.DropDownItems.AddRange(new ToolStripItem[] { toolStripMenuItem1, toolStripMenuItem2 });", StringComparison.Ordinal),
-            () => $"a second menu item to be added after the first, where the status bar says {window.Status}");
+        Judged(window, pane, file, "FormsTreeApp.MainForm", "a second menu item under Help", () => ItemAdded(window, pane, "HelpItem", "DropDownItems", "System.Windows.Forms.ToolStripMenuItem"), unlike);
+        Assert.Contains("HelpItem.DropDownItems.AddRange(new ToolStripItem[] { toolStripMenuItem1, toolStripMenuItem2 });", File.ReadAllText(file));
         Assert.Equal("toolStripMenuItem2", pane.Chosen?.Field);
-        pane.Focus();
-        Ui.Settle();
-        Assert.True(window.Perform(AppActions.FormMoveUp), "Move Up did not run on the chosen menu item");
-        Ui.WaitFor(() => File.ReadAllText(file).Contains("HelpItem.DropDownItems.AddRange(new ToolStripItem[] { toolStripMenuItem2, toolStripMenuItem1 });", StringComparison.Ordinal),
-            () => $"Move Up to put the second item first, where the status bar says {window.Status}");
+        Judged(window, pane, file, "FormsTreeApp.MainForm", "the second menu item moved up", () => MovedUp(window, pane), unlike);
+        Assert.Contains("HelpItem.DropDownItems.AddRange(new ToolStripItem[] { toolStripMenuItem2, toolStripMenuItem1 });", File.ReadAllText(file));
+        // A text box on the strip makes it and its other items taller.
+        Judged(window, pane, file, "FormsTreeApp.MainForm", "a text box on the strip", () => ItemAdded(window, pane, "Strip", "Items", "System.Windows.Forms.ToolStripTextBox"), unlike);
+        Judged(window, pane, file, "FormsTreeApp.MainForm", "a separator under Help", () => ItemAdded(window, pane, "HelpItem", "DropDownItems", "System.Windows.Forms.ToolStripSeparator"), unlike);
         window.Close();
+        Assert.True(unlike.Count == 0, string.Join("\n\n", unlike));
     }
 
-    /// <summary>Another menu item added under a menu item, from that item's properties.</summary>
-    private static void AddMenuItemBeside(MainWindow window, FormDesignPane pane, FormProperties properties, string menu)
+    /// <summary>An item of a type added to a component's collection, from that component's properties chosen in the outline.</summary>
+    private static void ItemAdded(MainWindow window, FormDesignPane pane, string component, string collection, string type)
     {
-        window.StructureView.ChooseRow(r => r.Name == menu);
+        window.ShowToolWindow(ToolWindowIds.Structure);
+        Ui.WaitFor(() => window.StructureView.Rows.Any(r => r.Name == component), () => $"the outline to list {component}");
+        window.StructureView.ChooseRow(r => r.Name == component);
         ListBox outline = window.StructureView.GetVisualDescendants().OfType<ListBox>().First();
-        Ui.Click((Control)outline.ContainerFromItem(window.StructureView.Rows.First(r => r.Name == menu))!);
-        Ui.WaitFor(() => properties.EditorOf("DropDownItems") is ComboBox, () => $"{menu}'s DropDownItems to offer items to add, {pane.Chosen?.Field} chosen");
-        Pick(properties, "DropDownItems", "System.Windows.Forms.ToolStripMenuItem,");
+        Ui.Click((Control)outline.ContainerFromItem(window.StructureView.Rows.First(r => r.Name == component))!);
+        Ui.WaitFor(() => window.FormProperties?.EditorOf(collection) is ComboBox, () => $"{component}'s {collection} to offer items to add, {pane.Chosen?.Field} chosen");
+        Pick(window.FormProperties!, collection, type + ",");
+    }
+
+    /// <summary>The chosen item moved up its list by Move Up.</summary>
+    private static void MovedUp(MainWindow window, FormDesignPane pane)
+    {
+        pane.Focus();
+        Ui.Settle();
+        Assert.True(window.Perform(AppActions.FormMoveUp), $"Move Up did not run on the chosen {pane.Chosen?.Field}");
     }
 
     /// <summary>A row's drop-down item chosen by its words, else by their start, as a person chooses it: a click on the

@@ -137,7 +137,8 @@ public sealed record FormDesignRequest
     /// (<see cref="FormDesignReply.Written"/>).</summary>
     public bool Written { get; init; }
 
-    /// <summary>A form an edit would make, laid out for the sizes it measures (each component's box) and drawn nowhere.</summary>
+    /// <summary>A form an edit would make, laid out as a design surface lays out an edit, every holder's layout performed, for
+    /// the bounds it measures (each component's box), and drawn nowhere.</summary>
     public bool Trial { get; init; }
 }
 
@@ -294,7 +295,8 @@ public sealed record DesignerChange(string Kind, int At)
 
     public string? Header { get; init; }
 
-    /// <summary>A statement made before the one at <c>At</c> (the first of its section the file writes) rather than after it.</summary>
+    /// <summary>A statement made before the one at <c>At</c> (the first of its section the file writes), or a field declared
+    /// before the field at <c>At</c>, rather than after it.</summary>
     public bool Before { get; init; }
 }
 
@@ -442,7 +444,14 @@ public sealed record DesignedBox(string Field, string Type, string? Parent, doub
     public double? ClientWidth { get; init; }
 
     public double? ClientHeight { get; init; }
+
+    /// <summary>Its place in its holder and its size as Windows Forms lays it out, drawn or not (a tab page not chosen, a
+    /// menu's items), as the code is to write them; none for what has no bounds of its own (a list's column, the tray's).</summary>
+    public DesignBounds? Laid { get; init; }
 }
+
+/// <summary>A place and a size in whole pixels: a control's in its holder's client area, a strip's item's in its strip.</summary>
+public sealed record DesignBounds(int X, int Y, int Width, int Height);
 
 /// <summary>A line a control's designer snaps by, as Windows Forms' designers give it: its kind (an edge, Left, Right, Top or
 /// Bottom; its text's Baseline; a margin's or a padding's Vertical or Horizontal), where it lies in the frame (across for a

@@ -114,6 +114,12 @@ internal static class Components
             Place = ListOf(component) is { } list ? list.IndexOf(component) : null,
             Places = ListOf(component)?.Count ?? 0,
             Control = component is Control,
+            Laid = component switch
+            {
+                Control control => new DesignBounds(control.Left, control.Top, control.Width, control.Height),
+                ToolStripItem item => new DesignBounds(item.Bounds.X, item.Bounds.Y, item.Width, item.Height),
+                _ => null,
+            },
         };
 
     /// <summary>The list a component is an item of, in order (a strip's or a menu item's items, a list's or a grid's columns, a

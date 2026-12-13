@@ -1,4 +1,3 @@
-using System.Runtime.InteropServices;
 using System.Text;
 using Passenger.Core;
 
@@ -231,32 +230,8 @@ public sealed record RebasePlan(string? Base, IReadOnlyList<PlannedCommit> Commi
     private HashSet<int> InPlace()
     {
         List<int> heads = [.. Enumerable.Range(0, Commits.Count).Where(at => Commits[at].Command is not (RebaseCommand.Drop or RebaseCommand.Squash or RebaseCommand.Fixup))];
-        // The longest run of heads whose places rise, by patience: each pile's top place and the head on it.
-        List<int> tops = [];
-        List<int> onTop = [];
-        int[] before = new int[heads.Count];
-        for (int i = 0; i < heads.Count; i++)
-        {
-            int place = Commits[heads[i]].Place;
-            int pile = Sorted.FirstAtOrAfter<int>(CollectionsMarshal.AsSpan(tops), place);
-            before[i] = pile > 0 ? onTop[pile - 1] : -1;
-            if (pile == tops.Count)
-            {
-                tops.Add(place);
-                onTop.Add(i);
-            }
-            else
-            {
-                tops[pile] = place;
-                onTop[pile] = i;
-            }
-        }
-        HashSet<int> kept = [];
-        for (int i = onTop.Count > 0 ? onTop[^1] : -1; i >= 0; i = before[i])
-        {
-            kept.Add(heads[i]);
-        }
-        return kept;
+        int[] places = [.. heads.Select(at => Commits[at].Place)];
+        return [.. Sorted.LongestRising(places).Select(i => heads[i])];
     }
 
     /// <summary>Whether two messages say the same: alike but for their line breaks and the white space they end with, as

@@ -6,8 +6,8 @@ namespace Passenger.Languages.WinForms;
 /// <summary>A design's change (<see cref="DesignerChange"/>) written into the designer file it was read from, touching nothing
 /// else: each statement made on a line of its own after (or before) the one it is placed by, indented as that one is, a new
 /// component's section under its comment as the designer writes it; a statement taken out with its line, its section's
-/// comment with it once nothing of that section is left; one written again in place; a field declared after the field it is
-/// placed by, or, in a class declaring no component's, past its <c>#endregion</c> after a blank line (else before its
+/// comment with it once nothing of that section is left; one written again in place; a field declared after (or before) the
+/// field it is placed by, or, in a class declaring no component's, past its <c>#endregion</c> after a blank line (else before its
 /// closing brace). Lines break as the file breaks them.</summary>
 public static class DesignerWriter
 {
@@ -132,7 +132,7 @@ public static class DesignerWriter
         if (change.At >= 0)
         {
             (int start, int end, _, _) = layout.Fields[change.At];
-            int at = TextNavigation.NextLineStart(text, end);
+            int at = change.Before ? TextNavigation.LineStart(text, start) : TextNavigation.NextLineStart(text, end);
             return (at, at, TextNavigation.IndentOf(text, start) + change.Text + eol);
         }
         if (layout.FieldsEnd < text.Length && text[layout.FieldsEnd] == '}')

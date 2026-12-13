@@ -24,8 +24,81 @@ public sealed class WinFormsDesignModelTests
             ("a value typed, a part of one, a reset, a handler hooked and unhooked write the lines the designer writes, in either style", PropertiesAndEvents),
             ("a Toolbox kind added to the form, a panel's first control and one dropped in a qualified form are written where the designer writes them", Added),
             ("a panel copied with its label is pasted renamed, centred and after the others' tab order, as the designer pastes it", CopiedAndPasted),
-            ("a control moved into a panel and one moved out of a panel it leaves empty write their holders' lines and brackets, and a list's items a line each", MovedBetweenHolders));
+            ("a control moved into a panel and one moved out of a panel it leaves empty write their holders' lines and brackets, and a list's items a line each", MovedBetweenHolders),
+            ("a menu's items and a grid's column are added last of their lists at the sizes laid out, and an item moved up declares its field where Windows Forms meets it",
+                ItemsAdded),
+            ("a tab control comes with its pages, one moved up, a split container fills a form holding nothing as laid out, and what an addition's layout moved is written again", LaidOut));
     }
+
+    private static void ItemsAdded()
+    {
+        Func<string, string> modern = FormKinds.Spelling(false, ["System", "System.Drawing", "System.Windows.Forms"]);
+        string item = Edited(Tree, model => FormEdits.AddItem(model, "HelpItem", "DropDownItems", "System.Windows.Forms.ToolStripMenuItem", modern, Laid("toolStripMenuItem1", 0, 0, 32, 19))?.Changes);
+        Assert.Equal(Tree.Replace("        List = new ListBox();\n", "        List = new ListBox();\n        toolStripMenuItem1 = new ToolStripMenuItem();\n")
+            .Replace("        HelpItem.Name = \"HelpItem\";\n", "        HelpItem.DropDownItems.AddRange(new ToolStripItem[] { toolStripMenuItem1 });\n        HelpItem.Name = \"HelpItem\";\n")
+            .Replace("        List.TabIndex = 6;\n", "        List.TabIndex = 6;\n        // \n        // toolStripMenuItem1\n        // \n        toolStripMenuItem1.Name = \"toolStripMenuItem1\";\n"
+                + "        toolStripMenuItem1.Size = new Size(32, 19);\n        toolStripMenuItem1.Text = \"toolStripMenuItem1\";\n")
+            .Replace("    private ToolStripMenuItem HelpItem;\n", "    private ToolStripMenuItem HelpItem;\n    private ToolStripMenuItem toolStripMenuItem1;\n"), item);
+        string two = Edited(item, model => FormEdits.AddItem(model, "HelpItem", "DropDownItems", "System.Windows.Forms.ToolStripSeparator", modern, Laid("toolStripSeparator1", 0, 0, 6, 6))?.Changes);
+        Assert.Contains("        HelpItem.DropDownItems.AddRange(new ToolStripItem[] { toolStripMenuItem1, toolStripSeparator1 });\n", two);
+        Assert.Contains("        toolStripSeparator1.Name = \"toolStripSeparator1\";\n        toolStripSeparator1.Size = new Size(6, 6);\n        // \n        // MainForm\n", two);
+        string up = Edited(two, model => FormEdits.OrderItem(model, "toolStripSeparator1", -1));
+        Assert.Equal(two.Replace("{ toolStripMenuItem1, toolStripSeparator1 }", "{ toolStripSeparator1, toolStripMenuItem1 }")
+            .Replace("    private ToolStripMenuItem toolStripMenuItem1;\n    private ToolStripSeparator toolStripSeparator1;\n", "    private ToolStripSeparator toolStripSeparator1;\n    private ToolStripMenuItem toolStripMenuItem1;\n"), up);
+        Assert.Empty(FormEdits.OrderItem(Model(up), "toolStripSeparator1", -1)!);
+        string column = Edited(DesignedForms.Every, model => FormEdits.AddItem(model, "grid", "Columns", "System.Windows.Forms.DataGridViewCheckBoxColumn", FormKinds.Spelling(true, []))?.Changes,
+            "Shop.EveryControl");
+        Assert.Contains("this.grid.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {\n            this.nameColumn,\n            this.dataGridViewCheckBoxColumn1});\n", column);
+        Assert.Contains("            // \n            // dataGridViewCheckBoxColumn1\n            // \n            this.dataGridViewCheckBoxColumn1.Name = \"dataGridViewCheckBoxColumn1\";\n", column);
+        Assert.Null(FormEdits.AddItem(Model(DesignedForms.Every, "Shop.EveryControl"), "grid", "Columns", "System.Windows.Forms.ColumnHeader", FormKinds.Spelling(true, [])));
+        string labelled = Edited(DesignedForms.Every, model => FormEdits.AddItem(model, "status", "Items", "System.Windows.Forms.ToolStripStatusLabel", FormKinds.Spelling(true, []),
+            Laid("toolStripStatusLabel1", 0, 0, 118, 17))?.Changes, "Shop.EveryControl");
+        Assert.Contains("            this.status.SuspendLayout();\n            this.SuspendLayout();\n", labelled);
+        Assert.Contains("            this.status.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {\n            this.toolStripStatusLabel1});\n            this.status.Location", labelled);
+        Assert.Contains("            this.status.ResumeLayout(false);\n            this.status.PerformLayout();\n            this.ResumeLayout(false);\n", labelled);
+    }
+
+    private static void LaidOut()
+    {
+        Func<string, string> modern = FormKinds.Spelling(false, ["System", "System.Drawing", "System.Windows.Forms"]);
+        string tabbed = Edited(Tree, model => FormEdits.Add(model, FormKinds.All["System.Windows.Forms.TabControl"], string.Empty, 220, 120, modern,
+            new Dictionary<string, DesignBounds> { ["tabPage1"] = new(4, 24, 192, 72), ["tabPage2"] = new(4, 24, 192, 72) })?.Changes);
+        Assert.Equal(Tree.Replace("        List = new ListBox();\n", "        List = new ListBox();\n        tabControl1 = new TabControl();\n        tabPage1 = new TabPage();\n        tabPage2 = new TabPage();\n")
+            .Replace("        Bold.SuspendLayout();\n", "        Bold.SuspendLayout();\n        tabControl1.SuspendLayout();\n")
+            .Replace("        List.TabIndex = 6;\n", "        List.TabIndex = 6;\n        // \n        // tabControl1\n        // \n        tabControl1.Controls.Add(tabPage1);\n        tabControl1.Controls.Add(tabPage2);\n"
+                + "        tabControl1.Location = new Point(220, 120);\n        tabControl1.Name = \"tabControl1\";\n        tabControl1.SelectedIndex = 0;\n        tabControl1.Size = new Size(200, 100);\n"
+                + "        tabControl1.TabIndex = 7;\n" + Page(1) + Page(2))
+            .Replace("        Controls.Add(List);\n", "        Controls.Add(tabControl1);\n        Controls.Add(List);\n")
+            .Replace("        Bold.PerformLayout();\n", "        Bold.PerformLayout();\n        tabControl1.ResumeLayout(false);\n")
+            .Replace("    private ListBox List;\n", "    private ListBox List;\n    private TabControl tabControl1;\n    private TabPage tabPage1;\n    private TabPage tabPage2;\n"), tabbed);
+        string moved = Edited(tabbed, model => FormEdits.OrderItem(model, "tabPage2", -1));
+        Assert.Equal(tabbed.Replace("        tabControl1.Controls.Add(tabPage1);\n        tabControl1.Controls.Add(tabPage2);\n", "        tabControl1.Controls.Add(tabPage2);\n        tabControl1.Controls.Add(tabPage1);\n")
+            .Replace("    private TabPage tabPage1;\n    private TabPage tabPage2;\n", "    private TabPage tabPage2;\n    private TabPage tabPage1;\n"), moved);
+        (string blank, _) = DesignedForms.Blank("Blank");
+        string filled = Edited(blank, model => FormEdits.Add(model, FormKinds.All["System.Windows.Forms.SplitContainer"], string.Empty, 0, 0, modern,
+            new Dictionary<string, DesignBounds> { ["splitContainer1"] = new(0, 0, 400, 300), ["splitContainer1.Panel1"] = new(0, 0, 133, 300) })?.Changes, "FormsTreeApp.Blank");
+        Assert.Equal(blank.Replace("        SuspendLayout();\n", "        splitContainer1 = new SplitContainer();\n        ((System.ComponentModel.ISupportInitialize)splitContainer1).BeginInit();\n"
+                + "        splitContainer1.SuspendLayout();\n        SuspendLayout();\n        // \n        // splitContainer1\n        // \n        splitContainer1.Dock = DockStyle.Fill;\n"
+                + "        splitContainer1.Location = new Point(0, 0);\n        splitContainer1.Name = \"splitContainer1\";\n        splitContainer1.Size = new Size(400, 300);\n"
+                + "        splitContainer1.SplitterDistance = 133;\n        splitContainer1.TabIndex = 0;\n        splitContainer1.Text = \"splitContainer1\";\n")
+            .Replace("        Name = \"Blank\";\n", "        Controls.Add(splitContainer1);\n        Name = \"Blank\";\n")
+            .Replace("        ResumeLayout(false);\n", "        ((System.ComponentModel.ISupportInitialize)splitContainer1).EndInit();\n        splitContainer1.ResumeLayout(false);\n        ResumeLayout(false);\n")
+            .Replace("    #endregion\n", "    #endregion\n\n    private SplitContainer splitContainer1;\n"), filled);
+        string beside = Edited(Tree, model => FormEdits.Add(model, FormKinds.All["System.Windows.Forms.SplitContainer"], string.Empty, 220, 120, modern)?.Changes);
+        Assert.Contains("        splitContainer1.Location = new Point(220, 120);\n        splitContainer1.Name = \"splitContainer1\";\n        splitContainer1.Size = new Size(150, 100);\n"
+            + "        splitContainer1.TabIndex = 7;\n", beside);
+        Assert.DoesNotContain("splitContainer1.Dock", beside);
+        Assert.Equal(Tree.Replace("Strip.Size = new Size(480, 24);", "Strip.Size = new Size(480, 27);").Replace("HelpItem.Size = new Size(44, 20);", "HelpItem.Size = new Size(44, 23);"),
+            Edited(Tree, model => FormEdits.Relaid(model, new Dictionary<string, DesignBounds> { ["Strip"] = new(0, 0, 480, 24), ["HelpItem"] = new(2, 2, 44, 20), ["Count"] = new(12, 36, 100, 30) },
+                new Dictionary<string, DesignBounds> { ["Strip"] = new(0, 0, 480, 27), ["HelpItem"] = new(2, 2, 44, 23), ["Count"] = new(12, 36, 100, 30) })));
+
+        static string Page(int number) => $"        // \n        // tabPage{number}\n        // \n        tabPage{number}.Location = new Point(4, 24);\n        tabPage{number}.Name = \"tabPage{number}\";\n"
+            + $"        tabPage{number}.Padding = new Padding(3);\n        tabPage{number}.Size = new Size(192, 72);\n        tabPage{number}.TabIndex = {number - 1};\n"
+            + $"        tabPage{number}.Text = \"tabPage{number}\";\n        tabPage{number}.UseVisualStyleBackColor = true;\n";
+    }
+
+    /// <summary>One component's bounds as the drawing lays it out.</summary>
+    private static Dictionary<string, DesignBounds> Laid(string component, int x, int y, int width, int height) => new() { [component] = new DesignBounds(x, y, width, height) };
 
     private static void WrittenAgain()
     {
@@ -154,7 +227,7 @@ public sealed class WinFormsDesignModelTests
             .Replace("        Controls.Add(List);\n", "        Controls.Add(button1);\n        Controls.Add(List);\n")
             .Replace("    private ListBox List;\n", "    private ListBox List;\n    private Button button1;\n"), button);
         string labelled = Edited(Tree, model => FormEdits.Add(model, FormKinds.All["System.Windows.Forms.Label"], string.Empty, 5, 6, modern,
-            new Dictionary<string, (int, int)> { ["label1"] = (41, 17) })?.Changes);
+            Laid("label1", 5, 6, 41, 17))?.Changes);
         Assert.Contains("        label1.AutoSize = true;\n        label1.Location = new Point(5, 6);\n        label1.Name = \"label1\";\n        label1.Size = new Size(41, 17);\n"
             + "        label1.TabIndex = 7;\n        label1.Text = \"label1\";\n", labelled);
         string empty = Edited(Tree, model => FormEdits.Delete(model, ["Inside"])).Replace("        Bold.Font = new Font(\"Segoe UI\", 9F, FontStyle.Bold);\n", string.Empty);

@@ -114,6 +114,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
         (List<string> Lines, List<string> Fields)? asked = request.Written && request.Edit is null ? Written(host, new CodeText(request.Qualified, types), resources) : null;
         if (request.Trial)
         {
+            LaidOut(root);
             return new FormDesignReply { Kind = PreviewKinds.Frame, Sequence = request.Sequence, Components = Components.Boxes(host, root, origin, bar), Notes = notes };
         }
         (byte[] png, List<DesignedBox> boxes) = Drawn(host, root, bar, origin);
@@ -164,6 +165,17 @@ internal sealed class Designer(Assembly? project) : IDisposable
         request.Statements.Any(s => s is { Act: DesignerAct.Assign or DesignerAct.Call, Member: { } written } && s.Target == field
             && (written == member || written.StartsWith(member + ".", StringComparison.Ordinal)))
         || resources.Holds($"{(field.Length == 0 ? "$this" : field)}.{member}");
+
+    /// <summary>A control's layout and every one's it holds performed, from the outside in, as a design surface lays out what
+    /// an edit changes: code loaded with its layout suspended places a docked control only where its own values say.</summary>
+    private static void LaidOut(Control holder)
+    {
+        holder.PerformLayout();
+        foreach (Control held in holder.Controls)
+        {
+            LaidOut(held);
+        }
+    }
 
     /// <summary>How tall a form's title bar is drawn over its client area: none for a form without one or another control.</summary>
     private static int Bar(Control root) => root is Form { FormBorderStyle: not FormBorderStyle.None } ? SystemInformation.CaptionHeight : 0;

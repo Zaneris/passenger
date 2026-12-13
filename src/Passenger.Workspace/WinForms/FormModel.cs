@@ -164,8 +164,7 @@ public sealed class FormModel
                 {
                     Visit(before.Name);
                 }
-                foreach (string named in components.Where(c => c.Length > 0 && !c.Contains('.') && (FormModel.Names(Statements[i].Value, c)
-                    || (Statements[i].Arguments ?? []).Any(a => FormModel.Names(a, c)))))
+                foreach (string named in Named([Statements[i].Value, .. Statements[i].Arguments ?? []]).Where(c => c.Length > 0 && components.Contains(c)))
                 {
                     Visit(named);
                 }
@@ -185,6 +184,22 @@ public sealed class FormModel
         }
         Visit(string.Empty);
         return [.. met.Where(c => c.Length > 0)];
+    }
+
+    /// <summary>The components values name, in the order they name them (an array's items in turn), by their first names.</summary>
+    private static IEnumerable<string> Named(IEnumerable<DesignerValue?> values)
+    {
+        foreach (DesignerValue? value in values)
+        {
+            if (value is { Kind: DesignerValueKinds.Name, Name: { } name })
+            {
+                yield return name.Split('.')[0];
+            }
+            foreach (string inner in Named(value?.Arguments ?? []))
+            {
+                yield return inner;
+            }
+        }
     }
 
     /// <summary>Whether a value reads one of the code's locals (the resource manager's <c>GetObject</c>).</summary>

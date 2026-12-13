@@ -9,7 +9,7 @@ namespace Passenger.Workspace.WinForms;
 /// sent to the back as its holder's Controls add it. Null where the model cannot make an edit as the designer would, what
 /// Windows Forms' own layout or the form's resources decide (a docked control's place, an auto-sized one's size, a
 /// localizable form's values), which the drawing's designer makes instead.</summary>
-public static class FormEdits
+public static partial class FormEdits
 {
     /// <summary>Controls moved by a distance in their holders.</summary>
     public static IReadOnlyList<DesignerChange>? Move(FormModel model, IReadOnlyList<string> moved, int dx, int dy)
@@ -46,34 +46,77 @@ public static class FormEdits
 
     /// <summary>A Toolbox kind's new control added to a holder (the form, a panel, a tab page) at a place in its client area,
     /// as the classic designer adds one (<see cref="Inserted"/>): named after its type, its tab index after its holder's
-    /// others', what its kind sets, between an initialization's brackets where its kind takes them, its size the drawing's
-    /// measure where its kind sizes itself (<paramref name="measured"/>, by name); with its name. Null where <see cref="Inserted"/> refuses.</summary>
-    public static (IReadOnlyList<DesignerChange> Changes, string Name)? Add(FormModel model, FormKind kind, string holder, int x, int y, Func<string, string> spell,
-        IReadOnlyDictionary<string, (int Width, int Height)>? measured = null)
+    /// others', what its kind sets, bracketed where its kind is, a tab control with its pages, a split container filling a
+    /// holder where nothing stands undocked; with its name and the components whose bounds the drawing is to lay out, which
+    /// <paramref name="laid"/> gives by name once laid out. Null where <see cref="Inserted"/> refuses.</summary>
+    public static (IReadOnlyList<DesignerChange> Changes, string Name, IReadOnlyList<string> Measures)? Add(FormModel model, FormKind kind, string holder, int x, int y,
+        Func<string, string> spell, IReadOnlyDictionary<string, DesignBounds>? laid = null)
     {
-        string name = FormKinds.NameFor(kind.Type, [.. model.Fields.Select(f => f.Name), .. model.Components]);
-        (int width, int height) = measured?.GetValueOrDefault(name) is { Width: > 0 } size ? size : (kind.Width, kind.Height);
+        List<string> taken = [.. model.Fields.Select(f => f.Name), .. model.Components];
+        string name = FormKinds.NameFor(kind.Type, taken);
+        List<string> pages = [];
+        for (int i = 0; i < kind.Pages; i++)
+        {
+            pages.Add(FormKinds.NameFor(FormKinds.TabPage, [.. taken, name, .. pages]));
+        }
+        bool fills = kind.Fills && model.ControlsOf(holder).All(c => Docked(model, c));
+        List<string> measures = [.. kind.Measured ? [name] : Array.Empty<string>(), .. fills ? [name, $"{name}.Panel1"] : Array.Empty<string>(), .. pages];
+        DesignBounds at = laid?.GetValueOrDefault(name) is { Width: > 0 } bounds && (kind.Measured || fills)
+            ? new DesignBounds(fills ? bounds.X : x, fills ? bounds.Y : y, bounds.Width, bounds.Height) : new DesignBounds(x, y, kind.Width, kind.Height);
         int tab = model.ControlsOf(holder).Select(c => FormModel.WholeOf(model.ValueOf(c, "TabIndex")) ?? 0).DefaultIfEmpty(-1).Max() + 1;
         List<(string Key, DesignerStatement Statement)> section =
         [
-            ("Location", Assigned(name, "Location", FormModel.Pair(spell("System.Drawing.Point"), x, y))),
-            ("Name", Assigned(name, "Name", new DesignerValue(DesignerValueKinds.Literal) { Type = "string", Text = name })),
+            .. Placing(name, at, spell, sized: !kind.Unsized),
+            ("Name", Assigned(name, "Name", Literal(name))),
             ("TabIndex", Assigned(name, "TabIndex", FormModel.Number(tab))),
-            .. kind.Unsized ? Array.Empty<(string, DesignerStatement)>() : [("Size", Assigned(name, "Size", FormModel.Pair(spell("System.Drawing.Size"), width, height)))],
-            .. kind.Texted ? [("Text", Assigned(name, "Text", new DesignerValue(DesignerValueKinds.Literal) { Type = "string", Text = name }))] : Array.Empty<(string, DesignerStatement)>(),
+            .. kind.Texted ? [("Text", Assigned(name, "Text", Literal(name)))] : Array.Empty<(string, DesignerStatement)>(),
             .. kind.Set.Select(p => (p.Property, Assigned(name, p.Property, Spelled(p.Value, spell)))),
             .. kind.Calls.Select(c => (c.Method.Split('.')[0], new DesignerStatement(DesignerAct.Call, name, c.Method, 0) { Arguments = [Spelled(c.Argument, spell)] })),
+            .. pages.Select(p => ("Controls", Called(name, "Controls.Add", new DesignerValue(DesignerValueKinds.Name) { Name = p }))),
+            .. fills ? [("Dock", Assigned(name, "Dock", Spelled(new DesignerValue(DesignerValueKinds.Name) { Name = "System.Windows.Forms.DockStyle.Fill" }, spell)))] : Array.Empty<(string, DesignerStatement)>(),
+            .. fills && laid?.GetValueOrDefault($"{name}.Panel1") is { Width: > 0 } first ? [("SplitterDistance", Assigned(name, "SplitterDistance", FormModel.Number(first.Width)))] : Array.Empty<(string, DesignerStatement)>(),
         ];
         List<DesignerStatement> made =
         [
             new(DesignerAct.Create, name, null, 0) { Value = new DesignerValue(DesignerValueKinds.New) { Type = spell(kind.Type), Arguments = [] } },
+            .. pages.Select(p => new DesignerStatement(DesignerAct.Create, p, null, 0) { Value = new DesignerValue(DesignerValueKinds.New) { Type = spell(FormKinds.TabPage), Arguments = [] } }),
             .. kind.Initialized ? [Initialized(name, "BeginInit")] : Array.Empty<DesignerStatement>(),
-            .. section.OrderBy(s => s.Key, Comparer<string>.Create(FormModel.Compare)).Select(s => s.Statement with { Section = name }),
+            .. kind.Suspends ? [Called(name, "SuspendLayout")] : Array.Empty<DesignerStatement>(),
+            .. Sectioned(section, name),
+            .. pages.SelectMany((p, i) => Sectioned(Page(p, i, laid?.GetValueOrDefault(p), spell), p)),
             .. kind.Initialized ? [Initialized(name, "EndInit")] : Array.Empty<DesignerStatement>(),
+            .. kind.Suspends ? [Called(name, "ResumeLayout", Truth(false))] : Array.Empty<DesignerStatement>(),
         ];
-        FormModel set = new(made, [new DesignerField(name, spell(kind.Type))], model.Code.Qualified);
-        return Inserted(model, set, name, holder, kind.Sizing) is { } changes ? (changes, name) : null;
+        FormModel set = new(made, [new DesignerField(name, spell(kind.Type)), .. pages.Select(p => new DesignerField(p, spell(FormKinds.TabPage)))], model.Code.Qualified);
+        return Inserted(model, set, name, holder, kind.Sizing) is { } changes ? (changes, name, measures) : null;
     }
+
+    /// <summary>A section's statements in the order the designer writes them, by their properties' names, under its comment.</summary>
+    private static IEnumerable<DesignerStatement> Sectioned(IEnumerable<(string Key, DesignerStatement Statement)> section, string component) =>
+        section.OrderBy(s => s.Key, Comparer<string>.Create(FormModel.Compare)).Select(s => s.Statement with { Section = component });
+
+    /// <summary>A control's Location and Size statements, a size where it writes one.</summary>
+    private static IEnumerable<(string Key, DesignerStatement Statement)> Placing(string component, DesignBounds at, Func<string, string> spell, bool sized) =>
+        [("Location", Assigned(component, "Location", FormModel.Pair(spell("System.Drawing.Point"), at.X, at.Y))),
+            .. sized ? [("Size", Assigned(component, "Size", FormModel.Pair(spell("System.Drawing.Size"), at.Width, at.Height)))] : Array.Empty<(string, DesignerStatement)>()];
+
+    /// <summary>A tab control's page as its designer adds one: its place and size the tab control's layout's (a stand-in
+    /// until laid out), padded by 3, its name its text, in the system's colour, its tab index its place among the pages.</summary>
+    private static IEnumerable<(string Key, DesignerStatement Statement)> Page(string page, int place, DesignBounds? laid, Func<string, string> spell) =>
+    [
+        .. Placing(page, laid ?? new DesignBounds(4, 24, 192, 72), spell, sized: true),
+        ("Name", Assigned(page, "Name", Literal(page))),
+        ("Padding", Assigned(page, "Padding", new DesignerValue(DesignerValueKinds.New) { Type = spell("System.Windows.Forms.Padding"), Arguments = [FormModel.Number(3)] })),
+        ("TabIndex", Assigned(page, "TabIndex", FormModel.Number(place))),
+        ("Text", Assigned(page, "Text", Literal(page))),
+        ("UseVisualStyleBackColor", Assigned(page, "UseVisualStyleBackColor", Truth(true))),
+    ];
+
+    private static DesignerValue Literal(string text) => new(DesignerValueKinds.Literal) { Type = "string", Text = text };
+
+    /// <summary>Whether a control is docked: its code docks it, or its kind docks by default (a strip).</summary>
+    private static bool Docked(FormModel model, string control) =>
+        model.ValueOf(control, "Dock") is { Kind: DesignerValueKinds.Name, Name: { } dock } ? !dock.EndsWith(".None", StringComparison.Ordinal) : FormKinds.DocksItself(model.TypeOf(control));
 
     /// <summary>Components put into a holder (the form, a panel, a tab page) as the classic designer adds them, from their own
     /// code (<paramref name="set"/>, its control <paramref name="top"/> holding the rest): made, bracketed, sectioned and
@@ -89,14 +132,25 @@ public static class FormEdits
         {
             return null;
         }
-        FormCode code = set.Fields.Aggregate(model.Code, (known, field) => known.Knowing(field.Name));
+        FormCode code = Knowing(model, set);
+        return Made(model, set, code, top, begins, ends, Holding(model, holder, model.ControlsOf(holder).Count == 0, sizing, begins, ends), AddedFirst(model, code, holder, top));
+    }
+
+    /// <summary>The code the model's statements are written in, knowing the components a set makes.</summary>
+    internal static FormCode Knowing(FormModel model, FormModel set) => set.Fields.Aggregate(model.Code, (known, field) => known.Knowing(field.Name));
+
+    /// <summary>A set of components made after the form's others as the classic designer writes them: made after the last
+    /// made, their brackets after the others' (with <paramref name="holding"/>, their holder's), their sections after the
+    /// others', the line holding the top one (<paramref name="held"/>), their fields declared where Windows Forms first meets them.</summary>
+    internal static List<DesignerChange> Made(FormModel model, FormModel set, FormCode code, string top, int begins, int ends, IEnumerable<DesignerChange> holding, DesignerChange held)
+    {
         List<DesignerChange> changes = [];
         int made = Enumerable.Range(0, model.Statements.Count).LastOrDefault(i => model.Statements[i].Act == DesignerAct.Create || model.Statements[i] is { Act: DesignerAct.Other, Target.Length: > 0 }, -1);
         List<int> creating = [.. Enumerable.Range(0, set.Statements.Count).Where(i => set.Statements[i].Act == DesignerAct.Create)];
         List<int> opening = [.. Enumerable.Range(0, set.Statements.Count).Where(i => set.Bracketing(i) && (set.Statements[i].Member == "BeginInit" || set.MemberOf(i) == "SuspendLayout"))];
         List<int> closing = [.. Enumerable.Range(0, set.Statements.Count).Where(i => set.Bracketing(i) && !opening.Contains(i))];
         changes.AddRange(creating.Select(i => new DesignerChange(DesignerChangeKinds.Insert, made) { Text = code.Statement(set.Statements[i]) }));
-        changes.AddRange(Holding(model, holder, model.ControlsOf(holder).Count == 0, sizing, begins, ends));
+        changes.AddRange(holding);
         changes.AddRange(opening.Select(i => new DesignerChange(DesignerChangeKinds.Insert, begins) { Text = code.Statement(set.Statements[i]), Before = true }));
         int sections = Enumerable.Range(0, model.Statements.Count).LastOrDefault(i => model.Owner(i).Length > 0 && model.SectionOf(model.Owner(i)).Contains(i), -1);
         int anchor = Math.Max(sections, begins);
@@ -107,10 +161,9 @@ public static class FormEdits
             changes.Add(new DesignerChange(DesignerChangeKinds.Insert, anchor) { Text = code.Statement(statement), Header = statement.Section != heading ? statement.Section : null });
             heading = statement.Section;
         }
-        DesignerChange added = AddedFirst(model, code, holder, top);
-        changes.Add(added);
+        changes.Add(held);
         changes.AddRange(closing.Select(i => new DesignerChange(DesignerChangeKinds.Insert, ends) { Text = code.Statement(set.Statements[i]), Before = true }));
-        IReadOnlyList<string> met = model.MetOrder((top, added.At, !added.Before));
+        IReadOnlyList<string> met = model.MetOrder((top, held.At, !held.Before));
         string? before = met.TakeWhile(c => c != top).LastOrDefault(c => model.Fields.Any(f => f.Name == c));
         int declaredAfter = before is null ? -1 : model.Fields.ToList().FindIndex(f => f.Name == before);
         foreach (string field in set.MetOrder())
