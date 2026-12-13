@@ -39,11 +39,10 @@ public static class UnityRegistries
     /// <summary>Whether two registry addresses are one, a trailing slash or letter case aside.</summary>
     public static bool Same(string one, string other) => one.TrimEnd('/').Equals(other.TrimEnd('/'), StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>A package's document from its registry (<paramref name="named"/>, as the window names it), or why not:
+    /// <summary>A package's document from its registry (<paramref name="shown"/>, as the window names it), or why not:
     /// missing where the registry has no such package.</summary>
-    public static async Task<(UnityPackageDocument? Document, Words? Why)> DocumentAsync(string named, string registry, string name, CancellationToken cancel)
+    public static async Task<(UnityPackageDocument? Document, Words? Why)> DocumentAsync(Words shown, string registry, string name, CancellationToken cancel)
     {
-        Words shown = Words.Verbatim(named);
         if (AddressOf(registry) is not { } address)
         {
             return (null, UnityPackagesWords.NotWebAddress(shown));
@@ -55,13 +54,12 @@ public static class UnityRegistries
             : UnityRegistryAnswers.Document(bytes) is { } document ? (document, null) : (null, UnityPackagesWords.UnreadAnswer(shown));
     }
 
-    /// <summary>What a registry (<paramref name="named"/>, as the window names it) finds for some words: its search's answer
+    /// <summary>What a registry (<paramref name="shown"/>, as the window names it) finds for some words: its search's answer
     /// (<c>/-/v1/search</c>), else, where it has none, the packages of its listing of every one (<c>/-/all</c>) the words
     /// find; or why not, and whether that is that it offers neither search.</summary>
-    public static async Task<(IReadOnlyList<UnityRegistryPackage> Found, Words? Why, bool Searchless)> SearchAsync(string named, string registry, string words,
+    public static async Task<(IReadOnlyList<UnityRegistryPackage> Found, Words? Why, bool Searchless)> SearchAsync(Words shown, string registry, string words,
         CancellationToken cancel)
     {
-        Words shown = Words.Verbatim(named);
         if (AddressOf(registry) is not { } address)
         {
             return ([], UnityPackagesWords.NotWebAddress(shown), false);

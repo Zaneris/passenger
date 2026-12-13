@@ -247,6 +247,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Unity’nin çözümleyeceği {count, plural, one {# değişiklik} other {# değişiklik}}</target>
         <note>The Unity Packages window's status beside its packages' count: how many manifest changes Unity has yet to resolve (packages added, moved or taken out).</note>
       </trans-unit>
+      <trans-unit id="HeldBackCount">
+        <source>{count, number, integer} held back</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, number, integer} geride tutulan</target>
+        <note>The Unity Packages window's Updates status beside how many updates are available: how many of the packages listed have a newer version that needs a newer editor.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

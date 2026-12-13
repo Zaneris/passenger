@@ -648,11 +648,11 @@ public sealed partial class PassengerTools
         {
             throw new RefusedException(unread);
         }
-        IReadOnlyList<(string Name, string Url)> registries = feed is null ? unity.Registries
-            : [.. unity.Registries.Where(r => r.Name.Equals(feed, StringComparison.OrdinalIgnoreCase) || UnityRegistries.Same(r.Url, feed))];
+        IReadOnlyList<(Core.Words Name, string Url)> registries = feed is null ? unity.Registries
+            : [.. unity.Registries.Where(r => r.Name.English.Equals(feed, StringComparison.OrdinalIgnoreCase) || UnityRegistries.Same(r.Url, feed))];
         if (registries.Count == 0)
         {
-            throw new ArgumentException($"The Unity project's manifest names no registry {feed}; it names {string.Join(", ", unity.Registries.Select(r => r.Name))}");
+            throw new ArgumentException($"The Unity project's manifest names no registry {feed}; it names {string.Join(", ", unity.Registries.Select(r => r.Name.English))}");
         }
         (IReadOnlyList<(UnityRegistryPackage Package, string Registry)> found, IReadOnlyList<Words> problems) =
             await Session.Packages.UnitySearchAsync(unity, registries, query, prerelease, cancel);
@@ -661,7 +661,7 @@ public sealed partial class PassengerTools
             throw new RefusedException(problems.Aggregate(Clauses.Then));
         }
         return [.. found.Select(f => new PackageFound(f.Package.Name, f.Package.Version, f.Package.Description, string.Empty, 0,
-            [unity.NameOf(f.Registry)]))];
+            [unity.NameOf(f.Registry).English]))];
     }
 
     /// <summary>nuget_install in a Unity project: the package's manifest line set, at the newest version its registry has
@@ -678,7 +678,7 @@ public sealed partial class PassengerTools
             AgentCall.Say($"Finding {id} on {unity.Manifest.RegistryOf(id)}");
             (UnityPackageDocument? document, Words? why) = await Session.Packages.UnityDocumentAsync(unity, id, cancel);
             given = document?.NewestFor(unity.Editor, prerelease: false)
-                ?? throw new RefusedException(why ?? UnityPackagesWords.NotInRegistry(Core.Words.Verbatim(id), Core.Words.Verbatim(unity.NameOf(unity.Manifest.RegistryOf(id)))));
+                ?? throw new RefusedException(why ?? UnityPackagesWords.NotInRegistry(Core.Words.Verbatim(id), unity.NameOf(unity.Manifest.RegistryOf(id))));
             AgentCall.Say(null);
         }
         AgentCall.Follow(window.Actions.Work, FolderPackages.Changing);

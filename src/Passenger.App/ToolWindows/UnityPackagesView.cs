@@ -54,7 +54,7 @@ public sealed record UnityPackageRow(string Name, string DisplayName, string Ver
         UnityPackageSource.Local => UnityPackagesWords.FromFolder(Words.Verbatim(given)),
         UnityPackageSource.LocalTarball => UnityPackagesWords.FromTarball(Words.Verbatim(given)),
         UnityPackageSource.Git => UnityPackagesWords.FromGit(Words.Verbatim(given)),
-        _ => UnityPackagesWords.FromRegistry(Words.Verbatim(listing.NameOf(registry))),
+        _ => UnityPackagesWords.FromRegistry(listing.NameOf(registry)),
     };
 }
 
@@ -104,6 +104,12 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
     /// <summary>The registries' problems the list's words join, each on a line, for the status's tip; null for one or none.</summary>
     private Words? problemsTip;
 
+    /// <summary>What the details shown are made from (<see cref="DetailsKeyOf"/>), null while none are shown.</summary>
+    private string? detailsKey;
+
+    /// <summary>Whether the list's rows are being swapped, its passing choices not yet the person's.</summary>
+    private bool relisting;
+
     /// <param name="folder">The folder's packages, whose Unity project the window lists and changes.</param>
     public UnityPackagesView(FolderPackages folder)
     {
@@ -122,7 +128,13 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
         list = new ListBox { Classes = { StyleClasses.Tree } };
         ReusedRows.Use(list, Row);
         ListFilter.Over(search, list);
-        list.SelectionChanged += (_, _) => IdeErrors.Observe(ShowAsync());
+        list.SelectionChanged += (_, _) =>
+        {
+            if (!relisting)
+            {
+                IdeErrors.Observe(ShowAsync());
+            }
+        };
         details = new StackPanel { Spacing = Gaps.Normal, Margin = new Thickness(ListRow.TextStart, Gaps.Wide) };
         DockPanel packages = new();
         packages.Children.Add(ToolBars.Top(ToolBars.Flow(search, chooser, prerelease, bar.Refresh, updateAll, status)));
@@ -186,6 +198,9 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
 
     /// <summary>The registries the chooser offers by address, All Registries first (empty).</summary>
     public IReadOnlyList<string> RegistryChoices => [.. chooser.Items.OfType<ComboBoxItem>().Select(c => c.Tag).OfType<string>()];
+
+    /// <summary>The registries the chooser offers as it names them now, All Registries first.</summary>
+    public IReadOnlyList<string> RegistryNames => [.. chooser.Items.OfType<ComboBoxItem>().Select(c => c.Content as string ?? string.Empty)];
 
     /// <summary>The chooser's choice: a registry's address, or All Registries (empty).</summary>
     public string ChosenRegistry
@@ -302,6 +317,7 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
             {
                 Tell(installed.Count > 0 ? Counted(installed, read) : null);
                 List(installed, chosen, ToolWindowWords.NoPackagesInstalled);
+                await DescribedAsync(read, installed, cancel);
             }
             else
             {
@@ -311,6 +327,23 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
         catch (OperationCanceledException) when (cancel.IsCancellationRequested)
         {
             // A newer list took its place.
+        }
+    }
+
+    /// <summary>The Packages tab's rows of registry packages given what their registries say of them (the name each shows
+    /// and its description), read while the window is shown, so a row says in either tab what it says in the other.</summary>
+    private async Task DescribedAsync(UnityListing read, IReadOnlyList<UnityPackageRow> installed, CancellationTokenSource cancel)
+    {
+        if (!IsShown || !installed.Any(r => r.Source == UnityPackageSource.Registry))
+        {
+            return;
+        }
+        UnityPackageRow[] described = await Task.WhenAll(installed.Select(async r =>
+            r.Source == UnityPackageSource.Registry && (await model.UnityDocumentAsync(read, r.Name, cancel.Token)).Document is { } document
+                ? r with { DisplayName = document.DisplayName, Description = document.Description } : r));
+        if (!cancel.IsCancellationRequested && asking == cancel)
+        {
+            List(described, Selected?.Name, ToolWindowWords.NoPackagesInstalled);
         }
     }
 
@@ -331,7 +364,11 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
     private async Task UpdatesAsync(UnityListing read, IReadOnlyList<UnityPackageRow> installed, string? chosen, CancellationTokenSource cancel)
     {
         checking = true;
-        List([], null, ToolWindowWords.CheckingForUpdates);
+        // Rows of updates checked before stay while they are checked again, so their details and an open choice stay too.
+        if (rows.Count == 0 || rows.Any(r => r.MovesTo is null && r.HeldBack is null))
+        {
+            List([], null, ToolWindowWords.CheckingForUpdates);
+        }
         UnityPackageRow[] asked = [.. installed.Where(r => r.Installed is { Direct: true, Source: UnityPackageSource.Registry })];
         (UnityPackageRow Row, UnityPackageDocument? Document, Words? Why)[] answers = IsShown
             ? await Task.WhenAll(asked.Select(async r =>
@@ -356,7 +393,11 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
         }
         Words? unanswered = answers.Select(a => a.Why).OfType<Words>().FirstOrDefault();
         int moves = newer.Count(r => r.MovesTo is not null);
-        Tell(newer.Count == 0 && unanswered is not null ? null : unanswered ?? ToolWindowWords.UpdatesFound(moves), answers.Select(a => a.Why).OfType<Words>().Distinct().ToList());
+        int held = newer.Count(r => r.HeldBack is not null);
+        Words found = moves > 0 ? ToolWindowWords.UpdatesFound(moves) : ToolWindowWords.NoUpdatesAvailable;
+        // An empty list says itself; the status counts what is listed, those held back among them.
+        Tell(newer.Count == 0 ? null : unanswered ?? (held > 0 ? Clauses.Beside(found, UnityPackagesWords.HeldBackCount(held)) : found),
+            answers.Select(a => a.Why).OfType<Words>().Distinct().ToList());
         List(newer, chosen, asked.Length == 0 || unanswered is null ? ToolWindowWords.EveryPackageUpToDate : unanswered);
         ToolButtons.Grey(updateAll, UpdateAllWhyNot, UnityPackagesWords.UpdateAllTip(moves));
     }
@@ -379,9 +420,9 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
     private async Task SearchAsync(UnityListing read, string? chosen, CancellationTokenSource cancel)
     {
         string query = Query.Trim();
-        IReadOnlyList<(string Name, string Url)> asked = ChosenRegistry is { Length: > 0 } one
+        IReadOnlyList<(Words Name, string Url)> asked = ChosenRegistry is { Length: > 0 } one
             ? [.. read.Registries.Where(r => UnityRegistries.Same(r.Url, one))] : read.Registries;
-        Tell(UnityPackagesWords.Searching(Plural.Listed(Words.Names(asked.Select(r => r.Name)))));
+        Tell(UnityPackagesWords.Searching(Plural.Listed([.. asked.Select(r => r.Name)])));
         if (!IsShown)
         {
             return;
@@ -405,9 +446,13 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
         choosing = true;
         try
         {
-            chooser.ItemsSource = new[] { (Name: UnityPackagesWords.AllRegistries, Url: AllRegistries) }
-                .Concat((read?.Registries ?? []).Select(r => (Name: Words.Verbatim(r.Name), r.Url)))
-                .Select(r => new ComboBoxItem { Tag = r.Url, [ShownWords.ContentProperty] = r.Name }).ToList();
+            (Words Name, string Url)[] offered = [(UnityPackagesWords.AllRegistries, AllRegistries), .. read?.Registries ?? []];
+            ComboBoxItem[] choices = DropDown.Choices(offered.Select(r => r.Name));
+            for (int i = 0; i < choices.Length; i++)
+            {
+                choices[i].Tag = offered[i].Url;
+            }
+            chooser.ItemsSource = choices;
             chooser.SelectedItem = chooser.Items.OfType<ComboBoxItem>().FirstOrDefault(c => c.Tag is string url && url == was) ?? chooser.Items.OfType<ComboBoxItem>().First();
         }
         finally
@@ -420,11 +465,21 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
     private void List(IReadOnlyList<UnityPackageRow> listed, string? chosen, Words? none = null)
     {
         rows = listed;
-        list.ItemsSource = rows;
         listEmpty.Say(checking ? ToolWindowWords.CheckingForUpdates : none);
         listEmpty.IsVisible = rows.Count == 0;
         int again = chosen is null ? -1 : rows.ToList().FindIndex(r => r.Name == chosen);
-        list.SelectedIndex = again >= 0 ? again : rows.Count > 0 ? 0 : -1;
+        // The choice is taken once the rows are in, not as they are swapped, so details that still stand are kept.
+        relisting = true;
+        try
+        {
+            list.ItemsSource = rows;
+            list.SelectedIndex = again >= 0 ? again : rows.Count > 0 ? 0 : -1;
+        }
+        finally
+        {
+            relisting = false;
+        }
+        IdeErrors.Observe(ShowAsync());
     }
 
     private void Hold(Words? words)
@@ -442,12 +497,12 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
         ShowStatus();
     }
 
-    /// <summary>The status: a change's words while held, the list's after them on hover, else the list's, the registries'
-    /// problems each on a line of its tip.</summary>
+    /// <summary>The status: a change's words while held, the list's own on hover, else the list's, the registries' problems
+    /// each on a line of its tip.</summary>
     private void ShowStatus()
     {
         ShownWords.Set(status, TextBlock.TextProperty, outcome ?? listed);
-        ShownWords.Set(status, ToolTip.TipProperty, outcome is not null && listed is not null ? Clauses.Below(outcome, listed) : outcome is null ? problemsTip : null);
+        ShownWords.Set(status, ToolTip.TipProperty, outcome is not null ? listed : problemsTip);
     }
 
     /// <summary>Why a change can't be made: the folder not trusted, or another package change under way; null where it can.</summary>
@@ -494,6 +549,13 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
     /// the newest the project's editor takes where that is newer than the version installed, as the Updates tab's.</summary>
     private async Task ShowAsync()
     {
+        // A list read again that keeps the chosen package as it stood keeps its details, an open version choice among them.
+        string? key = Selected is { } kept ? DetailsKeyOf(kept) : null;
+        if (key is not null && key == detailsKey)
+        {
+            return;
+        }
+        detailsKey = key;
         showing?.Cancel();
         CancellationTokenSource cancel = showing = new();
         details.Children.Clear();
@@ -518,6 +580,11 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
         if (cancel.IsCancellationRequested)
         {
             return;
+        }
+        if (row.Source == UnityPackageSource.Registry && IsShown && document is null)
+        {
+            // Details its registry didn't answer for are made again as the list is read again.
+            detailsKey = null;
         }
         bool pre = prerelease.IsChecked == true;
         string? installed = row.Installed is { Versioned: true } entry ? entry.Version : null;
@@ -566,6 +633,12 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
         details.Children.Add(warned);
         Acts(row, read, document, title, warned);
     }
+
+    /// <summary>What a package's details are made from: its row as it now stands, Prerelease, whether the window shows and why
+    /// its buttons grey. The same key keeps the details shown.</summary>
+    private string DetailsKeyOf(UnityPackageRow row) => string.Join('\u001f', row.Name, row.Version, row.Source, row.MovesTo, row.HeldBack?.English,
+        row.Installed?.Given, row.Installed?.Resolved, row.Installed?.Unresolved, row.Installed?.Transitive, prerelease.IsChecked == true, showsUpdates,
+        listing?.Project, IsShown, WhyNot?.English);
 
     /// <summary>The version the project has of a package, in words, and what Unity resolved above what the manifest asks
     /// for where it did; null for one it lacks, or one of no version (an address, a path).</summary>
@@ -658,7 +731,7 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
             ShownWords.Set(unresolved, ToolTip.TipProperty, row.UnresolvedSaid);
             held.IsVisible = row.HeldBack is not null;
             ShownWords.Set(held, ToolTip.TipProperty, row.HeldBack);
-            Words about = row.Description.Length > 0 ? Words.Verbatim(row.Description) : row.From;
+            Words about = row.Description.Length > 0 ? Clauses.Below(Words.Verbatim(row.Description), row.From) : row.From;
             ShownWords.Set(line, ToolTip.TipProperty, brought is null ? about : Clauses.Below(about, brought));
         });
     }

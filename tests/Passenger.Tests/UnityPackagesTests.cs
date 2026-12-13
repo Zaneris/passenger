@@ -5,6 +5,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Packages;
+using Passenger.App.Settings;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Workspace;
@@ -71,6 +72,19 @@ public sealed class UnityPackagesTests
             // A Git repository's address is no version: its row keeps the package's name and says where it comes from by its tag.
             Assert.True(view.Rows.Single(r => r.Name == "com.example.net").VersionShown is null, "A Git package's row shows its address in the version's place");
             Assert.Equal(["", registry.Root, UnityManifest.UnityRegistry], view.RegistryChoices.Order(StringComparer.Ordinal));
+            // The registries' names follow the language in force, Unity's own among them.
+            try
+            {
+                UiLanguage.Put(UiLanguage.Of("de", LanguageSetting.Carried)!);
+                Ui.Settle();
+                Assert.Contains(App.Packages.UnityPackagesWords.UnityRegistry.Shown, view.RegistryNames);
+                Assert.DoesNotContain("Unity Registry", view.RegistryNames);
+            }
+            finally
+            {
+                UiLanguage.Put(UiLanguage.English);
+                Ui.Settle();
+            }
 
             // The chosen package's versions are its registry's, the one chosen first the newest its editor takes, as Updates offers.
             Choose(view, Kit);
@@ -84,6 +98,18 @@ public sealed class UnityPackagesTests
             view.ShowTab(updates: true);
             Ui.WaitFor(() => view.Rows.Count == 1 && view.Rows[0].MovesTo is not null, () => $"the Updates tab to list {Kit}: {Listed(view)}; {view.ListSays}; {view.Status}");
             Assert.True(view.Rows[0] is { MovesTo: "2.0.0", HeldBack: not null }, $"{Kit} is not moved to 2.0.0 with 7001.0.0 held back for its editor: {view.Rows[0]}");
+            Assert.Equal(ToolWindowWords.UpdatesFound(1).Shown + ", " + App.Packages.UnityPackagesWords.HeldBackCount(1).Shown, view.Status);
+            // The list read again as a read lands keeps the chosen package's details, its version choice open under the person's hand.
+            Choose(view, Kit);
+            Ui.WaitFor(() => Picker(view) is not null, () => $"{Kit}'s version choice in the Updates tab: {view.Status}");
+            ComboBox open = Picker(view)!;
+            open.IsDropDownOpen = true;
+            Ui.Settle();
+            Ui.Await(view.FilesChangedAsync(), "the list read again");
+            Ui.Settle();
+            Assert.True(Picker(view) == open && open.IsDropDownOpen, "The version choice open under the person's hand closed as the list was read again");
+            open.IsDropDownOpen = false;
+            Ui.Settle();
             Assert.Null(view.UpdateAllWhyNot);
             using (UnityEditorStandIn editor = Linked(window, project))
             {
@@ -166,6 +192,10 @@ public sealed class UnityPackagesTests
         view.PackageList.SelectedItem = view.Rows.First(r => r.Name == name);
         Ui.Settle();
     }
+
+    /// <summary>The chosen package's version choice in its details, or null where it offers none.</summary>
+    private static ComboBox? Picker(UnityPackagesView view) =>
+        view.GetVisualDescendants().OfType<ComboBox>().FirstOrDefault(c => c.Name == "Versions" && c.IsEffectivelyVisible);
 
     /// <summary>The chosen package's button of a name in its details, or null where it offers none.</summary>
     private static Button? Button(UnityPackagesView view, string name) =>

@@ -17,13 +17,14 @@ public sealed record UnityListing(string Project, UnityManifest Manifest, IReadO
     /// <summary>How many of the manifest's changes Unity has yet to resolve: packages added or moved, and those taken out.</summary>
     public int Unresolved => Packages.Count(p => p.Unresolved) + Dropped;
 
-    /// <summary>The registries a package of the project may come from, each by the name the window gives it: Unity's own (or
-    /// the manifest's), then each scoped one.</summary>
-    public IReadOnlyList<(string Name, string Url)> Registries =>
-        [(Manifest.Registry is { Length: > 0 } own ? own : UnityPackagesWords.UnityRegistry.Shown, Manifest.Default), .. Manifest.Scoped.Select(r => (r.Name, r.Url))];
+    /// <summary>The registries a package of the project may come from, each by the name the window gives it, said in the
+    /// language in force whenever it is shown: Unity's own (or the manifest's), then each scoped one.</summary>
+    public IReadOnlyList<(Words Name, string Url)> Registries =>
+        [(Manifest.Registry is { Length: > 0 } own ? Words.Verbatim(own) : UnityPackagesWords.UnityRegistry, Manifest.Default),
+            .. Manifest.Scoped.Select(r => (Words.Verbatim(r.Name), r.Url))];
 
     /// <summary>A registry's name as the window gives it, by its address; the address itself for one the manifest names not.</summary>
-    public string NameOf(string registry) => Registries.FirstOrDefault(r => UnityRegistries.Same(r.Url, registry)).Name ?? registry;
+    public Words NameOf(string registry) => Registries.FirstOrDefault(r => UnityRegistries.Same(r.Url, registry)).Name ?? Words.Verbatim(registry);
 }
 
 /// <summary>A Unity project's packages: listed from its manifest, the lock file Unity wrote as it resolved it and the packages
@@ -121,13 +122,13 @@ public sealed partial class FolderPackages
     /// at its newest version the project's editor takes, a name it lacks said as its want of a search is; and why a
     /// registry did not answer.</summary>
     public async Task<(IReadOnlyList<(UnityRegistryPackage Package, string Registry)> Found, IReadOnlyList<Words> Problems)> UnitySearchAsync(UnityListing listing,
-        IReadOnlyList<(string Name, string Url)> registries, string query, bool prerelease, CancellationToken cancel)
+        IReadOnlyList<(Words Name, string Url)> registries, string query, bool prerelease, CancellationToken cancel)
     {
         string asked = query.Trim();
         bool whole = asked.Contains('.', StringComparison.Ordinal) && !asked.Contains(' ', StringComparison.Ordinal);
         List<(UnityRegistryPackage, string)> found = [];
         List<Words> problems = [];
-        foreach ((string named, string url) in registries)
+        foreach ((Words named, string url) in registries)
         {
             (IReadOnlyList<UnityRegistryPackage> packages, Words? why, bool searchless) = await UnityRegistries.SearchAsync(named, url, asked, cancel);
             if (searchless && whole && UnityRegistries.Same(listing.Manifest.RegistryOf(asked), url)

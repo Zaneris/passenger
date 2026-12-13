@@ -208,4 +208,8 @@
     <value>{count, plural, one {# change} other {# changes}} for Unity to resolve</value>
     <comment>The Unity Packages window's status beside its packages' count: how many manifest changes Unity has yet to resolve (packages added, moved or taken out).</comment>
   </data>
+  <data name="HeldBackCount" xml:space="preserve">
+    <value>{count, number, integer} held back</value>
+    <comment>The Unity Packages window's Updates status beside how many updates are available: how many of the packages listed have a newer version that needs a newer editor.</comment>
+  </data>
 </root>

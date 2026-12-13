@@ -20,7 +20,10 @@ public sealed class NuGetSourcesView : Panel
 {
     private readonly NuGetView owner;
     private readonly ListBox files;
-    private readonly StackPanel details = new() { Spacing = Gaps.Small, Margin = new Thickness(ListRow.TextStart, Gaps.Wide) };
+    /// <summary>The column the properties' names share.</summary>
+    private const string PropertyNames = "NuGetPropertyName";
+
+    private readonly StackPanel details = new() { Spacing = Gaps.Small, Margin = new Thickness(ListRow.TextStart, Gaps.Wide), [Grid.IsSharedSizeScopeProperty] = true };
     private readonly TextBlock problem = new WrappingWords { IsVisible = false };
     private PackageSourceSet sources = PackageSourceSet.None;
     private bool drawing;
@@ -330,10 +333,12 @@ public sealed class NuGetSourcesView : Panel
         return error;
     }
 
+    /// <summary>A property's line: its name in a column as wide as the widest name of the file's properties in the language in
+    /// force (at least as wide as before), its value after it.</summary>
     private static Control Property(Words name, string? value)
     {
-        Grid row = new() { ColumnDefinitions = new ColumnDefinitions("170,*") };
-        Add(row, new TextBlock { [ShownWords.TextProperty] = name }, 0);
+        Grid row = new() { ColumnDefinitions = { new ColumnDefinition(GridLength.Auto) { SharedSizeGroup = PropertyNames, MinWidth = 170 }, new ColumnDefinition(GridLength.Star) } };
+        Add(row, new TextBlock { [ShownWords.TextProperty] = name, Margin = new Thickness(0, 0, Gaps.Wide, 0) }, 0);
         Add(row, value is null ? MutedText.Wrapped(ToolWindowWords.NotSet) : new TextBlock { Text = value, TextTrimming = TextTrimming.CharacterEllipsis }, 1);
         return row;
     }
