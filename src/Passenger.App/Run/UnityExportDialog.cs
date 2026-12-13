@@ -43,6 +43,10 @@ public sealed class UnityExportDialog : IdeWindow
     /// <summary>The folder as the platform's default put it, which a change of platform moves while nobody typed another.</summary>
     private string? defaulted;
 
+    /// <summary>What the person chose to start once built, which a platform of another system greys at Nothing and its
+    /// own platform gives back.</summary>
+    private UnityAfterExport wanted;
+
     /// <param name="last">The export this project's dialog closed with last, whose choices it opens on; null for the
     /// platform of this machine, a development build to the platform's folder under Builds, nothing started once built.</param>
     /// <param name="read">What the export takes, read as the dialog opens.</param>
@@ -58,7 +62,8 @@ public sealed class UnityExportDialog : IdeWindow
         UnityPlatform first = last?.Platform ?? UnityPlatforms.All.First(p => p.RunsHere);
         platformBox.SelectedIndex = UnityPlatforms.All.ToList().IndexOf(first);
         developmentBox.IsChecked = last?.Development ?? true;
-        onceBox.SelectedIndex = (int)(last?.Then ?? UnityAfterExport.Nothing);
+        wanted = last?.Then ?? UnityAfterExport.Nothing;
+        onceBox.SelectedIndex = (int)wanted;
         kept = last?.Scenes;
         string folder = last is null ? PathNames.Relative(UnityPlatforms.DefaultFolder(project, first), project) ?? string.Empty
             : PathNames.Relative(last.Folder, project) ?? last.Folder;
@@ -81,7 +86,14 @@ public sealed class UnityExportDialog : IdeWindow
         };
         TypedText.Hear(folderBox, Paint);
         developmentBox.IsCheckedChanged += (_, _) => Paint();
-        onceBox.SelectionChanged += (_, _) => Paint();
+        onceBox.SelectionChanged += (_, _) =>
+        {
+            if (onceBox.IsEnabled)
+            {
+                wanted = Then;
+            }
+            Paint();
+        };
         StackPanel fields = new()
         {
             Spacing = FormRows.Between,
@@ -123,7 +135,7 @@ public sealed class UnityExportDialog : IdeWindow
     /// <summary>What starts once the player is built: nothing, Run or Debug.</summary>
     public ComboBox OnceBox => onceBox;
 
-    /// <summary>What starts once the player is built, as chosen.</summary>
+    /// <summary>What starts once the player is built: as chosen, Nothing where the player runs on another system.</summary>
     public UnityAfterExport Then => onceBox.SelectedIndex is int index and >= 0 and <= (int)UnityAfterExport.Debug ? (UnityAfterExport)index : UnityAfterExport.Nothing;
 
     /// <summary>Why Export is greyed, null while it is not.</summary>
@@ -179,8 +191,7 @@ public sealed class UnityExportDialog : IdeWindow
     {
         if (Platform is { } platform && Problem is null && found is not null && Folder is { } folder)
         {
-            Close(new UnityExportRequest(project, platform, [.. scenes.Where(s => s.IsChosen).Select(s => s.Name)], developmentBox.IsChecked == true, folder,
-                onceBox.IsEnabled ? Then : UnityAfterExport.Nothing));
+            Close(new UnityExportRequest(project, platform, [.. scenes.Where(s => s.IsChosen).Select(s => s.Name)], developmentBox.IsChecked == true, folder, Then));
         }
     }
 
@@ -192,14 +203,20 @@ public sealed class UnityExportDialog : IdeWindow
         ShownWords.Set(platformNote, TextBlock.TextProperty, found is null ? LaunchWords.ReadingUnityPlatforms
             : support is { Support: UnityPlayerSupport.Builds } && platform is not null ? LaunchWords.UnityBuildsPlayer(version: found.Version ?? string.Empty, platform: platform.Name)
             : null);
-        ToolButtons.Grey(onceBox, platform is null || platform.RunsHere ? null : LaunchWords.RunsElsewhere(platform.Name));
+        ToolButtons.Grey(onceBox, platform is { RunsHere: false } elsewhere ? LaunchWords.RunsElsewhere(elsewhere.Name) : null);
+        // Greyed, the box shows what is in force there; its own platform's choice comes back.
+        int shown = (int)(onceBox.IsEnabled ? wanted : UnityAfterExport.Nothing);
+        if (onceBox.SelectedIndex != shown)
+        {
+            onceBox.SelectedIndex = shown;
+        }
         ShownWords.Set(destination, TextBlock.TextProperty, Folder is { } folder && platform is not null
             ? LaunchWords.ExportsTo(PathNames.Shown(UnityPlatforms.OutputIn(folder, platform, name), null)) : null);
         Words? unexported = found?.Problem
             ?? refused
             ?? (found is not null && !scenes.Any(s => s.IsChosen) ? LaunchWords.ChooseScene : null)
             ?? (Folder is null ? LaunchWords.GiveExportFolder : null)
-            ?? (onceBox.IsEnabled && Then == UnityAfterExport.Debug && developmentBox.IsChecked != true ? LaunchWords.DebugNeedsDevelopment : null);
+            ?? (Then == UnityAfterExport.Debug && developmentBox.IsChecked != true ? LaunchWords.DebugNeedsDevelopment : null);
         ShownWords.Set(problem, TextBlock.TextProperty, unexported);
         ToolButtons.Grey(export, unexported ?? (found is null ? LaunchWords.ReadingUnityPlatforms : null));
     }

@@ -878,6 +878,15 @@ public sealed class UnityLiveTests
             Assert.Equal(App.Run.LaunchWords.DebugNeedsDevelopment.Shown, dialog.Problem);
             Ui.Click(dialog.DevelopmentBox);
             Assert.Null(dialog.Problem);
+            // A player of another system starts nothing here: the greyed box shows Nothing, and this machine's gives Debug back.
+            UnityPlatform elsewhere = UnityPlatforms.All.First(p => !p.RunsHere);
+            Assert.True(dialog.Choose(elsewhere.Name));
+            Ui.Settle();
+            Assert.True(!dialog.OnceBox.IsEnabled && dialog.OnceBox.SelectedIndex == (int)App.Run.UnityAfterExport.Nothing,
+                $"Once built, greyed for {elsewhere.Name}'s player, still showed {dialog.OnceBox.SelectedItem} where nothing will start");
+            Assert.True(dialog.Choose(here.Name));
+            Ui.Settle();
+            Assert.Equal(App.Run.UnityAfterExport.Debug, dialog.Then);
             window.Debugger.Breakpoints.Toggle(boot, 9);
             Ui.ClickButton(dialog, App.Run.LaunchWords.ExportButton.Shown);
             Ui.WaitFor(() => window.LastPublish is not null, () => $"the export to start ({window.Status})");
