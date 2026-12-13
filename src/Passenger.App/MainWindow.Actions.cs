@@ -551,10 +551,10 @@ public partial class MainWindow
         Add(A.RebuildSelected, ActionTitles.RebuildSelected, ActionGroups.Build, _ => Build(BuildKind.Rebuild, SelectedProjects()), NoneSelected, ("Build", 1, 1), works: A.Build);
         Add(A.CleanSelected, ActionTitles.CleanSelected, ActionGroups.Build, _ => Build(BuildKind.Clean, SelectedProjects()), NoneSelected, ("Build", 1, 2), works: A.Build);
 
-        // Run and Debug grey as their start refuses a configuration that cannot launch here (a .NET Framework program off Windows).
-        Add(A.RunProgram, ActionTitles.RunProgram, ActionGroups.Run, _ => RunSelected(), _ => Unconfigured("run") ?? NotHere(), ("Run", 0, 0));
+        // Run, Debug and Profile grey as their start refuses a configuration that cannot launch here (a WPF app off Windows).
+        Add(A.RunProgram, ActionTitles.RunProgram, ActionGroups.Run, _ => RunSelected(), _ => Unconfigured("run") ?? session.Configurations.ChosenWhyNotHere, ("Run", 0, 0));
         Add(A.Debug, ActionTitles.Debug, ActionGroups.Run, _ => DebugSelected(), _ => Untrusted() ?? (Configuration is { IsScript: true } script ? Refusals.ScriptOnlyRuns(script.Name)
-            : Unconfigured("debug") ?? Configuration?.NotDebugged(session.Projects) ?? NotHere()),
+            : Unconfigured("debug") ?? Configuration?.NotDebugged(session.Projects) ?? session.Configurations.ChosenWhyNotHere),
             ("Run", 0, 1));
         Add(A.RunCurrentScene, ActionTitles.RunCurrentScene, ActionGroups.Run, _ => IdeErrors.Observe(buildRun.RunCurrentSceneAsync()), _ => Untrusted() ?? buildRun.WhyNotRunScene(), ("Run", 0, 3));
         Add(A.RunAnotherCopy, ActionTitles.RunAnotherCopy, ActionGroups.Run, _ => IdeErrors.Observe(buildRun.RunAnotherCopyAsync()),
@@ -644,7 +644,6 @@ public partial class MainWindow
         Words? NoneSelected(ActionContext context) => Unbuildable(context)
             ?? (SelectedProjects().Count == 0 ? WindowWords.NoProjectChosen : null);
 
-        Words? NotHere() => Configuration is { } chosen ? session.Configurations.WhyNotHere(chosen) : null;
         Words? Unconfigured(string verb) => Untrusted() is { } untrusted ? untrusted : Configuration is null ? WithoutSdk() ?? session.NothingTo(verb)
             : Configuration is { Kind: Run.RunKind.Project or Run.RunKind.Projects, RunsScriptGame: false, Unity: false } ? WithoutSdk() : null;
     }

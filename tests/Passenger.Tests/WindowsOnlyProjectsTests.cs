@@ -107,6 +107,15 @@ public sealed class WindowsOnlyProjectsTests : IClassFixture<WindowsOnlyProjects
             Assert.Equal("Forms cannot run here: Windows Forms runs only on Windows", Ui.Await(window.RunAsync(), "Run's refusal")?.English);
             Assert.Equal("Forms cannot run here: Windows Forms runs only on Windows", window.Status);
             Assert.True(window.SelectConfiguration("Gallery"));
+            // Every start of it greys with the one refusal its start says: Run, Debug and Profile, and the gutter's run icon.
+            foreach (string action in (string[])[AppActions.RunProgram, AppActions.Debug, AppActions.Profile])
+            {
+                Assert.True(window.Actions.WhyNot(action, window.Actions.Context())?.English == "WPF runs only on Windows",
+                    $"{action} stays lit, or greys saying \"{window.Actions.WhyNot(action, window.Actions.Context())?.English}\", for a WPF app its start refuses off Windows");
+            }
+            Assert.Null(window.OpenFile(apps.PathOf("Forms/Program.cs")));
+            Ui.WaitFor(() => window.EditorArea.Active?.RunMarks is [_, ..], "the Windows Forms app's run icon beside its Main");
+            Assert.True(window.EditorArea.Active!.RunMarks.All(m => m.Refused), "The gutter's run icon of a Windows Forms app that cannot run here stays lit, where Run greys");
             Assert.Equal("Gallery cannot run here: WPF runs only on Windows", Ui.Await(window.RunAsync(), "Run's refusal")?.English);
             Assert.Equal("Gallery cannot run here: WPF runs only on Windows", Ui.Await(window.DebugAsync(), "Debug's refusal")?.English);
             Assert.Equal("Gallery cannot run here: WPF runs only on Windows", Ui.Await(window.ProfileAsync(), "Profile's refusal")?.English);
