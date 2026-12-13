@@ -909,7 +909,7 @@
     <comment>Settings row label: DiffSoftWrap.</comment>
   </data>
   <data name="DiffSoftWrapNote" xml:space="preserve">
-    <value>Whether a new diff or merge wraps the lines wider than its panes. A diff's or a merge's own Settings turns it for that one alone.</value>
+    <value>Whether a new diff or merge wraps the lines wider than its panes. A diff's or a merge's own Settings changes it for that one alone.</value>
     <comment>Settings row note: DiffSoftWrap.</comment>
   </data>
   <data name="ChangesAtCheckoutLabel" xml:space="preserve">

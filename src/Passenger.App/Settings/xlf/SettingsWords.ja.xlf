@@ -1123,8 +1123,8 @@
         <note>Settings row label: DiffSoftWrap.</note>
       </trans-unit>
       <trans-unit id="DiffSoftWrapNote">
-        <source>Whether a new diff or merge wraps the lines wider than its panes. A diff's or a merge's own Settings turns it for that one alone.</source>
-        <target state="translated" state-qualifier="leveraged-mt">新しい差分やマージで、ペインの幅を超える行を折り返すかどうかです。差分やマージ自体の設定では、その差分やマージだけで切り替わります。</target>
+        <source>Whether a new diff or merge wraps the lines wider than its panes. A diff's or a merge's own Settings changes it for that one alone.</source>
+        <target state="translated" state-qualifier="leveraged-mt">新しい差分やマージで、ペインの幅を超える行を折り返すかどうかです。差分やマージ自体の設定では、その差分やマージに限って変更できます。</target>
         <note>Settings row note: DiffSoftWrap.</note>
       </trans-unit>
       <trans-unit id="ChangesAtCheckoutLabel">

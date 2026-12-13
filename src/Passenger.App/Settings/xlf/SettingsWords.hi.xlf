@@ -1123,7 +1123,7 @@
         <note>Settings row label: DiffSoftWrap.</note>
       </trans-unit>
       <trans-unit id="DiffSoftWrapNote">
-        <source>Whether a new diff or merge wraps the lines wider than its panes. A diff's or a merge's own Settings turns it for that one alone.</source>
+        <source>Whether a new diff or merge wraps the lines wider than its panes. A diff's or a merge's own Settings changes it for that one alone.</source>
         <target state="translated" state-qualifier="leveraged-mt">कोई नया डिफ़ या मर्ज अपने फलकों से चौड़ी पंक्तियों को रैप करता है या नहीं। किसी डिफ़ या मर्ज की अपनी सेटिंग्स इसे केवल उसी के लिए बदलती हैं।</target>
         <note>Settings row note: DiffSoftWrap.</note>
       </trans-unit>
