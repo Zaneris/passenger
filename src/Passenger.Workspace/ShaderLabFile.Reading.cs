@@ -55,7 +55,7 @@ public sealed partial class ShaderLabFile
                 int end = closed ? close + 1 : close < 0 ? text.Length : close;
                 if (!closed)
                 {
-                    problems.Add(new ShaderLabProblem(i, end, ShaderLabWords.StringNeverClosed));
+                    Say(i, end, ShaderLabWords.StringNeverClosed);
                 }
                 Add(Kind.String, i, end);
                 strings.Add((i, end, closed, null));
@@ -111,7 +111,7 @@ public sealed partial class ShaderLabFile
             programs.Add(new ShaderLabProgram(word, start, ends, found >= 0));
             if (found < 0)
             {
-                problems.Add(new ShaderLabProblem(start, end, ShaderLabWords.ProgramNeverEnded(start: Words.Code(word), end: Words.Code(last))));
+                Say(start, end, ShaderLabWords.ProgramNeverEnded(start: Words.Code(word), end: Words.Code(last)));
             }
             Add(Kind.Program, start, ends);
             return Lines(start, ends);
@@ -156,14 +156,14 @@ public sealed partial class ShaderLabFile
             }
             else if (token.Kind == Kind.Close)
             {
-                problems.Add(new ShaderLabProblem(token.Start, token.End, ShaderLabWords.ClosesNothing));
+                Say(token.Start, token.End, ShaderLabWords.ClosesNothing);
             }
             else if (token.Kind is Kind.Word or Kind.Program)
             {
                 string word = TextOf(token)[..(token.Kind == Kind.Program ? WordAt(token.Start) - token.Start : token.End - token.Start)];
                 if (ShaderLabCommands.Named(word) is { } known)
                 {
-                    problems.Add(new ShaderLabProblem(token.Start, token.Start + word.Length, ShaderLabWords.OutsideShader(Words.Code(word))));
+                    Say(token.Start, token.Start + word.Length, ShaderLabWords.OutsideShader(Words.Code(word)));
                     Command(known, token, ShaderLabPlace.Top, Root);
                 }
                 else
@@ -191,9 +191,9 @@ public sealed partial class ShaderLabFile
                 }
                 else if (ShaderLabCommands.Named(name) is { } elsewhere)
                 {
-                    problems.Add(new ShaderLabProblem(token.Start, token.Start + name.Length, elsewhere.Places == ShaderLabPlace.Top
+                    Say(token.Start, token.Start + name.Length, elsewhere.Places == ShaderLabPlace.Top
                         ? ShaderLabWords.ShaderAtTop
-                        : ShaderLabWords.Misplaced(name: Words.Code(elsewhere.Name), places: PlacesOf(elsewhere.Places), block: Words.Code(ShaderLabCommands.BlocksOf(place).FirstOrDefault() ?? "Shader"))));
+                        : ShaderLabWords.Misplaced(name: Words.Code(elsewhere.Name), places: PlacesOf(elsewhere.Places), block: Words.Code(ShaderLabCommands.BlocksOf(place).FirstOrDefault() ?? "Shader")));
                     Command(elsewhere, token, place, block);
                 }
                 else
@@ -218,12 +218,29 @@ public sealed partial class ShaderLabFile
         block.End = close.End;
     }
 
+    /// <summary>A problem said where it stands, one a line: the first of its line, as one mistake brings others after it.</summary>
+    private void Say(int start, int end, Words said)
+    {
+        int line = LineOf(start);
+        int on = problems.FindIndex(p => LineOf(p.Start) == line);
+        if (on < 0)
+        {
+            problems.Add(new ShaderLabProblem(start, end, said));
+        }
+        else if (start < problems[on].Start)
+        {
+            problems[on] = new ShaderLabProblem(start, end, said);
+        }
+    }
+
+    /// <summary>A block the file ends inside, said once at its word: not where a program never ended took the rest of the file,
+    /// which that program's mark says.</summary>
     private void NeverClosed(Token word)
     {
-        if (!unclosedTold)
+        if (!unclosedTold && programs.All(p => p.Ended))
         {
             unclosedTold = true;
-            problems.Add(new ShaderLabProblem(word.Start, WordAt(word.Start), ShaderLabWords.NeverClosed(Words.Code(text[word.Start..WordAt(word.Start)]))));
+            Say(word.Start, WordAt(word.Start), ShaderLabWords.NeverClosed(Words.Code(text[word.Start..WordAt(word.Start)])));
         }
     }
 
@@ -258,11 +275,11 @@ public sealed partial class ShaderLabFile
                     Written(command, word);
                     block = Opened(block, command, word, null);
                 }
-                Block(command, word, block);
+                Block(command, word, block, place);
                 return;
             case ShaderLabShape.Block:
                 Block(command, word, command.Inner is ShaderLabPlace.Properties or ShaderLabPlace.SubShader or ShaderLabPlace.Pass or ShaderLabPlace.Category
-                    ? Opened(block, command, word, null) : block);
+                    ? Opened(block, command, word, null) : block, place);
                 return;
             case ShaderLabShape.Unread:
                 Values(run, place, word, _ => true);
@@ -275,10 +292,15 @@ public sealed partial class ShaderLabFile
                 Counted(run, place, word);
                 return;
             case ShaderLabShape.Fitting:
+                List<Token> taken = [];
                 if (Values(run, place, word, token => token.Kind is Kind.Number or Kind.Comma or Kind.LeftBracket
-                    || token.Kind == Kind.Word && command.Takes(TextOf(token))) == 0)
+                    || token.Kind == Kind.Word && command.Takes(TextOf(token)), taken) == 0)
                 {
                     Takes(command, word);
+                }
+                else if (!Grouped(command, taken))
+                {
+                    Say(word.Start, run.ArgumentsEnd, WrittenWords(command));
                 }
                 return;
             case ShaderLabShape.Number:
@@ -318,7 +340,7 @@ public sealed partial class ShaderLabFile
 
     /// <summary>A command's block, its opening brace on its line or the next: read in the command's place, its properties or tags
     /// read as such, else passed over.</summary>
-    private void Block(ShaderLabCommand command, Token word, ShaderLabBlock block)
+    private void Block(ShaderLabCommand command, Token word, ShaderLabBlock block, ShaderLabPlace place)
     {
         if (!Is(Kind.Open))
         {
@@ -329,10 +351,10 @@ public sealed partial class ShaderLabFile
         switch (command.Inner)
         {
             case ShaderLabPlace.Properties:
-                PropertiesBody(block, word, open);
+                PropertiesBody(block, word, open, place);
                 break;
             case ShaderLabPlace.Tags:
-                TagsBody(block, word, open);
+                TagsBody(block, word, open, place);
                 break;
             default:
                 Body(command.Inner, block, word, open);
@@ -352,7 +374,7 @@ public sealed partial class ShaderLabFile
             run.ArgumentsEnd = tokens[at - 1].End;
             if (!(value.Kind == Kind.LeftBracket || value.Kind == Kind.Word && run.Command.Takes(TextOf(value))))
             {
-                problems.Add(new ShaderLabProblem(value.Start, tokens[at - 1].End, TakesWords(run.Command)));
+                Say(value.Start, tokens[at - 1].End, TakesWords(run.Command));
             }
             taken++;
         }
@@ -364,7 +386,7 @@ public sealed partial class ShaderLabFile
 
     /// <summary>Values that fit a command, on its line or after a comma ending one: each that <paramref name="fits"/> taken,
     /// any other word not the place's said as one it does not take; how many it took.</summary>
-    private int Values(Run run, ShaderLabPlace place, Token word, Func<Token, bool> fits)
+    private int Values(Run run, ShaderLabPlace place, Token word, Func<Token, bool> fits, List<Token>? values = null)
     {
         int taken = 0;
         Token last = word;
@@ -372,14 +394,46 @@ public sealed partial class ShaderLabFile
         {
             if (!fits(value))
             {
-                problems.Add(new ShaderLabProblem(value.Start, tokens[at - 1].End, TakesWords(run.Command)));
+                Say(value.Start, tokens[at - 1].End, TakesWords(run.Command));
             }
             run.Values.Add(value.Start);
             run.ArgumentsEnd = tokens[at - 1].End;
             last = tokens[at - 1];
             taken++;
+            values?.Add(value);
         }
         return taken;
+    }
+
+    /// <summary>Whether a command's values, its commas between them, make the groups it takes (Blend's two factors, once or
+    /// twice): a render target's number first where it takes one, and its one value alone (Off) where it has one.</summary>
+    private bool Grouped(ShaderLabCommand command, List<Token> values)
+    {
+        if (command.PerGroup == 0)
+        {
+            return true;
+        }
+        List<List<Token>> groups = [[]];
+        foreach (Token value in values)
+        {
+            if (value.Kind == Kind.Comma)
+            {
+                groups.Add([]);
+            }
+            else
+            {
+                groups[^1].Add(value);
+            }
+        }
+        if (command.Targeted && groups[0] is [{ Kind: Kind.Number }, _, ..])
+        {
+            groups[0].RemoveAt(0);
+        }
+        if (command.Alone is { } alone && groups is [[{ Kind: Kind.Word } only]] && TextOf(only).Equals(alone, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+        return groups.Count >= command.LeastGroups && groups.Count <= command.MostGroups && groups.All(g => g.Count == command.PerGroup);
     }
 
     /// <summary>The values of a command written in one shape, kind by kind, on its line; whether they were.</summary>
@@ -463,7 +517,7 @@ public sealed partial class ShaderLabFile
     /// <summary>A word ShaderLab has no command of, said, and what follows it on its line and the block after it passed over.</summary>
     private void Unknown(Token word, ShaderLabPlace place)
     {
-        problems.Add(new ShaderLabProblem(word.Start, word.End, ShaderLabWords.Unknown(Words.Code(TextOf(word)))));
+        Say(word.Start, word.End, ShaderLabWords.Unknown(Words.Code(TextOf(word))));
         Token last = word;
         while (Value(place, last) is { } value)
         {
@@ -475,14 +529,15 @@ public sealed partial class ShaderLabFile
         }
     }
 
-    private void Written(ShaderLabCommand command, Token at) =>
-        problems.Add(new ShaderLabProblem(at.Start, at.End, ShaderLabWords.CommandWritten(command: Words.Code(command.Name), form: Words.Code(command.Form))));
+    private void Written(ShaderLabCommand command, Token at) => Say(at.Start, at.End, WrittenWords(command));
 
-    private void Takes(ShaderLabCommand command, Token word) => problems.Add(new ShaderLabProblem(word.Start, word.End, TakesWords(command)));
+    private static Words WrittenWords(ShaderLabCommand command) => ShaderLabWords.CommandWritten(command: Words.Code(command.Name), form: Words.Code(command.Form));
+
+    private void Takes(ShaderLabCommand command, Token word) => Say(word.Start, word.End, TakesWords(command));
 
     private static Words TakesWords(ShaderLabCommand command) =>
         command.Values.Count == 0
-            ? ShaderLabWords.CommandWritten(command: Words.Code(command.Name), form: Words.Code(command.Form))
+            ? WrittenWords(command)
             : ShaderLabWords.Takes(command: Words.Code(command.Name), values: Plural.Either([.. command.Values.Select(Words.Code)]));
 
     /// <summary>The blocks a command stands in, as a choice of their names.</summary>

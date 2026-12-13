@@ -9,19 +9,21 @@ public sealed partial class ShaderLabFile
 
     private static readonly string[] Tuples = ["Color", "Vector"];
 
-    /// <summary>A Properties block read to its closing brace: each property in turn.</summary>
-    private void PropertiesBody(ShaderLabBlock block, Token word, int open)
+    /// <summary>A Properties block read to its closing brace, each property in turn, or to a command of the block it stands
+    /// in (<see cref="LeftOpen"/>).</summary>
+    private void PropertiesBody(ShaderLabBlock block, Token word, int open, ShaderLabPlace outer)
     {
         int index = bodies.Count;
         bodies.Add((ShaderLabPlace.Properties, open, text.Length));
-        while (!AtEnd && Peek.Kind != Kind.Close)
+        while (!AtEnd && Peek.Kind != Kind.Close && !LeftOpen(word, outer))
         {
             Property(block);
         }
-        if (AtEnd)
+        if (AtEnd || Peek.Kind != Kind.Close)
         {
-            NeverClosed(word);
-            block.End = text.Length;
+            Unclosed(word, open);
+            bodies[index] = (ShaderLabPlace.Properties, open, AtEnd ? text.Length : Peek.Start);
+            block.End = AtEnd ? text.Length : tokens[at - 1].End;
             return;
         }
         Token close = tokens[at++];
@@ -68,8 +70,8 @@ public sealed partial class ShaderLabFile
         }
         else if (!ShaderLabCommands.PropertyTypes.Contains(typed, StringComparer.OrdinalIgnoreCase))
         {
-            problems.Add(new ShaderLabProblem(type.Start, type.End, ShaderLabWords.PropertyType(type: Words.Code(typed),
-                types: Plural.Either([.. ShaderLabCommands.PropertyTypes.Select(Words.Code)]))));
+            Say(type.Start, type.End, ShaderLabWords.PropertyType(type: Words.Code(typed),
+                types: Plural.Either([.. ShaderLabCommands.PropertyTypes.Select(Words.Code)])));
         }
         if (!Expect(Kind.RightParen) || !Expect(Kind.Equals))
         {
@@ -100,9 +102,7 @@ public sealed partial class ShaderLabFile
         };
         if (!written)
         {
-            string form = numeric ? "1.0" : tuple ? "(1, 1, 1, 1)" : "\"white\" {}";
-            problems.Add(new ShaderLabProblem(first.Start, Math.Max(first.End, AtEnd ? first.End : tokens[Math.Max(at - 1, 0)].End),
-                ShaderLabWords.DefaultWritten(type: Words.Code(type), form: Words.Code(form))));
+            Say(first.Start, LineEnd(first), ShaderLabWords.DefaultWritten(type: Words.Code(type), form: Words.Code(ShaderLabCommands.DefaultOf(type))));
             PassLine(first.Line);
         }
         return written;
@@ -162,8 +162,26 @@ public sealed partial class ShaderLabFile
     {
         Token before = tokens[Math.Max(at - 1, 0)];
         int end = bad.Line == name.Line ? Math.Max(bad.End, before.End) : Math.Max(name.End, before.End);
-        problems.Add(new ShaderLabProblem(name.Start, end, ShaderLabWords.PropertyWritten(Words.Code("_Name (\"Shown name\", Type) = default"))));
+        Say(name.Start, end, ShaderLabWords.PropertyWritten(Words.Code("_Name (\"Shown name\", Type) = default")));
         PassLine(name.Line);
+    }
+
+    /// <summary>Where what is written on a token's line from it ends: its last token, braces paired, before a brace closing the
+    /// block.</summary>
+    private int LineEnd(Token from)
+    {
+        int depth = 0;
+        int end = from.End;
+        for (int i = tokens.IndexOf(from); i < tokens.Count && tokens[i].Line == from.Line; i++)
+        {
+            depth += tokens[i].Kind == Kind.Open ? 1 : tokens[i].Kind == Kind.Close ? -1 : 0;
+            if (depth < 0)
+            {
+                break;
+            }
+            end = tokens[i].End;
+        }
+        return end;
     }
 
     /// <summary>The tokens left on a line passed over, braces paired, so a brace closing the block is left to it.</summary>
@@ -177,12 +195,14 @@ public sealed partial class ShaderLabFile
         }
     }
 
-    /// <summary>A Tags block read to its closing brace: each <c>"Key" = "Value"</c>, kept in the block it is written in.</summary>
-    private void TagsBody(ShaderLabBlock block, Token word, int open)
+    /// <summary>A Tags block read to its closing brace, or to a command of the block it stands in (<see cref="LeftOpen"/>):
+    /// each <c>"Key" = "Value"</c>, kept in the block it is written in, an entry written otherwise said once and the rest of
+    /// its line passed over.</summary>
+    private void TagsBody(ShaderLabBlock block, Token word, int open, ShaderLabPlace outer)
     {
         int index = bodies.Count;
         bodies.Add((ShaderLabPlace.Tags, open, text.Length));
-        while (!AtEnd && Peek.Kind != Kind.Close)
+        while (!AtEnd && Peek.Kind != Kind.Close && !LeftOpen(word, outer))
         {
             Token key = tokens[at++];
             if (key.Kind == Kind.String)
@@ -198,14 +218,31 @@ public sealed partial class ShaderLabFile
                 block.Tags.Add((named, text[(value.Start + 1)..Math.Max(value.Start + 1, value.End - 1)]));
                 continue;
             }
-            problems.Add(new ShaderLabProblem(key.Start, key.End, ShaderLabWords.TagWritten(Words.Code("\"Key\" = \"Value\""))));
+            Say(key.Start, key.End, ShaderLabWords.TagWritten(Words.Code("\"Key\" = \"Value\"")));
+            PassLine(key.Line);
         }
-        if (AtEnd)
+        if (AtEnd || Peek.Kind != Kind.Close)
         {
-            NeverClosed(word);
+            Unclosed(word, open);
+            bodies[index] = (ShaderLabPlace.Tags, open, AtEnd ? text.Length : Peek.Start);
             return;
         }
         bodies[index] = (ShaderLabPlace.Tags, open, tokens[at++].Start);
+    }
+
+    /// <summary>Whether a block of properties or tags opened at <paramref name="word"/> was left open, the next token a command
+    /// of the block it stands in on a later line (a SubShader after Properties, a Pass after Tags) or a program.</summary>
+    private bool LeftOpen(Token word, ShaderLabPlace outer) =>
+        Peek.Line > word.Line && (Peek.Kind == Kind.Program || Peek.Kind == Kind.Word && ShaderLabCommands.In(TextOf(Peek), outer) is not null);
+
+    /// <summary>A block left open, said at its word unless a problem said inside it, from <paramref name="open"/>, already
+    /// tells why.</summary>
+    private void Unclosed(Token word, int open)
+    {
+        if (!problems.Any(p => p.Start >= open))
+        {
+            NeverClosed(word);
+        }
     }
 
     /// <summary>A string of a Tags block known as a key (an empty <paramref name="key"/>) or as the value of the key named.</summary>

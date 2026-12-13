@@ -1,4 +1,5 @@
 using System.Globalization;
+using Passenger.App.Unity;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Languages;
@@ -8,14 +9,18 @@ using Passenger.Workspace;
 
 namespace Passenger.App.CSharp;
 
-/// <summary>A Unity shader's ShaderLab as Unity reads it (<see cref="ShaderLabFile"/>): completion lists the commands and blocks
-/// the block at the caret takes, a command's values after it, the property types at a property's type, and the tags and their
-/// values inside a Tags block's quotes; the card beside each, and the hover card over a command, say how it is written and
-/// the blocks it goes in. Its programs' HLSL is left to HLSL's colours.</summary>
+/// <summary>A Unity shader's ShaderLab as Unity reads it (<see cref="ShaderLabFile"/>): completion, asked by a key or typed, lists
+/// the commands and blocks the block at the caret takes, a command's values after it, the property types at a property's type,
+/// and the tags and their values inside a Tags block's quotes. The card beside each item and the hover card over each word
+/// are one card (<see cref="Card"/>): how it is written as code and, for a command, the blocks it goes in. A block's kind is
+/// the outline's (<see cref="ShaderLabOutline.KindOf"/>). Its programs' HLSL is left to HLSL's colours.</summary>
 internal sealed class ShaderLabAssist(AssistContext context, CodeCompletion completion) : LanguageAssist
 {
-    /// <summary>The words each item says beside the list, by the item.</summary>
-    private readonly DescribedItems<Words> described = new(completion);
+    /// <summary>How a property is written, its type in place of <c>{0}</c> and its default in place of <c>{1}</c>.</summary>
+    private const string PropertyForm = "_Name (\"Shown name\", {0}) = {1}";
+
+    /// <summary>What each item's card shows, by the item.</summary>
+    private readonly DescribedItems<Said> described = new(completion);
 
     private static bool IsShaderLab(OpenDocument? document) => document?.Language == Language.ShaderLab;
 
@@ -54,85 +59,70 @@ internal sealed class ShaderLabAssist(AssistContext context, CodeCompletion comp
         return true;
     }
 
-    /// <summary>What completion offers at a spot, each with the words beside the list.</summary>
-    private static List<(CompletionItem Item, Words Said)> Items(ShaderLabSpot spot)
+    /// <summary>What completion offers at a spot, each with what its card shows.</summary>
+    private static List<(CompletionItem Item, Said Said)> Items(ShaderLabSpot spot)
     {
-        List<(CompletionItem, Words)> items = [];
-        void Add(string label, CompletionItemKind kind, Words detail, Words said) =>
+        List<(CompletionItem, Said)> items = [];
+        void Add(string label, CompletionItemKind kind, Words detail, Said said) =>
             items.Add((new CompletionItem { Label = label, Kind = kind, Detail = detail.Shown, FilterText = label, SortText = string.Create(CultureInfo.InvariantCulture, $"{items.Count:D4}") }, said));
         switch (spot.Kind)
         {
             case ShaderLabSpotKind.Command:
                 foreach (ShaderLabCommand command in ShaderLabCommands.All.Where(c => (c.Places & spot.Place) != 0))
                 {
-                    Add(command.Name, command.Shape is ShaderLabShape.Block or ShaderLabShape.Named ? CompletionItemKind.Module : CompletionItemKind.Keyword,
-                        command.Shape switch
-                        {
-                            ShaderLabShape.Block or ShaderLabShape.Named => ShaderLabWords.BlockDetail,
-                            ShaderLabShape.Program => ShaderLabWords.ProgramDetail,
-                            _ => ShaderLabWords.CommandDetail,
-                        }, Said(command));
+                    Add(command.Name, KindOf(command), command.Shape switch
+                    {
+                        ShaderLabShape.Block or ShaderLabShape.Named => ShaderLabWords.BlockDetail,
+                        ShaderLabShape.Program => ShaderLabWords.ProgramDetail,
+                        _ => ShaderLabWords.CommandDetail,
+                    }, new Said(command, null, null, null));
                 }
                 break;
             case ShaderLabSpotKind.Value when spot.Command is { } command:
                 foreach (string value in command.Values)
                 {
-                    Add(value, CompletionItemKind.EnumMember, ShaderLabWords.ValueDetail, Words.Code(command.Form));
+                    Add(value, CompletionItemKind.EnumMember, ShaderLabWords.ValueDetail, new Said(command, null, null, null));
                 }
                 break;
             case ShaderLabSpotKind.PropertyType:
                 foreach (string type in ShaderLabCommands.PropertyTypes)
                 {
-                    Add(type, CompletionItemKind.TypeParameter, ShaderLabWords.PropertyTypeDetail, Words.Code("_Name (\"Shown name\", Type) = default"));
+                    Add(type, CompletionItemKind.TypeParameter, ShaderLabWords.PropertyTypeDetail, new Said(null, type, null, null));
                 }
                 break;
             case ShaderLabSpotKind.TagKey:
                 foreach (ShaderLabTag tag in ShaderLabCommands.Tags)
                 {
-                    Add(tag.Key, CompletionItemKind.Property, ShaderLabWords.TagDetail, Words.Code($"\"{tag.Key}\" = \"{string.Join(" | ", tag.Values)}\""));
+                    Add(tag.Key, CompletionItemKind.Property, ShaderLabWords.TagDetail, new Said(null, null, tag, null));
                 }
                 break;
-            case ShaderLabSpotKind.TagValue when ShaderLabCommands.Tags.FirstOrDefault(t => t.Key.Equals(spot.Tag, StringComparison.OrdinalIgnoreCase)) is { } tag:
+            case ShaderLabSpotKind.TagValue when TagNamed(spot.Tag) is { } tag:
                 foreach (string value in tag.Values)
                 {
-                    Add(value, CompletionItemKind.EnumMember, ShaderLabWords.ValueDetail, Words.Code($"\"{tag.Key}\" = \"{value}\""));
+                    Add(value, CompletionItemKind.EnumMember, ShaderLabWords.ValueDetail, new Said(null, null, tag, value));
                 }
                 break;
         }
         return items;
     }
 
-    /// <summary>How a command is written, and the blocks it goes in where it goes in any.</summary>
-    private static Words Said(ShaderLabCommand command) =>
-        ShaderLabCommands.BlocksOf(command.Places) is { Count: > 0 } blocks
-            ? Clauses.Below(Words.Code(command.Form), ShaderLabWords.GoesIn(Plural.Either([.. blocks.Select(Words.Code)])))
-            : Words.Code(command.Form);
-
-    /// <summary>The item written over what was typed from <paramref name="start"/> and the rest of its word after the caret.</summary>
-    public override void Commit(CompletionItem item, int start)
+    /// <summary>A command's item kind: a block the outline shows by its kind there, any other a keyword.</summary>
+    private static CompletionItemKind KindOf(ShaderLabCommand command) => ShaderLabOutline.KindOf(command.Name) switch
     {
-        TextSnapshot text = context.Editor.Document.Snapshot;
-        int end = context.Caret;
-        while (end < text.Length && (char.IsAsciiLetterOrDigit(text[end]) || text[end] == '_'))
-        {
-            end++;
-        }
-        WriteOver(context, item.Label, start, end);
-    }
+        SymbolKind.Class => CompletionItemKind.Class,
+        SymbolKind.Struct => CompletionItemKind.Struct,
+        SymbolKind.Method => CompletionItemKind.Method,
+        SymbolKind.Namespace => CompletionItemKind.Module,
+        _ => CompletionItemKind.Keyword,
+    };
 
-    public override Words? Describe(CompletionItem item) => described.TryGet(item, out Words? said) ? said : null;
+    private static ShaderLabTag? TagNamed(string? key) => ShaderLabCommands.Tags.FirstOrDefault(t => t.Key.Equals(key, StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>How a command under the pointer is written, and the blocks it goes in.</summary>
-    public override async Task<bool> HoverAsync(IHoverCard card, OpenDocument document, int offset, CancellationToken cancel)
+    /// <summary>The card of a command, a property type, a tag or one of a tag's values: how it is written, as code, and the
+    /// blocks a command goes in. The list's card and the hover card both show it.</summary>
+    private static void Card(IHoverCard card, Said said)
     {
-        if (!IsShaderLab(document))
-        {
-            return false;
-        }
-        TextSnapshot text = document.Text.Snapshot;
-        ShaderLabCommand? command = await BackgroundWork.Run(() => CommandAt(ShaderLabFile.Read(text.ToString()), text, offset), cancel);
-        cancel.ThrowIfCancellationRequested();
-        if (command is not null)
+        if (said.Command is { } command)
         {
             card.AddCode(Words.Code(command.Form), Language.ShaderLab);
             if (ShaderLabCommands.BlocksOf(command.Places) is { Count: > 0 } blocks)
@@ -140,23 +130,86 @@ internal sealed class ShaderLabAssist(AssistContext context, CodeCompletion comp
                 card.AddText(ShaderLabWords.GoesIn(Plural.Either([.. blocks.Select(Words.Code)])));
             }
         }
+        else if (said.Type is { } type)
+        {
+            string written = type.Equals("Range", StringComparison.OrdinalIgnoreCase) ? $"{type}(0, 1)" : type;
+            card.AddCode(Words.Code(string.Format(CultureInfo.InvariantCulture, PropertyForm, written, ShaderLabCommands.DefaultOf(type))), Language.ShaderLab);
+        }
+        else if (said.Tag is { } tag)
+        {
+            card.AddCode(Words.Code($"\"{tag.Key}\" = \"{said.Value ?? string.Join(" | ", tag.Values)}\""), Language.ShaderLab);
+        }
+    }
+
+    /// <summary>The item written over what was typed from <paramref name="start"/> and the rest of its word after the caret.</summary>
+    public override void Commit(CompletionItem item, int start) =>
+        WriteOver(context, item.Label, start, WordEnd(context.Editor.Document.Snapshot, context.Caret));
+
+    public override bool Describe(CompletionItem item, IHoverCard card)
+    {
+        if (!described.TryGet(item, out Said? said))
+        {
+            return false;
+        }
+        Card(card, said);
         return true;
     }
 
-    /// <summary>The command whose word an offset is in, where the file reads the word as one; null elsewhere.</summary>
-    private static ShaderLabCommand? CommandAt(ShaderLabFile file, TextSnapshot text, int offset)
+    /// <summary>The card of the word under the pointer: a command's (in its place or out of it), a value's command's, a property
+    /// type's, a tag's or a tag's value's.</summary>
+    public override async Task<bool> HoverAsync(IHoverCard card, OpenDocument document, int offset, CancellationToken cancel)
+    {
+        if (!IsShaderLab(document))
+        {
+            return false;
+        }
+        TextSnapshot text = document.Text.Snapshot;
+        Said? said = await BackgroundWork.Run(() => SaidAt(ShaderLabFile.Read(text.ToString()), text, offset), cancel);
+        cancel.ThrowIfCancellationRequested();
+        if (said is not null)
+        {
+            Card(card, said);
+        }
+        return true;
+    }
+
+    /// <summary>What the word an offset is in is to the file's reading; null for a word it reads as none of its own.</summary>
+    private static Said? SaidAt(ShaderLabFile file, TextSnapshot text, int offset)
     {
         int start = offset;
-        while (start > 0 && (char.IsAsciiLetterOrDigit(text[start - 1]) || text[start - 1] == '_'))
+        while (start > 0 && ShaderLabFile.IsWordChar(text[start - 1]))
         {
             start--;
         }
+        int end = WordEnd(text, offset);
+        if (end == start)
+        {
+            return null;
+        }
+        string word = text.GetText(start, end - start);
+        ShaderLabSpot spot = file.SpotAt(start);
+        return spot.Kind switch
+        {
+            ShaderLabSpotKind.Command when (ShaderLabCommands.In(word, spot.Place) ?? ShaderLabCommands.Named(word)) is { } command => new Said(command, null, null, null),
+            ShaderLabSpotKind.Value when spot.Command is { } command => new Said(command, null, null, null),
+            ShaderLabSpotKind.PropertyType when ShaderLabCommands.PropertyTypes.FirstOrDefault(t => t.Equals(word, StringComparison.OrdinalIgnoreCase)) is { } type =>
+                new Said(null, type, null, null),
+            ShaderLabSpotKind.TagKey when TagNamed(word) is { } tag => new Said(null, null, tag, null),
+            ShaderLabSpotKind.TagValue when TagNamed(spot.Tag) is { } tag => new Said(null, null, tag, tag.Values.FirstOrDefault(v => v.Equals(word, StringComparison.OrdinalIgnoreCase))),
+            _ => null,
+        };
+    }
+
+    private static int WordEnd(TextSnapshot text, int offset)
+    {
         int end = offset;
-        while (end < text.Length && (char.IsAsciiLetterOrDigit(text[end]) || text[end] == '_'))
+        while (end < text.Length && ShaderLabFile.IsWordChar(text[end]))
         {
             end++;
         }
-        ShaderLabSpot spot = file.SpotAt(start);
-        return end > start && spot.Kind == ShaderLabSpotKind.Command ? ShaderLabCommands.In(text.GetText(start, end - start), spot.Place) : null;
+        return end;
     }
+
+    /// <summary>What a card shows: a command, a property type, or a tag with one of its values or all of them.</summary>
+    private sealed record Said(ShaderLabCommand? Command, string? Type, ShaderLabTag? Tag, string? Value);
 }

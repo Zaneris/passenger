@@ -48,6 +48,19 @@ public sealed record ShaderLabCommand(string Name, ShaderLabPlace Places, Shader
 
     public ShaderLabPlace Inner { get; init; }
 
+    /// <summary>How many values each group between its commas holds, where that is checked (Blend's two factors); 0 for none.</summary>
+    public int PerGroup { get; init; }
+
+    public int LeastGroups { get; init; } = 1;
+
+    public int MostGroups { get; init; } = 1;
+
+    /// <summary>Whether its values may begin with a render target's number (Blend 1 One Zero).</summary>
+    public bool Targeted { get; init; }
+
+    /// <summary>The one value it takes alone in place of its groups (Blend Off); null for none.</summary>
+    public string? Alone { get; init; }
+
     /// <summary>Whether a value stands among those it takes, in any letter case.</summary>
     public bool Takes(string value) =>
         Values.Contains(value, StringComparer.OrdinalIgnoreCase) || AlsoTaken.Contains(value, StringComparer.OrdinalIgnoreCase)
@@ -117,10 +130,16 @@ public static class ShaderLabCommands
         new("ZClip", Passes, ShaderLabShape.Values, "ZClip True | False") { Values = ["True", "False"], AlsoTaken = OnOff },
         new("Conservative", Passes, ShaderLabShape.Values, "Conservative True | False") { Values = ["True", "False"], AlsoTaken = OnOff },
         new("AlphaToMask", Passes, ShaderLabShape.Values, "AlphaToMask On | Off") { Values = OnOff },
-        new("Blend", Passes, ShaderLabShape.Fitting, "Blend [target] Source Destination [, SourceAlpha DestinationAlpha] | Off") { Values = BlendFactors },
-        new("BlendOp", Passes, ShaderLabShape.Fitting, "BlendOp [target] Operation [, AlphaOperation]") { Values = BlendOperations },
+        new("Blend", Passes, ShaderLabShape.Fitting, "Blend [target] Source Destination [, SourceAlpha DestinationAlpha] | Off")
+        {
+            Values = BlendFactors, PerGroup = 2, MostGroups = 2, Targeted = true, Alone = "Off",
+        },
+        new("BlendOp", Passes, ShaderLabShape.Fitting, "BlendOp [target] Operation [, AlphaOperation]")
+        {
+            Values = BlendOperations, PerGroup = 1, MostGroups = 2, Targeted = true,
+        },
         new("ColorMask", Passes, ShaderLabShape.Fitting, "ColorMask RGBA | RGB | A | 0 [target]") { Values = ["RGBA", "RGB", "R", "G", "B", "A", "0"] },
-        new("Offset", Passes, ShaderLabShape.Fitting, "Offset factor, units"),
+        new("Offset", Passes, ShaderLabShape.Fitting, "Offset factor, units") { PerGroup = 1, LeastGroups = 2, MostGroups = 2 },
         new("Stencil", Passes, ShaderLabShape.Block, "Stencil { Ref 1 Comp Always Pass Replace }") { Inner = ShaderLabPlace.Stencil },
         new("Lighting", Passes, ShaderLabShape.Values, "Lighting On | Off") { Values = OnOff },
         new("SeparateSpecular", Passes, ShaderLabShape.Values, "SeparateSpecular On | Off") { Values = OnOff },
@@ -144,6 +163,13 @@ public static class ShaderLabCommands
 
     /// <summary>Every type a property is declared as, Range written with its least and most.</summary>
     public static readonly IReadOnlyList<string> PropertyTypes = ["Float", "Int", "Integer", "Range", "Color", "Vector", "2D", "2DArray", "3D", "Cube", "CubeArray", "Any"];
+
+    /// <summary>How a property of a type writes its default: a number, a colour's or vector's numbers, or a texture's name.</summary>
+    public static string DefaultOf(string type) =>
+        type.Equals("Range", StringComparison.OrdinalIgnoreCase) || type.Equals("Float", StringComparison.OrdinalIgnoreCase) ? "1.0"
+        : type.Equals("Int", StringComparison.OrdinalIgnoreCase) || type.Equals("Integer", StringComparison.OrdinalIgnoreCase) ? "1"
+        : type.Equals("Color", StringComparison.OrdinalIgnoreCase) || type.Equals("Vector", StringComparison.OrdinalIgnoreCase) ? "(1, 1, 1, 1)"
+        : "\"white\" {}";
 
     /// <summary>The tags Unity, URP and HDRP read, with the values each takes.</summary>
     public static readonly IReadOnlyList<ShaderLabTag> Tags =

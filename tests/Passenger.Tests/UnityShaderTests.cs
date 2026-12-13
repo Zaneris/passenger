@@ -9,8 +9,8 @@ namespace Passenger.Tests;
 
 /// <summary>A Unity shader as a person writes one, no Unity needed: a URP shader's ShaderLab and HLSL and an HLSL include open in
 /// their colours with the shader's blocks and program folding, a ShaderLab mistake is marked in words that say what is
-/// wrong, completion offers a Pass's commands, a command's values and a property's types, and Structure shows the Shader's
-/// properties, SubShader and Pass.</summary>
+/// wrong, completion, typed or asked by its keys, offers a Pass's commands, a command's values and a property's types, a
+/// hover card says what the list's card does, and Structure shows the Shader's properties, SubShader and Pass.</summary>
 public sealed class UnityShaderTests : FileColoursFolder
 {
     private const string Shader = """
@@ -81,6 +81,8 @@ public sealed class UnityShaderTests : FileColoursFolder
                 () => A_URP_shader_and_its_HLSL_include_open_in_their_colours_the_shader_folding_by_its_blocks_and_program(window));
             Flow.Step("A ShaderLab mistake is marked in words that say what is wrong", () => A_ShaderLab_mistake_is_marked_in_words_that_say_what_is_wrong(window));
             Flow.Step("Completion offers a Passs commands a commands values and a propertys types", () => Completion_offers_a_Passs_commands_a_commands_values_and_a_propertys_types(window));
+            Flow.Step("A commands a tags and a property types hover card says what their list card says",
+                () => A_commands_a_tags_and_a_property_types_hover_card_says_what_their_list_card_says(window));
             Flow.Step("Structure shows the Shaders properties SubShader and Pass", () => Structure_shows_the_Shaders_properties_SubShader_and_Pass(window));
         }
         finally
@@ -101,7 +103,7 @@ public sealed class UnityShaderTests : FileColoursFolder
         }
         CodeEditor shader = Open(window, "Ripple.shader", Shader);
         Assert.True(window.EditorArea.Active!.Language == Passenger.Languages.Language.ShaderLab, $"A .shader file opened as {window.EditorArea.Active.Language}");
-        (string Stretch, TokenKind Kind)[] shaderLab = [("SubShader", TokenKind.Keyword), ("Cull", TokenKind.Keyword), ("_Tint", TokenKind.Field), ("Range", TokenKind.Class),
+        (string Stretch, TokenKind Kind)[] shaderLab = [("MainTexture", TokenKind.Class), ("SubShader", TokenKind.Keyword), ("Cull", TokenKind.Keyword), ("_Tint", TokenKind.Field), ("Range", TokenKind.Class),
             ("SrcAlpha", TokenKind.EnumMember), ("HLSLPROGRAM", TokenKind.Keyword), ("half4", TokenKind.Keyword), ("\"Custom/Ripple\"", TokenKind.String)];
         foreach ((string stretch, TokenKind kind) in shaderLab)
         {
@@ -136,14 +138,17 @@ public sealed class UnityShaderTests : FileColoursFolder
         Ui.PlaceAfter(shader, "Cull Back");
         shader.Focus();
         Ui.Press(window, "ENTER");
-        window.KeyTextInput("Z");
-        Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("ZWrite") && window.Assist.CompletionLabels.Contains("ZTest"),
-            () => $"a Pass's commands to be offered: {string.Join(", ", window.Assist.CompletionLabels.Take(12))}");
+        Ui.Press(window, Ui.Shortcut(AppActions.Complete));
+        Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("ZWrite") && window.Assist.CompletionLabels.Contains("Name"),
+            () => $"a Pass's commands to be offered, asked with nothing typed: {string.Join(", ", window.Assist.CompletionLabels.Take(12))}");
         Assert.DoesNotContain("SubShader", window.Assist.CompletionLabels);
         Ui.Press(window, "ESCAPE");
-        window.KeyTextInput("Write ");
-        window.KeyTextInput("O");
-        Ui.WaitFor(() => window.Assist.CompletionLabels.SequenceEqual(["On", "Off"]), () => $"ZWrite's values to be offered: {string.Join(", ", window.Assist.CompletionLabels)}");
+        window.KeyTextInput("ZWrite ");
+        Ui.Press(window, Ui.Shortcut(AppActions.Complete));
+        Ui.WaitFor(() => window.Assist.CompletionLabels.SequenceEqual(["On", "Off"]), () => $"ZWrite's values to be offered after its space: {string.Join(", ", window.Assist.CompletionLabels)}");
+        (string value, string valueCard) = Ui.FirstItemsCard(window);
+        Assert.True(valueCard.Contains("ZWrite On | Off", StringComparison.Ordinal) && valueCard.Contains("Goes in", StringComparison.Ordinal),
+            $"{value}'s card was to say how ZWrite is written and the blocks it goes in; it says {valueCard}");
         Ui.Press(window, "ESCAPE");
         Ui.PlaceAfter(shader, "= (1, 1, 1, 1)");
         Ui.Press(window, "ENTER");
@@ -152,8 +157,30 @@ public sealed class UnityShaderTests : FileColoursFolder
         Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("Color") && window.Assist.CompletionLabels.Contains("Cube"),
             () => $"the property types to be offered: {string.Join(", ", window.Assist.CompletionLabels)}");
         (string first, string card) = Ui.FirstItemsCard(window);
-        Assert.True(card.Contains("_Name (\"Shown name\", Type) = default", StringComparison.Ordinal), $"{first}'s card was to say how a property is written; it says {card}");
+        Assert.True(card.Contains($"_Name (\"Shown name\", {first}) = ", StringComparison.Ordinal), $"{first}'s card was to say how a property of it is written; it says {card}");
         Ui.Press(window, "ESCAPE");
+    }
+
+    private void A_commands_a_tags_and_a_property_types_hover_card_says_what_their_list_card_says(MainWindow window)
+    {
+        CodeEditor shader = Open(window, "Ripple.shader", Shader);
+        (string Over, string Says)[] cards = [("Cull Back", "Cull Back | Front | Off"), ("\"LightMode\"", "\"LightMode\" = \"UniversalForward |"),
+            ("Color) = ", "_Name (\"Shown name\", Color) = (1, 1, 1, 1)"), ("Pass\n", "Goes in SubShader")];
+        foreach ((string over, string says) in cards)
+        {
+            string card = Hover(window, shader, over);
+            Assert.True(card.Contains(says, StringComparison.Ordinal), $"The hover card over {over} was to say {says}; it says {card}");
+        }
+    }
+
+    /// <summary>The hover card's words once the pointer rests on a piece of the editor's text, just inside its start.</summary>
+    private static string Hover(MainWindow window, CodeEditor editor, string text)
+    {
+        window.MouseMove(new Avalonia.Point(0, 0), Avalonia.Input.RawInputModifiers.None);
+        Ui.WaitFor(() => window.Assist.HoverText is null, "the last card to go");
+        Ui.RestOn(editor, editor.Document.Snapshot.ToString().IndexOf(text, StringComparison.Ordinal) + 1 + (text.StartsWith('"') ? 1 : 0));
+        Ui.WaitFor(() => window.Assist.HoverText is not null, $"the card on {text}");
+        return window.Assist.HoverText!;
     }
 
     private void Structure_shows_the_Shaders_properties_SubShader_and_Pass(MainWindow window)

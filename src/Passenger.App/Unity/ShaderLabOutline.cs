@@ -25,15 +25,26 @@ internal sealed class ShaderLabOutline(TextDocument document) : FileOutline
         return OfParts([.. file.Root.Blocks.Select(PartOf)], text, path, before, cancel);
     }
 
+    /// <summary>The kind a block is in the outline and in completion's list alike (a Pass a method's); null for a command
+    /// the outline shows no row of.</summary>
+    internal static SymbolKind? KindOf(string block) => block switch
+    {
+        "Shader" => SymbolKind.Class,
+        "SubShader" => SymbolKind.Struct,
+        "Pass" => SymbolKind.Method,
+        "Properties" or "Category" => SymbolKind.Namespace,
+        _ => null,
+    };
+
     private static OutlinePart PartOf(ShaderLabBlock block)
     {
         string? TagOf(string key) => block.Tags.FirstOrDefault(t => t.Key.Equals(key, StringComparison.Ordinal)).Value;
+        SymbolKind kind = KindOf(block.Kind) ?? SymbolKind.Namespace;
         OutlinePart part = block.Kind switch
         {
-            "Shader" => new OutlinePart(block.Title ?? block.Kind, null, SymbolKind.Class, block.Start, block.End),
-            "SubShader" => new OutlinePart(block.Kind, TagOf("RenderPipeline"), SymbolKind.Struct, block.Start, block.End),
-            "Pass" => new OutlinePart(block.Title ?? block.Kind, TagOf("LightMode"), SymbolKind.Method, block.Start, block.End),
-            _ => new OutlinePart(block.Kind, null, SymbolKind.Namespace, block.Start, block.End),
+            "Shader" or "Pass" => new OutlinePart(block.Title ?? block.Kind, block.Kind == "Pass" ? TagOf("LightMode") : null, kind, block.Start, block.End),
+            "SubShader" => new OutlinePart(block.Kind, TagOf("RenderPipeline"), kind, block.Start, block.End),
+            _ => new OutlinePart(block.Kind, null, kind, block.Start, block.End),
         };
         part.Children.AddRange(block.Properties.Select(p => new OutlinePart(p.Name, p.Type, SymbolKind.Property, p.Start, p.End)));
         part.Children.AddRange(block.Blocks.Select(PartOf));

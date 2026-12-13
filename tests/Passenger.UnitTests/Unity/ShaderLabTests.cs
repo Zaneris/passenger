@@ -58,7 +58,25 @@ public sealed class ShaderLabTests
     public void ShaderLab_is_read_as_Unity_reads_it() => Cases.All(
         ("a URP shader is read whole with nothing marked", A_URP_shader_is_read_whole_with_nothing_marked),
         ("each kind of mistake is marked where it stands", Each_kind_of_mistake_is_marked_where_it_stands),
+        ("one mistake is marked once where it stands and the reading goes on past its line", One_mistake_is_marked_once_where_it_stands_and_the_reading_goes_on_past_its_line),
         ("completion offers what each place takes", Completion_offers_what_each_place_takes));
+
+    private static void One_mistake_is_marked_once_where_it_stands_and_the_reading_goes_on_past_its_line()
+    {
+        (string Right, string Wrong, string Marked, string Said)[] mistakes =
+        [
+            ("\"RenderType\" = \"Opaque\"", "\"RenderType = \"Opaque\"", "\"RenderType = \"", "A tag is written \"Key\" = \"Value\""),
+            ("Name \"ForwardGlow\"", "Name \"ForwardGlow", "\"ForwardGlow", "This string is never closed"),
+            ("Tags { \"LightMode\" = \"UniversalForward\" }", "Tags { \"LightMode\" = \"UniversalForward\"", "Tags", "This Tags block is never closed"),
+        ];
+        foreach ((string right, string wrong, string marked, string said) in mistakes)
+        {
+            string text = Glow.Replace(right, wrong, StringComparison.Ordinal);
+            ShaderLabFile file = ShaderLabFile.Read(text);
+            Assert.True(file.Problems is [{ } problem] && text[problem.Start..problem.End] == marked && problem.Said.English == said,
+                $"{wrong} was to be marked once, at {marked}, as {said}, the lines after it read as written: {string.Join("; ", file.Problems.Select(p => $"{text[p.Start..p.End]}: {p.Said.English}"))}");
+        }
+    }
 
     private static void A_URP_shader_is_read_whole_with_nothing_marked()
     {
@@ -88,6 +106,8 @@ public sealed class ShaderLabTests
             ("(1, .5, 0)", "\"red\"", "\"red\"", "A Color property's default is written (1, 1, 1, 1)"),
             ("\"LightMode\" = \"UniversalForward\"", "\"LightMode\" \"UniversalForward\"", "\"LightMode\"", "A tag is written \"Key\" = \"Value\""),
             ("ENDHLSL", "END", "HLSLPROGRAM", "HLSLPROGRAM is never ended by ENDHLSL"),
+            ("Blend SrcAlpha OneMinusSrcAlpha, One Zero", "Blend SrcAlpha", "Blend SrcAlpha", "Blend is written Blend [target] Source Destination"),
+            ("(1, .5, 0)", "(1, .5, 0, 1, 1)", "(1, .5, 0, 1, 1)", "A Color property's default is written (1, 1, 1, 1)"),
         ];
         foreach ((string right, string wrong, string marked, string said) in mistakes)
         {

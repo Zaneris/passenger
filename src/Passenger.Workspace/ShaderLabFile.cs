@@ -187,7 +187,8 @@ public sealed partial class ShaderLabFile
 
     private int LineOf(int offset) => Sorted.FirstAfter(lineStarts, s => s, offset) - 1;
 
-    private static bool IsWordChar(char c) => char.IsAsciiLetterOrDigit(c) || c == '_';
+    /// <summary>Whether a character is one of a ShaderLab word's: an ASCII letter, digit or underscore.</summary>
+    public static bool IsWordChar(char c) => char.IsAsciiLetterOrDigit(c) || c == '_';
 
     /// <summary>A command read: what it is, where its word ends, where what it read after it ends, and where each value starts.</summary>
     private sealed record Run(ShaderLabCommand Command, int WordEnd)
