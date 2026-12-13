@@ -308,9 +308,9 @@
         <note>Keeping values set in a Unity Editor's Play mode: the values are set in the scene, which held the person's own unsaved changes, so Passenger left it unsaved; {scene} is the scene's file name (Main.unity).</note>
       </trans-unit>
       <trans-unit id="KeepThroughUnity">
-        <source>{playing, select, true {Once Play mode stops, the Unity Editor writes them to their scene} other {The Unity Editor writes them to their scene}} as one step of its Undo, and saves it unless it holds other changes not saved</source>
-        <target state="translated" state-qualifier="leveraged-mt">{playing, select, true {Une fois le mode Play terminé, l’éditeur Unity les écrit dans leur scène} other {L’éditeur Unity les écrit dans leur scène}} en une seule étape de son Annuler, et l’enregistre sauf si elle contient d’autres modifications non enregistrées</target>
-        <note>Keeping values set in a Unity Editor's Play mode: under the preview of what Keep writes; {playing} is true while the editor still plays.</note>
+        <source>{playing, select, true {Once Play mode stops, the Unity Editor} other {The Unity Editor}} {count, plural, one {writes it to its scene as one step of its Undo, and saves the scene} other {writes each to its scene as one step of its Undo, and saves each scene}} unless it holds other changes not saved</source>
+        <target state="translated" state-qualifier="leveraged-mt">{playing, select, true {Une fois le mode Play terminé, l’éditeur Unity} other {L’éditeur Unity}} {count, plural, one {l’écrit dans sa scène en une seule étape de son Annuler, et enregistre la scène} many {écrit chacune dans sa scène en une seule étape de son Annuler, et enregistre chaque scène} other {écrit chacune dans sa scène en une seule étape de son Annuler, et enregistre chaque scène}} sauf si elle contient d’autres modifications non enregistrées</target>
+        <note>Keeping values set in a Unity Editor's Play mode: under the preview of what Keep writes; {playing} is true while the editor still plays, {count} how many values it keeps.</note>
       </trans-unit>
       <trans-unit id="KeepsAsPlayStops">
         <source>{count, plural, one {# value is} other {# values are}} kept in {scenes} once Play mode stops</source>

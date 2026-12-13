@@ -396,6 +396,7 @@ public partial class MainWindow
             web.StateChanged += (_, _) => WhileBound(next, () =>
             {
                 status.ShowLanguage(LanguageLabel());
+                ShowUncheckedProblems();
                 structure?.FollowServer();
                 Editors.OutlinesMayHaveCome();
             });

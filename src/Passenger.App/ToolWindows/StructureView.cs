@@ -289,7 +289,10 @@ public sealed class StructureView : DockPanel
             name = name[..typed];
         }
         // Roslyn's server gives a constructor a method's kind, its name with no type after it as every method of its has.
-        SymbolKind kind = symbol.Kind == SymbolKind.Method && type is null && name.EndsWith(')') && !name.StartsWith('~') ? SymbolKind.Constructor : symbol.Kind;
+        SymbolKind kind = symbol.Kind == SymbolKind.Method && type is null && name.EndsWith(')') && !name.StartsWith('~') ? SymbolKind.Constructor
+            // The JSON and YAML servers give an object a module's kind.
+            : symbol.Kind == SymbolKind.Module && Web.WebLanguages.LanguageOf(path) is { Kind: Web.WebServerKind.Json or Web.WebServerKind.Yaml } ? SymbolKind.Object
+            : symbol.Kind;
         return new SymbolRow(name, type is null ? null : Words.Verbatim($": {type}"), null, kind, path,
             lines.Text.GetPosition(lines.OffsetOf(symbol.SelectionRange.Start)), depth, lastLine);
     }

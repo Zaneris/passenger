@@ -1596,7 +1596,8 @@ graphql/graphiql (https://github.com/graphql/graphiql, MIT, Copyright (c) 2021 G
 
 And one that colours F#'s .fs, .fsi and .fsx files: `fsharp.tmLanguage.json`, the Ionide project's F# grammar, the file
 `grammars/fsharp.json` of ionide/ionide-fsgrammar (https://github.com/ionide/ionide-fsgrammar, MIT, Copyright (c) 2015
-Krzysztof Cieslak) at commit 0cb968a4, unchanged; it colours a doc comment's Markdown by the Markdown grammar here.
+Krzysztof Cieslak) at commit 0cb968a4, changed only so that a number takes its F# type suffix (`3.5m`, `2uy`, `10L`) in its
+colour; it colours a doc comment's Markdown by the Markdown grammar here.
 
 And two that colour Unity's shaders, from tgjones/shaders-tmLanguage (https://github.com/tgjones/shaders-tmLanguage, MIT,
 Copyright (c) 2017 Tim Jones) at commit 87c0dca3, its `grammars/` folder, unchanged: `shaderlab.tmLanguage.json`

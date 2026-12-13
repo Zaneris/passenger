@@ -308,9 +308,9 @@
         <note>Keeping values set in a Unity Editor's Play mode: the values are set in the scene, which held the person's own unsaved changes, so Passenger left it unsaved; {scene} is the scene's file name (Main.unity).</note>
       </trans-unit>
       <trans-unit id="KeepThroughUnity">
-        <source>{playing, select, true {Once Play mode stops, the Unity Editor writes them to their scene} other {The Unity Editor writes them to their scene}} as one step of its Undo, and saves it unless it holds other changes not saved</source>
-        <target state="translated" state-qualifier="leveraged-mt">{playing, select, true {播放模式停止后，Unity 编辑器会将它们写入其场景} other {Unity 编辑器会将它们写入其场景}}，作为其撤消中的一步，并在场景没有其他未保存更改时保存它</target>
-        <note>Keeping values set in a Unity Editor's Play mode: under the preview of what Keep writes; {playing} is true while the editor still plays.</note>
+        <source>{playing, select, true {Once Play mode stops, the Unity Editor} other {The Unity Editor}} {count, plural, one {writes it to its scene as one step of its Undo, and saves the scene} other {writes each to its scene as one step of its Undo, and saves each scene}} unless it holds other changes not saved</source>
+        <target state="translated" state-qualifier="leveraged-mt">{playing, select, true {播放模式停止后，Unity 编辑器会} other {Unity 编辑器会}}{count, plural, other {将每个值写入其场景，作为其撤消中的一步，}}并在场景没有其他未保存更改时保存它</target>
+        <note>Keeping values set in a Unity Editor's Play mode: under the preview of what Keep writes; {playing} is true while the editor still plays, {count} how many values it keeps.</note>
       </trans-unit>
       <trans-unit id="KeepsAsPlayStops">
         <source>{count, plural, one {# value is} other {# values are}} kept in {scenes} once Play mode stops</source>

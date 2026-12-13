@@ -27,9 +27,15 @@ public sealed class MetricsPane : DockPanel
     /// <summary>Where each shipped meter comes among the headings, the program's own after them.</summary>
     private static readonly Dictionary<string, int> ShippedOrder = LiveMetrics.Shipped.Select((meter, at) => (meter, at)).ToDictionary(m => m.meter, m => m.at, StringComparer.Ordinal);
 
-    private readonly StackPanel rows = new() { Margin = new Thickness(Gaps.Normal, Gaps.Tight, Gaps.Normal, Gaps.Normal) };
+    /// <summary>The least a chart gives way to before its row's name is cut.</summary>
+    private const double ChartLeast = 64;
+
+    /// <summary>The column the charts' names share, as wide as the widest of them, so the charts stand in one column.</summary>
+    private const string Names = "MetricNames";
+
+    private readonly StackPanel rows = new() { Margin = new Thickness(Gaps.Normal, Gaps.Tight, Gaps.Normal, Gaps.Normal), [Grid.IsSharedSizeScopeProperty] = true };
     private readonly EmptyState waiting = new();
-    private readonly TextBlock status = new() { Classes = { StyleClasses.Muted }, Margin = new Thickness(Gaps.Normal, Gaps.Small, Gaps.Normal, 0), TextTrimming = TextTrimming.CharacterEllipsis, [DockProperty] = Dock.Top };
+    private readonly TextBlock status = new WrappingWords { Classes = { StyleClasses.Muted }, Margin = new Thickness(Gaps.Normal, Gaps.Small, Gaps.Normal, 0), [DockProperty] = Dock.Top };
     private readonly Dictionary<(string Meter, string Instrument), Chart> charts = [];
     private readonly Dictionary<string, TextBlock> headings = new(StringComparer.Ordinal);
     private readonly HashSet<string> meters = new(StringComparer.Ordinal);
@@ -491,10 +497,10 @@ public sealed class MetricsPane : DockPanel
             Value = MutedText.Caption(string.Empty);
             StackPanel words = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, Gaps.Normal, 0), Children = { title, Value } };
             Border frame = new() { Classes = { StyleClasses.Framed }, Child = Line, [Grid.ColumnProperty] = 1 };
-            // The words a third of a narrow pane's width (a tool window's), at most 280 of a wide one's, the line the rest.
+            // The names whole in the column they share, up to 280, the line the rest: a narrow pane's lines give way, its names last.
             Row = new Grid
             {
-                ColumnDefinitions = { new ColumnDefinition(1, GridUnitType.Star) { MaxWidth = 280 }, new ColumnDefinition(2, GridUnitType.Star) },
+                ColumnDefinitions = { new ColumnDefinition(GridLength.Auto) { SharedSizeGroup = Names, MaxWidth = 280 }, new ColumnDefinition(GridLength.Star) { MinWidth = ChartLeast } },
                 Height = 44,
                 Margin = new Thickness(0, Gaps.Hair),
                 Children = { words, frame },

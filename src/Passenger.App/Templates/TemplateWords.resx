@@ -584,6 +584,18 @@
     <value>{stage}…</value>
     <comment>Under New Project's template list while a workload installs: the stage it is at.</comment>
   </data>
+  <data name="WinUIPackagingLabel" xml:space="preserve">
+    <value>Packaging</value>
+    <comment>The label of the Packaging option of Passenger's own WinUI App template in New Project: how Windows runs the app.</comment>
+  </data>
+  <data name="WinUIPackaged" xml:space="preserve">
+    <value>Packaged (MSIX)</value>
+    <comment>A choice of the Packaging option of Passenger's own WinUI App template: the app registered from its build as a development MSIX package; MSIX is the format's name.</comment>
+  </data>
+  <data name="WinUIUnpackaged" xml:space="preserve">
+    <value>Unpackaged</value>
+    <comment>A choice of the Packaging option of Passenger's own WinUI App template: the app run as a plain program.</comment>
+  </data>
   <data name="WinUIPackagingDescription" xml:space="preserve">
     <value>How Windows runs the app</value>
     <comment>What the Packaging option of Passenger's own WinUI App template is for: whether Windows runs the app as a package or as a plain program.</comment>
@@ -600,9 +612,17 @@
     <value>{kind, select, MonoBehaviour {MonoBehaviour Script} ScriptableObject {ScriptableObject Script} Editor {Custom Editor Script} other {Editor Window Script}}</value>
     <comment>The name of a Unity script template, a title: in New Item's list and Add | New's menu; MonoBehaviour and ScriptableObject are Unity's own class names, kept as written.</comment>
   </data>
+  <data name="UnityTemplateLabel" xml:space="preserve">
+    <value>Template</value>
+    <comment>The label of a Unity project's Template option in New Project: which of the Unity editor's own templates the project starts from.</comment>
+  </data>
+  <data name="UnityEmptyTemplate" xml:space="preserve">
+    <value>Empty</value>
+    <comment>The choice of a Unity project's Template option in New Project that starts from no template.</comment>
+  </data>
   <data name="UnityTemplateDescription" xml:space="preserve">
-    <value>The Unity editor's own template the project starts from, or Empty for none</value>
-    <comment>A Unity project's Template option in New Project; Empty is the choice of no template.</comment>
+    <value>The Unity editor's own template the project starts from, if any</value>
+    <comment>A Unity project's Template option in New Project, which offers the editor's templates and the choice of none.</comment>
   </data>
   <data name="UnityProjectDescription" xml:space="preserve">
     <value>A Unity 7 project your Unity editor makes, with nothing shown, from one of its own templates, with Passenger's package for the editor and Unity's compilation through MSBuild</value>

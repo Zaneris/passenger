@@ -37,7 +37,7 @@ public sealed partial class PassengerTools
         await Until(() => !Session.Index.IsWalking, IndexLimit, cancel);
         EditorConfigLines said = await Session.EditorConfigs.ReadAsync();
         Dictionary<string, IReadOnlyList<string>> over = Declared.All.Where(s => s.Row?.Over is not null).GroupBy(s => s.Member)
-            .Select(g => (g.Key, Lines: g.SelectMany(s => said.Of(s.Row!.Over!)).Distinct(StringComparer.Ordinal).ToArray()))
+            .Select(g => (g.Key, Lines: g.SelectMany(s => said.Of(s.Row!.Over!)).Select(w => w.English).Distinct(StringComparer.Ordinal).ToArray()))
             .Where(g => g.Lines.Length > 0).ToDictionary(g => g.Key, g => (IReadOnlyList<string>)g.Lines, StringComparer.Ordinal);
         JsonObject own = SettingsNode(window.Settings);
         JsonObject values = SettingsNode(Declared.InForce(window.Settings));
