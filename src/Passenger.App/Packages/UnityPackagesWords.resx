@@ -180,4 +180,32 @@
     <value>The Unity editor did not resolve the packages: {why}</value>
     <comment>What a Unity package change came to where the linked Unity editor refused to resolve; {why} its words.</comment>
   </data>
+  <data name="RegistryUnanswered" xml:space="preserve">
+    <value>{registry} did not answer: {why}</value>
+    <comment>Why a Unity registry found nothing or gave no versions: no answer came; {registry} its name as the registry choice shows it, {why} what kept the answer from coming.</comment>
+  </data>
+  <data name="UnresolvedTag" xml:space="preserve">
+    <value>unresolved</value>
+    <comment>A Unity package row's tag: the manifest asks for it, or for another version of it, and Unity has yet to resolve the manifest again.</comment>
+  </data>
+  <data name="AskedResolved" xml:space="preserve">
+    <value>The manifest asks for {asked}; Unity keeps {resolved} until its editor next resolves the packages</value>
+    <comment>A Unity package's details and its row's tip, where the manifest asks for a version Unity has yet to resolve; {asked} what it asks for, {resolved} what the lock file says Unity resolved.</comment>
+  </data>
+  <data name="AskedUnresolved" xml:space="preserve">
+    <value>The manifest asks for {asked}; Unity fetches it as its editor next resolves the packages</value>
+    <comment>A Unity package's details and its row's tip, where the manifest names a package Unity has not resolved yet; {asked} the version, address or path the manifest gives.</comment>
+  </data>
+  <data name="InstalledAt" xml:space="preserve">
+    <value>{version} installed</value>
+    <comment>A Unity package's details: the version the project has of it, which its version choice may move.</comment>
+  </data>
+  <data name="ResolvedAbove" xml:space="preserve">
+    <value>{asked} asked for, {resolved} resolved, as another package needs</value>
+    <comment>A Unity package's details where Unity resolved a newer version than the manifest asks for, another package depending on it; {asked} and {resolved} versions.</comment>
+  </data>
+  <data name="UnresolvedCount" xml:space="preserve">
+    <value>{count, plural, one {# change} other {# changes}} for Unity to resolve</value>
+    <comment>The Unity Packages window's status beside its packages' count: how many manifest changes Unity has yet to resolve (packages added, moved or taken out).</comment>
+  </data>
 </root>

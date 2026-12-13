@@ -11,9 +11,19 @@ namespace Passenger.App.Packages;
 /// not, and the version of the editor it was last opened with, which a registry's version may need a newer one than.</summary>
 public sealed record UnityListing(string Project, UnityManifest Manifest, IReadOnlyList<UnityPackageEntry> Packages, string? Editor, Words? Problem)
 {
-    /// <summary>The registries a package of the project may come from: Unity's own (or the manifest's), then each scoped one.</summary>
+    /// <summary>How many packages the manifest names no more that Unity has yet to take out (<see cref="UnityPackageEntry.Dropped"/>).</summary>
+    public int Dropped { get; init; }
+
+    /// <summary>How many of the manifest's changes Unity has yet to resolve: packages added or moved, and those taken out.</summary>
+    public int Unresolved => Packages.Count(p => p.Unresolved) + Dropped;
+
+    /// <summary>The registries a package of the project may come from, each by the name the window gives it: Unity's own (or
+    /// the manifest's), then each scoped one.</summary>
     public IReadOnlyList<(string Name, string Url)> Registries =>
         [(Manifest.Registry is { Length: > 0 } own ? own : UnityPackagesWords.UnityRegistry.Shown, Manifest.Default), .. Manifest.Scoped.Select(r => (r.Name, r.Url))];
+
+    /// <summary>A registry's name as the window gives it, by its address; the address itself for one the manifest names not.</summary>
+    public string NameOf(string registry) => Registries.FirstOrDefault(r => UnityRegistries.Same(r.Url, registry)).Name ?? registry;
 }
 
 /// <summary>A Unity project's packages: listed from its manifest, the lock file Unity wrote as it resolved it and the packages
@@ -52,7 +62,11 @@ public sealed partial class FolderPackages
         string? text = ReadText(manifestPath);
         (UnityManifest manifest, Words? problem) = text is null ? (UnityManifest.None, UnityPackagesWords.NoManifest(Words.Verbatim(PathNames.Shown(manifestPath, project)))) : UnityManifest.Read(text);
         IReadOnlyDictionary<string, UnityLockedPackage> locked = ReadText(UnityManifest.LockIn(project)) is { } lockText ? UnityPackagesLock.Read(lockText) : new Dictionary<string, UnityLockedPackage>();
-        return new UnityListing(project, manifest, UnityPackageEntry.Of(manifest, locked, Embedded(project)), Passenger.Workspace.UnityProject.EditorVersion(project), problem);
+        IReadOnlyList<(string Name, string Version)> embedded = Embedded(project);
+        return new UnityListing(project, manifest, UnityPackageEntry.Of(manifest, locked, embedded), Passenger.Workspace.UnityProject.EditorVersion(project), problem)
+        {
+            Dropped = UnityPackageEntry.Dropped(manifest, locked, embedded),
+        };
     }
 
     /// <summary>The packages embedded in a project, each a folder of its own under Packages whose package.json names it,
@@ -97,13 +111,15 @@ public sealed partial class FolderPackages
     public Task<(UnityPackageDocument? Document, Words? Why)> UnityDocumentAsync(UnityListing listing, string name, CancellationToken cancel)
     {
         string registry = listing.Manifest.RegistryOf(name);
-        Task<(UnityPackageDocument?, Words?)> asked = unityDocuments.GetOrAdd((registry, name), key => UnityRegistries.DocumentAsync(key.Registry, key.Name, CancellationToken.None));
+        Task<(UnityPackageDocument?, Words?)> asked = unityDocuments.GetOrAdd((registry, name),
+            key => UnityRegistries.DocumentAsync(listing.NameOf(key.Registry), key.Registry, key.Name, CancellationToken.None));
         return asked.WaitAsync(cancel);
     }
 
     /// <summary>What registries of a listing find for a query, each package once with the registry that has it: a registry's
     /// search where it offers one; where none, the package of the query's whole name from the registry its name maps to,
-    /// at its newest version the project's editor takes; and why a registry did not answer.</summary>
+    /// at its newest version the project's editor takes, a name it lacks said as its want of a search is; and why a
+    /// registry did not answer.</summary>
     public async Task<(IReadOnlyList<(UnityRegistryPackage Package, string Registry)> Found, IReadOnlyList<Words> Problems)> UnitySearchAsync(UnityListing listing,
         IReadOnlyList<(string Name, string Url)> registries, string query, bool prerelease, CancellationToken cancel)
     {
@@ -111,15 +127,14 @@ public sealed partial class FolderPackages
         bool whole = asked.Contains('.', StringComparison.Ordinal) && !asked.Contains(' ', StringComparison.Ordinal);
         List<(UnityRegistryPackage, string)> found = [];
         List<Words> problems = [];
-        foreach ((string _, string url) in registries)
+        foreach ((string named, string url) in registries)
         {
-            (IReadOnlyList<UnityRegistryPackage> packages, Words? why) = await UnityRegistries.SearchAsync(url, asked, cancel);
-            if (why is not null && whole && UnityRegistries.Same(listing.Manifest.RegistryOf(asked), url))
+            (IReadOnlyList<UnityRegistryPackage> packages, Words? why, bool searchless) = await UnityRegistries.SearchAsync(named, url, asked, cancel);
+            if (searchless && whole && UnityRegistries.Same(listing.Manifest.RegistryOf(asked), url)
+                && (await UnityDocumentAsync(listing, asked, cancel)).Document is { } document)
             {
-                (UnityPackageDocument? document, Words? missing) = await UnityDocumentAsync(listing, asked, cancel);
-                packages = document is null ? []
-                    : [new UnityRegistryPackage(document.Name, document.NewestFor(listing.Editor, prerelease) ?? document.Latest ?? string.Empty, document.DisplayName, document.Description)];
-                why = document is null ? missing : null;
+                packages = [new UnityRegistryPackage(document.Name, document.NewestFor(listing.Editor, prerelease) ?? document.Latest ?? string.Empty, document.DisplayName, document.Description)];
+                why = null;
             }
             if (why is not null)
             {

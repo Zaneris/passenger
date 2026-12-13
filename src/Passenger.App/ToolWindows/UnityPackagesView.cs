@@ -10,18 +10,52 @@ using Passenger.Workspace;
 
 namespace Passenger.App.ToolWindows;
 
-/// <summary>A package as the Unity Packages window lists it: its name, the name it shows, its version (the project's, else
-/// the registry's newest), what it says of itself, the project's entry of it (null for one a search found that the project
-/// lacks), the registry it comes from, and the newer version the Updates tab moves it to.</summary>
-public sealed record UnityPackageRow(string Name, string DisplayName, string Version, string Description, UnityPackageEntry? Installed, string Registry)
+/// <summary>A package as the Unity Packages window lists it: its name, the name it shows, its version (what the project asks
+/// for, else the registry's newest), what it says of itself, the project's entry of it (null for one a search found that the
+/// project lacks), the registry it comes from, where it comes from in words, the newer version the Updates tab moves it to,
+/// and why a newer one still is held back.</summary>
+public sealed record UnityPackageRow(string Name, string DisplayName, string Version, string Description, UnityPackageEntry? Installed, string Registry, Words From)
 {
     public string? MovesTo { get; init; }
 
+    /// <summary>Why the Updates tab moves it to no newer version still: one that needs a newer editor than the project's.</summary>
+    public Words? HeldBack { get; init; }
+
     public UnityPackageSource Source => Installed?.Source ?? UnityPackageSource.Registry;
 
+    /// <summary>The version its row shows: none for one from a Git repository, a folder or a tarball, whose address or path
+    /// is no version and is said in its details.</summary>
+    public string? VersionShown => Installed is { Versioned: false } ? null : Version;
+
+    /// <summary>What the manifest asks of it that Unity has yet to resolve, in words; null where Unity has resolved it.</summary>
+    public Words? UnresolvedSaid => Installed is { Unresolved: true, Given: { } asked } entry
+        ? entry.Resolved is { } resolved ? UnityPackagesWords.AskedResolved(Words.Verbatim(asked), Words.Verbatim(resolved)) : UnityPackagesWords.AskedUnresolved(Words.Verbatim(asked))
+        : null;
+
     /// <summary>The project's entry of a package as a row, from the registry its name maps to.</summary>
-    public static UnityPackageRow Of(UnityPackageEntry entry, UnityManifest manifest) =>
-        new(entry.Name, entry.Name, entry.Version, string.Empty, entry, manifest.RegistryOf(entry.Name));
+    public static UnityPackageRow Of(UnityPackageEntry entry, UnityListing listing)
+    {
+        string registry = listing.Manifest.RegistryOf(entry.Name);
+        return new(entry.Name, entry.Name, entry.Version, string.Empty, entry, registry, FromOf(entry.Source, entry.Given ?? entry.Version, registry, listing));
+    }
+
+    /// <summary>A package a registry found as a row: the project's own version of it where it has it.</summary>
+    public static UnityPackageRow Found(UnityRegistryPackage found, string registry, UnityListing listing) =>
+        listing.Packages.FirstOrDefault(p => p.Name == found.Name) is { } entry
+            ? Of(entry, listing) with { DisplayName = found.DisplayName, Description = found.Description, Registry = registry }
+            : new(found.Name, found.DisplayName, found.Version, found.Description, null, registry, FromOf(UnityPackageSource.Registry, found.Version, registry, listing));
+
+    /// <summary>Where a package comes from, in words: a registry by the name the window gives it, the editor, the project's
+    /// Packages folder, or the address or path the manifest gives.</summary>
+    private static Words FromOf(UnityPackageSource source, string given, string registry, UnityListing listing) => source switch
+    {
+        UnityPackageSource.Builtin => UnityPackagesWords.FromEditor,
+        UnityPackageSource.Embedded => UnityPackagesWords.Embedded(Words.Verbatim(PathNames.Shown(Path.Combine(listing.Project, Passenger.Workspace.UnityProject.Packages), listing.Project))),
+        UnityPackageSource.Local => UnityPackagesWords.FromFolder(Words.Verbatim(given)),
+        UnityPackageSource.LocalTarball => UnityPackagesWords.FromTarball(Words.Verbatim(given)),
+        UnityPackageSource.Git => UnityPackagesWords.FromGit(Words.Verbatim(given)),
+        _ => UnityPackagesWords.FromRegistry(Words.Verbatim(listing.NameOf(registry))),
+    };
 }
 
 /// <summary>The Unity Packages window, the NuGet window's shape over a Unity project's packages: its Packages and Updates
@@ -66,6 +100,9 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
 
     /// <summary>What a package change came to, held in the status over the list's words until the person next asks for a list.</summary>
     private Words? outcome;
+
+    /// <summary>The registries' problems the list's words join, each on a line, for the status's tip; null for one or none.</summary>
+    private Words? problemsTip;
 
     /// <param name="folder">The folder's packages, whose Unity project the window lists and changes.</param>
     public UnityPackagesView(FolderPackages folder)
@@ -254,7 +291,7 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
             List([], null, read?.Problem ?? Refusals.NoUnityProject);
             return;
         }
-        IReadOnlyList<UnityPackageRow> installed = [.. read.Packages.Select(p => UnityPackageRow.Of(p, read.Manifest))];
+        IReadOnlyList<UnityPackageRow> installed = [.. read.Packages.Select(p => UnityPackageRow.Of(p, read))];
         try
         {
             if (showsUpdates)
@@ -263,7 +300,7 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
             }
             else if (Query.Trim().Length == 0)
             {
-                Tell(Counted(installed));
+                Tell(installed.Count > 0 ? Counted(installed, read) : null);
                 List(installed, chosen, ToolWindowWords.NoPackagesInstalled);
             }
             else
@@ -277,11 +314,16 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
         }
     }
 
-    /// <summary>The status over the project's packages: how many, how many of them come only through others.</summary>
-    private static Words Counted(IReadOnlyList<UnityPackageRow> found)
+    /// <summary>The status over the project's packages: how many, how many of them come only through others, and how many
+    /// of the manifest's changes Unity has yet to resolve.</summary>
+    private static Words Counted(IReadOnlyList<UnityPackageRow> found, UnityListing read)
     {
         Words text = ToolWindowWords.InstalledCount(found.Count);
-        return found.Count(r => r.Installed?.Transitive == true) is int brought and > 0 ? Clauses.Beside(text, ToolWindowWords.TransitiveCount(brought)) : text;
+        if (found.Count(r => r.Installed?.Transitive == true) is int brought and > 0)
+        {
+            text = Clauses.Beside(text, ToolWindowWords.TransitiveCount(brought));
+        }
+        return read.Unresolved > 0 ? Clauses.Beside(text, UnityPackagesWords.UnresolvedCount(read.Unresolved)) : text;
     }
 
     /// <summary>The Updates tab: each package the manifest names at a registry's version that its registry has a newer
@@ -307,15 +349,29 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
         List<UnityPackageRow> newer = [];
         foreach ((UnityPackageRow row, UnityPackageDocument? document, Words? _) in answers)
         {
-            if (document?.NewestFor(read.Editor, pre) is { } newest && VersionOrder.Instance.Compare(newest, row.Version) > 0)
+            if (document is not null && Update(row, document, read.Editor, pre) is { } update)
             {
-                newer.Add(row with { MovesTo = newest, DisplayName = document.DisplayName, Description = document.Description });
+                newer.Add(update);
             }
         }
         Words? unanswered = answers.Select(a => a.Why).OfType<Words>().FirstOrDefault();
-        Tell(unanswered ?? ToolWindowWords.UpdatesFound(newer.Count));
+        int moves = newer.Count(r => r.MovesTo is not null);
+        Tell(newer.Count == 0 && unanswered is not null ? null : unanswered ?? ToolWindowWords.UpdatesFound(moves), answers.Select(a => a.Why).OfType<Words>().Distinct().ToList());
         List(newer, chosen, asked.Length == 0 || unanswered is null ? ToolWindowWords.EveryPackageUpToDate : unanswered);
-        ToolButtons.Grey(updateAll, UpdateAllWhyNot, UnityPackagesWords.UpdateAllTip(newer.Count));
+        ToolButtons.Grey(updateAll, UpdateAllWhyNot, UnityPackagesWords.UpdateAllTip(moves));
+    }
+
+    /// <summary>A package's row in the Updates tab: moved to the newest version its registry has that the project's editor
+    /// takes, above what the manifest asks for, and held back, saying why, where a newer one needs a newer editor; null
+    /// where neither is so.</summary>
+    private static UnityPackageRow? Update(UnityPackageRow row, UnityPackageDocument document, string? editor, bool prerelease)
+    {
+        string? newest = document.NewestFor(editor, prerelease);
+        string? moves = newest is not null && VersionOrder.Instance.Compare(newest, row.Version) > 0 ? newest : null;
+        string? beyond = document.Offered(prerelease).FirstOrDefault();
+        Words? held = beyond is not null && beyond != newest && VersionOrder.Instance.Compare(beyond, moves ?? row.Version) > 0 && document.EditorOf(beyond) is { } least
+            ? UnityPackagesWords.NeedsEditor(Words.Verbatim(beyond), Words.Verbatim(least), Words.Verbatim(editor ?? string.Empty)) : null;
+        return moves is null && held is null ? null : row with { MovesTo = moves, HeldBack = held, DisplayName = document.DisplayName, Description = document.Description };
     }
 
     /// <summary>What the chosen registries find for the query (<see cref="FolderPackages.UnitySearchAsync"/>), read while the
@@ -332,14 +388,14 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
         }
         (IReadOnlyList<(UnityRegistryPackage Package, string Registry)> answered, IReadOnlyList<Words> problems) =
             await model.UnitySearchAsync(read, asked, query, prerelease.IsChecked == true, cancel.Token);
-        UnityPackageRow[] found = [.. answered.Select(a => new UnityPackageRow(a.Package.Name, a.Package.DisplayName, a.Package.Version, a.Package.Description,
-            read.Packages.FirstOrDefault(i => i.Name == a.Package.Name), a.Registry))];
+        UnityPackageRow[] found = [.. answered.Select(a => UnityPackageRow.Found(a.Package, a.Registry, read))];
         if (cancel.IsCancellationRequested)
         {
             return;
         }
-        Tell(problems.Count > 0 ? problems.Aggregate(Clauses.Then) : found.Length == 0 ? UnityPackagesWords.NothingFound : null);
-        List(found, chosen, problems.Count > 0 && found.Length == 0 ? problems[0] : UnityPackagesWords.NothingFound);
+        // What the empty list says is not said again beside it.
+        Tell(found.Length > 0 && problems.Count > 0 ? problems.Aggregate(Clauses.Then) : null, problems);
+        List(found, chosen, problems.Count > 0 ? problems.Aggregate(Clauses.Then) : UnityPackagesWords.NothingFound);
     }
 
     /// <summary>The chooser's choices from the manifest's registries, its choice kept while it is still there.</summary>
@@ -374,13 +430,24 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
     private void Hold(Words? words)
     {
         outcome = words;
-        ShownWords.Set(status, TextBlock.TextProperty, outcome ?? listed);
+        ShowStatus();
     }
 
-    private void Tell(Words? words)
+    /// <summary>The list's words in the status, <paramref name="each"/> the registries' problems it joins, each on a line of
+    /// the status's tip.</summary>
+    private void Tell(Words? words, IReadOnlyList<Words>? each = null)
     {
         listed = words;
+        problemsTip = each is { Count: > 1 } ? each.Aggregate(Clauses.Below) : null;
+        ShowStatus();
+    }
+
+    /// <summary>The status: a change's words while held, the list's after them on hover, else the list's, the registries'
+    /// problems each on a line of its tip.</summary>
+    private void ShowStatus()
+    {
         ShownWords.Set(status, TextBlock.TextProperty, outcome ?? listed);
+        ShownWords.Set(status, ToolTip.TipProperty, outcome is not null && listed is not null ? Clauses.Below(outcome, listed) : outcome is null ? problemsTip : null);
     }
 
     /// <summary>Why a change can't be made: the folder not trusted, or another package change under way; null where it can.</summary>
@@ -420,8 +487,11 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
         return ended.Done;
     }
 
-    /// <summary>The chosen package's details: its name and versions with what can be done, what it says of itself, where it
-    /// comes from, what it depends on or what brings it in, and a word where the version chosen needs a newer editor.</summary>
+    /// <summary>The chosen package's details: its name and versions with what can be done, its own name where it shows
+    /// another, what it says of itself, where it comes from, the version installed (and what the manifest asks for that
+    /// Unity has yet to resolve), what it depends on or what brings it in, and a word where the version chosen needs a newer
+    /// editor. Its versions offered hold the version installed in its place, prerelease or not, and the one chosen first is
+    /// the newest the project's editor takes where that is newer than the version installed, as the Updates tab's.</summary>
     private async Task ShowAsync()
     {
         showing?.Cancel();
@@ -449,11 +519,17 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
         {
             return;
         }
-        Versions = document?.Offered(prerelease.IsChecked == true) ?? [];
-        ChosenVersion = row.MovesTo ?? (row.Installed is null ? document?.NewestFor(read.Editor, prerelease.IsChecked == true) ?? row.Version : row.Version);
+        bool pre = prerelease.IsChecked == true;
+        string? installed = row.Installed is { Versioned: true } entry ? entry.Version : null;
+        IReadOnlyList<string> offered = document?.Offered(pre) ?? [];
+        Versions = installed is null || offered.Count == 0 || offered.Contains(installed) ? offered : [.. offered.Append(installed).OrderByDescending(v => v, VersionOrder.Instance)];
+        string? newest = document?.NewestFor(read.Editor, pre);
+        ChosenVersion = row.MovesTo ?? (installed is null ? newest ?? document?.Latest ?? row.Version
+            : newest is not null && VersionOrder.Instance.Compare(newest, installed) > 0 ? newest : installed);
+        string shown = document?.DisplayName ?? row.DisplayName;
         StackPanel warned = new() { Spacing = Gaps.Normal };
         WrapPanel title = new() { ItemSpacing = Gaps.Wide, LineSpacing = Gaps.Normal };
-        title.Children.Add(new WrappingWords { Classes = { StyleClasses.PageTitle }, Text = document?.DisplayName ?? row.DisplayName, VerticalAlignment = VerticalAlignment.Center });
+        title.Children.Add(new WrappingWords { Classes = { StyleClasses.PageTitle }, Text = shown, VerticalAlignment = VerticalAlignment.Center });
         if (Versions.Count > 0)
         {
             ComboBox picker = new ToolDropDown { Name = "Versions", ItemsSource = Versions, SelectedItem = Versions.Contains(ChosenVersion) ? ChosenVersion : null, VerticalAlignment = VerticalAlignment.Center };
@@ -466,12 +542,19 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
             title.Children.Add(picker);
         }
         details.Children.Add(title);
-        details.Children.Add(MutedText.Wrapped(Words.Verbatim(row.Name)));
+        if (shown != row.Name)
+        {
+            details.Children.Add(MutedText.Wrapped(Words.Verbatim(row.Name)));
+        }
         if ((document?.Description ?? row.Description) is { Length: > 0 } description)
         {
             details.Children.Add(new WrappingWords { Text = description });
         }
-        details.Children.Add(MutedText.Wrapped(SourceSaid(row, read)));
+        details.Children.Add(MutedText.Wrapped(row.From));
+        if ((row.UnresolvedSaid ?? InstalledSaid(row.Installed)) is { } version)
+        {
+            details.Children.Add(MutedText.Wrapped(version));
+        }
         if (row.Installed is { Transitive: true, BroughtBy.Count: > 0 } brought)
         {
             details.Children.Add(MutedText.Wrapped(UnityPackagesWords.BroughtInBy(Plural.Listed(Words.Names(brought.BroughtBy)))));
@@ -484,20 +567,15 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
         Acts(row, read, document, title, warned);
     }
 
-    /// <summary>Where a package comes from, in words.</summary>
-    private static Words SourceSaid(UnityPackageRow row, UnityListing read)
+    /// <summary>The version the project has of a package, in words, and what Unity resolved above what the manifest asks
+    /// for where it did; null for one it lacks, or one of no version (an address, a path).</summary>
+    private static Words? InstalledSaid(UnityPackageEntry? installed) => installed switch
     {
-        string given = row.Installed?.Given ?? row.Version;
-        return row.Source switch
-        {
-            UnityPackageSource.Builtin => UnityPackagesWords.FromEditor,
-            UnityPackageSource.Embedded => UnityPackagesWords.Embedded(Words.Verbatim(PathNames.Shown(Path.Combine(read.Project, Passenger.Workspace.UnityProject.Packages), read.Project))),
-            UnityPackageSource.Local => UnityPackagesWords.FromFolder(Words.Verbatim(given)),
-            UnityPackageSource.LocalTarball => UnityPackagesWords.FromTarball(Words.Verbatim(given)),
-            UnityPackageSource.Git => UnityPackagesWords.FromGit(Words.Verbatim(given)),
-            _ => UnityPackagesWords.FromRegistry(read.Registries.FirstOrDefault(r => UnityRegistries.Same(r.Url, row.Registry)).Name is { } name ? Words.Verbatim(name) : Words.Verbatim(row.Registry)),
-        };
-    }
+        { Versioned: true, Direct: true, Resolved: { } resolved } when resolved != installed.Version
+            => UnityPackagesWords.ResolvedAbove(Words.Verbatim(installed.Version), Words.Verbatim(resolved)),
+        { Versioned: true } => UnityPackagesWords.InstalledAt(Words.Verbatim(installed.Version)),
+        _ => null,
+    };
 
     /// <summary>The chosen package's buttons beside its versions, as the version chosen stands: Add for one the manifest
     /// lacks, Update or Downgrade for one it names at another version, Remove for one it names; each greyed saying why while
@@ -538,8 +616,10 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
     }
 
     /// <summary>A package's row: its icon, its name (strong where the manifest names it), its version muted (with the one the
-    /// Updates tab moves it to), a tag saying where it comes from other than a registry, and one where only others bring it
-    /// in. In a narrow list the name is cut, its version and tags kept whole after it.</summary>
+    /// Updates tab moves it to; none for an address or a path), a tag saying where it comes from other than a registry, one
+    /// where only others bring it in, one where Unity has yet to resolve what the manifest asks and one where a newer version
+    /// is held back, each saying why on hover, its description or where it comes from on hover too, and what brings it in.
+    /// In a narrow list the name is cut first, its version and tags kept whole after it.</summary>
     private static Control Row()
     {
         RowIcon icon = new() { Margin = new Thickness(Gaps.Small, 0, Gaps.Small, 0) };
@@ -549,9 +629,14 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
         version.Classes.Add(StyleClasses.Muted);
         Border source = Tags.Said(UnityPackagesWords.EmbeddedTag);
         Border transitive = Tags.Said(ToolWindowWords.TransitiveTag);
-        source.Margin = transitive.Margin = new Thickness(Gaps.Small, 0, 0, 0);
-        ShrinkingRow line = new() { Height = ListRow.Height, Children = { icon, name, version, source, transitive } };
-        foreach (Control kept in (Control[])[version, source, transitive])
+        Border unresolved = Tags.Said(UnityPackagesWords.UnresolvedTag);
+        Border held = Tags.Said(ToolWindowWords.HeldBackTag);
+        foreach (Border tag in (Border[])[source, transitive, unresolved, held])
+        {
+            tag.Margin = new Thickness(Gaps.Small, 0, 0, 0);
+        }
+        ShrinkingRow line = new() { Height = ListRow.Height, Children = { icon, name, version, source, transitive, unresolved, held } };
+        foreach (Control kept in (Control[])[version, source, transitive, unresolved, held])
         {
             ShrinkingRow.SetKeepsWidth(kept, true);
         }
@@ -559,15 +644,22 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
         {
             name.Text = row.Name;
             name.Classes.Set(StyleClasses.Strong, row.Installed?.Direct == true);
-            ShownWords.Set(version, TextBlock.TextProperty, row.MovesTo is { } newer ? ToolWindowWords.VersionMovesTo(Words.Verbatim(row.Version), Words.Verbatim(newer)) : Words.Verbatim(row.Version));
+            version.IsVisible = row.VersionShown is not null;
+            ShownWords.Set(version, TextBlock.TextProperty, row.VersionShown is not { } shown ? null
+                : row.MovesTo is { } newer ? ToolWindowWords.VersionMovesTo(Words.Verbatim(shown), Words.Verbatim(newer)) : Words.Verbatim(shown));
             Words? tag = row.Installed is null ? null : SourceTag(row.Source);
             source.IsVisible = tag is not null;
-            if (tag is not null && source.Child is TextBlock said)
-            {
-                ShownWords.Set(said, TextBlock.TextProperty, tag);
-            }
+            ShownWords.Set(Tags.WordsOf(source), TextBlock.TextProperty, tag);
+            ShownWords.Set(source, ToolTip.TipProperty, tag is null ? null : row.From);
+            Words? brought = row.Installed is { Transitive: true, BroughtBy.Count: > 0 } entry ? UnityPackagesWords.BroughtInBy(Plural.Listed(Words.Names(entry.BroughtBy))) : null;
             transitive.IsVisible = row.Installed?.Transitive == true;
-            ShownWords.Set(line, ToolTip.TipProperty, row.Description.Length > 0 ? Words.Verbatim(row.Description) : null);
+            ShownWords.Set(transitive, ToolTip.TipProperty, brought);
+            unresolved.IsVisible = row.UnresolvedSaid is not null;
+            ShownWords.Set(unresolved, ToolTip.TipProperty, row.UnresolvedSaid);
+            held.IsVisible = row.HeldBack is not null;
+            ShownWords.Set(held, ToolTip.TipProperty, row.HeldBack);
+            Words about = row.Description.Length > 0 ? Words.Verbatim(row.Description) : row.From;
+            ShownWords.Set(line, ToolTip.TipProperty, brought is null ? about : Clauses.Below(about, brought));
         });
     }
 

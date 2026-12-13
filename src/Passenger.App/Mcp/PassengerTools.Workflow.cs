@@ -661,7 +661,7 @@ public sealed partial class PassengerTools
             throw new RefusedException(problems.Aggregate(Clauses.Then));
         }
         return [.. found.Select(f => new PackageFound(f.Package.Name, f.Package.Version, f.Package.Description, string.Empty, 0,
-            [unity.Registries.FirstOrDefault(r => UnityRegistries.Same(r.Url, f.Registry)).Name ?? f.Registry]))];
+            [unity.NameOf(f.Registry)]))];
     }
 
     /// <summary>nuget_install in a Unity project: the package's manifest line set, at the newest version its registry has
@@ -678,7 +678,7 @@ public sealed partial class PassengerTools
             AgentCall.Say($"Finding {id} on {unity.Manifest.RegistryOf(id)}");
             (UnityPackageDocument? document, Words? why) = await Session.Packages.UnityDocumentAsync(unity, id, cancel);
             given = document?.NewestFor(unity.Editor, prerelease: false)
-                ?? throw new RefusedException(why ?? UnityPackagesWords.NotInRegistry(Core.Words.Verbatim(id), Core.Words.Verbatim(unity.Manifest.RegistryOf(id))));
+                ?? throw new RefusedException(why ?? UnityPackagesWords.NotInRegistry(Core.Words.Verbatim(id), Core.Words.Verbatim(unity.NameOf(unity.Manifest.RegistryOf(id)))));
             AgentCall.Say(null);
         }
         AgentCall.Follow(window.Actions.Work, FolderPackages.Changing);

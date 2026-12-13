@@ -59,6 +59,8 @@ ICONS = [
     ("SolutionFolder", "Folder", "20_filled"),
     ("SolutionFolderOpen", "Folder Open", "20_filled"),
     ("Package", "Box Multiple", "20_regular"),
+    # The Unity Packages window's stripe button: a Unity project's packages, drawn apart from NuGet's boxes.
+    ("UnityPackages", "Cube", "20_regular"),
     ("Reference", "Link", "20_regular"),
     ("Error", "Error Circle", "20_regular"),
     ("Info", "Info", "20_regular"),

@@ -39,38 +39,50 @@ public static class UnityRegistries
     /// <summary>Whether two registry addresses are one, a trailing slash or letter case aside.</summary>
     public static bool Same(string one, string other) => one.TrimEnd('/').Equals(other.TrimEnd('/'), StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>A package's document from its registry, or why not: missing where the registry has no such package.</summary>
-    public static async Task<(UnityPackageDocument? Document, Words? Why)> DocumentAsync(string registry, string name, CancellationToken cancel)
+    /// <summary>A package's document from its registry (<paramref name="named"/>, as the window names it), or why not:
+    /// missing where the registry has no such package.</summary>
+    public static async Task<(UnityPackageDocument? Document, Words? Why)> DocumentAsync(string named, string registry, string name, CancellationToken cancel)
     {
+        Words shown = Words.Verbatim(named);
         if (AddressOf(registry) is not { } address)
         {
-            return (null, UnityPackagesWords.NotWebAddress(Words.Verbatim(registry)));
+            return (null, UnityPackagesWords.NotWebAddress(shown));
         }
+        Words missing = UnityPackagesWords.NotInRegistry(Words.Verbatim(name), shown);
         (byte[]? bytes, Words? why) = await OutboundHttp.ReadAsync(Http, new Uri(address, Uri.EscapeDataString(name)), MostDocumentBytes,
-            UnityPackagesWords.PackageDocument(Words.Verbatim(name)), UnityPackagesWords.NotInRegistry(Words.Verbatim(name), Words.Verbatim(registry)), cancel).ConfigureAwait(false);
-        return bytes is null ? (null, why) : UnityRegistryAnswers.Document(bytes) is { } document ? (document, null) : (null, UnityPackagesWords.UnreadAnswer(Words.Verbatim(registry)));
+            UnityPackagesWords.PackageDocument(Words.Verbatim(name)), missing, cancel).ConfigureAwait(false);
+        return bytes is null ? (null, Unanswered(shown, why, missing))
+            : UnityRegistryAnswers.Document(bytes) is { } document ? (document, null) : (null, UnityPackagesWords.UnreadAnswer(shown));
     }
 
-    /// <summary>What a registry finds for some words: its search's answer (<c>/-/v1/search</c>), else, where it has none, the
-    /// packages of its listing of every one (<c>/-/all</c>) the words find; or why not, a registry with neither saying so.</summary>
-    public static async Task<(IReadOnlyList<UnityRegistryPackage> Found, Words? Why)> SearchAsync(string registry, string words, CancellationToken cancel)
+    /// <summary>What a registry (<paramref name="named"/>, as the window names it) finds for some words: its search's answer
+    /// (<c>/-/v1/search</c>), else, where it has none, the packages of its listing of every one (<c>/-/all</c>) the words
+    /// find; or why not, and whether that is that it offers neither search.</summary>
+    public static async Task<(IReadOnlyList<UnityRegistryPackage> Found, Words? Why, bool Searchless)> SearchAsync(string named, string registry, string words,
+        CancellationToken cancel)
     {
+        Words shown = Words.Verbatim(named);
         if (AddressOf(registry) is not { } address)
         {
-            return ([], UnityPackagesWords.NotWebAddress(Words.Verbatim(registry)));
+            return ([], UnityPackagesWords.NotWebAddress(shown), false);
         }
-        Words none = UnityPackagesWords.NoSearch(Words.Verbatim(registry));
+        Words none = UnityPackagesWords.NoSearch(shown);
         Uri search = new(address, string.Create(CultureInfo.InvariantCulture, $"-/v1/search?text={Uri.EscapeDataString(words.Trim())}&size={SearchSize}"));
-        (byte[]? bytes, Words? why) = await OutboundHttp.ReadAsync(Http, search, MostDocumentBytes, UnityPackagesWords.SearchAnswer(Words.Verbatim(registry)), none, cancel).ConfigureAwait(false);
+        (byte[]? bytes, Words? why) = await OutboundHttp.ReadAsync(Http, search, MostDocumentBytes, UnityPackagesWords.SearchAnswer(shown), none, cancel).ConfigureAwait(false);
         if (bytes is not null)
         {
-            return (UnityRegistryAnswers.Search(bytes), null);
+            return (UnityRegistryAnswers.Search(bytes), null, false);
         }
         if (why != none)
         {
-            return ([], why);
+            return ([], Unanswered(shown, why, none), false);
         }
-        (bytes, why) = await OutboundHttp.ReadAsync(Http, new Uri(address, "-/all"), MostListingBytes, UnityPackagesWords.SearchAnswer(Words.Verbatim(registry)), none, cancel).ConfigureAwait(false);
-        return bytes is null ? ([], why) : (UnityRegistryAnswers.All(bytes, words), null);
+        (bytes, why) = await OutboundHttp.ReadAsync(Http, new Uri(address, "-/all"), MostListingBytes, UnityPackagesWords.SearchAnswer(shown), none, cancel).ConfigureAwait(false);
+        return bytes is null ? ([], Unanswered(shown, why, none), why == none) : (UnityRegistryAnswers.All(bytes, words), null, false);
     }
+
+    /// <summary>Why a registry gave no answer, in its name: its own word where it answered so (<paramref name="answered"/>),
+    /// else what kept an answer from coming.</summary>
+    private static Words? Unanswered(Words registry, Words? why, Words answered) =>
+        why is null || why == answered ? why : UnityPackagesWords.RegistryUnanswered(registry, why);
 }

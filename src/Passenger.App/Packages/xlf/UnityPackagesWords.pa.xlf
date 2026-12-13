@@ -212,6 +212,41 @@
         <target state="translated" state-qualifier="leveraged-mt">Unity ਐਡੀਟਰ ਨੇ ਪੈਕੇਜ ਹੱਲ ਨਹੀਂ ਕੀਤੇ: {why}</target>
         <note>What a Unity package change came to where the linked Unity editor refused to resolve; {why} its words.</note>
       </trans-unit>
+      <trans-unit id="RegistryUnanswered">
+        <source>{registry} did not answer: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{registry} ਨੇ ਜਵਾਬ ਨਹੀਂ ਦਿੱਤਾ: {why}</target>
+        <note>Why a Unity registry found nothing or gave no versions: no answer came; {registry} its name as the registry choice shows it, {why} what kept the answer from coming.</note>
+      </trans-unit>
+      <trans-unit id="UnresolvedTag">
+        <source>unresolved</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਅਣਸੁਲਝਿਆ</target>
+        <note>A Unity package row's tag: the manifest asks for it, or for another version of it, and Unity has yet to resolve the manifest again.</note>
+      </trans-unit>
+      <trans-unit id="AskedResolved">
+        <source>The manifest asks for {asked}; Unity keeps {resolved} until its editor next resolves the packages</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਮੈਨੀਫੈਸਟ {asked} ਮੰਗਦਾ ਹੈ; ਜਦੋਂ ਤੱਕ ਐਡੀਟਰ ਅਗਲੀ ਵਾਰ ਪੈਕੇਜ ਹੱਲ ਨਹੀਂ ਕਰਦਾ, Unity {resolved} ਰੱਖਦਾ ਹੈ</target>
+        <note>A Unity package's details and its row's tip, where the manifest asks for a version Unity has yet to resolve; {asked} what it asks for, {resolved} what the lock file says Unity resolved.</note>
+      </trans-unit>
+      <trans-unit id="AskedUnresolved">
+        <source>The manifest asks for {asked}; Unity fetches it as its editor next resolves the packages</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਮੈਨੀਫੈਸਟ {asked} ਮੰਗਦਾ ਹੈ; ਐਡੀਟਰ ਅਗਲੀ ਵਾਰ ਪੈਕੇਜ ਹੱਲ ਕਰਨ 'ਤੇ Unity ਇਸਨੂੰ ਲਿਆਉਂਦਾ ਹੈ</target>
+        <note>A Unity package's details and its row's tip, where the manifest names a package Unity has not resolved yet; {asked} the version, address or path the manifest gives.</note>
+      </trans-unit>
+      <trans-unit id="InstalledAt">
+        <source>{version} installed</source>
+        <target state="translated" state-qualifier="leveraged-mt">{version} ਇੰਸਟਾਲ ਹੈ</target>
+        <note>A Unity package's details: the version the project has of it, which its version choice may move.</note>
+      </trans-unit>
+      <trans-unit id="ResolvedAbove">
+        <source>{asked} asked for, {resolved} resolved, as another package needs</source>
+        <target state="translated" state-qualifier="leveraged-mt">{asked} ਮੰਗਿਆ ਗਿਆ, {resolved} ਹੱਲ ਕੀਤਾ ਗਿਆ, ਕਿਉਂਕਿ ਕਿਸੇ ਹੋਰ ਪੈਕੇਜ ਨੂੰ ਇਸਦੀ ਲੋੜ ਹੈ</target>
+        <note>A Unity package's details where Unity resolved a newer version than the manifest asks for, another package depending on it; {asked} and {resolved} versions.</note>
+      </trans-unit>
+      <trans-unit id="UnresolvedCount">
+        <source>{count, plural, one {# change} other {# changes}} for Unity to resolve</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity ਵੱਲੋਂ ਹੱਲ ਕੀਤੇ ਜਾਣ ਲਈ {count, plural, one {# ਤਬਦੀਲੀ} other {# ਤਬਦੀਲੀਆਂ}}</target>
+        <note>The Unity Packages window's status beside its packages' count: how many manifest changes Unity has yet to resolve (packages added, moved or taken out).</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

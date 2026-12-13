@@ -22,7 +22,7 @@ public partial class MainWindow
 
     private void AddUnityPackages()
     {
-        Dock.Add(new Docking.ToolWindow(ToolWindowIds.UnityPackages, ToolWindowTitles.UnityPackages, IconKeys.Package, () =>
+        Dock.Add(new Docking.ToolWindow(ToolWindowIds.UnityPackages, ToolWindowTitles.UnityPackages, IconKeys.UnityPackages, () =>
         {
             ToolWindows.UnityPackagesView view = unityPackages = new ToolWindows.UnityPackagesView(session.Packages);
             view.ActionRequested += (_, action) => Request(action);

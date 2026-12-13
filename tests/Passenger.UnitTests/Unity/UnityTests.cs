@@ -92,7 +92,7 @@ public sealed class UnityTests : IDisposable
         [
             ("com.example.art", "file:../art-1.0.0.tgz", UnityPackageSource.LocalTarball, true, ""),
             ("com.example.core", "1.0.4", UnityPackageSource.Registry, false, "com.example.kit"),
-            ("com.example.kit", "1.2.3", UnityPackageSource.Registry, true, ""),
+            ("com.example.kit", "1.2.0", UnityPackageSource.Registry, true, ""),
             ("com.example.net", "https://github.com/example/net.git?path=/Package#v2.0.0", UnityPackageSource.Git, true, ""),
             ("com.example.tools.physics", "file:../Physics", UnityPackageSource.Local, true, ""),
             ("com.unity.modules.ui", "1.0.0", UnityPackageSource.Builtin, true, ""),
@@ -100,6 +100,18 @@ public sealed class UnityTests : IDisposable
         ], listed.Select(p => (p.Name, p.Version, p.Source, p.Direct, string.Join(",", p.BroughtBy))));
         Assert.True(listed.Single(p => p.Name == "net.passenger-ide.unity") is { Transitive: false } && listed.Single(p => p.Name == "com.example.core").Transitive,
             "An embedded package was read as one others bring in, or one others bring in as the project's own");
+        Assert.True(listed.Single(p => p.Name == "com.example.kit") is { Resolved: "1.2.3", Unresolved: false }
+            && listed.Where(p => p.Unresolved).Select(p => p.Name).SequenceEqual(["com.example.art", "com.example.tools.physics"]),
+            $"What Unity resolved above what the manifest asks for was read as unresolved, or what it has yet to resolve as resolved: {string.Join(", ", listed.Where(p => p.Unresolved).Select(p => p.Name))}");
+        // A package the manifest names no more: Unity has yet to take it and what only it brought out, which is listed no more.
+        (UnityManifest dropped, _) = UnityManifest.Read(UnityManifest.With(Manifest, "com.example.kit", null).Text!);
+        IReadOnlyList<UnityPackageEntry> after = UnityPackageEntry.Of(dropped, UnityPackagesLock.Read(Lock), [("net.passenger-ide.unity", "1.0.0")]);
+        Assert.True(!after.Any(p => p.Name is "com.example.kit" or "com.example.core") && UnityPackageEntry.Dropped(dropped, UnityPackagesLock.Read(Lock), []) == 1,
+            $"A package taken out of the manifest, or what only it brought in, is still listed: {string.Join(", ", after.Select(p => p.Name))}");
+        // One moved in the manifest is listed at what it asks for, unresolved until the lock file holds it so.
+        (UnityManifest moved, _) = UnityManifest.Read(UnityManifest.With(Manifest, "com.example.kit", "2.0.0").Text!);
+        Assert.True(UnityPackageEntry.Of(moved, UnityPackagesLock.Read(Lock), []).Single(p => p.Name == "com.example.kit") is { Version: "2.0.0", Resolved: "1.2.3", Unresolved: true },
+            "A package moved in the manifest is not listed at what it now asks for, unresolved");
         Cases.Each<(string Name, string Registry)>(
         [
             ("com.example.kit", "https://example.com/registry"),

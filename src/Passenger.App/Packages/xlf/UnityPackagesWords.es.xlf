@@ -212,6 +212,41 @@
         <target state="translated" state-qualifier="leveraged-mt">El editor de Unity no resolvió los paquetes: {why}</target>
         <note>What a Unity package change came to where the linked Unity editor refused to resolve; {why} its words.</note>
       </trans-unit>
+      <trans-unit id="RegistryUnanswered">
+        <source>{registry} did not answer: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{registry} no respondió: {why}</target>
+        <note>Why a Unity registry found nothing or gave no versions: no answer came; {registry} its name as the registry choice shows it, {why} what kept the answer from coming.</note>
+      </trans-unit>
+      <trans-unit id="UnresolvedTag">
+        <source>unresolved</source>
+        <target state="translated" state-qualifier="leveraged-mt">sin resolver</target>
+        <note>A Unity package row's tag: the manifest asks for it, or for another version of it, and Unity has yet to resolve the manifest again.</note>
+      </trans-unit>
+      <trans-unit id="AskedResolved">
+        <source>The manifest asks for {asked}; Unity keeps {resolved} until its editor next resolves the packages</source>
+        <target state="translated" state-qualifier="leveraged-mt">El manifiesto pide {asked}; Unity mantiene {resolved} hasta que su editor resuelva de nuevo los paquetes</target>
+        <note>A Unity package's details and its row's tip, where the manifest asks for a version Unity has yet to resolve; {asked} what it asks for, {resolved} what the lock file says Unity resolved.</note>
+      </trans-unit>
+      <trans-unit id="AskedUnresolved">
+        <source>The manifest asks for {asked}; Unity fetches it as its editor next resolves the packages</source>
+        <target state="translated" state-qualifier="leveraged-mt">El manifiesto pide {asked}; Unity lo descarga cuando su editor resuelva de nuevo los paquetes</target>
+        <note>A Unity package's details and its row's tip, where the manifest names a package Unity has not resolved yet; {asked} the version, address or path the manifest gives.</note>
+      </trans-unit>
+      <trans-unit id="InstalledAt">
+        <source>{version} installed</source>
+        <target state="translated" state-qualifier="leveraged-mt">{version} instalado</target>
+        <note>A Unity package's details: the version the project has of it, which its version choice may move.</note>
+      </trans-unit>
+      <trans-unit id="ResolvedAbove">
+        <source>{asked} asked for, {resolved} resolved, as another package needs</source>
+        <target state="translated" state-qualifier="leveraged-mt">{asked} pedido, {resolved} resuelto, porque otro paquete lo necesita</target>
+        <note>A Unity package's details where Unity resolved a newer version than the manifest asks for, another package depending on it; {asked} and {resolved} versions.</note>
+      </trans-unit>
+      <trans-unit id="UnresolvedCount">
+        <source>{count, plural, one {# change} other {# changes}} for Unity to resolve</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# cambio} many {# de cambios} other {# cambios}} por resolver en Unity</target>
+        <note>The Unity Packages window's status beside its packages' count: how many manifest changes Unity has yet to resolve (packages added, moved or taken out).</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

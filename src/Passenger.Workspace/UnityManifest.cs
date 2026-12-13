@@ -194,21 +194,34 @@ public static class UnityPackagesLock
     };
 }
 
-/// <summary>A package of a Unity project as its packages view lists it: its version (as resolved, else as the manifest
-/// gives it), where it comes from, what the manifest gives for it (null for one only others bring in, or one embedded), the
-/// packages that bring it in where the manifest names none of it, and those it depends on.</summary>
+/// <summary>A package of a Unity project as its packages view lists it: its version (what the manifest asks for, else as
+/// resolved), where it comes from, what the manifest gives for it (null for one only others bring in, or one embedded), the
+/// packages that bring it in where the manifest names none of it, those it depends on, and the version the lock file says
+/// Unity last resolved it at (null where it has not).</summary>
 public sealed record UnityPackageEntry(string Name, string Version, UnityPackageSource Source, string? Given, IReadOnlyList<string> BroughtBy,
     IReadOnlyDictionary<string, string> Dependencies)
 {
+    /// <summary>The version the lock file says Unity last resolved it at, which may lie above what the manifest asks for
+    /// (another package needing more); null where Unity has not resolved it.</summary>
+    public string? Resolved { get; init; }
+
+    /// <summary>Whether Unity has yet to resolve what the manifest asks for: a package the lock file lacks, or holds lower
+    /// than asked or from another source, until Unity resolves the manifest again.</summary>
+    public bool Unresolved { get; init; }
+
     /// <summary>Whether the manifest names it, so a change of its line moves it.</summary>
     public bool Direct => Given is not null;
 
     /// <summary>Whether it comes only through others the project has.</summary>
     public bool Transitive => Given is null && Source != UnityPackageSource.Embedded;
 
-    /// <summary>Its listing of a project: each package the manifest names, each the lock file says Unity resolved besides,
-    /// and each embedded package found under Packages, by name; an embedded package is the project's own however the
-    /// manifest names it.</summary>
+    /// <summary>Whether its version is a version, where a Git address or a <c>file:</c> path is none.</summary>
+    public bool Versioned => Source is not (UnityPackageSource.Git or UnityPackageSource.Local or UnityPackageSource.LocalTarball);
+
+    /// <summary>Its listing of a project, what the manifest now asks for: each package it names (at the version it asks
+    /// for, said unresolved until the lock file holds it so), each the lock file says those bring in, and each embedded
+    /// package found under Packages, by name; an embedded package is the project's own however the manifest names it, and
+    /// one the lock file holds that nothing the manifest names brings in any more is listed no more.</summary>
     public static IReadOnlyList<UnityPackageEntry> Of(UnityManifest manifest, IReadOnlyDictionary<string, UnityLockedPackage> locked,
         IReadOnlyList<(string Name, string Version)> embedded)
     {
@@ -216,20 +229,60 @@ public sealed record UnityPackageEntry(string Name, string Version, UnityPackage
         foreach (UnityDependency dependency in manifest.Dependencies)
         {
             UnityLockedPackage? at = locked.GetValueOrDefault(dependency.Name);
-            listed[dependency.Name] = new UnityPackageEntry(dependency.Name, at is { Version.Length: > 0 } ? at.Version : dependency.Given,
-                at?.Source ?? dependency.Source, dependency.Given, [], at?.Dependencies ?? new Dictionary<string, string>());
+            bool unresolved = UnresolvedAt(dependency, at);
+            listed[dependency.Name] = new UnityPackageEntry(dependency.Name, dependency.Source == UnityPackageSource.Registry || at is null ? dependency.Given : at.Version,
+                !unresolved && at?.Source is { } source ? source : dependency.Source, dependency.Given, [], !unresolved && at is not null ? at.Dependencies : new Dictionary<string, string>())
+            {
+                Resolved = at?.Version,
+                Unresolved = unresolved,
+            };
         }
-        foreach (UnityLockedPackage package in locked.Values.Where(p => !listed.ContainsKey(p.Name)))
+        HashSet<string> reached = Reached(listed.Keys.Concat(embedded.Select(e => e.Name)), locked);
+        foreach (UnityLockedPackage package in locked.Values.Where(p => !listed.ContainsKey(p.Name) && reached.Contains(p.Name)))
         {
-            string[] by = [.. locked.Values.Where(p => p.Dependencies.ContainsKey(package.Name)).Select(p => p.Name).Order(StringComparer.Ordinal)];
-            listed[package.Name] = new UnityPackageEntry(package.Name, package.Version, package.Source ?? UnityPackageSource.Registry, null, by, package.Dependencies);
+            string[] by = [.. locked.Values.Where(p => reached.Contains(p.Name) && p.Dependencies.ContainsKey(package.Name)).Select(p => p.Name).Order(StringComparer.Ordinal)];
+            listed[package.Name] = new UnityPackageEntry(package.Name, package.Version, package.Source ?? UnityPackageSource.Registry, null, by, package.Dependencies)
+            {
+                Resolved = package.Version,
+            };
         }
         foreach ((string name, string version) in embedded)
         {
             listed[name] = listed.TryGetValue(name, out UnityPackageEntry? found)
-                ? found with { Source = UnityPackageSource.Embedded, Version = version.Length > 0 ? version : found.Version, Given = null, BroughtBy = [] }
+                ? found with { Source = UnityPackageSource.Embedded, Version = version.Length > 0 ? version : found.Version, Given = null, BroughtBy = [], Unresolved = false }
                 : new UnityPackageEntry(name, version, UnityPackageSource.Embedded, null, [], new Dictionary<string, string>());
         }
         return [.. listed.Values.OrderBy(p => p.Name, StringComparer.Ordinal)];
+    }
+
+    /// <summary>How many of the packages the lock file says Unity resolved for the manifest's own the manifest names no more,
+    /// which Unity has yet to take out, embedded packages aside.</summary>
+    public static int Dropped(UnityManifest manifest, IReadOnlyDictionary<string, UnityLockedPackage> locked, IReadOnlyList<(string Name, string Version)> embedded) =>
+        locked.Values.Count(p => p.Depth == 0 && p.Source != UnityPackageSource.Embedded && !manifest.Dependencies.Any(d => d.Name == p.Name)
+            && !embedded.Any(e => e.Name == p.Name));
+
+    /// <summary>Whether the lock file does not yet hold what the manifest asks of a package: none of it, a version below one
+    /// asked of a registry, or another address or path.</summary>
+    private static bool UnresolvedAt(UnityDependency dependency, UnityLockedPackage? at) => at is null
+        || (dependency.Source == UnityPackageSource.Registry
+            ? at.Source is not (UnityPackageSource.Registry or UnityPackageSource.Builtin or null) || VersionOrder.Instance.Compare(at.Version, dependency.Given) < 0
+            : at.Version != dependency.Given);
+
+    /// <summary>The packages the lock file says <paramref name="first"/> bring in, they among them, each once.</summary>
+    private static HashSet<string> Reached(IEnumerable<string> first, IReadOnlyDictionary<string, UnityLockedPackage> locked)
+    {
+        HashSet<string> reached = new(StringComparer.Ordinal);
+        Queue<string> next = new(first);
+        while (next.TryDequeue(out string? name))
+        {
+            if (reached.Add(name) && locked.TryGetValue(name, out UnityLockedPackage? package))
+            {
+                foreach (string dependency in package.Dependencies.Keys)
+                {
+                    next.Enqueue(dependency);
+                }
+            }
+        }
+        return reached;
     }
 }

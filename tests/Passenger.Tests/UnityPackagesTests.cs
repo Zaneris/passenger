@@ -68,20 +68,22 @@ public sealed class UnityPackagesTests
             Assert.Equal(["com.example.core 1.0.0 Registry brought", "com.example.kit 1.0.0 Registry", "com.example.net https://github.com/example/net.git#v2.0.0 Git",
                 "com.unity.modules.ui 1.0.0 Builtin"], Listed(view));
             Assert.Equal(ToolWindowWords.InstalledCount(4).Shown + ", " + ToolWindowWords.TransitiveCount(1).Shown, view.Status);
+            // A Git repository's address is no version: its row keeps the package's name and says where it comes from by its tag.
+            Assert.True(view.Rows.Single(r => r.Name == "com.example.net").VersionShown is null, "A Git package's row shows its address in the version's place");
             Assert.Equal(["", registry.Root, UnityManifest.UnityRegistry], view.RegistryChoices.Order(StringComparer.Ordinal));
 
-            // The chosen package's versions are its registry's; one needing a newer editor is said so and not added.
+            // The chosen package's versions are its registry's, the one chosen first the newest its editor takes, as Updates offers.
             Choose(view, Kit);
             Ui.WaitFor(() => view.Versions.Count == 3, () => $"{Kit}'s versions from its registry: [{string.Join(", ", view.Versions)}]; {view.Status}");
             Assert.Equal(["7001.0.0", "2.0.0", "1.0.0"], view.Versions);
-            Assert.Equal("1.0.0", view.ChosenVersion);
-            Assert.Null(Button(view, "Set"));
+            Assert.Equal("2.0.0", view.ChosenVersion);
+            Assert.True(Button(view, "Set") is { IsEnabled: true, Content: string update } && update == ToolWindowWords.UpdatePackage.Shown, "Update to 2.0.0 is not offered");
             Assert.True(Button(view, "Remove")?.IsEnabled, "Remove is not offered for a package the manifest names");
 
             // The Updates tab moves it to the newest its editor takes, never the one needing Unity 7001; Update All is one change.
             view.ShowTab(updates: true);
             Ui.WaitFor(() => view.Rows.Count == 1 && view.Rows[0].MovesTo is not null, () => $"the Updates tab to list {Kit}: {Listed(view)}; {view.ListSays}; {view.Status}");
-            Assert.Equal("2.0.0", view.Rows[0].MovesTo);
+            Assert.True(view.Rows[0] is { MovesTo: "2.0.0", HeldBack: not null }, $"{Kit} is not moved to 2.0.0 with 7001.0.0 held back for its editor: {view.Rows[0]}");
             Assert.Null(view.UpdateAllWhyNot);
             using (UnityEditorStandIn editor = Linked(window, project))
             {
@@ -92,6 +94,9 @@ public sealed class UnityPackagesTests
             }
             Ui.WaitFor(() => window.UnityEditorsLinked == 0, () => $"the Unity Editor's link to end: {Ui.Said(window)}");
             Assert.Equal(written.Replace($"\"{Kit}\": \"1.0.0\"", $"\"{Kit}\": \"2.0.0\"", StringComparison.Ordinal), File.ReadAllText(manifest));
+            // What the manifest now asks for is listed, unresolved until Unity's lock file holds it, and offered as an update no more.
+            Ui.WaitFor(() => view.Rows is [{ MovesTo: null, HeldBack: not null, Version: "2.0.0", Installed.Unresolved: true }],
+                () => $"the Updates tab to offer {Kit} nothing more than what the manifest asks: {Listed(view)}; {view.ListSays}");
             Assert.Equal("Update 1 Unity package", window.EditorArea.Commands.ToUndo(null)?.Name.English);
             MigrationsTests.UndoFromExplorer(window, manifest);
             Ui.WaitFor(() => File.ReadAllText(manifest) == written, () => $"Undo to put the manifest back:\n{File.ReadAllText(manifest)}");
