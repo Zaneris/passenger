@@ -211,7 +211,8 @@ public sealed partial class ToolsRulesTests
     /// <summary>Every pin is one just versions reads (tools/versions.py --pins, which asks nothing): each package version and
     /// version property of Directory.Packages.props, each action a workflow uses and each dependency of a package.json, so
     /// one added where the tool reads none is never left unchecked (#3002); a test's image is tools/supported-versions.json's,
-    /// which the tool reads whole.</summary>
+    /// which the tool reads whole. A property an item's packages take (@(RoslynVisualBasic)) is read as each of them, never
+    /// the item's text, which no registry knows (#3074).</summary>
     [Fact]
     public async Task Every_pin_is_one_just_versions_reads()
     {
@@ -243,6 +244,9 @@ public sealed partial class ToolsRulesTests
                     .Select(d => $"{manifest}: {d.Name}"));
             }
         }
+        string[] unread = [.. pins.Where(pin => pin[0].Contains("@(", StringComparison.Ordinal) || pin[0].Contains("$(", StringComparison.Ordinal)).Select(pin => $"{pin[^1]}: {pin[0]}")];
+        Assert.True(unread.Length == 0, "just versions asks a registry for an MSBuild item's or property's text as a package, which it never knows, so the "
+            + $"packages it stands for go unchecked: read them in tools/versions.py:\n{string.Join('\n', unread)}");
         Assert.True(pins.Length > 200 && manifests.Length >= 4, $"just versions read {pins.Length} pins and the rule {manifests.Length} package.json files: one no longer reads the repository");
         Assert.True(missed.Count == 0, "A version is pinned where just versions reads none, so no newer release of it, nor a vulnerability, is ever said: "
             + $"read it in tools/versions.py:\n{string.Join('\n', missed)}");

@@ -66,16 +66,17 @@ def tracked(*patterns):
 # ---- Reading the pins, each from where it lives.
 
 def nuget_pins():
-    """Directory.Packages.props' packages and its version properties, each property by the package it names (the first
-    project file naming it, with a system's package standing for each system's), and dotnet-tools.json's tools."""
+    """Directory.Packages.props' packages and its version properties, each property by the packages it names (the first
+    project file naming it, with a system's package standing for each system's, an item's each), and dotnet-tools.json's
+    tools."""
     path = "Directory.Packages.props"
     text = read(path)
     named = {}
     for project in tracked("*.csproj", "*.props", "*.targets", "*.proj"):
-        for match in re.finditer(r'Include="([^"]+)"[^>]*?Version(?:Override)?="([^"]*\$\([^"]+)"', read(project)):
-            package = match.group(1).split(";")[0].replace("$(RoslynServerRid)", RID).replace("$(NETCoreSdkRuntimeIdentifier)", RID)
+        written = read(project)
+        for match in re.finditer(r'Include="([^"]+)"[^>]*?Version(?:Override)?="([^"]*\$\([^"]+)"', written):
             for prop in re.findall(r"\$\((\w+)\)", match.group(2)):
-                named.setdefault(prop, package)
+                named.setdefault(prop, packages_named(match.group(1), written))
     pins = []
     for match in re.finditer(r"<(\w+Version)>([^<]+)</\1>", text):
         prop, version = match.groups()
@@ -83,7 +84,7 @@ def nuget_pins():
         if ";" in version or "$(" in version:
             pins.append(Pin(f"nuget:{prop}", version, place, None, "unchecked", "a list of versions carried on purpose"))
         elif prop in named:
-            pins.append(Pin(f"nuget:{named[prop]} ({prop})", version, place, ("nuget", named[prop])))
+            pins += [Pin(f"nuget:{package} ({prop})", version, place, ("nuget", package)) for package in named[prop]]
         else:
             pins.append(Pin(f"nuget:{prop}", version, place, None, "unchecked", "names no package Passenger reads"))
     for match in re.finditer(r'<PackageVersion Include="([^"]+)" Version="([^"$]+)"', text):
@@ -92,6 +93,16 @@ def nuget_pins():
     for tool, entry in tools.items():
         pins.append(Pin(f"nuget:{tool}", entry["version"], "dotnet-tools.json", ("nuget", tool)))
     return pins
+
+
+def packages_named(include, written):
+    """The packages an Include names in a project file's text: an item's (@(RoslynVisualBasic)) each one its declaration
+    there lists, else the first of a list, a system's package standing for each system's."""
+    item = re.fullmatch(r"@\((\w+)\)", include)
+    if item:
+        declared = re.search(rf'<{item.group(1)} Include="([^"]+)"', written)
+        return declared.group(1).split(";") if declared else [include]
+    return [include.split(";")[0].replace("$(RoslynServerRid)", RID).replace("$(NETCoreSdkRuntimeIdentifier)", RID)]
 
 
 def dotnet_pins():
