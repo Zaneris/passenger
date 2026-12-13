@@ -118,8 +118,10 @@ public sealed class PassengerFolderTests : IDisposable
                 $"Show line numbers was not greyed under This repository, saying why: {dialog.WhyGreyed("Show line numbers")?.English}");
             dialog.Change(s => s with { OptimizeImportsOnSave = true, ShowLineNumbers = false });
             dialog.Ok();
-            Ui.Settle();
-            string written = Ui.Shared(Path.Combine(Kept, RepositorySettings.FileName));
+            string file = Path.Combine(Kept, RepositorySettings.FileName);
+            // A state file is written half a second after its change, which no settling waits for.
+            Ui.WaitFor(() => Ui.Shared(file).Contains("optimizeImportsOnSave", StringComparison.Ordinal), () => $"This repository's change written, the file holding\n{Ui.Shared(file)}");
+            string written = Ui.Shared(file);
             Assert.True(written.Contains("\"optimizeImportsOnSave\": true", StringComparison.Ordinal) && !written.Contains("showLineNumbers", StringComparison.Ordinal),
                 $"This repository's change was written as\n{written}");
             Assert.True(window.Settings is { OptimizeImportsOnSave: true, ShowLineNumbers: true }, "The window did not follow the repository's change, or took one only the person sets");
