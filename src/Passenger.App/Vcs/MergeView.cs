@@ -735,23 +735,20 @@ public sealed class MergeView : DockPanel
         })
         { Width = StripWidth };
 
-    /// <summary>Each change of a side not dealt with, from its lines on the left of its strip to its lines on the right.</summary>
-    private IEnumerable<DiffBand> Bands(MergeSide side)
+    /// <summary>Each change of a side in view not dealt with, from its lines on the left of its strip to its lines on the right.</summary>
+    private IEnumerable<DiffBand> Bands(MergeSide side) => (side == MergeSide.Left ? leftStrip : rightStrip)
+        .InView(chunks.Count, i => BandOf(i, side))
+        .Where(band => chunks[band.Index].Changed(side) && !state[band.Index].Has(side));
+
+    /// <summary>A change's band on a side's strip, where its lines stand on the side and in the result now.</summary>
+    private DiffBand BandOf(int index, MergeSide side)
     {
-        CodeEditor editor = side == MergeSide.Left ? Left : Right;
-        for (int i = 0; i < chunks.Count; i++)
-        {
-            MergeChunk chunk = chunks[i];
-            Resolution now = state[i];
-            if (!chunk.Changed(side) || now.Has(side))
-            {
-                continue;
-            }
-            (double sideTop, double sideBottom) = DiffLines.Span(editor, chunk.Start(side), chunk.End(side) - chunk.Start(side));
-            (double resultTop, double resultBottom) = DiffLines.Span(Result, now.Start, now.End - now.Start);
-            yield return side == MergeSide.Left
-                ? new DiffBand(i, sideTop, sideBottom, resultTop, resultBottom, Kind(chunk, side))
-                : new DiffBand(i, resultTop, resultBottom, sideTop, sideBottom, Kind(chunk, side));
-        }
+        MergeChunk chunk = chunks[index];
+        Resolution now = state[index];
+        (double sideTop, double sideBottom) = DiffLines.Span(side == MergeSide.Left ? Left : Right, chunk.Start(side), chunk.End(side) - chunk.Start(side));
+        (double resultTop, double resultBottom) = DiffLines.Span(Result, now.Start, now.End - now.Start);
+        return side == MergeSide.Left
+            ? new DiffBand(index, sideTop, sideBottom, resultTop, resultBottom, Kind(chunk, side))
+            : new DiffBand(index, resultTop, resultBottom, sideTop, sideBottom, Kind(chunk, side));
     }
 }

@@ -885,20 +885,17 @@ public sealed class DiffView : DockPanel, IOwnKeys
         return toLeft ? new LinesAcross(h.NewStart, h.NewCount, h.OldStart, h.OldCount) : new LinesAcross(h.OldStart, h.OldCount, h.NewStart, h.NewCount);
     });
 
-    /// <summary>Each difference's band, from its lines on the left to its lines on the right; none while highlighting is off.</summary>
-    private IEnumerable<DiffBand> Bands()
+    /// <summary>The bands of the differences in view, each from its lines on the left to its lines on the right; none while
+    /// highlighting is off.</summary>
+    private IEnumerable<DiffBand> Bands() => highlighting == DiffHighlighting.None ? [] : bands.InView(Hunks.Count, BandOf);
+
+    /// <summary>A difference's band, where its lines stand on both sides now.</summary>
+    private DiffBand BandOf(int index)
     {
-        if (highlighting == DiffHighlighting.None)
-        {
-            yield break;
-        }
-        for (int i = 0; i < Hunks.Count; i++)
-        {
-            DiffHunk hunk = Hunks[i];
-            (double leftTop, double leftBottom) = DiffLines.Span(Left, hunk.OldStart, hunk.OldCount);
-            (double rightTop, double rightBottom) = DiffLines.Span(Right, hunk.NewStart, hunk.NewCount);
-            ChangeMarkKind kind = hunk.OldCount == 0 ? ChangeMarkKind.Added : hunk.NewCount == 0 ? ChangeMarkKind.Deleted : ChangeMarkKind.Modified;
-            yield return new DiffBand(i, leftTop, leftBottom, rightTop, rightBottom, kind);
-        }
+        DiffHunk hunk = Hunks[index];
+        (double leftTop, double leftBottom) = DiffLines.Span(Left, hunk.OldStart, hunk.OldCount);
+        (double rightTop, double rightBottom) = DiffLines.Span(Right, hunk.NewStart, hunk.NewCount);
+        ChangeMarkKind kind = hunk.OldCount == 0 ? ChangeMarkKind.Added : hunk.NewCount == 0 ? ChangeMarkKind.Deleted : ChangeMarkKind.Modified;
+        return new DiffBand(index, leftTop, leftBottom, rightTop, rightBottom, kind);
     }
 }
