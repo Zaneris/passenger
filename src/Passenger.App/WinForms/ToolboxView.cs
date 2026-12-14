@@ -187,6 +187,9 @@ public sealed class ToolboxView : DockPanel
         Relist();
     }
 
+    /// <summary>The groups the filter opened, closed again as it is cleared, as every filtered tree's are.</summary>
+    private readonly FilterOpenings<ToolboxRow, string> openings = new(r => r.Group, r => r.IsExpanded, (r, open) => r.IsExpanded = open);
+
     /// <summary>A group's items the filter keeps.</summary>
     private List<ToolboxRow> Matching(ToolboxRow group) =>
         [.. group.Below.Where(r => Filter.Length == 0 || r.Entry!.Name.Contains(Filter.Trim(), StringComparison.OrdinalIgnoreCase))];
@@ -199,7 +202,15 @@ public sealed class ToolboxView : DockPanel
         bool held = list.IsKeyboardFocusWithin;
         rows.Clear();
         List<ToolboxRow> shown = [.. top.Where(g => Filter.Length == 0 || Matching(g).Count > 0)];
-        rows.InsertRange(0, TreeRows<ToolboxRow>.Shown(shown, r => Filter.Length > 0 || r.IsExpanded ? Matching(r) : null));
+        if (Filter.Length > 0)
+        {
+            openings.Filter(top, shown);
+        }
+        else
+        {
+            openings.Clear(top);
+        }
+        rows.InsertRange(0, TreeRows<ToolboxRow>.Shown(shown, Matching));
         list.SelectedItem = chosen is null ? null : rows.FirstOrDefault(r => r == chosen || r.Group == chosen.Group && r.Entry?.Name == chosen.Entry?.Name);
         if (held && list.SelectedItem is not null)
         {

@@ -1453,6 +1453,16 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         {
             UiLanguage.Put(UiLanguage.English);
         }
+        // A filter opens a closed group holding its matches, closed again once the filter is cleared.
+        ToolboxRow Common() => tools.Rows.First(r => r.Entry is null && r.Group == "Common Controls");
+        tools.Toggle(Common());
+        Assert.True(!Common().IsExpanded && tools.Rows.All(r => r.Entry?.Name != "Button"), "Common Controls did not close at its chevron");
+        tools.Filter = "date";
+        Ui.Settle();
+        Assert.True(tools.Rows.Any(r => r.Entry?.Name == "DateTimePicker"), $"A filter over a closed group lists none of its matches: {string.Join(", ", tools.Rows.Select(r => r.Entry?.Name ?? r.Group))}");
+        tools.Filter = string.Empty;
+        Ui.Settle();
+        Assert.True(!Common().IsExpanded && tools.Rows.All(r => r.Entry?.Name != "Button"), "The group the filter opened stayed open once the filter was cleared");
         tools.Choose("Button");
         TreeList list = tools.GetVisualDescendants().OfType<TreeList>().Single();
         Ui.Settle();

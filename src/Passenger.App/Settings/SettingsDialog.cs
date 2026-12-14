@@ -190,8 +190,8 @@ public sealed partial class SettingsDialog : IdeWindow
     /// <summary>Whether a search (or Find Actions by Shortcut) narrows the pages.</summary>
     private bool searching;
 
-    /// <summary>The pages open as the person left them, kept while a search opens those above what it keeps.</summary>
-    private HashSet<string>? openBeforeSearch;
+    /// <summary>The pages a search opened above what it keeps, the person's own opening back once it is cleared.</summary>
+    private readonly FilterOpenings<PageRow, string> openings = new(r => r.Page, r => r.IsExpanded, (r, open) => r.IsExpanded = open);
     private readonly TextBlock heading;
     private readonly StackPanel body;
     private readonly EmptyState nothing;
@@ -746,19 +746,11 @@ public sealed partial class SettingsDialog : IdeWindow
         // A search opens the pages above what it keeps, the person's own opening coming back once it is cleared.
         if (searching)
         {
-            openBeforeSearch ??= [.. rowOf.Values.Where(r => r.IsExpanded).Select(r => r.Page)];
-            foreach (string above in kept.SelectMany(p => PathOf(p).SkipLast(1)))
-            {
-                rowOf[above].IsExpanded = true;
-            }
+            openings.Filter(rowOf.Values, kept.SelectMany(p => PathOf(p).SkipLast(1)).Select(above => rowOf[above]));
         }
-        else if (openBeforeSearch is { } open)
+        else
         {
-            openBeforeSearch = null;
-            foreach (PageRow row in rowOf.Values)
-            {
-                row.IsExpanded = open.Contains(row.Page);
-            }
+            openings.Clear(rowOf.Values);
         }
         // The rows kept stay the same rows, so a page still listed stays chosen, the Keymap page's top, Find Shortcut with it, kept.
         ListRows();

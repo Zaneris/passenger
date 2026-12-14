@@ -582,7 +582,7 @@ public sealed class ExplorerTree
 
         void Walk(ExplorerNode node)
         {
-            if (!(openBefore?.Contains(node) ?? node.IsExpanded))
+            if (!openings.OpenUnfiltered(node))
             {
                 return;
             }
@@ -863,8 +863,8 @@ public sealed class ExplorerTree
     /// none is set, every row shown as its holder's opening shows it.</summary>
     private HashSet<ExplorerNode>? passing;
 
-    /// <summary>The nodes open as the filter was first set, open again (and only they) once it is cleared.</summary>
-    private HashSet<ExplorerNode>? openBefore;
+    /// <summary>The nodes the filter opened, those open before it was set open again (and only they) once it is cleared.</summary>
+    private readonly FilterOpenings<ExplorerNode, ExplorerNode> openings = new(n => n, n => n.IsExpanded, (n, open) => n.IsExpanded = open);
 
     /// <summary>Whether the filter narrows the rows.</summary>
     public bool IsFiltered => passing is not null;
@@ -879,7 +879,6 @@ public sealed class ExplorerTree
         {
             return;
         }
-        openBefore ??= [.. Loaded(Root, n => n.IsExpanded)];
         HashSet<ExplorerNode> through = new(ReferenceEqualityComparer.Instance);
         passing = new(ReferenceEqualityComparer.Instance) { Root };
         foreach (string file in canonical)
@@ -892,10 +891,7 @@ public sealed class ExplorerTree
                 through.UnionWith(above);
             }
         }
-        foreach (ExplorerNode node in through.Where(n => n.HasChildren))
-        {
-            node.IsExpanded = true;
-        }
+        openings.Filter(Loaded(Root, _ => true), through.Where(n => n.HasChildren));
         ShowAll();
     }
 
@@ -905,16 +901,11 @@ public sealed class ExplorerTree
         if (Root is null || passing is null)
         {
             passing = null;
-            openBefore = null;
+            openings.Forget();
             return;
         }
-        HashSet<ExplorerNode> open = openBefore ?? new(ReferenceEqualityComparer.Instance);
         passing = null;
-        openBefore = null;
-        foreach (ExplorerNode node in Loaded(Root, _ => true))
-        {
-            node.IsExpanded = open.Contains(node);
-        }
+        openings.Clear(Loaded(Root, _ => true));
         ShowAll();
     }
 
@@ -932,7 +923,7 @@ public sealed class ExplorerTree
     private void Show(ExplorerNode root)
     {
         passing = null;
-        openBefore = null;
+        openings.Forget();
         Rows.Clear();
         Root = root;
         Mark(root);
@@ -944,7 +935,7 @@ public sealed class ExplorerTree
     public void Clear()
     {
         passing = null;
-        openBefore = null;
+        openings.Forget();
         Rows.Clear();
         Root = null;
         solution = null;

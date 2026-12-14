@@ -208,3 +208,45 @@ public sealed class TreeRows<T> : ObservableCollection<T>
         OnCollectionChanged(change);
     }
 }
+
+/// <summary>A filtered tree's rows opened for it, every filtered tree's one way: as a filter is first set the rows open then
+/// are kept, each row holding a match is opened, and once the filter is cleared the rows open before are open again, and
+/// only they. Rows are kept by <paramref name="key"/>, so a tree listing its rows anew meanwhile finds its own again.</summary>
+public sealed class FilterOpenings<T, TKey>(Func<T, TKey> key, Func<T, bool> isOpen, Action<T, bool> open)
+    where TKey : notnull
+{
+    private HashSet<TKey>? before;
+
+    /// <summary>Whether a filter is set.</summary>
+    public bool IsFiltered => before is not null;
+
+    /// <summary>A filter set or changed: the rows open now kept where none was set, and those holding a match opened.</summary>
+    public void Filter(IEnumerable<T> rows, IEnumerable<T> holdingMatches)
+    {
+        before ??= [.. rows.Where(isOpen).Select(key)];
+        foreach (T row in holdingMatches)
+        {
+            open(row, true);
+        }
+    }
+
+    /// <summary>The filter cleared: each row open again as it was before it was set.</summary>
+    public void Clear(IEnumerable<T> rows)
+    {
+        if (before is not { } kept)
+        {
+            return;
+        }
+        before = null;
+        foreach (T row in rows)
+        {
+            open(row, kept.Contains(key(row)));
+        }
+    }
+
+    /// <summary>Whether a row stands open without the filter: as it was before it was set, else as it is.</summary>
+    public bool OpenUnfiltered(T row) => before?.Contains(key(row)) ?? isOpen(row);
+
+    /// <summary>What the filter found forgotten, as a tree shows other rows altogether.</summary>
+    public void Forget() => before = null;
+}
