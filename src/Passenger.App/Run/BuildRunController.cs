@@ -337,7 +337,7 @@ public sealed partial class BuildRunController
             return false;
         }
         parts.Views.Run.Clear();
-        ShowInRun(null);
+        ShowInRun();
         parts.Views.Run.Say(said);
         editorConsole = name;
         return true;
@@ -1053,7 +1053,7 @@ public sealed partial class BuildRunController
     /// runs could not be worked out), which a start shows where it shows its own state. Where the start <paramref name="collects"/> (Run's, Debug's, Profile's) and its configuration
     /// collects its logs and traces, its dashboard comes up as its project builds (<see cref="RunDashboard.CollectAsync"/>), ended with the program.</summary>
     public async Task<(LaunchPlan? Plan, Words? Problem, bool Unresolved)> PrepareAsync(RunConfiguration chosen, string? arguments, Working work, bool build = true,
-        Action? reading = null, bool collects = false, bool debugged = false)
+        Action? reading = null, bool collects = false, bool debugged = false, PartRun? restarting = null)
     {
         (LaunchPlan? plan, Words? problem) = await ResolvePlanAsync(chosen, arguments, work.Stopping);
         if (Checkpoint(work, chosen.Name) is { } stopped)
@@ -1063,6 +1063,10 @@ public sealed partial class BuildRunController
         if (plan is null)
         {
             return (null, problem, true);
+        }
+        if (restarting is not null)
+        {
+            plan = Placed(plan, restarting.Part, restarting.Name, restarting.Run, restarting.Place);
         }
         // The one gate of every start under the debugger or its tools, whatever greyed the action that asked for it.
         if (debugged && NotDebugged(plan, chosen.Name) is { } refused)
@@ -1202,18 +1206,28 @@ public sealed partial class BuildRunController
         }
     }
 
-    /// <summary>The Run window's Telemetry follows the dashboard of the run its console shows (none: the console alone); one
-    /// its last run kept goes as another run takes the console.</summary>
-    public void ShowInRun(RunDashboard? shown)
+    /// <summary>The Run window returns to its one console. A dashboard the last run kept goes with it.</summary>
+    public void ShowInRun()
     {
         // The console comes back in place of a run of several parts' tabs, those of parts still running kept for Stop.
         EndPartRuns(ended: true);
         parts.Views.RunWindow.ShowParts([]);
-        if (parts.Views.RunWindow.Dashboard is { Kept: true } kept && kept != shown)
+        if (parts.Views.RunWindow.Dashboard is { Kept: true } kept)
         {
             kept.Dispose();
         }
-        parts.Views.RunWindow.Dashboard = shown;
+        parts.Views.RunWindow.Program = null;
+    }
+
+    internal void FollowInRun(RunTelemetry? program, int? process, Task ended)
+    {
+        if (session.IsEnded)
+        {
+            program?.Dispose();
+            return;
+        }
+        parts.Views.RunWindow.Program = program;
+        program?.Started(process, ended, parts.Views.RunWindow.Follow);
     }
 
     /// <summary>A dashboard came up, was kept or went: the Run, Debug and Containers windows' Telemetry follow.</summary>
@@ -1449,6 +1463,7 @@ public sealed partial class BuildRunController
         UpdateHandlerHook? handlers = null;
         // Its logs and traces' dashboard, ended with its program once handed over, else with the start.
         RunDashboard? dashboard = null;
+        RunTelemetry? telemetry = null;
         try
         {
             if (await parts.Editors.SaveAllLandedAsync(work, work.Stopping) is { } unsaved)
@@ -1457,7 +1472,7 @@ public sealed partial class BuildRunController
             }
             parts.Views.Run.Clear();
             editorConsole = string.Empty;
-            ShowInRun(null);
+            ShowInRun();
             UnfollowWatched();
             // dotnet watch builds the project itself, and runs it again after an edit it cannot apply.
             bool functions = chosen.RunsFunctions(session.Projects);
@@ -1657,7 +1672,7 @@ public sealed partial class BuildRunController
             {
                 parts.Trimmed?.Invoke(trimmed, chosen.Name);
             }
-            ShowInRun(dashboard);
+            telemetry = RunTelemetry.Prepare(plan, variables, watched);
             Running(work, running);
             WatchBindings(inspected, parts.Views.Run);
             HearNeeds(parts.Views.Run, chosen.Name, debugged: false);
@@ -1674,6 +1689,7 @@ public sealed partial class BuildRunController
                 : await session.Runner.StartAsync(plan.Start(), variables));
             if (notStarted is null)
             {
+                FollowInRun(Take(ref telemetry), session.Runner.ProcessId, session.Runner.Ended);
                 TakeOn(plan, session.Runner.Ended);
                 parts.OpenBrowser(plan, session.Runner.Ended);
             }
@@ -1703,6 +1719,7 @@ public sealed partial class BuildRunController
         {
             edits?.Dispose();
             handlers?.Dispose();
+            telemetry?.Dispose();
             dashboard?.Dispose();
         }
     }
@@ -1822,10 +1839,21 @@ public sealed partial class BuildRunController
     /// which it takes. Null once it runs, else why not.</summary>
     private async Task<Words?> StartInTabAsync(PartRun tab, LaunchPlan plan, bool held, Working work, BuiltEdits? edits, Action started)
     {
-        if (await tab.StartAsync(StartOf(plan, held), null) is { } refused)
+        Dictionary<string, string> variables = new(plan.Environment);
+        RunTelemetry? telemetry = RunTelemetry.Prepare(plan, variables);
+        try
         {
-            edits?.Dispose();
-            return refused;
+            if (await tab.StartAsync(StartOf(plan with { Environment = variables }, held), null) is { } refused)
+            {
+                edits?.Dispose();
+                return refused;
+            }
+            tab.Telemetry = Take(ref telemetry);
+            tab.Telemetry?.Started(tab.ProcessId, tab.Ended, parts.Views.RunWindow.Follow);
+        }
+        finally
+        {
+            telemetry?.Dispose();
         }
         started();
         if (!held || tab.ProcessId is not { } process)
@@ -3612,6 +3640,7 @@ public sealed partial class BuildRunController
         {
             collected.Dispose();
         }
+        parts.Views.RunWindow.Program = null;
         Task containers = session.StopContainersAsync();
         Task aspire = session.Aspire.StopAllAsync();
         Task ran = session.RunProgram.IsRunning ? session.RunProgram.Ended : Task.CompletedTask;

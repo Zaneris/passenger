@@ -252,6 +252,106 @@
         <target state="translated" state-qualifier="leveraged-mt">{meter} : {instrument} ({unit})</target>
         <note>A metric's tip in the Metrics pane: the meter that records it, its instrument and its unit as OpenTelemetry names it (ms, By), all as written.</note>
       </trans-unit>
+      <trans-unit id="AppTraces">
+        <source>App Traces</source>
+        <target state="translated" state-qualifier="leveraged-mt">Traces de l’application</target>
+        <note>Run tab for the selected application's distributed traces.</note>
+      </trans-unit>
+      <trans-unit id="AppMetrics">
+        <source>App Metrics</source>
+        <target state="translated" state-qualifier="leveraged-mt">Métriques de l’application</target>
+        <note>Run tab for the selected application's metrics.</note>
+      </trans-unit>
+      <trans-unit id="AppLogs">
+        <source>App Logs</source>
+        <target state="translated" state-qualifier="leveraged-mt">Journaux de l’application</target>
+        <note>Run tab for the selected application's structured logs.</note>
+      </trans-unit>
+      <trans-unit id="RuntimeInstruments">
+        <source>Runtime instruments</source>
+        <target state="translated" state-qualifier="leveraged-mt">Instruments du runtime</target>
+        <note>Metrics source read from the selected local .NET process.</note>
+      </trans-unit>
+      <trans-unit id="ExportedMetrics">
+        <source>Exported (OTLP)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Exportées (OTLP)</target>
+        <note>Metrics source receiving OTLP exports made by the application.</note>
+      </trans-unit>
+      <trans-unit id="CollectMetrics">
+        <source>Collect exported metrics (OTLP) in the Run window</source>
+        <target state="translated" state-qualifier="leveraged-mt">Collecter les métriques exportées (OTLP) dans la fenêtre Exécuter</target>
+        <note>Project configuration checkbox, separate from the dashboard for logs and traces.</note>
+      </trans-unit>
+      <trans-unit id="CollectMetricsTip">
+        <source>Gives this app's OpenTelemetry exporter a local OTLP/HTTP protobuf endpoint for metrics. Explicit exporter settings are kept. No container is needed.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Fournit à l’exportateur OpenTelemetry de cette application un point de terminaison OTLP/HTTP local pour les métriques au format protobuf. Les paramètres explicites de l’exportateur sont conservés. Aucun conteneur n’est nécessaire.</target>
+        <note>Tip for the project configuration's exported metrics option.</note>
+      </trans-unit>
+      <trans-unit id="EnableMetrics">
+        <source>To see OTLP metrics, enable exported metrics for this project and run it again</source>
+        <target state="translated" state-qualifier="leveraged-mt">Pour afficher les métriques OTLP, activez la collecte des métriques exportées pour ce projet et exécutez-le à nouveau</target>
+        <note>Shown on the Exported page when the project has not opted in. A link opens the configurations.</note>
+      </trans-unit>
+      <trans-unit id="EnableLogsAndTraces">
+        <source>To see structured logs and traces, enable their collection for this project and run it again</source>
+        <target state="translated" state-qualifier="leveraged-mt">Pour afficher les journaux structurés et les traces, activez leur collecte pour ce projet et exécutez-le à nouveau</target>
+        <note>Run page without a configured dashboard. A link opens the configurations.</note>
+      </trans-unit>
+      <trans-unit id="DashboardStopped">
+        <source>The logs and traces dashboard has stopped · Run the project again to reconnect</source>
+        <target state="translated" state-qualifier="leveraged-mt">Le tableau de bord des journaux et des traces s’est arrêté · Exécutez à nouveau le projet pour rétablir la connexion</target>
+        <note>Shown when a dashboard is taken down separately from its program.</note>
+      </trans-unit>
+      <trans-unit id="SignalElsewhere">
+        <source>The app sends this signal to the endpoint set by {variable}</source>
+        <target state="translated" state-qualifier="leveraged-mt">L’application envoie ce signal au point de terminaison défini par {variable}</target>
+        <note>A specific exporter endpoint, identified by its environment variable name, takes precedence over the dashboard.</note>
+      </trans-unit>
+      <trans-unit id="MetricsKept">
+        <source>The app keeps its own {variable} · Local collection needs OTLP over HTTP/protobuf with no explicit endpoint</source>
+        <target state="translated" state-qualifier="leveraged-mt">L’application conserve son propre réglage pour {variable} · La collecte locale nécessite OTLP sur HTTP/protobuf sans point de terminaison explicite</target>
+        <note>The project's exporter destination or protocol, named by its variable, prevents receiving metrics.</note>
+      </trans-unit>
+      <trans-unit id="MetricsListenerFailed">
+        <source>Could not start the local metrics receiver. {reason}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Impossible de démarrer le récepteur de métriques local. {reason}</target>
+        <note>Run could not listen on loopback. The application itself still starts.</note>
+      </trans-unit>
+      <trans-unit id="WaitingForLog">
+        <source>Waiting for the first structured log…</source>
+        <target state="translated" state-qualifier="leveraged-mt">En attente du premier journal structuré…</target>
+        <note>The dashboard is configured but no logs have arrived.</note>
+      </trans-unit>
+      <trans-unit id="WaitingForTrace">
+        <source>Waiting for the first trace…</source>
+        <target state="translated" state-qualifier="leveraged-mt">En attente de la première trace…</target>
+        <note>The dashboard is configured but no spans have arrived.</note>
+      </trans-unit>
+      <trans-unit id="WaitingForExport">
+        <source>Waiting for the app's first OTLP metrics export…</source>
+        <target state="translated" state-qualifier="leveraged-mt">En attente de la première exportation de métriques OTLP de l’application…</target>
+        <note>The receiver is listening. An instrumented app must export metrics.</note>
+      </trans-unit>
+      <trans-unit id="ExportFailed">
+        <source>Could not read the metrics export · Check that the app uses OTLP over HTTP/protobuf</source>
+        <target state="translated" state-qualifier="leveraged-mt">Impossible de lire les métriques exportées · Vérifiez que l’application utilise OTLP sur HTTP/protobuf</target>
+        <note>The local metrics receiver failed or received an invalid payload.</note>
+      </trans-unit>
+      <trans-unit id="SeriesLimit">
+        <source>Showing the first {count, number} series. Additional series are ignored.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Les {count, number} premières séries sont affichées. Les autres sont ignorées.</target>
+        <note>The per-run limit on the number of distinct exported series has been reached.</note>
+      </trans-unit>
+      <trans-unit id="ExportedReadings">
+        <source>Values as exported by the app · One chart per attribute set</source>
+        <target state="translated" state-qualifier="leveraged-mt">Valeurs exportées par l’application · Un graphique par jeu d’attributs</target>
+        <note>Status while showing OTLP metric readings.</note>
+      </trans-unit>
+      <trans-unit id="SampleCount">
+        <source>Samples · {count}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Échantillons · {count}</target>
+        <note>Value drawn for an exported histogram or summary. The count is formatted by the app.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

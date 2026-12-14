@@ -306,7 +306,14 @@ public partial class MainWindow : IdeWindow
         Bottom.Build.OfferWhenEmpty(WindowWords.BuildOutputShowsHere, AppActions.Build, ActionTitles.Build);
         Bottom.Run.ActionRequested += (_, action) => Request(action);
         Editors.ActionRequested += (_, action) => Request(action);
-        Bottom.RunWindow.ActionRequested += (_, action) => Request(action);
+        Bottom.RunWindow.ActionRequested += (_, action) =>
+        {
+            if (Request(action) && action == AppActions.EditConfigurations
+                && (Bottom.RunWindow.ShownPart?.Project?.Name ?? Bottom.RunWindow.Program?.Name) is { } project)
+            {
+                RunConfigurationsDialog?.EditForRun(project);
+            }
+        };
         Bottom.Build.ActionRequested += (_, action) => Request(action);
         AddUnitTests();
         AddLinks();

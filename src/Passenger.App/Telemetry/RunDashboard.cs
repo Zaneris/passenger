@@ -46,6 +46,9 @@ public sealed class RunDashboard : ITelemetryRun, IDisposable
     /// <summary>The name its program's records go by: the program's own, where it sets one.</summary>
     public string Records { get; private set; } = string.Empty;
 
+    /// <summary>The signals whose own endpoints the program did not set.</summary>
+    public IReadOnlyList<string> Sent { get; private set; } = [];
+
     public bool IsStopped => stopping is not null;
 
     /// <summary>Its telemetry API, while it runs.</summary>
@@ -94,31 +97,29 @@ public sealed class RunDashboard : ITelemetryRun, IDisposable
         CancellationToken cancel)
     {
         UiThread.Check();
-        IReadOnlyDictionary<string, string> own = OtlpEnvironment.Effective(
-            Environment.GetEnvironmentVariables().Cast<System.Collections.DictionaryEntry>().Select(set => KeyValuePair.Create((string)set.Key, (string?)set.Value ?? string.Empty)),
-            plan.Environment);
-        if (OtlpEnvironment.NoneComes(own) is { Count: > 0 } elsewhere)
+        IReadOnlyDictionary<string, string> own = OtlpEnvironment.Effective(plan.Environment);
+        if (OtlpEnvironment.NoneComes(own, logsAndTracesOnly: true) is { Count: > 0 } elsewhere)
         {
-            return plan with
-            {
-                Notes = [.. plan.Notes, TelemetryWords.SendsElsewhere(plan.Name, Plural.Listed(Words.Names(elsewhere)), elsewhere.Count)],
-            };
+            Words reason = TelemetryWords.SendsElsewhere(plan.Name, Plural.Listed(Words.Names(elsewhere)), elsewhere.Count);
+            return plan with { TelemetryProblem = reason, Notes = [.. plan.Notes, reason] };
         }
         (RunDashboard? dashboard, Words? why) = await StartAsync(plan.Name, engine, containers, folder, stateFolder, cancel);
         if (dashboard is null)
         {
-            return plan with { Notes = [.. plan.Notes, TelemetryWords.Uncollected(plan.Name, why ?? ContainerWords.EngineNotReady)] };
+            Words problem = TelemetryWords.Uncollected(plan.Name, why ?? ContainerWords.EngineNotReady);
+            return plan with { TelemetryProblem = problem, Notes = [.. plan.Notes, problem] };
         }
         string named = Path.GetFileNameWithoutExtension(plan.Project ?? plan.ProgramName);
         OtlpEnvironment told = OtlpEnvironment.Of(dashboard.Grpc!, dashboard.Http!, dashboard.OtlpKey!, named, own)!;
         dashboard.Records = OtlpEnvironment.NameOf(named, own);
+        dashboard.Sent = told.Sent;
         Dictionary<string, string> environment = new(plan.Environment);
         foreach ((string variable, string value) in told.Told)
         {
             environment[variable] = value;
         }
         List<Words> notes = [.. plan.Notes, told.Elsewhere.Count == 0 ? TelemetryWords.GoToDashboard(plan.Name, dashboard.ProjectName)
-            : TelemetryWords.SentGoToDashboard(plan.Name, Plural.Listed([.. told.Sent.Select(TelemetryWords.Signal)]), dashboard.ProjectName)];
+            : TelemetryWords.SentGoToDashboard(plan.Name, Plural.Listed([.. told.Sent.Where(signal => signal != "metrics").Select(TelemetryWords.Signal)]), dashboard.ProjectName)];
         if (told.Elsewhere.Count > 0)
         {
             notes.Add(TelemetryWords.RestElsewhere(plan.Name, Plural.Listed(Words.Names(told.Elsewhere)), told.Elsewhere.Count));

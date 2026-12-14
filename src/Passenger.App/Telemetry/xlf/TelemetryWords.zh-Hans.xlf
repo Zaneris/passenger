@@ -252,6 +252,106 @@
         <target state="translated" state-qualifier="leveraged-mt">{meter}：{instrument}（{unit}）</target>
         <note>A metric's tip in the Metrics pane: the meter that records it, its instrument and its unit as OpenTelemetry names it (ms, By), all as written.</note>
       </trans-unit>
+      <trans-unit id="AppTraces">
+        <source>App Traces</source>
+        <target state="translated" state-qualifier="leveraged-mt">应用跟踪</target>
+        <note>Run tab for the selected application's distributed traces.</note>
+      </trans-unit>
+      <trans-unit id="AppMetrics">
+        <source>App Metrics</source>
+        <target state="translated" state-qualifier="leveraged-mt">应用指标</target>
+        <note>Run tab for the selected application's metrics.</note>
+      </trans-unit>
+      <trans-unit id="AppLogs">
+        <source>App Logs</source>
+        <target state="translated" state-qualifier="leveraged-mt">应用日志</target>
+        <note>Run tab for the selected application's structured logs.</note>
+      </trans-unit>
+      <trans-unit id="RuntimeInstruments">
+        <source>Runtime instruments</source>
+        <target state="translated" state-qualifier="leveraged-mt">运行时检测工具</target>
+        <note>Metrics source read from the selected local .NET process.</note>
+      </trans-unit>
+      <trans-unit id="ExportedMetrics">
+        <source>Exported (OTLP)</source>
+        <target state="translated" state-qualifier="leveraged-mt">已导出 (OTLP)</target>
+        <note>Metrics source receiving OTLP exports made by the application.</note>
+      </trans-unit>
+      <trans-unit id="CollectMetrics">
+        <source>Collect exported metrics (OTLP) in the Run window</source>
+        <target state="translated" state-qualifier="leveraged-mt">在“运行”窗口中收集导出的指标 (OTLP)</target>
+        <note>Project configuration checkbox, separate from the dashboard for logs and traces.</note>
+      </trans-unit>
+      <trans-unit id="CollectMetricsTip">
+        <source>Gives this app's OpenTelemetry exporter a local OTLP/HTTP protobuf endpoint for metrics. Explicit exporter settings are kept. No container is needed.</source>
+        <target state="translated" state-qualifier="leveraged-mt">为此应用的 OpenTelemetry 导出器提供本地 OTLP/HTTP 终结点，用于接收 protobuf 格式的指标。保留显式指定的导出器设置。无需容器。</target>
+        <note>Tip for the project configuration's exported metrics option.</note>
+      </trans-unit>
+      <trans-unit id="EnableMetrics">
+        <source>To see OTLP metrics, enable exported metrics for this project and run it again</source>
+        <target state="translated" state-qualifier="leveraged-mt">要查看 OTLP 指标，请为此项目启用导出指标收集，然后重新运行项目</target>
+        <note>Shown on the Exported page when the project has not opted in. A link opens the configurations.</note>
+      </trans-unit>
+      <trans-unit id="EnableLogsAndTraces">
+        <source>To see structured logs and traces, enable their collection for this project and run it again</source>
+        <target state="translated" state-qualifier="leveraged-mt">要查看结构化日志和跟踪，请为此项目启用日志和跟踪收集，然后重新运行项目</target>
+        <note>Run page without a configured dashboard. A link opens the configurations.</note>
+      </trans-unit>
+      <trans-unit id="DashboardStopped">
+        <source>The logs and traces dashboard has stopped · Run the project again to reconnect</source>
+        <target state="translated" state-qualifier="leveraged-mt">日志和跟踪仪表板已停止 · 请重新运行项目以重新连接</target>
+        <note>Shown when a dashboard is taken down separately from its program.</note>
+      </trans-unit>
+      <trans-unit id="SignalElsewhere">
+        <source>The app sends this signal to the endpoint set by {variable}</source>
+        <target state="translated" state-qualifier="leveraged-mt">应用将此信号发送到 {variable} 指定的终结点</target>
+        <note>A specific exporter endpoint, identified by its environment variable name, takes precedence over the dashboard.</note>
+      </trans-unit>
+      <trans-unit id="MetricsKept">
+        <source>The app keeps its own {variable} · Local collection needs OTLP over HTTP/protobuf with no explicit endpoint</source>
+        <target state="translated" state-qualifier="leveraged-mt">应用保留自己的 {variable} 设置 · 本地收集需要通过 HTTP/protobuf 使用 OTLP，且不能显式指定终结点</target>
+        <note>The project's exporter destination or protocol, named by its variable, prevents receiving metrics.</note>
+      </trans-unit>
+      <trans-unit id="MetricsListenerFailed">
+        <source>Could not start the local metrics receiver. {reason}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法启动本地指标接收器。{reason}</target>
+        <note>Run could not listen on loopback. The application itself still starts.</note>
+      </trans-unit>
+      <trans-unit id="WaitingForLog">
+        <source>Waiting for the first structured log…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在等待第一条结构化日志…</target>
+        <note>The dashboard is configured but no logs have arrived.</note>
+      </trans-unit>
+      <trans-unit id="WaitingForTrace">
+        <source>Waiting for the first trace…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在等待第一条跟踪记录…</target>
+        <note>The dashboard is configured but no spans have arrived.</note>
+      </trans-unit>
+      <trans-unit id="WaitingForExport">
+        <source>Waiting for the app's first OTLP metrics export…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在等待应用首次导出 OTLP 指标…</target>
+        <note>The receiver is listening. An instrumented app must export metrics.</note>
+      </trans-unit>
+      <trans-unit id="ExportFailed">
+        <source>Could not read the metrics export · Check that the app uses OTLP over HTTP/protobuf</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法读取导出的指标 · 请检查应用是否通过 HTTP/protobuf 使用 OTLP</target>
+        <note>The local metrics receiver failed or received an invalid payload.</note>
+      </trans-unit>
+      <trans-unit id="SeriesLimit">
+        <source>Showing the first {count, number} series. Additional series are ignored.</source>
+        <target state="translated" state-qualifier="leveraged-mt">显示前 {count, number} 个序列，忽略其他序列。</target>
+        <note>The per-run limit on the number of distinct exported series has been reached.</note>
+      </trans-unit>
+      <trans-unit id="ExportedReadings">
+        <source>Values as exported by the app · One chart per attribute set</source>
+        <target state="translated" state-qualifier="leveraged-mt">应用导出的值 · 每个属性集一张图表</target>
+        <note>Status while showing OTLP metric readings.</note>
+      </trans-unit>
+      <trans-unit id="SampleCount">
+        <source>Samples · {count}</source>
+        <target state="translated" state-qualifier="leveraged-mt">样本数 · {count}</target>
+        <note>Value drawn for an exported histogram or summary. The count is formatted by the app.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

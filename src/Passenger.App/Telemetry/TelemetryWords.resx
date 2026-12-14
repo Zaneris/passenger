@@ -212,4 +212,84 @@
     <value>{meter}: {instrument} ({unit})</value>
     <comment>A metric's tip in the Metrics pane: the meter that records it, its instrument and its unit as OpenTelemetry names it (ms, By), all as written.</comment>
   </data>
+  <data name="AppTraces" xml:space="preserve">
+    <value>App Traces</value>
+    <comment>Run tab for the selected application's distributed traces.</comment>
+  </data>
+  <data name="AppMetrics" xml:space="preserve">
+    <value>App Metrics</value>
+    <comment>Run tab for the selected application's metrics.</comment>
+  </data>
+  <data name="AppLogs" xml:space="preserve">
+    <value>App Logs</value>
+    <comment>Run tab for the selected application's structured logs.</comment>
+  </data>
+  <data name="RuntimeInstruments" xml:space="preserve">
+    <value>Runtime instruments</value>
+    <comment>Metrics source read from the selected local .NET process.</comment>
+  </data>
+  <data name="ExportedMetrics" xml:space="preserve">
+    <value>Exported (OTLP)</value>
+    <comment>Metrics source receiving OTLP exports made by the application.</comment>
+  </data>
+  <data name="CollectMetrics" xml:space="preserve">
+    <value>Collect exported metrics (OTLP) in the Run window</value>
+    <comment>Project configuration checkbox, separate from the dashboard for logs and traces.</comment>
+  </data>
+  <data name="CollectMetricsTip" xml:space="preserve">
+    <value>Gives this app's OpenTelemetry exporter a local OTLP/HTTP protobuf endpoint for metrics. Explicit exporter settings are kept. No container is needed.</value>
+    <comment>Tip for the project configuration's exported metrics option.</comment>
+  </data>
+  <data name="EnableMetrics" xml:space="preserve">
+    <value>To see OTLP metrics, enable exported metrics for this project and run it again</value>
+    <comment>Shown on the Exported page when the project has not opted in. A link opens the configurations.</comment>
+  </data>
+  <data name="EnableLogsAndTraces" xml:space="preserve">
+    <value>To see structured logs and traces, enable their collection for this project and run it again</value>
+    <comment>Run page without a configured dashboard. A link opens the configurations.</comment>
+  </data>
+  <data name="DashboardStopped" xml:space="preserve">
+    <value>The logs and traces dashboard has stopped · Run the project again to reconnect</value>
+    <comment>Shown when a dashboard is taken down separately from its program.</comment>
+  </data>
+  <data name="SignalElsewhere" xml:space="preserve">
+    <value>The app sends this signal to the endpoint set by {variable}</value>
+    <comment>A specific exporter endpoint, identified by its environment variable name, takes precedence over the dashboard.</comment>
+  </data>
+  <data name="MetricsKept" xml:space="preserve">
+    <value>The app keeps its own {variable} · Local collection needs OTLP over HTTP/protobuf with no explicit endpoint</value>
+    <comment>The project's exporter destination or protocol, named by its variable, prevents receiving metrics.</comment>
+  </data>
+  <data name="MetricsListenerFailed" xml:space="preserve">
+    <value>Could not start the local metrics receiver. {reason}</value>
+    <comment>Run could not listen on loopback. The application itself still starts.</comment>
+  </data>
+  <data name="WaitingForLog" xml:space="preserve">
+    <value>Waiting for the first structured log…</value>
+    <comment>The dashboard is configured but no logs have arrived.</comment>
+  </data>
+  <data name="WaitingForTrace" xml:space="preserve">
+    <value>Waiting for the first trace…</value>
+    <comment>The dashboard is configured but no spans have arrived.</comment>
+  </data>
+  <data name="WaitingForExport" xml:space="preserve">
+    <value>Waiting for the app's first OTLP metrics export…</value>
+    <comment>The receiver is listening. An instrumented app must export metrics.</comment>
+  </data>
+  <data name="ExportFailed" xml:space="preserve">
+    <value>Could not read the metrics export · Check that the app uses OTLP over HTTP/protobuf</value>
+    <comment>The local metrics receiver failed or received an invalid payload.</comment>
+  </data>
+  <data name="SeriesLimit" xml:space="preserve">
+    <value>Showing the first {count, number} series. Additional series are ignored.</value>
+    <comment>The per-run limit on the number of distinct exported series has been reached.</comment>
+  </data>
+  <data name="ExportedReadings" xml:space="preserve">
+    <value>Values as exported by the app · One chart per attribute set</value>
+    <comment>Status while showing OTLP metric readings.</comment>
+  </data>
+  <data name="SampleCount" xml:space="preserve">
+    <value>Samples · {count}</value>
+    <comment>Value drawn for an exported histogram or summary. The count is formatted by the app.</comment>
+  </data>
 </root>

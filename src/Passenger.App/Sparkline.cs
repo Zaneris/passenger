@@ -31,6 +31,9 @@ public sealed class Sparkline : Control
     /// <summary>How wide it is where it has the room, in less as wide as the room; 0 for the width its place gives it.</summary>
     public double Wanted { get; init; }
 
+    /// <summary>Draw a point for a lone reading, which can be the whole history of a short-lived program.</summary>
+    public bool MarkSingle { get; init; }
+
     /// <summary>How many readings it keeps, and so how many places it has across.</summary>
     public int Kept => kept;
 
@@ -64,7 +67,7 @@ public sealed class Sparkline : Control
 
     public override void Render(DrawingContext context)
     {
-        if (readings.Count < 2)
+        if (readings.Count == 0 || readings.Count == 1 && !MarkSingle)
         {
             return;
         }
@@ -92,21 +95,24 @@ public sealed class Sparkline : Control
             {
                 continue;
             }
+            Point At(int index)
+            {
+                double value = line < readings[index].Length ? readings[index][line] : low;
+                double x = area.Left + (area.Width * (first + index) / Math.Max(1, kept - 1));
+                return new Point(x, area.Bottom - (area.Height * (value - low) / (high - low)));
+            }
+            if (readings.Count == 1)
+            {
+                context.DrawEllipse(colour, null, At(0), 2.5, 2.5);
+                continue;
+            }
             StreamGeometry path = new();
             using (StreamGeometryContext draw = path.Open())
             {
-                for (int i = 0; i < readings.Count; i++)
+                draw.BeginFigure(At(0), isFilled: false);
+                for (int i = 1; i < readings.Count; i++)
                 {
-                    double value = line < readings[i].Length ? readings[i][line] : low;
-                    Point at = new(area.Left + (area.Width * (first + i) / (kept - 1)), area.Bottom - (area.Height * (value - low) / (high - low)));
-                    if (i == 0)
-                    {
-                        draw.BeginFigure(at, isFilled: false);
-                    }
-                    else
-                    {
-                        draw.LineTo(at);
-                    }
+                    draw.LineTo(At(i));
                 }
                 draw.EndFigure(isClosed: false);
             }

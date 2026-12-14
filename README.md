@@ -192,8 +192,17 @@ rows, an N+1 or a slow query marked, for Run, Debug and Profile and for the serv
 Passenger reads ASP.NET Core's and EF Core's own events, only while you look. The Migrations window lists each
 DbContext's migrations and whether the database has them, in the environment you choose (its run's, Staging, one you
 type), and fixes what would stop `dotnet ef` (the tool, the Design package, a provider behind) before it runs. The Endpoints window lists your `.http` files' requests and each web
-project's routes, read from its code with no build, and makes requests from the app's OpenAPI document. Turn on Collect
-logs and traces and a run's OpenTelemetry logs and traces show beside its console.
+project's routes, read from its code with no build, and makes requests from the app's OpenAPI document.
+
+In the Run window, open **Telemetry** beside Console for the selected app. Turn on **Collect logs and traces with
+Aspire's dashboard** in the project's run configuration to follow a structured log in **App Logs** to its span in
+**App Traces** and back.
+**App Metrics** can read a local .NET process's runtime instruments without a dashboard. For an instrumented project,
+turn on **Collect exported metrics (OTLP) in the Run window** and run it again to see a separate chart for each set
+of attributes. The exporter must honor the OTLP metrics endpoint, headers and HTTP/protobuf protocol set through
+environment variables. Passenger keeps explicit exporter settings and closes the local receiver when the run ends.
+If the app exits on its own and its dashboard stays open, its last exported readings stay with the logs and traces
+until you stop or rerun it.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="site/images/requests-light.webp">
