@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Explorer;
 using Passenger.App.Run;
@@ -132,7 +133,21 @@ public sealed class WindowsOnlyProjectsTests : IClassFixture<WindowsOnlyProjects
             window.OpenFile(apps.PathOf("Forms/Form1.cs"));
             Ui.WaitFor(() => window.EditorArea.ActiveGroup.Side is Passenger.App.WinForms.FormDesignPane { Design.Frame: not null } shown
                 && shown.Design.Components.Any(c => c.Field.Length == 0), () => $"Form1's design to be drawn, not \"{(window.EditorArea.ActiveGroup.Side as Passenger.App.WinForms.FormDesignPane)?.Design.Status}\"");
-            Assert.Equal(Passenger.App.WinForms.FormWords.LiveOutlined.English, ((Passenger.App.WinForms.FormDesignPane)window.EditorArea.ActiveGroup.Side!).Design.Status.English);
+            Passenger.App.WinForms.FormDesignPane design = (Passenger.App.WinForms.FormDesignPane)window.EditorArea.ActiveGroup.Side!;
+            Assert.Equal(Passenger.App.WinForms.FormWords.LiveOutlined.English, design.Design.Status.English);
+            // At the window's least width the 800 px form scrolls in its design, the Toolbox beside it with every name whole.
+            window.Width = MainWindow.SmallestWidth;
+            Ui.Settle();
+            Passenger.App.WinForms.ToolboxView toolbox = window.ToolboxWindow;
+            Assert.True(window.DockHost.IsShown(ToolWindowIds.Toolbox) && toolbox.WidthWanted > 0, "The Toolbox did not come beside the form's design, or wants no width of its own");
+            Assert.True(toolbox.Bounds.Width >= toolbox.WidthWanted - 1,
+                $"At the window's least width the Toolbox is {toolbox.Bounds.Width:0} px across where its names need {toolbox.WidthWanted:0}, as the design took its room");
+            TextBlock[] names = [.. toolbox.GetVisualDescendants().OfType<TreeList>().Single().GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible)];
+            Assert.True(names.Length > 4, $"The Toolbox shows {names.Length} rows at the window's least width");
+            Assert.All(names, name => Assert.False(name.TextLayout.TextLines.Any(l => l.HasCollapsed), $"{name.Text} is cut short in the Toolbox at the window's least width"));
+            ScrollViewer scrolled = design.GetVisualDescendants().OfType<ScrollViewer>().First();
+            Assert.True(scrolled.Extent.Width > scrolled.Viewport.Width + 1,
+                $"The 800 px form is not scrolled in a design {scrolled.Viewport.Width:0} px across: {scrolled.Extent.Width:0} px of it to scroll over");
             apps.AssertAsMade();
         }
         finally
