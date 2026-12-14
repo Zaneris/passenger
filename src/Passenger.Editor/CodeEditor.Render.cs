@@ -285,11 +285,13 @@ public sealed partial class CodeEditor
     /// <summary>The line under an error, a warning or a suggestion, each its own shape as well as its colour
     /// (<see cref="Underlines"/>), on a line one reaches from the lines above from the line's code on, never through its
     /// indent; unnecessary code is faded by laying the background over it, half see-through, and so is a marker's own
-    /// <see cref="Marker.Faded"/> text under its line.</summary>
+    /// <see cref="Marker.Faded"/> text under its line. Every fade is laid first, then the lines from the severest down, each
+    /// where no severer one is drawn, so where several mark the same code its severest reads whole, whichever came last.</summary>
     private void DrawMarkers(DrawingContext context, TextSnapshot text, LineView view, Gap[] gaps, double left, double y, double clipLeft, double clipRight)
     {
         RowSpan span = view.Span;
         MarkerList markers = decorations.Markers;
+        rowMarks.Clear();
         for (int i = markers.FirstReaching(span.Start); i < markers.Count; i++)
         {
             Marker marker = markers[i];
@@ -314,26 +316,89 @@ public sealed partial class CodeEditor
                 }
                 from = code;
             }
-            ReadOnlySpan<(double From, double To)> boxes = Across(view, gaps, left, span.Start + from, span.Start + to);
-            IBrush brush = marker.Kind switch
+            rowMarks.Add((marker.Kind, marker.Kind == MarkerKind.Unnecessary || marker.Faded, span.Start + from, span.Start + to));
+        }
+        foreach ((_, bool fades, int start, int end) in rowMarks)
+        {
+            if (fades)
+            {
+                ReadOnlySpan<(double From, double To)> boxes = Across(view, gaps, left, start, end);
+                foreach ((double x1, double right) in boxes)
+                {
+                    context.FillRectangle(palette.Faded, new Rect(x1, y, MarkedEnd(boxes.Length, x1, right) - x1, metrics.LineHeight));
+                }
+            }
+        }
+        underlined.Clear();
+        foreach (MarkerKind kind in (ReadOnlySpan<MarkerKind>)[MarkerKind.Error, MarkerKind.Warning, MarkerKind.Info])
+        {
+            int severer = underlined.Count;
+            IBrush brush = kind switch
             {
                 MarkerKind.Error => palette.Error,
                 MarkerKind.Warning => palette.Warning,
                 _ => palette.Info,
             };
-            foreach ((double x1, double right) in boxes)
+            foreach ((MarkerKind marked, _, int start, int end) in rowMarks)
             {
-                // A zero-width diagnostic (a missing semicolon) still needs something to see.
-                double x2 = boxes.Length == 1 && right - x1 < metrics.CharWidth / 2 ? x1 + metrics.CharWidth : right;
-                if (marker.Kind == MarkerKind.Unnecessary || marker.Faded)
+                if (marked != kind)
                 {
-                    context.FillRectangle(palette.Faded, new Rect(x1, y, x2 - x1, metrics.LineHeight));
+                    continue;
                 }
-                if (marker.Kind != MarkerKind.Unnecessary)
+                ReadOnlySpan<(double From, double To)> boxes = Across(view, gaps, left, start, end);
+                foreach ((double x1, double right) in boxes)
                 {
-                    DrawUnderline(context, Underlines.Of(marker.Kind), brush, x1, x2, y + metrics.LineHeight - 3, clipLeft, clipRight);
+                    double x2 = MarkedEnd(boxes.Length, x1, right);
+                    DrawUnderlineBeside(context, Underlines.Of(kind), brush, x1, x2, severer, y + metrics.LineHeight - 3, clipLeft, clipRight);
+                    underlined.Add((x1, x2));
                 }
             }
+        }
+    }
+
+    /// <summary>The markers on the row being drawn: each one's kind, whether it fades its text, and its stretch of the text.</summary>
+    private readonly List<(MarkerKind Kind, bool Fades, int Start, int End)> rowMarks = [];
+
+    /// <summary>The stretches of the row being drawn already underlined, by a severer marker first.</summary>
+    private readonly List<(double From, double To)> underlined = [];
+
+    /// <summary>The pieces of an underline left to draw beside those severer ones already drawn.</summary>
+    private readonly List<(double From, double To)> pieces = [];
+
+    /// <summary>Where a marker's box ends: a zero-width one alone (a missing semicolon) a character on, so it still has
+    /// something to see.</summary>
+    private double MarkedEnd(int boxes, double x1, double x2) => boxes == 1 && x2 - x1 < metrics.CharWidth / 2 ? x1 + metrics.CharWidth : x2;
+
+    /// <summary>An underline from x1 to x2, drawn where none of the first <paramref name="severer"/> stretches underlined on
+    /// the row already is.</summary>
+    private void DrawUnderlineBeside(DrawingContext context, Underline shape, IBrush brush, double x1, double x2, int severer, double y, double clipLeft, double clipRight)
+    {
+        pieces.Clear();
+        pieces.Add((x1, x2));
+        for (int i = 0; i < severer; i++)
+        {
+            (double from, double to) = underlined[i];
+            for (int at = pieces.Count - 1; at >= 0; at--)
+            {
+                (double start, double end) = pieces[at];
+                if (to <= start || from >= end)
+                {
+                    continue;
+                }
+                pieces.RemoveAt(at);
+                if (from > start)
+                {
+                    pieces.Add((start, from));
+                }
+                if (to < end)
+                {
+                    pieces.Add((to, end));
+                }
+            }
+        }
+        foreach ((double start, double end) in pieces)
+        {
+            DrawUnderline(context, shape, brush, start, end, y, clipLeft, clipRight);
         }
     }
 

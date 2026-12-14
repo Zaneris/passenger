@@ -28,6 +28,7 @@ public sealed class ColourAloneTests
     public void Each_state_inks_its_own_line_shape_or_sign_in_one_colour_in_the_gutter_the_stripe_a_diff_and_the_tests() => Cases.All(
         ("An error a warning and a suggestion ink different lines in one colour", An_error_a_warning_and_a_suggestion_ink_different_lines_in_one_colour),
         ("A suggestion over several lines inks each line's code and none of its indent", A_suggestion_over_several_lines_inks_each_lines_code_and_none_of_its_indent),
+        ("A warning and a faded suggestion on one stretch ink the warning's line alone whichever lands last", A_warning_and_a_faded_suggestion_on_one_stretch_ink_the_warnings_line_alone_whichever_lands_last),
         ("The gutters added changed conflicted and deleted marks ink different shapes in one colour", The_gutters_added_changed_conflicted_and_deleted_marks_ink_different_shapes_in_one_colour),
         ("A diffs added removed changed and conflicted lines ink different signs in one colour", A_diffs_added_removed_changed_and_conflicted_lines_ink_different_signs_in_one_colour),
         ("A tests marks before its run passed failed and running ink different shapes in one colour", A_tests_marks_before_its_run_passed_failed_and_running_ink_different_shapes_in_one_colour),
@@ -67,6 +68,33 @@ public sealed class ColourAloneTests
         string blank = Inked(rig, () => Under(2, 0, 8).Translate(new Vector(0, editor.LineHeight)));
         Assert.True(!indent.Contains('#') && code.Contains('#') && !blank.Contains('#'),
             $"A suggestion over five lines inks the indent of its third '{indent}', that line's code '{code}' and the blank line after it '{blank}', where only the code is underlined");
+    }
+
+    /// <summary>A warning and a faded suggestion on the same code, as an unused local's compiler warning and its analyzer's
+    /// unread value come, draw the warning's line alone under the suggestion's fade, the same pixels whichever the list holds
+    /// last, so the warning reads as itself (#3084).</summary>
+    private void A_warning_and_a_faded_suggestion_on_one_stretch_ink_the_warnings_line_alone_whichever_lands_last()
+    {
+        EditorRig rig = new(Text);
+        CodeEditor editor = rig.Editor;
+        Point start = editor.PointOf(0);
+        Rect under = new(start.X, start.Y + editor.LineHeight - 6, editor.PointOf(20).X - start.X, 6);
+        Marker warning = new(new TextRange(0, 20), MarkerKind.Warning, "assigned but never used");
+        Marker suggestion = new(new TextRange(0, 20), MarkerKind.Info, "unread value") { Faded = true };
+        Color[] Drawn(Marker[] markers)
+        {
+            editor.SetMarkers(markers);
+            return Seen(rig, under);
+        }
+        // The warning faded itself: its line whole over the same fade.
+        Color[] alone = Drawn([warning with { Faded = true }]);
+        Color[] last = Drawn([suggestion, warning]);
+        Color[] first = Drawn([warning, suggestion]);
+        Assert.True(last.SequenceEqual(alone) && first.SequenceEqual(alone),
+            $"A warning and a faded suggestion on one stretch ink {Differs(last, alone)} pixels unlike the warning's line alone with the warning last and "
+            + $"{Differs(first, alone)} with it first, where the warning's line reads whole over the fade whichever lands last");
+
+        static int Differs(Color[] one, Color[] other) => one.Zip(other).Count(pair => pair.First != pair.Second);
     }
 
     private void The_gutters_added_changed_conflicted_and_deleted_marks_ink_different_shapes_in_one_colour()
