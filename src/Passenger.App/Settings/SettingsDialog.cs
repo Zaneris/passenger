@@ -209,7 +209,8 @@ public sealed partial class SettingsDialog : IdeWindow
     /// <summary>What a page keeps above its options as they scroll (the Keymap page's toolbar).</summary>
     private readonly Decorator pageTop = new() { Margin = new Thickness(0, 0, Gutter, 0) };
 
-    /// <summary>OK and Apply, which put the options in force: greyed while an option holds a value Settings refuses.</summary>
+    /// <summary>OK and Apply, which put the options in force: both greyed while an option holds a value Settings refuses,
+    /// Apply also while nothing waits for it (<see cref="FollowAnswers"/>).</summary>
     private readonly Button ok = DialogFooter.Default();
     private readonly Button applyButton = new() { [ShownWords.ContentProperty] = SharedWords.Apply };
 
@@ -286,6 +287,8 @@ public sealed partial class SettingsDialog : IdeWindow
         // Where a search keeps nothing, it says so in the page's place, where the eye goes for what it found.
         right.Children.Add(new Panel { Children = { Rows, nothing } });
         Content = DialogFooter.Page(new DockPanel { Children = { leftPane, right } }, DialogFooter.OkCancel(ok, () => Close(false), more: applyButton));
+        TrustedFolders.Changed += (_, _) => FollowAnswers();
+        FollowAnswers();
         Filter();
         Opened += (_, _) => Dispatcher.UIThread.Post(() => search.Focus(), DispatcherPriority.Loaded);
         if (editorConfigs is not null)
@@ -524,14 +527,31 @@ public sealed partial class SettingsDialog : IdeWindow
                 IdeErrors.Observe(repository.WriteAsync(RepositoryChanges(repositoryApplied, repositoryWorking)));
                 repositoryApplied = repositoryWorking;
             }
+            FollowAnswers();
         }
     }
 
-    /// <summary>Changes one setting, as its option does, OK and Apply greyed while a value it holds is refused.</summary>
+    /// <summary>Whether anything the options changed waits for Apply: the person's settings or the repository's as they stand
+    /// against those applied last, a folder's trust, or a first-time question's answer; a change made and taken back waits
+    /// for nothing.</summary>
+    public bool Waiting =>
+        SettingMembers.Changed(applied, persons).Count > 0 || RepositoryChanges(repositoryApplied, repositoryWorking).Count > 0 || TrustWaiting || QuestionsWaiting;
+
+    /// <summary>OK and Apply greyed while an option holds a value Settings refuses, and Apply while nothing waits for it, so it
+    /// says whether anything changed since the dialog opened or last applied.</summary>
+    private void FollowAnswers()
+    {
+        bool refused = Refused is not null;
+        ok.IsEnabled = !refused;
+        applyButton.IsEnabled = !refused && Waiting;
+    }
+
+    /// <summary>Changes one setting, as its option does, OK and Apply greyed while a value it holds is refused, Apply while
+    /// nothing waits.</summary>
     public void Change(Func<AppSettings, AppSettings> change)
     {
         Working = change(Working);
-        ok.IsEnabled = applyButton.IsEnabled = Refused is null;
+        FollowAnswers();
         preview?.Update(applied, persons);
         foreach (Control editor in dependents.Select(d => d.Editor).Distinct())
         {

@@ -97,6 +97,7 @@ public sealed partial class SettingsDialog
             [.. shortcuts.Where(MouseShortcut.IsMouse).Select(MouseShortcut.Parse)], keepDefaults: false, out List<Words> taken);
         next[action] = shortcuts;
         Working = Working.WithOwnShortcuts(next);
+        FollowAnswers();
         ShowShortcuts();
         Say(taken);
     }
@@ -108,6 +109,7 @@ public sealed partial class SettingsDialog
         Dictionary<string, string[]> next = Taken(Current, action, Defaults.ShortcutsFor(action), Defaults.MouseShortcutsFor(action), keepDefaults: true, out List<Words> taken);
         next.Remove(action);
         Working = Working.WithOwnShortcuts(next);
+        FollowAnswers();
         ShowShortcuts();
         Say(taken);
     }

@@ -348,9 +348,18 @@ public sealed class SettingsTests : IDisposable
             Assert.All(window.EditorArea.Groups, g => Assert.Equal(15, g.Editor.FontSize));
             Assert.True(window.EditorArea.CodeEditor.ShowLineNumbers);
 
+            // Apply lit by a change alone, greyed again once it is applied or taken back, OK lit throughout (#3060).
             dialog = window.ShowSettings();
+            Ui.Settle();
+            Button apply = Footer(dialog, "Apply");
+            Assert.True(!apply.IsEffectivelyEnabled && Footer(dialog, "OK").IsEffectivelyEnabled, "Apply is lit with nothing changed, or OK greyed, as Settings opens");
             dialog.Change(s => s with { EditorFontSize = 17 });
-            dialog.Apply();
+            Assert.True(apply.IsEffectivelyEnabled, "Apply stays greyed with the font size changed");
+            Ui.Click(apply);
+            Assert.True(!apply.IsEffectivelyEnabled && window.Settings.EditorFontSize == 17, "Apply stays lit once the change is in force, so it says something still waits");
+            dialog.Change(s => s with { EditorFontSize = 22 });
+            dialog.Change(s => s with { EditorFontSize = 17 });
+            Assert.False(apply.IsEffectivelyEnabled, "Apply is lit for a change taken back, which leaves nothing to apply");
             dialog.Change(s => s with { EditorFontSize = 22 });
             Assert.Equal(22, window.EditorArea.CodeEditor.FontSize);
             Ui.Click(dialog.GetVisualDescendants().OfType<Button>().First(b => b.Content as string == "Cancel"));
@@ -361,6 +370,7 @@ public sealed class SettingsTests : IDisposable
             dialog.Change(s => s with { EditorFontSize = 20 });
             dialog.Change(s => s with { EditorFontFamily = "Passenger Missing Font" });
             Assert.NotNull(dialog.Refused);
+            Assert.False(Footer(dialog, "OK").IsEffectivelyEnabled || Footer(dialog, "Apply").IsEffectivelyEnabled, "OK or Apply could put in force a font Settings refuses");
             Assert.Equal(CodeEditor.CodeFont, window.EditorArea.CodeEditor.FontFamily);
             Ui.Press(dialog, "ESCAPE");
             Assert.False(dialog.IsVisible);
@@ -1383,9 +1393,10 @@ public sealed class SettingsTests : IDisposable
 
         static string? ShellProblem(SettingsDialog dialog) =>
             dialog.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault(t => t.IsEffectivelyVisible && t.Text?.Contains("no program to start", StringComparison.Ordinal) == true)?.Text;
-
-        static Button Footer(SettingsDialog dialog, string words) => dialog.GetVisualDescendants().OfType<Button>().First(b => b.Content as string == words);
     }
+
+    /// <summary>The dialog's footer button of these words.</summary>
+    private static Button Footer(SettingsDialog dialog, string words) => dialog.GetVisualDescendants().OfType<Button>().First(b => b.Content as string == words);
 
     /// <summary>Whether a window's keymap gives Debug Service the keys.</summary>
     private static bool Binds(MainWindow window, string keys) =>

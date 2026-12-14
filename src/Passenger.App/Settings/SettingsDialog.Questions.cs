@@ -20,7 +20,11 @@ public sealed partial class SettingsDialog
             return;
         }
         CheckBox box = new() { IsChecked = questions?.IsOn(question) ?? question.Default };
-        box.IsCheckedChanged += (_, _) => answering[question] = box.IsChecked == true;
+        box.IsCheckedChanged += (_, _) =>
+        {
+            answering[question] = box.IsChecked == true;
+            FollowAnswers();
+        };
         if (question.Scope == QuestionScope.Repository && questions?.Repository is null)
         {
             ToolTip.SetShowOnDisabled(box, true);
@@ -28,6 +32,9 @@ public sealed partial class SettingsDialog
         }
         Add(row.Page, row.Label, box, row.Searched, row.Note, personsAlone: Refusals.NotTheRepositorys(row.Label, Refusals.PersonsUnasked));
     }
+
+    /// <summary>Whether a question's row answers otherwise than the window keeps it.</summary>
+    private bool QuestionsWaiting => answering.Any(a => a.Value != (questions?.IsOn(a.Key) ?? a.Key.Default));
 
     private void ApplyQuestions()
     {
