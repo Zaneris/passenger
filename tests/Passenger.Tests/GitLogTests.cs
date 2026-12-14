@@ -252,10 +252,13 @@ public sealed class GitLogTests : IDisposable
             Ui.Press(window, "ENTER");
         }
         Ui.Landed(() => log.Selected?.Hash == merge.Commit.Hash, "the merge chosen again by Go to the Line's Other End from its side commit");
+        Assert.True(FollowWhyNot() is null, $"The merge's menu greys Go to the Line's Other End: {FollowWhyNot()}");
         log.Select(log.Rows.First(r => r.Commit.Subject == "Main 20").Commit);
         Ui.Settle();
         Assert.True(!window.Perform(AppActions.GitLogOtherEnd) && log.Selected?.Subject == "Main 20",
             $"Go to the Line's Other End ran on 'Main 20', whose lines are all drawn whole, and chose '{log.Selected?.Subject}'");
+        Assert.True(FollowWhyNot() == Refusals.NoLineCutShort.Shown,
+            $"On 'Main 20' the menu's Go to the Line's Other End says '{FollowWhyNot()}', where it is offered greyed saying why, as Cherry-Pick is");
 
         // The row under the merge carries its arrow only while the merge is shown, and its graph keeps the one lane it needs.
         log.FilterText = log.Rows[under].Commit.Hash;
@@ -293,6 +296,19 @@ public sealed class GitLogTests : IDisposable
         window.Close();
 
         int IndexOf(GraphRow row) => log.Rows.ToList().IndexOf(row);
+
+        // Why the commits' menu greys Go to the Line's Other End on the commit chosen, as its tip says; null where it runs.
+        string? FollowWhyNot()
+        {
+            list.RaiseEvent(new Avalonia.Input.ContextRequestedEventArgs());
+            Ui.Settle();
+            ContextMenu menu = list.ContextMenu!;
+            MenuItem follow = menu.Items.OfType<MenuItem>().Single(i => MenuChoice.NameOf(i) == ActionTitles.GitLogOtherEnd.Shown);
+            string? why = follow.IsEnabled ? null : Ui.WordsOf(follow, ToolTip.TipProperty);
+            menu.Close();
+            Ui.Settle();
+            return why;
+        }
     }
 
     private void Subjects_line_up_beside_narrow_graphs_and_stay_put_as_a_wide_merge_scrolls_away()
@@ -401,9 +417,10 @@ public sealed class GitLogTests : IDisposable
         }
     }
 
-    /// <summary>As the window narrows, the author column goes on every row together, shown only where every subject keeps a
-    /// readable least beside every label whole, so a wider log never shows a row more cut than a narrower one; then each
-    /// subject narrows to its least before its ref's label narrows to its own, which keeps "work" whole beside its "+N".</summary>
+    /// <summary>As the window narrows, the author column goes on every row together, shown only where every row keeps its
+    /// subject up to a readable least beside its label whole, so a wider log never shows a row more cut than a narrower
+    /// one; then subjects narrow to that readable least, labels to theirs (a name of seven letters whole beside its +N),
+    /// and only then subjects further; and the log read again, by Refresh or a filter cleared, lays its columns out alike.</summary>
     private void A_rows_columns_give_way_as_columns_the_author_first_then_each_subject_to_its_least_then_each_label_to_its_own()
     {
         string root = LongNames();
@@ -417,8 +434,7 @@ public sealed class GitLogTests : IDisposable
         {
             window.Width = width;
             Ui.Settle();
-            (ShrinkingRow Line, GraphRow Row)[] lines = [.. list.GetRealizedContainers()
-                .Select(c => (c.GetVisualDescendants().OfType<ShrinkingRow>().First(), (GraphRow)c.DataContext!))];
+            (ShrinkingRow Line, GraphRow Row)[] lines = Lines();
             bool[] authors = [.. lines.Select(l => l.Line.Children[3].IsVisible).Distinct()];
             Assert.True(authors.Length == 1, $"At {width} wide some rows show their author and some do not: the author column goes row by row");
             Assert.True(authors[0] || !authorsBefore, $"At {width} wide the author column went, which showed {width - 40} wide: a wider log shows less");
@@ -426,20 +442,51 @@ public sealed class GitLogTests : IDisposable
             foreach ((ShrinkingRow line, GraphRow row) in lines)
             {
                 TextBlock subject = line.Children[1].GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == row.Commit.Subject);
+                double room = line.Children[1].Bounds.Width;
                 ShrinkingRow tags = (ShrinkingRow)line.Children[2];
-                TextBlock label = Tags.WordsOf((Border)tags.Children[0]);
+                Border labelled = (Border)tags.Children[0];
+                TextBlock label = Tags.WordsOf(labelled);
+                bool gone = tags.IsVisible && ShrinkingRow.HasGone(tags);
                 // A label longer than the most a label takes is cut at that most, however wide the log.
-                bool labelCut = tags.IsVisible && (ShrinkingRow.HasGone(tags) || (Cut(label) && tags.Bounds.Width < tags.MaxWidth - 0.5));
-                Assert.True(!authors[0] || (!labelCut && (!Cut(subject) || subject.Bounds.Width >= 159)),
-                    $"At {width} wide '{row.Commit.Subject}' shows its author beside a subject {subject.Bounds.Width} wide and a label cut ({labelCut}), "
+                bool narrowed = tags.IsVisible && !gone && Cut(label) && tags.Bounds.Width < tags.MaxWidth - 0.5;
+                bool atLeast = !tags.IsVisible || gone || labelled.Bounds.Width <= ShrinkingRow.GetLeast(labelled) + 0.5 || !Cut(label);
+                Assert.True(!authors[0] || (!gone && !narrowed && (!Cut(subject) || room >= 159)),
+                    $"At {width} wide '{row.Commit.Subject}' shows its author beside a subject {room} wide and a label cut ({narrowed || gone}), "
                     + "where the author shows only beside every label whole and every subject at a readable least");
-                Assert.True(!labelCut || line.Children[1].Bounds.Width <= 49,
-                    $"At {width} wide the label '{label.Text}' is cut while its subject keeps {line.Children[1].Bounds.Width}, where the subject narrows to its least first");
-                Assert.True(label.Text != "work" || ShrinkingRow.HasGone(tags) || !Cut(label),
-                    $"At {width} wide the current branch's label 'work' is cut, where a label's least keeps a short branch's name whole beside its +N");
+                Assert.True(!narrowed || room <= 161,
+                    $"At {width} wide the label '{label.Text}' is cut while its subject keeps {room}, where the subject narrows to its readable least first");
+                Assert.True(!Cut(subject) || room >= 159 || atLeast,
+                    $"At {width} wide '{row.Commit.Subject}' is cut to {room} beside its label at {labelled.Bounds.Width}, above its least {ShrinkingRow.GetLeast(labelled)}: "
+                    + "a subject goes below its readable least only once its label is at its own");
+                Assert.True(!gone || room <= 49, $"At {width} wide the label '{label.Text}' went while its subject keeps {room}, where the subject narrows to its least first");
+                Assert.True(label.Text is not ("work" or "develop") || gone || !Cut(label),
+                    $"At {width} wide the label '{label.Text}' is cut, where a label's least keeps a name of seven letters whole beside its +N");
             }
+
+            // Read again, by Refresh or a filter cleared, the log lays its columns out as it first did.
+            string first = Columns();
+            int reads = log.Loads;
+            Assert.True(window.Perform(AppActions.GitLogRefresh), $"Refresh Git Log was refused: {window.Status}");
+            Ui.Landed(() => log.Loads > reads && log.Rows.Count == 12, "the log read again");
+            Ui.Settle();
+            Assert.True(Columns() == first, $"At {width} wide the log read again by Refresh lays its columns out as\n{Columns()}\nwhere it first did\n{first}");
+            log.FilterText = "Publish";
+            Ui.Settle();
+            log.FilterText = string.Empty;
+            Ui.Settle();
+            Assert.True(Columns() == first, $"At {width} wide the log with its filter cleared lays its columns out as\n{Columns()}\nwhere it first did\n{first}");
         }
         window.Close();
+
+        (ShrinkingRow Line, GraphRow Row)[] Lines() => [.. list.GetRealizedContainers()
+            .Select(c => (c.GetVisualDescendants().OfType<ShrinkingRow>().First(), (GraphRow)c.DataContext!))];
+
+        // Each row shown: whether its author shows, the author's and its label's widths and where its date begins.
+        string Columns() => string.Join("\n", Lines().OrderBy(l => l.Row.Commit.Time).Select(l =>
+            $"{l.Row.Commit.Subject}: {l.Line.Children[3].IsVisible} {l.Line.Children[3].Bounds.Width} {Label(l.Line)} {l.Line.Children[4].Bounds.X}"));
+
+        // A row's label's width, 0 where it has none.
+        static double Label(ShrinkingRow line) => line.Children[2] is ShrinkingRow { IsVisible: true } tags ? tags.Children[0].Bounds.Width : 0;
 
         static bool Cut(TextBlock text) => text.TextLayout.TextLines.Any(l => l.HasCollapsed);
     }
@@ -896,16 +943,17 @@ public sealed class GitLogTests : IDisposable
         return root;
     }
 
-    /// <summary>A repository of twelve commits with long subjects by authors of names short and long, its tip on the
-    /// current branch work with main, a tag and a remote's branch, a long branch's name further down and a short one with a
-    /// tag below it.</summary>
+    /// <summary>A repository of twelve commits with long subjects by authors of names short and longer, its tip on the
+    /// current branch work with main, a tag and a remote's branch, a long branch's name further down, a short one with a
+    /// tag below it, and develop with a tag below that.</summary>
     private string LongNames()
     {
         string root = PathNames.Canonical(TestFolders.Create("gitlog-names-"));
         folders.Add(root);
         TestGit.Run(root, "init", "-q", "-b", "main");
         StringBuilder stream = new();
-        string[] authors = ["Ada Lovelace", "Bartholomew Featherstonehaugh-Cholmondeley", "Grace Hopper"];
+        // The longest name sets the author column between its least and most, as Margaret Hamilton's does.
+        string[] authors = ["Ada Lovelace", "Margaret Hamilton", "Grace Hopper"];
         for (int i = 1; i <= 12; i++)
         {
             string subject = $"Publish the tile index {i} with every exporter's checksums written beside it";
@@ -918,7 +966,7 @@ public sealed class GitLogTests : IDisposable
             }
             stream.Append('\n');
         }
-        foreach ((string name, int at) in (ReadOnlySpan<(string, int)>)[("heads/work", 12), ("tags/nightly", 12), ("remotes/origin/work", 12),
+        foreach ((string name, int at) in (ReadOnlySpan<(string, int)>)[("heads/work", 12), ("tags/nightly", 12), ("remotes/origin/work", 12), ("heads/develop", 3), ("tags/v0.9.0", 3),
             ("heads/feature/a-very-long-branch-name-for-the-vector-tile-exporter", 9), ("heads/fix/cache", 6), ("tags/v1.0.0", 6)])
         {
             stream.Append(CultureInfo.InvariantCulture, $"reset refs/{name}\nfrom :{at}\n\n");

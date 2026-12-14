@@ -214,7 +214,7 @@ public sealed class ShrinkingRow : Panel
             {
                 continue;
             }
-            double give = Math.Min(excess, Math.Max(0, widths[i] - Least(Children[i], i)));
+            double give = Math.Min(excess, Math.Max(0, widths[i] - Math.Max(Least(Children[i], i), Readable(Children[i]))));
             widths[i] -= give;
             excess -= give;
         }
@@ -224,6 +224,16 @@ public sealed class ShrinkingRow : Panel
             if (Children[i].IsVisible && KeptLeast(Children[i]) is { } own)
             {
                 double give = Math.Min(excess, Math.Max(0, widths[i] - own));
+                widths[i] -= give;
+                excess -= give;
+            }
+        }
+        // Then one that keeps a readable room gives it up, last first, down to its least.
+        for (int i = Children.Count - 1; i >= 0 && excess > 0; i--)
+        {
+            if (Children[i].IsVisible && Readable(Children[i]) > 0 && Children[i] is not IGivesWayFirst)
+            {
+                double give = Math.Min(excess, Math.Max(0, widths[i] - Least(Children[i], i)));
                 widths[i] -= give;
                 excess -= give;
             }
@@ -343,6 +353,18 @@ public sealed class ShrinkingRow : Panel
         Avalonia.Controls.Presenters.ContentPresenter { Child: { } content } => RowIn(content),
         _ => null,
     };
+
+    /// <summary>The room a child keeps, past its least, until every child kept whole that goes whole is at its own least:
+    /// a commit's subject, cut to its first letters only once its ref's label has narrowed. Its least still decides when
+    /// one goes whole.</summary>
+    public static readonly AttachedProperty<double> ReadableProperty = AvaloniaProperty.RegisterAttached<ShrinkingRow, Control, double>("Readable");
+
+    public static double GetReadable(Control child) => child.GetValue(ReadableProperty);
+
+    public static void SetReadable(Control child, double value) => child.SetValue(ReadableProperty, value);
+
+    /// <summary>The readable room a child keeps, its margin in it; 0 for none.</summary>
+    private static double Readable(Control child) => GetReadable(child) is > 0 and var room ? room + child.Margin.Left + child.Margin.Right : 0;
 
     /// <summary>A child that gives way last, so those before it give way first: a package's version and its tags after its
     /// name, which is cut before them; only where every other is at its least is it cut too. One that goes whole too, with

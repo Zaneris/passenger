@@ -5,6 +5,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
 using Avalonia.Rendering;
+using Avalonia.VisualTree;
 using Passenger.App.Vcs;
 using Passenger.Core;
 using Passenger.Editor;
@@ -27,18 +28,18 @@ public sealed class GitLogView : DockPanel, IOwnKeys
     // Keep subjects aligned through small forks without reserving the widest merge for the whole log.
     private const int MinimumLanes = 4;
 
-    /// <summary>The least a commit's subject narrows to, its first few letters, before its ref's label narrows.</summary>
+    /// <summary>The least a commit's subject narrows to, its first few letters, once its ref's label is at its least.</summary>
     private const double SubjectLeast = 48;
 
-    /// <summary>The room a subject keeps beside the author column, about 24 characters: the author shows only where every
-    /// subject keeps this much with every ref's label whole.</summary>
+    /// <summary>The room a subject keeps, about 24 characters, while the author column can go or its label narrow: the
+    /// author shows only where every row keeps this much of its subject with its label whole.</summary>
     private const double SubjectReadable = 160;
 
     /// <summary>The widest a ref's label and its "+N" stand, their gap in it.</summary>
     private const double TagsMost = 180;
 
-    /// <summary>The branch names a ref's label keeps whole at its least.</summary>
-    private static readonly string[] ShortRefs = ["main", "work"];
+    /// <summary>The names of seven characters or so a ref's label keeps whole at its least.</summary>
+    private static readonly string[] ShortRefs = ["develop", "release", "master"];
 
     // Include both margins. A full date and time need the same room even while the log shows only today.
     private const double DateColumnWidth = 136;
@@ -49,16 +50,14 @@ public sealed class GitLogView : DockPanel, IOwnKeys
     /// they are listed, so a linear history's subjects, or a filter's, start beside its one lane.</summary>
     private int keptLanes = 1;
 
-    /// <summary>The lanes the widest row listed needs, whose graph the author column leaves room for.</summary>
-    private int widestLanes = 1;
-
     /// <summary>The author column's width, its margins in it: the widest author of the rows listed, between
     /// <see cref="NarrowAuthorWidth"/> and <see cref="WideAuthorWidth"/>, measured once they are listed as a row first shows.</summary>
     private double? authorColumn;
 
-    /// <summary>The widest ref's label of the rows listed with its "+N" and margin, as each stands whole, at most
-    /// <see cref="TagsMost"/>; 0 where none carries a ref. Measured once they are listed, as a row first shows.</summary>
-    private double? tagsColumn;
+    /// <summary>What the rows listed need beside the author and date columns, by the lanes their graphs keep: the most any
+    /// of them needs for its subject up to <see cref="SubjectReadable"/> and its ref's label whole. Measured once they are
+    /// listed, as a row first shows in the window.</summary>
+    private Dictionary<int, double>? rowNeeds;
 
     /// <summary>The least a ref's label narrows to: <see cref="ShortRefs"/> whole, as the label draws them.</summary>
     private double? labelLeast;
@@ -136,7 +135,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         ListKeys.Act(list, new ListActs { Open = () => RequestFileDiff() });
         ListMenus.Attach(list, () => Selected is not { } commit ? [] :
         [
-            .. OtherEnds.Count > 0 && ActionItem?.Invoke(AppActions.GitLogOtherEnd) is { } follow ? new Control[] { follow, new Separator() } : [],
+            .. ActionItem?.Invoke(AppActions.GitLogOtherEnd) is { } follow ? new Control[] { follow, new Separator() } : [],
             .. FileChangeOf(commit) is { } change ? new Control[]
             {
                 ListMenus.Open(ActionTitles.ShowDiff, () => DiffRequested?.Invoke(this, (commit, change))),
@@ -569,9 +568,8 @@ public sealed class GitLogView : DockPanel, IOwnKeys
                     || commit.Refs.Any(r => r.Contains(text, StringComparison.OrdinalIgnoreCase)))];
             rows = Layout(matches, onlyListed: true);
         }
-        widestLanes = rows.Count == 0 ? 1 : rows.Max(r => r.Width);
-        keptLanes = Math.Clamp(widestLanes, 1, MinimumLanes);
-        (authorColumn, tagsColumn) = (null, null);
+        keptLanes = Math.Clamp(rows.Count == 0 ? 1 : rows.Max(r => r.Width), 1, MinimumLanes);
+        (authorColumn, rowNeeds, labelLeast) = (null, null, null);
         MeasureSections();
         list.ItemsSource = rows;
         if (chosen is not null && rows.FirstOrDefault(r => r.Commit.Hash == chosen) is { } again)
@@ -641,7 +639,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
             return;
         }
         files.Show(changed);
-        string refs = commit.Refs.Count > 0 ? $"\n{string.Join(", ", commit.Refs)}" : string.Empty;
+        string refs = commit.Refs.Count > 0 ? $"\n{string.Join(", ", Ranked(commit.Refs))}" : string.Empty;
         string signed = signature is null ? string.Empty : $"\n{signature.Said.Shown}";
         details.Text = $"{message}\n\n{commit.Hash}{refs}\n{commit.Author} <{commit.Email}>\n{Moments.Words(commit.Time, MomentParts.Long).Shown}{signed}";
     }
@@ -666,6 +664,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         subject.Children.Add(then);
         subject.Children.Add(words);
         ShrinkingRow.SetLeast(subject, SubjectLeast);
+        ShrinkingRow.SetReadable(subject, SubjectReadable);
 
         Border label = Tags.Of(null, TokenKeys.Vcs_RefText, TokenKeys.Vcs_Ref);
         Tags.WordsOf(label).TextTrimming = TextTrimming.CharacterEllipsis;
@@ -703,6 +702,8 @@ public sealed class GitLogView : DockPanel, IOwnKeys
             graph.Fit(width);
         };
         EventHandler landed = (_, _) => Mark();
+        // A row is styled only in the window, its words' face and a tag's padding with it: what it measures waits for that.
+        line.AttachedToVisualTree += (_, _) => Fit();
         line.AttachedToVisualTree += (_, _) => SignaturesLanded += landed;
         line.DetachedFromVisualTree += (_, _) => SignaturesLanded -= landed;
         return line.Showing<GraphRow>(row =>
@@ -713,10 +714,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
                 Math.Max(keptLanes, row.Width),
                 sectionWidths.GetValueOrDefault(row.Commit.Hash, row.Width));
             graph.Fit(line.Bounds.Width);
-            authorSlot.MaxWidth = authorColumn ??= AuthorColumn(author);
-            tagsColumn ??= TagsColumn(label, more, tags);
-            ShrinkingRow.SetLeast(label, labelLeast ??= LabelLeast(label));
-            authorSlot.IsVisible = AuthorFits(line.Bounds.Width);
+            Fit();
 
             IReadOnlyList<string> refs = Ranked(row.Commit.Refs);
             tags.IsVisible = refs.Count > 0;
@@ -740,6 +738,20 @@ public sealed class GitLogView : DockPanel, IOwnKeys
             marked = row.Commit.Hash;
             Mark();
         });
+
+        // The columns the rows listed share, measured once a row is styled, and whether this row shows its author.
+        void Fit()
+        {
+            if (line.IsAttachedToVisualTree())
+            {
+                authorColumn ??= AuthorColumn(author);
+                labelLeast ??= LabelLeast(label);
+                rowNeeds ??= RowNeeds(words, label, more, tags);
+            }
+            authorSlot.MaxWidth = authorColumn ?? NarrowAuthorWidth;
+            ShrinkingRow.SetLeast(label, labelLeast ?? 0);
+            authorSlot.IsVisible = AuthorFits(line.Bounds.Width);
+        }
 
         // The shown commit's signature where it has been read, else asked for; a commit unsigned has none.
         void Mark()
@@ -793,22 +805,31 @@ public sealed class GitLogView : DockPanel, IOwnKeys
     /// <summary>The least a ref's label narrows to, as <paramref name="label"/> draws: <see cref="ShortRefs"/> whole.</summary>
     private static double LabelLeast(Border label) => Math.Ceiling(Widest(Tags.WordsOf(label), ShortRefs)) + ChromeOf(label);
 
-    /// <summary>The widest ref's label of the rows listed with its "+N", as each stands whole, the gap between them and the
-    /// labels' margin in it, at most <see cref="TagsMost"/>; 0 where no row listed carries a ref.</summary>
-    private double TagsColumn(Border label, Border more, ShrinkingRow tags)
+    /// <summary>What the rows listed need beside the author and date columns, by the lanes each row's graph keeps: the most
+    /// any row of those lanes needs for its subject, up to <see cref="SubjectReadable"/>, and its ref's label and "+N"
+    /// whole (at most <see cref="TagsMost"/>) with their margin. A subject is measured only on a row with a ref; any other
+    /// is taken to need all of <see cref="SubjectReadable"/>.</summary>
+    private Dictionary<int, double> RowNeeds(TextBlock subject, Border label, Border more, ShrinkingRow tags)
     {
         TextBlock words = Tags.WordsOf(label);
-        (string Label, int Others)[] labelled = [.. rows.Select(r => r.Commit.Refs).Where(r => r.Count > 0).Select(r => (Ranked(r)[0], r.Count - 1))];
-        if (labelled.Length == 0)
+        Dictionary<int, double> needs = [];
+        foreach (GraphRow row in rows)
         {
-            return 0;
+            double need = SubjectReadable;
+            if (row.Commit.Refs.Count > 0)
+            {
+                double whole = Math.Ceiling(Widest(words, [Ranked(row.Commit.Refs)[0]])) + ChromeOf(label);
+                if (row.Commit.Refs.Count > 1)
+                {
+                    whole += tags.Spacing + Math.Ceiling(Widest(words, [Others(row.Commit.Refs.Count - 1).Shown])) + ChromeOf(more);
+                }
+                need = Math.Min(SubjectReadable, Math.Ceiling(Widest(subject, [row.Commit.Subject])))
+                    + Math.Min(TagsMost, whole) + tags.Margin.Left + tags.Margin.Right;
+            }
+            int lanes = Math.Max(keptLanes, row.Width);
+            needs[lanes] = Math.Max(needs.GetValueOrDefault(lanes), need);
         }
-        Dictionary<string, double> labels = labelled.Select(l => l.Label).Distinct(StringComparer.Ordinal)
-            .ToDictionary(text => text, text => Math.Ceiling(Widest(words, [text])) + ChromeOf(label), StringComparer.Ordinal);
-        Dictionary<int, double> badges = labelled.Where(l => l.Others > 0).Select(l => l.Others).Distinct()
-            .ToDictionary(count => count, count => tags.Spacing + Math.Ceiling(Widest(words, [Others(count).Shown])) + ChromeOf(more));
-        double widest = labelled.Max(l => Math.Min(TagsMost, labels[l.Label] + (l.Others > 0 ? badges[l.Others] : 0)));
-        return widest + tags.Margin.Left + tags.Margin.Right;
+        return needs;
     }
 
     /// <summary>The badge after a ref's label counting the commit's other refs.</summary>
@@ -826,13 +847,26 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         : Branches?.Remotes.Any(r => name.StartsWith(r + "/", StringComparison.Ordinal)) == true ? 3
         : 1;
 
-    /// <summary>Whether the author column shows, on every row alike as it hangs on the row's width alone: only where a row
-    /// holding the widest graph listed (at most half the row, as <see cref="Graph.Fit"/> narrows it), the widest ref's
-    /// label whole and the author and date columns still leaves the subject <see cref="SubjectReadable"/>, so a wider log
-    /// never shows a row more cut than a narrower one did.</summary>
-    private bool AuthorFits(double width) => width == 0
-        || width >= Math.Min(width / 2, Graph.WidthOf(widestLanes)) + SubjectReadable + (tagsColumn ?? 0)
-            + (authorColumn ?? NarrowAuthorWidth) + DateColumnWidth;
+    /// <summary>Whether the author column shows, on every row alike as it hangs on the row's width alone: only where every
+    /// row listed holds its own graph (at most half the row, as <see cref="Graph.Fit"/> narrows it), its subject up to
+    /// <see cref="SubjectReadable"/>, its ref's label whole and the author and date columns, so a wider log never shows a
+    /// row more cut than a narrower one did.</summary>
+    private bool AuthorFits(double width)
+    {
+        if (width == 0 || rowNeeds is null)
+        {
+            return true;
+        }
+        double columns = (authorColumn ?? NarrowAuthorWidth) + DateColumnWidth;
+        foreach ((int lanes, double need) in rowNeeds)
+        {
+            if (width < Math.Min(width / 2, Graph.WidthOf(lanes)) + need + columns)
+            {
+                return false;
+            }
+        }
+        return true;
+    }
 
     /// <summary>A click on an arrow of the graph: the commit at the other end of its line chosen, read first where it lies
     /// below those read; in a comparison, only where it is listed.</summary>
