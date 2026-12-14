@@ -116,6 +116,35 @@ internal static class Toolbox
         return create.Invoke(designer, [ItemOf(type), at.X, at.Y, 0, 0, placed, false]) as IComponent[] ?? [];
     }
 
+    /// <summary>An item of a type made and added to a component's collection (a strip's items, a menu item's, a list's
+    /// columns, a tab control's pages), as its collection editor makes one: through the host, its designer setting it up.</summary>
+    public static IComponent ItemAdded(IDesignerHost host, Control root, IComponent owner, string collection, Type type)
+    {
+        PropertyDescriptor property = TypeDescriptor.GetProperties(owner)[collection] ?? throw new DesignerException(DesignerSays.HasNo(owner.GetType().Name, collection));
+        if (property.GetValue(owner) is not IList items)
+        {
+            throw new DesignerException(DesignerSays.TakesNoItems(collection));
+        }
+        IComponent made = host.CreateComponent(type);
+        if (made is ToolStripItem item)
+        {
+            // A strip item's designer sets itself up for the strip's own Type Here, which no surface here shows: it is named instead.
+            if (item is not ToolStripSeparator && string.IsNullOrEmpty(item.Text))
+            {
+                TypeDescriptor.GetProperties(item)["Text"]?.SetValue(item, Components.NameOf(item, root));
+            }
+        }
+        else
+        {
+            (host.GetDesigner(made) as IComponentInitializer)?.InitializeNewComponent(new Hashtable());
+        }
+        IComponentChangeService? changes = host.GetService(typeof(IComponentChangeService)) as IComponentChangeService;
+        changes?.OnComponentChanging(owner, property);
+        items.Add(made);
+        changes?.OnComponentChanged(owner, property, null, null);
+        return made;
+    }
+
     /// <summary>A type's <c>[ToolboxBitmap]</c> as a PNG; none where it gives none.</summary>
     private static byte[]? Picture(Type type)
     {

@@ -82,6 +82,10 @@ public static class DesignerValueKinds
 
     /// <summary>An expression the designer does not write (a lambda, an initializer), its text kept to say so.</summary>
     public const string Unread = "unread";
+
+    /// <summary>What a local declared with no value yet holds (<c>Label label1;</c>, a component of no field the code makes
+    /// later): none, of the type it is declared of.</summary>
+    public const string Declared = "declared";
 }
 
 /// <summary>A field of the class: its name and its type as written, with its modifiers as written (<c>private</c>).</summary>
@@ -116,7 +120,7 @@ public sealed record FormDesignRequest
 
     public bool Toolbox { get; init; }
 
-    /// <summary>The component whose properties and events to list with the frame (the root's empty); none for none.</summary>
+    /// <summary>The component whose properties and events to list with the frame or the trial (the root's empty); none for none.</summary>
     public string? Inspect { get; init; }
 
     /// <summary>The project's code annotates nullability, which a handler written for an event follows.</summary>
@@ -148,7 +152,15 @@ public sealed record FormDesignRequest
     /// <summary>With a trial, kinds of component as the form's code names them, to say what a localizable form's .resx keeps
     /// of each and of the form's base (<see cref="FormDesignReply.Localized"/>); none for none.</summary>
     public IReadOnlyList<string>? Localizing { get; init; }
+
+    /// <summary>With a trial, an item of a type for a component's collection, to say how its collection's editor makes one
+    /// (<see cref="FormDesignReply.Making"/>); none for none.</summary>
+    public DesignItem? MakingItem { get; init; }
 }
+
+/// <summary>An item of a type (its full name with its assembly's) for a component's collection (its property's name), the
+/// component named by its field.</summary>
+public sealed record DesignItem(string Owner, string Collection, string Type);
 
 /// <summary>A change to a design, as a gesture or a key makes it (<see cref="DesignEditKinds"/>): the components it is made to
 /// (their fields, the root's empty), the type to add (its full name with its assembly's), the component to add into or move
@@ -264,6 +276,10 @@ public sealed record DesignProperty(string Name, string Category, string Type, s
     /// <summary>A picture (an Image, an Icon), given from a file and kept in the form's .resx.</summary>
     public bool Picture { get; init; }
 
+    /// <summary>Its value's parts are set in place, each written at its own path (a button's FlatAppearance.BorderSize), as
+    /// Windows Forms writes a value it serializes by its content, rather than made again whole.</summary>
+    public bool Content { get; init; }
+
     /// <summary>Its type as the form's code names it (<c>AnchorStyles</c>, or <c>System.Windows.Forms.AnchorStyles</c> in a
     /// qualified file), from which the design's model writes a value of it.</summary>
     public string? TypeWritten { get; init; }
@@ -276,6 +292,10 @@ public sealed record DesignProperty(string Name, string Category, string Type, s
 
     /// <summary>It is the design's alone (Localizable, Locked), which the form's code never sets.</summary>
     public bool DesignOnly { get; init; }
+
+    /// <summary>For a design's own property, the type its value is kept as in the form's .resx's metadata, its full name with
+    /// its assembly's as the .resx names it; none for any other.</summary>
+    public string? Kept { get; init; }
 }
 
 /// <summary>An event of the component inspected: its name and category, the handler hooked to it (none where none is), and
@@ -340,7 +360,9 @@ public sealed record ToolboxEntry(string Name, string Type, DesignerSaid Group)
 /// <summary>A new component of a kind as the Toolbox makes one, as data: the code Windows Forms' own serializers write of a
 /// blank form in its default font once the kind's Toolbox item has made one on it, with whatever its designer made with it
 /// (a navigator's items, a container's own parts), InitializeComponent's lines (types written whole) and the fields, and
-/// what the form's .resx then keeps of it (a picture), its tray place aside.</summary>
+/// what the form's .resx then keeps of it (a picture), its tray place aside; or, for an item of a collection, of a blank form
+/// holding a new component of the collection's owner's type with one item added as its collection's editor adds it, the
+/// item's tray place kept where it has one.</summary>
 public sealed record ToolboxMaking(IReadOnlyList<string> Lines, IReadOnlyList<string> Fields)
 {
     public IReadOnlyList<DesignResourceChange> Resources { get; init; } = [];
@@ -422,8 +444,8 @@ public sealed record FormDesignReply
 
     public IReadOnlyList<ToolboxEntry>? Toolbox { get; init; }
 
-    /// <summary>How a new one of the kind a trial asked of is made (<see cref="FormDesignRequest.Making"/>); none where its
-    /// Toolbox item made none.</summary>
+    /// <summary>How a new one of the kind a trial asked of is made (<see cref="FormDesignRequest.Making"/>), or a new item of a
+    /// collection (<see cref="FormDesignRequest.MakingItem"/>); none where its Toolbox item or its collection made none.</summary>
     public ToolboxMaking? Making { get; init; }
 
     /// <summary>What a localizable form's .resx keeps of each kind a trial asked of and of the form's base

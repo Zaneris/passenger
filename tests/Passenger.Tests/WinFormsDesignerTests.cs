@@ -78,6 +78,8 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
             t => t.A_flows_and_tables_controls_dragged_and_a_forms_font_and_scale_mode_are_written_as_windows_forms_writes_them());
         Flow.StepApart("a localizable forms edits in its default language and in french are written as windows forms writes them", () => new WinFormsDesignerTests(app),
             t => t.A_localizable_forms_edits_in_its_default_language_and_in_french_are_written_as_windows_forms_writes_them());
+        Flow.StepApart("values design only properties and moves into layout panels are written as windows forms writes them", () => new WinFormsDesignerTests(app),
+            t => t.Values_design_only_properties_and_moves_into_layout_panels_are_written_as_windows_forms_writes_them());
         Flow.StepApart("a forms design in a folder not trusted runs no designer saying so and draws once the folder is trusted", () => new WinFormsDesignerTests(app),
             t => t.A_forms_design_in_a_folder_not_trusted_runs_no_designer_saying_so_and_draws_once_the_folder_is_trusted());
         Flow.StepApart("a form opened before its folder is drawn once the folder has opened", () => new WinFormsDesignerTests(app),
@@ -721,14 +723,170 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Assert.True(unlike.Count == 0, string.Join("\n\n", unlike));
     }
 
+    /// <summary>A text box's password character, a button's cursor, tag, a part of its font and of its flat look, a moment, its
+    /// colour given and reset, its modifiers and lock, and a member made a local; controls dragged into a flow, a table, a split
+    /// container's panel and a panel of another font, one resized in its flow; each made by the model and written as Windows
+    /// Forms' own serializers write the form and its .resx, line for line; then a text box's password character and a button's
+    /// bold font on a localizable form, and Bring to Front and Send to Back where the form adds its controls in one AddRange.</summary>
+    private void Values_design_only_properties_and_moves_into_layout_panels_are_written_as_windows_forms_writes_them()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
+        (string designer, string code) = DesignedForms.Blank("Valued");
+        string file = app.PathOf("Valued.Designer.cs");
+        File.WriteAllText(file, designer);
+        File.WriteAllText(app.PathOf("Valued.cs"), code);
+        MainWindow window = app.Open(app.PathOf("Valued.cs"), languageServer: false);
+        FormDesignPane pane = Drawn(window);
+        List<string> unlike = [];
+        void Made(string what, Action edit) => Judged(window, pane, file, "FormsTreeApp.Valued", what, edit, unlike);
+        void Added(string holder, string kind)
+        {
+            pane.Choose(holder);
+            Made($"{kind} in '{holder}'", () => AddFromToolbox(window, kind));
+        }
+        void Typed(string component, string property, string text) => Made($"{component}'s {property} {text}", () => Given(window, pane, component, property, text));
+        void Reset(string component, string property) => Made($"{component}'s {property} reset", () =>
+        {
+            TypedIn(window, pane, component, property, null);
+            window.FormProperties!.Choose(property);
+            Ui.ChooseFromMenu(window.FormProperties.GetVisualDescendants().OfType<ListBox>().First(), "Reset");
+        });
+        void Dragged(string component, string into) => Made($"{component} dragged into {into}", () =>
+        {
+            DesignedBox holder = Component(pane, into);
+            DraggedTo(window, pane, component, new Point(holder.X + (holder.Width / 2), holder.Y + (holder.Height / 2)));
+        });
+        try
+        {
+            Added(string.Empty, "TextBox");
+            Typed("textBox1", "PasswordChar", "*");
+            Added(string.Empty, "Button");
+            Typed("button1", "Cursor", "Hand");
+            Typed("button1", "Tag", "shelf");
+            Typed("button1", "Font.Bold", "True");
+            Typed("button1", "FlatAppearance.BorderSize", "0");
+            Typed("button1", "BackColor", "Red");
+            Reset("button1", "BackColor");
+            Typed("button1", "Modifiers", "Public");
+            Typed("button1", "Locked", "True");
+            Added(string.Empty, "DateTimePicker");
+            Typed("dateTimePicker1", "Value", new DateTime(2026, 1, 2).ToString("d", System.Globalization.CultureInfo.CurrentCulture));
+            Added(string.Empty, "Label");
+            Typed("label1", "GenerateMember", "False");
+            // Four holders apart in the form's 400 by 300, under what the form holds at its corner.
+            Added(string.Empty, "FlowLayoutPanel");
+            Typed("flowLayoutPanel1", "Location", "0, 60");
+            Added(string.Empty, "TableLayoutPanel");
+            Typed("tableLayoutPanel1", "Location", "200, 60");
+            Added(string.Empty, "SplitContainer");
+            Typed("splitContainer1", "Location", "0, 170");
+            Added(string.Empty, "Panel");
+            Typed("panel1", "Location", "200, 170");
+            Typed("panel1", "Font", "Consolas, 11pt");
+            Added(string.Empty, "Button");
+            Dragged("button2", "flowLayoutPanel1");
+            Added(string.Empty, "Button");
+            Dragged("button3", "tableLayoutPanel1");
+            Added(string.Empty, "Button");
+            Dragged("button4", "splitContainer1.Panel1");
+            Added(string.Empty, "CheckBox");
+            Dragged("checkBox1", "panel1");
+            Made("button2 widened in its flow", () =>
+            {
+                pane.Choose("button2");
+                pane.Focus();
+                Ui.Settle();
+                Ui.Press(window, "shift RIGHT");
+            });
+            window.Close();
+            // On a localizable form, a character and a font's part kept in its .resx, a lock in its metadata.
+            (string spoken, string spokenCode) = DesignedForms.Blank("Spoken");
+            file = app.PathOf("Spoken.Designer.cs");
+            File.WriteAllText(file, spoken);
+            File.WriteAllText(app.PathOf("Spoken.cs"), spokenCode);
+            window = app.Open(app.PathOf("Spoken.cs"), languageServer: false);
+            pane = Drawn(window);
+            void Spoken(string what, Action edit) => Judged(window, pane, file, "FormsTreeApp.Spoken", what, edit, unlike);
+            void Said(string component, string property, string text) => Spoken($"{component}'s {property} {text}", () => Given(window, pane, component, property, text));
+            pane.Choose(string.Empty);
+            Spoken("TextBox", () => AddFromToolbox(window, "TextBox"));
+            pane.Choose(string.Empty);
+            Spoken("Button", () => AddFromToolbox(window, "Button"));
+            Said(string.Empty, "Localizable", "True");
+            Said("textBox1", "PasswordChar", "#");
+            Said("button1", "Font.Italic", "True");
+            Said("button1", "Locked", "True");
+            window.Close();
+            // A form adding its controls at once in a qualified file, a control brought to the front and one sent to the back.
+            file = app.PathOf("Ranged.Designer.cs");
+            File.WriteAllText(file, DesignedForms.Ranged);
+            File.WriteAllText(app.PathOf("Ranged.cs"), DesignedForms.RangedCode);
+            window = app.Open(app.PathOf("Ranged.cs"), languageServer: false);
+            pane = Drawn(window);
+            void Ordered(string component, string action) => Judged(window, pane, file, "FormsTreeApp.Ranged", $"{component} {action}", () =>
+            {
+                pane.Choose(component);
+                pane.Focus();
+                Ui.Settle();
+                Assert.True(window.Perform(action), $"{action} did not run on {component}");
+            }, unlike);
+            Ordered("button1", AppActions.FormBringToFront);
+            Ordered("button1", AppActions.FormSendToBack);
+            window.Close();
+            // An item of a kind of the project's own, which its collection's editor makes.
+            File.WriteAllText(app.PathOf("Shelf.cs"), DesignedForms.Shelf);
+            Built(app.Folder);
+            (string shelved, string shelvedCode) = DesignedForms.Blank("Shelved");
+            file = app.PathOf("Shelved.Designer.cs");
+            File.WriteAllText(file, shelved);
+            File.WriteAllText(app.PathOf("Shelved.cs"), shelvedCode);
+            window = app.Open(app.PathOf("Shelved.cs"), languageServer: false);
+            pane = Drawn(window);
+            pane.Choose(string.Empty);
+            Judged(window, pane, file, "FormsTreeApp.Shelved", "Shelf", () => AddFromToolbox(window, "Shelf"), unlike);
+            Judged(window, pane, file, "FormsTreeApp.Shelved", "a book on the shelf", () => ItemAdded(window, pane, "shelf1", "Books", "FormsTreeApp.Book"), unlike);
+            Judged(window, pane, file, "FormsTreeApp.Shelved", "a second book on the shelf", () => ItemAdded(window, pane, "shelf1", "Books", "FormsTreeApp.Book"), unlike);
+        }
+        catch (Exception failed) when (unlike.Count > 0)
+        {
+            throw new Xunit.Sdk.XunitException($"{failed.Message}\n\nBefore it:\n{string.Join("\n\n", unlike)}");
+        }
+        window.Close();
+        Assert.True(unlike.Count == 0, string.Join("\n\n", unlike));
+    }
+
+    /// <summary>A property given a value in the Properties window: chosen from its row's list where it offers one, else typed;
+    /// a part's row under its value's, opened first.</summary>
+    private static void Given(MainWindow window, FormDesignPane pane, string component, string property, string text)
+    {
+        int dot = property.IndexOf('.');
+        TypedIn(window, pane, component, dot < 0 ? property : property[..dot], null);
+        FormProperties properties = window.FormProperties!;
+        if (dot > 0 && properties.Rows.All(r => r.Name != property))
+        {
+            properties.Toggle(properties.Rows.First(r => r.Name == property[..dot]));
+        }
+        properties.Choose(property);
+        Ui.Settle();
+        if (properties.EditorOf(property) is ComboBox)
+        {
+            Pick(properties, property, text);
+            return;
+        }
+        Type(window, properties, property, text);
+    }
+
     /// <summary>A component chosen in the design and a value typed into one of its properties' rows.</summary>
-    private static void TypedIn(MainWindow window, FormDesignPane pane, string component, string property, string text)
+    private static void TypedIn(MainWindow window, FormDesignPane pane, string component, string property, string? text)
     {
         Outlined(window, component);
         window.ShowToolWindow(ToolWindowIds.Properties);
         Ui.WaitFor(() => pane.Chosen?.Field == component && pane.Design.Inspected == component && window.FormProperties?.Rows.Any(r => r.Name == property) == true,
             () => $"{component}'s {property} to be listed, {pane.Chosen?.Field} chosen, {pane.Design.Inspected} listed");
-        Type(window, window.FormProperties!, property, text);
+        if (text is not null)
+        {
+            Type(window, window.FormProperties!, property, text);
+        }
     }
 
     /// <summary>A component (the form's empty) chosen by a click on its row in the Structure window's outline.</summary>
@@ -1081,6 +1239,7 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         int onCount = Array.FindIndex(before.written.Split('\n'), l => l.Contains("void OnCount(", StringComparison.Ordinal));
         Assert.Equal(onCount + 2, window.EditorArea.CodeEditor.CaretPosition.Line);
         Assert.Equal(before, (File.ReadAllText(designer), File.ReadAllText(code)));
+        Assert.True(pane.Design.LastEditModelled, "A double click on Count, whose Click the code hooks already, was answered by the drawing's designer, not the design's model");
         Ui.Press(window, "shift F7");
         pane = Drawn(window);
         window.ShowToolWindow(ToolWindowIds.Structure);
@@ -1112,7 +1271,17 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Ui.WaitFor(() => properties.Rows.Any(r => r.Name == "MouseLeave"), () => $"Count's events to be listed again, not \"{properties.Said}\"");
         Type(window, properties, "MouseLeave", "OnCount");
         Ui.WaitFor(() => File.ReadAllText(designer).Contains("Count.MouseLeave += OnCount;", StringComparison.Ordinal), () => $"MouseLeave to be hooked to OnCount, where the status bar says {window.Status}");
+
+        // A double click on a label no event of which is hooked: its events read as the Properties window lists them, its Click hooked.
+        Ui.Press(window, "shift F7");
+        pane = Drawn(window);
+        DesignedBox counter = Component(pane, "Counter");
+        List<string> unlike = [];
+        Judged(window, pane, designer, "FormsTreeApp.MainForm", "a double click on Counter", () => Ui.DoubleClick(pane.Frame, new Point(counter.X + (counter.Width / 2), counter.Y + (counter.Height / 2))), unlike);
+        Assert.Contains("        Counter.Click += Counter_Click;\n", File.ReadAllText(designer).ReplaceLineEndings("\n"));
+        Assert.Contains("    private void Counter_Click(object? sender, EventArgs e)\n", window.EditorArea.TextOf(code)!.ToString().ReplaceLineEndings("\n"));
         window.Close();
+        Assert.True(unlike.Count == 0, string.Join("\n\n", unlike));
     }
 
     private void A_name_given_as_Name_renames_the_components_field_its_uses_its_Name_and_its_section()

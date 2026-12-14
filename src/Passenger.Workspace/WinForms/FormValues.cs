@@ -4,10 +4,11 @@ using Passenger.Core;
 namespace Passenger.Workspace.WinForms;
 
 /// <summary>A property's value typed as its type converter writes it (in the person's culture), made the value the classic
-/// designer writes for it: a string, a truth or a number as a literal (a small or a long integer cast in a qualified file, a
-/// decimal by its bits), an enum's member by name or its flags ored in their order, a point, size or padding made of its
-/// numbers, a colour by its name, the system's colour by SystemColors', else by its parts. Null for a text its type does not
-/// read so, or a type the model does not write yet (a font, a picture, a reference to a component).</summary>
+/// designer writes for it: a string, a character, a truth or a number as a literal (a small or a long integer cast in a
+/// qualified file, a decimal by its bits), an enum's member by name or its flags ored in their order, a point, size or padding
+/// made of its numbers, a colour by its name, the system's colour by SystemColors', else by its parts, a font by its family,
+/// size and styles, a moment by its parts, a cursor by Cursors' member, a value of no type of its own (a Tag) as its text.
+/// Null for a text its type does not read so, or a type the model does not write (a picture, a reference to a component).</summary>
 public static class FormValues
 {
     /// <summary>The colours Windows draws its own parts in, which the designer writes as SystemColors' members.</summary>
@@ -55,19 +56,39 @@ public static class FormValues
             "Padding" when Numbers(text, culture, 4) is [var left, var top, var right, var bottom] => left == top && top == right && right == bottom
                 ? new DesignerValue(DesignerValueKinds.New) { Type = type, Arguments = [FormModel.Number(left)] }
                 : new DesignerValue(DesignerValueKinds.New) { Type = type, Arguments = [FormModel.Number(left), FormModel.Number(top), FormModel.Number(right), FormModel.Number(bottom)] },
+            "Char" when text.Length == 1 => Literal("char", text),
+            "DateTime" when DateTime.TryParse(text, culture, DateTimeStyles.None, out DateTime moment) => Moment(type, moment),
+            "Cursor" when Named(property, text) is { } cursor => new DesignerValue(DesignerValueKinds.Name) { Name = $"{type}s.{cursor}" },
+            // A value of any type its converter reads as text (a Tag) is that text.
+            "Object" when !property.ReadOnly => Literal("string", text),
             "Color" => Colour(property, type, text, qualified, culture),
             "Font" => Typeface(type, text, qualified, culture),
             _ => null,
         };
     }
 
+    /// <summary>The value of the property's own list a text names, its letters' case aside; null for one it lists none of.</summary>
+    private static string? Named(DesignProperty property, string text) => property.Choices?.FirstOrDefault(c => string.Equals(c, text.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>A moment as Windows Forms' converter makes one in code: its parts to the millisecond.</summary>
+    private static DesignerValue Moment(string type, DateTime moment) => new(DesignerValueKinds.New)
+    {
+        Type = type,
+        Arguments = [.. ((int[])[moment.Year, moment.Month, moment.Day, moment.Hour, moment.Minute, moment.Second, moment.Millisecond]).Select(FormModel.Number)],
+    };
+
     /// <summary>A value with one of its parts given anew (a Location's X), made whole of its parts as listed: a padding's of
-    /// its four sides, its All alone where that is the part given.</summary>
+    /// its four sides, its All alone where that is the part given, a font's of its family, size, unit, styles, character set
+    /// and writing; a part of a value set in place (<see cref="DesignProperty.Content"/>, a button's FlatAppearance) its own.</summary>
     public static DesignerValue? OfPart(DesignProperty whole, string part, string text, bool qualified, CultureInfo culture)
     {
         if (whole.Parts is not { } parts)
         {
             return null;
+        }
+        if (whole.Content)
+        {
+            return parts.FirstOrDefault(p => p.Name == $"{whole.Name}.{part}") is { } own ? Of(own, text, qualified, culture) : null;
         }
         string Part(string name) => name == part ? text : parts.FirstOrDefault(p => p.Name == $"{whole.Name}.{name}")?.Text ?? string.Empty;
         string separator = culture.TextInfo.ListSeparator + " ";
@@ -77,6 +98,10 @@ public static class FormValues
             "Size" => Of(whole, string.Join(separator, Part("Width"), Part("Height")), qualified, culture),
             "Padding" when part == "All" => Of(whole, text, qualified, culture),
             "Padding" => Of(whole, string.Join(separator, Part("Left"), Part("Top"), Part("Right"), Part("Bottom")), qualified, culture),
+            "Font" when whole.TypeWritten is { } type && float.TryParse(Part("Size"), NumberStyles.Float, culture, out float size) && float.IsFinite(size) && size > 0
+                && byte.TryParse(Part("GdiCharSet"), NumberStyles.Integer, culture, out byte characters) && bool.TryParse(Part("GdiVerticalFont"), out bool vertical)
+                && Part("Name") is { Length: > 0 } family && Part("Unit") is { Length: > 0 } unit
+                => Font(type, family, size, [.. FontStyles.Skip(1).Where(s => bool.TryParse(Part(s), out bool on) && on)], unit, characters, vertical, qualified),
             _ => null,
         };
     }
@@ -146,6 +171,7 @@ public static class FormValues
         return property.Type switch
         {
             "String" => bare is { Kind: DesignerValueKinds.Literal, Type: "string" } ? bare.Text ?? string.Empty : null,
+            "Char" => bare is { Kind: DesignerValueKinds.Literal, Type: "char", Text: { } character } ? character : null,
             "Boolean" => bare is { Kind: DesignerValueKinds.Literal, Type: "bool", Text: var truth } ? truth == "true" ? "True" : "False" : null,
             "Int32" or "Byte" or "SByte" or "Int16" or "UInt16" or "Int64" or "UInt32" or "Single" or "Double" => Number(bare),
             "Point" or "Size" => FormModel.PairOf(bare) is var (first, second) ? Invariant($"{first}, {second}") : null,
@@ -157,9 +183,9 @@ public static class FormValues
                     && FormModel.WholeOf(right) is int r && FormModel.WholeOf(bottom) is int b => Invariant($"{l}, {t}, {r}, {b}"),
                 _ => null,
             },
-            "Font" => bare is { Kind: DesignerValueKinds.New, Arguments: { Count: 2 or 3 } font } && font[0] is { Kind: DesignerValueKinds.Literal, Type: "string", Text: { } family }
+            "Font" => bare is { Kind: DesignerValueKinds.New, Arguments: { Count: >= 2 } font } && font[0] is { Kind: DesignerValueKinds.Literal, Type: "string", Text: { } family }
                 && Number(font[1]) is { } points
-                ? $"{family}, {points}pt{(font.Count == 3 && Members(font[2] is { Kind: DesignerValueKinds.Cast, Arguments: [var styled] } ? styled : font[2]) is { Count: > 0 } styles
+                ? $"{family}, {points}{(font.Count > 3 && Members(font[3]) is [var unit] ? UnitText(unit) : "pt")}{(font.Count > 2 && Members(font[2] is { Kind: DesignerValueKinds.Cast, Arguments: [var styled] } ? styled : font[2]) is { Count: > 0 } styles && styles is not ["Regular"]
                     ? $", style={string.Join(", ", styles)}" : string.Empty)}"
                 : null,
             _ => null,
@@ -167,6 +193,18 @@ public static class FormValues
     }
 
     private static string Invariant(FormattableString text) => text.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>A unit as Windows Forms' font converter writes it after a font's size.</summary>
+    private static string UnitText(string unit) => unit switch
+    {
+        "Display" => "display",
+        "Document" => "doc",
+        "Inch" => "in",
+        "Millimeter" => "mm",
+        "Pixel" => "px",
+        "World" => "world",
+        _ => "pt",
+    };
 
     /// <summary>A number's literal as invariant text, a negative one with its sign; null for any other value.</summary>
     private static string? Number(DesignerValue value) => value switch
@@ -236,18 +274,39 @@ public static class FormValues
             }
             styles.Add(style);
         }
-        string styleType = type.Contains('.') ? $"{type[..type.LastIndexOf('.')]}.FontStyle" : "FontStyle";
-        List<DesignerValue> styled = [.. FontStyles.Skip(1).Where(styles.Contains).Select(s => new DesignerValue(DesignerValueKinds.Name) { Name = $"{styleType}.{s}" })];
+        return Font(type, family, size, styles, "Point", DefaultCharacters, vertical: false, qualified);
+    }
+
+    /// <summary>The character set a font made of its name takes, which its code then leaves unsaid.</summary>
+    private const byte DefaultCharacters = 1;
+
+    /// <summary>A font as Windows Forms' converter makes one in code: its family and size, then as many of its style, its unit,
+    /// its character set and its vertical writing as the last of them that is not its default needs.</summary>
+    private static DesignerValue Font(string type, string family, float size, IReadOnlyCollection<string> styles, string unit, byte characters, bool vertical, bool qualified)
+    {
+        string space = type.Contains('.') ? type[..(type.LastIndexOf('.') + 1)] : string.Empty;
+        List<DesignerValue> styled = [.. FontStyles.Skip(1).Where(styles.Contains).Select(s => new DesignerValue(DesignerValueKinds.Name) { Name = $"{space}FontStyle.{s}" })];
         DesignerValue? ored = styled.Count == 0 ? null : styled.Skip(1).Aggregate(styled[0], (left, right) => new DesignerValue(DesignerValueKinds.Or) { Arguments = [left, right] });
-        return new DesignerValue(DesignerValueKinds.New)
+        int given = vertical ? 6 : characters != DefaultCharacters ? 5 : unit != "Point" ? 4 : ored is not null ? 3 : 2;
+        List<DesignerValue> arguments = [Literal("string", family), Signed("float", size.ToString(CultureInfo.InvariantCulture))];
+        if (given > 2)
         {
-            Type = type,
-            Arguments =
-            [
-                Literal("string", family), Signed("float", size.ToString(CultureInfo.InvariantCulture)),
-                .. ored is null ? [] : (DesignerValue[])[qualified && styled.Count > 1 ? new DesignerValue(DesignerValueKinds.Cast) { Type = styleType, Arguments = [ored] } : ored],
-            ],
-        };
+            arguments.Add(ored is null ? new DesignerValue(DesignerValueKinds.Name) { Name = $"{space}FontStyle.Regular" }
+                : qualified && styled.Count > 1 ? new DesignerValue(DesignerValueKinds.Cast) { Type = $"{space}FontStyle", Arguments = [ored] } : ored);
+        }
+        if (given > 3)
+        {
+            arguments.Add(new DesignerValue(DesignerValueKinds.Name) { Name = $"{space}GraphicsUnit.{unit}" });
+        }
+        if (given > 4)
+        {
+            arguments.Add(Narrowed("Byte", characters, qualified));
+        }
+        if (given > 5)
+        {
+            arguments.Add(Literal("bool", "true"));
+        }
+        return new DesignerValue(DesignerValueKinds.New) { Type = type, Arguments = arguments };
     }
 
     /// <summary>A font's styles in their flags' order, the plain one first.</summary>

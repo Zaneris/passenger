@@ -76,12 +76,13 @@ internal sealed record Serialized(IReadOnlyList<SerializedLine> Lines, IReadOnly
         return new Serialized(lines, [.. declared.Members.OfType<CodeMemberField>().Select(f => new SerializedField(f.Name, text.Field(f)))], written);
     }
 
-    /// <summary>The object a statement's target names: the root, a component by its field, or a property of either (a split
-    /// container's panel); null for anything else.</summary>
+    /// <summary>The object a statement's target names: the root, a component by its field or as a local of InitializeComponent,
+    /// or a property of either (a split container's panel); null for anything else.</summary>
     private static object? ComponentOf(IDesignerHost host, CodeExpression target) => target switch
     {
         CodeThisReferenceExpression => host.RootComponent,
         CodeFieldReferenceExpression { TargetObject: CodeThisReferenceExpression, FieldName: var field } => host.Container.Components[field],
+        CodeVariableReferenceExpression { VariableName: var local } => host.Container.Components[local],
         CodePropertyReferenceExpression { TargetObject: var owner, PropertyName: var property } when ComponentOf(host, owner) is { } holder =>
             TypeDescriptor.GetProperties(holder)[property]?.GetValue(holder),
         _ => null,

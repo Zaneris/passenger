@@ -75,6 +75,91 @@ public static class DesignedForms
             + "    #endregion\n}\n",
             $"namespace FormsTreeApp;\n\npublic partial class {form} : Form\n{{\n    public {form}()\n    {{\n        InitializeComponent();\n    }}\n}}\n");
 
+    /// <summary>A panel of a project's own whose collection of components of its own its collection's editor fills.</summary>
+    public const string Shelf = """
+        using System.Collections.ObjectModel;
+        using System.ComponentModel;
+        using System.ComponentModel.Design;
+        using System.Drawing.Design;
+
+        namespace FormsTreeApp;
+
+        public sealed class Shelf : Panel
+        {
+            [DesignerSerializationVisibility(DesignerSerializationVisibility.Content)]
+            [Editor(typeof(CollectionEditor), typeof(UITypeEditor))]
+            public Collection<Book> Books { get; } = [];
+        }
+
+        public sealed class Book : Component
+        {
+        }
+
+        """;
+
+    /// <summary>A form of .NET Framework's designer that adds its controls in one AddRange, as its first designer wrote them.</summary>
+    public static readonly string Ranged = AsWritten(RangedWritten);
+
+    public const string RangedCode = "namespace FormsTreeApp\n{\n    public partial class Ranged : System.Windows.Forms.Form\n    {\n        public Ranged()\n        {\n"
+        + "            InitializeComponent();\n        }\n    }\n}\n";
+
+    private const string RangedWritten = """
+        namespace FormsTreeApp
+        {
+            partial class Ranged
+            {
+                private System.ComponentModel.IContainer components = null;
+
+                #region Windows Form Designer generated code
+
+                private void InitializeComponent()
+                {
+                    this.button1 = new System.Windows.Forms.Button();
+                    this.label1 = new System.Windows.Forms.Label();
+                    this.SuspendLayout();
+                    //
+                    // button1
+                    //
+                    this.button1.Location = new System.Drawing.Point(12, 12);
+                    this.button1.Name = "button1";
+                    this.button1.Size = new System.Drawing.Size(75, 23);
+                    this.button1.TabIndex = 0;
+                    this.button1.Text = "button1";
+                    this.button1.UseVisualStyleBackColor = true;
+                    //
+                    // label1
+                    //
+                    this.label1.AutoSize = true;
+                    this.label1.Location = new System.Drawing.Point(12, 50);
+                    this.label1.Name = "label1";
+                    this.label1.Size = new System.Drawing.Size(38, 15);
+                    this.label1.TabIndex = 1;
+                    this.label1.Text = "label1";
+                    //
+                    // Ranged
+                    //
+                    this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
+                    this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+                    this.ClientSize = new System.Drawing.Size(400, 300);
+                    this.Controls.AddRange(new System.Windows.Forms.Control[] {
+                    this.label1,
+                    this.button1});
+                    this.Name = "Ranged";
+                    this.Text = "Ranged";
+                    this.ResumeLayout(false);
+                    this.PerformLayout();
+
+                }
+
+                #endregion
+
+                private System.Windows.Forms.Button button1;
+                private System.Windows.Forms.Label label1;
+            }
+        }
+
+        """;
+
     /// <summary>A form's code with the spaces CodeDOM ends lines with, which a source file keeps none of: an empty comment's,
     /// and one ending flags it breaks.</summary>
     public static string AsWritten(string text) =>

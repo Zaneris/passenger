@@ -19,8 +19,9 @@ public sealed class FormModel
     {
         Statements = statements;
         Fields = fields;
-        locals = [.. statements.Where(s => s.Act == DesignerAct.Other && s.Target.Length > 0).Select(s => s.Target)];
-        components = [.. statements.Where(s => s.Act == DesignerAct.Create && s.Target != Container).Select(s => s.Target).Distinct()];
+        declared = [.. statements.Where(s => s is { Act: DesignerAct.Other, Target.Length: > 0, Value.Kind: DesignerValueKinds.Declared }).Select(s => s.Target)];
+        components = [.. statements.Select(MadeOf).OfType<string>().Distinct()];
+        locals = [.. statements.Where(s => s.Act == DesignerAct.Other && s.Target.Length > 0 && !components.Contains(s.Target)).Select(s => s.Target)];
         // A part a component makes of its own, named by its section's comment, stands after it in the sections' order.
         foreach (string section in statements.Select(s => s.Section).OfType<string>().Distinct().Reverse())
         {
@@ -31,8 +32,26 @@ public sealed class FormModel
         }
         components.Add(string.Empty);
         owners = [.. statements.Select(OwnerOf)];
-        Code = new FormCode(qualified, new HashSet<string>([.. fields.Select(f => f.Name), Container], StringComparer.Ordinal), locals);
+        Code = new FormCode(qualified, new HashSet<string>([.. fields.Select(f => f.Name), Container], StringComparer.Ordinal),
+            new HashSet<string>([.. statements.Where(s => s.Act == DesignerAct.Other && s.Target.Length > 0).Select(s => s.Target)], StringComparer.Ordinal));
     }
+
+    /// <summary>The locals declared with no value yet (<c>Label label1;</c>), which a later assignment makes.</summary>
+    private readonly HashSet<string> declared;
+
+    /// <summary>The component a statement makes: a field's, or one made as a local of InitializeComponent, of no field (one whose
+    /// GenerateMember is false), by the assignment of a local declared before (<c>label1 = new Label();</c>) or by its declaration
+    /// (<c>Label label1 = new Label();</c>), never the designer's own locals (its resource manager); none for any other.</summary>
+    public string? MadeOf(DesignerStatement statement) => statement switch
+    {
+        { Act: DesignerAct.Create } when statement.Target != Container => statement.Target,
+        { Act: DesignerAct.Assign, Target.Length: 0, Member: { } local, Value.Kind: DesignerValueKinds.New } when declared.Contains(local) => local,
+        { Act: DesignerAct.Other, Target.Length: > 0, Value: { Kind: DesignerValueKinds.New, Type: { } type } } when !type.EndsWith("ResourceManager", StringComparison.Ordinal) => statement.Target,
+        _ => null,
+    };
+
+    /// <summary>Whether a component is a local of InitializeComponent, of no field.</summary>
+    public bool IsLocal(string component) => components.Contains(component) && Fields.All(f => f.Name != component);
 
     /// <summary>The field of the container the class's tray components are made in.</summary>
     public const string Container = "components";
@@ -57,6 +76,14 @@ public sealed class FormModel
 
     private string OwnerOf(DesignerStatement statement)
     {
+        if (MadeOf(statement) is { } making)
+        {
+            return making;
+        }
+        if (statement is { Act: DesignerAct.Other, Target.Length: > 0 } && components.Contains(statement.Target))
+        {
+            return statement.Target;
+        }
         if (statement.Act == DesignerAct.Create)
         {
             return statement.Target;
@@ -123,7 +150,7 @@ public sealed class FormModel
 
     /// <summary>The type a component is made of, as the code writes it; null for the root and a container's own part.</summary>
     public string? TypeOf(string component) =>
-        Statements.FirstOrDefault(s => s.Act == DesignerAct.Create && s.Target == component)?.Value?.Type;
+        Statements.FirstOrDefault(s => MadeOf(s) == component)?.Value?.Type;
 
     /// <summary>A component and every one it holds, deepest last: its own parts, its controls and the items its collections
     /// add (a strip's items, a grid's columns), and theirs.</summary>
@@ -282,9 +309,11 @@ public sealed class FormModel
         return standing && given != owner && components.Contains(given) ? given : null;
     }
 
-    /// <summary>The name a property or a collection's call is sorted by in a section: its first name; an extender's call's,
-    /// the property it gives.</summary>
-    public string KeyOf(int statement) => Extending(statement) is null ? MemberOf(statement).Split('.')[0] : MemberOf(statement).Split('.')[^1]["Set".Length..];
+    /// <summary>The name a property or a collection's call is sorted by in a section: a property's path (a part set in place
+    /// after its value's other parts, <c>FlatAppearance.BorderSize</c>), a call's first name; an extender's call's, the
+    /// property it gives.</summary>
+    public string KeyOf(int statement) => Extending(statement) is not null ? MemberOf(statement).Split('.')[^1]["Set".Length..]
+        : Statements[statement].Act == DesignerAct.Assign ? MemberOf(statement) : MemberOf(statement).Split('.')[0];
 
     /// <summary>Names sorted as the designer sorts a component's properties and events.</summary>
     public static int Compare(string left, string right) => string.Compare(left, right, StringComparison.InvariantCulture);

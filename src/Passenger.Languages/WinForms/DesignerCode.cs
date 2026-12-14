@@ -270,8 +270,11 @@ public static partial class DesignerCode
                 };
         }
         // A local the code declares (a resource manager) is the designer's own: its name tells it from another, its value what it is.
-        return statement is LocalDeclarationStatementSyntax { Declaration.Variables: [var local] }
-            ? new DesignerStatement(DesignerAct.Other, local.Identifier.ValueText, null, statement.SpanStart) { Value = local.Initializer is { } made ? Value(made.Value) : null }
+        return statement is LocalDeclarationStatementSyntax { Declaration: { Variables: [var local] } declared }
+            ? new DesignerStatement(DesignerAct.Other, local.Identifier.ValueText, null, statement.SpanStart)
+            {
+                Value = local.Initializer is { } made ? Value(made.Value) : new DesignerValue(DesignerValueKinds.Declared) { Type = Written(declared.Type) },
+            }
             : new DesignerStatement(DesignerAct.Other, string.Empty, null, statement.SpanStart);
     }
 

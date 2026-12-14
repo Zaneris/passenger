@@ -48,13 +48,7 @@ public static partial class FormEdits
                 continue;
             }
             string owner = Renamed(template.Owner(i), names);
-            DesignerStatement renamed = Spelled(Renamed(statement, names), spell);
-            renamed = renamed with { Value = renamed.Value is { } value ? Rekeyed(value, names) : null };
-            // What its designer gave a renamed one's name to (its Text, a dialog's FileName) says its new name.
-            if (statement is { Act: DesignerAct.Assign, Value: { Kind: DesignerValueKinds.Literal, Type: "string", Text: { } said } } && said == template.Owner(i) && owner != said)
-            {
-                renamed = renamed with { Value = statement.Value with { Text = owner } };
-            }
+            DesignerStatement renamed = Taken(template, i, names, spell);
             if (statement.Act == DesignerAct.Assign && renamed.Value is { Type: { } pair } && template.MemberOf(i) is "Location" or "Size")
             {
                 bool place = template.MemberOf(i) == "Location";
@@ -94,6 +88,20 @@ public static partial class FormEdits
             Measures = [held ? named : tray],
             Resources = resources,
         };
+    }
+
+    /// <summary>A template's statement as the form takes it: its components renamed (<paramref name="names"/>), what it reads
+    /// from the resources under their new names, its types as the file names them, and what its designer gave a renamed one's
+    /// name to (its Text, a dialog's FileName) saying its new name.</summary>
+    private static DesignerStatement Taken(FormModel template, int at, Dictionary<string, string> names, Func<string, string> spell)
+    {
+        DesignerStatement statement = template.Statements[at];
+        string owner = Renamed(template.Owner(at), names);
+        DesignerStatement renamed = Spelled(Renamed(statement, names), spell);
+        renamed = renamed with { Value = renamed.Value is { } value ? Rekeyed(value, names) : null };
+        return statement is { Act: DesignerAct.Assign, Value: { Kind: DesignerValueKinds.Literal, Type: "string", Text: { } said } } && said == template.Owner(at) && owner != said
+            ? renamed with { Value = statement.Value with { Text = owner } }
+            : renamed;
     }
 
     /// <summary>Whether a statement reads the form's resources through the resource manager the designer names.</summary>

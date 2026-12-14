@@ -62,29 +62,7 @@ internal static class Editing
             : throw new DesignerException(DesignerSays.ItemsOneAtATime);
         string written = edit.Type ?? throw new DesignerException(DesignerSays.NoItemType);
         Type type = types.Named(written) ?? throw new DesignerException(DesignerSays.NotFound(written.Split(',')[0]));
-        PropertyDescriptor property = TypeDescriptor.GetProperties(owner)[edit.Member ?? string.Empty] ?? throw new DesignerException(DesignerSays.HasNo(owner.GetType().Name, edit.Member ?? string.Empty));
-        if (property.GetValue(owner) is not System.Collections.IList items)
-        {
-            throw new DesignerException(DesignerSays.TakesNoItems(edit.Member ?? string.Empty));
-        }
-        IComponent made = host.CreateComponent(type);
-        if (made is ToolStripItem item)
-        {
-            // A strip item's designer sets itself up for the strip's own Type Here, which no surface here shows: it is named instead.
-            if (item is not ToolStripSeparator && string.IsNullOrEmpty(item.Text))
-            {
-                TypeDescriptor.GetProperties(item)["Text"]?.SetValue(item, Components.NameOf(item, root));
-            }
-        }
-        else
-        {
-            (host.GetDesigner(made) as IComponentInitializer)?.InitializeNewComponent(new System.Collections.Hashtable());
-        }
-        IComponentChangeService? changes = host.GetService(typeof(IComponentChangeService)) as IComponentChangeService;
-        changes?.OnComponentChanging(owner, property);
-        items.Add(made);
-        changes?.OnComponentChanged(owner, property, null, null);
-        return [Components.NameOf(made, root)];
+        return [Components.NameOf(Toolbox.ItemAdded(host, root, owner, edit.Member ?? string.Empty, type), root)];
     }
 
     /// <summary>An item moved up or down its list, by as many places as the edit's X, no further than its ends.</summary>

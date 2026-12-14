@@ -16,16 +16,17 @@ internal static class Inspecting
     /// name, which shows it set (an extender's is set where its provider's code says).</summary>
     public static List<DesignProperty> Properties(IComponent component, IDesignerHost host, Func<string, bool> written, Func<Type, string> spell) =>
         [.. TypeDescriptor.GetProperties(component, [BrowsableAttribute.Yes]).Cast<PropertyDescriptor>().OrderBy(p => p.Name, StringComparer.Ordinal)
-            .Select(p => Listed(component, component, p, p.Name, host, written, spell, depth: 0))];
+            .Select(p => Listed(component, component, p, p.Name, host, written, spell, depth: 0, remade: false))];
 
     /// <summary>A property of a component as the grid lists it, browsable or not, without its parts, as data about its type.</summary>
     public static DesignProperty Described(IComponent component, PropertyDescriptor property, IDesignerHost host, Func<Type, string> spell) =>
-        Listed(component, component, property, property.Name, host, _ => false, spell, depth: 0) with { Parts = null };
+        Listed(component, component, property, property.Name, host, _ => false, spell, depth: 0, remade: false) with { Parts = null };
 
     /// <summary>A property as the grid lists it, of <paramref name="owner"/> (the component, or a value whose part it is), its
-    /// parts with it where its type lists them, down to a depth the grid opens.</summary>
+    /// parts with it where its type lists them, down to a depth the grid opens; a part of a value its converter makes again
+    /// whole (<paramref name="remade"/>, a font's Bold) takes a value typed, as the grid gives the value made with it.</summary>
     private static DesignProperty Listed(IComponent component, object owner, PropertyDescriptor property, string path, IDesignerHost host, Func<string, bool> written,
-        Func<Type, string> spell, int depth)
+        Func<Type, string> spell, int depth, bool remade)
     {
         Context context = new(component, property, host, owner);
         TypeConverter converter = property.Converter;
@@ -43,8 +44,9 @@ internal static class Inspecting
         IReadOnlyList<DesignProperty>? parts = null;
         if (depth < 2 && value is not null && converter.GetPropertiesSupported(context) && converter.GetProperties(context, value) is { Count: > 0 } listed)
         {
+            bool whole = !property.IsReadOnly && converter.GetCreateInstanceSupported(context);
             parts = [.. listed.Cast<PropertyDescriptor>().Where(p => p.IsBrowsable).OrderBy(p => p.Name, StringComparer.Ordinal)
-                .Select(p => Listed(component, value, p, $"{path}.{p.Name}", host, written, spell, depth + 1))];
+                .Select(p => Listed(component, value, p, $"{path}.{p.Name}", host, written, spell, depth + 1, whole))];
         }
         IComponent? provider = property.Attributes[typeof(ExtenderProvidedPropertyAttribute)] is ExtenderProvidedPropertyAttribute { Provider: IComponent giver } ? giver : null;
         bool extended = provider is not null;
@@ -55,7 +57,7 @@ internal static class Inspecting
         return new DesignProperty(path, property.Category, type.Name, Written(converter, context, value))
         {
             Set = extended || depth > 0 ? Serialized(property, owner) && (depth == 0 || written(path[..path.IndexOf('.')])) : written(path),
-            ReadOnly = property.IsReadOnly || !typed,
+            ReadOnly = property.IsReadOnly && !remade || !typed,
             Choices = choices,
             Exclusive = exclusive,
             Description = property.Description is { Length: > 0 } said ? said : null,
@@ -71,9 +73,11 @@ internal static class Inspecting
             Lines = lines,
             Adds = adds,
             Picture = depth == 0 && !property.IsReadOnly && IsPicture(type),
+            Content = content,
             TypeWritten = spell(type),
             Enum = type.IsEnum,
             DesignOnly = property.DesignTimeOnly,
+            Kept = property.DesignTimeOnly ? FormResources.Framework(type) : null,
             Default = property.Attributes[typeof(DefaultValueAttribute)] is DefaultValueAttribute { Value: var given } ? Written(converter, context, given) : null,
         };
     }

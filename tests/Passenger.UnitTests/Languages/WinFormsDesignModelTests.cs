@@ -37,8 +37,186 @@ public sealed class WinFormsDesignModelTests
             ("what the form's font scaled of its controls is written, a padding of equal sides as one, and the form's scale dimensions and client size", Scaled),
             ("a flow's control dragged before another and a table's dropped in a free cell are put there in the code", Rearranged),
             ("a form made localizable keeps each value, and each component's name, type, holder and place, in its .resx, read by ApplyResources first in its section and a tool tip's "
-                + "text by GetString, and reads back as the plain form; in French only what differs is kept, with every control's tool tip, and a French value reset goes", Localized));
+                + "text by GetString, and reads back as the plain form; in French only what differs is kept, with every control's tool tip, and a French value reset goes", Localized),
+            ("a character, a cursor, a moment, a tag, a font's part and a flat look's part are written as their converters make them, a colour reset leaves the button off "
+                + "the system's colour, and a hooked event's handler is the code's", Valued),
+            ("a field's access, a member made a local and back, a control locked in the .resx, and controls added at once ordered a line each", DesignedOnly),
+            ("a control moved into a flow before the one it is dropped before, into a table's cell and into a split container's panel, and one resized in its flow", MovedIntoLayouts),
+            ("an item known only by the code Windows Forms writes of a new one in its owner's collection is added as that code adds it, twice renamed", ItemsMadeByTemplates));
     }
+
+    /// <summary>A collection's item of a kind of the project's own, as its collection's editor adds one: in the tray, added by its
+    /// owner's Add, the second named after the first.</summary>
+    private static void ItemsMadeByTemplates()
+    {
+        Func<string, string> modern = FormKinds.Spelling(false, ["System", "System.Drawing", "System.Windows.Forms", "FormsTreeApp"]);
+        ToolboxMaking book = new(
+        [
+            "this.shelf1 = new FormsTreeApp.Shelf();", "this.book1 = new FormsTreeApp.Book();", "this.SuspendLayout();", "// ", "// shelf1", "// ",
+            "this.shelf1.Books.Add(this.book1);", "this.shelf1.Location = new System.Drawing.Point(0, 0);", "this.shelf1.Name = \"shelf1\";",
+            "this.shelf1.Size = new System.Drawing.Size(200, 100);", "this.shelf1.TabIndex = 0;", "// ", "// Blank", "// ", "this.Controls.Add(this.shelf1);", "this.Name = \"Blank\";",
+            "this.ResumeLayout(false);",
+        ], ["private FormsTreeApp.Shelf shelf1;", "private FormsTreeApp.Book book1;"])
+        {
+            Resources = [new DesignResourceChange("metadata", "book1.TrayLocation", "<metadata name=\"book1.TrayLocation\" type=\"System.Drawing.Point, System.Drawing\"><value>17, 17</value></metadata>")],
+        };
+        string shelved = Made(m => FormEdits.AddMade(m, "FormsTreeApp.Shelf", Templated(new ToolboxMaking(
+            ["this.shelf1 = new FormsTreeApp.Shelf();", "this.SuspendLayout();", "// ", "// shelf1", "// ", "this.shelf1.Location = new System.Drawing.Point(0, 0);",
+                "this.shelf1.Name = \"shelf1\";", "this.shelf1.Size = new System.Drawing.Size(200, 100);", "this.shelf1.TabIndex = 0;", "// ", "// Blank", "// ",
+                "this.Controls.Add(this.shelf1);", "this.Name = \"Blank\";", "this.ResumeLayout(false);"], ["private FormsTreeApp.Shelf shelf1;"])), [], "FormsTreeApp.Blank",
+            string.Empty, 5, 6, modern, Laid("shelf1", 5, 6, 200, 100))?.Changes);
+        FormEdited first = FormEdits.AddItemMade(Model(shelved, "FormsTreeApp.Blank"), "shelf1", "Books", "FormsTreeApp.Book", Templated(book), book.Resources, modern,
+            Laid("book1.TrayLocation", 17, 17, 0, 0))!;
+        Assert.Equal(["book1.TrayLocation"], first.Measures);
+        Assert.Equal("17, 17", System.Xml.Linq.XElement.Parse(Assert.Single(first.Resources).Xml!).Value.Trim());
+        string one = Edited(shelved, m => first.Changes, "FormsTreeApp.Blank");
+        Assert.Contains("        shelf1 = new Shelf();\n        book1 = new Book();\n", one);
+        Assert.Contains("        shelf1.Books.Add(book1);\n        shelf1.Location = new Point(5, 6);\n", one);
+        Assert.Contains("    private Shelf shelf1;\n    private Book book1;\n", one);
+        string two = Edited(one, m => FormEdits.AddItemMade(m, "shelf1", "Books", "FormsTreeApp.Book", Templated(book), book.Resources, modern)?.Changes, "FormsTreeApp.Blank");
+        Assert.Contains("        shelf1.Books.Add(book1);\n        shelf1.Books.Add(book2);\n", two);
+        Assert.Contains("    private Book book2;\n", two);
+        Assert.True(FormEdits.MakesItem("System.Windows.Forms.ToolStripMenuItem") && !FormEdits.MakesItem("FormsTreeApp.Book"));
+    }
+
+    private static void Valued()
+    {
+        CultureInfo english = CultureInfo.GetCultureInfo("en-US");
+        FormCode modern = Model(Tree).Code;
+        FormCode qualified = Model(DesignedForms.Every, "Shop.EveryControl").Code;
+        DesignProperty character = new("PasswordChar", "Behavior", "Char", string.Empty) { TypeWritten = "char", Default = string.Empty };
+        Assert.Equal("'*'", modern.Value(FormValues.Of(character, "*", false, english)!));
+        Assert.Null(FormValues.Of(character, "**", false, english));
+        DesignProperty cursor = new("Cursor", "Appearance", "Cursor", "Default") { TypeWritten = "Cursor", Choices = ["Default", "Hand", "IBeam"] };
+        Assert.Equal("Cursors.Hand", modern.Value(FormValues.Of(cursor, "hand", false, english)!));
+        Assert.Equal("System.Windows.Forms.Cursors.IBeam", qualified.Value(FormValues.Of(cursor with { TypeWritten = "System.Windows.Forms.Cursor" }, "IBeam", true, english)!));
+        DesignProperty moment = new("Value", "Behavior", "DateTime", "12/13/2026") { TypeWritten = "DateTime" };
+        Assert.Equal("new DateTime(2026, 1, 2, 3, 4, 0, 0)", modern.Value(FormValues.Of(moment, "1/2/2026 3:04 AM", false, english)!));
+        // A tag of no type of its own keeps an empty text, which is not its default of none.
+        DesignProperty tag = new("Tag", "Data", "Object", string.Empty) { TypeWritten = "object", Default = string.Empty };
+        Assert.Equal(Tree.Replace("        Count.TabIndex = 1;\n", "        Count.TabIndex = 1;\n        Count.Tag = \"\";\n"),
+            Edited(Tree, model => FormEdits.Set(model, "Count", tag, string.Empty, FormValues.Of(tag, string.Empty, false, english)!, [tag])));
+        // A font's part makes the font again of all its parts, as long as the last of them not at its default needs.
+        (string Name, string Type, string Text)[] parts =
+        [
+            ("Bold", "Boolean", "False"), ("GdiCharSet", "Byte", "1"), ("GdiVerticalFont", "Boolean", "False"), ("Italic", "Boolean", "False"), ("Name", "String", "Segoe UI"),
+            ("Size", "Single", "9"), ("Strikeout", "Boolean", "False"), ("Underline", "Boolean", "False"), ("Unit", "GraphicsUnit", "Point"),
+        ];
+        DesignProperty font = new("Font", "Appearance", "Font", "Segoe UI, 9pt")
+        {
+            TypeWritten = "Font", Parts = [.. parts.Select(p => new DesignProperty($"Font.{p.Name}", "Appearance", p.Type, p.Text))],
+        };
+        Assert.Equal("new Font(\"Segoe UI\", 9F, FontStyle.Bold)", modern.Value(FormValues.OfPart(font, "Bold", "True", false, english)!));
+        Assert.Equal("new Font(\"Segoe UI\", 9F, FontStyle.Regular, GraphicsUnit.Pixel)", modern.Value(FormValues.OfPart(font, "Unit", "Pixel", false, english)!));
+        Assert.Equal("new Font(\"Segoe UI\", 9F, FontStyle.Regular, GraphicsUnit.Point, 0)", modern.Value(FormValues.OfPart(font, "GdiCharSet", "0", false, english)!));
+        Assert.Equal("new System.Drawing.Font(\"Segoe UI\", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)))",
+            qualified.Value(FormValues.OfPart(font with { TypeWritten = "System.Drawing.Font" }, "GdiCharSet", "0", true, english)!));
+        Assert.Equal("Segoe UI, 9pt, style=Bold", FormValues.Text(font, FormValues.OfPart(font, "Bold", "True", false, english)!));
+        // A part of a value set in place is written at its own path, after its value's other parts it sorts after, and goes at its default.
+        DesignProperty flat = new("FlatAppearance", "Appearance", "FlatButtonAppearance", string.Empty)
+        {
+            TypeWritten = "FlatButtonAppearance", ReadOnly = true, Content = true,
+            Parts = [new("FlatAppearance.BorderColor", "Appearance", "Color", string.Empty) { TypeWritten = "Color", Choices = ["Red"] },
+                new("FlatAppearance.BorderSize", "Appearance", "Int32", "1") { TypeWritten = "int", Default = "1" }],
+        };
+        DesignProperty[] listed = [flat];
+        string sized = Edited(Tree, model => FormEdits.Set(model, "Count", flat.Parts![1], "0", FormValues.OfPart(flat, "BorderSize", "0", false, english)!, listed));
+        string coloured = Edited(sized, model => FormEdits.Set(model, "Count", flat.Parts![0], "Red", FormValues.OfPart(flat, "BorderColor", "Red", false, english)!, listed));
+        Assert.Contains("        Count.FlatAppearance.BorderColor = Color.Red;\n        Count.FlatAppearance.BorderSize = 0;\n        Count.Location = new Point(12, 36);\n", coloured);
+        Assert.Equal(coloured.Replace("        Count.FlatAppearance.BorderSize = 0;\n", string.Empty),
+            Edited(coloured, model => FormEdits.Set(model, "Count", flat.Parts![1], "1", FormValues.OfPart(flat, "BorderSize", "1", false, english)!, listed)));
+        Assert.Equal(sized, Edited(coloured, model => FormEdits.Reset(model, "Count", "FlatAppearance.BorderColor")?.Changes));
+        // A colour reset leaves a button off the system's colour its colour turned off.
+        DesignProperty colour = new("BackColor", "Appearance", "Color", "Control") { TypeWritten = "Color", Choices = ["Red", "Control"] };
+        DesignProperty[] button = [colour, new("UseVisualStyleBackColor", "Appearance", "Boolean", "True") { TypeWritten = "bool" }];
+        string red = Edited(Tree, model => FormEdits.Set(model, "Count", colour, "Red", FormValues.Of(colour, "Red", false, english)!, button));
+        Assert.Equal(Tree.Replace("Count.UseVisualStyleBackColor = true;", "Count.UseVisualStyleBackColor = false;"), Edited(red, model => FormEdits.Reset(model, "Count", "BackColor")?.Changes));
+        Assert.Equal("OnCount", FormEdits.HandlerOf(Model(Tree), "Count", "Click"));
+        Assert.Null(FormEdits.HandlerOf(Model(Tree), "Counter", "Click"));
+    }
+
+    private static void DesignedOnly()
+    {
+        // A field's access is its declaration's, and kept in the .resx's metadata, as Windows Forms keeps it, by CodeDOM's name.
+        DesignProperty modifiers = new("Modifiers", "Design", "MemberAttributes", "Private")
+        {
+            DesignOnly = true, Default = "Private", Kept = "System.CodeDom.MemberAttributes, System.CodeDom, Version=11.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51",
+        };
+        Assert.Equal(Tree.Replace("    private Button Count;\n", "    public Button Count;\n"), Edited(Tree, model => FormEdits.Designed(model, "Count", modifiers, "Public")?.Changes));
+        Assert.Contains("<value>FamilyOrAssembly</value>", Assert.Single(FormEdits.Designed(Model(Tree), "Counter", modifiers, "Protected Internal")!.Resources).Xml);
+        Assert.Contains("    protected internal Label Counter;\n", Edited(Tree, model => FormEdits.Designed(model, "Counter", modifiers, "Protected Internal")?.Changes));
+        Assert.Null(Assert.Single(FormEdits.Designed(Model(Tree), "Count", modifiers, "Private")!.Resources).Xml);
+        // A member made a local of InitializeComponent is declared first, made where its field was; a member again, as it was.
+        DesignProperty member = new("GenerateMember", "Design", "Boolean", "True")
+        {
+            DesignOnly = true, Default = "True", Kept = "System.Boolean, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089",
+        };
+        string local = Edited(Tree, model => FormEdits.Designed(model, "List", member, "False")?.Changes);
+        Assert.Equal(Tree.Replace("        Strip = new MenuStrip();\n", "        ListBox List;\n        Strip = new MenuStrip();\n").Replace("    private ListBox List;\n", string.Empty), local);
+        Assert.Contains("<value>False</value>", Assert.Single(FormEdits.Designed(Model(Tree), "List", member, "False")!.Resources).Xml);
+        Assert.Equal(Tree, Edited(local, model => FormEdits.Designed(model, "List", member, "True")?.Changes));
+        // One made before the others is made and sectioned after them all, as Windows Forms writes its locals last.
+        string moved = Edited(Tree, model => FormEdits.Designed(model, "Counter", member, "False")?.Changes);
+        Assert.Contains("        List = new ListBox();\n        Counter = new Label();\n", moved);
+        Assert.Contains("        List.TabIndex = 6;\n        // \n        // Counter\n        // \n        Counter.AutoSize = true;\n", moved);
+        Assert.Equal(["Strip", "HelpItem", "Count", "NameBox", "Bold", "Inside", "List", "Counter", ""], Model(moved).Components);
+        string qualified = Edited(DesignedForms.Every, model => FormEdits.Designed(model, "check", member, "False")?.Changes, "Shop.EveryControl");
+        Assert.Contains("            System.Windows.Forms.CheckBox check;\n", qualified);
+        Assert.Contains("            check = new System.Windows.Forms.CheckBox();\n", qualified);
+        Assert.Contains("            check.AutoSize = true;\n", qualified);
+        Assert.DoesNotContain("this.check", qualified);
+        string again = Edited(qualified, model => FormEdits.Designed(model, "check", member, "True")?.Changes, "Shop.EveryControl");
+        Assert.Contains("            this.check = new System.Windows.Forms.CheckBox();\n", again);
+        Assert.Contains("        private System.Windows.Forms.CheckBox check;\n", again);
+        Assert.DoesNotContain("            System.Windows.Forms.CheckBox check;\n", again);
+        // A control locked is kept in the .resx's metadata, which its default takes out.
+        DesignProperty locked = new("Locked", "Design", "Boolean", "False")
+        {
+            DesignOnly = true, Default = "False", Kept = "System.Boolean, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089",
+        };
+        DesignResourceChange kept = Assert.Single(FormEdits.Designed(Model(Tree), "Count", locked, "True")!.Resources);
+        Assert.Equal(("metadata", "Count.Locked"), (kept.Kind, kept.Name));
+        Assert.Equal("<metadata name=\"Count.Locked\" type=\"System.Boolean, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089\">\n    <value>True</value>\n  </metadata>", kept.Xml);
+        Assert.Null(Assert.Single(FormEdits.Designed(Model(Tree), "Count", locked, "False")!.Resources).Xml);
+        // Controls the form adds at once are written a line each in their new order, as Windows Forms writes them.
+        string fronted = Edited(DesignedForms.Ranged, model => FormEdits.Order(model, "button1", front: true), "FormsTreeApp.Ranged");
+        Assert.Contains("            this.Controls.Add(this.button1);\n            this.Controls.Add(this.label1);\n            this.Name = \"Ranged\";", fronted);
+        Assert.DoesNotContain("AddRange", fronted);
+    }
+
+    private static void MovedIntoLayouts()
+    {
+        Func<string, string> modern = FormKinds.Spelling(false, ["System", "System.Drawing", "System.Windows.Forms"]);
+        FormEdited? Add(FormModel model, string type, string holder) => FormEdits.Add(model, FormKinds.All[$"System.Windows.Forms.{type}"], holder, 0, 0, modern);
+        string flow = Made(m => Add(m, "FlowLayoutPanel", string.Empty)?.Changes, m => Add(m, "Button", "flowLayoutPanel1")?.Changes, m => Add(m, "Button", "flowLayoutPanel1")?.Changes,
+            m => Add(m, "Button", string.Empty)?.Changes);
+        Dictionary<string, DesignBounds> drawn = new() { ["button1"] = new(3, 3, 75, 23), ["button2"] = new(84, 3, 75, 23), ["button3"] = new(250, 250, 75, 23) };
+        // Dropped before button2, laid out at the place the drawing gives it.
+        FormEdited before = FormEdits.MoveInto(Model(flow, "FormsTreeApp.Blank"), "button3", "flowLayoutPanel1", 60, 0, drawn)!;
+        Assert.True(before is { LaysOut: true, Measures: ["button3"] });
+        string flowed = Edited(flow, m => FormEdits.MoveInto(m, "button3", "flowLayoutPanel1", 60, 0, drawn, new Dictionary<string, DesignBounds> { ["button3"] = new(84, 3, 75, 23) })?.Changes,
+            "FormsTreeApp.Blank");
+        Assert.Contains("        flowLayoutPanel1.Controls.Add(button1);\n        flowLayoutPanel1.Controls.Add(button3);\n        flowLayoutPanel1.Controls.Add(button2);\n", flowed);
+        Assert.Contains("        button3.Location = new Point(84, 3);\n", flowed);
+        Assert.DoesNotContain("        Controls.Add(button3);\n", flowed);
+        // Resized in its flow, its size alone is written, the drawing laying the flow out.
+        FormEdited resized = FormEdits.Resize(Model(flowed, "FormsTreeApp.Blank"), "button3", 0, 0, 120, 40, measured: false)!;
+        Assert.True(resized.LaysOut);
+        Assert.Contains("        button3.Size = new Size(120, 40);\n", Edited(flowed, m => resized.Changes, "FormsTreeApp.Blank"));
+        Assert.Contains("        button3.Location = new Point(84, 3);\n", Edited(flowed, m => resized.Changes, "FormsTreeApp.Blank"));
+        string table = Made(m => Add(m, "TableLayoutPanel", string.Empty)?.Changes, m => Add(m, "Button", string.Empty)?.Changes);
+        string celled = Edited(table, m => FormEdits.MoveInto(m, "button1", "tableLayoutPanel1", 110, 60, new Dictionary<string, DesignBounds> { ["button1"] = new(0, 0, 75, 23) },
+            null, ([100, 100], [50, 50]))?.Changes, "FormsTreeApp.Blank");
+        Assert.Contains("        tableLayoutPanel1.SuspendLayout();\n", celled);
+        Assert.Contains("        tableLayoutPanel1.Controls.Add(button1, 1, 1);\n", celled);
+        string split = Made(m => FormEdits.Add(m, FormKinds.All["System.Windows.Forms.SplitContainer"], string.Empty, 0, 0, modern, Laid("splitContainer1", 0, 0, 400, 300))?.Changes,
+            m => Add(m, "Button", string.Empty)?.Changes);
+        string paneled = Edited(split, m => FormEdits.MoveInto(m, "button1", "splitContainer1.Panel1", 5, 5, new Dictionary<string, DesignBounds>())?.Changes, "FormsTreeApp.Blank");
+        Assert.Contains("        splitContainer1.Panel1.SuspendLayout();\n", paneled);
+        Assert.Contains("        // \n        // splitContainer1.Panel1\n        // \n        splitContainer1.Panel1.Controls.Add(button1);\n", paneled);
+        Assert.Contains("        button1.Location = new Point(5, 5);\n", paneled);
+    }
+
 
     private static void Localized()
     {
@@ -587,16 +765,18 @@ public sealed class WinFormsDesignModelTests
 
     private static void MovedBetweenHolders()
     {
-        string into = Edited(Tree, model => FormEdits.MoveInto(model, "Count", "Bold", 150, 5));
+        Dictionary<string, DesignBounds> none = [];
+        string into = Edited(Tree, model => FormEdits.MoveInto(model, "Count", "Bold", 150, 5, none)?.Changes);
         Assert.Equal(Tree.Replace("        Bold.Controls.Add(Inside);\n", "        Bold.Controls.Add(Count);\n        Bold.Controls.Add(Inside);\n")
             .Replace("Count.Location = new Point(12, 36);", "Count.Location = new Point(150, 5);").Replace("        Controls.Add(Count);\n", string.Empty), into);
-        Assert.Null(FormEdits.MoveInto(Model(Tree), "Inside", string.Empty, 15, 126));
+        // A label sizing itself to its text, out of a bold panel, is laid out by the drawing in the form's font.
+        Assert.True(FormEdits.MoveInto(Model(Tree), "Inside", string.Empty, 15, 126, none) is { LaysOut: true });
         string plain = Tree.Replace("        Bold.Font = new Font(\"Segoe UI\", 9F, FontStyle.Bold);\n", string.Empty);
-        string outOf = Edited(plain, model => FormEdits.MoveInto(model, "Inside", string.Empty, 15, 126));
+        string outOf = Edited(plain, model => FormEdits.MoveInto(model, "Inside", string.Empty, 15, 126, none)?.Changes);
         Assert.Equal(plain.Replace("        Bold.SuspendLayout();\n", string.Empty).Replace("        Bold.Controls.Add(Inside);\n", string.Empty)
             .Replace("Inside.Location = new Point(3, 10);", "Inside.Location = new Point(15, 126);").Replace("        Controls.Add(List);\n", "        Controls.Add(Inside);\n        Controls.Add(List);\n")
             .Replace("        Bold.ResumeLayout(false);\n        Bold.PerformLayout();\n", string.Empty), outOf);
-        Assert.Null(FormEdits.MoveInto(Model(Tree), "Bold", "Bold", 0, 0));
+        Assert.Null(FormEdits.MoveInto(Model(Tree), "Bold", "Bold", 0, 0, none));
         string listed = Edited(Tree, model => FormEdits.Items(model, "List", "Items", "One\r\nTwo\r\n"));
         Assert.Equal(Tree.Replace("        List.ItemHeight = 15;\n", "        List.ItemHeight = 15;\n        List.Items.AddRange(new object[] { \"One\", \"Two\" });\n"), listed);
         Assert.Equal(Tree, Edited(listed, model => FormEdits.Items(model, "List", "Items", string.Empty)));

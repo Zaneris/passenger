@@ -27,6 +27,7 @@ public sealed class FormCode(bool qualified, IReadOnlySet<string> members, IRead
         DesignerAct.Assign when statement.Value is { } value => $"{Path(statement.Target, statement.Member!)} = {Value(value)};",
         DesignerAct.Hook when statement.Value is { } handler => $"{Path(statement.Target, statement.Member!)} += {Handler(handler)};",
         DesignerAct.Call => $"{Called(statement)}({Arguments(statement.Arguments ?? [])});",
+        DesignerAct.Other when statement.Target.Length > 0 && statement.Value is { Kind: DesignerValueKinds.Declared, Type: { } declared } => $"{declared} {statement.Target};",
         DesignerAct.Other when statement.Target.Length > 0 && statement.Value is { Type: { } type } local => $"{type} {statement.Target} = {Value(local)};",
         _ => null,
     };
@@ -85,8 +86,8 @@ public sealed class FormCode(bool qualified, IReadOnlySet<string> members, IRead
         ? locals?.Contains(member.Split('.')[0]) == true ? member : Member(member)
         : $"{Member(target)}.{member}";
 
-    /// <summary>A member of the class, with <c>this.</c> in a qualified file.</summary>
-    private string Member(string name) => qualified ? $"this.{name}" : name;
+    /// <summary>A member of the class, with <c>this.</c> in a qualified file; a local of InitializeComponent as it is.</summary>
+    private string Member(string name) => qualified && locals?.Contains(name) != true ? $"this.{name}" : name;
 
     /// <summary>A handler hooked to an event: a qualified file's delegate made of the class's method.</summary>
     private string Handler(DesignerValue handler) => handler switch

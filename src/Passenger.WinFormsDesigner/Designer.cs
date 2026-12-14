@@ -73,6 +73,8 @@ internal sealed class Designer(Assembly? project) : IDisposable
             return new FormDesignReply { Kind = PreviewKinds.Error, Sequence = request.Sequence, Message = DesignerSays.DidNotLoad(based.Name, why) };
         }
         root.Site!.Name = name;
+        Members members = new(host);
+        (host.GetService(typeof(IExtenderProviderService)) as IExtenderProviderService)?.AddExtenderProvider(members);
         Dictionary<string, object> made = new(StringComparer.Ordinal);
         Func<string, object?> named = field => field == "this" ? root : made.GetValueOrDefault(field) ?? (field == "components" ? host.Container : null);
         Values values = new(types, named);
@@ -87,6 +89,21 @@ internal sealed class Designer(Assembly? project) : IDisposable
                 or NotSupportedException or MissingMethodException or FormatException or InvalidCastException or OverflowException or NullReferenceException)
             {
                 notes.Add(new DesignNote(DesignerException.Of(failed is TargetInvocationException { InnerException: { } inner } ? inner : failed), i));
+            }
+        }
+        // What each component is as a member of the class: its field's access, or a local of InitializeComponent.
+        foreach (DesignerField declared in request.Fields)
+        {
+            if (made.GetValueOrDefault(declared.Name) is IComponent fielded)
+            {
+                members.SetModifiers(fielded, Members.Of(declared.Modifiers));
+            }
+        }
+        foreach (DesignerStatement local in request.Statements.Where(s => s is { Act: DesignerAct.Other, Target.Length: > 0 }))
+        {
+            if (made.GetValueOrDefault(local.Target) is IComponent unfielded)
+            {
+                members.SetGenerateMember(unfielded, false);
             }
         }
         Components.Reveal(request.Inspect is { } shownField ? Components.Find(host, root, shownField) : null);
@@ -120,18 +137,22 @@ internal sealed class Designer(Assembly? project) : IDisposable
         Func<Type, string> spell = request.Qualified ? t => (t.FullName ?? t.Name).Replace('+', '.') : types.Spelled;
         (List<string> Lines, List<string> Fields, List<DesignResourceFile> Resources)? asked = request.Written && request.Edit is null
             ? Written(host, new CodeText(request.Qualified, types), resources) : null;
+        IComponent? inspected = request.Inspect is { } field ? Components.Find(host, root, field) : null;
         if (request.Trial)
         {
             LaidOut(root);
             return new FormDesignReply
             {
                 Kind = PreviewKinds.Frame, Sequence = request.Sequence, Components = Components.Boxes(host, root, origin, bar), Notes = notes,
-                Making = request.Making is { } kind && types.Named(kind) is { } making ? Made(request, making) : null,
+                Making = request.Making is { } kind && types.Named(kind) is { } making ? Made(request, making)
+                    : request.MakingItem is { } item && Components.Find(host, root, item.Owner) is { } owner && types.Named(item.Type) is { } itemType
+                        ? ItemMade(request, owner.GetType(), item.Collection, itemType) : null,
                 Localized = request.Localizing is { } kinds ? Localized(request, kinds) : null,
+                Properties = inspected is null ? null : Inspecting.Properties(inspected, host, member => Written(request, resources, request.Inspect!, member), spell),
+                Events = inspected is null ? null : Inspecting.Events(inspected, events, spell, types.Spelled, request.Nullable),
             };
         }
         (byte[] png, List<DesignedBox> boxes) = Drawn(host, root, bar, origin);
-        IComponent? inspected = request.Inspect is { } field ? Components.Find(host, root, field) : null;
         return new FormDesignReply
         {
             Kind = PreviewKinds.Frame,
@@ -189,6 +210,49 @@ internal sealed class Designer(Assembly? project) : IDisposable
             or System.Runtime.InteropServices.ExternalException)
         {
             StandardOutput.Log.WriteLine($"The Toolbox made no {type.Name} on a blank form: {(unmade is TargetInvocationException { InnerException: { } inner } ? inner : unmade).Message}");
+            return null;
+        }
+    }
+
+    /// <summary>A new item of a collection as its editor makes one, made on a blank form of a surface of its own holding a new
+    /// one of the collection's owner's type (<see cref="ItemMade(Type, string, Type)"/>).</summary>
+    private ToolboxMaking? ItemMade(FormDesignRequest request, Type owner, string collection, Type type)
+    {
+        using Designer blank = new(project);
+        blank.Draw(new FormDesignRequest { Sequence = request.Sequence, Class = Blank, Usings = request.Usings, Qualified = true });
+        return blank.ItemMade(owner, collection, type);
+    }
+
+    /// <summary>A new item of a type added as its collection's editor adds one to a new one of its owner's type on this blank
+    /// form, made as the Toolbox makes one, written as Windows Forms' serializers write the form then (types whole), with what
+    /// the form's .resx keeps of it, its own tray place but no other's; none where either is not made.</summary>
+    private ToolboxMaking? ItemMade(Type owner, string collection, Type type)
+    {
+        if (surface?.GetService(typeof(IDesignerHost)) is not IDesignerHost host || host.RootComponent is not Control root || host.GetDesigner(root) is not ParentControlDesigner designer
+            || ran is not var (types, resources))
+        {
+            return null;
+        }
+        try
+        {
+            if (Toolbox.Made(designer, owner, Point.Empty, placed: false) is not [var held, ..])
+            {
+                return null;
+            }
+            string item = Components.NameOf(Toolbox.ItemAdded(host, root, held, collection, type), root);
+            Application.DoEvents();
+            (List<string> lines, List<string> fields, List<DesignResourceFile> files) = Written(host, new CodeText(qualified: true, types), resources);
+            return new ToolboxMaking(lines, fields)
+            {
+                Resources = [.. FormResources.Elements(files.FirstOrDefault(f => f.Culture.Length == 0)?.Text)
+                    .Where(e => !e.Key.Name.EndsWith(".TrayLocation", StringComparison.Ordinal) || e.Key.Name == $"{item}.TrayLocation")
+                    .Select(e => new DesignResourceChange(e.Key.Kind, e.Key.Name, e.Value))],
+            };
+        }
+        catch (Exception unmade) when (unmade is DesignerException or TargetInvocationException or ArgumentException or InvalidOperationException or NotSupportedException
+            or System.Runtime.InteropServices.ExternalException)
+        {
+            StandardOutput.Log.WriteLine($"No {type.Name} was added to a new {owner.Name}'s {collection} on a blank form: {(unmade is TargetInvocationException { InnerException: { } inner } ? inner : unmade).Message}");
             return null;
         }
     }
@@ -378,19 +442,18 @@ internal sealed class Designer(Assembly? project) : IDisposable
         }
     }
 
-    /// <summary>What only the designer reads of the form's .resx put back: each tray component's place in the tray, and
-    /// whether the form is localizable.</summary>
+    /// <summary>What only the designer reads of the form's .resx put back: each tray component's place in the tray, and each
+    /// design-time property kept there (whether the form is localizable, a control locked).</summary>
     private static void Placed(FormResources resources, IDesignerHost host, Control root, List<DesignNote> notes)
     {
         foreach ((string name, object? value) in resources.Metadata())
         {
-            if (name.EndsWith(".TrayLocation", StringComparison.Ordinal) && value is Point place && Components.Find(host, root, name[..^".TrayLocation".Length]) is { } held)
+            int dot = name.LastIndexOf('.');
+            IComponent? held = dot <= 0 ? null : name[..dot] == "$this" ? root : Components.Find(host, root, name[..dot]);
+            if (held is not null && TypeDescriptor.GetProperties(held)[name[(dot + 1)..]] is { } kept && (kept.DesignTimeOnly || kept.Name == "TrayLocation")
+                && value is not null && kept.PropertyType.IsInstanceOfType(value))
             {
-                TypeDescriptor.GetProperties(held)["TrayLocation"]?.SetValue(held, place);
-            }
-            else if (name == "$this.Localizable" && value is true)
-            {
-                TypeDescriptor.GetProperties(root)["Localizable"]?.SetValue(root, true);
+                kept.SetValue(held, value);
             }
         }
         if (resources.Unread is { } why)

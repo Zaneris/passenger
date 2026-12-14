@@ -24,11 +24,22 @@ internal interface IStatementPlace
 /// writes is the form's, a component's or a local's, as <paramref name="named"/> finds it.</summary>
 internal sealed class Statements(Control root, Dictionary<string, object> made, Values values, Func<string, object?> named, IStatementPlace place)
 {
+    /// <summary>The locals the code declared with no value yet (<c>Label label1;</c>), which a later assignment makes.</summary>
+    private readonly HashSet<string> declared = new(StringComparer.Ordinal);
+
     /// <summary>One statement run.</summary>
     public void Run(DesignerStatement statement)
     {
         switch (statement.Act)
         {
+            case DesignerAct.Other when statement.Target.Length > 0 && statement.Value is { Kind: DesignerValueKinds.Declared }:
+                declared.Add(statement.Target);
+                return;
+            case DesignerAct.Assign when statement.Target.Length == 0 && statement.Member is { } local && declared.Contains(local)
+                && statement.Value is { Kind: DesignerValueKinds.New, Type: { } making } component && typeof(IComponent).IsAssignableFrom(values.Type(making)):
+                // A component made as a local of InitializeComponent, of no field.
+                made[local] = place.Made(values.Type(making), local, component);
+                return;
             case DesignerAct.Other when statement.Target.Length > 0 && statement.Value is { Kind: DesignerValueKinds.New, Type: { } manager }
                 && typeof(System.Resources.ResourceManager).IsAssignableFrom(values.Type(manager)):
                 made[statement.Target] = place.Resources();

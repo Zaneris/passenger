@@ -33,7 +33,7 @@ public static partial class FormEdits
     /// <summary>A control given a place in its holder's client area and a size, or the root a size (its client area's,
     /// where its code sizes that). Where the form docks, anchors or lays out a control, the drawing lays the request out and
     /// what it made of each is written (<see cref="Relaid"/>); a control its dock or its own size places or sizes takes only
-    /// that (<paramref name="measured"/>, the layout's second pass). Null for a control a layout panel places, and on a
+    /// that (<paramref name="measured"/>, the layout's second pass), one a layout panel places its size alone. Null on a
     /// localizable form.</summary>
     public static FormEdited? Resize(FormModel model, string component, int x, int y, int width, int height, bool measured)
     {
@@ -45,8 +45,9 @@ public static partial class FormEdits
                 : new FormEdited(Given(model, string.Empty, sized, FormModel.Pair(model.ValueOf(string.Empty, sized)!.Type!, width, height)), string.Empty) { LaysOut = follows };
         }
         bool docked = Docked(model, component);
+        bool arranged = Arranged(model, component);
         bool own = Sized(model, component);
-        if (Localized(model) || !docked && Laid(model, component) || model.ValueOf(component, "Location") is not { Type: { } point })
+        if (Localized(model) || model.ValueOf(component, "Location") is not { Type: { } point })
         {
             return null;
         }
@@ -55,9 +56,10 @@ public static partial class FormEdits
             return new FormEdited([], component);
         }
         string size = model.ValueOf(component, "Size")?.Type ?? (point.EndsWith("Point", StringComparison.Ordinal) ? point[..^"Point".Length] + "Size" : "Size");
-        return new FormEdited([.. docked ? [] : Given(model, component, "Location", FormModel.Pair(point, x, y)), .. Given(model, component, "Size", FormModel.Pair(size, width, height))], component)
+        return new FormEdited([.. docked || arranged ? [] : Given(model, component, "Location", FormModel.Pair(point, x, y)), .. Given(model, component, "Size", FormModel.Pair(size, width, height))],
+            component)
         {
-            LaysOut = follows || docked || own,
+            LaysOut = follows || docked || own || arranged,
         };
     }
 
@@ -343,7 +345,7 @@ public static partial class FormEdits
         {
             return stays;
         }
-        string? before = order.Where(c => c != component).FirstOrDefault(c => laid[c] is var other && (y < other.Y || y < other.Y + other.Height && x < other.X + other.Width / 2));
+        string? before = FlowBefore([.. order.Where(c => c != component)], x, y, laid);
         List<string> now = [.. order.Where(c => c != component)];
         now.Insert(before is null ? now.Count : now.IndexOf(before), component);
         if (now.SequenceEqual(order))
@@ -375,7 +377,8 @@ public static partial class FormEdits
         changes.AddRange(creating.Select(i => new DesignerChange(DesignerChangeKinds.Insert, made) { Text = code.Statement(set.Statements[i]) }));
         changes.AddRange(holding);
         changes.AddRange(opening.Select(i => new DesignerChange(DesignerChangeKinds.Insert, begins) { Text = code.Statement(set.Statements[i]), Before = true }));
-        int sections = Enumerable.Range(0, model.Statements.Count).LastOrDefault(i => model.SectionHolder(i) is { Length: > 0 }, -1);
+        // A new component's section stands after the fields' components', before those made as locals, as Windows Forms writes them.
+        int sections = Enumerable.Range(0, model.Statements.Count).LastOrDefault(i => model.SectionHolder(i) is { Length: > 0 } held && !model.IsLocal(held.Split('.')[0]), -1);
         int anchor = Math.Max(sections, begins);
         string? heading = null;
         foreach (int i in Enumerable.Range(0, set.Statements.Count).Where(i => !creating.Contains(i) && !opening.Contains(i) && !closing.Contains(i)))
@@ -676,7 +679,7 @@ public static partial class FormEdits
     {
         for (int i = 0; i < model.Statements.Count; i++)
         {
-            if (model.Statements[i] is { Act: DesignerAct.Other, Target: { Length: > 0 } local } && !removed.Contains(i)
+            if (model.Statements[i] is { Act: DesignerAct.Other, Target: { Length: > 0 } local } && !removed.Contains(i) && !model.Components.Contains(local)
                 && !Enumerable.Range(0, model.Statements.Count).Any(j => j != i && !removed.Contains(j) && model.Reads(model.Statements[j], local)))
             {
                 yield return new DesignerChange(DesignerChangeKinds.Remove, i);
@@ -735,31 +738,90 @@ public static partial class FormEdits
     private static bool SizesItself(FormModel model, string control) => model.ValueOf(control, "AutoSize") is { Kind: DesignerValueKinds.Literal, Text: var auto }
         ? auto == "true" : FormKinds.SizesItself(model.TypeOf(control));
 
-    /// <summary>A control moved from its holder into another (the form, a panel, a tab page, a group box) at a place in that
-    /// one's client area, in front of what it holds, as the classic designer moves one: its holder's line adding it taken out,
-    /// the new holder's made first of its Controls, its Location written again, a holder it leaves empty losing its layout's
-    /// brackets and a holder it is the first control of gaining them. Null where a holder lays out or is a container's own part,
-    /// the control is docked, what sizes itself in it would draw in another font, and for a localizable form.</summary>
-    public static IReadOnlyList<DesignerChange>? MoveInto(FormModel model, string component, string into, int x, int y)
+    /// <summary>A control moved from its holder into another (the form, a panel, a tab page, a group box, a split container's
+    /// panel, a flow or a table) at a place in that one's client area (<paramref name="x"/>, <paramref name="y"/>), as the
+    /// classic designer moves one: its holder's line adding it taken out, the new holder's made first of its Controls (a flow's
+    /// before the first control its middle lies before, else last; a table's in the free cell under its middle, by the columns
+    /// and rows <paramref name="cells"/> gives), its Location written again (where a layout places it, as the drawing lays it
+    /// out: <paramref name="laid"/>), a holder it leaves empty losing its layout's brackets and a holder it is the first control
+    /// of gaining them. Where a layout or another font moves or sizes it or what it leaves, the drawing lays the edit out.
+    /// <paramref name="drawn"/> is each control's bounds as drawn before it. Null for a component no holder holds, a holder
+    /// within it, and a localizable form.</summary>
+    public static FormEdited? MoveInto(FormModel model, string component, string into, int x, int y, IReadOnlyDictionary<string, DesignBounds> drawn,
+        IReadOnlyDictionary<string, DesignBounds>? laid = null, (IReadOnlyList<int> Columns, IReadOnlyList<int> Rows)? cells = null)
     {
-        if (component.Length == 0 || component.Contains('.') || into.Contains('.') || model.ParentOf(component) is not { } holder || holder == into || holder.Contains('.')
-            || model.Within(component).Contains(into) || Laid(model, component) || model.ValueOf(component, "Location") is not { Type: { } point }
-            || into.Length > 0 && (model.TypeOf(into) is not { } held || LaysOut(held) || !(held.EndsWith("Panel", StringComparison.Ordinal) || held.EndsWith("TabPage", StringComparison.Ordinal)
-                || held.EndsWith("GroupBox", StringComparison.Ordinal)))
-            || Enumerable.Range(0, model.Statements.Count).FirstOrDefault(i => model.Statements[i].Act == DesignerAct.Call && model.Owner(i) == holder
-                && model.MemberOf(i) == "Controls.Add" && model.Statements[i].Arguments is [{ Name: var added }] && added == component, -1) is not (>= 0 and var from)
-            || Bracket(model, string.Empty, "SuspendLayout") is not int begins || Bracket(model, string.Empty, "ResumeLayout") is not int ends
-            || FontOf(model, holder) != FontOf(model, into) && model.Within(component).Any(c => SizesItself(model, c)))
+        if (component.Length == 0 || component.Contains('.') || model.ParentOf(component) is not { } holder || holder == into || model.Within(component).Contains(into)
+            || Localized(model) || model.ValueOf(component, "Location") is not { Type: { } point }
+            || into.Length > 0 && !model.Components.Contains(into) && !(into.LastIndexOf('.') is > 0 and var dot && model.Components.Contains(into[..dot]))
+            || AddOf(model, holder, component) is not int from
+            || Bracket(model, string.Empty, "SuspendLayout") is not int begins || Bracket(model, string.Empty, "ResumeLayout") is not int ends)
         {
             return null;
         }
-        List<DesignerChange> changes = [new DesignerChange(DesignerChangeKinds.Remove, from), .. Given(model, component, "Location", FormModel.Pair(point, x, y))];
+        // The line adding it: one of its own taken out, an AddRange of others written again without it.
+        List<DesignerChange> changes = [model.Statements[from] is { Arguments: [{ Kind: DesignerValueKinds.Array, Arguments: { Count: > 1 } items } array] } ranged
+            ? new DesignerChange(DesignerChangeKinds.Replace, from) { Text = model.Code.Statement(ranged with { Arguments = [array with { Arguments = [.. items.Where(i => !FormModel.Names(i, component))] }] }) }
+            : new DesignerChange(DesignerChangeKinds.Remove, from)];
+        bool placed = model.TypeOf(into) is { } type && LaysOut(type) || Docked(model, component);
+        if (!placed || laid?.GetValueOrDefault(component) is not null)
+        {
+            DesignBounds? now = placed ? laid?.GetValueOrDefault(component) : null;
+            changes.AddRange(Given(model, component, "Location", FormModel.Pair(point, now?.X ?? x, now?.Y ?? y)));
+        }
         changes.AddRange(Left(model, holder, new HashSet<string>([component], StringComparer.Ordinal)));
         bool first = model.ControlsOf(into).Count == 0;
-        changes.Add(AddedFirst(model, model.Code, into, component));
-        changes.AddRange(Holding(model, into, first, SizesItself(model, component), begins, ends));
-        return changes;
+        (int middleX, int middleY) = drawn.GetValueOrDefault(component) is { } size ? (x + size.Width / 2, y + size.Height / 2) : (x, y);
+        changes.Add(model.TypeOf(into) is { } layout && LaysOut(layout) ? Arranging(model, into, component, middleX, middleY, drawn, cells) : AddedFirst(model, model.Code, into, component));
+        changes.AddRange(Holding(model, into, first, model.Within(component).Any(c => SizesItself(model, c)), begins, ends));
+        bool refont = FontOf(model, holder) != FontOf(model, into) && model.Within(component).Any(c => SizesItself(model, c));
+        return new FormEdited(changes, component)
+        {
+            Measures = placed ? [component] : [],
+            LaysOut = placed || refont || model.TypeOf(holder) is { } left && LaysOut(left),
+        };
     }
+
+    /// <summary>The statement adding a control to its holder's Controls, alone or among others; null where none does.</summary>
+    private static int? AddOf(FormModel model, string holder, string control)
+    {
+        for (int i = 0; i < model.Statements.Count; i++)
+        {
+            if (model.Statements[i].Act == DesignerAct.Call && model.Owner(i) == holder && model.MemberOf(i) is "Controls.Add" or "Controls.AddRange"
+                && model.Statements[i].Arguments is [var first, ..] && (first is { Kind: DesignerValueKinds.Name, Name: var added } && added == control
+                    || first is { Kind: DesignerValueKinds.Array, Arguments: { } items } && items.Any(v => v is { Kind: DesignerValueKinds.Name, Name: var item } && item == control)))
+            {
+                return i;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>A control added to a layout panel at a point of it: a table's in the free cell under it (<see cref="CellOf"/>), a
+    /// flow's from left to right before the first control the point lies before, as drawn, else last.</summary>
+    private static DesignerChange Arranging(FormModel model, string panel, string control, int x, int y, IReadOnlyDictionary<string, DesignBounds> drawn,
+        (IReadOnlyList<int> Columns, IReadOnlyList<int> Rows)? cells)
+    {
+        if (model.TypeOf(panel)?.EndsWith("TableLayoutPanel", StringComparison.Ordinal) == true)
+        {
+            return AddedLast(model, model.Code, panel, control, CellOf(model, panel, x, y, cells));
+        }
+        IReadOnlyList<string> order = model.ControlsOf(panel);
+        bool across = model.ValueOf(panel, "FlowDirection") is not { Name: { } direction } || direction.EndsWith(".LeftToRight", StringComparison.Ordinal);
+        string? before = across && order.All(drawn.ContainsKey) ? FlowBefore(order, x, y, drawn) : null;
+        if (before is null || AddOf(model, panel, before) is not int at)
+        {
+            return AddedLast(model, model.Code, panel, control, null);
+        }
+        return new DesignerChange(DesignerChangeKinds.Insert, at)
+        {
+            Text = model.Code.Statement(Called(panel, "Controls.Add", new DesignerValue(DesignerValueKinds.Name) { Name = control })), Before = true,
+        };
+    }
+
+    /// <summary>The control of a flow laid out from left to right a point lies before, by where each was laid out: the first
+    /// whose row it lies above, or in whose row it lies left of the middle; none past them all.</summary>
+    private static string? FlowBefore(IReadOnlyList<string> order, int x, int y, IReadOnlyDictionary<string, DesignBounds> laid) =>
+        order.FirstOrDefault(c => laid[c] is var other && (y < other.Y || y < other.Y + other.Height && x < other.X + other.Width / 2));
 
     /// <summary>A control added first of a holder's Controls: before the holder's first line adding one, else at the place
     /// by name of its Controls in the holder's section.</summary>
@@ -820,7 +882,15 @@ public static partial class FormEdits
         }
         List<int> adds = [.. Enumerable.Range(0, model.Statements.Count).Where(i => model.Statements[i].Act == DesignerAct.Call && model.Owner(i) == holder
             && model.MemberOf(i) is "Controls.Add" or "Controls.AddRange")];
-        if (adds.Any(i => model.MemberOf(i) == "Controls.AddRange") || adds.FindIndex(i => model.Statements[i].Arguments is [{ Name: var added }, ..] && added == component) is not (>= 0 and var at))
+        if (adds.Any(i => model.MemberOf(i) == "Controls.AddRange"))
+        {
+            // Controls added at once are written again a line each in their new order, as Windows Forms writes them.
+            List<string> order = [.. model.ControlsOf(holder).Where(c => c != component)];
+            order.Insert(front ? 0 : order.Count, component);
+            string written = string.Join("\n", order.Select(c => model.Code.Statement(Called(holder, "Controls.Add", new DesignerValue(DesignerValueKinds.Name) { Name = c }))));
+            return [new DesignerChange(DesignerChangeKinds.Replace, adds[0]) { Text = written }, .. adds.Skip(1).Select(i => new DesignerChange(DesignerChangeKinds.Remove, i))];
+        }
+        if (adds.FindIndex(i => model.Statements[i].Arguments is [{ Name: var added }, ..] && added == component) is not (>= 0 and var at))
         {
             return null;
         }
@@ -858,13 +928,16 @@ public static partial class FormEdits
     /// listed. Null for a localizable form.</summary>
     public static IReadOnlyList<DesignerChange>? Set(FormModel model, string component, DesignProperty property, string text, DesignerValue value, IReadOnlyList<DesignProperty> listed)
     {
-        string name = property.Name.Split('.')[0];
+        // A part of a value set in place (a button's FlatAppearance.BorderSize) is written at its own path.
+        bool own = property.Name.IndexOf('.') is > 0 and var dot && listed.Any(p => p is { Content: true } && p.Name == property.Name[..dot]);
+        string name = own ? property.Name : property.Name.Split('.')[0];
         // The design's own properties and another component's (an extender's ToolTip on it) are set elsewhere than its code.
         if (property.DesignOnly || property.Shown is not null || Unset(model, component, name) is not { } leaves)
         {
             return null;
         }
-        if (property.Default is { } given && given == text && !property.Name.Contains('.'))
+        // A value of no type of its own (a Tag) defaults to none, which no text typed is.
+        if (property.Default is { } given && given == text && (own || !property.Name.Contains('.')) && property.Type != "Object")
         {
             return leaves;
         }
@@ -897,11 +970,11 @@ public static partial class FormEdits
     }
 
     /// <summary>A component's property put back to its default, which the code then leaves unset: its lines and its parts'
-    /// taken out, with what the form's .resx keeps of a picture. Null where its colour also sets another, and for a localizable
-    /// form.</summary>
+    /// taken out, with what the form's .resx keeps of a picture; a button's colour leaving it off the system's colour, as
+    /// Windows Forms leaves it. Null for a localizable form.</summary>
     public static FormEdited? Reset(FormModel model, string component, string property)
     {
-        if (property == "BackColor" || Unset(model, component, property) is not { } taken)
+        if (Unset(model, component, property) is not { } taken)
         {
             return null;
         }

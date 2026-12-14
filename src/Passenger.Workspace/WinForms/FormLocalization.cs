@@ -364,10 +364,12 @@ public static class FormLocalization
         return whole is null ? null : (named, $"<assembly alias=\"{named}\" name=\"{whole}\" />");
     }
 
-    /// <summary>A value as Windows Forms' resource writer writes it, its type by alias (a string's none, its spaces kept).</summary>
+    /// <summary>A value as Windows Forms' resource writer writes it, its type by alias (a string's none), its spaces kept for a
+    /// string or a character.</summary>
     private static string Data(string name, string? type, string text)
     {
-        string typed = type is null ? " xml:space=\"preserve\"" : $" type=\"{Aliased(type)}\"";
+        string typed = type is null ? " xml:space=\"preserve\""
+            : $" type=\"{Aliased(type)}\"{(type.StartsWith("System.Char,", StringComparison.Ordinal) ? " xml:space=\"preserve\"" : string.Empty)}";
         string value = text.Length == 0 ? "<value />" : $"<value>{XmlEntities.Encode(text)}</value>";
         return $"<data name=\"{XmlEntities.Encode(name, '"')}\"{typed}>\n    {value}\n  </data>";
     }
