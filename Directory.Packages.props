@@ -13,7 +13,7 @@
     <RoslynVisualBasicVersion>5.12.0</RoslynVisualBasicVersion>
     <!-- FsAutoComplete, F#'s language server, a .NET tool package downloaded rather than referenced and carried under
          fsautocomplete/ (FSharpServer.targets), so its version is a property: the newest. -->
-    <FSharpServerVersion>0.87.0</FSharpServerVersion>
+    <FSharpServerVersion>0.88.0</FSharpServerVersion>
     <!-- Fantomas, the F# formatter a folder's tool manifest names, which F#'s server lays out F# with: downloaded for the
          tests' package cache (tests/FSharpGraphs), never carried. -->
     <FantomasVersion>8.1.3</FantomasVersion>
