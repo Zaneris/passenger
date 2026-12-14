@@ -48,6 +48,9 @@ public sealed class GitLogTests : IDisposable
             "authors and dates stay put as the widest values scroll away",
             t => t.Authors_and_dates_stay_put_as_the_widest_values_scroll_away());
         Flow.StepApart<GitLogTests>(
+            "a rows columns give way as columns the author first then each subject to its least then each label to its own",
+            t => t.A_rows_columns_give_way_as_columns_the_author_first_then_each_subject_to_its_least_then_each_label_to_its_own());
+        Flow.StepApart<GitLogTests>(
             "long and short lines meet at their Git parents and a narrow log keeps every arrow in reach",
             t => t.Long_and_short_lines_meet_at_their_Git_parents_and_a_narrow_log_keeps_every_arrow_in_reach());
         Flow.StepApart<GitLogTests>(
@@ -231,13 +234,40 @@ public sealed class GitLogTests : IDisposable
         Follow(log, under, side.Commit.Hash, side.Commit.Subject);
         Follow(log, over, merge.Commit.Hash, merge.Commit.Subject);
 
-        // The row under the merge carries its arrow only while the merge is shown.
+        // Go to the Line's Other End follows the merge's line from its row, and back from the side commit's, one of its lines.
+        log.Select(merge.Commit);
+        Ui.Settle();
+        Assert.True(log.OtherEnds.SequenceEqual([side.Commit.Hash]),
+            $"The merge's lines cut short lead to [{string.Join(", ", log.OtherEnds)}], where only its line to {side.Commit.Subject} is cut, so the action leads nowhere else");
+        Assert.True(window.Perform(AppActions.GitLogOtherEnd), $"Go to the Line's Other End was refused on the merge: {window.Status}");
+        Ui.Landed(() => log.Selected?.Hash == side.Commit.Hash, "the side commit chosen by Go to the Line's Other End from the merge");
+        Assert.True(log.OtherEnds.Contains(merge.Commit.Hash), $"From {side.Commit.Subject} the lines cut short lead to [{string.Join(", ", log.OtherEnds)}], not back to the merge");
+        Assert.True(window.Perform(AppActions.GitLogOtherEnd), $"Go to the Line's Other End was refused on {side.Commit.Subject}: {window.Status}");
+        if (log.OtherEnds.Count > 1)
+        {
+            ChoicePopup ends = Assert.IsType<ChoicePopup>(window.Popup);
+            Assert.True(ends.Rows.Count == log.OtherEnds.Count, $"The popup offers {ends.Rows.Count} of the {log.OtherEnds.Count} commits at the other ends of the lines");
+            window.KeyTextInput(merge.Commit.Subject);
+            Ui.Settle();
+            Ui.Press(window, "ENTER");
+        }
+        Ui.Landed(() => log.Selected?.Hash == merge.Commit.Hash, "the merge chosen again by Go to the Line's Other End from its side commit");
+        log.Select(log.Rows.First(r => r.Commit.Subject == "Main 20").Commit);
+        Ui.Settle();
+        Assert.True(!window.Perform(AppActions.GitLogOtherEnd) && log.Selected?.Subject == "Main 20",
+            $"Go to the Line's Other End ran on 'Main 20', whose lines are all drawn whole, and chose '{log.Selected?.Subject}'");
+
+        // The row under the merge carries its arrow only while the merge is shown, and its graph keeps the one lane it needs.
         log.FilterText = log.Rows[under].Commit.Hash;
         Ui.Landed(() => log.Rows.Count == 1, "the commit under the merge alone");
         GraphRow alone = log.Rows[0];
         Assert.True(alone.Arrows.Count == 0 && alone.ParentLanes.Count == 0 && alone.Width == 1,
             $"The commit listed alone by the filter draws {alone.Arrows.Count} arrows and {alone.ParentLanes.Count} lines to parents across {alone.Width} lanes, "
             + "which lead to commits the filter hid");
+        Ui.Settle();
+        double kept = Graph(list.GetRealizedContainers().Single()).Bounds.Width;
+        Assert.True(kept < 10 + 12 + 14,
+            $"The one commit the filter lists keeps a graph {kept} wide, the lanes the whole log's rows need, so its subject stands far from its one lane");
 
         log.FilterText = "side";
         Ui.Landed(() => log.Rows.Count == Branches * 3, "the side commits, merges and commits after them");
@@ -369,6 +399,49 @@ public sealed class GitLogTests : IDisposable
             Assert.True(cell.Bounds.Width > 0, $"'{cell.Text}' takes no room in its row, so its column cannot be placed");
             return cell.TranslatePoint(default, list)!.Value.X;
         }
+    }
+
+    /// <summary>As the window narrows, the author column goes on every row together, shown only where every subject keeps a
+    /// readable least beside every label whole, so a wider log never shows a row more cut than a narrower one; then each
+    /// subject narrows to its least before its ref's label narrows to its own, which keeps "work" whole beside its "+N".</summary>
+    private void A_rows_columns_give_way_as_columns_the_author_first_then_each_subject_to_its_least_then_each_label_to_its_own()
+    {
+        string root = LongNames();
+        MainWindow window = Ui.OpenFolder(root, languageServer: false, width: 1400, height: 900);
+        window.Perform(AppActions.ShowGit);
+        GitLogView log = window.GitLog;
+        Ui.Landed(() => log.Rows.Count == 12, "the twelve commits");
+        ListBox list = CommitList(log);
+        bool authorsBefore = false;
+        for (int width = (int)MainWindow.SmallestWidth; width <= 1400; width += 40)
+        {
+            window.Width = width;
+            Ui.Settle();
+            (ShrinkingRow Line, GraphRow Row)[] lines = [.. list.GetRealizedContainers()
+                .Select(c => (c.GetVisualDescendants().OfType<ShrinkingRow>().First(), (GraphRow)c.DataContext!))];
+            bool[] authors = [.. lines.Select(l => l.Line.Children[3].IsVisible).Distinct()];
+            Assert.True(authors.Length == 1, $"At {width} wide some rows show their author and some do not: the author column goes row by row");
+            Assert.True(authors[0] || !authorsBefore, $"At {width} wide the author column went, which showed {width - 40} wide: a wider log shows less");
+            authorsBefore = authors[0];
+            foreach ((ShrinkingRow line, GraphRow row) in lines)
+            {
+                TextBlock subject = line.Children[1].GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == row.Commit.Subject);
+                ShrinkingRow tags = (ShrinkingRow)line.Children[2];
+                TextBlock label = Tags.WordsOf((Border)tags.Children[0]);
+                // A label longer than the most a label takes is cut at that most, however wide the log.
+                bool labelCut = tags.IsVisible && (ShrinkingRow.HasGone(tags) || (Cut(label) && tags.Bounds.Width < tags.MaxWidth - 0.5));
+                Assert.True(!authors[0] || (!labelCut && (!Cut(subject) || subject.Bounds.Width >= 159)),
+                    $"At {width} wide '{row.Commit.Subject}' shows its author beside a subject {subject.Bounds.Width} wide and a label cut ({labelCut}), "
+                    + "where the author shows only beside every label whole and every subject at a readable least");
+                Assert.True(!labelCut || line.Children[1].Bounds.Width <= 49,
+                    $"At {width} wide the label '{label.Text}' is cut while its subject keeps {line.Children[1].Bounds.Width}, where the subject narrows to its least first");
+                Assert.True(label.Text != "work" || ShrinkingRow.HasGone(tags) || !Cut(label),
+                    $"At {width} wide the current branch's label 'work' is cut, where a label's least keeps a short branch's name whole beside its +N");
+            }
+        }
+        window.Close();
+
+        static bool Cut(TextBlock text) => text.TextLayout.TextLines.Any(l => l.HasCollapsed);
     }
 
     private void Long_and_short_lines_meet_at_their_Git_parents_and_a_narrow_log_keeps_every_arrow_in_reach()
@@ -559,6 +632,15 @@ public sealed class GitLogTests : IDisposable
     private void A_merges_subject_is_muted_and_heads_dot_is_ringed()
     {
         string root = MergedLate(1, 2);
+        // Refs of every kind at three commits, for the labels' order below.
+        TestGit.Run(root, "remote", "add", "origin", "https://example.invalid/tiles.git");
+        TestGit.Run(root, "tag", "v9");
+        TestGit.Run(root, "update-ref", "refs/remotes/origin/main", "HEAD");
+        TestGit.Run(root, "branch", "aaa");
+        TestGit.Run(root, "update-ref", "refs/remotes/origin/aaa", "HEAD~1");
+        TestGit.Run(root, "tag", "zz", "HEAD~1");
+        TestGit.Run(root, "update-ref", "refs/remotes/origin/a0", "main~3");
+        TestGit.Run(root, "branch", "zz-local", "main~3");
         MainWindow window = Ui.OpenFolder(root, languageServer: false, width: 1300, height: 900);
         window.RequestedThemeVariant = ThemeVariant.Dark;
         window.Perform(AppActions.ShowGit);
@@ -583,6 +665,27 @@ public sealed class GitLogTests : IDisposable
         })];
         Assert.True(seen[0] != seen[1] && seen[2] == seen[3],
             $"Beside the dot of HEAD's commit the graph shows {seen[0]} on its ground {seen[1]}, and beside the next commit's {seen[2]} on {seen[3]}, where HEAD's dot alone is ringed");
+
+        // A label names the current branch, then a local branch, a tag, a remote's branch, whatever order git lists them in.
+        Cases.Each(new (string Holds, string Subject, string Label)[]
+        {
+            ("the current branch before a local one, a tag and a remote's", "After side 1", "main"),
+            ("a tag before a remote's branch", "Merge side 1", "tag: zz"),
+            ("a local branch before a remote's", "Main 0", "zz-local"),
+        }, row =>
+        {
+            string label = Tags.WordsOf(RowOf(row.Subject).GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains(StyleClasses.Tag))).Text ?? string.Empty;
+            Assert.True(label == row.Label, $"'{row.Subject}' is labelled '{label}' of [{string.Join(", ", log.Rows.Single(r => r.Commit.Subject == row.Subject).Commit.Refs)}], not '{row.Label}'");
+        }, row => row.Holds);
+
+        // Alone in its one lane, HEAD's ring keeps the gap a dot leaves the subject.
+        log.FilterText = head.Commit.Hash;
+        Ui.Landed(() => log.Rows.Count == 1, "HEAD's commit alone");
+        Ui.Settle();
+        Control lone = list.GetRealizedContainers().Single();
+        double start = lone.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == head.Commit.Subject).TranslatePoint(default, Graph(lone))!.Value.X;
+        Assert.True(start - 10 >= 13,
+            $"The subject begins {start - 10} from the centre of HEAD's dot, where its ring of 6.5 drawn 1.6 wide leaves less than the 6 a dot leaves its subject");
         window.Close();
     }
 
@@ -790,6 +893,39 @@ public sealed class GitLogTests : IDisposable
             stream.Append('\n');
         }
         TestGit.Feed(root, stream.ToString(), "fast-import", "--quiet");
+        return root;
+    }
+
+    /// <summary>A repository of twelve commits with long subjects by authors of names short and long, its tip on the
+    /// current branch work with main, a tag and a remote's branch, a long branch's name further down and a short one with a
+    /// tag below it.</summary>
+    private string LongNames()
+    {
+        string root = PathNames.Canonical(TestFolders.Create("gitlog-names-"));
+        folders.Add(root);
+        TestGit.Run(root, "init", "-q", "-b", "main");
+        StringBuilder stream = new();
+        string[] authors = ["Ada Lovelace", "Bartholomew Featherstonehaugh-Cholmondeley", "Grace Hopper"];
+        for (int i = 1; i <= 12; i++)
+        {
+            string subject = $"Publish the tile index {i} with every exporter's checksums written beside it";
+            stream.Append(CultureInfo.InvariantCulture, $"commit refs/heads/main\nmark :{i}\n");
+            stream.Append(CultureInfo.InvariantCulture, $"committer {authors[i % 3]} <tests@passenger.invalid> {1_700_000_000 + (i * 60)} +0000\n");
+            stream.Append(CultureInfo.InvariantCulture, $"data {subject.Length}\n{subject}\n");
+            if (i > 1)
+            {
+                stream.Append(CultureInfo.InvariantCulture, $"from :{i - 1}\n");
+            }
+            stream.Append('\n');
+        }
+        foreach ((string name, int at) in (ReadOnlySpan<(string, int)>)[("heads/work", 12), ("tags/nightly", 12), ("remotes/origin/work", 12),
+            ("heads/feature/a-very-long-branch-name-for-the-vector-tile-exporter", 9), ("heads/fix/cache", 6), ("tags/v1.0.0", 6)])
+        {
+            stream.Append(CultureInfo.InvariantCulture, $"reset refs/{name}\nfrom :{at}\n\n");
+        }
+        TestGit.Feed(root, stream.ToString(), "fast-import", "--quiet");
+        TestGit.Run(root, "symbolic-ref", "HEAD", "refs/heads/work");
+        TestGit.Run(root, "reset", "-q", "--hard");
         return root;
     }
 

@@ -292,6 +292,11 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਰਿਪੋਜ਼ਟਰੀ ਵਿੱਚ ਕਮਿਟ ਵਿੰਡੋ ਤੋਂ ਅਜੇ ਤੱਕ ਕੋਈ ਸੁਨੇਹਾ ਕਮਿਟ ਨਹੀਂ ਹੋਇਆ</target>
         <note>Commit Message History in a repository the Commit window has committed nothing in yet.</note>
       </trans-unit>
+      <trans-unit id="NoLineCutShort">
+        <source>Choose a commit beside an arrow of a line the graph cuts short</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਉਸ ਲਕੀਰ ਦੇ ਤੀਰ ਕੋਲ ਕੋਈ ਕਮਿਟ ਚੁਣੋ ਜਿਸ ਨੂੰ ਗ੍ਰਾਫ਼ ਛੋਟਾ ਕੱਟ ਦਿੰਦਾ ਹੈ</target>
+        <note>Go to the Line's Other End greyed in the Git log, where the commit chosen (or none) has no line the graph cuts into two arrows.</note>
+      </trans-unit>
       <trans-unit id="NoRefChosen">
         <source>No branch or tag is chosen</source>
         <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ ਬ੍ਰਾਂਚ ਜਾਂ ਟੈਗ ਨਹੀਂ ਚੁਣਿਆ ਗਿਆ</target>

@@ -292,6 +292,11 @@ Les bases de données que ses fichiers désignent</target>
         <target state="translated" state-qualifier="leveraged-mt">Aucun message n’a encore été commité depuis la fenêtre Commit dans ce dépôt</target>
         <note>Commit Message History in a repository the Commit window has committed nothing in yet.</note>
       </trans-unit>
+      <trans-unit id="NoLineCutShort">
+        <source>Choose a commit beside an arrow of a line the graph cuts short</source>
+        <target state="translated" state-qualifier="leveraged-mt">Choisissez un commit à côté d’une flèche d’une ligne que le graphe coupe</target>
+        <note>Go to the Line's Other End greyed in the Git log, where the commit chosen (or none) has no line the graph cuts into two arrows.</note>
+      </trans-unit>
       <trans-unit id="NoRefChosen">
         <source>No branch or tag is chosen</source>
         <target state="translated" state-qualifier="leveraged-mt">Aucune branche ni étiquette n’est choisie</target>

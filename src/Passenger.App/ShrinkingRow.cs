@@ -218,7 +218,17 @@ public sealed class ShrinkingRow : Panel
             widths[i] -= give;
             excess -= give;
         }
-        // Every other at its least: one kept whole gives way too, last first, ending in its ellipsis, not at the row's edge.
+        // Every other at its least: one kept whole that goes whole narrows to its own least first, last first.
+        for (int i = Children.Count - 1; i >= 0 && excess > 0; i--)
+        {
+            if (Children[i].IsVisible && KeptLeast(Children[i]) is { } own)
+            {
+                double give = Math.Min(excess, Math.Max(0, widths[i] - own));
+                widths[i] -= give;
+                excess -= give;
+            }
+        }
+        // Then one kept whole gives way too, last first, ending in its ellipsis, not at the row's edge.
         for (int i = Children.Count - 1; i >= 0 && excess > 0; i--)
         {
             if (Children[i].IsVisible && GetKeepsWidth(Children[i]))
@@ -270,7 +280,24 @@ public sealed class ShrinkingRow : Panel
     private static double LeastOf(IGivesWayFirst first, Control child) => first.LeastWidth + child.Margin.Left + child.Margin.Right;
 
     /// <summary>The least a child shown takes in the row, at most what it wants.</summary>
-    private double LeastOf(Control child, int i) => Math.Min(widths[i], child is IGivesWayFirst first ? LeastOf(first, child) : Least(child, i));
+    private double LeastOf(Control child, int i) =>
+        Math.Min(widths[i], child is IGivesWayFirst first ? LeastOf(first, child) : KeptLeast(child) ?? Least(child, i));
+
+    /// <summary>The least a child kept whole that goes whole narrows to before it goes, its margin in it: its own (declared,
+    /// or its row's), or none, as one with no least of its own is never cut.</summary>
+    private static double? KeptLeast(Control child)
+    {
+        if (!GetKeepsWidth(child) || !MarkedGoing(child))
+        {
+            return null;
+        }
+        double least = Declared(child);
+        if (RowIn(child) is { } row)
+        {
+            least = Math.Max(least, row.LeastWidth);
+        }
+        return least > 0 ? least + child.Margin.Left + child.Margin.Right : null;
+    }
 
     /// <summary>The least a child gives way to in a row, past its MinWidth, which leaves it as it is anywhere else: a closable
     /// tab's few letters, its ellipsis and its ×.</summary>
@@ -318,7 +345,9 @@ public sealed class ShrinkingRow : Panel
     };
 
     /// <summary>A child that gives way last, so those before it give way first: a package's version and its tags after its
-    /// name, which is cut before them; only where every other is at its least is it cut too.</summary>
+    /// name, which is cut before them; only where every other is at its least is it cut too. One that goes whole too, with
+    /// a least of its own (a commit's ref label and its badge), narrows to that least first, and goes once the row cannot
+    /// hold it there.</summary>
     public static readonly AttachedProperty<bool> KeepsWidthProperty = AvaloniaProperty.RegisterAttached<ShrinkingRow, Control, bool>("KeepsWidth");
 
     public static bool GetKeepsWidth(Control child) => child.GetValue(KeepsWidthProperty);

@@ -178,6 +178,7 @@ public partial class MainWindow
         view.InteractiveRebaseRequested += (_, commit) => IdeErrors.Observe(InteractiveRebaseAsync(commit));
         view.CherryPickRequested += (_, commit) => IdeErrors.Observe(CherryPickAsync(commit));
         view.RevertRequested += (_, commit) => IdeErrors.Observe(RevertCommitAsync(commit));
+        view.LogActionItem = (log, id) => RowMenuItem(id, () => ToolContext(ToolWindowIds.Git, log));
         FollowBranches(view.Log.Branches!);
         return view;
     }
@@ -1113,6 +1114,11 @@ public partial class MainWindow
             WhyNot = context => NeedsRepository(context) ?? session.Vcs.WhyNotInteractiveRebase
                 ?? (gitView?.Log.Selected is null ? VcsWords.ChooseOldestCommit : null),
         });
+        // The arrow of a line the log's graph cuts short, followed from the commit chosen, as a click on it follows it.
+        actions.Add(new IdeAction(AppActions.GitLogOtherEnd, ActionTitles.GitLogOtherEnd, ActionGroups.Git, context => GoToOtherEnd(LogWithKeys(context)!))
+        {
+            WhyNot = context => NeedsRepository(context) ?? (LogWithKeys(context) is { OtherEnds.Count: > 0 } ? null : Refusals.NoLineCutShort),
+        });
         actions.Add(new IdeAction(AppActions.GitLogRefresh, ActionTitles.GitLogRefresh, ActionGroups.Git, _ =>
         {
             session.Vcs.Signatures.Forget();
@@ -1203,6 +1209,32 @@ public partial class MainWindow
         {
             await vcs.SetUpSigningAsync(choice);
         }
+    }
+
+    /// <summary>The Git log with the keys, else the Git window's Log.</summary>
+    private ToolWindows.GitLogView? LogWithKeys(ActionContext context) =>
+        (context.Focused as Visual)?.FindAncestorOfType<ToolWindows.GitLogView>(includeSelf: true) ?? gitView?.Log;
+
+    /// <summary>The commit at the other end of the chosen commit's line cut short chosen; of several, the one the person
+    /// picks.</summary>
+    private void GoToOtherEnd(ToolWindows.GitLogView log)
+    {
+        IReadOnlyList<string> ends = log.OtherEnds;
+        if (ends.Count == 1)
+        {
+            log.GoToOtherEnd(ends[0]);
+            return;
+        }
+        ChoicePopup popup = new(TitleOf(AppActions.GitLogOtherEnd), VcsWords.SearchRevisions, [.. ends.Select(hash => log.Read(hash) is { } commit
+            ? new Choice(commit.Subject, VcsWords.RevisionDetail(commit.Short, commit.Author, Moments.Words(commit.Time, MomentParts.Recent)), hash)
+            : new Choice(GitHashes.Short(hash)!, string.Empty, hash))], VcsWords.NoRevisionMatches);
+        popups.Show(popup, chosen =>
+        {
+            if (chosen?.Value is string hash)
+            {
+                log.GoToOtherEnd(hash);
+            }
+        });
     }
 
     private static DiffView? DiffWithKeys(ActionContext context) => (context.Focused as Visual)?.FindAncestorOfType<DiffView>(includeSelf: true);

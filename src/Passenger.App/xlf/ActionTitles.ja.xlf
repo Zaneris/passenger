@@ -2542,6 +2542,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Git ログの更新</target>
         <note>The title of the action app.vcs.refreshLog, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="GitLogOtherEnd">
+        <source>Go to the Line's Other End</source>
+        <target state="translated" state-qualifier="leveraged-mt">線のもう一方の端へ移動</target>
+        <note>The title of the action app.vcs.logOtherEnd, as the menus, Find Action and its tips show it: in the Git log, where the graph cuts a line too long to follow into two arrows, the commit at the line's other end chosen.</note>
+      </trans-unit>
       <trans-unit id="StashesRefresh">
         <source>Refresh Stashes</source>
         <target state="translated" state-qualifier="leveraged-mt">スタッシュの更新</target>
