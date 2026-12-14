@@ -39,6 +39,7 @@ public partial class MainWindow
         // Every debugged program's console, each session's own, as it is made, and each part's of a run of several.
         Bottom.Debug.ConsoleLinkClicked += (_, target) => OpenLink(target);
         Bottom.RunWindow.LinkClicked += (_, target) => OpenLink(target);
+        BindTelemetry(Bottom.RunWindow.Telemetry, ToolWindowIds.Run);
         Bottom.Tests.LinkClicked += (_, target) => OpenLink(target);
         // The project folder the Run window's program and the Debug window's came from is looked in first.
         Bottom.Run.Links.Follow(() => session, () => buildRun.RunProject);
@@ -144,6 +145,9 @@ public partial class MainWindow
         UiThread.Check();
         switch (target)
         {
+            case Telemetry.TelemetryLink reported:
+                IdeErrors.Observe(OpenReportedSourceAsync(reported));
+                break;
             case FileLink file:
                 if (file.CompiledLines)
                 {

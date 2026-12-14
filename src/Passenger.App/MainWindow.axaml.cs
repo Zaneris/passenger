@@ -935,7 +935,7 @@ public partial class MainWindow : IdeWindow
             Action = AppActions.ShowRun,
             ActionTitle = ActionTitles.ShowRun,
         });
-        Dock.Add(new Docking.ToolWindow(ToolWindowIds.Debug, ToolWindowTitles.Debug, IconKeys.Debug, () => debugView = new ToolWindows.DebugView(Bottom.Debug), Docking.ToolAnchor.BottomLeft)
+        Dock.Add(new Docking.ToolWindow(ToolWindowIds.Debug, ToolWindowTitles.Debug, IconKeys.Debug, MakeDebugView, Docking.ToolAnchor.BottomLeft)
         {
             Serves = ToolWindowServes.EveryFolder,
             Action = AppActions.ShowDebug,

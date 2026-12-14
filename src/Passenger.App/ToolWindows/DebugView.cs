@@ -387,6 +387,8 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         ListMenus.Attach(snapshots, () => snapshots.SelectedItem is not TakenSnapshot chosen ? [] :
         [
             ListMenus.Open(ShowAsStop, () => model.Choose(chosen)),
+            ListMenus.Keyed(TelemetryWords.CapturedCaller, AppActions.GoToCapturedCaller, () => model.Request(AppActions.GoToCapturedCaller),
+                chosen.Caller is null ? TelemetryWords.NoCapturedCaller : null),
             ListMenus.Item(ToolWindowWords.CopyStack, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, model.StackCopied(chosen.Frames)))),
         ]);
         noSnapshots = new EmptyState(Refusals.NoSnapshots);
@@ -1120,6 +1122,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
             consolePane.Children.Add(model.Console);
         }
         // The Telemetry tab is there while the chosen program's run has records; without them its place is the console's.
+        telemetry.Project = model.TelemetryProject;
         telemetry.Source = model.ChosenDashboard?.Telemetry;
         tabs[RunWindows.TelemetryTab].IsVisible = telemetry.Source is not null;
         bool records = model.IsTelemetryShown && telemetry.Source is not null;

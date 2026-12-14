@@ -352,6 +352,106 @@
         <target state="translated" state-qualifier="leveraged-mt">Messwerte · {count}</target>
         <note>Value drawn for an exported histogram or summary. The count is formatted by the app.</note>
       </trans-unit>
+      <trans-unit id="GoToSource">
+        <source>Go to Telemetry Source</source>
+        <target state="translated" state-qualifier="leveraged-mt">Zur Telemetriequelle springen</target>
+        <note>Open the selected log, span or metric at the line that emits it.</note>
+      </trans-unit>
+      <trans-unit id="FindSites">
+        <source>Find All Emission Sites</source>
+        <target state="translated" state-qualifier="leveraged-mt">Alle Erfassungsstellen suchen</target>
+        <note>Show each possible call that emits the selected signal in the Find window.</note>
+      </trans-unit>
+      <trans-unit id="EmitterHierarchy">
+        <source>Show Callers of Telemetry Source</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aufrufer der Telemetriequelle anzeigen</target>
+        <note>Show the call hierarchy of the method around the chosen telemetry call.</note>
+      </trans-unit>
+      <trans-unit id="CaptureNext">
+        <source>Capture Next Emission</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nächste Erfassung aufzeichnen</target>
+        <note>Set a one-shot debugger snapshot point at a call that emits this signal.</note>
+      </trans-unit>
+      <trans-unit id="LookingForSource">
+        <source>Looking for telemetry calls…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Telemetrieaufrufe werden gesucht…</target>
+        <note>Status while the language server searches the selected program.</note>
+      </trans-unit>
+      <trans-unit id="ChooseSignal">
+        <source>Select a log, span or custom metric</source>
+        <target state="translated" state-qualifier="leveraged-mt">Wählen Sie einen Protokolleintrag, einen Span oder eine benutzerdefinierte Metrik aus</target>
+        <note>Why telemetry source navigation needs a row.</note>
+      </trans-unit>
+      <trans-unit id="SelectionChanged">
+        <source>The selected telemetry changed</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die ausgewählte Telemetrie hat sich geändert</target>
+        <note>A source search was superseded by another application or signal.</note>
+      </trans-unit>
+      <trans-unit id="NoSites">
+        <source>No matching call found in this project. Check the source location or the instrumentation settings.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Kein passender Aufruf in diesem Projekt gefunden. Prüfen Sie die Quellposition oder die Instrumentierungseinstellungen.</target>
+        <note>No usable reported source or matching C# call in the project.</note>
+      </trans-unit>
+      <trans-unit id="SitesOf">
+        <source>Emission sites for {signal}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Erfassungsstellen für {signal}</target>
+        <note>Title of a list of calls matching one signal.</note>
+      </trans-unit>
+      <trans-unit id="BreakpointKept">
+        <source>A breakpoint already exists at {place}. Its settings are unchanged.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bei {place} ist bereits ein Haltepunkt gesetzt. Seine Einstellungen bleiben unverändert.</target>
+        <note>Capture never replaces an existing breakpoint.</note>
+      </trans-unit>
+      <trans-unit id="Capturing">
+        <source>The debugger will take one snapshot on the next hit at {place}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Der Debugger erstellt beim nächsten Treffer bei {place} einen Snapshot.</target>
+        <note>A temporary snapshot point is armed, for this debug session or the next.</note>
+      </trans-unit>
+      <trans-unit id="SeriesReading">
+        <source>{signal} · {value}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{signal} · {value}</target>
+        <note>The selected series or span and its current reading, shown beside a source line.</note>
+      </trans-unit>
+      <trans-unit id="MetricSourceTip">
+        <source>{metric} · Go to source or right-click for more options</source>
+        <target state="translated" state-qualifier="leveraged-mt">{metric} · Zur Quelle springen oder per Rechtsklick weitere Optionen anzeigen</target>
+        <note>Tip on a chart name linking to its source.</note>
+      </trans-unit>
+      <trans-unit id="ShowSampleTrace">
+        <source>Show Sample Trace</source>
+        <target state="translated" state-qualifier="leveraged-mt">Beispieltrace anzeigen</target>
+        <note>Show the trace of an OTLP exemplar, one sample in the selected metric series.</note>
+      </trans-unit>
+      <trans-unit id="MutedCapture">
+        <source>Unmute breakpoints before capturing a telemetry call.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aktivieren Sie die Haltepunkte, bevor Sie einen Telemetrieaufruf aufzeichnen.</target>
+        <note>A muted snapshot point would never take a snapshot.</note>
+      </trans-unit>
+      <trans-unit id="SourceChanged">
+        <source>This file has changed. Find the telemetry source again.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Diese Datei hat sich geändert. Suchen Sie erneut nach der Telemetriequelle.</target>
+        <note>The editor no longer shows the file version used during the search.</note>
+      </trans-unit>
+      <trans-unit id="ChooseSample">
+        <source>Select an exported metric with a sample trace for this run.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Wählen Sie eine exportierte Metrik mit einem Beispieltrace für diesen Lauf aus.</target>
+        <note>Why Show Sample Trace needs a metric with an exemplar and an available trace page.</note>
+      </trans-unit>
+      <trans-unit id="CapturedCaller">
+        <source>Go to Captured Caller</source>
+        <target state="translated" state-qualifier="leveraged-mt">Zum erfassten Aufrufer wechseln</target>
+        <note>Show the first caller with source in the selected debugger snapshot.</note>
+      </trans-unit>
+      <trans-unit id="NoCapturedCaller">
+        <source>Select a snapshot with source for a caller.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Wählen Sie eine Momentaufnahme mit Quellcode für einen Aufrufer aus.</target>
+        <note>The recorded stack needs a caller with a source location.</note>
+      </trans-unit>
+      <trans-unit id="AllSites">
+        <source>Whole series · {reading}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Gesamte Reihe · {reading}</target>
+        <note>The chart can combine readings from several calls. Its value is shown beside one of those possible calls.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -24,7 +24,8 @@ internal sealed class ExportedMetrics : IDisposable
     private readonly CancellationTokenSource closing = new();
     private readonly byte[] key;
     private readonly Func<string, string> mask;
-    private readonly Dictionary<ExportedSeries, Queue<(long Sequence, double Value)>> retained = [];
+    private readonly Dictionary<ExportedSeries, Queue<Reading>> retained = [];
+    private readonly record struct Reading(long Sequence, double Value, MetricSample? Sample);
     private long sequence;
     private bool full;
     private bool failed;
@@ -145,7 +146,7 @@ internal sealed class ExportedMetrics : IDisposable
 
     private void Take(byte[] body)
     {
-        (ExportedSeries Series, double Value)[] points = [.. OtlpPoints.Read(body, mask).Take(MaximumPoints + 1)];
+        (ExportedSeries Series, double Value, MetricSample? Sample)[] points = [.. OtlpPoints.Read(body, mask).Take(MaximumPoints + 1)];
         if (points.Length > MaximumPoints)
         {
             throw new AspireExecutionConnection.RequestException(413);
@@ -157,9 +158,9 @@ internal sealed class ExportedMetrics : IDisposable
                 return;
             }
             failed = false;
-            foreach ((ExportedSeries series, double value) in points)
+            foreach ((ExportedSeries series, double value, MetricSample? sample) in points)
             {
-                if (!retained.TryGetValue(series, out Queue<(long, double)>? line))
+                if (!retained.TryGetValue(series, out Queue<Reading>? line))
                 {
                     if (retained.Count >= MaximumSeries)
                     {
@@ -172,7 +173,7 @@ internal sealed class ExportedMetrics : IDisposable
                 {
                     line.Dequeue();
                 }
-                line.Enqueue((++sequence, value));
+                line.Enqueue(new Reading(++sequence, value, sample));
             }
             Notify();
         }
@@ -209,18 +210,18 @@ internal sealed class ExportedMetrics : IDisposable
     }
 
     /// <summary>The readings since the visible page last caught up, or the retained history when first shown.</summary>
-    public Words Read(ref long through, out List<(ExportedSeries Series, double[] Values)> readings)
+    public Words Read(ref long through, out List<(ExportedSeries Series, double[] Values, MetricSample? Sample)> readings)
     {
         lock (gate)
         {
             long previous = through;
             readings = [];
-            foreach ((ExportedSeries series, Queue<(long Sequence, double Value)> line) in retained)
+            foreach ((ExportedSeries series, Queue<Reading> line) in retained)
             {
                 double[] added = [.. line.Where(point => point.Sequence > previous).Select(point => point.Value)];
                 if (added.Length != 0)
                 {
-                    readings.Add((series, added));
+                    readings.Add((series, added, line.LastOrDefault(point => point.Sample is not null).Sample));
                 }
             }
             through = sequence;

@@ -9,6 +9,7 @@ using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Profiler;
+using Passenger.Roslyn.Extension;
 
 namespace Passenger.App.Telemetry;
 
@@ -57,6 +58,7 @@ public sealed class MetricsPane : DockPanel
     /// <summary>Whether the debugger holds a program paused, by its process (in its container, where it has one): its metrics
     /// are read once it runs.</summary>
     public Func<int, ProfilePlace?, bool>? Paused { get; set; }
+    internal TelemetryNavigation? Navigation { get; set; }
 
     public MetricsPane()
     {
@@ -231,16 +233,16 @@ public sealed class MetricsPane : DockPanel
     internal void Read(ExportedMetrics source, ref long through)
     {
         UiThread.Check();
-        Words state = source.Read(ref through, out List<(ExportedSeries Series, double[] Values)> readings);
+        Words state = source.Read(ref through, out List<(ExportedSeries Series, double[] Values, MetricSample? Sample)> readings);
         bool added = false;
-        foreach ((ExportedSeries series, double[] values) in readings)
+        foreach ((ExportedSeries series, double[] values, MetricSample? sample) in readings)
         {
             string title = series.Attributes.Length == 0 ? series.Instrument : $"{series.Instrument}  {{{series.Attributes}}}";
             ChartKey named = new(series.Meter, title, series);
             if (!charts.TryGetValue(named, out Chart? chart))
             {
                 string detail = string.Join("\n", new[] { series.Meter, series.Scope, series.Resource }.Where(item => item.Length > 0));
-                charts[named] = chart = new Chart(detail, title, series.Unit, MetricKind.Gauge, markSingle: true);
+                charts[named] = chart = new Chart(named, detail, series.Unit, MetricKind.Gauge, Navigation);
                 added = true;
             }
             foreach (double value in values)
@@ -249,7 +251,7 @@ public sealed class MetricsPane : DockPanel
             }
             double last = values[^1];
             Words said = series.Count ? TelemetryWords.SampleCount(Number(last)) : Amount(last, series.Unit);
-            ShownWords.Set(chart.Value, TextBlock.TextProperty, said);
+            chart.Show(said, sample);
         }
         if (added)
         {
@@ -413,6 +415,10 @@ public sealed class MetricsPane : DockPanel
         process = 0;
         said = Words.Verbatim(string.Empty);
         meters.Clear();
+        if (Navigation?.Selected?.Kind == TelemetryKind.Metric)
+        {
+            Navigation.Select(null);
+        }
         charts.Clear();
         headings.Clear();
         rows.Children.Clear();
@@ -476,13 +482,13 @@ public sealed class MetricsPane : DockPanel
                 // A histogram that measured nothing this second has no median to draw: its line waits for the next.
                 if (charts.TryGetValue(named, out Chart? idle))
                 {
-                    ShownWords.Set(idle.Value, TextBlock.TextProperty, TelemetryWords.NoneThisSecond);
+                    idle.Show(TelemetryWords.NoneThisSecond);
                 }
                 continue;
             }
             if (!charts.TryGetValue(named, out Chart? chart))
             {
-                charts[named] = chart = new Chart(instrument.Meter, instrument.Instrument, instrument.Unit, instrument.Kind);
+                charts[named] = chart = new Chart(named, instrument.Meter, instrument.Unit, instrument.Kind, Navigation);
                 came = true;
             }
             if (instrument.Upper is double high)
@@ -493,11 +499,7 @@ public sealed class MetricsPane : DockPanel
             {
                 chart.Line.Add(instrument.Value);
             }
-            string words = instrument.Said.Shown;
-            if (chart.Value.Text != words)
-            {
-                chart.Value.Text = words;
-            }
+            chart.Show(instrument.Said);
         }
         if (came)
         {
@@ -557,15 +559,19 @@ public sealed class MetricsPane : DockPanel
     /// <summary>An instrument's row: its name and latest value, then its line, a histogram's 95th percentile beside its median.</summary>
     private sealed class Chart
     {
-        public Chart(string meter, string instrument, string unit, MetricKind kind, bool markSingle = false)
+        private readonly TelemetrySignal? signal;
+
+        public Chart(ChartKey key, string meter, string unit, MetricKind kind, TelemetryNavigation? navigation)
         {
-            MetricReading first = new(meter, instrument, unit, kind, string.Empty, 0, null);
-            Line = first.Kind == MetricKind.Histogram
+            Line = kind == MetricKind.Histogram
                 ? new Sparkline(Kept, fromZero: true, fromRight: false, TokenKeys.Link, TokenKeys.Graph_2) { Least = 0 }
-                : new Sparkline(Kept, fromZero: true, fromRight: false, TokenKeys.Link) { Least = 0, MarkSingle = markSingle };
-            TextBlock title = new() { Text = first.Instrument, TextTrimming = TextTrimming.CharacterEllipsis };
-            ShownWords.Set(title, ToolTip.TipProperty, first.Unit.Length > 0 ? TelemetryWords.MetricInUnitTip(Words.Verbatim(first.Meter), Words.Verbatim(first.Instrument), Words.Verbatim(first.Unit))
-                : TelemetryWords.MetricTip(Words.Verbatim(first.Meter), Words.Verbatim(first.Instrument)));
+                : new Sparkline(Kept, fromZero: true, fromRight: false, TokenKeys.Link) { Least = 0, MarkSingle = key.Series is not null };
+            Button? link = navigation is not null && !ShippedOrder.ContainsKey(key.Meter)
+                ? new Button { Classes = { StyleClasses.Link }, [ShownWords.ContentProperty] = Words.Verbatim(key.Instrument) } : null;
+            Control title = (Control?)link ?? new TextBlock { Text = key.Instrument, TextTrimming = TextTrimming.CharacterEllipsis };
+            Words tip = unit.Length > 0 ? TelemetryWords.MetricInUnitTip(Words.Verbatim(meter), Words.Verbatim(key.Instrument), Words.Verbatim(unit))
+                : TelemetryWords.MetricTip(Words.Verbatim(meter), Words.Verbatim(key.Instrument));
+            ShownWords.Set(title, ToolTip.TipProperty, link is null ? tip : TelemetryWords.MetricSourceTip(tip));
             Value = MutedText.Caption(string.Empty);
             StackPanel words = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, Gaps.Normal, 0), Children = { title, Value } };
             Border frame = new() { Classes = { StyleClasses.Framed }, Child = Line, [Grid.ColumnProperty] = 1 };
@@ -577,6 +583,20 @@ public sealed class MetricsPane : DockPanel
                 Margin = new Thickness(0, Gaps.Hair),
                 Children = { words, frame },
             };
+            if (link is not null && navigation is not null)
+            {
+                signal = new TelemetrySignal(TelemetryKind.Metric, key.Series?.Instrument ?? key.Instrument, key.Meter, key.Instrument)
+                {
+                    Reported = key.Series?.Reported,
+                };
+                navigation.Attach(Row, link, signal);
+            }
+        }
+
+        public void Show(Words value, MetricSample? sample = null)
+        {
+            ShownWords.Set(Value, TextBlock.TextProperty, value);
+            signal?.Read(value, sample);
         }
 
         public Sparkline Line { get; }

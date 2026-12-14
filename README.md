@@ -204,6 +204,19 @@ environment variables. Passenger keeps explicit exporter settings and closes the
 If the app exits on its own and its dashboard stays open, its last exported readings stay with the logs and traces
 until you stop or rerun it.
 
+In **Run** or **Debug**, select a log or span and press **F4** to open its source. In **App Metrics**, click a
+custom instrument's name. Passenger uses a reported file and line when available, or asks Roslyn for matching
+C# calls in the selected project and its references. An observable instrument leads to its callback. If several
+calls match, choose one or right-click the row for **Find All Emission Sites**. The reading beside the code
+belongs to the whole chart series.
+
+Right-click the row for **Call Hierarchy** to explore callers of the containing method. **Capture Next Emission**
+adds a one-time snapshot point at the selected call. Run under the debugger and trigger it again. The debugger
+briefly pauses the app to record the stack, then resumes it automatically. In **Debug → Snapshots**,
+right-click the snapshot and choose **Go to Captured Caller** to open
+the nearest caller with source. For an exported metric with an exemplar and an available trace page,
+**Show Sample Trace** opens the sampled trace and span. A chart alone cannot identify every contributing call.
+
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="site/images/requests-light.webp">
   <img src="site/images/requests-dark.webp" alt="Passenger's Requests window following an Aspire app's ASP.NET Core API as it runs, under the minimal API handler that loops over the plants: each GET /plants/thirsty request marked N+1, its repeated SQL query marked ×6 with its reads and times">

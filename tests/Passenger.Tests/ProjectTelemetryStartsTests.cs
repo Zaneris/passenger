@@ -5,6 +5,7 @@ using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.Core;
 using Passenger.App.Containers;
+using Passenger.App.Debugging;
 using Passenger.App.Telemetry;
 
 namespace Passenger.Tests;
@@ -66,6 +67,11 @@ public sealed class ProjectTelemetryStartsTests
             Ui.Click(besideTab);
             TelemetryView besideView = start == AppActions.Debug ? window.DebugWindow.Telemetry.View : window.BottomPanel.RunWindow.Telemetry.View;
             Ui.WaitFor(() => ProjectTelemetryTests.Logged(besideView) is not null, $"web's log beside its console under {start} ({besideView.LogsStatus})", TimeSpan.FromMinutes(1));
+            if (start == AppActions.Debug)
+            {
+                Flow.Step("the reported span location captures the next request's caller without a language server",
+                    () => CaptureCaller(window, besideView, port));
+            }
         }
         finally
         {
@@ -78,5 +84,37 @@ public sealed class ProjectTelemetryStartsTests
         Assert.Equal(string.Empty, Docker.Run("network", "ls", "-q", "--filter", $"label=com.docker.compose.project={project}"));
         Ui.WaitFor(() => window.Session.Dashboards.Count == 0, "the session to let go of the dashboard");
         window.Close();
+    }
+
+    private static void CaptureCaller(MainWindow window, TelemetryView pages, int port)
+    {
+        ProjectTelemetryTests.SelectLog(pages, ProjectTelemetryTests.Logged(pages)!);
+        Ui.Click(window.DebugWindow.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "telemetryShowTrace" && button.IsEffectivelyVisible));
+        Ui.WaitFor(() => pages.SelectedSpan?.Span.Name == "Place order", () => $"the order's span ({pages.TracesStatus})", TimeSpan.FromMinutes(1));
+        Ui.Click(window.DebugWindow.GetVisualDescendants().OfType<Button>().Single(button => button.Name == AppActions.GoToTelemetrySource && button.IsEffectivelyVisible));
+        RunTelemetryTests.AtCall(window, "Report(span, log);");
+        string path = window.EditorArea.Active!.Path;
+        int line = window.EditorArea.CodeEditor.CaretPosition.Line;
+        Assert.True(window.Perform(AppActions.CaptureTelemetry), window.Status);
+        Ui.WaitFor(() => window.Debugger.Breakpoints.In(path).Any(b => b.Line == line && b.Status == BreakpointStatus.Bound),
+            () => $"the capture to bind at {path} line {line + 1} ({window.Status})");
+        LineBreakpoint point = Assert.Single(window.Debugger.Breakpoints.In(path));
+        Assert.True(point.Temporary);
+        Assert.NotNull(point.Snapshot);
+        Assert.True(window.Perform(AppActions.CaptureTelemetry), window.Status);
+        Ui.Settle();
+        Assert.Same(point, Assert.Single(window.Debugger.Breakpoints.In(path)));
+
+        Assert.True(Ui.Pumped(() => ProjectTelemetryTests.Answer(port) == "in stock", TimeSpan.FromMinutes(1)), "The captured request did not finish");
+        Ui.WaitFor(() => window.BottomPanel.Debug.Snapshots.Count == 1 && window.Debugger.Breakpoints.In(path).Count == 0,
+            "one snapshot and no remaining breakpoint");
+        TakenSnapshot snapshot = Assert.Single(window.BottomPanel.Debug.Snapshots);
+        Assert.Equal(line + 1, snapshot.Top?.Line);
+        Assert.True(window.Perform(AppActions.ShowDebugSnapshots), window.Status);
+        Ui.Settle();
+        Ui.Click(Ui.Row(window.DebugWindow.SnapshotsList, snapshot));
+        Assert.True(window.Perform(AppActions.GoToCapturedCaller), window.Status);
+        RunTelemetryTests.AtCall(window, "PlaceOrder(log);");
+        Assert.Same(snapshot, window.BottomPanel.Debug.ShownSnapshot);
     }
 }

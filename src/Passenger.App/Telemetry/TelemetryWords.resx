@@ -292,4 +292,84 @@
     <value>Samples · {count}</value>
     <comment>Value drawn for an exported histogram or summary. The count is formatted by the app.</comment>
   </data>
+  <data name="GoToSource" xml:space="preserve">
+    <value>Go to Telemetry Source</value>
+    <comment>Open the selected log, span or metric at the line that emits it.</comment>
+  </data>
+  <data name="FindSites" xml:space="preserve">
+    <value>Find All Emission Sites</value>
+    <comment>Show each possible call that emits the selected signal in the Find window.</comment>
+  </data>
+  <data name="EmitterHierarchy" xml:space="preserve">
+    <value>Show Callers of Telemetry Source</value>
+    <comment>Show the call hierarchy of the method around the chosen telemetry call.</comment>
+  </data>
+  <data name="CaptureNext" xml:space="preserve">
+    <value>Capture Next Emission</value>
+    <comment>Set a one-shot debugger snapshot point at a call that emits this signal.</comment>
+  </data>
+  <data name="LookingForSource" xml:space="preserve">
+    <value>Looking for telemetry calls…</value>
+    <comment>Status while the language server searches the selected program.</comment>
+  </data>
+  <data name="ChooseSignal" xml:space="preserve">
+    <value>Select a log, span or custom metric</value>
+    <comment>Why telemetry source navigation needs a row.</comment>
+  </data>
+  <data name="SelectionChanged" xml:space="preserve">
+    <value>The selected telemetry changed</value>
+    <comment>A source search was superseded by another application or signal.</comment>
+  </data>
+  <data name="NoSites" xml:space="preserve">
+    <value>No matching call found in this project. Check the source location or the instrumentation settings.</value>
+    <comment>No usable reported source or matching C# call in the project.</comment>
+  </data>
+  <data name="SitesOf" xml:space="preserve">
+    <value>Emission sites for {signal}</value>
+    <comment>Title of a list of calls matching one signal.</comment>
+  </data>
+  <data name="BreakpointKept" xml:space="preserve">
+    <value>A breakpoint already exists at {place}. Its settings are unchanged.</value>
+    <comment>Capture never replaces an existing breakpoint.</comment>
+  </data>
+  <data name="Capturing" xml:space="preserve">
+    <value>The debugger will take one snapshot on the next hit at {place}.</value>
+    <comment>A temporary snapshot point is armed, for this debug session or the next.</comment>
+  </data>
+  <data name="SeriesReading" xml:space="preserve">
+    <value>{signal} · {value}</value>
+    <comment>The selected series or span and its current reading, shown beside a source line.</comment>
+  </data>
+  <data name="MetricSourceTip" xml:space="preserve">
+    <value>{metric} · Go to source or right-click for more options</value>
+    <comment>Tip on a chart name linking to its source.</comment>
+  </data>
+  <data name="ShowSampleTrace" xml:space="preserve">
+    <value>Show Sample Trace</value>
+    <comment>Show the trace of an OTLP exemplar, one sample in the selected metric series.</comment>
+  </data>
+  <data name="MutedCapture" xml:space="preserve">
+    <value>Unmute breakpoints before capturing a telemetry call.</value>
+    <comment>A muted snapshot point would never take a snapshot.</comment>
+  </data>
+  <data name="SourceChanged" xml:space="preserve">
+    <value>This file has changed. Find the telemetry source again.</value>
+    <comment>The editor no longer shows the file version used during the search.</comment>
+  </data>
+  <data name="ChooseSample" xml:space="preserve">
+    <value>Select an exported metric with a sample trace for this run.</value>
+    <comment>Why Show Sample Trace needs a metric with an exemplar and an available trace page.</comment>
+  </data>
+  <data name="CapturedCaller" xml:space="preserve">
+    <value>Go to Captured Caller</value>
+    <comment>Show the first caller with source in the selected debugger snapshot.</comment>
+  </data>
+  <data name="NoCapturedCaller" xml:space="preserve">
+    <value>Select a snapshot with source for a caller.</value>
+    <comment>The recorded stack needs a caller with a source location.</comment>
+  </data>
+  <data name="AllSites" xml:space="preserve">
+    <value>Whole series · {reading}</value>
+    <comment>The chart can combine readings from several calls. Its value is shown beside one of those possible calls.</comment>
+  </data>
 </root>

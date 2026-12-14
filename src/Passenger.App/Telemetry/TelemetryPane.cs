@@ -24,6 +24,10 @@ public sealed class TelemetryPane : Panel
     internal TelemetryPane(bool forRun) => this.forRun = forRun;
 
     internal Func<int, ProfilePlace?, bool>? Paused { get; set; }
+    internal string? Project { get; set; }
+    internal TelemetryNavigation Navigation { get; } = new();
+    internal Func<IReadOnlyList<string>>? Folders { get; set; }
+    internal event EventHandler<LinkTarget>? LinkClicked;
     public MetricsPane? Metrics => metrics?.Charts;
     public event EventHandler<string>? ActionRequested;
 
@@ -35,6 +39,7 @@ public sealed class TelemetryPane : Panel
         {
             view?.Clear();
             program = selected;
+            Project = selected?.Project;
             source = next;
         }
         Follow();
@@ -65,9 +70,11 @@ public sealed class TelemetryPane : Panel
                 if (forRun)
                 {
                     metrics = new AppMetrics { Charts = { Paused = (process, where) => Paused?.Invoke(process, where) == true } };
+                    metrics.Charts.Navigation = Navigation;
                     metrics.ActionRequested += Requested;
                 }
-                view = new TelemetryView { MetricsPage = metrics };
+                view = new TelemetryView(Navigation) { MetricsPage = metrics, Folders = () => Folders?.Invoke() ?? [] };
+                view.LinkClicked += (_, target) => LinkClicked?.Invoke(this, target);
                 view.ShownChanged += (_, _) => Follow();
                 Children.Add(view.Both);
                 if (program is { Dashboard: null, Problem: null })
@@ -124,7 +131,16 @@ public sealed class TelemetryPane : Panel
             return;
         }
         TelemetryView pages = View;
+        Navigation.HasTraces = shows && program is not null && Unavailable(program, TelemetryPage.Traces) is null;
         bool charts = pages.Shown == TelemetryPage.Metrics;
+        if (!shows)
+        {
+            Navigation.Select(null);
+        }
+        else if (!charts)
+        {
+            pages.SelectSource();
+        }
         metrics?.Follow(shows && charts ? program : null);
         if (shows && program is not null)
         {

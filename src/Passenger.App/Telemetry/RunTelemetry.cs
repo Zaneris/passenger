@@ -13,6 +13,7 @@ internal sealed class RunTelemetry : IDisposable
     private RunTelemetry(LaunchPlan plan, bool local, bool watched)
     {
         Name = plan.Name;
+        Project = plan.Project;
         Dashboard = plan.Dashboard;
         Problem = plan.TelemetryProblem;
         this.local = local;
@@ -20,6 +21,7 @@ internal sealed class RunTelemetry : IDisposable
     }
 
     public string Name { get; }
+    public string? Project { get; }
     public RunDashboard? Dashboard { get; }
     public Words? Problem { get; }
     public int? Process { get; private set; }

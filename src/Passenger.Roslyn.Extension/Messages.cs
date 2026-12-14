@@ -38,6 +38,7 @@ public static class Handlers
     public const string AspireRenameReads = "Passenger.Roslyn.Extension.AspireRenameReads";
     public const string ConnectionReads = "Passenger.Roslyn.Extension.ConnectionReads";
     public const string WebRoutes = "Passenger.Roslyn.Extension.WebRoutes";
+    public const string TelemetrySites = "Passenger.Roslyn.Extension.TelemetrySites";
     public const string RouteBody = "Passenger.Roslyn.Extension.RouteBody";
     public const string LocalizedReads = "Passenger.Roslyn.Extension.LocalizedReads";
     public const string SymbolsNamed = "Passenger.Roslyn.Extension.SymbolsNamed";
@@ -110,7 +111,7 @@ public static class Handlers
     [
         DescribeSignature, ChangeSignature, DescribeInterface, ExtractInterface, DescribeType, MoveTypeToFile, MoveTypeToNamespace,
         DescribeHierarchy, PullMembersUp, PushMembersDown, InterfacesLacking, DocumentTexts, DocumentsWritten, MadeEdits, MadePlaces, ServerWordings, EnglishWords, ReferencesRead, ReferencedFiles, GeneratorsRun, AspireProjectDeclaration, AspireCodeHelp, AspireReferenceFix, AspireRunResources,
-        AspireRename, AspireParameters, AspireNames, AspireRenameReads, ConnectionReads, WebRoutes, RouteBody, LocalizedReads, SymbolsNamed, SymbolAt, LibrarySymbolAt, LibraryDeclaredHere, LibraryUsages, LibraryHold, LibrarySourceHold, LibraryDeclaration, ParameterAliases, SymbolContainers, WrittenPlaces,
+        AspireRename, AspireParameters, AspireNames, AspireRenameReads, ConnectionReads, WebRoutes, RouteBody, TelemetrySites, LocalizedReads, SymbolsNamed, SymbolAt, LibrarySymbolAt, LibraryDeclaredHere, LibraryUsages, LibraryHold, LibrarySourceHold, LibraryDeclaration, ParameterAliases, SymbolContainers, WrittenPlaces,
         ComponentClass, GeneratedTexts, GeneratedNamed, GeneratedListed, PartialHalf, GeneratedParts, GeneratedDocuments, JsInteropCalls, GodotCode, GodotNames, GodotPaths, GodotKindStrings, GodotNameStrings, GodotFix, ToolkitRenames, GeneratedMembers,
         MauiExpressionCompletion, MauiExpressionSymbol, MauiXamlChecks, MauiExpressionUses, MauiExpressionHover, XamlCodeCompletion, XamlCodeSymbol, XamlCodeChecks, XamlCodeHover, XamlCodeUses,
         XamlCodeRename, XamlCodeSignatures,
@@ -1562,6 +1563,32 @@ public sealed record GodotPathUse(
 
 /// <summary>The projects whose web routes are asked for, by their project files' paths; none asks for every project's.</summary>
 public sealed record RoutesRequest([property: JsonPropertyName("projects")] IReadOnlyList<string> Projects);
+
+public enum TelemetryKind
+{
+    Log,
+    Span,
+    Metric,
+}
+
+/// <summary>One run's signal. Only the log template and level, never the logged values, go to the language server.</summary>
+public sealed record TelemetryRequest(
+    [property: JsonPropertyName("project")] string Project,
+    [property: JsonPropertyName("kind")] TelemetryKind Kind,
+    [property: JsonPropertyName("name")] string? Name,
+    [property: JsonPropertyName("scope")] string? Scope,
+    [property: JsonPropertyName("level")] string? Level);
+
+/// <summary>A call that can emit the signal, in the text from which Roslyn read it.</summary>
+public sealed record TelemetrySite(
+    [property: JsonPropertyName("path")] string Path,
+    [property: JsonPropertyName("at")] Place At,
+    [property: JsonPropertyName("end")] Place End,
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("sourceHash")] string SourceHash,
+    [property: JsonPropertyName("preview")] string Preview = "");
+
+public sealed record TelemetrySitesFound([property: JsonPropertyName("sites")] IReadOnlyList<TelemetrySite> Sites);
 
 /// <summary>A value a route takes: its name, where it comes from (route, query, body, header, form or services), its type
 /// as written (none for a route parameter no handler parameter takes), its template constraints ("int:min(1)") and

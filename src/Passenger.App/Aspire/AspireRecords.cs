@@ -51,6 +51,12 @@ internal sealed class AspireRecords
         Json,
     }
 
+    /// <summary>A short instrumentation scope can tell two identically named activities apart.</summary>
+    public string? ScopeName(JsonElement group) =>
+        JsonMembers.Value(AspireJson.Object(group), "scope") is { ValueKind: JsonValueKind.Object } scope
+        && JsonMembers.Value(scope, "name") is { ValueKind: JsonValueKind.String } name
+        && name.GetString() is { Length: > 0 and <= 512 } value ? Masked(value) : null;
+
     /// <summary>A log record as kept: its bytes, and the resource and service names written in it.</summary>
     public (byte[] Json, string ResourceName, string ServiceName) Log(JsonElement row, string resource, string service)
     {

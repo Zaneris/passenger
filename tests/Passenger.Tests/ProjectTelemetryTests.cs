@@ -61,8 +61,8 @@ public sealed class ProjectTelemetryTests : McpRig
         NeedsDashboard();
         using HeldPort held = new();
         int port = held.Port;
-        string folder = Shop(port);
-        MainWindow window = ContainerRunsTests.Open(folder);
+        string folder = Shop(port, environment: new Dictionary<string, string> { ["OTEL_METRICS_EXEMPLAR_FILTER"] = "trace_based" }, sharedSignals: true);
+        MainWindow window = ContainerRunsTests.Open(folder, languageServer: true);
         Collect(window, metrics: true);
         McpClient? client = null;
         string? project = null;
@@ -93,7 +93,15 @@ public sealed class ProjectTelemetryTests : McpRig
             TelemetryView pages = run.Telemetry.View;
             Ui.WaitFor(() => Logged(pages) is not null, () => $"the order's log beside the program's console ({pages.LogsStatus})", TimeSpan.FromMinutes(1));
             AspireStructuredLog order = Logged(pages)!;
-            FollowLog(run, order);
+            Ui.WaitFor(() => window.CSharpService is { IsReady: true }, "the project's language server", TimeSpan.FromMinutes(2));
+            Ui.WaitFor(() => pages.Logs.Any(item => item.Message == "Reserved 4 items"), "the generated log message");
+            SelectLog(pages, pages.Logs.First(item => item.Message == "Reserved 4 items"));
+            Ui.Press(window, "F4");
+            RunTelemetryTests.AtCall(window, "OrderSignals.Reserved(log, 4)");
+            SelectLog(pages, order);
+            Ui.Press(window, "F4");
+            RunTelemetryTests.AtCall(window, "log.LogInformation(\"Passenger order {Order} placed\"");
+            RunTelemetryTests.Choose(run, "telemetryShowTrace");
             Ui.WaitFor(() => pages.Shown == TelemetryPage.Traces && pages.SelectedTrace?.TraceId == order.TraceId
                 && pages.SelectedSpan is { Depth: > 0, Span.Name: "Place order" } child && child.Span.SpanId == order.SpanId,
                 () => $"the order's child span in App Traces ({pages.TracesStatus})", TimeSpan.FromMinutes(1));
@@ -104,6 +112,18 @@ public sealed class ProjectTelemetryTests : McpRig
             MetricsPane metrics = Assert.IsType<MetricsPane>(run.Telemetry.Metrics);
             Ui.WaitFor(() => metrics.ValueOf("orders.pending  {region=\"east\"}") == "42" && metrics.ValueOf("orders.pending  {region=\"west\"}") == "7",
                 () => $"both exported order series in App Metrics ({metrics.Said}, {string.Join(", ", metrics.Charted.Keys)})", TimeSpan.FromMinutes(1));
+            RunTelemetryTests.ClickMetric(metrics, "orders.pending  {region=\"east\"}");
+            RunTelemetryTests.AtCall(window, "meter.CreateObservableGauge");
+            Assert.True(window.Perform(AppActions.CaptureTelemetry), window.Status);
+            Ui.WaitFor(() => window.Debugger.Breakpoints.In(window.EditorArea.Active!.Path).Any(b => b.Column is not null && b.Temporary && b.Snapshot is not null),
+                () => $"a one-time capture inside the callback, past its registration ({window.Status})");
+            Assert.Equal(window.EditorArea.CodeEditor.CaretPosition.Column, Assert.Single(window.Debugger.Breakpoints.In(window.EditorArea.Active!.Path)).Column);
+            Ui.WaitFor(() => metrics.ValueOf("orders.placed") == "1", "the counter with a sampled measurement");
+            RunTelemetryTests.ClickMetric(metrics, "orders.placed");
+            RunTelemetryTests.AtCall(window, "OrderSignals.Placed.Add(1)");
+            Assert.True(window.Perform(AppActions.ShowTelemetrySample), window.Status);
+            Ui.WaitFor(() => pages.Shown == TelemetryPage.Traces && pages.SelectedTrace?.TraceId == order.TraceId && pages.SelectedSpan?.Span.SpanId == order.SpanId,
+                () => $"the chart's sample to select the order's trace and span ({pages.TracesStatus})");
             Assert.Equal(process, window.Session.Runner.ProcessId);
             Assert.Same(dashboard, run.Dashboard);
             Assert.Equal(Name, window.Session.Configurations.Chosen?.Name);
@@ -384,17 +404,22 @@ public sealed class ProjectTelemetryTests : McpRig
 
     internal static void FollowLog(RunPane run, AspireStructuredLog log)
     {
-        TelemetryView view = run.Telemetry.View;
+        SelectLog(run.Telemetry.View, log);
+        Ui.Click(run.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "telemetryShowTrace" && b.IsEffectivelyVisible));
+    }
+
+    internal static void SelectLog(TelemetryView view, AspireStructuredLog log)
+    {
         view.StructuredLogs.ScrollIntoView(view.ItemOf(log)!);
         Ui.Settle();
         Ui.Click(Assert.IsType<ListBoxItem>(view.StructuredLogs.ContainerFromItem(view.ItemOf(log)!)));
-        Ui.Click(run.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "telemetryShowTrace" && b.IsEffectivelyVisible));
     }
 
     /// <summary>web's program: each request logs an order and asks web itself for its stock.</summary>
     private const string Serving = """
             using System.Diagnostics;
             using System.Diagnostics.Metrics;
+            using System.Runtime.CompilerServices;
             using OpenTelemetry;
             using OpenTelemetry.Metrics;
             using OpenTelemetry.Trace;
@@ -416,14 +441,48 @@ public sealed class ProjectTelemetryTests : McpRig
             WebApplication app = builder.Build();
             app.MapGet("/", async (HttpContext context, ILogger<Program> log, IHttpClientFactory clients) =>
             {
-                using (orders.StartActivity("Place order"))
-                {
-                    log.LogInformation("Passenger order {Order} placed", 42);
-                }
+                PlaceOrder(log);
                 return await clients.CreateClient().GetStringAsync($"{context.Request.Scheme}://{context.Request.Host}/stock");
             });
             app.MapGet("/stock", () => "in stock");
             app.Run();
+
+            void PlaceOrder(ILogger log)
+            {
+                using Activity span = orders.StartActivity("Place order");
+                Report(span, log);
+                OrderSignals.Placed.Add(1);
+            }
+
+            static void Report(Activity span, ILogger log, [CallerFilePath] string path = "", [CallerLineNumber] int line = 0)
+            {
+                span?.SetTag("code.file.path", path);
+                span?.SetTag("code.line.number", line);
+                log.LogInformation("Passenger order {Order} placed", 42);
+                if (log.IsEnabled(LogLevel.Information))
+                {
+                    OrderSignals.Reserved(log, 4);
+                }
+                else
+                {
+                    log.LogWarning("Reserved {Count} items", 4);
+                }
+            }
+
+            """;
+
+    private const string Signals = """
+            using Microsoft.Extensions.Logging;
+            using System.Diagnostics.Metrics;
+
+            public static partial class OrderSignals
+            {
+                private static readonly Meter Orders = new("Orders");
+                public static Counter<int> Placed { get; } = Orders.CreateCounter<int>("orders.placed");
+
+                [LoggerMessage(12, LogLevel.Information, "Reserved {Count} items")]
+                public static partial void Reserved(ILogger logger, int count);
+            }
 
             """;
 
@@ -448,7 +507,7 @@ public sealed class ProjectTelemetryTests : McpRig
     /// its launch profile naming the port given, which it listens at once past its gate (<see cref="HeldPort"/>), or given 0
     /// one of the system's choosing at once, and the name its records go by, its packages the package cache's (the run's local
     /// feed its only source).</summary>
-    internal static string Shop(int port, string? program = null, IReadOnlyDictionary<string, string>? environment = null)
+    internal static string Shop(int port, string? program = null, IReadOnlyDictionary<string, string>? environment = null, bool sharedSignals = false)
     {
         string folder = TestFolders.Create("prj-telemetry-");
         string variables = port == 0 ? string.Empty : $", {HeldPort.GateMember(HeldPort.GateIn(folder))}";
@@ -457,8 +516,8 @@ public sealed class ProjectTelemetryTests : McpRig
             variables += string.Concat(environment.Select(pair => $", {JsonSerializer.Serialize(pair.Key)}: {JsonSerializer.Serialize(pair.Value)}"));
         }
         string version = AvaloniaApp.Metadata("OpenTelemetryVersion");
-        TestFolders.Write(folder, "Shop.slnx", "<Solution>\n  <Project Path=\"Web/Web.csproj\" />\n</Solution>\n");
-        TestFolders.Write(folder, "Web/Web.csproj", TestProjects.Web("<ImplicitUsings>enable</ImplicitUsings>").With($"""
+        string projects = "  <Project Path=\"Web/Web.csproj\" />\n";
+        string web = TestProjects.Web("<ImplicitUsings>enable</ImplicitUsings>").With($"""
               <ItemGroup>
                 <PackageReference Include="OpenTelemetry.Extensions.Hosting" Version="{version}" />
                 <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="{version}" />
@@ -466,7 +525,21 @@ public sealed class ProjectTelemetryTests : McpRig
                 <PackageReference Include="OpenTelemetry.Instrumentation.Http" Version="{version}" />
               </ItemGroup>
 
-            """));
+            """);
+        if (sharedSignals)
+        {
+            // The library owns the meter and log template. The application calls both.
+            projects += "  <Project Path=\"Signals/Signals.csproj\" />\n";
+            web = web.With("  <ItemGroup>\n    <ProjectReference Include=\"../Signals/Signals.csproj\" />\n  </ItemGroup>\n");
+            TestFolders.Write(folder, "Signals/Signals.csproj", TestProjects.Library().With(
+                "  <ItemGroup>\n    <FrameworkReference Include=\"Microsoft.AspNetCore.App\" />\n  </ItemGroup>\n"));
+        }
+        if (program is null)
+        {
+            TestFolders.Write(folder, sharedSignals ? "Signals/OrderSignals.cs" : "Web/OrderSignals.cs", Signals);
+        }
+        TestFolders.Write(folder, "Shop.slnx", $"<Solution>\n{projects}</Solution>\n");
+        TestFolders.Write(folder, "Web/Web.csproj", web);
         TestFolders.Write(folder, "Web/Properties/launchSettings.json", $$"""
             {
               "profiles": {

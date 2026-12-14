@@ -4,10 +4,8 @@ using System.Text.Json;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Passenger.App.Aspire;
-using Passenger.App.Containers;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Editor;
@@ -33,6 +31,11 @@ public sealed class TelemetryView : IDisposable
     private readonly TextBlock tracesStatus = Said();
     private readonly Button logTrace;
     private readonly Button spanLogs;
+    private readonly Button? logSource;
+    private readonly Button? spanSource;
+    private readonly TelemetryNavigation? navigation;
+    private TelemetrySignal? logSignal;
+    private TelemetrySignal? spanSignal;
     private readonly object gate = new();
     private IReadOnlyList<AspireTrace> traces = [];
 
@@ -66,7 +69,11 @@ public sealed class TelemetryView : IDisposable
     /// <summary>The pages, their two buttons (a log's trace, a span's logs) running a host's actions of those ids through
     /// <paramref name="request"/> when it gives them, else this view's own.</summary>
     public TelemetryView(string? showTrace = null, string? showLogs = null, Func<string, bool>? request = null)
+        : this(null, showTrace, showLogs, request) { }
+
+    internal TelemetryView(TelemetryNavigation? navigation, string? showTrace = null, string? showLogs = null, Func<string, bool>? request = null)
     {
+        this.navigation = navigation;
         StructuredLogs = List(logItems, log => Words.Verbatim(log.ToString()), TelemetryWords.StructuredLogs);
         TraceList = List(traceItems, Said, TelemetryWords.Traces);
         SpanList = List(spanItems, span => Said(span.Span), TelemetryWords.SpanHierarchy, span => span.Depth);
@@ -82,9 +89,16 @@ public sealed class TelemetryView : IDisposable
             output.LinkClicked += (_, link) => LinkClicked?.Invoke(this, link);
             output.Links.Folders = () => Folders?.Invoke() ?? [];
         }
-        LogsPage = WithHeader(PageBar(logsStatus, logTrace), Split(StructuredLogs, logDetails));
+        if (navigation is not null)
+        {
+            navigation.Attach(StructuredLogs);
+            navigation.Attach(SpanList);
+            logSource = ToolButtons.Of(AppActions.GoToTelemetrySource, IconKeys.CompiledCode, TelemetryWords.GoToSource, _ => navigation.Open());
+            spanSource = ToolButtons.Of(AppActions.GoToTelemetrySource, IconKeys.CompiledCode, TelemetryWords.GoToSource, _ => navigation.Open());
+        }
+        LogsPage = WithHeader(PageBar(logsStatus, logTrace, logSource), Split(StructuredLogs, logDetails));
         PaneSplit traceBody = new(new Border { Classes = { StyleClasses.Framed }, Child = TraceList }, Split(SpanList, spanDetails), "*,1,2*");
-        TracesPage = WithHeader(PageBar(tracesStatus, spanLogs), traceBody);
+        TracesPage = WithHeader(PageBar(tracesStatus, spanLogs, spanSource), traceBody);
         Clear();
     }
 
@@ -180,6 +194,7 @@ public sealed class TelemetryView : IDisposable
                 void Choose(TelemetryPage chosen)
                 {
                     Shown = chosen;
+                    SelectSource();
                     strip.Choice = chosen;
                     if (MetricsPage is not null)
                     {
@@ -262,6 +277,11 @@ public sealed class TelemetryView : IDisposable
     {
         UiThread.Check();
         Stop();
+        logSignal = null;
+        spanSignal = null;
+        navigation?.Select(null);
+        SourceState(logSource, null);
+        SourceState(spanSource, null);
         watched = null;
         shownFor = null;
         logItems.Clear();
@@ -533,6 +553,9 @@ public sealed class TelemetryView : IDisposable
     private void ShowLog()
     {
         logDetails.Clear();
+        logSignal = SelectedLog is { } chosen ? TelemetrySignal.From(chosen) : null;
+        SourceState(logSource, logSignal);
+        SelectSource();
         ToolButtons.Grey(logTrace, Refusals.NoRowChosen, TelemetryWords.ShowLogTrace);
         if (SelectedLog is not { } log)
         {
@@ -544,7 +567,7 @@ public sealed class TelemetryView : IDisposable
             wantedLogs = null;
         }
         logDetails.Append(JsonSerializer.Serialize(log.Data, new JsonSerializerOptions { WriteIndented = true }) + "\n");
-        AppendSource(logDetails, log.Data);
+        AppendSource(logDetails, logSignal);
         AppendException(logDetails, log.Data);
         ToolButtons.Grey(logTrace, string.IsNullOrEmpty(log.TraceId) ? TelemetryWords.LogHasNoTrace : null, TelemetryWords.ShowLogTrace);
     }
@@ -611,11 +634,14 @@ public sealed class TelemetryView : IDisposable
     private void ShowSpan()
     {
         spanDetails.Clear();
+        spanSignal = SelectedSpan is { } chosen ? TelemetrySignal.From(chosen.Span) : null;
+        SourceState(spanSource, spanSignal);
+        SelectSource();
         ToolButtons.Grey(spanLogs, Refusals.NoRowChosen, TelemetryWords.ShowSpanLogs);
         if (SelectedSpan is { } row)
         {
             spanDetails.Append(JsonSerializer.Serialize(row.Span.Data, new JsonSerializerOptions { WriteIndented = true }) + "\n");
-            AppendSource(spanDetails, row.Span.Data);
+            AppendSource(spanDetails, spanSignal);
             AppendException(spanDetails, row.Span.Data);
             ToolButtons.Grey(spanLogs, null, TelemetryWords.ShowSpanLogs);
         }
@@ -636,15 +662,26 @@ public sealed class TelemetryView : IDisposable
         }
     }
 
-    private static void AppendSource(OutputView output, JsonElement data)
+    internal void SelectSource()
     {
-        JsonProperty[] attributes = AspireJson.Properties(data, "attributes").ToArray();
-        string? path = attributes.FirstOrDefault(item => item.Name is "code.file.path" or "code.filepath").Value.ValueKind == JsonValueKind.String
-            ? attributes.First(item => item.Name is "code.file.path" or "code.filepath").Value.GetString() : null;
-        JsonElement line = attributes.FirstOrDefault(item => item.Name is "code.line.number" or "code.lineno").Value;
-        if (path is not null && int.TryParse(line.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null ? null : line.ToString(), out int number) && number > 0)
+        navigation?.Select(Shown switch { TelemetryPage.Logs => logSignal, TelemetryPage.Traces => spanSignal, _ => null });
+    }
+
+    private static void SourceState(Button? button, TelemetrySignal? signal)
+    {
+        if (button is not null)
         {
-            output.Append(string.Create(CultureInfo.InvariantCulture, $"\nSource: at telemetry in {path}:line {number}\n"));
+            ToolButtons.Grey(button, signal is null ? Refusals.NoRowChosen : null, TelemetryWords.GoToSource);
+        }
+    }
+
+    private static void AppendSource(OutputView output, TelemetrySignal? signal)
+    {
+        if (signal?.Reported is { } link)
+        {
+            string place = Navigation.FilePlace.Of(link.Path, link.Line).Shown;
+            output.Append($"\n{place}\n");
+            output.Links.Claim(place, 0, place.Length, link);
         }
     }
 
@@ -670,10 +707,10 @@ public sealed class TelemetryView : IDisposable
     }
 
     /// <summary>A page's bar: what it says, its buttons at the right.</summary>
-    private static Border PageBar(TextBlock said, params Button[] buttons)
+    private static Border PageBar(TextBlock said, params Button?[] buttons)
     {
         StackPanel right = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Hair, VerticalAlignment = VerticalAlignment.Center, [DockPanel.DockProperty] = Dock.Right };
-        foreach (Button button in buttons)
+        foreach (Button button in buttons.OfType<Button>())
         {
             right.Children.Add(button);
         }

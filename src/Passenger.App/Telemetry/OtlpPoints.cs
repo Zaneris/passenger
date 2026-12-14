@@ -19,16 +19,21 @@ internal enum OtlpKind
 /// <summary>One OTLP stream. A point's attributes belong to its identity, as do its resource and instrumentation scope.</summary>
 internal sealed record ExportedSeries(string Resource, string Meter, string Scope, string Instrument, string Unit, string Attributes, OtlpKind Kind)
 {
+    public TelemetryLink? Reported { get; init; }
+
     /// <summary>For distributions the value drawn is the reported sample count, never an inferred percentile.</summary>
     public bool Count => Kind is OtlpKind.Histogram or OtlpKind.ExponentialHistogram or OtlpKind.Summary;
 }
 
+/// <summary>One measurement sampled by the exporter, independent of the chart's series identity.</summary>
+internal sealed record MetricSample(string TraceId, string? SpanId);
+
 /// <summary>The part of OTLP's protobuf ExportMetricsServiceRequest that the charts read. See opentelemetry-proto's
 /// metrics/v1/metrics.proto and common/v1/common.proto. A message's fields may arrive in any order. Unknown fields,
-/// exemplars and buckets are skipped. No runtime rate conversion or aggregation across dimensions.</summary>
+/// buckets and the exemplar's values and attributes are skipped. No aggregation across dimensions.</summary>
 internal static class OtlpPoints
 {
-    public static IEnumerable<(ExportedSeries Series, double Value)> Read(byte[] body, Func<string, string> mask)
+    public static IEnumerable<(ExportedSeries Series, double Value, MetricSample? Sample)> Read(byte[] body, Func<string, string> mask)
     {
         foreach (ByteString resource in Fields(ByteString.CopyFrom(body), 1))
         {
@@ -52,11 +57,12 @@ internal static class OtlpPoints
                         int attributes = kind switch { OtlpKind.Histogram => 9, OtlpKind.ExponentialHistogram => 1, _ => 7 };
                         foreach (ByteString point in Fields(data, 1))
                         {
-                            if (Value(point, kind) is not { } value || !double.IsFinite(value))
+                            if (Value(point, kind, out MetricSample? sample) is not { } value || !double.IsFinite(value))
                             {
                                 continue;
                             }
-                            yield return (new ExportedSeries(origin, meter, details, name, unit, Attributes(point, attributes, mask), kind), value);
+                            string labels = Attributes(point, attributes, mask, out TelemetryLink? location);
+                            yield return (new ExportedSeries(origin, meter, details, name, unit, labels, kind) { Reported = location }, value, sample);
                         }
                     }
                 }
@@ -105,8 +111,9 @@ internal static class OtlpPoints
 
     /// <summary>NumberDataPoint's double or signed integer, or a distribution's count (zero may be omitted). Skip
     /// points flagged NO_RECORDED_VALUE, even when the flag follows the value.</summary>
-    private static double? Value(ByteString point, OtlpKind kind)
+    private static double? Value(ByteString point, OtlpKind kind, out MetricSample? sample)
     {
+        sample = null;
         bool number = kind is OtlpKind.Gauge or OtlpKind.Sum;
         double? value = number ? null : 0;
         using CodedInputStream input = point.CreateCodedInput();
@@ -119,6 +126,15 @@ internal static class OtlpPoints
                     break;
                 case 49 when number:
                     value = input.ReadSFixed64();
+                    break;
+                case 42 when number:
+                case 66 when kind == OtlpKind.Histogram:
+                case 90 when kind == OtlpKind.ExponentialHistogram:
+                    ByteString exemplar = input.ReadBytes();
+                    if (Identity(exemplar, 5, 16) is { } trace)
+                    {
+                        sample = new MetricSample(trace, Identity(exemplar, 4, 8));
+                    }
                     break;
                 case 64 when kind is OtlpKind.Gauge or OtlpKind.Sum or OtlpKind.Summary:
                 case 80 when kind is OtlpKind.Histogram or OtlpKind.ExponentialHistogram:
@@ -135,13 +151,28 @@ internal static class OtlpPoints
         return value;
     }
 
-    private static string Attributes(ByteString message, int field, Func<string, string> mask, int depth = 0)
+    private static string? Identity(ByteString exemplar, int field, int length)
+    {
+        ReadOnlySpan<byte> id = First(exemplar, field).Span;
+        return id.Length == length && id.ContainsAnyExcept((byte)0) ? Convert.ToHexStringLower(id) : null;
+    }
+
+    private static string Attributes(ByteString message, int field, Func<string, string> mask, int depth = 0) =>
+        Attributes(message, field, mask, out _, depth);
+
+    private static string Attributes(ByteString message, int field, Func<string, string> mask, out TelemetryLink? location, int depth = 0)
     {
         List<string> pairs = [];
+        Dictionary<string, string>? code = null;
         foreach (ByteString entry in Fields(message, field))
         {
             string key = Text(entry, 1, mask);
             string value = ContainerSecrets.Secret(key) ? ContainerSecrets.Masked : Attribute(First(entry, 2), mask, depth);
+            if (depth == 0 && key.StartsWith("code.", StringComparison.Ordinal))
+            {
+                code ??= [];
+                code[key] = value is ['"', ..] ? JsonSerializer.Deserialize<string>(value)! : value;
+            }
             if (pairs.Count >= 128)
             {
                 throw new InvalidDataException();
@@ -150,6 +181,7 @@ internal static class OtlpPoints
             pairs.Add($"{label}={value}");
         }
         pairs.Sort(StringComparer.Ordinal);
+        location = code is null ? null : TelemetrySignal.Location(code);
         return Limited(string.Join(", ", pairs));
     }
 

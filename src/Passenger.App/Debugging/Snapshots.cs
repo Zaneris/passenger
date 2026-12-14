@@ -36,6 +36,11 @@ public sealed class TakenSnapshot(SnapshotEvent taken, Words point, string progr
     public DapStackFrame? Top => Chosen > 0 && Chosen < Taken.Frames.Count ? Taken.Frames[Chosen].Frame
         : Frames.FirstOrDefault(f => f.Source?.Path is not null) ?? Frames.FirstOrDefault();
 
+    /// <summary>The nearest caller of the captured location that has source information.</summary>
+    public DapStackFrame? Caller => Top is { } top
+        ? Frames.SkipWhile(frame => frame.Id != top.Id).Skip(1).FirstOrDefault(frame => frame is { Source.Path.Length: > 0, Line: > 0 })
+        : null;
+
     /// <summary>Which of a recorded moment's frames a step through the recording stands at: 0 its own, 1 the one its call was
     /// made from, at the line making it.</summary>
     public int Chosen { get; init; }

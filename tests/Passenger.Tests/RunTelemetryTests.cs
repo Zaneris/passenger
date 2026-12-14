@@ -11,6 +11,7 @@ using Passenger.App.Containers;
 using Passenger.App.Run;
 using Passenger.App.Telemetry;
 using Passenger.App.ToolWindows;
+using Passenger.App.Vcs;
 using Passenger.Core;
 using Passenger.Workspace;
 
@@ -26,7 +27,7 @@ public sealed class RunTelemetryTests
     private static void RuntimeInstruments(bool hotReload)
     {
         string folder = ProjectTelemetryTests.Shop(0, Plain);
-        MainWindow window = WithoutEngine(folder);
+        MainWindow window = WithoutEngine(folder, languageServer: !hotReload);
         try
         {
             Ui.WaitFor(() => window.SelectConfiguration(ProjectTelemetryTests.Name), "the web project's profile");
@@ -44,6 +45,18 @@ public sealed class RunTelemetryTests
             Assert.Equal(TelemetryPage.Metrics, run.Telemetry.View.Shown);
             Assert.True(Toggle(run, "metricsRuntime").IsChecked);
             Ui.WaitFor(() => charts.ValueOf("orders.pending") == "13", () => $"the process's own instrument ({charts.Said})", TimeSpan.FromMinutes(1));
+            if (!hotReload)
+            {
+                Ui.WaitFor(() => window.CSharpService is { IsReady: true }, "the project's language server", TimeSpan.FromMinutes(2));
+                ClickMetric(charts, "orders.pending");
+                AtCall(window, "orders.CreateObservableGauge");
+                Assert.Contains(window.EditorArea.Active!.ShownAnnotations, a => a.Text.English == "orders.pending · 13");
+                Assert.True(window.Perform(AppActions.MuteBreakpoints));
+                Assert.True(window.Perform(AppActions.CaptureTelemetry), window.Status);
+                Ui.Settle();
+                Assert.Empty(window.Debugger.Breakpoints.In(window.EditorArea.Active.Path));
+                Assert.True(window.Perform(AppActions.MuteBreakpoints));
+            }
             Choose(run, "metricsExported");
             Assert.Empty(charts.Charted);
             Assert.Equal(TelemetryWords.EnableMetrics.English, Message(run));
@@ -107,6 +120,7 @@ public sealed class RunTelemetryTests
             Counter<long> sold = orders.CreateCounter<long>("orders.sold");
             Histogram<double> sizes = orders.CreateHistogram<double>("orders.size");
             WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
+            builder.Services.AddSingleton<Stock>();
             builder.Services.AddOpenTelemetry().WithMetrics(metrics => metrics.AddMeter(orders.Name)).UseOtlpExporter();
             builder.Services.ConfigureAll<OtlpExporterOptions>(options => options.Compression = OtlpExportCompression.GZip);
             WebApplication app = builder.Build();
@@ -117,10 +131,47 @@ public sealed class RunTelemetryTests
                 sold.Add(9, new KeyValuePair<string, object>("bin", "1"));
                 sizes.Record(13.5, new KeyValuePair<string, object>("store", "東京"));
                 sizes.Record(25, new KeyValuePair<string, object>("store", "東京"));
+                Stock stock = app.Services.GetRequiredService<Stock>();
+                stock.Fulfill(4);
+                _ = Task.Run(() =>
+                {
+                    if (Console.ReadLine() == "reserve")
+                    {
+                        stock.Fulfill(3);
+                    }
+                });
             });
             app.Run();
             """;
-        MainWindow window = WithoutEngine(ProjectTelemetryTests.Shop(0, program));
+        string folder = ProjectTelemetryTests.Shop(0, program);
+        TestFolders.Write(folder, "Web/Stock.cs", """
+            using System.Diagnostics.Metrics;
+            public sealed class Stock
+            {
+                private readonly Counter<int> reserved;
+                private readonly Counter<int> elsewhere;
+
+                public Stock(IMeterFactory factory)
+                {
+                    Meter meter = factory.Create("Orders");
+                    reserved = meter.CreateCounter<int>("orders.reserved");
+                    elsewhere = factory.Create("Another meter").CreateCounter<int>("orders.reserved");
+                }
+
+                public void Fulfill(int quantity)
+                {
+                    Reserve(quantity);
+                    elsewhere.Add(quantity);
+                }
+
+                private void Reserve(int quantity)
+                {
+                    Counter<int> counter = reserved;
+                    counter.Add(quantity);
+                }
+            }
+            """);
+        MainWindow window = WithoutEngine(folder, languageServer: true);
         try
         {
             ProjectTelemetryTests.Collect(window, metrics: true, dashboard: false);
@@ -128,11 +179,43 @@ public sealed class RunTelemetryTests
             RunPane run = window.BottomPanel.RunWindow;
             Choose(run, "runTelemetryTab");
             MetricsPane charts = Assert.IsType<MetricsPane>(run.Telemetry.Metrics);
-            Ui.WaitFor(() => charts.Charted.Count >= 4, () => $"the four metric series ({charts.Said}, {string.Join(", ", charts.Charted.Keys)})");
+            Ui.WaitFor(() => charts.Charted.Count >= 5, () => $"the five metric series ({charts.Said}, {string.Join(", ", charts.Charted.Keys)})");
             Assert.Equal("3", charts.ValueOf("orders.sold  {bin=1}"));
             Assert.Equal("6", charts.ValueOf("orders.sold  {bin=1.0}"));
             Assert.Equal("9", charts.ValueOf("orders.sold  {bin=\"1\"}"));
             Assert.Equal(TelemetryWords.SampleCount(Words.Verbatim("2")).English, charts.ValueOf("orders.size  {store=\"東京\"}"));
+            Flow.Step("the histogram's two recording sites can be chosen or listed in Find", () =>
+            {
+                Ui.WaitFor(() => window.CSharpService is { IsReady: true }, "the project's language server", TimeSpan.FromMinutes(2));
+                ClickMetric(charts, "orders.size  {store=\"東京\"}");
+                Ui.WaitFor(() => window.Popup is ChoicePopup, () => $"a choice between both Record calls ({window.Status})");
+                ChoicePopup choices = Assert.IsType<ChoicePopup>(window.Popup);
+                Assert.Equal(2, choices.Rows.Count);
+                Assert.Contains("sizes.Record(25", choices.Rows[1].Label.English, StringComparison.Ordinal);
+                Ui.Press(window, "DOWN");
+                Ui.Press(window, "ENTER");
+                AtCall(window, "sizes.Record(25");
+                Assert.Contains(window.EditorArea.Active!.ShownAnnotations, a => a.Text.English == "Whole series · orders.size  {store=\"東京\"} · Samples · 2");
+                Assert.True(window.Perform(AppActions.FindTelemetrySites), window.Status);
+                Ui.WaitFor(() => window.Find.Rows.Count(r => r.Usage is not null) == 2, () => $"both sites in Find ({window.Status})");
+                Assert.DoesNotContain(window.EditorArea.Active!.ShownAnnotations, a => a.Text.English.Contains("orders.size", StringComparison.Ordinal));
+            });
+            Flow.Step("a named meter leads through a constructor and an alias to Add and its caller", () =>
+            {
+                window.ShowToolWindow(ToolWindowIds.Run);
+                Ui.WaitFor(() => charts.ValueOf("orders.reserved") == "4", () => $"the reservation counter ({charts.Said})");
+                ClickMetric(charts, "orders.reserved");
+                AtCall(window, "counter.Add(quantity)");
+                Assert.Equal("Stock.cs", window.EditorArea.Active!.Name);
+                Assert.Contains(window.EditorArea.Active.ShownAnnotations, a => a.Line == window.EditorArea.CodeEditor.CaretPosition.Line
+                    && a.Text.English == "orders.reserved · 4");
+                run.Console.Input!.Send("reserve\n");
+                Ui.WaitFor(() => window.EditorArea.Active!.ShownAnnotations.Any(a => a.Text.English == "orders.reserved · 7"),
+                    () => $"the next emission to update the reading in the editor ({charts.ValueOf("orders.reserved")})");
+                Assert.True(window.Perform(AppActions.TelemetryCallHierarchy), window.Status);
+                Ui.WaitFor(() => window.Hierarchy.Rows.Any(r => r.Depth == 1 && r.Node.Item.Name.Contains("Fulfill", StringComparison.Ordinal)),
+                    () => $"Fulfill among the callers of Reserve ({window.Status})");
+            });
         }
         finally
         {
@@ -210,6 +293,17 @@ public sealed class RunTelemetryTests
             Assert.Equal(128, charts.Charted.Count);
             Assert.All(charts.Charted, chart => Assert.Equal(120, chart.Value));
             Assert.DoesNotContain(charts.Charted.Keys, key => key.Contains("sensitive-value", StringComparison.Ordinal));
+            // No language server. Only the valid, project-relative source can open a file.
+            ClickMetric(charts, charts.Charted.Keys.Single(key => key.Contains("../Web/Program.cs", StringComparison.Ordinal)));
+            Ui.Settle();
+            Assert.Null(window.EditorArea.Active);
+            ClickMetric(charts, charts.Charted.Keys.Single(key => key.Contains("number=99999", StringComparison.Ordinal)));
+            Ui.Settle();
+            Assert.Null(window.EditorArea.Active);
+            ClickMetric(charts, charts.Charted.Keys.Single(key => key.Contains("path=\"Program.cs\"", StringComparison.Ordinal)));
+            AtCall(window, "i < 3 ? Located(i)");
+            Choose(run, "runConsoleTab");
+            Assert.DoesNotContain(window.EditorArea.Active!.ShownAnnotations, a => a.Text.English.Contains("orders.pending", StringComparison.Ordinal));
         }
         finally
         {
@@ -219,6 +313,7 @@ public sealed class RunTelemetryTests
 
     private static readonly string Many = $$"""
         using System.Diagnostics.Metrics;
+        using System.Runtime.CompilerServices;
         using OpenTelemetry;
         using OpenTelemetry.Metrics;
         string destination = Environment.GetEnvironmentVariable("{{OtelVariables.MetricsEndpoint}}");
@@ -235,7 +330,10 @@ public sealed class RunTelemetryTests
         Console.WriteLine((await client.PostAsync(destination, invalid)).StatusCode);
         Console.ReadLine();
         using Meter meter = new("Orders");
-        meter.CreateObservableGauge("orders.pending", () => Enumerable.Range(0, 150).Select(i => new Measurement<int>(i,
+        static Measurement<int> Located(int value, [CallerLineNumber] int line = 0) => new(value,
+            new KeyValuePair<string, object>("code.file.path", value switch { 0 => "Program.cs", 1 => "../Web/Program.cs", _ => "/_/Web/Program.cs" }),
+            new KeyValuePair<string, object>("code.line.number", value == 2 ? 99999 : line));
+        meter.CreateObservableGauge("orders.pending", () => Enumerable.Range(0, 150).Select(i => i < 3 ? Located(i) : new Measurement<int>(i,
             new KeyValuePair<string, object>("order", i), new KeyValuePair<string, object>("password", "sensitive-value"))));
         WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
         builder.Services.AddOpenTelemetry().WithMetrics(metrics => metrics.AddMeter(meter.Name)).UseOtlpExporter();
@@ -454,13 +552,26 @@ public sealed class RunTelemetryTests
         Ui.Click(run.GetVisualDescendants().OfType<Button>().Single(button => button.Name == name && button.IsEffectivelyVisible));
     }
 
+    internal static void ClickMetric(MetricsPane charts, string name)
+    {
+        Button link = charts.GetVisualDescendants().OfType<Button>().Single(button => button.Content as string == name);
+        link.BringIntoView();
+        Ui.Settle();
+        Ui.Click(link);
+    }
+
+    internal static void AtCall(MainWindow window, string code) =>
+        Ui.WaitFor(() => window.EditorArea.Active?.Text.Snapshot.GetLineText(window.EditorArea.CodeEditor.CaretPosition.Line)
+            .Contains(code, StringComparison.Ordinal) == true, () => $"the caret on {code} ({window.Status}, {window.EditorArea.Active?.Name}, {window.EditorArea.CodeEditor.CaretPosition})");
+
     private static ToggleButton Toggle(RunPane run, string name) =>
         run.GetVisualDescendants().OfType<ToggleButton>().Single(tab => tab.Name == name && tab.IsEffectivelyVisible);
 
     internal static string Message(RunPane run) =>
         run.Telemetry.GetVisualDescendants().OfType<EmptyState>().Single(state => state.IsEffectivelyVisible).Text ?? string.Empty;
 
-    private static MainWindow WithoutEngine(string folder) => ContainerRunsTests.Open(folder, engine: new ContainerEngine(cli: null, search: false));
+    private static MainWindow WithoutEngine(string folder, bool languageServer = false) =>
+        ContainerRunsTests.Open(folder, languageServer: languageServer, engine: new ContainerEngine(cli: null, search: false));
 
     private static void Stop(MainWindow window)
     {

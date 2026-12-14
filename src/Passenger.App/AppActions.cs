@@ -499,6 +499,12 @@ public static class AppActions
     // chosen and run, or debugged, from another.
     public const string RunAnything = "app.runAnything";
     public const string ChooseRunConfiguration = "app.chooseRunConfiguration";
+    public const string GoToTelemetrySource = "app.telemetry.goToSource";
+    public const string FindTelemetrySites = "app.telemetry.findSites";
+    public const string TelemetryCallHierarchy = "app.telemetry.callHierarchy";
+    public const string CaptureTelemetry = "app.telemetry.capture";
+    public const string ShowTelemetrySample = "app.telemetry.sampleTrace";
+    public const string GoToCapturedCaller = "app.debug.capturedCaller";
     public const string ChooseDebugConfiguration = "app.chooseDebugConfiguration";
 
     // Where the chosen configuration's app runs (a device, an emulator or a simulator), the widget beside the configuration's.

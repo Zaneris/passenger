@@ -350,6 +350,7 @@ public partial class MainWindow
         AddBuilding();
         AddPublishing();
         AddAspireActions();
+        AddTelemetryActions();
         AddHotReload();
         AddAttaching();
         AddTests();
