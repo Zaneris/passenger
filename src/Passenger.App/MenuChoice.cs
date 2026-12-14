@@ -31,30 +31,41 @@ public static class MenuChoice
     /// local branch's upstream), giving way first where the menu is narrow; a screen reader names it by its name alone.</summary>
     public static MenuItem Holding(Words name, bool current, Func<IReadOnlyList<Control>> items, Words? detail = null)
     {
-        MenuItem item = detail is null
-            ? new() { ToggleType = MenuItemToggleType.Radio, IsChecked = current, [ShownWords.HeaderProperty] = name }
-            : new()
-            {
-                ToggleType = MenuItemToggleType.Radio,
-                IsChecked = current,
-                Header = new ShrinkingRow
-                {
-                    Children =
-                    {
-                        new TextBlock { [ShownWords.TextProperty] = name },
-                        new TextBlock
-                        {
-                            [ShownWords.TextProperty] = detail,
-                            Classes = { StyleClasses.Caption, StyleClasses.Muted },
-                            Margin = new Avalonia.Thickness(Gaps.Normal, 0, 0, 0),
-                            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-                        },
-                    },
-                },
-                [ShownWords.NameProperty] = name,
-                [ShownWords.HelpTextProperty] = detail,
-            };
+        MenuItem item = new() { ToggleType = MenuItemToggleType.Radio, IsChecked = current };
+        if (detail is null)
+        {
+            ShownWords.Set(item, MenuItem.HeaderProperty, name);
+        }
+        else
+        {
+            Detailed(item, name, detail);
+        }
         return ToolWindows.ListMenus.MadeOnOpen(item, items);
+    }
+
+    /// <summary>An item's name followed by <paramref name="detail"/> muted, giving way first where the menu is narrow; for
+    /// one <paramref name="gone"/> (a recent one gone from disk) the name muted and giving way, the detail saying so kept
+    /// whole. A screen reader names it by its name alone and hears the detail as its help.</summary>
+    public static MenuItem Detailed(MenuItem item, Words name, Words detail, bool gone = false)
+    {
+        TextBlock named = new() { [ShownWords.TextProperty] = name };
+        TextBlock said = new()
+        {
+            [ShownWords.TextProperty] = detail,
+            Classes = { StyleClasses.Caption, StyleClasses.Muted },
+            Margin = new Avalonia.Thickness(Gaps.Normal, 0, 0, 0),
+            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+        };
+        if (gone)
+        {
+            named.Classes.Add(StyleClasses.Muted);
+            named.TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis;
+            ShrinkingRow.SetKeepsWidth(said, true);
+        }
+        item.Header = new ShrinkingRow { Children = { named, said } };
+        ShownWords.Set(item, Avalonia.Automation.AutomationProperties.NameProperty, name);
+        ShownWords.Set(item, Avalonia.Automation.AutomationProperties.HelpTextProperty, detail);
+        return item;
     }
 
     /// <summary>The name an item is shown and heard by: its words, or the name given it where its header says more.</summary>

@@ -299,9 +299,9 @@ public sealed class WelcomeTests : IClassFixture<WelcomeTests.Workspaces>, IDisp
     }
 
     /// <summary>The project widget's recent ones each give the recent list's menu at a right-click, in the Welcome screen's
-    /// words and greying: Show in File Manager shows one where the Welcome screen does and greys for one gone from disk,
-    /// Remove from Recent Solutions (or Delete on it) takes one off the widget at once and off the Welcome screen's list, its
-    /// files left, and a click still opens one (#3078).</summary>
+    /// words and greying, the one it is for staying chosen under it, one gone from disk muted and said Missing: Show in File
+    /// Manager shows one where the Welcome screen does and greys for one gone, Remove from Recent Solutions (or Delete on
+    /// it) takes one off the widget at once and off the Welcome screen's list, its files left; a click still opens one (#3078).</summary>
     private void The_project_widgets_recent_ones_give_the_recent_lists_menu_and_Remove_takes_one_off_every_list_leaving_its_files()
     {
         using IDisposable theme = TestsTheme();
@@ -321,9 +321,14 @@ public sealed class WelcomeTests : IClassFixture<WelcomeTests.Workspaces>, IDisp
         string[] Headers(ContextMenu menu) => [.. menu.Items.OfType<MenuItem>().Select(i => i.Header as string ?? string.Empty)];
         string[] welcomes = [Passenger.App.Welcome.WelcomeWords.Open.Shown, FileManager.Showing.Shown, SharedWords.CopyPath.Shown, Passenger.App.Welcome.WelcomeWords.RemoveFromRecent.Shown];
 
+        Assert.True(Recent(gone)!.Header is ShrinkingRow { Children: [TextBlock goneName, TextBlock goneSaid] } && goneName.Classes.Contains(StyleClasses.Muted)
+            && ShownWords.Of(goneSaid, TextBlock.TextProperty) == WelcomeWords.Missing && Recent(alpha)!.Header is string,
+            $"{Name(gamma)}, gone from disk, reads {Recent(gone)!.Header} in the widget, not muted and said Missing as the Welcome screen's list has it");
         Ui.RightClick(Recent(gone)!);
         ContextMenu goneMenu = Recent(gone)!.ContextMenu!;
         MenuItem show = goneMenu.Items.OfType<MenuItem>().ElementAt(1);
+        Ui.Hover(goneMenu.Items.OfType<MenuItem>().First());
+        Assert.True(Recent(gone)!.IsSelected, $"With its menu open and the pointer on the menu, {Name(gamma)} is not marked chosen in the widget, though Remove acts on it");
         Assert.True(goneMenu.IsOpen && Headers(goneMenu).SequenceEqual(welcomes) && !show.IsEnabled && ShownWords.Of(show, ToolTip.TipProperty) == Refusals.RecentGone,
             $"A right-click on {Name(gamma)}, gone from disk, {(goneMenu.IsOpen ? "opened" : "did not open")} [{string.Join(", ", Headers(goneMenu))}], {show.Header} "
             + $"{(show.IsEnabled ? "lit" : "greyed")} saying {ShownWords.Of(show, ToolTip.TipProperty)?.English}, where the Welcome screen's list offers [{string.Join(", ", welcomes)}] greyed so");

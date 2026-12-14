@@ -235,17 +235,32 @@ public partial class MainWindow
         return items;
     }
 
-    /// <summary>A recent one in the project widget: a click opens it; its menu is the recent list's, its acts closing the
-    /// widget's but Remove, which takes it off the widget as from every list.</summary>
+    /// <summary>A recent one in the project widget, one gone from disk looking as the Welcome screen's list shows it (its
+    /// name muted, said Missing): a click opens it; its menu is the recent list's, the item staying chosen under it, its acts
+    /// closing the widget's but Remove, which takes it off the widget as from every list.</summary>
     private MenuItem RecentItem(ContextMenu menu, RecentRow row)
     {
         MenuItem item = ToolWindows.ListMenus.Item(Words.Verbatim(RecentTitle(row)), () => OpenRecent(row.Path));
+        if (row.Missing)
+        {
+            MenuChoice.Detailed(item, Words.Verbatim(RecentTitle(row)), WelcomeWords.Missing, gone: true);
+        }
         item.Tag = row;
-        item.ContextMenu = new ContextMenu
+        ContextMenu own = new()
         {
             ItemsSource = RecentMenu.Of(row, this,
                 () => Closed(() => OpenRecent(row.Path)), () => Closed(() => ShowInFileManager(row.Path)), () => ForgetRecentIn(menu, row)),
         };
+        // Chosen while its menu is open, whatever the pointer leaving it for the menu would make of it.
+        own.Opened += (_, _) => item.IsSelected = true;
+        item.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == MenuItem.IsSelectedProperty && e.NewValue is false && own.IsOpen)
+            {
+                item.IsSelected = true;
+            }
+        };
+        item.ContextMenu = own;
         return item;
 
         void Closed(Action act)
