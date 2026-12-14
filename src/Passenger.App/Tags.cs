@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -59,7 +60,28 @@ public static class Tags
     private const double MethodWidth = 52;
 
     /// <summary>The words a tag shows, for a row to change.</summary>
-    public static TextBlock WordsOf(Border tag) => (TextBlock)tag.Child!;
+    public static TextBlock WordsOf(Border tag) => tag.Child is DockPanel { Children: [RowIcon, TextBlock marked] } ? marked : (TextBlock)tag.Child!;
+
+    /// <summary>A tag of <see cref="Of"/>'s marked by an icon before its words, in <paramref name="colour"/>'s token (a
+    /// remote's branch in the Git log's label): the mark, hidden until the row that shows the tag shows it.</summary>
+    public static RowIcon Mark(Border tag, string icon, string colour)
+    {
+        TextBlock words = WordsOf(tag);
+        RowIcon mark = RowIcon.Glyph(icon);
+        mark.ForegroundKey = colour;
+        mark.Margin = new Thickness(0, 0, MarkGap, 0);
+        mark.VerticalAlignment = VerticalAlignment.Center;
+        mark.IsVisible = false;
+        DockPanel.SetDock(mark, Dock.Left);
+        tag.Child = null;
+        tag.Child = new DockPanel { Children = { mark, words } };
+        return mark;
+    }
+
+    /// <summary>The room a tag's mark takes before its words, its gap from them in it.</summary>
+    public const double MarkRoom = RowIcon.GlyphSize + MarkGap;
+
+    private const double MarkGap = Gaps.Tight;
 
     /// <summary>A symbol kind's badge (Go to Symbol, completion): its letter in the badges' text colour, on a ground the row
     /// gives by its kind.</summary>

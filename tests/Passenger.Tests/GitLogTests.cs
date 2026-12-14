@@ -420,7 +420,8 @@ public sealed class GitLogTests : IDisposable
     /// <summary>As the window narrows, the author column goes on every row together, shown only where every row keeps its
     /// subject up to a readable least beside its label at its least, so a wider log never shows a row more cut than a
     /// narrower one; then subjects narrow to that readable least, labels to theirs (a name of seven letters whole beside its
-    /// +N), and only then subjects further; and the log read again, by Refresh or a filter cleared, lays it out alike.</summary>
+    /// +N, a remote's branch by its own name, marked a remote's), and only then subjects further; and the log read again, by
+    /// Refresh or a filter cleared, lays it out alike.</summary>
     private void A_rows_columns_give_way_as_columns_the_author_first_then_each_subject_to_its_least_then_each_label_to_its_own()
     {
         string root = LongNames();
@@ -460,9 +461,16 @@ public sealed class GitLogTests : IDisposable
                     $"At {width} wide '{row.Commit.Subject}' is cut to {room} beside its label at {labelled.Bounds.Width}, above its least {ShrinkingRow.GetLeast(labelled)}: "
                     + "a subject goes below its readable least only once its label is at its own");
                 Assert.True(!gone || room <= 49, $"At {width} wide the label '{label.Text}' went while its subject keeps {room}, where the subject narrows to its least first");
-                Assert.True(label.Text is not ("work" or "develop") || gone || !Cut(label),
+                Assert.True(label.Text is not ("work" or "develop" or "tiles" or "glyphs") || gone || !Cut(label),
                     $"At {width} wide the label '{label.Text}' is cut, where a label's least keeps a name of seven letters whole beside its +N");
             }
+            // Wherever the author shows, at its threshold too, two remote branches' labels at their least read apart, each its own name marked a remote's.
+            string[] remotes = [.. lines.Select(l => (ShrinkingRow)l.Line.Children[2]).Where(tags => tags.IsVisible && !ShrinkingRow.HasGone(tags))
+                .Select(tags => (Border)tags.Children[0]).Where(tag => tag.GetVisualDescendants().OfType<RowIcon>().Any(mark => mark.IsVisible))
+                .Select(tag => Cut(Tags.WordsOf(tag)) ? $"{Tags.WordsOf(tag).Text} (cut)" : Tags.WordsOf(tag).Text ?? string.Empty).Order(StringComparer.Ordinal)];
+            Assert.True(!authors[0] || remotes.SequenceEqual(["glyphs", "tiles"]),
+                $"At {width} wide, its author shown, the remote branches origin/glyphs and origin/tiles are labelled [{string.Join(", ", remotes)}] marked a remote's: "
+                + "a remote's label at its least reads its remote's name on every row, so its branches cannot be told apart");
 
             // Read again, by Refresh or a filter cleared, the log lays its columns out as it first did.
             string first = Columns();
@@ -945,8 +953,8 @@ public sealed class GitLogTests : IDisposable
     }
 
     /// <summary>A repository of twelve commits with long subjects by authors of names short and longer, its tip on the
-    /// current branch work with main, a tag and a remote's branch, a long branch's name further down, a short one with a
-    /// tag below it, and develop with a tag below that.</summary>
+    /// current branch work with main, a tag and a remote's branch, two remote branches alone below it, a long branch's
+    /// name further down, a short one with a tag below it, and develop with a tag below that.</summary>
     private string LongNames()
     {
         string root = PathNames.Canonical(TestFolders.Create("gitlog-names-"));
@@ -968,7 +976,8 @@ public sealed class GitLogTests : IDisposable
             stream.Append('\n');
         }
         foreach ((string name, int at) in (ReadOnlySpan<(string, int)>)[("heads/work", 12), ("tags/nightly", 12), ("remotes/origin/work", 12), ("heads/develop", 3), ("tags/v0.9.0", 3),
-            ("heads/feature/a-very-long-branch-name-for-the-vector-tile-exporter", 9), ("heads/fix/cache", 6), ("tags/v1.0.0", 6)])
+            ("heads/feature/a-very-long-branch-name-for-the-vector-tile-exporter", 9), ("heads/fix/cache", 6), ("tags/v1.0.0", 6),
+            ("remotes/origin/tiles", 10), ("remotes/origin/glyphs", 7)])
         {
             stream.Append(CultureInfo.InvariantCulture, $"reset refs/{name}\nfrom :{at}\n\n");
         }

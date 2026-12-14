@@ -668,6 +668,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
 
         Border label = Tags.Of(null, TokenKeys.Vcs_RefText, TokenKeys.Vcs_Ref);
         Tags.WordsOf(label).TextTrimming = TextTrimming.CharacterEllipsis;
+        RowIcon remote = Tags.Mark(label, IconKeys.Remote, TokenKeys.Vcs_RefText);
         Border more = Tags.Of(null, TokenKeys.Vcs_RefText, TokenKeys.Vcs_Ref);
         ShrinkingRow.SetKeepsWidth(more, true);
         ShrinkingRow tags = new()
@@ -714,17 +715,17 @@ public sealed class GitLogView : DockPanel, IOwnKeys
                 Math.Max(keptLanes, row.Width),
                 sectionWidths.GetValueOrDefault(row.Commit.Hash, row.Width));
             graph.Fit(line.Bounds.Width);
-            Fit();
 
             IReadOnlyList<string> refs = Ranked(row.Commit.Refs);
             tags.IsVisible = refs.Count > 0;
             if (tags.IsVisible)
             {
-                Tags.WordsOf(label).Text = refs[0];
+                (Tags.WordsOf(label).Text, remote.IsVisible) = Labelled(refs[0]);
                 more.IsVisible = refs.Count > 1;
                 ShownWords.Set(Tags.WordsOf(more), TextBlock.TextProperty, more.IsVisible ? Others(refs.Count - 1) : null);
                 ShownWords.Set(tags, ToolTip.TipProperty, Words.Verbatim(string.Join("\n", refs)));
             }
+            Fit();
 
             // Under another name then: the path the commit had the file at.
             string? moved = FileChangeOf(row.Commit) is { } change && change.Path != Scope!.Path && vcs.Repository is { } repository ? repository.Relative(change.Path) : null;
@@ -749,7 +750,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
                 rowNeeds ??= RowNeeds(words, label, more, tags, labelLeast.Value);
             }
             authorSlot.MaxWidth = authorColumn ?? NarrowAuthorWidth;
-            ShrinkingRow.SetLeast(label, labelLeast ?? 0);
+            ShrinkingRow.SetLeast(label, (labelLeast ?? 0) + (remote.IsVisible ? Tags.MarkRoom : 0));
             authorSlot.IsVisible = AuthorFits(line.Bounds.Width);
         }
 
@@ -819,7 +820,9 @@ public sealed class GitLogView : DockPanel, IOwnKeys
             double need = SubjectReadable;
             if (row.Commit.Refs.Count > 0)
             {
-                double whole = Math.Min(least, Math.Ceiling(Widest(words, [Ranked(row.Commit.Refs)[0]])) + ChromeOf(label));
+                (string shown, bool remote) = Labelled(Ranked(row.Commit.Refs)[0]);
+                double mark = remote ? Tags.MarkRoom : 0;
+                double whole = Math.Min(least, Math.Ceiling(Widest(words, [shown])) + ChromeOf(label)) + mark;
                 if (row.Commit.Refs.Count > 1)
                 {
                     whole += tags.Spacing + Math.Ceiling(Widest(words, [Others(row.Commit.Refs.Count - 1).Shown])) + ChromeOf(more);
@@ -843,10 +846,19 @@ public sealed class GitLogView : DockPanel, IOwnKeys
     private int RankOf(string name) =>
         name == "HEAD" || name == vcs.Branch ? 0
         : name.StartsWith("tag: ", StringComparison.Ordinal) ? 2
-        : Branches?.Branches.FirstOrDefault(b => b.Name == name)?.Kind is { } kind ? kind == RefKind.Remote ? 3 : 1
-        // A remote's HEAD, which the branches panel lists under no name, is the remote's.
-        : Branches?.Remotes.Any(r => name.StartsWith(r + "/", StringComparison.Ordinal)) == true ? 3
+        : RemoteOf(name) is not null ? 3
         : 1;
+
+    /// <summary>The remote a ref is a branch of, as the branches panel lists it, else (a remote's HEAD, which it lists under
+    /// no name) by a remote's name before it; null for a ref of none.</summary>
+    private string? RemoteOf(string name) =>
+        Branches?.Branches.FirstOrDefault(b => b.Name == name) is { } branch
+            ? branch.Kind == RefKind.Remote && VcsController.RemoteOf(branch, Branches.Remotes) is { Length: > 0 } remote ? remote : null
+            : Branches?.Remotes.Where(r => name.StartsWith(r + "/", StringComparison.Ordinal)).MaxBy(r => r.Length);
+
+    /// <summary>What a ref's label says, and whether it is marked a remote's: a remote's branch by its own name, so a label
+    /// at its least tells two remote branches apart, its remote's name in the label's tip.</summary>
+    private (string Words, bool Remote) Labelled(string name) => RemoteOf(name) is { } remote ? (name[(remote.Length + 1)..], true) : (name, false);
 
     /// <summary>Whether the author column shows, on every row alike as it hangs on the row's width alone: only where every
     /// row listed holds its own graph (at most half the row, as <see cref="Graph.Fit"/> narrows it), its subject up to
