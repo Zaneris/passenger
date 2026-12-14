@@ -101,6 +101,8 @@ public sealed class VelopackUpdater(IVelopackLocator locator, string? log = null
         // None runs from a locator with no content folder (RunningHere).
         if (HeldBack(others, version, locator.AppContentDir ?? Installed))
         {
+            StartAgain(restart);
+            IdeErrors.Flush();
             return;
         }
         // Update.exe would find their files in use.
@@ -124,8 +126,31 @@ public sealed class VelopackUpdater(IVelopackLocator locator, string? log = null
             Words why = UpdatesWords.UpdateExeNotStarted(RefusedException.Of(error));
             LeftAsItWas(why);
             IdeErrors.Write($"Updates: Passenger {version} was not installed: {why.English}");
+            StartAgain(restart);
         }
         IdeErrors.Flush();
+    }
+
+    /// <summary>For Restart to Update where Update.exe was handed no update to apply: this version started again through
+    /// Update.exe's start, as the hand-off's own restart starts it, why it did not install kept already; a failure logged.</summary>
+    private void StartAgain(bool restart)
+    {
+        if (!restart)
+        {
+            return;
+        }
+        try
+        {
+            if (locator.UpdateExePath is not { } update || !File.Exists(update))
+            {
+                throw new HelperMissingException(UpdatesWords.UpdateExeMissing, locator.UpdateExePath ?? "Update.exe");
+            }
+            ChildProcesses.StartApart(ChildProcesses.Command(update, ["start"], Path.GetDirectoryName(update)));
+        }
+        catch (Exception error) when (error is IOException or Win32Exception or InvalidOperationException)
+        {
+            IdeErrors.Write($"Updates: Passenger could not be started again: {error.Message}");
+        }
     }
 
     public override Task DiscardAsync()

@@ -1447,7 +1447,7 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         string? keptAsItStarted = null;
         MainWindow window = Started(copy.Updater(start: _ =>
         {
-            keptAsItStarted = JsonNode.Parse(File.ReadAllText(Path.Combine(settings, "updates.json")))?["notInstalled"]?["english"]?.GetValue<string>();
+            keptAsItStarted = KeptWhy();
             return Task.CompletedTask;
         }));
         window.WatchForUpdates();
@@ -1480,7 +1480,51 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         Ui.WaitFor(() => Notice(window) == $"Restart to update to Passenger {newer}", "the update that did not install to be offered again");
         Assert.True(github.RequestsFor(copy.Package(newer)).Length == 1, $"{copy.Package(newer)} was downloaded again");
         window.Close();
+
+        // The release made ready gone as Passenger closes, as the system's clean-up of the state's folder may take it.
+        string staged = Path.Combine(copy.Staging, newer);
+        string gone = RestartsAgainThough(copy, start => copy.Updater(start), newer, () => Directory.Delete(staged, recursive: true), $"{staged} gone");
+        Assert.True(gone.StartsWith(staged, StringComparison.Ordinal) && gone.EndsWith(" is gone", StringComparison.Ordinal),
+            $"Restart to Update with {staged} gone kept '{gone}' of why the update did not install, where it names the release made ready gone");
     }
+
+    /// <summary>Restart to Update in a window of <paramref name="copy"/> offering <paramref name="newer"/>, which
+    /// <paramref name="meanwhile"/> keeps out once the window has closed: Passenger is started again from the install all
+    /// the same, why it did not install kept before it starts, and that start says it and offers the update again (#3082).
+    /// The words kept.</summary>
+    private string RestartsAgainThough(InstalledCopy copy, Func<Func<string, Task>, Updater> updater, string newer, Action meanwhile, string what)
+    {
+        List<(string Install, string? Kept)> starts = [];
+        Updater restarting = updater(install =>
+        {
+            starts.Add((install, KeptWhy()));
+            return Task.CompletedTask;
+        });
+        MainWindow window = Started(restarting);
+        window.WatchForUpdates();
+        Ui.WaitFor(() => Notice(window) == $"Restart to update to Passenger {newer}", $"the status bar to offer Restart to Update to v{newer}");
+        Ui.Click(window.FindControl<Button>("UpdateButton")!, settle: false);
+        Ui.Settle();
+        Assert.False(window.IsVisible, "Restart to Update did not close the window");
+        Ended(window);
+        meanwhile();
+        window.InstallUpdate();
+        Assert.True(starts is [(string install, string kept)] && install == restarting.Installed,
+            $"With {what}, Restart to Update started Passenger {Plural.Of(starts.Count, "time")} [{string.Join("; ", starts.Select(s => $"{s.Install} with '{s.Kept}' kept"))}], "
+            + $"where it starts {restarting.Installed} again once, why the update did not install kept first");
+        Assert.True(copy.InstalledVersion == Product.Version, $"With {what}, {restarting.Installed} became {copy.InstalledVersion}");
+
+        window = Started(copy.Updater());
+        window.WatchForUpdates();
+        Assert.True(window.Status == $"Passenger {newer} did not install: {starts[0].Kept}",
+            $"The start after Restart to Update with {what} says '{window.Status}', where it says why the update did not install: {starts[0].Kept}");
+        Ui.WaitFor(() => Notice(window) == $"Restart to update to Passenger {newer}", $"the update to be offered again after {what}");
+        window.Close();
+        return starts[0].Kept!;
+    }
+
+    /// <summary>Why the last install did not, as the state keeps it for the next start to say; null for none.</summary>
+    private string? KeptWhy() => JsonNode.Parse(File.ReadAllText(Path.Combine(settings, "updates.json")))?["notInstalled"]?["english"]?.GetValue<string>();
 
     [SupportedOSPlatform("macos")]
     private void Another_Passenger_open_from_the_same_app_holds_the_update_back_until_it_closes_and_the_next_start_names_it()
@@ -1530,6 +1574,25 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
                 $"The next start does not say the Passenger running from the same app held the update back: '{window.Status}'");
             Ui.WaitFor(() => Notice(window) == $"Restart to update to Passenger {newer}", "the update held back to be offered again");
             window.Close();
+
+            // It quits, and another starts from the app as Restart to Update closes Passenger, before the install.
+            ChildProcesses.Kill(other);
+            System.Diagnostics.Process? again = null;
+            try
+            {
+                string held = RestartsAgainThough(copy, start => copy.Updater(start), newer,
+                    () => again = ChildProcesses.Start(ChildProcesses.Command(executable, ["120"])), "another Passenger started from the app");
+                Assert.True(held.StartsWith($"another Passenger ran from {copy.Bundle} (process {again!.Id}: ", StringComparison.Ordinal),
+                    $"Restart to Update held back by another Passenger kept '{held}' of why the update did not install, where it names that Passenger");
+            }
+            finally
+            {
+                if (again is not null)
+                {
+                    ChildProcesses.Kill(again);
+                    again.Dispose();
+                }
+            }
         }
         finally
         {
@@ -1616,13 +1679,23 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
             Assert.True(copy.Holds(newer), $"v{newer} is no longer ready once Passenger closed without installing it");
             Assert.Contains(Ui.IdeLog().Split('\n'), line => line.Contains($"Updates: Passenger {newer} waits to install: another Passenger runs from {copy.Current}", StringComparison.Ordinal));
 
-            window = Started(copy.Updater());
+            // Restart to Update held back too: Passenger is started again through Update.exe's start, why kept first (#3082).
+            string asked = Path.Combine(copy.Root, "asked.txt");
+            Updater restarting = copy.Updater(null, TestFolders.Write(copy.Root, "Update.cmd", $"@echo off\r\n{TestFolders.RecordsCmd(asked)}\r\nexit /b 0\r\n"));
+            window = Started(restarting);
             window.WatchForUpdates();
             Assert.True(window.Status?.StartsWith($"Passenger {newer} did not install: another Passenger ran from {copy.Current} (process {other.Id}: ", StringComparison.Ordinal) == true
                 && window.Status.Contains("Passenger.exe", StringComparison.OrdinalIgnoreCase),
                 $"The next start does not say the Passenger running from the install held the update back: '{window.Status}'");
             Ui.WaitFor(() => Notice(window) == $"Restart to update to Passenger {newer}", "the update held back to be offered again");
             window.Close();
+            Ended(window);
+            List<string> kept = [];
+            restarting.Install(restart: true, keep: why => kept.Add($"{why.English}{(File.Exists(asked) ? " (after the start)" : string.Empty)}"));
+            Ui.WaitFor(() => File.Exists(asked) && Ui.Shared(asked).Trim() == "start", () => $"Update.exe to be asked to start Passenger again, where it was asked [{(File.Exists(asked) ? Ui.Shared(asked).Trim() : string.Empty)}]");
+            Assert.True(kept is [string held] && held.StartsWith($"another Passenger ran from {copy.Current} (process {other.Id}: ", StringComparison.Ordinal),
+                $"Restart to Update held back kept [{string.Join("; ", kept)}] of why, where it keeps that another Passenger ran before it starts Passenger again");
+            Assert.True(copy.Holds(newer), $"v{newer} is no longer ready once Restart to Update was held back");
         }
         finally
         {
@@ -2043,6 +2116,12 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         Ui.WaitFor(() => Notice(window) == $"Restart to update to Passenger {newer}", "the update that did not install to be offered again");
         Assert.True(github.RequestsFor(copy.Package(newer)).Length == 1, $"{copy.Package(newer)} was downloaded again");
         window.Close();
+
+        // The release unpacked beside the install gone as Passenger closes.
+        string staged = UpdateFolders.Beside(copy.Install, newer);
+        string gone = RestartsAgainThough(copy, start => copy.Updater(start), newer, () => Directory.Delete(staged, recursive: true), $"{staged} gone");
+        Assert.True(gone == $"{Path.Combine(staged, "passenger")} is gone",
+            $"Restart to Update with {staged} gone kept '{gone}' of why the update did not install, where it names the release made ready gone");
     }
 
     [SupportedOSPlatform("linux")]
@@ -2752,9 +2831,12 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
 
         public override string? InstalledVersion => ReleaseOf(Install);
 
-        public override Updater Updater() =>
+        public override Updater Updater() => Updater(StartAsync);
+
+        /// <summary>The copy's updater, Restart to Update starting the install through <paramref name="start"/>.</summary>
+        public Updater Updater(Func<string, Task> start) =>
             new LinuxUpdater(Install, Staging, forEveryone ? LinuxUpdater.InstallKind.System : LinuxUpdater.InstallKind.PerUser, mayAsk: false,
-                running: InstalledVersion, environment: Variables(), start: StartAsync);
+                running: InstalledVersion, environment: Variables(), start: start);
 
         public override string Package(string version) => ThisSystemsDownload();
 
