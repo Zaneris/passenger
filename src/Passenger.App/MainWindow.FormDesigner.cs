@@ -589,7 +589,8 @@ public partial class MainWindow
     }
 
     /// <summary>The Toolbox lists the items of the design the active group shows, or says why it lists none: a design whose
-    /// designer does not run is said to say why itself, which it does once, in its own place.</summary>
+    /// designer does not run is said to say why itself, which it does once, in its own place; one designed in another
+    /// language than its default one takes no component.</summary>
     private void FollowToolbox()
     {
         if (toolbox is null)
@@ -597,7 +598,9 @@ public partial class MainWindow
             return;
         }
         FormDesign? design = Editors.ActiveGroup.Side is FormDesignPane pane ? pane.Design : null;
-        toolbox.Show(design?.Toolbox ?? [], design is null ? Refusals.NoFormDesign : design.Running ? design.Status : FormWords.DesignSaysWhy);
+        // A design that takes nothing now (designed in another language) offers nothing to add, saying why.
+        toolbox.Show(design is { WhyNotAdded: null } ? design.Toolbox : [],
+            design is null ? Refusals.NoFormDesign : design.WhyNotAdded ?? (design.Running ? design.Status : FormWords.DesignSaysWhy));
     }
 
     /// <summary>The keys a design with the keys takes from the editor's actions: Undo and Redo take back or make again its

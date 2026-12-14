@@ -132,6 +132,10 @@
     <value>That changes nothing the form's code says</value>
     <comment>An edit of a design that the form's code says nothing of (a control moved to where it stood).</comment>
   </data>
+  <data name="AddedInDefaultLanguage" xml:space="preserve">
+    <value>A localizable form takes new components in its default language alone: set its Language to (Default) first</value>
+    <comment>A component added from the Toolbox, pasted or added to a list's items in a localizable form's design while it is designed in another language than its default one, which Windows Forms refuses too; (Default) is how the form's Language row names its default language.</comment>
+  </data>
   <data name="PropertyAtDefault" xml:space="preserve">
     <value>The form's code sets nothing of it: it stands at its default</value>
     <comment>Reset asked of a property the form's code sets nothing of.</comment>

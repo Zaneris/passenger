@@ -56,6 +56,10 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     /// its items again.</summary>
     private readonly Dictionary<string, ToolboxMaking?> templates = new(StringComparer.Ordinal);
 
+    /// <summary>What a localizable form's .resx keeps of each kind, by the kind as the form's code names it (its base's empty),
+    /// asked of the drawing as each is first needed (none where it made none); forgotten as the Toolbox lists its items again.</summary>
+    private readonly Dictionary<string, LocalizedKind?> localized = new(StringComparer.Ordinal);
+
     /// <summary>What each request sent read, by its sequence, so an answer's notes are placed at their lines.</summary>
     private readonly Dictionary<int, (TextSnapshot Text, DesignerSource Source)> sent = [];
 
@@ -84,9 +88,18 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             return;
         }
         Language = language;
+        designedIn = language is null ? null : FormLocalization.CultureOf(language);
         Changed?.Invoke(this, EventArgs.Empty);
         IdeErrors.Observe(UpdateAsync());
     }
+
+    /// <summary>The culture the form is designed in, as its Language names one; none for its default, and for a language no
+    /// culture is found of, which the drawing draws in the default one too.</summary>
+    private string? designedIn;
+
+    /// <summary>Why nothing is added to the form now: it is designed in another language than its default one, where Windows
+    /// Forms adds no component either; null where it takes one.</summary>
+    public Words? WhyNotAdded => designedIn is null ? null : Refusals.AddedInDefaultLanguage;
 
     /// <summary>The inspected component's properties as the designer last listed them; none before it has.</summary>
     public IReadOnlyList<DesignProperty> Properties { get; private set; } = [];
@@ -261,7 +274,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
 
     /// <summary>A request of the designer code as it stands, read off the window's thread, with an edit to make of it; null,
     /// said in the pane, where the files no longer give the class its code.</summary>
-    private async Task<FormDesignRequest?> RequestAsync(DesignEdit? edit, string? trial = null, string? making = null)
+    private async Task<FormDesignRequest?> RequestAsync(DesignEdit? edit, string? trial = null, string? making = null, IReadOnlyList<string>? localizing = null)
     {
         if (texts(Files.Designer) is not { } designer || texts(Files.Code) is not { } code)
         {
@@ -321,6 +334,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
                 Written = written,
                 Trial = trial is not null,
                 Making = making,
+                Localizing = localizing,
             };
         });
         if (request is null)
@@ -343,6 +357,10 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         if (editing is not null)
         {
             return new DesignEdited(Refusals.DesignerBusy, null);
+        }
+        if (WhyNotAdded is { } unadded && edit.Kind is DesignEditKinds.Add or DesignEditKinds.Paste or DesignEditKinds.AddItem)
+        {
+            return new DesignEdited(unadded, null);
         }
         // Held from before the request is read, so no redraw or other edit is sent meanwhile.
         TaskCompletionSource<FormDesignReply?> answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -376,11 +394,12 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     }
 
     /// <summary>The form a designer code would make, laid out by the drawing's designer and drawn nowhere: each component's
-    /// box, which the sizes Windows Forms measures (an auto-sized control's) are read from, and how a new one of the Toolbox
-    /// kind <paramref name="making"/> names is made; null where it lays out none.</summary>
-    private async Task<FormDesignReply?> TrialAsync(string designer, string? making = null)
+    /// box, which the sizes Windows Forms measures (an auto-sized control's) are read from, how a new one of the Toolbox
+    /// kind <paramref name="making"/> names is made, and what a localizable form's .resx keeps of each kind
+    /// <paramref name="localizing"/> names; null where it lays out none.</summary>
+    private async Task<FormDesignReply?> TrialAsync(string designer, string? making = null, IReadOnlyList<string>? localizing = null)
     {
-        if (host is null || await RequestAsync(null, designer, making) is not { } request || host is null)
+        if (host is null || await RequestAsync(null, designer, making, localizing) is not { } request || host is null)
         {
             return null;
         }
@@ -417,9 +436,58 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             return null;
         }
         FormFiles files = Files;
+        string was = designer.ToString();
+        string? resx = texts(files.Resources)?.ToString();
+        // A localizable form is edited as the plain form it stands for in its language, then written back localized.
+        if (FormLocalization.IsLocalizable(resx) || edit is { Kind: DesignEditKinds.Set, Components: [""], Member: Localizing })
+        {
+            return await LocalizedEditAsync(edit, name, write, was, resx);
+        }
+        if (await MadeAsync(edit, was) is not { } made)
+        {
+            return null;
+        }
+        List<XamlFileChange> changes = [];
+        if (made.Changes.Count > 0)
+        {
+            changes.Add(new XamlFileChange(files.Designer, now => now == was ? DesignerWriter.Edits(now, made.Source, made.Changes) : []));
+        }
+        changes.AddRange(Declared(made));
+        changes.AddRange(Resourced(files, made.Resources, Newline(was)));
+        return await WrittenAsync(made, changes, name, write);
+    }
+
+    /// <summary>What an edit of the model came to once its changes are known: written as one command of Undo, else nothing to
+    /// write but a handler hooked already, else nothing changed.</summary>
+    private static async Task<DesignEdited> WrittenAsync(ModelEdit made, IReadOnlyList<XamlFileChange> changes, Words name, Func<Words, IReadOnlyList<XamlFileChange>, Task<Words?>> write)
+    {
+        if (changes.Count == 0)
+        {
+            return made.Handler is { } hooked ? new DesignEdited(null, made.Chosen, hooked.Method) : new DesignEdited(Refusals.DesignChangesNothing, null);
+        }
+        return new DesignEdited(await write(name, changes), made.Chosen, made.Handler?.Method);
+    }
+
+    /// <summary>A handler an edit hooked that the form's code does not declare yet, declared at the end of its class there.</summary>
+    private IEnumerable<XamlFileChange> Declared(ModelEdit made)
+    {
+        FormFiles files = Files;
+        if (made.Handler is (string method, string declaration) && !PathNames.Same(files.Code, files.Designer) && texts(files.Code)?.ToString() is { } code
+            && DesignerCode.MethodOf(code, files.Class, method) is null)
+        {
+            string cls = files.Class;
+            yield return new XamlFileChange(files.Code, now => DesignerCode.MethodOf(now, cls, method) is null && DesignerWriter.Handler(now, cls, declaration) is { } declared ? [declared] : []);
+        }
+    }
+
+    /// <summary>An edit the model makes of a plain form's designer code (<paramref name="was"/>), off the window's thread, what
+    /// Windows Forms lays out laid out by a trial of the drawing and the edit made again at the bounds measured; null where the
+    /// model leaves it to the drawing's designer.</summary>
+    private async Task<ModelEdit?> MadeAsync(DesignEdit edit, string was)
+    {
+        FormFiles files = Files;
         IReadOnlyList<DesignedBox> drawn = Components;
         Inspection? listed = inspected is { } field ? new Inspection(field, Properties, Events) : null;
-        string was = designer.ToString();
         string? code = PathNames.Same(files.Code, files.Designer) ? null : texts(files.Code)?.ToString();
         FormProject now = project();
         IReadOnlyCollection<string> usings = await BackgroundWork.Run(() => UsingsOf(now, files, was, code));
@@ -433,39 +501,124 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         {
             return null;
         }
+        if (made.Measures.Count == 0 && !made.LaysOut)
+        {
+            return made;
+        }
         // What Windows Forms lays out is laid out by the drawing as the edit would make it, and made again at the bounds measured.
-        if (made.Measures.Count > 0 || made.LaysOut)
+        string trial = TextEdit.Applied(was, DesignerWriter.Edits(was, made.Source, made.Changes));
+        if (await TrialAsync(trial) is not { Components: { } laid })
         {
-            string trial = TextEdit.Applied(was, DesignerWriter.Edits(was, made.Source, made.Changes));
-            if (await TrialAsync(trial) is not { Components: { } laid })
+            return null;
+        }
+        IReadOnlyDictionary<string, DesignBounds> measured = Bounds(laid);
+        return made.Measures.Any(m => !measured.ContainsKey(m)) ? null
+            : await BackgroundWork.Run(() => Modelled(was, files.Class, edit, drawn, listed, CultureInfo.CurrentCulture, usings, toolbox, laid));
+    }
+
+    /// <summary>The form's own property that makes it localizable.</summary>
+    private const string Localizing = "Localizable";
+
+    /// <summary>An edit of a localizable form, or one making a form localizable or not, as the model makes it: the form read as
+    /// the plain form it stands for in its language (<see cref="FormLocalization.Expanded"/>), edited as any plain form, and
+    /// written back localized (<see cref="FormLocalization.Collapsed"/>), its code and every .resx one command of Undo; in
+    /// another language a value reset is that language's own taken out. Null where the model knows a kind or a value too
+    /// little to write it.</summary>
+    private async Task<DesignEdited?> LocalizedEditAsync(DesignEdit edit, Words name, Func<Words, IReadOnlyList<XamlFileChange>, Task<Words?>> write, string was, string? resx)
+    {
+        FormFiles files = Files;
+        string cls = files.Class;
+        bool localizable = FormLocalization.IsLocalizable(resx);
+        string? culture = localizable ? designedIn : null;
+        if (DesignerCode.Read(was, cls) is not { } source)
+        {
+            return null;
+        }
+        IReadOnlyDictionary<string, ResxValue> neutral = FormLocalization.Values(resx);
+        IReadOnlyDictionary<string, ResxValue> spoken = FormLocalization.Values(culture is null ? null : texts(files.ResourcesOf(culture))?.ToString());
+        string newline = Newline(was);
+        if (culture is not null && edit is { Kind: DesignEditKinds.Reset, Components: [var reset], Member: { } member })
+        {
+            IReadOnlyList<DesignResourceChange> unspoken = FormLocalization.Unspoken(spoken, culture, reset, member);
+            return unspoken.Count == 0 ? new DesignEdited(Refusals.DesignChangesNothing, null) : new DesignEdited(await write(name, [.. Resourced(files, unspoken, newline)]), reset);
+        }
+        FormModel model = new(source.Statements, source.Fields, source.Layout.Qualified);
+        if (!await KnowsKindsAsync(was, FormLocalization.KindsOf(model)))
+        {
+            return null;
+        }
+        bool making = edit is { Kind: DesignEditKinds.Set, Components: [""], Member: Localizing };
+        Dictionary<string, LocalizedKind?> known = new(localized, StringComparer.Ordinal);
+        // Read in the language designed in; as it stops being localizable, in its default one.
+        IReadOnlyDictionary<string, ResxValue> values = making ? neutral : FormLocalization.Overlaid(neutral, spoken);
+        string? plain = !localizable ? was
+            : await BackgroundWork.Run(() => FormLocalization.Expanded(model, values, k => known.GetValueOrDefault(k)) is { } expanded ? Rewritten(was, source, expanded) : null);
+        if (plain is null)
+        {
+            return null;
+        }
+        if (making && bool.TryParse(edit.Text, out bool truth) && truth == localizable)
+        {
+            return new DesignEdited(Refusals.DesignChangesNothing, null);
+        }
+        if (making && localizable)
+        {
+            FormModel unlocalized = await BackgroundWork.Run(() => DesignerCode.Read(plain, cls) is { } read ? new FormModel(read.Statements, read.Fields, read.Layout.Qualified) : model);
+            return new DesignEdited(await write(name, [Whole(files.Designer, was, plain), .. Resourced(files, FormLocalization.Unlocalized(unlocalized, neutral), newline)]), string.Empty);
+        }
+        if ((making ? new ModelEdit(source, [], string.Empty, null) : await MadeAsync(edit, plain)) is not { } made
+            || DesignerCode.Read(TextEdit.Applied(plain, DesignerWriter.Edits(plain, made.Source, made.Changes)), cls) is not { } edited)
+        {
+            return null;
+        }
+        string after = TextEdit.Applied(plain, DesignerWriter.Edits(plain, made.Source, made.Changes));
+        FormModel madePlain = new(edited.Statements, edited.Fields, edited.Layout.Qualified);
+        if (!await KnowsKindsAsync(was, FormLocalization.KindsOf(madePlain)))
+        {
+            return null;
+        }
+        Dictionary<string, LocalizedKind?> kinds = new(localized, StringComparer.Ordinal);
+        (string Text, IReadOnlyList<DesignResourceChange> Resources)? written = await BackgroundWork.Run(() =>
+            FormLocalization.Collapsed(madePlain, cls, neutral, spoken, culture, k => kinds.GetValueOrDefault(k)) is { } collapsed && Rewritten(after, edited, collapsed.Statements) is { } text
+                ? (text, collapsed.Resources) : ((string, IReadOnlyList<DesignResourceChange>)?)null);
+        if (written is not var (localizedText, localizedResources))
+        {
+            return null;
+        }
+        // In another language a picture's bytes are that language's own.
+        IEnumerable<DesignResourceChange> own = made.Resources.Select(r => culture is not null && r.Kind == "data" && Localizes(madePlain, kinds, r.Name) ? r with { Culture = culture } : r);
+        List<XamlFileChange> changes = localizedText == was ? [] : [Whole(files.Designer, was, localizedText)];
+        changes.AddRange(Declared(made));
+        changes.AddRange(Resourced(files, [.. own, .. localizedResources], newline));
+        return await WrittenAsync(made, changes, name, write);
+    }
+
+    /// <summary>Whether a .resx value's name is a component's localizable property's (<c>pictureBox1.Image</c>).</summary>
+    private static bool Localizes(FormModel model, IReadOnlyDictionary<string, LocalizedKind?> kinds, string name) =>
+        name.LastIndexOf('.') is > 0 and var dot && (name[..dot] == FormLocalization.Root ? kinds.GetValueOrDefault(string.Empty)
+            : model.TypeOf(name[..dot]) is { } type ? kinds.GetValueOrDefault(type) : null) is { } kind && kind.Properties.Any(p => p.Property.Name == name[(dot + 1)..]);
+
+    /// <summary>A designer file written whole from the text it holds, where it still holds that.</summary>
+    private static XamlFileChange Whole(string path, string was, string now) => new(path, text => text == was ? [TextEdit.Between(was, now)] : []);
+
+    /// <summary>A designer file's text with its InitializeComponent written whole from statements, as the model's serializer
+    /// writes them; null where one is a statement no designer writes.</summary>
+    private static string? Rewritten(string text, DesignerSource source, IReadOnlyList<DesignerStatement> statements) =>
+        new FormModel(statements, source.Fields, source.Layout.Qualified).Code.Body(statements) is { } lines ? TextEdit.Applied(text, [DesignerWriter.Body(text, source, lines)]) : null;
+
+    /// <summary>What a localizable form's .resx keeps of each kind its code makes and of its base, asked of the drawing for those
+    /// not known yet (<see cref="localized"/>); whether every one is known.</summary>
+    private async Task<bool> KnowsKindsAsync(string designer, IReadOnlyList<string> kinds)
+    {
+        List<string> asking = [.. kinds.Append(string.Empty).Where(k => !localized.ContainsKey(k))];
+        if (asking.Count > 0 && await TrialAsync(designer, localizing: asking) is { } told)
+        {
+            foreach (string kind in asking)
             {
-                return null;
+                localized[kind] = told.Localized?.FirstOrDefault(k => k.Kind == kind);
             }
-            IReadOnlyDictionary<string, DesignBounds> measured = Bounds(laid);
-            if (made.Measures.Any(m => !measured.ContainsKey(m))
-                || await BackgroundWork.Run(() => Modelled(was, files.Class, edit, drawn, listed, CultureInfo.CurrentCulture, usings, toolbox, laid)) is not { } sized)
-            {
-                return null;
-            }
-            made = sized;
         }
-        List<XamlFileChange> changes = [];
-        if (made.Changes.Count > 0)
-        {
-            changes.Add(new XamlFileChange(files.Designer, now => now == was ? DesignerWriter.Edits(now, made.Source, made.Changes) : []));
-        }
-        // A handler hooked that the form's code does not declare yet is declared at the end of its class there.
-        if (made.Handler is (string method, string declaration) && code is not null && DesignerCode.MethodOf(code, files.Class, method) is null)
-        {
-            string cls = files.Class;
-            changes.Add(new XamlFileChange(files.Code, now => DesignerCode.MethodOf(now, cls, method) is null && DesignerWriter.Handler(now, cls, declaration) is { } declared ? [declared] : []));
-        }
-        changes.AddRange(Resourced(files, made.Resources, Newline(was)));
-        if (changes.Count == 0)
-        {
-            return made.Handler is { } hooked ? new DesignEdited(null, made.Chosen, hooked.Method) : new DesignEdited(Refusals.DesignChangesNothing, null);
-        }
-        return new DesignEdited(await write(name, changes), made.Chosen, made.Handler?.Method);
+        return kinds.Append(string.Empty).All(k => localized.GetValueOrDefault(k) is not null);
     }
 
     /// <summary>Each component's bounds as Windows Forms laid it out, by its field, and its place in the component tray, by the
@@ -895,6 +1048,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         {
             listed = true;
             templates.Clear();
+            localized.Clear();
             Toolbox = toolbox;
             ToolboxChanged?.Invoke(this, EventArgs.Empty);
         }

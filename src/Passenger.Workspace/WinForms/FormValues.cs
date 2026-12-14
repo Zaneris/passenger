@@ -49,6 +49,8 @@ public static class FormValues
                 Signed("double", number.ToString("R", CultureInfo.InvariantCulture)),
             "Decimal" when decimal.TryParse(text, NumberStyles.Number, culture, out decimal number) => Bits(number),
             "Point" or "Size" when Numbers(text, culture, 2) is [var first, var second] => FormModel.Pair(type, first, second),
+            "PointF" or "SizeF" when Fractions(text, culture) is [var first, var second] =>
+                new DesignerValue(DesignerValueKinds.New) { Type = type, Arguments = [Signed("float", first), Signed("float", second)] },
             "Padding" when Numbers(text, culture, 1) is [var all] => new DesignerValue(DesignerValueKinds.New) { Type = type, Arguments = [FormModel.Number(all)] },
             "Padding" when Numbers(text, culture, 4) is [var left, var top, var right, var bottom] => left == top && top == right && right == bottom
                 ? new DesignerValue(DesignerValueKinds.New) { Type = type, Arguments = [FormModel.Number(left)] }
@@ -113,6 +115,75 @@ public static class FormValues
         }
         return numbers.Length == count ? numbers : null;
     }
+
+    /// <summary>Two finite numbers a text lists, apart by the culture's separator, in invariant text; null for any other text.</summary>
+    private static string[]? Fractions(string text, CultureInfo culture)
+    {
+        string[] parts = text.Split(culture.TextInfo.ListSeparator, StringSplitOptions.TrimEntries);
+        string[] numbers = new string[parts.Length];
+        for (int i = 0; i < parts.Length; i++)
+        {
+            if (!float.TryParse(parts[i], NumberStyles.Float, culture, out float number) || !float.IsFinite(number))
+            {
+                return null;
+            }
+            numbers[i] = number.ToString(CultureInfo.InvariantCulture);
+        }
+        return numbers.Length == 2 ? numbers : null;
+    }
+
+    /// <summary>A value as its type converter writes it in the invariant culture, as a .resx keeps it, which <see cref="Of"/>
+    /// reads back in that culture: a string as it is, a truth as True or False, a number, an enum's names (its flags apart by
+    /// commas), a point's, a size's or a padding's numbers, a font's family and size in points and its style. Null for a value
+    /// of no such text.</summary>
+    public static string? Text(DesignProperty property, DesignerValue value)
+    {
+        DesignerValue bare = value is { Kind: DesignerValueKinds.Cast, Arguments: [var cast] } ? cast : value;
+        if (property.Enum)
+        {
+            return Members(bare) is { Count: > 0 } members ? string.Join(", ", members) : null;
+        }
+        return property.Type switch
+        {
+            "String" => bare is { Kind: DesignerValueKinds.Literal, Type: "string" } ? bare.Text ?? string.Empty : null,
+            "Boolean" => bare is { Kind: DesignerValueKinds.Literal, Type: "bool", Text: var truth } ? truth == "true" ? "True" : "False" : null,
+            "Int32" or "Byte" or "SByte" or "Int16" or "UInt16" or "Int64" or "UInt32" or "Single" or "Double" => Number(bare),
+            "Point" or "Size" => FormModel.PairOf(bare) is var (first, second) ? Invariant($"{first}, {second}") : null,
+            "PointF" or "SizeF" => bare is { Kind: DesignerValueKinds.New, Arguments: [var first, var second] } && Number(first) is { } x && Number(second) is { } y ? $"{x}, {y}" : null,
+            "Padding" => bare switch
+            {
+                { Kind: DesignerValueKinds.New, Arguments: [var all] } when FormModel.WholeOf(all) is int side => Invariant($"{side}, {side}, {side}, {side}"),
+                { Kind: DesignerValueKinds.New, Arguments: [var left, var top, var right, var bottom] } when FormModel.WholeOf(left) is int l && FormModel.WholeOf(top) is int t
+                    && FormModel.WholeOf(right) is int r && FormModel.WholeOf(bottom) is int b => Invariant($"{l}, {t}, {r}, {b}"),
+                _ => null,
+            },
+            "Font" => bare is { Kind: DesignerValueKinds.New, Arguments: { Count: 2 or 3 } font } && font[0] is { Kind: DesignerValueKinds.Literal, Type: "string", Text: { } family }
+                && Number(font[1]) is { } points
+                ? $"{family}, {points}pt{(font.Count == 3 && Members(font[2] is { Kind: DesignerValueKinds.Cast, Arguments: [var styled] } ? styled : font[2]) is { Count: > 0 } styles
+                    ? $", style={string.Join(", ", styles)}" : string.Empty)}"
+                : null,
+            _ => null,
+        };
+    }
+
+    private static string Invariant(FormattableString text) => text.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>A number's literal as invariant text, a negative one with its sign; null for any other value.</summary>
+    private static string? Number(DesignerValue value) => value switch
+    {
+        { Kind: DesignerValueKinds.Literal, Type: "int" or "uint" or "long" or "float" or "double", Text: { } digits } => digits,
+        { Kind: DesignerValueKinds.Cast, Arguments: [var cast] } => Number(cast),
+        { Kind: DesignerValueKinds.Negate, Arguments: [var negated] } when Number(negated) is { } digits => $"-{digits}",
+        _ => null,
+    };
+
+    /// <summary>The members an enum's value names, by their last names, flags in the order they are ored.</summary>
+    private static List<string>? Members(DesignerValue value) => value switch
+    {
+        { Kind: DesignerValueKinds.Name, Name: { } name } => [name[(name.LastIndexOf('.') + 1)..]],
+        { Kind: DesignerValueKinds.Or, Arguments: [var left, var right] } when Members(left) is { } before && Members(right) is { } after => [.. before, .. after],
+        _ => null,
+    };
 
     /// <summary>An enum's member by name, or its flags ored in the order its type declares them; its None by name.</summary>
     private static DesignerValue? Enumerated(DesignProperty property, string type, string text, bool qualified)

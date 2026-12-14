@@ -127,6 +127,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
             {
                 Kind = PreviewKinds.Frame, Sequence = request.Sequence, Components = Components.Boxes(host, root, origin, bar), Notes = notes,
                 Making = request.Making is { } kind && types.Named(kind) is { } making ? Made(request, making) : null,
+                Localized = request.Localizing is { } kinds ? Localized(request, kinds) : null,
             };
         }
         (byte[] png, List<DesignedBox> boxes) = Drawn(host, root, bar, origin);
@@ -190,6 +191,101 @@ internal sealed class Designer(Assembly? project) : IDisposable
             StandardOutput.Log.WriteLine($"The Toolbox made no {type.Name} on a blank form: {(unmade is TargetInvocationException { InnerException: { } inner } ? inner : unmade).Message}");
             return null;
         }
+    }
+
+    /// <summary>What a localizable form's .resx keeps of each kind asked and of the form's base, read on a blank form of that
+    /// base, of a surface of its own, in the form's namespace (<see cref="Localized(IReadOnlyList{string}, bool)"/>).</summary>
+    private List<LocalizedKind> Localized(FormDesignRequest request, IReadOnlyList<string> kinds)
+    {
+        int dot = request.Class.LastIndexOf('.');
+        using Designer blank = new(project);
+        blank.Draw(new FormDesignRequest
+        {
+            Sequence = request.Sequence, Class = dot > 0 ? $"{request.Class[..dot]}.{Blank}" : Blank, Base = request.Base, Usings = request.Usings, Qualified = request.Qualified,
+        });
+        try
+        {
+            return blank.Localized(kinds, request.Qualified);
+        }
+        catch (Exception unwritten) when (unwritten is DesignerException or TargetInvocationException or ArgumentException or InvalidOperationException or NotSupportedException)
+        {
+            StandardOutput.Log.WriteLine($"A blank form was not written localizable: {(unwritten is TargetInvocationException { InnerException: { } inner } ? inner : unwritten).Message}");
+            return [];
+        }
+    }
+
+    /// <summary>A new one of each kind made on this blank form (a control in it), the form written by Windows Forms' serializers
+    /// as it is and again made localizable: each kind's type as that .resx names it, its localizable properties as listed (their
+    /// types as a .resx writes them), those the .resx keeps where the plain code sets none (<see cref="LocalizedProperty.Always"/>),
+    /// and the localizable properties it gives the form. A kind no type is found of is left out.</summary>
+    private List<LocalizedKind> Localized(IReadOnlyList<string> kinds, bool qualified)
+    {
+        if (surface?.GetService(typeof(IDesignerHost)) is not IDesignerHost host || host.RootComponent is not Control root || ran is not var (types, resources))
+        {
+            return [];
+        }
+        List<(string Kind, IComponent Component)> made = [(string.Empty, root)];
+        foreach (string kind in kinds.Where(k => k.Length > 0).Distinct(StringComparer.Ordinal))
+        {
+            if (types.Find(kind) is not { IsAbstract: false } type || !typeof(IComponent).IsAssignableFrom(type) || typeof(Form).IsAssignableFrom(type))
+            {
+                continue;
+            }
+            try
+            {
+                IComponent component = host.CreateComponent(type);
+                if (component is Control control)
+                {
+                    root.Controls.Add(control);
+                }
+                made.Add((kind, component));
+            }
+            catch (Exception unmade) when (unmade is TargetInvocationException or ArgumentException or InvalidOperationException or NotSupportedException or MissingMethodException)
+            {
+                StandardOutput.Log.WriteLine($"No {type.Name} was made on a blank form: {(unmade is TargetInvocationException { InnerException: { } inner } ? inner : unmade).Message}");
+            }
+        }
+        Application.DoEvents();
+        CodeText text = new(qualified, types);
+        Serialized plain = Serialized.Of(host, text, resources);
+        TypeDescriptor.GetProperties(root)["Localizable"]?.SetValue(root, true);
+        Dictionary<string, string> kept = FormResources.Values(Serialized.Of(host, text, resources).Resources.GetValueOrDefault(string.Empty));
+        Func<Type, string> spell = qualified ? t => (t.FullName ?? t.Name).Replace('+', '.') : types.Spelled;
+        List<LocalizedKind> localized = [];
+        foreach ((string kind, IComponent component) in made)
+        {
+            string name = component == root ? string.Empty : component.Site?.Name ?? string.Empty;
+            string key = component == root ? "$this" : name;
+            HashSet<string> set = [.. plain.Lines.Select(l => l.Key).OfType<string>().Where(k => k.StartsWith($"set {name}.", StringComparison.Ordinal))
+                .Select(k => k[$"set {name}.".Length..].Split('.')[0])];
+            List<LocalizedProperty> properties = [.. TypeDescriptor.GetProperties(component).Cast<PropertyDescriptor>()
+                .Where(p => Localizable(p) && p.Attributes[typeof(ExtenderProvidedPropertyAttribute)] is not ExtenderProvidedPropertyAttribute { Provider: not null })
+                .OrderBy(p => p.Name, StringComparer.Ordinal)
+                .Select(p => Localizing(component, p, host, spell) with { Always = set.Contains(p.Name) ? null : kept.GetValueOrDefault($"{key}.{p.Name}") })];
+            // What a provider gives the others, as the form's own properties list it.
+            List<LocalizedProperty> gives = component is IExtenderProvider ? [.. TypeDescriptor.GetProperties(root).Cast<PropertyDescriptor>()
+                .Where(p => Localizable(p) && p.Attributes[typeof(ExtenderProvidedPropertyAttribute)] is ExtenderProvidedPropertyAttribute { Provider: var giver } && giver == component)
+                .Select(p => Localizing(root, p, host, spell))] : [];
+            localized.Add(new LocalizedKind(kind, kept.GetValueOrDefault($">>{key}.Type") ?? component.GetType().AssemblyQualifiedName ?? component.GetType().FullName!)
+            {
+                Control = component is Control && component != root,
+                Properties = properties,
+                Gives = gives,
+            });
+        }
+        return localized;
+    }
+
+    /// <summary>Whether a localizable form's resource serializers write a property: localizable, and written by its code.</summary>
+    private static bool Localizable(PropertyDescriptor property) =>
+        property.Attributes[typeof(LocalizableAttribute)] is LocalizableAttribute { IsLocalizable: true } && !property.DesignTimeOnly && !property.IsReadOnly
+        && property.SerializationVisibility == DesignerSerializationVisibility.Visible;
+
+    /// <summary>A localizable property as listed, with the type a .resx writes its value as (none for a string).</summary>
+    private static LocalizedProperty Localizing(IComponent component, PropertyDescriptor property, IDesignerHost host, Func<Type, string> spell)
+    {
+        Type type = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
+        return new LocalizedProperty(Inspecting.Described(component, property, host, spell)) { Resx = type == typeof(string) ? null : FormResources.Framework(type) };
     }
 
     /// <summary>The surface's InitializeComponent as Windows Forms' serializers write it, a section's comment over its first

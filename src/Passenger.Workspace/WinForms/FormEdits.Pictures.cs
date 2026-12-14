@@ -56,17 +56,19 @@ public static partial class FormEdits
         {
             yield break;
         }
-        DesignerStatement manager = new(DesignerAct.Other, Resources, null, 0)
-        {
-            Value = new DesignerValue(DesignerValueKinds.New)
-            {
-                Type = "System.ComponentModel.ComponentResourceManager",
-                Arguments = [new DesignerValue(DesignerValueKinds.TypeOf) { Type = cls[(cls.LastIndexOfAny(['.', '+']) + 1)..] }],
-            },
-        };
         int container = Enumerable.Range(0, model.Statements.Count).FirstOrDefault(i => model.Statements[i] is { Act: DesignerAct.Create, Target: FormModel.Container }, -1);
-        yield return new DesignerChange(DesignerChangeKinds.Insert, container) { Text = model.Code.Statement(manager) };
+        yield return new DesignerChange(DesignerChangeKinds.Insert, container) { Text = model.Code.Statement(Manager(cls)) };
     }
+
+    /// <summary>The form's resource manager as the designer makes it, over its class's resources.</summary>
+    internal static DesignerStatement Manager(string cls) => new(DesignerAct.Other, Resources, null, 0)
+    {
+        Value = new DesignerValue(DesignerValueKinds.New)
+        {
+            Type = "System.ComponentModel.ComponentResourceManager",
+            Arguments = [new DesignerValue(DesignerValueKinds.TypeOf) { Type = cls[(cls.LastIndexOfAny(['.', '+']) + 1)..] }],
+        },
+    };
 
     private static bool Begins(byte[] bytes, byte[] start) => bytes.AsSpan().StartsWith(start);
 }

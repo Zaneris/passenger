@@ -152,6 +152,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Questo non cambia nulla di ciò che dice il codice del form</target>
         <note>An edit of a design that the form's code says nothing of (a control moved to where it stood).</note>
       </trans-unit>
+      <trans-unit id="AddedInDefaultLanguage">
+        <source>A localizable form takes new components in its default language alone: set its Language to (Default) first</source>
+        <target state="translated" state-qualifier="leveraged-mt">Un form localizzabile accetta nuovi componenti solo nella sua lingua predefinita: imposta prima la sua Language su (Default)</target>
+        <note>A component added from the Toolbox, pasted or added to a list's items in a localizable form's design while it is designed in another language than its default one, which Windows Forms refuses too; (Default) is how the form's Language row names its default language.</note>
+      </trans-unit>
       <trans-unit id="PropertyAtDefault">
         <source>The form's code sets nothing of it: it stands at its default</source>
         <target state="translated" state-qualifier="leveraged-mt">Il codice del form non ne imposta nulla: ha il valore predefinito</target>

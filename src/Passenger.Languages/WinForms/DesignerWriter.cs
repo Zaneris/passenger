@@ -48,6 +48,19 @@ public static class DesignerWriter
         return Merged(made);
     }
 
+    /// <summary>InitializeComponent's body written whole as <paramref name="lines"/> (unindented, a statement's later lines at
+    /// its first's column), each line at its statements' indentation (else one step past the method's brace), an empty line left empty;
+    /// the lines from the one after its opening brace to the one of its closing brace replaced.</summary>
+    public static TextEdit Body(string text, DesignerSource source, IReadOnlyList<string> lines)
+    {
+        DesignerLayout layout = source.Layout;
+        string eol = Eol(text, layout.BodyStart);
+        string indent = layout.Statements.Count > 0 ? TextNavigation.IndentOf(text, layout.Statements[0].Start) : TextNavigation.IndentOf(text, layout.BodyEnd) + "    ";
+        int start = TextNavigation.NextLineStart(text, layout.BodyStart);
+        int end = TextNavigation.LineStart(text, layout.BodyEnd);
+        return new TextEdit(start, end - start, string.Concat(lines.Select(line => (line.Length == 0 ? string.Empty : indent + line) + eol)));
+    }
+
     /// <summary>A component renamed from <paramref name="old"/> to <paramref name="name"/> where no rename of its field reaches:
     /// the string its Name is set to and the name its section's comment says, each where it says the old one.</summary>
     public static IReadOnlyList<TextEdit> Renamed(string text, DesignerSource source, string old, string name)

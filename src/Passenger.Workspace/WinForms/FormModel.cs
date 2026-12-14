@@ -31,7 +31,7 @@ public sealed class FormModel
         }
         components.Add(string.Empty);
         owners = [.. statements.Select(OwnerOf)];
-        Code = new FormCode(qualified, new HashSet<string>([.. fields.Select(f => f.Name), Container], StringComparer.Ordinal));
+        Code = new FormCode(qualified, new HashSet<string>([.. fields.Select(f => f.Name), Container], StringComparer.Ordinal), locals);
     }
 
     /// <summary>The field of the container the class's tray components are made in.</summary>

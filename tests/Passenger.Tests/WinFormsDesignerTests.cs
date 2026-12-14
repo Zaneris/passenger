@@ -76,6 +76,8 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
             () => new WinFormsDesignerTests(app), t => t.Holders_and_layout_panels_take_controls_and_laid_out_values_tool_tips_and_references_are_written_as_windows_forms_writes_them());
         Flow.StepApart("a flows and tables controls dragged and a forms font and scale mode are written as windows forms writes them", () => new WinFormsDesignerTests(app),
             t => t.A_flows_and_tables_controls_dragged_and_a_forms_font_and_scale_mode_are_written_as_windows_forms_writes_them());
+        Flow.StepApart("a localizable forms edits in its default language and in french are written as windows forms writes them", () => new WinFormsDesignerTests(app),
+            t => t.A_localizable_forms_edits_in_its_default_language_and_in_french_are_written_as_windows_forms_writes_them());
         Flow.StepApart("a forms design in a folder not trusted runs no designer saying so and draws once the folder is trusted", () => new WinFormsDesignerTests(app),
             t => t.A_forms_design_in_a_folder_not_trusted_runs_no_designer_saying_so_and_draws_once_the_folder_is_trusted());
         Flow.StepApart("a form opened before its folder is drawn once the folder has opened", () => new WinFormsDesignerTests(app),
@@ -393,15 +395,23 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
     /// Forms' own serializers write of the form it makes, line for line, fields too; what differs said in <paramref name="unlike"/>.</summary>
     private static void Judged(MainWindow window, FormDesignPane pane, string file, string cls, string what, Action edit, List<string> unlike)
     {
-        string before = File.ReadAllText(file);
+        string before = Written(file);
         edit();
-        Ui.WaitFor(() => File.ReadAllText(file) != before, () => $"{what} to be written, where the status bar says {window.Status}");
+        Ui.WaitFor(() => Written(file) != before, () => $"{what} to be written, where the status bar says {window.Status}");
         if (!pane.Design.LastEditModelled)
         {
             unlike.Add($"{what} was made by the drawing's designer, not the design's model");
             return;
         }
         Compared(pane, file, cls, what, unlike);
+    }
+
+    /// <summary>A form's designer file and its .resx files (a localizable form's edit may change those alone), as they stand.</summary>
+    private static string Written(string file)
+    {
+        string stem = file[..^".Designer.cs".Length];
+        return string.Concat(Directory.GetFiles(Path.GetDirectoryName(file)!, $"{Path.GetFileName(stem)}*.resx").Order(StringComparer.Ordinal).Append(file)
+            .Select(f => $"{f}\n{File.ReadAllText(f)}\n"));
     }
 
     /// <summary>A form's designer file and .resx files held to what Windows Forms' own serializers write of the form drawn,
@@ -603,6 +613,110 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Typed("panel1", "Font", "Consolas, 11pt");
         Typed(string.Empty, "Font", "Segoe UI, 12pt");
         Made("the form scaled by its screen's", () => Inspected(window, pane, string.Empty, "AutoScaleMode", _ => Pick(window.FormProperties!, "AutoScaleMode", "Dpi")));
+        window.Close();
+        Assert.True(unlike.Count == 0, string.Join("\n\n", unlike));
+    }
+
+    /// <summary>A form made localizable and edited in its default language (components added, a menu's item, a move and a
+    /// resize by the keys, texts, a colour, an anchor, a tool tip, a reset, a delete, Bring to Front), then in French (texts, a
+    /// move, a resize, a tool tip, a colour), each made by the model and written as Windows Forms' own serializers write the form
+    /// and every .resx of it; in French a component added is refused, and a text reset takes French's own out, the neutral
+    /// one's shown again; back in the default language a text goes to the neutral .resx, and the form is made plain again.</summary>
+    private void A_localizable_forms_edits_in_its_default_language_and_in_french_are_written_as_windows_forms_writes_them()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
+        (string designer, string code) = DesignedForms.Blank("Local");
+        string file = app.PathOf("Local.Designer.cs");
+        File.WriteAllText(file, designer);
+        File.WriteAllText(app.PathOf("Local.cs"), code);
+        MainWindow window = app.Open(app.PathOf("Local.cs"), languageServer: false);
+        FormDesignPane pane = Drawn(window);
+        List<string> unlike = [];
+        void Made(string what, Action edit) => Judged(window, pane, file, "FormsTreeApp.Local", what, edit, unlike);
+        void Added(string holder, string kind)
+        {
+            pane.Choose(holder);
+            Made($"{kind} in '{holder}'", () => AddFromToolbox(window, kind));
+        }
+        void Typed(string component, string property, string text) => Made($"{component}'s {property} typed", () => TypedIn(window, pane, component, property, text));
+        void Keyed(string component, string keys) => Made($"{component} {keys}", () =>
+        {
+            pane.Choose(component);
+            pane.Focus();
+            Ui.Settle();
+            Ui.Press(window, keys);
+        });
+        void Reset(string component, string property) => Made($"{component}'s {property} reset", () =>
+        {
+            Outlined(window, component);
+            Ui.WaitFor(() => pane.Chosen?.Field == component && pane.Design.Inspected == component && window.FormProperties?.Rows.Any(r => r.Name == property) == true,
+                () => $"{component}'s {property} to be listed, {pane.Chosen?.Field} chosen, {pane.Design.Inspected} listed");
+            window.FormProperties!.Choose(property);
+            Ui.ChooseFromMenu(window.FormProperties.GetVisualDescendants().OfType<ListBox>().First(), "Reset");
+        });
+        void Spoken(string language)
+        {
+            Outlined(window, string.Empty);
+            Ui.WaitFor(() => window.FormProperties?.Rows.Any(r => r.Name == "Language") == true, "the form's Language to be listed");
+            Type(window, window.FormProperties!, "Language", language);
+            Ui.WaitFor(() => pane.Design.Language == language && !pane.Design.Editing, () => $"the form to be designed in {language}, not {pane.Design.Language}");
+            Ui.Settle();
+        }
+        try
+        {
+            foreach (string kind in (string[])["Button", "Label", "MenuStrip", "ToolTip"])
+            {
+                Added(string.Empty, kind);
+            }
+            Typed("button1", "ToolTip", "Press it");
+            Made("the form made localizable", () => Inspected(window, pane, string.Empty, "Localizable", _ => Pick(window.FormProperties!, "Localizable", "True")));
+            Added(string.Empty, "TextBox");
+            Added(string.Empty, "Panel");
+            Added("panel1", "CheckBox");
+            Made("a menu's first item", () => ItemAdded(window, pane, "menuStrip1", "Items", "System.Windows.Forms.ToolStripMenuItem"));
+            Keyed("button1", "RIGHT");
+            Keyed("button1", "shift DOWN");
+            Typed("button1", "Text", "Press");
+            Typed("button1", "BackColor", "Red");
+            Typed("button1", "Anchor", "Top, Right");
+            Reset("label1", "Text");
+            Typed("button1", "ToolTip", "Again");
+            Keyed("textBox1", "DELETE");
+            Made("label1 brought to the front", () =>
+            {
+                pane.Choose("label1");
+                pane.Focus();
+                Ui.Settle();
+                Assert.True(window.Perform(AppActions.FormBringToFront), "Bring to Front did not run on label1");
+            });
+            Spoken("French");
+            Typed("button1", "Text", "Appuyer");
+            Keyed("button1", "RIGHT");
+            Keyed("button1", "shift DOWN");
+            Typed("label1", "Text", "Une étiquette");
+            Typed("button1", "ToolTip", "Appuyez");
+            Typed("button1", "BackColor", "Blue");
+            // French's own text taken out, which shows the neutral one again where Windows Forms' own designer changes nothing.
+            string french = app.PathOf("Local.fr.resx");
+            Reset("button1", "Text");
+            Assert.DoesNotContain("Appuyer", File.ReadAllText(french));
+            // A component is added only in the default language: the Toolbox offers none, saying why, and a menu's item is refused.
+            string before = Written(file);
+            window.ShowToolWindow(ToolWindowIds.Toolbox);
+            Ui.WaitFor(() => window.ToolboxWindow.Said == Refusals.AddedInDefaultLanguage.Shown, () => $"the Toolbox to say why it offers nothing in French, not \"{window.ToolboxWindow.Said}\"");
+            ItemAdded(window, pane, "menuStrip1", "Items", "System.Windows.Forms.ToolStripMenuItem");
+            Ui.WaitFor(() => window.Status == Refusals.AddedInDefaultLanguage.Shown, () => $"a menu's item to be refused in French, where the status bar says {window.Status}");
+            Assert.Equal(before, Written(file));
+            Spoken("(Default)");
+            Typed("button1", "Text", "Push");
+            Assert.Contains("<value>Push</value>", File.ReadAllText(app.PathOf("Local.resx")));
+            Made("the form made plain again", () => Inspected(window, pane, string.Empty, "Localizable", _ => Pick(window.FormProperties!, "Localizable", "False")));
+        }
+        catch (Exception failed) when (unlike.Count > 0)
+        {
+            // What Windows Forms wrote otherwise before the step failed is said with its failure.
+            throw new Xunit.Sdk.XunitException($"{failed.Message}\n\nBefore it:\n{string.Join("\n\n", unlike)}");
+        }
         window.Close();
         Assert.True(unlike.Count == 0, string.Join("\n\n", unlike));
     }

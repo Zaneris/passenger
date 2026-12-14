@@ -144,6 +144,10 @@ public sealed record FormDesignRequest
     /// <summary>With a trial, a Toolbox kind (its type's name with its assembly's) to say how a new one is made
     /// (<see cref="FormDesignReply.Making"/>); none for none.</summary>
     public string? Making { get; init; }
+
+    /// <summary>With a trial, kinds of component as the form's code names them, to say what a localizable form's .resx keeps
+    /// of each and of the form's base (<see cref="FormDesignReply.Localized"/>); none for none.</summary>
+    public IReadOnlyList<string>? Localizing { get; init; }
 }
 
 /// <summary>A change to a design, as a gesture or a key makes it (<see cref="DesignEditKinds"/>): the components it is made to
@@ -342,6 +346,30 @@ public sealed record ToolboxMaking(IReadOnlyList<string> Lines, IReadOnlyList<st
     public IReadOnlyList<DesignResourceChange> Resources { get; init; } = [];
 }
 
+/// <summary>A kind of component as a localizable form's .resx keeps one, as data: the kind as the form's code names it (empty
+/// for the form's base), its type as the .resx names it (<c>&gt;&gt;button1.Type</c>), whether it is a control (whose holder
+/// and place among the holder's controls the .resx keeps too), its localizable properties, and the localizable properties
+/// it gives other components (a tool tip's ToolTip).</summary>
+public sealed record LocalizedKind(string Kind, string Type)
+{
+    public bool Control { get; init; }
+
+    public IReadOnlyList<LocalizedProperty> Properties { get; init; } = [];
+
+    public IReadOnlyList<LocalizedProperty> Gives { get; init; } = [];
+}
+
+/// <summary>A localizable property as listed (<see cref="DesignProperty"/>, its value read and written as its type converter
+/// writes it in the invariant culture), the type a .resx writes its value as, its full name with its assembly's (none for a
+/// string, written as text), and the value the .resx keeps of it where the code sets none (a control's Enabled; none for one
+/// kept only once set).</summary>
+public sealed record LocalizedProperty(DesignProperty Property)
+{
+    public string? Resx { get; init; }
+
+    public string? Always { get; init; }
+}
+
 /// <summary>What a statement of designer code is to the designer, whoever reads it: the same key for the same act on the
 /// same member of the same component, whatever value it gives, so a change found by the designer's own code is placed
 /// at the line the file writes it on. None for what no change is placed by.</summary>
@@ -397,6 +425,10 @@ public sealed record FormDesignReply
     /// <summary>How a new one of the kind a trial asked of is made (<see cref="FormDesignRequest.Making"/>); none where its
     /// Toolbox item made none.</summary>
     public ToolboxMaking? Making { get; init; }
+
+    /// <summary>What a localizable form's .resx keeps of each kind a trial asked of and of the form's base
+    /// (<see cref="FormDesignRequest.Localizing"/>), a kind its code names no type of left out.</summary>
+    public IReadOnlyList<LocalizedKind>? Localized { get; init; }
 
     /// <summary>The inspected component's properties and events (<see cref="FormDesignRequest.Inspect"/>).</summary>
     public IReadOnlyList<DesignProperty>? Properties { get; init; }

@@ -18,6 +18,10 @@ internal static class Inspecting
         [.. TypeDescriptor.GetProperties(component, [BrowsableAttribute.Yes]).Cast<PropertyDescriptor>().OrderBy(p => p.Name, StringComparer.Ordinal)
             .Select(p => Listed(component, component, p, p.Name, host, written, spell, depth: 0))];
 
+    /// <summary>A property of a component as the grid lists it, browsable or not, without its parts, as data about its type.</summary>
+    public static DesignProperty Described(IComponent component, PropertyDescriptor property, IDesignerHost host, Func<Type, string> spell) =>
+        Listed(component, component, property, property.Name, host, _ => false, spell, depth: 0) with { Parts = null };
+
     /// <summary>A property as the grid lists it, of <paramref name="owner"/> (the component, or a value whose part it is), its
     /// parts with it where its type lists them, down to a depth the grid opens.</summary>
     private static DesignProperty Listed(IComponent component, object owner, PropertyDescriptor property, string path, IDesignerHost host, Func<string, bool> written,

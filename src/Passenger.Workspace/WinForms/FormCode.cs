@@ -9,13 +9,13 @@ namespace Passenger.Workspace.WinForms;
 /// class's members by name alone, flags ored bare, handlers by their methods' names). Types and names are written as the
 /// values hold them, so code read from a designer's file is written again as it stood. Lines break with '\n', each later
 /// line at the first's column. Literals follow CodeDOM's C# generator (dotnet/runtime, MIT).</summary>
-public sealed class FormCode(bool qualified, IReadOnlySet<string> members)
+public sealed class FormCode(bool qualified, IReadOnlySet<string> members, IReadOnlySet<string>? locals = null)
 {
     /// <summary>Whether the file writes its code as .NET Framework's designer did.</summary>
     public bool Qualified => qualified;
 
     /// <summary>The code with one more member of the class, a component an edit makes.</summary>
-    public FormCode Knowing(string member) => new(qualified, new HashSet<string>(members, StringComparer.Ordinal) { member });
+    public FormCode Knowing(string member) => new(qualified, new HashSet<string>(members, StringComparer.Ordinal) { member }, locals);
 
     /// <summary>The column CodeDOM breaks a long string's literal at.</summary>
     private const int LineLength = 80;
@@ -79,8 +79,11 @@ public sealed class FormCode(bool qualified, IReadOnlySet<string> members)
         return qualified ? $"(({via})({on})).{method}" : $"(({via}){on}).{method}";
     }
 
-    /// <summary>A component's member by its dotted name: the root's own (an empty field), or a field's.</summary>
-    private string Path(string target, string member) => target.Length == 0 ? Member(member) : $"{Member(target)}.{member}";
+    /// <summary>A component's member by its dotted name: the root's own (an empty field), a field's, or a local's method (the
+    /// resource manager's), which no <c>this.</c> reaches.</summary>
+    private string Path(string target, string member) => target.Length == 0
+        ? locals?.Contains(member.Split('.')[0]) == true ? member : Member(member)
+        : $"{Member(target)}.{member}";
 
     /// <summary>A member of the class, with <c>this.</c> in a qualified file.</summary>
     private string Member(string name) => qualified ? $"this.{name}" : name;

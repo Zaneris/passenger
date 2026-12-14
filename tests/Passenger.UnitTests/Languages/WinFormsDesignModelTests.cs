@@ -35,8 +35,101 @@ public sealed class WinFormsDesignModelTests
                 Holders),
             ("a kind known only by the code Windows Forms writes of a new one is made as that code makes it, twice with what it made renamed", MadeByTemplates),
             ("what the form's font scaled of its controls is written, a padding of equal sides as one, and the form's scale dimensions and client size", Scaled),
-            ("a flow's control dragged before another and a table's dropped in a free cell are put there in the code", Rearranged));
+            ("a flow's control dragged before another and a table's dropped in a free cell are put there in the code", Rearranged),
+            ("a form made localizable keeps each value, and each component's name, type, holder and place, in its .resx, read by ApplyResources first in its section and a tool tip's "
+                + "text by GetString, and reads back as the plain form; in French only what differs is kept, with every control's tool tip, and a French value reset goes", Localized));
     }
+
+    private static void Localized()
+    {
+        const string cls = "FormsTreeApp.Blank";
+        Func<string, string> modern = FormKinds.Spelling(false, ["System", "System.Drawing", "System.Windows.Forms"]);
+        string plain = Made(m => FormEdits.Add(m, FormKinds.All["System.Windows.Forms.ToolTip"], string.Empty, 0, 0, modern)?.Changes,
+            m => FormEdits.Add(m, FormKinds.All["System.Windows.Forms.Button"], string.Empty, 23, 23, modern)?.Changes,
+            m => FormEdits.Extended(m, "button1", "toolTip1", "ToolTip", new DesignerValue(DesignerValueKinds.Literal) { Type = "string", Text = "Press it" }),
+            m => FormEdits.Given(m, "button1", "BackColor", new DesignerValue(DesignerValueKinds.Name) { Name = "Color.Red" }));
+        FormModel model = Model(plain, cls);
+        Collapsed made = FormLocalization.Collapsed(model, cls, FormLocalization.Values(null), null, null, KindOf) ?? throw new InvalidOperationException("The form was not made localizable");
+        string localized = Rewritten(plain, cls, made.Statements);
+        Assert.Contains("        components = new System.ComponentModel.Container();\n"
+            + "        System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(Blank));\n", localized);
+        // ApplyResources where its first value sorts, Enabled: a colour of the code's own before it.
+        Assert.Contains("        // \n        // button1\n        // \n        button1.BackColor = Color.Red;\n        resources.ApplyResources(button1, \"button1\");\n"
+            + "        button1.Name = \"button1\";\n        toolTip1.SetToolTip(button1, resources.GetString(\"button1.ToolTip\"));\n        button1.UseVisualStyleBackColor = true;\n", localized);
+        Assert.Contains("        // \n        // Blank\n        // \n        resources.ApplyResources(this, \"$this\");\n        AutoScaleMode = AutoScaleMode.Font;\n"
+            + "        Controls.Add(button1);\n        Name = \"Blank\";\n        ResumeLayout(false);\n", localized);
+        string resx = ResourceFiles.WithElements(null, made.Resources, "\n");
+        foreach (string kept in (string[])[
+            "<metadata name=\"$this.Localizable\" type=\"System.Boolean, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089\">\n    <value>True</value>\n  </metadata>",
+            "<assembly alias=\"System.Drawing\" name=\"System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a\" />",
+            "<data name=\"button1.Enabled\" type=\"System.Boolean, mscorlib\">\n    <value>True</value>\n  </data>",
+            "<data name=\"button1.Location\" type=\"System.Drawing.Point, System.Drawing\">\n    <value>23, 23</value>\n  </data>",
+            "<data name=\"button1.ToolTip\" xml:space=\"preserve\">\n    <value>Press it</value>\n  </data>",
+            "<data name=\">>button1.Parent\" xml:space=\"preserve\">\n    <value>$this</value>\n  </data>",
+            "<data name=\">>button1.ZOrder\" type=\"System.Int32, mscorlib\">\n    <value>0</value>\n  </data>",
+            "<data name=\">>toolTip1.Type\" xml:space=\"preserve\">\n    <value>System.Windows.Forms.ToolTip</value>\n  </data>",
+            "<data name=\"$this.AutoScaleDimensions\" type=\"System.Drawing.SizeF, System.Drawing\">\n    <value>7, 15</value>\n  </data>",
+            "<data name=\">>$this.Name\" xml:space=\"preserve\">\n    <value>Blank</value>\n  </data>"])
+        {
+            Assert.Contains(kept, resx.Replace("&gt;", ">", StringComparison.Ordinal));
+        }
+        Assert.DoesNotContain(">>toolTip1.Parent", resx.Replace("&gt;", ">", StringComparison.Ordinal));
+        // Read back, the localizable form is the plain one it was made of.
+        FormModel back = Model(localized, cls);
+        IReadOnlyList<DesignerStatement> expanded = FormLocalization.Expanded(back, FormLocalization.Values(resx), KindOf) ?? throw new InvalidOperationException("The form was not read back");
+        Assert.Equal(model.Code.Method(model.Statements), back.Code.Method(expanded));
+        // In French a text of its own, every control's tool tip with it, the neutral .resx as it was.
+        string french = Edited(Rewritten(localized, cls, expanded), m => FormEdits.Given(m, "button1", "Text", new DesignerValue(DesignerValueKinds.Literal) { Type = "string", Text = "Appuyer" }), cls);
+        Collapsed spoken = FormLocalization.Collapsed(Model(french, cls), cls, FormLocalization.Values(resx), null, "fr", KindOf) ?? throw new InvalidOperationException("The French form was not written");
+        Assert.DoesNotContain(spoken.Resources, r => r is { Kind: "data", Culture: "" });
+        string fr = ResourceFiles.WithElements(null, [.. spoken.Resources.Where(r => r.Culture == "fr")], "\n");
+        Assert.Contains("<data name=\"button1.Text\" xml:space=\"preserve\">\n    <value>Appuyer</value>\n  </data>", fr);
+        Assert.Contains("<data name=\"$this.ToolTip\" xml:space=\"preserve\">\n    <value />\n  </data>", fr);
+        Assert.DoesNotContain("button1.ToolTip", fr);
+        Assert.DoesNotContain("button1.Location", fr);
+        Assert.Contains("        Name = \"Blank\";\n        toolTip1.SetToolTip(this, resources.GetString(\"$this.ToolTip\"));\n", Rewritten(localized, cls, spoken.Statements));
+        // A French value reset is French's own taken out, so the neutral one shows again; one French does not keep changes nothing.
+        Assert.Equal([new DesignResourceChange("data", "button1.Text", null) { Culture = "fr" }], FormLocalization.Unspoken(FormLocalization.Values(fr), "fr", "button1", "Text"));
+        Assert.Empty(FormLocalization.Unspoken(FormLocalization.Values(fr), "fr", "button1", "Size"));
+    }
+
+    /// <summary>A form's designer code with its InitializeComponent written whole from statements.</summary>
+    private static string Rewritten(string text, string cls, IReadOnlyList<DesignerStatement> statements)
+    {
+        DesignerSource source = DesignerCode.Read(text, cls) ?? throw new InvalidOperationException($"{cls}'s designer code was not read");
+        IReadOnlyList<string> lines = new FormModel(statements, source.Fields, source.Layout.Qualified).Code.Body(statements) ?? throw new InvalidOperationException("A statement no designer writes");
+        return TextEdit.Applied(text, [DesignerWriter.Body(text, source, lines)]);
+    }
+
+    /// <summary>What Windows Forms' localizing serializers write of a form's, a button's and a tool tip's kinds, as the drawing says it.</summary>
+    private static LocalizedKind? KindOf(string kind) => kind switch
+    {
+        "" => new LocalizedKind(kind, "System.Windows.Forms.Form")
+        {
+            Properties = [Localizing("AutoScaleDimensions", "SizeF", Drawing), Localizing("ClientSize", "Size", Drawing), Localizing("Text", "String", null)],
+        },
+        "Button" => new LocalizedKind(kind, "System.Windows.Forms.Button")
+        {
+            Control = true,
+            Properties =
+            [
+                Localizing("Enabled", "Boolean", Core) with { Always = "True" }, Localizing("Location", "Point", Drawing), Localizing("Size", "Size", Drawing),
+                Localizing("TabIndex", "Int32", Core), Localizing("Text", "String", null), Localizing("Visible", "Boolean", Core) with { Always = "True" },
+            ],
+        },
+        "ToolTip" => new LocalizedKind(kind, "System.Windows.Forms.ToolTip") { Gives = [Localizing("ToolTip", "String", null)] },
+        _ => null,
+    };
+
+    private const string Drawing = "System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a";
+
+    private const string Core = "mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089";
+
+    private static LocalizedProperty Localizing(string name, string type, string? assembly) =>
+        new(new DesignProperty(name, "Layout", type, string.Empty) { TypeWritten = type })
+        {
+            Resx = assembly is null ? null : $"{(type is "Boolean" or "Int32" ? "System" : "System.Drawing")}.{type}, {assembly}",
+        };
 
     /// <summary>Each edit of <paramref name="edits"/> made in turn on a blank form, its code after them.</summary>
     private static string Made(params Func<FormModel, IReadOnlyList<DesignerChange>?>[] edits) =>

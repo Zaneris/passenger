@@ -64,6 +64,20 @@ internal sealed class FormResources(FormDesignRequest request, ITypeResolutionSe
         return elements;
     }
 
+    /// <summary>A .resx's values' texts as written, by name.</summary>
+    public static Dictionary<string, string> Values(string? resx)
+    {
+        Dictionary<string, string> values = new(StringComparer.Ordinal);
+        foreach (XElement element in resx is null ? [] : XDocument.Parse(resx).Root?.Elements("data") ?? [])
+        {
+            if (element.Attribute("name")?.Value is { } name)
+            {
+                values[name] = element.Element("value")?.Value ?? string.Empty;
+            }
+        }
+        return values;
+    }
+
     /// <summary>A culture's resources, the form's own for the invariant culture; none for a culture it has no .resx of.</summary>
     public ResourceSet? SetOf(CultureInfo culture)
     {
@@ -138,7 +152,7 @@ internal sealed class FormResources(FormDesignRequest request, ITypeResolutionSe
     /// <summary>A type's name as a .resx names it, the SDK's designer's way: a framework type by the .NET Framework assembly it
     /// was first in (System.Drawing, not System.Drawing.Common or .Primitives), which every .NET reads by its forwards, so the
     /// file reads the same whatever .NET it is built for.</summary>
-    private static string Framework(Type? type)
+    public static string Framework(Type? type)
     {
         if (type is null)
         {
