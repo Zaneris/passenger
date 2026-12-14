@@ -1250,6 +1250,14 @@ public sealed class LspDocument : IDisposable
     public async Task<IReadOnlyList<Roslyn.Extension.AliasFound>> ParameterAliasesAsync(int offset, CancellationToken cancel = default) =>
         (await ExtensionAsync<Roslyn.Extension.AliasesFound>(Roslyn.Extension.Handlers.ParameterAliases, new Roslyn.Extension.Caret(PlaceOf(offset)), cancel).ConfigureAwait(false)).Aliases;
 
+    /// <summary>Whether the document's server has Passenger's extension to ask (<see cref="ExtensionAsync{T}"/>).</summary>
+    public bool Extended => Server.ExtensionProblem is null;
+
+    /// <summary>The document's usings tidied by the extension (<see cref="Roslyn.Extension.Handlers.TidyUsings"/>): those
+    /// nothing needs removed and the rest sorted, as the edits that make both.</summary>
+    public Task<Roslyn.Extension.UsingsTidied> TidyUsingsAsync(CancellationToken cancel = default) =>
+        ExtensionAsync<Roslyn.Extension.UsingsTidied>(Roslyn.Extension.Handlers.TidyUsings, new Roslyn.Extension.UsingsAsked(), cancel);
+
     /// <summary>The uses of what the MVVM Toolkit makes of the field or method at an offset, with the names they take as it
     /// is renamed to <paramref name="name"/> (<see cref="Roslyn.Extension.ToolkitFound"/>); none for any other symbol.</summary>
     public Task<Roslyn.Extension.ToolkitFound> ToolkitRenamesAsync(int offset, string name, CancellationToken cancel = default) =>

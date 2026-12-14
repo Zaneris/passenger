@@ -2207,10 +2207,10 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     }
 
     /// <summary>The Explorer's Code menu: Reformat Code over a folder lays out the file open in its editor and the one not
-    /// open on disk, and Code Cleanup over the project tidies every file of it, each as one command that one Undo in the
-    /// Explorer takes back whole, saying what it changed; with dotnet format as the C# formatter, the folder's open file is
-    /// saved first and takes what dotnet format wrote, one Undo taking all of it back too, the folder's watcher having
-    /// taken it first.</summary>
+    /// open on disk, and Code Cleanup over the project tidies every file of it with no list of fixes asked, each as one
+    /// command that one Undo in the Explorer takes back whole, saying what it changed; with dotnet format as the C#
+    /// formatter, the folder's open file is saved first and takes what dotnet format wrote, one Undo taking all of it back
+    /// too, the folder's watcher having taken it first.</summary>
     private void Reformat_code_over_a_folder_and_code_cleanup_over_the_project_from_the_explorer_each_change_every_file_as_one_step_of_undo()
     {
         string crooked = project.PathOf("Tidy/Crooked.cs");
@@ -2241,8 +2241,18 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         string messyBefore = File.ReadAllText(messy);
         // The folder of Sample.csproj alone opens as that project, whose row heads the Explorer's project view.
         Passenger.App.Explorer.ExplorerNode sample = ExplorerRow(window, project.PathOf("Sample.csproj"), Passenger.App.Explorer.NodeKind.Project);
-        Ui.ChooseFromRowMenu(window, sample, "Code", "Code Cleanup");
-        Ui.WaitFor(() => window.Status?.StartsWith("Code Cleanup changed", StringComparison.Ordinal) == true, () => $"the project's cleanup; the status says '{window.Status}'");
+        // Each file's usings tidied in one request, never through lists of every fix at a line: one asked is refused (#3047).
+        Passenger.Lsp.LanguageServer server = window.CSharpService!.Session!.Server;
+        IdeErrors.Observe(server.RefuseNext(Passenger.Lsp.LspMethods.CodeAction, int.MaxValue));
+        try
+        {
+            Ui.ChooseFromRowMenu(window, sample, "Code", "Code Cleanup");
+            Ui.WaitFor(() => window.Status?.StartsWith("Code Cleanup changed", StringComparison.Ordinal) == true, () => $"the project's cleanup; the status says '{window.Status}'");
+        }
+        finally
+        {
+            IdeErrors.Observe(server.RefuseNext(Passenger.Lsp.LspMethods.CodeAction, 0));
+        }
         string cleaned = File.ReadAllText(messy);
         Assert.True(cleaned.StartsWith("using System;\nusing System.Collections.Generic;\n", StringComparison.Ordinal) && !cleaned.Contains("System.Text", StringComparison.Ordinal)
             && cleaned.Contains("\n        return names.Count;\n", StringComparison.Ordinal) && File.ReadAllText(spaced) == SpacedLaid && shown.Text.Snapshot.ToString() == CrookedLaid,
