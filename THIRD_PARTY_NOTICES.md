@@ -1096,7 +1096,10 @@ ae989d4dc9599943d80ff5ba833ec07eead71a11), and flags ored as its `GenerateBinary
 https://github.com/dotnet/winforms (commit 8b8398f0dfb4e6c7ffabc4008c8e30317a781aa0) write them, and `FormEdits.cs`
 places a pasted control as `UpdatePastePositions` and `UpdatePasteTabIndex` of that repository's `CommandSet.cs` do.
 `src/Passenger.Xaml/Localization/ResourceFiles.cs` begins a .resx it makes with the schema and headers that repository's
-`ResXResourceWriter` writes. `src/Passenger.FormStandIns/Facts/` carries what Windows Forms (that repository's
+`ResXResourceWriter` writes. `src/Passenger.Workspace/WinForms/FormSizes.cs` ports, from that repository's release/10.0
+(commit 5e14dc56b1ce1130a823f46bd633fde4140121f3), `GetPreferredSizeCore` and `GetBordersAndPadding` of
+`src/System.Windows.Forms/System/Windows/Forms/Controls/Labels/Label.cs` and `GetPreferredSize` and
+`ApplyBoundsConstraints` of `src/System.Windows.Forms/System/Windows/Forms/Control.cs`. `src/Passenger.FormStandIns/Facts/` carries what Windows Forms (that repository's
 `System.Windows.Forms` and `System.Windows.Forms.Design`) says of its own kinds of component, captured from its design
 surface by `just winforms-data`: its properties' and events' names, categories and descriptions from its resources, its
 Toolbox items' pictures from their `[ToolboxBitmap]` images, and the code its designers write of a new component, all under

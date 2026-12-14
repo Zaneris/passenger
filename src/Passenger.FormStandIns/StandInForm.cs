@@ -119,6 +119,46 @@ public sealed class StandInForm
     /// <summary>Its place in the list it is an item of and how many that list holds; none for one of no list.</summary>
     public (int Place, int Places)? PlaceOf(string component) => places.TryGetValue(component, out (int, int) place) ? place : null;
 
+    /// <summary>A property a component takes from its holder until its code sets it (one its kind follows: a font, a colour),
+    /// as the nearest holder's code sets it, else as the form's kind gives it; none for a component in no holder.</summary>
+    public string? Followed(string component, DesignProperty carried)
+    {
+        for (string? holder = HolderOf(component); holder is not null; holder = holder.Length == 0 ? null : HolderOf(holder))
+        {
+            if (ValueOf(holder, carried.Name) is { } held)
+            {
+                return Values.Text(this, carried, held);
+            }
+            if (holder.Length == 0)
+            {
+                return Root.Properties.FirstOrDefault(p => p.Name == carried.Name)?.Text;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>A property's value as its code sets it, else as its holder gives it where it follows its holder's, else its
+    /// kind's, as invariant text; none for a property its kind lists not.</summary>
+    public string? TextOf(string component, string property)
+    {
+        if (KindOf(component).Properties.FirstOrDefault(p => p.Name == property) is not { } carried)
+        {
+            return null;
+        }
+        return ValueOf(component, property) is { } set ? Values.Text(this, carried, set)
+            : KindOf(component).Follows.Contains(property) ? Followed(component, carried) ?? carried.Text : Unset(carried);
+    }
+
+    /// <summary>A property's value where the code sets none: as carried, where a new one leaves it alone; else, as the Toolbox
+    /// item sets it on a new one, its type's own default (its <c>[DefaultValue]</c>, else an empty text, False or 0).</summary>
+    private static string Unset(DesignProperty carried) => !carried.Set ? carried.Text : carried.Default ?? carried.Type switch
+    {
+        "String" => string.Empty,
+        "Boolean" => "False",
+        "Int32" or "Byte" or "SByte" or "Int16" or "UInt16" or "Int64" or "UInt32" or "Single" or "Double" or "Decimal" => "0",
+        _ => carried.Text,
+    };
+
     /// <summary>The value the code gives a component's property (the root's empty); none where it gives none.</summary>
     public DesignerValue? ValueOf(string component, string property) => Model.ValueOf(component.Length == 0 ? string.Empty : component, property);
 

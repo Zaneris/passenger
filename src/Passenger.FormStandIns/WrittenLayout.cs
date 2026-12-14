@@ -93,7 +93,7 @@ public sealed class WrittenLayout
         {
             KindFacts kind = form.KindOf(control);
             (int X, int Y) at = FormModel.PairOf(form.ValueOf(control, "Location")) ?? Pair(kind, "Location") ?? (0, 0);
-            (int Width, int Height) size = FormModel.PairOf(form.ValueOf(control, "Size")) ?? Pair(kind, "Size") ?? (0, 0);
+            (int Width, int Height) size = AutoSized(form, control) ?? FormModel.PairOf(form.ValueOf(control, "Size")) ?? Pair(kind, "Size") ?? (0, 0);
             (double x, double y) = origins[holder];
             laid[control] = new DesignBounds(at.X, at.Y, size.Width, size.Height);
             origins[control] = (x + at.X, y + at.Y);
@@ -112,6 +112,25 @@ public sealed class WrittenLayout
             Place(form, control, origins, boxes, laid, placed);
         }
     }
+
+    /// <summary>The size an AutoSize label takes for its text as Windows Forms lays it out (<see cref="FormSizes.Label"/>), in
+    /// its font as its code or its holders give it; none for any other control, or one whose size is not known exactly here.</summary>
+    private static (int Width, int Height)? AutoSized(StandInForm form, string control)
+    {
+        bool label = form.TypeOf(control) == Label || form.KindOf(control).Bases.Contains(Label, StringComparer.Ordinal);
+        if (!label || form.TextOf(control, "AutoSize") != "True" || Faces.Of(form.TextOf(control, "Font")) is not { } face)
+        {
+            return null;
+        }
+        KindFacts kind = form.KindOf(control);
+        int[] padding = Numbers(form, control, kind, "Padding") is { Length: 4 } four ? four : [0, 0, 0, 0];
+        int[] least = Numbers(form, control, kind, "MinimumSize") is { Length: 2 } smallest ? smallest : [0, 0];
+        int[] most = Numbers(form, control, kind, "MaximumSize") is { Length: 2 } largest ? largest : [0, 0];
+        return FormSizes.Label(CarriedFacts.Text, face, form.TextOf(control, "Text") ?? string.Empty, form.TextOf(control, "UseMnemonic") != "False",
+            (padding[0], padding[1], padding[2], padding[3]), form.TextOf(control, "BorderStyle") ?? "None", (least[0], least[1]), (most[0], most[1]));
+    }
+
+    private const string Label = "System.Windows.Forms.Label";
 
     /// <summary>What Windows Forms' scaling changes of a control besides its bounds, as its code or its kind gives them.</summary>
     private static DesignScaling Scaling(StandInForm form, string component)

@@ -36,6 +36,17 @@ public sealed class CarriedFacts
         return new CarriedFacts(JsonSerializer.Deserialize(facts, FormFactsWire.Facts)!);
     }
 
+    /// <summary>How Windows measures text in the faces Windows Forms draws in (Passenger's own measure, carried beside the
+    /// facts), the same for every .NET, read once.</summary>
+    public static TextFacts Text => CarriedText.Value;
+
+    private static readonly Lazy<TextFacts> CarriedText = new(() =>
+    {
+        using Stream packed = typeof(CarriedFacts).Assembly.GetManifestResourceStream("Facts.Text.json.gz")!;
+        using GZipStream text = new(packed, CompressionMode.Decompress);
+        return JsonSerializer.Deserialize(text, FormFactsWire.Text)!;
+    });
+
     /// <summary>A type's full name, without its assembly's.</summary>
     public static string FullName(string qualified) => qualified.Split(',')[0].Trim();
 

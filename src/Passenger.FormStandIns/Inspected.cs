@@ -185,17 +185,7 @@ public static class Inspected
         }
         if (form.KindOf(component).Follows.Contains(carried.Name))
         {
-            for (string? holder = form.HolderOf(component); holder is not null; holder = holder.Length == 0 ? null : form.HolderOf(holder))
-            {
-                if (form.ValueOf(holder, carried.Name) is { } held)
-                {
-                    return Values.Text(form, carried, held);
-                }
-                if (holder.Length == 0)
-                {
-                    return form.Root.Properties.FirstOrDefault(p => p.Name == carried.Name)?.Text;
-                }
-            }
+            return form.Followed(component, carried);
         }
         if (laid.TryGetValue(component, out DesignBounds? bounds))
         {

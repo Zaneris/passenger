@@ -77,6 +77,8 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
             t => t.Each_toolbox_kind_the_design_model_makes_is_written_as_windows_forms_writes_it());
         Flow.StepApart("the stand ins answer each toolbox kind as windows forms designer does", () => new WinFormsDesignerTests(app),
             t => t.The_stand_ins_answer_each_toolbox_kind_as_windows_forms_designer_does());
+        Flow.StepApart("the stand ins size autosized labels as windows forms does over seeded random labels", () => new WinFormsDesignerTests(app),
+            t => t.The_stand_ins_size_autosized_labels_as_windows_forms_does_over_seeded_random_labels());
         Flow.StepApart("holders and layout panels take controls and laid out values tool tips and references are written as windows forms writes them",
             () => new WinFormsDesignerTests(app), t => t.Holders_and_layout_panels_take_controls_and_laid_out_values_tool_tips_and_references_are_written_as_windows_forms_writes_them());
         Flow.StepApart("a flows and tables controls dragged and a forms font and scale mode are written as windows forms writes them", () => new WinFormsDesignerTests(app),
@@ -405,17 +407,9 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
     private void The_stand_ins_answer_each_toolbox_kind_as_windows_forms_designer_does()
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
-        string standIns = Directory.GetFiles(Path.Combine(Debugging.Helpers.Debuggees.Root, "artifacts", "bin", "Passenger.FormStandIns"), "Passenger.FormStandIns.dll", SearchOption.AllDirectories)
-            .FirstOrDefault() ?? throw new Xunit.Sdk.XunitException("The stand-ins are not built");
-        using Answering windows = new(ChildProcesses.DotnetCommand(["exec", Path.Combine(AppContext.BaseDirectory, "winformsdesigner", "Passenger.WinFormsDesigner.dll")]));
-        using Answering stood = new(ChildProcesses.HelperCommand(standIns, []));
+        using BothDesigners both = new();
         List<string> unlike = [];
-        int sequence = 0;
-        (FormDesignReply Windows, FormDesignReply StandIns) Both(FormDesignRequest request)
-        {
-            FormDesignRequest asked = request with { Sequence = ++sequence };
-            return (windows.Ask(asked), stood.Ask(asked));
-        }
+        (FormDesignReply Windows, FormDesignReply StandIns) Both(FormDesignRequest request) => both.Ask(request);
         FormDesignRequest blank = Blank(DesignedForms.Blank("Blank").Designer);
         (FormDesignReply listed, FormDesignReply listedToo) = Both(blank with { Toolbox = true });
         Differs("the Toolbox's items", listed.Toolbox, listedToo.Toolbox, unlike);
@@ -443,6 +437,83 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
             Differs($"{name} on a localizable form", kept.Localized, keptToo.Localized, unlike);
         }
         Assert.True(unlike.Count == 0, $"{unlike.Count} answers differ:\n" + string.Join("\n\n", unlike.Take(40)));
+    }
+
+    /// <summary>Seeded random AutoSize labels (their words, mnemonics and lines, face, size and style, padding, border, mnemonic
+    /// use and least size) laid out by Windows Forms and by the stand-ins: each label's size the same, a difference named with
+    /// its seed and its settings, shrunk to the fewest still unlike.</summary>
+    private void The_stand_ins_size_autosized_labels_as_windows_forms_does_over_seeded_random_labels()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
+        using BothDesigners both = new();
+        List<string> unlike = [];
+        const int Seeds = 300;
+        for (int seed = 1; seed <= Seeds; seed++)
+        {
+            List<string> settings = RandomLabel(new Random(seed));
+            if (UnlikeSize(both, settings) is null)
+            {
+                continue;
+            }
+            for (int at = settings.Count - 1; at >= 0; at--)
+            {
+                List<string> fewer = [.. settings.Where((_, i) => i != at)];
+                if (UnlikeSize(both, fewer) is not null)
+                {
+                    settings = fewer;
+                }
+            }
+            unlike.Add($"seed {seed}: {UnlikeSize(both, settings)}\n  {string.Join("\n  ", settings)}");
+        }
+        Assert.True(unlike.Count == 0, $"{unlike.Count} of {Seeds} labels are sized otherwise than Windows Forms sizes them:\n{string.Join("\n", unlike.Take(10))}");
+    }
+
+    /// <summary>A random AutoSize label's settings, each one line of its code after <c>this.label1.</c>.</summary>
+    private static List<string> RandomLabel(Random random)
+    {
+        string[] words = ["label1", "Name:", "&File", "Total", "a", "Hello, World!", "AV Wa To", "fi ff", "(none)", "R&&D", "100%", "Ok?", "Wide WWW", "illicit"];
+        string text = string.Join(random.Next(5) == 0 ? "\\r\\n" : " ", Enumerable.Range(0, random.Next(1, 4)).Select(_ => words[random.Next(words.Length)]));
+        List<string> settings = [$"Text = \"{text}\";"];
+        if (random.Next(2) == 0)
+        {
+            string[] faces = ["Segoe UI", "Tahoma", "Microsoft Sans Serif"];
+            float[] points = [8F, 8.25F, 9F, 9.75F, 10F, 11F, 12F, 14F];
+            string[] styles = ["Regular", "Bold", "Italic", "Bold | System.Drawing.FontStyle.Italic"];
+            settings.Add(string.Create(System.Globalization.CultureInfo.InvariantCulture,
+                $"Font = new System.Drawing.Font(\"{faces[random.Next(faces.Length)]}\", {points[random.Next(points.Length)]}F, System.Drawing.FontStyle.{styles[random.Next(styles.Length)]}, System.Drawing.GraphicsUnit.Point);"));
+        }
+        if (random.Next(3) == 0)
+        {
+            settings.Add(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"Padding = new System.Windows.Forms.Padding({random.Next(6)}, {random.Next(6)}, {random.Next(6)}, {random.Next(6)});"));
+        }
+        if (random.Next(3) == 0)
+        {
+            settings.Add($"BorderStyle = System.Windows.Forms.BorderStyle.{(random.Next(2) == 0 ? "FixedSingle" : "Fixed3D")};");
+        }
+        if (random.Next(4) == 0)
+        {
+            settings.Add("UseMnemonic = false;");
+        }
+        if (random.Next(5) == 0)
+        {
+            settings.Add(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"MinimumSize = new System.Drawing.Size({random.Next(80)}, {random.Next(40)});"));
+        }
+        return settings;
+    }
+
+    /// <summary>How the two designers size an AutoSize label of these settings differently; none where alike.</summary>
+    private static string? UnlikeSize(BothDesigners both, IReadOnlyList<string> settings)
+    {
+        string code = "namespace FormsTreeApp\n{\n    partial class Blank\n    {\n        private void InitializeComponent()\n        {\n"
+            + "            this.label1 = new System.Windows.Forms.Label();\n            this.label1.AutoSize = true;\n"
+            + "            this.label1.Location = new System.Drawing.Point(12, 12);\n            this.label1.Name = \"label1\";\n"
+            + string.Concat(settings.Select(l => $"            this.label1.{l}\n"))
+            + "            this.Controls.Add(this.label1);\n        }\n\n        private System.Windows.Forms.Label label1;\n    }\n}\n";
+        (FormDesignReply windows, FormDesignReply stood) = both.Ask(Blank(code) with { Trial = true });
+        DesignBounds? theirs = windows.Components?.FirstOrDefault(c => c.Field == "label1")?.Laid;
+        DesignBounds? ours = stood.Components?.FirstOrDefault(c => c.Field == "label1")?.Laid;
+        return theirs is not null && ours is not null && (theirs.Width, theirs.Height) == (ours.Width, ours.Height) ? null
+            : $"Windows Forms {theirs?.Width}x{theirs?.Height}, the stand-ins {ours?.Width}x{ours?.Height}";
     }
 
     /// <summary>The facts of Windows Forms the stand-ins carry for the newest .NET, which they take where none is named.</summary>
@@ -490,6 +561,34 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
 
     private static void Differs(string what, ToolboxMaking? windows, ToolboxMaking? standIns, List<string> unlike) =>
         Differs(what, windows is null ? null : [windows], standIns is null ? null : (IReadOnlyList<ToolboxMaking>)[standIns], unlike);
+
+    /// <summary>Windows Forms' own designer and the stand-ins, each in a process of its own, asked the same requests in turn.</summary>
+    private sealed class BothDesigners : IDisposable
+    {
+        private readonly Answering windows;
+        private readonly Answering stood;
+        private int sequence;
+
+        public BothDesigners()
+        {
+            string standIns = Directory.GetFiles(Path.Combine(Debugging.Helpers.Debuggees.Root, "artifacts", "bin", "Passenger.FormStandIns"), "Passenger.FormStandIns.dll", SearchOption.AllDirectories)
+                .FirstOrDefault() ?? throw new Xunit.Sdk.XunitException("The stand-ins are not built");
+            windows = new(ChildProcesses.DotnetCommand(["exec", Path.Combine(AppContext.BaseDirectory, "winformsdesigner", "Passenger.WinFormsDesigner.dll")]));
+            stood = new(ChildProcesses.HelperCommand(standIns, []));
+        }
+
+        public (FormDesignReply Windows, FormDesignReply StandIns) Ask(FormDesignRequest request)
+        {
+            FormDesignRequest asked = request with { Sequence = ++sequence };
+            return (windows.Ask(asked), stood.Ask(asked));
+        }
+
+        public void Dispose()
+        {
+            windows.Dispose();
+            stood.Dispose();
+        }
+    }
 
     /// <summary>A designer of Passenger's own in a process of its own, each request a JSON line, its answer to it waited for.</summary>
     private sealed class Answering : IDisposable
