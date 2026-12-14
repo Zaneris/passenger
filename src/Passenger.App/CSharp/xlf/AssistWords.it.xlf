@@ -1449,6 +1449,11 @@ Vuoi rinominarlo comunque in {name}, lasciando {count, plural, one {quel punto c
         <target state="translated" state-qualifier="leveraged-mt">Campi e costanti</target>
         <note>The completion list's filter by kind of member: fields and constants alone.</note>
       </trans-unit>
+      <trans-unit id="FilterAttachedProperties">
+        <source>Attached properties</source>
+        <target state="translated" state-qualifier="leveraged-mt">Proprietà associate</target>
+        <note>The completion list's filter by kind of member: XAML's attached properties alone (Grid.Row, DockPanel.Dock).</note>
+      </trans-unit>
       <trans-unit id="FilterEvents">
         <source>Events</source>
         <target state="translated" state-qualifier="leveraged-mt">Eventi</target>

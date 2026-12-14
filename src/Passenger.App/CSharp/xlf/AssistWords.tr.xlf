@@ -1449,6 +1449,11 @@ Yine de {name} olarak yeniden adlandırılsın ve {count, plural, one {bu yer ol
         <target state="translated" state-qualifier="leveraged-mt">Alanlar ve sabitler</target>
         <note>The completion list's filter by kind of member: fields and constants alone.</note>
       </trans-unit>
+      <trans-unit id="FilterAttachedProperties">
+        <source>Attached properties</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ekli özellikler</target>
+        <note>The completion list's filter by kind of member: XAML's attached properties alone (Grid.Row, DockPanel.Dock).</note>
+      </trans-unit>
       <trans-unit id="FilterEvents">
         <source>Events</source>
         <target state="translated" state-qualifier="leveraged-mt">Olaylar</target>

@@ -507,7 +507,7 @@ internal sealed partial class CodeCompletion
             Label = new string('m', 4 + i * 3),
             Kind = kinds[i % kinds.Length],
             Detail = i % 2 == 0 ? new string('n', 6 + i) : null,
-        }))]);
+        }, MemberKinds.None))]);
     }
 
     /// <summary>A list a language made, shown narrowed to what has been typed.</summary>
@@ -836,7 +836,7 @@ internal sealed partial class CodeCompletion
         completion.Show(rows, sameName: !opening && filtered is { } before && before.Typed == narrowing.Typed && before.List.Start == narrowing.List.Start);
         if (opening || !sameList)
         {
-            completion.Filters.Offer(AfterDot(narrowing.List) ? narrowing.Ranked.Kinds : MemberKinds.None, fresh: opening);
+            completion.Filters.Offer(AfterDot(narrowing.List) || narrowing.List.KindOf is not null ? narrowing.Ranked.Kinds : MemberKinds.None, fresh: opening);
         }
         filtered = (narrowing.List, narrowing.Typed, narrowing.Kinds);
         completion.IsVisible = true;
@@ -882,7 +882,7 @@ internal sealed partial class CodeCompletion
         /// <summary>The kind of member each item names, and every kind among them.</summary>
         private readonly Lazy<(MemberKinds[] Each, MemberKinds All)> kinds = new(() =>
         {
-            MemberKinds[] each = [.. list.Items.Select(MemberKindsOf.Of)];
+            MemberKinds[] each = [.. list.Items.Select(item => list.KindOf?.Invoke(item) ?? MemberKindsOf.Of(item))];
             return (each, each.Aggregate(MemberKinds.None, (all, kind) => all | kind));
         });
 
@@ -900,7 +900,7 @@ internal sealed partial class CodeCompletion
             for (int i = 0; i < shown.Length; i++)
             {
                 int at = shown[i];
-                made[i] = Volatile.Read(ref rows[at]) ?? Interlocked.CompareExchange(ref rows[at], Row(list.Items[at]), null) ?? rows[at]!;
+                made[i] = Volatile.Read(ref rows[at]) ?? Interlocked.CompareExchange(ref rows[at], Row(list.Items[at], kinds.Value.Each[at]), null) ?? rows[at]!;
             }
             return made;
         }
@@ -1159,7 +1159,8 @@ internal sealed partial class CodeCompletion
 
     public void Close() => Close(committed: false);
 
-    /// <summary>The list closed, said to a screen reader where it showed unless an item chosen from it closed it.</summary>
+    /// <summary>The list closed, said to a screen reader where it showed unless an item chosen from it closed it, its
+    /// filters let go of, so the next list is narrowed by none until the person turns one on.</summary>
     private void Close(bool committed)
     {
         bool shown = completion.IsVisible;
@@ -1169,6 +1170,7 @@ internal sealed partial class CodeCompletion
         documentationAsked = null;
         open = null;
         lastAsked = null;
+        completion.Filters.Offer(MemberKinds.None, fresh: true);
         completion.IsVisible = false;
         itemCard.IsVisible = false;
         if (shown && !committed)
@@ -1293,9 +1295,9 @@ internal sealed partial class CodeCompletion
     /// <summary>A row's badge, the letter and colour of each kind of completion (a local, a parameter, a named argument and
     /// an extension method each its own where the server says which), and the detail at its end: what the server says
     /// beside the label (an item's namespace), else the type its value has or its method returns.</summary>
-    private static CompletionRow Row(CompletionItem item)
+    private static CompletionRow Row(CompletionItem item, MemberKinds kind)
     {
-        (string letter, string brush) = KindBadges.Of(item.Names switch
+        (string letter, string brush) = KindBadges.Of(kind == MemberKinds.AttachedProperties ? BadgeKind.AttachedProperty : item.Names switch
         {
             Roslyn.Extension.CompletionKind.Local => BadgeKind.Local,
             Roslyn.Extension.CompletionKind.Parameter => BadgeKind.Parameter,
@@ -1321,6 +1323,10 @@ internal sealed partial class CodeCompletion
         /// <summary>The language whose own items these are (XAML's, an MSBuild file's), which commits, describes and badges
         /// them; null for a server's list.</summary>
         public LanguageAssist? Own { get; init; }
+
+        /// <summary>The kind of member each of a language's own items names, where its list is narrowed by kind as a member
+        /// list after its dot is (XAML's attributes: properties, attached properties, events); null to read it from the item.</summary>
+        public Func<CompletionItem, MemberKinds>? KindOf { get; init; }
 
         /// <summary>The characters beyond a name's that narrow the list rather than close it.</summary>
         public string WordCharacters { get; init; } = string.Empty;

@@ -1449,6 +1449,11 @@ Renomear para {name} mesmo assim, deixando {count, plural, one {o local como est
         <target state="translated" state-qualifier="leveraged-mt">Campos e constantes</target>
         <note>The completion list's filter by kind of member: fields and constants alone.</note>
       </trans-unit>
+      <trans-unit id="FilterAttachedProperties">
+        <source>Attached properties</source>
+        <target state="translated" state-qualifier="leveraged-mt">Propriedades anexadas</target>
+        <note>The completion list's filter by kind of member: XAML's attached properties alone (Grid.Row, DockPanel.Dock).</note>
+      </trans-unit>
       <trans-unit id="FilterEvents">
         <source>Events</source>
         <target state="translated" state-qualifier="leveraged-mt">Eventos</target>

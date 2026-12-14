@@ -1166,6 +1166,10 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
     <value>Fields and constants</value>
     <comment>The completion list's filter by kind of member: fields and constants alone.</comment>
   </data>
+  <data name="FilterAttachedProperties" xml:space="preserve">
+    <value>Attached properties</value>
+    <comment>The completion list's filter by kind of member: XAML's attached properties alone (Grid.Row, DockPanel.Dock).</comment>
+  </data>
   <data name="FilterEvents" xml:space="preserve">
     <value>Events</value>
     <comment>The completion list's filter by kind of member: events alone.</comment>

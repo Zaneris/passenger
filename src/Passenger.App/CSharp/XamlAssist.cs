@@ -292,12 +292,15 @@ internal sealed partial class XamlAssist : LanguageAssist
             }
             xamlOffered.Clear();
             List<CompletionItem> items = [];
+            // Each attribute's kind, which the list's filters narrow by as a member list's after its dot.
+            Dictionary<CompletionItem, MemberKinds> kinds = [];
             foreach (XamlItem offered in list?.Items ?? [])
             {
                 // Beside an expression's code, the markup extensions its name may still become come first.
                 CompletionItem item = new() { Label = offered.Label, Kind = KindOf(offered.Kind), Detail = offered.Detail?.Shown, SortText = code is null ? null : "!" + offered.Label };
                 xamlOffered[item] = offered;
                 items.Add(item);
+                kinds[item] = MemberKindOf(offered.Kind);
             }
             foreach ((CompletionItem item, XamlItem offered) in code?.Items ?? [])
             {
@@ -309,6 +312,7 @@ internal sealed partial class XamlAssist : LanguageAssist
             {
                 Own = this,
                 WordCharacters = list?.WordCharacters ?? string.Empty,
+                KindOf = item => kinds.GetValueOrDefault(item),
             });
         }
         catch (OperationCanceledException)
@@ -1427,6 +1431,16 @@ internal sealed partial class XamlAssist : LanguageAssist
                 Range = TextRange.FromBounds(f.Entry!.NameStart, f.Entry.NameEnd),
             })];
     }
+
+    /// <summary>The kind of member a XAML item names, which completion's filters narrow by: a property, an attached property or
+    /// an event; none for anything else (an element, a value).</summary>
+    private static MemberKinds MemberKindOf(XamlItemKind kind) => kind switch
+    {
+        XamlItemKind.Property => MemberKinds.Properties,
+        XamlItemKind.AttachedProperty => MemberKinds.AttachedProperties,
+        XamlItemKind.Event => MemberKinds.Events,
+        _ => MemberKinds.None,
+    };
 
     /// <summary>The protocol's kind for a XAML item, which gives its badge its letter and colour.</summary>
     private static CompletionItemKind KindOf(XamlItemKind kind) => kind switch

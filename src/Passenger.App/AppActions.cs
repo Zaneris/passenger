@@ -607,6 +607,7 @@ public static class AppActions
     public const string CompletionExtensionMethods = "app.code.completion.extensionMethods";
     public const string CompletionFields = "app.code.completion.fields";
     public const string CompletionEvents = "app.code.completion.events";
+    public const string CompletionAttachedProperties = "app.code.completion.attachedProperties";
 
     // Rider's SurroundWith (its Visual Studio keymaps clear its own keys and give theirs to SurroundWithLiveTemplate, which
     // it is here), EditorCompleteStatement, OptimizeImports (named Optimize Imports in C# too; its id says usings, which
@@ -1377,7 +1378,7 @@ public static class AppActions
     private static readonly (string Filter, string Key)[] CompletionFilterKeys =
     [
         (CompletionProperties, "alt P"), (CompletionMethods, "alt M"), (CompletionExtensionMethods, "alt X"), (CompletionFields, "alt F"),
-        (CompletionEvents, "alt E"),
+        (CompletionEvents, "alt E"), (CompletionAttachedProperties, "alt A"),
     ];
 
     private static Keymap Base(KeymapPreset preset)

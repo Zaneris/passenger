@@ -34,7 +34,7 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
     [AvaloniaFact]
     public void The_gates_xaml_completion_checks_renames_assets_colours_and_preview_hold_as_one_flow()
     {
-        Flow.StepApart("typing a tag offers the controls, then a control's properties, then the values of the one chosen", () => new XamlTests(app), t => t.Typing_a_tag_offers_the_controls_then_a_controls_properties_and_then_the_values_of_the_one_chosen());
+        Flow.StepApart("typing a tag offers the controls, then a control's attributes, narrowed by kind, then the values of the one chosen", () => new XamlTests(app), t => t.Typing_a_tag_offers_the_controls_then_a_controls_attributes_narrowed_by_kind_then_the_values_of_the_one_chosen());
         Flow.StepApart("a value chosen with nothing typed from the list its property opened leaves the caret after it to type on", () => new XamlTests(app), t => t.A_value_chosen_with_nothing_typed_from_the_list_its_property_opened_leaves_the_caret_after_it_to_type_on());
         Flow.StepApart("a misspelt property, enum value, resource and binding path are marked as typed, listed in Problems and go once put right", () => new XamlTests(app), t => t.A_misspelt_property_enum_value_resource_and_binding_path_are_marked_as_typed_listed_in_problems_and_go_once_put_right());
         Flow.StepApart("Passenger's own XAML, which compiles, is marked with no problem", () => new XamlTests(app), t => t.Passengers_own_xaml_which_compiles_is_marked_with_no_problem());
@@ -178,7 +178,7 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Flow.StepApart("opening and closing the XAML preview twenty times beside busy processes faults no read of the previewer", () => new XamlTests(app), t => t.Opening_and_closing_the_XAML_preview_twenty_times_beside_busy_processes_faults_no_read_of_the_previewer());
     }
 
-    private void Typing_a_tag_offers_the_controls_then_a_controls_properties_and_then_the_values_of_the_one_chosen()
+    private void Typing_a_tag_offers_the_controls_then_a_controls_attributes_narrowed_by_kind_then_the_values_of_the_one_chosen()
     {
         MainWindow window = app.Open(app.PathOf("MainWindow.axaml"));
         CodeEditor editor = window.EditorArea.CodeEditor;
@@ -198,6 +198,19 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("Click"), "a Button's events among its attributes");
         Assert.Contains("Command", window.Assist.CompletionLabels);
         Assert.Contains("Canvas.Left", window.Assist.CompletionLabels);
+        // The attributes narrow by kind as a C# member list does, by the same keys, attached properties a kind of their own (#3009).
+        Assert.True(window.Assist.CompletionFilters.SequenceEqual(["Properties", "Attached properties", "Events"]),
+            $"A Button's attributes offer the filters [{string.Join(", ", window.Assist.CompletionFilters)}], not its properties, attached properties and events");
+        Ui.Press(window, Ui.Shortcut(AppActions.CompletionAttachedProperties));
+        Ui.Settle();
+        IReadOnlyList<(string Label, string Letter)> attached = window.Assist.CompletionBadges;
+        Assert.True(attached.Any(r => r.Label == "Canvas.Left") && attached.All(r => r.Letter == "a" && r.Label.Contains('.', StringComparison.Ordinal)),
+            $"Attached properties alone left [{string.Join(", ", attached.Select(r => $"{r.Label} {r.Letter}"))}], each to show its own badge");
+        Ui.Press(window, Ui.Shortcut(AppActions.CompletionEvents));
+        Ui.Settle();
+        Assert.True(window.Assist.CompletionLabels.Contains("Click") && window.Assist.CompletionLabels.Contains("Canvas.Left") && !window.Assist.CompletionLabels.Contains("Command"),
+            $"Attached properties and events turned on left [{string.Join(", ", window.Assist.CompletionLabels)}], with a property among them or Click or Canvas.Left gone");
+        Assert.EndsWith("<Button C|", CaretLine(editor), StringComparison.Ordinal);
         Ui.Press(window, "ESCAPE");
         Ui.Press(window, "BACK_SPACE");
         window.KeyTextInput("H");

@@ -19,6 +19,9 @@ public enum BadgeKind
     Method,
     ExtensionMethod,
     Property,
+
+    /// <summary>An attached property of XAML (Grid.Row), set on an element its owner's type does not declare.</summary>
+    AttachedProperty,
     Field,
     Constant,
     Event,
@@ -60,6 +63,7 @@ public static class KindBadges
         BadgeKind.Method => ("m", TokenKeys.Syntax_Method),
         BadgeKind.ExtensionMethod => ("x", TokenKeys.Syntax_Method),
         BadgeKind.Property => ("p", TokenKeys.Syntax_Property),
+        BadgeKind.AttachedProperty => ("a", TokenKeys.Syntax_Property),
         BadgeKind.Field => ("f", TokenKeys.Syntax_Field),
         BadgeKind.Constant => ("c", TokenKeys.Syntax_Constant),
         BadgeKind.Event => ("e", TokenKeys.Syntax_Event),
