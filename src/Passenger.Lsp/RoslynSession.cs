@@ -936,6 +936,11 @@ public sealed class LspDocument : IDisposable
     /// legend (<see cref="LanguageServer.RazorLegend"/>) and its diagnostics are Razor's one source.</summary>
     public bool IsRazor { get; }
 
+    /// <summary>Whether the document is a library's code the server holds apart from the solution
+    /// (<see cref="MetadataAsSource.ReadsDocument"/>): nothing found in it is the person's to put right, so none of its
+    /// diagnostics is asked for (<see cref="DiagnosticsAsync(DiagnosticPull, CancellationToken)"/>).</summary>
+    public bool IsLibraryCode => MetadataAsSource.ReadsDocument(Uri);
+
     public void Saved() => Server.Notify(LspMethods.DidSave, new DidSaveTextDocumentParams(new TextDocumentIdentifier(Uri)));
 
     public void Dispose()
@@ -1549,10 +1554,14 @@ public sealed class LspDocument : IDisposable
 
     /// <summary>The document's diagnostics from the sources <paramref name="part"/> names, as
     /// <see cref="DiagnosticsAsync(CancellationToken)"/> pulls every one; the project-wide part of a server that pushes them,
-    /// or has no such source, is empty.</summary>
+    /// or has no such source, is empty, as is every part of a library's code (<see cref="IsLibraryCode"/>).</summary>
     public async Task<(IReadOnlyList<Diagnostic> Diagnostics, int Version)> DiagnosticsAsync(DiagnosticPull part, CancellationToken cancel = default)
     {
         int version = Text.Version;
+        if (IsLibraryCode)
+        {
+            return ([], version);
+        }
         if (!session.PullsDiagnostics)
         {
             return part == DiagnosticPull.ProjectWide ? ([], version) : Pushed;
