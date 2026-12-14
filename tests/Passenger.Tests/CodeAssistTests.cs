@@ -120,6 +120,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Flow.StepApart("the structure window shows the shown file's outline whenever it is shown, once the server has the file, and follows the editor", () => new CodeAssistTests(project), t => t.The_structure_window_shows_the_shown_files_outline_whenever_it_is_shown_and_once_the_server_has_the_file_and_follows_the_editor());
         Flow.StepApart("the syntax tree window shows the shown C# file's syntax at the selection, follows its unsaved edits and the file shown, and a row chosen selects its code", () => new CodeAssistTests(project), t => t.The_syntax_tree_window_shows_the_shown_files_syntax_at_the_selection_follows_its_unsaved_edits_and_the_file_shown_and_a_row_chosen_selects_its_code());
         Flow.StepApart("Go to Symbol lists a generated method's own declaration alone, and what only a generator wrote after", () => new CodeAssistTests(project), t => t.Go_to_Symbol_lists_a_generated_methods_own_declaration_alone_and_what_only_a_generator_wrote_after());
+        Flow.StepApart("Search Everywhere lists the lines of text that hold what was typed after its symbols and files, as Find in Files finds them", () => new CodeAssistTests(project),
+            t => t.Search_everywhere_lists_the_lines_of_text_that_hold_what_was_typed_after_its_symbols_and_files_as_find_in_files_finds_them());
         Flow.StepApart("parameter info shows every overload, setting back those the arguments no longer fit", () => new CodeAssistTests(project), t => t.Parameter_info_shows_every_overload_setting_back_those_the_arguments_no_longer_fit());
         Flow.StepApart("parameter info typed mid-editor stands off the line typed, its parameter strong", () => new CodeAssistTests(project), t => t.Parameter_info_typed_mid_editor_stands_off_the_line_typed_its_parameter_strong());
         Flow.StepApart("Quick Documentation of a long description stands inside the editor, and pressed again gives its card the keys to read it and follow a link", () => new CodeAssistTests(project),
@@ -582,6 +584,76 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                 () => $"Words.cs and its symbols in Go to Everything: [{string.Join(", ", everything.Rows.Select(r => $"{r.Name} {r.Where}"))}]");
             string[] ranked = [.. everything.Rows.Select(r => r.Name)];
             Assert.True(ranked is ["Word" or "Word()", "Words", "Words.cs", ..], $"Go to Everything ranked [{string.Join(", ", ranked)}], where the method typed whole comes first, then its type and its file by their length");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>Search Everywhere lists, from three characters on, the lines of the folder's text that hold what was typed
+    /// under their heading after the symbols and files it ranks, as Find in Files finds them: a string's and a .resx value's,
+    /// never one in a dependency's folder Find in Files passes over; the heading is passed over by the keys, a line chosen
+    /// opens its file with its match selected, and the keymap's Find in Files keys carry the query on to Find in Files,
+    /// which lists the same lines (#3077).</summary>
+    private void Search_everywhere_lists_the_lines_of_text_that_hold_what_was_typed_after_its_symbols_and_files_as_find_in_files_finds_them()
+    {
+        const string said = "Shipping label printed at the depot";
+        Directory.CreateDirectory(project.PathOf(Path.Combine("node_modules", "courier")));
+        project.Write(
+        [
+            ("Shipping.cs", $"static class Shipping\n{{\n    public const string Note = \"{said}\";\n}}\n"),
+            ("Strings.resx", $"<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<root>\n  <data name=\"Printed\" xml:space=\"preserve\">\n    <value>{said}.</value>\n  </data>\n</root>\n"),
+            (Path.Combine("node_modules", "courier", "index.js"), $"module.exports = \"{said}\";\n"),
+        ]);
+        MainWindow window = project.Open("Program.cs");
+        try
+        {
+            Ui.Run(window, AppActions.GoToEverything);
+            SymbolPopup popup = Assert.IsType<SymbolPopup>(window.Popup);
+            string Listed() => string.Join(", ", popup.Rows.Select(r => $"{r.Kind}:{(r.Kind == SymbolRow.TextKind ? r.Where?.English : r.Name)}"));
+            window.KeyTextInput("la");
+            Ui.Settle();
+            Assert.True(!popup.Rows.Any(r => r.Kind is SymbolRow.TextKind or SymbolRow.GroupKind), $"Two characters typed searched the text: {Listed()}");
+
+            window.KeyTextInput("bel printed");
+            Ui.WaitFor(() => popup.Rows.Any(r => r.Kind == SymbolRow.TextKind), () => $"the lines holding the label's words: [{Listed()}]");
+            string[] lines = [.. popup.Rows.Where(r => r.Kind == SymbolRow.TextKind).Select(r => r.Where!.English)];
+            Assert.True(lines.Order(StringComparer.Ordinal).SequenceEqual(["Shipping.cs:3", "Strings.resx:4"]),
+                $"The Text group listed [{string.Join(", ", lines)}], where a string's line and a .resx value's are found and a dependency's folder is passed over as Find in Files passes it");
+            Assert.True(popup.Rows is [{ Kind: SymbolRow.GroupKind }, ..] && popup.Rows[^1] is { Kind: SymbolRow.FindAllKind } carry && carry.Where?.Shown == ActionTips.Keys(AppActions.FindInFiles)?.Shown,
+                $"The lines did not stand under their heading, then a row on to Find in Files naming the keymap's keys for it: [{Listed()}]");
+            Assert.Equal(SymbolRow.TextKind, popup.Selected?.Kind);
+
+            popup.Query = "Shipping";
+            Ui.WaitFor(() => popup.IsSettled && popup.Rows.Any(r => r.Kind == SymbolRow.FileKind) && popup.Rows.Any(r => r.Kind == SymbolRow.TextKind),
+                () => $"Shipping's symbol, its file and its lines: [{Listed()}]");
+            int heading = popup.Rows.ToList().FindIndex(r => r.Kind == SymbolRow.GroupKind);
+            Assert.True(heading > 0 && popup.Rows.Take(heading).All(r => r.Kind is not (SymbolRow.TextKind or SymbolRow.FindAllKind)) && popup.Rows.Take(heading).Any(r => r.Name == "Shipping"),
+                $"The text matched came before the symbols and files ranked, or the type went missing: [{Listed()}]");
+            popup.Selected = popup.Rows[heading - 1];
+            Ui.Press(window, "DOWN");
+            Assert.True(popup.Selected == popup.Rows[heading + 1], $"Down from the last symbol or file chose {popup.Selected?.Kind}, where it passes over the heading to the first line");
+            SearchMatch match = popup.Selected!.Matched!.First;
+            Ui.Press(window, "ENTER");
+            Ui.WaitFor(() => window.EditorArea.Active?.Path == PathNames.Canonical(match.Path), $"{match.Name} opened at its line");
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            string selected = editor.Document.Snapshot.GetText(editor.Selections.Primary.Start, editor.Selections.Primary.Length);
+            Assert.True(selected == "Shipping" && editor.CaretPosition.Line == match.Line,
+                $"The line chosen opened with '{selected}' selected on line {editor.CaretPosition.Line + 1}, where its match is selected on line {match.Line + 1}");
+
+            Ui.Run(window, AppActions.GoToEverything);
+            SymbolPopup again = Assert.IsType<SymbolPopup>(window.Popup);
+            // It opens on the word the line chosen selected, whose lines may land first.
+            again.Query = "label printed";
+            Ui.WaitFor(() => again.Rows.Where(r => r.Kind == SymbolRow.TextKind).ToList() is { Count: > 0 } lines && lines.All(r => r.Matched!.LineText.Contains("label printed", StringComparison.Ordinal)),
+                "the label's lines again");
+            int listed = again.Rows.Count(r => r.Kind == SymbolRow.TextKind);
+            Ui.Press(window, Ui.Shortcut(AppActions.FindInFiles));
+            FindInFilesPopup find = Assert.IsType<FindInFilesPopup>(window.Popup);
+            Ui.WaitFor(() => find.Searching.IsCompleted && find.Lines.Count > 0, () => $"Find in Files' lines; it says '{find.Status}'");
+            Assert.True(find.Text == "label printed" && find.ScopeKind == SearchScopeKind.Solution && find.Lines.Count == listed,
+                $"The keymap's Find in Files keys opened it on '{find.Text}' in {find.ScopeKind} with {find.Lines.Count} lines, where it takes the query over the whole solution and lists the {listed} the Text group did");
         }
         finally
         {

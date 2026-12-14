@@ -20,9 +20,9 @@ public interface IAnswers<T>
 
 /// <summary>Every search popup's one frame (Find Action, Go to File, Go to Symbol and its kin, Recent Locations, a Git
 /// choice): its title, a switch at its right when it has one, the query (its text chosen as the popup opens), the rows
-/// found under it, the words for none, and its keys: Up, Down, Page Up and Page Down move, Enter or a double-click
-/// chooses, Escape gives up, and the keymap's Delete, with nothing searched for, removes the row chosen where the popup
-/// removes rows (<see cref="Remove"/>). A popup of it says what a query finds and draws its rows. The list's items are places kept
+/// found under it, a group's heading among them never chosen (<see cref="IsHeading"/>), the words for none, and its keys:
+/// Up, Down, Page Up and Page Down move, Enter or a double-click chooses, Escape gives up, and the keymap's Delete, with
+/// nothing searched for, removes the row chosen where the popup removes rows (<see cref="Remove"/>). A popup of it says what a query finds and draws its rows. The list's items are places kept
 /// from query to query, each handed the row found for it, so a key shows other rows in the rows standing: a list given
 /// new items takes every row out of the window and puts it back, styled anew.</summary>
 public abstract class SearchPopup<T> : UserControl, IAnswers<T?>, IOwnKeys
@@ -57,7 +57,7 @@ public abstract class SearchPopup<T> : UserControl, IAnswers<T?>, IOwnKeys
             Margin = new Thickness(0, 0, 0, Gaps.Normal),
         };
         results.ItemsSource = places;
-        ReusedRows.Use(results, () => new Placed(Row()).Control);
+        ReusedRows.Use(results, () => new Placed(Row(), IsHeading).Control);
         empty = new TextBlock { Classes = { StyleClasses.Muted }, Margin = new Thickness(Gaps.Wide, 0, Gaps.Wide, Gaps.Wide), IsVisible = false };
         ListKeys.Act(results, new ListActs { Open = Choose });
         results.SelectionChanged += (_, _) => ChoiceMoved();
@@ -137,11 +137,17 @@ public abstract class SearchPopup<T> : UserControl, IAnswers<T?>, IOwnKeys
     /// <summary>Takes the row chosen, as Enter does.</summary>
     public virtual void Choose()
     {
-        if (Selected is { } row)
+        if (Selected is { } row && !IsHeading(row))
         {
-            Done?.Invoke(this, row);
+            Answer(row);
         }
     }
+
+    /// <summary>Ends the popup with a row, as choosing it does.</summary>
+    protected void Answer(T row) => Done?.Invoke(this, row);
+
+    /// <summary>Whether a row is the heading over a group of those listed, which neither a click nor a key chooses.</summary>
+    protected virtual bool IsHeading(T row) => false;
 
     /// <summary>A row made once for each of the list's containers, showing whichever found item the list hands it
     /// (<see cref="ReusedRows.Showing{T}"/>).</summary>
@@ -209,6 +215,10 @@ public abstract class SearchPopup<T> : UserControl, IAnswers<T?>, IOwnKeys
             places.RemoveRange(kept, places.Count - kept);
         }
         int index = found.Count > 0 ? Math.Clamp(chosen, 0, found.Count - 1) : -1;
+        while (index >= 0 && index < found.Count && IsHeading(found[index]))
+        {
+            index = index + 1 < found.Count ? index + 1 : -1;
+        }
         bool stays = results.SelectedIndex == index;
         results.SelectedIndex = index;
         if (index >= 0)
@@ -254,15 +264,18 @@ public abstract class SearchPopup<T> : UserControl, IAnswers<T?>, IOwnKeys
     }
 
     /// <summary>A popup's row, made once with its container, handed the row found for the place the container shows: as the
-    /// container is given another place, and as its place is given another row.</summary>
+    /// container is given another place, and as its place is given another row, the container never chosen while its row
+    /// is a heading.</summary>
     private sealed class Placed
     {
+        private readonly Func<T, bool> heading;
         private ListBoxItem? container;
         private Place? place;
 
-        public Placed(Control row)
+        public Placed(Control row, Func<T, bool> heading)
         {
             Control = row;
+            this.heading = heading;
             row.AttachedToVisualTree += (_, _) => Find();
         }
 
@@ -292,7 +305,14 @@ public abstract class SearchPopup<T> : UserControl, IAnswers<T?>, IOwnKeys
             Show();
         }
 
-        private void Show() => Control.DataContext = place?.Item;
+        private void Show()
+        {
+            Control.DataContext = place?.Item;
+            if (container is not null)
+            {
+                container.IsEnabled = place?.Item is not { } item || !heading(item);
+            }
+        }
     }
 
     private void OnQueryKeyDown(object? sender, KeyEventArgs e)
@@ -306,7 +326,7 @@ public abstract class SearchPopup<T> : UserControl, IAnswers<T?>, IOwnKeys
             e.Handled = true;
             return;
         }
-        if (ListKeys.Move(results, e) || TakesKey(e))
+        if (ListKeys.Move(results, e, at => at >= found.Count || !IsHeading(found[at])) || TakesKey(e))
         {
             e.Handled = true;
             return;

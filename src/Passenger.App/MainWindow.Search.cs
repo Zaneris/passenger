@@ -22,10 +22,11 @@ public partial class MainWindow
 
     private (Task Until, TaskCompletionSource Reached)? holdFindEvery;
 
-    /// <summary>Find in Files (Ctrl+Shift+F) or, with replace, Replace in Files (Ctrl+Shift+H), seeded with the
-    /// selection's word, in the scope given (from the Solution view), else the one chosen last; while either is open, the
-    /// one open turned to the other, keeping what it was asked, its scope and its matches.</summary>
-    public Navigation.FindInFilesPopup? ShowFindInFiles(bool replace, SearchScope? on = null)
+    /// <summary>Find in Files (Ctrl+Shift+F) or, with replace, Replace in Files (Ctrl+Shift+H), seeded with the text given
+    /// (Search Everywhere's query), else the selection's word, in the scope given (from the Solution view), else the one
+    /// chosen last; while either is open, the one open turned to the other, keeping what it was asked, its scope and its
+    /// matches.</summary>
+    public Navigation.FindInFilesPopup? ShowFindInFiles(bool replace, SearchScope? on = null, string? text = null)
     {
         if (Folder is null)
         {
@@ -39,7 +40,7 @@ public partial class MainWindow
             return open;
         }
         Navigation.FindChoices choices = new(on ?? KeptScope(), SearchedProjects, session.FindScope.RecentDirectories, ScopeNames(), findSettings.RecentFileMasks, ScopeWords, Folder);
-        Navigation.FindInFilesPopup popup = new((query, scope, cancellation) => SearchFiles(query, scope, cancellation, FileSearch.MostMatches), Editors.TextOf, path => Editors.ParseOptions(path), replace, navigator.SelectedWord(), choices, settings.Ligatures)
+        Navigation.FindInFilesPopup popup = new((query, scope, cancellation) => SearchFiles(query, scope, cancellation, FileSearch.MostMatches), Editors.TextOf, path => Editors.ParseOptions(path), replace, text ?? navigator.SelectedWord(), choices, settings.Ligatures)
         {
             ProjectNameOf = Editors.ProjectNameOf,
         };
@@ -60,12 +61,7 @@ public partial class MainWindow
                 {
                     KeepMatches(popup.Text, popup.Found, withKeys: false);
                 }
-                NavigateTo(match.Path, new TextPosition(match.Line, match.Column));
-                if (Editors.Active?.Path == match.Path)
-                {
-                    int at = Editors.CodeEditor.Document.Snapshot.GetOffset(new TextPosition(match.Line, match.Column));
-                    Editors.CodeEditor.Select(new TextRange(at, match.Length));
-                }
+                navigator.GoToMatch(match);
             }
         });
         return popup;
@@ -91,6 +87,10 @@ public partial class MainWindow
         }
         status.Text = WindowWords.OccurrencesKept(text, found.Counted);
     }
+
+    /// <summary>The scope Search Everywhere searches the text in: the whole solution, with no file mask, which Find in Files
+    /// opens on as its query is carried there.</summary>
+    private SearchScope EverywhereScope => KeptScope() with { Kind = SearchScopeKind.Solution, Mask = null };
 
     /// <summary>The scope Find in Files takes on rows of the Solution view: the solution's, a project's, a folder's as
     /// a directory, and anything else (a file, a solution folder, several rows) a scope of its own named for them

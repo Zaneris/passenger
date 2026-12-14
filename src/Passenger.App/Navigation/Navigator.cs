@@ -26,6 +26,16 @@ public sealed record NavigatorParts(
 {
     /// <summary>Go to Declaration from the active editor's caret.</summary>
     public Action? Declare { get; init; }
+
+    /// <summary>The folder's files searched for a query as Find in Files searches the whole solution, stopping at the most
+    /// matches given: Search Everywhere's Text group.</summary>
+    public Func<SearchQuery, int, CancellationToken, Task<FilesFound>>? SearchText { get; init; }
+
+    /// <summary>Find in Files opened on a query, over the whole solution as Search Everywhere searched it.</summary>
+    public Action<string>? FindInFiles { get; init; }
+
+    /// <summary>Settings' Enable ligatures, which code shown in a popup follows.</summary>
+    public Func<bool>? Ligatures { get; init; }
 }
 
 /// <summary>Getting about the code: going to a file and position remembered for Back and Forward, Last and Next Edit
@@ -354,20 +364,30 @@ public sealed class Navigator
     /// <summary>Go to Symbol: the solution's types and members by name or CamelHumps, as the language server finds them.</summary>
     public void ShowGoToSymbol() => ShowSymbols(NavigationWords.GoToSymbol, NavigationWords.SymbolPlaceholder, SearchSymbols);
 
-    /// <summary>Go to Everything: the solution's symbols and the folder's files, ranked as one list.</summary>
-    public void ShowGoToEverything() => ShowSymbols(NavigationWords.GoToEverything, NavigationWords.EverythingPlaceholder, SearchEverything);
+    /// <summary>Go to Everything: the solution's symbols and the folder's files, ranked as one list, and after them the lines
+    /// of the folder's text that hold what was typed (<see cref="TextGroup"/>).</summary>
+    public void ShowGoToEverything() => ShowSymbols(NavigationWords.GoToEverything, NavigationWords.EverythingPlaceholder, SearchEverything,
+        parts.SearchText is { } text ? new TextGroup(text, path => Editors.ProjectNameOf?.Invoke(path), parts.Ligatures?.Invoke() == true) : null);
 
-    private void ShowSymbols(Words title, Words placeholder, Func<string, CancellationToken, Task<IReadOnlyList<SymbolRow>>> search)
+    private void ShowSymbols(Words title, Words placeholder, Func<string, CancellationToken, Task<IReadOnlyList<SymbolRow>>> search, TextGroup? text = null)
     {
         if (Session.Folder is null)
         {
             return;
         }
         symbolFiles = new(StringComparer.Ordinal);
-        SymbolPopup popup = new(title, placeholder, search, SelectedWord());
+        SymbolPopup popup = new(title, placeholder, search, SelectedWord(), text: text);
         parts.Popups.Show(popup, row =>
         {
-            if (row is { Generated: { } uri, ServerPosition: { } made })
+            if (row is { Kind: SymbolRow.FindAllKind })
+            {
+                parts.FindInFiles?.Invoke(popup.Query.Trim());
+            }
+            else if (row is { Matched: { } line })
+            {
+                GoToMatch(line.First);
+            }
+            else if (row is { Generated: { } uri, ServerPosition: { } made })
             {
                 IdeErrors.Observe(GoToGeneratedAsync(uri, made));
             }
@@ -380,6 +400,18 @@ public sealed class Navigator
                 NavigateTo(row.Path, row.ServerPosition is { } at ? ServerPlaces.PositionOf(Editors, row.Path, at) : row.Position);
             }
         });
+    }
+
+    /// <summary>Goes to a match a search found, as Find in Files goes to one: to its place, remembered for Back, with the match
+    /// selected.</summary>
+    public void GoToMatch(SearchMatch match)
+    {
+        NavigateTo(match.Path, new TextPosition(match.Line, match.Column));
+        if (Editors.Active?.Path == match.Path)
+        {
+            int at = Editors.CodeEditor.Document.Snapshot.GetOffset(new TextPosition(match.Line, match.Column));
+            Editors.CodeEditor.Select(new TextRange(at, match.Length));
+        }
     }
 
     /// <summary>Goes to a place in a source generator's document: a Razor file's C# to its place in the Razor file, another
