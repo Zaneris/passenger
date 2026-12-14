@@ -159,7 +159,8 @@ public sealed class FormModel
             met.Add(component);
             for (int i = 0; i < Statements.Count; i++)
             {
-                string owner = owners[i];
+                // An extender's call is met with the component it gives a property to, in whose section it is written, its giver there.
+                string owner = Extending(i) ?? owners[i];
                 if (owner != component && !owner.StartsWith(component + ".", StringComparison.Ordinal) || component.Length == 0 && owner.Length > 0)
                 {
                     continue;
@@ -167,6 +168,10 @@ public sealed class FormModel
                 if (added is { } before && before.At == i && !before.After)
                 {
                     Visit(before.Name);
+                }
+                if (Extending(i) is not null)
+                {
+                    Visit(owners[i]);
                 }
                 foreach (string named in Named([Statements[i].Value, .. Statements[i].Arguments ?? []]).Select(c => c == This ? string.Empty : c).Where(c => c.Length == 0 || components.Contains(c)))
                 {
@@ -253,13 +258,33 @@ public sealed class FormModel
         && (call.Via is not null && call.Member is "BeginInit" or "EndInit" or "LoadComponentSettings"
             || MemberOf(statement) is "SuspendLayout" or "ResumeLayout" or "PerformLayout");
 
-    /// <summary>The statements of a component's own section in order: its properties, its collections' calls and its events,
-    /// those it makes, brackets and those of its own parts left out.</summary>
-    public IReadOnlyList<int> SectionOf(string component) =>
-        [.. Enumerable.Range(0, Statements.Count).Where(i => owners[i] == component && Statements[i].Act is DesignerAct.Assign or DesignerAct.Hook or DesignerAct.Call && !Bracketing(i))];
+    /// <summary>The statements of a component's own section in order: its properties, its collections' calls, the calls other
+    /// components make giving it their properties (<see cref="Extending"/>) and its events, those it makes, brackets and those
+    /// of its own parts left out.</summary>
+    public IReadOnlyList<int> SectionOf(string component) => [.. Enumerable.Range(0, Statements.Count).Where(i => SectionHolder(i) == component)];
 
-    /// <summary>The name a property or a collection's call is sorted by in a section: its first name.</summary>
-    public string KeyOf(int statement) => MemberOf(statement).Split('.')[0];
+    /// <summary>The component whose section a statement stands in: its owner's, or the one an extender's call gives a property
+    /// to; null for one standing in no section (a component made, a bracket).</summary>
+    public string? SectionHolder(int statement) =>
+        Statements[statement].Act is DesignerAct.Assign or DesignerAct.Hook or DesignerAct.Call && !Bracketing(statement) ? Extending(statement) ?? owners[statement] : null;
+
+    /// <summary>The component a call of another's gives a property to, where it stands in that one's section, as Windows Forms
+    /// writes an extender's property (<c>toolTip1.SetToolTip(button1, "…")</c> in button1's); null for any other statement.</summary>
+    public string? Extending(int statement)
+    {
+        if (Statements[statement] is not { Act: DesignerAct.Call, Section: { } section, Member: { } member, Arguments: [{ Kind: DesignerValueKinds.Name, Name: { } named }, _] }
+            || !member.Split('.')[^1].StartsWith("Set", StringComparison.Ordinal) || owners[statement] is not { Length: > 0 } owner)
+        {
+            return null;
+        }
+        string given = named == This ? string.Empty : named;
+        bool standing = components.Contains(section) ? section == given : given.Length == 0;
+        return standing && given != owner && components.Contains(given) ? given : null;
+    }
+
+    /// <summary>The name a property or a collection's call is sorted by in a section: its first name; an extender's call's,
+    /// the property it gives.</summary>
+    public string KeyOf(int statement) => Extending(statement) is null ? MemberOf(statement).Split('.')[0] : MemberOf(statement).Split('.')[^1]["Set".Length..];
 
     /// <summary>Names sorted as the designer sorts a component's properties and events.</summary>
     public static int Compare(string left, string right) => string.Compare(left, right, StringComparison.InvariantCulture);

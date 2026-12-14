@@ -5,6 +5,7 @@ using System.ComponentModel.Design.Serialization;
 using System.Globalization;
 using System.IO;
 using System.Resources;
+using System.Xml.Linq;
 using Passenger.Core;
 
 namespace Passenger.WinFormsDesigner;
@@ -46,6 +47,22 @@ internal sealed class FormResources(FormDesignRequest request, ITypeResolutionSe
 
     /// <summary>The form's resource manager as its code makes it, over the .resx files as they stand, in the form's language.</summary>
     public ComponentResourceManager Manager() => new FormResourceManager(this);
+
+    /// <summary>A .resx's values, metadata and assembly aliases, by kind and name, as their elements' text, its lines broken
+    /// with '\n', as written under the root.</summary>
+    public static Dictionary<(string Kind, string Name), string> Elements(string? resx)
+    {
+        Dictionary<(string Kind, string Name), string> elements = [];
+        foreach (XElement element in resx is null ? [] : XDocument.Parse(resx, LoadOptions.PreserveWhitespace).Root?.Elements() ?? [])
+        {
+            string kind = element.Name.LocalName;
+            if (kind is "data" or "metadata" or "assembly" && element.Attribute(kind == "assembly" ? "alias" : "name")?.Value is { } name)
+            {
+                elements[(kind, name)] = element.ToString(SaveOptions.DisableFormatting).ReplaceLineEndings("\n");
+            }
+        }
+        return elements;
+    }
 
     /// <summary>A culture's resources, the form's own for the invariant culture; none for a culture it has no .resx of.</summary>
     public ResourceSet? SetOf(CultureInfo culture)

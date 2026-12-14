@@ -42,7 +42,8 @@ internal static class Inspecting
             parts = [.. listed.Cast<PropertyDescriptor>().Where(p => p.IsBrowsable).OrderBy(p => p.Name, StringComparer.Ordinal)
                 .Select(p => Listed(component, value, p, $"{path}.{p.Name}", host, written, spell, depth + 1))];
         }
-        bool extended = property.Attributes[typeof(ExtenderProvidedPropertyAttribute)] is ExtenderProvidedPropertyAttribute { Provider: not null };
+        IComponent? provider = property.Attributes[typeof(ExtenderProvidedPropertyAttribute)] is ExtenderProvidedPropertyAttribute { Provider: IComponent giver } ? giver : null;
+        bool extended = provider is not null;
         // A collection of components the code fills through another (a tab control's pages, its Controls) still takes them.
         bool edited = content || property.GetEditor(typeof(System.Drawing.Design.UITypeEditor)) is CollectionEditor;
         (IReadOnlyList<string>? lines, IReadOnlyList<string>? adds) = edited && value is System.Collections.IList items ? Collected(property, items, owner) : (null, null);
@@ -56,6 +57,7 @@ internal static class Inspecting
             Description = property.Description is { Length: > 0 } said ? said : null,
             Parenthesized = property.Attributes[typeof(ParenthesizePropertyNameAttribute)] is ParenthesizePropertyNameAttribute { NeedParenthesis: true },
             Shown = property.DisplayName != property.Name ? property.DisplayName : null,
+            Provider = provider?.Site is { } site ? site is INestedSite { FullName: { } full } ? full : site.Name : null,
             Argb = value is System.Drawing.Color colour ? (uint)colour.ToArgb() : null,
             Flags = type.IsEnum && type.IsDefined(typeof(FlagsAttribute), inherit: false)
                 ? [.. Enum.GetValues(type).Cast<object>().Where(v => Convert.ToInt64(v, CultureInfo.InvariantCulture) is var bits and > 0 && (bits & (bits - 1)) == 0)

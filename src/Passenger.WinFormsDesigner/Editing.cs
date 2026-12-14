@@ -5,7 +5,6 @@ using System.Drawing.Design;
 using System.Reflection;
 using System.Windows.Forms;
 using System.Windows.Forms.Design;
-using System.Xml.Linq;
 using Passenger.Core;
 
 namespace Passenger.WinFormsDesigner;
@@ -129,10 +128,7 @@ internal static class Editing
         {
             throw new DesignerException(DesignerSays.HoldsNoControls(Name(container, root)));
         }
-        // The container's designer makes it as a drop or a pick of the Toolbox does: placed, sized, its tab index and order set.
-        MethodInfo create = typeof(ParentControlDesigner).GetMethod("CreateToolCore", BindingFlags.NonPublic | BindingFlags.Instance)
-            ?? throw new DesignerException(DesignerSays.NoToolboxItemsHere);
-        IComponent[] made = create.Invoke(designer, [Toolbox.ItemOf(type), at.X, at.Y, 0, 0, edit.Parent is null, false]) as IComponent[] ?? [];
+        IComponent[] made = Toolbox.Made(designer, type, at, edit.Parent is null);
         if (made.Length == 0)
         {
             throw new DesignerException(DesignerSays.NotMade(type.Name));
@@ -340,28 +336,12 @@ internal static class Editing
         List<DesignResourceChange> changes = [];
         foreach (string culture in before.Resources.Keys.Union(after.Resources.Keys, StringComparer.OrdinalIgnoreCase))
         {
-            Dictionary<(string Kind, string Name), string> was = Elements(before.Resources.GetValueOrDefault(culture));
-            Dictionary<(string Kind, string Name), string> now = Elements(after.Resources.GetValueOrDefault(culture));
+            Dictionary<(string Kind, string Name), string> was = FormResources.Elements(before.Resources.GetValueOrDefault(culture));
+            Dictionary<(string Kind, string Name), string> now = FormResources.Elements(after.Resources.GetValueOrDefault(culture));
             changes.AddRange(now.Where(e => !was.TryGetValue(e.Key, out string? old) || old != e.Value).Select(e => new DesignResourceChange(e.Key.Kind, e.Key.Name, e.Value) { Culture = culture }));
             changes.AddRange(was.Keys.Where(k => !now.ContainsKey(k)).Select(k => new DesignResourceChange(k.Kind, k.Name, null) { Culture = culture }));
         }
         return changes;
-    }
-
-    /// <summary>A .resx's values, metadata and assembly aliases, by kind and name, as their elements' text, its lines broken
-    /// with '\n', as written under the root.</summary>
-    private static Dictionary<(string Kind, string Name), string> Elements(string? resx)
-    {
-        Dictionary<(string Kind, string Name), string> elements = [];
-        foreach (XElement element in resx is null ? [] : XDocument.Parse(resx, LoadOptions.PreserveWhitespace).Root?.Elements() ?? [])
-        {
-            string kind = element.Name.LocalName;
-            if (kind is "data" or "metadata" or "assembly" && element.Attribute(kind == "assembly" ? "alias" : "name")?.Value is { } name)
-            {
-                elements[(kind, name)] = element.ToString(SaveOptions.DisableFormatting).ReplaceLineEndings("\n");
-            }
-        }
-        return elements;
     }
 
     /// <summary>The fields an edit declared, each after the last component's field before it the file declares (none: where a

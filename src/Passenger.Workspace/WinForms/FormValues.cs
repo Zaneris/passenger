@@ -54,6 +54,7 @@ public static class FormValues
                 ? new DesignerValue(DesignerValueKinds.New) { Type = type, Arguments = [FormModel.Number(left)] }
                 : new DesignerValue(DesignerValueKinds.New) { Type = type, Arguments = [FormModel.Number(left), FormModel.Number(top), FormModel.Number(right), FormModel.Number(bottom)] },
             "Color" => Colour(property, type, text, qualified, culture),
+            "Font" => Typeface(type, text, qualified, culture),
             _ => null,
         };
     }
@@ -143,6 +144,43 @@ public static class FormValues
         DesignerValue ored = ordered.Skip(1).Aggregate(Member(ordered[0]), (left, flag) => new DesignerValue(DesignerValueKinds.Or) { Arguments = [left, Member(flag)] });
         return qualified && ordered.Count > 1 ? new DesignerValue(DesignerValueKinds.Cast) { Type = type, Arguments = [ored] } : ored;
     }
+
+    /// <summary>A font as the text Windows Forms' font converter reads it ("Segoe UI, 12pt", "Consolas, 10pt, style=Bold, Italic"),
+    /// as its designer writes one: its family, its size in points, and its style where it has one; null for another unit.</summary>
+    private static DesignerValue? Typeface(string type, string text, bool qualified, CultureInfo culture)
+    {
+        string[] parts = text.Split(culture.TextInfo.ListSeparator, StringSplitOptions.TrimEntries);
+        if (parts is not [{ Length: > 0 } family, var sized, .. var rest] || !sized.EndsWith("pt", StringComparison.OrdinalIgnoreCase)
+            || !float.TryParse(sized[..^2], NumberStyles.Float, culture, out float size) || !float.IsFinite(size) || size <= 0)
+        {
+            return null;
+        }
+        List<string> styles = [];
+        foreach (string part in rest)
+        {
+            string word = part.StartsWith("style=", StringComparison.OrdinalIgnoreCase) ? part["style=".Length..].Trim() : part;
+            if (FontStyles.FirstOrDefault(s => string.Equals(s, word, StringComparison.OrdinalIgnoreCase)) is not { } style)
+            {
+                return null;
+            }
+            styles.Add(style);
+        }
+        string styleType = type.Contains('.') ? $"{type[..type.LastIndexOf('.')]}.FontStyle" : "FontStyle";
+        List<DesignerValue> styled = [.. FontStyles.Skip(1).Where(styles.Contains).Select(s => new DesignerValue(DesignerValueKinds.Name) { Name = $"{styleType}.{s}" })];
+        DesignerValue? ored = styled.Count == 0 ? null : styled.Skip(1).Aggregate(styled[0], (left, right) => new DesignerValue(DesignerValueKinds.Or) { Arguments = [left, right] });
+        return new DesignerValue(DesignerValueKinds.New)
+        {
+            Type = type,
+            Arguments =
+            [
+                Literal("string", family), Signed("float", size.ToString(CultureInfo.InvariantCulture)),
+                .. ored is null ? [] : (DesignerValue[])[qualified && styled.Count > 1 ? new DesignerValue(DesignerValueKinds.Cast) { Type = styleType, Arguments = [ored] } : ored],
+            ],
+        };
+    }
+
+    /// <summary>A font's styles in their flags' order, the plain one first.</summary>
+    private static readonly string[] FontStyles = ["Regular", "Bold", "Italic", "Underline", "Strikeout"];
 
     /// <summary>A colour by its name (the system's by SystemColors'), else made of its parts, its alpha first where it is not
     /// opaque; a qualified file's parts each an int of a byte, as CodeDOM writes them.</summary>

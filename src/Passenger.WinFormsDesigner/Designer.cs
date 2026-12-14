@@ -26,6 +26,12 @@ internal sealed class Designer(Assembly? project) : IDisposable
     private DesignSurface? surface;
     private Form? holder;
 
+    /// <summary>The surface's types and resources as its code was run, which what it makes is written with.</summary>
+    private (Types Types, FormResources Resources)? ran;
+
+    /// <summary>The class a blank form the Toolbox's kinds are made on is drawn as.</summary>
+    private const string Blank = "Blank";
+
     public FormDesignReply Draw(FormDesignRequest request)
     {
         try
@@ -59,6 +65,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
         FormResources resources = new(request, resolution);
         services.AddService(typeof(IResourceService), resources);
         services.AddService(typeof(ITypeResolutionService), resolution);
+        ran = (types, resources);
         surface.BeginLoad(new Loading(based, loading => Localized(loading, request, resources)));
         if (!surface.IsLoaded || surface.GetService(typeof(IDesignerHost)) is not IDesignerHost host || host.RootComponent is not Control root)
         {
@@ -116,7 +123,11 @@ internal sealed class Designer(Assembly? project) : IDisposable
         if (request.Trial)
         {
             LaidOut(root);
-            return new FormDesignReply { Kind = PreviewKinds.Frame, Sequence = request.Sequence, Components = Components.Boxes(host, root, origin, bar), Notes = notes };
+            return new FormDesignReply
+            {
+                Kind = PreviewKinds.Frame, Sequence = request.Sequence, Components = Components.Boxes(host, root, origin, bar), Notes = notes,
+                Making = request.Making is { } kind && types.Named(kind) is { } making ? Made(request, making) : null,
+            };
         }
         (byte[] png, List<DesignedBox> boxes) = Drawn(host, root, bar, origin);
         IComponent? inspected = request.Inspect is { } field ? Components.Find(host, root, field) : null;
@@ -139,6 +150,46 @@ internal sealed class Designer(Assembly? project) : IDisposable
             WrittenFields = asked?.Fields,
             WrittenResources = asked?.Resources,
         };
+    }
+
+    /// <summary>A new one of a kind as the Toolbox makes it, made on a blank form of a surface of its own (<see cref="Made(Type)"/>).</summary>
+    private ToolboxMaking? Made(FormDesignRequest request, Type type)
+    {
+        using Designer blank = new(project);
+        blank.Draw(new FormDesignRequest { Sequence = request.Sequence, Class = Blank, Usings = request.Usings, Qualified = true });
+        return blank.Made(type);
+    }
+
+    /// <summary>A new one of a kind as the Toolbox makes it on this blank form, written as Windows Forms' serializers write the
+    /// form then (types whole), with what the form's .resx keeps of it but its tray place; none where its item or its designer
+    /// makes none.</summary>
+    private ToolboxMaking? Made(Type type)
+    {
+        if (surface?.GetService(typeof(IDesignerHost)) is not IDesignerHost host || host.RootComponent is not Control root || host.GetDesigner(root) is not ParentControlDesigner designer
+            || ran is not var (types, resources))
+        {
+            return null;
+        }
+        try
+        {
+            if (Toolbox.Made(designer, type, Point.Empty, placed: false).Length == 0)
+            {
+                return null;
+            }
+            Application.DoEvents();
+            (List<string> lines, List<string> fields, List<DesignResourceFile> files) = Written(host, new CodeText(qualified: true, types), resources);
+            return new ToolboxMaking(lines, fields)
+            {
+                Resources = [.. FormResources.Elements(files.FirstOrDefault(f => f.Culture.Length == 0)?.Text)
+                    .Where(e => !e.Key.Name.EndsWith(".TrayLocation", StringComparison.Ordinal)).Select(e => new DesignResourceChange(e.Key.Kind, e.Key.Name, e.Value))],
+            };
+        }
+        catch (Exception unmade) when (unmade is DesignerException or TargetInvocationException or ArgumentException or InvalidOperationException or NotSupportedException
+            or System.Runtime.InteropServices.ExternalException)
+        {
+            StandardOutput.Log.WriteLine($"The Toolbox made no {type.Name} on a blank form: {(unmade is TargetInvocationException { InnerException: { } inner } ? inner : unmade).Message}");
+            return null;
+        }
     }
 
     /// <summary>The surface's InitializeComponent as Windows Forms' serializers write it, a section's comment over its first
@@ -332,6 +383,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
 
     private void Close()
     {
+        ran = null;
         holder?.Dispose();
         holder = null;
         surface?.Dispose();

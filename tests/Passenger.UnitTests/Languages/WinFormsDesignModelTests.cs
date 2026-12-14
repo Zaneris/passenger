@@ -30,7 +30,171 @@ public sealed class WinFormsDesignModelTests
                 ItemsAdded),
             ("a tab control comes with its pages, one moved up, a split container fills a form holding nothing as laid out, and what an addition's layout moved is written again", LaidOut),
             ("a timer and a menu strip keep their tray places and a picture its bytes in a .resx made for the form, and a deleted item, timer or picture box takes what the .resx keeps of it",
-                Resourced));
+                Resourced),
+            ("a group box, a split container's panel, a flow and a table take a control as the designer adds it, and a tool tip's text on a control is its call in the control's section",
+                Holders),
+            ("a kind known only by the code Windows Forms writes of a new one is made as that code makes it, twice with what it made renamed", MadeByTemplates),
+            ("what the form's font scaled of its controls is written, a padding of equal sides as one, and the form's scale dimensions and client size", Scaled),
+            ("a flow's control dragged before another and a table's dropped in a free cell are put there in the code", Rearranged));
+    }
+
+    /// <summary>Each edit of <paramref name="edits"/> made in turn on a blank form, its code after them.</summary>
+    private static string Made(params Func<FormModel, IReadOnlyList<DesignerChange>?>[] edits) =>
+        edits.Aggregate(DesignedForms.Blank("Blank").Designer, (text, edit) => Edited(text, edit, "FormsTreeApp.Blank"));
+
+    private static void Holders()
+    {
+        Func<string, string> modern = FormKinds.Spelling(false, ["System", "System.Drawing", "System.Windows.Forms"]);
+        FormEdited? Add(FormModel model, string type, string holder, IReadOnlyDictionary<string, DesignBounds>? laid = null, (IReadOnlyList<int>, IReadOnlyList<int>)? cells = null) =>
+            FormEdits.Add(model, FormKinds.All[$"System.Windows.Forms.{type}"], holder, 23, 23, modern, laid, cells);
+        string boxed = Made(m => Add(m, "GroupBox", string.Empty)?.Changes, m => Add(m, "Button", "groupBox1")?.Changes);
+        Assert.Contains("        groupBox1.SuspendLayout();\n        SuspendLayout();\n", boxed);
+        Assert.Contains("        groupBox1.Controls.Add(button1);\n        groupBox1.Location = new Point(23, 23);\n", boxed);
+        Assert.Contains("        groupBox1.ResumeLayout(false);\n        ResumeLayout(false);\n", boxed);
+        // A split container's part's section stands in its owner's at the part's name, its brackets inside the owner's.
+        string split = Made(m => Add(m, "SplitContainer", string.Empty, Laid("splitContainer1", 0, 0, 400, 300))?.Changes,
+            m => Add(m, "Label", "splitContainer1.Panel2", Laid("label1", 23, 23, 38, 15))?.Changes, m => Add(m, "Button", "splitContainer1.Panel1")?.Changes);
+        Assert.Contains("        ((System.ComponentModel.ISupportInitialize)splitContainer1).BeginInit();\n        splitContainer1.Panel1.SuspendLayout();\n"
+            + "        splitContainer1.Panel2.SuspendLayout();\n        splitContainer1.SuspendLayout();\n", split);
+        Assert.Contains("        splitContainer1.Name = \"splitContainer1\";\n        // \n        // splitContainer1.Panel1\n        // \n        splitContainer1.Panel1.Controls.Add(button1);\n"
+            + "        // \n        // splitContainer1.Panel2\n        // \n        splitContainer1.Panel2.Controls.Add(label1);\n        splitContainer1.Size", split);
+        Assert.Contains("        splitContainer1.Panel1.ResumeLayout(false);\n        splitContainer1.Panel2.ResumeLayout(false);\n        splitContainer1.Panel2.PerformLayout();\n"
+            + "        ((System.ComponentModel.ISupportInitialize)splitContainer1).EndInit();\n", split);
+        // A flow takes its controls last, where its layout places them; a table at the cell under the point, else the first free.
+        string flow = Made(m => Add(m, "FlowLayoutPanel", string.Empty)?.Changes, m => Add(m, "Button", "flowLayoutPanel1", Laid("button1", 3, 3, 75, 23))?.Changes,
+            m => Add(m, "Button", "flowLayoutPanel1", Laid("button2", 84, 3, 75, 23))?.Changes);
+        Assert.Contains("        flowLayoutPanel1.Controls.Add(button1);\n        flowLayoutPanel1.Controls.Add(button2);\n", flow);
+        Assert.Contains("        button2.Location = new Point(84, 3);\n", flow);
+        string table = Made(m => Add(m, "TableLayoutPanel", string.Empty)?.Changes, m => Add(m, "Button", "tableLayoutPanel1", cells: ([100, 100], [50, 50]))?.Changes,
+            m => Add(m, "Button", "tableLayoutPanel1", cells: ([10, 100], [50, 50]))?.Changes);
+        Assert.Contains("        tableLayoutPanel1.Controls.Add(button1, 0, 0);\n        tableLayoutPanel1.Controls.Add(button2, 1, 0);\n", table);
+        // A tool tip's text on a button is the tool tip's call, in the button's section by the property's name; none takes it out.
+        string tipped = Made(m => Add(m, "ToolTip", string.Empty)?.Changes, m => Add(m, "Button", string.Empty)?.Changes,
+            m => FormEdits.Extended(m, "button1", "toolTip1", "ToolTip", new DesignerValue(DesignerValueKinds.Literal) { Type = "string", Text = "Hi" }));
+        Assert.Contains("        button1.Text = \"button1\";\n        toolTip1.SetToolTip(button1, \"Hi\");\n        button1.UseVisualStyleBackColor = true;\n", tipped);
+        Assert.DoesNotContain("SetToolTip", Edited(tipped, m => FormEdits.Extended(m, "button1", "toolTip1", "ToolTip", null), "FormsTreeApp.Blank"));
+        // A tool tip's own property stands in its own section, never among the calls it makes in the button's.
+        string balloon = Edited(tipped, m => FormEdits.Given(m, "toolTip1", "IsBalloon", new DesignerValue(DesignerValueKinds.Literal) { Type = "bool", Text = "true" }), "FormsTreeApp.Blank");
+        Assert.Contains("        // \n        // toolTip1\n        // \n        toolTip1.IsBalloon = true;\n", balloon);
+        Assert.Contains("        button1.Text = \"button1\";\n        toolTip1.SetToolTip(button1, \"Hi\");\n        button1.UseVisualStyleBackColor = true;\n", balloon);
+        // A tool tip's call is met with the button it gives its text to, the tool tip with it: a panel's button after the panel.
+        string paneled = Made(m => Add(m, "ToolTip", string.Empty)?.Changes, m => Add(m, "Panel", string.Empty)?.Changes, m => Add(m, "Button", "panel1")?.Changes,
+            m => FormEdits.Extended(m, "button1", "toolTip1", "ToolTip", new DesignerValue(DesignerValueKinds.Literal) { Type = "string", Text = "Hi" }));
+        Assert.Equal(["toolTip1", "panel1", "button1"], Model(paneled, "FormsTreeApp.Blank").MetOrder());
+        string later = Made(m => Add(m, "Button", string.Empty)?.Changes, m => Add(m, "Label", string.Empty)?.Changes, m => Add(m, "ToolTip", string.Empty)?.Changes,
+            m => FormEdits.Extended(m, "button1", "toolTip1", "ToolTip", new DesignerValue(DesignerValueKinds.Literal) { Type = "string", Text = "Hi" }));
+        Assert.Equal(["button1", "toolTip1", "label1"], Model(later, "FormsTreeApp.Blank").MetOrder());
+        // A button's property sorted after its tool tip's text stands after the call.
+        string aligned = Edited(balloon, m => FormEdits.Given(m, "button1", "TextAlign", new DesignerValue(DesignerValueKinds.Name) { Name = "ContentAlignment.MiddleLeft" }), "FormsTreeApp.Blank");
+        Assert.Contains("        button1.Text = \"button1\";\n        button1.TextAlign = ContentAlignment.MiddleLeft;\n        toolTip1.SetToolTip(button1, \"Hi\");\n", aligned);
+    }
+
+    /// <summary>Kinds the model knows only by the code Windows Forms writes of a blank form holding a new one: a property grid with
+    /// its own colour, and a navigator with an item and its picture, made twice, the second's item renamed after its type.</summary>
+    private static void MadeByTemplates()
+    {
+        Func<string, string> modern = FormKinds.Spelling(false, ["System", "System.Drawing", "System.Windows.Forms"]);
+        ToolboxMaking grid = new(
+        [
+            "this.propertyGrid1 = new System.Windows.Forms.PropertyGrid();", "this.SuspendLayout();", "// ", "// propertyGrid1", "// ",
+            "this.propertyGrid1.BackColor = System.Drawing.SystemColors.Control;", "this.propertyGrid1.Location = new System.Drawing.Point(0, 0);",
+            "this.propertyGrid1.Name = \"propertyGrid1\";", "this.propertyGrid1.Size = new System.Drawing.Size(130, 130);", "this.propertyGrid1.TabIndex = 0;",
+            "// ", "// Blank", "// ", "this.ClientSize = new System.Drawing.Size(284, 261);", "this.Controls.Add(this.propertyGrid1);", "this.Name = \"Blank\";",
+            "this.ResumeLayout(false);",
+        ], ["private System.Windows.Forms.PropertyGrid propertyGrid1;"]);
+        FormEdited? Make(FormModel model, ToolboxMaking making, string type, IReadOnlyDictionary<string, DesignBounds>? laid) =>
+            FormEdits.AddMade(model, type, Templated(making), making.Resources, "FormsTreeApp.Blank", string.Empty, 5, 6, modern, laid);
+        string gridded = Made(m => Make(m, grid, "System.Windows.Forms.PropertyGrid", Laid("propertyGrid1", 5, 6, 130, 130))?.Changes);
+        Assert.Contains("        propertyGrid1 = new PropertyGrid();\n        SuspendLayout();\n", gridded);
+        Assert.Contains("        propertyGrid1.BackColor = SystemColors.Control;\n        propertyGrid1.Location = new Point(5, 6);\n        propertyGrid1.Name = \"propertyGrid1\";\n"
+            + "        propertyGrid1.Size = new Size(130, 130);\n        propertyGrid1.TabIndex = 0;\n", gridded);
+        Assert.Contains("        Controls.Add(propertyGrid1);\n        Name = \"Blank\";", gridded);
+        ToolboxMaking navigator = new(
+        [
+            "this.components = new System.ComponentModel.Container();",
+            "System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(Blank));",
+            "this.bindingNavigator1 = new System.Windows.Forms.BindingNavigator(this.components);", "this.bindingNavigatorMoveFirstItem = new System.Windows.Forms.ToolStripButton();",
+            "((System.ComponentModel.ISupportInitialize)(this.bindingNavigator1)).BeginInit();", "this.bindingNavigator1.SuspendLayout();", "this.SuspendLayout();",
+            "// ", "// bindingNavigator1", "// ",
+            "this.bindingNavigator1.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {", "this.bindingNavigatorMoveFirstItem});",
+            "this.bindingNavigator1.Location = new System.Drawing.Point(0, 0);", "this.bindingNavigator1.MoveFirstItem = this.bindingNavigatorMoveFirstItem;",
+            "this.bindingNavigator1.Name = \"bindingNavigator1\";", "this.bindingNavigator1.Size = new System.Drawing.Size(284, 25);", "this.bindingNavigator1.TabIndex = 0;",
+            "this.bindingNavigator1.Text = \"bindingNavigator1\";", "// ", "// bindingNavigatorMoveFirstItem", "// ",
+            "this.bindingNavigatorMoveFirstItem.Image = ((System.Drawing.Image)(resources.GetObject(\"bindingNavigatorMoveFirstItem.Image\")));",
+            "this.bindingNavigatorMoveFirstItem.Name = \"bindingNavigatorMoveFirstItem\";", "this.bindingNavigatorMoveFirstItem.Size = new System.Drawing.Size(23, 22);",
+            "this.bindingNavigatorMoveFirstItem.Text = \"Move first\";", "// ", "// Blank", "// ", "this.Controls.Add(this.bindingNavigator1);",
+            "((System.ComponentModel.ISupportInitialize)(this.bindingNavigator1)).EndInit();", "this.bindingNavigator1.ResumeLayout(false);", "this.bindingNavigator1.PerformLayout();",
+            "this.ResumeLayout(false);", "this.PerformLayout();",
+        ], ["private System.Windows.Forms.BindingNavigator bindingNavigator1;", "private System.Windows.Forms.ToolStripButton bindingNavigatorMoveFirstItem;"])
+        {
+            Resources = [new DesignResourceChange("data", "bindingNavigatorMoveFirstItem.Image", "<data name=\"bindingNavigatorMoveFirstItem.Image\" type=\"System.Drawing.Bitmap, System.Drawing\"><value>AA==</value></data>")],
+        };
+        FormEdited first = Make(Model(DesignedForms.Blank("Blank").Designer, "FormsTreeApp.Blank"), navigator, "System.Windows.Forms.BindingNavigator", null)!;
+        Assert.Equal("bindingNavigatorMoveFirstItem.Image", Assert.Single(first.Resources).Name);
+        string navigated = Made(m => first.Changes);
+        Assert.Contains("        components = new System.ComponentModel.Container();\n        System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(Blank));\n"
+            + "        bindingNavigator1 = new BindingNavigator(components);\n        bindingNavigatorMoveFirstItem = new ToolStripButton();\n", navigated);
+        Assert.Contains("        bindingNavigatorMoveFirstItem.Image = (Image)resources.GetObject(\"bindingNavigatorMoveFirstItem.Image\");\n", navigated);
+        Assert.Contains("        ((System.ComponentModel.ISupportInitialize)bindingNavigator1).EndInit();\n"
+            + "        bindingNavigator1.ResumeLayout(false);\n        bindingNavigator1.PerformLayout();\n        ResumeLayout(false);\n        PerformLayout();\n", navigated);
+        FormEdited second = Make(Model(navigated, "FormsTreeApp.Blank"), navigator, "System.Windows.Forms.BindingNavigator", null)!;
+        Assert.Equal("toolStripButton1.Image", Assert.Single(second.Resources).Name);
+        Assert.Contains("name=\"toolStripButton1.Image\"", second.Resources[0].Xml);
+        string twice = Edited(navigated, m => second.Changes, "FormsTreeApp.Blank");
+        Assert.Contains("        bindingNavigator2.MoveFirstItem = toolStripButton1;\n        bindingNavigator2.Name = \"bindingNavigator2\";\n", twice);
+        Assert.Contains("        bindingNavigator2.TabIndex = 1;\n        bindingNavigator2.Text = \"bindingNavigator2\";\n", twice);
+        Assert.Contains("        toolStripButton1.Image = (Image)resources.GetObject(\"toolStripButton1.Image\");\n        toolStripButton1.Name = \"toolStripButton1\";\n", twice);
+        Assert.Equal(1, twice.Split("components = new System.ComponentModel.Container();").Length - 1);
+    }
+
+    /// <summary>A kind's template read as the model reads designer code.</summary>
+    private static FormModel Templated(ToolboxMaking making) =>
+        DesignerCode.Read(FormEdits.TemplateText(making), FormEdits.Template) is { } read ? new FormModel(read.Statements, read.Fields, read.Layout.Qualified) : throw new InvalidOperationException("The template did not read");
+
+    /// <summary>The form's font scaled its controls as the drawing laid them out: what changed written, a padding of four equal sides as one.</summary>
+    private static void Scaled()
+    {
+        Func<string, string> modern = FormKinds.Spelling(false, ["System", "System.Drawing", "System.Windows.Forms"]);
+        string buttoned = Made(m => FormEdits.Add(m, FormKinds.All["System.Windows.Forms.Button"], string.Empty, 0, 0, modern)?.Changes);
+        DesignScaling Scale(int margin, float width, float height) => new([margin, margin, margin, margin], [0, 0, 0, 0], [0, 0], [0, 0]) { Dimensions = [width, height] };
+        DesignedBox Form(int margin, float width, float height, double wide, double high) => new(string.Empty, "Form", null, 0, 0, wide, high, true)
+        {
+            Scaling = Scale(margin, width, height), ClientWidth = wide, ClientHeight = high,
+        };
+        DesignedBox Button(int margin) => new("button1", "Button", string.Empty, 0, 0, 75, 23, false) { Scaling = Scale(margin, 0, 0) with { Dimensions = null } };
+        string scaled = Edited(buttoned, m => FormEdits.Rescaled(m, [Form(3, 7, 15, 400, 300), Button(3)], [Form(4, 9, 21, 514, 420), Button(4)], [], modern), "FormsTreeApp.Blank");
+        Assert.Contains("        button1.Location = new Point(0, 0);\n        button1.Margin = new Padding(4);\n        button1.Name", scaled);
+        Assert.Contains("        AutoScaleDimensions = new SizeF(9F, 21F);\n        AutoScaleMode = AutoScaleMode.Font;\n        ClientSize = new Size(514, 420);\n", scaled);
+        Assert.Contains("        Margin = new Padding(4);\n        Name = \"Blank\";\n", scaled);
+        // A font typed as its converter reads one is written by its family, its size in points and its styles.
+        DesignProperty font = new("Font", "Appearance", "Font", "Segoe UI, 9pt") { TypeWritten = "Font" };
+        FormCode code = Model(buttoned, "FormsTreeApp.Blank").Code;
+        CultureInfo english = CultureInfo.GetCultureInfo("en-US");
+        Assert.Equal("new Font(\"Segoe UI\", 12F)", code.Value(FormValues.Of(font, "Segoe UI, 12pt", false, english)!));
+        Assert.Equal("new Font(\"Consolas\", 10.5F, FontStyle.Bold | FontStyle.Italic)", code.Value(FormValues.Of(font, "Consolas, 10.5pt, style=Italic, Bold", false, english)!));
+        Assert.Null(FormValues.Of(font, "Segoe UI, 12px", false, english));
+    }
+
+    /// <summary>A flow's control dragged before another is added before it, and a table's moved to the free cell it is dropped in.</summary>
+    private static void Rearranged()
+    {
+        Func<string, string> modern = FormKinds.Spelling(false, ["System", "System.Drawing", "System.Windows.Forms"]);
+        FormEdited? Add(FormModel model, string type, string holder) => FormEdits.Add(model, FormKinds.All[$"System.Windows.Forms.{type}"], holder, 0, 0, modern);
+        string flow = Made(m => Add(m, "FlowLayoutPanel", string.Empty)?.Changes, m => Add(m, "Button", "flowLayoutPanel1")?.Changes, m => Add(m, "Button", "flowLayoutPanel1")?.Changes);
+        Dictionary<string, DesignBounds> laid = new() { ["button1"] = new(3, 3, 75, 23), ["button2"] = new(84, 3, 75, 23) };
+        FormEdited before = FormEdits.Rearranged(Model(flow, "FormsTreeApp.Blank"), "button2", -90, 0, laid, null)!;
+        Assert.True(before.LaysOut);
+        Assert.Contains("        flowLayoutPanel1.Controls.Add(button2);\n        flowLayoutPanel1.Controls.Add(button1);\n", Edited(flow, m => before.Changes, "FormsTreeApp.Blank"));
+        Assert.Empty(FormEdits.Rearranged(Model(flow, "FormsTreeApp.Blank"), "button2", 5, 0, laid, null)!.Changes);
+        string table = Made(m => Add(m, "TableLayoutPanel", string.Empty)?.Changes, m => Add(m, "Button", "tableLayoutPanel1")?.Changes);
+        string celled = Edited(table, m => FormEdits.Rearranged(m, "button1", 100, 50, new Dictionary<string, DesignBounds> { ["button1"] = new(3, 3, 75, 23) }, ([100, 100], [50, 50]))?.Changes,
+            "FormsTreeApp.Blank");
+        Assert.Contains("        tableLayoutPanel1.Controls.Add(button1, 1, 1);\n", celled);
+        // A table's cells are its styles' shares of its room: the Toolbox's two columns and two rows of half each.
+        (IReadOnlyList<int> columns, IReadOnlyList<int> rows) = FormEdits.Cells(Model(table, "FormsTreeApp.Blank"), "tableLayoutPanel1", 200, 100)!.Value;
+        Assert.Equal([100, 100], columns);
+        Assert.Equal([50, 50], rows);
+        Assert.Null(FormEdits.Rearranged(Model(table, "FormsTreeApp.Blank"), "tableLayoutPanel1", 5, 5, new Dictionary<string, DesignBounds> { ["tableLayoutPanel1"] = new(0, 0, 200, 100) }, null));
     }
 
     private static void Resourced()
@@ -143,7 +307,7 @@ public sealed class WinFormsDesignModelTests
         Assert.DoesNotContain("splitContainer1.Dock", beside);
         Assert.Equal(Tree.Replace("Strip.Size = new Size(480, 24);", "Strip.Size = new Size(480, 27);").Replace("HelpItem.Size = new Size(44, 20);", "HelpItem.Size = new Size(44, 23);"),
             Edited(Tree, model => FormEdits.Relaid(model, new Dictionary<string, DesignBounds> { ["Strip"] = new(0, 0, 480, 24), ["HelpItem"] = new(2, 2, 44, 20), ["Count"] = new(12, 36, 100, 30) },
-                new Dictionary<string, DesignBounds> { ["Strip"] = new(0, 0, 480, 27), ["HelpItem"] = new(2, 2, 44, 23), ["Count"] = new(12, 36, 100, 30) })));
+                new Dictionary<string, DesignBounds> { ["Strip"] = new(0, 0, 480, 27), ["HelpItem"] = new(2, 2, 44, 23), ["Count"] = new(12, 36, 100, 30) }, [])));
 
         static string Page(int number) => $"        // \n        // tabPage{number}\n        // \n        tabPage{number}.Location = new Point(4, 24);\n        tabPage{number}.Name = \"tabPage{number}\";\n"
             + $"        tabPage{number}.Padding = new Padding(3);\n        tabPage{number}.Size = new Size(192, 72);\n        tabPage{number}.TabIndex = {number - 1};\n"
@@ -182,9 +346,12 @@ public sealed class WinFormsDesignModelTests
     {
         string moved = Edited(Tree, model => FormEdits.Move(model, ["Count"], 1, 0));
         Assert.Equal(Tree.Replace("Count.Location = new Point(12, 36);", "Count.Location = new Point(13, 36);"), moved);
-        string sized = Edited(Tree, model => FormEdits.Resize(model, "Count", 12, 36, 100, 31));
+        string sized = Edited(Tree, model => FormEdits.Resize(model, "Count", 12, 36, 100, 31, measured: false)?.Changes);
         Assert.Equal(Tree.Replace("Count.Size = new Size(100, 30);", "Count.Size = new Size(100, 31);"), sized);
-        Assert.Null(FormEdits.Resize(Model(Tree), "Counter", 124, 43, 120, 20));
+        // A label sizing itself is laid out as asked, then takes only what the layout made of it; a docked strip stays put.
+        Assert.True(FormEdits.Resize(Model(Tree), "Counter", 124, 43, 120, 20, measured: false) is { LaysOut: true, Changes.Count: > 0 });
+        Assert.True(FormEdits.Resize(Model(Tree), "Counter", 124, 43, 120, 20, measured: true) is { Changes.Count: 0 });
+        Assert.Empty(FormEdits.Move(Model(Tree), ["Strip"], 5, 5)!);
         string anchored = Edited(Tree, model => FormEdits.Given(model, "Count", "Anchor", new DesignerValue(DesignerValueKinds.Name) { Name = "AnchorStyles.Bottom" }));
         Assert.Equal(Tree.Replace("        Count.Location = new Point(12, 36);\n", "        Count.Anchor = AnchorStyles.Bottom;\n        Count.Location = new Point(12, 36);\n"), anchored);
         string front = Edited(Tree, model => FormEdits.Order(model, "Count", front: true));
@@ -193,7 +360,8 @@ public sealed class WinFormsDesignModelTests
         Assert.Equal(Tree.Replace("        Controls.Add(List);\n", string.Empty).Replace("        Controls.Add(Strip);\n", "        Controls.Add(Strip);\n        Controls.Add(List);\n"), back);
         string qualified = Edited(DesignedForms.Every, model => FormEdits.Move(model, ["title"], -2, 5), "Shop.EveryControl");
         Assert.Equal(DesignedForms.Every.Replace("this.title.Location = new System.Drawing.Point(252, 62);", "this.title.Location = new System.Drawing.Point(250, 67);"), qualified);
-        Assert.Null(FormEdits.Move(Model(DesignedForms.Every, "Shop.EveryControl"), ["button"], 1, 1));
+        // A flow's control dragged with others stays where the flow lays it.
+        Assert.Empty(FormEdits.Move(Model(DesignedForms.Every, "Shop.EveryControl"), ["button"], 1, 1)!);
     }
 
     private static void Deleted()
@@ -244,8 +412,8 @@ public sealed class WinFormsDesignModelTests
         string part = Edited(Tree, model => FormEdits.Set(model, "Count", location.Parts![0], "20", FormValues.OfPart(location, "X", "20", false, english)!, listed));
         Assert.Equal(Tree.Replace("Count.Location = new Point(12, 36);", "Count.Location = new Point(20, 36);"), part);
         Assert.Equal(Tree.Replace("        Count.Text = \"Count\";\n", string.Empty), Edited(Tree, model => FormEdits.Reset(model, "Count", "Text")?.Changes));
-        Assert.Null(FormEdits.Set(Model(Tree), "Counter", new DesignProperty("Text", "Appearance", "String", "Not clicked yet") { TypeWritten = "string" }, "Clicked",
-            new DesignerValue(DesignerValueKinds.Literal) { Type = "string", Text = "Clicked" }, []));
+        // A label sizing itself to its text is laid out by the drawing as its text changes.
+        Assert.True(FormEdits.Lays(Model(Tree), "Counter", "Text") && !FormEdits.Lays(Model(Tree), "Count", "Text"));
         string localized = Tree.Replace("        Strip = new MenuStrip();\n", "        System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(MainForm));\n        Strip = new MenuStrip();\n")
             .Replace("        Count.Text = \"Count\";\n", "        resources.ApplyResources(Count, \"Count\");\n");
         Assert.Null(FormEdits.Set(Model(localized), "Count", new DesignProperty("Text", "Appearance", "String", "Count") { TypeWritten = "string" }, "Compter",
@@ -266,7 +434,6 @@ public sealed class WinFormsDesignModelTests
         DesignerValue? red = FormValues.Of(qualifiedColour, "255, 0, 0", true, english);
         Assert.Equal("System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))))", Model(DesignedForms.Every, "Shop.EveryControl").Code.Value(red!));
         Assert.Equal("new Padding(3)", Model(Tree).Code.Value(FormValues.Of(new DesignProperty("Padding", "Layout", "Padding", "0, 0, 0, 0") { TypeWritten = "Padding" }, "3, 3, 3, 3", false, english)!));
-        Assert.Null(FormValues.Of(new DesignProperty("Font", "Appearance", "Font", "Segoe UI, 9pt") { TypeWritten = "Font" }, "Segoe UI, 12pt", false, english));
     }
 
     private static void Added()
@@ -283,7 +450,8 @@ public sealed class WinFormsDesignModelTests
         Assert.Contains("        label1.AutoSize = true;\n        label1.Location = new Point(5, 6);\n        label1.Name = \"label1\";\n        label1.Size = new Size(41, 17);\n"
             + "        label1.TabIndex = 7;\n        label1.Text = \"label1\";\n", labelled);
         string empty = Edited(Tree, model => FormEdits.Delete(model, ["Inside"])?.Changes).Replace("        Bold.Font = new Font(\"Segoe UI\", 9F, FontStyle.Bold);\n", string.Empty);
-        Assert.Null(FormEdits.Add(Model(Tree), FormKinds.All["System.Windows.Forms.TextBox"], "Bold", 0, 0, modern));
+        // In a panel of a bold font, a text box takes the size the drawing measures it at there.
+        Assert.True(FormEdits.Add(Model(Tree), FormKinds.All["System.Windows.Forms.TextBox"], "Bold", 0, 0, modern) is { Measures: ["textBox1"] });
         string boxed = Edited(empty, model => FormEdits.Add(model, FormKinds.All["System.Windows.Forms.TextBox"], "Bold", 0, 0, modern)?.Changes);
         Assert.Equal(empty.Replace("        List = new ListBox();\n", "        List = new ListBox();\n        textBox1 = new TextBox();\n")
             .Replace("        Strip.SuspendLayout();\n", "        Strip.SuspendLayout();\n        Bold.SuspendLayout();\n")

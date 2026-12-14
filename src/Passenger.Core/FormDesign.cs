@@ -140,6 +140,10 @@ public sealed record FormDesignRequest
     /// <summary>A form an edit would make, laid out as a design surface lays out an edit, every holder's layout performed, for
     /// the bounds it measures (each component's box), and drawn nowhere.</summary>
     public bool Trial { get; init; }
+
+    /// <summary>With a trial, a Toolbox kind (its type's name with its assembly's) to say how a new one is made
+    /// (<see cref="FormDesignReply.Making"/>); none for none.</summary>
+    public string? Making { get; init; }
 }
 
 /// <summary>A change to a design, as a gesture or a key makes it (<see cref="DesignEditKinds"/>): the components it is made to
@@ -232,6 +236,10 @@ public sealed record DesignProperty(string Name, string Category, string Type, s
     /// <summary>The name it is shown by where that is not its own: an extender's, "ToolTip on toolTip1".</summary>
     public string? Shown { get; init; }
 
+    /// <summary>The component that gives it, by its name, for an extender's (a tool tip's ToolTip on a control); none for the
+    /// component's own.</summary>
+    public string? Provider { get; init; }
+
     /// <summary>A colour's value, alpha first, for its swatch; none for a value of another type.</summary>
     public uint? Argb { get; init; }
 
@@ -322,6 +330,16 @@ public sealed record ToolboxEntry(string Name, string Type, DesignerSaid Group)
     public byte[]? Png { get; init; }
 
     public string? Description { get; init; }
+
+}
+
+/// <summary>A new component of a kind as the Toolbox makes one, as data: the code Windows Forms' own serializers write of a
+/// blank form in its default font once the kind's Toolbox item has made one on it, with whatever its designer made with it
+/// (a navigator's items, a container's own parts), InitializeComponent's lines (types written whole) and the fields, and
+/// what the form's .resx then keeps of it (a picture), its tray place aside.</summary>
+public sealed record ToolboxMaking(IReadOnlyList<string> Lines, IReadOnlyList<string> Fields)
+{
+    public IReadOnlyList<DesignResourceChange> Resources { get; init; } = [];
 }
 
 /// <summary>What a statement of designer code is to the designer, whoever reads it: the same key for the same act on the
@@ -375,6 +393,10 @@ public sealed record FormDesignReply
     public IReadOnlyList<string>? Chosen { get; init; }
 
     public IReadOnlyList<ToolboxEntry>? Toolbox { get; init; }
+
+    /// <summary>How a new one of the kind a trial asked of is made (<see cref="FormDesignRequest.Making"/>); none where its
+    /// Toolbox item made none.</summary>
+    public ToolboxMaking? Making { get; init; }
 
     /// <summary>The inspected component's properties and events (<see cref="FormDesignRequest.Inspect"/>).</summary>
     public IReadOnlyList<DesignProperty>? Properties { get; init; }
@@ -455,6 +477,17 @@ public sealed record DesignedBox(string Field, string Type, string? Parent, doub
     /// <summary>Its place in the component tray, as the form's .resx keeps it (a strip's, and that of each component drawn
     /// nowhere), its size none; none for one not in the tray.</summary>
     public DesignBounds? Tray { get; init; }
+
+    /// <summary>What Windows Forms' scaling changes of a control besides its bounds, as laid out; none for what is no control.</summary>
+    public DesignScaling? Scaling { get; init; }
+}
+
+/// <summary>A control's values Windows Forms scales with its font, or its holder's: its margin and padding (left, top, right,
+/// bottom), its least and most sizes (width, height), and a container's scale dimensions now (its font's, or the screen's).</summary>
+public sealed record DesignScaling(IReadOnlyList<int> Margin, IReadOnlyList<int> Padding, IReadOnlyList<int> Least, IReadOnlyList<int> Most)
+{
+    /// <summary>The width and height it scales by (its AutoScaleDimensions as they are now); none for no container.</summary>
+    public IReadOnlyList<float>? Dimensions { get; init; }
 }
 
 /// <summary>A place and a size in whole pixels: a control's in its holder's client area, a strip's item's in its strip.</summary>

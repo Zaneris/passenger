@@ -88,6 +88,7 @@ internal static class Components
                 ClientY = bar,
                 ClientWidth = root.ClientSize.Width,
                 ClientHeight = root.ClientSize.Height,
+                Scaling = Scaling(root),
                 Snaps = Snaps(root, host, root.Parent is { } frame ? Framed(frame.RectangleToScreen(root.Bounds), origin) : Rectangle.Empty),
             },
         ];
@@ -121,7 +122,17 @@ internal static class Components
                 _ => null,
             },
             Tray = TypeDescriptor.GetProperties(component)["TrayLocation"]?.GetValue(component) is Point place ? new DesignBounds(place.X, place.Y, 0, 0) : null,
+            Scaling = component is Control scaled ? Scaling(scaled) : null,
         };
+
+    /// <summary>What Windows Forms' scaling changes of a control besides its bounds, as it stands.</summary>
+    public static DesignScaling Scaling(Control control) =>
+        new(Sides(control.Margin), Sides(control.Padding), [control.MinimumSize.Width, control.MinimumSize.Height], [control.MaximumSize.Width, control.MaximumSize.Height])
+        {
+            Dimensions = control is ContainerControl container ? [container.CurrentAutoScaleDimensions.Width, container.CurrentAutoScaleDimensions.Height] : null,
+        };
+
+    private static int[] Sides(Padding padding) => [padding.Left, padding.Top, padding.Right, padding.Bottom];
 
     /// <summary>The list a component is an item of, in order (a strip's or a menu item's items, a list's or a grid's columns, a
     /// tab control's pages); none for one of no such list.</summary>

@@ -72,6 +72,10 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
             t => t.The_code_windows_forms_writes_of_a_form_is_the_code_its_design_model_writes());
         Flow.StepApart("each toolbox kind the design model makes is written as windows forms writes it", () => new WinFormsDesignerTests(app),
             t => t.Each_toolbox_kind_the_design_model_makes_is_written_as_windows_forms_writes_it());
+        Flow.StepApart("holders and layout panels take controls and laid out values tool tips and references are written as windows forms writes them",
+            () => new WinFormsDesignerTests(app), t => t.Holders_and_layout_panels_take_controls_and_laid_out_values_tool_tips_and_references_are_written_as_windows_forms_writes_them());
+        Flow.StepApart("a flows and tables controls dragged and a forms font and scale mode are written as windows forms writes them", () => new WinFormsDesignerTests(app),
+            t => t.A_flows_and_tables_controls_dragged_and_a_forms_font_and_scale_mode_are_written_as_windows_forms_writes_them());
         Flow.StepApart("a forms design in a folder not trusted runs no designer saying so and draws once the folder is trusted", () => new WinFormsDesignerTests(app),
             t => t.A_forms_design_in_a_folder_not_trusted_runs_no_designer_saying_so_and_draws_once_the_folder_is_trusted());
         Flow.StepApart("a form opened before its folder is drawn once the folder has opened", () => new WinFormsDesignerTests(app),
@@ -528,6 +532,101 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Assert.True(unlike.Count == 0, string.Join("\n\n", unlike));
     }
 
+    /// <summary>A group box's, a split container's panels', a flow's and a table's controls added, a label's text and a button's
+    /// dock laid out, a tool tip's text on a button and the button's context menu, the tool tip's icon, and kinds the model makes
+    /// only as the Toolbox makes them (a property grid, a splitter, a tool strip container, two navigators, a scrollable control),
+    /// each made by the model and written as Windows Forms' own serializers write the form, line for line.</summary>
+    private void Holders_and_layout_panels_take_controls_and_laid_out_values_tool_tips_and_references_are_written_as_windows_forms_writes_them()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
+        (string designer, string code) = DesignedForms.Blank("Holders");
+        string file = app.PathOf("Holders.Designer.cs");
+        File.WriteAllText(file, designer);
+        File.WriteAllText(app.PathOf("Holders.cs"), code);
+        MainWindow window = app.Open(app.PathOf("Holders.cs"), languageServer: false);
+        FormDesignPane pane = Drawn(window);
+        List<string> unlike = [];
+        void Made(string what, Action edit) => Judged(window, pane, file, "FormsTreeApp.Holders", what, edit, unlike);
+        foreach ((string holder, string kind) in (IEnumerable<(string, string)>)[("", "GroupBox"), ("groupBox1", "Button"), ("", "SplitContainer"), ("splitContainer1.Panel2", "Label"),
+            ("splitContainer1.Panel1", "Button"), ("", "FlowLayoutPanel"), ("flowLayoutPanel1", "Button"), ("flowLayoutPanel1", "Label"), ("", "TableLayoutPanel"),
+            ("tableLayoutPanel1", "Button"), ("tableLayoutPanel1", "Button"), ("", "PropertyGrid"), ("", "Splitter"), ("", "ToolTip"), ("", "ContextMenuStrip")])
+        {
+            pane.Choose(holder);
+            Made($"{kind} in '{holder}'", () => AddFromToolbox(window, kind));
+        }
+        void Typed(string component, string property, string text) => Made($"{component}'s {property} typed", () => TypedIn(window, pane, component, property, text));
+        Typed("label1", "Text", "A label that is longer");
+        Typed("button1", "ToolTip", "Press me");
+        Made("button1's context menu", () => Inspected(window, pane, "button1", "ContextMenuStrip", _ => Pick(window.FormProperties!, "ContextMenuStrip", "contextMenuStrip1")));
+        Made("button2 docked", () => Inspected(window, pane, "button2", "Dock", _ => Pick(window.FormProperties!, "Dock", "Fill")));
+        Made("toolTip1's icon", () => Inspected(window, pane, "toolTip1", "ToolTipIcon", _ => Pick(window.FormProperties!, "ToolTipIcon", "Info")));
+        foreach (string kind in (string[])["ToolStripContainer", "BindingNavigator", "BindingNavigator", "ScrollableControl"])
+        {
+            pane.Choose(string.Empty);
+            Made($"{kind} on the form", () => AddFromToolbox(window, kind));
+        }
+        window.Close();
+        Assert.True(unlike.Count == 0, string.Join("\n\n", unlike));
+    }
+
+    /// <summary>A flow's control dragged before another and a table's into a free cell, then a form's font and its scale mode
+    /// changed with a button, a label and a menu on it, and a panel's font with a text box in it, each written as Windows Forms'
+    /// own serializers write the form, line for line.</summary>
+    private void A_flows_and_tables_controls_dragged_and_a_forms_font_and_scale_mode_are_written_as_windows_forms_writes_them()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
+        (string designer, string code) = DesignedForms.Blank("Scaled");
+        string file = app.PathOf("Scaled.Designer.cs");
+        File.WriteAllText(file, designer);
+        File.WriteAllText(app.PathOf("Scaled.cs"), code);
+        MainWindow window = app.Open(app.PathOf("Scaled.cs"), languageServer: false);
+        FormDesignPane pane = Drawn(window);
+        List<string> unlike = [];
+        void Made(string what, Action edit) => Judged(window, pane, file, "FormsTreeApp.Scaled", what, edit, unlike);
+        void Added(params (string Holder, string Kind)[] kinds)
+        {
+            foreach ((string holder, string kind) in kinds)
+            {
+                pane.Choose(holder);
+                Made($"{kind} in '{holder}'", () => AddFromToolbox(window, kind));
+            }
+        }
+        void Typed(string component, string property, string text) => Made($"{component}'s {property} typed", () => TypedIn(window, pane, component, property, text));
+        Added(("", "FlowLayoutPanel"), ("", "TableLayoutPanel"));
+        Typed("tableLayoutPanel1", "Location", "200, 150");
+        Added(("flowLayoutPanel1", "Button"), ("flowLayoutPanel1", "Button"), ("flowLayoutPanel1", "Label"), ("tableLayoutPanel1", "Button"), ("tableLayoutPanel1", "Button"));
+        DesignedBox first = Component(pane, "button1");
+        Made("label1 dragged before button1", () => DraggedTo(window, pane, "label1", new Point(first.X + 5, first.Y + (first.Height / 2))));
+        DesignedBox table = Component(pane, "tableLayoutPanel1");
+        Made("button4 dragged into the table's free cell", () => DraggedTo(window, pane, "button4", new Point(table.X + (table.Width * 3 / 4), table.Y + (table.Height * 3 / 4))));
+        Added(("", "Button"), ("", "Label"), ("", "MenuStrip"), ("", "Panel"), ("panel1", "TextBox"));
+        Typed("panel1", "Font", "Consolas, 11pt");
+        Typed(string.Empty, "Font", "Segoe UI, 12pt");
+        Made("the form scaled by its screen's", () => Inspected(window, pane, string.Empty, "AutoScaleMode", _ => Pick(window.FormProperties!, "AutoScaleMode", "Dpi")));
+        window.Close();
+        Assert.True(unlike.Count == 0, string.Join("\n\n", unlike));
+    }
+
+    /// <summary>A component chosen in the design and a value typed into one of its properties' rows.</summary>
+    private static void TypedIn(MainWindow window, FormDesignPane pane, string component, string property, string text)
+    {
+        Outlined(window, component);
+        window.ShowToolWindow(ToolWindowIds.Properties);
+        Ui.WaitFor(() => pane.Chosen?.Field == component && pane.Design.Inspected == component && window.FormProperties?.Rows.Any(r => r.Name == property) == true,
+            () => $"{component}'s {property} to be listed, {pane.Chosen?.Field} chosen, {pane.Design.Inspected} listed");
+        Type(window, window.FormProperties!, property, text);
+    }
+
+    /// <summary>A component (the form's empty) chosen by a click on its row in the Structure window's outline.</summary>
+    private static void Outlined(MainWindow window, string component)
+    {
+        window.ShowToolWindow(ToolWindowIds.Structure);
+        Ui.WaitFor(() => window.StructureView.Rows.Any(r => (component.Length == 0 ? r.Depth == 0 : r.Name == component)), () => $"the outline to list {component}");
+        window.StructureView.ChooseRow(r => (component.Length == 0 ? r.Depth == 0 : r.Name == component));
+        ListBox outline = window.StructureView.GetVisualDescendants().OfType<ListBox>().First();
+        Ui.Click((Control)outline.ContainerFromItem(window.StructureView.Rows.First(r => (component.Length == 0 ? r.Depth == 0 : r.Name == component)))!);
+    }
+
     /// <summary>An item of a type added to a component's collection, from that component's properties chosen in the outline.</summary>
     private static void ItemAdded(MainWindow window, FormDesignPane pane, string component, string collection, string type) =>
         Inspected(window, pane, component, collection, _ => Pick(window.FormProperties!, collection, type + ","));
@@ -535,11 +634,7 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
     /// <summary>A component chosen in the outline and one of its properties' editors used, once the Properties window shows it.</summary>
     private static void Inspected(MainWindow window, FormDesignPane pane, string component, string property, Action<Control> use)
     {
-        window.ShowToolWindow(ToolWindowIds.Structure);
-        Ui.WaitFor(() => window.StructureView.Rows.Any(r => r.Name == component), () => $"the outline to list {component}");
-        window.StructureView.ChooseRow(r => r.Name == component);
-        ListBox outline = window.StructureView.GetVisualDescendants().OfType<ListBox>().First();
-        Ui.Click((Control)outline.ContainerFromItem(window.StructureView.Rows.First(r => r.Name == component))!);
+        Outlined(window, component);
         Ui.WaitFor(() => pane.Chosen?.Field == component && window.FormProperties?.EditorOf(property) is ComboBox or Button,
             () => $"{component}'s {property} to offer an editor, {pane.Chosen?.Field} chosen");
         use(window.FormProperties!.EditorOf(property)!);

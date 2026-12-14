@@ -167,11 +167,14 @@ public static partial class FormEdits
         ];
     }
 
-    /// <summary>What an addition's layout moved or sized otherwise of the components the code already holds (a strip grown
-    /// taller for a taller item, its other items with it, a docked control making room for a strip), by their bounds as
-    /// Windows Forms laid them out before it and after it: their Location and Size written again where their code sets them.</summary>
-    public static IReadOnlyList<DesignerChange> Relaid(FormModel model, IReadOnlyDictionary<string, DesignBounds> before, IReadOnlyDictionary<string, DesignBounds> after)
+    /// <summary>What an edit's layout moved or sized otherwise of the components the code already holds (a strip grown taller
+    /// for a taller item, its other items with it, a docked control making room for a strip), by their bounds as Windows Forms
+    /// laid them out before it and after it: their Location and Size written again where their code sets them, but where the
+    /// edit's own changes (<paramref name="made"/>) write those lines already.</summary>
+    public static IReadOnlyList<DesignerChange> Relaid(FormModel model, IReadOnlyDictionary<string, DesignBounds> before, IReadOnlyDictionary<string, DesignBounds> after,
+        IReadOnlyList<DesignerChange> made)
     {
+        HashSet<int> written = [.. made.Where(c => c.Kind is DesignerChangeKinds.Replace or DesignerChangeKinds.Remove).Select(c => c.At)];
         List<DesignerChange> changes = [];
         foreach (string component in model.Components.Where(c => c.Length > 0))
         {
@@ -188,13 +191,13 @@ public static partial class FormEdits
                 changes.AddRange(Given(model, component, "Size", FormModel.Pair(size, now.Width, now.Height)));
             }
         }
-        return changes;
+        return [.. changes.Where(c => c.Kind != DesignerChangeKinds.Replace || !written.Contains(c.At))];
     }
 
     /// <summary>The fields Windows Forms meets in another order once the code says <paramref name="now"/>, declared again where
     /// it meets them: those off the longest run already in that order taken out, each run of them declared after the field met
     /// just before it, else before the one met just after it.</summary>
-    private static IEnumerable<DesignerChange> Remet(FormModel model, IReadOnlyList<DesignerStatement> now)
+    public static IEnumerable<DesignerChange> Remet(FormModel model, IReadOnlyList<DesignerStatement> now)
     {
         List<string> declared = [.. model.Fields.Select(f => f.Name)];
         List<string> met = [.. new FormModel(now, model.Fields, model.Code.Qualified).MetOrder().Where(declared.Contains)];

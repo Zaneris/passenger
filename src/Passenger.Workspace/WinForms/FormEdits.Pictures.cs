@@ -35,20 +35,7 @@ public static partial class FormEdits
             Type = type,
             Arguments = [new DesignerValue(DesignerValueKinds.Call) { Name = $"{Resources}.GetObject", Arguments = [Literal(key)] }],
         };
-        List<DesignerChange> changes = [.. Given(model, component, property.Name, read)];
-        if (!model.Statements.Any(s => s is { Act: DesignerAct.Other, Target: Resources }))
-        {
-            DesignerStatement manager = new(DesignerAct.Other, Resources, null, 0)
-            {
-                Value = new DesignerValue(DesignerValueKinds.New)
-                {
-                    Type = "System.ComponentModel.ComponentResourceManager",
-                    Arguments = [new DesignerValue(DesignerValueKinds.TypeOf) { Type = cls[(cls.LastIndexOfAny(['.', '+']) + 1)..] }],
-                },
-            };
-            int container = Enumerable.Range(0, model.Statements.Count).FirstOrDefault(i => model.Statements[i] is { Act: DesignerAct.Create, Target: FormModel.Container }, -1);
-            changes.Add(new DesignerChange(DesignerChangeKinds.Insert, container) { Text = model.Code.Statement(manager) });
-        }
+        List<DesignerChange> changes = [.. Given(model, component, property.Name, read), .. Managing(model, cls)];
         string kind = icon ? "System.Drawing.Icon, System.Drawing" : "System.Drawing.Bitmap, System.Drawing";
         string lines = string.Concat(Convert.ToBase64String(bytes).Chunk(80).Select(line => $"        {new string(line)}\n"));
         return new FormEdited(changes, component)
@@ -60,6 +47,25 @@ public static partial class FormEdits
                     $"<data name=\"{XmlEntities.Encode(key, '"')}\" type=\"{kind}\" mimetype=\"application/x-microsoft.net.object.bytearray.base64\">\n    <value>\n{lines}</value>\n  </data>"),
             ],
         };
+    }
+
+    /// <summary>The form's resource manager made after the form's container, where the code makes none.</summary>
+    private static IEnumerable<DesignerChange> Managing(FormModel model, string cls)
+    {
+        if (model.Statements.Any(s => s is { Act: DesignerAct.Other, Target: Resources }))
+        {
+            yield break;
+        }
+        DesignerStatement manager = new(DesignerAct.Other, Resources, null, 0)
+        {
+            Value = new DesignerValue(DesignerValueKinds.New)
+            {
+                Type = "System.ComponentModel.ComponentResourceManager",
+                Arguments = [new DesignerValue(DesignerValueKinds.TypeOf) { Type = cls[(cls.LastIndexOfAny(['.', '+']) + 1)..] }],
+            },
+        };
+        int container = Enumerable.Range(0, model.Statements.Count).FirstOrDefault(i => model.Statements[i] is { Act: DesignerAct.Create, Target: FormModel.Container }, -1);
+        yield return new DesignerChange(DesignerChangeKinds.Insert, container) { Text = model.Code.Statement(manager) };
     }
 
     private static bool Begins(byte[] bytes, byte[] start) => bytes.AsSpan().StartsWith(start);

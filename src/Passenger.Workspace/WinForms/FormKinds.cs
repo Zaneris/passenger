@@ -155,6 +155,10 @@ public static class FormKinds
         },
     };
 
+    /// <summary>The kind the model makes of a Toolbox item, by its type's name with its assembly's as the Toolbox names it;
+    /// null for one it does not make itself.</summary>
+    public static FormKind? Named(string typed) => All.GetValueOrDefault(typed.Split(',')[0].Trim().Replace('+', '.'));
+
     /// <summary>A tab control's page's type, by its full name.</summary>
     public const string TabPage = Forms + "TabPage";
 

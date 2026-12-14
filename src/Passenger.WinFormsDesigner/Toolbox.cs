@@ -8,6 +8,7 @@ using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
+using System.Windows.Forms.Design;
 using Passenger.Core;
 
 namespace Passenger.WinFormsDesigner;
@@ -104,6 +105,16 @@ internal static class Toolbox
         Png = Picture(type),
         Description = TypeDescriptor.GetAttributes(type)[typeof(DescriptionAttribute)] is DescriptionAttribute { Description: { Length: > 0 } said } ? said : null,
     };
+
+    /// <summary>A new one of a type made by a container's designer as a drop or a pick of the Toolbox makes it, its Toolbox
+    /// item making it and its designer setting it up: placed at a point of the screen where <paramref name="placed"/>, else
+    /// where the container's designer puts one, sized as its designer sizes one, its tab index and order set.</summary>
+    public static IComponent[] Made(ParentControlDesigner designer, Type type, Point at, bool placed)
+    {
+        MethodInfo create = typeof(ParentControlDesigner).GetMethod("CreateToolCore", BindingFlags.NonPublic | BindingFlags.Instance)
+            ?? throw new DesignerException(DesignerSays.NoToolboxItemsHere);
+        return create.Invoke(designer, [ItemOf(type), at.X, at.Y, 0, 0, placed, false]) as IComponent[] ?? [];
+    }
 
     /// <summary>A type's <c>[ToolboxBitmap]</c> as a PNG; none where it gives none.</summary>
     private static byte[]? Picture(Type type)
