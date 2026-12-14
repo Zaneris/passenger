@@ -68,6 +68,8 @@
   <ItemGroup>
     <!-- Which tabs of a row short of room stand whole, as every overflowing row of tabs lays them. -->
     <Compile Include="../../src/Passenger.App/TabsInSight.cs" Link="App/TabsInSight.cs" />
+    <!-- How a Linux install for everyone is put in place as root, from what an update's readying found. -->
+    <Compile Include="../../src/Passenger.App/Updates/RootInstalls.cs" Link="App/RootInstalls.cs" />
     <Compile Include="../../src/Passenger.App/Database/DatabaseKind.cs" Link="App/DatabaseKind.cs" />
     <Compile Include="../../src/Passenger.App/Database/SqlText.cs" Link="App/SqlText.cs" />
     <Compile Include="../../src/Passenger.App/Database/CassandraFaults.cs" Link="App/CassandraFaults.cs" />

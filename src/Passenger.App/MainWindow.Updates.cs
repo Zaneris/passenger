@@ -230,12 +230,14 @@ public partial class MainWindow
     {
         if (readyRelease is not null && SelfUpdate is { } updater)
         {
-            updater.Install(restartToUpdate);
-            // As the process ends, with no window left to keep the state: the next start says why.
-            if (updater.NotInstalled is { } why && keepsSettings)
+            updater.Install(restartToUpdate, why =>
             {
-                state!.Updates.ChangeNow(kept => kept with { NotInstalled = why.Keep() });
-            }
+                // As the process ends, with no window left to keep the state, and before Restart to Update's start reads it.
+                if (keepsSettings)
+                {
+                    state!.Updates.ChangeNow(kept => kept with { NotInstalled = why.Keep() });
+                }
+            });
             IdeErrors.Flush();
         }
     }
@@ -697,7 +699,8 @@ public partial class MainWindow
         bool security = release.Security is not null;
         Notice(UpdateNotice.Ready, IconKeys.Rerun, security ? TokenKeys.Warning : TokenKeys.Link,
             security ? UpdatesWords.RestartToInstallSecurity(release.Version) : UpdatesWords.RestartToUpdateTo(release.Version),
-            Lines([.. SecurityTip(release, UpdatesWords.RestartNowRatherThanLater), ready, .. RelaysEnded() is { } relays ? new[] { relays } : []]));
+            Lines([.. SecurityTip(release, UpdatesWords.RestartNowRatherThanLater), ready, .. SelfUpdate?.HowInstalled is { } how ? new[] { how } : [],
+                .. RelaysEnded() is { } relays ? new[] { relays } : []]));
     }
 
     /// <summary>Restart to Update under way: the notice greyed and turning in every window, saying so.</summary>

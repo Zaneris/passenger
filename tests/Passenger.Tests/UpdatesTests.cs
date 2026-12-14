@@ -146,11 +146,11 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
                 Assert.Skip("This step runs on macOS alone");
             }
         });
-        Flow.StepApart("an update that could not take the apps place is said at the next start and is still ready", () => new UpdatesTests(images), t =>
+        Flow.StepApart("restart to Update that could not put the update in the apps place keeps why before it starts Passenger again which says it and is still ready", () => new UpdatesTests(images), t =>
         {
             if (OperatingSystem.IsMacOS())
             {
-                t.An_update_that_could_not_take_the_apps_place_is_said_at_the_next_start_and_is_still_ready();
+                t.Restart_to_Update_that_could_not_put_the_update_in_the_apps_place_keeps_why_before_it_starts_Passenger_again_which_says_it_and_is_still_ready();
             }
             else
             {
@@ -1433,8 +1433,10 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         Assert.True(Ui.Shared(copy.Started) == $"started {newer}\n", "Closing Passenger started the version it installed, which only Restart to Update does");
     }
 
+    /// <summary>Restart to Update keeps why the update did not install before it starts Passenger again, as that start reads
+    /// the state at once and says why (#3081).</summary>
     [SupportedOSPlatform("macos")]
-    private void An_update_that_could_not_take_the_apps_place_is_said_at_the_next_start_and_is_still_ready()
+    private void Restart_to_Update_that_could_not_put_the_update_in_the_apps_place_keeps_why_before_it_starts_Passenger_again_which_says_it_and_is_still_ready()
     {
         Assert.SkipUnless(OperatingSystem.IsMacOS(),
             "On Windows Velopack's Update.exe replaces the install once this process has ended; a test cannot end its own process");
@@ -1442,7 +1444,12 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         AppBundle copy = new(images, TestFolders.Create("installed-"));
         string newer = Bumped(1, 0);
         github.Answer = Release($"v{newer}", files: copy.Update(newer));
-        MainWindow window = Started(copy.Updater());
+        string? keptAsItStarted = null;
+        MainWindow window = Started(copy.Updater(start: _ =>
+        {
+            keptAsItStarted = JsonNode.Parse(File.ReadAllText(Path.Combine(settings, "updates.json")))?["notInstalled"]?["english"]?.GetValue<string>();
+            return Task.CompletedTask;
+        }));
         window.WatchForUpdates();
         Ui.WaitFor(() => Notice(window) == $"Restart to update to Passenger {newer}", $"the status bar to offer Restart to Update to v{newer}");
 
@@ -1451,7 +1458,9 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         File.SetUnixFileMode(copy.Applications, UnixFileMode.UserRead | UnixFileMode.UserExecute);
         try
         {
-            window.Close();
+            Ui.Click(window.FindControl<Button>("UpdateButton")!, settle: false);
+            Ui.Settle();
+            Assert.False(window.IsVisible, "Restart to Update did not close the window");
             Ended(window);
             window.InstallUpdate();
         }
@@ -1462,6 +1471,8 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         Assert.True(copy.InstalledVersion == Product.Version, $"{copy.Bundle} is {copy.InstalledVersion} after an update that could not take its place");
         Assert.True(copy.SignatureHolds(), $"{copy.Bundle} is not whole after an update that could not take its place");
         Assert.Contains(Ui.IdeLog().Split('\n'), line => line.Contains($"Updates: Passenger {newer} was not installed in {copy.Bundle}: Permission denied", StringComparison.Ordinal));
+        Assert.True(keptAsItStarted == "Permission denied",
+            $"Restart to Update started Passenger again with {(keptAsItStarted is null ? "nothing kept" : $"'{keptAsItStarted}' kept")} of why the update did not install, which that start reads at once to say it");
 
         window = Started(copy.Updater());
         window.WatchForUpdates();
@@ -1641,7 +1652,7 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         Ui.WaitFor(() => Notice(window) == $"Restart to update to Passenger {newer}", $"the status bar to offer Restart to Update to v{newer}");
         window.Close();
         Ended(window);
-        updater.Install(restart: true);
+        updater.Install(restart: true, keep: _ => { });
         Assert.True(updater.NotInstalled is null, $"The hand-off to Update.exe did not start: {updater.NotInstalled}");
         string[] calls = [];
         Ui.WaitFor(() => (calls = File.Exists(asked) ? Ui.Shared(asked).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) : []).Length == 3,
@@ -2364,7 +2375,7 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
             return new UpdateOutcome.Ready($"Passenger {release.Version} made ready by a stand-in");
         }
 
-        public override void Install(bool restart) => Installs.Add(restart);
+        protected override void InstallReady(bool restart) => Installs.Add(restart);
 
         public override Task DiscardAsync() => Task.CompletedTask;
 
@@ -2466,6 +2477,9 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         public DiskImageTool Images { get; init; } = DiskImageUpdater.ThisMacs;
 
         public override Updater Updater() => new DiskImageUpdater(Bundle, Staging, StartAsync) { Images = Images, ImageFolder = Opened };
+
+        /// <summary>The copy's updater, Restart to Update's start done by <paramref name="start"/>.</summary>
+        public DiskImageUpdater Updater(Func<string, Task> start) => new(Bundle, Staging, start) { Images = Images, ImageFolder = Opened };
 
         /// <summary>The copy's updater, <paramref name="renaming"/> run as each rename of the two that put the new app in
         /// place on a volume that cannot swap two folders begins.</summary>

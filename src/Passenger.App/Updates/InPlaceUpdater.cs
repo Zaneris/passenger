@@ -6,8 +6,8 @@ namespace Passenger.App.Updates;
 /// macOS's app bundle and Linux's folder. Its install is one sequence over each system's own steps: the release made
 /// ready found (<see cref="Staged"/>), held back while another Passenger runs from the install, the agents' relays had
 /// follow it, the release put in place (<see cref="Replace"/>) and the system told (<see cref="Placed"/>), Restart to
-/// Update's start, then what is left removed (<see cref="Tidy"/>). Why it did not install is kept
-/// (<see cref="Updater.NotInstalled"/>) for the next start to say.</summary>
+/// Update's start, then what is left removed (<see cref="Tidy"/>). Why it did not install is kept before Restart to
+/// Update's start (<see cref="Updater.Install"/>), for the next start to say.</summary>
 /// <param name="start">How Restart to Update starts the install, given its path.</param>
 public abstract class InPlaceUpdater(Func<string, Task> start) : Updater
 {
@@ -15,11 +15,11 @@ public abstract class InPlaceUpdater(Func<string, Task> start) : Updater
     /// test, which takes the install's place there as another program may.</summary>
     public Action<string, string>? Renaming { get; init; }
 
-    public sealed override void Install(bool restart)
+    protected sealed override void InstallReady(bool restart)
     {
         try
         {
-            InstallReady(restart);
+            Installing(restart);
         }
         finally
         {
@@ -40,9 +40,8 @@ public abstract class InPlaceUpdater(Func<string, Task> start) : Updater
     /// <summary>Removes what installing <paramref name="version"/> left that nothing needs, once it has started.</summary>
     protected abstract void Tidy(string version);
 
-    private void InstallReady(bool restart)
+    private void Installing(bool restart)
     {
-        NotInstalled = null;
         if (Ready is not { } version)
         {
             return;
@@ -55,8 +54,9 @@ public abstract class InPlaceUpdater(Func<string, Task> start) : Updater
         string staged = Staged(version);
         if (!Path.Exists(staged))
         {
-            NotInstalled = UpdatesWords.StagedGone(Words.Verbatim(staged));
-            IdeErrors.Write($"Updates: Passenger {version} was not installed: {NotInstalled.English}");
+            Words gone = UpdatesWords.StagedGone(Words.Verbatim(staged));
+            LeftAsItWas(gone);
+            IdeErrors.Write($"Updates: Passenger {version} was not installed: {gone.English}");
             return;
         }
         IReadOnlyList<OtherCopy> others = Others();
@@ -70,7 +70,7 @@ public abstract class InPlaceUpdater(Func<string, Task> start) : Updater
         LetRelaysGo();
         if (why is not null)
         {
-            NotInstalled = why;
+            LeftAsItWas(why);
             IdeErrors.Write($"Updates: Passenger {version} was not installed in {Installed}: {why.English}");
             Restart(restart);
             IdeErrors.Flush();

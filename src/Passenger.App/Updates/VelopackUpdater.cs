@@ -91,9 +91,8 @@ public sealed class VelopackUpdater(IVelopackLocator locator, string? log = null
         return new UpdateOutcome.Ready($"Passenger {release.Version} downloaded to {local}: its size and SHA-256 are {feed}'s {target.SHA256}");
     }
 
-    public override void Install(bool restart)
+    protected override void InstallReady(bool restart)
     {
-        NotInstalled = null;
         if (manager is null || package is null || Ready is not { } version)
         {
             return;
@@ -122,8 +121,9 @@ public sealed class VelopackUpdater(IVelopackLocator locator, string? log = null
         }
         catch (Exception error) when (error is IOException or Win32Exception or InvalidOperationException)
         {
-            NotInstalled = UpdatesWords.UpdateExeNotStarted(RefusedException.Of(error));
-            IdeErrors.Write($"Updates: Passenger {version} was not installed: {NotInstalled.English}");
+            Words why = UpdatesWords.UpdateExeNotStarted(RefusedException.Of(error));
+            LeftAsItWas(why);
+            IdeErrors.Write($"Updates: Passenger {version} was not installed: {why.English}");
         }
         IdeErrors.Flush();
     }
