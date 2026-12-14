@@ -214,6 +214,11 @@ public sealed partial class SettingsDialog : IdeWindow
     private readonly Button ok = DialogFooter.Default();
     private readonly Button applyButton = new() { [ShownWords.ContentProperty] = SharedWords.Apply };
 
+    /// <summary>Restore Defaults, at the page's heading: the settings of the rows the page shows back as a fresh Passenger
+    /// has them, unapplied until Apply or OK as any change is; greyed, saying so, while none of them differs, and shown only on
+    /// a page of settings (<see cref="RestoreDefaults"/>).</summary>
+    public Button RestoreDefaultsButton { get; } = new() { [ShownWords.ContentProperty] = SettingsWords.RestoreDefaults, VerticalAlignment = VerticalAlignment.Center };
+
     /// <param name="preview">An optional temporary visual overlay, released when this dialog closes.</param>
     /// <param name="agents">The agents' setup the Agents page shows: this copy's, and the window's folder.</param>
     /// <param name="editorConfigs">What the window's folder's .editorconfig files set over the rows, followed while it is open.</param>
@@ -252,7 +257,8 @@ public sealed partial class SettingsDialog : IdeWindow
         ReusedRows.Use(pages, PageRowView);
         TreeKeys.Attach<PageRow>(pages, Toggle);
         pages.SelectionChanged += (_, _) => ShowPage();
-        heading = new TextBlock { Classes = { StyleClasses.PageTitle }, Margin = new Thickness(0, 0, Gutter, Gaps.Wide) };
+        // Beside Restore Defaults a long name wraps where the page is narrow, rather than running under the button.
+        heading = new WrappingWords { Classes = { StyleClasses.PageTitle }, VerticalAlignment = VerticalAlignment.Center };
         // The scroll bar shows over the scrolled page's right, so the gutter is inside it: the bar stands there, beside the rows.
         body = new StackPanel { Spacing = Gaps.Wide, Margin = new Thickness(0, 0, Gutter, Edge) };
         nothing = new EmptyState(SharedWords.NothingMatches) { IsVisible = false };
@@ -265,6 +271,7 @@ public sealed partial class SettingsDialog : IdeWindow
 
         ok.Click += (_, _) => Ok();
         applyButton.Click += (_, _) => Apply();
+        RestoreDefaultsButton.Click += (_, _) => RestoreDefaults();
 
         Border leftPane = DialogSide.Of(search, pages, 240);
         DockPanel right = new() { Margin = new Thickness(Gaps.Page, Edge, 0, 0) };
@@ -279,9 +286,11 @@ public sealed partial class SettingsDialog : IdeWindow
             DockPanel.SetDock(Scopes, Dock.Top);
             right.Children.Add(Scopes);
         }
-        DockPanel.SetDock(heading, Dock.Top);
+        DockPanel.SetDock(RestoreDefaultsButton, Dock.Right);
+        DockPanel headingRow = new() { HorizontalSpacing = Gaps.Normal, Margin = new Thickness(0, 0, Gutter, Gaps.Wide), Children = { RestoreDefaultsButton, heading } };
+        DockPanel.SetDock(headingRow, Dock.Top);
         DockPanel.SetDock(pageTop, Dock.Top);
-        right.Children.Add(heading);
+        right.Children.Add(headingRow);
         right.Children.Add(pageTop);
         Rows = new ScrollViewer { Content = body };
         // Where a search keeps nothing, it says so in the page's place, where the eye goes for what it found.
@@ -422,7 +431,15 @@ public sealed partial class SettingsDialog : IdeWindow
 
     /// <summary>The Live Templates page, made as it is first shown or asked for.</summary>
     public LiveTemplatesPane Templates =>
-        templates ??= new LiveTemplatesPane(TemplateChange.Applied(Working.LiveTemplates), list => Change(s => s with { LiveTemplates = TemplateChange.Of(list) }));
+        templates ??= new LiveTemplatesPane(TemplateChange.Applied(Working.LiveTemplates), list => Change(s => s with { LiveTemplates = TemplateChange.Of(list) }),
+            new TemplateDefaults(key => SettingMembers.FromDefaults(Working, [TemplatePath(key)]), key =>
+            {
+                Change(s => SettingMembers.Restored(s, [TemplatePath(key)]));
+                return TemplateChange.Applied(Working.LiveTemplates);
+            }));
+
+    /// <summary>A live template's kept change in settings.json, by its key.</summary>
+    private static IReadOnlyList<string> TemplatePath(string key) => [MemberOf(nameof(AppSettings.LiveTemplates)), key];
 
     private LiveTemplatesPane? templates;
 
@@ -544,6 +561,51 @@ public sealed partial class SettingsDialog : IdeWindow
         bool refused = Refused is not null;
         ok.IsEnabled = !refused;
         applyButton.IsEnabled = !refused && Waiting;
+        FollowDefaults();
+    }
+
+    /// <summary>The settings the page's Restore Defaults puts back, each with how it is shown again: those of the rows it
+    /// shows (the Keymap page's keymap and shortcuts too), under "This repository" those alone a repository may set.</summary>
+    private IEnumerable<(IReadOnlyList<IReadOnlyList<string>> Members, Action ShowAgain)> Restorable()
+    {
+        foreach (Option option in options.Where(o => o.Page == Page && o.Kept && o.Members.Count > 0
+            && (scope != SettingsScope.Repository || (o.Property is { } property && AppSettings.ByRepository.Contains(property)))))
+        {
+            yield return (option.Members, option.ShowAgain);
+        }
+        if (Page == KeymapPage && scope != SettingsScope.Repository)
+        {
+            yield return (KeymapMembers, ShowKeymapAgain);
+        }
+    }
+
+    /// <summary>Restore Defaults shown on a page of settings, greyed, saying so, while none of its settings differs from a
+    /// fresh Passenger's.</summary>
+    private void FollowDefaults()
+    {
+        (IReadOnlyList<IReadOnlyList<string>> Members, Action ShowAgain)[] here = [.. Restorable()];
+        RestoreDefaultsButton.IsVisible = here.Length > 0;
+        ToolButtons.Grey(RestoreDefaultsButton, here.Length == 0 || SettingMembers.FromDefaults(Working, here.SelectMany(r => r.Members)) ? null : SettingsWords.NothingToRestoreHere);
+    }
+
+    /// <summary>Restore Defaults: the settings of the rows the page shows back as a fresh Passenger has them, as one change,
+    /// unapplied until Apply or OK; each row shows them again, made once or made again as the page shows it.</summary>
+    public void RestoreDefaults()
+    {
+        (IReadOnlyList<IReadOnlyList<string>> Members, Action ShowAgain)[] here = [.. Restorable()];
+        if (here.Length == 0)
+        {
+            return;
+        }
+        Change(s => SettingMembers.Restored(s, here.SelectMany(r => r.Members)));
+        // A page that is one control of its own is made again from the settings as it next shows.
+        templates = null;
+        postfix = null;
+        foreach ((_, Action showAgain) in here)
+        {
+            showAgain();
+        }
+        ShowPage();
     }
 
     /// <summary>Changes one setting, as its option does, OK and Apply greyed while a value it holds is refused, Apply while
@@ -600,6 +662,7 @@ public sealed partial class SettingsDialog : IdeWindow
 
     private void ShowPage()
     {
+        FollowDefaults();
         body.Children.Clear();
         ShownWords.Set(heading, TextBlock.TextProperty, Page is { } shown ? NameOf(shown) : null);
         pageTop.Child = Page == KeymapPage ? keymapHeader : null;
@@ -699,10 +762,10 @@ public sealed partial class SettingsDialog : IdeWindow
         SchemePicker = new ThemePicker(Declared.ColourScheme, () => Working, Change);
         Dictionary<Setting, Action> own = new()
         {
-            [Declared.Look] = () => Add(Declared.Look, ThemePicker),
+            [Declared.Look] = () => Add(Declared.Look, ThemePicker, ThemePicker.Refill),
             [Declared.ColourScheme] = () =>
             {
-                Add(Declared.ColourScheme, SchemePicker);
+                Add(Declared.ColourScheme, SchemePicker, SchemePicker.Refill);
                 AddThemeSources();
             },
             [Declared.MainMenuBar] = () =>
@@ -782,7 +845,7 @@ public sealed partial class SettingsDialog : IdeWindow
         }
         AddPage(PostfixPage, () => Postfix,
             [SettingsWords.PostfixWords, .. Languages.CSharp.PostfixTemplates.All.SelectMany(t => (Words[])[Words.Verbatim(t.Name), t.Description, Words.Verbatim(t.Example)])],
-            nameof(AppSettings.PostfixTemplates));
+            nameof(AppSettings.PostfixTemplates), also: [nameof(AppSettings.PostfixCompletion), nameof(AppSettings.PostfixInCompletion)]);
         AddPage(LiveTemplatesPage, () => Templates,
             [SettingsWords.LiveTemplatesWords, .. CSharp.LiveTemplates.BuiltIn.SelectMany(t => (Words[])[Words.Verbatim(t.Abbreviation), t.Described])],
             nameof(AppSettings.LiveTemplates));
@@ -794,10 +857,12 @@ public sealed partial class SettingsDialog : IdeWindow
     {
         if (TitleBars.Offered)
         {
-            CheckBox merge = Check(Working.MergeMainMenuWithWindowTitle, v => Change(s => s with { MergeMainMenuWithWindowTitle = v }));
-            merge.IsEnabled = TitleBars.NotOnThisDesktop is null;
-            Add(LayoutPage, SettingsWords.MergeMainMenuWithWindowTitleLabel, merge, SettingsWords.MergeMainMenuWithWindowTitleWords,
-                TitleBars.NotOnThisDesktop ?? TitleBars.OwnFrame, property: nameof(AppSettings.MergeMainMenuWithWindowTitle));
+            Add(LayoutPage, SettingsWords.MergeMainMenuWithWindowTitleLabel, () =>
+            {
+                CheckBox merge = Check(Working.MergeMainMenuWithWindowTitle, v => Change(s => s with { MergeMainMenuWithWindowTitle = v }));
+                merge.IsEnabled = TitleBars.NotOnThisDesktop is null;
+                return merge;
+            }, SettingsWords.MergeMainMenuWithWindowTitleWords, TitleBars.NotOnThisDesktop ?? TitleBars.OwnFrame, property: nameof(AppSettings.MergeMainMenuWithWindowTitle));
         }
     }
 
@@ -825,21 +890,18 @@ public sealed partial class SettingsDialog : IdeWindow
     /// greyed, saying why, while what it follows is off.</summary>
     private void AddDiscord()
     {
-        Lazy<(CheckBox Discord, ComboBox Shows, Control Idle)> discordRows = new(() =>
+        SettingWhen shown = new(s => s.ShowInDiscord, SettingsWords.ShowInDiscordOff);
+        Add(DiscordPage, SettingsWords.ShowInDiscordLabel, () => Check(Working.ShowInDiscord, v => Change(s => s with { ShowInDiscord = v })),
+            SettingsWords.ShowInDiscordWords(SettingsWords.DiscordWords), SettingsWords.ShowInDiscordNote, property: nameof(AppSettings.ShowInDiscord));
+        Add(DiscordPage, SettingsWords.DiscordShowsLabel, () => Following(SettingsWords.DiscordShowsLabel, Declared.DiscordShows.Box(Working, Change), shown),
+            SettingsWords.DiscordShowsWords(SettingsWords.DiscordWords), SettingsWords.DiscordShowsNote, property: nameof(AppSettings.DiscordShows));
+        Add(DiscordPage, SettingsWords.DiscordIdleLabel, () =>
         {
-            SettingWhen shown = new(s => s.ShowInDiscord, SettingsWords.ShowInDiscordOff);
-            ComboBox shows = Following(SettingsWords.DiscordShowsLabel, Declared.DiscordShows.Box(Working, Change), shown);
             NumericUpDown idleMinutes = Following(SettingsWords.DiscordIdleLabel, Declared.DiscordIdleMinutes.Box(Working, Change), shown,
                 new SettingWhen(s => s.DiscordIdle, SettingsWords.DiscordIdleOff));
             CheckBox whenIdle = Following(SettingsWords.DiscordIdleLabel, Check(Working.DiscordIdle, v => Change(s => s with { DiscordIdle = v })), shown);
-            CheckBox discord = Check(Working.ShowInDiscord, v => Change(s => s with { ShowInDiscord = v }));
-            return (discord, shows, new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Normal, Children = { whenIdle, NumberSetting.WithUnit(idleMinutes, SettingsWords.UnitMinutes) } });
-        });
-        Add(DiscordPage, SettingsWords.ShowInDiscordLabel, () => discordRows.Value.Discord, SettingsWords.ShowInDiscordWords(SettingsWords.DiscordWords), SettingsWords.ShowInDiscordNote,
-            property: nameof(AppSettings.ShowInDiscord));
-        Add(DiscordPage, SettingsWords.DiscordShowsLabel, () => discordRows.Value.Shows, SettingsWords.DiscordShowsWords(SettingsWords.DiscordWords), SettingsWords.DiscordShowsNote,
-            property: nameof(AppSettings.DiscordShows));
-        Add(DiscordPage, SettingsWords.DiscordIdleLabel, () => discordRows.Value.Idle, SettingsWords.DiscordIdleWords(SettingsWords.DiscordWords), property: nameof(AppSettings.DiscordIdle));
+            return new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Normal, Children = { whenIdle, NumberSetting.WithUnit(idleMinutes, SettingsWords.UnitMinutes) } };
+        }, SettingsWords.DiscordIdleWords(SettingsWords.DiscordWords), property: nameof(AppSettings.DiscordIdle), also: [nameof(AppSettings.DiscordIdleMinutes)]);
     }
 
     /// <summary>Which files wrap their lines, greyed, saying why, while wrapping is off.</summary>
@@ -852,7 +914,7 @@ public sealed partial class SettingsDialog : IdeWindow
         CheckBox wrapFiles = Check(Working.SoftWrap, v => Change(s => s with { SoftWrap = v }));
         DockPanel.SetDock(wrapFiles, Dock.Left);
         return new DockPanel { HorizontalSpacing = 8, MaxWidth = OptionRow.EditorWidth, Children = { wrapFiles, masks } };
-    }, SettingsWords.SoftWrapFilesWords, property: nameof(AppSettings.SoftWrapFiles));
+    }, SettingsWords.SoftWrapFilesWords, property: nameof(AppSettings.SoftWrapFiles), also: [nameof(AppSettings.SoftWrap)]);
 
     /// <summary>Whether files save once the person is idle, and after how many seconds, greyed, saying why, while it is off.</summary>
     private void AddSaveWhenIdle() => Add(SavingPage, SettingsWords.SaveWhenIdleLabel, () =>
@@ -860,24 +922,18 @@ public sealed partial class SettingsDialog : IdeWindow
         NumericUpDown seconds = Following(SettingsWords.SaveWhenIdleLabel, Declared.IdleSeconds.Box(Working, Change), new SettingWhen(s => s.SaveWhenIdle, SettingsWords.SaveWhenIdleOff));
         CheckBox idle = Check(Working.SaveWhenIdle, v => Change(s => s with { SaveWhenIdle = v }));
         return new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Normal, Children = { idle, NumberSetting.WithUnit(seconds, SettingsWords.UnitSeconds) } };
-    }, SettingsWords.SaveWhenIdleWords, property: nameof(AppSettings.SaveWhenIdle));
+    }, SettingsWords.SaveWhenIdleWords, property: nameof(AppSettings.SaveWhenIdle), also: [nameof(AppSettings.IdleSeconds)]);
 
     /// <summary>Whether the Build window opens on a build, and on one another action asks for, greyed, saying why, while the
     /// first is off.</summary>
     private void AddBuildWindow()
     {
-        Lazy<(CheckBox Explicitly, CheckBox Implicitly)> buildWindow = new(() =>
-        {
-            CheckBox implicitly = Following(SettingsWords.OpenBuildWindowOnImplicitBuildLabel,
+        Add(BuildPage, SettingsWords.OpenBuildWindowOnBuildLabel, () => Check(Working.OpenBuildWindowOnBuild, v => Change(s => s with { OpenBuildWindowOnBuild = v })),
+            SettingsWords.OpenBuildWindowOnBuildWords, property: nameof(AppSettings.OpenBuildWindowOnBuild));
+        Add(BuildPage, SettingsWords.OpenBuildWindowOnImplicitBuildLabel, () => Following(SettingsWords.OpenBuildWindowOnImplicitBuildLabel,
                 Check(Working.OpenBuildWindowOnImplicitBuild, v => Change(s => s with { OpenBuildWindowOnImplicitBuild = v })),
-                new SettingWhen(s => s.OpenBuildWindowOnBuild, SettingsWords.BuildWindowOnBuildOff));
-            CheckBox explicitly = Check(Working.OpenBuildWindowOnBuild, v => Change(s => s with { OpenBuildWindowOnBuild = v }));
-            return (explicitly, implicitly);
-        });
-        Add(BuildPage, SettingsWords.OpenBuildWindowOnBuildLabel, () => buildWindow.Value.Explicitly, SettingsWords.OpenBuildWindowOnBuildWords,
-            property: nameof(AppSettings.OpenBuildWindowOnBuild));
-        Add(BuildPage, SettingsWords.OpenBuildWindowOnImplicitBuildLabel, () => buildWindow.Value.Implicitly, SettingsWords.OpenBuildWindowOnImplicitBuildWords,
-            property: nameof(AppSettings.OpenBuildWindowOnImplicitBuild));
+                new SettingWhen(s => s.OpenBuildWindowOnBuild, SettingsWords.BuildWindowOnBuildOff)),
+            SettingsWords.OpenBuildWindowOnImplicitBuildWords, property: nameof(AppSettings.OpenBuildWindowOnImplicitBuild));
     }
 
     /// <summary>Passenger's package for the Unity editor: the action that installs or updates it in the window's Unity project,
@@ -944,18 +1000,19 @@ public sealed partial class SettingsDialog : IdeWindow
     /// <summary>A declared setting's own row, on its page, its editor made from the declaration as the page is first shown.</summary>
     private void Add(Setting setting) => Add(setting, () => setting.Editor(Working, Change));
 
-    /// <summary>A declared setting's own row, its editor made by the dialog round what only the dialog knows.</summary>
-    private void Add(Setting setting, Control editor) => Add(setting, () => editor);
+    /// <summary>A declared setting's own row, its editor made once by the dialog round what only the dialog knows, which
+    /// shows the settings again through <paramref name="again"/>.</summary>
+    private void Add(Setting setting, Control editor, Action again) => Add(setting, () => editor, again);
 
     /// <summary>A declared setting's own row, its editor made as its page is first shown.</summary>
-    private void Add(Setting setting, Func<Control> editor)
+    private void Add(Setting setting, Func<Control> editor, Action? again = null)
     {
         SettingRow row = setting.Row ?? throw new ArgumentException("A setting with no row of its own goes in a row the dialog builds", nameof(setting));
         Add(row.Page, row.Label, () =>
         {
             Control made = editor();
             return row.When is { } when ? Following(row.Label, made, when) : made;
-        }, row.Searched, row.NoteShown, over: row.Over, property: AppSettings.PropertyNamed(setting.Member), path: setting.MemberPath);
+        }, row.Searched, row.NoteShown, over: row.Over, property: AppSettings.PropertyNamed(setting.Member), path: setting.MemberPath, again: again);
     }
 
     /// <summary>The editors another setting greys, each by its row's label, with its own tip and what it takes effect under,
@@ -1040,8 +1097,11 @@ public sealed partial class SettingsDialog : IdeWindow
 
     /// <summary>A page that is one control of its own (the live templates' list and editor), the whole of its width, made
     /// as it is first shown, found by a search for any of its words.</summary>
-    private void AddPage(string page, Func<Control> content, IReadOnlyList<Words> keywords, string property) =>
-        options.Add(new Option(page, NameOf(page), () => Owned(content(), NotTheRepositorys(property, null)), keywords) { Lists = true, Property = property });
+    private void AddPage(string page, Func<Control> content, IReadOnlyList<Words> keywords, string property, IReadOnlyList<string>? also = null) =>
+        options.Add(new Option(page, NameOf(page), () => Owned(content(), NotTheRepositorys(property, null)), keywords)
+        {
+            Lists = true, Property = property, Members = [.. ((string[])[property, .. also ?? []]).Select(p => SettingMembers.PathOf(MemberOf(p)))],
+        });
 
     /// <summary>An option's editor, greyed under "This repository", saying why, where a repository may not set its setting
     /// (<paramref name="notTheRepositorys"/>), and again as the choice changes.</summary>
@@ -1061,26 +1121,37 @@ public sealed partial class SettingsDialog : IdeWindow
         return editor;
     }
 
-    /// <summary>An option's row (<see cref="Add(string, Words, Func{Control}, Words, Words?, EditorConfigOver?, string?, string?, Words?)"/>)
-    /// of an editor already made.</summary>
+    /// <summary>An option's row (<see cref="Add(string, Words, Func{Control}, Words, Words?, EditorConfigOver?, string?, string?, Words?, Action?, IReadOnlyList{string}?, bool)"/>)
+    /// of an editor already made, which shows its setting again through <paramref name="again"/>, or, given none, is no row
+    /// Restore Defaults puts back (one whose setting another row of the page shows).</summary>
     private Option Add(string page, Words label, Control editor, Words keywords, Words? note = null, EditorConfigOver? over = null, string? property = null,
-        Words? personsAlone = null) =>
-        Add(page, label, () => editor, keywords, note, over, property, personsAlone: personsAlone);
+        Words? personsAlone = null, Action? again = null) =>
+        Add(page, label, () => editor, keywords, note, over, property, personsAlone: personsAlone, again: again, restores: again is not null);
 
     /// <summary>An option's row: its label, what edits it, and a note under the editor when it needs saying what it
     /// does; one the folder's .editorconfig files may set the keys it is said over by. Found by a search from its words
-    /// alone, its label's in either language, it is made as its page is first shown.</summary>
+    /// alone, its label's in either language, it is made as its page is first shown, and made again where Restore Defaults
+    /// puts its setting back, with <paramref name="also"/> (other settings it changes), unless it shows it
+    /// <paramref name="again"/> in place.</summary>
     private Option Add(string page, Words label, Func<Control> editor, Words keywords, Words? note = null, EditorConfigOver? over = null, string? property = null,
-        string? path = null, Words? personsAlone = null)
+        string? path = null, Words? personsAlone = null, Action? again = null, IReadOnlyList<string>? also = null, bool restores = true)
     {
         // A row an .editorconfig says over is found by the keys that do, as a person reads them in the file.
         string keys = over is null ? string.Empty : $" editorconfig {string.Join(' ', over.Keys.Concat(over.Aliases))}";
         Words? notTheRepositorys = NotTheRepositorys(property, personsAlone);
-        string? said = notTheRepositorys is null ? path ?? (property is null ? null : State.StateFile.Options.PropertyNamingPolicy!.ConvertName(property)) : null;
-        Option option = new(page, label, () => Row(label, editor(), note, over, said, notTheRepositorys), [keywords], keys: keys) { Property = property };
+        string? member = path ?? (property is null ? null : MemberOf(property));
+        string? said = notTheRepositorys is null ? member : null;
+        IReadOnlyList<string> restored = !restores || member is null ? [] : [member, .. (also ?? []).Select(MemberOf)];
+        Option option = new(page, label, () => Row(label, editor(), note, over, said, notTheRepositorys), [keywords], keys: keys)
+        {
+            Property = property, Members = [.. restored.Select(SettingMembers.PathOf)], Again = again,
+        };
         options.Add(option);
         return option;
     }
+
+    /// <summary>A setting's member in settings.json, by its property.</summary>
+    private static string MemberOf(string property) => State.StateFile.Options.PropertyNamingPolicy!.ConvertName(property);
 
     /// <summary>An action's row in the Keymap page's list, under its titles after the page's options: found by a search from
     /// its title and words as an option is, and made as the page is first shown.</summary>
@@ -1195,6 +1266,13 @@ public sealed partial class SettingsDialog : IdeWindow
         /// <summary>The setting its row changes, by its property; null for a row of no one setting.</summary>
         public string? Property { get; init; }
 
+        /// <summary>The settings.json members its row changes, each by its path, which its page's Restore Defaults puts back;
+        /// none for a row of no setting, or one whose setting another row of the page shows.</summary>
+        public IReadOnlyList<IReadOnlyList<string>> Members { get; init; } = [];
+
+        /// <summary>How a row made once (an editor the dialog keeps) shows the settings again; null for one made again.</summary>
+        public Action? Again { get; init; }
+
         /// <summary>The row, once made.</summary>
         public Control? Made { get; private set; }
 
@@ -1202,6 +1280,19 @@ public sealed partial class SettingsDialog : IdeWindow
 
         /// <summary>Its row made again as its page next shows it, from the settings as they stand then.</summary>
         public void Forget() => Made = null;
+
+        /// <summary>Its row showing the settings as they now stand: in place where it is made once, else made again.</summary>
+        public void ShowAgain()
+        {
+            if (Again is { } again)
+            {
+                again();
+            }
+            else
+            {
+                Forget();
+            }
+        }
     }
 }
 

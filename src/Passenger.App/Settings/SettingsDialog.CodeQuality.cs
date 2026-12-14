@@ -32,11 +32,12 @@ public sealed partial class SettingsDialog
         (Func<AppSettings, string?> Get, Func<AppSettings, string?, AppSettings> Set) package,
         (Func<AppSettings, string> Get, Func<AppSettings, string, AppSettings> Set) files, (string Configuration, string Package, string Files) properties)
     {
-        TextBox packageBox = Following(packageLabel, Text(package.Get(Working) ?? string.Empty, packagePlaceholder, text => Change(s => package.Set(s, text.Length == 0 ? null : text))),
-            new SettingWhen(s => configuration.Get(s) == ToolConfiguration.Manual, SettingsWords.ToolPackageNotManual(tool)));
-        Add(page, SettingsWords.ToolConfigurationLabel, Configuration(tool, configuration.Get(Working), v => Change(s => configuration.Set(s, v))),
+        Add(page, SettingsWords.ToolConfigurationLabel, () => Configuration(tool, configuration.Get(Working), v => Change(s => configuration.Set(s, v))),
             SettingsWords.ToolConfigurationWords(named), note, property: properties.Configuration);
-        Add(page, packageLabel, packageBox, SettingsWords.ToolPackageWords(named), property: properties.Package);
+        Add(page, packageLabel, () => Following(packageLabel,
+                Text(package.Get(Working) ?? string.Empty, packagePlaceholder, text => Change(s => package.Set(s, text.Length == 0 ? null : text))),
+                new SettingWhen(s => configuration.Get(s) == ToolConfiguration.Manual, SettingsWords.ToolPackageNotManual(tool))),
+            SettingsWords.ToolPackageWords(named), property: properties.Package);
         Add(page, SettingsWords.ToolFilesLabel, () => Text(files.Get(Working), defaultFiles, text => Change(s => files.Set(s, text.Length == 0 ? defaultFiles : text))),
             SettingsWords.ToolFilesWords(named), SettingsWords.ToolFilesNote, property: properties.Files);
     }

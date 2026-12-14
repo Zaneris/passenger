@@ -32,6 +32,7 @@ public sealed class SettingsTests : IDisposable
     public void Settings_previews_applies_and_cancels_each_change_where_a_person_sees_it()
     {
         Flow.StepApart<SettingsTests>("visual edits preview without saving and cancel restores the last apply", t => t.Visual_edits_preview_without_saving_and_cancel_restores_the_last_apply());
+        Flow.StepApart<SettingsTests>("a pages restore defaults puts back the settings its rows show and greys while none differs", t => t.A_pages_Restore_Defaults_puts_back_the_settings_its_rows_show_and_greys_while_none_differs());
         Flow.StepApart<SettingsTests>("preview overlays other windows and external changes without undoing them on close", t => t.Preview_overlays_other_windows_and_external_changes_without_undoing_them_on_close());
         Flow.StepApart<SettingsTests>("soft wrap and the terminals size and cursor show as changed in settings and go back as it closes unapplied", t => t.Soft_wrap_and_the_terminals_size_and_cursor_show_as_changed_in_settings_and_go_back_as_it_closes_unapplied());
         Flow.StepApart<SettingsTests>("a change reaches every editor and the next window opens on it", t => t.A_change_reaches_every_editor_and_the_next_window_opens_on_it());
@@ -380,6 +381,80 @@ public sealed class SettingsTests : IDisposable
         {
             window.Close();
             store.Release();
+        }
+    }
+
+    /// <summary>A page's Restore Defaults puts back the settings its rows show, both of a row of two, unapplied until Apply as
+    /// any change is, each row showing them again; it greys, saying so, while none differs; the Keymap page's puts back its
+    /// shortcuts, and Live Templates' Restore Default a built-in template, the same way; and every page's in turn leaves no
+    /// setting Settings shows apart from a fresh Passenger's (#3061).</summary>
+    private void A_pages_Restore_Defaults_puts_back_the_settings_its_rows_show_and_greys_while_none_differs()
+    {
+        MainWindow window = Open();
+        try
+        {
+            AppSettings fresh = new();
+            AppSettings before = window.Settings;
+            SettingsDialog dialog = window.ShowSettings();
+            dialog.Page = SettingsDialog.EditorPage;
+            Ui.Settle();
+            Button restore = dialog.RestoreDefaultsButton;
+            Assert.True(restore.IsEffectivelyVisible && !restore.IsEffectivelyEnabled && Ui.WordsOf(restore, ToolTip.TipProperty) == SettingsWords.NothingToRestoreHere.Shown,
+                $"Restore Defaults is {(restore.IsEffectivelyVisible ? "lit" : "missing")} on the Editor page with nothing changed, or its tip says \"{Ui.WordsOf(restore, ToolTip.TipProperty)}\"");
+            Ui.Click(Editor<CheckBox>(dialog, "Show line numbers"));
+            dialog.Change(s => s with { EditorFontSize = 19, SoftWrap = true, SoftWrapFiles = "*.md" });
+            Assert.True(restore.IsEffectivelyEnabled, "Restore Defaults stays greyed with the Editor page's settings changed");
+            Ui.Click(restore);
+            Assert.True(dialog.Working.ShowLineNumbers == fresh.ShowLineNumbers && dialog.Working.EditorFontSize == fresh.EditorFontSize
+                && dialog.Working.SoftWrap == fresh.SoftWrap && dialog.Working.SoftWrapFiles == fresh.SoftWrapFiles,
+                "Restore Defaults left a setting the Editor page shows, or the second of its soft wrap row's, apart from a fresh Passenger's");
+            Assert.True(Editor<CheckBox>(dialog, "Show line numbers").IsChecked == fresh.ShowLineNumbers && window.EditorArea.CodeEditor.ShowLineNumbers == fresh.ShowLineNumbers,
+                "The row, or the editor's preview, still shows the line numbers as changed once their default was restored");
+            Assert.True(!restore.IsEffectivelyEnabled && window.Settings == before, "Restore Defaults stays lit once nothing differs, or put its settings in force before Apply");
+
+            dialog.Page = SettingsDialog.KeymapPage;
+            Ui.Settle();
+            dialog.Rebind(AppActions.SplitRight, "meta shift F12");
+            Assert.True(restore.IsEffectivelyEnabled, "The Keymap page's Restore Defaults stays greyed with a shortcut changed");
+            Ui.Click(restore);
+            Assert.True(dialog.Working.Shortcuts.Count + dialog.Working.VSCodeShortcuts.Count + dialog.Working.IntelliJShortcuts.Count + dialog.Working.EmacsShortcuts.Count == 0
+                && !restore.IsEffectivelyEnabled, "The Keymap page's Restore Defaults left the person's shortcut, or stays lit");
+
+            dialog.Page = SettingsDialog.LiveTemplatesPage;
+            Ui.Settle();
+            LiveTemplatesPane templates = dialog.Templates;
+            Assert.True(templates.Choose("while"), "The Live Templates page does not list while");
+            string shipped = templates.DescriptionBox.Text ?? string.Empty;
+            Assert.False(templates.RestoreButton.IsEffectivelyEnabled, "Restore Default is lit for a built-in template as it came");
+            templates.DescriptionBox.Text = "Loops while it holds";
+            Ui.Settle();
+            Assert.True(templates.RestoreButton.IsEffectivelyEnabled, "Restore Default stays greyed for a built-in template changed");
+            Ui.Click(templates.RestoreButton);
+            Assert.True(templates.DescriptionBox.Text == shipped && !templates.RestoreButton.IsEffectivelyEnabled && dialog.Working.LiveTemplates.Count == 0,
+                $"Restore Default left while described \"{templates.DescriptionBox.Text}\", or a change of it kept, or itself lit");
+
+            // Every setting moved but those a preview lays on the window, then each page's Restore Defaults: none left moved.
+            string[] onScreen = [SettingsDialog.Appearance, SettingsDialog.LayoutPage, SettingsDialog.AccessibilityPage];
+            Setting[] moved = [.. Declared.Every.Where(s => s != Declared.DisplayLanguage && !onScreen.Contains(s.Row?.Page)
+                && (OperatingSystem.IsWindows() || (s != Declared.OpenFormsInDesigner && s != Declared.ContainerEngine)))];
+            dialog.Change(s => moved.Aggregate(s, (away, setting) => setting.Other(away)));
+            foreach (string page in SettingsDialog.EveryPage)
+            {
+                dialog.Page = page;
+                Ui.Settle();
+                if (restore.IsEffectivelyVisible && restore.IsEffectivelyEnabled)
+                {
+                    Ui.Click(restore);
+                }
+            }
+            string[] left = [.. moved.Select(s => s.MemberPath).Intersect(SettingMembers.Changed(fresh, dialog.Working))];
+            Assert.True(left.Length == 0, $"After every page's Restore Defaults these settings still differ from a fresh Passenger's: {string.Join(", ", left)}");
+            dialog.Close();
+            Assert.Equal(before, window.Settings);
+        }
+        finally
+        {
+            window.Close();
         }
     }
 

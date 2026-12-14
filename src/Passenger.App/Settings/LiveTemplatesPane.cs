@@ -32,6 +32,7 @@ public sealed class LiveTemplatesPane : ListPane
     ];
 
     private readonly Action<IReadOnlyList<LiveTemplate>> changed;
+    private readonly TemplateDefaults defaults;
     private readonly List<LiveTemplate> templates;
     private readonly ListBox list = new() { Classes = { StyleClasses.Tree } };
     private readonly Control form;
@@ -42,11 +43,14 @@ public sealed class LiveTemplatesPane : ListPane
     /// <summary>Set while the fields show a template, so what they hold then is no edit of it.</summary>
     private bool showing;
 
-    public LiveTemplatesPane(IReadOnlyList<LiveTemplate> templates, Action<IReadOnlyList<LiveTemplate>> changed)
+    /// <param name="defaults">Whether a built-in template's kept change differs from a fresh Passenger's, and its restore,
+    /// as Settings' Restore Defaults tells and restores any setting.</param>
+    public LiveTemplatesPane(IReadOnlyList<LiveTemplate> templates, Action<IReadOnlyList<LiveTemplate>> changed, TemplateDefaults defaults)
     {
         FormRows.Scope(this);
         this.templates = [.. templates];
         this.changed = changed;
+        this.defaults = defaults;
         NewButton = ToolButtons.Of(IconKeys.Add, SettingsWords.NewTemplate, () => New());
         CloneButton = ToolButtons.Of(IconKeys.Copy, SettingsWords.CloneTemplate, () => Clone());
         DeleteButton = ToolButtons.Of(IconKeys.Minimize, SettingsWords.DeleteTemplate, () => Delete());
@@ -235,17 +239,21 @@ public sealed class LiveTemplatesPane : ListPane
         list.SelectedIndex = Math.Min(at, Rows.Count - 1);
     }
 
-    /// <summary>A built-in template as it ships, the person's changes to it dropped.</summary>
+    /// <summary>A built-in template as it ships, the person's changes to it dropped as Restore Defaults drops a setting's.</summary>
     private void Restore()
     {
-        if (Chosen is not { BuiltIn: true } chosen || LiveTemplates.BuiltIn.FirstOrDefault(t => t.Key == chosen.Key) is not { } shipped)
+        if (Chosen is not { BuiltIn: true } chosen || !defaults.Differs(chosen.Key))
         {
             return;
         }
-        templates[templates.FindIndex(t => t.Key == chosen.Key)] = shipped;
-        Changed();
+        IReadOnlyList<LiveTemplate> now = defaults.Restore(chosen.Key);
+        templates.Clear();
+        templates.AddRange(now);
         List();
-        Choose(shipped.Abbreviation);
+        if (templates.FirstOrDefault(t => t.Key == chosen.Key) is { } shipped)
+        {
+            Choose(shipped.Abbreviation);
+        }
     }
 
     private string Unique(string stem)
@@ -403,8 +411,7 @@ public sealed class LiveTemplatesPane : ListPane
         EditVariablesButton.IsEnabled = variables.Count > 0;
         MnemonicBox.IsEnabled = LiveTemplates.Availability(shown).Use != TemplateUse.Generation;
         ToolButtons.Grey(DeleteButton, shown.BuiltIn ? SettingsWords.BuiltInTurnedOff : null, SettingsWords.DeleteTemplate);
-        bool restores = shown.BuiltIn && LiveTemplates.BuiltIn.FirstOrDefault(t => t.Key == shown.Key) is { } shipped && !shipped.SameAs(shown);
-        ToolButtons.Grey(RestoreButton, restores ? null : SettingsWords.NothingToRestore, SettingsWords.RestoreDefault);
+        ToolButtons.Grey(RestoreButton, shown.BuiltIn && defaults.Differs(shown.Key) ? null : SettingsWords.NothingToRestore, SettingsWords.RestoreDefault);
     }
 
     /// <summary>A row for whichever template the list hands its container: its box, which turns the one it shows on or
@@ -473,3 +480,7 @@ public sealed class LiveTemplatesPane : ListPane
         return control;
     }
 }
+
+/// <summary>A built-in live template's tie to Restore Defaults: whether its kept change (by its key) differs from a fresh
+/// Passenger's, and its restore, which answers the templates as the settings then hold them.</summary>
+public sealed record TemplateDefaults(Func<string, bool> Differs, Func<string, IReadOnlyList<LiveTemplate>> Restore);

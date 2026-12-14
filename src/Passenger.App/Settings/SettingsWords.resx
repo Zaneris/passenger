@@ -3145,6 +3145,14 @@
     <value>Restore Default</value>
     <comment>Settings | Live Templates: the button giving a built-in template its shipped form back.</comment>
   </data>
+  <data name="RestoreDefaults" xml:space="preserve">
+    <value>Restore Defaults</value>
+    <comment>Settings: the button at a page's heading putting back the settings its rows show as a fresh Passenger has them, until Apply or OK.</comment>
+  </data>
+  <data name="NothingToRestoreHere" xml:space="preserve">
+    <value>Every setting on this page is at its default</value>
+    <comment>Settings: why a page's Restore Defaults is greyed: none of the settings its rows show differs from a fresh Passenger's.</comment>
+  </data>
   <data name="Reformat" xml:space="preserve">
     <value>Reformat</value>
     <comment>Settings | Live Templates: the Options check box that lays a template's lines out as the code it goes in.</comment>

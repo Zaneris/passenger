@@ -102,6 +102,20 @@ public sealed partial class SettingsDialog
         Say(taken);
     }
 
+    /// <summary>The keymap chosen and the shortcuts the person set over each keymap, which the page's Restore Defaults puts
+    /// back.</summary>
+    private static readonly IReadOnlyList<IReadOnlyList<string>> KeymapMembers =
+        [.. ((string[])[nameof(AppSettings.Keymap), nameof(AppSettings.Shortcuts), nameof(AppSettings.VSCodeShortcuts), nameof(AppSettings.IntelliJShortcuts),
+            nameof(AppSettings.EmacsShortcuts)]).Select(p => SettingMembers.PathOf(MemberOf(p)))];
+
+    /// <summary>The keymap's drop-down and every action's shortcuts as the settings now stand.</summary>
+    private void ShowKeymapAgain()
+    {
+        KeymapChoice.SelectedIndex = Array.IndexOf(KeymapChoices, Working.Keymap);
+        Say([]);
+        ShowShortcuts();
+    }
+
     /// <summary>Reset Shortcuts: an action's shortcuts back as the keymap has them, each taken back from an action the
     /// person gave it to.</summary>
     public void ResetShortcuts(string action)

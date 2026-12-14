@@ -77,7 +77,12 @@ public sealed partial class SettingsDialog
                 ThemeSourceWords,
             },
         };
-        Add(Appearance, SettingsWords.ThemeSourcesLabel, sources, SettingsWords.ThemeSourcesWords, SettingsWords.ThemeSourcesNote, property: nameof(AppSettings.ThemeSources));
+        Add(Appearance, SettingsWords.ThemeSourcesLabel, sources, SettingsWords.ThemeSourcesWords, SettingsWords.ThemeSourcesNote, property: nameof(AppSettings.ThemeSources),
+            again: () =>
+            {
+                List();
+                Sources();
+            });
 
         // Sources read again in the lists, as one is added or removed.
         void Sources()

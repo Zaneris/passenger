@@ -3919,6 +3919,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Rétablir l’original</target>
         <note>Settings | Live Templates: the button giving a built-in template its shipped form back.</note>
       </trans-unit>
+      <trans-unit id="RestoreDefaults">
+        <source>Restore Defaults</source>
+        <target state="translated" state-qualifier="leveraged-mt">Rétablir les valeurs par défaut</target>
+        <note>Settings: the button at a page's heading putting back the settings its rows show as a fresh Passenger has them, until Apply or OK.</note>
+      </trans-unit>
+      <trans-unit id="NothingToRestoreHere">
+        <source>Every setting on this page is at its default</source>
+        <target state="translated" state-qualifier="leveraged-mt">Chaque paramètre de cette page a sa valeur par défaut</target>
+        <note>Settings: why a page's Restore Defaults is greyed: none of the settings its rows show differs from a fresh Passenger's.</note>
+      </trans-unit>
       <trans-unit id="Reformat">
         <source>Reformat</source>
         <target state="translated" state-qualifier="leveraged-mt">Reformater</target>
