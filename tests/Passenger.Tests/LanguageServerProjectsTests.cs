@@ -7,6 +7,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Passenger.App;
+using Passenger.App.State;
 using Passenger.App.ToolWindows;
 using Passenger.App.Workspace;
 using Passenger.Core;
@@ -281,6 +282,10 @@ public sealed partial class LanguageServerProjectsTests : IClassFixture<Restored
         Assert.True(first.CSharpService!.Session!.Fed, "The language server built the projects itself rather than load the project host's builds");
         Assert.Equal(2, first.Session.DesignTimeBuilds.Builds);
         first.Close();
+
+        (ProjectModelCache? evaluated, ProjectBuildCache? built) = ProjectState.CachesOf(settings, folder);
+        Assert.Equal(2, evaluated?.Projects.Count);
+        Assert.Equal(2, built?.Projects.Count);
 
         MainWindow second = Keeping();
         second.OpenFile(program);

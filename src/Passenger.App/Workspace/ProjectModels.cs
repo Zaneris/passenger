@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
+using Avalonia.Threading;
 using Passenger.App.State;
 using Passenger.Core;
 using Passenger.Host;
@@ -16,6 +17,8 @@ namespace Passenger.App.Workspace;
 /// changed while the first ran. A UI-thread object.</summary>
 public sealed class ProjectModels
 {
+    internal ProjectChecks Checks { get; } = new(Stamps.Holds);
+
     private readonly Dictionary<string, EvaluatedProject> known = new(StringComparer.Ordinal);
     private readonly ConcurrentQueue<(int Generation, string? Given, EvaluatedProject Project)> landed = new();
 
@@ -163,11 +166,18 @@ public sealed class ProjectModels
 
     private async Task TakeCacheAsync(int mine, Task<ProjectModelCache> evaluations)
     {
+        bool ready = evaluations.IsCompleted;
         ProjectModelCache value = await evaluations;
         if (unkept && kept is { } cache)
         {
             // Begun ahead, they go into the cache, whose file of megabytes a change is merged over: read off the window's thread.
             await cache.ValueAsync();
+        }
+        // A fast disk read can finish before the editor's first frame. Let input and drawing through first.
+        if (!ready && value.Projects.Count > 0)
+        {
+            using IDisposable held = BackgroundWork.Scope();
+            await Dispatcher.Yield(DispatcherPriority.Background);
         }
         if (mine != generation)
         {
@@ -489,7 +499,14 @@ public sealed class ProjectModels
         HashSet<string> evaluated = new(StringComparer.Ordinal);
         try
         {
-            List<string> stale = await BackgroundWork.Run(() => projects.Where(p => !before.TryGetValue(p, out EvaluatedProject? e) || !Holds(e)).ToList());
+            List<string> stale = await BackgroundWork.Run(() =>
+            {
+                using ProjectChecks.Pass pass = Checks.Begin();
+                Func<Stamp, bool> holds = pass.Holds;
+                return projects
+                    .Where(p => !before.TryGetValue(p, out EvaluatedProject? e) || !Holds(e, holds))
+                    .ToList();
+            });
             (ProjectHost host, GlobalJsonSdk? asked) = await BackgroundWork.Run(async () =>
             {
                 ProjectHost found = await ProjectHosts.ForAsync(following);
@@ -652,6 +669,8 @@ public sealed class ProjectModels
     }
 
     /// <summary>Whether an evaluation stands: complete, and everything it read as it was then.</summary>
-    internal static bool Holds(EvaluatedProject evaluated) =>
-        evaluated.Complete && evaluated.Inputs.All(Stamps.Holds) && evaluated.Folders.All(Stamps.Holds);
+    internal static bool Holds(EvaluatedProject evaluated) => Holds(evaluated, Stamps.Holds);
+
+    private static bool Holds(EvaluatedProject evaluated, Func<Stamp, bool> holds) =>
+        evaluated.Complete && evaluated.Inputs.All(holds) && evaluated.Folders.All(holds);
 }
