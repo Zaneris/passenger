@@ -2168,11 +2168,6 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
         <target state="translated" state-qualifier="leveraged-mt">Impossibile leggere il certificato client {file} con la sua chiave: {why}</target>
         <note>A MySQL connection's client certificate and key files that could not be read; {why} is the system's own words.</note>
       </trans-unit>
-      <trans-unit id="HostUnverifiedThroughTunnel">
-        <source>{kind}'s driver checks a server's host name only where it connects to the server itself, so not through an SSH tunnel: choose {choice} under SSL in the connection's settings, or connect without the tunnel</source>
-        <target state="translated" state-qualifier="leveraged-mt">Il driver di {kind} controlla il nome host di un server solo quando vi si connette direttamente, quindi non attraverso un tunnel SSH: scegli {choice} in SSL nelle impostazioni della connessione, oppure connettiti senza il tunnel</target>
-        <note>A connection set to verify its server's certificate and host name through an SSH tunnel, which this kind's driver can't do; {kind} is the kind of database (IBM Netezza), {choice} the SSL choice that verifies the certificate alone (Verified: its certificate).</note>
-      </trans-unit>
       <trans-unit id="NoDuckDbFile">
         <source>No DuckDB database file {file}</source>
         <target state="translated" state-qualifier="leveraged-mt">Nessun file di database DuckDB {file}</target>
