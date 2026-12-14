@@ -574,6 +574,10 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// them. The question's Don't ask again sets it to the way chosen.</summary>
     public CheckoutChanges ChangesAtCheckout { get; init; } = CheckoutChanges.Ask;
 
+    /// <summary>Whether Local History keeps each version of the open folder's files saved, changed elsewhere, deleted or
+    /// moved; off, it keeps nothing new, and what it kept stays to read and put back.</summary>
+    public bool KeepLocalHistory { get; init; } = true;
+
     /// <summary>Highlight Words in a change bar's popup: the words that changed marked in what the lines were and in
     /// the file while the popup is open; the popup's toggle changes it.</summary>
     public bool ChangePopupWords { get; init; } = true;
@@ -669,12 +673,14 @@ public sealed record AppSettings : IStateDocument<AppSettings>
 
     /// <summary>Why a setting (a property's name) is the person's alone to change, in Refusals' words naming it as
     /// settings.json does (<paramref name="name"/>), which settings_set refuses an agent: whether agents are let in and
-    /// where, whether Passenger hears of its own releases (security releases among them), a program Passenger runs
+    /// where, whether Passenger hears of its own releases (security releases among them), whether Local History keeps
+    /// what an agent's changes write over, a program Passenger runs
     /// (<see cref="NamingPrograms"/>), a server it asks (<see cref="NamingServers"/>); null for one an agent may change.</summary>
     public static Passenger.Core.Words? PersonsAlone(string property, string name) =>
         property == nameof(McpServer) ? Refusals.McpServerIsThePersons
         : property == nameof(AgentFolders) ? Refusals.AgentFoldersAreThePersons
         : property == nameof(CheckForUpdates) ? Refusals.UpdateChecksAreThePersons
+        : property == nameof(KeepLocalHistory) ? Refusals.LocalHistoryIsThePersons
         : NamingPrograms.Contains(property) ? Refusals.SettingNamesProgram(name)
         : NamingServers.Contains(property) ? Refusals.SettingNamesServers(name)
         : null;
@@ -696,6 +702,7 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     public static IReadOnlyDictionary<string, PersonsOwn> NotByRepository { get; } = new Dictionary<string, PersonsOwn>(StringComparer.Ordinal)
     {
         [nameof(Theme)] = PersonsOwn.Everywhere, [nameof(Look)] = PersonsOwn.Everywhere, [nameof(ColourScheme)] = PersonsOwn.Everywhere,
+        [nameof(KeepLocalHistory)] = PersonsOwn.Everywhere,
         [nameof(DisplayLanguage)] = PersonsOwn.Everywhere, [nameof(FollowSystemContrast)] = PersonsOwn.Everywhere, [nameof(StatePalette)] = PersonsOwn.Everywhere,
         [nameof(DisplayScale)] = PersonsOwn.Everywhere, [nameof(WindowFontFamily)] = PersonsOwn.Everywhere, [nameof(EditorFontFamily)] = PersonsOwn.Everywhere,
         [nameof(ConsoleFontSize)] = PersonsOwn.Everywhere, [nameof(CaretWidth)] = PersonsOwn.Everywhere, [nameof(PlainFolderIcons)] = PersonsOwn.Everywhere,

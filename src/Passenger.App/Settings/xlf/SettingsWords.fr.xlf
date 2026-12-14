@@ -1137,6 +1137,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Ce que fait l’extraction d’une branche ou d’un commit avec les modifications pas encore commitées : on vous le demande, ou elles sont emportées, ou remisées, puis réappliquées quand la branche sur laquelle elles ont été laissées est de nouveau extraite, ou laissées dans la liste des remises. Si la branche extraite modifie un fichier qu’elles modifient aussi, git ne peut pas les emporter, et on vous le demande. Ne plus demander dans la question définit ce paramètre. L’extraction par un agent les emporte, sauf s’il demande une remise.</target>
         <note>Settings row note: ChangesAtCheckout.</note>
       </trans-unit>
+      <trans-unit id="KeepLocalHistoryLabel">
+        <source>Keep Local History</source>
+        <target state="translated" state-qualifier="leveraged-mt">Conserver l’historique local</target>
+        <note>Settings row label: KeepLocalHistory, whether Local History keeps each version of the open folder's files.</note>
+      </trans-unit>
+      <trans-unit id="KeepLocalHistoryNote">
+        <source>Each version of the open folder's files as it is saved, changed by another program, deleted or moved, with labels, for 5 days of activity, shown in {menu}. Off, Local History keeps nothing new, and what it kept is still there to read and put back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Chaque version des fichiers du dossier ouvert lorsqu’elle est enregistrée, modifiée par un autre programme, supprimée ou déplacée, avec les étiquettes, pendant 5 jours d’activité, affichée dans {menu}. Désactivé, l’historique local ne conserve rien de nouveau, et ce qu’il a conservé reste là pour être lu et restauré.</target>
+        <note>Settings row note: KeepLocalHistory. {menu} is the File menu's Local History submenu, as the menu names it.</note>
+      </trans-unit>
       <trans-unit id="SoundCuesNever">
         <source>Play sound cues is Never</source>
         <target state="translated" state-qualifier="leveraged-mt">« Émettre des signaux sonores » est réglé sur « Jamais »</target>
@@ -1981,6 +1991,11 @@
         <source>checkout check out switch branch revision uncommitted changes local modifications stash shelve discard bring carry keep smart git vcs</source>
         <target state="translated" state-qualifier="leveraged-mt">extraire extraction changer basculer branche révision modifications non commitées locales remiser remise abandonner emporter conserver contrôle de version</target>
         <note>Settings' search: the words that find the row “Uncommitted changes at a checkout”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="KeepLocalHistoryWords">
+        <source>local history versions revisions saves changes revert label backup undo files privacy disk</source>
+        <target state="translated" state-qualifier="leveraged-mt">historique local versions révisions enregistrements modifications rétablir étiquette sauvegarde annuler fichiers confidentialité disque</target>
+        <note>Settings' search: the words that find the row “Keep Local History”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="FoldFileHeaderWords">
         <source>{pageWords} comments licence license copyright top</source>

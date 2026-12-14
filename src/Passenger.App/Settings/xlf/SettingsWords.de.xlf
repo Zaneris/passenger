@@ -1137,6 +1137,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Was das Auschecken eines Branches oder Commits mit noch nicht committeten Änderungen tut: Du wirst gefragt, oder sie werden mitgenommen, oder gestasht und wieder angewendet, wenn der Branch, auf dem sie zurückgelassen wurden, erneut ausgecheckt wird, oder in der Stash-Liste belassen. Wo der ausgecheckte Branch eine Datei ändert, die sie ebenfalls ändern, kann git sie nicht mitnehmen, und du wirst gefragt. „Nicht mehr fragen“ in der Frage legt dies fest. Das Auschecken durch einen Agenten nimmt sie mit, sofern er nicht um einen Stash bittet.</target>
         <note>Settings row note: ChangesAtCheckout.</note>
       </trans-unit>
+      <trans-unit id="KeepLocalHistoryLabel">
+        <source>Keep Local History</source>
+        <target state="translated" state-qualifier="leveraged-mt">Lokalen Verlauf führen</target>
+        <note>Settings row label: KeepLocalHistory, whether Local History keeps each version of the open folder's files.</note>
+      </trans-unit>
+      <trans-unit id="KeepLocalHistoryNote">
+        <source>Each version of the open folder's files as it is saved, changed by another program, deleted or moved, with labels, for 5 days of activity, shown in {menu}. Off, Local History keeps nothing new, and what it kept is still there to read and put back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Jede Version der Dateien des geöffneten Ordners, wenn sie gespeichert, von einem anderen Programm geändert, gelöscht oder verschoben wird, mit Markierungen, für 5 Tage Aktivität, angezeigt unter {menu}. Ausgeschaltet behält der lokale Verlauf nichts Neues, und was er behalten hat, bleibt zum Lesen und Wiederherstellen da.</target>
+        <note>Settings row note: KeepLocalHistory. {menu} is the File menu's Local History submenu, as the menu names it.</note>
+      </trans-unit>
       <trans-unit id="SoundCuesNever">
         <source>Play sound cues is Never</source>
         <target state="translated" state-qualifier="leveraged-mt">„Audiohinweise abspielen“ steht auf „Nie“</target>
@@ -1981,6 +1991,11 @@
         <source>checkout check out switch branch revision uncommitted changes local modifications stash shelve discard bring carry keep smart git vcs</source>
         <target state="translated" state-qualifier="leveraged-mt">auschecken wechseln branch revision nicht committete änderungen lokale änderungen stash stashen verwerfen mitnehmen behalten versionskontrolle</target>
         <note>Settings' search: the words that find the row “Uncommitted changes at a checkout”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="KeepLocalHistoryWords">
+        <source>local history versions revisions saves changes revert label backup undo files privacy disk</source>
+        <target state="translated" state-qualifier="leveraged-mt">lokaler verlauf versionen revisionen speichern änderungen zurücksetzen markierung sicherung rückgängig dateien datenschutz festplatte</target>
+        <note>Settings' search: the words that find the row “Keep Local History”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="FoldFileHeaderWords">
         <source>{pageWords} comments licence license copyright top</source>

@@ -9,8 +9,8 @@ using Passenger.Editor;
 namespace Passenger.App.History;
 
 /// <summary>The Local History tool window: a tab for each history Show History opens (a file's, a folder's, the
-/// project's), its tabs in the window's header. Show History again for the same thing goes back to its tab; a tab's ×
-/// closes it. The tabs are the open folder's, and go with it.</summary>
+/// project's), its tabs in the window's header, under a banner while Local History keeps nothing new. Show History again
+/// for the same thing goes back to its tab; a tab's × closes it. The tabs are the open folder's, and go with it.</summary>
 public sealed class LocalHistoryView : DockPanel
 {
     private readonly List<(string Path, string Title, HistoryTab Tab)> histories = [];
@@ -18,15 +18,25 @@ public sealed class LocalHistoryView : DockPanel
     private readonly ContentControl body = new();
     private readonly EmptyState empty;
 
+    /// <summary>Says Local History keeps nothing new, over whatever the window shows of what it kept.</summary>
+    private readonly Banner off = Banner.Wrapping();
+
     public LocalHistoryView()
     {
         empty = new EmptyState(HistoryWords.VersionsShownHere);
         empty.Offer(AppActions.ShowLocalHistory, ActionTitles.ShowLocalHistory);
         empty.ActionRequested += (_, action) => ActionRequested?.Invoke(this, action);
         body.Content = empty;
+        Children.Add(off);
         Children.Add(body);
         tabs.Chosen += (_, tab) => Show(tab);
     }
+
+    /// <summary>What the banner says while Local History keeps nothing new; null hides it.</summary>
+    public void SayOff(Words? why) => off.Say(why);
+
+    /// <summary>What the banner says, null while it is hidden.</summary>
+    public string? Off => off.Said;
 
     /// <summary>An action its empty state's link asks the window for.</summary>
     public event EventHandler<string>? ActionRequested;

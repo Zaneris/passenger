@@ -1137,6 +1137,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Qué hace con los cambios aún sin confirmar el checkout de una rama o una confirmación: se le pregunta, o se traen, o se guardan con stash y se vuelven a aplicar al hacer de nuevo checkout de la rama en que se dejaron, o se dejan en la lista de stash. Donde la rama que se pasa a usar cambia un archivo que ellos también cambian, git no puede traerlos y se le pregunta. No volver a preguntar de la pregunta establece esta opción. El checkout de un agente los trae salvo que pida un stash.</target>
         <note>Settings row note: ChangesAtCheckout.</note>
       </trans-unit>
+      <trans-unit id="KeepLocalHistoryLabel">
+        <source>Keep Local History</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mantener el historial local</target>
+        <note>Settings row label: KeepLocalHistory, whether Local History keeps each version of the open folder's files.</note>
+      </trans-unit>
+      <trans-unit id="KeepLocalHistoryNote">
+        <source>Each version of the open folder's files as it is saved, changed by another program, deleted or moved, with labels, for 5 days of activity, shown in {menu}. Off, Local History keeps nothing new, and what it kept is still there to read and put back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Cada versión de los archivos de la carpeta abierta al guardarse, al cambiarla otro programa, al eliminarse o moverse, con etiquetas, durante 5 días de actividad, mostrada en {menu}. Desactivado, el historial local no guarda nada nuevo, y lo que guardó sigue ahí para leerlo y restaurarlo.</target>
+        <note>Settings row note: KeepLocalHistory. {menu} is the File menu's Local History submenu, as the menu names it.</note>
+      </trans-unit>
       <trans-unit id="SoundCuesNever">
         <source>Play sound cues is Never</source>
         <target state="translated" state-qualifier="leveraged-mt">Reproducir señales sonoras está en Nunca</target>
@@ -1981,6 +1991,11 @@
         <source>checkout check out switch branch revision uncommitted changes local modifications stash shelve discard bring carry keep smart git vcs</source>
         <target state="translated" state-qualifier="leveraged-mt">checkout cambiar rama revisión cambios sin confirmar modificaciones locales stash descartar traer conservar</target>
         <note>Settings' search: the words that find the row “Uncommitted changes at a checkout”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="KeepLocalHistoryWords">
+        <source>local history versions revisions saves changes revert label backup undo files privacy disk</source>
+        <target state="translated" state-qualifier="leveraged-mt">historial local versiones revisiones guardar cambios revertir etiqueta copia seguridad deshacer archivos privacidad disco</target>
+        <note>Settings' search: the words that find the row “Keep Local History”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="FoldFileHeaderWords">
         <source>{pageWords} comments licence license copyright top</source>

@@ -1137,6 +1137,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Cosa fa il checkout di un ramo o di un commit con le modifiche non ancora sottoposte a commit: ti viene chiesto, oppure vengono portate con sé, oppure accantonate e poi ripristinate quando esegui di nuovo il checkout del ramo su cui erano state lasciate, oppure lasciate nell’elenco degli accantonamenti. Dove il ramo di cui esegui il checkout modifica un file che modificano anche loro, git non può portarle con sé e ti viene chiesto. Non chiedere più della domanda imposta questa opzione. Il checkout di un agente le porta con sé a meno che non chieda un accantonamento.</target>
         <note>Settings row note: ChangesAtCheckout.</note>
       </trans-unit>
+      <trans-unit id="KeepLocalHistoryLabel">
+        <source>Keep Local History</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mantieni la cronologia locale</target>
+        <note>Settings row label: KeepLocalHistory, whether Local History keeps each version of the open folder's files.</note>
+      </trans-unit>
+      <trans-unit id="KeepLocalHistoryNote">
+        <source>Each version of the open folder's files as it is saved, changed by another program, deleted or moved, with labels, for 5 days of activity, shown in {menu}. Off, Local History keeps nothing new, and what it kept is still there to read and put back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ogni versione dei file della cartella aperta quando viene salvata, modificata da un altro programma, eliminata o spostata, con le etichette, per 5 giorni di attività, mostrata in {menu}. Disattivata, la cronologia locale non conserva nulla di nuovo, e ciò che ha conservato resta lì da leggere e ripristinare.</target>
+        <note>Settings row note: KeepLocalHistory. {menu} is the File menu's Local History submenu, as the menu names it.</note>
+      </trans-unit>
       <trans-unit id="SoundCuesNever">
         <source>Play sound cues is Never</source>
         <target state="translated" state-qualifier="leveraged-mt">Riproduci segnali acustici è impostato su Mai</target>
@@ -1981,6 +1991,11 @@
         <source>checkout check out switch branch revision uncommitted changes local modifications stash shelve discard bring carry keep smart git vcs</source>
         <target state="translated" state-qualifier="leveraged-mt">checkout cambia ramo revisione modifiche senza commit modifiche locali accantona scarta porta mantieni</target>
         <note>Settings' search: the words that find the row “Uncommitted changes at a checkout”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="KeepLocalHistoryWords">
+        <source>local history versions revisions saves changes revert label backup undo files privacy disk</source>
+        <target state="translated" state-qualifier="leveraged-mt">cronologia locale versioni revisioni salvataggi modifiche ripristina etichetta backup annulla file privacy disco</target>
+        <note>Settings' search: the words that find the row “Keep Local History”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="FoldFileHeaderWords">
         <source>{pageWords} comments licence license copyright top</source>

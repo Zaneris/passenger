@@ -2407,6 +2407,16 @@ Os bancos de dados que os arquivos dela indicam</target>
         <target state="translated" state-qualifier="leveraged-mt">As pastas às quais os agentes se juntam sem perguntar só podem ser alteradas pelo usuário, pela pergunta da janela e nas Configurações, nunca por um agente</target>
         <note>An agent's settings_set of the folders agents join without asking the person.</note>
       </trans-unit>
+      <trans-unit id="LocalHistoryIsThePersons">
+        <source>Keep Local History is the person's to change in Settings, never an agent's: turned off, nothing an agent's changes write over is kept to put back</source>
+        <target state="translated" state-qualifier="leveraged-mt">Manter o Histórico Local é alterado pela pessoa nas Configurações, nunca por um agente: desativado, nada do que as alterações de um agente sobrescrevem é guardado para ser restaurado</target>
+        <note>An agent's settings_set of Keep Local History, which decides whether Local History keeps each version of the open folder's files.</note>
+      </trans-unit>
+      <trans-unit id="LocalHistoryOff">
+        <source>Local History is off, so it keeps nothing new: {place} turns it on</source>
+        <target state="translated" state-qualifier="leveraged-mt">O Histórico Local está desativado, então não guarda nada novo: {place} o ativa</target>
+        <note>Local History's window's banner, Put Label's refusal and an agent's answer while Keep Local History is off. {place} is that row's place in Settings.</note>
+      </trans-unit>
       <trans-unit id="UpdateChecksAreThePersons">
         <source>Check for updates is the person's to change in Settings, never an agent's: turned off, Passenger hears of no newer release, a security release included</source>
         <target state="translated" state-qualifier="leveraged-mt">“Verificar atualizações” só pode ser alterado pelo usuário nas Configurações, nunca por um agente: desativado, o Passenger não fica sabendo de nenhuma versão mais recente, nem mesmo de uma versão de segurança</target>

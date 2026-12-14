@@ -1137,6 +1137,16 @@
         <target state="translated" state-qualifier="leveraged-mt">ਕਿਸੇ ਬ੍ਰਾਂਚ ਜਾਂ ਕਮਿਟ ਨੂੰ ਚੈੱਕਆਊਟ ਕਰਨਾ ਅਜੇ ਤੱਕ ਕਮਿਟ ਨਾ ਕੀਤੀਆਂ ਤਬਦੀਲੀਆਂ ਨਾਲ ਕੀ ਕਰਦਾ ਹੈ: ਤੁਹਾਨੂੰ ਪੁੱਛਿਆ ਜਾਂਦਾ ਹੈ, ਜਾਂ ਉਹ ਨਾਲ ਲਿਆਂਦੀਆਂ ਜਾਂਦੀਆਂ ਹਨ, ਜਾਂ ਸਟੈਸ਼ ਕੀਤੀਆਂ ਜਾਂਦੀਆਂ ਹਨ, ਫਿਰ ਜਿਸ ਬ੍ਰਾਂਚ 'ਤੇ ਉਹ ਛੱਡੀਆਂ ਗਈਆਂ ਸਨ ਉਸ ਨੂੰ ਦੁਬਾਰਾ ਚੈੱਕਆਊਟ ਕਰਨ 'ਤੇ ਅਨਸਟੈਸ਼ ਕੀਤੀਆਂ ਜਾਂਦੀਆਂ ਹਨ, ਜਾਂ ਸਟੈਸ਼ ਸੂਚੀ ਵਿੱਚ ਛੱਡੀਆਂ ਜਾਂਦੀਆਂ ਹਨ। ਜਿੱਥੇ ਚੈੱਕਆਊਟ ਕੀਤੀ ਬ੍ਰਾਂਚ ਕੋਈ ਅਜਿਹੀ ਫ਼ਾਈਲ ਬਦਲਦੀ ਹੈ ਜਿਸ ਨੂੰ ਉਹ ਵੀ ਬਦਲਦੀਆਂ ਹਨ, ਉੱਥੇ git ਉਨ੍ਹਾਂ ਨੂੰ ਨਹੀਂ ਲਿਆ ਸਕਦਾ, ਅਤੇ ਤੁਹਾਨੂੰ ਪੁੱਛਿਆ ਜਾਂਦਾ ਹੈ। ਸਵਾਲ ਦਾ “ਦੁਬਾਰਾ ਨਾ ਪੁੱਛੋ” ਇਸ ਨੂੰ ਸੈੱਟ ਕਰਦਾ ਹੈ। ਏਜੰਟ ਦਾ ਚੈੱਕਆਊਟ ਉਨ੍ਹਾਂ ਨੂੰ ਨਾਲ ਲਿਆਉਂਦਾ ਹੈ ਜਦੋਂ ਤੱਕ ਉਹ ਸਟੈਸ਼ ਨਾ ਮੰਗੇ।</target>
         <note>Settings row note: ChangesAtCheckout.</note>
       </trans-unit>
+      <trans-unit id="KeepLocalHistoryLabel">
+        <source>Keep Local History</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਥਾਨਕ ਇਤਿਹਾਸ ਰੱਖੋ</target>
+        <note>Settings row label: KeepLocalHistory, whether Local History keeps each version of the open folder's files.</note>
+      </trans-unit>
+      <trans-unit id="KeepLocalHistoryNote">
+        <source>Each version of the open folder's files as it is saved, changed by another program, deleted or moved, with labels, for 5 days of activity, shown in {menu}. Off, Local History keeps nothing new, and what it kept is still there to read and put back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਖੁੱਲ੍ਹੇ ਫੋਲਡਰ ਦੀਆਂ ਫਾਈਲਾਂ ਦਾ ਹਰ ਸੰਸਕਰਣ, ਜਦੋਂ ਉਹ ਸੇਵ ਹੁੰਦਾ ਹੈ, ਕਿਸੇ ਹੋਰ ਪ੍ਰੋਗਰਾਮ ਨਾਲ ਬਦਲਿਆ ਜਾਂਦਾ ਹੈ, ਮਿਟਾਇਆ ਜਾਂ ਮੂਵ ਕੀਤਾ ਜਾਂਦਾ ਹੈ, ਲੇਬਲਾਂ ਸਮੇਤ, 5 ਦਿਨਾਂ ਦੀ ਗਤੀਵਿਧੀ ਤੱਕ, {menu} ਵਿੱਚ ਦਿਖਾਇਆ ਜਾਂਦਾ ਹੈ। ਬੰਦ ਹੋਣ ’ਤੇ ਸਥਾਨਕ ਇਤਿਹਾਸ ਕੁਝ ਨਵਾਂ ਨਹੀਂ ਰੱਖਦਾ, ਅਤੇ ਜੋ ਉਸਨੇ ਰੱਖਿਆ ਹੈ ਉਹ ਪੜ੍ਹਨ ਅਤੇ ਵਾਪਸ ਲਿਆਉਣ ਲਈ ਬਣਿਆ ਰਹਿੰਦਾ ਹੈ।</target>
+        <note>Settings row note: KeepLocalHistory. {menu} is the File menu's Local History submenu, as the menu names it.</note>
+      </trans-unit>
       <trans-unit id="SoundCuesNever">
         <source>Play sound cues is Never</source>
         <target state="translated" state-qualifier="leveraged-mt">ਧੁਨੀ ਸੰਕੇਤ ਚਲਾਓ “ਕਦੇ ਨਹੀਂ” 'ਤੇ ਹੈ</target>
@@ -1981,6 +1991,11 @@
         <source>checkout check out switch branch revision uncommitted changes local modifications stash shelve discard bring carry keep smart git vcs</source>
         <target state="translated" state-qualifier="leveraged-mt">ਚੈੱਕਆਊਟ ਬ੍ਰਾਂਚ ਬਦਲੋ ਰਿਵੀਜ਼ਨ ਬਿਨਾਂ ਕਮਿਟ ਤਬਦੀਲੀਆਂ ਸਟੈਸ਼ ਨਾਲ ਲਿਆਓ ਰੱਖੋ</target>
         <note>Settings' search: the words that find the row “Uncommitted changes at a checkout”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="KeepLocalHistoryWords">
+        <source>local history versions revisions saves changes revert label backup undo files privacy disk</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਥਾਨਕ ਇਤਿਹਾਸ ਸੰਸਕਰਣ ਬਦਲਾਅ ਸੇਵ ਵਾਪਸ ਲੇਬਲ ਬੈਕਅੱਪ ਅਣਕੀਤਾ ਫਾਈਲਾਂ ਨਿੱਜਤਾ ਡਿਸਕ</target>
+        <note>Settings' search: the words that find the row “Keep Local History”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="FoldFileHeaderWords">
         <source>{pageWords} comments licence license copyright top</source>

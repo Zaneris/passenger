@@ -511,13 +511,15 @@ public sealed partial class PassengerTools
         {
             throw new InvalidOperationException($"No file or folder is at {Relative(full)}, and Local History holds no change of one there");
         }
+        string? off = history.KeepsNew ? null : MainWindow.LocalHistoryOff.English;
         if (set is not long chosen)
         {
             List<HistoryRowInfo> newest = [.. rows.Take(MostHistoryRows).Select(Row)];
-            int kept = AgentAnswers.Fitting(newest, Size, Room(new LocalHistoryInfo(Relative(full), [])));
+            int kept = AgentAnswers.Fitting(newest, Size, Room(new LocalHistoryInfo(Relative(full), []) { Off = off }));
             return new LocalHistoryInfo(Relative(full), [.. newest.Take(kept)])
             {
                 More = kept == rows.Count ? null : AgentAnswers.More(rows.Count - kept, "change set", "local_history of a file or folder within lists its own"),
+                Off = off,
             };
         }
         HistoryRow row = rows.FirstOrDefault(r => r.Set == chosen)
@@ -582,7 +584,8 @@ public sealed partial class PassengerTools
         {
             throw new RefusedException(problem);
         }
-        return string.Create(CultureInfo.InvariantCulture, $"{Relative(full)} is as it was before change set {set}");
+        string reverted = string.Create(CultureInfo.InvariantCulture, $"{Relative(full)} is as it was before change set {set}");
+        return history.KeepsNew ? reverted : $"{reverted}. {MainWindow.LocalHistoryOff.English}, the revert too";
     });
 
     [McpServerTool(Name = McpTools.LocalHistoryLabel, Title = "Put a Local History label", Destructive = false), Description(
@@ -595,6 +598,10 @@ public sealed partial class PassengerTools
         if (label.Length == 0)
         {
             throw new ArgumentException("A label needs a name");
+        }
+        if (!history.KeepsNew)
+        {
+            throw new RefusedException(MainWindow.LocalHistoryOff);
         }
         history.Label(label);
         // Looked at every 50 ms: Local History's queue, drained off the UI thread, raises nothing as it empties.
@@ -754,6 +761,9 @@ public sealed record LocalHistoryInfo(string Path, IReadOnlyList<HistoryRowInfo>
 
     /// <summary>How many more change sets, files before the set, or lines of its text were left out, and how to read them.</summary>
     public string? More { get; init; }
+
+    /// <summary>Why Local History keeps nothing new, while it is off: what it lists is what it kept before.</summary>
+    public string? Off { get; init; }
 }
 
 /// <summary>A change set of Local History as its window lists it.</summary>

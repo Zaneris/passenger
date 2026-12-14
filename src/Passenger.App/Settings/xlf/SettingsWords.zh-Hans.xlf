@@ -1137,6 +1137,16 @@
         <target state="translated" state-qualifier="leveraged-mt">签出分支或提交时如何处理尚未提交的更改：询问你；或带上它们；或储藏它们，并在再次签出它们所在的分支时应用储藏；或留在储藏列表中。签出的分支也更改了它们所更改的文件时，git 无法带上它们，此时会询问你。问题中的“不再询问”会设置此项。智能体的签出会带上它们，除非智能体要求储藏。</target>
         <note>Settings row note: ChangesAtCheckout.</note>
       </trans-unit>
+      <trans-unit id="KeepLocalHistoryLabel">
+        <source>Keep Local History</source>
+        <target state="translated" state-qualifier="leveraged-mt">保留本地历史记录</target>
+        <note>Settings row label: KeepLocalHistory, whether Local History keeps each version of the open folder's files.</note>
+      </trans-unit>
+      <trans-unit id="KeepLocalHistoryNote">
+        <source>Each version of the open folder's files as it is saved, changed by another program, deleted or moved, with labels, for 5 days of activity, shown in {menu}. Off, Local History keeps nothing new, and what it kept is still there to read and put back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">打开的文件夹中文件的每个版本（每次保存、被其他程序更改、删除或移动时，连同标签），保留 5 天的活动，显示在 {menu} 中。关闭后，本地历史记录不再保留新内容，已保留的内容仍可查看和还原。</target>
+        <note>Settings row note: KeepLocalHistory. {menu} is the File menu's Local History submenu, as the menu names it.</note>
+      </trans-unit>
       <trans-unit id="SoundCuesNever">
         <source>Play sound cues is Never</source>
         <target state="translated" state-qualifier="leveraged-mt">“播放声音提示”设为“从不”</target>
@@ -1981,6 +1991,11 @@
         <source>checkout check out switch branch revision uncommitted changes local modifications stash shelve discard bring carry keep smart git vcs</source>
         <target state="translated" state-qualifier="leveraged-mt">签出 切换 分支 修订 未提交的更改 本地修改 储藏 搁置 放弃 带上 保留 智能 版本控制</target>
         <note>Settings' search: the words that find the row “Uncommitted changes at a checkout”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="KeepLocalHistoryWords">
+        <source>local history versions revisions saves changes revert label backup undo files privacy disk</source>
+        <target state="translated" state-qualifier="leveraged-mt">本地历史记录 版本 修订 保存 更改 还原 标签 备份 撤消 文件 隐私 磁盘</target>
+        <note>Settings' search: the words that find the row “Keep Local History”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="FoldFileHeaderWords">
         <source>{pageWords} comments licence license copyright top</source>

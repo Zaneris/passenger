@@ -290,6 +290,7 @@ public partial class MainWindow
             OfferAgents();
         }
         WatchUpdates(next.CheckForUpdates);
+        FollowLocalHistory(next.KeepLocalHistory);
         FollowInDiscord();
         session.Debug.JustMyCode = next.JustMyCode;
         session.Debug.CallsASecond = next.RecordedCallsASecond;

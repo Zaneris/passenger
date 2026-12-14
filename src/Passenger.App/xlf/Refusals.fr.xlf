@@ -2407,6 +2407,16 @@ Les bases de données que ses fichiers désignent</target>
         <target state="translated" state-qualifier="leveraged-mt">Les dossiers que les agents rejoignent sans demander se changent par la personne, par la question de la fenêtre et dans les Paramètres, jamais par un agent</target>
         <note>An agent's settings_set of the folders agents join without asking the person.</note>
       </trans-unit>
+      <trans-unit id="LocalHistoryIsThePersons">
+        <source>Keep Local History is the person's to change in Settings, never an agent's: turned off, nothing an agent's changes write over is kept to put back</source>
+        <target state="translated" state-qualifier="leveraged-mt">Conserver l’historique local se change par la personne dans les Paramètres, jamais par un agent : désactivé, rien de ce que les modifications d’un agent écrasent n’est conservé pour être restauré</target>
+        <note>An agent's settings_set of Keep Local History, which decides whether Local History keeps each version of the open folder's files.</note>
+      </trans-unit>
+      <trans-unit id="LocalHistoryOff">
+        <source>Local History is off, so it keeps nothing new: {place} turns it on</source>
+        <target state="translated" state-qualifier="leveraged-mt">L’historique local est désactivé, il ne conserve donc rien de nouveau : {place} l’active</target>
+        <note>Local History's window's banner, Put Label's refusal and an agent's answer while Keep Local History is off. {place} is that row's place in Settings.</note>
+      </trans-unit>
       <trans-unit id="UpdateChecksAreThePersons">
         <source>Check for updates is the person's to change in Settings, never an agent's: turned off, Passenger hears of no newer release, a security release included</source>
         <target state="translated" state-qualifier="leveraged-mt">Rechercher les mises à jour se change par la personne dans les Paramètres, jamais par un agent : désactivé, Passenger n'apprend l'existence d'aucune version plus récente, pas même d'une version de sécurité</target>

@@ -1137,6 +1137,16 @@
         <target state="translated" state-qualifier="leveraged-mt">ブランチやコミットをチェックアウトするときに、まだコミットしていない変更をどうするかです: 確認する、持ち越す、スタッシュして元のブランチを再度チェックアウトしたときに戻す、またはスタッシュ一覧に残す、のいずれかです。チェックアウトするブランチが同じファイルを変更している場合、git は変更を持ち越せないため確認します。確認の [今後このメッセージを表示しない] でこれが設定されます。エージェントによるチェックアウトでは、スタッシュを求めない限り変更を持ち越します。</target>
         <note>Settings row note: ChangesAtCheckout.</note>
       </trans-unit>
+      <trans-unit id="KeepLocalHistoryLabel">
+        <source>Keep Local History</source>
+        <target state="translated" state-qualifier="leveraged-mt">ローカル履歴を保持する</target>
+        <note>Settings row label: KeepLocalHistory, whether Local History keeps each version of the open folder's files.</note>
+      </trans-unit>
+      <trans-unit id="KeepLocalHistoryNote">
+        <source>Each version of the open folder's files as it is saved, changed by another program, deleted or moved, with labels, for 5 days of activity, shown in {menu}. Off, Local History keeps nothing new, and what it kept is still there to read and put back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">開いているフォルダーのファイルの各バージョンを、保存、別のプログラムによる変更、削除、移動のたびにラベルとともに活動 5 日分保持し、{menu} に表示します。オフにすると、ローカル履歴は新しいものを保持しませんが、保持済みのものは引き続き表示して元に戻せます。</target>
+        <note>Settings row note: KeepLocalHistory. {menu} is the File menu's Local History submenu, as the menu names it.</note>
+      </trans-unit>
       <trans-unit id="SoundCuesNever">
         <source>Play sound cues is Never</source>
         <target state="translated" state-qualifier="leveraged-mt">サウンド キューの再生が [しない] です</target>
@@ -1981,6 +1991,11 @@
         <source>checkout check out switch branch revision uncommitted changes local modifications stash shelve discard bring carry keep smart git vcs</source>
         <target state="translated" state-qualifier="leveraged-mt">チェックアウト 切り替え ブランチ リビジョン コミットされていない 変更 ローカル スタッシュ 破棄 持ち越し 保持</target>
         <note>Settings' search: the words that find the row “Uncommitted changes at a checkout”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="KeepLocalHistoryWords">
+        <source>local history versions revisions saves changes revert label backup undo files privacy disk</source>
+        <target state="translated" state-qualifier="leveraged-mt">ローカル履歴 バージョン リビジョン 保存 変更 元に戻す ラベル バックアップ ファイル プライバシー ディスク</target>
+        <note>Settings' search: the words that find the row “Keep Local History”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="FoldFileHeaderWords">
         <source>{pageWords} comments licence license copyright top</source>

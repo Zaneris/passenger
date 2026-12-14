@@ -560,6 +560,11 @@ public static class Declared
             SettingsWords.ChangesAtCheckoutWords,
             SettingsWords.ChangesAtCheckoutNote));
 
+    public static readonly ToggleSetting KeepLocalHistory = new(s => s.KeepLocalHistory, (s, v) => s with { KeepLocalHistory = v },
+        new(D.VersionControlPage, SettingsWords.KeepLocalHistoryLabel, SettingsWords.KeepLocalHistoryWords,
+            SettingsWords.KeepLocalHistoryNote(MainMenu.PlaceOf("File", MenuTitles.LocalHistory))));
+
+
     public static readonly ChoiceSetting<BuildResultsMode> ShowBuildResults = new(s => s.ShowBuildResults, (s, v) => s with { ShowBuildResults = v },
         Named<BuildResultsMode>(D.BuildResultsChoices),
         new(D.BuildPage, SettingsWords.ShowBuildResultsLabel,

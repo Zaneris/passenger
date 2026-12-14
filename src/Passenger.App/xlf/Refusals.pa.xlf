@@ -2407,6 +2407,16 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <target state="translated" state-qualifier="leveraged-mt">ਜਿਨ੍ਹਾਂ ਫੋਲਡਰਾਂ ਵਿੱਚ ਏਜੰਟ ਬਿਨਾਂ ਪੁੱਛੇ ਜੁੜਦੇ ਹਨ, ਉਨ੍ਹਾਂ ਨੂੰ ਬਦਲਣਾ ਵਿਅਕਤੀ ਦਾ ਕੰਮ ਹੈ, ਵਿੰਡੋ ਦੇ ਸਵਾਲ ਨਾਲ ਅਤੇ ਸੈਟਿੰਗਾਂ ਵਿੱਚ, ਕਿਸੇ ਏਜੰਟ ਦਾ ਕਦੇ ਨਹੀਂ</target>
         <note>An agent's settings_set of the folders agents join without asking the person.</note>
       </trans-unit>
+      <trans-unit id="LocalHistoryIsThePersons">
+        <source>Keep Local History is the person's to change in Settings, never an agent's: turned off, nothing an agent's changes write over is kept to put back</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਥਾਨਕ ਇਤਿਹਾਸ ਰੱਖੋ ਨੂੰ ਵਿਅਕਤੀ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਬਦਲਦਾ ਹੈ, ਕਦੇ ਕੋਈ ਏਜੰਟ ਨਹੀਂ: ਬੰਦ ਹੋਣ ’ਤੇ ਏਜੰਟ ਦੇ ਬਦਲਾਅ ਜਿਸ ਨੂੰ ਓਵਰਰਾਈਟ ਕਰਦੇ ਹਨ, ਉਸ ਵਿੱਚੋਂ ਕੁਝ ਵੀ ਵਾਪਸ ਲਿਆਉਣ ਲਈ ਨਹੀਂ ਰੱਖਿਆ ਜਾਂਦਾ</target>
+        <note>An agent's settings_set of Keep Local History, which decides whether Local History keeps each version of the open folder's files.</note>
+      </trans-unit>
+      <trans-unit id="LocalHistoryOff">
+        <source>Local History is off, so it keeps nothing new: {place} turns it on</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਥਾਨਕ ਇਤਿਹਾਸ ਬੰਦ ਹੈ, ਇਸ ਲਈ ਉਹ ਕੁਝ ਨਵਾਂ ਨਹੀਂ ਰੱਖਦਾ: {place} ਉਸਨੂੰ ਚਾਲੂ ਕਰਦਾ ਹੈ</target>
+        <note>Local History's window's banner, Put Label's refusal and an agent's answer while Keep Local History is off. {place} is that row's place in Settings.</note>
+      </trans-unit>
       <trans-unit id="UpdateChecksAreThePersons">
         <source>Check for updates is the person's to change in Settings, never an agent's: turned off, Passenger hears of no newer release, a security release included</source>
         <target state="translated" state-qualifier="leveraged-mt">“ਅੱਪਡੇਟਾਂ ਦੀ ਜਾਂਚ ਕਰੋ” ਨੂੰ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਬਦਲਣਾ ਵਿਅਕਤੀ ਦਾ ਕੰਮ ਹੈ, ਕਿਸੇ ਏਜੰਟ ਦਾ ਕਦੇ ਨਹੀਂ: ਬੰਦ ਹੋਣ 'ਤੇ Passenger ਨੂੰ ਕਿਸੇ ਨਵੀਂ ਰਿਲੀਜ਼ ਦਾ ਪਤਾ ਨਹੀਂ ਲੱਗਦਾ, ਸੁਰੱਖਿਆ ਰਿਲੀਜ਼ ਦਾ ਵੀ ਨਹੀਂ</target>

@@ -1137,6 +1137,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Bir dalı veya commit’i kullanıma almanın henüz commit edilmemiş değişikliklerle ne yaptığı: size sorulur ya da birlikte getirilirler ya da stash’lenir, ardından bırakıldıkları dal yeniden kullanıma alındığında uygulanırlar ya da stash listesinde bırakılırlar. Kullanıma alınan dal onların da değiştirdiği bir dosyayı değiştiriyorsa git onları getiremez ve size sorulur. Sorunun Bir daha sorma seçeneği bunu ayarlar. Bir ajanın kullanıma alması, stash istemedikçe onları getirir.</target>
         <note>Settings row note: ChangesAtCheckout.</note>
       </trans-unit>
+      <trans-unit id="KeepLocalHistoryLabel">
+        <source>Keep Local History</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yerel Geçmişi tut</target>
+        <note>Settings row label: KeepLocalHistory, whether Local History keeps each version of the open folder's files.</note>
+      </trans-unit>
+      <trans-unit id="KeepLocalHistoryNote">
+        <source>Each version of the open folder's files as it is saved, changed by another program, deleted or moved, with labels, for 5 days of activity, shown in {menu}. Off, Local History keeps nothing new, and what it kept is still there to read and put back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Açık klasördeki dosyaların her sürümü; kaydedildiğinde, başka bir program değiştirdiğinde, silindiğinde veya taşındığında, etiketleriyle, 5 günlük etkinlik boyunca tutulur ve {menu} içinde gösterilir. Kapalıyken Yerel Geçmiş yeni bir şey tutmaz; tuttukları okumak ve geri yüklemek için orada kalır.</target>
+        <note>Settings row note: KeepLocalHistory. {menu} is the File menu's Local History submenu, as the menu names it.</note>
+      </trans-unit>
       <trans-unit id="SoundCuesNever">
         <source>Play sound cues is Never</source>
         <target state="translated" state-qualifier="leveraged-mt">Ses ipuçlarını çal: Hiçbir zaman</target>
@@ -1981,6 +1991,11 @@
         <source>checkout check out switch branch revision uncommitted changes local modifications stash shelve discard bring carry keep smart git vcs</source>
         <target state="translated" state-qualifier="leveraged-mt">kullanıma al checkout geç dal revizyon commit edilmemiş değişiklikler yerel değişiklikler stash rafa kaldır at getir taşı koru akıllı git vcs</target>
         <note>Settings' search: the words that find the row “Uncommitted changes at a checkout”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="KeepLocalHistoryWords">
+        <source>local history versions revisions saves changes revert label backup undo files privacy disk</source>
+        <target state="translated" state-qualifier="leveraged-mt">yerel geçmiş sürümler revizyonlar kayıtlar değişiklikler geri al etiket yedek dosyalar gizlilik disk</target>
+        <note>Settings' search: the words that find the row “Keep Local History”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="FoldFileHeaderWords">
         <source>{pageWords} comments licence license copyright top</source>

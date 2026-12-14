@@ -1137,6 +1137,16 @@
         <target state="translated" state-qualifier="leveraged-mt">O que fazer check-out de um branch ou commit faz com as alterações ainda sem commit: você é consultado, ou elas são levadas junto, ou vão para o stash e são aplicadas de novo quando o branch em que ficaram recebe check-out outra vez, ou ficam na lista de stash. Quando o branch que recebe check-out altera um arquivo que elas também alteram, o git não consegue levá-las, e você é consultado. Não perguntar novamente, na pergunta, define isso. O check-out feito por um agente as leva junto, a menos que ele peça um stash.</target>
         <note>Settings row note: ChangesAtCheckout.</note>
       </trans-unit>
+      <trans-unit id="KeepLocalHistoryLabel">
+        <source>Keep Local History</source>
+        <target state="translated" state-qualifier="leveraged-mt">Manter o Histórico Local</target>
+        <note>Settings row label: KeepLocalHistory, whether Local History keeps each version of the open folder's files.</note>
+      </trans-unit>
+      <trans-unit id="KeepLocalHistoryNote">
+        <source>Each version of the open folder's files as it is saved, changed by another program, deleted or moved, with labels, for 5 days of activity, shown in {menu}. Off, Local History keeps nothing new, and what it kept is still there to read and put back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Cada versão dos arquivos da pasta aberta quando é salva, alterada por outro programa, excluída ou movida, com rótulos, por 5 dias de atividade, mostrada em {menu}. Desativado, o Histórico Local não guarda nada novo, e o que já guardou continua lá para ler e restaurar.</target>
+        <note>Settings row note: KeepLocalHistory. {menu} is the File menu's Local History submenu, as the menu names it.</note>
+      </trans-unit>
       <trans-unit id="SoundCuesNever">
         <source>Play sound cues is Never</source>
         <target state="translated" state-qualifier="leveraged-mt">“Reproduzir sinais sonoros” está como Nunca</target>
@@ -1981,6 +1991,11 @@
         <source>checkout check out switch branch revision uncommitted changes local modifications stash shelve discard bring carry keep smart git vcs</source>
         <target state="translated" state-qualifier="leveraged-mt">check-out fazer check-out trocar branch revisão alterações sem commit modificações locais stash descartar levar manter inteligente</target>
         <note>Settings' search: the words that find the row “Uncommitted changes at a checkout”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="KeepLocalHistoryWords">
+        <source>local history versions revisions saves changes revert label backup undo files privacy disk</source>
+        <target state="translated" state-qualifier="leveraged-mt">histórico local versões revisões salvar alterações reverter rótulo backup desfazer arquivos privacidade disco</target>
+        <note>Settings' search: the words that find the row “Keep Local History”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="FoldFileHeaderWords">
         <source>{pageWords} comments licence license copyright top</source>

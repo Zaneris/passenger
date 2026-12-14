@@ -1137,6 +1137,16 @@
         <target state="translated" state-qualifier="leveraged-mt">किसी ब्रांच या कमिट को चेकआउट करना अभी तक कमिट न किए गए बदलावों के साथ क्या करता है: आपसे पूछा जाता है, या वे साथ लाए जाते हैं, या स्टैश किए जाते हैं, फिर जिस ब्रांच पर वे छोड़े गए थे उसे फिर से चेकआउट करने पर अनस्टैश किए जाते हैं, या स्टैश सूची में छोड़े जाते हैं। जहाँ चेकआउट की गई ब्रांच कोई ऐसी फ़ाइल बदलती है जिसे वे भी बदलते हैं, वहाँ git उन्हें नहीं ला सकता, और आपसे पूछा जाता है। प्रश्न का “फिर से न पूछें” इसे सेट करता है। एजेंट का चेकआउट उन्हें साथ लाता है जब तक वह स्टैश न माँगे।</target>
         <note>Settings row note: ChangesAtCheckout.</note>
       </trans-unit>
+      <trans-unit id="KeepLocalHistoryLabel">
+        <source>Keep Local History</source>
+        <target state="translated" state-qualifier="leveraged-mt">स्थानीय इतिहास रखें</target>
+        <note>Settings row label: KeepLocalHistory, whether Local History keeps each version of the open folder's files.</note>
+      </trans-unit>
+      <trans-unit id="KeepLocalHistoryNote">
+        <source>Each version of the open folder's files as it is saved, changed by another program, deleted or moved, with labels, for 5 days of activity, shown in {menu}. Off, Local History keeps nothing new, and what it kept is still there to read and put back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">खुले फ़ोल्डर की फ़ाइलों का हर संस्करण, जब वह सेव होता है, किसी दूसरे प्रोग्राम से बदला जाता है, डिलीट या मूव होता है, लेबल सहित, 5 दिनों की गतिविधि तक, {menu} में दिखाया जाता है। बंद होने पर स्थानीय इतिहास कुछ नया नहीं रखता, और जो उसने रखा है वह पढ़ने और वापस लाने के लिए बना रहता है।</target>
+        <note>Settings row note: KeepLocalHistory. {menu} is the File menu's Local History submenu, as the menu names it.</note>
+      </trans-unit>
       <trans-unit id="SoundCuesNever">
         <source>Play sound cues is Never</source>
         <target state="translated" state-qualifier="leveraged-mt">ध्वनि संकेत चलाएँ “कभी नहीं” पर है</target>
@@ -1981,6 +1991,11 @@
         <source>checkout check out switch branch revision uncommitted changes local modifications stash shelve discard bring carry keep smart git vcs</source>
         <target state="translated" state-qualifier="leveraged-mt">चेकआउट ब्रांच बदलें रिविज़न बिना कमिट बदलाव स्टैश साथ लाएँ रखें</target>
         <note>Settings' search: the words that find the row “Uncommitted changes at a checkout”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="KeepLocalHistoryWords">
+        <source>local history versions revisions saves changes revert label backup undo files privacy disk</source>
+        <target state="translated" state-qualifier="leveraged-mt">स्थानीय इतिहास संस्करण बदलाव सेव वापस लेबल बैकअप पूर्ववत फ़ाइलें गोपनीयता डिस्क</target>
+        <note>Settings' search: the words that find the row “Keep Local History”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="FoldFileHeaderWords">
         <source>{pageWords} comments licence license copyright top</source>

@@ -2407,6 +2407,16 @@ Las bases de datos que designan sus archivos</target>
         <target state="translated" state-qualifier="leveraged-mt">Las carpetas a las que se unen los agentes sin preguntar las cambia la persona, mediante la pregunta de la ventana y en Configuración, nunca un agente</target>
         <note>An agent's settings_set of the folders agents join without asking the person.</note>
       </trans-unit>
+      <trans-unit id="LocalHistoryIsThePersons">
+        <source>Keep Local History is the person's to change in Settings, never an agent's: turned off, nothing an agent's changes write over is kept to put back</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mantener el historial local lo cambia la persona en Configuración, nunca un agente: desactivado, no se guarda nada de lo que sobrescriben los cambios de un agente para restaurarlo</target>
+        <note>An agent's settings_set of Keep Local History, which decides whether Local History keeps each version of the open folder's files.</note>
+      </trans-unit>
+      <trans-unit id="LocalHistoryOff">
+        <source>Local History is off, so it keeps nothing new: {place} turns it on</source>
+        <target state="translated" state-qualifier="leveraged-mt">El historial local está desactivado, así que no guarda nada nuevo: {place} lo activa</target>
+        <note>Local History's window's banner, Put Label's refusal and an agent's answer while Keep Local History is off. {place} is that row's place in Settings.</note>
+      </trans-unit>
       <trans-unit id="UpdateChecksAreThePersons">
         <source>Check for updates is the person's to change in Settings, never an agent's: turned off, Passenger hears of no newer release, a security release included</source>
         <target state="translated" state-qualifier="leveraged-mt">Buscar actualizaciones lo cambia la persona en Configuración, nunca un agente: desactivado, Passenger no se entera de ninguna versión más reciente, ni siquiera de una versión de seguridad</target>

@@ -2407,6 +2407,16 @@ Git 構成が指定するプログラム
         <target state="translated" state-qualifier="leveraged-mt">エージェントが確認なしで参加するフォルダーを変更するのはユーザーのみで、ウィンドウの確認と設定で行い、エージェントは変更しません</target>
         <note>An agent's settings_set of the folders agents join without asking the person.</note>
       </trans-unit>
+      <trans-unit id="LocalHistoryIsThePersons">
+        <source>Keep Local History is the person's to change in Settings, never an agent's: turned off, nothing an agent's changes write over is kept to put back</source>
+        <target state="translated" state-qualifier="leveraged-mt">[ローカル履歴を保持する] を設定で変更するのはユーザーのみで、エージェントは変更しません: オフにすると、エージェントの変更が上書きした内容は元に戻せるように保持されません</target>
+        <note>An agent's settings_set of Keep Local History, which decides whether Local History keeps each version of the open folder's files.</note>
+      </trans-unit>
+      <trans-unit id="LocalHistoryOff">
+        <source>Local History is off, so it keeps nothing new: {place} turns it on</source>
+        <target state="translated" state-qualifier="leveraged-mt">ローカル履歴はオフのため、新しいものを保持しません: {place} でオンにします</target>
+        <note>Local History's window's banner, Put Label's refusal and an agent's answer while Keep Local History is off. {place} is that row's place in Settings.</note>
+      </trans-unit>
       <trans-unit id="UpdateChecksAreThePersons">
         <source>Check for updates is the person's to change in Settings, never an agent's: turned off, Passenger hears of no newer release, a security release included</source>
         <target state="translated" state-qualifier="leveraged-mt">[更新を確認する] を設定で変更するのはユーザーのみで、エージェントは変更しません: オフにすると、Passenger は新しいリリースを知ることができず、セキュリティ リリースも同様です</target>

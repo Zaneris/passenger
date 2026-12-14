@@ -2407,6 +2407,16 @@ Godot का हेडलेस एडिटर
         <target state="translated" state-qualifier="leveraged-mt">जिन फ़ोल्डरों में एजेंट बिना पूछे जुड़ते हैं, उन्हें बदलना व्यक्ति का काम है, विंडो के प्रश्न से और सेटिंग्स में, किसी एजेंट का कभी नहीं</target>
         <note>An agent's settings_set of the folders agents join without asking the person.</note>
       </trans-unit>
+      <trans-unit id="LocalHistoryIsThePersons">
+        <source>Keep Local History is the person's to change in Settings, never an agent's: turned off, nothing an agent's changes write over is kept to put back</source>
+        <target state="translated" state-qualifier="leveraged-mt">स्थानीय इतिहास रखें को व्यक्ति सेटिंग्स में बदलता है, कभी कोई एजेंट नहीं: बंद होने पर एजेंट के बदलाव जिसे ओवरराइट करते हैं, उसमें से कुछ भी वापस लाने के लिए नहीं रखा जाता</target>
+        <note>An agent's settings_set of Keep Local History, which decides whether Local History keeps each version of the open folder's files.</note>
+      </trans-unit>
+      <trans-unit id="LocalHistoryOff">
+        <source>Local History is off, so it keeps nothing new: {place} turns it on</source>
+        <target state="translated" state-qualifier="leveraged-mt">स्थानीय इतिहास बंद है, इसलिए वह कुछ नया नहीं रखता: {place} उसे चालू करता है</target>
+        <note>Local History's window's banner, Put Label's refusal and an agent's answer while Keep Local History is off. {place} is that row's place in Settings.</note>
+      </trans-unit>
       <trans-unit id="UpdateChecksAreThePersons">
         <source>Check for updates is the person's to change in Settings, never an agent's: turned off, Passenger hears of no newer release, a security release included</source>
         <target state="translated" state-qualifier="leveraged-mt">“अपडेट की जाँच करें” को सेटिंग्स में बदलना व्यक्ति का काम है, किसी एजेंट का कभी नहीं: बंद होने पर Passenger को किसी नई रिलीज़ का पता नहीं चलता, सुरक्षा रिलीज़ का भी नहीं</target>

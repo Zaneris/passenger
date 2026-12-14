@@ -391,6 +391,7 @@ public sealed class ProjectSession : IAsyncDisposable
             ahead = ahead,
             Trusted = trusted,
         };
+        session.LocalHistory.KeepsNew = setup.Settings().KeepLocalHistory;
         // Where the log's timing of the language server's start (CSharpService) begins.
         IdeErrors.Write($"Opened {folder}{(withSolution is { } read && read.OpenedAs != folder ? $" with {Path.GetFileName(read.OpenedAs)}" : string.Empty)}"
             + (trusted ? string.Empty : ", not trusted: none of its code runs"));
