@@ -76,12 +76,10 @@ public static partial class FormEdits
     public static bool MakesItem(string type) => ItemOf(type) is not null;
 
     /// <summary>An item of a type the model knows only as its collection's editor makes one, added last to a component's
-    /// collection as its template (<see cref="TemplateText"/>, a blank form holding a new one of the owner's type with one such
-    /// item) makes it: the item and what it makes with it renamed where the form has their names, its Text saying its new name
-    /// where it said its old one, sized and placed as the drawing lays it out (<paramref name="laid"/>) and its tray place kept
-    /// where it has one; the owner's collection given it last in the template's way (an AddRange written again, else an Add
-    /// after the others), its layout bracketed as the template brackets its owner's. Null where the template adds none, the
-    /// owner is no component of the form, and on a localizable form.</summary>
+    /// collection as its template (<see cref="TemplateText"/>) makes it, renamed where the form has its names, placed as the
+    /// drawing lays it out (<paramref name="laid"/>), its owner's collection and layout written as the template writes them:
+    /// the editor's own code is the only sure word on what such an item needs. Null where the template adds none, the owner
+    /// is no component of the form, and on a localizable form.</summary>
     public static FormEdited? AddItemMade(FormModel model, string owner, string collection, string type, FormModel template, IReadOnlyList<DesignResourceChange> kept,
         Func<string, string> spell, IReadOnlyDictionary<string, DesignBounds>? laid = null)
     {

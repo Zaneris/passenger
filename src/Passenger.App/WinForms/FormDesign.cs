@@ -484,8 +484,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         string? code = PathNames.Same(files.Code, files.Designer) ? null : texts(files.Code)?.ToString();
         FormProject now = project();
         IReadOnlyCollection<string> usings = await BackgroundWork.Run(() => UsingsOf(now, files, was, code));
-        // A hook of a component whose events are not listed (a double click's): one hooked already is the code's to say, else
-        // the component's events are read first, as the Properties window lists them.
+        // A double click's component may have no events listed: the code answers a hook it has, a trial lists the events.
         if (edit is { Kind: DesignEditKinds.Hook, Components: [var hooked], Member: { } raised }
             && (listed is not { } shown || shown.Field != hooked || shown.Events.All(e => e.Name != raised)))
         {
@@ -495,8 +494,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             }
             listed = await TrialAsync(was, describing: hooked) is { Events: { } events } described ? new Inspection(hooked, described.Properties ?? [], events) : listed;
         }
-        // A kind the model makes only as the Toolbox makes one is asked of the drawing as it is first added; an item it makes only
-        // as its collection's editor makes one, likewise.
+        // A kind or an item the model knows only as Windows Forms makes one is asked of the drawing as it is first added.
         if (edit is { Kind: DesignEditKinds.Add, Type: { } typed } && FormKinds.Named(typed) is null && !templates.ContainsKey(typed) && await TrialAsync(was, typed) is { } asked)
         {
             templates[typed] = asked.Making;

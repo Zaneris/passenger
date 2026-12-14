@@ -738,15 +738,11 @@ public static partial class FormEdits
     private static bool SizesItself(FormModel model, string control) => model.ValueOf(control, "AutoSize") is { Kind: DesignerValueKinds.Literal, Text: var auto }
         ? auto == "true" : FormKinds.SizesItself(model.TypeOf(control));
 
-    /// <summary>A control moved from its holder into another (the form, a panel, a tab page, a group box, a split container's
-    /// panel, a flow or a table) at a place in that one's client area (<paramref name="x"/>, <paramref name="y"/>), as the
-    /// classic designer moves one: its holder's line adding it taken out, the new holder's made first of its Controls (a flow's
-    /// before the first control its middle lies before, else last; a table's in the free cell under its middle, by the columns
-    /// and rows <paramref name="cells"/> gives), its Location written again (where a layout places it, as the drawing lays it
-    /// out: <paramref name="laid"/>), a holder it leaves empty losing its layout's brackets and a holder it is the first control
-    /// of gaining them. Where a layout or another font moves or sizes it or what it leaves, the drawing lays the edit out.
-    /// <paramref name="drawn"/> is each control's bounds as drawn before it. Null for a component no holder holds, a holder
-    /// within it, and a localizable form.</summary>
+    /// <summary>A control moved into another holder at a place in its client area (<paramref name="x"/>, <paramref name="y"/>),
+    /// as the classic designer moves one: first of its Controls, a flow's before the control its middle lies before
+    /// (<paramref name="drawn"/>), a table's in the free cell under it (<paramref name="cells"/>), both holders' brackets kept;
+    /// where a layout or another font places or sizes it, at what the drawing lays out (<paramref name="laid"/>), as only Windows
+    /// Forms' layout knows it. Null for a component no holder holds, a holder within it, and a localizable form.</summary>
     public static FormEdited? MoveInto(FormModel model, string component, string into, int x, int y, IReadOnlyDictionary<string, DesignBounds> drawn,
         IReadOnlyDictionary<string, DesignBounds>? laid = null, (IReadOnlyList<int> Columns, IReadOnlyList<int> Rows)? cells = null)
     {
