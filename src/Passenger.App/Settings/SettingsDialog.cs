@@ -22,6 +22,7 @@ public sealed partial class SettingsDialog : IdeWindow
     public const string AccessibilityPage = "Accessibility";
     public const string GeneralPage = "General";
     public const string DiscordPage = "Discord";
+    public const string NetworkPage = "Network";
     public const string DiagnosticsPage = "Diagnostics";
     public const string KeymapPage = "Keymap";
     public const string EditorPage = "Editor";
@@ -62,6 +63,7 @@ public sealed partial class SettingsDialog : IdeWindow
         (AccessibilityPage, null, SettingsWords.AccessibilityPage, null),
         (GeneralPage, null, SettingsWords.GeneralPage, null),
         (TrustPage, GeneralPage, SettingsWords.TrustPage, null),
+        (NetworkPage, GeneralPage, SettingsWords.NetworkPage, null),
         (DiscordPage, GeneralPage, SettingsWords.DiscordPage, null),
         (DiagnosticsPage, GeneralPage, SettingsWords.DiagnosticsPage, null),
         (KeymapPage, null, SettingsWords.KeymapPage, null),
@@ -366,6 +368,13 @@ public sealed partial class SettingsDialog : IdeWindow
     /// null when they can.</summary>
     public string? Refused => Declared.All.Select(s => s.Refused(applied, Working)).FirstOrDefault(r => r is not null);
 
+    /// <summary>Work OK and Apply do before the settings are applied, each a Settings page's own (the proxy's password kept
+    /// in the system's store, which settings.json never holds).</summary>
+    private readonly List<Action> onApply = [];
+
+    /// <summary>The options changed, as a row of a page built by the dialog updates what it says (which proxy is in force).</summary>
+    public event EventHandler? WorkingChanged;
+
     /// <summary>OK: the settings applied, and the dialog closed; nothing while a value is refused.</summary>
     public void Ok()
     {
@@ -381,11 +390,16 @@ public sealed partial class SettingsDialog : IdeWindow
     {
         if (Refused is null)
         {
+            foreach (Action first in onApply)
+            {
+                first();
+            }
             apply(applied, Working);
             applied = Working;
             preview?.Update(applied, Working);
             ApplyTrust();
             ApplyQuestions();
+            WorkingChanged?.Invoke(this, EventArgs.Empty);
         }
     }
 
@@ -395,6 +409,7 @@ public sealed partial class SettingsDialog : IdeWindow
         Working = change(Working);
         ok.IsEnabled = applyButton.IsEnabled = Refused is null;
         preview?.Update(applied, Working);
+        WorkingChanged?.Invoke(this, EventArgs.Empty);
         foreach (Control editor in dependents.Select(d => d.Editor).Distinct())
         {
             Follow(editor);
@@ -561,6 +576,7 @@ public sealed partial class SettingsDialog : IdeWindow
                 Add(Declared.CheckForUpdates);
                 AddTrust();
             },
+            [Declared.Proxy] = AddNetwork,
             [Declared.DiscordShows] = AddDiscord,
             [Declared.SoftWrapIndent] = () =>
             {

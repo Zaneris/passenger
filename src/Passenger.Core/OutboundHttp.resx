@@ -32,4 +32,12 @@
     <value>{address} could not be read: no answer in {wait}</value>
     <comment>Why a download failed: no answer came in time; {address} the address, {wait} how long it was waited for ("30 s").</comment>
   </data>
+  <data name="NeedsAuthenticationWords" xml:space="preserve">
+    <value>the proxy asks for authentication ({status}): set its username and password in {where}</value>
+    <comment>Why a download failed: the proxy answers 407, which asks for a username and password; {status} is the HTTP status code (407), {where} is where Settings keeps them (Settings | General | Network).</comment>
+  </data>
+  <data name="InSettings" xml:space="preserve">
+    <value>Settings</value>
+    <comment>Where a proxy's username and password are set, said where nothing names the page.</comment>
+  </data>
 </root>

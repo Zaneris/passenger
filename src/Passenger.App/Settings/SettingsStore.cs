@@ -279,6 +279,7 @@ public sealed class SettingsStore : IDisposable
             AppActions.Choose(after.Keymap, after.OwnShortcuts());
         }
         LogsInForce(before, after);
+        OutboundHttp.Use(after.ProxyOf());
         if (before is null || before.ContainerEngine != after.ContainerEngine)
         {
             Containers.ContainerEngine.Shared.Choose(after.ContainerEngine);

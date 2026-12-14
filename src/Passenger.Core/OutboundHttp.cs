@@ -7,14 +7,37 @@ namespace Passenger.Core;
 /// <summary>Every request Passenger itself makes of a host (its updates, JSON schemas, Source Link, package feeds): nothing
 /// in it but the request, what its caller adds and a User-Agent naming Passenger and its version; no cookie an earlier
 /// answer set and no trace header from an activity that happens to be current; an answer read whole held to the most
-/// its client takes; and a request to this machine never through a proxy the environment names (<see cref="Proxy"/>).</summary>
+/// its client takes; and a request to this machine never through a proxy (<see cref="Proxy"/>).</summary>
 public static partial class OutboundHttp
 {
-    /// <summary>The proxy a request Passenger makes goes through: where the environment names one (<c>http_proxy</c>,
-    /// <c>https_proxy</c> or <c>all_proxy</c>, in either case), which .NET asks for every host <c>no_proxy</c> leaves out,
-    /// loopback and <c>*.localhost</c> too, that one with this machine passed by (<see cref="PassingThisMachineBy"/>), as a
-    /// proxy on another machine would reach its own; else the system's whole, so its failover between proxies holds.</summary>
-    public static IWebProxy Proxy { get; } = NamedInEnvironment() ? PassingThisMachineBy(HttpClient.DefaultProxy) : HttpClient.DefaultProxy;
+    /// <summary>The proxy the window put in force (<see cref="Use"/>), asked on any thread.</summary>
+    private static IWebProxy? chosen;
+
+    /// <summary>The proxy a request Passenger makes goes through, asked as each connection is made, so a change of Settings
+    /// is in force from then on: the environment's where it names one (<c>http_proxy</c>, <c>https_proxy</c> or
+    /// <c>all_proxy</c>, in either case), else Settings', else the system's whole; a request to this machine never through
+    /// any (<see cref="PassingThisMachineBy"/>), as a proxy on another machine would reach its own.</summary>
+    public static IWebProxy Proxy { get; } = new Following();
+
+    /// <summary>The proxy Settings chose, which every request goes through where the environment names none: null for the
+    /// system's own (<see cref="None"/> for no proxy, <see cref="Custom"/> for one the person named).</summary>
+    public static void Use(IWebProxy? choice) => Volatile.Write(ref chosen, choice);
+
+    /// <summary>No proxy at all: every request goes to its host directly.</summary>
+    public static IWebProxy None { get; } = new Direct();
+
+    /// <summary>The proxy Settings' fields name: an HTTP proxy at <paramref name="host"/>:<paramref name="port"/>, with the
+    /// username and password given where one is, a request to a host <paramref name="noProxyFor"/> names (its name, or a
+    /// suffix of it after a leading dot or star) sent directly instead.</summary>
+    public static IWebProxy Custom(string host, int port, string? username, string? password, IReadOnlyList<string>? noProxyFor)
+    {
+        WebProxy proxy = new(new UriBuilder("http", host, port).Uri) { Credentials = username is { Length: > 0 } ? new NetworkCredential(username, password ?? string.Empty) : null };
+        return noProxyFor is { Count: > 0 } ? new Bypassed(proxy, noProxyFor) : proxy;
+    }
+
+    /// <summary>Where Settings keeps a proxy's username and password, which a 407 names: the window gives it (Settings |
+    /// General | Network), Settings alone where none is given, as Core does not name the window's pages.</summary>
+    public static Func<Words>? AuthenticationWhere { get; set; }
 
     /// <summary>A proxy that passes this machine by (<see cref="WebAddress.OnThisMachine"/>), and is <paramref name="proxy"/>
     /// for every other host.</summary>
@@ -22,10 +45,11 @@ public static partial class OutboundHttp
 
     /// <summary>A client, to keep for the process, whose requests give up after <paramref name="timeout"/> (infinite where
     /// the caller holds its own) and whose answers read whole may be <paramref name="most"/> bytes at most; with
-    /// <paramref name="anyCertificate"/>, one that takes a server's certificate unchecked, as a package feed's configuration
-    /// may ask; without <paramref name="followsRedirects"/>, one handing a redirect to its caller to judge; with
-    /// <paramref name="to"/>, one sending each request to the address it gives (a stand-in's in place of a host's).</summary>
-    public static HttpClient Client(TimeSpan timeout, long most, bool anyCertificate = false, bool followsRedirects = true, Func<Uri, Uri>? to = null)
+    /// <paramref name="anyCertificate"/>, one taking a server's certificate unchecked; without <paramref
+    /// name="followsRedirects"/>, one handing a redirect to its caller to judge; with <paramref name="to"/>, one sending
+    /// each request to the address it gives (a stand-in's); with <paramref name="proxy"/>, that proxy exactly.</summary>
+    public static HttpClient Client(TimeSpan timeout, long most, bool anyCertificate = false, bool followsRedirects = true, Func<Uri, Uri>? to = null,
+        IWebProxy? proxy = null)
     {
         SocketsHttpHandler handler = new()
         {
@@ -34,7 +58,7 @@ public static partial class OutboundHttp
             ActivityHeadersPropagator = null,
             // A host whose address changes is reached at its new one by a client kept for the process.
             PooledConnectionLifetime = TimeSpan.FromMinutes(5),
-            Proxy = Proxy,
+            Proxy = proxy ?? Proxy,
         };
         if (anyCertificate)
         {
@@ -83,6 +107,10 @@ public static partial class OutboundHttp
             {
                 return (null, missing);
             }
+            if (response.StatusCode == HttpStatusCode.ProxyAuthenticationRequired)
+            {
+                return (null, NeedsAuthentication(Words.Verbatim(((int)response.StatusCode).ToString(CultureInfo.InvariantCulture))));
+            }
             if (!response.IsSuccessStatusCode)
             {
                 return (null, Answers(address.ToString(), ((int)response.StatusCode).ToString(CultureInfo.InvariantCulture), response.ReasonPhrase ?? string.Empty));
@@ -99,15 +127,80 @@ public static partial class OutboundHttp
                     : (null, MoreThan(named, Sizes.Words(most)));
             }
         }
+        catch (HttpRequestException error) when (error.StatusCode == HttpStatusCode.ProxyAuthenticationRequired)
+        {
+            return (null, NeedsAuthentication(Words.Verbatim(((int)error.StatusCode!).ToString(CultureInfo.InvariantCulture))));
+        }
         catch (Exception error) when (error is HttpRequestException or IOException || (error is TaskCanceledException && !cancel.IsCancellationRequested))
         {
             return (null, error is TaskCanceledException ? NoAnswerIn(address.ToString(), Durations.Words(client.Timeout)) : Unread(address.ToString(), SystemFailures.Of(error)));
         }
     }
 
-    /// <summary>Whether a variable .NET reads a proxy from is set, in lower case or upper.</summary>
-    private static bool NamedInEnvironment() => ((string[])["http_proxy", "https_proxy", "all_proxy"])
-        .Any(name => !string.IsNullOrEmpty(Environment.GetEnvironmentVariable(name)) || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable(name.ToUpperInvariant())));
+    /// <summary>Why a request failed: the proxy answers 407, which asks for its username and password, and where Settings
+    /// keeps them (<see cref="AuthenticationWhere"/>).</summary>
+    private static Words NeedsAuthentication(Words status) =>
+        NeedsAuthenticationWords(status, AuthenticationWhere is { } where ? where() : InSettings);
+
+    /// <summary>The variable the environment names a proxy in, the first of <c>http_proxy</c>, <c>https_proxy</c> and
+    /// <c>all_proxy</c> (in either case) that is set; null where it names none.</summary>
+    public static string? EnvironmentNamed() => ((string[])["http_proxy", "https_proxy", "all_proxy"]).FirstOrDefault(name =>
+        !string.IsNullOrEmpty(Environment.GetEnvironmentVariable(name)) || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable(name.ToUpperInvariant())));
+
+    /// <summary>Whether a variable .NET reads a proxy from is set.</summary>
+    private static bool NamedInEnvironment() => EnvironmentNamed() is not null;
+
+    /// <summary>The proxy a request goes through, asked each time a connection is made: the environment's where it names one,
+    /// else Settings', else the system's; this machine always passed by.</summary>
+    private sealed class Following : IWebProxy
+    {
+        private ICredentials? credentials;
+
+        public ICredentials? Credentials
+        {
+            get => credentials ?? InForce().Credentials;
+            set => credentials = value;
+        }
+
+        public Uri? GetProxy(Uri destination) => WebAddress.OnThisMachine(destination) ? null : InForce().GetProxy(destination);
+
+        public bool IsBypassed(Uri host) => WebAddress.OnThisMachine(host) || InForce().IsBypassed(host);
+
+        private static IWebProxy InForce() => NamedInEnvironment() ? PassingThisMachineBy(HttpClient.DefaultProxy)
+            : Volatile.Read(ref chosen) is { } set ? PassingThisMachineBy(set) : HttpClient.DefaultProxy;
+    }
+
+    /// <summary>A proxy sending every request directly to its host.</summary>
+    private sealed class Direct : IWebProxy
+    {
+        public ICredentials? Credentials { get; set; }
+
+        public Uri? GetProxy(Uri destination) => null;
+
+        public bool IsBypassed(Uri host) => true;
+    }
+
+    /// <summary>A proxy sending a request to a host a rule names directly, every other through <paramref name="proxy"/>,
+    /// each rule as <c>no_proxy</c> reads it: a host's name, or a suffix of it after a leading dot or star.</summary>
+    private sealed class Bypassed(IWebProxy proxy, IReadOnlyList<string> rules) : IWebProxy
+    {
+        public ICredentials? Credentials
+        {
+            get => proxy.Credentials;
+            set => proxy.Credentials = value;
+        }
+
+        public Uri? GetProxy(Uri destination) => IsBypassed(destination) ? null : proxy.GetProxy(destination);
+
+        public bool IsBypassed(Uri host) => proxy.IsBypassed(host) || rules.Any(rule => Matches(rule, host.IdnHost));
+
+        private static bool Matches(string rule, string host)
+        {
+            rule = rule.Trim().TrimStart('.', '*');
+            return rule.Length > 0 && (rule == "*" || host.Equals(rule, StringComparison.OrdinalIgnoreCase)
+                || host.EndsWith("." + rule, StringComparison.OrdinalIgnoreCase));
+        }
+    }
 
     private sealed class ThisMachineDirect(IWebProxy proxy) : IWebProxy
     {

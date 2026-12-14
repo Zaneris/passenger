@@ -3301,4 +3301,140 @@
     <value>When a trusted folder with .NET projects opens, Passenger looks for the AI agents installed on this computer, by their commands and their own settings files, and offers once to connect those that aren't. It reads those files alone and sends nothing anywhere. Off, Passenger doesn't look, and this page lists no agents.</value>
     <comment>Settings row note: OfferAgents.</comment>
   </data>
+  <data name="NetworkPage" xml:space="preserve">
+    <value>Network</value>
+    <comment>Settings' page: the proxy Passenger's own requests go through.</comment>
+  </data>
+  <data name="ProxyLabel" xml:space="preserve">
+    <value>Proxy</value>
+    <comment>Settings row label: what proxy Passenger's own requests go through.</comment>
+  </data>
+  <data name="ProxyWords" xml:space="preserve">
+    <value>the proxy Passenger's requests go through, its username and password kept in the system's store</value>
+    <comment>Settings row search words: Proxy.</comment>
+  </data>
+  <data name="ProxyNote" xml:space="preserve">
+    <value>http_proxy, https_proxy and all_proxy in the environment stand over any choice here.</value>
+    <comment>Settings row note: Proxy, naming the environment variables that override it.</comment>
+  </data>
+  <data name="ProxySystemChoice" xml:space="preserve">
+    <value>Use the system proxy</value>
+    <comment>Settings' Proxy choice: the system's own proxy, which the environment's variables stand over.</comment>
+  </data>
+  <data name="ProxyNoneChoice" xml:space="preserve">
+    <value>No proxy</value>
+    <comment>Settings' Proxy choice: every request goes to its host directly.</comment>
+  </data>
+  <data name="ProxyCustomChoice" xml:space="preserve">
+    <value>Custom</value>
+    <comment>Settings' Proxy choice: the proxy the rows under it name.</comment>
+  </data>
+  <data name="ProxyHostLabel" xml:space="preserve">
+    <value>Host</value>
+    <comment>Settings row label: the custom proxy's host.</comment>
+  </data>
+  <data name="ProxyHostWords" xml:space="preserve">
+    <value>the proxy's host, as a name or an address</value>
+    <comment>Settings row search words: ProxyHost.</comment>
+  </data>
+  <data name="ProxyPortLabel" xml:space="preserve">
+    <value>Port</value>
+    <comment>Settings row label: the custom proxy's port.</comment>
+  </data>
+  <data name="ProxyPortWords" xml:space="preserve">
+    <value>the proxy's port, from 1 to 65535</value>
+    <comment>Settings row search words: ProxyPort.</comment>
+  </data>
+  <data name="ProxyUsernameLabel" xml:space="preserve">
+    <value>Username</value>
+    <comment>Settings row label: the custom proxy's username, where it asks for one.</comment>
+  </data>
+  <data name="ProxyUsernameWords" xml:space="preserve">
+    <value>the proxy's username, where it asks for one</value>
+    <comment>Settings row search words: ProxyUsername.</comment>
+  </data>
+  <data name="ProxyPasswordLabel" xml:space="preserve">
+    <value>Password</value>
+    <comment>Settings row label: the custom proxy's password, kept in the system's store.</comment>
+  </data>
+  <data name="ProxyPasswordWords" xml:space="preserve">
+    <value>the proxy's password, kept in the system's store</value>
+    <comment>Settings row search words: ProxyPassword.</comment>
+  </data>
+  <data name="ProxyPasswordNone" xml:space="preserve">
+    <value>not needed</value>
+    <comment>An empty proxy password box's placeholder: the proxy asks for no password.</comment>
+  </data>
+  <data name="ProxyPasswordKept" xml:space="preserve">
+    <value>kept in the system's store</value>
+    <comment>A proxy password box's placeholder, when a password is kept in the system's store: nothing more needs typing.</comment>
+  </data>
+  <data name="ProxyPasswordNote" xml:space="preserve">
+    <value>The password is kept in the system's store (Keychain, Credential Manager, Secret Service), never in settings.json or the log.</value>
+    <comment>Settings row note: the proxy's password, and where it is kept.</comment>
+  </data>
+  <data name="ProxyNoProxyForLabel" xml:space="preserve">
+    <value>No proxy for</value>
+    <comment>Settings row label: the hosts the custom proxy leaves alone, sent to directly.</comment>
+  </data>
+  <data name="ProxyNoProxyForWords" xml:space="preserve">
+    <value>the hosts sent directly, not through the proxy, a host's name or a suffix of it after a dot, apart by ;</value>
+    <comment>Settings row search words: ProxyNoProxyFor.</comment>
+  </data>
+  <data name="ProxyNoProxyForNone" xml:space="preserve">
+    <value>localhost; 127.0.0.1</value>
+    <comment>An empty "No proxy for" box's placeholder, naming this machine's hosts as the usual choice.</comment>
+  </data>
+  <data name="ProxyCustomOff" xml:space="preserve">
+    <value>the proxy is not custom</value>
+    <comment>Why a custom proxy's row is greyed: Proxy is not Custom.</comment>
+  </data>
+  <data name="ProxyTestLabel" xml:space="preserve">
+    <value>Test the proxy</value>
+    <comment>Settings row label: a button reading a source through the proxy as typed.</comment>
+  </data>
+  <data name="ProxyTest" xml:space="preserve">
+    <value>Test</value>
+    <comment>The button reading Passenger's themes repository through the proxy as typed.</comment>
+  </data>
+  <data name="ProxyTestReached" xml:space="preserve">
+    <value>{address} was read</value>
+    <comment>What a successful proxy Test says: the themes repository's index was read at that address; {address} is the address.</comment>
+  </data>
+  <data name="ProxyTestWords" xml:space="preserve">
+    <value>read Passenger's themes repository through the proxy and say what came back</value>
+    <comment>Settings row search words: Test the proxy.</comment>
+  </data>
+  <data name="ProxyTestNote" xml:space="preserve">
+    <value>Reads the themes repository's index through the proxy as typed, and says what came back: read, or why not, a 407 said as the proxy asking for authentication.</value>
+    <comment>Settings row note: Test the proxy.</comment>
+  </data>
+  <data name="ProxyTestNoHost" xml:space="preserve">
+    <value>name the proxy's host first</value>
+    <comment>What Test says when the proxy is custom and its host is empty.</comment>
+  </data>
+  <data name="ProxyInForceLabel" xml:space="preserve">
+    <value>In force</value>
+    <comment>Settings row label: which proxy Passenger's requests go through now.</comment>
+  </data>
+  <data name="ProxyInForceWords" xml:space="preserve">
+    <value>which proxy is in force: the environment's where it names one, else the settings applied</value>
+    <comment>Settings row search words: In force.</comment>
+  </data>
+  <data name="ProxyInForceSystem" xml:space="preserve">
+    <value>In force: the system's proxy.</value>
+    <comment>Settings' Network page: what proxy is in force, the system's own.</comment>
+  </data>
+  <data name="ProxyInForceNone" xml:space="preserve">
+    <value>In force: no proxy.</value>
+    <comment>Settings' Network page: what proxy is in force, none.</comment>
+  </data>
+  <data name="ProxyInForceCustom" xml:space="preserve">
+    <value>In force: {host}:{port}.</value>
+    <comment>Settings' Network page: what proxy is in force, the one named; {host} its host, {port} its port.</comment>
+  </data>
+  <data name="ProxyInForceEnvironment" xml:space="preserve">
+    <value>In force: {name} in the environment stands over Settings.</value>
+    <comment>Settings' Network page: what proxy is in force, the environment's variable; {name} its name (http_proxy).</comment>
+  </data>
 </root>

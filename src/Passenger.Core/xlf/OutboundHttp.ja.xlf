@@ -27,6 +27,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{address} を読み込めませんでした: {wait}以内に応答がありません</target>
         <note>Why a download failed: no answer came in time; {address} the address, {wait} how long it was waited for ("30 s").</note>
       </trans-unit>
+      <trans-unit id="NeedsAuthenticationWords">
+        <source>the proxy asks for authentication ({status}): set its username and password in {where}</source>
+        <target state="new">the proxy asks for authentication ({status}): set its username and password in {where}</target>
+        <note>Why a download failed: the proxy answers 407, which asks for a username and password; {status} is the HTTP status code (407), {where} is where Settings keeps them (Settings | General | Network).</note>
+      </trans-unit>
+      <trans-unit id="InSettings">
+        <source>Settings</source>
+        <target state="new">Settings</target>
+        <note>Where a proxy's username and password are set, said where nothing names the page.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

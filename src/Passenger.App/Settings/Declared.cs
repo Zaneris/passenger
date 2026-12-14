@@ -156,6 +156,31 @@ public static class Declared
         new(D.GeneralPage, SettingsWords.CheckForUpdatesLabel, SettingsWords.CheckForUpdatesWords,
             SettingsWords.CheckForUpdatesNote));
 
+    public static readonly ChoiceSetting<ProxyUse> Proxy = new(s => s.Proxy, (s, v) => s with { Proxy = v },
+        [(ProxyUse.System, SettingsWords.ProxySystemChoice), (ProxyUse.None, SettingsWords.ProxyNoneChoice), (ProxyUse.Custom, SettingsWords.ProxyCustomChoice)],
+        new(D.NetworkPage, SettingsWords.ProxyLabel, SettingsWords.ProxyWords,
+            SettingsWords.ProxyNote), refused: ProxyWithoutHost);
+
+    /// <summary>Why a custom proxy will not do: it names no host.</summary>
+    private static string? ProxyWithoutHost(AppSettings s) =>
+        s.Proxy == ProxyUse.Custom && string.IsNullOrWhiteSpace(s.ProxyHost) ? "names no host, which a custom proxy needs" : null;
+
+    /// <summary>Why a custom proxy's rows are greyed: Proxy is not Custom.</summary>
+    internal static readonly SettingWhen ProxyCustom = new(s => s.Proxy == ProxyUse.Custom, SettingsWords.ProxyCustomOff);
+
+    public static readonly TextSetting ProxyHost = new(s => s.ProxyHost, (s, v) => s with { ProxyHost = v },
+        new(D.NetworkPage, SettingsWords.ProxyHostLabel, SettingsWords.ProxyHostWords) { When = ProxyCustom });
+
+    public static readonly NumberSetting ProxyPort = new(s => s.ProxyPort, (s, v) => s with { ProxyPort = (int)v }, 1, 65535, 1,
+        new(D.NetworkPage, SettingsWords.ProxyPortLabel, SettingsWords.ProxyPortWords) { When = ProxyCustom });
+
+    public static readonly TextSetting ProxyUsername = new(s => s.ProxyUsername, (s, v) => s with { ProxyUsername = v },
+        new(D.NetworkPage, SettingsWords.ProxyUsernameLabel, SettingsWords.ProxyUsernameWords) { When = ProxyCustom });
+
+    public static readonly TextSetting ProxyNoProxyFor = new(s => s.ProxyNoProxyFor, (s, v) => s with { ProxyNoProxyFor = v ?? string.Empty },
+        new(D.NetworkPage, SettingsWords.ProxyNoProxyForLabel, SettingsWords.ProxyNoProxyForWords) { When = ProxyCustom },
+        placeholder: SettingsWords.ProxyNoProxyForNone);
+
     public static readonly ChoiceSetting<DiscordShown> DiscordShows = new(s => s.DiscordShows, (s, v) => s with { DiscordShows = v },
         Named<DiscordShown>(D.DiscordChoices));
 
