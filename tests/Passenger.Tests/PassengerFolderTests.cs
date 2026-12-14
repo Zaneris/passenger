@@ -125,6 +125,22 @@ public sealed class PassengerFolderTests : IDisposable
             Assert.True(written.Contains("\"optimizeImportsOnSave\": true", StringComparison.Ordinal) && !written.Contains("showLineNumbers", StringComparison.Ordinal),
                 $"This repository's change was written as\n{written}");
             Assert.True(window.Settings is { OptimizeImportsOnSave: true, ShowLineNumbers: true }, "The window did not follow the repository's change, or took one only the person sets");
+
+            // Restore Defaults under This repository takes the page's keys out of the file, its rows saying so before Apply (#3061).
+            dialog = window.ShowSettings();
+            dialog.Scope = SettingsScope.Repository;
+            dialog.Page = SettingsDialog.SavingPage;
+            Ui.Settle();
+            Assert.True(dialog.RestoreDefaultsButton.IsEffectivelyEnabled, "Restore Defaults is greyed under This repository while the repository sets the Saving page's keys");
+            Ui.Click(dialog.RestoreDefaultsButton);
+            Assert.True(dialog.SaidOver("Reformat on save") is null && !dialog.RestoreDefaultsButton.IsEffectivelyEnabled
+                && Ui.WordsOf(dialog.RestoreDefaultsButton, Avalonia.Controls.ToolTip.TipProperty)?.EndsWith(SettingsWords.RepositorySetsNoneHere.Shown, StringComparison.Ordinal) == true,
+                $"Once restored, Reformat on save's row still says \"{dialog.SaidOver("Reformat on save")}\", or Restore Defaults stays lit, before Apply");
+            dialog.Ok();
+            Ui.WaitFor(() => !Ui.Shared(file).Contains("reformatOnSave", StringComparison.Ordinal), () => $"the Saving page's keys taken out of the file, which holds\n{Ui.Shared(file)}");
+            written = Ui.Shared(file);
+            Assert.True(!written.Contains("optimizeImportsOnSave", StringComparison.Ordinal) && written.Contains("solutionWideAnalysis", StringComparison.Ordinal),
+                $"Restore Defaults under This repository left the file as\n{written}\nwhere the Saving page's keys were to go and another page's stay");
         }
         finally
         {

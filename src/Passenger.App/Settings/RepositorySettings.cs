@@ -128,16 +128,32 @@ public sealed class RepositorySettings : IDisposable
             }
             value = member;
         }
+        return SaysOf(path, value.GetRawText(), folder);
+    }
+
+    /// <summary>What the file says of a member at a path set to a value written as JSON, as <see cref="Said"/> words it: a
+    /// value Settings has yet to write there.</summary>
+    public Words SaysOf(string path, string value, string folder)
+    {
         string way = PathNames.Route(File, folder);
-        return SettingsWords.RepositorySets(file: way.StartsWith("..", StringComparison.Ordinal) ? way : "./" + way, setting: path, value: value.GetRawText());
+        return SettingsWords.RepositorySets(file: way.StartsWith("..", StringComparison.Ordinal) ? way : "./" + way, setting: path, value: value);
+    }
+
+    /// <summary>Whether the file sets a key: a member, or an object's entry ("xamlFormat.attributeStyle").</summary>
+    public bool Sets(string key)
+    {
+        string[] names = key.Split('.', 2);
+        return Values.TryGetValue(names[0], out JsonElement value) && (names.Length == 1 || JsonMembers.Value(value, names[1]) is not null);
     }
 
     /// <summary>Puts the members changed (each a member, or an object's entry, at its path from the top) over the file as it
-    /// is, its .passenger made with its .gitignore first.</summary>
-    public async Task WriteAsync(IReadOnlyDictionary<string, JsonNode?> changed)
+    /// is, and takes those <paramref name="removed"/> out of it (an object left empty with them), its .passenger made with its
+    /// .gitignore first.</summary>
+    public async Task WriteAsync(IReadOnlyDictionary<string, JsonNode?> changed, IReadOnlyCollection<string>? removed = null)
     {
         UiThread.Check();
-        if (!Writes || changed.Count == 0)
+        removed ??= [];
+        if (!Writes || (changed.Count == 0 && !removed.Any(Sets)))
         {
             return;
         }
@@ -159,6 +175,17 @@ public sealed class RepositorySettings : IDisposable
                     values[names[0]] = held;
                 }
                 held[names[1]] = set?.DeepClone();
+            }
+        }
+        foreach (string[] names in removed.Select(key => key.Split('.', 2)))
+        {
+            if (names.Length == 1)
+            {
+                values.Remove(names[0]);
+            }
+            else if (values[names[0]] is JsonObject held && held.Remove(names[1]) && held.Count == 0)
+            {
+                values.Remove(names[0]);
             }
         }
         document.Set(document.Value with { Values = values.ToDictionary(v => v.Key, v => JsonSerializer.SerializeToElement(v.Value), StringComparer.Ordinal) });

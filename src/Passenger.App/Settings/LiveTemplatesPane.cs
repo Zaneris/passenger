@@ -54,7 +54,7 @@ public sealed class LiveTemplatesPane : ListPane
         NewButton = ToolButtons.Of(IconKeys.Add, SettingsWords.NewTemplate, () => New());
         CloneButton = ToolButtons.Of(IconKeys.Copy, SettingsWords.CloneTemplate, () => Clone());
         DeleteButton = ToolButtons.Of(IconKeys.Minimize, SettingsWords.DeleteTemplate, () => Delete());
-        RestoreButton = ToolButtons.Of(IconKeys.Rollback, SettingsWords.RestoreDefault, () => Restore());
+        RestoreButton = ToolButtons.Of(IconKeys.Rollback, SettingsWords.RestoreTemplate, () => Restore());
         ReusedRows.Use(list, RowView);
         list.SelectionChanged += (_, _) => ShowChosen();
 
@@ -173,6 +173,9 @@ public sealed class LiveTemplatesPane : ListPane
         list.ScrollIntoView(row);
         return true;
     }
+
+    /// <summary>Chooses a template in the list by its key, as a restore that made the list again keeps it; false when none has it.</summary>
+    public bool ChooseKey(string key) => Rows.FirstOrDefault(t => t.Key == key) is { } row && Choose(row.Abbreviation);
 
     /// <summary>A template's check box in the list, which turns it off or on again.</summary>
     public CheckBox? EnabledBox(string shortcut)
@@ -378,7 +381,7 @@ public sealed class LiveTemplatesPane : ListPane
         if (shown is null)
         {
             ToolButtons.Grey(DeleteButton, Refusals.NoRowChosen, SettingsWords.DeleteTemplate);
-            ToolButtons.Grey(RestoreButton, Refusals.NoRowChosen, SettingsWords.RestoreDefault);
+            ToolButtons.Grey(RestoreButton, Refusals.NoRowChosen, SettingsWords.RestoreTemplate);
             return;
         }
         showing = true;
@@ -411,7 +414,7 @@ public sealed class LiveTemplatesPane : ListPane
         EditVariablesButton.IsEnabled = variables.Count > 0;
         MnemonicBox.IsEnabled = LiveTemplates.Availability(shown).Use != TemplateUse.Generation;
         ToolButtons.Grey(DeleteButton, shown.BuiltIn ? SettingsWords.BuiltInTurnedOff : null, SettingsWords.DeleteTemplate);
-        ToolButtons.Grey(RestoreButton, shown.BuiltIn && defaults.Differs(shown.Key) ? null : SettingsWords.NothingToRestore, SettingsWords.RestoreDefault);
+        ToolButtons.Grey(RestoreButton, shown.BuiltIn && defaults.Differs(shown.Key) ? null : SettingsWords.NothingToRestore, SettingsWords.RestoreTemplate);
     }
 
     /// <summary>A row for whichever template the list hands its container: its box, which turns the one it shows on or

@@ -217,7 +217,7 @@ public sealed partial class SettingsDialog : IdeWindow
     /// <summary>Restore Defaults, at the page's heading: the settings of the rows the page shows back as a fresh Passenger
     /// has them, unapplied until Apply or OK as any change is; greyed, saying so, while none of them differs, and shown only on
     /// a page of settings (<see cref="RestoreDefaults"/>).</summary>
-    public Button RestoreDefaultsButton { get; } = new() { [ShownWords.ContentProperty] = SettingsWords.RestoreDefaults, VerticalAlignment = VerticalAlignment.Center };
+    public ShrinkingButton RestoreDefaultsButton { get; } = new(IconKeys.Rollback, SettingsWords.RestoreDefaults) { VerticalAlignment = VerticalAlignment.Center };
 
     /// <param name="preview">An optional temporary visual overlay, released when this dialog closes.</param>
     /// <param name="agents">The agents' setup the Agents page shows: this copy's, and the window's folder.</param>
@@ -257,8 +257,7 @@ public sealed partial class SettingsDialog : IdeWindow
         ReusedRows.Use(pages, PageRowView);
         TreeKeys.Attach<PageRow>(pages, Toggle);
         pages.SelectionChanged += (_, _) => ShowPage();
-        // Beside Restore Defaults a long name wraps where the page is narrow, rather than running under the button.
-        heading = new WrappingWords { Classes = { StyleClasses.PageTitle }, VerticalAlignment = VerticalAlignment.Center };
+        heading = new TextBlock { Classes = { StyleClasses.PageTitle }, VerticalAlignment = VerticalAlignment.Center };
         // The scroll bar shows over the scrolled page's right, so the gutter is inside it: the bar stands there, beside the rows.
         body = new StackPanel { Spacing = Gaps.Wide, Margin = new Thickness(0, 0, Gutter, Edge) };
         nothing = new EmptyState(SharedWords.NothingMatches) { IsVisible = false };
@@ -286,8 +285,10 @@ public sealed partial class SettingsDialog : IdeWindow
             DockPanel.SetDock(Scopes, Dock.Top);
             right.Children.Add(Scopes);
         }
-        DockPanel.SetDock(RestoreDefaultsButton, Dock.Right);
-        DockPanel headingRow = new() { HorizontalSpacing = Gaps.Normal, Margin = new Thickness(0, 0, Gutter, Gaps.Wide), Children = { RestoreDefaultsButton, heading } };
+        // As high as Restore Defaults whether it shows or not, so no page's rows move; its words give way before the name does.
+        ShrinkingRow headingRow = new() { Spacing = Gaps.Normal, Margin = new Thickness(0, 0, Gutter, Gaps.Wide), Children = { heading, RestoreDefaultsButton } };
+        headingRow.Bind(MinHeightProperty, headingRow.GetResourceObservable(TokenKeys.ControlHeight));
+        ShrinkingRow.SetAtEnd(RestoreDefaultsButton, true);
         DockPanel.SetDock(headingRow, Dock.Top);
         DockPanel.SetDock(pageTop, Dock.Top);
         right.Children.Add(headingRow);
@@ -417,8 +418,42 @@ public sealed partial class SettingsDialog : IdeWindow
         return changed;
     }
 
-    /// <summary>The repository's file changed: each row says again what it sets.</summary>
-    private void RepositoryChanged(object? sender, EventArgs e)
+    /// <summary>The keys Restore Defaults takes out of the repository's file once applied (a member, or an object's entry,
+    /// as <see cref="RepositoryChanges"/> names them), until one is set again.</summary>
+    private readonly HashSet<string> repositoryCleared = new(StringComparer.Ordinal);
+
+    /// <summary>What "This repository"'s options set beyond the file as it is, those taken out passed over, as last followed.</summary>
+    private Dictionary<string, System.Text.Json.Nodes.JsonNode?> repositoryPending = [];
+
+    /// <summary>A setting's key in the repository's file: its member, or that object's entry.</summary>
+    private static string RepositoryKey(IReadOnlyList<string> path) => string.Join('.', path.Take(2));
+
+    /// <summary>Whether the repository's file sets a key as it will stand once applied.</summary>
+    private bool RepositorySets(string key) =>
+        repository is { } kept && !repositoryCleared.Contains(key) && (repositoryPending.ContainsKey(key) || kept.Sets(key));
+
+    /// <summary>What "This repository"'s options set beyond the file as it is, but the keys taken out of it.</summary>
+    private Dictionary<string, System.Text.Json.Nodes.JsonNode?> RepositoryPending() =>
+        RepositoryChanges(repositoryApplied, repositoryWorking).Where(c => !repositoryCleared.Contains(c.Key)).ToDictionary(c => c.Key, c => c.Value, StringComparer.Ordinal);
+
+    /// <summary>What the repository's file sets of a row's member as it will stand once applied, as the row says it.</summary>
+    private Words? RepositorySaid(string path)
+    {
+        if (repository is not { } kept)
+        {
+            return null;
+        }
+        string key = RepositoryKey(path.Split('.'));
+        return repositoryCleared.Contains(key) ? null
+            : repositoryPending.TryGetValue(key, out System.Text.Json.Nodes.JsonNode? set) ? kept.SaysOf(path, set?.ToJsonString() ?? "null", kept.Top)
+            : kept.Said(path, kept.Top);
+    }
+
+    /// <summary>The repository's file changed: the footer, Restore Defaults and each row follow it.</summary>
+    private void RepositoryChanged(object? sender, EventArgs e) => FollowAnswers();
+
+    /// <summary>Each row says again what the repository's file sets of it, as it will stand once applied.</summary>
+    private void SayRepositoryAgain()
     {
         foreach ((_, EditorConfigOver? over, string? path, TextBlock said) in saidOver)
         {
@@ -432,9 +467,9 @@ public sealed partial class SettingsDialog : IdeWindow
     /// <summary>The Live Templates page, made as it is first shown or asked for.</summary>
     public LiveTemplatesPane Templates =>
         templates ??= new LiveTemplatesPane(TemplateChange.Applied(Working.LiveTemplates), list => Change(s => s with { LiveTemplates = TemplateChange.Of(list) }),
-            new TemplateDefaults(key => SettingMembers.FromDefaults(Working, [TemplatePath(key)]), key =>
+            new TemplateDefaults(key => Differs([TemplatePath(key)]), key =>
             {
-                Change(s => SettingMembers.Restored(s, [TemplatePath(key)]));
+                Restore([TemplatePath(key)]);
                 return TemplateChange.Applied(Working.LiveTemplates);
             }));
 
@@ -547,8 +582,9 @@ public sealed partial class SettingsDialog : IdeWindow
             ApplyQuestions();
             if (repository is not null)
             {
-                IdeErrors.Observe(repository.WriteAsync(RepositoryChanges(repositoryApplied, repositoryWorking)));
+                IdeErrors.Observe(repository.WriteAsync(RepositoryPending(), [.. repositoryCleared]));
                 repositoryApplied = repositoryWorking;
+                repositoryCleared.Clear();
             }
             FollowAnswers();
         }
@@ -558,23 +594,30 @@ public sealed partial class SettingsDialog : IdeWindow
     /// against those applied last, a folder's trust, or a first-time question's answer; a change made and taken back waits
     /// for nothing.</summary>
     public bool Waiting =>
-        SettingMembers.Changed(applied, persons).Count > 0 || RepositoryChanges(repositoryApplied, repositoryWorking).Count > 0 || TrustWaiting || QuestionsWaiting;
+        SettingMembers.Changed(applied, persons).Count > 0 || repositoryPending.Count > 0 || repositoryCleared.Any(k => repository?.Sets(k) == true)
+        || TrustWaiting || QuestionsWaiting;
 
     /// <summary>OK and Apply greyed while an option holds a value Settings refuses, and Apply while nothing waits for it, so it
     /// says whether anything changed since the dialog opened or last applied.</summary>
     private void FollowAnswers()
     {
+        if (repository is not null)
+        {
+            repositoryPending = RepositoryPending();
+            SayRepositoryAgain();
+        }
         Words? refused = RefusedWhy;
         ToolButtons.Grey(ok, refused);
         ToolButtons.Grey(applyButton, refused ?? (Waiting ? null : SettingsWords.NothingToApply));
         FollowDefaults();
     }
 
-    /// <summary>The settings the page's Restore Defaults puts back, each with how it is shown again: those of the rows it
-    /// shows (the Keymap page's keymap and shortcuts too), under "This repository" those alone a repository may set.</summary>
+    /// <summary>The settings the page's Restore Defaults puts back, each with how it is shown again: those of every row of the
+    /// page, whatever a search shows (the Keymap page's keymap and shortcuts too), under "This repository" those alone a
+    /// repository may set.</summary>
     private IEnumerable<(IReadOnlyList<IReadOnlyList<string>> Members, Action ShowAgain)> Restorable()
     {
-        foreach (Option option in options.Where(o => o.Page == Page && o.Kept && o.Members.Count > 0
+        foreach (Option option in options.Where(o => o.Page == Page && o.Members.Count > 0
             && (scope != SettingsScope.Repository || (o.Property is { } property && AppSettings.ByRepository.Contains(property)))))
         {
             yield return (option.Members, option.ShowAgain);
@@ -586,16 +629,24 @@ public sealed partial class SettingsDialog : IdeWindow
     }
 
     /// <summary>Restore Defaults shown on a page of settings, greyed, saying so, while none of its settings differs from a
-    /// fresh Passenger's.</summary>
+    /// fresh Passenger's, or under "This repository" while the repository sets none of them.</summary>
     private void FollowDefaults()
     {
         (IReadOnlyList<IReadOnlyList<string>> Members, Action ShowAgain)[] here = [.. Restorable()];
         RestoreDefaultsButton.IsVisible = here.Length > 0;
-        ToolButtons.Grey(RestoreDefaultsButton, here.Length == 0 || SettingMembers.FromDefaults(Working, here.SelectMany(r => r.Members)) ? null : SettingsWords.NothingToRestoreHere);
+        ToolButtons.Grey(RestoreDefaultsButton, here.Length == 0 || Differs(here.SelectMany(r => r.Members)) ? null
+            : scope == SettingsScope.Repository ? SettingsWords.RepositorySetsNoneHere : SettingsWords.NothingToRestoreHere);
     }
 
-    /// <summary>Restore Defaults: the settings of the rows the page shows back as a fresh Passenger has them, as one change,
-    /// unapplied until Apply or OK; each row shows them again, made once or made again as the page shows it.</summary>
+    /// <summary>Whether a setting at one of these paths is not as a restore leaves it: apart from a fresh Passenger's, or
+    /// under "This repository" set by the repository as its file will stand once applied.</summary>
+    private bool Differs(IEnumerable<IReadOnlyList<string>> paths) =>
+        scope == SettingsScope.Repository ? paths.Select(RepositoryKey).Any(RepositorySets) : SettingMembers.FromDefaults(Working, paths);
+
+    /// <summary>Restore Defaults: the settings of every row of the page back as a fresh Passenger has them, as one change,
+    /// unapplied until Apply or OK, a search narrowing only what the page shows; under "This repository" taken out of the
+    /// repository's file, the person's own then in force. Each row shows them again, made once or made again as the page
+    /// shows it, Live Templates keeping the template chosen.</summary>
     public void RestoreDefaults()
     {
         (IReadOnlyList<IReadOnlyList<string>> Members, Action ShowAgain)[] here = [.. Restorable()];
@@ -603,7 +654,8 @@ public sealed partial class SettingsDialog : IdeWindow
         {
             return;
         }
-        Change(s => SettingMembers.Restored(s, here.SelectMany(r => r.Members)));
+        string? chosenTemplate = templates?.Chosen?.Key;
+        Restore([.. here.SelectMany(r => r.Members)]);
         // A page that is one control of its own is made again from the settings as it next shows.
         templates = null;
         postfix = null;
@@ -612,13 +664,39 @@ public sealed partial class SettingsDialog : IdeWindow
             showAgain();
         }
         ShowPage();
+        if (chosenTemplate is not null && Page == LiveTemplatesPage)
+        {
+            Templates.ChooseKey(chosenTemplate);
+        }
+    }
+
+    /// <summary>The settings at these paths as a restore leaves them, as one change: as a fresh Passenger has them, or under
+    /// "This repository" as the person's own, each taken out of the repository's file once applied.</summary>
+    private void Restore(IReadOnlyList<IReadOnlyList<string>> paths)
+    {
+        if (scope == SettingsScope.Repository)
+        {
+            Change(s => SettingMembers.Restored(s, paths, persons));
+            repositoryCleared.UnionWith(paths.Select(RepositoryKey));
+            FollowAnswers();
+        }
+        else
+        {
+            Change(s => SettingMembers.Restored(s, paths));
+        }
     }
 
     /// <summary>Changes one setting, as its option does, OK and Apply greyed while a value it holds is refused, Apply while
     /// nothing waits.</summary>
     public void Change(Func<AppSettings, AppSettings> change)
     {
+        AppSettings before = Working;
         Working = change(Working);
+        // A key the repository's file was to lose, set again, stays in it.
+        if (scope == SettingsScope.Repository && repositoryCleared.Count > 0)
+        {
+            repositoryCleared.ExceptWith(RepositoryChanges(before, Working).Keys);
+        }
         FollowAnswers();
         preview?.Update(applied, persons);
         foreach (Control editor in dependents.Select(d => d.Editor).Distinct())
@@ -852,9 +930,10 @@ public sealed partial class SettingsDialog : IdeWindow
         AddPage(PostfixPage, () => Postfix,
             [SettingsWords.PostfixWords, .. Languages.CSharp.PostfixTemplates.All.SelectMany(t => (Words[])[Words.Verbatim(t.Name), t.Description, Words.Verbatim(t.Example)])],
             nameof(AppSettings.PostfixTemplates), also: [nameof(AppSettings.PostfixCompletion), nameof(AppSettings.PostfixInCompletion)]);
+        // Restore Defaults puts back the templates Passenger carries, the person's own added kept.
         AddPage(LiveTemplatesPage, () => Templates,
             [SettingsWords.LiveTemplatesWords, .. CSharp.LiveTemplates.BuiltIn.SelectMany(t => (Words[])[Words.Verbatim(t.Abbreviation), t.Described])],
-            nameof(AppSettings.LiveTemplates));
+            nameof(AppSettings.LiveTemplates), members: [.. CSharp.LiveTemplates.BuiltIn.Select(t => TemplatePath(t.Key))]);
     }
 
     /// <summary>Whether the main menu merges with the window's title, where the system's title bars let it: greyed, saying
@@ -1096,17 +1175,18 @@ public sealed partial class SettingsDialog : IdeWindow
     private void SayOver(EditorConfigOver? over, string? path, TextBlock said)
     {
         IReadOnlyList<Words> lines = [.. over is not null && saidRead is { } read ? read.Shortly(over) : [],
-            .. path is not null && repository?.Said(path, repository.Top) is { } set ? [set] : Array.Empty<Words>()];
+            .. path is not null && RepositorySaid(path) is { } set ? [set] : Array.Empty<Words>()];
         ShownWords.Set(said, TextBlock.TextProperty, lines.Count > 0 ? Words.Joined("\n", lines) : null);
         said.IsVisible = lines.Count > 0;
     }
 
     /// <summary>A page that is one control of its own (the live templates' list and editor), the whole of its width, made
     /// as it is first shown, found by a search for any of its words.</summary>
-    private void AddPage(string page, Func<Control> content, IReadOnlyList<Words> keywords, string property, IReadOnlyList<string>? also = null) =>
+    private void AddPage(string page, Func<Control> content, IReadOnlyList<Words> keywords, string property, IReadOnlyList<string>? also = null,
+        IReadOnlyList<IReadOnlyList<string>>? members = null) =>
         options.Add(new Option(page, NameOf(page), () => Owned(content(), NotTheRepositorys(property, null)), keywords)
         {
-            Lists = true, Property = property, Members = [.. ((string[])[property, .. also ?? []]).Select(p => SettingMembers.PathOf(MemberOf(p)))],
+            Lists = true, Property = property, Members = members ?? [.. ((string[])[property, .. also ?? []]).Select(p => SettingMembers.PathOf(MemberOf(p)))],
         });
 
     /// <summary>An option's editor, greyed under "This repository", saying why, where a repository may not set its setting

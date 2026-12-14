@@ -26,11 +26,12 @@ public static class SettingMembers
         return paths.Any(path => !JsonNode.DeepEquals(At(now, path), At(Fresh, path)));
     }
 
-    /// <summary>The settings with the members at these paths as a fresh Passenger has them: one a fresh Passenger has not
-    /// (a live template of the person's) taken out.</summary>
-    public static AppSettings Restored(AppSettings settings, IEnumerable<IReadOnlyList<string>> paths)
+    /// <summary>The settings with the members at these paths as a fresh Passenger has them, or as <paramref name="from"/>
+    /// has them where given: one they have not taken out.</summary>
+    public static AppSettings Restored(AppSettings settings, IEnumerable<IReadOnlyList<string>> paths, AppSettings? from = null)
     {
         JsonObject now = Node(settings);
+        JsonObject source = from is null ? Fresh : Node(from);
         foreach (IReadOnlyList<string> path in paths)
         {
             if (Parent(now, path) is not { } parent)
@@ -38,9 +39,9 @@ public static class SettingMembers
                 continue;
             }
             parent.Remove(path[^1]);
-            if (At(Fresh, path) is { } fresh)
+            if (At(source, path) is { } kept)
             {
-                parent[path[^1]] = fresh.DeepClone();
+                parent[path[^1]] = kept.DeepClone();
             }
         }
         return now.Deserialize<AppSettings>(StateFile.Options) ?? new AppSettings();

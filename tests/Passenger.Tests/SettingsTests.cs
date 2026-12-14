@@ -404,18 +404,30 @@ public sealed class SettingsTests : IDisposable
             dialog.Page = SettingsDialog.EditorPage;
             Ui.Settle();
             Button restore = dialog.RestoreDefaultsButton;
-            Assert.True(restore.IsEffectivelyVisible && !restore.IsEffectivelyEnabled && Ui.WordsOf(restore, ToolTip.TipProperty) == SettingsWords.NothingToRestoreHere.Shown,
+            Assert.True(restore.IsEffectivelyVisible && !restore.IsEffectivelyEnabled && Ui.WordsOf(restore, ToolTip.TipProperty) == SharedWords.Refused(SettingsWords.RestoreDefaults, SettingsWords.NothingToRestoreHere).Shown,
                 $"Restore Defaults is {(restore.IsEffectivelyVisible ? "lit" : "missing")} on the Editor page with nothing changed, or its tip says \"{Ui.WordsOf(restore, ToolTip.TipProperty)}\"");
             Ui.Click(Editor<CheckBox>(dialog, "Show line numbers"));
             dialog.Change(s => s with { EditorFontSize = 19, SoftWrap = true, SoftWrapFiles = "*.md" });
             Assert.True(restore.IsEffectivelyEnabled, "Restore Defaults stays greyed with the Editor page's settings changed");
+            // A search narrows what the page shows, never what it restores.
+            dialog.Query = "line numbers";
+            Ui.Settle();
             Ui.Click(restore);
             Assert.True(dialog.Working.ShowLineNumbers == fresh.ShowLineNumbers && dialog.Working.EditorFontSize == fresh.EditorFontSize
                 && dialog.Working.SoftWrap == fresh.SoftWrap && dialog.Working.SoftWrapFiles == fresh.SoftWrapFiles,
-                "Restore Defaults left a setting the Editor page shows, or the second of its soft wrap row's, apart from a fresh Passenger's");
+                "Restore Defaults under a search left a setting of the Editor page, or the second of its soft wrap row's, apart from a fresh Passenger's");
             Assert.True(Editor<CheckBox>(dialog, "Show line numbers").IsChecked == fresh.ShowLineNumbers && window.EditorArea.CodeEditor.ShowLineNumbers == fresh.ShowLineNumbers,
                 "The row, or the editor's preview, still shows the line numbers as changed once their default was restored");
             Assert.True(!restore.IsEffectivelyEnabled && window.Settings == before, "Restore Defaults stays lit once nothing differs, or put its settings in force before Apply");
+            dialog.Query = string.Empty;
+            Ui.Settle();
+            // The heading's row keeps Restore Defaults' height on a page without it, so no page's rows move.
+            Control headingRow = restore.GetVisualParent<Control>()!;
+            double withButton = headingRow.Bounds.Height;
+            dialog.Page = SettingsDialog.TrustPage;
+            Ui.Settle();
+            Assert.True(!restore.IsVisible && headingRow.Bounds.Height == withButton,
+                $"The heading's row is {headingRow.Bounds.Height} high on a page without Restore Defaults, {withButton} with it, so the rows under it jump between pages");
 
             dialog.Page = SettingsDialog.KeymapPage;
             Ui.Settle();
@@ -430,13 +442,27 @@ public sealed class SettingsTests : IDisposable
             LiveTemplatesPane templates = dialog.Templates;
             Assert.True(templates.Choose("while"), "The Live Templates page does not list while");
             string shipped = templates.DescriptionBox.Text ?? string.Empty;
-            Assert.False(templates.RestoreButton.IsEffectivelyEnabled, "Restore Default is lit for a built-in template as it came");
+            Assert.False(templates.RestoreButton.IsEffectivelyEnabled, "Restore This Template is lit for a built-in template as it came");
+            Assert.True(Ui.WordsOf(templates.RestoreButton, ToolTip.TipProperty)?.StartsWith(SettingsWords.RestoreTemplate.Shown, StringComparison.Ordinal) == true,
+                $"The template's restore is named \"{Ui.WordsOf(templates.RestoreButton, ToolTip.TipProperty)}\", a letter from the page's Restore Defaults");
             templates.DescriptionBox.Text = "Loops while it holds";
             Ui.Settle();
-            Assert.True(templates.RestoreButton.IsEffectivelyEnabled, "Restore Default stays greyed for a built-in template changed");
+            Assert.True(templates.RestoreButton.IsEffectivelyEnabled, "Restore This Template stays greyed for a built-in template changed");
             Ui.Click(templates.RestoreButton);
             Assert.True(templates.DescriptionBox.Text == shipped && !templates.RestoreButton.IsEffectivelyEnabled && dialog.Working.LiveTemplates.Count == 0,
-                $"Restore Default left while described \"{templates.DescriptionBox.Text}\", or a change of it kept, or itself lit");
+                $"Restore This Template left while described \"{templates.DescriptionBox.Text}\", or a change of it kept, or itself lit");
+            // The page's Restore Defaults puts back a carried template changed and keeps one of the person's own, and the choice.
+            templates.DescriptionBox.Text = "Loops while it holds";
+            Ui.Click(templates.NewButton);
+            templates.ShortcutBox.Text = "mine";
+            templates.TextBox.Text = "Mine();";
+            Ui.Settle();
+            Assert.True(templates.Choose("while"), "The Live Templates page no longer lists while");
+            Ui.Click(restore);
+            templates = dialog.Templates;
+            Assert.True(templates.Chosen?.Abbreviation == "while" && templates.DescriptionBox.Text == shipped && templates.Rows.Any(t => t.Abbreviation == "mine")
+                && dialog.Working.LiveTemplates.Count == 1,
+                $"Restore Defaults left {templates.Chosen?.Abbreviation ?? "nothing"} chosen, while described \"{templates.DescriptionBox.Text}\", and the person's own template {(templates.Rows.Any(t => t.Abbreviation == "mine") ? "kept" : "gone")}");
 
             // Every setting moved but those a preview lays on the window, then each page's Restore Defaults: none left moved.
             string[] onScreen = [SettingsDialog.Appearance, SettingsDialog.LayoutPage, SettingsDialog.AccessibilityPage];

@@ -3141,9 +3141,13 @@
     <value>Delete Template</value>
     <comment>Settings | Live Templates: the − button's tip.</comment>
   </data>
-  <data name="RestoreDefault" xml:space="preserve">
-    <value>Restore Default</value>
-    <comment>Settings | Live Templates: the button giving a built-in template its shipped form back.</comment>
+  <data name="RestoreTemplate" xml:space="preserve">
+    <value>Restore This Template</value>
+    <comment>Settings | Live Templates: the icon button giving the chosen built-in template its shipped form back.</comment>
+  </data>
+  <data name="RepositorySetsNoneHere" xml:space="preserve">
+    <value>This repository sets none of this page's settings</value>
+    <comment>Settings, under This repository: why a page's Restore Defaults is greyed: the repository's .passenger/settings.json sets none of the settings its rows show, so there is nothing to take out of it.</comment>
   </data>
   <data name="NothingToApply" xml:space="preserve">
     <value>Nothing has changed since Settings opened or was last applied</value>
