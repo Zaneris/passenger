@@ -61,4 +61,23 @@
       <RoslynServerLeftOut Include="Microsoft.ServiceHub.Client;Microsoft.VisualStudio.Debugger.Contracts;Microsoft.VisualStudio.RemoteControl;Microsoft.VisualStudio.RpcContracts" />
     </ItemGroup>
   </Target>
+
+  <!-- A project compiled against the server's own assemblies, each of its RoslynServerAssembly by name, never a package of
+       Roslyn's: the extension, which the server loads beside them, and the app's own reading of C#, whose process takes
+       the server's compiler from roslyn/ (RoslynServerFolder.LendCompiler); a test's own copies beside it (Private). -->
+  <ItemDefinitionGroup>
+    <RoslynServerAssembly>
+      <Private>false</Private>
+    </RoslynServerAssembly>
+  </ItemDefinitionGroup>
+  <Target Name="ReferenceRoslynServer" BeforeTargets="ResolveAssemblyReferences" DependsOnTargets="FindRoslynServer" Condition="'@(RoslynServerAssembly)' != ''">
+    <!-- The server's assemblies are ReadyToRun images of one processor, which a build for a system's processor refuses
+         (CS8012): such a project is compiled for any, as its IL is. -->
+    <PropertyGroup>
+      <PlatformTarget>AnyCPU</PlatformTarget>
+    </PropertyGroup>
+    <ItemGroup>
+      <Reference Include="@(RoslynServerAssembly->'$(RoslynServerFolder)%(Identity).dll')" />
+    </ItemGroup>
+  </Target>
 </Project>

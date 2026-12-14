@@ -2929,8 +2929,13 @@ public static class TestProjects
                     });
             }
             """;
-        CompileLibrary(path, code, "the project's generator", typeof(Microsoft.CodeAnalysis.IIncrementalGenerator).Assembly.Location);
+        CompileLibrary(path, code, "the project's generator", AnalyzersCompiler);
     }
+
+    /// <summary>Roslyn's compiler as a project's own analyzer or generator is compiled against, at the version Passenger's
+    /// own analyzers take, which every compiler a test's build runs loads: the debugger's copy, held at that version by its
+    /// expression compiler, where this process runs the server's newer one, which those compilers refuse.</summary>
+    public static string AnalyzersCompiler => Path.Combine(AppContext.BaseDirectory, "debugger", "Microsoft.CodeAnalysis.dll");
 
     /// <summary>C# compiled into a library at <paramref name="path"/>, against the runtime's own assemblies and the
     /// <paramref name="references"/> given; <paramref name="what"/> names it where it does not compile.</summary>

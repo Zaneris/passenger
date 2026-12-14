@@ -91,6 +91,16 @@
                                Cucumber.Messages.dll;CucumberExpressions.dll;Gherkin.dll;NLayer.dll;NVorbis.dll" />
   </ItemGroup>
 
+  <!-- Roslyn's compiler, the server's own (RoslynServer.targets), which the app's process takes from roslyn/: compiled
+       against this machine's server, the same assemblies on every system. -->
+  <PropertyGroup>
+    <RoslynServerFor>$(NETCoreSdkRuntimeIdentifier)</RoslynServerFor>
+  </PropertyGroup>
+  <Import Project="../Passenger.Lsp/RoslynServer.targets" />
+  <ItemGroup>
+    <RoslynServerAssembly Include="Microsoft.CodeAnalysis;Microsoft.CodeAnalysis.CSharp" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Avalonia" />
     <PackageReference Include="Microsoft.Data.Sqlite" />

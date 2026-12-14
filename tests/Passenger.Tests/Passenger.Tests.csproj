@@ -25,6 +25,16 @@
     <ProjectReference Include="../../src/Passenger.Lsp/Passenger.Lsp.csproj" />
   </ItemGroup>
 
+  <!-- Roslyn's compiler, the server's own as the app's is (RoslynServer.targets), copied beside the tests, whose process
+       runs on it. -->
+  <PropertyGroup>
+    <RoslynServerFor>$(NETCoreSdkRuntimeIdentifier)</RoslynServerFor>
+  </PropertyGroup>
+  <Import Project="../../src/Passenger.Lsp/RoslynServer.targets" />
+  <ItemGroup>
+    <RoslynServerAssembly Include="Microsoft.CodeAnalysis;Microsoft.CodeAnalysis.CSharp" Private="true" />
+  </ItemGroup>
+
   <ItemGroup>
     <Using Include="Xunit" />
     <Using Include="Passenger.TestTables" />

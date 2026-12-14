@@ -188,12 +188,10 @@
     <PackageVersion Include="Microsoft.Maui.Graphics.Skia" Version="$(MauiVersion)" />
     <PackageVersion Include="Google.Protobuf" Version="3.37.0" />
     <PackageVersion Include="Grpc.Net.Client" Version="2.85.0" />
-    <!-- Also what Passenger's analyzers are compiled against (src/Passenger.Analyzers), so never past the compiler of
-         global.json's SDK, nor of Roslyn's server at RoslynServerVersion, which load them. -->
+    <!-- The debugger's, at its expression compiler's version (below), and what Passenger's analyzers are compiled against
+         (src/Passenger.Analyzers), so never past the compiler of global.json's SDK, nor of Roslyn's server at
+         RoslynServerVersion, which load them. The app's own reading of C# is the server's (RoslynServer.targets). -->
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
-    <!-- The unit tests' workspaces, at the compiler's version above: what the extension inside Roslyn's server keeps by a
-         solution's documents, held to each workspace apart. -->
-    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.12.0" />
     <PackageVersion Include="ModelContextProtocol.Core" Version="2.4.1" />
     <!-- The NuGet window's package sources, read by NuGet's own code, so they match the CLI's. -->
     <PackageVersion Include="NuGet.Configuration" Version="8.0.1" />

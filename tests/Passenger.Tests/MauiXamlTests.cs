@@ -548,7 +548,7 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
         string folder = PathNames.Canonical(TestFolders.Create("maui-tags"));
         string version = AvaloniaApp.Metadata("MauiVersion");
         string generators = Directory.CreateDirectory(Path.Combine(folder, "Generators")).FullName;
-        TestProjects.CompileLibrary(Path.Combine(generators, "TagsMaker.dll"), TagsGenerator, "the tags' generator", typeof(Microsoft.CodeAnalysis.IIncrementalGenerator).Assembly.Location);
+        TestProjects.CompileLibrary(Path.Combine(generators, "TagsMaker.dll"), TagsGenerator, "the tags' generator", TestProjects.AnalyzersCompiler);
         File.WriteAllText(Path.Combine(folder, "Tags.slnx"), "<Solution>\n  <Project Path=\"App/App.csproj\" />\n  <Project Path=\"Tags/Tags.csproj\" />\n</Solution>\n");
         File.WriteAllText(Path.Combine(Directory.CreateDirectory(Path.Combine(folder, "Tags")).FullName, "Tags.csproj"), MauiLibrary(version, "<Analyzer Include=\"../Generators/TagsMaker.dll\" />"));
         string app = Directory.CreateDirectory(Path.Combine(folder, "App")).FullName;

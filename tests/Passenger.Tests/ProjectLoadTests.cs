@@ -232,7 +232,7 @@ public sealed class ProjectLoadTests : IDisposable
     private (string Generator, string Program) WriteGeneratorSolution(string made, string used)
     {
         File.Delete(project);
-        string roslyn = typeof(Microsoft.CodeAnalysis.IIncrementalGenerator).Assembly.Location;
+        string roslyn = TestProjects.AnalyzersCompiler;
         TestFolders.Write(folder, "Gen/Gen.csproj", TestProjects.Library().With(
             $"  <ItemGroup>\n    <Reference Include=\"Microsoft.CodeAnalysis\" HintPath=\"{roslyn}\" Private=\"false\" />\n  </ItemGroup>\n"));
         string generator = TestFolders.Write(folder, "Gen/Made.cs", Generator(made));
