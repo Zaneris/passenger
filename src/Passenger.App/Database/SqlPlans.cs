@@ -48,7 +48,8 @@ public readonly record struct PlanPart(PlanPartKind Kind, string Text)
 /// <summary>A statement's plan as each database explains it without running it: PostgreSQL's EXPLAIN (FORMAT JSON), MySQL's
 /// and MariaDB's EXPLAIN FORMAT=JSON, SQL Server's SHOWPLAN_XML, SQLite's EXPLAIN QUERY PLAN (which says no cost or rows),
 /// DuckDB's EXPLAIN (FORMAT json), ClickHouse's EXPLAIN json = 1 (PostgreSQL's shape), Snowflake's EXPLAIN USING JSON and
-/// Redshift's EXPLAIN, whose plan is text alone, read into one tree of steps.</summary>
+/// Redshift's EXPLAIN, whose plan is text alone, and Netezza's EXPLAIN, whose plan its driver sends as a notice,
+/// each read into one tree of steps.</summary>
 public static class SqlPlans
 {
     /// <summary>What a database is asked to explain a statement: the statement read and planned, never run.</summary>
@@ -61,6 +62,7 @@ public static class SqlPlans
         DatabaseKind.ClickHouse => $"EXPLAIN json = 1, description = 1 {statement}",
         DatabaseKind.Snowflake => $"EXPLAIN USING JSON {statement}",
         DatabaseKind.Redshift => $"EXPLAIN {statement}",
+        DatabaseKind.Netezza => $"EXPLAIN {statement}",
         _ => statement,
     };
 
@@ -215,22 +217,43 @@ public static class SqlPlans
     /// <summary>A plan as PostgreSQL's text says it, as Redshift gives its own: a step a line ("XN Seq Scan on orders
     /// (cost=0.00..0.03 rows=3 width=36)"), each after the first written "->" under the step it is indented below, its
     /// cost the total after "..", the lines between steps ("Sort Key: id") its detail.</summary>
-    public static PlanStep FromText(IReadOnlyList<string> lines)
+    public static PlanStep FromText(IReadOnlyList<string> lines) =>
+        Indented(lines.SelectMany(l => l.Split('\n')).Where(l => l.Trim().Length > 0),
+            static trimmed => trimmed.TrimStart('-', '>', ' '), details: true, "  (cost=");
+
+    /// <summary>Netezza's plan: its driver sends it as a notice, the QUERY PLANTEXT after its marker, each step a line
+    /// ("Sort (cost=55.6..55.6 rows=365 width=12 conf=0)") indented under the step above it, a child marked
+    /// "l:" where its indent stands.</summary>
+    public static PlanStep FromNetezza(IReadOnlyList<string> notices)
+    {
+        string? text = notices.LastOrDefault(n => n.Contains("QUERY PLANTEXT:", StringComparison.Ordinal));
+        return Indented(text is null ? [] : text[(text.IndexOf("QUERY PLANTEXT:", StringComparison.Ordinal) + "QUERY PLANTEXT:".Length)..].Split('\n'),
+            static trimmed => trimmed.StartsWith("l:", StringComparison.Ordinal) ? trimmed[2..].TrimStart() : trimmed, details: false, " (cost=");
+    }
+
+    /// <summary>A text plan's steps: each line <paramref name="stepOf"/> makes a step of, indented under the step above
+    /// it, its cost the total after ".." in its "(cost=.. .. rows=..)", the lines between steps the detail of the step
+    /// open above them where <paramref name="details"/>.</summary>
+    private static PlanStep Indented(IEnumerable<string> lines, Func<string, string> stepOf, bool details, string marker)
     {
         List<(int Indent, string Operation, List<string> Detail, double? Cost, double? Rows, List<int> Steps)> made = [];
         List<int> open = [];
-        foreach (string line in lines.SelectMany(l => l.Split('\n')).Where(l => l.Trim().Length > 0))
+        foreach (string line in lines)
         {
             string trimmed = line.TrimStart();
+            if (trimmed.Length == 0)
+            {
+                continue;
+            }
             int indent = line.Length - trimmed.Length;
-            if (made.Count > 0 && !trimmed.StartsWith("->", StringComparison.Ordinal))
+            if (details && made.Count > 0 && !trimmed.StartsWith("->", StringComparison.Ordinal))
             {
                 made[open[^1]].Detail.Add(trimmed);
                 continue;
             }
-            string step = trimmed.TrimStart('-', '>', ' ');
-            int costs = step.IndexOf("  (cost=", StringComparison.Ordinal);
-            string said = costs >= 0 ? step[(costs + 8)..].TrimEnd(')') : string.Empty;
+            string step = stepOf(trimmed);
+            int costs = step.IndexOf(marker, StringComparison.Ordinal);
+            string said = costs >= 0 ? step[(costs + marker.Length)..].TrimEnd(')') : string.Empty;
             double? Of(string name) => said.Split(' ').FirstOrDefault(w => w.StartsWith(name, StringComparison.Ordinal)) is { } word
                 && double.TryParse(word[name.Length..].Split("..")[^1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double value) ? value : null;
             while (open.Count > 0 && made[open[^1]].Indent >= indent)

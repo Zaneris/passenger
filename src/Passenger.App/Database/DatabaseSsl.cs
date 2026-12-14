@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using NzSslMode = JustyBase.NetezzaDriver.SslMode;
 using Microsoft.Data.SqlClient;
 using MySqlConnector;
 using Npgsql;
@@ -35,9 +36,9 @@ public static class DatabaseSsl
     /// <summary>Whether a kind of database takes a client certificate.</summary>
     public static bool TakesClientCertificate(DatabaseKind kind) => kind is DatabaseKind.Postgres or DatabaseKind.MySql;
 
-    /// <summary>Whether the connection dialog offers the kind's SSL: PostgreSQL's, SQL Server's and MySQL's, whose drivers
-    /// take it from these settings (ClickHouse's https and Snowflake's own are their connection strings').</summary>
-    public static bool Offered(DatabaseKind kind) => DatabaseKinds.SpeaksPostgres(kind) || kind is DatabaseKind.SqlServer or DatabaseKind.MySql;
+    /// <summary>Whether the connection dialog offers the kind's SSL: PostgreSQL's, SQL Server's, MySQL's and Netezza's,
+    /// whose drivers take it from these settings (ClickHouse's https and Snowflake's own are their connection strings').</summary>
+    public static bool Offered(DatabaseKind kind) => DatabaseKinds.SpeaksPostgres(kind) || kind is DatabaseKind.SqlServer or DatabaseKind.MySql or DatabaseKind.Netezza;
 
     /// <summary>The choices PostgreSQL's SSL modes stand for; any other is the driver's own.</summary>
     private static readonly (SslMode Mode, SslChoice Choice)[] PostgresModes =
@@ -46,6 +47,10 @@ public static class DatabaseSsl
     /// <summary>The choices MySQL's SSL modes stand for; any other is the driver's own.</summary>
     private static readonly (MySqlSslMode Mode, SslChoice Choice)[] MySqlModes =
         [(MySqlSslMode.None, SslChoice.Off), (MySqlSslMode.Required, SslChoice.Required), (MySqlSslMode.VerifyCA, SslChoice.VerifyAuthority), (MySqlSslMode.VerifyFull, SslChoice.VerifyHost)];
+
+    /// <summary>The choices Netezza's SSL modes stand for; Prefer among them is the driver's own.</summary>
+    private static readonly (NzSslMode Mode, SslChoice Choice)[] NetezzaModes =
+        [(NzSslMode.Disable, SslChoice.Off), (NzSslMode.Require, SslChoice.Required), (NzSslMode.VerifyCA, SslChoice.VerifyAuthority), (NzSslMode.VerifyFull, SslChoice.VerifyHost)];
 
     /// <summary>What a connection string says of its SSL.</summary>
     public static SslSettings Of(DatabaseKind kind, string connection)
@@ -58,6 +63,9 @@ public static class DatabaseSsl
             case DatabaseKind.MySql:
                 MySqlConnectionStringBuilder my = new(connection);
                 return new SslSettings(Chosen(connection, my.SslMode, MySqlModes), Named(my.SslCa), Named(my.SslCert), Named(my.SslKey));
+            case DatabaseKind.Netezza:
+                JustyBase.NetezzaDriver.NzConnectionStringBuilder nz = new(connection);
+                return new SslSettings(Chosen(connection, nz.SslMode, NetezzaModes), Named(nz.SslCertFilePath));
             case DatabaseKind.SqlServer:
                 SqlConnectionStringBuilder sql = new(connection);
                 SslChoice sqlChoice = !Has(connection, "encrypt") ? SslChoice.Driver
@@ -109,24 +117,11 @@ public static class DatabaseSsl
                 return pg.ConnectionString;
             case DatabaseKind.MySql:
                 MySqlConnectionStringBuilder my = new(connection);
-                my.Remove("SslMode");
-                my.Remove("SslCa");
                 my.Remove("SslCert");
                 my.Remove("SslKey");
-                if (ssl.Choice != SslChoice.Driver)
-                {
-                    my.SslMode = ssl.Choice switch
-                    {
-                        SslChoice.Off => MySqlSslMode.None,
-                        SslChoice.Required => MySqlSslMode.Required,
-                        SslChoice.VerifyAuthority => MySqlSslMode.VerifyCA,
-                        _ => MySqlSslMode.VerifyFull,
-                    };
-                    if (authority is not null)
-                    {
-                        my.SslCa = authority;
-                    }
-                }
+                Mode(my, "SslCa", ssl.Choice, authority, MySqlSslMode.None, MySqlSslMode.Required, MySqlSslMode.VerifyCA, MySqlSslMode.VerifyFull,
+                    static (MySqlConnectionStringBuilder builder, MySqlSslMode mode) => builder.SslMode = mode,
+                    static (MySqlConnectionStringBuilder builder, string file) => builder.SslCa = file);
                 if (certificate is not null)
                 {
                     my.SslCert = certificate;
@@ -141,6 +136,12 @@ public static class DatabaseSsl
                     my.CertificatePassword = keyPassword;
                 }
                 return my.ConnectionString;
+            case DatabaseKind.Netezza:
+                JustyBase.NetezzaDriver.NzConnectionStringBuilder nz = new(connection);
+                Mode(nz, "SslCertFilePath", ssl.Choice, authority, NzSslMode.Disable, NzSslMode.Require, NzSslMode.VerifyCA, NzSslMode.VerifyFull,
+                    static (JustyBase.NetezzaDriver.NzConnectionStringBuilder builder, NzSslMode mode) => builder.SslMode = mode,
+                    static (JustyBase.NetezzaDriver.NzConnectionStringBuilder builder, string file) => builder.SslCertFilePath = file);
+                return nz.ConnectionString;
             case DatabaseKind.SqlServer:
                 SqlConnectionStringBuilder sql = new(connection);
                 sql.Remove("Encrypt");
@@ -163,6 +164,33 @@ public static class DatabaseSsl
                 return sql.ConnectionString;
             default:
                 return connection;
+        }
+    }
+
+    /// <summary>A driver's SSL mode and authority file from <paramref name="choice"/>, its mode and authority keys out first;
+    /// the driver's own choice leaves both out. MySQL's and Netezza's builders take the same choice the same way, each in
+    /// its own mode's values and authority key.</summary>
+    private static void Mode<TBuilder, TMode>(TBuilder builder, string authorityKey, SslChoice choice, string? authority,
+        TMode off, TMode required, TMode verifyAuthority, TMode verifyFull,
+        Action<TBuilder, TMode> setMode, Action<TBuilder, string> setAuthority)
+        where TBuilder : System.Data.Common.DbConnectionStringBuilder where TMode : struct, Enum
+    {
+        builder.Remove("SslMode");
+        builder.Remove(authorityKey);
+        if (choice == SslChoice.Driver)
+        {
+            return;
+        }
+        setMode(builder, choice switch
+        {
+            SslChoice.Off => off,
+            SslChoice.Required => required,
+            SslChoice.VerifyAuthority => verifyAuthority,
+            _ => verifyFull,
+        });
+        if (authority is not null)
+        {
+            setAuthority(builder, authority);
         }
     }
 

@@ -2168,6 +2168,11 @@ Yaz ve Commit Et, tabloların değişikliklerini gönderir ve işlemleri commit 
         <target state="translated" state-qualifier="leveraged-mt">{file} istemci sertifikası anahtarıyla okunamadı: {why}</target>
         <note>A MySQL connection's client certificate and key files that could not be read; {why} is the system's own words.</note>
       </trans-unit>
+      <trans-unit id="HostUnverifiedThroughTunnel">
+        <source>{kind}'s driver checks a server's host name only where it connects to the server itself, so not through an SSH tunnel: choose {choice} under SSL in the connection's settings, or connect without the tunnel</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind} sürücüsü bir sunucunun ana bilgisayar adını yalnızca sunucuya doğrudan bağlandığında denetler, bu yüzden SSH tüneli üzerinden denetleyemez: bağlantının ayarlarında SSL altında {choice} seçeneğini seçin veya tünel olmadan bağlanın</target>
+        <note>A connection set to verify its server's certificate and host name through an SSH tunnel, which this kind's driver can't do; {kind} is the kind of database (IBM Netezza), {choice} the SSL choice that verifies the certificate alone (Verified: its certificate).</note>
+      </trans-unit>
       <trans-unit id="NoDuckDbFile">
         <source>No DuckDB database file {file}</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} DuckDB veritabanı dosyası yok</target>

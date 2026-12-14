@@ -87,7 +87,7 @@ internal static class DatabaseDdl
                 return kind switch
                 {
                     DatabaseKind.SqlServer => $"ALTER TABLE {name} ADD {column} nvarchar(100) NULL{end}",
-                    DatabaseKind.MySql => $"ALTER TABLE {name} ADD COLUMN {column} varchar(100) NULL{end}",
+                    DatabaseKind.MySql or DatabaseKind.Netezza => $"ALTER TABLE {name} ADD COLUMN {column} varchar(100) NULL{end}",
                     DatabaseKind.ClickHouse => $"ALTER TABLE {name} ADD COLUMN {column} Nullable(String){end}",
                     DatabaseKind.DuckDb or DatabaseKind.Snowflake => $"ALTER TABLE {name} ADD COLUMN {column} varchar{end}",
                     _ => $"ALTER TABLE {name} ADD COLUMN {column} text{end}",
@@ -134,6 +134,7 @@ internal static class DatabaseDdl
                 DatabaseKind.ClickHouse => $"ALTER TABLE {table} DROP INDEX {own}",
                 _ => $"DROP INDEX {own} ON {table}",
             },
+            DatabaseObjectKind.Column when kind == DatabaseKind.Netezza => $"ALTER TABLE {table} DROP COLUMN {own} RESTRICT",
             _ => $"ALTER TABLE {table} DROP COLUMN {own}",
         };
     }
@@ -182,6 +183,7 @@ internal static class DatabaseDdl
             DatabaseKind.DuckDb => await DuckDbAsync(connection, target, cancel),
             DatabaseKind.ClickHouse => await ClickHouseAsync(connection, target, cancel),
             DatabaseKind.Redshift => await RedshiftAsync(connection, target, cancel),
+            DatabaseKind.Netezza => await NetezzaAsync(connection, target, source.Database, cancel),
             _ => await SnowflakeAsync(connection, target, cancel),
         };
         if (parts.Count == 0)
@@ -265,6 +267,60 @@ internal static class DatabaseDdl
             $"SHOW {(target.Kind == DatabaseObjectKind.View ? "VIEW" : "TABLE")} {Named(DatabaseKind.Redshift, target)}", [], cancel)),
         _ => [],
     };
+
+    /// <summary>A Netezza table's definition made from its catalog (its columns with their formatted types and defaults,
+    /// its constraints, and its distribution and organization), or a view's as its DEFINITION gives it; an external
+    /// table's and a routine's stand elsewhere, so none is made here.</summary>
+    private static async Task<List<string>> NetezzaAsync(DbConnection connection, DatabaseObjectRef target, string database, CancellationToken cancel)
+    {
+        (string, object?)[] named = [("@schema", target.Schema), ("@name", target.Name), ("@db", database)];
+        if (target.Kind == DatabaseObjectKind.View)
+        {
+            return [.. Texts(await Read(connection, "SELECT DEFINITION FROM _v_view WHERE DATABASE=@db AND UPPER(COALESCE(SCHEMA,'ADMIN'))=UPPER(@schema) "
+                + "AND UPPER(VIEWNAME)=UPPER(@name)", named, cancel))
+                .Select(definition => $"CREATE VIEW {Named(DatabaseKind.Netezza, target)} AS {definition.Trim().TrimEnd(';')}")];
+        }
+        if (target.Kind != DatabaseObjectKind.Table)
+        {
+            return [];
+        }
+        DatabaseRows kind = await Read(connection, "SELECT OBJTYPE FROM _v_object_data WHERE DBNAME=@db AND UPPER(COALESCE(SCHEMA,'ADMIN'))=UPPER(@schema) "
+            + "AND UPPER(OBJNAME)=UPPER(@name)", named, cancel);
+        if (kind.RowCount == 0 || Text(kind.Rows[0][0]) == "EXTERNAL TABLE")
+        {
+            return [];
+        }
+        DatabaseRows columns = await Read(connection, "SELECT ATTNAME, FORMAT_TYPE, ATTNOTNULL, COLDEFAULT FROM _v_relation_column WHERE DATABASE=@db AND TYPE='TABLE' "
+            + "AND UPPER(COALESCE(SCHEMA,'ADMIN'))=UPPER(@schema) AND UPPER(NAME)=UPPER(@name) ORDER BY ATTNUM", named, cancel);
+        if (columns.RowCount == 0)
+        {
+            return [];
+        }
+        List<string> lines = [.. columns.Rows.Select(r =>
+        {
+            string line = $"{DatabaseClient.Quote(DatabaseKind.Netezza, Text(r[0]))} {Text(r[1])}";
+            line += r[3] is null ? string.Empty : $" DEFAULT {Text(r[3])}";
+            return line + (r[2] is true ? " NOT NULL" : string.Empty);
+        })];
+        DatabaseRows constraints = await Read(connection, "SELECT CONSTRAINTNAME, CONTYPE, ATTNAME, PKSCHEMA, PKRELATION, PKATTNAME FROM _v_relation_keydata WHERE DATABASE=@db "
+            + "AND UPPER(COALESCE(SCHEMA,'ADMIN'))=UPPER(@schema) AND UPPER(RELATION)=UPPER(@name) ORDER BY CONSTRAINTNAME, CONSEQ", named, cancel);
+        lines.AddRange(constraints.Rows.GroupBy(r => (Name: Text(r[0]), Type: Text(r[1]))).Select(g => g.Key.Type switch
+        {
+            "p" => $"CONSTRAINT {DatabaseClient.Quote(DatabaseKind.Netezza, g.Key.Name)} PRIMARY KEY ({string.Join(", ", g.Select(r => DatabaseClient.Quote(DatabaseKind.Netezza, Text(r[2]))))})",
+            "u" => $"CONSTRAINT {DatabaseClient.Quote(DatabaseKind.Netezza, g.Key.Name)} UNIQUE ({string.Join(", ", g.Select(r => DatabaseClient.Quote(DatabaseKind.Netezza, Text(r[2]))))})",
+            "f" => $"CONSTRAINT {DatabaseClient.Quote(DatabaseKind.Netezza, g.Key.Name)} FOREIGN KEY ({string.Join(", ", g.Select(r => DatabaseClient.Quote(DatabaseKind.Netezza, Text(r[2]))))}) "
+                + $"REFERENCES {Named(DatabaseKind.Netezza, new DatabaseObjectRef(DatabaseObjectKind.Table, Text(g.First()[3]), Text(g.First()[4])))} ({string.Join(", ", g.Select(r => DatabaseClient.Quote(DatabaseKind.Netezza, Text(r[5]))))})",
+            _ => string.Empty,
+        }).Where(line => line.Length > 0));
+        DatabaseRows distribution = await Read(connection, "SELECT ATTNAME FROM _v_table_dist_map WHERE DATABASE=@db AND UPPER(COALESCE(SCHEMA,'ADMIN'))=UPPER(@schema) "
+            + "AND UPPER(TABLENAME)=UPPER(@name) ORDER BY DISTSEQNO", named, cancel);
+        DatabaseRows organize = await Read(connection, "SELECT ATTNAME FROM _v_table_organize_column WHERE UPPER(COALESCE(SCHEMA,'ADMIN'))=UPPER(@schema) "
+            + "AND UPPER(TABLENAME)=UPPER(@name) ORDER BY ORGSEQNO", named, cancel);
+        string Quoted(object?[] row) => DatabaseClient.Quote(DatabaseKind.Netezza, Text(row[0]));
+        string tail = distribution.RowCount > 0 ? $" DISTRIBUTE ON ({string.Join(", ", distribution.Rows.Select(Quoted))})" : " DISTRIBUTE ON RANDOM";
+        tail += organize.RowCount > 0 ? $" ORGANIZE ON ({string.Join(", ", organize.Rows.Select(Quoted))})" : string.Empty;
+        return [$"CREATE TABLE {Named(DatabaseKind.Netezza, target)} (\n    {string.Join(",\n    ", lines)}\n){tail}"];
+    }
 
     private static async Task<List<string>> PostgresAsync(DbConnection connection, DatabaseObjectRef target, CancellationToken cancel)
     {

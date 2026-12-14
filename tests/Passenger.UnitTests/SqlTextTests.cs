@@ -163,6 +163,9 @@ public sealed class SqlTextTests
             ("SQL Server's BEGIN opens a block, BEGIN TRAN a transaction", DatabaseKind.SqlServer, "BEGIN", null),
             ("START TRANSACTION", DatabaseKind.MySql, "START TRANSACTION", SqlTransaction.Begin),
             ("a COMMIT among other statements", DatabaseKind.Sqlite, "UPDATE t SET a = 1; COMMIT", null),
+            ("Netezza's BEGIN begins and ROLLBACK rolls back a transaction", DatabaseKind.Netezza, "BEGIN", SqlTransaction.Begin),
+            ("Netezza's ROLLBACK", DatabaseKind.Netezza, "ROLLBACK", SqlTransaction.Rollback),
+            ("Netezza's END is no commit", DatabaseKind.Netezza, "END", null),
         }, row => Assert.Equal(row.Transaction, SqlText.TransactionOf(row.Sql, row.Kind)), row => row.Holds);
         const string Folder = "/work/shop";
         static string In(string relative) => "'" + Path.Join(Folder, relative).Replace("'", "''", StringComparison.Ordinal) + "'";
@@ -193,6 +196,8 @@ public sealed class SqlTextTests
                 ["SELECT ?, ?5, :a, @b, $c FROM t -- :no"], [":a", "@b", "$c", "?1", "?5"]),
             ("a routine's definition declares its own", DatabaseKind.SqlServer, ["CREATE PROCEDURE p @id int AS SELECT @id"], []),
             ("SQL Server's DECLAREd variable lives through its GO batch alone", DatabaseKind.SqlServer, ["DECLARE @x int = 1; SELECT @x", "SELECT @x"], ["@x"]),
+            ("Netezza's @name in the order they stand, a string's @ passed over", DatabaseKind.Netezza,
+                ["SELECT @cust, '@no' FROM t WHERE id = @id"], ["@cust", "@id"]),
         }, row => Assert.Equal(row.Asked, SqlParameters.Asked(SqlParameters.Of(row.Runs, row.Kind))), row => row.Holds);
         Cases.Each(new (string Holds, string[] Runs, string[] Places)[]
         {
@@ -238,6 +243,25 @@ public sealed class SqlTextTests
             ("where the session says no schema of several, each table written with its own", null, ["other.orders", "public.orders"]),
         }, row => Assert.Equal(row.Inserts, SqlCompletions.At("SELECT * FROM ord", 17, DatabaseKind.Postgres, schemas with { Default = row.Default }).Items
             .Where(i => i is { Kind: SqlCompletions.Kind.Table, Label: "orders" }).Select(i => i.Insert)), row => row.Holds);
+        SqlCatalog netezza = new([new SqlTableInfo("ADMIN", "ORDERS", [("ID", "INTEGER"), ("TOTAL", "NUMERIC(10,2)")]),
+            new SqlTableInfo("SALES", "CUSTOMERS", [("ID", "INTEGER")]), new SqlTableInfo("SALES", "ORDERS", [("ID", "INTEGER")])],
+            Default: "SALES", Database: "MYDB", DatabaseDefaultSchema: "ADMIN");
+        Cases.Each(new (string Holds, string Sql, SqlCompletions.Kind Kind, string[] Inserts)[]
+        {
+            ("Netezza's DB..TABLE offers only its default schema's tables, each written bare, where the session schema is another", "SELECT * FROM MYDB..", SqlCompletions.Kind.Table, ["ORDERS"]),
+            ("Netezza's DB..TABLE with a table part typed offers the same tables", "SELECT * FROM MYDB..ORD", SqlCompletions.Kind.Table, ["ORDERS"]),
+            ("Netezza's DB..TABLE in a database Passenger holds no catalog for offers nothing", "SELECT * FROM OTHERDB..ORD", SqlCompletions.Kind.Table, []),
+            ("Netezza's DB. offers every schema, its default schema's too", "SELECT * FROM MYDB.", SqlCompletions.Kind.Schema, ["ADMIN", "SALES"]),
+            ("Netezza's DB. with part of a schema typed still offers every schema for the popup to narrow", "SELECT * FROM MYDB.SA", SqlCompletions.Kind.Schema, ["ADMIN", "SALES"]),
+            ("Netezza's SCHEMA.TABLE still offers that schema's tables", "SELECT * FROM SALES.CUST", SqlCompletions.Kind.Table, ["CUSTOMERS", "ORDERS"]),
+        }, row => Assert.Equal(row.Inserts, SqlCompletions.At(row.Sql, row.Sql.Length, DatabaseKind.Netezza, netezza).Items
+            .Where(i => i.Kind == row.Kind).Select(i => i.Insert)), row => row.Holds);
+        Cases.Each(new (string Holds, string Sql, string[] Columns)[]
+        {
+            ("a table named DB..TABLE after FROM names its columns for what follows", "SELECT * FROM MYDB..ORDERS WHERE ", ["ID", "TOTAL"]),
+            ("a table named DB.SCHEMA.TABLE after FROM still names its columns for what follows", "SELECT * FROM MYDB.ADMIN.ORDERS WHERE ", ["ID", "TOTAL"]),
+        }, row => Assert.Equal(row.Columns, SqlCompletions.At(row.Sql, row.Sql.Length, DatabaseKind.Netezza, netezza).Items
+            .Where(i => i.Kind == SqlCompletions.Kind.Column).Select(i => i.Label).Distinct()), row => row.Holds);
         Cases.Each(new (string Holds, string Sql, string Typed)[]
         {
             ("a name of Latin letters, digits and an underscore", "SELECT order_2", "order_2"),
@@ -289,6 +313,15 @@ public sealed class SqlTextTests
                 "        Send to leader", "        ->  XN Sort  (cost=1000000000000.04..1000000000000.04 rows=3 width=36)", "              Sort Key: placed",
                 "              ->  XN Seq Scan on orders  (cost=0.00..0.03 rows=3 width=36)"]),
                 ["XN Merge", "XN Network", "XN Sort", "XN Seq Scan on orders"], "XN Sort Sort Key: placed"),
+            ("Netezza's notice, each step under the one it is indented below past its l:, its cost the total", () => SqlPlans.FromNetezza(["""
+                QUERY PLAN:
+
+
+                QUERY PLANTEXT:
+                Sort (cost=55.6..55.6 rows=365 width=12 conf=0)
+                   l: Materialize (cost=16.7..16.7 rows=365 width=12 conf=0)
+                      l: Sequential Scan table "DIMDATE" (cost=0.0..15.5 rows=3652 width=4 conf=100)
+                """]), ["Sort", "Materialize", "Sequential Scan table \"DIMDATE\""], "Sort"),
         }, row =>
         {
             PlanStep plan = row.Read();
@@ -312,6 +345,8 @@ public sealed class SqlTextTests
                 "SELECT TOP 5 [Name]\nFROM dbo.[Order Lines]\nGO\nUPDATE t\nSET a = 1,\n    b = N'x'\nWHERE id = @id"),
             ("a routine's definition kept as written", DatabaseKind.Postgres, "create function f() returns int as $$ select 1 $$ language sql;\nselect 1",
                 "create function f() returns int as $$ select 1 $$ language sql;\nSELECT 1"),
+            ("Netezza's quoted names kept, its keywords upper-case", DatabaseKind.Netezza, "select \"Name\" from \"Orders\" where x = 1 limit 10",
+                "SELECT \"Name\"\nFROM \"Orders\"\nWHERE x = 1\nLIMIT 10"),
             ("VALUES' rows one to a line and a subquery indented, a sign kept against its number", DatabaseKind.Postgres,
                 "insert into t (a, b) values (1, 'x'), (2, 'y'); delete from t where a in (select a from u where b = -1);",
                 "INSERT INTO t (a, b)\nVALUES (1, 'x'),\n       (2, 'y');\nDELETE FROM t\nWHERE a IN (\n    SELECT a\n    FROM u\n    WHERE b = -1\n);"),
