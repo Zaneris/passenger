@@ -69,6 +69,8 @@ public class FuzzyMatchTests
 
     private void A_files_name_ranks_by_exact_then_prefix_then_humps_then_inside_then_letters_close_in_order()
     {
+        Assert.Null(FuzzyMatch.Label("E", "CodeEditor"));
+        Assert.Equal(FuzzyMatch.Name("E", "Codeeditor"), FuzzyMatch.Name("E", "CodeEditor"));
         Assert.Equal(
             ["src/Editor/Editor.cs", "src/deep/er/still/Editor.cs", "src/Editor/EditorArea.cs", "src/Editor/CodeEditor.cs", "tests/Editor/MyEditorTests.cs",
                 "src/Reditor.cs", "src/EdXitor.cs"],

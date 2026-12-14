@@ -418,8 +418,11 @@ public sealed record ProjectModel(
 
     /// <summary>Whether a package is one of those that draw for a terminal (<see cref="TerminalPackages"/>), or of their
     /// family (Spectre.Console.Cli).</summary>
-    public static bool DrawsOnTerminal(string package) => TerminalPackages.Any(family => package.Equals(family, StringComparison.OrdinalIgnoreCase)
-        || (package.Length > family.Length && package[family.Length] == '.' && package.StartsWith(family, StringComparison.OrdinalIgnoreCase)));
+    public static bool DrawsOnTerminal(string package) => TerminalPackages.Any(family => InFamily(package, family));
+
+    /// <summary>A package with the family's name or one under it, separated by a dot.</summary>
+    public static bool InFamily(string package, string family) => package.Equals(family, StringComparison.OrdinalIgnoreCase)
+        || (package.Length > family.Length && package[family.Length] == '.' && package.StartsWith(family, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>The packages, each with its family, that draw a program's output for the terminal it runs in.</summary>
     private static readonly string[] TerminalPackages =
@@ -429,11 +432,24 @@ public sealed record ProjectModel(
     public IReadOnlyList<ProjectModel> WithReferenced(IReadOnlyList<ProjectModel> projects)
     {
         List<ProjectModel> found = [this];
+        if (ProjectReferences.Count == 0)
+        {
+            return found;
+        }
+
+        // The first project at each path wins, and taking it out when found breaks cycles.
+        Dictionary<string, ProjectModel> remaining = new(projects.Count, PathNames.Comparer);
+        foreach (ProjectModel project in projects)
+        {
+            remaining.TryAdd(project.Path, project);
+        }
+        remaining.Remove(Path);
+
         for (int i = 0; i < found.Count; i++)
         {
             foreach (string reference in found[i].ProjectReferences)
             {
-                if (projects.FirstOrDefault(p => PathNames.Same(p.Path, reference)) is { } referenced && !found.Any(f => PathNames.Same(f.Path, referenced.Path)))
+                if (remaining.Remove(reference, out ProjectModel? referenced))
                 {
                     found.Add(referenced);
                 }

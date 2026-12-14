@@ -44,11 +44,24 @@ public static class FolderWalk
     {
         HashSet<string> seen = new(PathNames.Comparer);
         List<string> beside = [];
+        ReadOnlySpan<char> previous = [];
+        bool walked = false;
         foreach (EvaluatedItem item in projects.SelectMany(p => p.HeldItems))
         {
             string path = item.Path;
-            if (item.Type != MSBuildNames.Folder && !PathNames.IsSystemFile(Path.GetFileName(path.AsSpan())) && seen.Add(path)
-                && (!PathNames.IsUnder(path, root) || !Enters(root, PathNames.Below(Path.GetDirectoryName(path.AsSpan()), root), built))
+            if (item.Type == MSBuildNames.Folder)
+            {
+                continue;
+            }
+
+            // MSBuild lists siblings together. Only the files outside the walk need deduplicating.
+            ReadOnlySpan<char> folder = Path.GetDirectoryName(path.AsSpan());
+            if (folder.IsEmpty || !folder.SequenceEqual(previous))
+            {
+                previous = folder;
+                walked = PathNames.IsUnder(path, root) && Enters(root, PathNames.Below(folder, root), built);
+            }
+            if (!walked && !PathNames.IsSystemFile(Path.GetFileName(path.AsSpan())) && seen.Add(path)
                 && FoundPaths.Askable(path) && IgnoredFolders.Searched(item, root))
             {
                 beside.Add(path);

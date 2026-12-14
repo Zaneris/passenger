@@ -150,6 +150,7 @@ public sealed class DesktopProgramsTests : IDisposable
         ("a project says what it is by the packages it takes", _ => Cases.EachApart<DesktopProgramsTests, (string, string?)>(
         [
             ("Avalonia.Desktop", DesktopPrograms.Avalonia.English),
+            ("AvaloniaExtra", null),
             ("GtkSharp", "a GTK app"),
             ("Eto.Parse", null),
             ("Serilog", null),
@@ -168,8 +169,16 @@ public sealed class DesktopProgramsTests : IDisposable
     private void A_project_takes_its_ui_framework_from_the_projects_it_references()
     {
         ProjectModel shared = Model("Shared", "Library", "Avalonia");
-        ProjectModel head = Model("App", "Exe") with { ProjectReferences = [shared.Path] };
-        Assert.True(DesktopPrograms.OfProject(head, [head, shared]) == DesktopPrograms.Avalonia, "A head taking Avalonia through a project it references did not read as an Avalonia app");
+        ProjectModel left = Model("Left", "Library") with { ProjectReferences = [shared.Path] };
+        ProjectModel right = Model("Right", "Library") with { ProjectReferences = [shared.Path] };
+        ProjectModel head = Model("App", "Exe") with { ProjectReferences = [left.Path, right.Path] };
+        shared = shared with { ProjectReferences = [head.Path] };
+        ProjectModel[] projects = [head, right, shared, left, Model("Shared", "Library")];
+
+        Assert.Equal([head, left, right, shared], head.WithReferenced(projects));
+        Assert.Equal(DesktopPrograms.Avalonia, DesktopPrograms.OfProject(head, projects));
+        Assert.True(DesktopPrograms.Inspected(head, projects), "The inspector missed Avalonia through a shared dependency");
+        Assert.False(DesktopPrograms.Inspected(head, [head, left, right]), "The inspector counted an unloaded dependency");
     }
 
     private void A_mac_program_linking_what_opens_windows_is_a_desktop_app(string library)
