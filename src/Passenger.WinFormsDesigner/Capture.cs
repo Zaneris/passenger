@@ -131,6 +131,10 @@ internal static partial class Capture
             metrics[$"Border.{style}.Width"] = framed.Width - framed.ClientSize.Width;
             metrics[$"Border.{style}.Height"] = framed.Height - framed.ClientSize.Height;
         }
+        // The borders' sizes a text box, a combo box and an up-down box take their heights by.
+        metrics["System.BorderSize"] = SystemInformation.BorderSize.Height;
+        metrics["System.Border3DSize"] = SystemInformation.Border3DSize.Height;
+        metrics["System.FixedFrameBorderSize"] = SystemInformation.FixedFrameBorderSize.Height;
         // The check's and the dot's sizes as the theme draws them, which a check box and a radio button lay out by.
         using Bitmap canvas = new(1, 1);
         using Graphics graphics = Graphics.FromImage(canvas);
@@ -281,6 +285,8 @@ internal static partial class Capture
     {
         List<FaceFacts> measured = [];
         IntPtr screen = CreateCompatibleDC(IntPtr.Zero);
+        using Form host = new();
+        _ = host.Handle;
         try
         {
             foreach (string face in faces)
@@ -290,7 +296,11 @@ internal static partial class Capture
                     for (int pixels = least; pixels <= most; pixels++)
                     {
                         using Font font = new(face, pixels, style, GraphicsUnit.Pixel);
-                        measured.Add(Measured(screen, font, face, pixels, style, ranges, samples));
+                        measured.Add(Measured(screen, font, face, pixels, style, ranges, samples) with
+                        {
+                            ComboHeight = ComboHeight(host, font, ComboBoxStyle.DropDown),
+                            ComboListHeight = ComboHeight(host, font, ComboBoxStyle.DropDownList),
+                        });
                     }
                 }
             }
@@ -299,7 +309,27 @@ internal static partial class Capture
         {
             DeleteDC(screen);
         }
-        return new TextFacts(ranges) { Faces = measured };
+        List<FamilyFacts> families = [];
+        foreach (string face in faces)
+        {
+            using FontFamily family = new(face);
+            foreach (FontStyle style in (FontStyle[])[FontStyle.Regular, FontStyle.Bold, FontStyle.Italic, FontStyle.Bold | FontStyle.Italic])
+            {
+                families.Add(new FamilyFacts(face, style.ToString(), family.GetEmHeight(style), family.GetLineSpacing(style)));
+            }
+        }
+        return new TextFacts(ranges) { Faces = measured, Families = families };
+    }
+
+    /// <summary>The height Windows gives a combo box of a font and style once it is made in a form.</summary>
+    private static int ComboHeight(Form host, Font font, ComboBoxStyle style)
+    {
+        using ComboBox combo = new() { Font = font, DropDownStyle = style };
+        host.Controls.Add(combo);
+        _ = combo.Handle;
+        int height = combo.Height;
+        host.Controls.Remove(combo);
+        return height;
     }
 
     private static FaceFacts Measured(IntPtr screen, Font font, string face, int pixels, FontStyle style, IReadOnlyList<int[]> ranges, IReadOnlyList<string> samples)

@@ -31,6 +31,12 @@ public static class FormText
         return padded && shown.Length > 0 ? width + Padding(face) : width;
     }
 
+    /// <summary>A font's height as Windows Forms reads it (Font.Height, a control's FontHeight): its family's line spacing at
+    /// its em's size in pixels, unrounded (10 points is 13.33), rounded up; none for a family not measured.</summary>
+    public static int? FontHeight(TextFacts facts, string face, string style, double emPixels) =>
+        facts.Families.FirstOrDefault(f => f.Face == face && f.Style == style) is { } family
+            ? (int)Math.Ceiling((float)emPixels * family.LineSpacing / family.EmHeight) : null;
+
     /// <summary>One line's height: the face's.</summary>
     public static int Height(FaceFacts face) => face.Height;
 

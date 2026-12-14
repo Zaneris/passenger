@@ -3,7 +3,10 @@
 // src/System.Windows.Forms/System/Windows/Forms/Control.cs (GetPreferredSize, ApplyBoundsConstraints),
 // src/System.Windows.Forms/System/Windows/Forms/Controls/Buttons/ButtonBase.cs (GetPreferredSizeCore) and
 // src/System.Windows.Forms/System/Windows/Forms/Controls/Buttons/ButtonInternal/ButtonBaseAdapter.LayoutOptions.cs
-// (GetPreferredSizeCore, Compose and its compositions), with the check box's and radio button's standard adapters' options.
+// (GetPreferredSizeCore, Compose and its compositions), with the check box's and radio button's standard adapters' options,
+// src/System.Windows.Forms/System/Windows/Forms/Controls/TextBox/TextBoxBase.cs (PreferredHeight, SetBoundsCore),
+// src/System.Windows.Forms/System/Windows/Forms/Controls/UpDown/UpDownBase.cs (PreferredHeight, ApplyBoundsConstraints) and
+// src/System.Windows.Forms/System/Windows/Forms/Controls/ComboBox/ComboBox.cs (DefaultSimpleStyleHeight).
 using Passenger.Core;
 
 namespace Passenger.Workspace.WinForms;
@@ -48,6 +51,17 @@ public static class FormSizes
         wanted = (Math.Max(wanted.Width + padding.Left + padding.Right, least.Width), Math.Max(wanted.Height + padding.Top + padding.Bottom, least.Height));
         return Constrained(wanted, least, most);
     }
+
+    /// <summary>A single-line AutoSize text box's height, which it keeps whatever its code sets: its font's height and, with a
+    /// border, four of the system's border widths and three pixels more.</summary>
+    public static int TextBoxHeight(int fontHeight, string border, int borderSize) => fontHeight + (border == "None" ? 0 : (borderSize * 4) + 3);
+
+    /// <summary>An up-down box's height, which it keeps whatever its code sets: its font's height and three pixels, and with
+    /// a border four of the system's border widths more.</summary>
+    public static int UpDownHeight(int fontHeight, string border, int borderSize) => fontHeight + 3 + (border == "None" ? 0 : borderSize * 4);
+
+    /// <summary>A simple combo box's height where its code sets none.</summary>
+    public const int SimpleComboHeight = 150;
 
     /// <summary>A size held within a control's least and most sizes, a most of 0 none.</summary>
     public static (int Width, int Height) Constrained((int Width, int Height) size, (int Width, int Height) least, (int Width, int Height) most)

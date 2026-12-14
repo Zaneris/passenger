@@ -93,7 +93,7 @@ public sealed class WrittenLayout
         {
             KindFacts kind = form.KindOf(control);
             (int X, int Y) at = FormModel.PairOf(form.ValueOf(control, "Location")) ?? Pair(kind, "Location") ?? (0, 0);
-            (int Width, int Height) size = AutoSized(form, control) ?? FormModel.PairOf(form.ValueOf(control, "Size")) ?? Pair(kind, "Size") ?? (0, 0);
+            (int Width, int Height) size = Constrained(form, control, Sized(form, control) ?? FormModel.PairOf(form.ValueOf(control, "Size")) ?? Pair(kind, "Size") ?? (0, 0));
             (double x, double y) = origins[holder];
             laid[control] = new DesignBounds(at.X, at.Y, size.Width, size.Height);
             origins[control] = (x + at.X, y + at.Y);
@@ -113,12 +113,43 @@ public sealed class WrittenLayout
         }
     }
 
-    /// <summary>The size an AutoSize label, check box or radio button takes for its text as Windows Forms lays it out
-    /// (<see cref="FormSizes"/>), in its font as its code or its holders give it; none for any other control, or one whose
-    /// size is not known exactly here (a check box of another look or with a picture).</summary>
-    private static (int Width, int Height)? AutoSized(StandInForm form, string control)
+    /// <summary>The size a control takes whatever its code writes, as Windows Forms lays it out (<see cref="FormSizes"/>), in
+    /// its font as its code or its holders give it: an AutoSize label's, check box's or radio button's for its text, a
+    /// single-line text box's, an up-down box's or a drop-down combo box's height for its font; none for any other control,
+    /// or one whose size is not known exactly here (a check box of another look or with a picture).</summary>
+    private static (int Width, int Height)? Sized(StandInForm form, string control)
     {
-        if (form.TextOf(control, "AutoSize") != "True" || Faces.Of(form.TextOf(control, "Font")) is not { } face)
+        if (Faces.Of(form.TextOf(control, "Font")) is not { Face: { } face } font)
+        {
+            return null;
+        }
+        IReadOnlyDictionary<string, int> metrics = form.Facts.Facts.Metrics;
+        (int Width, int Height)? written = FormModel.PairOf(form.ValueOf(control, "Size")) ?? Pair(form.KindOf(control), "Size");
+        string border = form.TextOf(control, "BorderStyle") ?? "Fixed3D";
+        if (Of(form, control, TextBoxBase))
+        {
+            // A text box's AutoSize is hidden from the Properties window, so only its code says it is off.
+            bool autoSize = !string.Equals(form.ValueOf(control, "AutoSize")?.Text, "False", StringComparison.OrdinalIgnoreCase);
+            return autoSize && form.TextOf(control, "Multiline") != "True" && font.Height is { } height && metrics.TryGetValue("System.BorderSize", out int line) && written is { } box
+                ? (box.Width, FormSizes.TextBoxHeight(height, border, line)) : null;
+        }
+        if (Of(form, control, UpDownBase))
+        {
+            return form.TextOf(control, "AutoSize") != "True" && font.Height is { } height && metrics.TryGetValue("System.BorderSize", out int line) && written is { } box
+                ? (box.Width, FormSizes.UpDownHeight(height, border, line)) : null;
+        }
+        if (Of(form, control, ComboBox))
+        {
+            // Windows makes a drop-down combo box as high as its face needs; a simple one keeps the height its code sets.
+            return (form.TextOf(control, "DropDownStyle"), form.TextOf(control, "DrawMode"), written, font.Handled) switch
+            {
+                ("DropDown", "Normal", { } box, { ComboHeight: > 0 } handled) => (box.Width, handled.ComboHeight),
+                ("DropDownList", "Normal", { } box, { ComboListHeight: > 0 } handled) => (box.Width, handled.ComboListHeight),
+                ("Simple", _, { } box, _) => (box.Width, FormModel.PairOf(form.ValueOf(control, "Size"))?.Second ?? FormSizes.SimpleComboHeight),
+                _ => null,
+            };
+        }
+        if (form.TextOf(control, "AutoSize") != "True")
         {
             return null;
         }
@@ -141,10 +172,25 @@ public sealed class WrittenLayout
             : null;
     }
 
+    /// <summary>A control's size held within its least and most sizes, as Windows Forms holds every size it is given.</summary>
+    private static (int Width, int Height) Constrained(StandInForm form, string control, (int Width, int Height) size)
+    {
+        KindFacts kind = form.KindOf(control);
+        int[] least = Numbers(form, control, kind, "MinimumSize") is { Length: 2 } smallest ? smallest : [0, 0];
+        int[] most = Numbers(form, control, kind, "MaximumSize") is { Length: 2 } largest ? largest : [0, 0];
+        return FormSizes.Constrained(size, (least[0], least[1]), (most[0], most[1]));
+    }
+
     /// <summary>Whether a control is of a type or one built on it.</summary>
     private static bool Of(StandInForm form, string control, string type) => form.TypeOf(control) == type || form.KindOf(control).Bases.Contains(type, StringComparer.Ordinal);
 
     private const string Label = "System.Windows.Forms.Label";
+
+    private const string TextBoxBase = "System.Windows.Forms.TextBoxBase";
+
+    private const string UpDownBase = "System.Windows.Forms.UpDownBase";
+
+    private const string ComboBox = "System.Windows.Forms.ComboBox";
 
     private const string CheckBox = "System.Windows.Forms.CheckBox";
 
