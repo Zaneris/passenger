@@ -715,7 +715,7 @@ public sealed record AppSettings : IStateDocument<AppSettings>
         [nameof(ParameterHints)] = PersonsOwn.Sight, [nameof(TypeHints)] = PersonsOwn.Sight, [nameof(Signposts)] = PersonsOwn.Sight,
         [nameof(SignpostUsages)] = PersonsOwn.Sight, [nameof(SignpostInheriting)] = PersonsOwn.Sight, [nameof(SignpostAuthors)] = PersonsOwn.Sight,
         [nameof(SignpostComplexity)] = PersonsOwn.Sight, [nameof(ShowElapsedAtStops)] = PersonsOwn.Sight, [nameof(GreyCodeAhead)] = PersonsOwn.Sight,
-        [nameof(DiffHighlighting)] = PersonsOwn.Sight, [nameof(ChangePopupWords)] = PersonsOwn.Sight, [nameof(GodotLiveValues)] = PersonsOwn.Sight,
+        [nameof(DiffHighlighting)] = PersonsOwn.Sight, [nameof(DiffSoftWrap)] = PersonsOwn.Sight, [nameof(ChangePopupWords)] = PersonsOwn.Sight, [nameof(GodotLiveValues)] = PersonsOwn.Sight,
         [nameof(NestFiles)] = PersonsOwn.Sight, [nameof(AlwaysSelectOpenedFile)] = PersonsOwn.Sight, [nameof(TerminalFontSize)] = PersonsOwn.Sight,
         [nameof(TerminalFontFamily)] = PersonsOwn.Sight, [nameof(TerminalCursorStyle)] = PersonsOwn.Sight, [nameof(TerminalCursorBlinking)] = PersonsOwn.Sight,
         [nameof(VimMode)] = PersonsOwn.Hands, [nameof(VimKeysToKeymap)] = PersonsOwn.Hands, [nameof(ChordWaitSeconds)] = PersonsOwn.Hands,
