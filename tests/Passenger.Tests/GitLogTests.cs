@@ -32,14 +32,28 @@ public sealed class GitLogTests : IDisposable
 
     /// <summary>The Git log as one flow, each step the check one test made in an instance of its own: two thousand
     /// commits read with no copy of git's output on the window's thread, each lane's line running unbroken to the
-    /// commit it joins with every row's author and date lined up, a merge commit listing the merged branch's files,
-    /// each opening its diff against the first parent, and a wheel step down the log costing what it does down a short
-    /// one.</summary>
+    /// commit it joins with every row's author and date lined up, a line too long to follow cut short in arrows that lead
+    /// to its other end, a merge's subject muted and HEAD's dot ringed, a merge commit listing the merged branch's files, each opening its diff against the first parent,
+    /// and a wheel step down the log costing what it does down a short one.</summary>
     [AvaloniaFact]
     public void The_log_reads_thousands_of_commits_cheaply_and_draws_each_lane_unbroken_to_its_commit()
     {
         Flow.StepApart<GitLogTests>("reading two thousand commits into the log makes no copy of gits output on the ui thread", t => t.Reading_two_thousand_commits_into_the_log_makes_no_copy_of_gits_output_on_the_ui_thread());
         Flow.StepApart<GitLogTests>("each lanes line runs unbroken to the commit it joins and every rows author and date line up", t => t.Each_lanes_line_runs_unbroken_to_the_commit_it_joins_and_every_rows_author_and_date_line_up());
+        Flow.StepApart<GitLogTests>("a line too long to follow is cut short in arrows that lead to its other end", t => t.A_line_too_long_to_follow_is_cut_short_in_arrows_that_lead_to_its_other_end());
+        Flow.StepApart<GitLogTests>(
+            "subjects line up beside narrow graphs and stay put as a wide merge scrolls away",
+            t => t.Subjects_line_up_beside_narrow_graphs_and_stay_put_as_a_wide_merge_scrolls_away());
+        Flow.StepApart<GitLogTests>(
+            "authors and dates stay put as the widest values scroll away",
+            t => t.Authors_and_dates_stay_put_as_the_widest_values_scroll_away());
+        Flow.StepApart<GitLogTests>(
+            "long and short lines meet at their Git parents and a narrow log keeps every arrow in reach",
+            t => t.Long_and_short_lines_meet_at_their_Git_parents_and_a_narrow_log_keeps_every_arrow_in_reach());
+        Flow.StepApart<GitLogTests>(
+            "the last row leads to its own parent beside the arrow from the row above",
+            t => t.The_last_row_leads_to_its_own_parent_beside_the_arrow_from_the_row_above());
+        Flow.StepApart<GitLogTests>("a merges subject is muted and heads dot is ringed", t => t.A_merges_subject_is_muted_and_heads_dot_is_ringed());
         Flow.StepApart<GitLogTests>("a merge commit lists the merged branchs files each opening its diff against the first parent", t => t.A_merge_commit_lists_the_merged_branchs_files_each_opening_its_diff_against_the_first_parent());
         Flow.StepApart<GitLogTests>("a scroll step down two thousand commits hands the rows other commits never making one again", t => t.A_scroll_step_down_two_thousand_commits_hands_the_rows_other_commits_never_making_one_again());
     }
@@ -64,7 +78,7 @@ public sealed class GitLogTests : IDisposable
             window.Perform(AppActions.ShowGit);
             GitLogView log = window.GitLog;
             Ui.Landed(() => log.Rows.Count == commits, $"the log's {commits} commits");
-            string output = TestGit.Run(root, "log", "--topo-order", "--format=%H%x1f%P%x1f%an%x1f%ae%x1f%at%x1f%D%x1f%s%x1e", "--branches", "--tags", "HEAD", "--");
+            string output = TestGit.Run(root, "log", "--date-order", "--format=%H%x1f%P%x1f%an%x1f%ae%x1f%at%x1f%D%x1f%s%x1e", "--branches", "--tags", "HEAD", "--");
             Listed(output, log);
             long least = long.MaxValue;
             for (int read = 0; read < 3; read++)
@@ -108,13 +122,15 @@ public sealed class GitLogTests : IDisposable
         Commit("topic\n", "On topic");
         TestGit.Run(root, "switch", "-q", "main");
         Commit("main again\n", "Main again");
+        TestGit.Run(root, "branch", "another-name-for-the-same-commit");
+        TestGit.Run(root, "tag", "release");
         MainWindow window = Ui.OpenFolder(root, languageServer: false, width: 1300, height: 900);
         window.RequestedThemeVariant = ThemeVariant.Dark;
         window.Perform(AppActions.ShowGit);
         GitLogView log = window.GitLog;
         Ui.Landed(() => log.Rows.Count == 6, "the log's six commits");
         Assert.True(log.Rows.Count(r => r.Width > 1) >= 3, $"The history laid out {log.Rows.Count(r => r.Width > 1)} rows in two lanes, where its branches make three or more");
-        ListBox list = log.GetVisualDescendants().OfType<ListBox>().Single(l => l.ItemsSource is IReadOnlyList<GraphRow>);
+        ListBox list = CommitList(log);
         Ui.Settle();
         Control[] rows = [.. log.Rows.Select(r => list.GetRealizedContainers().Single(c => ReferenceEquals(c.DataContext, r)))];
 
@@ -140,6 +156,14 @@ public sealed class GitLogTests : IDisposable
         }
         Assert.True(broken.Count == 0, $"The graph's lines break where one row meets the next: {string.Join("; ", broken)}");
 
+        TextBlock[] cells = [.. rows
+            .SelectMany(row => row.GetVisualDescendants())
+            .OfType<TextBlock>()];
+        TextBlock title = cells.Single(t => t.Text == "Main again");
+        TextBlock branch = cells.Single(t => t.Text == "main");
+        Assert.True(Left(title) + title.Bounds.Width <= Left(branch));
+        Assert.Contains(cells, t => t.Text == "+2");
+
         double[] authors = [.. rows.Select(row => Left(Cells(row).First()))];
         double[] dates = [.. rows.Select(row => Left(Cells(row).Last()))];
         Assert.True(authors.Distinct().Count() == 1 && dates.Distinct().Count() == 1,
@@ -156,13 +180,411 @@ public sealed class GitLogTests : IDisposable
         Point Place(Control graph, int lane, double y) =>
             graph.TranslatePoint(new Point(lane < 0 ? graph.Bounds.Width - 2 : 10 + (lane * 12), y), window)!.Value;
 
-        // A row's author and date, after its graph and subject.
-        IEnumerable<TextBlock> Cells(Control row) =>
-            row.GetVisualDescendants().OfType<ShrinkingRow>().First().Children.Skip(1).Select(slot => slot.GetVisualDescendants().OfType<TextBlock>().First());
-
         // Where a cell begins in the list.
         double Left(Control cell) => cell.TranslatePoint(default, list)!.Value.X;
     }
+
+    /// <summary>Over five branches each merged long after its one commit, the graph is as wide as the lines near each row,
+    /// never one lane for each merged branch: a line to a parent far below is cut short in an arrow under the merge and
+    /// one over the parent, each arrow's tip naming the commit at its other end and its click choosing that commit.</summary>
+    private void A_line_too_long_to_follow_is_cut_short_in_arrows_that_lead_to_its_other_end()
+    {
+        const int Branches = 5;
+        string root = MergedLate(Branches, 40);
+        MainWindow window = Ui.OpenFolder(root, languageServer: false, width: 1300, height: 900);
+        window.Perform(AppActions.ShowGit);
+        GitLogView log = window.GitLog;
+        Ui.Landed(() => log.Rows.Count == 1 + 40 + (Branches * 3), "the log's commits");
+        GraphRow widest = log.Rows.MaxBy(r => r.Width)!;
+        Assert.True(widest.Width <= 3,
+            $"The graph is {widest.Width} lanes wide at '{widest.Commit.Subject}', where a line too long to follow takes no lane between its ends: each merged branch held one open the whole way down");
+
+        GraphRow merge = log.Rows.First(r => r.Commit.Subject == "Merge side 1");
+        GraphRow side = log.Rows.First(r => r.Commit.Subject == "Side 1");
+        int under = IndexOf(merge) + 1;
+        int over = IndexOf(side) - 1;
+        Assert.True(log.Rows[under].Arrows.Any(a => a.Down && a.To == side.Commit.Hash) && log.Rows[over].Arrows.Any(a => !a.Down && a.To == merge.Commit.Hash),
+            $"The line from '{merge.Commit.Subject}' to '{side.Commit.Subject}', {over - under + 1} rows long, is cut short in arrows "
+            + $"[{string.Join("; ", log.Rows[under].Arrows)}] under the merge and [{string.Join("; ", log.Rows[over].Arrows)}] over its parent, where each leads to the other end");
+
+        // Two branches reuse a lane under successive merges. Their lines must still look distinct.
+        Ui.Settle();
+        ListBox list = CommitList(log);
+        Point[] shafts = [.. list.GetRealizedContainers()
+            .Where(c => c.DataContext is GraphRow r && r.Arrows.Any(a => a.Down))
+            .Take(2)
+            .Select(c =>
+            {
+                GraphArrow arrow = ((GraphRow)c.DataContext!).Arrows.Single(a => a.Down);
+                return Graph(c).TranslatePoint(new Point(10 + (arrow.Lane * 12), 2), window)!.Value;
+            })];
+        Color[] colours = Ui.Pixels(window, shafts);
+        Assert.NotEqual(colours[0], colours[1]);
+
+        Assert.Equal(
+            log.Rows[under].Arrows.Single(a => a.To == side.Commit.Hash).Colour,
+            log.Rows[over].Arrows.Single(a => a.To == merge.Commit.Hash).Colour);
+        Follow(log, under, side.Commit.Hash, side.Commit.Subject);
+        Follow(log, over, merge.Commit.Hash, merge.Commit.Subject);
+
+        // The row under the merge carries its arrow only while the merge is shown.
+        log.FilterText = log.Rows[under].Commit.Hash;
+        Ui.Landed(() => log.Rows.Count == 1, "the commit under the merge alone");
+        GraphRow alone = Assert.Single(log.Rows);
+        Assert.Empty(alone.Arrows);
+        Assert.Empty(alone.ParentLanes);
+        Assert.Equal(1, alone.Width);
+
+        log.FilterText = "side";
+        Ui.Landed(() => log.Rows.Count == Branches * 3, "the side commits, merges and commits after them");
+        GraphRow filtered = log.Rows.Single(r => r.Commit.Hash == merge.Commit.Hash);
+        int parentLane = Assert.Single(filtered.ParentLanes);
+        Assert.Equal(side.Commit.Hash, filtered.Below[parentLane]?.Hash);
+        Assert.Equal(2, filtered.Commit.Parents.Count);
+
+        log.FilterText = merge.Commit.Author;
+        Ui.Landed(() => log.Rows.Count == 1 + 40 + (Branches * 3), "every commit by the same author");
+        Follow(log, under, side.Commit.Hash, side.Commit.Subject);
+        Assert.Equal(merge.Commit.Author, log.FilterText);
+
+        // The comparison omits side 1 but keeps side 2 and its merge.
+        GitLogView compared = window.GitWindow.ShowCompare(
+            new LogRange("refs/heads/side1", "side1", "refs/heads/main", "main"),
+            new LogRange("refs/heads/main", "main", "refs/heads/side1", "side1"));
+        Ui.Landed(() => compared.Rows.Count == log.Rows.Count - 2, "main without side 1 and its base");
+        string second = log.Rows.Single(r => r.Commit.Subject == "Side 2").Commit.Hash;
+        IEnumerable<GraphArrow> arrows = compared.Rows.SelectMany(row => row.Arrows);
+        Assert.DoesNotContain(arrows, arrow => arrow.To == side.Commit.Hash);
+        Assert.Contains(arrows, arrow => arrow.To == second);
+        window.Close();
+
+        int IndexOf(GraphRow row) => log.Rows.ToList().IndexOf(row);
+    }
+
+    private void Subjects_line_up_beside_narrow_graphs_and_stay_put_as_a_wide_merge_scrolls_away()
+    {
+        string root = MergedLate(5, 40, later: 2);
+        // Keep the five-way merge at the top without moving the checked-out branch.
+        string wide = TestGit.Run(
+            root,
+            "commit-tree",
+            "HEAD^{tree}",
+            "-p", "HEAD",
+            "-p", "side1",
+            "-p", "side2",
+            "-p", "side3",
+            "-p", "side4",
+            "-m", "Wide merge");
+        TestGit.Run(root, "tag", "wide", wide.Trim());
+
+        MainWindow window = Ui.OpenFolder(root, languageServer: false, width: 1300, height: 900);
+        window.Perform(AppActions.ShowGit);
+        GitLogView log = window.GitLog;
+        Ui.Landed(() => log.Rows.FirstOrDefault()?.Commit.Subject == "Wide merge", "the five-way merge");
+        ListBox list = CommitList(log);
+        list.ScrollIntoView(0);
+        Ui.Settle();
+
+        double left = SubjectLeft("Merge side 5");
+        Assert.True(left < SubjectLeft("Wide merge"));
+        Assert.Equal(left, SubjectLeft("Later 0"));
+
+        ScrollViewer scroll = list.GetVisualDescendants().OfType<ScrollViewer>().First();
+        double height = Graph(list.GetRealizedContainers().First()).Bounds.Height;
+        scroll.Offset = new Vector(0, 3 * height);
+        Ui.Settle();
+        Assert.Equal(left, SubjectLeft("Merge side 5"));
+        window.Close();
+
+        double SubjectLeft(string subject) => list.GetVisualDescendants()
+            .OfType<TextBlock>()
+            .Single(t => t.Text == subject)
+            .TranslatePoint(default, list)!.Value.X;
+    }
+
+    private void Authors_and_dates_stay_put_as_the_widest_values_scroll_away()
+    {
+        string root = PathNames.Canonical(TestFolders.Create("gitlog-columns-"));
+        folders.Add(root);
+        TestGit.Run(root, "init", "-q", "-b", "main");
+
+        // The oldest commit has both the longest name and a date with wider digits in the window font.
+        StringBuilder stream = new();
+        for (int i = 1; i <= 40; i++)
+        {
+            string author = i == 1 ? "Alexander Robertson" : "Maya Chen";
+            DateTimeOffset when = i == 1
+                ? new DateTime(2025, 12, 8, 20, 8, 0, DateTimeKind.Local)
+                : new DateTime(2025, 12, 1, 11, 11, 0, DateTimeKind.Local);
+            stream.Append("commit refs/heads/main\n");
+            stream.Append(
+                CultureInfo.InvariantCulture,
+                $"committer {author} <test@passenger.invalid> {when.ToUnixTimeSeconds()} +0000\n");
+            stream.Append(CultureInfo.InvariantCulture, $"data 2\n{i:00}\n\n");
+        }
+        TestGit.Feed(root, stream.ToString(), "fast-import", "--quiet");
+
+        MainWindow window = Ui.OpenFolder(
+            root,
+            languageServer: false,
+            width: 1640,
+            height: 900);
+        window.Perform(AppActions.ShowGit);
+        GitLogView log = window.GitLog;
+        Ui.Landed(() => log.Rows.Count == 40, "the log's forty commits");
+        ListBox list = CommitList(log);
+        Ui.Settle();
+
+        (double Author, double Date) before = Positions(log.Rows[1]);
+
+        list.ScrollIntoView(log.Rows.Count - 1);
+        Ui.Settle();
+        Assert.Contains(
+            list.GetVisualDescendants().OfType<TextBlock>(),
+            t => t.Text == "Alexander Robertson");
+        Assert.Equal(before, Positions(log.Rows[^2]));
+
+        list.ScrollIntoView(0);
+        Ui.Settle();
+        Assert.Equal(before, Positions(log.Rows[1]));
+        window.Close();
+
+        (double Author, double Date) Positions(GraphRow watched)
+        {
+            Control row = list.GetRealizedContainers()
+                .Single(c => ReferenceEquals(c.DataContext, watched));
+            TextBlock[] cells = [.. Cells(row)];
+            return (Left(cells[0]), Left(cells[1]));
+        }
+
+        double Left(TextBlock cell)
+        {
+            Assert.True(cell.Bounds.Width > 0);
+            return cell.TranslatePoint(default, list)!.Value.X;
+        }
+    }
+
+    private void Long_and_short_lines_meet_at_their_Git_parents_and_a_narrow_log_keeps_every_arrow_in_reach()
+    {
+        string root = ManyBranches();
+        MainWindow window = Ui.OpenFolder(root, languageServer: false, width: 1400, height: 900);
+        window.Perform(AppActions.ShowGit);
+        GitLogView log = window.GitLog;
+        Ui.Landed(() => log.Rows.Count == 100, "the hundred commits");
+
+        IReadOnlyList<GraphRow> rows = log.Rows;
+        CheckConnections(root, rows);
+
+        // The near merge shares the line already running to the base. Returning arrows must not displace it.
+        GraphRow basis = rows[^2];
+        GraphRow merge = rows[^4];
+        GraphRow fan = rows[^3];
+        Assert.Equal(rows[^5].Lane, merge.ParentLanes[1]);
+        Assert.Equal(rows[^5].Lane, basis.Lane);
+        Assert.Equal(20, fan.Arrows.Count);
+
+        ListBox list = CommitList(log);
+        Control RowOf(GraphRow row) => list.GetRealizedContainers()
+            .Single(c => ReferenceEquals(c.DataContext, row));
+
+        // The six-parent merge fits even in the narrow window. A wider section must not squeeze it.
+        GraphRow wideMerge = rows.Single(r => r.Commit.Parents.Count == 6);
+        list.ScrollIntoView(wideMerge);
+        Ui.Settle();
+        double mergeWidth = Graph(RowOf(wideMerge)).Bounds.Width;
+        window.Width = MainWindow.SmallestWidth;
+        Ui.Settle();
+        Assert.Equal(mergeWidth, Graph(RowOf(wideMerge)).Bounds.Width);
+
+        list.ScrollIntoView(rows.Count - 1);
+        Ui.Settle();
+        Control container = RowOf(fan);
+        Control graph = Graph(container);
+        TextBlock subject = container.GetVisualDescendants()
+            .OfType<TextBlock>()
+            .Single(t => t.Text == fan.Commit.Subject);
+        TextBlock date = container.GetVisualDescendants()
+            .OfType<ShrinkingRow>()
+            .First()
+            .Children[^1]
+            .GetVisualDescendants()
+            .OfType<TextBlock>()
+            .Single();
+        Assert.True(subject.Bounds.Width >= 48);
+        Assert.True(date.Bounds.Width > 0 && !date.TextLayout.TextLines.Any(line => line.HasCollapsed),
+            $"The date beside {fan.Arrows.Count} arrows was cut to {date.Bounds.Width} pixels.");
+
+        // Locate each arrow by the shaft it actually drew. The first two lanes carry the nearby commits.
+        Point Shaft(int x) => graph.TranslatePoint(new Point(x, graph.Bounds.Height - 2), window)!.Value;
+        Point[] samples = [.. Enumerable.Range(0, (int)graph.Bounds.Width)
+            .Select(Shaft)];
+        Color[] pixels = Ui.Pixels(window, samples);
+        int[] shafts = [.. Enumerable.Range(1, pixels.Length - 1)
+            .Where(x => pixels[x - 1] == pixels[0] && pixels[x] != pixels[0])
+            .Skip(2)];
+        GraphArrow[] arrows = [.. fan.Arrows.OrderBy(a => a.Lane)];
+        Assert.Equal(arrows.Length, shafts.Length);
+        for (int i = 0; i < arrows.Length; i++)
+        {
+            Ui.Hover(graph, new Point(shafts[i] + 1, graph.Bounds.Height / 2));
+            string tip = Assert.IsType<string>(ToolTip.GetTip(graph));
+            Assert.Contains(GitHashes.Short(arrows[i].To), tip, StringComparison.Ordinal);
+        }
+        Ui.Click(graph, new Point(shafts[^1] + 1, graph.Bounds.Height / 2));
+        Ui.Landed(() => log.Selected?.Hash == arrows[^1].To, "the outermost arrow's child");
+        window.Close();
+    }
+
+    /// <summary>Trace each parent reported by Git through the window's rows, including both ends of a cut.</summary>
+    private static void CheckConnections(string root, IReadOnlyList<GraphRow> rows)
+    {
+        string history = TestGit.Run(
+            root,
+            "log",
+            "--branches",
+            "--date-order",
+            "--format=%H %P");
+        string[] records = history.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal(records.Length, rows.Count);
+        Dictionary<string, int> index = rows
+            .Select((row, i) => (row.Commit.Hash, i))
+            .ToDictionary(pair => pair.Hash, pair => pair.i);
+
+        int cuts = 0;
+        for (int i = 0; i < rows.Count; i++)
+        {
+            string[] hashes = records[i].Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            GraphRow row = rows[i];
+            Assert.Equal(hashes[0], row.Commit.Hash);
+            Assert.Equal(hashes[1..], row.ParentLanes.Select(lane => row.Below[lane]!.Hash));
+            for (int p = 0; p < row.ParentLanes.Count; p++)
+            {
+                int lane = row.ParentLanes[p];
+                string parent = hashes[p + 1];
+                int end = index[parent];
+                if (end - i <= 30)
+                {
+                    for (int next = i + 1; next <= end; next++)
+                    {
+                        GraphLine line = Assert.IsType<GraphLine>(rows[next].Above[lane]);
+                        Assert.Equal(parent, line.Hash);
+                        Assert.False(line.Cut);
+                    }
+                    continue;
+                }
+
+                cuts++;
+                GraphArrow down = Assert.Single(rows[i + 1].Arrows, a => a.Down && a.Lane == lane);
+                GraphArrow up = Assert.Single(rows[end - 1].Arrows, a => !a.Down && a.To == row.Commit.Hash);
+                Assert.Equal(parent, down.To);
+                Assert.Equal(parent, rows[end].Above[up.Lane]?.Hash);
+                Assert.Equal(down.Colour, up.Colour);
+            }
+        }
+        Assert.Equal(2 * cuts, rows.Sum(r => r.Arrows.Count));
+    }
+
+    private void The_last_row_leads_to_its_own_parent_beside_the_arrow_from_the_row_above()
+    {
+        string root = MergedLate(1, 1, later: Git.LogLength - 3);
+        MainWindow window = Ui.OpenFolder(root, languageServer: false);
+        window.Perform(AppActions.ShowGit);
+        GitLogView log = window.GitLog;
+        Ui.Landed(() => log.Rows.Count == Git.LogLength, "the first part of the log");
+
+        int last = log.Rows.Count - 1;
+        string side = log.Rows[last - 1].Commit.Parents[1];
+        string first = Assert.Single(log.Rows[last].Commit.Parents);
+        GraphRow foot = log.Rows[last];
+        Assert.Contains(foot.Arrows, a => a.Down && a.To == side);
+        Assert.Contains(foot.Arrows, a => a.Down && a.To == first);
+
+        Follow(log, last, side, GitHashes.Short(side)!);
+        Assert.Equal("Side 1", log.Selected?.Subject);
+        // Both commits now lead to First. Click the new last row's own arrow.
+        Follow(log, log.Rows.Count - 1, first, GitHashes.Short(first)!, fromDot: true);
+        Assert.Equal("First", log.Selected?.Subject);
+        Assert.Empty(log.Rows[^1].Arrows);
+        window.Close();
+    }
+
+    /// <summary>The arrow names its destination, by hash alone before it is read, and a click chooses it.</summary>
+    private static void Follow(
+        GitLogView log,
+        int row,
+        string hash,
+        string name,
+        bool fromDot = false)
+    {
+        ListBox list = CommitList(log);
+        list.ScrollIntoView(row);
+        Ui.Settle();
+        Control graph = Graph(list.GetRealizedContainers()
+            .Single(c => ReferenceEquals(c.DataContext, log.Rows[row])));
+        GraphArrow arrow = log.Rows[row].Arrows.Single(a => a.To == hash && a.FromDot == fromDot);
+        Point at = new(10 + (arrow.Lane * 12), graph.Bounds.Height / 2);
+        // The last row also has a diagonal through the sample area from its own dot.
+        if (row < log.Rows.Count - 1)
+        {
+            double behind = arrow.Down ? -2.5 : 2.5;
+            TopLevel window = TopLevel.GetTopLevel(list)!;
+            Point Sample(double x, double y) => graph.TranslatePoint(new Point(at.X + x, at.Y + y), window)!.Value;
+            Color[] pixels = Ui.Pixels(
+                window,
+                [Sample(2.5, behind), Sample(2.5, -behind), Sample(5, -behind)]);
+            Assert.NotEqual(pixels[2], pixels[0]);
+            Assert.Equal(pixels[2], pixels[1]);
+        }
+        Ui.Hover(graph, at);
+        Assert.Contains(name, Assert.IsType<string>(ToolTip.GetTip(graph)), StringComparison.Ordinal);
+        Ui.Click(graph, at);
+        Ui.Landed(() => log.Selected?.Hash == hash, $"{name} chosen by a click on the arrow leading to it");
+    }
+
+    /// <summary>A merge's subject is muted beside the work it brought in, and the dot of HEAD's commit, where the working tree
+    /// stands, has a ring the dot of the commit below it lacks.</summary>
+    private void A_merges_subject_is_muted_and_heads_dot_is_ringed()
+    {
+        string root = MergedLate(1, 2);
+        MainWindow window = Ui.OpenFolder(root, languageServer: false, width: 1300, height: 900);
+        window.RequestedThemeVariant = ThemeVariant.Dark;
+        window.Perform(AppActions.ShowGit);
+        GitLogView log = window.GitLog;
+        Ui.Landed(() => log.Rows.Count == 6, "the log's six commits");
+        ListBox list = CommitList(log);
+        Ui.Settle();
+        Control RowOf(string subject) => list.GetRealizedContainers().Single(c => ((GraphRow)c.DataContext!).Commit.Subject == subject);
+        bool Muted(string subject) => RowOf(subject).GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == subject).Classes.Contains(StyleClasses.Muted);
+        Assert.True(Muted("Merge side 1") && !Muted("After side 1") && !Muted("Main 0"),
+            $"The subjects muted are the merge's ({Muted("Merge side 1")}), the commit after it's ({Muted("After side 1")}) and main's ({Muted("Main 0")}), where only the merge's is");
+
+        // HEAD is main's tip, the first row; where its ring stands, the row below has only its ground.
+        GraphRow head = log.Rows[0];
+        Assert.Equal("After side 1", head.Commit.Subject);
+        Color[] seen = [.. new[] { RowOf("After side 1"), RowOf("Merge side 1") }.SelectMany(row =>
+        {
+            Control graph = Graph(row);
+            double x = 10 + (head.Lane * 12) + 6.5;
+            return Ui.Pixels(window, [graph.TranslatePoint(new Point(x, graph.Bounds.Height / 2), window)!.Value,
+                graph.TranslatePoint(new Point(graph.Bounds.Width - 2, 2), window)!.Value]);
+        })];
+        Assert.True(seen[0] != seen[1] && seen[2] == seen[3],
+            $"Beside the dot of HEAD's commit the graph shows {seen[0]} on its ground {seen[1]}, and beside the next commit's {seen[2]} on {seen[3]}, where HEAD's dot alone is ringed");
+        window.Close();
+    }
+
+    // A row's author and date, after its graph and subject.
+    private static IEnumerable<TextBlock> Cells(Control row) =>
+        row.GetVisualDescendants()
+            .OfType<ShrinkingRow>()
+            .First()
+            .Children
+            .TakeLast(2)
+            .Select(slot => slot.GetVisualDescendants().OfType<TextBlock>().First());
+
+    private static ListBox CommitList(GitLogView log) => log.GetVisualDescendants()
+        .OfType<ListBox>()
+        .Single(l => l.ItemsSource is IReadOnlyList<GraphRow>);
 
     /// <summary>A row's part of the graph.</summary>
     private static Control Graph(Control row) => row.GetVisualDescendants().OfType<Control>().First(c => c.GetType().Name == "Graph");
@@ -232,7 +654,7 @@ public sealed class GitLogTests : IDisposable
             MainWindow window = Ui.OpenFolder(root, languageServer: false, width: 1300, height: 900);
             window.Perform(AppActions.ShowGit);
             Ui.Landed(() => window.GitLog.Rows.Count == commits, $"the log's {commits} commits");
-            return (window.GitLog.GetVisualDescendants().OfType<ListBox>().Single(l => l.ItemsSource is IReadOnlyList<GraphRow>), window.Close);
+            return (CommitList(window.GitLog), window.Close);
         });
     }
 
@@ -311,6 +733,105 @@ public sealed class GitLogTests : IDisposable
                 tip = mark;
             }
             made++;
+        }
+    }
+
+    /// <summary>Twenty distant branches and a nearby merge lead to commit 2. The six-parent merge at 76
+    /// has arms spanning 29 to 33 rows, so either off-by-one at the cut breaks a connection.</summary>
+    private string ManyBranches()
+    {
+        string root = PathNames.Canonical(TestFolders.Create("gitlog-many-"));
+        folders.Add(root);
+        TestGit.Run(root, "init", "-q", "-b", "main");
+        StringBuilder stream = new();
+        for (int i = 1; i <= 100; i++)
+        {
+            bool topic = i is 5 or (>= 43 and <= 47) or > 80;
+            string branch = topic ? $"topic-{i}" : "main";
+            string subject = $"Change number {i} on {branch}";
+            int parent = i switch
+            {
+                3 => 1,
+                5 or > 80 => 2,
+                6 => 4,
+                >= 43 and <= 48 => 42,
+                _ => i - 1,
+            };
+            // Equal and out-of-order commit dates along a stretch of main.
+            int minute = i is 56 or 57 ? 59 : i;
+            stream.Append(CultureInfo.InvariantCulture, $"commit refs/heads/{branch}\nmark :{i}\n");
+            stream.Append(CultureInfo.InvariantCulture, $"committer Passenger Tests <tests@passenger.invalid> {1_700_000_000 + minute * 60} +0000\n");
+            stream.Append(CultureInfo.InvariantCulture, $"data {subject.Length}\n{subject}\n");
+            if (parent > 0)
+            {
+                stream.Append(CultureInfo.InvariantCulture, $"from :{parent}\n");
+            }
+            if (i == 4)
+            {
+                stream.Append("merge :2\n");
+            }
+            if (i == 76)
+            {
+                stream.Append("merge :47\nmerge :46\nmerge :45\nmerge :44\nmerge :43\n");
+            }
+            stream.Append('\n');
+        }
+        TestGit.Feed(root, stream.ToString(), "fast-import", "--quiet");
+        return root;
+    }
+
+    /// <summary>A repository of branches each made of one commit off the branch before (the first off main's first),
+    /// committed early, then <paramref name="main"/> commits on main, then each branch merged in turn with a commit of
+    /// main's after it, so every merge's line to its branch's commit runs past main's commits to the log's foot.</summary>
+    private string MergedLate(int branches, int main, int later = 0)
+    {
+        string root = PathNames.Canonical(TestFolders.Create("gitlog-long-"));
+        folders.Add(root);
+        TestGit.Run(root, "init", "-q", "-b", "main");
+        StringBuilder stream = new();
+        int time = 0;
+        Commit("main", "First", from: 0, merge: 0);
+        for (int branch = 1; branch <= branches; branch++)
+        {
+            Commit($"side{branch}", $"Side {branch}", from: branch, merge: 0);
+        }
+        int tip = 1;
+        for (int commit = 0; commit < main; commit++)
+        {
+            tip = Commit("main", $"Main {commit}", tip, merge: 0);
+        }
+        for (int branch = 1; branch <= branches; branch++)
+        {
+            tip = Commit("main", $"Merge side {branch}", tip, merge: 1 + branch);
+            tip = Commit("main", $"After side {branch}", tip, merge: 0);
+        }
+        for (int commit = 0; commit < later; commit++)
+        {
+            tip = Commit("main", $"Later {commit}", tip, merge: 0);
+        }
+        ChildResult imported = Ui.AwaitPumped(Waiting.Apart(() => ChildProcesses.RunAsync(ChildProcesses.Command("git", ["fast-import", "--quiet"], root), stream.ToString(),
+            TimeSpan.FromMinutes(1).Scaled())), "git fast-import", TimeSpan.FromMinutes(1) + TestFolders.Spare);
+        Assert.True(imported.Succeeded, $"git fast-import made no repository: {imported.Error}");
+        TestGit.Run(root, "reset", "-q", "--hard");
+        return root;
+
+        // A commit, each a minute after the last, marked by its place in the stream.
+        int Commit(string branch, string subject, int from, int merge)
+        {
+            time++;
+            stream.Append(CultureInfo.InvariantCulture, $"commit refs/heads/{branch}\nmark :{time}\n");
+            stream.Append(CultureInfo.InvariantCulture, $"committer Passenger Tests <tests@passenger.invalid> {1_700_000_000 + (time * 60)} +0000\n");
+            stream.Append(CultureInfo.InvariantCulture, $"data {subject.Length}\n{subject}\n");
+            if (from > 0)
+            {
+                stream.Append(CultureInfo.InvariantCulture, $"from :{from}\n");
+            }
+            if (merge > 0)
+            {
+                stream.Append(CultureInfo.InvariantCulture, $"merge :{merge}\n");
+            }
+            stream.Append(CultureInfo.InvariantCulture, $"M 644 inline {branch}.txt\ndata {subject.Length + 1}\n{subject}\n\n");
+            return time;
         }
     }
 

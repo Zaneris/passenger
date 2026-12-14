@@ -1,9 +1,9 @@
-using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Rendering;
 using Passenger.App.Vcs;
 using Passenger.Core;
 using Passenger.Editor;
@@ -23,17 +23,21 @@ public sealed class GitLogView : DockPanel, IOwnKeys
 {
     private const double LaneWidth = 12;
 
+    // Keep subjects aligned through small forks without reserving the widest merge for the whole log.
+    private const int MinimumLanes = 4;
+
     /// <summary>The room a narrow log leaves a commit's subject, its first few letters, before its author goes.</summary>
     private const double SubjectLeast = 48;
 
-    /// <summary>The shared size groups of the rows' authors and dates, each column as wide as its widest shown.</summary>
-    private const string AuthorColumn = "GitLogAuthor";
-
-    private const string DateColumn = "GitLogDate";
+    // Include both margins. A full date and time need the same room even while the log shows only today.
+    private const double DateColumnWidth = 136;
+    private const double NarrowAuthorWidth = 120;
+    private const double WideAuthorWidth = 168;
     private const double RowHeight = ListRow.Height;
 
     private VcsController vcs;
     private IReadOnlyList<GraphRow> rows = [];
+    private readonly Dictionary<string, int> sectionWidths = new(StringComparer.Ordinal);
     private readonly ListBox list;
     private readonly ChangedFileList files;
     private readonly TextBox details;
@@ -47,6 +51,9 @@ public sealed class GitLogView : DockPanel, IOwnKeys
     /// <summary>The commit HEAD named as the Log last chose it, which it chooses again where HEAD moves while the person has
     /// chosen no other (<see cref="ChooseHead"/>).</summary>
     private string? chosenHead;
+
+    /// <summary>The commit HEAD names as the log was last read, whose dot the graph rings; null where none is known.</summary>
+    private string? head;
     private readonly FilterChip branchFilter;
     private readonly EventHandler onHistoryChanged;
     private readonly EventHandler onSignatures;
@@ -96,8 +103,6 @@ public sealed class GitLogView : DockPanel, IOwnKeys
             Classes = { StyleClasses.Tree },
         };
         ReusedRows.Use(list, Row);
-        // Its rows' authors and dates share their columns' widths (Row's slots).
-        Grid.SetIsSharedSizeScope(list, true);
         list.SelectionChanged += (_, _) => IdeErrors.Observe(ShowCommitAsync());
         ListKeys.Act(list, new ListActs { Open = () => RequestFileDiff() });
         ListMenus.Attach(list, () => Selected is not { } commit ? [] :
@@ -319,11 +324,21 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         }
         TypedText.Set(filter, string.Empty);
         Filter();
-        if (rows.FirstOrDefault(r => r.Commit.Hash == hash) is { } row)
+        ChooseHash(hash);
+    }
+
+    private bool ChooseHash(string hash)
+    {
+        for (int i = 0; i < rows.Count; i++)
         {
-            list.SelectedIndex = IndexOf(rows, row);
-            list.ScrollIntoView(list.SelectedIndex);
+            if (rows[i].Commit.Hash == hash)
+            {
+                list.SelectedIndex = i;
+                list.ScrollIntoView(i);
+                return true;
+            }
         }
+        return false;
     }
 
     /// <summary>Reads the log if it has not been, and down to the commit when it is older than those read.</summary>
@@ -390,13 +405,14 @@ public sealed class GitLogView : DockPanel, IOwnKeys
             held.Answered.SetResult();
             await held.Until;
         }
-        IReadOnlyList<GraphRow> laid = await BackgroundWork.Run(() => Scope is null ? CommitGraph.Layout(commits) : CommitGraph.Line(commits));
+        IReadOnlyList<GraphRow> laid = await BackgroundWork.Run(() => Layout(commits, onlyListed: Range is not null));
         if (load != loads)
         {
             return;
         }
         changes = history.ToDictionary(h => h.Commit.Hash, h => h.Changes);
         all = laid;
+        head = Branches?.Branches.FirstOrDefault(b => b.IsCurrent)?.Hash ?? all.FirstOrDefault(r => r.Commit.Refs.Contains("HEAD"))?.Commit.Hash;
         onHead = headHas;
         readFor = filterRead;
         Filter();
@@ -426,7 +442,6 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         {
             return;
         }
-        string? head = Branches?.Branches.FirstOrDefault(b => b.IsCurrent)?.Hash ?? all.FirstOrDefault(r => r.Commit.Refs.Contains("HEAD"))?.Commit.Hash;
         if (rows.FirstOrDefault(r => r.Commit.Hash == head) is not { } row)
         {
             return;
@@ -466,20 +481,57 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         return true;
     }
 
+    private IReadOnlyList<GraphRow> Layout(IReadOnlyList<CommitInfo> commits, bool onlyListed) =>
+        Scope is null ? CommitGraph.Layout(commits, onlyListed, Graph.ColourCount) : CommitGraph.Line(commits);
+
     /// <summary>Lists the rows the filter keeps, the chosen commit kept chosen while it is still listed.</summary>
     private void Filter()
     {
         string text = FilterText.Trim();
         string? chosen = Selected?.Hash;
-        rows = [.. all.Where(row => text.Length == 0
-            || row.Commit.Hash.StartsWith(text, StringComparison.OrdinalIgnoreCase)
-            || row.Commit.Subject.Contains(text, StringComparison.OrdinalIgnoreCase)
-            || row.Commit.Author.Contains(text, StringComparison.OrdinalIgnoreCase)
-            || row.Commit.Refs.Any(r => r.Contains(text, StringComparison.OrdinalIgnoreCase)))];
+        rows = all;
+        if (text.Length > 0)
+        {
+            // An arrow on a row can belong to a neighbouring commit the filter hid.
+            CommitInfo[] matches = [.. all
+                .Select(row => row.Commit)
+                .Where(commit => commit.Hash.StartsWith(text, StringComparison.OrdinalIgnoreCase)
+                    || commit.Subject.Contains(text, StringComparison.OrdinalIgnoreCase)
+                    || commit.Author.Contains(text, StringComparison.OrdinalIgnoreCase)
+                    || commit.Refs.Any(r => r.Contains(text, StringComparison.OrdinalIgnoreCase)))];
+            rows = Layout(matches, onlyListed: true);
+        }
+        MeasureSections();
         list.ItemsSource = rows;
         if (chosen is not null && rows.FirstOrDefault(r => r.Commit.Hash == chosen) is { } again)
         {
             list.SelectedIndex = IndexOf(rows, again);
+        }
+    }
+
+    /// <summary>Rows sharing outer lanes must agree on their spacing where they meet. Once only the
+    /// fixed lanes cross between rows, a wide merge no longer needs to squeeze the next section.</summary>
+    private void MeasureSections()
+    {
+        sectionWidths.Clear();
+        for (int start = 0; start < rows.Count;)
+        {
+            int widest = rows[start].Width;
+            int end = start + 1;
+            while (end < rows.Count && rows[end].Above.Count > MinimumLanes)
+            {
+                widest = Math.Max(widest, rows[end].Width);
+                end++;
+            }
+
+            for (int i = start; i < end; i++)
+            {
+                if (rows[i].Width > MinimumLanes && rows[i].Width < widest)
+                {
+                    sectionWidths.Add(rows[i].Commit.Hash, widest);
+                }
+            }
+            start = end;
         }
     }
 
@@ -526,69 +578,90 @@ public sealed class GitLogView : DockPanel, IOwnKeys
     /// <summary>Show Diff's keys, as the log's list of a commit's files takes them (<see cref="ChangedFileList.TakesKey"/>).</summary>
     public bool TakesKey(KeyEventArgs e) => files.TakesKey(e);
 
-    /// <summary>A commit's row for whichever commit the list hands its container: its part of the graph, its refs as tags,
-    /// the path it had the file at (under another name then), its subject, its signature's mark (read as the row is
-    /// shown), author and date; a narrow log cuts the subject to its first letters, then the author goes, never the date
-    /// or the graph.</summary>
+    /// <summary>A recycled log row. The graph and subject come first, with one label for all the commit's refs
+    /// beside the author and date.</summary>
     private Control Row()
     {
-        Graph graph = new() { Height = RowHeight };
-        // A dock, not a stack, so the subject is given the room left and trims to it.
+        Graph graph = new(GoTo, ArrowTip) { Height = RowHeight };
+
         DockPanel subject = new() { VerticalAlignment = VerticalAlignment.Center, ClipToBounds = true };
         TextBlock then = Muted();
         then[DockProperty] = Dock.Right;
         then.MaxWidth = 280;
-        // A commit is heard by its subject, after its branches.
         TextBlock words = ReusedRows.Names(new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
         RowIcon mark = new() { [DockProperty] = Dock.Right, IsVisible = false, Margin = new Thickness(Gaps.Small, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
         string? marked = null;
         subject.Children.Add(mark);
         subject.Children.Add(then);
         subject.Children.Add(words);
-        List<(Border Tag, TextBlock Text)> tags = [];
-        // The author and the date stand whole at the row's end, each in a column as wide as its widest shown (Slot).
+        ShrinkingRow.SetLeast(subject, SubjectLeast);
+
+        Border label = Tags.Of(null, TokenKeys.Vcs_RefText, TokenKeys.Vcs_Ref);
+        Border more = Tags.Of(null, TokenKeys.Vcs_RefText, TokenKeys.Vcs_Ref);
+        more.Margin = new Thickness(Gaps.Small, 0, 0, 0);
+        DockPanel.SetDock(more, Dock.Right);
+        DockPanel tags = new()
+        {
+            Margin = new Thickness(Gaps.Normal, 0, 0, 0),
+            MaxWidth = 180,
+            Children = { more, label },
+        };
+        ShrinkingRow.SetAtEnd(tags, true);
+        ShrinkingRow.SetLeast(tags, 150);
+        ShrinkingRow.SetGoesWhole(tags, true);
+
+        // Size the columns from the pane so scrolling a long name out of view leaves them in place.
         TextBlock author = Muted();
-        Grid authorSlot = Slot(author, AuthorColumn);
+        ColumnCell authorSlot = new() { Child = author, MaxWidth = NarrowAuthorWidth };
         ShrinkingRow.SetAtEnd(authorSlot, true);
         ShrinkingRow.SetKeepsWidth(authorSlot, true);
         ShrinkingRow.SetGoesWhole(authorSlot, true);
         TextBlock date = Muted();
-        Grid dateSlot = Slot(date, DateColumn);
+        ColumnCell dateSlot = new() { Child = date, MaxWidth = DateColumnWidth };
         ShrinkingRow.SetKeepsWidth(dateSlot, true);
-        DockPanel lead = new();
-        DockPanel.SetDock(graph, Dock.Left);
-        lead.Children.Add(graph);
-        lead.Children.Add(subject);
-        ShrinkingRow line = new() { Height = RowHeight, Children = { lead, authorSlot, dateSlot } };
+        ShrinkingRow line = new()
+        {
+            Height = RowHeight,
+            Children = { graph, subject, tags, authorSlot, dateSlot },
+        };
+        line.SizeChanged += (_, e) =>
+        {
+            double width = e.NewSize.Width;
+            authorSlot.MaxWidth = Math.Clamp(Math.Round(width / 5), NarrowAuthorWidth, WideAuthorWidth);
+            graph.Fit(width);
+        };
         EventHandler landed = (_, _) => Mark();
         line.AttachedToVisualTree += (_, _) => SignaturesLanded += landed;
         line.DetachedFromVisualTree += (_, _) => SignaturesLanded -= landed;
         return line.Showing<GraphRow>(row =>
         {
-            graph.Show(row);
-            graph.Width = (row.Width * LaneWidth) + 8;
-            ShrinkingRow.SetLeast(lead, graph.Width + SubjectLeast);
+            graph.Show(
+                row,
+                row.Commit.Hash == head,
+                Scope is null ? Math.Max(MinimumLanes, row.Width) : row.Width,
+                sectionWidths.GetValueOrDefault(row.Commit.Hash, row.Width));
+            graph.Fit(line.Bounds.Width);
+
             IReadOnlyList<string> refs = row.Commit.Refs;
-            while (tags.Count < refs.Count)
+            tags.IsVisible = refs.Count > 0;
+            if (tags.IsVisible)
             {
-                // A long branch's name ends in an ellipsis and leaves the subject room.
-                Border tag = Tags.Of(null, TokenKeys.Vcs_RefText, TokenKeys.Vcs_Ref);
-                tag.Margin = new Thickness(0, 0, Gaps.Small, 0);
-                tag.MaxWidth = 160;
-                DockPanel.SetDock(tag, Dock.Left);
-                subject.Children.Insert(tags.Count, tag);
-                tags.Add((tag, Tags.WordsOf(tag)));
+                Tags.WordsOf(label).Text = vcs.Branch is { } current && refs.Contains(current) ? current : refs[0];
+                more.IsVisible = refs.Count > 1;
+                ShownWords.Set(
+                    Tags.WordsOf(more),
+                    TextBlock.TextProperty,
+                    more.IsVisible ? Words.Joined(string.Empty, Words.Verbatim("+"), Numbers.Words(refs.Count - 1)) : null);
+                ShownWords.Set(tags, ToolTip.TipProperty, Words.Verbatim(string.Join("\n", refs)));
             }
-            for (int i = 0; i < tags.Count; i++)
-            {
-                tags[i].Tag.IsVisible = i < refs.Count;
-                tags[i].Text.Text = i < refs.Count ? refs[i] : null;
-            }
+
             // Under another name then: the path the commit had the file at.
             string? moved = FileChangeOf(row.Commit) is { } change && change.Path != Scope!.Path && vcs.Repository is { } repository ? repository.Relative(change.Path) : null;
             then.IsVisible = moved is not null;
             then.Text = moved;
             words.Text = row.Commit.Subject;
+            // A merge's subject gives way to the work it brought in, as Git's own words for it mostly are.
+            words.Classes.Set(StyleClasses.Muted, row.Commit.Parents.Count > 1);
             author.Text = row.Commit.Author;
             ShownWords.Set(date, TextBlock.TextProperty, Moments.Words(row.Commit.Time, MomentParts.Recent));
             marked = row.Commit.Hash;
@@ -615,9 +688,6 @@ public sealed class GitLogView : DockPanel, IOwnKeys
             ShownWords.Set(mark, ToolTip.TipProperty, signature?.Said);
         }
 
-        static Grid Slot(TextBlock cell, string column) =>
-            new ColumnCell { ColumnDefinitions = { new ColumnDefinition(GridLength.Auto) { SharedSizeGroup = column } }, Children = { cell } };
-
         static TextBlock Muted()
         {
             TextBlock block = MutedText.Of(string.Empty);
@@ -626,53 +696,154 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         }
     }
 
-    /// <summary>The lanes' colours as a theme gives them, and a pen of each.</summary>
-    private sealed record LaneColours(IBrush[] Fills, Pen[] Lines);
-
-    /// <summary>A row's cell in a column as wide as the widest of the column shown (a shared size group), its words held
-    /// within the room the row gives it: where it gives less, they end in an ellipsis rather than run past the cell.</summary>
-    private sealed class ColumnCell : Grid
+    /// <summary>A click on an arrow of the graph: the commit at the other end of its line chosen, read first where it lies
+    /// below those read; in a comparison, only where it is listed.</summary>
+    private void GoTo(string hash)
     {
-        protected override Type StyleKeyOverride => typeof(Grid);
-
-        protected override Size ArrangeOverride(Size finalSize)
+        if (!ChooseHash(hash) && Range is null && string.IsNullOrWhiteSpace(FilterText))
         {
-            Size arranged = base.ArrangeOverride(finalSize);
-            foreach (Control child in Children)
-            {
-                Rect slot = child.Bounds.Inflate(child.Margin);
-                if (slot.Right > finalSize.Width)
-                {
-                    child.Arrange(new Rect(slot.X, slot.Y, Math.Max(0, finalSize.Width - slot.X), slot.Height));
-                }
-            }
-            return arranged;
+            IdeErrors.Observe(SelectHashAsync(hash));
         }
     }
 
-    /// <summary>A row's part of the graph: the lines through it, lane by lane, and the commit's dot, drawn in the colours
-    /// its theme gives, which every row shares while the theme gives the same brushes.</summary>
-    private sealed class Graph : Control
+    /// <summary>An arrow's tip: the commit its line leads to, by its subject where it is listed.</summary>
+    private Words ArrowTip(GraphArrow arrow)
+    {
+        CommitInfo? to = all.FirstOrDefault(r => r.Commit.Hash == arrow.To)?.Commit;
+        Words commit = Words.Verbatim(to is null ? GitHashes.Short(arrow.To) : $"{to.Short} {to.Subject}");
+        return arrow.Down ? ToolWindowWords.GraphLineGoesOn(commit) : ToolWindowWords.GraphLineComesFrom(commit);
+    }
+
+    /// <summary>The lanes' colours as a theme gives them, and a pen of each.</summary>
+    private sealed record LaneColours(IBrush[] Fills, Pen[] Lines);
+
+    /// <summary>Reserve the column even for short values. A narrow row can still give the date less room.</summary>
+    private sealed class ColumnCell : Decorator
+    {
+        protected override Size MeasureOverride(Size availableSize)
+        {
+            Size measured = base.MeasureOverride(availableSize);
+            return new Size(Math.Min(MaxWidth, availableSize.Width), measured.Height);
+        }
+    }
+
+    /// <summary>A row's part of the graph: the lines through it, lane by lane, the arrows of lines cut short and the
+    /// commit's dot, ringed at HEAD, drawn in the colours its theme gives, which every row shares while the theme gives
+    /// the same brushes. An arrow says where its line leads and goes there on a click.</summary>
+    private sealed class Graph : Control, ICustomHitTest
     {
         private static readonly string[] Keys = [TokenKeys.Graph_0, TokenKeys.Graph_1, TokenKeys.Graph_2, TokenKeys.Graph_3, TokenKeys.Graph_4, TokenKeys.Graph_5];
+
+        public static int ColourCount => Keys.Length;
 
         /// <summary>The colours the theme last looked up gave, with their pens.</summary>
         private static LaneColours? shared;
 
-        private GraphRow? row;
-        private LaneColours? colours;
+        /// <summary>The radius of the ring around HEAD's dot, clear of the dot and of the next lane's line.</summary>
+        private const double HeadRing = 6.5;
 
-        public Graph()
+        /// <summary>How far an arrow's head reaches back along its line, and to each side.</summary>
+        private const double ArrowHead = 4;
+
+        private static Cursor? hand;
+        private readonly Action<string> goTo;
+        private readonly Func<GraphArrow, Words> tipOf;
+        private GraphRow? row;
+        private int laneCount;
+        private int sectionWidth;
+        private double outerStep = LaneWidth;
+        private bool head;
+        private LaneColours? colours;
+        private GraphArrow? pointed;
+
+        public Graph(Action<string> goTo, Func<GraphArrow, Words> tipOf)
         {
+            this.goTo = goTo;
+            this.tipOf = tipOf;
             // A theme, or a look laid over the application's resources (Settings), gives other brushes.
             Tokens.Follow(this, Recolour);
         }
 
+        /// <summary>The pointer finds the graph only over an arrow, the row's own everywhere else.</summary>
+        public bool HitTest(Point point) => ArrowAt(point.X) is not null;
+
+        protected override void OnPointerMoved(PointerEventArgs e)
+        {
+            base.OnPointerMoved(e);
+            PointAt(ArrowAt(e.GetPosition(this).X));
+        }
+
+        protected override void OnPointerExited(PointerEventArgs e)
+        {
+            base.OnPointerExited(e);
+            PointAt(null);
+        }
+
+        protected override void OnPointerPressed(PointerPressedEventArgs e)
+        {
+            base.OnPointerPressed(e);
+            if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed && ArrowAt(e.GetPosition(this).X) is { } arrow)
+            {
+                // The commit at the line's other end is chosen in this one's place.
+                e.Handled = true;
+                goTo(arrow.To);
+            }
+        }
+
+        /// <summary>The arrow whose lane the pointer stands over, its tip and the hand shown while it does.</summary>
+        private void PointAt(GraphArrow? arrow)
+        {
+            if (arrow == pointed)
+            {
+                return;
+            }
+            pointed = arrow;
+            Cursor = arrow is null ? null : hand ??= new Cursor(StandardCursorType.Hand);
+            ShownWords.Set(this, ToolTip.TipProperty, arrow is null ? null : tipOf(arrow));
+        }
+
+        private GraphArrow? ArrowAt(double x)
+        {
+            if (row is not null)
+            {
+                foreach (GraphArrow arrow in row.Arrows)
+                {
+                    double distance = x - X(arrow.Lane);
+                    double gap = Step(distance < 0 ? arrow.Lane - 1 : arrow.Lane);
+                    if (Math.Abs(distance) <= gap / 2)
+                    {
+                        return arrow;
+                    }
+                }
+            }
+            return null;
+        }
+
         /// <summary>Draws another commit's part of the graph.</summary>
-        public void Show(GraphRow shown)
+        public void Show(GraphRow shown, bool isHead, int lanes, int widest)
         {
             row = shown;
+            laneCount = lanes;
+            sectionWidth = widest;
+            head = isHead;
+            PointAt(null);
             InvalidateVisual();
+        }
+
+        /// <summary>Leave half a narrow row for the date and subject. Only the lanes beyond the usual four
+        /// move closer together, so even the outermost arrow can still be followed.</summary>
+        public void Fit(double width)
+        {
+            if (row is null)
+            {
+                return;
+            }
+
+            double room = width / 2 - X(MinimumLanes - 1) - 10;
+            outerStep = sectionWidth <= MinimumLanes || width == 0
+                ? LaneWidth
+                : Math.Clamp(room / (sectionWidth - MinimumLanes), 1, LaneWidth);
+            Width = X(laneCount - 1) + 10;
         }
 
         public override void Render(DrawingContext context)
@@ -685,31 +856,50 @@ public sealed class GitLogView : DockPanel, IOwnKeys
             double mid = Bounds.Height / 2;
             double bottom = Bounds.Height;
             string hash = row.Commit.Hash;
+            foreach (GraphArrow arrow in row.Arrows)
+            {
+                // Down, the line from above ends at the row's middle pointing on; up, it begins there pointing back.
+                Pen pen = lanes.Lines[arrow.Colour % Keys.Length];
+                double x = X(arrow.Lane);
+                double start = arrow.Down ? 0 : bottom;
+                Point tip = new(x, mid);
+                if (arrow.FromDot)
+                {
+                    // Pass below the arrowheads from the row above.
+                    start = mid + 3;
+                    context.DrawLine(pen, new Point(X(row.Lane), mid), new Point(x, start));
+                    tip = new Point(x, bottom - 1);
+                }
+                double wing = Math.Min(ArrowHead, Step(arrow.Lane) / 3);
+                double back = tip.Y + (arrow.Down ? -ArrowHead : ArrowHead);
+                context.DrawLine(pen, new Point(x, start), tip);
+                context.DrawLine(pen, new Point(x - wing, back), tip);
+                context.DrawLine(pen, new Point(x + wing, back), tip);
+            }
             for (int i = 0; i < row.Above.Count; i++)
             {
-                if (row.Above[i] is not { } waiting)
+                if (row.Above[i] is not { Cut: false } line)
                 {
                     continue;
                 }
-                if (waiting == hash)
-                {
-                    // A lane that waited for this commit comes into its dot.
-                    context.DrawLine(lanes.Lines[i % Keys.Length], new Point(X(i), 0), new Point(X(row.Lane), mid));
-                }
-                else if (Below(i, waiting) is int j and >= 0)
-                {
-                    context.DrawLine(lanes.Lines[i % Keys.Length], new Point(X(i), 0), new Point(X(i), mid));
-                    context.DrawLine(lanes.Lines[i % Keys.Length], new Point(X(i), mid), new Point(X(j), bottom));
-                }
+                Point end = line.Hash == hash ? new Point(X(row.Lane), mid) : new Point(X(i), bottom);
+                context.DrawLine(lanes.Lines[line.Colour % Keys.Length], new Point(X(i), 0), end);
             }
-            for (int p = 0; p < row.Joins.Count; p++)
+            Point dot = new(X(row.Lane), mid);
+            for (int i = 0; i < row.ParentLanes.Count; i++)
             {
-                if ((p == 0 ? Below(row.Lane, row.Joins[p]) : IndexOf(row.Below, row.Joins[p])) is int j and >= 0)
-                {
-                    context.DrawLine(lanes.Lines[j % Keys.Length], new Point(X(row.Lane), mid), new Point(X(j), bottom));
-                }
+                int lane = row.ParentLanes[i];
+                GraphLine parent = row.Below[lane]!;
+                context.DrawLine(lanes.Lines[parent.Colour % Keys.Length], dot, new Point(X(lane), bottom));
             }
-            context.DrawEllipse(lanes.Fills[row.Lane % Keys.Length], null, new Point(X(row.Lane), mid), 4, 4);
+
+            int colour = row.Colour % Keys.Length;
+            context.DrawEllipse(lanes.Fills[colour], null, dot, 4, 4);
+            if (head)
+            {
+                // HEAD's commit, where the working tree stands, is ringed.
+                context.DrawEllipse(null, lanes.Lines[colour], dot, HeadRing, HeadRing);
+            }
         }
 
         private void Recolour()
@@ -749,22 +939,12 @@ public sealed class GitLogView : DockPanel, IOwnKeys
             return true;
         }
 
-        private static double X(int lane) => 10 + (lane * LaneWidth);
+        private double Step(int lane) => lane < MinimumLanes - 1 ? LaneWidth : outerStep;
 
-        /// <summary>The lane below the row that goes on from a lane waiting for a commit: its own where it still waits for
-        /// it, as two lanes may wait for one commit until its row joins them, else the first that does; -1 for none.</summary>
-        private int Below(int lane, string hash) => lane < row!.Below.Count && row.Below[lane] == hash ? lane : IndexOf(row.Below, hash);
-
-        private static int IndexOf(IReadOnlyList<string?> lanes, string hash)
+        private double X(int lane)
         {
-            for (int i = 0; i < lanes.Count; i++)
-            {
-                if (lanes[i] == hash)
-                {
-                    return i;
-                }
-            }
-            return -1;
+            int inner = Math.Min(lane, MinimumLanes - 1);
+            return 10 + inner * LaneWidth + (lane - inner) * outerStep;
         }
     }
 }

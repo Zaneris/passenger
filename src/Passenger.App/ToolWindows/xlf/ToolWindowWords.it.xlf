@@ -1310,6 +1310,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Scegli un commit per vederne i file e il messaggio</target>
         <note>The Git window's place for a commit's changed files and message while no commit is chosen.</note>
       </trans-unit>
+      <trans-unit id="GraphLineGoesOn">
+        <source>Goes on to {commit} below; click to go there</source>
+        <target state="translated" state-qualifier="leveraged-mt">Prosegue fino a {commit} più in basso; fai clic per andarci</target>
+        <note>The tip of an arrow in the Git log's graph where a line too long to follow is cut short, leading down to a parent commit far below. {commit} is its short hash and subject.</note>
+      </trans-unit>
+      <trans-unit id="GraphLineComesFrom">
+        <source>Comes from {commit} above; click to go there</source>
+        <target state="translated" state-qualifier="leveraged-mt">Proviene da {commit} più in alto; fai clic per andarci</target>
+        <note>The tip of an arrow in the Git log's graph where a line cut short begins again over its parent, coming from a child commit far above. {commit} is its short hash and subject.</note>
+      </trans-unit>
       <trans-unit id="NoCommitChangedLines">
         <source>No commit changed these lines of {file}</source>
         <target state="translated" state-qualifier="leveraged-mt">Nessun commit ha modificato queste righe di {file}</target>
