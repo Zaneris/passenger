@@ -222,8 +222,12 @@ public partial class MainWindow
     private bool KeepsRecent => keepsWorkspace && settings.KeepRecentSolutions;
 
     /// <summary>What the Welcome screen says in the list's place while Keep recent solutions is off; null while it is on.</summary>
-    private Words? RecentUnkept => keepsWorkspace && !settings.KeepRecentSolutions
-        ? WelcomeWords.RecentNotKept(SettingsDialog.PlaceOf(SettingsDialog.GeneralPage, SettingsWords.KeepRecentSolutionsLabel))
+    private Words? RecentUnkept => RecentListedOnce is { } once ? Words.Joined("\n", WelcomeWords.RecentNotKeptTitle, once) : null;
+
+    /// <summary>Where the recent list would be kept again, as the Welcome page and File | Recent Solutions say it while Keep
+    /// recent solutions is off; null while it is on.</summary>
+    private Words? RecentListedOnce => keepsWorkspace && !settings.KeepRecentSolutions
+        ? WelcomeWords.RecentListedOnce(SettingsDialog.PlaceOf(SettingsDialog.GeneralPage, SettingsWords.KeepRecentSolutionsLabel))
         : null;
 
     /// <summary>The recent list cleared while Keep recent solutions is off, as it is turned off and at a start that finds one

@@ -75,6 +75,13 @@ public sealed class WelcomeTests : IClassFixture<WelcomeTests.Workspaces>, IDisp
         NativeMenu recent = Ui.Submenu(Ui.Submenu(first.MenuBar, "File"), MainMenu.RecentSolutions);
         Assert.True(!recent.Items.OfType<NativeMenuItem>().Any(i => i.Header == MainWindow.NativeWords($"{Name(alpha)} – {RecentRow.Home(PathNames.Canonical(alpha))}")),
             "File | Recent Solutions still lists the folder opened before recent solutions stopped being kept");
+        // The menu says the recent ones aren't kept, greyed, in the Welcome screen's words, its tip saying where they are kept again.
+        string listedOnce = Passenger.App.Welcome.WelcomeWords.RecentListedOnce(Passenger.App.Settings.SettingsDialog.PlaceOf(
+            Passenger.App.Settings.SettingsDialog.GeneralPage, Passenger.App.Settings.SettingsWords.KeepRecentSolutionsLabel)).Shown;
+        Assert.True(recent.Items.OfType<NativeMenuItem>().ToList() is [{ IsEnabled: false } unkept]
+            && unkept.Header == MainWindow.NativeWords(Passenger.App.Welcome.WelcomeWords.RecentNotKeptTitle.Shown) && unkept.ToolTip == listedOnce,
+            $"File | Recent Solutions holds [{string.Join(", ", recent.Items.OfType<NativeMenuItem>().Select(i => $"{i.Header} {i.IsEnabled} {i.ToolTip}"))}], "
+            + "not one greyed item saying the recent ones aren't kept and where they are kept again");
         Passenger.App.Settings.SettingsDialog dialog = first.ShowSettings();
         dialog.Page = Passenger.App.Settings.SettingsDialog.GeneralPage;
         Ui.Settle();
@@ -85,9 +92,10 @@ public sealed class WelcomeTests : IClassFixture<WelcomeTests.Workspaces>, IDisp
         MainWindow window = Started(LaunchOptions.Empty);
         Assert.True(window.Folder is null, $"Recent solutions are not kept, yet the start reopened {window.Folder}");
         Assert.True(Shown(window) && window.Welcome.Rows.Count == 0, "Nothing is open, yet the Welcome screen is not shown or lists a recent one");
-        Assert.True(window.Welcome.Empty?.StartsWith(Passenger.App.Welcome.WelcomeWords.RecentNotKept(Passenger.App.Settings.SettingsDialog.PlaceOf(
-                Passenger.App.Settings.SettingsDialog.GeneralPage, Passenger.App.Settings.SettingsWords.KeepRecentSolutionsLabel)).Shown.Split('\n')[0], StringComparison.Ordinal) == true,
+        Assert.True(window.Welcome.Empty?.StartsWith(Passenger.App.Welcome.WelcomeWords.RecentNotKeptTitle.Shown, StringComparison.Ordinal) == true,
             $"The Welcome screen says \"{window.Welcome.Empty}\" in the list's place, not that recent solutions aren't kept");
+        Assert.True(!window.Welcome.Search.IsEnabled && ToolButtons.WhyGreyed(window.Welcome.Search) == Passenger.App.Welcome.WelcomeWords.RecentNotKeptTitle,
+            $"The Welcome screen's search is {(window.Welcome.Search.IsEnabled ? "lit" : "greyed")} saying {ToolButtons.WhyGreyed(window.Welcome.Search)?.English}, with no recent solutions kept to search");
         window.Close();
     }
 

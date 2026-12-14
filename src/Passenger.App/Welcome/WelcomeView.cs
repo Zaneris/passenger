@@ -216,6 +216,9 @@ public sealed class WelcomeView : UserControl
     /// <summary>What the list says in its place while it shows no row.</summary>
     public string? Empty => empty.IsVisible ? empty.Text : null;
 
+    /// <summary>The search of the recent ones, greyed while they are not kept.</summary>
+    public TextBox Search => search;
+
     /// <summary>What the screen says of the last one opened, when it could not be.</summary>
     public string? Notice => notice.IsVisible ? notice.Text : null;
 
@@ -230,8 +233,19 @@ public sealed class WelcomeView : UserControl
         Filter();
     }
 
-    /// <summary>What it says in the list's place while the recent ones are not kept; null while they are.</summary>
-    public Words? Unkept { get; set; }
+    /// <summary>What it says in the list's place while the recent ones are not kept, its search greyed saying so; null while
+    /// they are.</summary>
+    public Words? Unkept
+    {
+        get => unkept;
+        set
+        {
+            unkept = value;
+            ToolButtons.Grey(search, value is null ? null : WelcomeWords.RecentNotKeptTitle);
+        }
+    }
+
+    private Words? unkept;
 
     /// <summary>Says something of the one last opened (it is gone), or nothing.</summary>
     public void Say(Words? text)

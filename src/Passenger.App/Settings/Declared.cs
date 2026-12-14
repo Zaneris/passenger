@@ -143,7 +143,8 @@ public static class Declared
 
     public static readonly ToggleSetting KeepRecentSolutions = new(s => s.KeepRecentSolutions, (s, v) => s with { KeepRecentSolutions = v },
         new(D.GeneralPage, SettingsWords.KeepRecentSolutionsLabel, SettingsWords.KeepRecentSolutionsWords,
-            SettingsWords.KeepRecentSolutionsNote(MainMenu.PlaceOf("File", MenuTitles.RecentSolutions))));
+            SettingsWords.KeepRecentSolutionsNote(menu: MainMenu.PlaceOf("File", MenuTitles.RecentSolutions),
+                os: OperatingSystem.IsWindows() ? "windows" : OperatingSystem.IsMacOS() ? "mac" : "other")));
 
     public static readonly ToggleSetting ReopenProjectsOnStartup = new(s => s.ReopenProjectsOnStartup, (s, v) => s with { ReopenProjectsOnStartup = v },
         new(D.GeneralPage, SettingsWords.ReopenProjectsOnStartupLabel, SettingsWords.ReopenProjectsOnStartupWords)
@@ -530,7 +531,13 @@ public static class Declared
 
     public static readonly ProgramSetting TerminalShell = new(s => s.TerminalShell, (s, v) => s with { TerminalShell = v },
         () => Passenger.Terminal.TerminalSession.DefaultShell().App, new(D.TerminalPage, SettingsWords.TerminalShellLabel, SettingsWords.TerminalShellWords,
-            SettingsWords.TerminalShellNote), offered: () => Passenger.Terminal.InstalledShells.FindAsync());
+            SettingsWords.TerminalShellNote), ShellDescribedAsync, offered: () => Passenger.Terminal.InstalledShells.FindAsync());
+
+    /// <summary>What a shell's line starts, said under its row as Godot's and Unity's rows say theirs: that its program is not
+    /// there where it is not, else nothing; found off the window's thread, as a name is looked for on the PATH.</summary>
+    private static Task<Words> ShellDescribedAsync(string? line) => BackgroundWork.Run(() =>
+        line is not null && Run.CommandLine.Split(line) is [var program, ..] && (Path.IsPathRooted(program) ? !File.Exists(program) : Programs.Command(program) is null)
+            ? SettingsWords.ShellNotThere(Words.Verbatim(program)) : Words.Verbatim(string.Empty));
 
     public static readonly FontSetting TerminalFontFamily = new(nameof(AppSettings.TerminalFontFamily), s => s.TerminalFontFamily, (s, v) => s with { TerminalFontFamily = v },
         SettingsWords.SameAsEditor, FontChoices.Code, new(D.TerminalPage, SettingsWords.TerminalFontFamilyLabel, SettingsWords.TerminalFontFamilyWords));

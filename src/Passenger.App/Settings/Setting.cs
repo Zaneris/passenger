@@ -460,6 +460,7 @@ public sealed class ProgramSetting(Func<AppSettings, string?> get, Func<AppSetti
             if (mine == asked)
             {
                 ShownWords.Set(runs, TextBlock.TextProperty, words);
+                runs.IsVisible = !words.IsEmpty;
             }
         }
 

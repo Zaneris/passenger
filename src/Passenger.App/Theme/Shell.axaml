@@ -19,6 +19,9 @@
         <!-- A form's drop-down (ComboBox.form, FormDropDown): one width for every drop-down in a column where there is room,
              so their edges line up. -->
         <x:Double x:Key="Passenger.DropDownWidth">280</x:Double>
+        <!-- The frame of a field with the keys, one weight for every field: a line of text's, a number box's, an editable
+             drop-down's. -->
+        <Thickness x:Key="Passenger.FocusedEdge">2</Thickness>
         <!-- The room round a menu's frame its shadow is drawn in (Passenger.PopupShadow's reach), inside the menu's own popup:
              the margin of what the popup holds, by which the popup places the frame where it would stand without it. -->
         <Thickness x:Key="Passenger.MenuShadowRoom">12,12,12,20</Thickness>
@@ -437,11 +440,10 @@
         <Setter Property="Background" Value="{DynamicResource Passenger.Field}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Passenger.FieldBorder}" />
     </Style>
-    <!-- A focused field keeps its own ground (Fluent turns it black, white in light) and gains the accent edge. After the
-         field's own edge, which would otherwise win and leave the focused field's edge grey. -->
+    <!-- A focused field keeps its own ground (Fluent turns it black, white in light); its frame is every focused field's,
+         below. -->
     <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
         <Setter Property="Background" Value="{DynamicResource Passenger.Field}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Passenger.Accent}" />
     </Style>
     <Style Selector="TextBox:focus">
         <Setter Property="Foreground" Value="{DynamicResource Passenger.Text}" />
@@ -472,6 +474,12 @@
         <Setter Property="MaxWidth" Value="{DynamicResource Passenger.DropDownWidth}" />
         <Setter Property="HorizontalAlignment" Value="Left" />
     </Style>
+    <!-- An editable one is a field (a program's command line, the programs this computer has offered in it): as wide as its
+         row lets a field stand, never held to a list of choices' width. -->
+    <Style Selector="ComboBox.form[IsEditable=True]">
+        <Setter Property="MaxWidth" Value="Infinity" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+    </Style>
     <!-- Work under way in a dialog (a clone, a template's creation, a question's wait): a thin line, centred beside the words
          saying what runs or as wide as the row under them. -->
     <Style Selector="ProgressBar">
@@ -488,11 +496,6 @@
     </Style>
     <Style Selector="ComboBox:pointerover /template/ Border#Background">
         <Setter Property="BorderBrush" Value="{DynamicResource Passenger.FieldBorder}" />
-    </Style>
-    <!-- An editable drop-down whose text has the keys gains the accent edge on its frame, as a field does: its text box
-         draws no frame of its own. After the frame under the pointer, which would otherwise win. -->
-    <Style Selector="ComboBox[IsEditable=True]:focus-within /template/ Border#Background">
-        <Setter Property="BorderBrush" Value="{DynamicResource Passenger.Accent}" />
     </Style>
     <!-- A disabled drop-down or field stands on the page's own ground with its frame and dimmed text: Fluent's solid grey
          slab reads as a button, in light most of all. -->
@@ -522,26 +525,31 @@
         <Setter Property="MinHeight" Value="0" />
         <Setter Property="VerticalAlignment" Value="Stretch" />
     </Style>
-    <!-- The number's text box is part of the one box: no frame or ground of its own when focused, under the pointer or
-         disabled (Fluent draws a second, brighter frame round the number alone), the box's frame taking the accent while
-         it has the keys; disabled, its buttons stand on the page's ground as the field does. -->
-    <Style Selector="NumericUpDown /template/ TextBox#PART_TextBox:focus /template/ Border#PART_BorderElement">
+    <!-- Every field with the keys shows one frame, the accent at one weight: a line of text's, a number box's, an editable
+         drop-down's. After each one's own frame under the pointer, which would otherwise win, and before a box's own text
+         box, which draws none. -->
+    <Style Selector="TextBox:focus /template/ Border#PART_BorderElement, NumericUpDown:focus-within, ComboBox[IsEditable=True]:focus-within /template/ Border#Background">
+        <Setter Property="Border.BorderBrush" Value="{DynamicResource Passenger.Accent}" />
+        <Setter Property="Border.BorderThickness" Value="{DynamicResource Passenger.FocusedEdge}" />
+    </Style>
+    <!-- A number's text box, and an editable drop-down's, is part of the one box: no frame or ground of its own when
+         focused, under the pointer or disabled (Fluent draws a second, brighter frame round the text alone, its ground over
+         the box's edge), the box's frame taking the accent while it has the keys; disabled, a number box's buttons stand on
+         the page's ground as the field does. -->
+    <Style Selector="NumericUpDown /template/ TextBox#PART_TextBox:focus /template/ Border#PART_BorderElement, ComboBox /template/ TextBox#PART_EditableTextBox:focus /template/ Border#PART_BorderElement">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="Transparent" />
     </Style>
-    <Style Selector="NumericUpDown /template/ TextBox#PART_TextBox:pointerover /template/ Border#PART_BorderElement">
+    <Style Selector="NumericUpDown /template/ TextBox#PART_TextBox:pointerover /template/ Border#PART_BorderElement, ComboBox /template/ TextBox#PART_EditableTextBox:pointerover /template/ Border#PART_BorderElement">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="Transparent" />
     </Style>
-    <Style Selector="NumericUpDown /template/ TextBox#PART_TextBox:disabled /template/ Border#PART_BorderElement">
+    <Style Selector="NumericUpDown /template/ TextBox#PART_TextBox:disabled /template/ Border#PART_BorderElement, ComboBox /template/ TextBox#PART_EditableTextBox:disabled /template/ Border#PART_BorderElement">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="Transparent" />
     </Style>
     <Style Selector="ButtonSpinner /template/ RepeatButton:disabled /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="Transparent" />
-    </Style>
-    <Style Selector="NumericUpDown:focus-within">
-        <Setter Property="BorderBrush" Value="{DynamicResource Passenger.Accent}" />
     </Style>
     <!-- A check box's and a radio button's words wrap as every wrapping words do, only between words, a word wider than their
          room ending in an ellipsis, whole in its tip: Fluent's templates (THIRD_PARTY_NOTICES.md) with their presenter's

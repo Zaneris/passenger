@@ -177,8 +177,8 @@
     <comment>Settings row label: KeepRecentSolutions, whether Passenger keeps the folders, solutions and projects opened lately.</comment>
   </data>
   <data name="KeepRecentSolutionsNote" xml:space="preserve">
-    <value>The solutions, projects and folders you open, listed on the Welcome screen, in {menu} and in the system's own lists: the taskbar's jump list, the Dock's menu, the desktop's recently used files. Off, Passenger clears the list once you apply it, keeps nothing new, and reopens nothing as it starts.</value>
-    <comment>Settings row note: KeepRecentSolutions. {menu} is the File menu's Recent Solutions submenu, as the menu names it.</comment>
+    <value>The solutions, projects and folders you open, listed on the Welcome screen, in {menu} and {os, select, windows {in the taskbar's jump list} mac {in the Dock's menu} other {in the desktop's recently used files}}. Off, Passenger clears the list once you apply it, keeps nothing new, and reopens nothing as it starts.</value>
+    <comment>Settings row note: KeepRecentSolutions. {menu} is the File menu's Recent Solutions submenu, as the menu names it; {os} says this system's own list of recent files (windows, mac, or other for Linux's desktops), the others left unsaid.</comment>
   </data>
   <data name="RecentSolutionsUnkept" xml:space="preserve">
     <value>Recent solutions aren't kept, so none are reopened</value>
@@ -813,12 +813,16 @@
     <comment>Settings row label: TerminalFontFamily.</comment>
   </data>
   <data name="TerminalShellLabel" xml:space="preserve">
-    <value>Shell path</value>
-    <comment>Settings row label: TerminalShell.</comment>
+    <value>Shell</value>
+    <comment>Settings row label: TerminalShell, the program the terminal starts (its path or name, and its arguments), named for the program as Godot executable and Unity Editor are.</comment>
   </data>
   <data name="TerminalShellNote" xml:space="preserve">
     <value>The shells this computer has are listed to choose from; any program and its arguments can be typed instead. Empty, the terminal starts the one Passenger finds.</value>
     <comment>Settings row note: TerminalShell, an editable drop-down of the installed shells (/etc/shells on macOS and Linux; PowerShell, cmd and WSL's distributions on Windows).</comment>
+  </data>
+  <data name="ShellNotThere" xml:space="preserve">
+    <value>There is no {program} on this computer, so the terminal can't start it</value>
+    <comment>Settings | Terminal, under the Shell row: the program its line names is neither at that path nor on the PATH. {program} is the program as written, kept in every language.</comment>
   </data>
   <data name="BrowserNote" xml:space="preserve">
     <value>The browser a web app's page opens in once it listens, as its launch profile's launchBrowser asks: a program (on macOS an app bundle too) with any arguments to give it before the page's address; a run configuration may name its own. Debug drives it, on a profile of Passenger's own, to debug a Blazor app's WebAssembly components, which takes a Chromium browser. Empty, pages open in the system's default browser, and Debug drives the first of Chrome, Edge, Chromium and Brave found where they install, else on the PATH.</value>
@@ -1565,8 +1569,8 @@
     <comment>Settings' search: the words that find the row “Font family”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="TerminalShellWords" xml:space="preserve">
-    <value>shell zsh bash powershell program</value>
-    <comment>Settings' search: the words that find the row “Shell path”, apart by spaces; add your language's own words for it.</comment>
+    <value>shell zsh bash powershell program path</value>
+    <comment>Settings' search: the words that find the row “Shell”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="GodotExecutableWords" xml:space="preserve">
     <value>godot godot4 engine game editor executable path program dotnet mono csharp c# scene environment variable</value>

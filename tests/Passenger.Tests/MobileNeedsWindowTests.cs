@@ -555,7 +555,7 @@ public sealed class MobileNeedsWindowTests : IDisposable
         Ui.WaitFor(() => window.Projects.Any(p => p.IsEvaluated), "the project to evaluate", Slow);
         Ui.Await(window.MobileAsked(), "what the project needs to be asked", Slow);
 
-        Assert.Equal("Ios needs the iOS 27.0 simulator runtime, which Xcode installs (Xcode | Settings | Components, or xcodebuild -downloadPlatform iOS)",
+        Assert.Equal("Ios needs the iOS 27.0 simulator runtime, which Xcode installs (Xcode\u00A0| Settings\u00A0| Components, or xcodebuild -downloadPlatform iOS)",
             window.MobileSaid);
         Assert.Null(window.MobileWant.Xcode);
         Assert.DoesNotContain(ShownButtons(window), b => b == "Get Xcode");

@@ -299,7 +299,7 @@ public sealed class KeymapChoiceTests : IDisposable
             Choose(dialog, VSCode);
             KeyboardShortcutDialog keys = AddKeyboardShortcut(dialog, AppActions.SplitDown);
             Ui.Press(keys, $"{Cmd} P");
-            Assert.Equal([$"{goToFile} in Main Menu | Navigate"], keys.Conflicts);
+            Assert.Equal([$"{goToFile} in Main Menu\u00A0| Navigate"], keys.Conflicts);
             Ui.Click(keys.OkButton);
             ConfirmDialog warning = Asked(dialog);
             Ui.Click(Button(warning, "Remove"));

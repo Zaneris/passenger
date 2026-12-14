@@ -1043,7 +1043,7 @@ public sealed class SettingsTests : IDisposable
         string[] top = ["Appearance", "Accessibility", "General", "Keymap", "Editor", "Explorer", "Terminal", "Version Control", "Build, Run and Debug",
             "Languages and Frameworks", "Agents"];
         Assert.Equal(top, dialog.Listed);
-        Assert.Equal("Settings | Editor | Code Style | GDScript", SettingsDialog.PlaceOfPage(SettingsDialog.GDScriptCodeStylePage));
+        Assert.Equal("Settings\u00A0| Editor\u00A0| Code Style\u00A0| GDScript", SettingsDialog.PlaceOfPage(SettingsDialog.GDScriptCodeStylePage));
         // A page with no rows of its own lists those under it, each saying what it is for.
         string[] unsaid = [.. SettingsDialog.EveryPage.Except(dialog.Pages).SelectMany(group => SettingsDialog.EveryPage.Where(p => SettingsDialog.ParentOf(p) == group))
             .Where(p => SettingsDialog.AboutOf(p) is null)];
@@ -1456,15 +1456,26 @@ public sealed class SettingsTests : IDisposable
         {
             SettingsDialog dialog = TerminalPage(window);
             // The shells this machine has are offered, one chosen the setting's line, a line still typed (#3055).
-            ComboBox shells = Editor<ComboBox>(dialog, "Shell path");
+            ComboBox shells = Editor<ComboBox>(dialog, SettingsWords.TerminalShellLabel.Shown);
             string[] installed = OperatingSystem.IsWindows() ? [] : [.. Passenger.Terminal.InstalledShells.Listed(File.ReadAllText(Passenger.Terminal.InstalledShells.ShellsFile), File.Exists)];
             Ui.WaitFor(() => shells.ItemCount > 0, "the installed shells to be offered");
             string[] offered = [.. shells.Items.OfType<string>()];
             Assert.True(OperatingSystem.IsWindows() ? offered.Any(s => s.Contains("cmd.exe", StringComparison.OrdinalIgnoreCase)) : offered.SequenceEqual(installed),
-                $"Shell path offers [{string.Join(", ", offered)}], not the shells {(OperatingSystem.IsWindows() ? "Windows has" : $"{Passenger.Terminal.InstalledShells.ShellsFile} names: [{string.Join(", ", installed)}]")}");
+                $"Shell offers [{string.Join(", ", offered)}], not the shells {(OperatingSystem.IsWindows() ? "Windows has" : $"{Passenger.Terminal.InstalledShells.ShellsFile} names: [{string.Join(", ", installed)}]")}");
             shells.SelectedItem = offered[^1];
             Ui.Settle();
             Assert.Equal(offered[^1], dialog.Working.TerminalShell);
+            Ui.Click(ShellPath(dialog));
+            // An editable drop-down is a field: its row's width, one frame with the keys at every focused field's weight (#3055).
+            Thickness focused = (Thickness)dialog.FindResource(TokenKeys.FocusedEdge)!;
+            Border frame = shells.GetVisualDescendants().OfType<Border>().First(b => b.Name == "Background");
+            Border inner = ShellPath(dialog).GetVisualDescendants().OfType<Border>().First(b => b.Name == "PART_BorderElement");
+            Assert.True(Math.Abs(shells.Bounds.Width - OptionRow.EditorWidth) < 0.5 && frame.BorderThickness == focused && inner.Background is null or ISolidColorBrush { Color.A: 0 },
+                $"The Shell drop-down with the keys is {shells.Bounds.Width} wide, framed {frame.BorderThickness} over its text box's ground {inner.Background}, "
+                + $"where a field stands {OptionRow.EditorWidth} wide, framed {focused} alone");
+            NumericUpDown size = Editor<NumericUpDown>(dialog, SettingsWords.TerminalFontSizeLabel.Shown);
+            Ui.Click(size);
+            Assert.True(size.BorderThickness == focused, $"A number box with the keys is framed {size.BorderThickness}, where every focused field's frame is {focused}");
             Ui.Click(ShellPath(dialog));
             Ui.Press(dialog, Ui.Command("A"));
             dialog.KeyTextInput("\"\"");
@@ -1494,7 +1505,8 @@ public sealed class SettingsTests : IDisposable
             Ui.WaitFor(() => again.TerminalPanel.Active is { } shell && TerminalTests.Screen(shell).Contains("could not start", StringComparison.Ordinal),
                 () => $"the new terminal tab to say why no shell started: {string.Join(", ", again.TerminalPanel.Tabs.Select(t => t.Name))}");
             string said = TerminalTests.Screen(again.TerminalPanel.Active!);
-            Assert.True(said.Contains("Passenger could not start a shell: the Shell path in Settings | Terminal names no program to start", StringComparison.Ordinal),
+            string why = Passenger.App.ToolWindows.ToolWindowWords.ShellUnstarted(Passenger.App.ToolWindows.ToolWindowWords.ShellPathNamesNone(SettingsDialog.PlaceOf(SettingsDialog.TerminalPage, SettingsWords.TerminalShellLabel))).Shown;
+            Assert.True(said.Replace("\n", string.Empty, StringComparison.Ordinal).Contains(why, StringComparison.Ordinal),
                 $"The terminal tab met with a shell path naming no program said:\n{said}");
 
             SettingsDialog dialog = TerminalPage(again);
@@ -1519,6 +1531,9 @@ public sealed class SettingsTests : IDisposable
             path.SelectAll();
             dialog.KeyTextInput(missing);
             Ui.Settle();
+            string notThere = SettingsWords.ShellNotThere(Words.Verbatim(missing)).Shown;
+            Ui.WaitFor(() => dialog.GetVisualDescendants().OfType<TextBlock>().Any(t => t.IsEffectivelyVisible && t.Text == notThere),
+                $"the Shell row to say {missing} is not there, as Godot's and Unity's rows say theirs");
             dialog.Ok();
             Ui.Settle();
             again.Perform(AppActions.NewTerminalSession);
@@ -1543,7 +1558,7 @@ public sealed class SettingsTests : IDisposable
         }
 
         static TextBox ShellPath(SettingsDialog dialog) =>
-            ((Visual)dialog.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == "Shell path").Parent!).GetVisualDescendants().OfType<TextBox>().First();
+            ((Visual)dialog.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == SettingsWords.TerminalShellLabel.Shown).Parent!).GetVisualDescendants().OfType<TextBox>().First();
 
         static string? ShellProblem(SettingsDialog dialog) =>
             dialog.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault(t => t.IsEffectivelyVisible && t.Text?.Contains("no program to start", StringComparison.Ordinal) == true)?.Text;

@@ -214,8 +214,8 @@ public sealed class DialogButtonsTests : IDisposable
                 $"In {title}, a field's label '{(Avalonia.Automation.AutomationProperties.GetLabeledBy(field) as TextBlock)?.Text}' ends in a colon, where every form's label is its words alone");
         }
 
-        // The drop-downs of a column (starting at one place) are one width, their right edges in line.
-        foreach (IGrouping<double, ComboBox> column in dialog.GetVisualDescendants().OfType<ComboBox>().Where(c => c.IsEffectivelyVisible && c.Bounds.Width > 0)
+        // The drop-downs of a column (starting at one place) are one width, their right edges in line; an editable one is a field.
+        foreach (IGrouping<double, ComboBox> column in dialog.GetVisualDescendants().OfType<ComboBox>().Where(c => c.IsEffectivelyVisible && c.Bounds.Width > 0 && !c.IsEditable)
             .GroupBy(c => Math.Round(c.TranslatePoint(default, dialog)!.Value.X)))
         {
             ComboBox first = column.First();

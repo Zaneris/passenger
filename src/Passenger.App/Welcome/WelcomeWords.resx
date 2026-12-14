@@ -76,10 +76,13 @@
     <value>Remove from Recent Solutions</value>
     <comment>A recent solution's row menu item.</comment>
   </data>
-  <data name="RecentNotKept" xml:space="preserve">
-    <value>Recent solutions aren't kept
-The solutions, projects and folders you open are listed here once {place} is on</value>
-    <comment>The Welcome page's list while Keep recent solutions is off. {place} is that row's place in Settings.</comment>
+  <data name="RecentNotKeptTitle" xml:space="preserve">
+    <value>Recent solutions aren't kept</value>
+    <comment>While Keep recent solutions is off: the Welcome page's list says it first, File | Recent Solutions shows it greyed, and the Welcome page's search greys saying it.</comment>
+  </data>
+  <data name="RecentListedOnce" xml:space="preserve">
+    <value>The solutions, projects and folders you open are listed here once {place} is on</value>
+    <comment>While Keep recent solutions is off, under the words saying so: on the Welcome page's list, and the tip of File | Recent Solutions' greyed item. {place} is that row's place in Settings.</comment>
   </data>
   <data name="NoRecent" xml:space="preserve">
     <value>No recent solutions yet
