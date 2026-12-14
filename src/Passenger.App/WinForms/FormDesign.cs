@@ -13,8 +13,8 @@ namespace Passenger.App.WinForms;
 /// <summary>One form's or user control's design view: its designer code read as it stands (open or on disk) and drawn by
 /// Windows Forms' designer (<see cref="FormDesignHost"/>) from its project's last build, followed as its files change; what
 /// the pane shows, whatever draws it: the last frame, each component's box in it, what the designer could not make of a
-/// statement (at its line), or why nothing is drawn. The designer runs only on Windows, where Windows Forms draws, and only
-/// for a trusted folder, as it runs the project's code; it rests while the design is not shown. A UI-thread object.</summary>
+/// statement (at its line), or why nothing is drawn. On Windows Windows Forms draws it, elsewhere its stand-ins; the designer
+/// runs only for a trusted folder, one rule on every system, and rests while the design is not shown. A UI-thread object.</summary>
 public sealed class FormDesign : Editors.IRestingView, IDisposable
 {
     /// <summary>The namespaces a Windows Forms project's code reads names in when it says none of its own: the SDK's implicit
@@ -170,17 +170,12 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     /// <summary>Whether an edit is being made, which the next waits for.</summary>
     public bool Editing => editing;
 
-    /// <summary>The designer started on the project's newest build, once the folder is trusted, on Windows; or says why not.</summary>
+    /// <summary>The designer started on the project's newest build, once the folder is trusted; or says why not.</summary>
     public async Task StartAsync()
     {
         UiThread.Check();
         int start = ++starts;
         lapsed = false;
-        if (!OperatingSystem.IsWindows())
-        {
-            Say(Refusals.FormsDrawOnWindows);
-            return;
-        }
         if (!WorkspaceTrust.Trusts(Files.Designer))
         {
             Say(Refusals.Untrusted);
@@ -193,7 +188,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         {
             return;
         }
-        FormDesignHost? started = await FormDesignHost.StartAsync(Path.GetFileName(files.Code), assembly, Say, Answered, Ended);
+        FormDesignHost? started = await FormDesignHost.StartAsync(Path.GetFileName(files.Code), assembly, now.Major(files), Say, Answered, Ended);
         if (disposed || resting || start != starts)
         {
             started?.Dispose();
@@ -1069,7 +1064,8 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
                 Properties = answer.Properties ?? [];
                 Events = answer.Events ?? [];
                 Notes = [.. (answer.Notes ?? []).Select(n => Placed(n, read))];
-                Status = Notes.Count == 0 ? XamlWords.Live : FormWords.LiveNotDrawn(Notes.Count);
+                Status = FormDesignHost.StandsIn ? Notes.Count == 0 ? FormWords.LiveClose : FormWords.LiveCloseNotDrawn(Notes.Count)
+                    : Notes.Count == 0 ? XamlWords.Live : FormWords.LiveNotDrawn(Notes.Count);
                 break;
             case PreviewKinds.Error:
                 Notes = [answer.Message?.Said ?? FormWords.DidNotLoad];
@@ -1158,5 +1154,6 @@ public sealed record DesignEdited(Words? Refused, string? Chosen, string? Handle
 
 /// <summary>What a form's project says, from the projects the window held as it was asked, each read off the window's thread:
 /// the assembly its last build made (null for none), the namespaces its global usings bring (none where its build wrote none
-/// yet), and whether its code annotates nullability.</summary>
-public sealed record FormProject(Func<FormFiles, string?> Built, Func<FormFiles, IReadOnlyList<string>> Usings, Func<FormFiles, bool> Nullable);
+/// yet), whether its code annotates nullability, and the .NET major version its Windows Forms is (null where none is known).</summary>
+public sealed record FormProject(Func<FormFiles, string?> Built, Func<FormFiles, IReadOnlyList<string>> Usings, Func<FormFiles, bool> Nullable,
+    Func<FormFiles, int?> Major);

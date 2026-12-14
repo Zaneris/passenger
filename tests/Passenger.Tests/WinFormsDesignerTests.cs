@@ -13,6 +13,7 @@ using Passenger.App.Settings;
 using Passenger.App.State;
 using Passenger.App.ToolWindows;
 using Passenger.App.WinForms;
+using Passenger.App.Xaml;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Languages.WinForms;
@@ -25,12 +26,14 @@ namespace Passenger.Tests;
 /// <summary>Windows Forms' designer through the window: tests/Debuggees/FormsTreeApp's form (a menu, a button, labels, a
 /// name box, a panel and a list) written into a folder of its own with a project file for the tests' own target. Its code
 /// file and its designer file show its design by the form layout, drawn on Windows by Windows Forms itself from the
-/// designer code as it is typed, and elsewhere saying why nothing draws it; its edits (the Toolbox, the arrows, Delete,
+/// designer code as it is typed, and elsewhere by its stand-ins, close to Windows' drawing; its edits (the Toolbox, the arrows, Delete,
 /// the Properties window's properties and events, (Name)) written into the code as the designer writes it, Undo taking each
 /// back.</summary>
 public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.Forms>
 {
-    private const string OnlyOnWindows = "Windows Forms draws only on Windows, so its designer runs only there";
+    private const string OnlyOnWindows = "Windows Forms' own designer, the judge of what the model writes, runs only on Windows";
+
+    private const string RestoredOnWindows = "The form's project is restored only where Windows Forms runs, and the language server renames only in a restored project";
 
     private readonly Forms app;
 
@@ -40,8 +43,8 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         app.Reset();
     }
 
-    /// <summary>A form's design: shown alone in place of its code on Windows (its code alone elsewhere, its design there saying
-    /// why nothing draws it), View Code and View Designer switching; a hand edit of its designer code drawn, what it cannot
+    /// <summary>A form's design: shown alone in place of its code, drawn by Windows Forms on Windows and by its stand-ins
+    /// elsewhere, View Code and View Designer switching; a hand edit of its designer code drawn, what it cannot
     /// make of a statement said at the statement's line; and a component chosen by a click, then by Tab and Escape.</summary>
     [AvaloniaFact]
     public void A_forms_design_is_drawn_from_its_designer_code_follows_its_edits_and_chooses_its_components()
@@ -49,7 +52,6 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Flow.StepApart("a forms code shows its design by the form layout and view code and view designer switch it", () => new WinFormsDesignerTests(app), t => t.A_forms_code_shows_its_design_by_the_form_layout_and_view_code_and_view_designer_switch_it());
         Flow.StepApart("a form opened whole shows its design one opened at a line its code and settings can open it as code", () => new WinFormsDesignerTests(app),
             t => t.A_form_opened_whole_shows_its_design_one_opened_at_a_line_its_code_and_settings_can_open_it_as_code());
-        Flow.StepApart("a hand edit of the designer code is drawn and what it cannot draw is said at its line", () => new WinFormsDesignerTests(app), t => t.A_hand_edit_of_the_designer_code_is_drawn_and_what_it_cannot_draw_is_said_at_its_line());
         Flow.StepApart("a click chooses the component under it and tab and escape go from one to another", () => new WinFormsDesignerTests(app), t => t.A_click_chooses_the_component_under_it_and_tab_and_escape_go_from_one_to_another());
         Flow.StepApart("a design brings its toolbox and properties beside it lists the chosen controls properties whole at the least size and keeps it chosen as structure opens", () => new WinFormsDesignerTests(app),
             t => t.A_design_brings_its_toolbox_and_properties_beside_it_lists_the_chosen_controls_properties_whole_at_the_least_size_and_keeps_it_chosen_as_structure_opens());
@@ -58,6 +60,7 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Flow.StepApart("the structure window lists the components and a property typed or reset there is written", () => new WinFormsDesignerTests(app), t => t.The_structure_window_lists_the_components_and_a_property_typed_or_reset_there_is_written());
         Flow.StepApart("a double click goes to the default events handler and an event chosen is hooked and declared in the code", () => new WinFormsDesignerTests(app), t => t.A_double_click_goes_to_the_default_events_handler_and_an_event_chosen_is_hooked_and_declared_in_the_code());
         Flow.StepApart("a name given as (Name) renames the components field its uses its Name and its section", () => new WinFormsDesignerTests(app), t => t.A_name_given_as_Name_renames_the_components_field_its_uses_its_Name_and_its_section());
+        Flow.StepApart("a hand edit of the designer code is drawn and what it cannot draw is said at its line", () => new WinFormsDesignerTests(app), t => t.A_hand_edit_of_the_designer_code_is_drawn_and_what_it_cannot_draw_is_said_at_its_line());
         Flow.StepApart("only what the code sets is bold and a values part a flag and a colour are written", () => new WinFormsDesignerTests(app), t => t.Only_what_the_code_sets_is_bold_and_a_values_part_a_flag_and_a_colour_are_written());
         Flow.StepApart("a timer from the toolbox goes to the tray and is chosen there", () => new WinFormsDesignerTests(app), t => t.A_timer_from_the_toolbox_goes_to_the_tray_and_is_chosen_there());
         Flow.StepApart("a lists items are written a line an item and a menu item is added under the help menu", () => new WinFormsDesignerTests(app), t => t.A_lists_items_are_written_a_line_an_item_and_a_menu_item_is_added_under_the_help_menu());
@@ -72,6 +75,8 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
             t => t.The_code_windows_forms_writes_of_a_form_is_the_code_its_design_model_writes());
         Flow.StepApart("each toolbox kind the design model makes is written as windows forms writes it", () => new WinFormsDesignerTests(app),
             t => t.Each_toolbox_kind_the_design_model_makes_is_written_as_windows_forms_writes_it());
+        Flow.StepApart("the stand ins answer each toolbox kind as windows forms designer does", () => new WinFormsDesignerTests(app),
+            t => t.The_stand_ins_answer_each_toolbox_kind_as_windows_forms_designer_does());
         Flow.StepApart("holders and layout panels take controls and laid out values tool tips and references are written as windows forms writes them",
             () => new WinFormsDesignerTests(app), t => t.Holders_and_layout_panels_take_controls_and_laid_out_values_tool_tips_and_references_are_written_as_windows_forms_writes_them());
         Flow.StepApart("a flows and tables controls dragged and a forms font and scale mode are written as windows forms writes them", () => new WinFormsDesignerTests(app),
@@ -393,6 +398,119 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Assert.True(unlike.Count == 0, string.Join("\n\n", unlike));
     }
 
+    /// <summary>Where Windows Forms does not run, its stand-ins (src/Passenger.FormStandIns) answer from its facts as carried
+    /// (just winforms-data): held here, where it runs, to its own designer's answers to the same requests, the Toolbox's items,
+    /// and for each kind the Toolbox makes on a blank form how it is made and what a localizable form keeps of it, and each
+    /// component that making holds listed with its properties and events as the property grid lists them.</summary>
+    private void The_stand_ins_answer_each_toolbox_kind_as_windows_forms_designer_does()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
+        string standIns = Directory.GetFiles(Path.Combine(Debugging.Helpers.Debuggees.Root, "artifacts", "bin", "Passenger.FormStandIns"), "Passenger.FormStandIns.dll", SearchOption.AllDirectories)
+            .FirstOrDefault() ?? throw new Xunit.Sdk.XunitException("The stand-ins are not built");
+        using Answering windows = new(ChildProcesses.DotnetCommand(["exec", Path.Combine(AppContext.BaseDirectory, "winformsdesigner", "Passenger.WinFormsDesigner.dll")]));
+        using Answering stood = new(ChildProcesses.HelperCommand(standIns, []));
+        List<string> unlike = [];
+        int sequence = 0;
+        (FormDesignReply Windows, FormDesignReply StandIns) Both(FormDesignRequest request)
+        {
+            FormDesignRequest asked = request with { Sequence = ++sequence };
+            return (windows.Ask(asked), stood.Ask(asked));
+        }
+        FormDesignRequest blank = Blank(DesignedForms.Blank("Blank").Designer);
+        (FormDesignReply listed, FormDesignReply listedToo) = Both(blank with { Toolbox = true });
+        Differs("the Toolbox's items", listed.Toolbox, listedToo.Toolbox, unlike);
+        foreach (ToolboxEntry entry in (listed.Toolbox ?? []).Where(e => e.Type.Contains("System.Windows.Forms,", StringComparison.Ordinal)))
+        {
+            (FormDesignReply made, FormDesignReply madeToo) = Both(blank with { Trial = true, Making = entry.Type });
+            Differs($"{entry.Name} as the Toolbox makes it", made.Making, madeToo.Making, unlike);
+            if (made.Making is not { } making)
+            {
+                continue;
+            }
+            FormDesignRequest holding = Blank(Holding(making));
+            foreach (string field in holding.Fields.Select(f => f.Name).Prepend(string.Empty))
+            {
+                (FormDesignReply inspected, FormDesignReply inspectedToo) = Both(holding with { Trial = true, Inspect = field });
+                bool trayed = inspected.Components?.FirstOrDefault(c => c.Field == field)?.Tray is not null;
+                Differs($"{entry.Name}'s {(field.Length == 0 ? "form" : field)} properties", Unread(inspected.Properties, trayed), Unread(inspectedToo.Properties, trayed), unlike);
+                Differs($"{entry.Name}'s {(field.Length == 0 ? "form" : field)} events", inspected.Events, inspectedToo.Events, unlike);
+            }
+            (FormDesignReply kept, FormDesignReply keptToo) = Both(blank with { Trial = true, Localizing = [entry.Type.Split(',')[0]] });
+            Differs($"{entry.Name} on a localizable form", kept.Localized, keptToo.Localized, unlike);
+        }
+        Assert.True(unlike.Count == 0, $"{unlike.Count} answers differ:\n" + string.Join("\n\n", unlike.Take(40)));
+    }
+
+    /// <summary>Properties as listed, but what the stand-ins do not read yet: a picture's parts, which its bytes give, and the
+    /// size Windows Forms lays a strip in the tray out at.</summary>
+    private static IReadOnlyList<DesignProperty>? Unread(IReadOnlyList<DesignProperty>? listed, bool trayed) =>
+        listed?.Select(p => p.Picture ? p with { Parts = null } : trayed && p.Name is "Size" or "Location" ? p with { Text = string.Empty, Parts = null } : p).ToList();
+
+    /// <summary>A blank form's request (FormsTreeApp.Blank, a form, in a qualified file) of its designer code.</summary>
+    private static FormDesignRequest Blank(string designer)
+    {
+        DesignerSource source = DesignerCode.Read(designer, "FormsTreeApp.Blank") ?? throw new Xunit.Sdk.XunitException($"A blank form's code was not read:\n{designer}");
+        return new FormDesignRequest
+        {
+            Sequence = 0, Class = "FormsTreeApp.Blank", Base = "System.Windows.Forms.Form", Usings = source.Usings, Fields = source.Fields, Statements = source.Statements,
+            Qualified = source.Layout.Qualified,
+        };
+    }
+
+    /// <summary>A blank form's designer code holding what a making writes: its InitializeComponent's lines and its fields.</summary>
+    private static string Holding(ToolboxMaking making) =>
+        "namespace FormsTreeApp\n{\n    partial class Blank\n    {\n        private System.ComponentModel.IContainer components = null;\n\n        private void InitializeComponent()\n        {\n"
+        + string.Concat(making.Lines.Select(l => $"            {l}\n")) + "        }\n\n" + string.Concat(making.Fields.Select(f => $"        {f}\n")) + "    }\n}\n";
+
+    /// <summary>What two designers answered of one thing, said in <paramref name="unlike"/> where it differs, item by item.</summary>
+    private static void Differs<T>(string what, IReadOnlyList<T>? windows, IReadOnlyList<T>? standIns, List<string> unlike)
+    {
+        string[] theirs = [.. (windows ?? []).Select(i => System.Text.Json.JsonSerializer.Serialize(i, PeerJson.Options))];
+        string[] ours = [.. (standIns ?? []).Select(i => System.Text.Json.JsonSerializer.Serialize(i, PeerJson.Options))];
+        if ((windows is null) != (standIns is null) || !theirs.SequenceEqual(ours))
+        {
+            int first = theirs.Zip(ours).TakeWhile(p => p.First == p.Second).Count();
+            unlike.Add($"{what} ({theirs.Length} by Windows Forms, {ours.Length} by the stand-ins), first unlike at {first}:\n  Windows Forms: {theirs.ElementAtOrDefault(first)}\n  stand-ins:     {ours.ElementAtOrDefault(first)}");
+        }
+    }
+
+    private static void Differs(string what, ToolboxMaking? windows, ToolboxMaking? standIns, List<string> unlike) =>
+        Differs(what, windows is null ? null : [windows], standIns is null ? null : (IReadOnlyList<ToolboxMaking>)[standIns], unlike);
+
+    /// <summary>A designer of Passenger's own in a process of its own, each request a JSON line, its answer to it waited for.</summary>
+    private sealed class Answering : IDisposable
+    {
+        private readonly System.Diagnostics.Process process;
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<int, TaskCompletionSource<FormDesignReply>> waiting = new();
+
+        public Answering(System.Diagnostics.ProcessStartInfo start)
+        {
+            start.RedirectStandardInput = true;
+            start.RedirectStandardOutput = true;
+            start.RedirectStandardError = true;
+            process = ChildProcesses.Start(start);
+            IdeErrors.Observe(ChildProcesses.Hear(process, line =>
+            {
+                if (line.StartsWith('{') && System.Text.Json.JsonSerializer.Deserialize(line, FormDesignWire.Reply) is { } reply)
+                {
+                    Of(reply.Sequence).TrySetResult(reply);
+                }
+            }, _ => { }));
+        }
+
+        private TaskCompletionSource<FormDesignReply> Of(int sequence) =>
+            waiting.GetOrAdd(sequence, _ => new TaskCompletionSource<FormDesignReply>(TaskCreationOptions.RunContinuationsAsynchronously));
+
+        public FormDesignReply Ask(FormDesignRequest request)
+        {
+            process.StandardInput.WriteLine(System.Text.Json.JsonSerializer.Serialize(request, PeerJson.Options));
+            process.StandardInput.Flush();
+            return Ui.Await(Of(request.Sequence).Task, $"the designer's answer to request {request.Sequence}", TimeSpan.FromMinutes(1));
+        }
+
+        public void Dispose() => ChildProcesses.Kill(process);
+    }
+
     /// <summary>An edit made in a design (<paramref name="edit"/>), which the design's model is to make, held to what Windows
     /// Forms' own serializers write of the form it makes, line for line, fields too; what differs said in <paramref name="unlike"/>.</summary>
     private static void Judged(MainWindow window, FormDesignPane pane, string file, string cls, string what, Action edit, List<string> unlike)
@@ -415,6 +533,11 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
     /// line for line, fields too, a .resx element by element, a picture by its pixels; what differs said in <paramref name="unlike"/>.</summary>
     private static void Compared(FormDesignPane pane, string file, string cls, string what, List<string> unlike)
     {
+        // The judge is Windows Forms' own serializers, which run only on Windows.
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
         pane.Design.AskWritten();
         Ui.WaitFor(() => pane.Design.WindowsFormsWrote is not null, () => $"the designer to write the form after {what}, not \"{pane.Design.Status}\"", TimeSpan.FromMinutes(1));
         (IReadOnlyList<string> lines, IReadOnlyList<string> fields, IReadOnlyList<DesignResourceFile> resources) = pane.Design.WindowsFormsWrote!.Value;
@@ -1186,7 +1309,6 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
 
     private void The_structure_window_lists_the_components_and_a_property_typed_or_reset_there_is_written()
     {
-        Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
         string file = app.PathOf("MainForm.Designer.cs");
         string before = File.ReadAllText(file);
         MainWindow window = app.Open(app.PathOf("MainForm.cs"), languageServer: false);
@@ -1222,9 +1344,9 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
 
     private void A_double_click_goes_to_the_default_events_handler_and_an_event_chosen_is_hooked_and_declared_in_the_code()
     {
-        Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
         string designer = app.PathOf("MainForm.Designer.cs");
-        string code = app.PathOf("MainForm.cs");
+        // As the window names it, the disk's own path (macOS's temporary folder lies behind a link).
+        string code = PathNames.Canonical(app.PathOf("MainForm.cs"));
         (string designed, string written) before = (File.ReadAllText(designer), File.ReadAllText(code));
         MainWindow window = app.Open(code, languageServer: false);
         FormDesignPane pane = Drawn(window);
@@ -1280,7 +1402,7 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
 
     private void A_name_given_as_Name_renames_the_components_field_its_uses_its_Name_and_its_section()
     {
-        Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
+        Assert.SkipUnless(OperatingSystem.IsWindows(), RestoredOnWindows);
         string designer = app.PathOf("MainForm.Designer.cs");
         string code = app.PathOf("MainForm.cs");
         MainWindow window = app.Open(code);
@@ -1310,7 +1432,6 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
 
     private void A_toolbox_item_added_by_enter_is_written_where_the_designer_writes_it_and_undo_takes_it_back()
     {
-        Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
         string file = app.PathOf("MainForm.Designer.cs");
         string before = File.ReadAllText(file);
         MainWindow window = app.Open(app.PathOf("MainForm.cs"), languageServer: false);
@@ -1355,7 +1476,6 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
 
     private void The_arrows_move_and_size_the_chosen_control_a_unit_a_line_and_delete_takes_it_with_its_lines()
     {
-        Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
         string file = app.PathOf("MainForm.Designer.cs");
         string before = File.ReadAllText(file);
         MainWindow window = app.Open(app.PathOf("MainForm.cs"), languageServer: false);
@@ -1386,41 +1506,10 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
     {
         MainWindow window = app.Open(app.PathOf("MainForm.cs"), languageServer: false);
         EditorGroup group = window.EditorArea.ActiveGroup;
-        if (!OperatingSystem.IsWindows())
-        {
-            Assert.True(window.EditorArea.LayoutOf(PaneKind.Form).View == PaneView.Editor && group.Side is not FormDesignPane, "A form's code showed its design where nothing draws it");
-            window.ShowToolWindow(ToolWindowIds.Toolbox);
-            Ui.Settle();
-            Assert.Equal(Refusals.NoFormDesign.English, Said(window.ToolboxWindow));
-            Ui.Click(Ui.Layout(group, AppActions.FormCodeAndDesign));
-            FormDesignPane elsewhere = Assert.IsType<FormDesignPane>(group.Side);
-            Assert.Equal(Refusals.FormsDrawOnWindows.English, elsewhere.Design.Status.English);
-            // Said once, in the design's place where nothing is drawn; the Toolbox and the Properties window point to it.
-            Assert.Equal(Refusals.FormsDrawOnWindows.English, Said(elsewhere));
-            Assert.Equal(FormWords.DesignSaysWhy.English, Said(window.ToolboxWindow));
-            Passenger.App.Docking.DockHost dock = window.DockHost;
-            Assert.True(dock.IsShown(ToolWindowIds.Toolbox) && dock.IsShown(ToolWindowIds.Properties),
-                $"The design showed the first time without its Toolbox and Properties beside it: {string.Join(", ", dock.Windows.Where(w => w.IsShown).Select(w => w.Id))} shown");
-            Assert.Equal(FormWords.DesignSaysWhy.English, window.FormProperties?.Said);
-            int said = window.GetVisualDescendants().OfType<TextBlock>().Count(t => t.IsEffectivelyVisible && t.Text == Refusals.FormsDrawOnWindows.English);
-            Assert.True(said == 1, $"Why no design is drawn shows {said} times at once, where the design's place alone says it");
-            // Closed by the person, the Properties window stays closed as a design shows again.
-            dock.Close(ToolWindowIds.Properties);
-            Ui.Click(Ui.Layout(group, AppActions.FormCodeOnly));
-            Ui.Click(Ui.Layout(group, AppActions.FormCodeAndDesign));
-            Assert.IsType<FormDesignPane>(group.Side);
-            Assert.False(dock.IsShown(ToolWindowIds.Properties), "The Properties window the person closed came back as the design showed again");
-            Assert.True(dock.Capture().Windows[ToolWindowIds.Properties].Offered, "The layout kept does not record that the Properties window came by itself once");
-            // A line of its code gone to shows the code there, wherever the design was shown alone.
-            Ui.Click(Ui.Layout(group, AppActions.FormDesignOnly));
-            int line = Array.FindIndex(File.ReadAllLines(app.PathOf("MainForm.cs")), l => l.Contains("void OnCount(", StringComparison.Ordinal));
-            GoToFile(window, $"MainForm.cs:{line + 1}");
-            Assert.True(window.EditorArea.LayoutOf(PaneKind.Form).View == PaneView.Editor && window.EditorArea.CodeEditor.CaretPosition.Line == line,
-                $"A line of the form's code gone to from Go to File left it showing {window.EditorArea.LayoutOf(PaneKind.Form).View}, the caret on line {window.EditorArea.CodeEditor.CaretPosition.Line + 1}, not its code at line {line + 1}");
-            Assert.Skip(OnlyOnWindows);
-        }
         Assert.Equal(PaneView.Preview, window.EditorArea.LayoutOf(PaneKind.Form).View);
         FormDesignPane pane = Drawn(window);
+        // Where Windows Forms does not run its stand-ins draw the form, close to Windows' drawing, and the design says so.
+        Assert.Equal(OperatingSystem.IsWindows() ? XamlWords.Live.English : FormWords.LiveClose.English, pane.Design.Status.English);
         DesignedBox count = Component(pane, "Count");
         Assert.True(count is { Type: "Button", Width: 100, Height: 30, Parent: "" }, $"The button is drawn as {count}");
         Assert.Contains(pane.Design.Components, c => c is { Field: "HelpItem", Type: "ToolStripMenuItem", Parent: "Strip" });
@@ -1436,7 +1525,6 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
     /// Designer off, a form opened from the Explorer shows its code.</summary>
     private void A_form_opened_whole_shows_its_design_one_opened_at_a_line_its_code_and_settings_can_open_it_as_code()
     {
-        Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
         string code = PathNames.Canonical(app.PathOf("MainForm.cs"));
         MainWindow window = app.Open(null, languageServer: false);
         EditorArea area = window.EditorArea;
@@ -1493,7 +1581,6 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
 
     private void A_design_brings_its_toolbox_and_properties_beside_it_lists_the_chosen_controls_properties_whole_at_the_least_size_and_keeps_it_chosen_as_structure_opens()
     {
-        Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
         MainWindow window = app.Open(app.PathOf("MainForm.cs"), languageServer: false);
         FormDesignPane pane = Drawn(window);
         Passenger.App.Docking.DockHost dock = window.DockHost;
@@ -1617,7 +1704,6 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
 
     private void A_click_chooses_the_component_under_it_and_tab_and_escape_go_from_one_to_another()
     {
-        Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
         MainWindow window = app.Open(app.PathOf("MainForm.cs"), languageServer: false);
         FormDesignPane pane = Drawn(window);
         DesignedBox count = Component(pane, "Count");

@@ -13,8 +13,8 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="DesignerMissing" xml:space="preserve">
-    <value>Windows Forms' designer is missing from Passenger's folder (winformsdesigner/)</value>
-    <comment>A form's design where Passenger's copy lacks the designer.</comment>
+    <value>Windows Forms' designer is missing from Passenger's folder ({folder})</value>
+    <comment>A form's design asked for where Passenger's folder lacks its designer; folder is the designer's folder in it, as written (winformsdesigner/ or formstandins/).</comment>
   </data>
   <data name="CouldNotStart" xml:space="preserve">
     <value>The designer could not start: {why}</value>
@@ -55,6 +55,14 @@
   <data name="LiveNotDrawn" xml:space="preserve">
     <value>Live. {count, plural, one {# statement} other {# statements}} not drawn</value>
     <comment>A form's design while its designer draws it but for some of its statements.</comment>
+  </data>
+  <data name="LiveClose" xml:space="preserve">
+    <value>Live, drawn close to Windows</value>
+    <comment>A form's design drawn where Windows Forms does not run: its controls stand in for Windows', close to their look and sizes on Windows but not exact.</comment>
+  </data>
+  <data name="LiveCloseNotDrawn" xml:space="preserve">
+    <value>Live, drawn close to Windows. {count, plural, one {# statement} other {# statements}} not drawn</value>
+    <comment>A form's design drawn where Windows Forms does not run, close to Windows' look but not exact, with statements of its code it could not draw; count is how many.</comment>
   </data>
   <data name="DidNotLoad" xml:space="preserve">
     <value>The form did not load</value>

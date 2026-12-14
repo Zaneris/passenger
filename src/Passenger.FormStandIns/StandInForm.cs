@@ -1,0 +1,128 @@
+using Passenger.Core;
+using Passenger.Workspace.WinForms;
+
+namespace Passenger.FormStandIns;
+
+/// <summary>A form's components as its designer code makes them, each with the kind carried for its type (a part a container
+/// makes of its own, a split container's Panel1, by the part's kind), the component holding it, and its place in the list it
+/// is an item of; a type of no kind carried stands as a control.</summary>
+public sealed class StandInForm
+{
+    /// <summary>What a type of no kind carried stands as.</summary>
+    public const string Placeholder = "System.Windows.Forms.Control";
+
+    private const string Form = "System.Windows.Forms.Form";
+
+    private readonly Dictionary<string, KindFacts> kinds = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> types = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string?> holders = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (int Place, int Places)> places = new(StringComparer.Ordinal);
+
+    public StandInForm(FormDesignRequest request, CarriedFacts facts)
+    {
+        Request = request;
+        Facts = facts;
+        Names = new KindNames(facts, request);
+        Model = new FormModel(request.Statements, request.Fields, request.Qualified);
+        Resources = FormLocalization.Values(request.Resources);
+        Metadata = FormLocalization.Metadata(request.Resources);
+        string based = request.Base is { } written ? Names.Full(written) ?? Form : Form;
+        BaseFound = request.Base is null || Names.Full(request.Base) is not null;
+        Root = facts.Root(based) ?? facts.Root(Form)!;
+        RootType = based;
+        Dictionary<string, string> parts = [];
+        foreach (KindFacts kind in facts.Facts.Kinds)
+        {
+            if (kind.Field is { } field && field.IndexOf('.') is var dot and > 0)
+            {
+                parts.TryAdd(field[(dot + 1)..], CarriedFacts.FullName(kind.Type));
+            }
+        }
+        foreach (string component in Model.Components.Where(c => c.Length > 0 && c != FormModel.This && c != FormModel.Container))
+        {
+            int dot = component.IndexOf('.');
+            string? full = dot > 0 ? parts.GetValueOrDefault(component[(dot + 1)..]) : Names.Full(Model.TypeOf(component));
+            types[component] = full ?? Model.TypeOf(component) ?? Placeholder;
+            kinds[component] = (full is null ? null : facts.Kind(full)) ?? facts.Kind(Placeholder)!;
+        }
+        foreach (string holder in Model.Components.Append(string.Empty).Distinct())
+        {
+            foreach (string held in Model.ControlsOf(holder))
+            {
+                holders.TryAdd(held, holder == FormModel.This ? string.Empty : holder);
+            }
+        }
+        foreach (string component in kinds.Keys)
+        {
+            if (!holders.ContainsKey(component) && Model.ParentOf(component) is { } parent)
+            {
+                holders[component] = parent;
+            }
+        }
+        ItemsOf();
+    }
+
+    public FormDesignRequest Request { get; }
+
+    public CarriedFacts Facts { get; }
+
+    public KindNames Names { get; }
+
+    public FormModel Model { get; }
+
+    /// <summary>The values the form's .resx keeps, by their names (<c>button1.Text</c>, <c>$this.Text</c>).</summary>
+    public IReadOnlyDictionary<string, ResxValue> Resources { get; }
+
+    /// <summary>What only the designer reads of the form's .resx, by name (<c>timer1.TrayLocation</c>).</summary>
+    public IReadOnlyDictionary<string, string> Metadata { get; }
+
+    /// <summary>The root's kind, and its type's full name.</summary>
+    public KindFacts Root { get; }
+
+    public string RootType { get; }
+
+    /// <summary>Whether the root's base type is a kind carried, else it is drawn as a form.</summary>
+    public bool BaseFound { get; }
+
+    /// <summary>The components, by their fields, in the order the code makes them.</summary>
+    public IEnumerable<string> Components => kinds.Keys;
+
+    public KindFacts KindOf(string component) => component.Length == 0 ? Root : kinds[component];
+
+    /// <summary>A component's type's full name (as written, for one of no kind carried).</summary>
+    public string TypeOf(string component) => component.Length == 0 ? RootType : types[component];
+
+    /// <summary>The component holding it (the root's empty); none for the root and for one in the tray.</summary>
+    public string? HolderOf(string component) => holders.GetValueOrDefault(component);
+
+    /// <summary>Its place in the list it is an item of and how many that list holds; none for one of no list.</summary>
+    public (int Place, int Places)? PlaceOf(string component) => places.TryGetValue(component, out (int, int) place) ? place : null;
+
+    /// <summary>The value the code gives a component's property (the root's empty); none where it gives none.</summary>
+    public DesignerValue? ValueOf(string component, string property) => Model.ValueOf(component.Length == 0 ? string.Empty : component, property);
+
+    /// <summary>The items each component's collections add (a strip's, a menu item's, a list's columns), each under it.</summary>
+    private void ItemsOf()
+    {
+        foreach (DesignerStatement statement in Model.Statements.Where(s => s is { Act: DesignerAct.Call, Member: { } called }
+            && called.Split('.') is [.., var collection, "Add" or "AddRange"] && collection != "Controls"))
+        {
+            List<string> items = [.. (statement.Arguments ?? []) switch
+            {
+                [{ Kind: DesignerValueKinds.Array, Arguments: { } listed }] => listed.Where(v => v.Kind == DesignerValueKinds.Name).Select(v => v.Name!),
+                [{ Kind: DesignerValueKinds.Name, Name: { } one }] => [one],
+                _ => [],
+            }];
+            string owner = statement.Target;
+            foreach (string item in items.Where(kinds.ContainsKey))
+            {
+                holders.TryAdd(item, owner);
+                places[item] = (places.Count(p => holders.GetValueOrDefault(p.Key) == owner), 0);
+            }
+        }
+        foreach ((string item, (int place, _)) in places.ToList())
+        {
+            places[item] = (place, places.Count(p => holders.GetValueOrDefault(p.Key) == holders.GetValueOrDefault(item)));
+        }
+    }
+}

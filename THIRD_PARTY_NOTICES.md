@@ -1096,7 +1096,11 @@ ae989d4dc9599943d80ff5ba833ec07eead71a11), and flags ored as its `GenerateBinary
 https://github.com/dotnet/winforms (commit 8b8398f0dfb4e6c7ffabc4008c8e30317a781aa0) write them, and `FormEdits.cs`
 places a pasted control as `UpdatePastePositions` and `UpdatePasteTabIndex` of that repository's `CommandSet.cs` do.
 `src/Passenger.Xaml/Localization/ResourceFiles.cs` begins a .resx it makes with the schema and headers that repository's
-`ResXResourceWriter` writes. All under the MIT License below.
+`ResXResourceWriter` writes. `src/Passenger.FormStandIns/Facts/` carries what Windows Forms (that repository's
+`System.Windows.Forms` and `System.Windows.Forms.Design`) says of its own kinds of component, captured from its design
+surface by `just winforms-data`: its properties' and events' names, categories and descriptions from its resources, its
+Toolbox items' pictures from their `[ToolboxBitmap]` images, and the code its designers write of a new component. All under
+the MIT License below.
 
 ```
 The MIT License (MIT)
@@ -1175,6 +1179,19 @@ Authors, under the SIL Open Font License 1.1, whose full text is beside the font
 | `Inter-Medium.ttf` | `97ad806f526e41546d46365bb3a393145f75b7b1568913db74549ad8b8dba872` |
 | `Inter-SemiBold.ttf` | `78a843fade9d4612a5567302fb595b56976eb5fcebf4fea5a5912d638bafcde3` |
 | `Inter-Bold.ttf` | `288316099b1e0a47a4716d159098005eef7c0066921f34e3200393dbdb01947f` |
+
+## Selawik
+
+`src/Passenger.FormStandIns/Fonts/` holds Selawik 1.01 (Regular and Bold), an open face of Segoe UI's widths, in which
+the Windows Forms designer's stand-ins draw a form's text where Windows Forms does not run, from `Selawik_Release.zip`
+(https://github.com/microsoft/Selawik/releases/tag/1.01), Copyright 2015 Microsoft Corporation, with Reserved Font Name
+Selawik, under the SIL Open Font License 1.1, whose full text is beside the fonts (`OFL.txt`, the repository's
+`LICENSE.txt`). The fonts are unmodified; their SHA-256:
+
+| File | SHA-256 |
+|---|---|
+| `selawk.ttf` | `e9d98518d8ac2817782a9a382430463a2e0793ea68350b695bb727d9a830ee1c` |
+| `selawkb.ttf` | `f0db5e174a90e0956ad7d2844bdca1d5e6da92ec65b2c04e57ba9b180668c904` |
 
 ## Fluent UI System Icons
 

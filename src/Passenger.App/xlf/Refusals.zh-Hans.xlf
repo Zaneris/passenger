@@ -67,11 +67,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Avalonia、WPF 或 .NET MAUI 项目的 XAML</target>
         <note>A kind of file with a preview, said after "The preview is for", alone or in a list of the kinds: a XAML file of a project whose framework Passenger previews.</note>
       </trans-unit>
-      <trans-unit id="FormsDrawOnWindows">
-        <source>Windows Forms draws only on Windows, where its designer runs</source>
-        <target state="translated" state-qualifier="leveraged-mt">Windows Forms 仅在 Windows 上绘制，其设计器也在 Windows 上运行</target>
-        <note>A form's design asked for off Windows, where Windows Forms draws nothing.</note>
-      </trans-unit>
       <trans-unit id="PackageOpensOnPersonsScreen">
         <source>it runs as a Windows app package, whose windows Windows opens on the person's screen whoever starts it, and a Passenger nobody sees opens none there: built unpackaged (WindowsPackageType None) it runs on a desktop of its own, where nobody sees it, and a person's Passenger (--mcp-attach) runs it on their screen</source>
         <target state="translated" state-qualifier="leveraged-mt">它作为 Windows 应用包运行，无论由谁启动，Windows 都会在用户的屏幕上打开其窗口，而无人可见的 Passenger 不会在那里打开任何窗口：以非打包方式生成（WindowsPackageType None）时，它会在自己的桌面上运行，无人可见；用户的 Passenger（--mcp-attach）则会在用户的屏幕上运行它</target>

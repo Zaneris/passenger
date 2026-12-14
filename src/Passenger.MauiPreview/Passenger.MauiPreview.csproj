@@ -52,6 +52,8 @@
     <Compile Include="../Passenger.Core/Kernel32.cs" Link="Kernel32.cs" />
     <!-- The project's .deps.json read as every other program's JSON is. -->
     <Compile Include="../Passenger.Core/JsonMembers.cs" Link="JsonMembers.cs" />
+    <!-- Its own Skia and HarfBuzz natives taken before the helper host's. -->
+    <Compile Include="../Passenger.Core/OwnNatives.cs" Link="OwnNatives.cs" />
     <Compile Include="../Passenger.Core/LenientJson.cs" Link="LenientJson.cs" />
   </ItemGroup>
 </Project>

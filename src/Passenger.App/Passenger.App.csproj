@@ -221,6 +221,11 @@
     <ProjectReference Include="../Passenger.MauiPreview/Passenger.MauiPreview.csproj" ReferenceOutputAssembly="false" Private="false"
                       GlobalPropertiesToRemove="SelfContained;PublishReadyToRun" />
     <Compile Include="../Passenger.MauiPreview/Protocol.cs" Link="Xaml/MauiPreviewProtocol.cs" />
+    <!-- Built first and carried under formstandins/, never linked: Windows Forms' designer where Windows Forms does not run,
+         in its own process on Passenger's runtime (WinForms/FormDesignHost.cs), built for the publish's system or this
+         machine's. -->
+    <ProjectReference Include="../Passenger.FormStandIns/Passenger.FormStandIns.csproj" ReferenceOutputAssembly="false" Private="false"
+                      GlobalPropertiesToRemove="SelfContained;PublishReadyToRun" />
   </ItemGroup>
 
   <!-- TraceEvent's props give a build its Windows natives under x86/, amd64/ and arm64/: msdia140 (the DIA SDK, for
@@ -270,7 +275,7 @@
     <None Include="../../docs/release-notes/**/*.md" Link="release-notes/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
 
-  <Target Name="NoticeInputs" DependsOnTargets="ResolvePackageAssets;ResolveRuntimePackAssets;IncludeDebugAdapter;IncludeProjectHost;IncludeMauiPreview;FindCoverlet">
+  <Target Name="NoticeInputs" DependsOnTargets="ResolvePackageAssets;ResolveRuntimePackAssets;IncludeDebugAdapter;IncludeProjectHost;IncludeMauiPreview;IncludeFormStandIns;FindCoverlet">
     <MSBuild Projects="../../tools/Passenger.Notices/Passenger.Notices.csproj" Targets="GetTargetPath"
              RemoveProperties="RuntimeIdentifier;SelfContained;PublishReadyToRun" BuildInParallel="$(BuildInParallel)">
       <Output TaskParameter="TargetOutputs" ItemName="NoticesTool" />
@@ -298,6 +303,7 @@
       <NoticeDebuggerDeps Include="$(DebugAdapterFolder)*.deps.json" />
       <NoticeHostDeps Include="$(ProjectHostFolder)*.deps.json" />
       <NoticeMauiPreviewDeps Include="$(MauiPreviewFolder)*.deps.json" />
+      <NoticeFormStandInsDeps Include="$(FormStandInsFolder)*.deps.json" Condition="'$(FormStandInsFolder)' != ''" />
       <NoticeCoverageDeps Include="$(CoverletCollector)*.deps.json;$(CoverletConsole)*.deps.json" />
       <NoticesServerPackage Include="@(NoticesServer->WithMetadataValue('Kind', 'package'))" />
       <NoticeServerDeps Include="%(NoticesServerPackage.Folder)**/*.deps.json" />
@@ -318,6 +324,7 @@
       <NoticeLine Include="@(NoticeDebuggerDeps->'debugger=%(FullPath)')" />
       <NoticeLine Include="@(NoticeHostDeps->'host=%(FullPath)')" />
       <NoticeLine Include="@(NoticeMauiPreviewDeps->'mauipreview=%(FullPath)')" />
+      <NoticeLine Include="@(NoticeFormStandInsDeps->'formstandins=%(FullPath)')" />
       <NoticeLine Include="coveragePackage=coverlet.collector/$(CoverletVersion);coveragePackage=coverlet.console/$(CoverletVersion)" />
       <NoticeLine Include="@(NoticeCoverageDeps->'coverage=%(FullPath)')" />
       <NoticeLine Include="@(NoticesServerPackage->'server=%(Identity)')" />
@@ -334,7 +341,7 @@
   </Target>
 
   <Target Name="WriteNotices" DependsOnTargets="NoticeInputs"
-          Inputs="$(NoticesArguments);@(NoticesTool);@(NoticeText);@(NoticeDebuggerDeps);@(NoticeHostDeps);@(NoticeMauiPreviewDeps);@(NoticeCoverageDeps);@(NoticeServerDeps);@(NoticeFSharpDeps);@(NoticeWebStamp)" Outputs="$(NoticesFile)">
+          Inputs="$(NoticesArguments);@(NoticesTool);@(NoticeText);@(NoticeDebuggerDeps);@(NoticeHostDeps);@(NoticeMauiPreviewDeps);@(NoticeFormStandInsDeps);@(NoticeCoverageDeps);@(NoticeServerDeps);@(NoticeFSharpDeps);@(NoticeWebStamp)" Outputs="$(NoticesFile)">
     <Exec Command="&quot;$(NoticesHost)&quot; &quot;@(NoticesTool)&quot; &quot;$(NoticesArguments)&quot;" />
   </Target>
 
@@ -556,6 +563,25 @@
     <ItemGroup>
       <WinFormsDesignerFile Include="$(WinFormsDesignerFolder)Passenger.WinFormsDesigner.*" Exclude="$(WinFormsDesignerFolder)*.runtimeconfig.dev.json" />
       <None Include="@(WinFormsDesignerFile)" Link="winformsdesigner/%(WinFormsDesignerFile.Filename)%(WinFormsDesignerFile.Extension)"
+            CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    </ItemGroup>
+  </Target>
+
+  <!-- Windows Forms' designer of stand-ins becomes this project's output under formstandins/ when the app is built or
+       published for a system Windows Forms does not draw on: all its build writes for the system, Skia's and HarfBuzz's
+       natives with it, as it shares no assembly with the app. Windows' tests start it from its own build. -->
+  <Target Name="IncludeFormStandIns" BeforeTargets="AssignTargetPaths"
+          Condition="!(('$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('Windows'))) Or $(RuntimeIdentifier.StartsWith('win-')))">
+    <MSBuild Projects="../Passenger.FormStandIns/Passenger.FormStandIns.csproj" Targets="GetTargetPath"
+             RemoveProperties="SelfContained;PublishReadyToRun" BuildInParallel="$(BuildInParallel)">
+      <Output TaskParameter="TargetOutputs" ItemName="FormStandInsAssembly" />
+    </MSBuild>
+    <PropertyGroup>
+      <FormStandInsFolder>@(FormStandInsAssembly->'%(RootDir)%(Directory)')</FormStandInsFolder>
+    </PropertyGroup>
+    <ItemGroup>
+      <FormStandInsFile Include="$(FormStandInsFolder)**/*" Exclude="$(FormStandInsFolder)*.runtimeconfig.dev.json" />
+      <None Include="@(FormStandInsFile)" Link="formstandins/%(FormStandInsFile.RecursiveDir)%(FormStandInsFile.Filename)%(FormStandInsFile.Extension)"
             CopyToOutputDirectory="PreserveNewest" Visible="false" />
     </ItemGroup>
   </Target>

@@ -1,0 +1,141 @@
+using System.Globalization;
+using Passenger.Core;
+using Passenger.Workspace.WinForms;
+
+namespace Passenger.FormStandIns;
+
+/// <summary>A form's components placed where its code puts them, each control at its Location and Size in its holder's client
+/// area (its kind's where the code gives none), a form's client area under a title bar as Windows draws one, the items of a
+/// list under their owner with no box, the rest in the component tray at the place its .resx keeps.</summary>
+public sealed class WrittenLayout
+{
+    private WrittenLayout(List<DesignedBox> boxes, Dictionary<string, DesignBounds> laid, int bar, (int Width, int Height) client)
+    {
+        Boxes = boxes;
+        Laid = laid;
+        Bar = bar;
+        Client = client;
+    }
+
+    /// <summary>Each component's box, the root first, then each control after its holder, then the rest.</summary>
+    public List<DesignedBox> Boxes { get; }
+
+    /// <summary>Each control's place in its holder's client area and its size, by its field.</summary>
+    public Dictionary<string, DesignBounds> Laid { get; }
+
+    /// <summary>The height of the form's title bar over its client area; none for a root of no title bar.</summary>
+    public int Bar { get; }
+
+    public (int Width, int Height) Client { get; }
+
+    public static WrittenLayout Of(StandInForm form)
+    {
+        int bar = 0;
+        bool framed = form.Facts.Is(form.RootType, Form);
+        string border = form.ValueOf(string.Empty, "FormBorderStyle") is { Kind: DesignerValueKinds.Name, Name: { } style } ? style[(style.LastIndexOf('.') + 1)..] : "Sizable";
+        if (framed && border != "None")
+        {
+            bar = form.Facts.Facts.Metrics.GetValueOrDefault("Caption");
+        }
+        (int Width, int Height) client;
+        if (FormModel.PairOf(form.ValueOf(string.Empty, "ClientSize")) is { } given)
+        {
+            client = given;
+        }
+        else
+        {
+            (int Width, int Height) size = FormModel.PairOf(form.ValueOf(string.Empty, "Size")) ?? Pair(form.Root, "Size") ?? (300, 300);
+            client = framed
+                ? (size.Width - form.Facts.Facts.Metrics.GetValueOrDefault($"Border.{border}.Width"), size.Height - form.Facts.Facts.Metrics.GetValueOrDefault($"Border.{border}.Height"))
+                : size;
+        }
+        List<DesignedBox> boxes =
+        [
+            new DesignedBox(string.Empty, Short(form.RootType), null, 0, 0, client.Width, bar + client.Height, true)
+            {
+                DefaultEvent = form.Root.DefaultEvent,
+                ClientX = 0,
+                ClientY = bar,
+                ClientWidth = client.Width,
+                ClientHeight = client.Height,
+                Scaling = Scaling(form, string.Empty),
+            },
+        ];
+        Dictionary<string, DesignBounds> laid = new(StringComparer.Ordinal);
+        Dictionary<string, (double X, double Y)> origins = new(StringComparer.Ordinal) { [string.Empty] = (0, bar) };
+        HashSet<string> placed = [];
+        Place(form, string.Empty, origins, boxes, laid, placed);
+        foreach (string rest in form.Components.Where(c => !placed.Contains(c)))
+        {
+            KindFacts kind = form.KindOf(rest);
+            (int Place, int Places)? item = form.PlaceOf(rest);
+            DesignBounds? tray = form.HolderOf(rest) is null && form.Metadata.GetValueOrDefault($"{rest}.TrayLocation") is { } kept && FormModel.PairOf(Pair(kept)) is var (x, y)
+                ? new DesignBounds(x, y, 0, 0) : null;
+            boxes.Add(new DesignedBox(rest, Short(form.TypeOf(rest)), form.HolderOf(rest), tray?.X ?? 0, tray?.Y ?? 0, 0, 0, false)
+            {
+                DefaultEvent = kind.DefaultEvent,
+                Place = item?.Place,
+                Places = item?.Places ?? 0,
+                Control = kind.Control,
+                Tray = tray ?? (form.HolderOf(rest) is null && !kind.Control ? new DesignBounds(0, 0, 0, 0) : null),
+            });
+        }
+        return new WrittenLayout(boxes, laid, bar, client);
+    }
+
+    private const string Form = "System.Windows.Forms.Form";
+
+    /// <summary>The controls a holder holds, front first as the code adds them, each placed in its client area, and theirs.</summary>
+    private static void Place(StandInForm form, string holder, Dictionary<string, (double X, double Y)> origins, List<DesignedBox> boxes,
+        Dictionary<string, DesignBounds> laid, HashSet<string> placed)
+    {
+        foreach (string control in form.Components.Where(c => form.HolderOf(c) == holder && form.KindOf(c).Control && form.PlaceOf(c) is null).ToList())
+        {
+            KindFacts kind = form.KindOf(control);
+            (int X, int Y) at = FormModel.PairOf(form.ValueOf(control, "Location")) ?? Pair(kind, "Location") ?? (0, 0);
+            (int Width, int Height) size = FormModel.PairOf(form.ValueOf(control, "Size")) ?? Pair(kind, "Size") ?? (0, 0);
+            (double x, double y) = origins[holder];
+            laid[control] = new DesignBounds(at.X, at.Y, size.Width, size.Height);
+            origins[control] = (x + at.X, y + at.Y);
+            placed.Add(control);
+            boxes.Add(new DesignedBox(control, Short(form.TypeOf(control)), holder, x + at.X, y + at.Y, size.Width, size.Height, kind.Holds)
+            {
+                DefaultEvent = kind.DefaultEvent,
+                Control = true,
+                ClientX = x + at.X,
+                ClientY = y + at.Y,
+                ClientWidth = size.Width,
+                ClientHeight = size.Height,
+                Laid = laid[control],
+                Scaling = Scaling(form, control),
+            });
+            Place(form, control, origins, boxes, laid, placed);
+        }
+    }
+
+    /// <summary>What Windows Forms' scaling changes of a control besides its bounds, as its code or its kind gives them.</summary>
+    private static DesignScaling Scaling(StandInForm form, string component)
+    {
+        KindFacts kind = form.KindOf(component);
+        int[] Sides(string property) => Numbers(form, component, kind, property) is { Length: 4 } four ? four : [0, 0, 0, 0];
+        int[] Two(string property) => Numbers(form, component, kind, property) is { Length: 2 } two ? two : [0, 0];
+        return new DesignScaling(Sides("Margin"), Sides("Padding"), Two("MinimumSize"), Two("MaximumSize"));
+    }
+
+    private static int[]? Numbers(StandInForm form, string component, KindFacts kind, string property)
+    {
+        DesignProperty? listed = kind.Properties.FirstOrDefault(p => p.Name == property);
+        string? text = listed is null ? null : form.ValueOf(component, property) is { } set ? Values.Text(form, listed, set) : listed.Text;
+        return text?.Split(',', StringSplitOptions.TrimEntries).Select(n => int.TryParse(n, NumberStyles.Integer, CultureInfo.InvariantCulture, out int value) ? value : 0).ToArray();
+    }
+
+    /// <summary>A pair of numbers a kind's property holds as carried ("75, 23").</summary>
+    private static (int, int)? Pair(KindFacts kind, string property) =>
+        kind.Properties.FirstOrDefault(p => p.Name == property)?.Text is { } text ? FormModel.PairOf(Pair(text)) : null;
+
+    private static DesignerValue Pair(string text) => text.Split(',', StringSplitOptions.TrimEntries) is [var first, var second]
+        && int.TryParse(first, NumberStyles.Integer, CultureInfo.InvariantCulture, out int x) && int.TryParse(second, NumberStyles.Integer, CultureInfo.InvariantCulture, out int y)
+            ? FormModel.Pair("Point", x, y) : new DesignerValue(DesignerValueKinds.Unread);
+
+    private static string Short(string full) => full[(full.LastIndexOf('.') + 1)..];
+}

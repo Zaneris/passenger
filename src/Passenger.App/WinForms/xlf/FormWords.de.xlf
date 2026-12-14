@@ -3,9 +3,9 @@
   <file datatype="xml" source-language="en" target-language="de" original="../FormWords.resx">
     <body>
       <trans-unit id="DesignerMissing">
-        <source>Windows Forms' designer is missing from Passenger's folder (winformsdesigner/)</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Windows Forms-Designer fehlt im Ordner von Passenger (winformsdesigner/)</target>
-        <note>A form's design where Passenger's copy lacks the designer.</note>
+        <source>Windows Forms' designer is missing from Passenger's folder ({folder})</source>
+        <target state="translated" state-qualifier="leveraged-mt">Der Windows Forms-Designer fehlt im Ordner von Passenger ({folder})</target>
+        <note>A form's design asked for where Passenger's folder lacks its designer; folder is the designer's folder in it, as written (winformsdesigner/ or formstandins/).</note>
       </trans-unit>
       <trans-unit id="CouldNotStart">
         <source>The designer could not start: {why}</source>
@@ -56,6 +56,16 @@
         <source>Live. {count, plural, one {# statement} other {# statements}} not drawn</source>
         <target state="translated" state-qualifier="leveraged-mt">Live. {count, plural, one {# Anweisung} other {# Anweisungen}} nicht gezeichnet</target>
         <note>A form's design while its designer draws it but for some of its statements.</note>
+      </trans-unit>
+      <trans-unit id="LiveClose">
+        <source>Live, drawn close to Windows</source>
+        <target state="translated" state-qualifier="leveraged-mt">Live, nah an Windows gezeichnet</target>
+        <note>A form's design drawn where Windows Forms does not run: its controls stand in for Windows', close to their look and sizes on Windows but not exact.</note>
+      </trans-unit>
+      <trans-unit id="LiveCloseNotDrawn">
+        <source>Live, drawn close to Windows. {count, plural, one {# statement} other {# statements}} not drawn</source>
+        <target state="translated" state-qualifier="leveraged-mt">Live, nah an Windows gezeichnet. {count, plural, one {# Anweisung} other {# Anweisungen}} nicht gezeichnet</target>
+        <note>A form's design drawn where Windows Forms does not run, close to Windows' look but not exact, with statements of its code it could not draw; count is how many.</note>
       </trans-unit>
       <trans-unit id="DidNotLoad">
         <source>The form did not load</source>

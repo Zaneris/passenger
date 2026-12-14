@@ -193,11 +193,10 @@ public partial class MainWindow
     }
 
     /// <summary>The form layout turned to show what an opening of one of a form's files asks, where it hides it: the design
-    /// and the code shown together stay so, as does any layout off Windows for a file opened whole.</summary>
+    /// and the code shown together stay so.</summary>
     private void ShowFormView(FormFiles files, OpenDocument document, OpenedAs opened)
     {
         PaneView? asked = opened == OpenedAs.AtPlace ? PaneView.Editor
-            : !OperatingSystem.IsWindows() ? null
             : settings.OpenFormsInDesigner && PathNames.Same(document.Path, files.Code) ? PaneView.Preview : PaneView.Editor;
         PaneLayout layout = Editors.LayoutOf(PaneKind.Form);
         if (asked is { } view && layout.View != PaneView.Split && layout.View != view)
@@ -221,7 +220,8 @@ public partial class MainWindow
         {
             IReadOnlyList<ProjectModel> projects = session.Projects;
             return new FormProject(form => BuiltFor(projects, form), form => GlobalUsingsOf(projects, form),
-                form => ProjectModel.Owning(projects, form.Designer)?.Property(Passenger.Host.CarriedProperties.Nullable) is "enable" or "annotations");
+                form => ProjectModel.Owning(projects, form.Designer)?.Property(Passenger.Host.CarriedProperties.Nullable) is "enable" or "annotations",
+                form => FrameworkNames.Major(ProjectModel.Owning(projects, form.Designer)?.Property(MSBuildNames.TargetFramework)));
         });
         FormDesignPane pane = new(design, id => Request(id));
         Debounce typing = new(DesignSettle, design.UpdateAsync);

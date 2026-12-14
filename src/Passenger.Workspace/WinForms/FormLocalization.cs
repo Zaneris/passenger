@@ -40,6 +40,9 @@ public static class FormLocalization
     /// <summary>A .resx's values, by name; none for no file, and for one that does not read.</summary>
     public static IReadOnlyDictionary<string, ResxValue> Values(string? resx) => Read(resx).Values;
 
+    /// <summary>What only the designer reads of a .resx (a tray component's place, a control locked), each's text by its name.</summary>
+    public static IReadOnlyDictionary<string, string> Metadata(string? resx) => Read(resx).Metadata;
+
     /// <summary>A language's values laid over the neutral ones.</summary>
     public static IReadOnlyDictionary<string, ResxValue> Overlaid(IReadOnlyDictionary<string, ResxValue> neutral, IReadOnlyDictionary<string, ResxValue>? spoken)
     {

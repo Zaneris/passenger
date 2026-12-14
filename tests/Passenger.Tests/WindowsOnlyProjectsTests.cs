@@ -14,8 +14,8 @@ namespace Passenger.Tests;
 /// them with EnableWindowsTargeting (the SDK's own way to build a Windows app elsewhere) without writing it into any of
 /// their files, so their code has the language server's whole help and they load with no problems; the Solution view
 /// marks them Windows only, their run configurations are listed greyed with why, and Run, Debug and Profile say they
-/// need Windows before anything is built, rather than fail as the program starts. On Windows they are apps like any
-/// other: no mark, nothing greyed.</summary>
+/// need Windows before anything is built, rather than fail as the program starts, while the form opens in its design. On
+/// Windows they are apps like any other: no mark, nothing greyed.</summary>
 public sealed class WindowsOnlyProjectsTests : IClassFixture<WindowsOnlyProjectsTests.Apps>
 {
     private readonly Apps apps;
@@ -127,6 +127,13 @@ public sealed class WindowsOnlyProjectsTests : IClassFixture<WindowsOnlyProjects
                 + "It cannot run here: WPF runs only on Windows.", dialog.Note);
             dialog.Close();
             Ui.Settle();
+
+            // Its form opens in its design, drawn by the designer's stand-ins, with nothing of its files written.
+            window.OpenFile(apps.PathOf("Forms/Form1.cs"));
+            Ui.WaitFor(() => window.EditorArea.ActiveGroup.Side is Passenger.App.WinForms.FormDesignPane { Design.Frame: not null } shown
+                && shown.Design.Components.Any(c => c.Field.Length == 0), () => $"Form1's design to be drawn, not \"{(window.EditorArea.ActiveGroup.Side as Passenger.App.WinForms.FormDesignPane)?.Design.Status}\"");
+            Assert.Equal(Passenger.App.WinForms.FormWords.LiveClose.English, ((Passenger.App.WinForms.FormDesignPane)window.EditorArea.ActiveGroup.Side!).Design.Status.English);
+            apps.AssertAsMade();
         }
         finally
         {
