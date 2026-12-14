@@ -260,9 +260,12 @@ public partial class MainWindow
     private void ShowRouteMarkMenu(CodeEditor editor, OpenDocument document, int line)
     {
         MenuFlyout menu = new();
+        // By app, then route, as a person reads them, whatever order the server found them in.
         WebRoute[] routes = [.. RoutesIn(document)
             .Where(r => r.At.Line == line && RouteRequests.Sendable(r.Route))
-            .Select(r => r.Route)];
+            .Select(r => r.Route)
+            .OrderBy(r => Path.GetFileNameWithoutExtension(r.Project), Collation.Shown)
+            .ThenBy(RouteRequests.Title, Collation.Shown)];
         bool severalHosts = routes.Any(r => !PathNames.Same(r.Project, routes[0].Project));
         foreach (WebRoute route in routes)
         {
