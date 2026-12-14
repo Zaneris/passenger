@@ -174,14 +174,15 @@ internal static partial class DatabaseClient
     }
 
     /// <summary>A Netezza connection, opened without pooling as every other here. Through a tunnel its driver would
-    /// check its certificate against the tunnel's own address (127.0.0.1) and offers no way to name its server instead,
-    /// so a VerifyFull there verifies its authority alone, the tunnel itself authenticating the bastion.</summary>
+    /// check its certificate's host name against the tunnel's own address and takes no other name, so a check of the host
+    /// name there is refused, saying why, rather than made of the authority alone unsaid.</summary>
     private static NzConnection Netezza(string whole, string? through)
     {
         NzConnectionStringBuilder nz = new(whole) { Pooling = false };
         if (through is not null && nz.SslMode == JustyBase.NetezzaDriver.SslMode.VerifyFull)
         {
-            nz.SslMode = JustyBase.NetezzaDriver.SslMode.VerifyCA;
+            throw new DatabaseClientException(DatabaseWords.HostUnverifiedThroughTunnel(
+                kind: DatabaseKinds.Title(DatabaseKind.Netezza), choice: DatabaseWords.SslVerifyAuthority));
         }
         return new NzConnection(nz.ConnectionString);
     }
