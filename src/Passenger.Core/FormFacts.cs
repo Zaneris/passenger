@@ -68,6 +68,10 @@ public sealed record KindFacts(string Type)
 
     public bool Control { get; init; }
 
+    /// <summary>The size a new one has before its code gives it one (its DefaultSize); none for a kind no constructor of no
+    /// arguments makes, or no control.</summary>
+    public int[]? Size { get; init; }
+
     public bool Holds { get; init; }
 }
 

@@ -83,6 +83,8 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
             t => t.The_stand_ins_size_autosized_check_boxes_and_radio_buttons_as_windows_forms_does_over_seeded_random_ones());
         Flow.StepApart("the stand ins size text boxes and combo boxes by their fonts as windows forms does over seeded random ones", () => new WinFormsDesignerTests(app),
             t => t.The_stand_ins_size_text_boxes_and_combo_boxes_by_their_fonts_as_windows_forms_does_over_seeded_random_ones());
+        Flow.StepApart("the stand ins lay out docked and anchored controls as windows forms does over seeded random forms", () => new WinFormsDesignerTests(app),
+            t => t.The_stand_ins_lay_out_docked_and_anchored_controls_as_windows_forms_does_over_seeded_random_forms());
         Flow.StepApart("holders and layout panels take controls and laid out values tool tips and references are written as windows forms writes them",
             () => new WinFormsDesignerTests(app), t => t.Holders_and_layout_panels_take_controls_and_laid_out_values_tool_tips_and_references_are_written_as_windows_forms_writes_them());
         Flow.StepApart("a flows and tables controls dragged and a forms font and scale mode are written as windows forms writes them", () => new WinFormsDesignerTests(app),
@@ -493,6 +495,150 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
                 $"DropDownStyle = System.Windows.Forms.ComboBoxStyle.{styles[random.Next(styles.Length)]};"]));
     }
 
+    /// <summary>Seeded random forms of docked and anchored controls, some held in panels and group boxes (their docks, anchors,
+    /// places, sizes, borders and padding, and the form's client size), laid out by Windows Forms' own designer and by the
+    /// stand-ins on .NET 11 and .NET 8 as each is installed: each control's bounds the same. A difference is named with its
+    /// .NET, seed and code, shrunk to the fewest settings still laid out unlike.</summary>
+    private void The_stand_ins_lay_out_docked_and_anchored_controls_as_windows_forms_does_over_seeded_random_forms()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
+        string folder = TestFolders.Create("winformslayout-");
+        List<string> unlike = [];
+        List<int> lacking = [];
+        foreach (int major in (int[])[11, 8])
+        {
+            string runtimes = Path.Combine(Dotnet.Root(), "shared", FrameworkNames.WindowsDesktop);
+            if (!Directory.Exists(runtimes) || !Directory.EnumerateDirectories(runtimes, $"{major}.*").Any())
+            {
+                lacking.Add(major);
+                continue;
+            }
+            using BothDesigners both = new(major, folder);
+            const int Seeds = 200;
+            int differing = 0;
+            for (int seed = 1; seed <= Seeds; seed++)
+            {
+                List<FormPart> parts = RandomForm(new Random(seed));
+                if (LaidUnlike(both, parts) is null)
+                {
+                    continue;
+                }
+                differing++;
+                foreach ((FormPart part, string setting) in parts.SelectMany(p => p.Settings.Select(l => (p, l))).Reverse().ToList())
+                {
+                    part.Settings.Remove(setting);
+                    if (LaidUnlike(both, parts) is null)
+                    {
+                        part.Settings.Add(setting);
+                    }
+                }
+                if (differing <= 5)
+                {
+                    unlike.Add($".NET {major}, seed {seed}: {LaidUnlike(both, parts)}\n{RandomFormCode(parts)}");
+                }
+            }
+            if (differing > 0)
+            {
+                unlike.Insert(0, $"{differing} of {Seeds} forms on .NET {major} are laid out otherwise than Windows Forms lays them out");
+            }
+        }
+        Assert.True(unlike.Count == 0, string.Join("\n", unlike));
+        Assert.SkipWhen(lacking.Count > 0, $"The forms were laid out alike, but not on .NET {string.Join(" or ", lacking)}, whose Windows Desktop runtime {Dotnet.Root()} lacks");
+    }
+
+    /// <summary>A control of a random form: its field, its type, the control holding it (none: the form), and its settings,
+    /// each one line of its code after <c>this.field.</c>, the form's own under the empty field.</summary>
+    private sealed record FormPart(string Field, string Type, string? Holder, List<string> Settings);
+
+    /// <summary>A random form: its client size, then its controls in the order the code makes them, each holder before what
+    /// it holds, each holder's in its Controls' order.</summary>
+    private static List<FormPart> RandomForm(Random random)
+    {
+        System.Globalization.CultureInfo invariant = System.Globalization.CultureInfo.InvariantCulture;
+        List<FormPart> parts = [new FormPart(string.Empty, "Form", null, [string.Create(invariant, $"ClientSize = new System.Drawing.Size({random.Next(150, 600)}, {random.Next(120, 450)});")])];
+        string[] docks = ["Top", "Bottom", "Left", "Right", "Fill"];
+        string[] edges = ["Top", "Bottom", "Left", "Right"];
+        string[] borders = ["None", "FixedSingle", "Fixed3D"];
+        void Add(string? holder, int depth)
+        {
+            int count = random.Next(holder is null ? 1 : 0, holder is null ? 6 : 4);
+            for (int i = 0; i < count; i++)
+            {
+                string[] types = depth < 2 ? ["Button", "TextBox", "Label", "ComboBox", "Panel", "GroupBox"] : ["Button", "TextBox", "Label", "ComboBox"];
+                string type = types[random.Next(types.Length)];
+                string field = $"{char.ToLowerInvariant(type[0])}{type[1..]}{parts.Count(p => p.Type == type) + 1}";
+                List<string> settings =
+                [
+                    string.Create(invariant, $"Location = new System.Drawing.Point({random.Next(0, 300)}, {random.Next(0, 250)});"),
+                    string.Create(invariant, $"Size = new System.Drawing.Size({random.Next(20, 260)}, {random.Next(15, 200)});"),
+                ];
+                if (random.Next(3) == 0)
+                {
+                    settings.Add($"Dock = System.Windows.Forms.DockStyle.{docks[random.Next(docks.Length)]};");
+                }
+                else if (random.Next(2) == 0)
+                {
+                    string[] anchored = [.. edges.Where(_ => random.Next(2) == 0)];
+                    settings.Add($"Anchor = {(anchored.Length == 0 ? "System.Windows.Forms.AnchorStyles.None" : string.Join(" | ", anchored.Select(e => $"System.Windows.Forms.AnchorStyles.{e}")))};");
+                }
+                if (type == "TextBox" && random.Next(2) == 0)
+                {
+                    settings.Add("Multiline = true;");
+                }
+                if (type == "Panel" && random.Next(2) == 0)
+                {
+                    settings.Add($"BorderStyle = System.Windows.Forms.BorderStyle.{borders[random.Next(borders.Length)]};");
+                }
+                if (type is "Panel" or "GroupBox" && random.Next(3) == 0)
+                {
+                    settings.Add(string.Create(invariant, $"Padding = new System.Windows.Forms.Padding({random.Next(8)}, {random.Next(8)}, {random.Next(8)}, {random.Next(8)});"));
+                }
+                parts.Add(new FormPart(field, type, holder, settings));
+                if (type is "Panel" or "GroupBox")
+                {
+                    Add(field, depth + 1);
+                }
+            }
+        }
+        Add(null, 0);
+        return parts;
+    }
+
+    /// <summary>A random form's designer code as Windows Forms' designer writes it: its controls made, its holders' layouts
+    /// suspended, each control's section (its properties and the controls it adds in its Controls' order, by name), the
+    /// form's own, then the layouts resumed.</summary>
+    private static string RandomFormCode(IReadOnlyList<FormPart> parts)
+    {
+        IEnumerable<FormPart> controls = parts.Where(p => p.Field.Length > 0);
+        IEnumerable<FormPart> holders = controls.Where(h => parts.Any(p => p.Holder == h.Field));
+        string Section(FormPart part, string target)
+        {
+            IEnumerable<string> adds = parts.Where(p => p.Field.Length > 0 && p.Holder == (part.Field.Length == 0 ? null : part.Field)).Select(p => $"Controls.Add(this.{p.Field});");
+            return string.Concat(part.Settings.Append(part.Field.Length == 0 ? "Name = \"Blank\";" : $"Name = \"{part.Field}\";")
+                .Concat(adds).OrderBy(l => l[..l.IndexOfAny([' ', '.'])], StringComparer.Ordinal)
+                .Select(l => $"            {target}.{l}\n"));
+        }
+        return "namespace FormsTreeApp\n{\n    partial class Blank\n    {\n        private void InitializeComponent()\n        {\n"
+            + string.Concat(controls.Select(p => $"            this.{p.Field} = new System.Windows.Forms.{p.Type}();\n"))
+            + string.Concat(holders.Select(h => $"            this.{h.Field}.SuspendLayout();\n")) + "            this.SuspendLayout();\n"
+            + string.Concat(controls.Select(p => Section(p, $"this.{p.Field}"))) + Section(parts[0], "this")
+            + string.Concat(holders.Select(h => $"            this.{h.Field}.ResumeLayout(false);\n")) + "            this.ResumeLayout(false);\n        }\n\n"
+            + string.Concat(controls.Select(p => $"        private System.Windows.Forms.{p.Type} {p.Field};\n")) + "    }\n}\n";
+    }
+
+    /// <summary>How the two designers lay out a random form's controls differently: the first few whose bounds differ; none where alike.</summary>
+    private static string? LaidUnlike(BothDesigners both, IReadOnlyList<FormPart> parts)
+    {
+        (FormDesignReply windows, FormDesignReply stood) = both.Ask(Blank(RandomFormCode(parts)) with { Trial = true });
+        string[] differing = [.. parts.Where(p => p.Field.Length > 0).Select(p => (p.Field, Theirs: windows.Components?.FirstOrDefault(c => c.Field == p.Field)?.Laid,
+                Ours: stood.Components?.FirstOrDefault(c => c.Field == p.Field)?.Laid))
+            .Where(c => c.Theirs is null || c.Ours is null || (c.Theirs.X, c.Theirs.Y, c.Theirs.Width, c.Theirs.Height) != (c.Ours.X, c.Ours.Y, c.Ours.Width, c.Ours.Height))
+            .Select(c => $"{c.Field}: Windows Forms {Bounds(c.Theirs)}, the stand-ins {Bounds(c.Ours)}")];
+        return differing.Length == 0 ? null : string.Join("; ", differing.Take(4));
+    }
+
+    private static string Bounds(DesignBounds? bounds) => bounds is null ? "none" : $"{bounds.X},{bounds.Y} {bounds.Width}x{bounds.Height}";
+
     /// <summary>Controls of each type, made with seeded random settings, sized alike by Windows Forms and the stand-ins;
     /// a difference named with its seed and its settings, shrunk to the fewest still unlike.</summary>
     private static void SizedAlike(params (string Type, Func<Random, List<string>> Make)[] kinds)
@@ -630,12 +776,27 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         private readonly Answering stood;
         private int sequence;
 
-        public BothDesigners()
+        /// <summary>Both designers, Windows Forms' own on the newest .NET installed, else on a major's (its runtime's
+        /// configuration in a folder), the stand-ins carrying the facts of the same.</summary>
+        public BothDesigners(int? major = null, string? configured = null)
         {
             string standIns = Directory.GetFiles(Path.Combine(Debugging.Helpers.Debuggees.Root, "artifacts", "bin", "Passenger.FormStandIns"), "Passenger.FormStandIns.dll", SearchOption.AllDirectories)
                 .FirstOrDefault() ?? throw new Xunit.Sdk.XunitException("The stand-ins are not built");
-            windows = new(ChildProcesses.DotnetCommand(["exec", Path.Combine(AppContext.BaseDirectory, "winformsdesigner", "Passenger.WinFormsDesigner.dll")]));
-            stood = new(ChildProcesses.HelperCommand(standIns, []));
+            string designer = Path.Combine(AppContext.BaseDirectory, "winformsdesigner", "Passenger.WinFormsDesigner.dll");
+            windows = new(ChildProcesses.DotnetCommand(major is int on && configured is not null ? ["exec", "--runtimeconfig", RuntimeOf(on, configured), designer] : ["exec", designer]));
+            stood = new(ChildProcesses.HelperCommand(standIns, major is int carried ? ["--windows-forms", carried.ToString(System.Globalization.CultureInfo.InvariantCulture)] : []));
+        }
+
+        /// <summary>A runtime configuration running a program on a major's newest .NET and Windows Desktop, written in a folder.</summary>
+        private static string RuntimeOf(int major, string folder)
+        {
+            string path = Path.Combine(folder, $"net{major}.runtimeconfig.json");
+            string version = $"{major}.0.0";
+            AtomicFile.Write(path, System.Text.Encoding.UTF8.GetBytes($$$"""
+                {"runtimeOptions": {"tfm": "net{{{major}}}.0", "rollForward": "LatestPatch", "frameworks": [
+                {"name": "Microsoft.NETCore.App", "version": "{{{version}}}"}, {"name": "{{{FrameworkNames.WindowsDesktop}}}", "version": "{{{version}}}"}]}}
+                """));
+            return path;
         }
 
         public (FormDesignReply Windows, FormDesignReply StandIns) Ask(FormDesignRequest request)

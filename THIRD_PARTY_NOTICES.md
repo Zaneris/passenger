@@ -1108,13 +1108,18 @@ the check box's and radio button's standard adapters set its options (`CheckBoxS
 `RadioButtonStandardAdapter.cs`, `CheckableControlBaseAdapter.cs`), `PreferredHeight` and `SetBoundsCore` of
 `src/System.Windows.Forms/System/Windows/Forms/Controls/TextBox/TextBoxBase.cs`, `PreferredHeight` and
 `ApplyBoundsConstraints` of `src/System.Windows.Forms/System/Windows/Forms/Controls/UpDown/UpDownBase.cs`, and
-`DefaultSimpleStyleHeight` of `src/System.Windows.Forms/System/Windows/Forms/Controls/ComboBox/ComboBox.cs`.
-`src/Passenger.FormStandIns/Facts/` carries what Windows Forms (that repository's `System.Windows.Forms` and
-`System.Windows.Forms.Design`) says of its own kinds of component, captured from its design surface by
-`just winforms-data`: its properties' and events' names, categories and descriptions from its resources, its Toolbox items'
-pictures from their `[ToolboxBitmap]` images, and the code its designers write of a new component, all under the MIT
-License below; its `Text.json.gz`, how Windows measured those faces' text and the combo boxes made in them, is
-Passenger's own measure.
+`DefaultSimpleStyleHeight` of `src/System.Windows.Forms/System/Windows/Forms/Controls/ComboBox/ComboBox.cs`;
+`src/Passenger.Workspace/WinForms/FormLayout.cs` ports, from the same commit, `LayoutDockedControls`,
+`GetVerticalDockedSize`, `GetHorizontalDockedSize`, `LayoutAnchoredControls`, `ComputeAnchoredBounds` and
+`UpdateAnchorInfo` of `src/System.Windows.Forms/System/Windows/Forms/Layout/DefaultLayout.cs`, and
+`src/Passenger.FormStandIns/WrittenLayout.cs` the `DisplayRectangle` of
+`src/System.Windows.Forms/System/Windows/Forms/Scrolling/ScrollableControl.cs` and of
+`src/System.Windows.Forms/System/Windows/Forms/Controls/GroupBox/GroupBox.cs`. `src/Passenger.FormStandIns/Facts/`
+carries what Windows Forms (that repository's `System.Windows.Forms` and `System.Windows.Forms.Design`) says of its own
+kinds of component, captured from its design surface by `just winforms-data`: its properties' and events' names,
+categories and descriptions from its resources, its Toolbox items' pictures from their `[ToolboxBitmap]` images, and the
+code its designers write of a new component, all under the MIT License below; its `Text.json.gz`, how Windows measured
+those faces' text and the combo boxes made in them, is Passenger's own measure.
 
 ```
 The MIT License (MIT)
