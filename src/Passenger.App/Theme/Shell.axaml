@@ -932,11 +932,12 @@
     <Style Selector="ToggleButton.tool:checked /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource Passenger.Selected}" />
     </Style>
-    <!-- An action that cannot run now keeps its place, dimmed. -->
+    <!-- An action that cannot run now keeps its place, dimmed: a tool's icon, and any button's icons beside its greyed words
+         (a widget's, Restore Defaults'). -->
     <Style Selector="Button.tool:disabled /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="Transparent" />
     </Style>
-    <Style Selector="Button.tool:disabled PathIcon">
+    <Style Selector="Button:disabled PathIcon">
         <Setter Property="Opacity" Value="0.35" />
     </Style>
 

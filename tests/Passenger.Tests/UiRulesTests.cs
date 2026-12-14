@@ -4053,6 +4053,10 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                 Assert.True(greyed.Foreground is ISolidColorBrush ink && ink.Color == quieter,
                     $"The greyed '{greyed.Text}' on the title bar is drawn {(greyed.Foreground as ISolidColorBrush)?.Color}, not in its quieter words {quieter}, so it may not read on the bar");
             }
+            // Its icon and chevron dim as a disabled tool's icon on the bar does (Stop, with nothing running).
+            double dimmed = Named<Button>(window, "StopButton").GetVisualDescendants().OfType<PathIcon>().First().Opacity;
+            Assert.True(dimmed < 1 && branch.GetVisualDescendants().OfType<PathIcon>().All(i => i.Opacity == dimmed),
+                $"The disabled branch widget's icons stand at {string.Join(", ", branch.GetVisualDescendants().OfType<PathIcon>().Select(i => i.Opacity))}, not dimmed to {dimmed} as a disabled tool's, so it reads as one that acts");
         }
         finally
         {
