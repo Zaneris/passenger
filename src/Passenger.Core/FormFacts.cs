@@ -43,6 +43,10 @@ public sealed record KindFacts(string Type)
 
     public ToolboxMaking? Making { get; init; }
 
+    /// <summary>Its Toolbox picture where the Toolbox lists it not (a base, a part): the picture a project's own type built on
+    /// it is offered with.</summary>
+    public byte[]? Png { get; init; }
+
     public IReadOnlyList<ItemFacts> Items { get; init; } = [];
 
     public LocalizedKind? Localized { get; init; }
@@ -86,9 +90,6 @@ public sealed record EventFacts(string Name, string Category)
 
     public IReadOnlyList<ParameterFacts> Parameters { get; init; } = [];
 }
-
-/// <summary>A parameter of a handler: its type's full name, its name, and whether a nullable-annotated file marks it so.</summary>
-public sealed record ParameterFacts(string Type, string Name, bool Nullable);
 
 /// <summary>How Windows draws and measures a face's text at a size in pixels (96 DPI) and a style, as GDI lays it out: its
 /// height, ascent, descent and leadings, its average character width, each character's advance in whole pixels (by the

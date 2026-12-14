@@ -31,6 +31,11 @@ public sealed class StandInForm
         BaseFound = request.Base is null || Names.Full(request.Base) is not null;
         Root = facts.Root(based) ?? facts.Root(Form)!;
         RootType = based;
+        // A base of the project's own or a package's stands as the nearest base Windows Forms' facts are carried of, with its own.
+        if (!BaseFound && Declared(request.Base!) is { } declaredBase && DesignedKinds.Of(facts, declaredBase, root: true) is { } root)
+        {
+            (Root, RootType, BaseFound) = (root, declaredBase.Type, true);
+        }
         Dictionary<string, string> parts = [];
         foreach (KindFacts kind in facts.Facts.Kinds)
         {
@@ -44,10 +49,12 @@ public sealed class StandInForm
             int dot = component.IndexOf('.');
             string? full = dot > 0 ? parts.GetValueOrDefault(component[(dot + 1)..]) : Names.Full(Model.TypeOf(component));
             types[component] = full ?? Model.TypeOf(component) ?? Placeholder;
-            KindFacts? carried = full is null ? null : facts.Kind(full);
+            DesignedType? declared = full is null && Model.TypeOf(component) is { } named ? Declared(named) : null;
+            KindFacts? carried = full is null ? declared is null ? null : DesignedKinds.Of(facts, declared, root: false) : facts.Kind(full);
             kinds[component] = carried ?? facts.Kind(Placeholder)!;
             if (carried is not null)
             {
+                types[component] = declared?.Type ?? types[component];
                 known.Add(component);
             }
         }
@@ -95,7 +102,12 @@ public sealed class StandInForm
 
     public KindFacts KindOf(string component) => component.Length == 0 ? Root : kinds[component];
 
-    /// <summary>Whether a component's kind is carried (Windows Forms' own), rather than standing as a plain control.</summary>
+    /// <summary>A type none of Windows Forms' own the request declares (<see cref="FormDesignRequest.Types"/>), by a name the
+    /// form's code writes it by; null for none.</summary>
+    private DesignedType? Declared(string written) => Request.Types.FirstOrDefault(t => t.Written.Contains(written, StringComparer.Ordinal));
+
+    /// <summary>Whether a component's kind is known, Windows Forms' own or declared (<see cref="DesignedKinds"/>), rather than
+    /// standing as a plain control.</summary>
     public bool Knows(string component) => component.Length == 0 || known.Contains(component);
 
     /// <summary>A component's type's full name (as written, for one of no kind carried).</summary>

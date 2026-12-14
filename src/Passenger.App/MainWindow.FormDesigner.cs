@@ -118,8 +118,24 @@ public partial class MainWindow
         });
         buildRun.BuildFinished += (_, _) => WhileBound(next, () => IdeErrors.Observe(DesignsFollowBuildsAsync()));
         next.ProjectsEvaluated += (_, _) => WhileBound(next, () => IdeErrors.Observe(DesignsFollowBuildsAsync()));
+        next.Xaml.ProjectChanged += (_, project) => WhileBound(next, () => DesignsFollowTypes(next, project));
         Editors.FollowSidePanes();
         FollowDesigners();
+    }
+
+    /// <summary>Where Windows Forms does not run, the designs of a project whose types changed (its C# as typed, a file come or
+    /// gone) are drawn again by them, after a pause as for typing: a base form or control of its own read anew.</summary>
+    private void DesignsFollowTypes(ProjectSession session, Passenger.Xaml.XamlProject project)
+    {
+        if (!FormDesignHost.StandsIn)
+        {
+            return;
+        }
+        foreach (ShownDesign shown in designs.Values.Where(s => ProjectModel.Owning(session.Projects, s.Design.Files.Designer) is { } owning
+            && PathNames.Same(owning.Path, project.Inputs.ProjectPath)))
+        {
+            shown.Typing.Restart();
+        }
     }
 
     /// <summary>A form's layout as an action, checked while it is in force (<see cref="ChooseLayout"/>).</summary>
@@ -219,9 +235,11 @@ public partial class MainWindow
         FormDesign design = new(files, path => Editors.TextOf(path), () =>
         {
             IReadOnlyList<ProjectModel> projects = session.Projects;
+            Xaml.XamlService xaml = session.Xaml;
             return new FormProject(form => BuiltFor(projects, form), form => GlobalUsingsOf(projects, form),
                 form => ProjectModel.Owning(projects, form.Designer)?.Property(Passenger.Host.CarriedProperties.Nullable) is "enable" or "annotations",
-                form => FrameworkNames.Major(ProjectModel.Owning(projects, form.Designer)?.Property(MSBuildNames.TargetFramework)));
+                form => FrameworkNames.Major(ProjectModel.Owning(projects, form.Designer)?.Property(MSBuildNames.TargetFramework)),
+                form => ProjectModel.Owning(projects, form.Designer) is { } owning ? xaml.TypesOfAsync(owning.Path) : Task.FromResult<Passenger.Xaml.XamlProject?>(null));
         });
         FormDesignPane pane = new(design, id => Request(id));
         Debounce typing = new(DesignSettle, design.UpdateAsync);

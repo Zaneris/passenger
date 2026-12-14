@@ -154,7 +154,57 @@ public sealed record FormDesignRequest
     /// <summary>With a trial, an item of a type for a component's collection, to say how its collection's editor makes one
     /// (<see cref="FormDesignReply.Making"/>); none for none.</summary>
     public DesignItem? MakingItem { get; init; }
+
+    /// <summary>The types the form's code names that are none of Windows Forms' own (its base's, its components', the
+    /// project's own and its packages'), and with a Toolbox ask those the project and its packages offer, as their code and
+    /// assemblies declare them; none where Windows Forms runs and loads them itself.</summary>
+    public IReadOnlyList<DesignedType> Types { get; init; } = [];
 }
+
+/// <summary>A type none of Windows Forms' own, as its code or assembly declares it, for a design drawn where Windows Forms
+/// does not run to load it: its full name, its bases nearest first, down to and past Windows Forms' own, the assembly it is
+/// of (its Toolbox group's), whether the Toolbox offers it, and what it declares itself.</summary>
+public sealed record DesignedType(string Type, IReadOnlyList<string> Bases, string Assembly)
+{
+    /// <summary>A component made by a constructor of no arguments, neither abstract nor generic, its attributes leaving it
+    /// to be placed: what the Toolbox lists of its project and packages.</summary>
+    public bool Offered { get; init; }
+
+    /// <summary>The names the form's code writes it by (<c>OrderList</c> for <c>Shop.Controls.OrderList</c>), as it resolves them.</summary>
+    public IReadOnlyList<string> Written { get; init; } = [];
+
+    public IReadOnlyList<DesignedAttribute> Attributes { get; init; } = [];
+
+    /// <summary>Its own public instance properties and events, its bases' left to them.</summary>
+    public IReadOnlyList<DesignedMember> Members { get; init; } = [];
+}
+
+/// <summary>A type's own property (its type's full name, whether code can set it) or event (its handler's type, its
+/// parameters and what it returns).</summary>
+public sealed record DesignedMember(string Name, string Type, bool Event)
+{
+    public bool CanWrite { get; init; }
+
+    /// <summary>A property's value on a fresh one as the grid writes it: its <c>[DefaultValue]</c>, else its type's default
+    /// (an enum's member of none, a number's 0); empty where neither is known.</summary>
+    public string Default { get; init; } = string.Empty;
+
+    /// <summary>The members of a property's enum, in the order it declares them; none for another type.</summary>
+    public IReadOnlyList<string>? Choices { get; init; }
+
+    public IReadOnlyList<DesignedAttribute> Attributes { get; init; } = [];
+
+    public IReadOnlyList<ParameterFacts> Parameters { get; init; } = [];
+
+    public string Returns { get; init; } = "void";
+}
+
+/// <summary>A parameter of a handler: its type's full name, its name, and whether a nullable-annotated file marks it so.</summary>
+public sealed record ParameterFacts(string Type, string Name, bool Nullable);
+
+/// <summary>An attribute a type or member declares, by its short name (<c>Browsable</c>), its arguments in order, each as
+/// the invariant text of its value (an enum's as its number, a type's as its full name).</summary>
+public sealed record DesignedAttribute(string Name, IReadOnlyList<string?> Arguments);
 
 /// <summary>An item of a type (its full name with its assembly's) for a component's collection (its property's name), the
 /// component named by its field.</summary>

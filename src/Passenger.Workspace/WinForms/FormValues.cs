@@ -174,6 +174,7 @@ public static class FormValues
             "Char" => bare is { Kind: DesignerValueKinds.Literal, Type: "char", Text: { } character } ? character : null,
             "Boolean" => bare is { Kind: DesignerValueKinds.Literal, Type: "bool", Text: var truth } ? truth == "true" ? "True" : "False" : null,
             "Int32" or "Byte" or "SByte" or "Int16" or "UInt16" or "Int64" or "UInt32" or "Single" or "Double" => Number(bare),
+            "Decimal" => DecimalOf(bare),
             "Point" or "Size" => FormModel.PairOf(bare) is var (first, second) ? Invariant($"{first}, {second}") : null,
             "PointF" or "SizeF" => bare is { Kind: DesignerValueKinds.New, Arguments: [var first, var second] } && Number(first) is { } x && Number(second) is { } y ? $"{x}, {y}" : null,
             "Padding" => bare switch
@@ -214,6 +215,31 @@ public static class FormValues
         { Kind: DesignerValueKinds.Negate, Arguments: [var negated] } when Number(negated) is { } digits => $"-{digits}",
         _ => null,
     };
+
+    /// <summary>A decimal as invariant text: its literal (<c>12.5m</c>, or another number's), or the bits Windows Forms writes
+    /// one by (<c>new decimal(new int[] { 5, 0, 0, 0 })</c>); null for any other value, or bits no decimal has.</summary>
+    private static string? DecimalOf(DesignerValue value)
+    {
+        switch (value)
+        {
+            case { Kind: DesignerValueKinds.Literal, Type: "decimal", Text: { } digits }:
+                return digits;
+            case { Kind: DesignerValueKinds.Negate, Arguments: [var negated] } when DecimalOf(negated) is { } digits:
+                return $"-{digits}";
+            case { Kind: DesignerValueKinds.New, Type: "decimal" or "Decimal" or "System.Decimal", Arguments: [{ Kind: DesignerValueKinds.Array, Arguments: { Count: 4 } bits }] }
+                when bits.Select(FormModel.WholeOf).ToList() is var whole && whole.All(b => b is not null):
+                try
+                {
+                    return new decimal([.. whole.Select(b => b!.Value)]).ToString(CultureInfo.InvariantCulture);
+                }
+                catch (ArgumentException)
+                {
+                    return null;
+                }
+            default:
+                return Number(value);
+        }
+    }
 
     /// <summary>The members an enum's value names, by their last names, flags in the order they are ored.</summary>
     private static List<string>? Members(DesignerValue value) => value switch

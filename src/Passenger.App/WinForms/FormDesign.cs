@@ -291,6 +291,8 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         bool written = asksWritten && trial is null;
         string? inspect = trial is null ? inspected : describing;
         FormProject now = project();
+        // Where Windows Forms does not run to load them, the stand-ins are told the types its code names that are none of its own.
+        Passenger.Xaml.XamlProject? types = FormDesignHost.StandsIn ? await now.Types(files) : null;
         FormDesignRequest? request = await BackgroundWork.Run(() =>
         {
             IReadOnlyList<string> global = now.Usings(files);
@@ -307,12 +309,13 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
                     sent[asked] = (designer, source);
                 }
             }
+            IReadOnlyList<string> usings = [.. source.Usings, .. based?.Usings ?? [], .. global.Count > 0 ? global : ImplicitUsings];
             return new FormDesignRequest
             {
                 Sequence = asked,
                 Class = files.Class,
                 Base = based?.Base,
-                Usings = [.. source.Usings, .. based?.Usings ?? [], .. global.Count > 0 ? global : ImplicitUsings],
+                Usings = usings,
                 Fields = source.Fields,
                 Statements = source.Statements,
                 Qualified = source.Layout.Qualified,
@@ -328,6 +331,9 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
                 Making = making,
                 Localizing = localizing,
                 MakingItem = itemMaking,
+                Types = types is null ? [] : DesignedTypes.Of(types, files.Class,
+                    [.. source.Fields.Select(f => f.Type), .. based is { } named ? [named.Base] : Array.Empty<string>(), .. making is { } made ? [made.Split(',')[0]] : Array.Empty<string>()],
+                    usings, toolbox),
             };
         });
         if (request is null)
@@ -1156,6 +1162,7 @@ public sealed record DesignEdited(Words? Refused, string? Chosen, string? Handle
 
 /// <summary>What a form's project says, from the projects the window held as it was asked, each read off the window's thread:
 /// the assembly its last build made (null for none), the namespaces its global usings bring (none where its build wrote none
-/// yet), whether its code annotates nullability, and the .NET major version its Windows Forms is (null where none is known).</summary>
+/// yet), whether its code annotates nullability, the .NET major version its Windows Forms is (null where none is known), and
+/// its types as they stand, asked on the window's thread (null for a project whose types Passenger does not read).</summary>
 public sealed record FormProject(Func<FormFiles, string?> Built, Func<FormFiles, IReadOnlyList<string>> Usings, Func<FormFiles, bool> Nullable,
-    Func<FormFiles, int?> Major);
+    Func<FormFiles, int?> Major, Func<FormFiles, Task<Passenger.Xaml.XamlProject?>> Types);

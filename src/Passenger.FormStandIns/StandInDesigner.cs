@@ -38,7 +38,7 @@ public sealed class StandInDesigner(CarriedFacts facts)
         {
             return reply with
             {
-                Making = request.Making is { } kind ? facts.Kind(CarriedFacts.FullName(kind))?.Making
+                Making = request.Making is { } kind ? (facts.Kind(CarriedFacts.FullName(kind)) ?? Declared(request, CarriedFacts.FullName(kind)))?.Making
                     : request.MakingItem is { } item ? ItemMade(form, item) : null,
                 Localized = request.Localizing is { } kinds ? Localized(form, kinds) : null,
             };
@@ -46,9 +46,16 @@ public sealed class StandInDesigner(CarriedFacts facts)
         return reply with
         {
             Png = BoxDrawing.Png(form, layout),
-            Toolbox = request.Toolbox ? facts.Toolbox : null,
+            Toolbox = request.Toolbox
+                ? [.. facts.Toolbox, .. request.Types.Where(t => t.Offered).OrderBy(t => t.Assembly, StringComparer.Ordinal).ThenBy(t => t.Type, StringComparer.Ordinal)
+                    .Select(t => DesignedKinds.Entry(facts, t))]
+                : null,
         };
     }
+
+    /// <summary>A type none of Windows Forms' own the request declares, by its full name, as the stand-ins take it.</summary>
+    private KindFacts? Declared(FormDesignRequest request, string full) =>
+        request.Types.FirstOrDefault(t => t.Type == full) is { } declared ? DesignedKinds.Of(facts, declared, root: false) : null;
 
     /// <summary>How an item of a type is made for a component's collection, as carried of the component's kind.</summary>
     private ToolboxMaking? ItemMade(StandInForm form, DesignItem item) =>

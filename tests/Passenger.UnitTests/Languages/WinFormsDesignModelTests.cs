@@ -112,6 +112,10 @@ public sealed class WinFormsDesignModelTests
         Assert.Equal("new System.Drawing.Font(\"Segoe UI\", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)))",
             qualified.Value(FormValues.OfPart(font with { TypeWritten = "System.Drawing.Font" }, "GdiCharSet", "0", true, english)!));
         Assert.Equal("Segoe UI, 9pt, style=Bold", FormValues.Text(font, FormValues.OfPart(font, "Bold", "True", false, english)!));
+        // A decimal reads back as Windows Forms writes it, of its bits, and as a hand writes it, a literal.
+        DesignProperty price = new("Value", "Appearance", "Decimal", "0") { TypeWritten = "decimal" };
+        Assert.Equal("12.5", FormValues.Text(price, FormValues.Of(price, "12.5", false, english)!));
+        Assert.Equal("12.5", FormValues.Text(price, new DesignerValue(DesignerValueKinds.Literal) { Type = "decimal", Text = "12.5" }));
         // A part of a value set in place is written at its own path, after its value's other parts it sorts after, and goes at its default.
         DesignProperty flat = new("FlatAppearance", "Appearance", "FlatButtonAppearance", string.Empty)
         {

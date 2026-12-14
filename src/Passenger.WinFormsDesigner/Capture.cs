@@ -46,12 +46,12 @@ internal static partial class Capture
         List<Type> listed = [.. toolbox.Select(e => Type.GetType(e.Type)).OfType<Type>()];
         foreach (Type type in listed)
         {
-            Make(type);
+            Make(type, toolboxed: true);
         }
         // Windows Forms' other kinds, which a project's own build on: kept as seen beside a Toolbox kind, else made alone.
         foreach (Type type in Toolbox.OwnKinds().Except(listed).Where(t => !kinds.ContainsKey(Key(t))).OrderBy(t => t.Name, StringComparer.Ordinal).ToList())
         {
-            Make(type);
+            Make(type, toolboxed: false);
         }
         foreach (string key in order.ToList())
         {
@@ -104,14 +104,14 @@ internal static partial class Capture
         };
 
         // A kind made on a blank form as the Toolbox makes it, with what its designer made beside it.
-        void Make(Type type)
+        void Make(Type type, bool toolboxed)
         {
             StandardOutput.Log.WriteLine($"Capturing {type.Name}");
             using Designer blank = Designer.BlankOf(Form);
             ToolboxMaking? making = blank.Made(type);
             Seen(blank, kinds, order, type);
             string key = Key(type);
-            kinds[key] = (kinds.GetValueOrDefault(key) ?? new KindFacts(type.AssemblyQualifiedName!)) with { Making = making };
+            kinds[key] = (kinds.GetValueOrDefault(key) ?? new KindFacts(type.AssemblyQualifiedName!)) with { Making = making, Png = toolboxed ? null : Toolbox.Picture(type) };
             if (!order.Contains(key))
             {
                 order.Add(key);

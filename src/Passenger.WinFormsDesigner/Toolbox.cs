@@ -155,7 +155,7 @@ internal static class Toolbox
     }
 
     /// <summary>A type's <c>[ToolboxBitmap]</c> as a PNG; none where it gives none.</summary>
-    private static byte[]? Picture(Type type)
+    internal static byte[]? Picture(Type type)
     {
         try
         {
@@ -163,12 +163,10 @@ internal static class Toolbox
             {
                 return null;
             }
-            using (image)
-            {
-                using MemoryStream png = new();
-                image.Save(png, ImageFormat.Png);
-                return png.ToArray();
-            }
+            // The attribute's own image, which Windows Forms 8 keeps for its later asks, is left to it: disposed, those fail.
+            using MemoryStream png = new();
+            image.Save(png, ImageFormat.Png);
+            return png.ToArray();
         }
         catch (Exception unread) when (unread is ArgumentException or ExternalException or IOException or InvalidOperationException)
         {
