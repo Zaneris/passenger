@@ -1606,7 +1606,8 @@ public sealed class NuGetTests : IDisposable
         Assert.True(nuget.Kinds == PackageKinds.Referenced && fixing is { IsVisible: true } && ToolTip.GetTip(fixing) is string told
             && told.StartsWith("Lib: references 1.0.1", StringComparison.Ordinal) && told.EndsWith("in place of the vulnerable 1.0.0 brought in by Passenger.Charts", StringComparison.Ordinal),
             $"The fix, listed under {nuget.Kinds}, is {(fixing?.IsVisible == true ? $"tagged as a vulnerability fix telling \"{ToolTip.GetTip(fixing)}\"" : "not tagged as a vulnerability fix")}");
-// Update All takes what the filters leave: Used By a project with no such fix, nothing.
+
+        // Update All takes what the filters leave: Used By a project with no such fix, nothing.
         nuget.Kinds = PackageKinds.TransitiveOnly;
         Assert.Same(row, Assert.Single(nuget.Rows));
         nuget.UsedBy = Named(window, "App").Path;
