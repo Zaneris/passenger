@@ -850,8 +850,8 @@ public sealed class GitLogView : DockPanel, IOwnKeys
 
     /// <summary>Whether the author column shows, on every row alike as it hangs on the row's width alone: only where every
     /// row listed holds its own graph (at most half the row, as <see cref="Graph.Fit"/> narrows it), its subject up to
-    /// <see cref="SubjectReadable"/>, its ref's label whole and the author and date columns, so a wider log never shows a
-    /// row more cut than a narrower one did.</summary>
+    /// <see cref="SubjectReadable"/>, its ref's label at its least (a longer one cut to it) and the author and date
+    /// columns, so the column goes before a subject is cut below that or a label below its least.</summary>
     private bool AuthorFits(double width)
     {
         if (width == 0 || rowNeeds is null)
