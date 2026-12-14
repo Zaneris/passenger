@@ -1,0 +1,136 @@
+using System.Text.Json.Serialization.Metadata;
+
+// Windows Forms' own facts as its design surface gives them, captured on Windows by its designer
+// (Passenger.WinFormsDesigner --capture, just winforms-data) and carried for a design drawn where no Windows Forms runs.
+// Compiled into Core and, as a linked file, into the designer that captures them.
+namespace Passenger.Core;
+
+/// <summary>What Windows Forms' design surface says of its own kinds of component, at the version of Windows Forms it ran
+/// on: each kind its Toolbox offers, each kind those make with them (a tab control's pages, a strip's items), and the two
+/// roots a design has (a form, a user control). Values are written as their type converters write them in the invariant
+/// culture, types by their full names, as a qualified file names them.</summary>
+public sealed record FormFacts(string Version)
+{
+    public IReadOnlyList<KindFacts> Kinds { get; init; } = [];
+
+    /// <summary>A form and a user control as a design's root.</summary>
+    public IReadOnlyList<KindFacts> Roots { get; init; } = [];
+
+    /// <summary>The Toolbox's items, in the order Windows Forms' designer lists them.</summary>
+    public IReadOnlyList<ToolboxEntry> Toolbox { get; init; } = [];
+
+    /// <summary>Each colour Windows Forms names (a system colour as Windows gives it), alpha first, by its name.</summary>
+    public IReadOnlyDictionary<string, uint> Colours { get; init; } = new Dictionary<string, uint>();
+
+    /// <summary>The sizes Windows gives a window's parts at 96 DPI, by their names: a form's title bar's height
+    /// (<c>Caption</c>), and how much wider and taller a form is than its client area for each border style
+    /// (<c>Border.Sizable.Width</c>).</summary>
+    public IReadOnlyDictionary<string, int> Metrics { get; init; } = new Dictionary<string, int>();
+}
+
+/// <summary>A kind of component as Windows Forms' design surface has it (its type's full name with its assembly's): the name
+/// a new one takes there, the types it is (its bases, nearest first, and its interfaces), how the Toolbox makes one (none
+/// for a kind made only with another), how a collection's editor makes each item it takes, what a localizable form's .resx
+/// keeps of it, its properties and events as the property grid lists them for one just made, those of its properties that
+/// take its holder's value until set, and its default event.</summary>
+public sealed record KindFacts(string Type)
+{
+    public string? Field { get; init; }
+
+    public IReadOnlyList<string> Bases { get; init; } = [];
+
+    public IReadOnlyList<string> Interfaces { get; init; } = [];
+
+    public ToolboxMaking? Making { get; init; }
+
+    public IReadOnlyList<ItemFacts> Items { get; init; } = [];
+
+    public LocalizedKind? Localized { get; init; }
+
+    public IReadOnlyList<DesignProperty> Properties { get; init; } = [];
+
+    public IReadOnlyList<EventFacts> Events { get; init; } = [];
+
+    public IReadOnlyList<string> Follows { get; init; } = [];
+
+    public string? DefaultEvent { get; init; }
+
+    /// <summary>The properties it gives the controls it extends (a tool tip's ToolTip), as a button lists them; none for no
+    /// provider of any.</summary>
+    public IReadOnlyList<DesignProperty> Gives { get; init; } = [];
+
+    /// <summary>It gives them to a design's root too.</summary>
+    public bool GivesRoot { get; init; }
+
+    public bool Control { get; init; }
+
+    public bool Holds { get; init; }
+}
+
+/// <summary>An item of a type (its full name with its assembly's) a kind's collection (its property's name) takes, and how its
+/// collection's editor makes one (<see cref="ToolboxMaking"/>; none where it makes none).</summary>
+public sealed record ItemFacts(string Collection, string Type)
+{
+    public ToolboxMaking? Making { get; init; }
+}
+
+/// <summary>An event as the property grid lists it, its handler's types by their full names: its delegate's, what a handler
+/// returns (<c>void</c>) and each parameter's, with its name and whether its type is annotated nullable.</summary>
+public sealed record EventFacts(string Name, string Category)
+{
+    public string? Description { get; init; }
+
+    public string? Delegate { get; init; }
+
+    public string? Returns { get; init; }
+
+    public IReadOnlyList<ParameterFacts> Parameters { get; init; } = [];
+}
+
+/// <summary>A parameter of a handler: its type's full name, its name, and whether a nullable-annotated file marks it so.</summary>
+public sealed record ParameterFacts(string Type, string Name, bool Nullable);
+
+/// <summary>How Windows draws and measures a face's text at a size in pixels (96 DPI) and a style, as GDI lays it out: its
+/// height, ascent, descent and leadings, its average character width, each character's advance in whole pixels (by the
+/// ranges <see cref="TextFacts.Ranges"/> names, in order), and the extents of sample strings as Windows Forms measures
+/// them, with its padding and with none.</summary>
+public sealed record FaceFacts(string Face, int Pixels, string Style)
+{
+    public int Height { get; init; }
+
+    public int Ascent { get; init; }
+
+    public int Descent { get; init; }
+
+    public int InternalLeading { get; init; }
+
+    public int ExternalLeading { get; init; }
+
+    public int AverageWidth { get; init; }
+
+    public IReadOnlyList<int> Advances { get; init; } = [];
+
+    /// <summary>The pairs of characters GDI moves closer or apart (each first, second and the change in pixels).</summary>
+    public IReadOnlyList<int[]> Kerning { get; init; } = [];
+
+    public IReadOnlyList<SampleFacts> Samples { get; init; } = [];
+}
+
+/// <summary>A sample string's extent as Windows Forms measures it: with its default padding, with none, and as GDI's own text
+/// extent gives it.</summary>
+public sealed record SampleFacts(string Text, int Width, int Height, int Unpadded, int Extent);
+
+/// <summary>Faces' text as Windows measures it, each character's advance listed over these ranges of code points (first,
+/// last), in order.</summary>
+public sealed record TextFacts(IReadOnlyList<int[]> Ranges)
+{
+    public IReadOnlyList<FaceFacts> Faces { get; init; } = [];
+}
+
+/// <summary>The carried facts' types as JSON reads and writes them.</summary>
+public static class FormFactsWire
+{
+    public static JsonTypeInfo<FormFacts> Facts { get; } = PeerJson.Of<FormFacts>();
+
+    public static JsonTypeInfo<TextFacts> Text { get; } = PeerJson.Of<TextFacts>();
+}

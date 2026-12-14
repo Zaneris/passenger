@@ -175,6 +175,12 @@ aspire-protocol:
 notices:
     python3 -I tools/check-notices.py
 
+# Windows Forms' own facts, which its designer of stand-ins draws by where it does not run, captured on Windows from each
+# .NET named (tools/winforms-data.py): just winforms-data MAJOR[=DOTNET]...
+[windows]
+winforms-data +majors:
+    python3 -I tools/winforms-data.py {{majors}}
+
 # Every pin against its newest release on its channel, held or not and why (tools/versions.py, tools/versions.json):
 # --check fails on a newer release no hold covers, a hold past its date or a vulnerable version; --pins asks nothing.
 versions *args:

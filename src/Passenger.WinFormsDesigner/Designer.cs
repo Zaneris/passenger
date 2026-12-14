@@ -33,6 +33,18 @@ internal sealed class Designer(Assembly? project) : IDisposable
     /// <summary>The class a blank form the Toolbox's kinds are made on is drawn as.</summary>
     private const string Blank = "Blank";
 
+    /// <summary>A blank form of a base type (its full name) drawn in a qualified file, on which the Toolbox's kinds are made.</summary>
+    public static Designer BlankOf(string based)
+    {
+        Designer blank = new(null);
+        blank.Draw(new FormDesignRequest { Sequence = 0, Class = Blank, Base = based, Qualified = true });
+        return blank;
+    }
+
+    /// <summary>The surface's host and root as its code made them; none where it made none.</summary>
+    public (IDesignerHost Host, Control Root)? Designed =>
+        surface?.GetService(typeof(IDesignerHost)) is IDesignerHost { RootComponent: Control root } host ? (host, root) : null;
+
     public FormDesignReply Draw(FormDesignRequest request)
     {
         try
@@ -161,7 +173,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
     /// <summary>A new one of a kind as the Toolbox makes it on this blank form, written as Windows Forms' serializers write the
     /// form then (types whole), with what the form's .resx keeps of it but its tray place; none where its item or its designer
     /// makes none.</summary>
-    private ToolboxMaking? Made(Type type)
+    internal ToolboxMaking? Made(Type type)
     {
         if (surface?.GetService(typeof(IDesignerHost)) is not IDesignerHost host || host.RootComponent is not Control root || host.GetDesigner(root) is not ParentControlDesigner designer
             || ran is not var (types, resources))
@@ -203,7 +215,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
     /// <summary>A new item of a type added as its collection's editor adds one to a new one of its owner's type on this blank
     /// form, made as the Toolbox makes one, written as Windows Forms' serializers write the form then (types whole), with what
     /// the form's .resx keeps of it, its own tray place but no other's; none where either is not made.</summary>
-    private ToolboxMaking? ItemMade(Type owner, string collection, Type type)
+    internal ToolboxMaking? ItemMade(Type owner, string collection, Type type)
     {
         if (surface?.GetService(typeof(IDesignerHost)) is not IDesignerHost host || host.RootComponent is not Control root || host.GetDesigner(root) is not ParentControlDesigner designer
             || ran is not var (types, resources))
@@ -260,7 +272,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
     /// as it is and again made localizable: each kind's type as that .resx names it, its localizable properties as listed (their
     /// types as a .resx writes them), those the .resx keeps where the plain code sets none (<see cref="LocalizedProperty.Always"/>),
     /// and the localizable properties it gives the form. A kind no type is found of is left out.</summary>
-    private List<LocalizedKind> Localized(IReadOnlyList<string> kinds, bool qualified)
+    internal List<LocalizedKind> Localized(IReadOnlyList<string> kinds, bool qualified)
     {
         if (surface?.GetService(typeof(IDesignerHost)) is not IDesignerHost host || host.RootComponent is not Control root || ran is not var (types, resources))
         {

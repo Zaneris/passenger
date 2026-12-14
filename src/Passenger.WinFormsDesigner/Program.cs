@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.ComponentModel.Design;
 using System.IO;
 using System.Reflection;
+using System.Text.Json;
 using System.Windows.Forms;
 using Passenger.Core;
 
@@ -26,15 +27,28 @@ public static class Program
                 return PreviewWire.ProjectUnloaded;
             }
         }
-        else if (args.Length > 0)
+        else if (args is not ([] or ["--capture"] or ["--capture-text"]))
         {
-            StandardOutput.Log.WriteLine("Usage: Passenger.WinFormsDesigner [--assembly PROJECT.dll]");
+            StandardOutput.Log.WriteLine("Usage: Passenger.WinFormsDesigner [--assembly PROJECT.dll | --capture | --capture-text]");
             return 2;
         }
         Application.SetHighDpiMode(HighDpiMode.DpiUnaware);
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
         LicenseManager.CurrentContext = new DesigntimeLicenseContext();
+        // Windows Forms' own facts written as data, for a design drawn where Windows Forms does not run (just winforms-data).
+        if (args is ["--capture"])
+        {
+            // A kind failing as the surface draws it is said and passed over, where Windows Forms would ask a person.
+            Application.ThreadException += (_, failed) => StandardOutput.Log.WriteLine($"Windows Forms failed as it drew: {failed.Exception}");
+            protocol.WriteLine(JsonSerializer.Serialize(Capture.Kinds(), FormFactsWire.Facts));
+            return 0;
+        }
+        if (args is ["--capture-text"])
+        {
+            protocol.WriteLine(JsonSerializer.Serialize(Capture.Text(Capture.Faces, 8, 24, Capture.Ranges, Capture.Samples), FormFactsWire.Text));
+            return 0;
+        }
         PreviewRequests<FormDesignRequest> requests = new();
         Thread reading = new(() => requests.Read(input)) { IsBackground = true, Name = "Passenger designer requests" };
         reading.Start();
