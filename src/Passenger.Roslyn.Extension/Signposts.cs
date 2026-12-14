@@ -109,20 +109,46 @@ public sealed class Signposts : IExtensionDocumentMessageHandler<SignpostsAsked,
         public ConcurrentDictionary<(ProjectId, string), int?> Inheriting { get; } = [];
     }
 
-    /// <summary>What implements an interface or its member, overrides an abstract or virtual member, or derives from an
-    /// abstract class; null for a symbol nothing may.</summary>
-    private static async Task<int?> InheritingAsync(ISymbol symbol, Solution solution, CancellationToken cancel) => symbol switch
+    /// <summary>How many types or members implement an interface or its member, override an abstract or virtual member, or
+    /// derive from an abstract class, found from the symbol as each target framework of its project has it (its linked
+    /// symbols), as a project referencing another of them uses that one, each counted once by where it is declared, as
+    /// Go to Implementation lists them; null for a symbol nothing may.</summary>
+    private static async Task<int?> InheritingAsync(ISymbol symbol, Solution solution, CancellationToken cancel)
+    {
+        if (!Inheritable(symbol))
+        {
+            return null;
+        }
+        HashSet<(string?, TextSpan)> declared = [];
+        foreach (ISymbol linked in await SymbolFinder.FindLinkedSymbolsAsync(symbol, solution, cancel).ConfigureAwait(false))
+        {
+            foreach (ISymbol inheriting in await InheritorsAsync(linked, solution, cancel).ConfigureAwait(false))
+            {
+                if (inheriting.Locations.FirstOrDefault() is { } place)
+                {
+                    declared.Add((place.SourceTree?.FilePath, place.SourceSpan));
+                }
+            }
+        }
+        return declared.Count;
+    }
+
+    /// <summary>Whether anything may implement, override or derive from a symbol (<see cref="InheritorsAsync"/>).</summary>
+    private static bool Inheritable(ISymbol symbol) => symbol switch
+    {
+        INamedTypeSymbol { TypeKind: TypeKind.Interface } or INamedTypeSymbol { TypeKind: TypeKind.Class, IsAbstract: true } => true,
+        INamedTypeSymbol or { IsStatic: true } or { IsSealed: true } => false,
+        { ContainingType.TypeKind: TypeKind.Interface } or { IsAbstract: true } or { IsVirtual: true } => true,
+        _ => false,
+    };
+
+    /// <summary>What implements, overrides or derives from a symbol that anything may (<see cref="Inheritable"/>).</summary>
+    private static async Task<IEnumerable<ISymbol>> InheritorsAsync(ISymbol symbol, Solution solution, CancellationToken cancel) => symbol switch
     {
         INamedTypeSymbol { TypeKind: TypeKind.Interface } type =>
-            (await SymbolFinder.FindImplementationsAsync(type, solution, transitive: true, cancellationToken: cancel).ConfigureAwait(false)).Count(),
-        INamedTypeSymbol { TypeKind: TypeKind.Class, IsAbstract: true } type =>
-            (await SymbolFinder.FindDerivedClassesAsync(type, solution, transitive: true, cancellationToken: cancel).ConfigureAwait(false)).Count(),
-        INamedTypeSymbol => null,
-        { IsStatic: true } or { IsSealed: true } => null,
-        { ContainingType.TypeKind: TypeKind.Interface } =>
-            (await SymbolFinder.FindImplementationsAsync(symbol, solution, cancellationToken: cancel).ConfigureAwait(false)).Count(),
-        { IsAbstract: true } or { IsVirtual: true } =>
-            (await SymbolFinder.FindOverridesAsync(symbol, solution, cancellationToken: cancel).ConfigureAwait(false)).Count(),
-        _ => null,
+            await SymbolFinder.FindImplementationsAsync(type, solution, transitive: true, cancellationToken: cancel).ConfigureAwait(false),
+        INamedTypeSymbol type => await SymbolFinder.FindDerivedClassesAsync(type, solution, transitive: true, cancellationToken: cancel).ConfigureAwait(false),
+        { ContainingType.TypeKind: TypeKind.Interface } => await SymbolFinder.FindImplementationsAsync(symbol, solution, cancellationToken: cancel).ConfigureAwait(false),
+        _ => await SymbolFinder.FindOverridesAsync(symbol, solution, cancellationToken: cancel).ConfigureAwait(false),
     };
 }

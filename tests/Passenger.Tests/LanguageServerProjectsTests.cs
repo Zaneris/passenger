@@ -113,6 +113,7 @@ public sealed partial class LanguageServerProjectsTests : IClassFixture<Restored
         Flow.StepApart("a multi-targeted file's own parse takes the symbols of the target framework chosen for it", () => new LanguageServerProjectsTests(folders), t => t.A_multi_targeted_files_own_parse_takes_the_symbols_of_the_target_framework_chosen_for_it());
         Flow.StepApart("solution-wide analysis lists a multi-targeted project's closed files in the framework chosen and follows a new choice", () => new LanguageServerProjectsTests(folders), t => t.Solution_wide_analysis_lists_a_multi_targeted_projects_closed_files_in_the_framework_chosen_and_follows_a_new_choice());
         Flow.StepApart("solution-wide analysis lets go of a framework's problems once its project no longer targets it", () => new LanguageServerProjectsTests(folders), t => t.Solution_wide_analysis_lets_go_of_a_frameworks_problems_once_its_project_no_longer_targets_it());
+        Flow.StepApart("a multi-targeted file's signposts count what a project referencing its other framework does: a type's use, an interface's implementation and a call through it", () => new LanguageServerProjectsTests(folders), t => t.A_multi_targeted_files_signposts_count_what_a_project_referencing_its_other_framework_does());
     }
 
     /// <summary>A restore landing during a project's first design-time build, its assets dated before the build began (copied
@@ -644,6 +645,33 @@ public sealed partial class LanguageServerProjectsTests : IClassFixture<Restored
         Assert.Equal(TestProjects.Framework, window.TargetFrameworkShown);
         Ui.WaitFor(() => !Missing(window, document) && window.CSharpService!.For(document)!.Diagnostics.Count == 0,
             $"the error on Missing to go, {TestProjects.Framework} compiling none of it");
+        window.Close();
+    }
+
+    /// <summary>A multi-targeted file's signposts, shown in the framework chosen first, count what App does with Lib's other
+    /// framework, which App references: CatalogBase's use in Reporter.cs, IService's implementation in App, and the call
+    /// through IService that App's implementation of Run takes (#3048).</summary>
+    private void A_multi_targeted_files_signposts_count_what_a_project_referencing_its_other_framework_does()
+    {
+        Write(folder, "Lib/IService.cs", "namespace Lib;\n\npublic interface IService\n{\n    void Run();\n}\n");
+        Write(folder, "App/Service.cs", "namespace App;\n\ninternal sealed class Service : Lib.IService\n{\n    public void Run()\n    {\n    }\n}\n");
+        Write(folder, "App/Caller.cs", "namespace App;\n\ninternal static class Caller\n{\n    internal static void Call(Lib.IService service) => service.Run();\n}\n");
+        MainWindow window = Keeping();
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        string Said(int line) => string.Join(" / ", editor.RowsAbove.Where(r => editor.Document.Snapshot.GetLineFromOffset(r.Offset) == line).SelectMany(r => r.Words).Select(w => w.Text));
+        foreach ((string file, int line, string said) in new[]
+        {
+            ("Lib/CatalogBase.cs", 0, "1 usage"),
+            ("Lib/IService.cs", 2, "2 usages / 1 implementation"),
+            ("Lib/IService.cs", 4, "1 usage / 1 implementation"),
+            ("App/Service.cs", 4, "1 usage"),
+        })
+        {
+            window.OpenFile(Path.Combine(folder, file));
+            OpenDocument document = window.EditorArea.Active!;
+            Ui.WaitFor(() => window.CSharpService?.IsReady == true && window.CSharpService.For(document)?.Lsp is not null, "the language server to load the projects", TimeSpan.FromMinutes(2));
+            Ui.WaitFor(() => Said(line) == said, () => $"{file}'s signpost on line {line + 1} saying '{said}' in {document.ProjectContext}, where it says '{Said(line)}'");
+        }
         window.Close();
     }
 
