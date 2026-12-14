@@ -2412,6 +2412,11 @@ Dosyalarının adlandırdığı veritabanları</target>
         <target state="translated" state-qualifier="leveraged-mt">Yerel Geçmişi tut ayarını kişi Ayarlar'da değiştirir, asla bir ajan değil: kapalıyken bir ajanın değişikliklerinin üzerine yazdığı hiçbir şey geri yüklemek için tutulmaz</target>
         <note>An agent's settings_set of Keep Local History, which decides whether Local History keeps each version of the open folder's files.</note>
       </trans-unit>
+      <trans-unit id="RecentSolutionsAreThePersons">
+        <source>Keep recent solutions is the person's to change in Settings, never an agent's: turned off, the list of what they opened is cleared</source>
+        <target state="translated" state-qualifier="leveraged-mt">Son çözümleri hatırla ayarını kişi Ayarlar'da değiştirir, asla bir ajan değil: kapalıyken açtıklarının listesi temizlenir</target>
+        <note>An agent's settings_set of Keep recent solutions, which decides whether Passenger keeps the solutions opened lately.</note>
+      </trans-unit>
       <trans-unit id="LocalHistoryOff">
         <source>Local History is off, so it keeps nothing new: {place} turns it on</source>
         <target state="translated" state-qualifier="leveraged-mt">Yerel Geçmiş kapalı, bu yüzden yeni bir şey tutmuyor: {place} onu açar</target>

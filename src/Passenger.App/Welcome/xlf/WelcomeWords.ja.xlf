@@ -82,6 +82,13 @@
         <target state="translated" state-qualifier="leveraged-mt">最近使用したソリューションから削除</target>
         <note>A recent solution's row menu item.</note>
       </trans-unit>
+      <trans-unit id="RecentNotKept">
+        <source>Recent solutions aren't kept
+The solutions, projects and folders you open are listed here once {place} is on</source>
+        <target state="translated" state-qualifier="leveraged-mt">最近使用したソリューションは保持されていません
+{place} をオンにすると、開いたソリューション、プロジェクト、フォルダーがここに表示されます</target>
+        <note>The Welcome page's list while Keep recent solutions is off. {place} is that row's place in Settings.</note>
+      </trans-unit>
       <trans-unit id="NoRecent">
         <source>No recent solutions yet
 The solutions, projects and folders you open are listed here</source>

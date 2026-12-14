@@ -172,6 +172,18 @@
     <value>Short sounds for what the caret comes to and for what ends, each turned on below. While a screen reader runs, they play only while the system says one does (VoiceOver, Narrator, NVDA, JAWS or Orca), so a person who sees the screen hears none.</value>
     <comment>Settings row note: SoundCues.</comment>
   </data>
+  <data name="KeepRecentSolutionsLabel" xml:space="preserve">
+    <value>Keep recent solutions</value>
+    <comment>Settings row label: KeepRecentSolutions, whether Passenger keeps the folders, solutions and projects opened lately.</comment>
+  </data>
+  <data name="KeepRecentSolutionsNote" xml:space="preserve">
+    <value>The solutions, projects and folders you open, listed on the Welcome screen, in {menu} and in the system's own lists: the taskbar's jump list, the Dock's menu, the desktop's recently used files. Off, Passenger clears the list once you apply it, keeps nothing new, and reopens nothing as it starts.</value>
+    <comment>Settings row note: KeepRecentSolutions. {menu} is the File menu's Recent Solutions submenu, as the menu names it.</comment>
+  </data>
+  <data name="RecentSolutionsUnkept" xml:space="preserve">
+    <value>Recent solutions aren't kept, so none are reopened</value>
+    <comment>Why Reopen projects on startup is greyed: Keep recent solutions is off, so Passenger knows nothing to reopen.</comment>
+  </data>
   <data name="ReopenProjectsOnStartupLabel" xml:space="preserve">
     <value>Reopen projects on startup</value>
     <comment>Settings row label: ReopenProjectsOnStartup.</comment>
@@ -1251,6 +1263,10 @@
   <data name="SoundOnSaveRefusedWords" xml:space="preserve">
     <value>save saving refused read-only held locked write failed</value>
     <comment>Settings' search: the words that find the sound cue row “A save refused”, after the words that find every sound cue's row, apart by spaces; add your language's own words for it.</comment>
+  </data>
+  <data name="KeepRecentSolutionsWords" xml:space="preserve">
+    <value>recent solutions projects folders list welcome screen jump list dock recently used history privacy remember forget clear</value>
+    <comment>Settings' search: the words that find the row “Keep recent solutions”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="ReopenProjectsOnStartupWords" xml:space="preserve">
     <value>reopen last solution project folder startup start launch welcome screen recent</value>

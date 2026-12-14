@@ -2412,6 +2412,11 @@ Git 構成が指定するプログラム
         <target state="translated" state-qualifier="leveraged-mt">[ローカル履歴を保持する] を設定で変更するのはユーザーのみで、エージェントは変更しません: オフにすると、エージェントの変更が上書きした内容は元に戻せるように保持されません</target>
         <note>An agent's settings_set of Keep Local History, which decides whether Local History keeps each version of the open folder's files.</note>
       </trans-unit>
+      <trans-unit id="RecentSolutionsAreThePersons">
+        <source>Keep recent solutions is the person's to change in Settings, never an agent's: turned off, the list of what they opened is cleared</source>
+        <target state="translated" state-qualifier="leveraged-mt">[最近使用したソリューションを保持する] を設定で変更するのはユーザーのみで、エージェントは変更しません: オフにすると、開いたものの一覧が消去されます</target>
+        <note>An agent's settings_set of Keep recent solutions, which decides whether Passenger keeps the solutions opened lately.</note>
+      </trans-unit>
       <trans-unit id="LocalHistoryOff">
         <source>Local History is off, so it keeps nothing new: {place} turns it on</source>
         <target state="translated" state-qualifier="leveraged-mt">ローカル履歴はオフのため、新しいものを保持しません: {place} でオンにします</target>

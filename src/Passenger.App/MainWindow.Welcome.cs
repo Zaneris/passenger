@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
+using Passenger.App.Settings;
 using Passenger.App.Welcome;
 using Passenger.Core;
 using Passenger.Workspace;
@@ -81,6 +82,7 @@ public partial class MainWindow
         made.Chosen += (_, row) => OpenRecent(row.Path);
         made.RemoveRequested += (_, row) => ForgetRecent(row.Path);
         made.RevealRequested += (_, row) => ShowInFileManager(row.Path);
+        made.Unkept = RecentUnkept;
         made.Show(RecentSolutions);
         made.Say(welcomeSays);
         GreyNewSolution(made);
@@ -214,7 +216,26 @@ public partial class MainWindow
     /// <summary>The recent folders, solutions and projects, the newest first, each marked when it is gone from disk; none in
     /// a window that keeps no state.</summary>
     public IReadOnlyList<RecentRow> RecentSolutions =>
-        keepsWorkspace ? [.. state!.Recent.Value.Newest().Select(recent => RecentRow.Of(recent.Path, recent.Entry))] : [];
+        KeepsRecent ? [.. state!.Recent.Value.Newest().Select(recent => RecentRow.Of(recent.Path, recent.Entry))] : [];
+
+    /// <summary>Whether the window keeps the recent list: one that keeps state, while Keep recent solutions is on.</summary>
+    private bool KeepsRecent => keepsWorkspace && settings.KeepRecentSolutions;
+
+    /// <summary>What the Welcome screen says in the list's place while Keep recent solutions is off; null while it is on.</summary>
+    private Words? RecentUnkept => keepsWorkspace && !settings.KeepRecentSolutions
+        ? WelcomeWords.RecentNotKept(SettingsDialog.PlaceOf(SettingsDialog.GeneralPage, SettingsWords.KeepRecentSolutionsLabel))
+        : null;
+
+    /// <summary>The recent list cleared while Keep recent solutions is off, as it is turned off and at a start that finds one
+    /// kept (another Passenger's on the same state, or a hand edit), then shown, the system's lists following.</summary>
+    private void FollowRecentKept()
+    {
+        if (keepsWorkspace && !settings.KeepRecentSolutions && state!.Recent.Value.Solutions.Count > 0)
+        {
+            state.Recent.Set(new RecentSolutionsState());
+        }
+        ShowRecent();
+    }
 
     /// <summary>Opens a recent folder, solution or project, as the Welcome screen and File, Recent Solutions do: null once it
     /// is open, else why not (it is gone), which the status bar and the Welcome screen say.</summary>
@@ -234,7 +255,7 @@ public partial class MainWindow
     /// <summary>Takes a folder, solution or project off the recent ones for good.</summary>
     public void ForgetRecent(string path)
     {
-        if (keepsWorkspace)
+        if (KeepsRecent)
         {
             state!.Recent.Set(state.Recent.Value.Without(path));
             SayOnWelcome(null);
@@ -247,7 +268,7 @@ public partial class MainWindow
     /// <paramref name="asked"/> for (<see cref="AskedAt"/>).</summary>
     private void Remember(DateTimeOffset asked)
     {
-        if (!keepsWorkspace || session.Workspace is not { } workspace)
+        if (!KeepsRecent || session.Workspace is not { } workspace)
         {
             return;
         }
@@ -268,6 +289,7 @@ public partial class MainWindow
     /// (<see cref="RecentShortcuts"/>), which only a Passenger a person sees sets.</summary>
     private void ShowRecent()
     {
+        welcome?.Unkept = RecentUnkept;
         welcome?.Show(RecentSolutions);
         if (keepsWorkspace)
         {
@@ -281,7 +303,7 @@ public partial class MainWindow
     /// <summary>The recent folders, solutions and projects as the system's lists outside the window give them, the newest
     /// first, those gone from disk left out, each with its path; none in a window that keeps no state.</summary>
     public IEnumerable<(string Path, RecentShortcut Shortcut)> Shortcuts =>
-        keepsWorkspace
+        KeepsRecent
             ? RecentShortcut.Recent(state!.Recent.Value.Newest().Select(r => (r.Path, r.Entry.Name)), path => Directory.Exists(path) || File.Exists(path))
             : [];
 
@@ -289,7 +311,7 @@ public partial class MainWindow
     /// leaving that list to the change under way.</summary>
     internal void ForgetRemoved(IReadOnlyList<string> paths)
     {
-        if (!keepsWorkspace)
+        if (!KeepsRecent)
         {
             return;
         }
@@ -302,7 +324,7 @@ public partial class MainWindow
     /// and so in front. One gone from disk is left on the Welcome screen, marked, with why.</summary>
     private void ReopenLast()
     {
-        if (!settings.ReopenProjectsOnStartup || !keepsWorkspace)
+        if (!settings.ReopenProjectsOnStartup || !KeepsRecent)
         {
             return;
         }

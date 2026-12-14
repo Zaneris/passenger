@@ -202,6 +202,21 @@
         <target state="translated" state-qualifier="leveraged-mt">Sons curtos para aquilo a que o cursor chega e para o que termina, cada um ativado abaixo. Com “Com um leitor de tela ativo”, eles tocam apenas enquanto o sistema informar que há um leitor de tela em execução (VoiceOver, Narrador, NVDA, JAWS ou Orca), de modo que quem enxerga a tela não ouve nenhum.</target>
         <note>Settings row note: SoundCues.</note>
       </trans-unit>
+      <trans-unit id="KeepRecentSolutionsLabel">
+        <source>Keep recent solutions</source>
+        <target state="translated" state-qualifier="leveraged-mt">Lembrar soluções recentes</target>
+        <note>Settings row label: KeepRecentSolutions, whether Passenger keeps the folders, solutions and projects opened lately.</note>
+      </trans-unit>
+      <trans-unit id="KeepRecentSolutionsNote">
+        <source>The solutions, projects and folders you open, listed on the Welcome screen, in {menu} and in the system's own lists: the taskbar's jump list, the Dock's menu, the desktop's recently used files. Off, Passenger clears the list once you apply it, keeps nothing new, and reopens nothing as it starts.</source>
+        <target state="translated" state-qualifier="leveraged-mt">As soluções, projetos e pastas que você abre, listados na tela de boas-vindas, em {menu} e nas listas do próprio sistema: a lista de atalhos da barra de tarefas, o menu do Dock, os arquivos usados recentemente da área de trabalho. Desativado, o Passenger limpa a lista assim que você aplica, não guarda nada novo e não reabre nada ao iniciar.</target>
+        <note>Settings row note: KeepRecentSolutions. {menu} is the File menu's Recent Solutions submenu, as the menu names it.</note>
+      </trans-unit>
+      <trans-unit id="RecentSolutionsUnkept">
+        <source>Recent solutions aren't kept, so none are reopened</source>
+        <target state="translated" state-qualifier="leveraged-mt">As soluções recentes não são lembradas, então nenhuma é reaberta</target>
+        <note>Why Reopen projects on startup is greyed: Keep recent solutions is off, so Passenger knows nothing to reopen.</note>
+      </trans-unit>
       <trans-unit id="ReopenProjectsOnStartupLabel">
         <source>Reopen projects on startup</source>
         <target state="translated" state-qualifier="leveraged-mt">Reabrir projetos ao iniciar</target>
@@ -1551,6 +1566,11 @@
         <source>save saving refused read-only held locked write failed</source>
         <target state="translated" state-qualifier="leveraged-mt">salvar salvamento recusado somente leitura bloqueado gravação falha</target>
         <note>Settings' search: the words that find the sound cue row “A save refused”, after the words that find every sound cue's row, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="KeepRecentSolutionsWords">
+        <source>recent solutions projects folders list welcome screen jump list dock recently used history privacy remember forget clear</source>
+        <target state="translated" state-qualifier="leveraged-mt">soluções recentes projetos pastas lista tela boas-vindas lista de atalhos dock histórico privacidade lembrar esquecer limpar</target>
+        <note>Settings' search: the words that find the row “Keep recent solutions”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ReopenProjectsOnStartupWords">
         <source>reopen last solution project folder startup start launch welcome screen recent</source>

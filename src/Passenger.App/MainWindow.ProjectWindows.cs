@@ -190,7 +190,7 @@ public partial class MainWindow
     /// not reopen it.</summary>
     private void ForgetOpen()
     {
-        if (keepsWorkspace && remembered is { } open)
+        if (KeepsRecent && remembered is { } open)
         {
             state!.Recent.Set(state.Recent.Value.Closed(open));
         }

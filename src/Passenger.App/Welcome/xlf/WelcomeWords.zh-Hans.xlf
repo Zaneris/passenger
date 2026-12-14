@@ -82,6 +82,13 @@
         <target state="translated" state-qualifier="leveraged-mt">从最近的解决方案中移除</target>
         <note>A recent solution's row menu item.</note>
       </trans-unit>
+      <trans-unit id="RecentNotKept">
+        <source>Recent solutions aren't kept
+The solutions, projects and folders you open are listed here once {place} is on</source>
+        <target state="translated" state-qualifier="leveraged-mt">不记住最近的解决方案
+打开 {place} 后，打开的解决方案、项目和文件夹会列在这里</target>
+        <note>The Welcome page's list while Keep recent solutions is off. {place} is that row's place in Settings.</note>
+      </trans-unit>
       <trans-unit id="NoRecent">
         <source>No recent solutions yet
 The solutions, projects and folders you open are listed here</source>

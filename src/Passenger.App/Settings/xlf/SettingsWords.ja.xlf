@@ -202,6 +202,21 @@
         <target state="translated" state-qualifier="leveraged-mt">キャレットの移動先や終了したものを知らせる短いサウンドです。それぞれ下でオンにします。スクリーン リーダーの実行中は、システムが実行中と示している間 (VoiceOver、ナレーター、NVDA、JAWS、Orca) のみ再生されるため、画面を見ている人には聞こえません。</target>
         <note>Settings row note: SoundCues.</note>
       </trans-unit>
+      <trans-unit id="KeepRecentSolutionsLabel">
+        <source>Keep recent solutions</source>
+        <target state="translated" state-qualifier="leveraged-mt">最近使用したソリューションを保持する</target>
+        <note>Settings row label: KeepRecentSolutions, whether Passenger keeps the folders, solutions and projects opened lately.</note>
+      </trans-unit>
+      <trans-unit id="KeepRecentSolutionsNote">
+        <source>The solutions, projects and folders you open, listed on the Welcome screen, in {menu} and in the system's own lists: the taskbar's jump list, the Dock's menu, the desktop's recently used files. Off, Passenger clears the list once you apply it, keeps nothing new, and reopens nothing as it starts.</source>
+        <target state="translated" state-qualifier="leveraged-mt">開いたソリューション、プロジェクト、フォルダーを、ようこそ画面、{menu}、システムのリスト (タスク バーのジャンプ リスト、Dock のメニュー、デスクトップの最近使用したファイル) に表示します。オフにすると、適用した時点で Passenger は一覧を消去し、新しいものを保持せず、起動時に何も開き直しません。</target>
+        <note>Settings row note: KeepRecentSolutions. {menu} is the File menu's Recent Solutions submenu, as the menu names it.</note>
+      </trans-unit>
+      <trans-unit id="RecentSolutionsUnkept">
+        <source>Recent solutions aren't kept, so none are reopened</source>
+        <target state="translated" state-qualifier="leveraged-mt">最近使用したソリューションは保持されないため、開き直されるものはありません</target>
+        <note>Why Reopen projects on startup is greyed: Keep recent solutions is off, so Passenger knows nothing to reopen.</note>
+      </trans-unit>
       <trans-unit id="ReopenProjectsOnStartupLabel">
         <source>Reopen projects on startup</source>
         <target state="translated" state-qualifier="leveraged-mt">起動時にプロジェクトを再度開く</target>
@@ -1551,6 +1566,11 @@
         <source>save saving refused read-only held locked write failed</source>
         <target state="translated" state-qualifier="leveraged-mt">保存 拒否 読み取り専用 ロック 書き込み 失敗</target>
         <note>Settings' search: the words that find the sound cue row “A save refused”, after the words that find every sound cue's row, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="KeepRecentSolutionsWords">
+        <source>recent solutions projects folders list welcome screen jump list dock recently used history privacy remember forget clear</source>
+        <target state="translated" state-qualifier="leveraged-mt">最近使用したソリューション プロジェクト フォルダー 一覧 ようこそ画面 ジャンプ リスト Dock 履歴 プライバシー 保持 消去</target>
+        <note>Settings' search: the words that find the row “Keep recent solutions”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ReopenProjectsOnStartupWords">
         <source>reopen last solution project folder startup start launch welcome screen recent</source>

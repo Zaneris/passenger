@@ -2412,6 +2412,11 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <target state="translated" state-qualifier="leveraged-mt">ਸਥਾਨਕ ਇਤਿਹਾਸ ਰੱਖੋ ਨੂੰ ਵਿਅਕਤੀ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਬਦਲਦਾ ਹੈ, ਕਦੇ ਕੋਈ ਏਜੰਟ ਨਹੀਂ: ਬੰਦ ਹੋਣ ’ਤੇ ਏਜੰਟ ਦੇ ਬਦਲਾਅ ਜਿਸ ਨੂੰ ਓਵਰਰਾਈਟ ਕਰਦੇ ਹਨ, ਉਸ ਵਿੱਚੋਂ ਕੁਝ ਵੀ ਵਾਪਸ ਲਿਆਉਣ ਲਈ ਨਹੀਂ ਰੱਖਿਆ ਜਾਂਦਾ</target>
         <note>An agent's settings_set of Keep Local History, which decides whether Local History keeps each version of the open folder's files.</note>
       </trans-unit>
+      <trans-unit id="RecentSolutionsAreThePersons">
+        <source>Keep recent solutions is the person's to change in Settings, never an agent's: turned off, the list of what they opened is cleared</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਹਾਲੀਆ ਸੋਲਿਊਸ਼ਨ ਯਾਦ ਰੱਖੋ ਨੂੰ ਵਿਅਕਤੀ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਬਦਲਦਾ ਹੈ, ਕਦੇ ਕੋਈ ਏਜੰਟ ਨਹੀਂ: ਬੰਦ ਹੋਣ ’ਤੇ ਉਸਨੇ ਜੋ ਖੋਲ੍ਹਿਆ ਉਸਦੀ ਸੂਚੀ ਖਾਲੀ ਹੋ ਜਾਂਦੀ ਹੈ</target>
+        <note>An agent's settings_set of Keep recent solutions, which decides whether Passenger keeps the solutions opened lately.</note>
+      </trans-unit>
       <trans-unit id="LocalHistoryOff">
         <source>Local History is off, so it keeps nothing new: {place} turns it on</source>
         <target state="translated" state-qualifier="leveraged-mt">ਸਥਾਨਕ ਇਤਿਹਾਸ ਬੰਦ ਹੈ, ਇਸ ਲਈ ਉਹ ਕੁਝ ਨਵਾਂ ਨਹੀਂ ਰੱਖਦਾ: {place} ਉਸਨੂੰ ਚਾਲੂ ਕਰਦਾ ਹੈ</target>

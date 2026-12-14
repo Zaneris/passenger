@@ -82,6 +82,13 @@
         <target state="translated" state-qualifier="leveraged-mt">Remover das Soluções Recentes</target>
         <note>A recent solution's row menu item.</note>
       </trans-unit>
+      <trans-unit id="RecentNotKept">
+        <source>Recent solutions aren't kept
+The solutions, projects and folders you open are listed here once {place} is on</source>
+        <target state="translated" state-qualifier="leveraged-mt">As soluções recentes não são lembradas
+As soluções, projetos e pastas que você abre aparecem aqui assim que {place} estiver ativado</target>
+        <note>The Welcome page's list while Keep recent solutions is off. {place} is that row's place in Settings.</note>
+      </trans-unit>
       <trans-unit id="NoRecent">
         <source>No recent solutions yet
 The solutions, projects and folders you open are listed here</source>

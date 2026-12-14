@@ -76,6 +76,11 @@
     <value>Remove from Recent Solutions</value>
     <comment>A recent solution's row menu item.</comment>
   </data>
+  <data name="RecentNotKept" xml:space="preserve">
+    <value>Recent solutions aren't kept
+The solutions, projects and folders you open are listed here once {place} is on</value>
+    <comment>The Welcome page's list while Keep recent solutions is off. {place} is that row's place in Settings.</comment>
+  </data>
   <data name="NoRecent" xml:space="preserve">
     <value>No recent solutions yet
 The solutions, projects and folders you open are listed here</value>

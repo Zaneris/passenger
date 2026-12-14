@@ -2412,6 +2412,11 @@ I database indicati dai suoi file</target>
         <target state="translated" state-qualifier="leveraged-mt">Mantieni la cronologia locale lo cambia la persona nelle Impostazioni, mai un agente: disattivata, nulla di ciò che le modifiche di un agente sovrascrivono viene conservato per ripristinarlo</target>
         <note>An agent's settings_set of Keep Local History, which decides whether Local History keeps each version of the open folder's files.</note>
       </trans-unit>
+      <trans-unit id="RecentSolutionsAreThePersons">
+        <source>Keep recent solutions is the person's to change in Settings, never an agent's: turned off, the list of what they opened is cleared</source>
+        <target state="translated" state-qualifier="leveraged-mt">Conserva le soluzioni recenti lo cambia la persona nelle Impostazioni, mai un agente: disattivata, l’elenco di ciò che ha aperto viene svuotato</target>
+        <note>An agent's settings_set of Keep recent solutions, which decides whether Passenger keeps the solutions opened lately.</note>
+      </trans-unit>
       <trans-unit id="LocalHistoryOff">
         <source>Local History is off, so it keeps nothing new: {place} turns it on</source>
         <target state="translated" state-qualifier="leveraged-mt">La cronologia locale è disattivata, quindi non conserva nulla di nuovo: {place} la attiva</target>

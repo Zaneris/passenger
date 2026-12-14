@@ -82,6 +82,13 @@
         <target state="translated" state-qualifier="leveraged-mt">हाल के सॉल्यूशन से निकालें</target>
         <note>A recent solution's row menu item.</note>
       </trans-unit>
+      <trans-unit id="RecentNotKept">
+        <source>Recent solutions aren't kept
+The solutions, projects and folders you open are listed here once {place} is on</source>
+        <target state="translated" state-qualifier="leveraged-mt">हाल के सॉल्यूशन याद नहीं रखे जाते
+आप जो सॉल्यूशन, प्रोजेक्ट और फ़ोल्डर खोलते हैं, वे {place} चालू होते ही यहाँ दिखते हैं</target>
+        <note>The Welcome page's list while Keep recent solutions is off. {place} is that row's place in Settings.</note>
+      </trans-unit>
       <trans-unit id="NoRecent">
         <source>No recent solutions yet
 The solutions, projects and folders you open are listed here</source>

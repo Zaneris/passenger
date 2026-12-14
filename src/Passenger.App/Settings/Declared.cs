@@ -141,8 +141,15 @@ public static class Declared
     public static readonly LanguageSetting DisplayLanguage = new(s => s.DisplayLanguage, (s, v) => s with { DisplayLanguage = v },
         new(D.GeneralPage, SettingsWords.Language, SettingsWords.LanguageWords, SettingsWords.LanguageNote(OperatingSystem.IsMacOS() ? "mac" : "other")));
 
+    public static readonly ToggleSetting KeepRecentSolutions = new(s => s.KeepRecentSolutions, (s, v) => s with { KeepRecentSolutions = v },
+        new(D.GeneralPage, SettingsWords.KeepRecentSolutionsLabel, SettingsWords.KeepRecentSolutionsWords,
+            SettingsWords.KeepRecentSolutionsNote(MainMenu.PlaceOf("File", MenuTitles.RecentSolutions))));
+
     public static readonly ToggleSetting ReopenProjectsOnStartup = new(s => s.ReopenProjectsOnStartup, (s, v) => s with { ReopenProjectsOnStartup = v },
-        new(D.GeneralPage, SettingsWords.ReopenProjectsOnStartupLabel, SettingsWords.ReopenProjectsOnStartupWords));
+        new(D.GeneralPage, SettingsWords.ReopenProjectsOnStartupLabel, SettingsWords.ReopenProjectsOnStartupWords)
+        {
+            When = new(s => s.KeepRecentSolutions, SettingsWords.RecentSolutionsUnkept),
+        });
 
     public static readonly ChoiceSetting<OpenProjectIn> OpenProjectIn = new(s => s.OpenProjectIn, (s, v) => s with { OpenProjectIn = v }, D.OpenProjectChoices);
 

@@ -2412,6 +2412,11 @@ Les bases de données que ses fichiers désignent</target>
         <target state="translated" state-qualifier="leveraged-mt">Conserver l’historique local se change par la personne dans les Paramètres, jamais par un agent : désactivé, rien de ce que les modifications d’un agent écrasent n’est conservé pour être restauré</target>
         <note>An agent's settings_set of Keep Local History, which decides whether Local History keeps each version of the open folder's files.</note>
       </trans-unit>
+      <trans-unit id="RecentSolutionsAreThePersons">
+        <source>Keep recent solutions is the person's to change in Settings, never an agent's: turned off, the list of what they opened is cleared</source>
+        <target state="translated" state-qualifier="leveraged-mt">Conserver les solutions récentes se change par la personne dans les Paramètres, jamais par un agent : désactivé, la liste de ce qu’elle a ouvert est vidée</target>
+        <note>An agent's settings_set of Keep recent solutions, which decides whether Passenger keeps the solutions opened lately.</note>
+      </trans-unit>
       <trans-unit id="LocalHistoryOff">
         <source>Local History is off, so it keeps nothing new: {place} turns it on</source>
         <target state="translated" state-qualifier="leveraged-mt">L’historique local est désactivé, il ne conserve donc rien de nouveau : {place} l’active</target>

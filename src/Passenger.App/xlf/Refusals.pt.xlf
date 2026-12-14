@@ -2412,6 +2412,11 @@ Os bancos de dados que os arquivos dela indicam</target>
         <target state="translated" state-qualifier="leveraged-mt">Manter o Histórico Local é alterado pela pessoa nas Configurações, nunca por um agente: desativado, nada do que as alterações de um agente sobrescrevem é guardado para ser restaurado</target>
         <note>An agent's settings_set of Keep Local History, which decides whether Local History keeps each version of the open folder's files.</note>
       </trans-unit>
+      <trans-unit id="RecentSolutionsAreThePersons">
+        <source>Keep recent solutions is the person's to change in Settings, never an agent's: turned off, the list of what they opened is cleared</source>
+        <target state="translated" state-qualifier="leveraged-mt">Lembrar soluções recentes é alterado pela pessoa nas Configurações, nunca por um agente: desativado, a lista do que ela abriu é limpa</target>
+        <note>An agent's settings_set of Keep recent solutions, which decides whether Passenger keeps the solutions opened lately.</note>
+      </trans-unit>
       <trans-unit id="LocalHistoryOff">
         <source>Local History is off, so it keeps nothing new: {place} turns it on</source>
         <target state="translated" state-qualifier="leveraged-mt">O Histórico Local está desativado, então não guarda nada novo: {place} o ativa</target>

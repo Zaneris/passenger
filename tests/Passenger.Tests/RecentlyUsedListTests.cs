@@ -76,6 +76,15 @@ public sealed class RecentlyUsedListTests
             listed = Listed(file);
             Assert.True(listed.Keys.Order(StringComparer.Ordinal).SequenceEqual(new[] { "/home/me/notes.txt", shop }.Order(StringComparer.Ordinal)),
                 $"After the solution was forgotten on the Welcome screen the list holds {Said(listed)}, so the desktop still lists it as recent");
+
+            // Recent solutions not kept: Passenger's go from the list, another program's stay, and an open adds none (#3056).
+            window.ApplySettings(window.Settings with { KeepRecentSolutions = false });
+            Ui.Settle();
+            window.OpenFolder(solution);
+            Ui.Settle();
+            listed = Listed(file);
+            Assert.True(listed.Keys.SequenceEqual(["/home/me/notes.txt"]),
+                $"With recent solutions not kept the list holds {Said(listed)}, so the desktop still lists what Passenger opened");
         }
         finally
         {

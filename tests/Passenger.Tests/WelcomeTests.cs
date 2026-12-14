@@ -55,6 +55,40 @@ public sealed class WelcomeTests : IClassFixture<WelcomeTests.Workspaces>, IDisp
         Flow.StepApart("the Welcome screen is let go while a folder is open and made again with the recent ones as it closes", () => new WelcomeTests(workspaces), t => t.The_Welcome_screen_is_let_go_while_a_folder_is_open_and_made_again_with_the_recent_ones_as_it_closes());
         Flow.StepApart("one removed from the Welcome screen is gone for good and one deleted on disk is marked and says so when opened", () => new WelcomeTests(workspaces), t => t.One_removed_from_the_Welcome_screen_is_gone_for_good_and_one_deleted_on_disk_is_marked_and_says_so_when_opened());
         Flow.StepApart("Close Solution saves its files ends what it runs and shows the Welcome screen with it first among the recent ones", () => new WelcomeTests(workspaces), t => t.Close_Solution_saves_its_files_ends_what_it_runs_and_shows_the_Welcome_screen_with_it_first_among_the_recent_ones());
+        Flow.StepApart("with recent solutions not kept the list is cleared once applied and no open is kept shown or reopened", () => new WelcomeTests(workspaces), t => t.With_recent_solutions_not_kept_the_list_is_cleared_once_applied_and_no_open_is_kept_shown_or_reopened());
+    }
+
+    /// <summary>With Keep recent solutions off the list is cleared as the change is applied, an open is kept nowhere, File,
+    /// Recent Solutions lists none, Reopen projects on startup greys saying why, and the next start reopens nothing, its
+    /// Welcome screen saying the recent ones aren't kept (#3056).</summary>
+    private void With_recent_solutions_not_kept_the_list_is_cleared_once_applied_and_no_open_is_kept_shown_or_reopened()
+    {
+        MainWindow first = Started(LaunchOptions.Empty);
+        first.OpenFolder(alpha);
+        Ui.Settle();
+        Assert.NotEmpty(first.RecentSolutions);
+        first.ApplySettings(first.Settings with { KeepRecentSolutions = false });
+        Ui.Settle();
+        first.OpenFolder(beta);
+        Ui.Settle();
+        Assert.True(first.RecentSolutions.Count == 0, $"With recent solutions not kept, the list holds {string.Join(", ", first.RecentSolutions.Select(r => r.Name))}");
+        NativeMenu recent = Ui.Submenu(Ui.Submenu(first.MenuBar, "File"), MainMenu.RecentSolutions);
+        Assert.True(!recent.Items.OfType<NativeMenuItem>().Any(i => i.Header == MainWindow.NativeWords($"{Name(alpha)} – {RecentRow.Home(PathNames.Canonical(alpha))}")),
+            "File | Recent Solutions still lists the folder opened before recent solutions stopped being kept");
+        Passenger.App.Settings.SettingsDialog dialog = first.ShowSettings();
+        dialog.Page = Passenger.App.Settings.SettingsDialog.GeneralPage;
+        Ui.Settle();
+        Assert.Equal(Passenger.App.Settings.SettingsWords.RecentSolutionsUnkept.Shown, dialog.WhyGreyed("Reopen projects on startup")?.Shown);
+        dialog.Close();
+        first.Close();
+
+        MainWindow window = Started(LaunchOptions.Empty);
+        Assert.True(window.Folder is null, $"Recent solutions are not kept, yet the start reopened {window.Folder}");
+        Assert.True(Shown(window) && window.Welcome.Rows.Count == 0, "Nothing is open, yet the Welcome screen is not shown or lists a recent one");
+        Assert.True(window.Welcome.Empty?.StartsWith(Passenger.App.Welcome.WelcomeWords.RecentNotKept(Passenger.App.Settings.SettingsDialog.PlaceOf(
+                Passenger.App.Settings.SettingsDialog.GeneralPage, Passenger.App.Settings.SettingsWords.KeepRecentSolutionsLabel)).Shown.Split('\n')[0], StringComparison.Ordinal) == true,
+            $"The Welcome screen says \"{window.Welcome.Empty}\" in the list's place, not that recent solutions aren't kept");
+        window.Close();
     }
 
     /// <summary>Open, its panels and Recent Solutions open the solution, project, folder or file chosen, a binary file

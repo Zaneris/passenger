@@ -1933,6 +1933,10 @@ The databases its files name</value>
     <value>Keep Local History is the person's to change in Settings, never an agent's: turned off, nothing an agent's changes write over is kept to put back</value>
     <comment>An agent's settings_set of Keep Local History, which decides whether Local History keeps each version of the open folder's files.</comment>
   </data>
+  <data name="RecentSolutionsAreThePersons" xml:space="preserve">
+    <value>Keep recent solutions is the person's to change in Settings, never an agent's: turned off, the list of what they opened is cleared</value>
+    <comment>An agent's settings_set of Keep recent solutions, which decides whether Passenger keeps the solutions opened lately.</comment>
+  </data>
   <data name="LocalHistoryOff" xml:space="preserve">
     <value>Local History is off, so it keeps nothing new: {place} turns it on</value>
     <comment>Local History's window's banner, Put Label's refusal and an agent's answer while Keep Local History is off. {place} is that row's place in Settings.</comment>

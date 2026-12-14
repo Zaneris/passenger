@@ -2412,6 +2412,11 @@ Die Datenbanken, die seine Dateien nennen</target>
         <target state="translated" state-qualifier="leveraged-mt">„Lokalen Verlauf führen“ ändert die Person in den Einstellungen, nie ein Agent: Ausgeschaltet wird nichts behalten, was die Änderungen eines Agenten überschreiben, um es wiederherzustellen</target>
         <note>An agent's settings_set of Keep Local History, which decides whether Local History keeps each version of the open folder's files.</note>
       </trans-unit>
+      <trans-unit id="RecentSolutionsAreThePersons">
+        <source>Keep recent solutions is the person's to change in Settings, never an agent's: turned off, the list of what they opened is cleared</source>
+        <target state="translated" state-qualifier="leveraged-mt">„Zuletzt verwendete Projektmappen merken“ ändert die Person in den Einstellungen, nie ein Agent: Ausgeschaltet wird die Liste dessen geleert, was sie geöffnet hat</target>
+        <note>An agent's settings_set of Keep recent solutions, which decides whether Passenger keeps the solutions opened lately.</note>
+      </trans-unit>
       <trans-unit id="LocalHistoryOff">
         <source>Local History is off, so it keeps nothing new: {place} turns it on</source>
         <target state="translated" state-qualifier="leveraged-mt">Der lokale Verlauf ist ausgeschaltet und behält daher nichts Neues: {place} schaltet ihn ein</target>

@@ -291,6 +291,10 @@ public partial class MainWindow
         }
         WatchUpdates(next.CheckForUpdates);
         FollowLocalHistory(next.KeepLocalHistory);
+        if (next.KeepRecentSolutions != before.KeepRecentSolutions)
+        {
+            FollowRecentKept();
+        }
         FollowInDiscord();
         session.Debug.JustMyCode = next.JustMyCode;
         session.Debug.CallsASecond = next.RecordedCallsASecond;

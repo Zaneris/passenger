@@ -2412,6 +2412,11 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">“保留本地历史记录”只能由用户在设置中更改，代理不能更改：关闭后，代理的更改覆盖的内容都不会保留以便还原</target>
         <note>An agent's settings_set of Keep Local History, which decides whether Local History keeps each version of the open folder's files.</note>
       </trans-unit>
+      <trans-unit id="RecentSolutionsAreThePersons">
+        <source>Keep recent solutions is the person's to change in Settings, never an agent's: turned off, the list of what they opened is cleared</source>
+        <target state="translated" state-qualifier="leveraged-mt">“记住最近的解决方案”只能由用户在设置中更改，代理不能更改：关闭后，其打开过的内容列表会被清空</target>
+        <note>An agent's settings_set of Keep recent solutions, which decides whether Passenger keeps the solutions opened lately.</note>
+      </trans-unit>
       <trans-unit id="LocalHistoryOff">
         <source>Local History is off, so it keeps nothing new: {place} turns it on</source>
         <target state="translated" state-qualifier="leveraged-mt">本地历史记录已关闭，因此不保留新内容：{place} 可将其打开</target>

@@ -999,7 +999,7 @@ public partial class MainWindow : IdeWindow
         assist.RenameSettingsChanged += (_, _) => state?.Refactorings.Set(assist.RenameSettings);
         keepsWorkspace = true;
         RestoreWorkspace();
-        ShowRecent();
+        FollowRecentKept();
     }
 
     /// <summary>A window nobody sees, on a state of its own (<see cref="State.StateStore.NamedApart"/>), keeps there the
