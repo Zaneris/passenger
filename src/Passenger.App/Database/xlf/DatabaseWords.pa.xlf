@@ -2168,11 +2168,6 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <target state="translated" state-qualifier="leveraged-mt">ਕਲਾਇੰਟ ਸਰਟੀਫਿਕੇਟ {file} ਉਸ ਦੀ ਕੁੰਜੀ ਨਾਲ ਪੜ੍ਹਿਆ ਨਹੀਂ ਜਾ ਸਕਿਆ: {why}</target>
         <note>A MySQL connection's client certificate and key files that could not be read; {why} is the system's own words.</note>
       </trans-unit>
-      <trans-unit id="HostUnverifiedThroughTunnel">
-        <source>{kind}'s driver checks a server's host name only where it connects to the server itself, so not through an SSH tunnel: choose {choice} under SSL in the connection's settings, or connect without the tunnel</source>
-        <target state="translated" state-qualifier="leveraged-mt">{kind} ਦਾ ਡਰਾਈਵਰ ਸਰਵਰ ਦਾ ਹੋਸਟ ਨਾਮ ਸਿਰਫ਼ ਤਦ ਜਾਂਚਦਾ ਹੈ ਜਦੋਂ ਉਹ ਸਿੱਧਾ ਸਰਵਰ ਨਾਲ ਜੁੜਦਾ ਹੈ, ਇਸ ਲਈ SSH ਟਨਲ ਰਾਹੀਂ ਨਹੀਂ: ਕਨੈਕਸ਼ਨ ਦੀਆਂ ਸੈਟਿੰਗਾਂ ਵਿੱਚ SSL ਹੇਠ {choice} ਚੁਣੋ, ਜਾਂ ਟਨਲ ਤੋਂ ਬਿਨਾਂ ਕਨੈਕਟ ਕਰੋ</target>
-        <note>A connection set to verify its server's certificate and host name through an SSH tunnel, which this kind's driver can't do; {kind} is the kind of database (IBM Netezza), {choice} the SSL choice that verifies the certificate alone (Verified: its certificate).</note>
-      </trans-unit>
       <trans-unit id="NoDuckDbFile">
         <source>No DuckDB database file {file}</source>
         <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ DuckDB ਡਾਟਾਬੇਸ ਫ਼ਾਈਲ {file} ਨਹੀਂ</target>

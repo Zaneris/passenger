@@ -2168,11 +2168,6 @@ Gravar e Confirmar envia as alterações das tabelas e confirma as transações;
         <target state="translated" state-qualifier="leveraged-mt">Não foi possível ler o certificado do cliente {file} com a chave dele: {why}</target>
         <note>A MySQL connection's client certificate and key files that could not be read; {why} is the system's own words.</note>
       </trans-unit>
-      <trans-unit id="HostUnverifiedThroughTunnel">
-        <source>{kind}'s driver checks a server's host name only where it connects to the server itself, so not through an SSH tunnel: choose {choice} under SSL in the connection's settings, or connect without the tunnel</source>
-        <target state="translated" state-qualifier="leveraged-mt">O driver do {kind} verifica o nome de host de um servidor só quando se conecta diretamente a ele, portanto não através de um túnel SSH: escolha {choice} em SSL, nas configurações da conexão, ou conecte-se sem o túnel</target>
-        <note>A connection set to verify its server's certificate and host name through an SSH tunnel, which this kind's driver can't do; {kind} is the kind of database (IBM Netezza), {choice} the SSL choice that verifies the certificate alone (Verified: its certificate).</note>
-      </trans-unit>
       <trans-unit id="NoDuckDbFile">
         <source>No DuckDB database file {file}</source>
         <target state="translated" state-qualifier="leveraged-mt">Nenhum arquivo de banco de dados DuckDB {file}</target>

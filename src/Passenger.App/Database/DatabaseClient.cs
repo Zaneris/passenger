@@ -83,7 +83,7 @@ internal static partial class DatabaseClient
             DatabaseKind.DuckDb => DuckDb(whole),
             DatabaseKind.ClickHouse => new ClickHouse.Driver.ADO.ClickHouseConnection(whole),
             DatabaseKind.Snowflake => new Snowflake.Data.Client.SnowflakeDbConnection { ConnectionString = whole },
-            DatabaseKind.Netezza => Netezza(whole, through),
+            DatabaseKind.Netezza => new NzConnection(NetezzaConnections.Of(whole, through)),
             _ => throw new UnreachableException($"Unknown database provider {source.Kind}"),
         };
         if (accessToken is not null && connection is SqlConnection sql)
@@ -171,20 +171,6 @@ internal static partial class DatabaseClient
             }
         };
         return made;
-    }
-
-    /// <summary>A Netezza connection, opened without pooling as every other here. Through a tunnel its driver would
-    /// check its certificate's host name against the tunnel's own address and takes no other name, so a check of the host
-    /// name there is refused, saying why, rather than made of the authority alone unsaid.</summary>
-    private static NzConnection Netezza(string whole, string? through)
-    {
-        NzConnectionStringBuilder nz = new(whole) { Pooling = false };
-        if (through is not null && nz.SslMode == JustyBase.NetezzaDriver.SslMode.VerifyFull)
-        {
-            throw new DatabaseClientException(DatabaseWords.HostUnverifiedThroughTunnel(
-                kind: DatabaseKinds.Title(DatabaseKind.Netezza), choice: DatabaseWords.SslVerifyAuthority));
-        }
-        return new NzConnection(nz.ConnectionString);
     }
 
     /// <summary>A MySQL connection, its console's SET @a and SELECT @a the session's own variables, its parameters bound by

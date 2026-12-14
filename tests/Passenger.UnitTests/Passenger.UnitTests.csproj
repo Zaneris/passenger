@@ -26,6 +26,8 @@
     <PackageReference Include="StreamJsonRpc" />
     <!-- Reqnroll's argument converter, run in-process as the reference StepConversions is held to. -->
     <PackageReference Include="Reqnroll" />
+    <!-- DB Deck's IBM Netezza driver, whose own builder reads the connection strings NetezzaConnections writes. -->
+    <PackageReference Include="JustyBase.NetezzaDriver" />
     <ProjectReference Include="../../src/Passenger.Core/Passenger.Core.csproj" />
     <ProjectReference Include="../../src/Passenger.Dap/Passenger.Dap.csproj" />
     <ProjectReference Include="../../src/Passenger.Debugger/Passenger.Debugger.csproj" />
@@ -92,6 +94,7 @@
     <Compile Include="../../src/Passenger.App/Database/DiagramLayout.cs" Link="App/DiagramLayout.cs" />
     <Compile Include="../../src/Passenger.App/Mermaid.cs" Link="App/Mermaid.cs" />
     <Compile Include="../../src/Passenger.App/Database/DatabaseFailures.cs" Link="App/DatabaseFailures.cs" />
+    <Compile Include="../../src/Passenger.App/Database/NetezzaConnections.cs" Link="App/NetezzaConnections.cs" />
     <AdditionalFiles Include="../../src/Passenger.App/Database/DatabaseWords.resx" WordsNamespace="Passenger.App.Database" />
     <EmbeddedResource Include="../../src/Passenger.App/Database/DatabaseWords.resx" LogicalName="Passenger.App.Database.DatabaseWords.resources" WordsNamespace="Passenger.App.Database" />
     <Compile Include="../../src/Passenger.App/Containers/ComposeFiles.cs" Link="App/ComposeFiles.cs" />
