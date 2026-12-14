@@ -1043,7 +1043,7 @@ public sealed class SettingsTests : IDisposable
         string[] top = ["Appearance", "Accessibility", "General", "Keymap", "Editor", "Explorer", "Terminal", "Version Control", "Build, Run and Debug",
             "Languages and Frameworks", "Agents"];
         Assert.Equal(top, dialog.Listed);
-        Assert.Equal("Settings\u00A0| Editor\u00A0| Code Style\u00A0| GDScript", SettingsDialog.PlaceOfPage(SettingsDialog.GDScriptCodeStylePage));
+        Assert.Equal(PlacePath.Of("Settings", "Editor", "Code Style", "GDScript").English, SettingsDialog.PlaceOfPage(SettingsDialog.GDScriptCodeStylePage));
         // A page with no rows of its own lists those under it, each saying what it is for.
         string[] unsaid = [.. SettingsDialog.EveryPage.Except(dialog.Pages).SelectMany(group => SettingsDialog.EveryPage.Where(p => SettingsDialog.ParentOf(p) == group))
             .Where(p => SettingsDialog.AboutOf(p) is null)];

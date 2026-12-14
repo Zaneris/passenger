@@ -203,7 +203,7 @@ public sealed class KeymapTests : IDisposable
         {
             SettingsDialog dialog = Settings(window, "split right");
             string completion = Keystroke.Parse("control J").Display().Shown;
-            const string Listed = "Basic Completion in Main Menu\u00A0| Code\u00A0| Code Completion";
+            string Listed = $"Basic Completion in {Passenger.Core.PlacePath.Of("Main Menu", "Code", "Code Completion").English}";
 
             KeyboardShortcutDialog keys = AddKeyboardShortcut(dialog, AppActions.SplitRight);
             Ui.Press(keys, "control J");

@@ -81,10 +81,11 @@ public sealed class ChromiumBrowsersTests
     private void No_browser_found_says_how_to_get_one_and_a_setting_naming_nothing_says_which_it_names()
     {
         Assert.Null(ChromiumBrowsers.Find(null, ["/usr/bin"], ["/Applications"], windows: false, Present()));
+        Words run = PlacePath.Of("Settings", "Run");
         Assert.Equal("No Chromium browser (Chrome, Edge, Chromium or Brave) was found to debug them in: install Google Chrome (google.com/chrome) or Microsoft Edge "
-            + "(microsoft.com/edge), or name one in Settings | Run", ChromiumBrowsers.NoneFound(null, "Settings | Run").English);
-        Assert.Equal("Settings | Run names /opt/gone as the browser to debug them in, and there is no program there: name a Chromium browser that is, or install "
-            + "Google Chrome (google.com/chrome) or Microsoft Edge (microsoft.com/edge)", ChromiumBrowsers.NoneFound(" /opt/gone ", "Settings | Run").English);
+            + $"(microsoft.com/edge), or name one in {run.English}", ChromiumBrowsers.NoneFound(null, run).English);
+        Assert.Equal($"{run.English} names /opt/gone as the browser to debug them in, and there is no program there: name a Chromium browser that is, or install "
+            + "Google Chrome (google.com/chrome) or Microsoft Edge (microsoft.com/edge)", ChromiumBrowsers.NoneFound(" /opt/gone ", run).English);
     }
 
     private void Chromiums_fatal_word_that_it_has_no_usable_sandbox_is_its_refusal_and_its_words_name_the_browser_and_the_fixes()
