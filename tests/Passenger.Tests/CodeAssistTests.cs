@@ -88,9 +88,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
 
     /// <summary>A completion list as the window keeps it: its first rows laid out as the window opened, narrowed off
     /// the window's thread laying out only the rows that came or went, held to the rows a short editor has room for, its
-    /// item's long card settling beside it inside the editor over a tool window, a statement's in-scope rows before the
-    /// types of namespaces not imported which join them, its whole list narrowed here asking the server nothing, and one
-    /// of more than 10,000 in the server's order.</summary>
+    /// item's long card settling inside the editor over a tool window clear of the line typed and the list, or waiting for
+    /// room, a statement's in-scope rows before the types of namespaces not imported which join them, its whole list
+    /// narrowed here asking the server nothing, and one of more than 10,000 in the server's order.</summary>
     [AvaloniaFact]
     public void A_completion_list_is_laid_out_ahead_narrowed_off_the_window_and_comes_in_its_parts_in_the_servers_order()
     {
@@ -98,7 +98,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Flow.StepApart("typing into a completion list narrows it off the window's thread, in the rows it shows", () => new CodeAssistTests(project), t => t.Typing_into_a_completion_list_narrows_it_off_the_UI_thread_in_the_rows_it_shows());
         Flow.StepApart("a key that changes how many rows the completion list shows lays out only the rows that came or went", () => new CodeAssistTests(project), t => t.A_key_that_changes_how_many_rows_the_completion_list_shows_lays_out_only_the_rows_that_came_or_went());
         Flow.StepApart("a list with no room for its ten rows under or over its line shows those that fit, the row chosen among them", () => new CodeAssistTests(project), t => t.A_completion_list_with_no_room_for_its_ten_rows_shows_those_that_fit_the_row_chosen_among_them());
-        Flow.StepApart("an item's card taller than the editor beside the list over a tool window settles inside the editor, and Escape closes it", () => new CodeAssistTests(project), t => t.An_items_card_taller_than_the_editor_beside_the_list_over_a_tool_window_settles_inside_the_editor_and_escape_closes_it());
+        Flow.StepApart("an item's card taller than the editor beside the list over a tool window settles inside the editor clear of the line typed and the list, waits where it has no room, and Escape closes it", () => new CodeAssistTests(project), t => t.An_items_card_taller_than_the_editor_beside_the_list_over_a_tool_window_settles_inside_the_editor_clear_of_the_line_and_list_and_escape_closes_it());
         Flow.StepApart("a statement's first rows show before the types of namespaces not imported, which join them leaving the choice", () => new CodeAssistTests(project), t => t.A_statements_first_rows_show_before_the_types_of_namespaces_not_imported_which_join_them_leaving_the_choice());
         Flow.StepApart("a statement's whole list narrows here as its name is typed, asking the server nothing", () => new CodeAssistTests(project), t => t.A_statements_whole_list_narrows_here_as_its_name_is_typed_asking_the_server_nothing());
         Flow.StepApart("a statement's list of more than ten thousand lists the names found alike in the server's order", () => new CodeAssistTests(project), t => t.A_statements_list_of_more_than_ten_thousand_lists_the_names_found_alike_in_the_servers_order());
@@ -5089,15 +5089,16 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         }
     }
 
-    /// <summary>A completion item's card of eight long overloads, taller than the editor's rows with the Run window open
-    /// under them, settles where it is placed beside the list, inside those rows and scrolling its words, rather than being
-    /// placed again and again, which took every turn of the window's thread from its input; Escape then closes the list
-    /// and its card, and the editor takes the next key. In a window 1920 wide, where the card keeps its width beside the
-    /// list, one 1400 wide, where it narrows on the list's other side, and the narrowest, where it goes under the list.</summary>
-    private void An_items_card_taller_than_the_editor_beside_the_list_over_a_tool_window_settles_inside_the_editor_and_escape_closes_it()
+    /// <summary>A completion item's card of long overloads, taller than the editor's rows over the Run window, settles once
+    /// inside them, clear of the line typed and the list with its filters, its words scrolling; Escape closes both and the
+    /// editor takes the next key. 1920 wide it keeps its width beside the list, 1400 wide it narrows on the list's other
+    /// side, 960 wide it goes over or under the list and its line, and 960x500 it has no room and waits, showing once the
+    /// Run window closes and the list is typed into.</summary>
+    private void An_items_card_taller_than_the_editor_beside_the_list_over_a_tool_window_settles_inside_the_editor_clear_of_the_line_and_list_and_escape_closes_it()
     {
-        foreach ((double width, double height) in new[] { (1920.0, 1040.0), (1400.0, 880.0), (MainWindow.SmallestWidth, 700.0) })
+        foreach ((double width, double height) in new[] { (1920.0, 1040.0), (1400.0, 880.0), (MainWindow.SmallestWidth, 700.0), (MainWindow.SmallestWidth, MainWindow.SmallestHeight) })
         {
+            bool roomless = height == MainWindow.SmallestHeight;
             MainWindow window = project.Open("Scenes.cs", width: width, height: height);
             window.DockHost.Show(ToolWindowIds.Run);
             Ui.Settle();
@@ -5121,9 +5122,19 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             Ui.Press(window, "ENTER");
             window.KeyTextInput("System.Text.Json.JsonSerializer.");
             Ui.WaitFor(() => sizes.Values.Any(n => n > EndlessSizes)
-                || (window.Assist.CompletionChosen == "Deserialize" && window.Assist.ItemCard?.GetVisualDescendants().OfType<ColouredCode>().Count() >= 8),
+                || (window.Assist.CompletionChosen == "Deserialize" && (window.Assist.ItemCardWaits || window.Assist.ItemCard?.GetVisualDescendants().OfType<ColouredCode>().Count() >= 8)),
                 () => $"Deserialize's card of overloads beside JsonSerializer's members, where it says {window.Assist.ItemDocumentation ?? "nothing"} at {width}x{height}");
             Ui.Settle();
+            if (roomless)
+            {
+                Assert.True(window.Assist.ItemCardWaits && window.Assist.ItemCard is null,
+                    $"At {width}x{height}, with no room for it inside the editor clear of the line typed and the list, Deserialize's card {(window.Assist.ItemCard is null ? "never came" : "shows")}");
+                window.DockHost.Hide(ToolWindowIds.Run);
+                Ui.Settle();
+                window.KeyTextInput("Des");
+                Ui.WaitFor(() => window.Assist.ItemCard is not null,
+                    () => $"Deserialize's card as the Run window closed and Des was typed, where the list shows {string.Join(", ", window.Assist.CompletionLabels)}");
+            }
             Border? card = window.Assist.ItemCard;
             int laidOut = card is null ? sizes.Values.Max() : sizes.GetValueOrDefault(card);
             Assert.True(card is not null && laidOut <= SettledSizes,
@@ -5132,19 +5143,25 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             Assert.True(sizes.GetValueOrDefault(card) == laidOut,
                 $"At {width}x{height} Deserialize's card was laid out at another size {sizes.GetValueOrDefault(card) - laidOut} times once the window was quiet: it is placed again and again");
             Rect room = new(editor.TranslatePoint(default, window)!.Value, editor.Bounds.Size);
-            Rect at = window.Assist.ItemCardPlace!.Value.Card;
+            (Rect list, Rect at) = window.Assist.ItemCardPlace!.Value;
             Assert.True(room.Inflate(0.5).Contains(at),
                 $"At {width}x{height} Deserialize's card lies at {at}, past the editor's rows at {room}: its foot stands over the Run window");
-            ScrollViewer words = Assert.Single(card.GetVisualDescendants().OfType<ScrollViewer>(), s => s.Content is StackPanel);
-            Assert.True(words.Extent.Height > words.Viewport.Height + 1,
-                $"At {width}x{height} Deserialize's card shows whole ({words.Extent.Height:0.#} in {words.Viewport.Height:0.#}), so the editor's room was not short for it");
+            Rect typed = new(room.X, editor.TranslatePoint(editor.PointOf(editor.Selections.Primary.Caret), window)!.Value.Y, room.Width, editor.LineHeight);
+            Assert.False(at.Deflate(0.5).Intersects(typed) || at.Deflate(0.5).Intersects(list),
+                $"At {width}x{height} Deserialize's card lies at {at}, over the {(at.Deflate(0.5).Intersects(typed) ? $"line typed at {typed}" : $"list and its filters at {list}")}: the person cannot see what they type or choose");
+            if (!roomless)
+            {
+                ScrollViewer words = Assert.Single(card.GetVisualDescendants().OfType<ScrollViewer>(), s => s.Content is StackPanel);
+                Assert.True(words.Extent.Height > words.Viewport.Height + 1,
+                    $"At {width}x{height} Deserialize's card shows whole ({words.Extent.Height:0.#} in {words.Viewport.Height:0.#}), so the editor's room was not short for it");
+            }
 
             Ui.Press(window, "ESCAPE");
             Assert.True(!window.Assist.IsCompletionOpen && window.Assist.ItemCard is null,
                 $"At {width}x{height} Escape left the {(window.Assist.IsCompletionOpen ? "list" : "card")} open");
             Ui.Press(window, "BACK_SPACE");
             string line = editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line);
-            Assert.True(line.TrimStart() == "System.Text.Json.JsonSerializer",
+            Assert.True(line.TrimStart() == (roomless ? "System.Text.Json.JsonSerializer.De" : "System.Text.Json.JsonSerializer"),
                 $"At {width}x{height} Backspace after Escape left the line '{line}': the editor did not take the key");
             window.Close();
         }

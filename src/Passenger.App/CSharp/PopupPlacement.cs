@@ -175,6 +175,7 @@ internal sealed class PopupPlacement
                 Place(popup, at, above);
             }
         });
+        PlaceBesides(popup);
     }
 
     /// <summary>Scrolls the active editor up so a popup about to be placed under the line starting at <paramref name="start"/>
@@ -185,7 +186,7 @@ internal sealed class PopupPlacement
         (popup as IHeldToEditor)?.Within(Math.Max(0, HeldIn(editor, layer).Width - RightEdge));
         (popup as IGivesWayInHeight)?.WithinHeight(double.PositiveInfinity);
         double top = editor.PointOf(start).Y;
-        double lacking = top + editor.LineHeight + 2 + Measured(popup).Height - editor.Bounds.Height;
+        double lacking = top + editor.LineHeight + LineGap + Measured(popup).Height - editor.Bounds.Height;
         if (lacking > 0 && top > 0)
         {
             editor.ScrollTo(new Vector(editor.ScrollOffset.X, editor.ScrollOffset.Y + Math.Min(lacking, top)));
@@ -236,13 +237,13 @@ internal sealed class PopupPlacement
         (popup as IGivesWayInHeight)?.WithinHeight(double.PositiveInfinity);
         Size size = Measured(popup);
         double lineHeight = editor.LineHeight;
-        double below = at.Y + lineHeight + 2;
-        double over = at.Y - size.Height - 2;
+        double below = at.Y + lineHeight + LineGap;
+        double over = at.Y - size.Height - LineGap;
         if (popup is IGivesWayInHeight lowered && over < room.Top && below + size.Height > room.Bottom)
         {
-            lowered.WithinHeight(Math.Max(room.Bottom - below, at.Y - 2 - room.Top));
+            lowered.WithinHeight(Math.Max(room.Bottom - below, at.Y - LineGap - room.Top));
             size = Measured(popup);
-            over = at.Y - size.Height - 2;
+            over = at.Y - size.Height - LineGap;
         }
         bool fitsOver = over >= room.Top;
         bool fitsUnder = below + size.Height <= room.Bottom;
@@ -339,48 +340,63 @@ internal sealed class PopupPlacement
         });
     }
 
-    /// <summary>A card beside a popup, at its top: to its right where it fits there whole, else to the side with more room,
-    /// narrowed to that room so its words wrap rather than run past the editor's edge, which cuts what the layer shows.
-    /// Where neither side has room enough for words to read, above or below the popup and the line it was placed at,
-    /// where there is more room, as wide as the editor allows; raised where it would end past the editor's foot.</summary>
+    /// <summary>A card shown beside a popup at its top, on its side of the line it was placed at: to its right where it fits
+    /// whole, else to the side with more room, narrowed to it so its words wrap rather than run past the editor's edge.
+    /// Where neither side has room for words to read, above or below the popup and its line, as wide as the editor allows.
+    /// Lowered where taller than its room, its words scrolling; never over the popup or its line, so where even at its
+    /// least it has no room, hidden until the popup is placed where it has (<see cref="BesideCard"/>).</summary>
     public void PlaceBeside(InfoCard card, Control beside)
     {
+        besides.RemoveAll(b => b.Card == card && b.Popup != beside);
+        if (besides.Find(b => b.Card == card) is not { } standing)
+        {
+            standing = new BesideCard(card, beside);
+            besides.Add(standing);
+        }
+        card.IsVisible = true;
         card.Within(double.PositiveInfinity);
         card.WithinHeight(double.PositiveInfinity);
         double width = Measured(card).Width;
-        Size popup = beside.Bounds.Width > 0 ? beside.Bounds.Size : Measured(beside);
-        Rect room = HeldIn(Editor, layer).Deflate(Edge);
-        // A popup placed past the editor stands on the window's overflow, the card on the layer.
-        Point stands = new(Canvas.GetLeft(beside), Canvas.GetTop(beside));
-        (double left, double top) = beside.Parent is Visual on && on != layer && on.TranslatePoint(stands, layer) is { } here ? (here.X, here.Y) : (stands.X, stands.Y);
+        // Its edge kept from the editor's sides; above and below, the editor's rows whole, as a popup placed at a line has.
+        Rect room = HeldIn(Editor, layer).Deflate(new Thickness(Edge, 0));
+        (Rect popup, double lineTop, double lineBottom) = StandsAt(beside);
+        (double left, double top) = (popup.X, popup.Y);
+        bool belowLine = top >= lineTop;
         double toRight = room.Right - (left + popup.Width + Gap);
         double toLeft = left - Gap - room.X;
         bool right = width <= toRight || (width > toLeft && toRight >= toLeft);
         double side = right ? toRight : toLeft;
+        // Beside the popup, on its side of the line: from the line down where the popup stands under it, else up from it.
+        double fromTop = belowLine ? lineBottom + LineGap : room.Y;
+        double toBottom = belowLine ? room.Bottom : lineTop - LineGap;
+        // Over or under the popup and its line together, a popup's gap from the popup and a line's from the line.
+        double bandTop = Math.Min(top, lineTop);
+        double bandBottom = Math.Max(top + popup.Height, lineBottom);
+        double under = room.Bottom - bandBottom - (belowLine ? Gap : LineGap);
+        double over = bandTop - room.Y - (belowLine ? LineGap : Gap);
         double x;
         double y;
-        if (width <= side || side >= LeastBeside)
+        if ((width <= side || side >= LeastBeside) && Fits(card, side, toBottom - fromTop))
         {
-            card.Within(side);
-            Lowered(card, room.Height);
             x = right ? left + popup.Width + Gap : left - Gap - card.DesiredSize.Width;
-            y = top;
+            y = Math.Max(fromTop, Math.Min(top, toBottom - card.DesiredSize.Height));
+        }
+        else if (Fits(card, room.Width, Math.Max(under, over)))
+        {
+            x = Math.Clamp(left, room.X, Math.Max(room.X, room.Right - card.DesiredSize.Width));
+            y = card.DesiredSize.Height <= under ? room.Bottom - under : room.Y + over - card.DesiredSize.Height;
         }
         else
         {
-            card.Within(room.Width);
-            // Over or under the popup and its line together, so the card hides neither the choices nor what is typed.
-            (double lineTop, double lineBottom) = lines.TryGetValue(beside, out StrongBox<double>? line) ? (line.Value, line.Value + Editor.LineHeight) : (top, top);
-            double bandTop = Math.Min(top, lineTop);
-            double bandBottom = Math.Max(top + popup.Height, lineBottom);
-            double under = room.Bottom - (bandBottom + Gap);
-            double over = bandTop - Gap - room.Y;
-            Lowered(card, Math.Max(under, over));
-            x = Math.Clamp(left, room.X, Math.Max(room.X, room.Right - card.DesiredSize.Width));
-            y = card.DesiredSize.Height <= under || under >= over ? bandBottom + Gap : bandTop - Gap - card.DesiredSize.Height;
+            standing.By = Standing(beside);
+            standing.Waiting = true;
+            card.IsVisible = false;
+            return;
         }
+        standing.By = Standing(beside);
+        standing.Waiting = false;
         Canvas.SetLeft(card, x);
-        Canvas.SetTop(card, Math.Max(room.Y, Math.Min(y, room.Bottom - card.DesiredSize.Height)));
+        Canvas.SetTop(card, y);
         Follow(card, () =>
         {
             if (beside.IsVisible && beside.Parent is not null)
@@ -390,19 +406,90 @@ internal sealed class PopupPlacement
         });
     }
 
-    /// <summary>A card measured as it is held, lowered to <paramref name="room"/> where it is taller than that, its
-    /// parts then scrolling in it.</summary>
-    private static void Lowered(InfoCard card, double room)
+    /// <summary>Where a popup placed at a line stands on the layer, and its line's top and foot there: a popup placed past
+    /// the editor stands on the window's overflow; one placed at no line is taken to stand under one just above it.</summary>
+    private (Rect Popup, double LineTop, double LineBottom) StandsAt(Control popup)
     {
-        if (Measured(card).Height > room)
+        Visual? on = popup.Parent as Visual;
+        Point Moved(Point at) => on is not null && on != layer && on.TranslatePoint(at, layer) is { } here ? here : at;
+        Rect stands = new(Moved(new Point(Canvas.GetLeft(popup), Canvas.GetTop(popup))), popup.Bounds.Width > 0 ? popup.Bounds.Size : Measured(popup));
+        double lineTop = lines.TryGetValue(popup, out StrongBox<double>? line) ? Moved(new Point(0, line.Value)).Y : stands.Y - LineGap;
+        return (stands, lineTop, line is null ? lineTop : lineTop + Editor.LineHeight);
+    }
+
+    /// <summary>A card shown beside a popup (<see cref="PlaceBeside"/>) hidden, and no longer placed with it.</summary>
+    public void HideBeside(InfoCard card)
+    {
+        card.IsVisible = false;
+        besides.RemoveAll(b => b.Card == card);
+    }
+
+    /// <summary>Whether a card shown beside a popup waits hidden for room there (<see cref="PlaceBeside"/>).</summary>
+    public bool WaitsBeside(InfoCard card) => besides.Exists(b => b.Card == card && b.Waiting);
+
+    /// <summary>Each card shown beside a popup, from <see cref="PlaceBeside"/> until <see cref="HideBeside"/>: placed again
+    /// as the popup, placed again, comes over it or its line, and where it has no room, waiting hidden until the popup
+    /// stands elsewhere or at another size (<see cref="PlaceBesides"/>).</summary>
+    private readonly List<BesideCard> besides = [];
+
+    private sealed class BesideCard(InfoCard card, Control popup)
+    {
+        public InfoCard Card { get; } = card;
+
+        public Control Popup { get; } = popup;
+
+        /// <summary>Where the popup stood as the card was last placed beside it.</summary>
+        public (Visual? On, Rect At) By { get; set; }
+
+        /// <summary>Whether it waits hidden for room beside the popup.</summary>
+        public bool Waiting { get; set; }
+    }
+
+    /// <summary>Where a popup stands: the layer it is on, its place there and the size it is laid out at.</summary>
+    private static (Visual? On, Rect At) Standing(Control popup) =>
+        (popup.Parent as Visual, new Rect(new Point(Canvas.GetLeft(popup), Canvas.GetTop(popup)), popup.DesiredSize));
+
+    /// <summary>The card beside a popup just placed, placed again where the popup or its line now stands under it, or
+    /// where it waits for room and the popup stands otherwise than it did.</summary>
+    private void PlaceBesides(Control popup)
+    {
+        for (int i = besides.Count - 1; i >= 0; i--)
         {
-            card.WithinHeight(room);
+            if (i < besides.Count && besides[i] is { } standing && standing.Popup == popup
+                && (standing.Waiting ? standing.By != Standing(popup) : Covers(standing.Card, popup)))
+            {
+                PlaceBeside(standing.Card, popup);
+            }
+        }
+    }
+
+    /// <summary>Whether a card stands over a popup or across its line.</summary>
+    private bool Covers(InfoCard card, Control popup)
+    {
+        (Rect stands, double lineTop, double lineBottom) = StandsAt(popup);
+        Rect shown = new(new Point(Canvas.GetLeft(card), Canvas.GetTop(card)), card.Bounds.Size);
+        return shown.Intersects(stands) || (shown.Top < lineBottom && shown.Bottom > lineTop);
+    }
+
+    /// <summary>Whether a card held to <paramref name="wide"/> fits in <paramref name="high"/>, lowered to it as far as it
+    /// gives way, measured so.</summary>
+    private static bool Fits(InfoCard card, double wide, double high)
+    {
+        card.Within(wide);
+        card.WithinHeight(double.PositiveInfinity);
+        if (Measured(card).Height > high)
+        {
+            card.WithinHeight(high);
             Measured(card);
         }
+        return card.DesiredSize.Height <= high + 0.5;
     }
 
     /// <summary>How far a popup placed at a line keeps from the editor's right edge.</summary>
     private const double RightEdge = 8;
+
+    /// <summary>How far a popup placed at a line, and a card beside it, keeps from the line.</summary>
+    private const double LineGap = Gaps.Hair;
 
     /// <summary>How far a card sits from the popup it describes, and from the editor's edge.</summary>
     private const double Gap = Gaps.Tight;
