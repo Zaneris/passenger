@@ -57,15 +57,15 @@
         <target state="translated" state-qualifier="leveraged-mt">实时。{count, plural, other {# 条语句}}未绘制</target>
         <note>A form's design while its designer draws it but for some of its statements.</note>
       </trans-unit>
-      <trans-unit id="LiveClose">
-        <source>Live, drawn close to Windows</source>
-        <target state="translated" state-qualifier="leveraged-mt">实时，接近 Windows 的绘制</target>
-        <note>A form's design drawn where Windows Forms does not run: its controls stand in for Windows', close to their look and sizes on Windows but not exact.</note>
+      <trans-unit id="LiveOutlined">
+        <source>Live, drawn as outlines</source>
+        <target state="translated" state-qualifier="leveraged-mt">实时，以轮廓绘制</target>
+        <note>A form's design drawn where Windows Forms does not run, each control an outline of its box with its name.</note>
       </trans-unit>
-      <trans-unit id="LiveCloseNotDrawn">
-        <source>Live, drawn close to Windows. {count, plural, one {# statement} other {# statements}} not drawn</source>
-        <target state="translated" state-qualifier="leveraged-mt">实时，接近 Windows 的绘制。{count, plural, other {# 条语句}}未绘制</target>
-        <note>A form's design drawn where Windows Forms does not run, close to Windows' look but not exact, with statements of its code it could not draw; count is how many.</note>
+      <trans-unit id="LiveOutlinedNotDrawn">
+        <source>Live, drawn as outlines. {count, plural, one {# statement} other {# statements}} not drawn</source>
+        <target state="translated" state-qualifier="leveraged-mt">实时，以轮廓绘制。{count, plural, other {# 条语句}}未绘制</target>
+        <note>A form's design drawn where Windows Forms does not run, each control an outline of its box, with statements of its code it could not draw; count is how many.</note>
       </trans-unit>
       <trans-unit id="DidNotLoad">
         <source>The form did not load</source>

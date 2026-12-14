@@ -31,7 +31,7 @@ public static class BoxDrawing
             Border drawn = new()
             {
                 Width = box.Width, Height = box.Height, BorderBrush = Brush(form, "ControlDark"), BorderThickness = new Thickness(1),
-                Child = Words(box.Field, 4, VerticalAlignment.Top),
+                Child = Named(box.Field, box.Width - 2, box.Height - 2),
             };
             Canvas.SetLeft(drawn, box.X);
             Canvas.SetTop(drawn, box.Y);
@@ -46,12 +46,36 @@ public static class BoxDrawing
         return png.ToArray();
     }
 
-    /// <summary>A box's name in its top corner, where what it holds stands least; a title in the middle of its bar.</summary>
+    /// <summary>The size a box's name is drawn at, a little under a form's own text, so a one-line control's box holds it.</summary>
+    private const double NameSize = 11;
+
+    /// <summary>A box's name in its top corner, where what it holds stands least, cut with an ellipsis where it is wider than
+    /// the box and kept inside its edges; none in a box too small for a letter (<paramref name="width"/> and
+    /// <paramref name="height"/>, the room inside its edges).</summary>
+    private static Control? Named(string name, double width, double height)
+    {
+        if (width < NameSize || height < NameSize * 0.75)
+        {
+            return null;
+        }
+        TextBlock words = Words(name, 2, VerticalAlignment.Top);
+        words.FontSize = NameSize;
+        words.Measure(Size.Infinity);
+        // A line taller than the box stands in its middle, its letters inside it, the leading above and below cut.
+        words.VerticalAlignment = words.DesiredSize.Height > height ? VerticalAlignment.Center : VerticalAlignment.Top;
+        return new Panel { ClipToBounds = true, Children = { words } };
+    }
+
+    /// <summary>Words in a bar or a box, cut with an ellipsis at its end where they are wider than their room.</summary>
     private static TextBlock Words(string text, double left, VerticalAlignment placed) => new()
     {
-        Text = text, FontSize = 12, FontFamily = Selawik, Foreground = Brushes.Black, Margin = new Thickness(left, 1, 4, 0), VerticalAlignment = placed,
-        TextTrimming = TextTrimming.CharacterEllipsis,
+        Text = text, FontSize = 12, FontFamily = Selawik, Foreground = Brushes.Black, Margin = new Thickness(left, 0, 2, 0), VerticalAlignment = placed,
+        TextTrimming = Cut,
     };
+
+    /// <summary>The end of words cut short: three periods, as GDI ends them, where Selawik's U+2026 gives one dot's bounds
+    /// for its three, so macOS draws one.</summary>
+    private static readonly TextTrimming Cut = new TextTrailingTrimming("...", isWordBased: false);
 
     /// <summary>The face a form's text is drawn in: Segoe UI's widths, the system's faces for what it lacks.</summary>
     private static readonly FontFamily Selawik = new("avares://Passenger.FormStandIns/Fonts#Selawik");

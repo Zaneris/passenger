@@ -60,6 +60,14 @@
     <value>{type} is not found until the project is built: drawn as a Form</value>
     <comment>A note on a Windows Forms design whose base type is the project's own and not built yet; {type} that type.</comment>
   </data>
+  <data name="BaseUnreadOffWindows" xml:space="preserve">
+    <value>Off Windows the design doesn't read the types of the project or its packages yet: {type} is drawn as a Form</value>
+    <comment>A note on a Windows Forms design drawn off Windows, whose base type is the project's own or a package's, which that design does not read yet; {type} that type.</comment>
+  </data>
+  <data name="TypeUnreadOffWindows" xml:space="preserve">
+    <value>Off Windows the design doesn't read the types of the project or its packages yet: {type} is drawn as a plain control</value>
+    <comment>A note on a Windows Forms design drawn off Windows, holding a control of the project's own type or a package's, which that design does not read yet; {type} that type.</comment>
+  </data>
   <data name="NotFoundUntilBuilt" xml:space="preserve">
     <value>{type} is not found until the project is built</value>
     <comment>Why a Windows Forms design could not make a type of the project's that is not built yet; {type} the type as the code names it.</comment>

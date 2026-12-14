@@ -40,6 +40,10 @@ public static class DesignerSays
 
     public static DesignerSaid DrawnAsForm(string type) => Of($"{type} is not found until the project is built: drawn as a Form", nameof(DrawnAsForm), Text("type", type));
 
+    public static DesignerSaid BaseUnreadOffWindows(string type) => Of($"Off Windows the design doesn't read the types of the project or its packages yet: {type} is drawn as a Form", nameof(BaseUnreadOffWindows), Text("type", type));
+
+    public static DesignerSaid TypeUnreadOffWindows(string type) => Of($"Off Windows the design doesn't read the types of the project or its packages yet: {type} is drawn as a plain control", nameof(TypeUnreadOffWindows), Text("type", type));
+
     public static DesignerSaid NotFoundUntilBuilt(string type) => Of($"{type} is not found until the project is built", nameof(NotFoundUntilBuilt), Text("type", type));
 
     public static DesignerSaid MadeNull(string field) => Of($"{field} was made null", nameof(MadeNull), Text("field", field));

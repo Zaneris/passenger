@@ -56,13 +56,13 @@
     <value>Live. {count, plural, one {# statement} other {# statements}} not drawn</value>
     <comment>A form's design while its designer draws it but for some of its statements.</comment>
   </data>
-  <data name="LiveClose" xml:space="preserve">
-    <value>Live, drawn close to Windows</value>
-    <comment>A form's design drawn where Windows Forms does not run: its controls stand in for Windows', close to their look and sizes on Windows but not exact.</comment>
+  <data name="LiveOutlined" xml:space="preserve">
+    <value>Live, drawn as outlines</value>
+    <comment>A form's design drawn where Windows Forms does not run, each control an outline of its box with its name.</comment>
   </data>
-  <data name="LiveCloseNotDrawn" xml:space="preserve">
-    <value>Live, drawn close to Windows. {count, plural, one {# statement} other {# statements}} not drawn</value>
-    <comment>A form's design drawn where Windows Forms does not run, close to Windows' look but not exact, with statements of its code it could not draw; count is how many.</comment>
+  <data name="LiveOutlinedNotDrawn" xml:space="preserve">
+    <value>Live, drawn as outlines. {count, plural, one {# statement} other {# statements}} not drawn</value>
+    <comment>A form's design drawn where Windows Forms does not run, each control an outline of its box, with statements of its code it could not draw; count is how many.</comment>
   </data>
   <data name="DidNotLoad" xml:space="preserve">
     <value>The form did not load</value>

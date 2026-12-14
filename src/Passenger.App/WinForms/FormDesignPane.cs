@@ -80,6 +80,11 @@ public sealed class FormDesignPane : DockPanel
         // The view takes the presses, so a handle standing past the frame's edge is grabbed too.
         view.PointerPressed += OnFramePressed;
         view.PointerMoved += OnFrameMoved;
+        if (FormDesignHost.StandsIn)
+        {
+            // Outlines name their controls, a name cut short in a small box: the one under the pointer is named whole.
+            image.PointerMoved += (_, e) => NameUnder(e.GetPosition(image));
+        }
         view.PointerReleased += OnFrameReleased;
         view.PointerCaptureLost += (_, _) => EndDrag();
         view.DoubleTapped += (_, e) =>
@@ -172,6 +177,21 @@ public sealed class FormDesignPane : DockPanel
     /// <summary>The deepest component drawn at a point of the frame, in its pixels, under the front-most of those that hold it;
     /// the root where none other is.</summary>
     public DesignedBox? ComponentAt(Point point) => Under(point, null).LastOrDefault();
+
+    /// <summary>The component the frame's tip names; null for none.</summary>
+    private string? named;
+
+    /// <summary>The component under a point of the frame, named with its type in the frame's tip; the form's own none.</summary>
+    private void NameUnder(Point point)
+    {
+        string? under = ComponentAt(point) is { Field.Length: > 0 } box ? box.Field : null;
+        if (under != named)
+        {
+            named = under;
+            ShownWords.Set(image, ToolTip.TipProperty, design.Components.FirstOrDefault(c => c.Field == under) is { } shown
+                ? FormWords.TrayTip(Words.Verbatim(shown.Field), Words.Verbatim(shown.Type)) : null);
+        }
+    }
 
     /// <summary>The components drawn at a point, from the root inward: of each one's boxes, listed front first as Windows Forms
     /// orders a holder's controls, the first there (one being moved passed over, with what it holds).</summary>

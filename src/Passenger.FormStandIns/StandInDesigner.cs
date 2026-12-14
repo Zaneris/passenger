@@ -16,7 +16,12 @@ public sealed class StandInDesigner(CarriedFacts facts)
         List<DesignNote> notes = [];
         if (!form.BaseFound && request.Base is { } written)
         {
-            notes.Add(new DesignNote(DesignerSays.DrawnAsForm(written)));
+            notes.Add(new DesignNote(DesignerSays.BaseUnreadOffWindows(written)));
+        }
+        // A kind none of Windows Forms' own stands as a plain control, said once a kind.
+        foreach (string unread in form.Components.Where(c => !form.Knows(c)).Select(form.TypeOf).Where(t => t != StandInForm.Placeholder).Distinct(StringComparer.Ordinal))
+        {
+            notes.Add(new DesignNote(DesignerSays.TypeUnreadOffWindows(unread)));
         }
         string? inspected = request.Inspect is { } field && (field.Length == 0 || form.Components.Contains(field)) ? field : null;
         CultureInfo culture = CultureInfo.CurrentCulture;

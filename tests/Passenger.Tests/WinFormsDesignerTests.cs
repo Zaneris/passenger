@@ -1518,10 +1518,17 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         EditorGroup group = window.EditorArea.ActiveGroup;
         Assert.Equal(PaneView.Preview, window.EditorArea.LayoutOf(PaneKind.Form).View);
         FormDesignPane pane = Drawn(window);
-        // Where Windows Forms does not run its stand-ins draw the form, close to Windows' drawing, and the design says so.
-        Assert.Equal(OperatingSystem.IsWindows() ? XamlWords.Live.English : FormWords.LiveClose.English, pane.Design.Status.English);
+        // Off Windows each control is an outline with its name, as the status says, the pointer's named whole in a tip.
+        Assert.Equal(OperatingSystem.IsWindows() ? XamlWords.Live.English : FormWords.LiveOutlined.English, pane.Design.Status.English);
         DesignedBox count = Component(pane, "Count");
         Assert.True(count is { Type: "Button", Width: 100, Height: 30, Parent: "" }, $"The button is drawn as {count}");
+        if (!OperatingSystem.IsWindows())
+        {
+            Point over = pane.Frame.TranslatePoint(new Point(count.X + (count.Width / 2), count.Y + (count.Height / 2)), window)!.Value;
+            window.MouseMove(over);
+            Ui.Settle();
+            Assert.Equal(FormWords.TrayTip(Words.Verbatim("Count"), Words.Verbatim("Button")).English, Ui.WordsOf(pane.Frame, ToolTip.TipProperty));
+        }
         Assert.Contains(pane.Design.Components, c => c is { Field: "HelpItem", Type: "ToolStripMenuItem", Parent: "Strip" });
         Ui.Press(window, "F7");
         Assert.True(window.EditorArea.LayoutOf(PaneKind.Form).View == PaneView.Editor && group.Side is null, "View Code left the design shown");

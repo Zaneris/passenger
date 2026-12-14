@@ -17,6 +17,7 @@ public sealed class StandInForm
     private readonly Dictionary<string, string> types = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string?> holders = new(StringComparer.Ordinal);
     private readonly Dictionary<string, (int Place, int Places)> places = new(StringComparer.Ordinal);
+    private readonly HashSet<string> known = new(StringComparer.Ordinal);
 
     public StandInForm(FormDesignRequest request, CarriedFacts facts)
     {
@@ -43,7 +44,12 @@ public sealed class StandInForm
             int dot = component.IndexOf('.');
             string? full = dot > 0 ? parts.GetValueOrDefault(component[(dot + 1)..]) : Names.Full(Model.TypeOf(component));
             types[component] = full ?? Model.TypeOf(component) ?? Placeholder;
-            kinds[component] = (full is null ? null : facts.Kind(full)) ?? facts.Kind(Placeholder)!;
+            KindFacts? carried = full is null ? null : facts.Kind(full);
+            kinds[component] = carried ?? facts.Kind(Placeholder)!;
+            if (carried is not null)
+            {
+                known.Add(component);
+            }
         }
         foreach (string holder in Model.Components.Append(string.Empty).Distinct())
         {
@@ -88,6 +94,9 @@ public sealed class StandInForm
     public IEnumerable<string> Components => kinds.Keys;
 
     public KindFacts KindOf(string component) => component.Length == 0 ? Root : kinds[component];
+
+    /// <summary>Whether a component's kind is carried (Windows Forms' own), rather than standing as a plain control.</summary>
+    public bool Knows(string component) => component.Length == 0 || known.Contains(component);
 
     /// <summary>A component's type's full name (as written, for one of no kind carried).</summary>
     public string TypeOf(string component) => component.Length == 0 ? RootType : types[component];

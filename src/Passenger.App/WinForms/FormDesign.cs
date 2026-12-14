@@ -1064,8 +1064,10 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
                 Properties = answer.Properties ?? [];
                 Events = answer.Events ?? [];
                 Notes = [.. (answer.Notes ?? []).Select(n => Placed(n, read))];
-                Status = FormDesignHost.StandsIn ? Notes.Count == 0 ? FormWords.LiveClose : FormWords.LiveCloseNotDrawn(Notes.Count)
-                    : Notes.Count == 0 ? XamlWords.Live : FormWords.LiveNotDrawn(Notes.Count);
+                // Statements not drawn are counted; a note of the form as a whole (its base drawn as a Form) is none.
+                int undrawn = (answer.Notes ?? []).Count(n => n.Statement is not null);
+                Status = FormDesignHost.StandsIn ? undrawn == 0 ? FormWords.LiveOutlined : FormWords.LiveOutlinedNotDrawn(undrawn)
+                    : undrawn == 0 ? XamlWords.Live : FormWords.LiveNotDrawn(undrawn);
                 break;
             case PreviewKinds.Error:
                 Notes = [answer.Message?.Said ?? FormWords.DidNotLoad];

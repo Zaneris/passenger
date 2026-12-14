@@ -132,7 +132,7 @@ public sealed class WindowsOnlyProjectsTests : IClassFixture<WindowsOnlyProjects
             window.OpenFile(apps.PathOf("Forms/Form1.cs"));
             Ui.WaitFor(() => window.EditorArea.ActiveGroup.Side is Passenger.App.WinForms.FormDesignPane { Design.Frame: not null } shown
                 && shown.Design.Components.Any(c => c.Field.Length == 0), () => $"Form1's design to be drawn, not \"{(window.EditorArea.ActiveGroup.Side as Passenger.App.WinForms.FormDesignPane)?.Design.Status}\"");
-            Assert.Equal(Passenger.App.WinForms.FormWords.LiveClose.English, ((Passenger.App.WinForms.FormDesignPane)window.EditorArea.ActiveGroup.Side!).Design.Status.English);
+            Assert.Equal(Passenger.App.WinForms.FormWords.LiveOutlined.English, ((Passenger.App.WinForms.FormDesignPane)window.EditorArea.ActiveGroup.Side!).Design.Status.English);
             apps.AssertAsMade();
         }
         finally
