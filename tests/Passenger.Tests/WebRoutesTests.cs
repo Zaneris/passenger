@@ -458,11 +458,9 @@ public sealed class WebRoutesTests
             Passenger.App.Workspace.OpenDocument document = window.EditorArea.Active!;
             int line = Line(document, "items.MapGet(\"/{id:int}");
             Ui.WaitFor(() => document.RouteMarks.Any(m => m.Line == line), "the module's send icon");
-            Assert.Equal(
-                ["Send GET /api/items/{id:int} (Web)", "Send GET /other/items/{id:int} (Other)", "Send GET /v2/items/{id:int} (Web)"],
-                GutterMenu(window, line)
-                    .Select(item => Ui.WordsOf(item))
-                    .Order(StringComparer.Ordinal));
+            string[] sends = [.. GutterMenu(window, line).Select(item => Ui.WordsOf(item)).Order(StringComparer.Ordinal)];
+            Assert.True(sends.SequenceEqual(["Send GET /api/items/{id:int} to Web", "Send GET /other/items/{id:int} to Other", "Send GET /v2/items/{id:int} to Web"]),
+                $"The shared route's icon offers [{string.Join("; ", sends)}], where it sends to each app and prefix that serves it, naming the app");
             window.RouteMarkMenu!.Hide();
 
             window.OpenFile(Path.Combine(folder, "Groups", "Groups.cs"));
