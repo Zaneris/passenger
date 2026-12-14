@@ -885,6 +885,14 @@
     <Style Selector="Border.titleBar Button.widget:pressed /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource Passenger.TitleBar.Pressed}" />
     </Style>
+    <!-- A widget greyed on the bar, its words quieter (a run configuration that cannot run here) or the widget disabled,
+         in the bar's own quieter words, which read on its ground where the window's would not. -->
+    <Style Selector="Border.titleBar Button.widget TextBlock.muted">
+        <Setter Property="Foreground" Value="{DynamicResource Passenger.TitleBar.TextMuted}" />
+    </Style>
+    <Style Selector="Border.titleBar Button.widget:disabled /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Foreground" Value="{DynamicResource Passenger.TitleBar.TextMuted}" />
+    </Style>
     <Style Selector="Border.titleBar Button.tool:pressed /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource Passenger.TitleBar.Pressed}" />
     </Style>

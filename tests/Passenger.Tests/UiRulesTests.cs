@@ -4039,6 +4039,27 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             Assert.True(icon.Foreground is ISolidColorBrush ink && own.Contains(ink.Color),
                 $"An icon on the title bar ({where}) is drawn {(icon.Foreground as ISolidColorBrush)?.Color}, not in the title bar's own colours");
         }
+        // A greyed widget (its words quieter, or itself disabled) in the bar's quieter words, which WCAG's rule holds on the bar.
+        Color quieter = Brush(window, TokenKeys.TitleBar_TextMuted);
+        TextBlock configuration = Named<TextBlock>(window, "RunConfigName");
+        Button branch = Named<Button>(window, "BranchButton");
+        configuration.Classes.Set(StyleClasses.Muted, true);
+        branch.IsEnabled = false;
+        try
+        {
+            Ui.Settle();
+            foreach (TextBlock greyed in (TextBlock[])[configuration, Named<TextBlock>(window, "BranchName")])
+            {
+                Assert.True(greyed.Foreground is ISolidColorBrush ink && ink.Color == quieter,
+                    $"The greyed '{greyed.Text}' on the title bar is drawn {(greyed.Foreground as ISolidColorBrush)?.Color}, not in its quieter words {quieter}, so it may not read on the bar");
+            }
+        }
+        finally
+        {
+            configuration.Classes.Set(StyleClasses.Muted, false);
+            branch.IsEnabled = true;
+            Ui.Settle();
+        }
         Assert.True(Step(frame, panel) >= MinimumStep && Step(panel, editor) >= MinimumStep && Step(frame, editor) >= MinimumStep,
             $"The frame ({frame}), the tool windows ({panel}) and the editor ({editor}) are {Step(frame, panel):0.#}, {Step(panel, editor):0.#} and "
             + $"{Step(frame, editor):0.#} apart in lightness, where each must be at least {MinimumStep} apart for a person to tell the areas apart without a rule");

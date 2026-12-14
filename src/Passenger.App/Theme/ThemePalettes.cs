@@ -147,6 +147,7 @@ public static class ThemePalettes
         uint[] bars = [bar, barHover, barPressed];
         t["TitleBar"] = bar;
         t["TitleBar.Text"] = L("TitleBar.Text", text, bars, Text, barDark);
+        t["TitleBar.TextMuted"] = L("TitleBar.TextMuted", Mix(t["TitleBar.Text"], bar, 0.3), bars, Text, barDark);
         t["TitleBar.Icon"] = Legible(t["Icon"], [bar], Mark, barDark);
         t["TitleBar.Hover"] = barHover;
         t["TitleBar.Pressed"] = barPressed;

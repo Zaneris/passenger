@@ -365,6 +365,8 @@ public static partial class ThemeFiles
             // The Debug button in the file's own icon colours, legible where its icons are.
             Work("Debug", Given("Icon"));
             Work("TitleBar.Debug", Given("TitleBar.Icon"));
+            // A greyed widget's words on the bar in the bar's own words, which read there.
+            Work("TitleBar.TextMuted", Given("TitleBar.Text"));
             // A measure's fine mark on the code in the file's own green.
             Work("Editor.Fine", Given("Test.Passed"));
             // What the debugged program changed, a value or a byte, in the file's own warning colour, which it reads where values are.

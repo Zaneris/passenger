@@ -556,6 +556,7 @@ def variant(theme, p, dark):
         bars = [frame, bar_hover, bar_pressed]
         t["Passenger.TitleBar"] = frame
     t["Passenger.TitleBar.Text"] = legible(text, bars, T, dark)
+    t["Passenger.TitleBar.TextMuted"] = legible(mix(t["Passenger.TitleBar.Text"], bars[0], 0.3), bars, T, dark)
     t["Passenger.TitleBar.Icon"] = legible(t["Passenger.Icon"], bars[:2], M, dark)
     t["Passenger.TitleBar.Hover"] = bar_hover
     t["Passenger.TitleBar.Pressed"] = bar_pressed
