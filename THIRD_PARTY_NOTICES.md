@@ -1099,8 +1099,8 @@ places a pasted control as `UpdatePastePositions` and `UpdatePasteTabIndex` of t
 `ResXResourceWriter` writes. `src/Passenger.FormStandIns/Facts/` carries what Windows Forms (that repository's
 `System.Windows.Forms` and `System.Windows.Forms.Design`) says of its own kinds of component, captured from its design
 surface by `just winforms-data`: its properties' and events' names, categories and descriptions from its resources, its
-Toolbox items' pictures from their `[ToolboxBitmap]` images, and the code its designers write of a new component. All under
-the MIT License below.
+Toolbox items' pictures from their `[ToolboxBitmap]` images, and the code its designers write of a new component, all under
+the MIT License below; its `Text.json.gz`, how Windows measured those faces' text, is Passenger's own measure.
 
 ```
 The MIT License (MIT)

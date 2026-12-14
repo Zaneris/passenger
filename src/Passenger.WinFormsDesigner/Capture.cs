@@ -310,11 +310,18 @@ internal static partial class Capture
                 GetCharWidth32W(screen, (uint)range[0], (uint)range[1], widths);
                 advances.AddRange(widths);
             }
-            int pairs = GetKerningPairsW(screen, 0, null);
-            KerningPair[] kerned = new KerningPair[Math.Max(0, pairs)];
-            if (pairs > 0)
+            // The kerning TextRenderer applies, read pair by pair over the printable characters: what each takes beyond its advances.
+            List<int[]> kerning = [];
+            for (int first = 0x20; first <= 0x7E; first++)
             {
-                GetKerningPairsW(screen, pairs, kerned);
+                for (int second = 0x20; second <= 0x7E; second++)
+                {
+                    int width = TextRenderer.MeasureText(string.Concat((char)first, (char)second), font, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width;
+                    if (width - advances[first - 0x20] - advances[second - 0x20] is var kerned and not 0)
+                    {
+                        kerning.Add([first, second, kerned]);
+                    }
+                }
             }
             List<SampleFacts> measuredSamples = [];
             foreach (string sample in samples)
@@ -333,7 +340,7 @@ internal static partial class Capture
                 ExternalLeading = metric.ExternalLeading,
                 AverageWidth = metric.AverageWidth,
                 Advances = advances,
-                Kerning = [.. kerned.Where(k => k.Amount != 0).Select(k => (int[])[k.First, k.Second, k.Amount])],
+                Kerning = kerning,
                 Samples = measuredSamples,
             };
         }
@@ -370,14 +377,6 @@ internal static partial class Capture
     }
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct KerningPair
-    {
-        public ushort First;
-        public ushort Second;
-        public int Amount;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
     private struct Extent
     {
         public int Width;
@@ -405,9 +404,6 @@ internal static partial class Capture
     [LibraryImport("gdi32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool GetCharWidth32W(IntPtr dc, uint first, uint last, [Out] int[] widths);
-
-    [LibraryImport("gdi32.dll")]
-    private static partial int GetKerningPairsW(IntPtr dc, int count, [Out] KerningPair[]? pairs);
 
     [LibraryImport("gdi32.dll", StringMarshalling = StringMarshalling.Utf16)]
     [return: MarshalAs(UnmanagedType.Bool)]

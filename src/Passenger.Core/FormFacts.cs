@@ -111,7 +111,8 @@ public sealed record FaceFacts(string Face, int Pixels, string Style)
 
     public IReadOnlyList<int> Advances { get; init; } = [];
 
-    /// <summary>The pairs of characters GDI moves closer or apart (each first, second and the change in pixels).</summary>
+    /// <summary>The pairs of characters TextRenderer moves closer or apart (each first, second and the change in pixels), as
+    /// it measures each pair of the printable characters.</summary>
     public IReadOnlyList<int[]> Kerning { get; init; } = [];
 
     public IReadOnlyList<SampleFacts> Samples { get; init; } = [];

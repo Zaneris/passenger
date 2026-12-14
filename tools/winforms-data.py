@@ -3,7 +3,9 @@
 
 Builds Passenger's Windows Forms designer and runs its --capture on each major .NET named (each the newest Windows Desktop
 runtime of that major the dotnet on the PATH has, or the dotnet a MAJOR=DOTNET argument names), writing
-WinForms.<major>.json.gz. The stand-ins take the newest capture at or below a project's major, else the oldest.
+WinForms.<major>.json.gz, and on the newest major named measures how GDI lays out text (--capture-text), the system's and
+the same for every major, writing Text.json.gz. The stand-ins take the newest capture at or below a project's major, else
+the oldest.
 
 Usage: just winforms-data MAJOR[=DOTNET]...   (for example: just winforms-data 8=C:/Users/me/dotnet8/dotnet.exe 10 11)
 """
@@ -61,9 +63,11 @@ def main():
         sys.exit(__doc__)
     subprocess.run(["dotnet", "build", PROJECT, "-v", "quiet", "-nologo"], check=True)
     os.makedirs(FACTS, exist_ok=True)
-    for argument in sys.argv[1:]:
-        major, _, dotnet = argument.partition("=")
+    named = [argument.partition("=") for argument in sys.argv[1:]]
+    for major, _, dotnet in named:
         write(f"WinForms.{major}.json.gz", captured(dotnet or "dotnet", major, "--capture"))
+    major, _, dotnet = max(named, key=lambda n: int(n[0]))
+    write("Text.json.gz", captured(dotnet or "dotnet", major, "--capture-text"))
 
 
 main()
