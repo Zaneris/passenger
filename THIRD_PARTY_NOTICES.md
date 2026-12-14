@@ -1099,7 +1099,11 @@ places a pasted control as `UpdatePastePositions` and `UpdatePasteTabIndex` of t
 `ResXResourceWriter` writes. `src/Passenger.Workspace/WinForms/FormSizes.cs` ports, from that repository's release/10.0
 (commit 5e14dc56b1ce1130a823f46bd633fde4140121f3), `GetPreferredSizeCore` and `GetBordersAndPadding` of
 `src/System.Windows.Forms/System/Windows/Forms/Controls/Labels/Label.cs` and `GetPreferredSize` and
-`ApplyBoundsConstraints` of `src/System.Windows.Forms/System/Windows/Forms/Control.cs`. `src/Passenger.FormStandIns/Facts/` carries what Windows Forms (that repository's
+`ApplyBoundsConstraints` of `src/System.Windows.Forms/System/Windows/Forms/Control.cs`, `GetPreferredSizeCore` of
+`src/System.Windows.Forms/System/Windows/Forms/Controls/Buttons/ButtonBase.cs`, and `GetPreferredSizeCore` and `Compose`
+with its compositions of `src/System.Windows.Forms/System/Windows/Forms/Controls/Buttons/ButtonInternal/ButtonBaseAdapter.LayoutOptions.cs`,
+as the check box's and radio button's standard adapters set its options (`CheckBoxStandardAdapter.cs`,
+`RadioButtonStandardAdapter.cs`, `CheckableControlBaseAdapter.cs`). `src/Passenger.FormStandIns/Facts/` carries what Windows Forms (that repository's
 `System.Windows.Forms` and `System.Windows.Forms.Design`) says of its own kinds of component, captured from its design
 surface by `just winforms-data`: its properties' and events' names, categories and descriptions from its resources, its
 Toolbox items' pictures from their `[ToolboxBitmap]` images, and the code its designers write of a new component, all under

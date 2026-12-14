@@ -1,6 +1,9 @@
 // Ported from dotnet/winforms (MIT), release/10.0:
 // src/System.Windows.Forms/System/Windows/Forms/Controls/Labels/Label.cs (GetPreferredSizeCore, GetBordersAndPadding) and
-// src/System.Windows.Forms/System/Windows/Forms/Control.cs (GetPreferredSize, ApplyBoundsConstraints).
+// src/System.Windows.Forms/System/Windows/Forms/Control.cs (GetPreferredSize, ApplyBoundsConstraints),
+// src/System.Windows.Forms/System/Windows/Forms/Controls/Buttons/ButtonBase.cs (GetPreferredSizeCore) and
+// src/System.Windows.Forms/System/Windows/Forms/Controls/Buttons/ButtonInternal/ButtonBaseAdapter.LayoutOptions.cs
+// (GetPreferredSizeCore, Compose and its compositions), with the check box's and radio button's standard adapters' options.
 using Passenger.Core;
 
 namespace Passenger.Workspace.WinForms;
@@ -22,6 +25,28 @@ public static class FormSizes
             : (lines.Max(l => FormText.Width(facts, face, l, padded: true, prefixes: mnemonic)), lines.Length * FormText.Height(face));
         (int Width, int Height) wanted = (measured.Width + padding.Left + padding.Right + bordered.Width, measured.Height + padding.Top + padding.Bottom + bordered.Height);
         return most.Width > 0 && wanted.Width > most.Width ? null : Constrained(wanted, least, most);
+    }
+
+    /// <summary>A check box's or a radio button's of the standard look with no picture: its check (the theme's glyph, its
+    /// padding, a check box's one pixel and a radio button's none, and a pixel more across) beside its text or over it as its
+    /// CheckAlign places it, its text measured with TextRenderer's padding and inset two pixels each side, its padding round
+    /// them, held within its least and most sizes.</summary>
+    public static (int Width, int Height) Checkable(TextFacts facts, FaceFacts face, string text, bool mnemonic, int glyph, int checkPadding, string checkAlign,
+        (int Left, int Top, int Right, int Bottom) padding, (int Width, int Height) least, (int Width, int Height) most)
+    {
+        const int Inset = 2;
+        int check = glyph + checkPadding;
+        (int Width, int Height) checkSize = (check + 1, check);
+        string[] lines = text.Split(["\r\n", "\n", "\r"], StringSplitOptions.None);
+        (int Width, int Height) textSize = text.Length == 0 ? (0, 0)
+            : (lines.Max(l => FormText.Width(facts, face, l, padded: true, prefixes: mnemonic)) + (2 * Inset), (lines.Length * FormText.Height(face)) + (2 * Inset));
+        // A check centred across stands within the text's width; one but over or under the text, within its height.
+        bool acrossTogether = checkAlign is "MiddleCenter" or "TopCenter" or "BottomCenter";
+        bool downTogether = checkAlign is not ("TopCenter" or "BottomCenter");
+        (int Width, int Height) wanted = (acrossTogether ? Math.Max(checkSize.Width, textSize.Width) : checkSize.Width + textSize.Width,
+            downTogether ? Math.Max(checkSize.Height, textSize.Height) : checkSize.Height + textSize.Height);
+        wanted = (Math.Max(wanted.Width + padding.Left + padding.Right, least.Width), Math.Max(wanted.Height + padding.Top + padding.Bottom, least.Height));
+        return Constrained(wanted, least, most);
     }
 
     /// <summary>A size held within a control's least and most sizes, a most of 0 none.</summary>

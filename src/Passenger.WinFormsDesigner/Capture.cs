@@ -6,6 +6,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using System.Windows.Forms.Design;
+using System.Windows.Forms.VisualStyles;
 using Passenger.Core;
 
 namespace Passenger.WinFormsDesigner;
@@ -130,6 +131,11 @@ internal static partial class Capture
             metrics[$"Border.{style}.Width"] = framed.Width - framed.ClientSize.Width;
             metrics[$"Border.{style}.Height"] = framed.Height - framed.ClientSize.Height;
         }
+        // The check's and the dot's sizes as the theme draws them, which a check box and a radio button lay out by.
+        using Bitmap canvas = new(1, 1);
+        using Graphics graphics = Graphics.FromImage(canvas);
+        metrics["Glyph.CheckBox"] = CheckBoxRenderer.GetGlyphSize(graphics, CheckBoxState.MixedNormal).Width;
+        metrics["Glyph.RadioButton"] = RadioButtonRenderer.GetGlyphSize(graphics, RadioButtonState.UncheckedNormal).Width;
         return metrics;
     }
 

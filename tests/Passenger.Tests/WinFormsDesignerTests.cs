@@ -79,6 +79,8 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
             t => t.The_stand_ins_answer_each_toolbox_kind_as_windows_forms_designer_does());
         Flow.StepApart("the stand ins size autosized labels as windows forms does over seeded random labels", () => new WinFormsDesignerTests(app),
             t => t.The_stand_ins_size_autosized_labels_as_windows_forms_does_over_seeded_random_labels());
+        Flow.StepApart("the stand ins size autosized check boxes and radio buttons as windows forms does over seeded random ones", () => new WinFormsDesignerTests(app),
+            t => t.The_stand_ins_size_autosized_check_boxes_and_radio_buttons_as_windows_forms_does_over_seeded_random_ones());
         Flow.StepApart("holders and layout panels take controls and laid out values tool tips and references are written as windows forms writes them",
             () => new WinFormsDesignerTests(app), t => t.Holders_and_layout_panels_take_controls_and_laid_out_values_tool_tips_and_references_are_written_as_windows_forms_writes_them());
         Flow.StepApart("a flows and tables controls dragged and a forms font and scale mode are written as windows forms writes them", () => new WinFormsDesignerTests(app),
@@ -440,36 +442,53 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
     }
 
     /// <summary>Seeded random AutoSize labels (their words, mnemonics and lines, face, size and style, padding, border, mnemonic
-    /// use and least size) laid out by Windows Forms and by the stand-ins: each label's size the same, a difference named with
-    /// its seed and its settings, shrunk to the fewest still unlike.</summary>
+    /// use and least size) laid out by Windows Forms and by the stand-ins: each label's size the same.</summary>
     private void The_stand_ins_size_autosized_labels_as_windows_forms_does_over_seeded_random_labels()
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
+        SizedAlike("System.Windows.Forms.Label", random => RandomTexted(random, bordered: true));
+    }
+
+    /// <summary>Seeded random AutoSize check boxes and radio buttons (their words, mnemonics and lines, face, size and style,
+    /// check alignment, padding, mnemonic use and least size) laid out by Windows Forms and by the stand-ins: each one's size the same.</summary>
+    private void The_stand_ins_size_autosized_check_boxes_and_radio_buttons_as_windows_forms_does_over_seeded_random_ones()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
+        string[] aligned = ["TopLeft", "TopCenter", "TopRight", "MiddleLeft", "MiddleCenter", "MiddleRight", "BottomLeft", "BottomCenter", "BottomRight"];
+        List<string> Checked(Random random) => [.. RandomTexted(random, bordered: false), $"CheckAlign = System.Drawing.ContentAlignment.{aligned[random.Next(aligned.Length)]};"];
+        SizedAlike("System.Windows.Forms.CheckBox", Checked);
+        SizedAlike("System.Windows.Forms.RadioButton", Checked);
+    }
+
+    /// <summary>Controls of a type, made AutoSize with seeded random settings, sized alike by Windows Forms and the stand-ins;
+    /// a difference named with its seed and its settings, shrunk to the fewest still unlike.</summary>
+    private static void SizedAlike(string type, Func<Random, List<string>> make)
+    {
         using BothDesigners both = new();
         List<string> unlike = [];
         const int Seeds = 300;
         for (int seed = 1; seed <= Seeds; seed++)
         {
-            List<string> settings = RandomLabel(new Random(seed));
-            if (UnlikeSize(both, settings) is null)
+            List<string> settings = make(new Random(seed));
+            if (UnlikeSize(both, type, settings) is null)
             {
                 continue;
             }
             for (int at = settings.Count - 1; at >= 0; at--)
             {
                 List<string> fewer = [.. settings.Where((_, i) => i != at)];
-                if (UnlikeSize(both, fewer) is not null)
+                if (UnlikeSize(both, type, fewer) is not null)
                 {
                     settings = fewer;
                 }
             }
-            unlike.Add($"seed {seed}: {UnlikeSize(both, settings)}\n  {string.Join("\n  ", settings)}");
+            unlike.Add($"seed {seed}: {UnlikeSize(both, type, settings)}\n  {string.Join("\n  ", settings)}");
         }
-        Assert.True(unlike.Count == 0, $"{unlike.Count} of {Seeds} labels are sized otherwise than Windows Forms sizes them:\n{string.Join("\n", unlike.Take(10))}");
+        Assert.True(unlike.Count == 0, $"{unlike.Count} of {Seeds} of {type} are sized otherwise than Windows Forms sizes them:\n{string.Join("\n", unlike.Take(10))}");
     }
 
-    /// <summary>A random AutoSize label's settings, each one line of its code after <c>this.label1.</c>.</summary>
-    private static List<string> RandomLabel(Random random)
+    /// <summary>A random AutoSize control's settings of its text, each one line of its code after <c>this.control1.</c>.</summary>
+    private static List<string> RandomTexted(Random random, bool bordered)
     {
         string[] words = ["label1", "Name:", "&File", "Total", "a", "Hello, World!", "AV Wa To", "fi ff", "(none)", "R&&D", "100%", "Ok?", "Wide WWW", "illicit"];
         string text = string.Join(random.Next(5) == 0 ? "\\r\\n" : " ", Enumerable.Range(0, random.Next(1, 4)).Select(_ => words[random.Next(words.Length)]));
@@ -486,7 +505,7 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         {
             settings.Add(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"Padding = new System.Windows.Forms.Padding({random.Next(6)}, {random.Next(6)}, {random.Next(6)}, {random.Next(6)});"));
         }
-        if (random.Next(3) == 0)
+        if (bordered && random.Next(3) == 0)
         {
             settings.Add($"BorderStyle = System.Windows.Forms.BorderStyle.{(random.Next(2) == 0 ? "FixedSingle" : "Fixed3D")};");
         }
@@ -501,17 +520,17 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         return settings;
     }
 
-    /// <summary>How the two designers size an AutoSize label of these settings differently; none where alike.</summary>
-    private static string? UnlikeSize(BothDesigners both, IReadOnlyList<string> settings)
+    /// <summary>How the two designers size an AutoSize control of a type and these settings differently; none where alike.</summary>
+    private static string? UnlikeSize(BothDesigners both, string type, IReadOnlyList<string> settings)
     {
         string code = "namespace FormsTreeApp\n{\n    partial class Blank\n    {\n        private void InitializeComponent()\n        {\n"
-            + "            this.label1 = new System.Windows.Forms.Label();\n            this.label1.AutoSize = true;\n"
-            + "            this.label1.Location = new System.Drawing.Point(12, 12);\n            this.label1.Name = \"label1\";\n"
-            + string.Concat(settings.Select(l => $"            this.label1.{l}\n"))
-            + "            this.Controls.Add(this.label1);\n        }\n\n        private System.Windows.Forms.Label label1;\n    }\n}\n";
+            + $"            this.control1 = new {type}();\n            this.control1.AutoSize = true;\n"
+            + "            this.control1.Location = new System.Drawing.Point(12, 12);\n            this.control1.Name = \"control1\";\n"
+            + string.Concat(settings.Select(l => $"            this.control1.{l}\n"))
+            + $"            this.Controls.Add(this.control1);\n        }}\n\n        private {type} control1;\n    }}\n}}\n";
         (FormDesignReply windows, FormDesignReply stood) = both.Ask(Blank(code) with { Trial = true });
-        DesignBounds? theirs = windows.Components?.FirstOrDefault(c => c.Field == "label1")?.Laid;
-        DesignBounds? ours = stood.Components?.FirstOrDefault(c => c.Field == "label1")?.Laid;
+        DesignBounds? theirs = windows.Components?.FirstOrDefault(c => c.Field == "control1")?.Laid;
+        DesignBounds? ours = stood.Components?.FirstOrDefault(c => c.Field == "control1")?.Laid;
         return theirs is not null && ours is not null && (theirs.Width, theirs.Height) == (ours.Width, ours.Height) ? null
             : $"Windows Forms {theirs?.Width}x{theirs?.Height}, the stand-ins {ours?.Width}x{ours?.Height}";
     }
