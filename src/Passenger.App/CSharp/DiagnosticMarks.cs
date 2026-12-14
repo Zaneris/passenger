@@ -20,13 +20,13 @@ public interface IServerDocument
 /// <summary>How a server's diagnostics become the editor's markers, and are carried with the text between reports.</summary>
 internal static class DiagnosticMarks
 {
-    /// <summary>What a diagnostic draws as: errors, warnings and information squiggled; code the
-    /// compiler calls unnecessary faded, and a local it warns is never used faded beside its line; the server's quieter
-    /// hints left off the page.</summary>
+    /// <summary>What a diagnostic draws as: errors, warnings and information squiggled at their severity, as Problems lists
+    /// them (<see cref="Kind"/>), a warning or information on code the compiler calls unnecessary faded too, as is a local it
+    /// warns is never used; a hint on such code faded alone; the server's other hints left off the page.</summary>
     public static Marker? Marker(Diagnostic diagnostic, TextRange range)
     {
         bool unnecessary = diagnostic.Tags?.Contains(DiagnosticTag.Unnecessary) == true;
-        MarkerKind? kind = Kind(diagnostic.Severity) is MarkerKind.Error || !unnecessary ? Kind(diagnostic.Severity) : MarkerKind.Unnecessary;
+        MarkerKind? kind = Kind(diagnostic.Severity) ?? (unnecessary ? MarkerKind.Unnecessary : null);
         if (kind is not { } k)
         {
             return null;
@@ -34,9 +34,8 @@ internal static class DiagnosticMarks
         // A server's own words flow across the lines it broke a sentence at; Passenger's own are worded already.
         Marker marker = Editor.Marker.Coded(range, k, diagnostic.Code, diagnostic.Worded is null ? MessageFlow.Of(diagnostic.Message) : diagnostic.Message)
             with { Worded = diagnostic.Worded };
-        return k is not MarkerKind.Unnecessary && !diagnostic.CodeIsNumber && diagnostic.Code is { } code && RoslynNames.UnusedLocals.Contains(code)
-            ? marker with { Faded = true }
-            : marker;
+        bool unusedLocal = !diagnostic.CodeIsNumber && diagnostic.Code is { } code && RoslynNames.UnusedLocals.Contains(code);
+        return (unnecessary && k is MarkerKind.Warning or MarkerKind.Info) || (unusedLocal && k is not MarkerKind.Unnecessary) ? marker with { Faded = true } : marker;
     }
 
     /// <summary>What a severity draws as: errors, warnings and information squiggled, the server's quieter hints left off

@@ -116,7 +116,7 @@ public static class PassengerFolder
         string workspace = Path.Join(from, ProjectState.WorkspaceFile);
         string carried = Path.Join(to, ProjectState.WorkspaceFile);
         if (File.Exists(workspace) && !File.Exists(carried)
-            && JsonNode.Parse(StateFile.ReadHeld(workspace, makesLock: false), documentOptions: LenientJson.Document) is JsonObject whole)
+            && JsonNode.Parse(StateFile.ReadHeld(workspace, File.ReadAllText, makesLock: false), documentOptions: LenientJson.Document) is JsonObject whole)
         {
             JsonObject configuring = [];
             foreach (string member in (ReadOnlySpan<string>)["version", .. Workspace.WorkspaceState.Configuring])
@@ -136,7 +136,7 @@ public static class PassengerFolder
         if (File.Exists(from) && !File.Exists(to))
         {
             Directory.CreateDirectory(Path.GetDirectoryName(to)!);
-            AtomicFile.Write(to, Encoding.UTF8.GetBytes(StateFile.ReadHeld(from, makesLock: false)));
+            AtomicFile.Write(to, Encoding.UTF8.GetBytes(StateFile.ReadHeld(from, File.ReadAllText, makesLock: false)));
         }
     }
 
@@ -244,7 +244,7 @@ public static class PassengerFolder
             {
                 JsonObject? document = file == ProjectState.RunConfigurationsFile ? WithoutSecrets(from, Path.Join(kept, ProjectState.RunSecretsFile))
                     : file == ProjectState.DatabaseFile ? DatabaseMoved(from, Path.Join(kept, Database.DatabaseState.ConsolesFolder), Path.Join(place.Documents, Database.DatabaseState.ConsolesFolder))
-                    : JsonNode.Parse(StateFile.ReadHeld(from, makesLock: false), documentOptions: LenientJson.Document) as JsonObject;
+                    : JsonNode.Parse(StateFile.ReadHeld(from, File.ReadAllText, makesLock: false), documentOptions: LenientJson.Document) as JsonObject;
                 if (document is null)
                 {
                     continue;

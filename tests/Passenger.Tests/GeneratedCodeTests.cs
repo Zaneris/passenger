@@ -194,11 +194,28 @@ public sealed class GeneratedCodeTests : IClassFixture<GeneratedCodeTests.Genera
                 + "  <data name=\"Hello\" xml:space=\"preserve\">\n    <value>Hello</value>\n  </data>\n</root>\n");
             TestFolders.Write(folder, $"{name}/notes.txt", "Notes\n");
         }
-        Restore.Run(TestFolders.Write(folder, "Shop.slnx", $"<Solution>\n{string.Concat(names.Select(name => $"  <Project Path=\"{name}/{name}.csproj\" />\n"))}</Solution>\n"));
+        // The two projects needed first must still build in parallel, and both must land before the rest.
+        string later = TestFolders.Write(folder, "Later/Later.csproj", TestProjects.Library());
+        string[] paths = [.. names
+            .Append("Later")
+            .Select(name => $"{name}/{name}.csproj")];
+        string entries = string.Concat(paths.Select(path => $"  <Project Path=\"{path}\" />\n"));
+        Restore.Run(TestFolders.Write(folder, "Shop.slnx", $"<Solution>\n{entries}</Solution>\n"));
+
         ProjectHost host = Ui.AwaitPumped(Waiting.Apart(() => ProjectHosts.ForAsync(folder)), "the folder's project host");
         List<BuiltProject> built = [];
-        Ui.AwaitPumped(Waiting.Apart(() => host.BuildAsync([.. names.Select(name => Path.Combine(folder, name, $"{name}.csproj"))], new Dictionary<string, string>(), built.Add)),
-            "the design-time builds of One and Two, asked together", TimeSpan.FromMinutes(4));
+        Ui.AwaitPumped(
+            Waiting.Apart(() => host.BuildAsync(
+                [.. paths.Select(path => Path.GetFullPath(path, folder))],
+                new Dictionary<string, string>(),
+                built.Add,
+                first: names.Length)),
+            "the design-time builds of One and Two together, then Later",
+            TimeSpan.FromMinutes(4));
+
+        Assert.True(built.Count == paths.Length && built[^1].Problem is null && PathNames.Same(built[^1].Path, later),
+            $"The design-time builds came in the order [{string.Join(", ", built.Select(b => Path.GetFileNameWithoutExtension(b.Path)))}], where Later, asked after the two "
+            + "the file shown needs, comes once both have: the language server would wait for the rest before it loads those two");
 
         int[] builtBy = [.. names.Select(name => Directory.EnumerateFiles(Path.Combine(folder, name), "BuiltBy.g.cs", SearchOption.AllDirectories).FirstOrDefault() is { } said
             ? int.Parse(File.ReadAllText(said).Trim('/', ' ', '\r', '\n'), CultureInfo.InvariantCulture) : 0)];

@@ -50,9 +50,9 @@ public static class IgnoredFolders
 
     /// <summary>Whether a search of the folder's files (Find in Files, Go to File, Search Everywhere, the Explorer's filter)
     /// takes a file a project holds that the walk from <paramref name="root"/> passes over (<see cref="FolderWalk.HeldBeside"/>):
-    /// never one in node_modules, whatever a project holds there; in a build's output (obj, bin) only the code a generator
-    /// or a build step wrote (<see cref="IsGeneratedCode"/>), never what else a build leaves; any other wherever it lies (a
-    /// file linked in from elsewhere, a package's own). The folders read from the root, or from the disk's for one outside it.</summary>
+    /// never one in a package manager's dependencies, whatever a project holds there; in a build's output (obj, bin) only the
+    /// code a generator or a build step wrote (<see cref="IsGeneratedCode"/>), never what else a build leaves; any other
+    /// wherever it lies (a file linked in from elsewhere, a package's own). The folders read from the root, or the disk's.</summary>
     public static bool Searched(EvaluatedItem item, string root) => FoldersOf(item.Path, root) switch
     {
         (Dependencies: true, _) => false,
@@ -65,7 +65,8 @@ public static class IgnoredFolders
     public static bool InBuildOutput(string path, string root) => FoldersOf(path, root).Built;
 
     /// <summary>Whether a folder between a file and <paramref name="root"/> (the disk's root for one outside it) is a
-    /// project's dependencies (node_modules) or a build's output (obj, bin), each name read as its folder reads names.</summary>
+    /// project's dependencies (<see cref="ProjectFolders.Dependencies"/>) or a build's output (obj, bin), each name read as its
+    /// folder reads names.</summary>
     private static (bool Dependencies, bool Built) FoldersOf(string path, string root)
     {
         ReadOnlySpan<char> folder = Path.GetDirectoryName(path.AsSpan());
@@ -78,7 +79,7 @@ public static class IgnoredFolders
             int end = folders[start..].IndexOfAny(PathNames.Separators) is >= 0 and int at ? start + at : folders.Length;
             ReadOnlySpan<char> name = folders[start..end];
             ReadOnlySpan<char> above = start == 0 ? [] : folders[..(start - 1)];
-            dependencies = dependencies || FolderNames.Same(name, ProjectFolders.Dependencies, from, above);
+            dependencies = dependencies || ProjectFolders.Dependencies.Holds(name, from, above);
             built = built || ProjectFolders.Built.Holds(name, from, above);
             start = end + 1;
         }

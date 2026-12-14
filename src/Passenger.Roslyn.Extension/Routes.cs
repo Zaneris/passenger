@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Collections.Immutable;
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -5,7 +7,6 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Extensions;
-using Microsoft.CodeAnalysis.FindSymbols;
 using Microsoft.CodeAnalysis.Text;
 using Passenger.Core;
 using static Passenger.Roslyn.Extension.SyntaxReads;
@@ -16,7 +17,7 @@ namespace Passenger.Roslyn.Extension;
 public sealed class WebRoutes : IExtensionWorkspaceMessageHandler<RoutesRequest, RoutesFound>
 {
     public Task<RoutesFound> ExecuteAsync(RoutesRequest message, ExtensionWorkspaceMessageContext context, CancellationToken cancellationToken) =>
-        RouteReading.ReadAsync(context.Solution, message.Projects, cancellationToken);
+        RouteReading.ReadAsync(context.Solution, message, cancellationToken);
 }
 
 /// <summary>One route's JSON body, shaped as a request of it is made (<see cref="RouteReading.BodyAsync"/>).</summary>
@@ -45,31 +46,71 @@ internal static partial class RouteReading
     private static readonly HashSet<string> MapNames =
     [
         "MapGet", "MapPost", "MapPut", "MapDelete", "MapPatch", "MapMethods", "Map", "MapHub", "MapGrpcService",
-        "MapControllerRoute", "MapDefaultControllerRoute", "MapAreaControllerRoute",
     ];
 
-    public static async Task<RoutesFound> ReadAsync(Solution solution, IReadOnlyList<string> asked, CancellationToken cancel)
+    public static async Task<RoutesFound> ReadAsync(Solution solution, RoutesRequest request, CancellationToken cancel)
     {
         List<WebRoute> routes = [];
         List<string> read = [];
-        HashSet<string> seen = new(PathNames.Comparer);
-        foreach (Project project in solution.Projects)
+        RouteCalls calls = new(solution, request.TestProjects);
+        HashSet<string> changed = new(request.Projects, PathNames.Comparer);
+        Inputs.LetGoOfGone(solution);
+        ConcurrentDictionary<ProjectId, RouteInputs> previous = Inputs.Of(solution);
+        Dictionary<ProjectId, RouteInputs> updated = [];
+
+        // The catalog replaces one project file at a time. Its hosts may reference different target frameworks.
+        foreach (IGrouping<string, Project> targets in solution.Projects
+            .Where(p => p.Language == LanguageNames.CSharp && p.FilePath is not null && IsWeb(p))
+            .GroupBy(p => PathNames.Canonical(p.FilePath!), PathNames.Comparer))
         {
             cancel.ThrowIfCancellationRequested();
-            // A multi-targeted project is several of the server's projects of one file: its routes are read once.
-            if (project.Language != LanguageNames.CSharp || project.FilePath is not { } file || !IsWeb(project)
-                || (asked.Count > 0 && !asked.Any(path => SamePath(path, file))) || !seen.Add(PathNames.Canonical(file)))
+            if (changed.Count > 0 && !changed.Contains(targets.Key)
+                && await UnchangedAsync(targets, previous, calls, cancel).ConfigureAwait(false))
             {
                 continue;
             }
-            if (await project.GetCompilationAsync(cancel).ConfigureAwait(false) is not { } compilation)
+
+            List<WebRoute>? fallbacks = targets.Count() > 1 ? [] : null;
+            List<WebRoute> found = fallbacks is null ? routes : [];
+            foreach (Project project in targets)
             {
-                continue;
+                if (await project.GetCompilationAsync(cancel).ConfigureAwait(false) is not { } compilation)
+                {
+                    continue;
+                }
+
+                ProjectRoutes reading = new(
+                    project,
+                    compilation,
+                    found,
+                    calls,
+                    cancel,
+                    fallbacks: fallbacks);
+                await reading.ReadAsync().ConfigureAwait(false);
+                updated.Add(project.Id, await reading.InputsAsync().ConfigureAwait(false));
             }
-            read.Add(file);
-            await new ProjectRoutes(project, compilation, routes, cancel).ReadAsync().ConfigureAwait(false);
+            read.Add(targets.Key);
+            if (fallbacks is not null)
+            {
+                routes.AddRange(MergeTargets(found, fallbacks));
+            }
+        }
+        foreach ((ProjectId id, RouteInputs inputs) in updated)
+        {
+            previous[id] = inputs;
         }
         return new RoutesFound(routes, read);
+    }
+
+    private static IEnumerable<WebRoute> MergeTargets(List<WebRoute> mapped, List<WebRoute> fallbacks)
+    {
+        // An unmounted declaration is a fallback only if no framework found a registration for it.
+        static (string Path, Place At, string Handler, string Kind) SiteOf(WebRoute r) => (r.Path, r.At, r.Handler, r.Kind);
+
+        HashSet<(string, Place, string, string)> registered = [.. mapped.Select(SiteOf)];
+        return mapped
+            .Concat(fallbacks.Where(r => !registered.Contains(SiteOf(r))))
+            .DistinctBy(r => (SiteOf(r), r.Project, r.Template, r.Query, Methods: string.Join(',', r.Methods)));
     }
 
     /// <summary>The JSON body of one route, shaped from its body's type as its project's routes are read again; none where
@@ -84,7 +125,7 @@ internal static partial class RouteReading
             {
                 continue;
             }
-            ProjectRoutes reading = new(project, compilation, [], cancel, asked);
+            ProjectRoutes reading = new(project, compilation, [], new RouteCalls(solution, asked.TestProjects), cancel, asked);
             await reading.ReadAsync().ConfigureAwait(false);
             if (reading.Body is { } body)
             {
@@ -139,14 +180,25 @@ internal static partial class RouteReading
     private static partial Regex TemplateParameter();
 
     /// <summary>One project's routes, and the JSON body of the one <paramref name="bodyOf"/> asks for.</summary>
-    private sealed partial class ProjectRoutes(Project project, Compilation compilation, List<WebRoute> routes, CancellationToken cancel, RouteBodyAsked? bodyOf = null)
+    private sealed partial class ProjectRoutes(
+        Project project,
+        Compilation compilation,
+        List<WebRoute> routes,
+        RouteCalls calls,
+        CancellationToken cancel,
+        RouteBodyAsked? bodyOf = null,
+        List<WebRoute>? fallbacks = null)
     {
         private readonly string projectPath = project.FilePath!;
         private readonly string folder = Path.GetDirectoryName(project.FilePath!)!;
         private readonly Dictionary<string, string> hashes = new(StringComparer.Ordinal);
-        private readonly List<(string Pattern, string? Area)> conventional = [];
+        private readonly List<ControllerMap> conventional = [];
+        private RoutePrefix[] controllerHosts = [];
         private bool? enumsByName;
         private HashSet<ITypeSymbol>? services;
+        private IReadOnlyList<(SyntaxTree Tree, TextSpan Span)> registrations = [];
+
+        private List<WebRoute> RoutesFor(RoutePrefix prefix) => prefix.Fallback && fallbacks is not null ? fallbacks : routes;
 
         /// <summary>The body of the route asked for, once read.</summary>
         public string? Body { get; private set; }
@@ -162,26 +214,17 @@ internal static partial class RouteReading
 
         public async Task ReadAsync()
         {
-            foreach (Document document in project.Documents)
+            Calls mapped = await calls.InAsync(project, cancel).ConfigureAwait(false);
+            registrations = mapped.Services;
+            foreach (Site site in mapped.Endpoints)
             {
-                cancel.ThrowIfCancellationRequested();
-                if (await document.GetSyntaxRootAsync(cancel).ConfigureAwait(false) is not { } root || document.FilePath is null)
+                if (await site.BindAsync(cancel).ConfigureAwait(false) is { } bound)
                 {
-                    continue;
-                }
-                List<InvocationExpressionSyntax> maps = [.. root.DescendantNodes().OfType<InvocationExpressionSyntax>().Where(i => MapNames.Contains(NameOf(i.Expression) ?? string.Empty))];
-                if (maps.Count == 0)
-                {
-                    continue;
-                }
-                SemanticModel model = (await document.GetSemanticModelAsync(cancel).ConfigureAwait(false))!;
-                SourceText text = await document.GetTextAsync(cancel).ConfigureAwait(false);
-                foreach (InvocationExpressionSyntax map in maps)
-                {
-                    await MappedAsync(map, model, text, document.FilePath).ConfigureAwait(false);
+                    SourceText text = await site.Document.GetTextAsync(cancel).ConfigureAwait(false);
+                    await MappedAsync(bound.Call, bound.Model, text, site.Document.FilePath!).ConfigureAwait(false);
                 }
             }
-            ReadControllers();
+            await ReadControllersAsync().ConfigureAwait(false);
             await ReadRazorAsync().ConfigureAwait(false);
         }
 
@@ -196,36 +239,28 @@ internal static partial class RouteReading
         private HashSet<ITypeSymbol> ReadServices()
         {
             HashSet<ITypeSymbol> found = new(SymbolEqualityComparer.Default);
-            HashSet<string> own = new(project.Documents.Select(d => d.FilePath).OfType<string>(), StringComparer.Ordinal);
-            foreach (SyntaxTree tree in compilation.SyntaxTrees.Where(t => own.Contains(t.FilePath)))
+            SemanticModel? model = null;
+            foreach ((SyntaxTree tree, TextSpan span) in registrations)
             {
-                SemanticModel? model = null;
-                foreach (InvocationExpressionSyntax call in tree.GetRoot(cancel).DescendantNodes().OfType<InvocationExpressionSyntax>())
+                if (tree.GetRoot(cancel).FindNode(span, getInnermostNodeForTie: true) is not InvocationExpressionSyntax call)
                 {
-                    if (NameOf(call.Expression) is not { } name || !Registers(name))
-                    {
-                        continue;
-                    }
-                    model ??= compilation.GetSemanticModel(tree);
-                    // The service is the first type a registration names (AddScoped<IShop, Shop> registers IShop), given or inferred.
-                    if (model.GetSymbolInfo(call, cancel).Symbol is IMethodSymbol { TypeArguments: [var service, ..] } method
-                        && (method.ReducedFrom ?? method).Parameters is [{ Type: var receiver }, ..]
-                        && receiver.ToDisplayString() is "Microsoft.Extensions.DependencyInjection.IServiceCollection" or "Microsoft.Extensions.Hosting.IHostApplicationBuilder")
-                    {
-                        found.Add(service);
-                    }
+                    continue;
+                }
+
+                // The first type is the service (AddScoped<IShop, Shop> registers IShop), given or inferred.
+                if (model?.SyntaxTree != tree)
+                {
+                    model = compilation.GetSemanticModel(tree);
+                }
+                if (model.GetSymbolInfo(call, cancel).Symbol is IMethodSymbol { TypeArguments: [var service, ..] } method
+                    && (method.ReducedFrom ?? method).Parameters is [{ Type: var receiver }, ..]
+                    && receiver.ToDisplayString() is "Microsoft.Extensions.DependencyInjection.IServiceCollection" or "Microsoft.Extensions.Hosting.IHostApplicationBuilder")
+                {
+                    found.Add(service);
                 }
             }
             return found;
         }
-
-        /// <summary>Whether a method of the services or the host's builder registers its first type argument as a service that
-        /// a handler takes unasked: a scoped, singleton or transient one, a typed HTTP client, or an EF Core context (Aspire's
-        /// integrations' AddNpgsqlDbContext among them); never a keyed one, which a handler takes only by its attribute.</summary>
-        private static bool Registers(string name) => name is "AddScoped" or "AddSingleton" or "AddTransient" or "TryAddScoped" or "TryAddSingleton"
-            or "TryAddTransient" or "AddHttpClient"
-            || name.StartsWith("Add", StringComparison.Ordinal) && name.EndsWith("DbContext", StringComparison.Ordinal)
-            || name is "AddDbContextPool" or "AddDbContextFactory" or "AddPooledDbContextFactory";
 
         private bool ReadsEnumsByName()
         {
@@ -273,20 +308,13 @@ internal static partial class RouteReading
             string container = original.ContainingType.ToDisplayString();
             ExpressionSyntax? receiver = Receiver(map, method);
             SimpleNameSyntax name = map.Expression is MemberAccessExpressionSyntax access ? access.Name : (SimpleNameSyntax)map.Expression;
-            if (container == ControllerExtensions)
+            if (container is not (EndpointExtensions or HubExtensions or GrpcExtensions))
             {
-                // Conventional routes, which the controllers with no route of their own take.
-                string? pattern = method.Name == "MapDefaultControllerRoute" ? "{controller=Home}/{action=Index}/{id?}"
-                    : Constant(Argument(map, method, "pattern"), model, cancel);
-                string? area = method.Name == "MapAreaControllerRoute" ? Constant(Argument(map, method, "areaName"), model, cancel) : null;
-                if (pattern is not null && (method.Name != "MapAreaControllerRoute" || area is not null))
-                {
-                    conventional.Add((pattern, area));
-                }
                 return;
             }
-            string? prefix = await PrefixAsync(receiver, model, 0).ConfigureAwait(false);
-            if (prefix is null)
+
+            IReadOnlyList<RoutePrefix> prefixes = await PrefixesAsync(receiver, model).ConfigureAwait(false);
+            if (prefixes.Count == 0)
             {
                 return;
             }
@@ -302,13 +330,30 @@ internal static partial class RouteReading
                 List<string> operations = [.. hub.GetMembers().OfType<IMethodSymbol>()
                     .Where(m => m.MethodKind == MethodKind.Ordinary && m.DeclaredAccessibility == Accessibility.Public && !m.IsStatic)
                     .Select(m => m.Name).Distinct()];
-                routes.Add(new WebRoute(projectPath, RouteKinds.SignalR, [], Join(prefix, pattern), null, [], hub.Name, path, at,
-                    PlaceAt(text, written.Span.End), Hash(path, text), hubPath, hubAt, Operations: operations));
+                foreach (RoutePrefix prefix in prefixes)
+                {
+                    RoutesFor(prefix).Add(new WebRoute(
+                        prefix.Host,
+                        RouteKinds.SignalR,
+                        [],
+                        Join(prefix.Path, pattern),
+                        null,
+                        [],
+                        hub.Name,
+                        path,
+                        at,
+                        PlaceAt(text, written.Span.End),
+                        Hash(path, text),
+                        hubPath,
+                        hubAt,
+                        Operations: operations,
+                        SourceProject: projectPath));
+                }
                 return;
             }
             if (container == GrpcExtensions && method.Name == "MapGrpcService" && method.TypeArguments is [INamedTypeSymbol service])
             {
-                GrpcRoutes(service, path, text, at, PlaceAt(text, map.Span.End));
+                GrpcRoutes(service, prefixes, path, text, at, PlaceAt(text, map.Span.End));
                 return;
             }
             if (container != EndpointExtensions)
@@ -326,7 +371,6 @@ internal static partial class RouteReading
             {
                 return;
             }
-            string whole = Join(prefix, template);
             ExpressionSyntax? handler = Argument(map, method, "handler") ?? Argument(map, method, "requestDelegate");
             IMethodSymbol? handled = handler is null ? null : HandlerOf(handler, model);
             string handlerName = handled is null || handled.MethodKind == MethodKind.AnonymousFunction ? "lambda" : $"{handled.ContainingType.Name}.{handled.Name}";
@@ -334,113 +378,33 @@ internal static partial class RouteReading
                 : handled.MethodKind == MethodKind.AnonymousFunction ? (path, PlaceAt(text, handler!.SpanStart))
                 : DeclarationOf(handled);
             bool bodied = !methods.Any(m => m is "GET" or "HEAD" or "DELETE" or "OPTIONS");
-            (List<RouteParameter> parameters, ITypeSymbol? body) = Bind(whole, handled?.Parameters ?? [], apiController: true, bodied, minimal: true);
-            routes.Add(new WebRoute(projectPath, RouteKinds.Minimal, methods, whole, null, parameters, handlerName, path, at,
-                PlaceAt(text, patternArgument!.Span.End), Hash(path, text), handlerPath, handlerAt,
-                body?.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)));
-            Shape(body, path, at, whole);
-        }
-
-        /// <summary>The route group a map call's receiver is, as its prefix; null when it cannot be proven.</summary>
-        private async Task<string?> PrefixAsync(ExpressionSyntax? expression, SemanticModel model, int depth)
-        {
-            while (expression is ParenthesizedExpressionSyntax parenthesized)
+            foreach (RoutePrefix prefix in prefixes)
             {
-                expression = parenthesized.Expression;
+                string whole = Join(prefix.Path, template);
+                (List<RouteParameter> parameters, ITypeSymbol? body) = Bind(
+                    whole,
+                    handled?.Parameters ?? [],
+                    apiController: true,
+                    bodied,
+                    minimal: true);
+                RoutesFor(prefix).Add(new WebRoute(
+                    prefix.Host,
+                    RouteKinds.Minimal,
+                    methods,
+                    whole,
+                    null,
+                    parameters,
+                    handlerName,
+                    path,
+                    at,
+                    PlaceAt(text, patternArgument!.Span.End),
+                    Hash(path, text),
+                    handlerPath,
+                    handlerAt,
+                    body?.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat),
+                    SourceProject: projectPath));
+                Shape(body, path, at, whole);
             }
-            if (expression is null || depth > 8)
-            {
-                return null;
-            }
-            if (model.GetTypeInfo(expression, cancel).Type?.ToDisplayString() == "Microsoft.AspNetCore.Builder.WebApplication")
-            {
-                return string.Empty;
-            }
-            switch (expression)
-            {
-                case InvocationExpressionSyntax invocation when model.GetSymbolInfo(invocation, cancel).Symbol is IMethodSymbol called:
-                {
-                    IMethodSymbol original = called.ReducedFrom ?? called;
-                    ExpressionSyntax? receiver = Receiver(invocation, called);
-                    if (called.Name == "MapGroup" && original.ContainingType.ToDisplayString() == EndpointExtensions)
-                    {
-                        string? before = await PrefixAsync(receiver, model, depth + 1).ConfigureAwait(false);
-                        string? prefix = Constant(Argument(invocation, called, "prefix"), model, cancel);
-                        return before is null || prefix is null ? null : Join(before, prefix);
-                    }
-                    // A convention (RequireAuthorization, WithTags, WithOpenApi) gives back the builder it was given.
-                    if (original.IsExtensionMethod && original.Parameters.Length > 0 && original.ReturnType is ITypeParameterSymbol returned
-                        && SymbolEqualityComparer.Default.Equals(returned, original.Parameters[0].Type)
-                        && original.ContainingAssembly.Name.StartsWith("Microsoft.AspNetCore", StringComparison.Ordinal))
-                    {
-                        return await PrefixAsync(receiver, model, depth + 1).ConfigureAwait(false);
-                    }
-                    return null;
-                }
-                case IdentifierNameSyntax identifier:
-                    return model.GetSymbolInfo(identifier, cancel).Symbol switch
-                    {
-                        ILocalSymbol local => await LocalPrefixAsync(local, model, depth).ConfigureAwait(false),
-                        IParameterSymbol parameter => await ParameterPrefixAsync(parameter, depth).ConfigureAwait(false),
-                        _ => null,
-                    };
-                default:
-                    return null;
-            }
-        }
-
-        /// <summary>A local's group: its initializer's, when nothing assigns it again.</summary>
-        private async Task<string?> LocalPrefixAsync(ILocalSymbol local, SemanticModel model, int depth)
-        {
-            if (local.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax(cancel) is not VariableDeclaratorSyntax { Initializer.Value: { } value } declarator)
-            {
-                return null;
-            }
-            SyntaxNode root = declarator.SyntaxTree.GetRoot(cancel);
-            bool assigned = root.DescendantNodes().OfType<AssignmentExpressionSyntax>().Any(a => a.Left is IdentifierNameSyntax target
-                && target.Identifier.ValueText == local.Name && SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(target, cancel).Symbol, local));
-            return assigned ? null : await PrefixAsync(value, model, depth + 1).ConfigureAwait(false);
-        }
-
-        /// <summary>A parameter's group: the one every call of its method gives it, when they all give the same; the
-        /// endpoints of <c>UseEndpoints</c>' callback are the app's own.</summary>
-        private async Task<string?> ParameterPrefixAsync(IParameterSymbol parameter, int depth)
-        {
-            if (parameter.ContainingSymbol is not IMethodSymbol owner)
-            {
-                return null;
-            }
-            if (owner.MethodKind == MethodKind.AnonymousFunction)
-            {
-                SyntaxNode? lambda = owner.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax(cancel);
-                if (lambda?.Parent is ArgumentSyntax { Parent.Parent: InvocationExpressionSyntax use }
-                    && project.GetDocument(lambda.SyntaxTree) is { } document
-                    && await document.GetSemanticModelAsync(cancel).ConfigureAwait(false) is { } model
-                    && model.GetSymbolInfo(use, cancel).Symbol is IMethodSymbol { Name: "UseEndpoints" })
-                {
-                    return string.Empty;
-                }
-                return null;
-            }
-            List<string?> given = [];
-            foreach (ReferencedSymbol referenced in await SymbolFinder.FindReferencesAsync(owner, project.Solution, cancel).ConfigureAwait(false))
-            {
-                foreach (ReferenceLocation location in referenced.Locations)
-                {
-                    SyntaxNode? node = (await location.Document.GetSyntaxRootAsync(cancel).ConfigureAwait(false))?.FindNode(location.Location.SourceSpan);
-                    if (node?.FirstAncestorOrSelf<InvocationExpressionSyntax>() is not { } call
-                        || await location.Document.GetSemanticModelAsync(cancel).ConfigureAwait(false) is not { } model
-                        || model.GetSymbolInfo(call, cancel).Symbol is not IMethodSymbol called
-                        || !SymbolEqualityComparer.Default.Equals(called.ReducedFrom ?? called.OriginalDefinition, owner.OriginalDefinition))
-                    {
-                        return null;
-                    }
-                    ExpressionSyntax? argument = owner.IsExtensionMethod && parameter.Ordinal == 0 ? Receiver(call, called)
-                        : Argument(call, called, parameter.Name);
-                    given.Add(await PrefixAsync(argument, model, depth + 1).ConfigureAwait(false));
-                }
-            }
-            return given.Count > 0 && given.All(g => g is not null && g == given[0]) ? given[0] : null;
         }
 
         /// <summary>MapMethods' methods: string constants, or HttpMethods' fields.</summary>
@@ -583,7 +547,7 @@ internal static partial class RouteReading
 
         // Controllers
 
-        private void ReadControllers()
+        private async Task ReadControllersAsync()
         {
             INamedTypeSymbol? controllerBase = compilation.GetTypeByMetadataName("Microsoft.AspNetCore.Mvc.ControllerBase");
             if (controllerBase is null)
@@ -594,12 +558,17 @@ internal static partial class RouteReading
             foreach (INamedTypeSymbol type in SourceTypes(compilation.Assembly.GlobalNamespace))
             {
                 cancel.ThrowIfCancellationRequested();
-                if (type.TypeKind != TypeKind.Class || type.IsAbstract || type.IsGenericType || type.DeclaredAccessibility != Accessibility.Public
+                if (type.TypeKind != TypeKind.Class || type.IsAbstract || type.IsGenericType
+                    || type.DeclaredAccessibility is not (Accessibility.Public or Accessibility.Internal)
                     || Chain(type).SelectMany(t => t.GetAttributes()).Any(a => a.AttributeClass?.Name == "NonControllerAttribute")
                     || !(Chain(type).Any(t => SymbolEqualityComparer.Default.Equals(t, controllerBase))
                         || Chain(type).SelectMany(t => t.GetAttributes()).Any(a => a.AttributeClass?.Name is "ControllerAttribute" or "ApiControllerAttribute")))
                 {
                     continue;
+                }
+                if (type.DeclaredAccessibility == Accessibility.Public && controllerHosts.Length == 0)
+                {
+                    await ReadControllerHostsAsync().ConfigureAwait(false);
                 }
                 Controller(type, assemblyApi);
             }
@@ -658,7 +627,7 @@ internal static partial class RouteReading
                 foreach (IMethodSymbol action in owner.GetMembers().OfType<IMethodSymbol>())
                 {
                     if (action.MethodKind != MethodKind.Ordinary || action.DeclaredAccessibility != Accessibility.Public || action.IsStatic || action.IsAbstract
-                        || action.IsGenericMethod || action.GetAttributes().Any(a => a.AttributeClass?.Name == "NonActionAttribute")
+                        || action.IsGenericMethod
                         || !overridden.Add(action.Name + "(" + string.Join(",", action.Parameters.Select(p => p.Type.ToDisplayString())) + ")"))
                     {
                         continue;
@@ -668,16 +637,41 @@ internal static partial class RouteReading
             }
         }
 
-        private void Action(INamedTypeSymbol type, string controller, string? area, bool api, List<string> prefixes, IMethodSymbol action)
+        private void Action(
+            INamedTypeSymbol type,
+            string controller,
+            string? area,
+            bool api,
+            List<string> prefixes,
+            IMethodSymbol action)
         {
-            string actionName = action.GetAttributes().FirstOrDefault(a => a.AttributeClass?.Name == "ActionNameAttribute")?.ConstructorArguments.FirstOrDefault().Value as string
-                ?? (action.Name.EndsWith("Async", StringComparison.Ordinal) && action.Name.Length > 5 ? action.Name[..^5] : action.Name);
+            string? actionName = null;
             List<(AttributeData Attribute, string? Template, IReadOnlyList<string> Verbs)> declared = [];
-            foreach (AttributeData attribute in action.GetAttributes())
+            // MVC asks the action and then its base definition for routes, skipping intermediate overrides.
+            for (IMethodSymbol? at = action; at is not null; at = at.OverriddenMethod)
+            {
+                ImmutableArray<AttributeData> attributes = at.GetAttributes();
+                if (attributes.Any(a => a.AttributeClass?.Name == "NonActionAttribute"))
+                {
+                    return;
+                }
+                actionName ??= attributes.FirstOrDefault(a => a.AttributeClass?.Name == "ActionNameAttribute")
+                    ?.ConstructorArguments.FirstOrDefault().Value as string;
+                if (declared.Count == 0 && (at.OverriddenMethod is null || SymbolEqualityComparer.Default.Equals(action, at)))
+                {
+                    foreach (AttributeData attribute in attributes)
+                    {
+                        ReadAttribute(attribute);
+                    }
+                }
+            }
+            actionName ??= action.Name.EndsWith("Async", StringComparison.Ordinal) && action.Name.Length > 5 ? action.Name[..^5] : action.Name;
+
+            void ReadAttribute(AttributeData attribute)
             {
                 if (attribute.AttributeClass is not { } kind)
                 {
-                    continue;
+                    return;
                 }
                 if (kind.Name == "RouteAttribute")
                 {
@@ -685,8 +679,11 @@ internal static partial class RouteReading
                 }
                 else if (kind.Name == "AcceptVerbsAttribute")
                 {
-                    List<string> verbs = [.. attribute.ConstructorArguments.SelectMany(c => c.Kind == TypedConstantKind.Array ? c.Values : [c])
-                        .Select(v => v.Value as string).OfType<string>().Select(v => v.ToUpperInvariant())];
+                    List<string> verbs = [.. attribute.ConstructorArguments
+                        .SelectMany(c => c.Kind == TypedConstantKind.Array ? c.Values : [c])
+                        .Select(v => v.Value as string)
+                        .OfType<string>()
+                        .Select(v => v.ToUpperInvariant())];
                     declared.Add((attribute, attribute.NamedArguments.FirstOrDefault(a => a.Key == "Route").Value.Value as string, verbs));
                 }
                 else if (Chain(kind).Any(t => t.Name == "HttpMethodAttribute") && kind.Name.StartsWith("Http", StringComparison.Ordinal) && kind.Name.EndsWith("Attribute", StringComparison.Ordinal))
@@ -695,6 +692,7 @@ internal static partial class RouteReading
                     declared.Add((attribute, attribute.ConstructorArguments.FirstOrDefault().Value as string, [verb]));
                 }
             }
+
             // An attribute with a template is a route of its own; the methods of those without one go to each [Route]'s.
             List<string> loose = [.. declared.Where(d => d.Template is null).SelectMany(d => d.Verbs).Distinct()];
             List<(string? Template, IReadOnlyList<string> Verbs, AttributeData? Attribute)> made = [];
@@ -706,39 +704,50 @@ internal static partial class RouteReading
             {
                 made.Add((null, loose, declared.FirstOrDefault().Attribute));
             }
-            List<(string Template, IReadOnlyList<string> Verbs, AttributeData? Attribute)> whole = [];
+            List<(string Template, IReadOnlyList<string> Verbs, AttributeData? Attribute, RoutePrefix Host)> whole = [];
             if (prefixes.Count > 0 || made.Any(m => m.Template is not null))
             {
-                foreach ((string? template, IReadOnlyList<string> verbs, AttributeData? attribute) in made)
+                // Show internal declarations without assuming every referencing app registers a custom provider.
+                RoutePrefix[] hosts = type.DeclaredAccessibility == Accessibility.Public
+                    ? controllerHosts
+                    : [new RoutePrefix(projectPath, string.Empty)];
+                foreach (RoutePrefix host in hosts)
                 {
-                    if (template is not null && (template.StartsWith('/') || template.StartsWith("~/", StringComparison.Ordinal)) || prefixes.Count == 0)
+                    foreach ((string? template, IReadOnlyList<string> verbs, AttributeData? attribute) in made)
                     {
-                        whole.Add((Rooted(template ?? string.Empty), verbs, attribute));
-                        continue;
-                    }
-                    foreach (string prefix in prefixes)
-                    {
-                        whole.Add((template is null ? Rooted(prefix) : Join(prefix, template), verbs, attribute));
+                        if (template is not null && (template.StartsWith('/') || template.StartsWith("~/", StringComparison.Ordinal)) || prefixes.Count == 0)
+                        {
+                            whole.Add((Rooted(template ?? string.Empty), verbs, attribute, host));
+                            continue;
+                        }
+                        foreach (string prefix in prefixes)
+                        {
+                            whole.Add((template is null ? Rooted(prefix) : Join(prefix, template), verbs, attribute, host));
+                        }
                     }
                 }
             }
-            else
+            else if (type.DeclaredAccessibility == Accessibility.Public)
             {
-                // No route of its own: the conventional routes' that its area takes.
-                foreach ((string pattern, string? patternArea) in conventional)
+                // Internal controllers need a custom MVC feature provider, so list only their explicit routes.
+                foreach (ControllerMap mapping in conventional)
                 {
+                    string pattern = mapping.Pattern!;
+                    string? patternArea = mapping.Area;
                     bool areaPattern = patternArea is not null || pattern.Contains("{area", StringComparison.OrdinalIgnoreCase);
                     if ((area is null) == areaPattern || (patternArea is not null && !string.Equals(patternArea, area, StringComparison.OrdinalIgnoreCase)))
                     {
                         continue;
                     }
-                    whole.Add((Rooted(pattern), loose, null));
+                    whole.Add((Rooted(pattern), loose, null, mapping.Prefix));
                 }
             }
-            foreach ((string template, IReadOnlyList<string> verbs, AttributeData? attribute) in whole)
+            foreach ((string template, IReadOnlyList<string> verbs, AttributeData? attribute, RoutePrefix mount) in whole)
             {
-                string filled = Tokens(Conventional(template, controller, actionName, area), controller, actionName, area);
-                SyntaxNode? written = attribute?.ApplicationSyntaxReference?.GetSyntax(cancel);
+                string filled = Join(mount.Path, Tokens(Conventional(template, controller, actionName, area), controller, actionName, area));
+                SyntaxNode? written = attribute is not null && action.GetAttributes().Contains(attribute)
+                    ? attribute.ApplicationSyntaxReference?.GetSyntax(cancel)
+                    : null;
                 Location? location = written?.GetLocation() ?? action.Locations.FirstOrDefault(l => l.IsInSource);
                 if (location?.SourceTree is not { } tree || project.GetDocument(tree) is not { FilePath: { } path })
                 {
@@ -750,9 +759,22 @@ internal static partial class RouteReading
                 (List<RouteParameter> parameters, ITypeSymbol? body) = Bind(filled, action.Parameters, api, bodied, minimal: false);
                 (string? handlerPath, Place? handlerAt) = DeclarationOf(action);
                 Place at = PlaceAt(text, span.Start);
-                routes.Add(new WebRoute(projectPath, RouteKinds.Controller, verbs, filled, null, parameters, $"{type.Name}.{action.Name}", path,
-                    at, PlaceAt(text, span.End), Hash(path, text), handlerPath, handlerAt,
-                    body?.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)));
+                RoutesFor(mount).Add(new WebRoute(
+                    mount.Host,
+                    RouteKinds.Controller,
+                    verbs,
+                    filled,
+                    null,
+                    parameters,
+                    $"{type.Name}.{action.Name}",
+                    path,
+                    at,
+                    PlaceAt(text, span.End),
+                    Hash(path, text),
+                    handlerPath,
+                    handlerAt,
+                    body?.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat),
+                    SourceProject: projectPath));
                 Shape(body, path, at, filled);
             }
         }
@@ -930,7 +952,13 @@ internal static partial class RouteReading
         /// <summary>A gRPC service's methods, each a POST to /package.Service/Method: the service's name read from its
         /// generated base's <c>__ServiceName</c>, else from the project's .proto file that declares a service of the base's
         /// class's name, alone.</summary>
-        private void GrpcRoutes(INamedTypeSymbol service, string path, SourceText text, Place at, Place end)
+        private void GrpcRoutes(
+            INamedTypeSymbol service,
+            IReadOnlyList<RoutePrefix> prefixes,
+            string path,
+            SourceText text,
+            Place at,
+            Place end)
         {
             INamedTypeSymbol? generatedBase = service.BaseType;
             if (generatedBase?.ContainingType is not { } generated)
@@ -955,10 +983,26 @@ internal static partial class RouteReading
                     continue;
                 }
                 SourceText methodText = tree.GetText(cancel);
-                routes.Add(new WebRoute(projectPath, RouteKinds.Grpc, ["POST"], $"/{serviceName}/{method.Name}", null, [], $"{service.Name}.{method.Name}",
-                    tree.FilePath, PlaceAt(methodText, location.SourceSpan.Start), PlaceAt(methodText, location.SourceSpan.End), Hash(tree.FilePath, methodText),
-                    tree.FilePath, PlaceAt(methodText, location.SourceSpan.Start),
-                    method.Parameters.FirstOrDefault()?.Type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)));
+                foreach (RoutePrefix prefix in prefixes)
+                {
+                    Place start = PlaceAt(methodText, location.SourceSpan.Start);
+                    RoutesFor(prefix).Add(new WebRoute(
+                        prefix.Host,
+                        RouteKinds.Grpc,
+                        ["POST"],
+                        Join(prefix.Path, $"/{serviceName}/{method.Name}"),
+                        null,
+                        [],
+                        $"{service.Name}.{method.Name}",
+                        tree.FilePath,
+                        start,
+                        PlaceAt(methodText, location.SourceSpan.End),
+                        Hash(tree.FilePath, methodText),
+                        tree.FilePath,
+                        start,
+                        method.Parameters.FirstOrDefault()?.Type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat),
+                        SourceProject: projectPath));
+                }
             }
         }
 

@@ -245,6 +245,10 @@ The databases its files name</value>
     <value>No message has been committed from the Commit window in this repository yet</value>
     <comment>Commit Message History in a repository the Commit window has committed nothing in yet.</comment>
   </data>
+  <data name="NoLineCutShort" xml:space="preserve">
+    <value>Choose a commit beside an arrow of a line the graph cuts short</value>
+    <comment>Go to the Line's Other End greyed in the Git log, where the commit chosen (or none) has no line the graph cuts into two arrows.</comment>
+  </data>
   <data name="NoRefChosen" xml:space="preserve">
     <value>No branch or tag is chosen</value>
     <comment>The Git log's branches panel has HEAD, a group or no row chosen, where a branch or tag is acted on.</comment>

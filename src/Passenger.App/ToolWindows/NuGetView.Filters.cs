@@ -14,8 +14,8 @@ public enum PackageOrder
 }
 
 /// <summary>Which of the projects' packages the NuGet window lists: those they reference, those too that they get only
-/// through another package or project, or those alone. A fix of a vulnerable version a project gets through others is
-/// listed in the Updates tab whichever is chosen.</summary>
+/// through another package or project, or those alone. The Updates tab lists a fix of a vulnerable version a project
+/// gets through others with the referenced packages alone only where a project references that package.</summary>
 public enum PackageKinds
 {
     Referenced,
@@ -131,7 +131,7 @@ public sealed partial class NuGetView
         }
         else if (kinds == PackageKinds.Referenced && showsUpdates)
         {
-            shown = shown.Where(r => r.IsInstalled || r.Fixes.Count > 0);
+            shown = shown.Where(r => r.IsInstalled);
         }
         return order switch
         {

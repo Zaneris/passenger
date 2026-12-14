@@ -1310,6 +1310,16 @@
         <target state="translated" state-qualifier="leveraged-mt">选择一个提交，查看其文件和提交消息</target>
         <note>The Git window's place for a commit's changed files and message while no commit is chosen.</note>
       </trans-unit>
+      <trans-unit id="GraphLineGoesOn">
+        <source>Goes on to {commit} below; click to go there</source>
+        <target state="translated" state-qualifier="leveraged-mt">向下通往 {commit}；单击可前往</target>
+        <note>The tip of an arrow in the Git log's graph where a line too long to follow is cut short, leading down to a parent commit far below. {commit} is its short hash and subject.</note>
+      </trans-unit>
+      <trans-unit id="GraphLineComesFrom">
+        <source>Comes from {commit} above; click to go there</source>
+        <target state="translated" state-qualifier="leveraged-mt">来自上方的 {commit}；单击可前往</target>
+        <note>The tip of an arrow in the Git log's graph where a line cut short begins again over its parent, coming from a child commit far above. {commit} is its short hash and subject.</note>
+      </trans-unit>
       <trans-unit id="NoCommitChangedLines">
         <source>No commit changed these lines of {file}</source>
         <target state="translated" state-qualifier="leveraged-mt">没有提交更改过 {file} 的这些行</target>

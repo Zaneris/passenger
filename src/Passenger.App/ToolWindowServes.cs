@@ -133,7 +133,7 @@ public static class FolderHolding
         {
             holds |= FolderHolds.EfCore;
         }
-        if (projects.Any(p => p.Packages.Any(package => StepPackages.Any(family => Of(package.Name, family)))))
+        if (projects.Any(p => p.Packages.Any(package => StepPackages.Any(family => ProjectModel.InFamily(package.Name, family)))))
         {
             holds |= FolderHolds.StepDefinitions;
         }
@@ -141,7 +141,7 @@ public static class FolderHolding
         {
             holds |= FolderHolds.InspectedApp;
         }
-        if (projects.Any(p => DesktopPrograms.TakesForms(p, projects)))
+        if (DesktopPrograms.UsesForms(projects))
         {
             holds |= FolderHolds.WindowsForms;
         }
@@ -151,7 +151,4 @@ public static class FolderHolding
     /// <summary>Whether a file is one of requests the Endpoints window sends: an .http or a .rest file.</summary>
     public static bool IsRequests(string path) =>
         path.EndsWith(".http", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".rest", StringComparison.OrdinalIgnoreCase);
-
-    private static bool Of(string package, string family) => package.Equals(family, StringComparison.OrdinalIgnoreCase)
-        || (package.Length > family.Length && package[family.Length] == '.' && package.StartsWith(family, StringComparison.OrdinalIgnoreCase));
 }

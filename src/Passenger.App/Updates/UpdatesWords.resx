@@ -173,8 +173,12 @@
     <comment>Why this copy does not install a newer release itself on macOS: this user cannot write in the folder its app is in ({folder}), a mounted disk image or a folder another user owns.</comment>
   </data>
   <data name="AsksPassword" xml:space="preserve">
-    <value>Installing it in {folder} asks for an administrator's password</value>
-    <comment>What installing an update asks on Linux, in the update's tip: an administrator's password, as it is installed for everyone in {folder}.</comment>
+    <value>Installing it in {folder} asks for an administrator's password through pkexec</value>
+    <comment>What installing an update asks on Linux, in the update's tip, a clause the tip goes on after: an administrator's password, which pkexec (a program's name, kept as written) asks for, as it is installed for everyone in {folder}.</comment>
+  </data>
+  <data name="InstallsThroughSudo" xml:space="preserve">
+    <value>It installs in {folder} as root through sudo, which asks for no password here.</value>
+    <comment>A line of the update's tip on Linux once it is ready: it is installed for everyone in {folder}, as root, through sudo (a program's name, kept as written), which this system lets run without a password, as a distrobox does.</comment>
   </data>
   <data name="NotTarArchive" xml:space="preserve">
     <value>{archive} does not unpack as a gzipped tar archive</value>

@@ -1,5 +1,6 @@
 using Passenger.Core;
 using Passenger.Host;
+using Passenger.Workspace;
 
 namespace Passenger.UnitTests.Workspace;
 
@@ -15,9 +16,40 @@ public sealed class StampsTests : IDisposable
 
     [Fact]
     public void A_folders_stamp_changes_only_with_what_its_build_reads() => Cases.AllApart<StampsTests>(
+        ("a check made once both passes began serves both and one begun later reads again", test => test.A_check_made_once_both_passes_began_serves_both_and_one_begun_later_reads_again()),
         ("a folders stamp holds while a build makes its output dependencies and hidden folders and changes with a folder of its own", test => test.A_folders_stamp_holds_while_a_build_makes_its_output_dependencies_and_hidden_folders_and_changes_with_a_folder_of_its_own()),
         ("a file named as a build folder is counted as the wildcards take it in", test => test.A_file_named_as_a_build_folder_is_counted_as_the_wildcards_take_it_in()),
         ("a presence stamp holds through an edit and changes as its file comes or goes", test => test.A_presence_stamp_holds_through_an_edit_and_changes_as_its_file_comes_or_goes()));
+
+    private void A_check_made_once_both_passes_began_serves_both_and_one_begun_later_reads_again()
+    {
+        int reads = 0;
+        ProjectChecks checks = new(stamp =>
+        {
+            reads++;
+            return Stamps.Holds(stamp);
+        });
+        Stamp empty = Stamps.Folder(root);
+        string file = Path.Join(root, "Program.cs");
+
+        using ProjectChecks.Pass evaluation = checks.Begin();
+        Assert.True(evaluation.Holds(empty));
+        File.WriteAllText(file, "class Program {}");
+        Stamp added = Stamps.Folder(root);
+
+        using (ProjectChecks.Pass build = checks.Begin())
+        {
+            Assert.False(build.Holds(empty));
+            Assert.True(build.Holds(added));
+            Assert.True(evaluation.Holds(added));
+            Assert.Equal(3, reads);
+        }
+
+        File.Delete(file);
+        using ProjectChecks.Pass later = checks.Begin();
+        Assert.True(later.Holds(empty));
+        Assert.Equal(4, reads);
+    }
 
     private void A_folders_stamp_holds_while_a_build_makes_its_output_dependencies_and_hidden_folders_and_changes_with_a_folder_of_its_own()
     {

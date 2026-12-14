@@ -135,12 +135,17 @@ internal sealed partial class CodeActions
         _ => AssistWords.AlreadyOptimized,
     };
 
-    /// <summary>Optimize Imports in C#, as Code Cleanup's first step too: the usings the server finds unnecessary
-    /// removed (IDE0005's fix), then the rest sorted (its Sort Usings); whether each changed the file.</summary>
+    /// <summary>Optimize Imports in C#, as Code Cleanup's first step too: the usings nothing needs removed, then the rest
+    /// sorted, in one request of Passenger's extension (<see cref="TidiedUsingsAsync"/>); with a server it can't ask, by the
+    /// server's own fixes, IDE0005's and Sort Usings; whether each changed the file.</summary>
     public async Task<(bool Removed, bool Sorted)> TidyUsings(LspDocument lsp, OpenDocument document)
     {
+        if (lsp.Extended && await TidiedUsingsAsync(lsp, document) is { } tidied)
+        {
+            return tidied;
+        }
         // Asked of the server now rather than read from the diagnostics shown, which a file just opened has yet to get.
-        (IReadOnlyList<Diagnostic> found, _) = await lsp.DiagnosticsAsync();
+        (IReadOnlyList<Diagnostic> found, _) = await lsp.DiagnosticsAsync(DiagnosticPull.Own);
         List<Diagnostic> unused = [.. found.Where(d => !d.CodeIsNumber && d.Code == RoslynNames.UnnecessaryUsing)];
         bool removed = unused.Count > 0
             && await ApplyNamed(lsp, document, LineRange(document.Text.Snapshot, document.Text.Snapshot.GetLineFromOffset(lsp.OffsetOf(unused[0].Range.Start))), unused, RoslynNames.RemoveUnnecessaryUsings);
@@ -153,6 +158,36 @@ internal sealed partial class CodeActions
             sorted = await ApplyNamed(lsp, document, LineRange(text, usingLine), [], RoslynNames.SortUsings) && document.Text.Snapshot.ToString() != before;
         }
         return (removed, sorted);
+    }
+
+    /// <summary>A file's usings tidied by Passenger's extension as the server's own code cleanup tidies them
+    /// (<see cref="LspDocument.TidyUsingsAsync"/>), its edits carried through what was typed while it worked and applied
+    /// as one command; whether it removed any and sorted the rest, none for a change it could not make, which the status
+    /// bar says, and null for a file the extension cannot read, which the server's own fixes tidy.</summary>
+    private async Task<(bool Removed, bool Sorted)?> TidiedUsingsAsync(LspDocument lsp, OpenDocument document)
+    {
+        using Asked asked = WorkspaceEdits.Track(context.Editors);
+        Roslyn.Extension.UsingsTidied tidied;
+        try
+        {
+            tidied = await lsp.TidyUsingsAsync();
+        }
+        catch (LanguageServerFailed failed) when (!failed.Cancelled && !failed.Ended)
+        {
+            return null;
+        }
+        if (tidied.Made.Changes.Count == 0)
+        {
+            return (false, false);
+        }
+        Words what = ActionTitles.OptimizeUsings;
+        System.Text.Json.JsonElement edit = RoslynExtension.WorkspaceEdit(tidied.Made);
+        if (await StaleAsync(document, edit, asked) is { } stale)
+        {
+            context.Say(Refusals.NotApplied(what, stale));
+            return (false, false);
+        }
+        return Applied(await ApplyEditAsync(edit, asked, what, what), what) ? (tidied.Removed, tidied.Sorted) : (false, false);
     }
 
     private static TextRange LineRange(TextSnapshot text, int line)

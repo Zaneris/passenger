@@ -187,13 +187,14 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Flow.StepApart("a paste past what Passenger reads is said and kept from the server until it is undone", () => new CodeAssistTests(project), t => t.A_paste_past_what_passenger_reads_is_said_and_kept_from_the_server_until_it_is_undone());
     }
 
-    /// <summary>A library type's decompiled source refuses every change and stays as another window's server decompiles
-    /// one; a rename keeps a line typed while it is out and a file's unsaved edits; and an agent opening the open
-    /// folder again keeps its language server.</summary>
+    /// <summary>A library type's decompiled source refuses every change, is marked with no problem and stays as another
+    /// window's server decompiles one; a rename keeps a line typed while it is out and a file's unsaved edits; and an agent
+    /// opening the open folder again keeps its language server.</summary>
     [AvaloniaFact]
     public void Decompiled_code_refuses_changes_and_renames_keep_the_persons_typing_and_unsaved_edits()
     {
         Flow.StepApart("every action of the Code and Refactor menus that would change a decompiled file greys, saying it is read-only", () => new CodeAssistTests(project), t => t.Every_action_of_the_code_and_refactor_menus_that_would_change_a_decompiled_file_greys_saying_it_is_read_only());
+        Flow.StepApart("a library type's decompiled source is marked with no problem, and Problems lists none of it", () => new CodeAssistTests(project), t => t.A_library_types_decompiled_source_is_marked_with_no_problem_and_problems_lists_none_of_it());
         Flow.StepApart("a library type's source decompiled for one window stays as another window's server decompiles one", () => new CodeAssistTests(project), t => t.A_library_types_source_decompiled_for_one_window_stays_as_another_windows_server_decompiles_one());
         Flow.StepApart("a line typed while a rename is out still leaves the new name on the symbol", () => new CodeAssistTests(project), t => t.A_line_typed_while_a_rename_is_out_still_leaves_the_new_name_on_the_symbol());
         Flow.StepApart("renaming a file to match its type with unsaved edits leaves one file of the new name holding them", () => new CodeAssistTests(project), t => t.Renaming_a_file_to_match_its_type_with_unsaved_edits_leaves_one_file_of_the_new_name_holding_them());
@@ -2206,10 +2207,10 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     }
 
     /// <summary>The Explorer's Code menu: Reformat Code over a folder lays out the file open in its editor and the one not
-    /// open on disk, and Code Cleanup over the project tidies every file of it, each as one command that one Undo in the
-    /// Explorer takes back whole, saying what it changed; with dotnet format as the C# formatter, the folder's open file is
-    /// saved first and takes what dotnet format wrote, one Undo taking all of it back too, the folder's watcher having
-    /// taken it first.</summary>
+    /// open on disk, and Code Cleanup over the project tidies every file of it with no list of fixes asked, each as one
+    /// command that one Undo in the Explorer takes back whole, saying what it changed; with dotnet format as the C#
+    /// formatter, the folder's open file is saved first and takes what dotnet format wrote, one Undo taking all of it back
+    /// too, the folder's watcher having taken it first.</summary>
     private void Reformat_code_over_a_folder_and_code_cleanup_over_the_project_from_the_explorer_each_change_every_file_as_one_step_of_undo()
     {
         string crooked = project.PathOf("Tidy/Crooked.cs");
@@ -2240,8 +2241,18 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         string messyBefore = File.ReadAllText(messy);
         // The folder of Sample.csproj alone opens as that project, whose row heads the Explorer's project view.
         Passenger.App.Explorer.ExplorerNode sample = ExplorerRow(window, project.PathOf("Sample.csproj"), Passenger.App.Explorer.NodeKind.Project);
-        Ui.ChooseFromRowMenu(window, sample, "Code", "Code Cleanup");
-        Ui.WaitFor(() => window.Status?.StartsWith("Code Cleanup changed", StringComparison.Ordinal) == true, () => $"the project's cleanup; the status says '{window.Status}'");
+        // Each file's usings tidied in one request, never through lists of every fix at a line: one asked is refused (#3047).
+        Passenger.Lsp.LanguageServer server = window.CSharpService!.Session!.Server;
+        IdeErrors.Observe(server.RefuseNext(Passenger.Lsp.LspMethods.CodeAction, int.MaxValue));
+        try
+        {
+            Ui.ChooseFromRowMenu(window, sample, "Code", "Code Cleanup");
+            Ui.WaitFor(() => window.Status?.StartsWith("Code Cleanup changed", StringComparison.Ordinal) == true, () => $"the project's cleanup; the status says '{window.Status}'");
+        }
+        finally
+        {
+            IdeErrors.Observe(server.RefuseNext(Passenger.Lsp.LspMethods.CodeAction, 0));
+        }
         string cleaned = File.ReadAllText(messy);
         Assert.True(cleaned.StartsWith("using System;\nusing System.Collections.Generic;\n", StringComparison.Ordinal) && !cleaned.Contains("System.Text", StringComparison.Ordinal)
             && cleaned.Contains("\n        return names.Count;\n", StringComparison.Ordinal) && File.ReadAllText(spaced) == SpacedLaid && shown.Text.Snapshot.ToString() == CrookedLaid,
@@ -2982,6 +2993,35 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         window.Close();
 
         static IEnumerable<string> ActionsIn(MenuEntry menu) => menu.Action is { } id ? [id] : (menu.Items ?? []).SelectMany(ActionsIn);
+    }
+
+    /// <summary>A library type's decompiled source, which nobody can put right, is marked with no problem, and Problems lists
+    /// none of it, in the File tab with it shown nor the Solution tab with solution-wide analysis on: held by the server that
+    /// wrote it, and opened again in one that never did, as Restart C# Language Server or the next start's tabs open it,
+    /// where the server reads it as a file of no project and its own rules find much to suggest (#3049).</summary>
+    private void A_library_types_decompiled_source_is_marked_with_no_problem_and_problems_lists_none_of_it()
+    {
+        MainWindow window = project.Open("Program.cs");
+        ProblemsTests.AnalyseSolution(window);
+        OpenDocument decompiled = Decompiled(window, "        in");
+        ProblemsModel problems = window.BottomPanel.Problems;
+        foreach (string server in new[] { "the server that wrote it", "a server that never did" })
+        {
+            if (server != "the server that wrote it")
+            {
+                Assert.True(window.Perform(AppActions.RestartCSharpServer), $"Restart C# Language Server did not run: {window.Status}");
+            }
+            Ui.WaitFor(() => window.CSharpService is { IsReady: true } && window.CSharpService.For(decompiled)?.Lsp is not null,
+                () => $"{server} to hold {decompiled.Name}, saying {window.Status}", TimeSpan.FromMinutes(2));
+            Ui.Await(window.CSharpService!.For(decompiled)!.RefreshDiagnosticsAsync(), $"{decompiled.Name}'s diagnostics");
+            Ui.WaitFor(() => window.CSharpService is { IsAnalysing: false } && problems.SolutionProblems is not null, "the solution's analysis to end");
+            Marker[] marked = [.. decompiled.Markers.Where(m => m.Kind is MarkerKind.Error or MarkerKind.Warning or MarkerKind.Info)];
+            Passenger.App.Run.Problem[] listed = [.. (problems.SolutionProblems ?? []).Where(p => p.Path is { } at && PathNames.Same(at, decompiled.Path))];
+            Assert.True(marked.Length == 0 && problems.FileProblems.Count == 0 && listed.Length == 0,
+                $"{decompiled.Name}, a library's code nobody can put right, in {server} is marked with {marked.Length} problems "
+                + $"({string.Join("; ", marked.Take(3).Select(m => $"{m.Code} {m.Said}"))}), the File tab lists {problems.FileProblems.Count} and the Solution tab {listed.Length}");
+        }
+        window.Close();
     }
 
     /// <summary>A library type's source the language server decompiled for one window stays where it was written, and Go

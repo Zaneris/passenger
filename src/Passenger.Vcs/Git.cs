@@ -1317,13 +1317,14 @@ public sealed partial class Git
         return found;
     }
 
-    /// <summary>The history of every branch, remote and tag and of HEAD, newest first with a branch's commits together, at
-    /// most this many; or, given <paramref name="revisions"/>, theirs alone (a branch the log is filtered to,
-    /// "main..feature" for the commits of feature main lacks). Not --all, which takes in the stash's own commits (and
-    /// notes'). Read and parsed off the caller's thread.</summary>
+    /// <summary>The history of every branch, remote and tag and of HEAD, newest first by commit date, never a parent before
+    /// its children, at most this many: a merge stands near what it merged, where a branch's commits kept together leave a
+    /// graph's lane open to each merged parent far below. Given <paramref name="revisions"/>, theirs alone (a branch the log
+    /// is filtered to, "main..feature" for the commits of feature main lacks). Not --all, which takes in the stash's own
+    /// commits (and notes'). Read and parsed off the caller's thread.</summary>
     public Task<IReadOnlyList<CommitInfo>> LogAsync(int most = LogLength, IReadOnlyList<string>? revisions = null)
     {
-        string[] arguments = ["log", "--topo-order", string.Create(CultureInfo.InvariantCulture, $"--max-count={most}"), CommitFormat, .. LogRevisions(revisions), "--"];
+        string[] arguments = ["log", "--date-order", string.Create(CultureInfo.InvariantCulture, $"--max-count={most}"), CommitFormat, .. LogRevisions(revisions), "--"];
         return BackgroundWork.Run<IReadOnlyList<CommitInfo>>(async () =>
         {
             using GitOutput log = await OutputOfAsync(Root, arguments);

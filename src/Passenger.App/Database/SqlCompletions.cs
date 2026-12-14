@@ -5,10 +5,11 @@ namespace Passenger.App.Database;
 /// <summary>A table or view of a connection's database, with its columns and their types, as completion offers them.</summary>
 public sealed record SqlTableInfo(string Schema, string Name, IReadOnlyList<(string Name, string Type)> Columns);
 
-/// <summary>What a connection's database holds for completion: its tables and views with their columns, read once, and the
+/// <summary>What a connection's database holds for completion: its tables and views with their columns, read once, the
 /// schema its session reads a name with no schema in (PostgreSQL's current_schema(), SQL Server's SCHEMA_NAME()), where it
-/// said one.</summary>
-public sealed record SqlCatalog(IReadOnlyList<SqlTableInfo> Tables, string? Default = null)
+/// said one, the connection's database by name, and that database's default schema (Netezza's DEFSCHEMA, which a
+/// DB..TABLE name resolves in), where they were read.</summary>
+public sealed record SqlCatalog(IReadOnlyList<SqlTableInfo> Tables, string? Default = null, string? Database = null, string? DatabaseDefaultSchema = null)
 {
     /// <summary>The schema a name needs no prefix in: the session's own; where it said none, the one schema every table
     /// stands in, else none, every table's name then written with its schema.</summary>
@@ -78,6 +79,8 @@ public static class SqlCompletions
             "read_parquet", "read_csv", "read_json", "GROUP BY ALL", "ORDER BY ALL", "ASOF JOIN"],
         DatabaseKind.ClickHouse => ["LIMIT", "OFFSET", "FINAL", "SAMPLE", "PREWHERE", "ARRAY JOIN", "LIMIT BY", "WITH TOTALS", "SETTINGS", "FORMAT",
             "ENGINE", "MergeTree", "PARTITION BY", "TTL", "SHOW TABLES", "DESCRIBE", "EXPLAIN", "OPTIMIZE TABLE", "ALTER TABLE"],
+        DatabaseKind.Netezza => ["LIMIT", "OFFSET", "ILIKE", "DISTRIBUTE ON", "DISTRIBUTE ON RANDOM", "ORGANIZE ON", "EXPLAIN", "GROOM",
+            "CURRENT_SCHEMA", "VERSION()"],
         DatabaseKind.Snowflake => ["LIMIT", "OFFSET", "QUALIFY", "ILIKE", "FLATTEN", "LATERAL", "PIVOT", "UNPIVOT", "MATCH_RECOGNIZE", "SAMPLE",
             "SHOW TABLES", "DESCRIBE", "USE WAREHOUSE", "USE ROLE", "CLONE", "VARIANT", "EXPLAIN"],
         _ => ["LIMIT", "OFFSET", "AUTOINCREMENT", "PRAGMA", "REPLACE INTO", "GLOB", "WITHOUT ROWID", "EXPLAIN QUERY PLAN"],
@@ -98,11 +101,32 @@ public static class SqlCompletions
             return (start, items);
         }
         Dictionary<string, SqlTableInfo> named = Named(text, caret, kind, catalog);
+        // Netezza's DB..TABLE: the empty schema between the dots is that database's default schema, read from its catalog.
+        if (kind == DatabaseKind.Netezza && start > 1 && text[start - 1] == '.' && text[start - 2] == '.'
+            && QualifierBefore(text, start - 2) is { } database)
+        {
+            if (catalog.Database is { Length: > 0 } known && !string.Equals(known, database, StringComparison.OrdinalIgnoreCase))
+            {
+                return (start, items);
+            }
+            IEnumerable<SqlTableInfo> tables = catalog.DatabaseDefaultSchema is string schema
+                ? catalog.Tables.Where(t => string.Equals(t.Schema, schema, StringComparison.OrdinalIgnoreCase))
+                : catalog.Tables;
+            items.AddRange(tables.Select(t => new Candidate(t.Name, Quoted(t.Name, kind), Kind.Table,
+                t.Schema.Length > 0 ? Words.Verbatim(t.Schema) : DatabaseWords.CompletionTable)).DistinctBy(i => i.Insert));
+            return (start, items);
+        }
         if (start > 0 && text[start - 1] == '.' && QualifierBefore(text, start - 1) is { } qualifier)
         {
             if (named.TryGetValue(qualifier, out SqlTableInfo? table) || Find(catalog, qualifier) is { } found && (table = found) is not null)
             {
                 items.AddRange(table.Columns.Select(c => new Candidate(c.Name, Quoted(c.Name, kind), Kind.Column, c.Type)));
+            }
+            else if (kind == DatabaseKind.Netezza && catalog.Database is { Length: > 0 } known
+                && string.Equals(known, qualifier, StringComparison.OrdinalIgnoreCase))
+            {
+                items.AddRange(catalog.Tables.Select(t => t.Schema).Where(s => s.Length > 0).Distinct()
+                    .Select(s => new Candidate(s, Quoted(s, kind), Kind.Schema, DatabaseWords.CompletionSchema)));
             }
             else
             {
@@ -182,8 +206,20 @@ public static class SqlCompletions
             {
                 continue;
             }
-            while (at + 2 < tokens.Count && tokens[at + 1].Word == "." && NameOf(within, tokens[at + 2]) is { } part)
+            while (at + 1 < tokens.Count && tokens[at + 1].Word == ".")
             {
+                // Netezza's DB..TABLE leaves the schema between the dots empty, so the name after both dots is the table.
+                if (kind == DatabaseKind.Netezza && at + 3 < tokens.Count && tokens[at + 2].Word == "."
+                    && NameOf(within, tokens[at + 3]) is { } dotted)
+                {
+                    name = dotted;
+                    at += 3;
+                    continue;
+                }
+                if (at + 2 >= tokens.Count || NameOf(within, tokens[at + 2]) is not { } part)
+                {
+                    break;
+                }
                 name = part;
                 at += 2;
             }

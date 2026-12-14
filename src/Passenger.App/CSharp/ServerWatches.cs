@@ -579,8 +579,9 @@ public sealed class ServerWatches : IDisposable
 
     /// <summary>The passed-over folders a build writes in a folder the folder's watcher hears, and in each project's folder
     /// it hears under it through no link, however deep: a project's obj, with the sources it generates, its bin, artifacts,
-    /// Godot.NET.Sdk's .godot/mono/temp. Neither version control's and other IDEs' (hidden) nor dependencies' (node_modules),
-    /// which hold no project's files and would take a watch for each of their many folders on Linux.</summary>
+    /// Godot.NET.Sdk's .godot/mono/temp. Neither version control's and other IDEs' (hidden) nor dependencies'
+    /// (<see cref="ProjectFolders.Dependencies"/>), which hold no project's files and would take a watch for each of their
+    /// many folders on Linux.</summary>
     private static List<string> BuildOutput(string at, Func<string, bool> leaving) =>
         [.. PathNames.FoldersUnder(at, sub => !IgnoredFolders.Is(sub) && !leaving(sub), throughLinks: false)
             .SelectMany(folder => BuildOutputIn(folder, registered: PathNames.Same(folder, at)))];
@@ -608,7 +609,7 @@ public sealed class ServerWatches : IDisposable
                         found.Add(godot);
                     }
                 }
-                else if (name is not ['.', ..] and not "node_modules")
+                else if (name is not ['.', ..] && !ProjectFolders.Dependencies.Is(sub))
                 {
                     found.Add(sub);
                 }

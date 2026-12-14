@@ -302,6 +302,11 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">此存储库中尚未从“提交”窗口提交过任何消息</target>
         <note>Commit Message History in a repository the Commit window has committed nothing in yet.</note>
       </trans-unit>
+      <trans-unit id="NoLineCutShort">
+        <source>Choose a commit beside an arrow of a line the graph cuts short</source>
+        <target state="translated" state-qualifier="leveraged-mt">请选择图中被截断的线的箭头旁的提交</target>
+        <note>Go to the Line's Other End greyed in the Git log, where the commit chosen (or none) has no line the graph cuts into two arrows.</note>
+      </trans-unit>
       <trans-unit id="NoRefChosen">
         <source>No branch or tag is chosen</source>
         <target state="translated" state-qualifier="leveraged-mt">未选择分支或标记</target>

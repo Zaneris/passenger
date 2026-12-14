@@ -2542,6 +2542,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Git लॉग रीफ़्रेश करें</target>
         <note>The title of the action app.vcs.refreshLog, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="GitLogOtherEnd">
+        <source>Go to the Line's Other End</source>
+        <target state="translated" state-qualifier="leveraged-mt">रेखा के दूसरे सिरे पर जाएँ</target>
+        <note>The title of the action app.vcs.logOtherEnd, as the menus, Find Action and its tips show it: in the Git log, where the graph cuts a line too long to follow into two arrows, the commit at the line's other end chosen.</note>
+      </trans-unit>
       <trans-unit id="StashesRefresh">
         <source>Refresh Stashes</source>
         <target state="translated" state-qualifier="leveraged-mt">स्टैश रीफ़्रेश करें</target>

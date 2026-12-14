@@ -1425,13 +1425,13 @@ public sealed partial class VcsTests : IDisposable
         GitLogView log = window.GitLog;
         window.Perform(AppActions.ShowGit);
         Ui.Landed(() => log.Rows.Count == 4, "the four commits");
-        Assert.Equal(Git("log", "--all", "--topo-order", "--format=%H").Split('\n', StringSplitOptions.RemoveEmptyEntries), log.Rows.Select(r => r.Commit.Hash));
+        Assert.Equal(Git("log", "--all", "--date-order", "--format=%H").Split('\n', StringSplitOptions.RemoveEmptyEntries), log.Rows.Select(r => r.Commit.Hash));
         GraphRow merge = log.Rows[0];
         Assert.Equal("Merge side", merge.Commit.Subject);
         Assert.Contains("main", merge.Commit.Refs);
         Assert.Equal(2, merge.Below.Count(l => l is not null));
         GraphRow first = log.Rows[^1];
-        Assert.Equal(2, first.Above.Count(l => l == first.Commit.Hash));
+        Assert.Equal(2, first.Above.Count(l => l?.Hash == first.Commit.Hash));
         Assert.Empty(first.Below);
 
         CommitInfo twice = log.Rows.Select(r => r.Commit).First(c => c.Subject == "Twice");

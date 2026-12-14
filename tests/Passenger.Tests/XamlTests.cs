@@ -165,7 +165,7 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
     /// <summary>An Avalonia previewer's life: sent nothing until its session started; an edit's preview settling on its
     /// own frame; one run for the preview shown and the one hidden last, a build starting only the shown one again; its
     /// end said with its last line or exit, the next edit drawing in a new one; a failed XAML compile's rebuild
-    /// offered; and twenty opens and closes beside busy processes faulting no read.</summary>
+    /// offered; twenty opens and closes beside busy processes faulting no read; and its pane beside one editor.</summary>
     [AvaloniaFact]
     public void A_previewers_life_is_followed_from_its_session_to_its_end_and_never_holds_the_window()
     {
@@ -176,6 +176,7 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Flow.StepApart("an Avalonia previewer that ends says its exit, and the next edit draws in a new one", () => new XamlTests(app), t => t.An_Avalonia_previewer_that_ends_says_its_exit_and_the_next_edit_draws_in_a_new_one());
         Flow.StepApart("a build after a failed XAML compile says its XAML was never compiled, and the preview offers the rebuild", () => new XamlTests(app), t => t.A_build_after_a_failed_xaml_compile_says_its_xaml_was_never_compiled_and_the_preview_offers_the_rebuild());
         Flow.StepApart("opening and closing the XAML preview twenty times beside busy processes faults no read of the previewer", () => new XamlTests(app), t => t.Opening_and_closing_the_XAML_preview_twenty_times_beside_busy_processes_faults_no_read_of_the_previewer());
+        Flow.StepApart("a XAML file's preview stays beside one of its editors until its tab moves or closes or a layout is chosen elsewhere", () => new XamlTests(app), t => t.A_xaml_files_preview_stays_beside_one_of_its_editors_until_its_tab_moves_closes_or_a_layout_is_chosen_elsewhere());
     }
 
     private void Typing_a_tag_offers_the_controls_then_a_controls_attributes_narrowed_by_kind_then_the_values_of_the_one_chosen()
@@ -2439,6 +2440,61 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Avalonia.Controls.Image frame = window.PreviewPaneOf(document)!.Frame;
         Point inside = frame.TranslatePoint(new Point(frame.Bounds.Width / 2, frame.Bounds.Height * 0.75), window) ?? throw new InvalidOperationException("The preview's frame is not on the window");
         Assert.Equal(Color.Parse("#E2A33F"), Ui.Pixel(window, inside));
+        window.Close();
+    }
+
+    /// <summary>A XAML file's preview is one for the file, which may show in several groups: it stands beside one, which
+    /// keeps it, so the editors stay as they stand. Split Right leaves it beside the group split from, the new one showing
+    /// its editor alone, and a click in either moves nothing; Editor and Preview chosen in the other brings it there; Move to
+    /// Opposite Group takes it with its tab; and its tab closed hands it to the group still showing the file. Where both
+    /// groups took it, the second faulted on a pane already in the first (#3086).</summary>
+    private void A_xaml_files_preview_stays_beside_one_of_its_editors_until_its_tab_moves_closes_or_a_layout_is_chosen_elsewhere()
+    {
+        MainWindow window = app.Open(app.PathOf("MainWindow.axaml"), languageServer: false);
+        OpenDocument document = window.EditorArea.Active!;
+        Assert.True(window.Perform(AppActions.XamlPreview), $"XAML Preview could not run: {window.Status}");
+        Ui.Settle();
+        Passenger.App.Xaml.XamlPreviewPane pane = window.PreviewPaneOf(document) ?? throw new InvalidOperationException("XAML Preview showed no preview beside the file");
+        void Beside(EditorGroup group, string after)
+        {
+            EditorGroup[] holding = [.. window.EditorArea.Groups.Where(g => g.Side == pane)];
+            int which = Array.IndexOf([.. window.EditorArea.Groups], group) + 1;
+            Assert.True(holding.Length == 1 && holding[0] == group && group.IsVisualAncestorOf(pane)
+                && window.EditorArea.Groups.Where(g => g != group && g.Active == document).All(g => g.Editor.IsVisible),
+                $"After {after} the preview stands beside {Plural.Of(holding.Length, "group")} of {Plural.Of(window.EditorArea.Groups.Count, "group")}"
+                + $" ({(holding.Contains(group) ? $"group {which} among them" : $"not group {which}")}), where it stands beside group {which}'s editor alone, every other showing the file's editor");
+        }
+        EditorGroup first = window.EditorArea.ActiveGroup;
+        Beside(first, "XAML Preview");
+
+        Assert.True(window.Perform(AppActions.SplitRight), $"Split Right could not run: {window.Status}");
+        Ui.Settle();
+        EditorGroup second = window.EditorArea.ActiveGroup;
+        Assert.True(second != first && second.Active == document, "Split Right showed the XAML file in no new group");
+        Beside(first, "Split Right");
+        Ui.Click(first.Editor);
+        Ui.Click(second.Editor);
+        Ui.Settle();
+        Beside(first, "a click in each group's editor");
+
+        Assert.True(window.Perform(AppActions.EditorAndPreview), $"Editor and Preview could not run: {window.Status}");
+        Ui.Settle();
+        Beside(second, "Editor and Preview chosen in the new group");
+
+        Assert.True(window.Perform(AppActions.MoveToOppositeGroup), $"Move to Opposite Group could not run: {window.Status}");
+        Ui.Settle();
+        Assert.True(window.EditorArea.Groups.Count == 1, $"Move to Opposite Group left {Plural.Of(window.EditorArea.Groups.Count, "group")}, where the group it emptied goes");
+        Beside(first, "Move to Opposite Group");
+
+        Assert.True(window.Perform(AppActions.SplitRight), $"Split Right could not run: {window.Status}");
+        Ui.Settle();
+        EditorGroup third = window.EditorArea.ActiveGroup;
+        Beside(first, "Split Right again");
+        Ui.Click(first.Editor);
+        Assert.True(window.Perform(AppActions.CloseTab), $"Close Tab could not run: {window.Status}");
+        Ui.Settle();
+        Assert.True(window.EditorArea.Groups.Count == 1 && window.EditorArea.ActiveGroup == third, "Closing the first group's only tab did not leave the group split from it");
+        Beside(third, "the tab beside the preview closed");
         window.Close();
     }
 

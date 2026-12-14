@@ -945,9 +945,14 @@ public sealed class LspDocument : IDisposable
     /// extension's readings of the code) answers for.</summary>
     public bool IsCSharp => LanguageId == LanguageIds.CSharp;
 
-    /// <summary>Whether Passenger's extension answers the document's completion, cards, colours and call hierarchy: a C#
-    /// file's, once it is up.</summary>
-    private bool Extended => Server.ExtensionProblem is null && IsCSharp;
+    /// <summary>Whether Passenger's extension answers the document's completion, cards, colours, call hierarchy and usings
+    /// tidied (<see cref="TidyUsingsAsync"/>): a C# file's, once it is up.</summary>
+    public bool Extended => Server.ExtensionProblem is null && IsCSharp;
+
+    /// <summary>Whether the document is a library's code the server holds apart from the solution
+    /// (<see cref="MetadataAsSource.ReadsDocument"/>): nothing found in it is the person's to put right, so none of its
+    /// diagnostics is asked for (<see cref="DiagnosticsAsync(DiagnosticPull, CancellationToken)"/>).</summary>
+    public bool IsLibraryCode => MetadataAsSource.ReadsDocument(Uri);
 
     public void Saved() => Server.Notify(LspMethods.DidSave, new DidSaveTextDocumentParams(new TextDocumentIdentifier(Uri)));
 
@@ -1258,6 +1263,11 @@ public sealed class LspDocument : IDisposable
     public async Task<IReadOnlyList<Roslyn.Extension.AliasFound>> ParameterAliasesAsync(int offset, CancellationToken cancel = default) =>
         (await ExtensionAsync<Roslyn.Extension.AliasesFound>(Roslyn.Extension.Handlers.ParameterAliases, new Roslyn.Extension.Caret(PlaceOf(offset)), cancel).ConfigureAwait(false)).Aliases;
 
+    /// <summary>The document's usings tidied by the extension (<see cref="Roslyn.Extension.Handlers.TidyUsings"/>): those
+    /// nothing needs removed and the rest sorted, as the edits that make both.</summary>
+    public Task<Roslyn.Extension.UsingsTidied> TidyUsingsAsync(CancellationToken cancel = default) =>
+        ExtensionAsync<Roslyn.Extension.UsingsTidied>(Roslyn.Extension.Handlers.TidyUsings, new Roslyn.Extension.UsingsAsked(), cancel);
+
     /// <summary>The uses of what the MVVM Toolkit makes of the field or method at an offset, with the names they take as it
     /// is renamed to <paramref name="name"/> (<see cref="Roslyn.Extension.ToolkitFound"/>); none for any other symbol.</summary>
     public Task<Roslyn.Extension.ToolkitFound> ToolkitRenamesAsync(int offset, string name, CancellationToken cancel = default) =>
@@ -1562,10 +1572,14 @@ public sealed class LspDocument : IDisposable
 
     /// <summary>The document's diagnostics from the sources <paramref name="part"/> names, as
     /// <see cref="DiagnosticsAsync(CancellationToken)"/> pulls every one; the project-wide part of a server that pushes them,
-    /// or has no such source, is empty.</summary>
+    /// or has no such source, is empty, as is every part of a library's code (<see cref="IsLibraryCode"/>).</summary>
     public async Task<(IReadOnlyList<Diagnostic> Diagnostics, int Version)> DiagnosticsAsync(DiagnosticPull part, CancellationToken cancel = default)
     {
         int version = Text.Version;
+        if (IsLibraryCode)
+        {
+            return ([], version);
+        }
         if (!session.PullsDiagnostics)
         {
             return part == DiagnosticPull.ProjectWide ? ([], version) : Pushed;

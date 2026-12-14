@@ -98,11 +98,11 @@ public static class ProjectPackages
     }
 
     /// <summary>Whether a "Run for files" glob (<c>**/*.{js,ts}</c>) covers a file, by its path from the folder open (a
-    /// file outside it by its name alone), as an .editorconfig's sections match. A package's own file (under a
-    /// node_modules) is a library's, neither linted nor formatted.</summary>
+    /// file outside it by its name alone), as an .editorconfig's sections match. A package's own file (under a dependencies
+    /// folder, <see cref="ProjectFolders.Dependencies"/>) is a library's, neither linted nor formatted.</summary>
     public static bool Covers(string glob, string folder, string file)
     {
-        if (file.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Contains("node_modules"))
+        if (file.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Any(ProjectFolders.Dependencies.Names.Contains))
         {
             return false;
         }

@@ -14,6 +14,10 @@ internal static class FSharpServer
     /// <summary>The server's assembly as the app carries it.</summary>
     public static string Carried => Path.Combine(AppContext.BaseDirectory, "fsautocomplete", "fsautocomplete.dll");
 
+    /// <summary>The folders the server's own search for projects passes over: Git's, a project's build output and the
+    /// dependencies a package manager fetched (<see cref="ProjectFolders.Passed"/>), and Paket's and Fable's.</summary>
+    private static readonly string[] Excluded = [".git", .. ProjectFolders.Passed.Names.Order(StringComparer.Ordinal), "packages", "paket-files", ".fable"];
+
     /// <summary>The server for <paramref name="folder"/>, connected and initialized; a <see cref="ServerUnavailable"/> where the
     /// folder is not <paramref name="trusted"/>, the app lacks it, or the folder's .NET has none it runs on.</summary>
     public static async Task<LanguageSession> StartAsync(string folder, bool trusted, string state, string logFolder, CancellationToken cancel)
@@ -62,7 +66,7 @@ internal static class FSharpServer
     {
         automaticWorkspaceInit = true,
         workspaceModePeekDeepLevel = 4,
-        excludeProjectDirectories = new[] { ".git", "bin", "obj", "node_modules", "packages", "paket-files", ".fable" },
+        excludeProjectDirectories = Excluded,
         keywordsAutocomplete = true,
         externalAutocomplete = false,
         linter = false,

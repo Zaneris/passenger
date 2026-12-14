@@ -203,9 +203,14 @@
         <note>Why this copy does not install a newer release itself on macOS: this user cannot write in the folder its app is in ({folder}), a mounted disk image or a folder another user owns.</note>
       </trans-unit>
       <trans-unit id="AsksPassword">
-        <source>Installing it in {folder} asks for an administrator's password</source>
-        <target state="translated" state-qualifier="leveraged-mt">L’installer dans {folder} demande un mot de passe administrateur</target>
-        <note>What installing an update asks on Linux, in the update's tip: an administrator's password, as it is installed for everyone in {folder}.</note>
+        <source>Installing it in {folder} asks for an administrator's password through pkexec</source>
+        <target state="translated" state-qualifier="leveraged-mt">L’installer dans {folder} demande un mot de passe administrateur via pkexec</target>
+        <note>What installing an update asks on Linux, in the update's tip, a clause the tip goes on after: an administrator's password, which pkexec (a program's name, kept as written) asks for, as it is installed for everyone in {folder}.</note>
+      </trans-unit>
+      <trans-unit id="InstallsThroughSudo">
+        <source>It installs in {folder} as root through sudo, which asks for no password here.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Elle s’installe dans {folder} en tant que root via sudo, qui ne demande ici aucun mot de passe.</target>
+        <note>A line of the update's tip on Linux once it is ready: it is installed for everyone in {folder}, as root, through sudo (a program's name, kept as written), which this system lets run without a password, as a distrobox does.</note>
       </trans-unit>
       <trans-unit id="NotTarArchive">
         <source>{archive} does not unpack as a gzipped tar archive</source>

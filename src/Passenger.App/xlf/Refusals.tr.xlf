@@ -302,6 +302,11 @@ Dosyalarının adlandırdığı veritabanları</target>
         <target state="translated" state-qualifier="leveraged-mt">Bu depoda Commit penceresinden henüz hiçbir ileti commit edilmedi</target>
         <note>Commit Message History in a repository the Commit window has committed nothing in yet.</note>
       </trans-unit>
+      <trans-unit id="NoLineCutShort">
+        <source>Choose a commit beside an arrow of a line the graph cuts short</source>
+        <target state="translated" state-qualifier="leveraged-mt">Grafiğin kısa kestiği bir çizginin okunun yanındaki bir commit seçin</target>
+        <note>Go to the Line's Other End greyed in the Git log, where the commit chosen (or none) has no line the graph cuts into two arrows.</note>
+      </trans-unit>
       <trans-unit id="NoRefChosen">
         <source>No branch or tag is chosen</source>
         <target state="translated" state-qualifier="leveraged-mt">Hiçbir dal veya etiket seçili değil</target>

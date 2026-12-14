@@ -2044,6 +2044,10 @@
     <value>Refresh Git Log</value>
     <comment>The title of the action app.vcs.refreshLog, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="GitLogOtherEnd" xml:space="preserve">
+    <value>Go to the Line's Other End</value>
+    <comment>The title of the action app.vcs.logOtherEnd, as the menus, Find Action and its tips show it: in the Git log, where the graph cuts a line too long to follow into two arrows, the commit at the line's other end chosen.</comment>
+  </data>
   <data name="StashesRefresh" xml:space="preserve">
     <value>Refresh Stashes</value>
     <comment>The title of the action app.vcs.refreshStashes, as the menus, Find Action and its tips show it.</comment>

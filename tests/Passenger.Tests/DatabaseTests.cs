@@ -954,6 +954,8 @@ public sealed partial class DatabaseTests
                     $"The connection dialog said why it did not connect ({problem.Text}) outside its footer's problem place");
                 Field<ComboBox>("DatabaseProvider").SelectedIndex = (int)DatabaseKind.SqlServer;
                 Assert.Equal(1433m, Field<NumericUpDown>("DatabasePort").Value);
+                Field<ComboBox>("DatabaseProvider").SelectedIndex = (int)DatabaseKind.Netezza;
+                Assert.Equal(5480m, Field<NumericUpDown>("DatabasePort").Value);
                 Field<ComboBox>("DatabaseProvider").SelectedIndex = (int)DatabaseKind.Postgres;
                 Field<TextBox>("DatabaseConnectionName").Text = "Reports";
                 Field<TextBox>("DatabaseHost").Text = "127.0.0.1";

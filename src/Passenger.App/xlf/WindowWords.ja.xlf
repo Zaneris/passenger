@@ -305,6 +305,11 @@ Click to {place}</source>
         <target state="translated" state-qualifier="leveraged-mt">{route} を送信</target>
         <note>An item of the menu of a route's icon in the editor's gutter, which sends a request to it; {route} is the route as its method and path (GET /weather).</note>
       </trans-unit>
+      <trans-unit id="SendRouteTo">
+        <source>Send {route} to {app}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{route} を {app} に送信</target>
+        <note>An item of the menu of a route's icon in the editor's gutter where the route is declared once and served by several apps, which sends a request to it in one of them; {route} is the route as its method and path (GET /v1/orders), {app} the name of the app's project (Web).</note>
+      </trans-unit>
       <trans-unit id="SolutionNotClosed">
         <source>The solution was not closed: an open file could not be saved</source>
         <target state="translated" state-qualifier="leveraged-mt">ソリューションは閉じられませんでした: 開いているファイルを保存できませんでした</target>

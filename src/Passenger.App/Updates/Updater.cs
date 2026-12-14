@@ -19,7 +19,10 @@ public abstract class Updater
 
     /// <summary>Why the last <see cref="Install"/> left the copy as it was, for the next start to say; null when it
     /// installed, or had nothing to install.</summary>
-    public Words? NotInstalled { get; protected set; }
+    public Words? NotInstalled { get; private set; }
+
+    /// <summary>What <see cref="Install"/> was given to keep why it leaves the copy as it was, while it runs.</summary>
+    private Action<Words>? keeping;
 
     /// <summary>Why a version that was to install as the last session ended did not, in the installer's own words, read
     /// off the window's thread at the next start: null where the installer keeps none, or said nothing.</summary>
@@ -28,6 +31,10 @@ public abstract class Updater
     /// <summary>What installing asks of the person, said before Restart to Update (an administrator's password); null for
     /// an install that asks nothing, which closing Passenger installs too.</summary>
     public virtual Words? Asks => null;
+
+    /// <summary>How installing goes, said before Restart to Update where it asks nothing but is worth knowing (as root
+    /// through sudo, with no password); null for none to say.</summary>
+    public virtual Words? HowInstalled => null;
 
     /// <summary>Whether this copy leaves a newer release to something else after all (a package manager), found off the
     /// caller's thread before anything is downloaded: null when it installs the release itself.</summary>
@@ -74,8 +81,31 @@ public abstract class Updater
     protected abstract Task<UpdateOutcome> PrepareAsync(LatestRelease release, Action<int> progress, CancellationToken cancel);
 
     /// <summary>Installs the version made ready, as the process ends (its window closed, what it started ended), and
-    /// starts it when <paramref name="restart"/>. A failure is logged, and leaves the copy as it was.</summary>
-    public abstract void Install(bool restart);
+    /// starts it when <paramref name="restart"/>. A failure is logged, and leaves the copy as it was, why given to
+    /// <paramref name="keep"/> as soon as it is known, before anything starts: a new start may read what is kept at once.</summary>
+    public void Install(bool restart, Action<Words> keep)
+    {
+        NotInstalled = null;
+        keeping = keep;
+        try
+        {
+            InstallReady(restart);
+        }
+        finally
+        {
+            keeping = null;
+        }
+    }
+
+    /// <summary>What <see cref="Install"/> does for this system.</summary>
+    protected abstract void InstallReady(bool restart);
+
+    /// <summary>The copy stays as it was: why, kept at once through what <see cref="Install"/> was given.</summary>
+    protected void LeftAsItWas(Words why)
+    {
+        NotInstalled = why;
+        keeping?.Invoke(why);
+    }
 
     /// <summary>Drops a download made or under way, as Check for updates turned off asks.</summary>
     public abstract Task DiscardAsync();
@@ -159,7 +189,7 @@ public abstract class Updater
         }
         Words named = Listed(others.Where(other => !other.Relay));
         IdeErrors.Write($"Updates: Passenger {version} waits to install: another Passenger runs from {from}: {named.English}");
-        NotInstalled = UpdatesWords.OtherPassengerRan(Words.Verbatim(from), named);
+        LeftAsItWas(UpdatesWords.OtherPassengerRan(Words.Verbatim(from), named));
         return true;
     }
 

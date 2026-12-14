@@ -44,6 +44,7 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         Flow.StepApart("keys typed in a burst have it ask the server again once typing pauses", () => new ProblemsTests(project), t => t.Keys_typed_in_a_burst_have_solution_wide_analysis_ask_the_server_again_once_typing_pauses());
         Flow.StepApart("a kept server loading its project again between windows has its builds from the next window, which lists a new file's error", () => new ProblemsTests(project), t => t.A_kept_server_loading_its_project_again_between_windows_has_its_builds_from_the_next_window_which_lists_a_new_files_error());
         Flow.StepApart("a net11 project's collection expression arguments at LangVersion latest list no error", () => new ProblemsTests(project), t => t.A_net11_projects_collection_expression_arguments_at_lang_version_latest_list_no_error());
+        Flow.StepApart("a loose file's problems are listed alike in the File and Solution tabs, those on code the compiler calls unnecessary among them", () => new ProblemsTests(project), t => t.A_loose_files_problems_are_listed_alike_in_the_file_and_solution_tabs_those_on_unnecessary_code_among_them());
     }
 
     /// <summary>A file's project-wide pull the server holds past its patience: said in the log alone, and told the
@@ -62,6 +63,7 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
     {
         Flow.StepApart("warnings turned off and a filter's text leave only the matching errors, and the counts follow", () => new ProblemsTests(project), t => t.Warnings_turned_off_and_a_filters_text_leave_only_the_matching_errors_and_the_counts_follow());
         Flow.StepApart("Next and Previous Error in Solution step through the Solution tab's errors from the caret, wrapping, and say why with the analysis off", () => new ProblemsTests(project), t => t.Next_and_previous_error_in_solution_step_through_the_solution_tabs_errors_from_the_caret_wrapping_and_say_why_with_the_analysis_off());
+        Flow.StepApart("a group opens and closes as every tree's row does, closed saying its count, and stays as left as the list refreshes", () => new ProblemsTests(project), t => t.A_group_opens_and_closes_as_every_trees_row_does_closed_saying_its_count_and_stays_as_left_as_the_list_refreshes());
         Flow.StepApart("Run Inspection by Name runs the rule chosen over the solution whatever its severity and lists its places in the Inspection tab", () => new ProblemsTests(project), t => t.Run_inspection_by_name_runs_the_rule_chosen_over_the_solution_whatever_its_severity_and_lists_its_places_in_the_inspection_tab());
         Flow.StepApart("a use breaking the folder's layer rules is marked in the editor, Problems and the map, and its fix lets the layer use the other", () => new ProblemsTests(project), t => t.A_use_breaking_the_folders_layer_rules_is_marked_in_the_editor_Problems_and_the_map_and_its_fix_lets_the_layer_use_the_other());
         Flow.StepApart("a local and a local function never used are faded beside their warnings' waves and listed as warnings", () => new ProblemsTests(project), t => t.A_local_and_a_local_function_never_used_are_faded_beside_their_warnings_waves_and_listed_as_warnings());
@@ -484,6 +486,33 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         window.ApplySettings(window.Settings with { SolutionWideAnalysis = false });
         window.Perform(AppActions.ToggleSolutionAnalysis);
         Assert.True(window.Settings.SolutionWideAnalysis, "The status bar's action left solution-wide analysis off");
+    }
+
+    /// <summary>A loose C# file outside every project, open with solution-wide analysis on, is listed alike in the File and
+    /// Solution tabs: its suggestions on code the compiler calls unnecessary (a value assigned and never read) among them,
+    /// each faded under its wave, where the File tab once left them out (#3084).</summary>
+    private void A_loose_files_problems_are_listed_alike_in_the_file_and_solution_tabs_those_on_unnecessary_code_among_them()
+    {
+        string folder = TestFolders.Create("loose-");
+        string loose = Path.Combine(folder, "Loose.cs");
+        File.WriteAllText(loose, "class Loose\n{\n    void Make()\n    {\n        int unused = 0;\n        var list = new System.Collections.Generic.List<int>();\n    }\n}\n");
+        MainWindow window = project.Open("Helper.cs");
+        ProblemsModel problems = window.BottomPanel.Problems;
+        AnalyseSolution(window);
+        Ui.WaitFor(() => problems.SolutionProblems?.Any(p => p.Code == "CS0029") == true, "Bad.cs's error");
+        window.OpenFile(loose);
+        Passenger.App.Workspace.OpenDocument opened = window.EditorArea.Active!;
+        Ui.WaitFor(() => window.CSharpService?.For(opened)?.Lsp is not null, () => $"the language server to hold {opened.Name}");
+        Ui.Await(window.CSharpService!.For(opened)!.RefreshDiagnosticsAsync(), $"{opened.Name}'s diagnostics");
+        string[] InFile() => [.. problems.FileProblems.Select(p => $"{p.Severity} {p.Code} {p.Position}").Order(StringComparer.Ordinal)];
+        string[] InSolution() => [.. (problems.SolutionProblems ?? []).Where(p => p.Path is { } at && PathNames.Same(at, opened.Path))
+            .Select(p => $"{p.Severity} {p.Code} {p.Position}").Order(StringComparer.Ordinal)];
+        Ui.WaitFor(() => InFile().Any(p => p.Contains("IDE0059", StringComparison.Ordinal)) && InFile().SequenceEqual(InSolution()),
+            () => $"{opened.Name}'s problems listed alike, its unread value's among them: the File tab lists [{string.Join("; ", InFile())}], the Solution tab [{string.Join("; ", InSolution())}]");
+        Marker unread = opened.Markers.First(m => m.Code == "IDE0059");
+        Assert.True(unread is { Kind: MarkerKind.Info, Faded: true }, $"{opened.Name}'s unread value is marked {unread.Kind}{(unread.Faded ? ", faded" : string.Empty)}, not faded under its wave");
+        window.Close();
+        TestFolders.Delete(folder);
     }
 
     /// <summary>The Solution tab's rows, as the pulls since it was shown left them, are those it lists afresh.</summary>
@@ -943,6 +972,75 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
                 $"{Ui.Shortcut(action)} went to {window.EditorArea.Active?.Name} at {window.EditorArea.CodeEditor.CaretPosition}, the Solution tab choosing "
                 + $"{problems.Selected?.Where ?? "nothing"} and the status bar saying \"{window.Status}\", not {expected.Where}, the error {which} of 2");
         }
+        window.Close();
+    }
+
+    /// <summary>The Solution tab's groups open and close as every tree's rows do: a click on a file's chevron, Right, Left on
+    /// its project, and the header's Collapse All and Expand All, a closed group still counting its problems; each stays as
+    /// it was left through another tab and an edit's pull a closed project's count follows, a filter opening one holding a
+    /// match until cleared; and Next Error in Solution opens the groups of the error it goes to (#3050).</summary>
+    private void A_group_opens_and_closes_as_every_trees_row_does_closed_saying_its_count_and_stays_as_left_as_the_list_refreshes()
+    {
+        Write("Caller.cs", "static class Caller\n{\n    public static int Four() => Helper.Thrice(2);\n}\n");
+        MainWindow window = project.Open("Helper.cs");
+        ProblemsModel problems = window.BottomPanel.Problems;
+        AnalyseSolution(window);
+        Ui.WaitFor(() => problems.SolutionErrorsListed.Count == 2, () => $"the errors of Bad.cs and Caller.cs; Problems lists [{string.Join("; ", problems.SolutionErrorsListed.Select(p => p.Where))}]");
+        window.ShowToolWindow(ToolWindowIds.Problems);
+        problems.Shown = ProblemsTab.Solution;
+        Ui.Settle();
+        Avalonia.Controls.ListBox list = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(window.ProblemsWindow).OfType<Avalonia.Controls.ListBox>().First();
+        ProblemRow Group(string name) => problems.Rows.First(r => r.Expands && r.Label == name);
+        bool Lists(string file) => problems.Rows.Any(r => r.Problem?.Path?.EndsWith(file, StringComparison.Ordinal) == true);
+        string Listed() => string.Join("; ", problems.Rows.Select(r => $"{new string(' ', r.Depth * 2)}{(r.Expands ? r.IsExpanded ? "v " : "> " : string.Empty)}{r.Label} {r.Detail}"));
+
+        string badCount = Group("Bad.cs").Detail!;
+        Ui.Click(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(Ui.Row(list, Group("Bad.cs"))).OfType<RowExpander>().Single());
+        Assert.True(!Group("Bad.cs").IsExpanded && !Lists("Bad.cs") && Lists("Caller.cs") && Group("Bad.cs").Detail == badCount,
+            $"A click on Bad.cs's chevron left the Solution tab listing: {Listed()}");
+        problems.Filter = problems.Filter with { Text = "Thrice" };
+        problems.Filter = problems.Filter with { Text = string.Empty };
+        // A filter opens the closed group holding its match, as the Explorer's does, and closes it again once cleared.
+        problems.Filter = problems.Filter with { Text = "implicitly convert" };
+        Assert.True(Group("Bad.cs").IsExpanded && Lists("Bad.cs"), $"A filter matching Bad.cs's error left its closed group listing: {Listed()}");
+        problems.Filter = problems.Filter with { Text = string.Empty };
+        problems.Shown = ProblemsTab.File;
+        problems.Shown = ProblemsTab.Solution;
+        Assert.True(!Group("Bad.cs").IsExpanded && !Lists("Bad.cs") && Group("Bad.cs").Detail == badCount,
+            $"Bad.cs's group closed did not stay so through the filter, the File tab and the Solution tab again: {Listed()}");
+
+        Ui.Click(Ui.Row(list, Group("Bad.cs")));
+        Ui.Press(window, "Right");
+        Assert.True(Group("Bad.cs").IsExpanded && Lists("Bad.cs"), $"Right on Bad.cs's closed group left the Solution tab listing: {Listed()}");
+        Ui.Click(Ui.Row(list, Group("Sample")));
+        Ui.Press(window, "Left");
+        string sampleCount = Group("Sample").Detail!;
+        Assert.True(!Group("Sample").IsExpanded && problems.Rows.Count == 1, $"Left on the project's group left the Solution tab listing: {Listed()}");
+
+        // An error typed in the open file while its project is closed: the count follows, the group stays closed.
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        editor.Focus();
+        Ui.PlaceAfter(editor, "value * 2");
+        window.KeyTextInput(" +");
+        Ui.WaitFor(() => Group("Sample").Detail != sampleCount, () => $"the project's count to follow Helper.cs's new error: {Listed()}");
+        Assert.True(!Group("Sample").IsExpanded && problems.Rows.Count == 1, $"The project's group closed did not stay so as Helper.cs's error came: {Listed()}");
+
+        Ui.Press(window, Ui.Shortcut(AppActions.NextErrorInSolution));
+        Ui.Settle();
+        Assert.True(problems.Selected is { Severity: ProblemSeverity.Error } chosen && Group("Sample").IsExpanded && problems.Rows.Any(r => r.Problem == chosen),
+            $"Next Error in Solution chose {problems.Selected?.Where ?? "nothing"}, the Solution tab listing: {Listed()}");
+
+        // The header's Collapse All and Expand All, as every tree window's.
+        Avalonia.Controls.Button HeaderButton(string action) => Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(
+            Avalonia.VisualTree.VisualExtensions.GetVisualAncestors(window.ProblemsWindow).OfType<Avalonia.Controls.DockPanel>().First(p => p.Classes.Contains(StyleClasses.ToolPane)))
+            .OfType<Avalonia.Controls.Button>().First(b => b.Name == action);
+        Ui.Click(HeaderButton(AppActions.CollapseAll));
+        Assert.True(problems.Rows is [{ Label: "Sample", IsExpanded: false } sample] && list.SelectedItem == sample,
+            $"Collapse All left the Solution tab listing: {Listed()}, the row chosen there {(list.SelectedItem as ProblemRow)?.Label ?? "none"}");
+        Ui.Click(HeaderButton(AppActions.ExpandAll));
+        Assert.True(problems.Rows.Where(r => r.Expands).All(r => r.IsExpanded) && Lists("Bad.cs") && Lists("Caller.cs") && Lists("Helper.cs"),
+            $"Expand All left the Solution tab listing: {Listed()}");
+        Ui.Run(window, EditorActions.Undo);
         window.Close();
     }
 

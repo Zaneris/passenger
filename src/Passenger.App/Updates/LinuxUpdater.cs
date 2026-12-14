@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Formats.Tar;
+using System.Globalization;
 using System.IO.Compression;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
@@ -14,9 +15,10 @@ namespace Passenger.App.Updates;
 /// (~/.local/opt/passenger) has it unpacked beside it (<see cref="UpdateFolders"/>); as the process ends the two folders
 /// trade places in one step, the release replaced kept beside until the new one starts, and the new install.sh refreshes
 /// the menu entry, icons and command as it installs them. An install for everyone (/opt/passenger) keeps the archive, which
-/// its own install.sh, as root through pkexec or by a command the person is given, checks against that SHA-256 again
-/// and unpacks where only root writes before it installs it, keeping the release replaced in the update's folder until
-/// the new one starts, as a person's does; a copy a package manager installed is left to it.</summary>
+/// its own install.sh, as root through sudo or pkexec (<see cref="RootInstalls"/>) or by a command the person is given,
+/// checks against that SHA-256 again and unpacks where only root writes before it installs it, keeping the release
+/// replaced in the update's folder until the new one starts, as a person's does; a copy a package manager installed is
+/// left to it.</summary>
 [SupportedOSPlatform("linux")]
 public sealed partial class LinuxUpdater : InPlaceUpdater
 {
@@ -29,7 +31,8 @@ public sealed partial class LinuxUpdater : InPlaceUpdater
     /// <summary>How long install.sh may take, an administrator's password asked for included.</summary>
     private static readonly TimeSpan ScriptLimit = TimeSpan.FromMinutes(10);
 
-    /// <summary>How long a package manager may take to say whether it owns the app.</summary>
+    /// <summary>How long a package manager may take to say whether it owns the app, and sudo or polkit whether they would
+    /// run install.sh as root.</summary>
     private static readonly TimeSpan AskLimit = TimeSpan.FromSeconds(20);
 
     private readonly InstallKind kind;
@@ -38,17 +41,19 @@ public sealed partial class LinuxUpdater : InPlaceUpdater
     private readonly IReadOnlyDictionary<string, string> environment;
     private Task<UpdatedElsewhere?>? elsewhere;
 
-    /// <summary>pkexec, found as the update was made ready, by which Restart to Update installs it as root; or null.</summary>
-    private string? asker;
+    /// <summary>How Restart to Update installs the update as root, found as it was made ready (<see cref="RootInstalls"/>),
+    /// with the program that does it: none where the person is given a command.</summary>
+    private (RootInstall Way, string? Program) asRoot;
 
     /// <summary>The SHA-256 the release's SHA256SUMS gives the archive made ready for everyone, which install.sh checks
     /// the archive against as it installs it; or null.</summary>
     private string? sum;
 
     /// <summary>The updater of the installed passenger/ folder <paramref name="install"/>, of the <paramref name="running"/>
-    /// version (this build's by default); <paramref name="mayAsk"/> whether one this user cannot write asks for a password
-    /// through pkexec, <paramref name="environment"/> what install.sh is given beside this process's own variables (a
-    /// test's HOME), <paramref name="start"/> how Restart to Update starts it (its launcher, apart, by default).</summary>
+    /// version (this build's by default); <paramref name="mayAsk"/> whether one this user cannot write is installed as root
+    /// through sudo or pkexec where either can, <paramref name="environment"/> what install.sh is given beside this
+    /// process's own variables (a test's HOME), <paramref name="start"/> how Restart to Update starts it (its launcher, apart,
+    /// by default).</summary>
     public LinuxUpdater(string install, string staging, InstallKind kind, bool mayAsk = true, string? running = null,
         IReadOnlyDictionary<string, string>? environment = null, Func<string, Task>? start = null)
         : base(start ?? Launch)
@@ -82,8 +87,11 @@ public sealed partial class LinuxUpdater : InPlaceUpdater
 
     public override string Installed => Folder;
 
-    public override Words? Asks => kind == InstallKind.System && asker is not null && !Writable()
+    public override Words? Asks => kind == InstallKind.System && asRoot.Way == RootInstall.Pkexec && !Writable()
         ? UpdatesWords.AsksPassword(Words.Verbatim(Folder)) : null;
+
+    public override Words? HowInstalled => kind == InstallKind.System && asRoot.Way == RootInstall.Sudo && !Writable()
+        ? UpdatesWords.InstallsThroughSudo(Words.Verbatim(Folder)) : null;
 
     /// <summary>The running copy's updater: the archive's passenger/ folder its executable's app/ folder is in.</summary>
     internal static LinuxUpdater? OfThisInstall(string staging, out string why)
@@ -170,7 +178,7 @@ public sealed partial class LinuxUpdater : InPlaceUpdater
 
     protected override async Task<UpdateOutcome> PrepareAsync(LatestRelease release, Action<int> progress, CancellationToken cancel)
     {
-        asker = null;
+        asRoot = default;
         sum = null;
         if (PackageOf(release) is not { } package)
         {
@@ -239,8 +247,8 @@ public sealed partial class LinuxUpdater : InPlaceUpdater
             $"Passenger {release.Version} downloaded to {saved} and checked: its SHA-256 is {ReleaseSums.Name}' {expected}", cancel).ConfigureAwait(false);
     }
 
-    /// <summary>The archive for everyone checked: ready to install as Passenger ends, by install.sh as root, through pkexec
-    /// unless this user can write the install, or else by a command the person runs.</summary>
+    /// <summary>The archive for everyone checked: ready to install as Passenger ends, by install.sh as root, through sudo or
+    /// pkexec (<see cref="AsRootAsync"/>) unless this user can write the install, or else by a command the person runs.</summary>
     private async Task<UpdateOutcome> MadeAsync(string archive, string expected, string said, CancellationToken cancel)
     {
         sum = expected;
@@ -248,13 +256,14 @@ public sealed partial class LinuxUpdater : InPlaceUpdater
         {
             return new UpdateOutcome.Ready(said);
         }
-        if (mayAsk && await BackgroundWork.Unheld(Pkexec, cancel).ConfigureAwait(false) is { } pkexec)
+        if (mayAsk && await BackgroundWork.Unheld(() => AsRootAsync(cancel), cancel).ConfigureAwait(false) is { Program: { } program } found)
         {
-            asker = pkexec;
-            return new UpdateOutcome.Ready($"{said}; Restart to Update installs it in {Folder} as root through {pkexec}");
+            asRoot = found;
+            return new UpdateOutcome.Ready($"{said}; Restart to Update installs it in {Folder} as root through {program}"
+                + (found.Way == RootInstall.Sudo ? ", which runs it without a password here" : string.Empty));
         }
         string command = Command(archive, expected);
-        return new UpdateOutcome.ByHand(command, $"{said}; this user cannot write {Folder}, and no one can be asked for an administrator's password here, "
+        return new UpdateOutcome.ByHand(command, $"{said}; this user cannot write {Folder}, sudo asks for a password and polkit cannot ask for one here, "
             + $"so it is installed by hand: {command}");
     }
 
@@ -265,11 +274,27 @@ public sealed partial class LinuxUpdater : InPlaceUpdater
     public string Command(string archive, string sha256) =>
         $"sudo {ShellWords.Quoted(Path.Combine(Folder, "install.sh"), ShellKind.Posix)} --system --archive {ShellWords.Quoted(archive, ShellKind.Posix)} --sha256 {sha256} --keep-replaced";
 
-    /// <summary>pkexec, where it is on the PATH and a desktop session is there to show its question; else null.</summary>
-    private static string? Pkexec() =>
-        (Environment.GetEnvironmentVariable("DISPLAY") is { Length: > 0 } || Environment.GetEnvironmentVariable("WAYLAND_DISPLAY") is { Length: > 0 })
-            ? Programs.OnPath("pkexec")
+    /// <summary>How install.sh is run as root here, with the program that runs it (<see cref="RootInstalls.Of"/>): sudo asked
+    /// whether it runs a command without a password, and polkit, where pkexec could show its question, whether it would let
+    /// this process run one as root.</summary>
+    private static async Task<(RootInstall Way, string? Program)> AsRootAsync(CancellationToken cancel)
+    {
+        string? sudo = Programs.OnPath("sudo");
+        bool asksNothing = sudo is not null && (await ToolAsync(ChildProcesses.Command(sudo, ["-n", "true"]), AskLimit, cancel).ConfigureAwait(false)).Succeeded;
+        string? pkexec = Programs.OnPath("pkexec");
+        bool desktop = Environment.GetEnvironmentVariable("DISPLAY") is { Length: > 0 } || Environment.GetEnvironmentVariable("WAYLAND_DISPLAY") is { Length: > 0 };
+        int? polkit = !asksNothing && pkexec is not null && desktop && Programs.OnPath("pkcheck") is { } pkcheck
+            ? (await ToolAsync(ChildProcesses.Command(pkcheck, ["--action-id", "org.freedesktop.policykit.exec", "--process",
+                Environment.ProcessId.ToString(CultureInfo.InvariantCulture)]), AskLimit, cancel).ConfigureAwait(false)).ExitCode
             : null;
+        RootInstall way = RootInstalls.Of(asksNothing, pkexec is not null, desktop, polkit);
+        return (way, way switch
+        {
+            RootInstall.Sudo => sudo,
+            RootInstall.Pkexec => pkexec,
+            _ => null,
+        });
+    }
 
     /// <summary>Unpacks the archive into a folder of its own, its passenger/ folder put in place only once all of it came
     /// out, so a folder an interrupted unpacking left is never taken for a release.</summary>
@@ -367,8 +392,8 @@ public sealed partial class LinuxUpdater : InPlaceUpdater
     }
 
     /// <summary>The install for everyone put in place by its own install.sh, from the archive kept here, which it checks
-    /// against the release's SHA-256 and unpacks where only root writes: as root through pkexec, or itself where this user
-    /// can write the install (root), the release it replaces kept beside the archive, given to this user, for the new
+    /// against the release's SHA-256 and unpacks where only root writes: as root through sudo or pkexec, or itself where this
+    /// user can write the install (root), the release it replaces kept beside the archive, given to this user, for the new
     /// one's start to remove. Gives why not.</summary>
     private Words? InstallForEveryone(string archive)
     {
@@ -378,14 +403,15 @@ public sealed partial class LinuxUpdater : InPlaceUpdater
         }
         string script = Path.Combine(Folder, "install.sh");
         string[] arguments = ["--system", "--archive", archive, "--sha256", expected, "--keep-replaced"];
-        ProcessStartInfo command = Writable() || asker is null
+        RootInstall way = Writable() ? RootInstall.ByHand : asRoot.Way;
+        ProcessStartInfo command = way == RootInstall.ByHand || asRoot.Program is not { } program
             ? ChildProcesses.Command("/bin/sh", [script, .. arguments])
-            : ChildProcesses.Command(asker, [script, .. arguments]);
+            : ChildProcesses.Command(program, way == RootInstall.Sudo ? ["-n", script, .. arguments] : [script, .. arguments]);
         ChildResult ran = Run(command);
         IdeErrors.Write($"Updates: {ChildProcesses.Display(command)} said: {ran.Said}");
         return ran.Succeeded ? null
-            : ran.ExitCode == 126 && asker is not null ? UpdatesWords.NoPasswordGiven(Words.Verbatim(Command(archive, expected)))
-            : ran.ExitCode == 127 && asker is not null ? UpdatesWords.PkexecFailed(Words.Verbatim(ran.Said), Words.Verbatim(Command(archive, expected)))
+            : ran.ExitCode == 126 && way == RootInstall.Pkexec ? UpdatesWords.NoPasswordGiven(Words.Verbatim(Command(archive, expected)))
+            : ran.ExitCode == 127 && way == RootInstall.Pkexec ? UpdatesWords.PkexecFailed(Words.Verbatim(ran.Said), Words.Verbatim(Command(archive, expected)))
             : UpdatesWords.InstallScriptFailed(Words.Verbatim(ran.Said), Words.Verbatim(Command(archive, expected)));
     }
 
@@ -409,7 +435,7 @@ public sealed partial class LinuxUpdater : InPlaceUpdater
     public override Task DiscardAsync()
     {
         Ready = null;
-        asker = null;
+        asRoot = default;
         sum = null;
         // Every one: no version is named so.
         Clean(keep: string.Empty);

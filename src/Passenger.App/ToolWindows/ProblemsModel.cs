@@ -37,17 +37,25 @@ public enum ProblemsTab
     Inspection,
 }
 
-/// <summary>A row of Problems: a group (a project or a file, with its count) or a problem, at its depth. A problem of the
-/// current file moves with its text as it is typed, and its row with it, redrawing only where it is. A group's rows are
-/// always shown, so a row neither opens nor closes. What it says is kept as Words, said in the language in force where it
-/// is read.</summary>
-public sealed class ProblemRow(int depth, Words said, Words? detail, Problem? problem) : Observable, ITreeRow
+/// <summary>A row of Problems: a group (a project or a file, with its count, open or closed) or a problem, at its depth. A
+/// problem of the current file moves with its text as it is typed, and its row with it, redrawing only where it is. What
+/// it says is kept as Words, said in the language in force where it is read.</summary>
+public sealed class ProblemRow(int depth, Words said, Words? detail, Problem? problem, ProblemGroup? group = null, int count = 0, bool open = true)
+    : Observable, ITreeRow
 {
+    private bool opened = open;
+
     public int Depth { get; } = depth;
 
-    bool ITreeRow.Expands => false;
+    /// <summary>The group the row heads, whose rows it opens and closes; null for a problem's row or one of words alone.</summary>
+    public ProblemGroup? Group { get; } = group;
 
-    bool ITreeRow.IsExpanded => false;
+    /// <summary>How many problems a group's row counts, open or closed.</summary>
+    internal int Count { get; private set; } = count;
+
+    public bool Expands => Group is not null;
+
+    public bool IsExpanded => Group is not null && opened;
 
     /// <summary>What the row says: a problem's message, a group's name, what a run came to.</summary>
     public Words Said { get; } = said;
@@ -76,12 +84,25 @@ public sealed class ProblemRow(int depth, Words said, Words? detail, Problem? pr
     }
 
     /// <summary>Whether a row made again is this one: the same problem, or the same group, at the same depth, whatever its
-    /// detail says now.</summary>
-    internal bool IsSame(ProblemRow made) => Depth == made.Depth && Said == made.Said && Problem == made.Problem;
+    /// detail says now and whether it is open.</summary>
+    internal bool IsSame(ProblemRow made) => Depth == made.Depth && Said == made.Said && Problem == made.Problem && Group == made.Group;
 
-    /// <summary>Takes the detail the row made again says (a group's count), as this row stays listed in its place.</summary>
-    internal void Retell(Words? detail)
+    /// <summary>Takes what the row made again says after it (a group's count) and whether it is open, as this row stays
+    /// listed in its place.</summary>
+    internal void Retell(ProblemRow made)
     {
+        Recounted(made.Count, made.DetailSaid);
+        if (opened != made.opened)
+        {
+            opened = made.opened;
+            Raise(nameof(IsExpanded));
+        }
+    }
+
+    /// <summary>Takes a group's count, and the detail that says it.</summary>
+    internal void Recounted(int count, Words? detail)
+    {
+        Count = count;
         if (DetailSaid != detail)
         {
             DetailSaid = detail;
@@ -89,6 +110,10 @@ public sealed class ProblemRow(int depth, Words said, Words? detail, Problem? pr
         }
     }
 }
+
+/// <summary>A group Problems lists its rows under: a project's (the problems of no project's among them), or a file's, by
+/// its path; a group of each tab opens and closes apart.</summary>
+public sealed record ProblemGroup(bool File, string Key);
 
 /// <summary>What the Problems window lists, kept whether or not its view is built: the current file's problems as they
 /// are typed, the whole solution's with solution-wide analysis on (by project, then file), the warnings and errors the
@@ -145,6 +170,9 @@ public sealed class ProblemsModel
 
     /// <summary>The tab the rows were made for, whose rows a refresh keeps where it makes them again alike.</summary>
     private ProblemsTab? rowsOf;
+
+    /// <summary>The groups closed, by the tab they were closed in: closed through every refresh while the window lasts.</summary>
+    private readonly HashSet<(ProblemsTab Tab, ProblemGroup Group)> closed = [];
 
     public ProblemsModel() => Refresh();
 
@@ -228,10 +256,45 @@ public sealed class ProblemsModel
                 return;
             }
             field = value;
+            FollowFilter();
             solutionShown = CountShown(solution?.Values.SelectMany(p => p) ?? [], solutionCount);
             Refresh();
         }
     } = ProblemFilter.Default;
+
+    /// <summary>The groups closed as the filter's text was first set, closed again (and only they) once it is cleared.</summary>
+    private HashSet<(ProblemsTab Tab, ProblemGroup Group)>? closedBefore;
+
+    /// <summary>The filter's text opens the closed groups of every tab that hold a problem it matches, as the Explorer's
+    /// filter opens the folders holding its matches, and once cleared closes again those closed before it was set.</summary>
+    private void FollowFilter()
+    {
+        if (Filter.Text.Length == 0)
+        {
+            if (closedBefore is { } before)
+            {
+                closed.Clear();
+                closed.UnionWith(before);
+                closedBefore = null;
+            }
+            return;
+        }
+        closedBefore ??= [.. closed];
+        if (closed.Count == 0)
+        {
+            return;
+        }
+        foreach (ProblemsTab tab in Enum.GetValues<ProblemsTab>())
+        {
+            foreach (Problem problem in ProblemsOf(tab).Where(Filter.Passes))
+            {
+                foreach (ProblemGroup group in GroupsOf(tab, problem))
+                {
+                    closed.Remove((tab, group));
+                }
+            }
+        }
+    }
 
     /// <summary>How many of these problems the filter shows, of <paramref name="all"/> of them.</summary>
     private int CountShown(IEnumerable<Problem> problems, int all) => Filter.IsNone ? all : problems.Count(Filter.Passes);
@@ -372,6 +435,10 @@ public sealed class ProblemsModel
         {
             Filter = ProblemFilter.Default with { Messages = Filter.Messages || ProblemsOf(tab).Any(p => which(p) && p.Severity == ProblemSeverity.Message) };
         }
+        if (which is not null && ProblemsOf(tab).FirstOrDefault(p => which(p) && Filter.Passes(p)) is { } wanted)
+        {
+            OpenTo(wanted);
+        }
         if (which is not null && rows.FirstOrDefault(r => r.Problem is { } problem && which(problem)) is { } row)
         {
             chosen = row;
@@ -418,12 +485,110 @@ public sealed class ProblemsModel
     /// <summary>A problem chosen and scrolled to where the tab shown lists it, as a step to it goes there.</summary>
     public void ChooseRow(Problem problem)
     {
+        OpenTo(problem);
         if (rows.FirstOrDefault(r => r.Problem == problem) is { } row)
         {
             chosen = row;
             ChosenRowChanged?.Invoke(this, true);
         }
     }
+
+    /// <summary>A group's row opened or closed in the tab shown, as a tree's row opens and closes, staying so through every
+    /// refresh; a row chosen under a group closed gives the choice to the group's row.</summary>
+    internal void Toggle(ProblemRow row)
+    {
+        if (row.Group is not { } group)
+        {
+            return;
+        }
+        bool closing = closed.Add((Shown, group));
+        if (!closing)
+        {
+            closed.Remove((Shown, group));
+        }
+        bool chosenUnder = closing && chosen is not null && Holds(row, chosen);
+        Refresh();
+        if (chosenUnder && rows.Contains(row))
+        {
+            ChosenRow = row;
+        }
+    }
+
+    /// <summary>Whether a row is listed under a group's row, at any depth.</summary>
+    private bool Holds(ProblemRow group, ProblemRow row)
+    {
+        for (int at = rows.IndexOf(group) + 1; at > 0 && at < rows.Count && rows[at].Depth > group.Depth; at++)
+        {
+            if (rows[at] == row)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>The groups of the tab shown that hold a problem opened, so its row is listed.</summary>
+    private void OpenTo(Problem problem)
+    {
+        bool opened = false;
+        foreach (ProblemGroup group in GroupsOf(Shown, problem))
+        {
+            opened |= closed.Remove((Shown, group));
+        }
+        if (opened)
+        {
+            Refresh();
+        }
+    }
+
+    /// <summary>Every group of the tab shown opened, as Expand All asks.</summary>
+    internal void ExpandAll()
+    {
+        if (closed.RemoveWhere(c => c.Tab == Shown) > 0)
+        {
+            Refresh();
+        }
+    }
+
+    /// <summary>Every group of the tab shown closed, those at the top listed alone, as Collapse All asks: a row chosen under
+    /// one gives its choice to that one.</summary>
+    internal void CollapseAll()
+    {
+        int at = chosen is null ? -1 : rows.IndexOf(chosen);
+        while (at > 0 && rows[at].Depth > 0)
+        {
+            at--;
+        }
+        ProblemRow? top = at >= 0 ? rows[at] : null;
+        foreach (Problem problem in ProblemsOf(Shown))
+        {
+            foreach (ProblemGroup group in GroupsOf(Shown, problem))
+            {
+                closed.Add((Shown, group));
+            }
+        }
+        Refresh();
+        if (top is not null && rows.Contains(top))
+        {
+            ChosenRow = top;
+        }
+    }
+
+    /// <summary>The groups a problem is listed under in a tab, the outermost first: a project's and its file's, Toolset's by
+    /// project alone, Bindings' and Containers' by file alone; none in the File tab.</summary>
+    private static IReadOnlyList<ProblemGroup> GroupsOf(ProblemsTab tab, Problem problem) => tab switch
+    {
+        ProblemsTab.File => [],
+        ProblemsTab.Toolset => [new ProblemGroup(false, problem.Project ?? string.Empty)],
+        ProblemsTab.Bindings or ProblemsTab.Containers => [new ProblemGroup(true, problem.Path ?? string.Empty)],
+        _ => problem.Path is { Length: > 0 } path ? [new ProblemGroup(false, GroupOf(problem)), new ProblemGroup(true, path)] : [new ProblemGroup(false, GroupOf(problem))],
+    };
+
+    /// <summary>Whether a group of the tab shown is open: every one but those closed in it.</summary>
+    private bool IsOpen(ProblemGroup group) => !closed.Contains((Shown, group));
+
+    /// <summary>A group's row, open or closed as it was left in the tab shown, counting its problems.</summary>
+    private ProblemRow GroupRow(int depth, Words said, ProblemGroup group, int count) => new(depth, said, Count(count), null, group, count, IsOpen(group));
 
     /// <summary>The tab shown.</summary>
     public ProblemsTab Shown
@@ -557,17 +722,21 @@ public sealed class ProblemsModel
             TabsChanged?.Invoke(this, EventArgs.Empty);
             return;
         }
-        if (moved && old.Length > 0 && FileRowOf(path) is int at and >= 0)
+        if (moved && old.Length > 0)
         {
-            for (int i = 0; i < fresh.Length; i++)
+            // The same problems in other places, as many: a closed group's count stands.
+            if (FileRowOf(path) is int at and >= 0 && rows[at].IsExpanded)
             {
-                rows[at + 1 + i].MoveTo(fresh[i]);
+                for (int i = 0; i < fresh.Length; i++)
+                {
+                    rows[at + 1 + i].MoveTo(fresh[i]);
+                }
             }
             return;
         }
         if (old.Length > 0)
         {
-            RowsOut(path, ProjectOf(old[0]));
+            RowsOut(path, ProjectOf(old[0]), old.Length);
         }
         if (fresh.Length > 0)
         {
@@ -586,12 +755,12 @@ public sealed class ProblemsModel
     /// <summary>A group's words: its project's name, or for problems of no project the solution's group.</summary>
     private static Words GroupWords(string group) => group == SolutionGroup ? ToolWindowWords.SolutionGroup : Words.Verbatim(group);
 
-    /// <summary>Where a file's row is in the Solution tab; -1 when it has none.</summary>
+    /// <summary>Where a file's row is in the Solution tab; -1 where its project's row is closed, or it has none.</summary>
     private int FileRowOf(string path)
     {
-        for (int i = 0; i + 1 < rows.Count; i++)
+        for (int i = 0; i < rows.Count; i++)
         {
-            if (rows[i] is { Depth: 1, Problem: null } && rows[i + 1].Problem?.Path is { } at && at == path)
+            if (rows[i].Group is { File: true } group && group.Key == path)
             {
                 return i;
             }
@@ -604,7 +773,7 @@ public sealed class ProblemsModel
     {
         for (int i = 0; i < rows.Count; i++)
         {
-            if (rows[i].Depth == 0 && string.CompareOrdinal(rows[i].Said.English, project) is int order and >= 0)
+            if (rows[i] is { Depth: 0, Group: { } group } && string.CompareOrdinal(group.Key, project) is int order and >= 0)
             {
                 return (i, order == 0);
             }
@@ -618,8 +787,7 @@ public sealed class ProblemsModel
         int i = project + 1;
         for (; i < rows.Count && rows[i].Depth != 0; i++)
         {
-            if (rows[i] is { Depth: 1, Problem: null } && i + 1 < rows.Count && rows[i + 1].Problem?.Path is { } at
-                && string.CompareOrdinal(at, path) is int order and >= 0)
+            if (rows[i] is { Depth: 1, Group: { } group } && string.CompareOrdinal(group.Key, path) is int order and >= 0)
             {
                 return (i, order == 0);
             }
@@ -627,57 +795,64 @@ public sealed class ProblemsModel
         return (i, false);
     }
 
-    /// <summary>A file's rows taken out of the Solution tab, and its project's row with them once it has none left.</summary>
-    private void RowsOut(string path, string project)
+    /// <summary>A file's <paramref name="count"/> problems taken out of the Solution tab: its rows where its project's are
+    /// shown, and its project's row with them once it has none left.</summary>
+    private void RowsOut(string path, string project, int count)
     {
         (int projectAt, bool listed) = ProjectRow(project);
-        (int fileAt, bool there) = listed ? FileRow(path, projectAt) : (0, false);
-        if (!there)
+        if (!listed)
         {
             return;
         }
-        int end = fileAt + 1;
-        while (end < rows.Count && rows[end].Depth == 2)
+        (int fileAt, bool there) = FileRow(path, projectAt);
+        if (there)
         {
-            end++;
+            int end = fileAt + 1;
+            while (end < rows.Count && rows[end].Depth == 2)
+            {
+                end++;
+            }
+            rows.RemoveRange(fileAt, end - fileAt);
         }
-        rows.RemoveRange(fileAt, end - fileAt);
-        Recount(projectAt, project);
+        Recount(projectAt, -count);
     }
 
-    /// <summary>A file's rows put in the Solution tab in their place under its project's, made for it if need be.</summary>
+    /// <summary>A file's problems put in the Solution tab under its project's row, made for it if need be: its rows in their
+    /// place where its project's are shown, its problems' where it is open itself.</summary>
     private void RowsIn(string path, string project, Problem[] problems)
     {
         (int projectAt, bool listed) = ProjectRow(project);
         if (!listed)
         {
-            rows.Insert(projectAt, new ProblemRow(0, GroupWords(project), null, null));
+            rows.Insert(projectAt, GroupRow(0, GroupWords(project), new ProblemGroup(false, project), 0));
         }
-        (int fileAt, _) = FileRow(path, projectAt);
-        List<ProblemRow> made = new(problems.Length + 1) { new ProblemRow(1, Words.Verbatim(System.IO.Path.GetFileName(path)), Count(problems.Length), null) };
-        foreach (Problem problem in problems)
+        if (rows[projectAt].IsExpanded)
         {
-            made.Add(new ProblemRow(2, Told(problem), Words.Verbatim(problem.Where), problem));
+            (int fileAt, _) = FileRow(path, projectAt);
+            ProblemRow file = GroupRow(1, Words.Verbatim(System.IO.Path.GetFileName(path)), new ProblemGroup(true, path), problems.Length);
+            List<ProblemRow> made = new(problems.Length + 1) { file };
+            foreach (Problem problem in file.IsExpanded ? problems : [])
+            {
+                made.Add(new ProblemRow(2, Told(problem), Words.Verbatim(problem.Where), problem));
+            }
+            rows.InsertRange(fileAt, made);
         }
-        rows.InsertRange(fileAt, made);
-        Recount(projectAt, project);
+        Recount(projectAt, problems.Length);
     }
 
-    /// <summary>A project's row in the Solution tab made to say how many problems its files have, or taken out with none.</summary>
-    private void Recount(int projectAt, string project)
+    /// <summary>A project's row in the Solution tab made to count <paramref name="change"/> more of its files' problems, or
+    /// taken out with none left.</summary>
+    private void Recount(int projectAt, int change)
     {
-        int count = 0;
-        for (int i = projectAt + 1; i < rows.Count && rows[i].Depth != 0; i++)
-        {
-            count += rows[i].Problem is null ? 0 : 1;
-        }
-        if (count == 0)
+        ProblemRow project = rows[projectAt];
+        int count = project.Count + change;
+        if (count <= 0)
         {
             rows.RemoveAt(projectAt);
         }
-        else if (rows[projectAt].DetailSaid != Count(count))
+        else
         {
-            rows[projectAt] = new ProblemRow(0, GroupWords(project), Count(count), null);
+            project.Recounted(count, Count(count));
         }
     }
 
@@ -907,8 +1082,9 @@ public sealed class ProblemsModel
             case ProblemsTab.Toolset:
                 foreach (IGrouping<string, Problem> project in toolset.Where(Filter.Passes).GroupBy(p => p.Project ?? string.Empty).OrderBy(g => g.Key, StringComparer.Ordinal))
                 {
-                    made.Add(new ProblemRow(0, Words.Verbatim(project.Key), Count(project.Count()), null));
-                    foreach (Problem problem in project)
+                    ProblemRow projectRow = GroupRow(0, Words.Verbatim(project.Key), new ProblemGroup(false, project.Key), project.Count());
+                    made.Add(projectRow);
+                    foreach (Problem problem in projectRow.IsExpanded ? project : Enumerable.Empty<Problem>())
                     {
                         made.Add(new ProblemRow(1, Told(problem), Words.Verbatim(problem.Where), problem));
                     }
@@ -919,8 +1095,10 @@ public sealed class ProblemsModel
                 foreach (IGrouping<string, BindingProblem> file in bindings.Where(b => Filter.Passes(b.Problem)).GroupBy(b => b.Problem.Path ?? string.Empty)
                     .OrderBy(g => g.Key.Length == 0).ThenBy(g => g.Key, StringComparer.Ordinal))
                 {
-                    made.Add(new ProblemRow(0, file.Key.Length > 0 ? Words.Verbatim(System.IO.Path.GetFileName(file.Key)) : ToolWindowWords.NotFromXaml, Count(file.Count()), null));
-                    foreach (BindingProblem binding in file)
+                    ProblemRow fileRow = GroupRow(0, file.Key.Length > 0 ? Words.Verbatim(System.IO.Path.GetFileName(file.Key)) : ToolWindowWords.NotFromXaml,
+                        new ProblemGroup(true, file.Key), file.Count());
+                    made.Add(fileRow);
+                    foreach (BindingProblem binding in fileRow.IsExpanded ? file : Enumerable.Empty<BindingProblem>())
                     {
                         made.Add(new ProblemRow(1, Told(binding.Problem), Words.Verbatim(binding.Detail), binding.Problem));
                     }
@@ -943,8 +1121,9 @@ public sealed class ProblemsModel
                 }
                 foreach (IGrouping<string, Problem> path in containerFiles.Where(Filter.Passes).GroupBy(p => p.Path ?? string.Empty).OrderBy(g => g.Key, StringComparer.Ordinal))
                 {
-                    made.Add(new ProblemRow(0, Words.Verbatim(System.IO.Path.GetFileName(path.Key)), Count(path.Count()), null));
-                    foreach (Problem problem in path)
+                    ProblemRow pathRow = GroupRow(0, Words.Verbatim(System.IO.Path.GetFileName(path.Key)), new ProblemGroup(true, path.Key), path.Count());
+                    made.Add(pathRow);
+                    foreach (Problem problem in pathRow.IsExpanded ? path : Enumerable.Empty<Problem>())
                     {
                         made.Add(new ProblemRow(1, Told(problem), Words.Verbatim(problem.Where), problem));
                     }
@@ -1028,8 +1207,9 @@ public sealed class ProblemsModel
         return order != 0 ? order : one.Position.Column.CompareTo(other.Position.Column);
     }
 
-    /// <summary>Problems under their projects and files, each group in its key's order and its problems as they came.</summary>
-    private static void Grouped(List<ProblemRow> made, IEnumerable<Problem> problems)
+    /// <summary>Problems under their projects and files, each group in its key's order and its problems as they came, the
+    /// rows of a group closed left out.</summary>
+    private void Grouped(List<ProblemRow> made, IEnumerable<Problem> problems)
     {
         (Problem Problem, int Came)[] keyed = [.. problems.Select(static (p, i) => (p, i))];
         Array.Sort(keyed, ByGroup);
@@ -1042,7 +1222,8 @@ public sealed class ProblemsModel
             {
                 projectEnd++;
             }
-            made.Add(new ProblemRow(0, GroupWords(project), Count(projectEnd - at), null));
+            ProblemRow group = GroupRow(0, GroupWords(project), new ProblemGroup(false, project), projectEnd - at);
+            made.Add(group);
             while (at < projectEnd)
             {
                 string path = keyed[at].Problem.Path ?? string.Empty;
@@ -1051,14 +1232,20 @@ public sealed class ProblemsModel
                 {
                     pathEnd++;
                 }
-                if (path.Length > 0)
+                bool shown = group.IsExpanded;
+                if (shown && path.Length > 0)
                 {
-                    made.Add(new ProblemRow(1, Words.Verbatim(System.IO.Path.GetFileName(path)), Count(pathEnd - at), null));
+                    ProblemRow file = GroupRow(1, Words.Verbatim(System.IO.Path.GetFileName(path)), new ProblemGroup(true, path), pathEnd - at);
+                    made.Add(file);
+                    shown = file.IsExpanded;
                 }
                 for (; at < pathEnd; at++)
                 {
                     Problem problem = keyed[at].Problem;
-                    made.Add(new ProblemRow(path.Length > 0 ? 2 : 1, Told(problem), Words.Verbatim(problem.Where), problem));
+                    if (shown)
+                    {
+                        made.Add(new ProblemRow(path.Length > 0 ? 2 : 1, Told(problem), Words.Verbatim(problem.Where), problem));
+                    }
                 }
             }
         }
@@ -1130,11 +1317,11 @@ internal sealed class ProblemRows : ObservableCollection<ProblemRow>
         }
         for (int i = 0; i < start; i++)
         {
-            All[i].Retell(made[i].DetailSaid);
+            All[i].Retell(made[i]);
         }
         for (int i = 1; i <= end; i++)
         {
-            All[Count - i].Retell(made[made.Count - i].DetailSaid);
+            All[Count - i].Retell(made[made.Count - i]);
         }
         if (gone > 0)
         {

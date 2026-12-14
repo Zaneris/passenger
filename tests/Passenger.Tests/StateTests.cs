@@ -8,6 +8,7 @@ using Passenger.App.Debugging;
 using Passenger.App.Docking;
 using Passenger.App.Settings;
 using Passenger.App.State;
+using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Text;
@@ -54,6 +55,8 @@ public sealed class StateTests : IDisposable
     [AvaloniaFact]
     public void Settings_and_state_never_lose_a_change_or_a_hand_edit()
     {
+        Flow.StepApart<StateTests>("the project caches set serialize nothing on the windows thread keep another windows changes and read older files",
+            t => t.The_project_caches_set_serialize_nothing_on_the_windows_thread_keep_another_windows_changes_and_read_older_files());
         Flow.StepApart<StateTests>("a settings file a crash cut short is set aside said in the status bar and logged and never written over", t => t.A_settings_file_a_crash_cut_short_is_set_aside_said_in_the_status_bar_and_logged_and_never_written_over());
         Flow.StepApart<StateTests>("a settings value of the wrong kind is passed over alone and a hand edit that does not read is said as it is read again", t => t.A_settings_value_of_the_wrong_kind_is_passed_over_alone_and_a_hand_edit_that_does_not_read_is_said_as_it_is_read_again());
         Flow.StepApart<StateTests>("a change made while settings json is held reaches the file once it is let go", t => t.A_change_made_while_settings_json_is_held_reaches_the_file_once_it_is_let_go());
@@ -385,6 +388,81 @@ public sealed class StateTests : IDisposable
         }
         finally
         {
+            store.Release();
+        }
+    }
+
+    /// <summary>A project cache set on the window's thread is turned into JSON only as it is written, merged over a file
+    /// another window changed meanwhile from this side's own read, and an older file, a field of the wrong kind and another
+    /// encoding are read as before (#3065).</summary>
+    private void The_project_caches_set_serialize_nothing_on_the_windows_thread_keep_another_windows_changes_and_read_older_files()
+    {
+        StateStore store = StateStore.Open(settings);
+        try
+        {
+            ProjectState state = store.Hold(folder);
+            Directory.CreateDirectory(state.Folder);
+            StateDocument<ProjectBuildCache> builds = state.ProjectBuilds;
+            int version = ProjectBuildCache.Upgrades.Count;
+            File.WriteAllText(builds.Path, $$"""
+                { "version": {{version}}, "sdk": "first", "configured": "Debug", }
+                """);
+            ProjectBuildCache first = builds.Value;
+            Assert.Equal("first", first.Sdk);
+
+            // The first window has not written yet. Its baseline must come from its own read, not this later file.
+            File.WriteAllText(builds.Path, $$"""
+                { "version": {{version}}, "sdk": "other", "configured": "Debug", "unknown": 42 }
+                """);
+            // A superseded snapshot must not turn its payload into JSON on the window thread.
+            long SetBuild(int size)
+            {
+                long least = long.MaxValue;
+                for (int set = 0; set < 3; set++)
+                {
+                    ProjectBuildCache next = first with { Projects = new() { ["App"] = new KeptBuild { Builds = new string('A', size) } } };
+                    long before = GC.GetAllocatedBytesForCurrentThread();
+                    builds.Set(next);
+                    least = Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - before);
+                }
+                return least;
+            }
+
+            SetBuild(4);
+            long small = SetBuild(100);
+            long large = SetBuild(100_000);
+            Assert.True(large <= small, $"Queuing a snapshot allocated {small:N0} bytes with 100 characters and {large:N0} with 100,000");
+
+            builds.Set(first with { Configured = "Release" });
+            builds.Flush();
+            JsonObject merged = Read(builds.Path);
+            Assert.Equal("other", merged["sdk"]?.GetValue<string>());
+            Assert.Equal("Release", merged["configured"]?.GetValue<string>());
+            Assert.Equal(42, merged["unknown"]?.GetValue<int>());
+
+            File.WriteAllText(builds.Path, $$"""
+                { "version": {{version - 1}}, "sdk": "old", "projects": { "App": { "builds": "obsolete" } } }
+                """);
+            ProjectBuildCache upgraded = builds.Peek();
+            Assert.Equal("old", upgraded.Sdk);
+            Assert.Empty(upgraded.Projects);
+
+            StateDocument<ProjectModelCache> models = state.ProjectModels;
+            File.WriteAllText(models.Path, $$"""
+                { "version": {{ProjectModelCache.Upgrades.Count}}, "sdk": "kept", "projects": false }
+                """);
+            Assert.Equal("kept", models.Value.Sdk);
+            Assert.Empty(models.Value.Projects);
+            Assert.False(File.Exists(models.Path + ".bad"));
+
+            File.WriteAllText(models.Path, $$"""
+                { "version": {{ProjectModelCache.Upgrades.Count}}, "sdk": "another encoding" }
+                """, Encoding.Unicode);
+            Assert.Equal("another encoding", models.Peek().Sdk);
+        }
+        finally
+        {
+            store.LetGo(folder);
             store.Release();
         }
     }

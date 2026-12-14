@@ -58,6 +58,7 @@ dbgshim's musl Linux natives are the container tools' (below), which the app nev
 | `AWSSDK.Extensions.Numerics` | the AWS SDK's numbers carried whole | Apache-2.0 | Amazon Web Services |
 | `CassandraCSharpDriver` | DB Deck's Cassandra provider | Apache-2.0 (the package's LICENSE.md) | Copyright © by DataStax |
 | `K4os.Compression.LZ4` | the Cassandra provider's compression | MIT | Milosz Krajewski |
+| `JustyBase.NetezzaDriver` | DB Deck's IBM Netezza provider | Apache-2.0 | Copyright (c) 2025-2026 Krzysztof Duśko; (c) 2020 IBM; (c) 2007-2009 Mathieu Fenniak (its LICENSE) |
 | `Mono.Unix`, `System.Management`, `System.CodeDom`, `System.IO.Hashing` | the Snowflake and Google Cloud providers' file modes, machine details and hashes | MIT | © Microsoft Corporation. All rights reserved. |
 | `Microsoft.Data.SqlClient`, `Microsoft.Data.SqlClient.Extensions.Abstractions`, `Microsoft.Data.SqlClient.Internal.Logging`, `Microsoft.Data.SqlClient.SNI.runtime` | DB Deck's SQL Server provider and its native transport | MIT | © Microsoft Corporation. All rights reserved. |
 | `Microsoft.Bcl.Cryptography`, `Microsoft.SqlServer.Server`, `System.Threading.RateLimiting`, `System.Security.Cryptography.Pkcs` | SQL Server's cryptography and protocol dependencies | MIT | © Microsoft Corporation. All rights reserved. |
@@ -1850,3 +1851,14 @@ projects (https://github.com/godotengine/godot-demo-projects, `mono/squash_the_c
 b761b4cd5718a7118f2c95eb55f181d0a5f004f1), running in the Game window: © Godot Engine contributors, MIT licence, its
 score and words in its Montserrat, under the SIL Open Font License 1.1. `tools/site-shots/shots.sh` fetches the game to
 take them; Passenger carries none of it.
+
+## JustyBase's Netezza catalog SQL
+
+The catalog queries DB Deck reads IBM Netezza through — its columns from `_v_relation_column`, its distribution keys
+from `_v_table_dist_map`, its organize keys from `_v_table_organize_column`, its constraints from
+`_v_relation_keydata` and a view's definition from `_v_view`, in `src/Passenger.App/Database/DatabaseClient.cs` and
+`DatabaseDdl.cs` — are adapted from `JustyBase.NetezzaCatalogSql/NetezzaCatalogSql.cs` in
+https://github.com/justybase/JustyBase.NetezzaSql, under the Apache License 2.0 (its text above, under Licence texts).
+Passenger's own changes: the queries take the connection's database, schema and table as parameters rather than
+written into their text, and read each table's keys, distribution and organization as the explorer and Show DDL
+show them.

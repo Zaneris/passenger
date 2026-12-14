@@ -143,7 +143,7 @@ public partial class MainWindow
         actions!.Add(new IdeAction(id, title, ActionGroups.Editor, _ => ChooseLayout(PaneKind.Form, view))
         {
             WhyNot = context => context.File is null ? Refusals.NoFile : FormOf(context.File) is null ? Refusals.NoForm : null,
-            IsChecked = context => context.File is { } file && FormOf(file) is not null && Editors.LayoutOf(PaneKind.Form).View == view,
+            IsChecked = context => context.File is { } file && FormOf(file) is not null && Editors.ViewOf(PaneKind.Form) == view,
             Menus = view == PaneView.Preview ? [new MenuPlace("View", 4, 4)] : [],
             Words = words,
         });

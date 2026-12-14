@@ -142,12 +142,17 @@ public static class DesktopPrograms
 
     /// <summary>What desktop app a project says it is, before any build has made a file to read: by the packages it and the
     /// projects it references take, its Windows desktop framework, or its OutputType; null for any other.</summary>
-    public static Words? OfProject(ProjectModel project, IReadOnlyList<ProjectModel> projects)
+    public static Words? OfProject(ProjectModel project, IReadOnlyList<ProjectModel> projects) =>
+        OfProjectAndReferences(project, project.WithReferenced(projects));
+
+    private static Words? OfProjectAndReferences(ProjectModel project, IReadOnlyList<ProjectModel> reached)
     {
-        List<string> packages = [.. project.WithReferenced(projects).SelectMany(p => p.Packages).Select(p => p.Name)];
+        List<string> packages = [.. reached
+            .SelectMany(p => p.Packages)
+            .Select(p => p.Name)];
         foreach ((_, Words called, string package) in Frameworks)
         {
-            if (packages.Any(taken => taken.Equals(package, StringComparison.OrdinalIgnoreCase) || taken.StartsWith(package + ".", StringComparison.OrdinalIgnoreCase)))
+            if (packages.Any(taken => ProjectModel.InFamily(taken, package)))
             {
                 return called;
             }
@@ -162,21 +167,38 @@ public static class DesktopPrograms
     /// <summary>Whether a project is an Avalonia or WPF app of this computer's desktop by what it and the projects it references
     /// say, as a desktop head is, with no <c>Avalonia</c> package of its own; a package bringing Avalonia only its restore
     /// knows (<see cref="RestoredXaml"/>).</summary>
-    public static bool TakesXaml(ProjectModel project, IReadOnlyList<ProjectModel> projects) =>
-        (OfProject(project, projects) == Avalonia && !project.Packages.Any(p => AvaloniaElsewhere.Contains(p.Name, StringComparer.OrdinalIgnoreCase)))
-        || project.WithReferenced(projects).Any(p => p.Evaluated?.Dependencies.Any(d => FrameworkNames.UsesWpf(d.FrameworkReferences)) == true);
+    public static bool TakesXaml(ProjectModel project, IReadOnlyList<ProjectModel> projects)
+    {
+        IReadOnlyList<ProjectModel> reached = project.WithReferenced(projects);
+        return UsesXaml(project, reached, OfProjectAndReferences(project, reached));
+    }
+
+    private static bool UsesXaml(ProjectModel project, IReadOnlyList<ProjectModel> reached, Words? app) =>
+        (app == Avalonia && !project.Packages.Any(p => AvaloniaElsewhere.Contains(p.Name, StringComparer.OrdinalIgnoreCase)))
+        || reached.Any(p => p.Evaluated?.Dependencies.Any(d => FrameworkNames.UsesWpf(d.FrameworkReferences)) == true);
 
     /// <summary>Whether a project, or one it references, takes Windows Forms (its frameworks' references name it), whose app
     /// Passenger's inspector looks into on Windows.</summary>
     public static bool TakesForms(ProjectModel project, IReadOnlyList<ProjectModel> projects) =>
-        project.WithReferenced(projects).Any(p => p.Evaluated?.Dependencies.Any(d => FrameworkNames.UsesWindowsForms(d.FrameworkReferences)) == true);
+        UsesForms(project.WithReferenced(projects));
+
+    internal static bool UsesForms(IReadOnlyList<ProjectModel> projects) =>
+        projects.Any(p => p.Evaluated?.Dependencies.Any(d => FrameworkNames.UsesWindowsForms(d.FrameworkReferences)) == true);
 
     /// <summary>Whether Passenger's inspector looks into the app a project builds, by what it and the projects it references
     /// say: an Avalonia or WPF app of this computer's desktop (<see cref="TakesXaml"/>), a Windows Forms app
     /// (<see cref="TakesForms"/>), a WinUI app or a .NET MAUI app; never one on .NET Framework, whose program no inspector of
     /// Passenger's reaches.</summary>
-    public static bool Inspected(ProjectModel project, IReadOnlyList<ProjectModel> projects) => project.NetFrameworkOf() is null &&
-        (TakesXaml(project, projects) || TakesForms(project, projects) || OfProject(project, projects) is { } app && (app == Maui || app == LaunchWords.WinUIApp));
+    public static bool Inspected(ProjectModel project, IReadOnlyList<ProjectModel> projects)
+    {
+        if (project.NetFrameworkOf() is not null)
+        {
+            return false;
+        }
+        IReadOnlyList<ProjectModel> reached = project.WithReferenced(projects);
+        Words? app = OfProjectAndReferences(project, reached);
+        return UsesXaml(project, reached, app) || UsesForms(reached) || app == Maui || app == LaunchWords.WinUIApp;
+    }
 
     /// <summary>Whether a framework's own packages, as evaluated, bring Avalonia's desktop platforms (<see cref="AvaloniaDesktop"/>),
     /// so its app runs on this computer's desktop.</summary>

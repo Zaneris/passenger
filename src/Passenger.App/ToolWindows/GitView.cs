@@ -36,6 +36,9 @@ public sealed class GitView : DockPanel
     /// <summary>The Log of every branch, the first tab.</summary>
     public GitLogView Log { get; }
 
+    /// <summary>An item of a log's commits' menu for an action, as the window's menus show it, on that log.</summary>
+    public Func<GitLogView, string, MenuItem>? LogActionItem { get; set; }
+
     /// <summary>The tab shown: the Log, a history, a comparison's upper list or a branch's or stash's files beside the
     /// working tree.</summary>
     public Control Shown { get; private set; }
@@ -214,6 +217,7 @@ public sealed class GitView : DockPanel
     /// kept apart.</summary>
     private GitLogView Take(GitLogView view)
     {
+        view.ActionItem = id => LogActionItem?.Invoke(view, id);
         view.DiffRequested += (_, chosen) => DiffRequested?.Invoke(this, chosen);
         view.CompareRequested += (_, chosen) => CompareRequested?.Invoke(this, chosen);
         view.OpenRequested += (_, path) => OpenRequested?.Invoke(this, path);

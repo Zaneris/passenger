@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using JustyBase.NetezzaDriver;
 using Microsoft.Data.SqlClient;
 using Microsoft.Data.Sqlite;
 using MySqlConnector;
@@ -372,6 +373,10 @@ public sealed class DatabaseConnectionDialog : IdeWindow
                     NpgsqlConnectionStringBuilder pg = new(initial.ConnectionString);
                     host.Text = pg.Host; port.Value = pg.Port; database.Text = pg.Database; user.Text = pg.Username; password.Text = pg.Password;
                     break;
+                case DatabaseKind.Netezza:
+                    NzConnectionStringBuilder nz = new(initial.ConnectionString);
+                    host.Text = nz.Host; port.Value = nz.Port; database.Text = nz.Database; user.Text = nz.UserName; password.Text = nz.Password;
+                    break;
                 case DatabaseKind.SqlServer:
                     SqlConnectionStringBuilder sql = new(initial.ConnectionString);
                     string[] address = sql.DataSource.Split(',', 2);
@@ -717,6 +722,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
     private static string TitleOf(DatabaseKind kind, string written) => kind switch
     {
         DatabaseKind.Sqlite => Path.GetFileName(new SqliteConnectionStringBuilder(written).DataSource),
+        DatabaseKind.Netezza => DatabaseWords.NamedAt(new NzConnectionStringBuilder(written).Database ?? string.Empty, new NzConnectionStringBuilder(written).Host ?? string.Empty).Shown,
         DatabaseKind.Postgres or DatabaseKind.Redshift => DatabaseWords.NamedAt(new NpgsqlConnectionStringBuilder(written).Database ?? string.Empty, new NpgsqlConnectionStringBuilder(written).Host ?? string.Empty).Shown,
         DatabaseKind.SqlServer => DatabaseWords.NamedAt(new SqlConnectionStringBuilder(written).InitialCatalog ?? string.Empty, new SqlConnectionStringBuilder(written).DataSource ?? string.Empty).Shown,
         DatabaseKind.MySql => DatabaseWords.NamedAt(new MySqlConnectionStringBuilder(written).Database ?? string.Empty, new MySqlConnectionStringBuilder(written).Server ?? string.Empty).Shown,
@@ -778,6 +784,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
         return kind switch
         {
             DatabaseKind.Sqlite => new SqliteConnectionStringBuilder(baseline) { DataSource = database.Text ?? string.Empty }.ConnectionString,
+            DatabaseKind.Netezza => new NzConnectionStringBuilder(baseline) { Host = host.Text!.Trim(), Port = number, Database = database.Text!.Trim(), UserName = user.Text ?? string.Empty, Password = password.Text ?? string.Empty }.ConnectionString,
             DatabaseKind.Postgres or DatabaseKind.Redshift => new NpgsqlConnectionStringBuilder(baseline) { Host = host.Text!.Trim(), Port = number, Database = database.Text!.Trim(), Username = user.Text ?? string.Empty, Password = password.Text ?? string.Empty }.ConnectionString,
             DatabaseKind.SqlServer => new SqlConnectionStringBuilder(baseline)
             {

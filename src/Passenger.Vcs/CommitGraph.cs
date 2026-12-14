@@ -1,85 +1,249 @@
 namespace Passenger.Vcs;
 
-/// <summary>A row of the log's graph: the commit, the lane its dot is in, the commit each lane waits for just above the
-/// row and just below it (null for an empty lane), from which the lines through the row are drawn, and the commits its
-/// dot joins below (its parents, or the next of a history).</summary>
-public sealed record GraphRow(CommitInfo Commit, int Lane, IReadOnlyList<string?> Above, IReadOnlyList<string?> Below, IReadOnlyList<string> Joins)
+/// <summary>A line waiting for a commit. Its colour follows the line even when a cut frees its lane.</summary>
+public sealed record GraphLine(string Hash, int Colour, bool Cut = false)
 {
-    /// <summary>The most lanes the row's lines cross, for its width.</summary>
-    public int Width => Math.Max(Lane + 1, Math.Max(Above.Count, Below.Count));
+    internal bool Resumed { get; init; }
 }
 
-/// <summary>Lays out the log's graph: each commit takes the lane that waits for it (a new one when
-/// none does), hands that lane to its first parent and opens lanes for the others, and lanes that waited for the same
-/// commit join at its dot. A row's lanes below are the next row's above, one list for both.</summary>
+/// <summary>The dot and the lines above and below it, by lane. ParentLanes are the lanes below joined to the dot.</summary>
+public sealed record GraphRow(
+    CommitInfo Commit,
+    int Lane,
+    int Colour,
+    IReadOnlyList<GraphLine?> Above,
+    IReadOnlyList<GraphLine?> Below,
+    IReadOnlyList<int> ParentLanes,
+    IReadOnlyList<GraphArrow> Arrows)
+{
+    // At the foot of the log an arrow can extend beyond both sets of lines.
+    public int Width { get; } = Math.Max(
+        Math.Max(Above.Count, Below.Count),
+        Math.Max(Lane, Arrows.Count == 0 ? -1 : Arrows.Max(a => a.Lane)) + 1);
+}
+
+/// <summary>A cut line points down to its parent or up to its child. At the foot of the log the arrow
+/// starts at the dot itself, since there is no row below to carry it.</summary>
+public sealed record GraphArrow(int Lane, string To, int Colour, bool Down, bool FromDot = false);
+
 public static class CommitGraph
 {
-    public static IReadOnlyList<GraphRow> Layout(IReadOnlyList<CommitInfo> commits) => Layout(commits, c => c.Parents);
+    /// <summary>A line longer than about a tall window's rows is hard to follow by eye.
+    /// Keep a lane only at each end, with an arrow to the other end.</summary>
+    public const int LongLine = 30;
 
-    /// <summary>A history's commits on one line, each joined to the next listed: a file's or a folder's history passes
-    /// over the commits between, whose parents it does not list.</summary>
+    /// <summary>Only join listed parents where the log cannot read on to an absent one.</summary>
+    public static IReadOnlyList<GraphRow> Layout(
+        IReadOnlyList<CommitInfo> commits,
+        bool onlyListed = false,
+        int colourCount = 0) =>
+        new Builder(commits, onlyListed, colourCount).Build();
+
+    /// <summary>A file or folder history skips intervening commits. Join each row to the next listed one.</summary>
     public static IReadOnlyList<GraphRow> Line(IReadOnlyList<CommitInfo> commits)
     {
-        Dictionary<string, string> next = [];
-        for (int i = 0; i + 1 < commits.Count; i++)
+        GraphRow[] rows = new GraphRow[commits.Count];
+        IReadOnlyList<GraphLine?> above = [];
+        for (int i = 0; i < commits.Count; i++)
         {
-            next[commits[i].Hash] = commits[i + 1].Hash;
-        }
-        return Layout(commits, c => next.TryGetValue(c.Hash, out string? after) ? [after] : []);
-    }
-
-    private static IReadOnlyList<GraphRow> Layout(IReadOnlyList<CommitInfo> commits, Func<CommitInfo, IReadOnlyList<string>> parentsOf)
-    {
-        List<string?> lanes = [];
-        List<GraphRow> rows = new(commits.Count);
-        IReadOnlyList<string?> above = [];
-        for (int row = 0; row < commits.Count; row++)
-        {
-            CommitInfo commit = commits[row];
-            IReadOnlyList<string> parents = parentsOf(commit);
-            int lane = lanes.IndexOf(commit.Hash);
-            if (lane < 0)
-            {
-                lane = lanes.IndexOf(null);
-                if (lane < 0)
-                {
-                    lane = lanes.Count;
-                    lanes.Add(null);
-                }
-            }
-            for (int i = 0; i < lanes.Count; i++)
-            {
-                if (i != lane && lanes[i] == commit.Hash)
-                {
-                    lanes[i] = null;
-                }
-            }
-            lanes[lane] = parents.Count > 0 ? parents[0] : null;
-            for (int other = 1; other < parents.Count; other++)
-            {
-                string parent = parents[other];
-                if (lanes.Contains(parent))
-                {
-                    continue;
-                }
-                int free = lanes.IndexOf(null);
-                if (free < 0)
-                {
-                    lanes.Add(parent);
-                }
-                else
-                {
-                    lanes[free] = parent;
-                }
-            }
-            while (lanes.Count > 0 && lanes[^1] is null)
-            {
-                lanes.RemoveAt(lanes.Count - 1);
-            }
-            string?[] below = [.. lanes];
-            rows.Add(new GraphRow(commit, lane, above, below, parents));
+            IReadOnlyList<GraphLine?> below = i + 1 < commits.Count ? [new GraphLine(commits[i + 1].Hash, 0)] : [];
+            rows[i] = new GraphRow(
+                commits[i],
+                Lane: 0,
+                Colour: 0,
+                above,
+                below,
+                below.Count == 0 ? [] : [0],
+                Arrows: []);
             above = below;
         }
         return rows;
+    }
+
+    private sealed class Builder(IReadOnlyList<CommitInfo> commits, bool onlyListed, int colourCount)
+    {
+        private readonly Dictionary<string, int> rowOf = new(commits.Count, StringComparer.Ordinal);
+        private readonly List<(string Child, GraphLine Line)>?[] arriving = new List<(string, GraphLine)>?[commits.Count];
+        private readonly List<GraphLine?> active = [];
+        private readonly bool[] used = new bool[colourCount];
+        private IReadOnlyList<GraphLine?> above = [];
+        private int nextColour;
+
+        public GraphRow[] Build()
+        {
+            for (int i = 0; i < commits.Count; i++)
+            {
+                rowOf.TryAdd(commits[i].Hash, i);
+            }
+
+            GraphRow[] rows = new GraphRow[commits.Count];
+            for (int i = 0; i < commits.Count; i++)
+            {
+                rows[i] = Place(i);
+                above = rows[i].Below;
+            }
+            return rows;
+        }
+
+        private GraphRow Place(int row)
+        {
+            CommitInfo commit = commits[row];
+            int dot = WaitingFor(commit.Hash) ?? FreeLane();
+            int colour = active[dot]?.Colour ?? NewColour();
+            List<GraphArrow> arrows = EndLines(commit.Hash);
+            List<int> parents = JoinParents(row, dot, colour, arrows);
+
+            if (arriving[row] is { } here)
+            {
+                foreach ((string child, GraphLine line) in here)
+                {
+                    int lane = FreeLane(dot);
+                    active[lane] = line;
+                    arrows.Add(new GraphArrow(lane, child, line.Colour, Down: false));
+                }
+            }
+
+            while (active.Count > 0 && active[^1] is null)
+            {
+                active.RemoveAt(active.Count - 1);
+            }
+            return new GraphRow(
+                commit,
+                dot,
+                colour,
+                above,
+                [.. active],
+                parents,
+                arrows);
+        }
+
+        private List<int> JoinParents(int row, int dot, int colour, List<GraphArrow> arrows)
+        {
+            CommitInfo commit = commits[row];
+            List<int> parents = new(commit.Parents.Count);
+            for (int i = 0; i < commit.Parents.Count; i++)
+            {
+                string parent = commit.Parents[i];
+                bool listed = rowOf.TryGetValue(parent, out int at);
+                if (onlyListed && !listed)
+                {
+                    continue;
+                }
+
+                if (row == commits.Count - 1)
+                {
+                    // Without a row below, start at the dot and keep clear of the incoming arrows.
+                    arrows.Add(new GraphArrow(
+                        Math.Max(dot + 1, above.Count) + i,
+                        parent,
+                        i == 0 ? colour : nextColour++,
+                        Down: true,
+                        FromDot: true));
+                    continue;
+                }
+
+                // The first visible parent continues straight. Join other lines before any arrows resume.
+                bool first = parents.Count == 0;
+                bool cut = !listed || at - row > LongLine;
+                int existing = first || cut ? -1 : active.FindIndex(line => line?.Hash == parent);
+                if (existing >= 0)
+                {
+                    parents.Add(existing);
+                    continue;
+                }
+
+                int lane = first ? dot : FreeLane(dot);
+                int parentColour = first ? colour : NewColour();
+                active[lane] = new GraphLine(parent, parentColour, cut);
+                parents.Add(lane);
+                if (cut && listed)
+                {
+                    GraphLine resume = new(parent, parentColour) { Resumed = true };
+                    (arriving[at - 1] ??= []).Add((commit.Hash, resume));
+                }
+            }
+            return parents;
+        }
+
+        private List<GraphArrow> EndLines(string hash)
+        {
+            List<GraphArrow> arrows = [];
+            for (int i = 0; i < active.Count; i++)
+            {
+                if (active[i] is { Cut: true } line)
+                {
+                    arrows.Add(new GraphArrow(i, line.Hash, line.Colour, Down: true));
+                    active[i] = null;
+                }
+                else if (active[i]?.Hash == hash)
+                {
+                    active[i] = null;
+                }
+            }
+            return arrows;
+        }
+
+        private int FreeLane(int dot = -1)
+        {
+            // A lane vacated by an arrow is still clickable in this row.
+            for (int i = 0; i < active.Count; i++)
+            {
+                if (active[i] is null && i != dot && (i >= above.Count || above[i] is not { Cut: true }))
+                {
+                    return i;
+                }
+            }
+            active.Add(null);
+            return active.Count - 1;
+        }
+
+        // Prefer a continuous line over a resumed one, then the oldest colour.
+        private int? WaitingFor(string hash)
+        {
+            int? best = null;
+            (bool Resumed, int Colour) priority = default;
+            for (int i = 0; i < active.Count; i++)
+            {
+                if (active[i] is not { Cut: false } line || line.Hash != hash)
+                {
+                    continue;
+                }
+
+                (bool, int) candidate = (line.Resumed, line.Colour);
+                if (best is null || candidate.CompareTo(priority) < 0)
+                {
+                    best = i;
+                    priority = candidate;
+                }
+            }
+            return best;
+        }
+
+        // The number orders lines by age. Skip colours already in view until the palette is full.
+        private int NewColour()
+        {
+            if (colourCount == 0)
+            {
+                return nextColour++;
+            }
+
+            Array.Clear(used);
+            foreach (GraphLine? line in active)
+            {
+                if (line is not null)
+                {
+                    used[line.Colour % colourCount] = true;
+                }
+            }
+            for (int offset = 0; offset < colourCount; offset++)
+            {
+                if (!used[(nextColour + offset) % colourCount])
+                {
+                    nextColour += offset;
+                    break;
+                }
+            }
+            return nextColour++;
+        }
     }
 }

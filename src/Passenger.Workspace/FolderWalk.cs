@@ -39,16 +39,29 @@ public static class FolderWalk
     /// (canonical) passes over, each once by its path as their evaluations give it: outside the folder (a linked file, a NuGet
     /// package's) or in a folder the walk never enters (a package folder, a build's generated code, with <paramref name="built"/>
     /// a hidden one), but the system's own, one on a share, a device or an automounted path (<see cref="FoundPaths.Askable(string)"/>)
-    /// and one no search takes (<see cref="IgnoredFolders.Searched"/>: in node_modules, what else a build leaves).</summary>
+    /// and one no search takes (<see cref="IgnoredFolders.Searched"/>: in dependencies, what else a build leaves).</summary>
     public static IReadOnlyList<string> HeldBeside(IEnumerable<ProjectModel> projects, string root, bool built = false)
     {
         HashSet<string> seen = new(PathNames.Comparer);
         List<string> beside = [];
+        ReadOnlySpan<char> previous = [];
+        bool walked = false;
         foreach (EvaluatedItem item in projects.SelectMany(p => p.HeldItems))
         {
             string path = item.Path;
-            if (item.Type != MSBuildNames.Folder && !PathNames.IsSystemFile(Path.GetFileName(path.AsSpan())) && seen.Add(path)
-                && (!PathNames.IsUnder(path, root) || !Enters(root, PathNames.Below(Path.GetDirectoryName(path.AsSpan()), root), built))
+            if (item.Type == MSBuildNames.Folder)
+            {
+                continue;
+            }
+
+            // A folder's items come together: whether the walk enters it is asked once for them, and only those it passes over are told apart.
+            ReadOnlySpan<char> folder = Path.GetDirectoryName(path.AsSpan());
+            if (folder.IsEmpty || !folder.SequenceEqual(previous))
+            {
+                previous = folder;
+                walked = PathNames.IsUnder(path, root) && Enters(root, PathNames.Below(folder, root), built);
+            }
+            if (!walked && !PathNames.IsSystemFile(Path.GetFileName(path.AsSpan())) && seen.Add(path)
                 && FoundPaths.Askable(path) && IgnoredFolders.Searched(item, root))
             {
                 beside.Add(path);

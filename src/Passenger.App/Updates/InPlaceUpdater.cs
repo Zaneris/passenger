@@ -6,8 +6,8 @@ namespace Passenger.App.Updates;
 /// macOS's app bundle and Linux's folder. Its install is one sequence over each system's own steps: the release made
 /// ready found (<see cref="Staged"/>), held back while another Passenger runs from the install, the agents' relays had
 /// follow it, the release put in place (<see cref="Replace"/>) and the system told (<see cref="Placed"/>), Restart to
-/// Update's start, then what is left removed (<see cref="Tidy"/>). Why it did not install is kept
-/// (<see cref="Updater.NotInstalled"/>) for the next start to say.</summary>
+/// Update's start, then what is left removed (<see cref="Tidy"/>). Whatever keeps the release out, Restart to Update starts
+/// Passenger again, why it did not install kept before (<see cref="Updater.Install"/>) for that start to say.</summary>
 /// <param name="start">How Restart to Update starts the install, given its path.</param>
 public abstract class InPlaceUpdater(Func<string, Task> start) : Updater
 {
@@ -15,11 +15,11 @@ public abstract class InPlaceUpdater(Func<string, Task> start) : Updater
     /// test, which takes the install's place there as another program may.</summary>
     public Action<string, string>? Renaming { get; init; }
 
-    public sealed override void Install(bool restart)
+    protected sealed override void InstallReady(bool restart)
     {
         try
         {
-            InstallReady(restart);
+            Installing(restart);
         }
         finally
         {
@@ -40,11 +40,11 @@ public abstract class InPlaceUpdater(Func<string, Task> start) : Updater
     /// <summary>Removes what installing <paramref name="version"/> left that nothing needs, once it has started.</summary>
     protected abstract void Tidy(string version);
 
-    private void InstallReady(bool restart)
+    private void Installing(bool restart)
     {
-        NotInstalled = null;
         if (Ready is not { } version)
         {
+            Restart(restart);
             return;
         }
         if (Asks is not null && !restart)
@@ -52,17 +52,37 @@ public abstract class InPlaceUpdater(Func<string, Task> start) : Updater
             IdeErrors.Write($"Updates: Passenger {version} stays ready: installing it asks for an administrator's password, which only Restart to Update asks for");
             return;
         }
+        bool placed = Placing(version);
+        if (placed)
+        {
+            IdeErrors.Write($"Updates: Passenger {version} installed in {Installed}{(restart ? ", and started" : string.Empty)}");
+        }
+        Restart(restart);
+        if (placed)
+        {
+            Ready = null;
+            Tidy(version);
+        }
+        IdeErrors.Flush();
+    }
+
+    /// <summary>The release <paramref name="version"/> put in place of the install and the system told: whether it was.
+    /// Where it was not (gone, held back by another Passenger, its place refused), why is kept and logged, the install as
+    /// it was.</summary>
+    private bool Placing(string version)
+    {
         string staged = Staged(version);
         if (!Path.Exists(staged))
         {
-            NotInstalled = UpdatesWords.StagedGone(Words.Verbatim(staged));
-            IdeErrors.Write($"Updates: Passenger {version} was not installed: {NotInstalled.English}");
-            return;
+            Words gone = UpdatesWords.StagedGone(Words.Verbatim(staged));
+            LeftAsItWas(gone);
+            IdeErrors.Write($"Updates: Passenger {version} was not installed: {gone.English}");
+            return false;
         }
         IReadOnlyList<OtherCopy> others = Others();
         if (HeldBack(others, version, Installed))
         {
-            return;
+            return false;
         }
         FollowRelays(others, version);
         Words? why = Replace(staged, version);
@@ -70,18 +90,12 @@ public abstract class InPlaceUpdater(Func<string, Task> start) : Updater
         LetRelaysGo();
         if (why is not null)
         {
-            NotInstalled = why;
+            LeftAsItWas(why);
             IdeErrors.Write($"Updates: Passenger {version} was not installed in {Installed}: {why.English}");
-            Restart(restart);
-            IdeErrors.Flush();
-            return;
+            return false;
         }
         Placed();
-        IdeErrors.Write($"Updates: Passenger {version} installed in {Installed}{(restart ? ", and started" : string.Empty)}");
-        Restart(restart);
-        Ready = null;
-        Tidy(version);
-        IdeErrors.Flush();
+        return true;
     }
 
     /// <summary>The release <paramref name="version"/> at <paramref name="release"/> takes the install's place in two

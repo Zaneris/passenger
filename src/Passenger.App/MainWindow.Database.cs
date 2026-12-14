@@ -351,7 +351,7 @@ public partial class MainWindow
             : WhyNotOpened(chosen.Source);
 
         Words? WhyNotSchema() => databaseExplorer?.Chosen is not { Kind: not DatabaseNodeKind.Note } chosen ? Refusals.NoDatabaseConnection
-            : chosen.Source.Kind is DatabaseKind.DuckDb or DatabaseKind.ClickHouse or DatabaseKind.Snowflake or DatabaseKind.Redshift || !DatabaseKinds.SpeaksSql(chosen.Source.Kind)
+            : chosen.Source.Kind is DatabaseKind.DuckDb or DatabaseKind.ClickHouse or DatabaseKind.Snowflake or DatabaseKind.Redshift or DatabaseKind.Netezza || !DatabaseKinds.SpeaksSql(chosen.Source.Kind)
                 ? Refusals.NoSchemaReads(DatabaseKinds.Title(chosen.Source.Kind))
             : WhyNotOpened(chosen.Source) ?? PersonsOwn();
 
@@ -759,6 +759,7 @@ public partial class MainWindow
             _ => node.Schema is { Length: > 0 } own ? own : node.Source.Kind switch
             {
                 DatabaseKind.SqlServer => "dbo",
+                DatabaseKind.Netezza => "ADMIN",
                 DatabaseKind.DuckDb => "main",
                 DatabaseKind.Snowflake => "PUBLIC",
                 _ => "public",

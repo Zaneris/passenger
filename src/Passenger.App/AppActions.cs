@@ -980,6 +980,9 @@ public static class AppActions
     // The Refresh of the windows that read what they show again on asking: no keys of Rider's.
     public const string EndpointsRefresh = "app.endpoints.refresh";
     public const string GitLogRefresh = "app.vcs.refreshLog";
+
+    // Go to the Line's Other End, the Git log's arrow of a line cut short followed from the commit chosen: no keys of Rider's.
+    public const string GitLogOtherEnd = "app.vcs.logOtherEnd";
     public const string StashesRefresh = "app.vcs.refreshStashes";
     public const string IlViewerRefresh = "app.ilViewer.refresh";
 

@@ -12,8 +12,8 @@ namespace Passenger.Host;
 
 /// <summary>Design-time builds for Roslyn's server: each project (each target framework of a multi-targeted one) built to
 /// its compiler's command line without compiling, with its documents, additional files, .editorconfig files and outputs,
-/// written as the ProjectFileInfo the server's project loader reads. The builds of one request share one build session
-/// on MSBuild's nodes (half the processors), one session at a time.</summary>
+/// written as the ProjectFileInfo the server's project loader reads. One session at a time uses MSBuild's nodes
+/// (half the processors), yielding after the projects of the file shown if another request waits.</summary>
 internal static class DesignTimeBuilds
 {
     /// <summary>The global properties of a design-time build that runs the compiler's task for its command line, alone.</summary>
@@ -43,6 +43,7 @@ internal static class DesignTimeBuilds
 
     /// <summary>One build session at a time: MSBuild's build manager is the process's.</summary>
     private static readonly SemaphoreSlim Session = new(1, 1);
+    private static int waiting;
 
     /// <summary>The design-time builds that generate XAML's output or a .resx's strongly typed class in obj/ and the IDE's
     /// own builds holding them off (<see cref="HoldAsync"/>) take turns: both write WPF's obj/…/App.g.cs, Avalonia's
@@ -63,7 +64,28 @@ internal static class DesignTimeBuilds
     /// cancels the builds running, so the session ends at once for the next request's.</summary>
     public static async Task Run(BuildParams asked, Action<BuiltProject> built, CancellationToken cancel)
     {
-        await Session.WaitAsync(cancel).ConfigureAwait(false);
+        while (await RunSession(asked, built, cancel).ConfigureAwait(false) is { } rest)
+        {
+            asked = rest;
+        }
+    }
+
+    /// <summary>Returns the projects left for another session only when another window needs its turn.</summary>
+    private static async Task<BuildParams?> RunSession(
+        BuildParams asked,
+        Action<BuiltProject> built,
+        CancellationToken cancel)
+    {
+        Interlocked.Increment(ref waiting);
+        try
+        {
+            await Session.WaitAsync(cancel).ConfigureAwait(false);
+        }
+        finally
+        {
+            Interlocked.Decrement(ref waiting);
+        }
+
         try
         {
             Dictionary<string, string> global = new(Defaults, StringComparer.OrdinalIgnoreCase);
@@ -86,8 +108,32 @@ internal static class DesignTimeBuilds
             try
             {
                 using CancellationTokenRegistration stopping = cancel.Register(BuildManager.DefaultBuildManager.CancelAllSubmissions);
-                await Parallel.ForEachAsync(asked.Projects, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount, CancellationToken = cancel },
-                    async (path, _) => built(await Build(path, collection, context, Own(path), diagnostics, cancel).ConfigureAwait(false))).ConfigureAwait(false);
+                if (asked.First > 0 && asked.First < asked.Projects.Count)
+                {
+                    await BuildAll(asked.Projects.Take(asked.First)).ConfigureAwait(false);
+                    // Reuse the nodes unless that would hold another window behind the whole solution.
+                    if (Volatile.Read(ref waiting) > 0)
+                    {
+                        return asked with { Projects = [.. asked.Projects.Skip(asked.First)], First = 0 };
+                    }
+                    await BuildAll(asked.Projects.Skip(asked.First)).ConfigureAwait(false);
+                }
+                else
+                {
+                    await BuildAll(asked.Projects).ConfigureAwait(false);
+                }
+                return null;
+
+                Task BuildAll(IEnumerable<string> projects) => Parallel.ForEachAsync(
+                    projects,
+                    new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount, CancellationToken = cancel },
+                    async (path, _) => built(await Build(
+                        path,
+                        collection,
+                        context,
+                        Own(path),
+                        diagnostics,
+                        cancel).ConfigureAwait(false)));
             }
             finally
             {

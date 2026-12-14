@@ -7,6 +7,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Passenger.App;
+using Passenger.App.State;
 using Passenger.App.ToolWindows;
 using Passenger.App.Workspace;
 using Passenger.Core;
@@ -90,6 +91,10 @@ public sealed partial class LanguageServerProjectsTests : IClassFixture<Restored
     [AvaloniaFact]
     public void Projects_reach_the_server_as_their_packages_editorconfigs_and_loads_arrive_and_a_folder_gone_holds_no_other_window()
     {
+        Flow.StepApart(
+            "another window builds after the project of the file shown and before the rest",
+            () => new LanguageServerProjectsTests(folders),
+            t => t.Another_window_builds_after_the_project_of_the_file_shown_and_before_the_rest());
         Flow.StepApart("a project whose packages arrive during its first build is built again as the server hears of them", () => new LanguageServerProjectsTests(folders), t => t.A_project_whose_packages_arrive_during_its_first_build_is_built_again_as_the_server_hears_of_them());
         Flow.StepApart("an .editorconfig made or deleted above the projects reaches the language server's formatting, with the folder closed or open", () => new LanguageServerProjectsTests(folders), t => t.An_editorconfig_made_or_deleted_above_the_projects_reaches_the_language_servers_formatting_with_the_folder_closed_or_open());
         Flow.StepApart("Find Usages answers at once without a file another project has yet to load, and a rename waits for it", () => new LanguageServerProjectsTests(folders), t => t.Find_usages_answers_at_once_without_a_file_another_project_has_yet_to_load_and_a_rename_waits_for_it());
@@ -108,6 +113,7 @@ public sealed partial class LanguageServerProjectsTests : IClassFixture<Restored
         Flow.StepApart("a multi-targeted file's own parse takes the symbols of the target framework chosen for it", () => new LanguageServerProjectsTests(folders), t => t.A_multi_targeted_files_own_parse_takes_the_symbols_of_the_target_framework_chosen_for_it());
         Flow.StepApart("solution-wide analysis lists a multi-targeted project's closed files in the framework chosen and follows a new choice", () => new LanguageServerProjectsTests(folders), t => t.Solution_wide_analysis_lists_a_multi_targeted_projects_closed_files_in_the_framework_chosen_and_follows_a_new_choice());
         Flow.StepApart("solution-wide analysis lets go of a framework's problems once its project no longer targets it", () => new LanguageServerProjectsTests(folders), t => t.Solution_wide_analysis_lets_go_of_a_frameworks_problems_once_its_project_no_longer_targets_it());
+        Flow.StepApart("a multi-targeted file's signposts count what a project referencing its other framework does: a type's use, an interface's implementation and a call through it", () => new LanguageServerProjectsTests(folders), t => t.A_multi_targeted_files_signposts_count_what_a_project_referencing_its_other_framework_does());
     }
 
     /// <summary>A restore landing during a project's first design-time build, its assets dated before the build began (copied
@@ -281,6 +287,10 @@ public sealed partial class LanguageServerProjectsTests : IClassFixture<Restored
         Assert.True(first.CSharpService!.Session!.Fed, "The language server built the projects itself rather than load the project host's builds");
         Assert.Equal(2, first.Session.DesignTimeBuilds.Builds);
         first.Close();
+
+        (ProjectModelCache? evaluated, ProjectBuildCache? built) = ProjectState.CachesOf(settings, folder);
+        Assert.Equal(2, evaluated?.Projects.Count);
+        Assert.Equal(2, built?.Projects.Count);
 
         MainWindow second = Keeping();
         second.OpenFile(program);
@@ -638,6 +648,33 @@ public sealed partial class LanguageServerProjectsTests : IClassFixture<Restored
         window.Close();
     }
 
+    /// <summary>A multi-targeted file's signposts, shown in the framework chosen first, count what App does with Lib's other
+    /// framework, which App references: CatalogBase's use in Reporter.cs, IService's implementation in App, and the call
+    /// through IService that App's implementation of Run takes (#3048).</summary>
+    private void A_multi_targeted_files_signposts_count_what_a_project_referencing_its_other_framework_does()
+    {
+        Write(folder, "Lib/IService.cs", "namespace Lib;\n\npublic interface IService\n{\n    void Run();\n}\n");
+        Write(folder, "App/Service.cs", "namespace App;\n\ninternal sealed class Service : Lib.IService\n{\n    public void Run()\n    {\n    }\n}\n");
+        Write(folder, "App/Caller.cs", "namespace App;\n\ninternal static class Caller\n{\n    internal static void Call(Lib.IService service) => service.Run();\n}\n");
+        MainWindow window = Keeping();
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        string Said(int line) => string.Join(" / ", editor.RowsAbove.Where(r => editor.Document.Snapshot.GetLineFromOffset(r.Offset) == line).SelectMany(r => r.Words).Select(w => w.Text));
+        foreach ((string file, int line, string said) in new[]
+        {
+            ("Lib/CatalogBase.cs", 0, "1 usage"),
+            ("Lib/IService.cs", 2, "2 usages / 1 implementation"),
+            ("Lib/IService.cs", 4, "1 usage / 1 implementation"),
+            ("App/Service.cs", 4, "1 usage"),
+        })
+        {
+            window.OpenFile(Path.Combine(folder, file));
+            OpenDocument document = window.EditorArea.Active!;
+            Ui.WaitFor(() => window.CSharpService?.IsReady == true && window.CSharpService.For(document)?.Lsp is not null, "the language server to load the projects", TimeSpan.FromMinutes(2));
+            Ui.WaitFor(() => Said(line) == said, () => $"{file}'s signpost on line {line + 1} saying '{said}' in {document.ProjectContext}, where it says '{Said(line)}'");
+        }
+        window.Close();
+    }
+
     /// <summary>The file's own parse (its brackets' pairs, its folds, what Safe Delete reads) takes the symbols of the
     /// framework chosen for it: the member only net11.0 compiles is disabled text to it in the other framework and
     /// code in net11.0.</summary>
@@ -752,6 +789,70 @@ public sealed partial class LanguageServerProjectsTests : IClassFixture<Restored
         Assert.True(widget.IsEffectivelyVisible, "The status bar shows no target framework for a file compiled for two");
         Ui.Click(widget);
         Ui.Choose(Assert.IsType<ContextMenu>(window.OpenContextMenu), context);
+    }
+
+    /// <summary>Lib holds the shared host while another window asks for Other. App must wait for both, even when
+    /// MSBuild has enough nodes to build Lib and App together.</summary>
+    private void Another_window_builds_after_the_project_of_the_file_shown_and_before_the_rest()
+    {
+        string other = Write(folder, "Other/Other.csproj", TestProjects.Library());
+        Restore.Run(other);
+        Write(folder, "Directory.Build.targets", """
+            <Project>
+              <Target Name="RecordOrder" BeforeTargets="CoreCompile" Condition="'$(DesignTimeBuild)' == 'true'">
+                <PropertyGroup>
+                  <Marks>$(MSBuildThisFileDirectory)Lib/obj/</Marks>
+                </PropertyGroup>
+                <Touch Files="$(Marks)early" AlwaysCreate="true" Condition="'$(MSBuildProjectName)' == 'App' and !Exists('$(Marks)Other')" />
+                <Touch Files="$(Marks)$(MSBuildProjectName)" AlwaysCreate="true" />
+                <Exec Condition="'$(MSBuildProjectName)' == 'Lib' and '$(OS)' != 'Windows_NT'" Timeout="120000"
+                      Command="while [ ! -f obj/allow-build ]; do sleep 0.1; done" />
+                <Exec Condition="'$(MSBuildProjectName)' == 'Lib' and '$(OS)' == 'Windows_NT'" Timeout="120000"
+                      Command="powershell -NoProfile -Command &quot;while (-not (Test-Path obj/allow-build)) { Start-Sleep -Milliseconds 100 }&quot;" />
+              </Target>
+            </Project>
+            """);
+
+        MainWindow first = new() { Width = 1200, Height = 800 };
+        MainWindow second = new() { Width = 1200, Height = 800 };
+        try
+        {
+            first.Show();
+            first.OpenFolder(Path.Combine(folder, "Shapes.slnx"));
+            first.OpenFile(Path.Combine(folder, "Lib", "Greeter.cs"));
+            Ui.PumpUntil(() => Marked("Lib"), "the project of Greeter.cs to hold the host", TimeSpan.FromMinutes(2));
+
+            ProjectHost host = Ui.AwaitPumped(Waiting.Apart(() => ProjectHosts.ForAsync(folder)), "the shared project host");
+            second.Show();
+            second.OpenFolder(other);
+            Ui.PumpUntil(
+                () => host.Building == 2 && second.Session.DesignTimeBuilds.Awaited == 1,
+                "Other to wait for the host while Lib builds",
+                TimeSpan.FromMinutes(2));
+
+            Write(folder, "Lib/obj/allow-build", "");
+            Ui.PumpUntil(
+                () => Marked("Other") && Marked("App"),
+                "both windows to receive their remaining builds",
+                TimeSpan.FromMinutes(2));
+            Assert.False(Marked("early"), $"App started before the other window's project:\n{HostLines()}");
+
+            // Even when the host yielded to Other, the first window should have sent one request.
+            string completed = $" projects of {folder} at design time in ";
+            Ui.PumpUntil(
+                () => Ui.IdeLog().Contains(completed, StringComparison.Ordinal),
+                "the first window's design-time build to finish",
+                TimeSpan.FromMinutes(2));
+            Assert.Contains($"built 2{completed}", Ui.IdeLog(), StringComparison.Ordinal);
+        }
+        finally
+        {
+            Write(folder, "Lib/obj/allow-build", "");
+            second.Close();
+            first.Close();
+        }
+
+        bool Marked(string name) => File.Exists(Path.Combine(folder, "Lib", "obj", name));
     }
 
     private void Leaving_a_folder_whose_projects_are_still_being_built_lets_the_next_folders_builds_start_at_once()

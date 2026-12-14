@@ -2,6 +2,7 @@ using System.Data.Common;
 using System.Globalization;
 using Microsoft.Data.SqlClient;
 using Microsoft.Data.Sqlite;
+using JustyBase.NetezzaDriver;
 using MySqlConnector;
 using Npgsql;
 using Passenger.Core;
@@ -26,11 +27,12 @@ public static partial class DatabaseKinds
         DatabaseKind.DynamoDb => Words.Verbatim("DynamoDB"),
         DatabaseKind.Cassandra => Words.Verbatim("Cassandra"),
         DatabaseKind.Redshift => Words.Verbatim("Redshift"),
+        DatabaseKind.Netezza => Words.Verbatim("IBM Netezza"),
         _ => Words.Verbatim("Snowflake"),
     };
 
     /// <summary>The kinds as the connection dialog offers them, in <see cref="DatabaseKind"/>'s order.</summary>
-    public static IReadOnlyList<string> Offered { get; } = ["SQLite", "PostgreSQL", "SQL Server", "MySQL / MariaDB", "DuckDB", "ClickHouse", "Snowflake", "MongoDB", "Cosmos DB", "Redis", "DynamoDB", "Cassandra", "Amazon Redshift"];
+    public static IReadOnlyList<string> Offered { get; } = ["SQLite", "PostgreSQL", "SQL Server", "MySQL / MariaDB", "DuckDB", "ClickHouse", "Snowflake", "MongoDB", "Cosmos DB", "Redis", "DynamoDB", "Cassandra", "Amazon Redshift", "IBM Netezza"];
 
     /// <summary>Whether the kind's database is a file of its own (SQLite's, DuckDB's), opened with no server, port or tunnel.</summary>
     public static bool IsFile(DatabaseKind kind) => kind is DatabaseKind.Sqlite or DatabaseKind.DuckDb;
@@ -43,8 +45,9 @@ public static partial class DatabaseKinds
     public static bool HasTransactions(DatabaseKind kind) => kind != DatabaseKind.ClickHouse && SpeaksSql(kind);
 
     /// <summary>Whether the explorer's tables take changes row by row (written by their primary key): ClickHouse changes rows
-    /// by mutations, Snowflake and Redshift keep no key they enforce, and Cassandra writes by its statements alone.</summary>
-    public static bool EditsRows(DatabaseKind kind) => kind is not (DatabaseKind.ClickHouse or DatabaseKind.Snowflake or DatabaseKind.Cassandra or DatabaseKind.Redshift);
+    /// by mutations, Snowflake and Redshift keep no key they enforce, Cassandra writes by its statements alone, and
+    /// Netezza's rows are changed by statements here.</summary>
+    public static bool EditsRows(DatabaseKind kind) => kind is not (DatabaseKind.ClickHouse or DatabaseKind.Snowflake or DatabaseKind.Cassandra or DatabaseKind.Redshift or DatabaseKind.Netezza);
 
     /// <summary>The kind's own builder of a connection string, which reads and writes its keys as its driver does; DuckDB's,
     /// ClickHouse's and Snowflake's a plain one, their drivers reading the keys it keeps.</summary>
@@ -54,8 +57,25 @@ public static partial class DatabaseKinds
         DatabaseKind.Postgres or DatabaseKind.Redshift => new NpgsqlConnectionStringBuilder(connection),
         DatabaseKind.SqlServer => new SqlConnectionStringBuilder(connection),
         DatabaseKind.MySql => new MySqlConnectionStringBuilder(connection),
+        DatabaseKind.Netezza => NetezzaBuilder(connection),
         _ => new DbConnectionStringBuilder { ConnectionString = connection },
     };
+
+    /// <summary>A Netezza connection string as its builder holds it, its keys at their defaults left out so a kept
+    /// string stays short; the driver reads the defaults back as it would.</summary>
+    private static NzConnectionStringBuilder NetezzaBuilder(string connection)
+    {
+        NzConnectionStringBuilder nz = new(connection);
+        NzConnectionStringBuilder defaults = new();
+        foreach (string key in nz.Keys.Cast<string>().ToList())
+        {
+            if (nz.TryGetValue(key, out object? value) && defaults.TryGetValue(key, out object? expected) && Equals(value, expected))
+            {
+                nz.Remove(key);
+            }
+        }
+        return nz;
+    }
 
     /// <summary>Marks the secrets of a connection string Passenger finds or is given, wherever and however it comes, so each
     /// is masked wherever it is said (<see cref="Containers.ContainerSecrets"/>): a URI with a user part whole and its
@@ -213,6 +233,9 @@ public static partial class DatabaseKinds
                     int.TryParse(Value(connection, "Port"), System.Globalization.CultureInfo.InvariantCulture, out int cassandraPort) ? cassandraPort : Port(kind));
             case DatabaseKind.DynamoDb when Uri.TryCreate(Value(connection, "ServiceURL", "Endpoint"), UriKind.Absolute, out Uri? service):
                 return (service.Host, service.Port);
+            case DatabaseKind.Netezza:
+                NzConnectionStringBuilder nz = new(connection);
+                return (nz.Host ?? "localhost", nz.Port);
             case DatabaseKind.DynamoDb:
                 return ($"dynamodb.{Value(connection, "Region") ?? "us-east-1"}.amazonaws.com", 443);
             case DatabaseKind.CosmosDb when Uri.TryCreate(Value(connection, "AccountEndpoint"), UriKind.Absolute, out Uri? account):
@@ -239,6 +262,8 @@ public static partial class DatabaseKinds
                 return sql.ConnectionString;
             case DatabaseKind.ClickHouse:
                 return With(With(connection, "Host", "127.0.0.1"), "Port", port.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            case DatabaseKind.Netezza:
+                return new NzConnectionStringBuilder(connection) { Host = "127.0.0.1", Port = port }.ConnectionString;
             default:
                 return new MySqlConnectionStringBuilder(connection) { Server = "127.0.0.1", Port = (uint)port }.ConnectionString;
         }
@@ -251,6 +276,7 @@ public static partial class DatabaseKinds
         : type.Contains("DynamoDB", StringComparison.OrdinalIgnoreCase) ? DatabaseKind.DynamoDb
         : type.Contains("Cassandra", StringComparison.OrdinalIgnoreCase) ? DatabaseKind.Cassandra
         : type.Contains("Cosmos", StringComparison.OrdinalIgnoreCase) ? DatabaseKind.CosmosDb
+        : type.Contains("Netezza", StringComparison.OrdinalIgnoreCase) || type.Contains("NzConnection", StringComparison.OrdinalIgnoreCase) ? DatabaseKind.Netezza
         : type.Contains("DuckDB", StringComparison.OrdinalIgnoreCase) ? DatabaseKind.DuckDb
         : type.Contains("ClickHouse", StringComparison.OrdinalIgnoreCase) ? DatabaseKind.ClickHouse
         : type.Contains("Snowflake", StringComparison.OrdinalIgnoreCase) ? DatabaseKind.Snowflake
@@ -266,7 +292,7 @@ public static partial class DatabaseKinds
     {
         DatabaseKind.Postgres or DatabaseKind.Redshift when Uri.TryCreate(source, UriKind.Absolute, out Uri? address) && address.Scheme == "tcp" =>
             (address.Host, address.Port > 0 ? address.Port : Port(kind)),
-        DatabaseKind.Postgres or DatabaseKind.Redshift => (source, Port(kind)),
+        DatabaseKind.Postgres or DatabaseKind.Redshift or DatabaseKind.Netezza => (source, Port(kind)),
         DatabaseKind.SqlServer => Endpoint(kind, new SqlConnectionStringBuilder { DataSource = source }.ConnectionString),
         DatabaseKind.ClickHouse or DatabaseKind.Snowflake when Uri.TryCreate(source.Contains("://", StringComparison.Ordinal) ? source : $"http://{source}", UriKind.Absolute, out Uri? server) =>
             (server.Host, server.IsDefaultPort && !source.Contains(':', StringComparison.Ordinal) ? null : server.Port),
@@ -291,6 +317,7 @@ public static partial class DatabaseKinds
         DatabaseKind.DynamoDb => 8000,
         DatabaseKind.Cassandra => 9042,
         DatabaseKind.Redshift => 5439,
+        DatabaseKind.Netezza => 5480,
         _ => 3306,
     };
 }

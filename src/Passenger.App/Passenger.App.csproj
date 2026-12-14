@@ -72,7 +72,7 @@
                                SharpCompress.dll;Snappier.dll;StackExchange.Redis.dll;ZstdSharp.dll;
                                Apache.Arrow.dll;Apache.Arrow.Scalars.dll;BouncyCastle.Cryptography.dll;ClickHouse.Driver.Common.dll;
                                ClickHouse.Driver.dll;ClickHouse.Driver.Tcp.dll;DuckDB.NET.Bindings.dll;DuckDB.NET.Data.dll;
-                               Microsoft.Bcl.Cryptography.dll;Microsoft.Data.SqlClient.dll;
+                               JustyBase.NetezzaDriver.dll;Microsoft.Bcl.Cryptography.dll;Microsoft.Data.SqlClient.dll;
                                Microsoft.Data.SqlClient.Extensions.Abstractions.dll;Microsoft.Data.SqlClient.Internal.Logging.dll;
                                Microsoft.Data.Sqlite.dll;Microsoft.Identity.Client.dll;Microsoft.Identity.Client.Extensions.Msal.dll;
                                Microsoft.IdentityModel.Abstractions.dll;Microsoft.IdentityModel.JsonWebTokens.dll;
@@ -127,6 +127,7 @@
     <PackageReference Include="AWSSDK.SSO" />
     <PackageReference Include="AWSSDK.SSOOIDC" />
     <PackageReference Include="CassandraCSharpDriver" />
+    <PackageReference Include="JustyBase.NetezzaDriver" />
     <!-- The Cassandra driver's LZ4, taken at the version Directory.Packages.props gives, which would otherwise stay at the
          older one the driver names. -->
     <PackageReference Include="K4os.Compression.LZ4" />

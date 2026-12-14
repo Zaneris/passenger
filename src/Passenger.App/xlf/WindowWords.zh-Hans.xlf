@@ -305,6 +305,11 @@ Click to {place}</source>
         <target state="translated" state-qualifier="leveraged-mt">发送 {route}</target>
         <note>An item of the menu of a route's icon in the editor's gutter, which sends a request to it; {route} is the route as its method and path (GET /weather).</note>
       </trans-unit>
+      <trans-unit id="SendRouteTo">
+        <source>Send {route} to {app}</source>
+        <target state="translated" state-qualifier="leveraged-mt">将 {route} 发送到 {app}</target>
+        <note>An item of the menu of a route's icon in the editor's gutter where the route is declared once and served by several apps, which sends a request to it in one of them; {route} is the route as its method and path (GET /v1/orders), {app} the name of the app's project (Web).</note>
+      </trans-unit>
       <trans-unit id="SolutionNotClosed">
         <source>The solution was not closed: an open file could not be saved</source>
         <target state="translated" state-qualifier="leveraged-mt">解决方案未关闭：无法保存一个打开的文件</target>
