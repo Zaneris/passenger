@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using JustyBase.NetezzaDriver;
 using Microsoft.Data.SqlClient;
 using Microsoft.Data.SqlTypes;
 using Microsoft.Data.Sqlite;
@@ -82,6 +83,7 @@ internal static partial class DatabaseClient
             DatabaseKind.DuckDb => DuckDb(whole),
             DatabaseKind.ClickHouse => new ClickHouse.Driver.ADO.ClickHouseConnection(whole),
             DatabaseKind.Snowflake => new Snowflake.Data.Client.SnowflakeDbConnection { ConnectionString = whole },
+            DatabaseKind.Netezza => Netezza(whole, through),
             _ => throw new UnreachableException($"Unknown database provider {source.Kind}"),
         };
         if (accessToken is not null && connection is SqlConnection sql)
@@ -169,6 +171,19 @@ internal static partial class DatabaseClient
             }
         };
         return made;
+    }
+
+    /// <summary>A Netezza connection, opened without pooling as every other here. Through a tunnel its driver would
+    /// check its certificate against the tunnel's own address (127.0.0.1) and offers no way to name its server instead,
+    /// so a VerifyFull there verifies its authority alone, the tunnel itself authenticating the bastion.</summary>
+    private static NzConnection Netezza(string whole, string? through)
+    {
+        NzConnectionStringBuilder nz = new(whole) { Pooling = false };
+        if (through is not null && nz.SslMode == JustyBase.NetezzaDriver.SslMode.VerifyFull)
+        {
+            nz.SslMode = JustyBase.NetezzaDriver.SslMode.VerifyCA;
+        }
+        return new NzConnection(nz.ConnectionString);
     }
 
     /// <summary>A MySQL connection, its console's SET @a and SELECT @a the session's own variables, its parameters bound by
@@ -272,6 +287,10 @@ internal static partial class DatabaseClient
         }
     }
 
+    /// <summary>A condition keeping a Netezza schema's name to the database's own, none of its catalog's or the system's.</summary>
+    private static string NetezzaOwn(string schema) =>
+        $"COALESCE({schema},'ADMIN') NOT IN ('DEFINITION_SCHEMA','INFORMATION_SCHEMA')";
+
     /// <summary>A condition keeping a Redshift schema's name to the database's own, none of its catalog's or the system's.</summary>
     private static string RedshiftOwn(string schema) =>
         $"{schema} NOT IN ('pg_catalog','information_schema','pg_internal','pg_automv','catalog_history') AND {schema} NOT LIKE 'pg\\_%'";
@@ -287,8 +306,10 @@ internal static partial class DatabaseClient
     internal static async Task<IReadOnlyList<DatabaseTable>> TablesAsync(DatabaseSource source, CancellationToken cancel)
     {
         await using DbConnection connection = await OpenAsync(source, cancel);
+        (string, object?)[] named = source.Kind == DatabaseKind.Netezza ? [("@db", source.Database)] : [];
         string sql = source.Kind switch
         {
+            DatabaseKind.Netezza => "SELECT COALESCE(SCHEMA,'ADMIN'), OBJNAME FROM _v_object_data WHERE DBNAME=@db AND OBJTYPE='TABLE' ORDER BY 1,2",
             DatabaseKind.Sqlite => "SELECT '', name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
             DatabaseKind.Redshift => $"SELECT table_schema, table_name FROM svv_tables WHERE table_type='BASE TABLE' AND {RedshiftOwn("table_schema")} ORDER BY 1,2",
             DatabaseKind.Postgres => "SELECT table_schema, table_name FROM information_schema.tables WHERE table_type='BASE TABLE' AND table_schema NOT IN ('pg_catalog','information_schema') ORDER BY 1,2",
@@ -298,7 +319,7 @@ internal static partial class DatabaseClient
             DatabaseKind.ClickHouse => "SELECT database, name FROM system.tables WHERE database=currentDatabase() AND engine NOT LIKE '%View' ORDER BY name",
             _ => "SELECT table_schema, table_name FROM information_schema.tables WHERE table_type='BASE TABLE' AND table_schema<>'INFORMATION_SCHEMA' ORDER BY 1,2",
         };
-        DatabaseRows rows = await ReadAsync(connection, sql, [], cancel, limit: 10000);
+        DatabaseRows rows = await ReadAsync(connection, sql, named, cancel, limit: 10000);
         return [.. rows.Rows.Select(r => new DatabaseTable((string)r[0]!, (string)r[1]!))];
     }
 
@@ -338,6 +359,31 @@ internal static partial class DatabaseClient
             }
             DatabaseRows made = await ReadAsync(connection, "SELECT name, sql FROM sqlite_schema WHERE type='trigger' AND tbl_name=@table ORDER BY name", [("@table", table.Name)], cancel);
             triggers.AddRange(made.Rows.Select(r => new DatabasePart((string)r[0]!, DatabaseDdl.TriggerWhen(Convert.ToString(r[1], CultureInfo.InvariantCulture) ?? string.Empty, source.Kind))));
+        }
+        else if (source.Kind == DatabaseKind.Netezza)
+        {
+            // Netezza's catalog from its _v_ views: its keys its constraints, distribution and organize in place of indexes.
+            (string, object?)[] named = [("@schema", table.Schema), ("@table", table.Name), ("@db", source.Database)];
+            DatabaseRows info = await ReadAsync(connection, "SELECT ATTNAME, FORMAT_TYPE, ATTNOTNULL FROM _v_relation_column WHERE DATABASE=@db AND TYPE IN ('TABLE','VIEW','EXTERNAL TABLE') "
+                + "AND UPPER(COALESCE(SCHEMA,'ADMIN'))=UPPER(@schema) AND UPPER(NAME)=UPPER(@table) ORDER BY ATTNUM", named, cancel);
+            DatabaseRows constraints = await ReadAsync(connection, "SELECT CONSTRAINTNAME, CONTYPE, ATTNAME FROM _v_relation_keydata WHERE DATABASE=@db "
+                + "AND UPPER(COALESCE(SCHEMA,'ADMIN'))=UPPER(@schema) AND UPPER(RELATION)=UPPER(@table) ORDER BY CONSTRAINTNAME, CONSEQ", named, cancel);
+            HashSet<string> primary = [.. constraints.Rows.Where(k => (string)k[1]! == "p").Select(k => (string)k[2]!)];
+            columns.AddRange(info.Rows.Select(r => new DatabaseColumn((string)r[0]!, (string)r[1]!, r[2] is not true, primary.Contains((string)r[0]!), false)));
+            keys.AddRange(constraints.Rows.GroupBy(k => ((string)k[0]!, (string)k[1]!)).Select(g => $"{g.Key.Item1} · {g.Key.Item2 switch { "p" => "PRIMARY KEY", "f" => "FOREIGN KEY", "u" => "UNIQUE", var other => other }} · {string.Join(", ", g.Select(k => (string)k[2]!))}"));
+            DatabaseRows distribution = await ReadAsync(connection, "SELECT ATTNAME FROM _v_table_dist_map WHERE DATABASE=@db AND UPPER(COALESCE(SCHEMA,'ADMIN'))=UPPER(@schema) "
+                + "AND UPPER(TABLENAME)=UPPER(@table) ORDER BY DISTSEQNO", named, cancel);
+            if (distribution.RowCount > 0)
+            {
+                keys.Add($"DISTRIBUTION · {string.Join(", ", distribution.Rows.Select(r => (string)r[0]!))}");
+            }
+            DatabaseRows organize = await ReadAsync(connection, "SELECT ATTNAME FROM _v_table_organize_column WHERE UPPER(COALESCE(SCHEMA,'ADMIN'))=UPPER(@schema) "
+                + "AND UPPER(TABLENAME)=UPPER(@table) ORDER BY ORGSEQNO", [("@schema", table.Schema), ("@table", table.Name)], cancel);
+            if (organize.RowCount > 0)
+            {
+                keys.Add($"ORGANIZE · {string.Join(", ", organize.Rows.Select(r => (string)r[0]!))}");
+            }
+            return new DatabaseSchema(table, columns, keys, indexes) { Triggers = triggers };
         }
         else
         {
@@ -533,6 +579,7 @@ internal static partial class DatabaseClient
         await using DbConnection connection = await OpenAsync(source, cancel);
         string sql = source.Kind switch
         {
+            DatabaseKind.Netezza => "SELECT DATABASE FROM _v_database WHERE DATABASE<>'SYSTEM' ORDER BY 1",
             DatabaseKind.Postgres or DatabaseKind.Redshift => "SELECT datname FROM pg_database WHERE NOT datistemplate AND datallowconn ORDER BY 1",
             DatabaseKind.SqlServer => "SELECT name FROM sys.databases WHERE HAS_DBACCESS(name)=1 ORDER BY name",
             DatabaseKind.ClickHouse => "SELECT name FROM system.databases WHERE name NOT IN ('system','information_schema','INFORMATION_SCHEMA') ORDER BY name",
@@ -565,6 +612,12 @@ internal static partial class DatabaseClient
         {
             (string Schemas, string Tables, string Routines) sql = source.Kind switch
             {
+                DatabaseKind.Netezza => (
+                    $"SELECT DISTINCT COALESCE(SCHEMA,'ADMIN') FROM _v_object_data WHERE DBNAME=@db AND OBJTYPE IN ('TABLE','VIEW','EXTERNAL TABLE') "
+                        + $"AND {NetezzaOwn("SCHEMA")} ORDER BY 1",
+                    $"SELECT COALESCE(SCHEMA,'ADMIN'), OBJNAME, OBJTYPE FROM _v_object_data WHERE DBNAME=@db AND OBJTYPE IN ('TABLE','VIEW','EXTERNAL TABLE') "
+                        + $"AND {NetezzaOwn("SCHEMA")} ORDER BY 1,2",
+                    "SELECT ROUTINE_SCHEMA, ROUTINE_NAME, ROUTINE_TYPE FROM INFORMATION_SCHEMA.ROUTINES WHERE ROUTINE_SCHEMA<>'INFORMATION_SCHEMA' ORDER BY 1,2"),
                 DatabaseKind.Redshift => (
                     $"SELECT nspname FROM pg_namespace WHERE {RedshiftOwn("nspname")} ORDER BY 1",
                     $"SELECT table_schema, table_name, table_type FROM svv_tables WHERE {RedshiftOwn("table_schema")} ORDER BY 1,2",
@@ -594,13 +647,14 @@ internal static partial class DatabaseClient
                     "SELECT table_schema, table_name, table_type FROM information_schema.tables WHERE table_schema=DATABASE() ORDER BY 1,2",
                     "SELECT routine_schema, routine_name, routine_type FROM information_schema.routines WHERE routine_schema=DATABASE() ORDER BY 1,2"),
             };
-            schemas.AddRange((await ReadAsync(connection, sql.Schemas, [], cancel)).Rows.Select(r => Convert.ToString(r[0], CultureInfo.InvariantCulture) ?? string.Empty));
-            foreach (object?[] row in (await ReadAsync(connection, sql.Tables, [], cancel)).Rows)
+            (string, object?)[] named = source.Kind == DatabaseKind.Netezza ? [("@db", source.Database)] : [];
+            schemas.AddRange((await ReadAsync(connection, sql.Schemas, named, cancel)).Rows.Select(r => Convert.ToString(r[0], CultureInfo.InvariantCulture) ?? string.Empty));
+            foreach (object?[] row in (await ReadAsync(connection, sql.Tables, named, cancel)).Rows)
             {
                 string type = Convert.ToString(row[2], CultureInfo.InvariantCulture) ?? string.Empty;
                 objects.Add(new DatabaseObject((string)row[0]!, (string)row[1]!, type.Contains("VIEW", StringComparison.OrdinalIgnoreCase) ? DatabaseObjectKind.View : DatabaseObjectKind.Table));
             }
-            foreach (object?[] row in (await ReadAsync(connection, sql.Routines, [], cancel)).Rows)
+            foreach (object?[] row in (await ReadAsync(connection, sql.Routines, source.Kind == DatabaseKind.Netezza ? [] : named, cancel)).Rows)
             {
                 objects.Add(new DatabaseObject((string)row[0]!, (string)row[1]!, DatabaseObjectKind.Routine,
                     (Convert.ToString(row[2], CultureInfo.InvariantCulture) ?? string.Empty).ToLowerInvariant()));
@@ -622,8 +676,11 @@ internal static partial class DatabaseClient
             return await store.Catalog(source, cancel);
         }
         await using DbConnection connection = await OpenAsync(source, cancel);
+        (string, object?)[] named = source.Kind == DatabaseKind.Netezza ? [("@db", source.Database)] : [];
         string sql = source.Kind switch
         {
+            DatabaseKind.Netezza => $"SELECT COALESCE(SCHEMA,'ADMIN'), NAME, ATTNAME, FORMAT_TYPE FROM _v_relation_column WHERE DATABASE=@db AND TYPE IN ('TABLE','VIEW','EXTERNAL TABLE') "
+                + $"AND {NetezzaOwn("SCHEMA")} ORDER BY 1, 2, ATTNUM",
             DatabaseKind.Sqlite => "SELECT '', m.name, p.name, p.type FROM sqlite_schema m JOIN pragma_table_info(m.name) p WHERE m.type IN ('table','view') AND m.name NOT LIKE 'sqlite_%' ORDER BY m.name, p.cid",
             DatabaseKind.Postgres => $"SELECT table_schema, table_name, column_name, {ColumnType(source.Kind)} FROM information_schema.columns WHERE table_schema NOT IN ('pg_catalog','information_schema') ORDER BY 1, 2, ordinal_position",
             DatabaseKind.Redshift => $"SELECT table_schema, table_name, column_name, data_type FROM svv_columns WHERE {RedshiftOwn("table_schema")} ORDER BY 1, 2, ordinal_position",
@@ -634,11 +691,12 @@ internal static partial class DatabaseClient
             DatabaseKind.ClickHouse => "SELECT database, table, name, type FROM system.columns WHERE database = currentDatabase() ORDER BY 1, 2, position",
             _ => "SELECT table_schema, table_name, column_name, data_type FROM information_schema.columns WHERE table_schema <> 'INFORMATION_SCHEMA' ORDER BY 1, 2, ordinal_position",
         };
-        DatabaseRows rows = await ReadAsync(connection, sql, [], cancel, limit: 50000);
+        DatabaseRows rows = await ReadAsync(connection, sql, named, cancel, limit: 50000);
         // The schema a name with no schema is read in, as the session reads it: the first of PostgreSQL's search path that is there.
         string? own = source.Kind switch
         {
             DatabaseKind.Sqlite => string.Empty,
+            DatabaseKind.Netezza => "SELECT current_schema",
             DatabaseKind.Postgres or DatabaseKind.Redshift or DatabaseKind.DuckDb => "SELECT current_schema()",
             DatabaseKind.SqlServer => "SELECT SCHEMA_NAME()",
             DatabaseKind.MySql => "SELECT DATABASE()",
@@ -646,8 +704,15 @@ internal static partial class DatabaseClient
             _ => "SELECT CURRENT_SCHEMA()",
         } is { Length: > 0 } asked ? (await ReadAsync(connection, asked, [], cancel, limit: 1)).Rows is [[{ } value, ..], ..] && value is not DBNull ? Text(value) : null
             : string.Empty;
+        // Netezza's DB..TABLE resolves in the named database's DEFSCHEMA, which need not be the session schema read above.
+        string? databaseDefaultSchema = null;
+        if (source.Kind == DatabaseKind.Netezza)
+        {
+            DatabaseRows defaults = await ReadAsync(connection, "SELECT DEFSCHEMA FROM _v_database WHERE DATABASE=@db", named, cancel, limit: 1);
+            databaseDefaultSchema = defaults.Rows is [[{ } defValue, ..], ..] && defValue is not DBNull ? Text(defValue) : null;
+        }
         return new SqlCatalog([.. rows.Rows.GroupBy(r => (Schema: Text(r[0]), Table: Text(r[1])))
-            .Select(g => new SqlTableInfo(g.Key.Schema, g.Key.Table, [.. g.Select(r => (Text(r[2]), Text(r[3])))]))], own);
+            .Select(g => new SqlTableInfo(g.Key.Schema, g.Key.Table, [.. g.Select(r => (Text(r[2]), Text(r[3])))]))], own, source.Database, databaseDefaultSchema);
 
         static string Text(object? value) => Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty;
     }
@@ -784,6 +849,12 @@ internal static partial class DatabaseClient
     {
         await using DbConnection connection = await OpenAsync(source, cancel);
         using CancellationTokenRegistration interrupt = Interrupt(connection, cancel);
+        List<string> notices = [];
+        if (connection is NzConnection netezza)
+        {
+            // Netezza sends its plan as a notice (its QUERY PLANTEXT), its reader holding no rows.
+            netezza.NoticeReceived += (_, notice) => notices.Add(notice.Message);
+        }
         if (source.Kind == DatabaseKind.SqlServer)
         {
             await using DbCommand planning = connection.CreateCommand();
@@ -800,7 +871,7 @@ internal static partial class DatabaseClient
             rows = await RowsAsync(reader, 10000, cancel);
         }
         string Said(int row, int column) => Convert.ToString(rows.Rows[row][column], CultureInfo.InvariantCulture) ?? string.Empty;
-        if (rows.RowCount == 0)
+        if (rows.RowCount == 0 && notices.Count == 0)
         {
             throw new RefusedException(Refusals.NoPlan);
         }
@@ -811,6 +882,7 @@ internal static partial class DatabaseClient
             DatabaseKind.Snowflake => SqlPlans.FromSnowflake(Said(0, 0)),
             DatabaseKind.Postgres => SqlPlans.FromPostgres(Said(0, 0)),
             DatabaseKind.Redshift => SqlPlans.FromText([.. Enumerable.Range(0, rows.RowCount).Select(r => Said(r, 0))]),
+            DatabaseKind.Netezza => SqlPlans.FromNetezza(notices),
             DatabaseKind.MySql => SqlPlans.FromMySql(Said(0, 0)),
             DatabaseKind.SqlServer => SqlPlans.FromSqlServer(Said(0, 0)),
             _ => SqlPlans.FromSqlite([.. Enumerable.Range(0, rows.RowCount).Select(r => (Convert.ToInt64(rows.Rows[r][0], CultureInfo.InvariantCulture),

@@ -1,4 +1,5 @@
 using System.Globalization;
+using JustyBase.NetezzaDriver;
 using Microsoft.Data.SqlClient;
 using Microsoft.Data.Sqlite;
 using MySqlConnector;
@@ -89,6 +90,7 @@ public sealed record DatabaseSource(string Name, DatabaseKind Kind, string Folde
     public string Database => Kind switch
     {
         DatabaseKind.Sqlite => Path.GetFileName(new SqliteConnectionStringBuilder(ConnectionString).DataSource),
+        DatabaseKind.Netezza => new NzConnectionStringBuilder(ConnectionString).Database ?? string.Empty,
         DatabaseKind.Postgres or DatabaseKind.Redshift => new NpgsqlConnectionStringBuilder(ConnectionString).Database ?? string.Empty,
         DatabaseKind.SqlServer => new SqlConnectionStringBuilder(ConnectionString).InitialCatalog,
         DatabaseKind.MySql => new MySqlConnectionStringBuilder(ConnectionString).Database,
@@ -118,6 +120,7 @@ public sealed record DatabaseSource(string Name, DatabaseKind Kind, string Folde
     {
         ConnectionString = Kind switch
         {
+            DatabaseKind.Netezza => new NzConnectionStringBuilder(ConnectionString) { Database = database }.ConnectionString,
             DatabaseKind.Postgres or DatabaseKind.Redshift => new NpgsqlConnectionStringBuilder(ConnectionString) { Database = database }.ConnectionString,
             DatabaseKind.SqlServer => new SqlConnectionStringBuilder(ConnectionString) { InitialCatalog = database }.ConnectionString,
             DatabaseKind.MySql => new MySqlConnectionStringBuilder(ConnectionString) { Database = database }.ConnectionString,

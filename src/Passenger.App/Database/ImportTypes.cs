@@ -69,7 +69,7 @@ public static class ImportTypes
         {
             return kind switch
             {
-                DatabaseKind.Postgres or DatabaseKind.Redshift => zoned ? "timestamptz" : "timestamp",
+                DatabaseKind.Postgres or DatabaseKind.Redshift or DatabaseKind.Netezza => zoned ? "timestamptz" : "timestamp",
                 DatabaseKind.SqlServer => zoned ? "datetimeoffset" : "datetime2",
                 DatabaseKind.MySql => "DATETIME(6)",
                 _ => "DATETIME",
@@ -83,6 +83,8 @@ public static class ImportTypes
         DatabaseKind.Postgres => "text",
         // Redshift takes TEXT as VARCHAR(256).
         DatabaseKind.Redshift => "varchar(65535)",
+        // Netezza has no TEXT type; its widest text is VARCHAR(64000).
+        DatabaseKind.Netezza => "varchar(64000)",
         DatabaseKind.SqlServer => "nvarchar(max)",
         _ => "TEXT",
     };

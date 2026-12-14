@@ -15,6 +15,7 @@ public enum DatabaseKind
     DynamoDb,
     Cassandra,
     Redshift,
+    Netezza,
 }
 
 /// <summary>What a kind of database is, as code that reads its queries' words, without its drivers, asks it.</summary>
