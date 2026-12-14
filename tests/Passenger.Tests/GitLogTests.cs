@@ -418,9 +418,9 @@ public sealed class GitLogTests : IDisposable
     }
 
     /// <summary>As the window narrows, the author column goes on every row together, shown only where every row keeps its
-    /// subject up to a readable least beside its label whole, so a wider log never shows a row more cut than a narrower
-    /// one; then subjects narrow to that readable least, labels to theirs (a name of seven letters whole beside its +N),
-    /// and only then subjects further; and the log read again, by Refresh or a filter cleared, lays its columns out alike.</summary>
+    /// subject up to a readable least beside its label at its least, so a wider log never shows a row more cut than a
+    /// narrower one; then subjects narrow to that readable least, labels to theirs (a name of seven letters whole beside its
+    /// +N), and only then subjects further; and the log read again, by Refresh or a filter cleared, lays it out alike.</summary>
     private void A_rows_columns_give_way_as_columns_the_author_first_then_each_subject_to_its_least_then_each_label_to_its_own()
     {
         string root = LongNames();
@@ -450,9 +450,10 @@ public sealed class GitLogTests : IDisposable
                 // A label longer than the most a label takes is cut at that most, however wide the log.
                 bool narrowed = tags.IsVisible && !gone && Cut(label) && tags.Bounds.Width < tags.MaxWidth - 0.5;
                 bool atLeast = !tags.IsVisible || gone || labelled.Bounds.Width <= ShrinkingRow.GetLeast(labelled) + 0.5 || !Cut(label);
-                Assert.True(!authors[0] || (!gone && !narrowed && (!Cut(subject) || room >= 159)),
-                    $"At {width} wide '{row.Commit.Subject}' shows its author beside a subject {room} wide and a label cut ({narrowed || gone}), "
-                    + "where the author shows only beside every label whole and every subject at a readable least");
+                bool belowLeast = tags.IsVisible && !gone && Cut(label) && labelled.Bounds.Width < ShrinkingRow.GetLeast(labelled) - 0.5;
+                Assert.True(!authors[0] || (!gone && !belowLeast && (!Cut(subject) || room >= 159)),
+                    $"At {width} wide '{row.Commit.Subject}' shows its author beside a subject {room} wide and a label {labelled.Bounds.Width} wide (gone: {gone}), "
+                    + "where the author shows only beside every label at its least or more and every subject at a readable least");
                 Assert.True(!narrowed || room <= 161,
                     $"At {width} wide the label '{label.Text}' is cut while its subject keeps {room}, where the subject narrows to its readable least first");
                 Assert.True(!Cut(subject) || room >= 159 || atLeast,

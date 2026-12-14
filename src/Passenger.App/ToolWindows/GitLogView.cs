@@ -32,7 +32,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
     private const double SubjectLeast = 48;
 
     /// <summary>The room a subject keeps, about 24 characters, while the author column can go or its label narrow: the
-    /// author shows only where every row keeps this much of its subject with its label whole.</summary>
+    /// author shows only where every row keeps this much of its subject beside its label at its least.</summary>
     private const double SubjectReadable = 160;
 
     /// <summary>The widest a ref's label and its "+N" stand, their gap in it.</summary>
@@ -55,8 +55,8 @@ public sealed class GitLogView : DockPanel, IOwnKeys
     private double? authorColumn;
 
     /// <summary>What the rows listed need beside the author and date columns, by the lanes their graphs keep: the most any
-    /// of them needs for its subject up to <see cref="SubjectReadable"/> and its ref's label whole. Measured once they are
-    /// listed, as a row first shows in the window.</summary>
+    /// of them needs for its subject up to <see cref="SubjectReadable"/> and its ref's label at its least. Measured once
+    /// they are listed, as a row first shows in the window.</summary>
     private Dictionary<int, double>? rowNeeds;
 
     /// <summary>The least a ref's label narrows to: <see cref="ShortRefs"/> whole, as the label draws them.</summary>
@@ -746,7 +746,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
             {
                 authorColumn ??= AuthorColumn(author);
                 labelLeast ??= LabelLeast(label);
-                rowNeeds ??= RowNeeds(words, label, more, tags);
+                rowNeeds ??= RowNeeds(words, label, more, tags, labelLeast.Value);
             }
             authorSlot.MaxWidth = authorColumn ?? NarrowAuthorWidth;
             ShrinkingRow.SetLeast(label, labelLeast ?? 0);
@@ -806,10 +806,11 @@ public sealed class GitLogView : DockPanel, IOwnKeys
     private static double LabelLeast(Border label) => Math.Ceiling(Widest(Tags.WordsOf(label), ShortRefs)) + ChromeOf(label);
 
     /// <summary>What the rows listed need beside the author and date columns, by the lanes each row's graph keeps: the most
-    /// any row of those lanes needs for its subject, up to <see cref="SubjectReadable"/>, and its ref's label and "+N"
-    /// whole (at most <see cref="TagsMost"/>) with their margin. A subject is measured only on a row with a ref; any other
-    /// is taken to need all of <see cref="SubjectReadable"/>.</summary>
-    private Dictionary<int, double> RowNeeds(TextBlock subject, Border label, Border more, ShrinkingRow tags)
+    /// any row of those lanes needs for its subject, up to <see cref="SubjectReadable"/>, and its ref's label, at most
+    /// <paramref name="least"/>, with its "+N" and their margin: where the author shows, a longer label (a remote's branch,
+    /// mostly) stands at its least, its whole name in its tip. A subject is measured only on a row with a ref; any other is
+    /// taken to need all of <see cref="SubjectReadable"/>.</summary>
+    private Dictionary<int, double> RowNeeds(TextBlock subject, Border label, Border more, ShrinkingRow tags, double least)
     {
         TextBlock words = Tags.WordsOf(label);
         Dictionary<int, double> needs = [];
@@ -818,7 +819,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
             double need = SubjectReadable;
             if (row.Commit.Refs.Count > 0)
             {
-                double whole = Math.Ceiling(Widest(words, [Ranked(row.Commit.Refs)[0]])) + ChromeOf(label);
+                double whole = Math.Min(least, Math.Ceiling(Widest(words, [Ranked(row.Commit.Refs)[0]])) + ChromeOf(label));
                 if (row.Commit.Refs.Count > 1)
                 {
                     whole += tags.Spacing + Math.Ceiling(Widest(words, [Others(row.Commit.Refs.Count - 1).Shown])) + ChromeOf(more);
