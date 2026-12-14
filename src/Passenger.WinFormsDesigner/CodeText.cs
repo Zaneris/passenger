@@ -32,8 +32,8 @@ internal sealed class CodeText(bool qualified, Types types)
         ? Generated(writer => provider.GenerateCodeFromMember(field, writer, Options))
         : $"{Access(field.Attributes)} {Type(field.Type)} {field.Name};";
 
-    /// <summary>A statement as CodeDOM writes it, whatever the file's style, which tells two statements' code apart exactly.</summary>
-    public string Exact(CodeStatement statement) => Generated(writer => provider.GenerateCodeFromStatement(statement, writer, Options));
+    /// <summary>A statement as CodeDOM writes it, whatever the file's style: one the file's own style has no way of its own for.</summary>
+    private string Exact(CodeStatement statement) => Generated(writer => provider.GenerateCodeFromStatement(statement, writer, Options));
 
     private static string Generated(Action<TextWriter> generate)
     {

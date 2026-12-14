@@ -77,11 +77,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Não foi possível ler {file}: {why}</target>
         <note>A note or refusal of a Windows Forms design: a file (the form's .resx, a picture) could not be read; {file} its name, {why} the system's words.</note>
       </trans-unit>
-      <trans-unit id="NoPictureRead">
-        <source>{file} holds no picture Windows Forms reads: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} não contém nenhuma imagem que o Windows Forms leia: {why}</target>
-        <note>Why a picture chosen for a Windows Forms design was refused; {file} the file's name, {why} the system's words.</note>
-      </trans-unit>
       <trans-unit id="HooksOnlyOwnMethod">
         <source>The designer hooks only a method of the class to {name}</source>
         <target state="translated" state-qualifier="leveraged-mt">O designer só conecta a {name} um método da classe</target>
@@ -152,61 +147,6 @@
         <target state="translated" state-qualifier="leveraged-mt">{value} não é um número que se possa negar</target>
         <note>A note on a Windows Forms design: a minus sign before something that is no number; {value} what it is.</note>
       </trans-unit>
-      <trans-unit id="DesignersRefused">
-        <source>Windows Forms' designers refused it: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Os designers do Windows Forms recusaram: {why}</target>
-        <note>Why a change of a Windows Forms design was refused; {why} what Windows Forms said.</note>
-      </trans-unit>
-      <trans-unit id="MakesNo">
-        <source>The designer makes no {kind}</source>
-        <target state="translated" state-qualifier="leveraged-mt">O designer não faz nenhum {kind}</target>
-        <note>Why a change of a Windows Forms design was refused: the designer makes no change of that kind; {kind} the kind's name.</note>
-      </trans-unit>
-      <trans-unit id="NoComponent">
-        <source>The form has no component {name}</source>
-        <target state="translated" state-qualifier="leveraged-mt">O formulário não tem nenhum componente {name}</target>
-        <note>Why a change of a Windows Forms design was refused: the component it names is gone; {name} its field.</note>
-      </trans-unit>
-      <trans-unit id="NoControl">
-        <source>The form has no control {name}</source>
-        <target state="translated" state-qualifier="leveraged-mt">O formulário não tem nenhum controle {name}</target>
-        <note>Why a change of a Windows Forms design was refused: the control it names is gone; {name} its field.</note>
-      </trans-unit>
-      <trans-unit id="ItemsOneAtATime">
-        <source>Items are added to one component at a time</source>
-        <target state="translated" state-qualifier="leveraged-mt">Os itens são adicionados a um componente por vez</target>
-        <note>Why a change of a Windows Forms design was refused: items were asked of several components at once.</note>
-      </trans-unit>
-      <trans-unit id="MovedOneAtATime">
-        <source>One item is moved at a time</source>
-        <target state="translated" state-qualifier="leveraged-mt">Um item é movido por vez</target>
-        <note>Why a change of a Windows Forms design was refused: several items were asked to move up or down at once.</note>
-      </trans-unit>
-      <trans-unit id="ResizedOneAtATime">
-        <source>One component is resized at a time</source>
-        <target state="translated" state-qualifier="leveraged-mt">Um componente é redimensionado por vez</target>
-        <note>Why a change of a Windows Forms design was refused: several components were asked to be resized at once.</note>
-      </trans-unit>
-      <trans-unit id="NoItemType">
-        <source>No type of item was named</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nenhum tipo de item foi indicado</target>
-        <note>Why an item was not added to a Windows Forms design: the change named no type of item.</note>
-      </trans-unit>
-      <trans-unit id="NoTypeToAdd">
-        <source>No type to add was named</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nenhum tipo a adicionar foi indicado</target>
-        <note>Why a Toolbox item was not added to a Windows Forms design: the change named no type.</note>
-      </trans-unit>
-      <trans-unit id="NoMemberNamed">
-        <source>No property or event was named</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nenhuma propriedade ou evento foi indicado</target>
-        <note>Why a change of a Windows Forms design was refused: it named no property or event.</note>
-      </trans-unit>
-      <trans-unit id="NotFound">
-        <source>{type} is not found</source>
-        <target state="translated" state-qualifier="leveraged-mt">{type} não foi encontrado</target>
-        <note>Why an item was not added to a Windows Forms design: its type is not found; {type} the type's name.</note>
-      </trans-unit>
       <trans-unit id="HasNo">
         <source>{type} has no {member}</source>
         <target state="translated" state-qualifier="leveraged-mt">{type} não tem {member}</target>
@@ -217,85 +157,15 @@
         <target state="translated" state-qualifier="leveraged-mt">{member} não aceita itens</target>
         <note>Why an item was not added to a Windows Forms design: the property holds no list of items; {member} the property.</note>
       </trans-unit>
-      <trans-unit id="NoItemOfList">
-        <source>{name} is no item of a list</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} não é item de uma lista</target>
-        <note>Why an item of a Windows Forms design was not moved up or down: it is in no list; {name} its field.</note>
-      </trans-unit>
-      <trans-unit id="HoldsNoControls">
-        <source>{name} holds no controls</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} não contém controles</target>
-        <note>Why a Toolbox item was not added into a component of a Windows Forms design: the component holds none; {name} its field or the form's name.</note>
-      </trans-unit>
       <trans-unit id="NoToolboxItemsHere">
         <source>Windows Forms' container designer makes no Toolbox items here</source>
         <target state="translated" state-qualifier="leveraged-mt">O designer de contêineres do Windows Forms não cria itens da Caixa de Ferramentas aqui</target>
         <note>Why a Toolbox item was not added to a Windows Forms design: the container's designer refused it.</note>
       </trans-unit>
-      <trans-unit id="NotMade">
-        <source>{type} was not made</source>
-        <target state="translated" state-qualifier="leveraged-mt">{type} não foi criado</target>
-        <note>Why a Toolbox item was not added to a Windows Forms design: its type made nothing; {type} the type's name.</note>
-      </trans-unit>
-      <trans-unit id="FormDoesNotMove">
-        <source>The form itself does not move</source>
-        <target state="translated" state-qualifier="leveraged-mt">O próprio formulário não se move</target>
-        <note>Why a move on a Windows Forms design was refused: the form itself was asked to move.</note>
-      </trans-unit>
-      <trans-unit id="NoList">
-        <source>{name} is no list</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} não é uma lista</target>
-        <note>Why a list of words was not given to a Windows Forms design's property: the property holds no list; {name} the property.</note>
-      </trans-unit>
-      <trans-unit id="NoValueForPart">
-        <source>{name} has no value to set a part of</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} não tem valor do qual definir uma parte</target>
-        <note>Why a part of a property of a Windows Forms design was not set: the property holds nothing; {name} the property.</note>
-      </trans-unit>
-      <trans-unit id="NoParts">
-        <source>{name} has no parts</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} não tem partes</target>
-        <note>Why a part of a property of a Windows Forms design was not set: its value has none; {name} the property.</note>
-      </trans-unit>
-      <trans-unit id="NoPart">
-        <source>{name} has no part {part}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} não tem nenhuma parte {part}</target>
-        <note>Why a part of a property of a Windows Forms design was not set: its value has no part of that name; {name} the property, {part} the part.</note>
-      </trans-unit>
-      <trans-unit id="TakesNoValue">
-        <source>{name} takes no value</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} não aceita valor</target>
-        <note>Why a property of a Windows Forms design was not set: it can only be read; {name} the property.</note>
-      </trans-unit>
-      <trans-unit id="NotAValue">
-        <source>''{text}'' is no {type} for {name}: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">“{text}” não é um {type} para {name}: {why}</target>
-        <note>Why a value typed for a property of a Windows Forms design was refused; {text} what was typed, {type} the property's type, {name} the property, {why} what Windows Forms said.</note>
-      </trans-unit>
-      <trans-unit id="NoDefault">
-        <source>{name} has no default to put back</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} não tem valor padrão para restaurar</target>
-        <note>Why a property of a Windows Forms design was not reset: it has no default; {name} the property.</note>
-      </trans-unit>
-      <trans-unit id="TakesNoPicture">
-        <source>{name} takes no picture</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} não aceita imagem</target>
-        <note>Why a picture was not given to a property of a Windows Forms design: the property is no picture's; {name} the property.</note>
-      </trans-unit>
       <trans-unit id="NoEvent">
         <source>{type} has no event {name}</source>
         <target state="translated" state-qualifier="leveraged-mt">{type} não tem nenhum evento {name}</target>
         <note>Why a Windows Forms design's statement or change was refused: a type lacks an event; {type} the type, {name} the event.</note>
-      </trans-unit>
-      <trans-unit id="NoDelegate">
-        <source>{name} is no delegate</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} não é um delegado</target>
-        <note>Why a handler was not written for an event of a Windows Forms design: its handler's type is no delegate; {name} the type.</note>
-      </trans-unit>
-      <trans-unit id="NoProperty">
-        <source>{type} has no property {name}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{type} não tem nenhuma propriedade {name}</target>
-        <note>Why a change of a Windows Forms design was refused: a type lacks a property; {type} the type, {name} the property.</note>
       </trans-unit>
       <trans-unit id="NoSerializer">
         <source>Windows Forms has no serializer for {type}</source>

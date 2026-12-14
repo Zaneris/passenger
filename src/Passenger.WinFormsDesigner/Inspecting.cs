@@ -7,9 +7,8 @@ using Passenger.Core;
 namespace Passenger.WinFormsDesigner;
 
 /// <summary>A component's properties and events as Windows Forms' property grid shows them (each browsable one by name, its
-/// value through its type converter in the person's culture, the designers' shadows in force), its properties set from
-/// typed text and reset, its events hooked to handlers through the binding service; and a handler's declaration as the
-/// form's code is to write it.</summary>
+/// value through its type converter in the person's culture, the designers' shadows in force), each event with its
+/// handler's declaration as the form's code is to write one: data the design's model reads and edits the form by.</summary>
 internal static class Inspecting
 {
     /// <summary>A component's properties; <paramref name="written"/> says whether the form's code sets one, by its dotted
@@ -122,25 +121,6 @@ internal static class Inspecting
         [.. kind.Assembly.GetExportedTypes().Where(t => kind.IsAssignableFrom(t) && !t.IsAbstract && t.GetConstructor(Type.EmptyTypes) is not null && offered(t))
             .OrderBy(t => t.Name, StringComparer.Ordinal).Select(t => t.AssemblyQualifiedName ?? t.FullName!)];
 
-    /// <summary>A list of words given whole, a line an item, its empty last line left out.</summary>
-    public static void Lines(IComponent component, string name, string text, IDesignerHost host)
-    {
-        PropertyDescriptor property = Property(component, name);
-        if (property.GetValue(component) is not System.Collections.IList items)
-        {
-            throw new DesignerException(DesignerSays.NoList(name));
-        }
-        string[] lines = text.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
-        IComponentChangeService? changes = host.GetService(typeof(IComponentChangeService)) as IComponentChangeService;
-        changes?.OnComponentChanging(component, property);
-        items.Clear();
-        foreach (string line in lines.Length > 0 && lines[^1].Length == 0 ? lines[..^1] : lines)
-        {
-            items.Add(line);
-        }
-        changes?.OnComponentChanged(component, property, null, null);
-    }
-
     /// <summary>A component's events; <paramref name="spell"/> names a type as the designer file does, <paramref name="declare"/>
     /// as the form's code declares a handler.</summary>
     public static List<DesignEvent> Events(IComponent component, IEventBindingService events, Func<Type, string> spell, Func<Type, string> declare, bool nullable) =>
@@ -169,132 +149,7 @@ internal static class Inspecting
         };
     }
 
-    /// <summary>A property given the value its text says, as its type converter reads it in the person's culture; a part of
-    /// a value (its dotted name) by the value made again with it where its type makes values whole (a Point, a Font), else
-    /// set on the value itself (a button's FlatAppearance).</summary>
-    public static void Set(IComponent component, string name, string text, IDesignerHost host)
-    {
-        string[] path = name.Split('.');
-        PropertyDescriptor property = Property(component, path[0]);
-        if (path.Length == 1)
-        {
-            property.SetValue(component, Converted(component, component, property, text, host));
-            return;
-        }
-        object value = property.GetValue(component) ?? throw new DesignerException(DesignerSays.NoValueForPart(path[0]));
-        Context context = new(component, property, host, component);
-        PropertyDescriptorCollection parts = property.Converter.GetProperties(context, value) ?? throw new DesignerException(DesignerSays.NoParts(path[0]));
-        PropertyDescriptor part = parts[path[1]] ?? throw new DesignerException(DesignerSays.NoPart(path[0], path[1]));
-        object? given = Converted(component, value, part, text, host);
-        if (property.Converter.GetCreateInstanceSupported(context))
-        {
-            Dictionary<string, object?> whole = parts.Cast<PropertyDescriptor>().ToDictionary(p => p.Name, p => p.Name == part.Name ? given : p.GetValue(value));
-            property.SetValue(component, property.Converter.CreateInstance(context, whole));
-            return;
-        }
-        IComponentChangeService? changes = host.GetService(typeof(IComponentChangeService)) as IComponentChangeService;
-        changes?.OnComponentChanging(component, property);
-        part.SetValue(value, given);
-        changes?.OnComponentChanged(component, property, null, null);
-    }
-
-    private static object? Converted(IComponent component, object owner, PropertyDescriptor property, string text, IDesignerHost host)
-    {
-        if (property.IsReadOnly)
-        {
-            throw new DesignerException(DesignerSays.TakesNoValue(property.Name));
-        }
-        try
-        {
-            return property.Converter.ConvertFromString(new Context(component, property, host, owner), CultureInfo.CurrentCulture, text);
-        }
-        catch (Exception unread) when (unread is FormatException or ArgumentException or NotSupportedException or InvalidCastException or OverflowException
-            or InvalidOperationException)
-        {
-            throw new DesignerException(DesignerSays.NotAValue(text, property.PropertyType.Name, property.Name, unread.Message));
-        }
-    }
-
-    public static void Reset(IComponent component, string name)
-    {
-        PropertyDescriptor property = Property(component, name);
-        if (!property.CanResetValue(component))
-        {
-            // A picture's default is none, though its type says no default.
-            if (!property.IsReadOnly && IsPicture(property.PropertyType) && property.GetValue(component) is not null)
-            {
-                property.SetValue(component, null);
-                return;
-            }
-            throw new DesignerException(DesignerSays.NoDefault(name));
-        }
-        property.ResetValue(component);
-    }
-
-    /// <summary>A picture's property given the picture a file holds, read whole into memory so the file is not held.</summary>
-    public static void Picture(IComponent component, string name, string file)
-    {
-        PropertyDescriptor property = Property(component, name);
-        if (property.IsReadOnly || !IsPicture(property.PropertyType))
-        {
-            throw new DesignerException(DesignerSays.TakesNoPicture(name));
-        }
-        byte[] bytes;
-        try
-        {
-            bytes = File.ReadAllBytes(file);
-        }
-        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
-        {
-            throw new DesignerException(DesignerSays.FileUnread(Path.GetFileName(file), unread.Message));
-        }
-        try
-        {
-            // GDI+ reads a bitmap from its stream as long as it lives, so the stream is the picture's own.
-            object picture = typeof(System.Drawing.Icon).IsAssignableFrom(property.PropertyType) ? new System.Drawing.Icon(new MemoryStream(bytes)) : System.Drawing.Image.FromStream(new MemoryStream(bytes));
-            property.SetValue(component, picture);
-        }
-        catch (Exception unread) when (unread is ArgumentException or System.Runtime.InteropServices.ExternalException or OutOfMemoryException)
-        {
-            throw new DesignerException(DesignerSays.NoPictureRead(Path.GetFileName(file), unread.Message));
-        }
-    }
-
     private static bool IsPicture(Type type) => typeof(System.Drawing.Image).IsAssignableFrom(type) || typeof(System.Drawing.Icon).IsAssignableFrom(type);
-
-    /// <summary>A handler hooked to an event, the one named or the one hooked already, else the binding service's name for
-    /// it; its declaration as the form's code is to write it.</summary>
-    public static string Hook(IComponent component, string name, string? handler, IEventBindingService events, Types types, bool nullable)
-    {
-        EventDescriptor raised = TypeDescriptor.GetEvents(component)[name] ?? throw new DesignerException(DesignerSays.NoEvent(component.GetType().Name, name));
-        PropertyDescriptor hooked = events.GetEventProperty(raised);
-        string method = handler ?? hooked.GetValue(component) as string ?? $"{(component.Site?.Name is { Length: > 0 } site ? site : component.GetType().Name)}_{raised.Name}";
-        if (!Equals(hooked.GetValue(component), method))
-        {
-            hooked.SetValue(component, method);
-        }
-        return Declared(raised.EventType, method, types, nullable);
-    }
-
-    public static void Unhook(IComponent component, string name, IEventBindingService events)
-    {
-        EventDescriptor raised = TypeDescriptor.GetEvents(component)[name] ?? throw new DesignerException(DesignerSays.NoEvent(component.GetType().Name, name));
-        events.GetEventProperty(raised).SetValue(component, null);
-    }
-
-    /// <summary>A handler's declaration for a delegate: private, void, its parameters' types as the file's scope names them,
-    /// a reference type nullable where the delegate says so and the project annotates nullability.</summary>
-    private static string Declared(Type handler, string method, Types types, bool nullable)
-    {
-        MethodInfo invoke = handler.GetMethod("Invoke") ?? throw new DesignerException(DesignerSays.NoDelegate(handler.Name));
-        NullabilityInfoContext nullability = new();
-        IEnumerable<string> parameters = invoke.GetParameters().Select(p =>
-            $"{types.Spelled(p.ParameterType)}{(nullable && !p.ParameterType.IsValueType && nullability.Create(p).WriteState == NullabilityState.Nullable ? "?" : string.Empty)} {p.Name}");
-        return $"private {(invoke.ReturnType == typeof(void) ? "void" : types.Spelled(invoke.ReturnType))} {method}({string.Join(", ", parameters)})";
-    }
-
-    private static PropertyDescriptor Property(IComponent component, string name) =>
-        TypeDescriptor.GetProperties(component)[name] ?? throw new DesignerException(DesignerSays.NoProperty(component.GetType().Name, name));
 
     private static object? Read(PropertyDescriptor property, object component)
     {

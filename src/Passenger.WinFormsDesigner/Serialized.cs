@@ -7,16 +7,17 @@ using Passenger.Core;
 namespace Passenger.WinFormsDesigner;
 
 /// <summary>A statement of the surface's code as Windows Forms' serializers write it: its key (<see cref="DesignerKeys"/>),
-/// the component whose section it is in (none before the first), its code in the file's style and as CodeDOM writes it.</summary>
-internal sealed record SerializedLine(string? Key, string? Section, string Text, string Exact);
+/// the component whose section it is in (none before the first), and its code in the file's style.</summary>
+internal sealed record SerializedLine(string? Key, string? Section, string Text);
 
 /// <summary>A field the surface's code declares: its name and its declaration in the file's style.</summary>
 internal sealed record SerializedField(string Name, string Text);
 
 /// <summary>What the surface holds as code, as the classic designer would write its InitializeComponent: Windows Forms' own
 /// serializers (the root's type serializer, each component's, the designers' shadowed properties) asked for the class, each
-/// statement keyed as Passenger's reader keys the file's, so a change between two of these is placed where the file writes it;
-/// and the .resx files they wrote with it by culture (the form's own empty), as the session's end writes them.</summary>
+/// statement keyed as Passenger's reader keys the file's; and the .resx files they wrote with it by culture (the form's own
+/// empty), as the session's end writes them. It is the judge the design's model is held to, and what data of a blank form
+/// the model reads is written by.</summary>
 internal sealed record Serialized(IReadOnlyList<SerializedLine> Lines, IReadOnlyList<SerializedField> Fields, IReadOnlyDictionary<string, string> Resources)
 {
     public static Serialized Of(IDesignerHost host, CodeText text, FormResources resources)
@@ -71,7 +72,7 @@ internal sealed record Serialized(IReadOnlyList<SerializedLine> Lines, IReadOnly
                 section = heading;
             }
             heading = null;
-            lines.Add(new SerializedLine(DesignerKeys.Of(neutral), section, text.Statement(statement), text.Exact(statement)));
+            lines.Add(new SerializedLine(DesignerKeys.Of(neutral), section, text.Statement(statement)));
         }
         return new Serialized(lines, [.. declared.Members.OfType<CodeMemberField>().Select(f => new SerializedField(f.Name, text.Field(f)))], written);
     }

@@ -18,9 +18,10 @@ namespace Passenger.WinFormsDesigner;
 /// <summary>A form or user control made from its designer code on Windows Forms' own design surface: its base type the root,
 /// each component made through the surface's designer host (so it is in design mode, as its designer has it), and each
 /// statement of InitializeComponent run in order against them (properties through their descriptors, so the designers'
-/// shadowing holds; calls by reflection; hooks through the event binding service); then edited where asked (<see
-/// cref="Editing"/>) and drawn, a form under a title bar like the system's, with each component's box. A statement that
-/// fails is noted by its place and the rest made. The surface lives in a window never shown.</summary>
+/// shadowing holds; calls by reflection; hooks through the event binding service); then drawn, a form under a title bar like
+/// the system's, with each component's box, or laid out alone for a trial. A statement that fails is noted by its place and
+/// the rest made. What it writes of the form is the judge of the design's model, and what it makes on a blank form is data
+/// the model reads; it edits no form itself. The surface lives in a window never shown.</summary>
 internal sealed class Designer(Assembly? project) : IDisposable
 {
     private DesignSurface? surface;
@@ -38,7 +39,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
         {
             return Drawn(request);
         }
-        catch (DesignerException refused) when (request.Edit is not null)
+        catch (DesignerException refused)
         {
             return new FormDesignReply { Kind = PreviewKinds.Error, Sequence = request.Sequence, Message = refused.Said };
         }
@@ -112,31 +113,10 @@ internal sealed class Designer(Assembly? project) : IDisposable
         int bar = Bar(root);
         Point origin = root.PointToScreen(Point.Empty);
         origin.Offset(0, -bar);
-        List<DesignerChange>? changes = null;
-        List<DesignResourceChange>? resourceChanges = null;
-        List<DesignResourceFile>? resourcesMade = null;
-        List<string>? picked = null;
-        string? handler = null;
-        if (request.Edit is { } edit)
-        {
-            CodeText text = new(request.Qualified, types);
-            Serialized before = Serialized.Of(host, text, resources);
-            (picked, handler) = Editing.Apply(edit, host, root, origin, bar, types, events, request.Nullable);
-            Application.DoEvents();
-            Serialized after = Serialized.Of(host, text, resources);
-            changes = Editing.Changes(request, before, after);
-            List<DesignResourceChange> kept = Editing.ResourceChanges(before, after);
-            // A culture's .resx the form has none of yet is made whole; the rest are changed an element at a time.
-            resourcesMade = [.. after.Resources.Where(r => kept.Any(c => c.Culture == r.Key) && (r.Key.Length == 0 ? request.Resources is null : !request.Cultures.ContainsKey(r.Key)))
-                .Select(r => new DesignResourceFile(r.Key, r.Value))];
-            resourceChanges = [.. kept.Where(c => !resourcesMade.Any(m => m.Culture == c.Culture))];
-            origin = root.PointToScreen(Point.Empty);
-            origin.Offset(0, -bar);
-        }
         // A type as the form's code names it: CodeDOM's full name in a qualified file.
         Func<Type, string> spell = request.Qualified ? t => (t.FullName ?? t.Name).Replace('+', '.') : types.Spelled;
-        (List<string> Lines, List<string> Fields, List<DesignResourceFile> Resources)? asked = request.Written && request.Edit is null
-            ? Written(host, new CodeText(request.Qualified, types), resources) : null;
+        // The judge of the design's model: the code Windows Forms' own serializers write of the form as drawn.
+        (List<string> Lines, List<string> Fields, List<DesignResourceFile> Resources)? asked = request.Written ? Written(host, new CodeText(request.Qualified, types), resources) : null;
         IComponent? inspected = request.Inspect is { } field ? Components.Find(host, root, field) : null;
         if (request.Trial)
         {
@@ -160,11 +140,6 @@ internal sealed class Designer(Assembly? project) : IDisposable
             Png = png,
             Components = boxes,
             Notes = notes,
-            Changes = changes,
-            ResourceChanges = resourceChanges,
-            ResourcesMade = resourcesMade,
-            Chosen = picked,
-            Handler = handler,
             Toolbox = request.Toolbox ? Toolbox.Listed(project, based) : null,
             Properties = inspected is null ? null : Inspecting.Properties(inspected, host, member => Written(request, resources, request.Inspect!, member), spell),
             Events = inspected is null ? null : Inspecting.Events(inspected, events, spell, types.Spelled, request.Nullable),
@@ -174,7 +149,8 @@ internal sealed class Designer(Assembly? project) : IDisposable
         };
     }
 
-    /// <summary>A new one of a kind as the Toolbox makes it, made on a blank form of a surface of its own (<see cref="Made(Type)"/>).</summary>
+    /// <summary>A new one of a kind as the Toolbox makes it, made on a blank form of a surface of its own (<see cref="Made(Type)"/>):
+    /// data the design's model makes a kind it does not know from.</summary>
     private ToolboxMaking? Made(FormDesignRequest request, Type type)
     {
         using Designer blank = new(project);
@@ -215,7 +191,8 @@ internal sealed class Designer(Assembly? project) : IDisposable
     }
 
     /// <summary>A new item of a collection as its editor makes one, made on a blank form of a surface of its own holding a new
-    /// one of the collection's owner's type (<see cref="ItemMade(Type, string, Type)"/>).</summary>
+    /// one of the collection's owner's type (<see cref="ItemMade(Type, string, Type)"/>): data the design's model makes an item
+    /// it does not know from.</summary>
     private ToolboxMaking? ItemMade(FormDesignRequest request, Type owner, string collection, Type type)
     {
         using Designer blank = new(project);
@@ -258,7 +235,8 @@ internal sealed class Designer(Assembly? project) : IDisposable
     }
 
     /// <summary>What a localizable form's .resx keeps of each kind asked and of the form's base, read on a blank form of that
-    /// base, of a surface of its own, in the form's namespace (<see cref="Localized(IReadOnlyList{string}, bool)"/>).</summary>
+    /// base, of a surface of its own, in the form's namespace (<see cref="Localized(IReadOnlyList{string}, bool)"/>): data the
+    /// design's model writes a localizable form by.</summary>
     private List<LocalizedKind> Localized(FormDesignRequest request, IReadOnlyList<string> kinds)
     {
         int dot = request.Class.LastIndexOf('.');

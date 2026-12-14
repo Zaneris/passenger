@@ -96,8 +96,8 @@ public sealed record DesignerField(string Name, string Type)
 
 /// <summary>A form or user control to draw: its class's full name, the type it derives from as written, the namespaces its
 /// names are read in (its file's usings, its project's global ones, its own namespace's), its fields and its
-/// InitializeComponent's statements; and a change to make of it (<see cref="Edit"/>), answered as the code it changes, written
-/// as the file writes its code (<see cref="Qualified"/>), and whether to list the Toolbox's items with the frame.</summary>
+/// InitializeComponent's statements, how the file writes its code (<see cref="Qualified"/>), and whether to list the Toolbox's
+/// items with the frame.</summary>
 public sealed record FormDesignRequest
 {
     public required int Sequence { get; init; }
@@ -111,8 +111,6 @@ public sealed record FormDesignRequest
     public IReadOnlyList<DesignerField> Fields { get; init; } = [];
 
     public IReadOnlyList<DesignerStatement> Statements { get; init; } = [];
-
-    public DesignEdit? Edit { get; init; }
 
     /// <summary>The file writes its code as .NET Framework's designer did (<c>this.</c>, full type names, CodeDOM's
     /// parentheses), rather than as .NET's does (short names in the file's scope, method groups).</summary>
@@ -420,8 +418,7 @@ public static class DesignerKeys
 
 /// <summary>The designer's answer to the newest request it read: the form as a PNG at 96 DPI with its title bar (a form's) and
 /// each component's box in it (<see cref="DesignedBox"/>), what it could not make of statements (<see cref="DesignNote"/>),
-/// an edit's code and what to choose after it, the Toolbox's items and a component's properties and events where asked; or
-/// why it drew nothing.</summary>
+/// the Toolbox's items and a component's properties and events where asked; or why it drew nothing.</summary>
 public sealed record FormDesignReply
 {
     public required string Kind { get; init; }
@@ -435,12 +432,6 @@ public sealed record FormDesignReply
     public IReadOnlyList<DesignNote>? Notes { get; init; }
 
     public DesignerSaid? Message { get; init; }
-
-    /// <summary>An edit's code (<see cref="DesignerChange"/>), none where it changed nothing the code says.</summary>
-    public IReadOnlyList<DesignerChange>? Changes { get; init; }
-
-    /// <summary>An edit's components to choose once it is made: those it made or moved, the holder of those it took out.</summary>
-    public IReadOnlyList<string>? Chosen { get; init; }
 
     public IReadOnlyList<ToolboxEntry>? Toolbox { get; init; }
 
@@ -456,17 +447,6 @@ public sealed record FormDesignReply
     public IReadOnlyList<DesignProperty>? Properties { get; init; }
 
     public IReadOnlyList<DesignEvent>? Events { get; init; }
-
-    /// <summary>A hook's handler as the form's code is to declare it (<c>private void Count_Click(object? sender, EventArgs e)</c>),
-    /// its name the last before its parameters.</summary>
-    public string? Handler { get; init; }
-
-    /// <summary>What an edit changed in the form's .resx (<see cref="DesignResourceChange"/>), where the request gave one.</summary>
-    public IReadOnlyList<DesignResourceChange>? ResourceChanges { get; init; }
-
-    /// <summary>The .resx files an edit makes where the form had none (its own, a culture's), whole, as Windows Forms'
-    /// resource writer writes them.</summary>
-    public IReadOnlyList<DesignResourceFile>? ResourcesMade { get; init; }
 
     /// <summary>InitializeComponent's body as Windows Forms' own serializers write the form as drawn, its lines unindented and
     /// in the file's style, each component's statements under its section's comment; where asked (<see cref="FormDesignRequest.Written"/>).</summary>

@@ -400,11 +400,6 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         string before = Written(file);
         edit();
         Ui.WaitFor(() => Written(file) != before, () => $"{what} to be written, where the status bar says {window.Status}");
-        if (!pane.Design.LastEditModelled)
-        {
-            unlike.Add($"{what} was made by the drawing's designer, not the design's model");
-            return;
-        }
         Compared(pane, file, cls, what, unlike);
     }
 
@@ -519,7 +514,7 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
             () => $"List's items to be written, where the status bar says {window.Status}");
         List<string> unlike = [];
         Compared(pane, file, "FormsTreeApp.MainForm", "List's items", unlike);
-        Assert.True(unlike.Count == 0 && pane.Design.LastEditModelled, $"List's items were {(pane.Design.LastEditModelled ? "made by the model" : "made by the drawing's designer")}: {string.Join("\n", unlike)}");
+        Assert.True(unlike.Count == 0, $"List's items: {string.Join("\n", unlike)}");
         DesignedBox help = Component(pane, "HelpItem");
         Ui.Click(pane.Frame, new Point(help.X + (help.Width / 2), help.Y + (help.Height / 2)));
         Ui.WaitFor(() => properties.EditorOf("DropDownItems") is ComboBox, () => $"HelpItem's DropDownItems to offer items to add, not \"{properties.Said}\", {pane.Chosen?.Field} chosen, "
@@ -1239,7 +1234,6 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         int onCount = Array.FindIndex(before.written.Split('\n'), l => l.Contains("void OnCount(", StringComparison.Ordinal));
         Assert.Equal(onCount + 2, window.EditorArea.CodeEditor.CaretPosition.Line);
         Assert.Equal(before, (File.ReadAllText(designer), File.ReadAllText(code)));
-        Assert.True(pane.Design.LastEditModelled, "A double click on Count, whose Click the code hooks already, was answered by the drawing's designer, not the design's model");
         Ui.Press(window, "shift F7");
         pane = Drawn(window);
         window.ShowToolWindow(ToolWindowIds.Structure);

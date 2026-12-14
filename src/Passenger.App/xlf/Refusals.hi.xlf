@@ -137,10 +137,15 @@
         <target state="translated" state-qualifier="leveraged-mt">डिज़ाइनर अभी पिछला बदलाव कर रहा है</target>
         <note>An edit of a design asked for while the designer makes the last one.</note>
       </trans-unit>
-      <trans-unit id="DesignChangedMeanwhile">
-        <source>The form's code changed while the designer worked: make the change again</source>
-        <target state="translated" state-qualifier="leveraged-mt">डिज़ाइनर के काम करते समय फ़ॉर्म का कोड बदल गया: बदलाव फिर से करें</target>
-        <note>The form's code changed (or the designer started again) while the designer made an edit, which it then wrote nowhere.</note>
+      <trans-unit id="DesignChangeUnwritten">
+        <source>That change can't be written into the form's code</source>
+        <target state="translated" state-qualifier="leveraged-mt">यह बदलाव फ़ॉर्म के कोड में नहीं लिखा जा सकता</target>
+        <note>An edit of a Windows Forms design (a move, a resize, a value, an item added) that Passenger's model of the form makes no code of, so nothing is written.</note>
+      </trans-unit>
+      <trans-unit id="NoValueFor">
+        <source>''{text}' is no value for {property}</source>
+        <target state="translated" state-qualifier="leveraged-mt">''{text}'' {property} के लिए कोई मान नहीं है</target>
+        <note>A value typed for a property of a Windows Forms design that the property's type does not read; {text} what was typed, {property} the property's name.</note>
       </trans-unit>
       <trans-unit id="NotCopiedOrPasted">
         <source>Only a control and what it holds is copied, from a form that is not localizable, and pasted into the form, a panel or a tab page of a form in its default font</source>

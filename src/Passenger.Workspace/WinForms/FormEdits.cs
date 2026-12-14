@@ -7,9 +7,9 @@ namespace Passenger.Workspace.WinForms;
 /// model's statements (<see cref="DesignerChange"/>): a property given its value where the code sets it, else in its
 /// component's section at its place by name (a section begun under its comment where the component has none), its events
 /// after its properties; a control taken out with every statement naming it and what it holds; one brought to the front or
-/// sent to the back as its holder's Controls add it. Null where the model cannot make an edit as the designer would, what
-/// Windows Forms' own layout or the form's resources decide (a docked control's place, an auto-sized one's size, a
-/// localizable form's values), which the drawing's designer makes instead.</summary>
+/// sent to the back as its holder's Controls add it. What Windows Forms' own layout decides (a docked control's place, an
+/// auto-sized one's size) the drawing lays out for it; a localizable form is edited as the plain form it stands for. Null
+/// where the model makes no such edit, which is then refused.</summary>
 public static partial class FormEdits
 {
     /// <summary>Controls moved by a distance in their holders; a docked one, and one a layout panel places, left where its

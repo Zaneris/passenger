@@ -45,8 +45,8 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     /// <summary>The newest request sent, by its sequence: an older one ready after it never takes its place.</summary>
     private int lastSent;
 
-    /// <summary>The edit the designer is making, by its request's sequence, answered when its reply or a later one comes.</summary>
-    private (int Sequence, TaskCompletionSource<FormDesignReply?> Answer)? editing;
+    /// <summary>Whether an edit is being made, which holds back a redraw and the next edit until it is written.</summary>
+    private bool editing;
 
     /// <summary>The trial layouts asked (<see cref="TrialAsync"/>), by their requests' sequences, answered with their boxes.</summary>
     private readonly Dictionary<int, TaskCompletionSource<FormDesignReply?>> trials = [];
@@ -167,11 +167,8 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     /// <summary>The Toolbox's items changed; raised on the UI thread.</summary>
     public event EventHandler? ToolboxChanged;
 
-    /// <summary>Whether the last edit was made by the design's model (<see cref="FormEdits"/>), rather than the drawing's designer.</summary>
-    public bool LastEditModelled { get; private set; }
-
     /// <summary>Whether an edit is being made, which the next waits for.</summary>
-    public bool Editing => editing is not null;
+    public bool Editing => editing;
 
     /// <summary>The designer started on the project's newest build, once the folder is trusted, on Windows; or says why not.</summary>
     public async Task StartAsync()
@@ -245,7 +242,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             return;
         }
         // An edit under way is answered first: a request sent meanwhile would take its place; the edit asks again as it ends.
-        if (disposed || resting || host is null || editing is not null)
+        if (disposed || resting || host is null || editing)
         {
             return;
         }
@@ -255,7 +252,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             return;
         }
         // An edit begun while this was read is answered first, and asks again as it ends.
-        if (await RequestAsync(null) is { } request && editing is null)
+        if (await RequestAsync() is { } request && !editing)
         {
             Send(request);
         }
@@ -272,9 +269,9 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         }
     }
 
-    /// <summary>A request of the designer code as it stands, read off the window's thread, with an edit to make of it; null,
+    /// <summary>A request of the designer code as it stands, read off the window's thread (a trial's of the code given); null,
     /// said in the pane, where the files no longer give the class its code.</summary>
-    private async Task<FormDesignRequest?> RequestAsync(DesignEdit? edit, string? trial = null, string? making = null, IReadOnlyList<string>? localizing = null,
+    private async Task<FormDesignRequest?> RequestAsync(string? trial = null, string? making = null, IReadOnlyList<string>? localizing = null,
         string? describing = null, DesignItem? itemMaking = null)
     {
         if (texts(Files.Designer) is not { } designer || texts(Files.Code) is not { } code)
@@ -296,7 +293,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         string? language = Language;
         // Asked until an answer gives it: a request may be passed over for a later one.
         bool toolbox = !listed && trial is null;
-        bool written = asksWritten && edit is null && trial is null;
+        bool written = asksWritten && trial is null;
         string? inspect = trial is null ? inspected : describing;
         FormProject now = project();
         FormDesignRequest? request = await BackgroundWork.Run(() =>
@@ -323,7 +320,6 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
                 Usings = [.. source.Usings, .. based?.Usings ?? [], .. global.Count > 0 ? global : ImplicitUsings],
                 Fields = source.Fields,
                 Statements = source.Statements,
-                Edit = edit,
                 Qualified = source.Layout.Qualified,
                 Toolbox = toolbox,
                 Inspect = inspect,
@@ -346,9 +342,9 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         return request;
     }
 
-    /// <summary>An edit made on the surface and written into the designer file as one command of global Undo, named
-    /// <paramref name="name"/>, through <paramref name="write"/> (null once written, else why not); what to choose after it, or
-    /// why it was not made: the designer not running, an edit under way, the file changed while the designer worked.</summary>
+    /// <summary>An edit made on the design's model (<see cref="FormEdits"/>) and written into the designer file as one command
+    /// of global Undo, named <paramref name="name"/>, through <paramref name="write"/> (null once written, else why not); what to
+    /// choose after it, or why it was not made: the designer not running, an edit under way, a change the model makes none of.</summary>
     public async Task<DesignEdited> EditAsync(DesignEdit edit, Words name, Func<Words, IReadOnlyList<XamlFileChange>, Task<Words?>> write)
     {
         UiThread.Check();
@@ -356,7 +352,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         {
             return new DesignEdited(Status, null);
         }
-        if (editing is not null)
+        if (editing)
         {
             return new DesignEdited(Refusals.DesignerBusy, null);
         }
@@ -364,35 +360,28 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         {
             return new DesignEdited(unadded, null);
         }
-        // Held from before the request is read, so no redraw or other edit is sent meanwhile.
-        TaskCompletionSource<FormDesignReply?> answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        editing = (int.MaxValue, answer);
-        LastEditModelled = false;
-        if (await ModelEditAsync(edit, name, write) is { } modelled)
+        // Held from before the code is read, so no redraw or other edit is sent meanwhile.
+        editing = true;
+        DesignEdited? modelled;
+        try
         {
-            LastEditModelled = modelled.Refused is null;
-            editing = null;
+            modelled = await ModelEditAsync(edit, name, write);
+        }
+        finally
+        {
+            editing = false;
+        }
+        if (modelled is not null)
+        {
             IdeErrors.Observe(UpdateAsync());
             return modelled;
         }
-        // A paste is the model's alone: the drawing's designer pastes nothing.
-        if (edit.Kind == DesignEditKinds.Paste)
+        return new DesignEdited(edit switch
         {
-            editing = null;
-            return new DesignEdited(edit.Text is { } copied && DesignerCode.Designed(copied).Contains(FormEdits.Copies) ? Refusals.NotCopiedOrPasted : Refusals.NothingCopied, null);
-        }
-        if (await RequestAsync(edit) is not { } request || host is null || answer.Task.IsCompleted)
-        {
-            editing = null;
-            return new DesignEdited(Status, null);
-        }
-        editing = (request.Sequence, answer);
-        Send(request);
-        FormDesignReply? reply = await answer.Task;
-        editing = null;
-        DesignEdited made = await WrittenAsync(request, reply, name, write);
-        IdeErrors.Observe(UpdateAsync());
-        return made;
+            { Kind: DesignEditKinds.Paste } => edit.Text is { } copied && DesignerCode.Designed(copied).Contains(FormEdits.Copies) ? Refusals.NotCopiedOrPasted : Refusals.NothingCopied,
+            { Kind: DesignEditKinds.Set, Member: { } property, Text: { } typed } => Refusals.NoValueFor(Words.Verbatim(typed), Words.Verbatim(property)),
+            _ => Refusals.DesignChangeUnwritten,
+        }, null);
     }
 
     /// <summary>The form a designer code would make, laid out by the drawing's designer and drawn nowhere: each component's
@@ -403,7 +392,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     private async Task<FormDesignReply?> TrialAsync(string designer, string? making = null, IReadOnlyList<string>? localizing = null, string? describing = null,
         DesignItem? itemMaking = null)
     {
-        if (host is null || await RequestAsync(null, designer, making, localizing, describing, itemMaking) is not { } request || host is null)
+        if (host is null || await RequestAsync(designer, making, localizing, describing, itemMaking) is not { } request || host is null)
         {
             return null;
         }
@@ -432,7 +421,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
 
     /// <summary>An edit the design's model makes as the classic designer would (<see cref="FormEdits"/>), read and made off the
     /// window's thread and written into the designer file where it still stands as read, a handler it hooks declared in the
-    /// form's code where that declares none, all one command of Undo; null where the model leaves it to the drawing's designer.</summary>
+    /// form's code where that declares none, all one command of Undo; null where the model makes none of it.</summary>
     private async Task<DesignEdited?> ModelEditAsync(DesignEdit edit, Words name, Func<Words, IReadOnlyList<XamlFileChange>, Task<Words?>> write)
     {
         if (texts(Files.Designer) is not { } designer)
@@ -486,7 +475,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
 
     /// <summary>An edit the model makes of a plain form's designer code (<paramref name="was"/>), off the window's thread, what
     /// Windows Forms lays out laid out by a trial of the drawing and the edit made again at the bounds measured; null where the
-    /// model leaves it to the drawing's designer.</summary>
+    /// model makes none of it.</summary>
     private async Task<ModelEdit?> MadeAsync(DesignEdit edit, string was)
     {
         FormFiles files = Files;
@@ -662,8 +651,8 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     }
 
     /// <summary>An edit made on the model of the designer code it reads (<see cref="FormEdits"/>): the code it changes, the
-    /// component to choose after it and a handler it hooks with its declaration; null where the model leaves it to the
-    /// drawing's designer. A resize is placed in its control's holder by the client area the drawing gives it; a property's
+    /// component to choose after it and a handler it hooks with its declaration; null where the model makes none of it. A
+    /// resize is placed in its control's holder by the client area the drawing gives it; a property's
     /// or an event's edit reads them as listed for the component inspected (<paramref name="listed"/>), a value typed in the
     /// person's culture.</summary>
     internal static ModelEdit? Modelled(string text, string cls, DesignEdit edit, IReadOnlyList<DesignedBox> drawn, Inspection? listed, CultureInfo culture,
@@ -794,7 +783,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     /// <summary>The key an item's template is kept by among the kinds' (<see cref="templates"/>): its collection's and its type's.</summary>
     private static string ItemKey(string owner, string collection, string type) => $"{owner}.{collection}:{type}";
 
-    /// <summary>A file's bytes as they stand; none where the file cannot be read, which the drawing's designer then says.</summary>
+    /// <summary>A file's bytes as they stand; none where the file cannot be read.</summary>
     private static byte[]? Bytes(string file)
     {
         try
@@ -963,60 +952,6 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         return FormEdits.Resize(model, sized, edit.X - (int)x, edit.Y - (int)y, edit.Width, edit.Height, measured);
     }
 
-    /// <summary>An edit's answer written into the designer file, where the file is still as the edit read it.</summary>
-    private async Task<DesignEdited> WrittenAsync(FormDesignRequest request, FormDesignReply? reply, Words name, Func<Words, IReadOnlyList<XamlFileChange>, Task<Words?>> write)
-    {
-        (TextSnapshot Text, DesignerSource Source)? read = null;
-        lock (sent)
-        {
-            if (sent.Remove(request.Sequence, out (TextSnapshot, DesignerSource) asked))
-            {
-                read = asked;
-            }
-        }
-        if (reply is null || read is not { } made)
-        {
-            return new DesignEdited(Refusals.DesignChangedMeanwhile, null);
-        }
-        if (reply.Kind == PreviewKinds.Error)
-        {
-            return new DesignEdited(reply.Message?.Said ?? Refusals.DesignChangesNothing, null);
-        }
-        string? chosen = reply.Chosen is [var first, ..] ? first : null;
-        string? handler = reply.Handler is { } declared ? declared[(declared.LastIndexOf(' ', declared.IndexOf('(')) + 1)..declared.IndexOf('(')] : null;
-        List<XamlFileChange> changes = [];
-        if (reply.Changes is { Count: > 0 } lines)
-        {
-            string was = made.Text.ToString();
-            changes.Add(new XamlFileChange(Files.Designer, now => now == was ? DesignerWriter.Edits(now, made.Source, lines) : []));
-        }
-        // A handler hooked that the form's code does not declare yet is declared at the end of its class there.
-        if (reply.Handler is { } declaration && !PathNames.Same(Files.Code, Files.Designer) && texts(Files.Code)?.ToString() is { } code
-            && DesignerCode.MethodOf(code, Files.Class, handler!) is null)
-        {
-            string cls = Files.Class;
-            changes.Add(new XamlFileChange(Files.Code, now => DesignerCode.MethodOf(now, cls, handler!) is null && DesignerWriter.Handler(now, cls, declaration) is { } edit ? [edit] : []));
-        }
-        // What the form's .resx holds goes with its code: a file made whole where it had none, else each element written alone.
-        foreach (DesignResourceFile whole in reply.ResourcesMade ?? [])
-        {
-            changes.Add(new XamlFileChange(Files.ResourcesOf(whole.Culture), null, whole.Text.ReplaceLineEndings(Newline(made.Text.ToString()))));
-        }
-        foreach (IGrouping<string, DesignResourceChange> culture in (reply.ResourceChanges ?? []).GroupBy(c => c.Culture))
-        {
-            if ((culture.Key.Length == 0 ? request.Resources : request.Cultures.GetValueOrDefault(culture.Key)) is { } resx)
-            {
-                List<DesignResourceChange> elements = [.. culture];
-                changes.Add(new XamlFileChange(Files.ResourcesOf(culture.Key), now => now == resx ? [TextEdit.Between(now, ResourceFiles.WithElements(now, elements, Newline(now)))] : []));
-            }
-        }
-        if (changes.Count == 0)
-        {
-            return handler is null ? new DesignEdited(Refusals.DesignChangesNothing, null) : new DesignEdited(null, chosen, handler);
-        }
-        return new DesignEdited(await write(name, changes), chosen, handler);
-    }
-
     /// <summary>What an edit of the model writes in the form's .resx files, a culture's file at a time: its elements put in and
     /// taken out of a file there, a file made whole, as Windows Forms' resource writer makes one, where none is and the edit
     /// puts any in.</summary>
@@ -1116,20 +1051,11 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             Toolbox = toolbox;
             ToolboxChanged?.Invoke(this, EventArgs.Empty);
         }
-        if (editing is { } edit && answer.Sequence >= edit.Sequence)
-        {
-            // The edit's own answer, or a later one that took its place: either ends the wait, a refusal drawing nothing.
-            edit.Answer.TrySetResult(answer.Sequence == edit.Sequence ? answer : null);
-            if (answer.Kind == PreviewKinds.Error && answer.Sequence == edit.Sequence)
-            {
-                return;
-            }
-        }
         (TextSnapshot Text, DesignerSource Source)? read;
         lock (sent)
         {
             read = sent.TryGetValue(answer.Sequence, out (TextSnapshot, DesignerSource) found) ? found : null;
-            foreach (int answered in sent.Keys.Where(k => k < answer.Sequence || k == answer.Sequence && editing?.Sequence != k).ToList())
+            foreach (int answered in sent.Keys.Where(k => k <= answer.Sequence).ToList())
             {
                 sent.Remove(answered);
             }
@@ -1195,7 +1121,6 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         drawing.Let();
         host?.Dispose();
         host = null;
-        editing?.Answer.TrySetResult(null);
         foreach (TaskCompletionSource<FormDesignReply?> trial in trials.Values)
         {
             trial.TrySetResult(null);
