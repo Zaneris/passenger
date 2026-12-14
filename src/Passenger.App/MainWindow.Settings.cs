@@ -23,13 +23,12 @@ public partial class MainWindow
     /// <summary>Reads of the repository's settings, the last asked alone taken.</summary>
     private int repositoryReads;
 
-    /// <summary>The repository settings of the window's folder, read anew as it opens and as its trust changes: those of the
-    /// folder before let go, and the window's settings put in force again over what this one sets.</summary>
+    /// <summary>The repository settings of the window's folder, read anew as it opens and as its trust changes, and let go as
+    /// it is left: those of the folder before let go, and the window's settings put in force again over what this one sets.</summary>
     private async Task FollowRepositorySettingsAsync()
     {
-        int read = ++repositoryReads;
-        repository?.Dispose();
-        repository = null;
+        LetGoOfRepository();
+        int read = repositoryReads;
         RepositorySettings? next = session.Folder is { } folder
             ? await RepositorySettings.OpenAsync(folder, writes: keepsWorkspace && State.StateStore.KeepsInFoldersAt(StateFolder)) : null;
         if (read != repositoryReads || Ended is not null)
@@ -43,6 +42,15 @@ public partial class MainWindow
             next.Changed += (_, _) => Follow(settingsStore.Value);
         }
         Follow(settingsStore.Value);
+    }
+
+    /// <summary>The repository's settings let go, their file watched no more, and a read of them under way let go as it lands:
+    /// that watch's handlers would otherwise keep the window for good once it closed.</summary>
+    private void LetGoOfRepository()
+    {
+        repositoryReads++;
+        repository?.Dispose();
+        repository = null;
     }
 
     /// <summary>Why an action may not change a setting the repository the window's folder is in sets (a property's name);
@@ -78,6 +86,7 @@ public partial class MainWindow
             Themes.FontsChanged -= OnThemeFonts;
             settingsStore.Changed -= OnSettingsChanged;
             settingsStore.PreviewChanged -= OnPreviewChanged;
+            LetGoOfRepository();
             if (!settingsStore.IsKept)
             {
                 settingsStore.Dispose();

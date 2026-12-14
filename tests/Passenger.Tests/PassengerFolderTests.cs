@@ -160,6 +160,12 @@ public sealed class PassengerFolderTests : IDisposable
                 $"With a template of the repository's own, Live Templates' Restore Defaults is {(dialog.RestoreDefaultsButton.IsEffectivelyEnabled ? "lit" : "greyed")} saying \"{tip}\", "
                 + "where it brings back Passenger's own templates alone, none of them changed");
             Ui.Press(dialog, "ESCAPE");
+
+            // The folder closed, the repository's settings go with it: nothing on the Welcome screen is refused for what its file sets.
+            Assert.Null(window.CloseSolution());
+            Ui.Settle();
+            Assert.True(window.Actions.WhyNot(AppActions.ToggleSolutionAnalysis, window.Actions.Context())?.English.Contains("sets solutionWideAnalysis", StringComparison.Ordinal) != true,
+                "Once its folder was closed, toggling solution-wide analysis was still refused for the repository's settings, which stayed in force with no folder open");
         }
         finally
         {

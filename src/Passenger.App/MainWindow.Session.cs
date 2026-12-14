@@ -284,6 +284,7 @@ public partial class MainWindow
         ending = leaving.LeaveAsync(("the terminal", terminals));
         LetGoFolder();
         Bind(ProjectSession.None(Setup()));
+        IdeErrors.Observe(FollowRepositorySettingsAsync());
         localHistoryView?.CloseAll();
         Explorer.Unload();
     }
