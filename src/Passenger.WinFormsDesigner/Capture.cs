@@ -43,22 +43,15 @@ internal static partial class Capture
         Dictionary<string, KindFacts> kinds = new(StringComparer.Ordinal);
         List<string> order = [];
         List<ToolboxEntry> toolbox = Toolbox.Listed(null, typeof(Form));
-        foreach (ToolboxEntry entry in toolbox)
+        List<Type> listed = [.. toolbox.Select(e => Type.GetType(e.Type)).OfType<Type>()];
+        foreach (Type type in listed)
         {
-            if (Type.GetType(entry.Type) is not { } type)
-            {
-                continue;
-            }
-            StandardOutput.Log.WriteLine($"Capturing {type.Name}");
-            using Designer blank = Designer.BlankOf(Form);
-            ToolboxMaking? making = blank.Made(type);
-            Seen(blank, kinds, order, type);
-            string key = Key(type);
-            kinds[key] = (kinds.GetValueOrDefault(key) ?? new KindFacts(type.AssemblyQualifiedName!)) with { Making = making };
-            if (!order.Contains(key))
-            {
-                order.Add(key);
-            }
+            Make(type);
+        }
+        // Windows Forms' other kinds, which a project's own build on: kept as seen beside a Toolbox kind, else made alone.
+        foreach (Type type in Toolbox.OwnKinds().Except(listed).Where(t => !kinds.ContainsKey(Key(t))).OrderBy(t => t.Name, StringComparer.Ordinal).ToList())
+        {
+            Make(type);
         }
         foreach (string key in order.ToList())
         {
@@ -109,6 +102,21 @@ internal static partial class Capture
             Colours = Enum.GetValues<KnownColor>().Distinct().ToDictionary(c => c.ToString(), c => (uint)Color.FromKnownColor(c).ToArgb(), StringComparer.Ordinal),
             Metrics = Metrics(),
         };
+
+        // A kind made on a blank form as the Toolbox makes it, with what its designer made beside it.
+        void Make(Type type)
+        {
+            StandardOutput.Log.WriteLine($"Capturing {type.Name}");
+            using Designer blank = Designer.BlankOf(Form);
+            ToolboxMaking? making = blank.Made(type);
+            Seen(blank, kinds, order, type);
+            string key = Key(type);
+            kinds[key] = (kinds.GetValueOrDefault(key) ?? new KindFacts(type.AssemblyQualifiedName!)) with { Making = making };
+            if (!order.Contains(key))
+            {
+                order.Add(key);
+            }
+        }
     }
 
     /// <summary>A window's parts as Windows sizes them here: its title bar, and a form's frame round its client area in each

@@ -34,8 +34,7 @@ internal static class Toolbox
     /// <summary>Every item, Windows Forms' first; <paramref name="designed"/> (the class on the surface) is left out.</summary>
     public static List<ToolboxEntry> Listed(Assembly? project, Type designed)
     {
-        Assembly forms = typeof(Form).Assembly;
-        Dictionary<string, Type> framework = forms.GetExportedTypes().Where(Offered).ToDictionary(t => t.Name, StringComparer.Ordinal);
+        Dictionary<string, Type> framework = OwnKinds().Where(Placed).ToDictionary(t => t.Name, StringComparer.Ordinal);
         List<ToolboxEntry> listed = [];
         foreach ((DesignerSaid group, string[] names) in Groups)
         {
@@ -64,6 +63,16 @@ internal static class Toolbox
         }
         return listed;
     }
+
+    /// <summary>Windows Forms' own kinds a design may hold, as a Toolbox item would make them (<see cref="Offered"/>): those
+    /// its Toolbox lists and the bases and parts it lists none of.</summary>
+    public static IEnumerable<Type> OwnKinds() => typeof(Form).Assembly.GetExportedTypes().Where(Offered);
+
+    /// <summary>Whether Windows Forms means one of its own kinds to be placed from the Toolbox: it describes it itself (its
+    /// <c>[SRDescription]</c>, the Toolbox's tip), as it does every control and component it offers a person; a base (Control,
+    /// UserControl) and a part another control places (a DataGridView's editing controls, a ToolStripContainer's panels)
+    /// describe none of their own.</summary>
+    private static bool Placed(Type type) => type.IsDefined(typeof(DescriptionAttribute), inherit: false);
 
     /// <summary>The project's assembly and those it references that build on Windows Forms and are none of .NET's own.</summary>
     private static IEnumerable<Assembly> Builds(Assembly? project)

@@ -419,10 +419,14 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         FormDesignRequest blank = Blank(DesignedForms.Blank("Blank").Designer);
         (FormDesignReply listed, FormDesignReply listedToo) = Both(blank with { Toolbox = true });
         Differs("the Toolbox's items", listed.Toolbox, listedToo.Toolbox, unlike);
-        foreach (ToolboxEntry entry in (listed.Toolbox ?? []).Where(e => e.Type.Contains("System.Windows.Forms,", StringComparison.Ordinal)))
+        // Every kind of Windows Forms' the stand-ins carry: the Toolbox's, then those it lists none of (a base, a part).
+        List<(string Name, string Type)> kinds = [.. (listed.Toolbox ?? []).Where(e => e.Type.Contains("System.Windows.Forms,", StringComparison.Ordinal)).Select(e => (e.Name, e.Type))];
+        kinds.AddRange(NewestCarried().Kinds.Where(k => k.Making is not null && kinds.All(l => l.Type != k.Type)).Select(k => (k.Type.Split(',')[0].Split('.')[^1], k.Type)));
+        Assert.Contains(kinds, k => k.Name == "UserControl");
+        foreach ((string name, string type) in kinds)
         {
-            (FormDesignReply made, FormDesignReply madeToo) = Both(blank with { Trial = true, Making = entry.Type });
-            Differs($"{entry.Name} as the Toolbox makes it", made.Making, madeToo.Making, unlike);
+            (FormDesignReply made, FormDesignReply madeToo) = Both(blank with { Trial = true, Making = type });
+            Differs($"{name} as the Toolbox makes it", made.Making, madeToo.Making, unlike);
             if (made.Making is not { } making)
             {
                 continue;
@@ -432,13 +436,23 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
             {
                 (FormDesignReply inspected, FormDesignReply inspectedToo) = Both(holding with { Trial = true, Inspect = field });
                 bool trayed = inspected.Components?.FirstOrDefault(c => c.Field == field)?.Tray is not null;
-                Differs($"{entry.Name}'s {(field.Length == 0 ? "form" : field)} properties", Unread(inspected.Properties, trayed), Unread(inspectedToo.Properties, trayed), unlike);
-                Differs($"{entry.Name}'s {(field.Length == 0 ? "form" : field)} events", inspected.Events, inspectedToo.Events, unlike);
+                Differs($"{name}'s {(field.Length == 0 ? "form" : field)} properties", Unread(inspected.Properties, trayed), Unread(inspectedToo.Properties, trayed), unlike);
+                Differs($"{name}'s {(field.Length == 0 ? "form" : field)} events", inspected.Events, inspectedToo.Events, unlike);
             }
-            (FormDesignReply kept, FormDesignReply keptToo) = Both(blank with { Trial = true, Localizing = [entry.Type.Split(',')[0]] });
-            Differs($"{entry.Name} on a localizable form", kept.Localized, keptToo.Localized, unlike);
+            (FormDesignReply kept, FormDesignReply keptToo) = Both(blank with { Trial = true, Localizing = [type.Split(',')[0]] });
+            Differs($"{name} on a localizable form", kept.Localized, keptToo.Localized, unlike);
         }
         Assert.True(unlike.Count == 0, $"{unlike.Count} answers differ:\n" + string.Join("\n\n", unlike.Take(40)));
+    }
+
+    /// <summary>The facts of Windows Forms the stand-ins carry for the newest .NET, which they take where none is named.</summary>
+    private static FormFacts NewestCarried()
+    {
+        string newest = Directory.GetFiles(Path.Combine(Debugging.Helpers.Debuggees.Root, "src", "Passenger.FormStandIns", "Facts"), "WinForms.*.json.gz")
+            .MaxBy(f => int.Parse(Path.GetFileName(f).Split('.')[1], System.Globalization.CultureInfo.InvariantCulture))!;
+        using FileStream packed = File.OpenRead(newest);
+        using System.IO.Compression.GZipStream facts = new(packed, System.IO.Compression.CompressionMode.Decompress);
+        return System.Text.Json.JsonSerializer.Deserialize(facts, FormFactsWire.Facts)!;
     }
 
     /// <summary>Properties as listed, but what the stand-ins do not read yet: a picture's parts, which its bytes give, and the
@@ -1453,6 +1467,8 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         {
             UiLanguage.Put(UiLanguage.English);
         }
+        // Windows Forms' kinds it describes none of its own of are bases and parts, which the Toolbox leaves out.
+        Assert.DoesNotContain(tools.Rows, r => r.Entry?.Name is "UserControl" or "Control" or "DataGridViewTextBoxEditingControl" or "ToolStripPanel");
         // A filter opens a closed group holding its matches, closed again once the filter is cleared.
         ToolboxRow Common() => tools.Rows.First(r => r.Entry is null && r.Group == "Common Controls");
         tools.Toggle(Common());
