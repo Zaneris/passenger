@@ -1,7 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
-using Avalonia.Threading;
 using Passenger.App.State;
 using Passenger.Core;
 using Passenger.Host;
@@ -166,18 +165,11 @@ public sealed class ProjectModels
 
     private async Task TakeCacheAsync(int mine, Task<ProjectModelCache> evaluations)
     {
-        bool ready = evaluations.IsCompleted;
         ProjectModelCache value = await evaluations;
         if (unkept && kept is { } cache)
         {
             // Begun ahead, they go into the cache, whose file of megabytes a change is merged over: read off the window's thread.
             await cache.ValueAsync();
-        }
-        // A fast disk read can finish before the editor's first frame. Let input and drawing through first.
-        if (!ready && value.Projects.Count > 0)
-        {
-            using IDisposable held = BackgroundWork.Scope();
-            await Dispatcher.Yield(DispatcherPriority.Background);
         }
         if (mine != generation)
         {

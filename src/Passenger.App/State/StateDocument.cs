@@ -174,7 +174,8 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
         WriteAfter(Delay);
     }
 
-    // The writer serializes under its lock. Keep the text on success, but let a failed write try again.
+    /// <summary>A value's text as written: a snapshot's made only as it is first wanted, by the writer under its lock, and
+    /// made again after a try that threw; any other value's at once, as it may change after.</summary>
     private static Lazy<string> TextOf(T snapshot) => T.IsSnapshot
         ? new Lazy<string>(() => JsonSerializer.Serialize(snapshot, StateFile.Options), LazyThreadSafetyMode.PublicationOnly)
         : new Lazy<string>(JsonSerializer.Serialize(snapshot, StateFile.Options));
