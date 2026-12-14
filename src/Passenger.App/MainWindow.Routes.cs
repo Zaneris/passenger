@@ -267,12 +267,8 @@ public partial class MainWindow
         foreach (WebRoute route in routes)
         {
             string title = RouteRequests.Title(route);
-            if (severalHosts)
-            {
-                title += $" ({Path.GetFileNameWithoutExtension(route.Project)})";
-            }
             menu.Items.Add(ToolWindows.ListMenus.Item(
-                WindowWords.SendRoute(title),
+                severalHosts ? WindowWords.SendRouteTo(route: title, app: Path.GetFileNameWithoutExtension(route.Project)) : WindowWords.SendRoute(title),
                 () => IdeErrors.Observe(SendRouteAsync(route))));
         }
         if (menu.Items.Count == 0)
