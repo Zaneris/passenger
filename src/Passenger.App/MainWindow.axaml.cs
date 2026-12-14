@@ -973,6 +973,8 @@ public partial class MainWindow : IdeWindow
             ActionTitle = ActionTitles.ShowProblems,
             Tools = () => ProblemsWindow.Tabs,
             TabNames = [.. Enum.GetValues<ToolWindows.ProblemsTab>().Select(ToolWindows.ProblemsModel.TitleOf)],
+            ExpandAll = Bottom.Problems.ExpandAll,
+            CollapseAll = Bottom.Problems.CollapseAll,
         });
     }
 

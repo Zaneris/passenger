@@ -947,10 +947,10 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         window.Close();
     }
 
-    /// <summary>The Solution tab's groups open and close as every tree's rows do: a click on a file's chevron closes it, Right
-    /// opens it again and Left closes its project, a closed group still counting its problems; each stays as it was left
-    /// through the filter, another tab and this one again, and an edit's pull that a closed project's count follows; and
-    /// Next Error in Solution opens the groups of the error it goes to (#3050).</summary>
+    /// <summary>The Solution tab's groups open and close as every tree's rows do: a click on a file's chevron, Right, Left on
+    /// its project, and the header's Collapse All and Expand All, a closed group still counting its problems; each stays as
+    /// it was left through another tab and an edit's pull a closed project's count follows, a filter opening one holding a
+    /// match until cleared; and Next Error in Solution opens the groups of the error it goes to (#3050).</summary>
     private void A_group_opens_and_closes_as_every_trees_row_does_closed_saying_its_count_and_stays_as_left_as_the_list_refreshes()
     {
         Write("Caller.cs", "static class Caller\n{\n    public static int Four() => Helper.Thrice(2);\n}\n");
@@ -971,6 +971,10 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         Assert.True(!Group("Bad.cs").IsExpanded && !Lists("Bad.cs") && Lists("Caller.cs") && Group("Bad.cs").Detail == badCount,
             $"A click on Bad.cs's chevron left the Solution tab listing: {Listed()}");
         problems.Filter = problems.Filter with { Text = "Thrice" };
+        problems.Filter = problems.Filter with { Text = string.Empty };
+        // A filter opens the closed group holding its match, as the Explorer's does, and closes it again once cleared.
+        problems.Filter = problems.Filter with { Text = "implicitly convert" };
+        Assert.True(Group("Bad.cs").IsExpanded && Lists("Bad.cs"), $"A filter matching Bad.cs's error left its closed group listing: {Listed()}");
         problems.Filter = problems.Filter with { Text = string.Empty };
         problems.Shown = ProblemsTab.File;
         problems.Shown = ProblemsTab.Solution;
@@ -997,6 +1001,17 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         Ui.Settle();
         Assert.True(problems.Selected is { Severity: ProblemSeverity.Error } chosen && Group("Sample").IsExpanded && problems.Rows.Any(r => r.Problem == chosen),
             $"Next Error in Solution chose {problems.Selected?.Where ?? "nothing"}, the Solution tab listing: {Listed()}");
+
+        // The header's Collapse All and Expand All, as every tree window's.
+        Avalonia.Controls.Button HeaderButton(string action) => Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(
+            Avalonia.VisualTree.VisualExtensions.GetVisualAncestors(window.ProblemsWindow).OfType<Avalonia.Controls.DockPanel>().First(p => p.Classes.Contains(StyleClasses.ToolPane)))
+            .OfType<Avalonia.Controls.Button>().First(b => b.Name == action);
+        Ui.Click(HeaderButton(AppActions.CollapseAll));
+        Assert.True(problems.Rows is [{ Label: "Sample", IsExpanded: false } sample] && list.SelectedItem == sample,
+            $"Collapse All left the Solution tab listing: {Listed()}, the row chosen there {(list.SelectedItem as ProblemRow)?.Label ?? "none"}");
+        Ui.Click(HeaderButton(AppActions.ExpandAll));
+        Assert.True(problems.Rows.Where(r => r.Expands).All(r => r.IsExpanded) && Lists("Bad.cs") && Lists("Caller.cs") && Lists("Helper.cs"),
+            $"Expand All left the Solution tab listing: {Listed()}");
         Ui.Run(window, EditorActions.Undo);
         window.Close();
     }

@@ -256,10 +256,45 @@ public sealed class ProblemsModel
                 return;
             }
             field = value;
+            FollowFilter();
             solutionShown = CountShown(solution?.Values.SelectMany(p => p) ?? [], solutionCount);
             Refresh();
         }
     } = ProblemFilter.Default;
+
+    /// <summary>The groups closed as the filter's text was first set, closed again (and only they) once it is cleared.</summary>
+    private HashSet<(ProblemsTab Tab, ProblemGroup Group)>? closedBefore;
+
+    /// <summary>The filter's text opens the closed groups of every tab that hold a problem it matches, as the Explorer's
+    /// filter opens the folders holding its matches, and once cleared closes again those closed before it was set.</summary>
+    private void FollowFilter()
+    {
+        if (Filter.Text.Length == 0)
+        {
+            if (closedBefore is { } before)
+            {
+                closed.Clear();
+                closed.UnionWith(before);
+                closedBefore = null;
+            }
+            return;
+        }
+        closedBefore ??= [.. closed];
+        if (closed.Count == 0)
+        {
+            return;
+        }
+        foreach (ProblemsTab tab in Enum.GetValues<ProblemsTab>())
+        {
+            foreach (Problem problem in ProblemsOf(tab).Where(Filter.Passes))
+            {
+                foreach (ProblemGroup group in GroupsOf(tab, problem))
+                {
+                    closed.Remove((tab, group));
+                }
+            }
+        }
+    }
 
     /// <summary>How many of these problems the filter shows, of <paramref name="all"/> of them.</summary>
     private int CountShown(IEnumerable<Problem> problems, int all) => Filter.IsNone ? all : problems.Count(Filter.Passes);
@@ -495,12 +530,59 @@ public sealed class ProblemsModel
     /// <summary>The groups of the tab shown that hold a problem opened, so its row is listed.</summary>
     private void OpenTo(Problem problem)
     {
-        string path = problem.Path ?? string.Empty;
-        if (closed.RemoveWhere(c => c.Tab == Shown && (c.Group.File ? c.Group.Key == path : c.Group.Key == GroupOf(problem) || c.Group.Key == (problem.Project ?? string.Empty))) > 0)
+        bool opened = false;
+        foreach (ProblemGroup group in GroupsOf(Shown, problem))
+        {
+            opened |= closed.Remove((Shown, group));
+        }
+        if (opened)
         {
             Refresh();
         }
     }
+
+    /// <summary>Every group of the tab shown opened, as Expand All asks.</summary>
+    internal void ExpandAll()
+    {
+        if (closed.RemoveWhere(c => c.Tab == Shown) > 0)
+        {
+            Refresh();
+        }
+    }
+
+    /// <summary>Every group of the tab shown closed, those at the top listed alone, as Collapse All asks: a row chosen under
+    /// one gives its choice to that one.</summary>
+    internal void CollapseAll()
+    {
+        int at = chosen is null ? -1 : rows.IndexOf(chosen);
+        while (at > 0 && rows[at].Depth > 0)
+        {
+            at--;
+        }
+        ProblemRow? top = at >= 0 ? rows[at] : null;
+        foreach (Problem problem in ProblemsOf(Shown))
+        {
+            foreach (ProblemGroup group in GroupsOf(Shown, problem))
+            {
+                closed.Add((Shown, group));
+            }
+        }
+        Refresh();
+        if (top is not null && rows.Contains(top))
+        {
+            ChosenRow = top;
+        }
+    }
+
+    /// <summary>The groups a problem is listed under in a tab, the outermost first: a project's and its file's, Toolset's by
+    /// project alone, Bindings' and Containers' by file alone; none in the File tab.</summary>
+    private static IReadOnlyList<ProblemGroup> GroupsOf(ProblemsTab tab, Problem problem) => tab switch
+    {
+        ProblemsTab.File => [],
+        ProblemsTab.Toolset => [new ProblemGroup(false, problem.Project ?? string.Empty)],
+        ProblemsTab.Bindings or ProblemsTab.Containers => [new ProblemGroup(true, problem.Path ?? string.Empty)],
+        _ => problem.Path is { Length: > 0 } path ? [new ProblemGroup(false, GroupOf(problem)), new ProblemGroup(true, path)] : [new ProblemGroup(false, GroupOf(problem))],
+    };
 
     /// <summary>Whether a group of the tab shown is open: every one but those closed in it.</summary>
     private bool IsOpen(ProblemGroup group) => !closed.Contains((Shown, group));
