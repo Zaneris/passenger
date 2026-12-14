@@ -15,6 +15,8 @@
   <PropertyGroup>
     <RoslynServerPatched>$([MSBuild]::EnsureTrailingSlash('$(ArtifactsPath)'))roslyn-server/$(RoslynServerRid)/$(RoslynServerVersion)/Microsoft.CodeAnalysis.LanguageServer.dll</RoslynServerPatched>
     <RoslynServerPatchedDependencies>$([System.IO.Path]::ChangeExtension('$(RoslynServerPatched)', '.deps.json'))</RoslynServerPatchedDependencies>
+    <!-- The cultures of the server's words that no language Passenger carries has it speak, one a line (NameNeverSpoken). -->
+    <RoslynServerNeverSpoken>$([System.IO.Path]::Combine($([System.IO.Path]::GetDirectoryName('$(RoslynServerPatched)')), 'never-spoken.txt'))</RoslynServerNeverSpoken>
   </PropertyGroup>
   <!-- F#'s server, FsAutoComplete, carried under fsautocomplete/; FSharpServer.targets finds it. -->
   <Import Project="FSharpServer.targets" />
@@ -52,6 +54,11 @@
     <Compile Include="../Passenger.Roslyn.Extension/WordingFormat.cs" Link="WordingFormat.cs" />
   </ItemGroup>
 
+  <!-- The languages Passenger carries words in, by this project's translations (xlf/LspWords.fr.xlf), as its build finds them. -->
+  <ItemGroup>
+    <RoslynServerLanguage Include="xlf/LspWords.*.xlf" Culture="$([System.IO.Path]::GetExtension('%(Filename)').TrimStart('.'))" />
+  </ItemGroup>
+
   <!-- For the app's notices of what it carries: the server's package folder (Kind package, with the folder it runs from
        as Folder), the packages whose assemblies are left out of roslyn/ (Kind leftOut), and those carried beside the
        server's, as Id/Version (Kind added). -->
@@ -65,7 +72,7 @@
 
   <!-- The server's files become this project's output items, so every project that references this one gets them
        beside its own binaries, with the package's third-party notices. -->
-  <Target Name="IncludeRoslynServer" BeforeTargets="AssignTargetPaths" DependsOnTargets="FindRoslynServer;PatchRoslynServer">
+  <Target Name="IncludeRoslynServer" BeforeTargets="AssignTargetPaths" DependsOnTargets="FindRoslynServer;PatchRoslynServer;NameNeverSpoken;ReadNeverSpoken">
     <ItemGroup>
       <RoslynServerNotices Include="$(RoslynServerPackage)ThirdPartyNotices.*" />
     </ItemGroup>
@@ -84,16 +91,41 @@
            naming what is carried beside the server. -->
       <RoslynServerProgram Include="Microsoft.CodeAnalysis.LanguageServer;roslyn-language-server" />
       <RoslynServerFile Include="$(RoslynServerFolder)**/*"
-                        Exclude="$(RoslynServerFolder)cache/**;$(RoslynServerFolder)BuildHost-net472/**;@(RoslynServerProgram->'$(RoslynServerFolder)%(Identity)');@(RoslynServerProgram->'$(RoslynServerFolder)%(Identity).exe');$(RoslynServerFolder)Microsoft.CodeAnalysis.LanguageServer.dll;$(RoslynServerFolder)Microsoft.CodeAnalysis.LanguageServer.deps.json;@(RoslynServerLeftOut->'$(RoslynServerFolder)%(Identity).dll');@(RoslynServerLeftOut->'$(RoslynServerFolder)*/%(Identity).resources.dll')" />
+                        Exclude="@(RoslynNeverSpoken->'$(RoslynServerFolder)%(Identity)/**');$(RoslynServerFolder)cache/**;$(RoslynServerFolder)BuildHost-net472/**;@(RoslynServerProgram->'$(RoslynServerFolder)%(Identity)');@(RoslynServerProgram->'$(RoslynServerFolder)%(Identity).exe');$(RoslynServerFolder)Microsoft.CodeAnalysis.LanguageServer.dll;$(RoslynServerFolder)Microsoft.CodeAnalysis.LanguageServer.deps.json;@(RoslynServerLeftOut->'$(RoslynServerFolder)%(Identity).dll');@(RoslynServerLeftOut->'$(RoslynServerFolder)*/%(Identity).resources.dll')" />
       <None Include="@(RoslynServerFile)" Link="roslyn/%(RoslynServerFile.RecursiveDir)%(RoslynServerFile.Filename)%(RoslynServerFile.Extension)"
             CopyToOutputDirectory="PreserveNewest" Visible="false" />
       <None Include="$(RoslynServerPatched)" Link="roslyn/Microsoft.CodeAnalysis.LanguageServer.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
       <None Include="$(RoslynServerPatchedDependencies)" Link="roslyn/Microsoft.CodeAnalysis.LanguageServer.deps.json" CopyToOutputDirectory="PreserveNewest" Visible="false" />
-      <None Include="@(RoslynVisualBasicFile)" Link="roslyn/%(RoslynVisualBasicFile.RecursiveDir)%(RoslynVisualBasicFile.Filename)%(RoslynVisualBasicFile.Extension)"
+      <RoslynVisualBasicSpoken Include="@(RoslynVisualBasicFile)"
+                               Condition="!$(RoslynNeverSpokenList.Contains(';$([System.String]::Copy('%(RecursiveDir)').Replace('\', '/').TrimEnd('/'));'))" />
+      <None Include="@(RoslynVisualBasicSpoken)" Link="roslyn/%(RoslynVisualBasicSpoken.RecursiveDir)%(RoslynVisualBasicSpoken.Filename)%(RoslynVisualBasicSpoken.Extension)"
             CopyToOutputDirectory="PreserveNewest" Visible="false" />
       <None Include="@(RoslynServerNotices)" Link="roslyn/%(RoslynServerNotices.Filename)%(RoslynServerNotices.Extension)"
             CopyToOutputDirectory="PreserveNewest" Visible="false" />
     </ItemGroup>
+  </Target>
+
+  <!-- The cultures of the server's words, its own and its Visual Basic's, that no language Passenger carries has it speak,
+       by the rule it is started in a language by (ServerLocales.NeverSpoken, run by tools/Passenger.RoslynPatch), left out
+       of roslyn/: Passenger's languages are those this project carries words in. Named again only when the server, the
+       tool or the languages change; not in a design-time build, which copies nothing. -->
+  <Target Name="NameNeverSpoken" DependsOnTargets="FindRoslynServer;FindRoslynPatch" Condition="'$(DesignTimeBuild)' != 'true'"
+          Inputs="$(RoslynServerFolder)Microsoft.CodeAnalysis.LanguageServer.dll;@(RoslynPatchTool);@(RoslynServerLanguage)" Outputs="$(RoslynServerNeverSpoken)">
+    <PropertyGroup>
+      <RoslynPatchHost>$(DOTNET_HOST_PATH)</RoslynPatchHost>
+      <RoslynPatchHost Condition="'$(RoslynPatchHost)' == ''">dotnet</RoslynPatchHost>
+    </PropertyGroup>
+    <MakeDir Directories="$([System.IO.Path]::GetDirectoryName('$(RoslynServerNeverSpoken)'))" />
+    <Exec Command="&quot;$(RoslynPatchHost)&quot; &quot;@(RoslynPatchTool)&quot; never-spoken &quot;$(RoslynServerFolder).&quot; &quot;$(RoslynServerNeverSpoken)&quot; @(RoslynServerLanguage->'%(Culture)', ' ')" />
+  </Target>
+
+  <Target Name="ReadNeverSpoken" Condition="Exists('$(RoslynServerNeverSpoken)')">
+    <ReadLinesFromFile File="$(RoslynServerNeverSpoken)">
+      <Output TaskParameter="Lines" ItemName="RoslynNeverSpoken" />
+    </ReadLinesFromFile>
+    <PropertyGroup>
+      <RoslynNeverSpokenList>;@(RoslynNeverSpoken);</RoslynNeverSpokenList>
+    </PropertyGroup>
   </Target>
 
   <!-- The server's own assembly, written under artifacts/ without Visual Studio Telemetry's session by

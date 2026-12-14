@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Reflection.PortableExecutable;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -15,11 +16,20 @@ namespace Passenger.RoslynPatch;
 /// compiles the method as patched rather than running its ReadyToRun code. The build fails, naming why, when the method
 /// is no longer the session's one way in, or when another of the server's assemblies makes or starts a session; and, given
 /// assemblies carried beside the server after <c>--carried</c>, when one of them no longer fits the server's (<see cref="Carried"/>),
-/// whose .deps.json it writes beside the assembly with them in it.</summary>
+/// whose .deps.json it writes beside the assembly with them in it. Its <c>never-spoken</c> names, one a line, the cultures
+/// of the server's words no language Passenger carries has it speak (<see cref="Lsp.ServerLocales.NeverSpoken"/>).</summary>
 public static class Program
 {
     public static int Main(string[] args)
     {
+        if (args is ["never-spoken", { } server, { } written, .. string[] languages])
+        {
+            CultureInfo[] passengers = [.. languages.Select(CultureInfo.GetCultureInfo)];
+            string whole = $"{written}.{Guid.NewGuid():N}.tmp";
+            File.WriteAllLines(whole, Lsp.ServerLocales.NeverSpoken(passengers, Lsp.ServerLocales.CarriedIn(server)));
+            File.Move(whole, written, overwrite: true);
+            return 0;
+        }
         if (args.Length < 2)
         {
             Console.Error.WriteLine("Passenger.RoslynPatch : error PRP0001: takes the server's assembly, the file to write, the assemblies left out of the server, then --carried and those carried beside it");

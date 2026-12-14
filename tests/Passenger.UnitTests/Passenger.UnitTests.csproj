@@ -469,6 +469,8 @@
     <Compile Include="../../src/Passenger.Lsp/Protocol.cs" Link="Lsp/Protocol.cs" />
     <Compile Include="../../src/Passenger.Lsp/EmbeddedText.cs" Link="Lsp/EmbeddedText.cs" />
     <Compile Include="../../src/Passenger.Lsp/ServerLines.cs" Link="Lsp/ServerLines.cs" />
+    <!-- The languages Roslyn's server speaks for Passenger's, by which the build leaves the others out of roslyn/. -->
+    <Compile Include="../../src/Passenger.Lsp/ServerLocales.Speaking.cs" Link="Lsp/ServerLocales.Speaking.cs" />
     <Compile Include="../../src/Passenger.Lsp/Registrations.cs" Link="Lsp/Registrations.cs" />
     <Compile Include="../../src/Passenger.Roslyn.Extension/CompletionPriorities.cs" Link="Lsp/CompletionPriorities.cs" />
     <Compile Include="../../src/Passenger.Roslyn.Extension/CompletionKinds.cs" Link="Lsp/CompletionKinds.cs" />
