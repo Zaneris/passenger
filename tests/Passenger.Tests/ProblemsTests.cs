@@ -44,6 +44,7 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         Flow.StepApart("keys typed in a burst have it ask the server again once typing pauses", () => new ProblemsTests(project), t => t.Keys_typed_in_a_burst_have_solution_wide_analysis_ask_the_server_again_once_typing_pauses());
         Flow.StepApart("a kept server loading its project again between windows has its builds from the next window, which lists a new file's error", () => new ProblemsTests(project), t => t.A_kept_server_loading_its_project_again_between_windows_has_its_builds_from_the_next_window_which_lists_a_new_files_error());
         Flow.StepApart("a net11 project's collection expression arguments at LangVersion latest list no error", () => new ProblemsTests(project), t => t.A_net11_projects_collection_expression_arguments_at_lang_version_latest_list_no_error());
+        Flow.StepApart("a loose file's problems are listed alike in the File and Solution tabs, those on code the compiler calls unnecessary among them", () => new ProblemsTests(project), t => t.A_loose_files_problems_are_listed_alike_in_the_file_and_solution_tabs_those_on_unnecessary_code_among_them());
     }
 
     /// <summary>A file's project-wide pull the server holds past its patience: said in the log alone, and told the
@@ -485,6 +486,33 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         window.ApplySettings(window.Settings with { SolutionWideAnalysis = false });
         window.Perform(AppActions.ToggleSolutionAnalysis);
         Assert.True(window.Settings.SolutionWideAnalysis, "The status bar's action left solution-wide analysis off");
+    }
+
+    /// <summary>A loose C# file outside every project, open with solution-wide analysis on, is listed alike in the File and
+    /// Solution tabs: its suggestions on code the compiler calls unnecessary (a value assigned and never read) among them,
+    /// each faded under its wave, where the File tab once left them out (#3084).</summary>
+    private void A_loose_files_problems_are_listed_alike_in_the_file_and_solution_tabs_those_on_unnecessary_code_among_them()
+    {
+        string folder = TestFolders.Create("loose-");
+        string loose = Path.Combine(folder, "Loose.cs");
+        File.WriteAllText(loose, "class Loose\n{\n    void Make()\n    {\n        int unused = 0;\n        var list = new System.Collections.Generic.List<int>();\n    }\n}\n");
+        MainWindow window = project.Open("Helper.cs");
+        ProblemsModel problems = window.BottomPanel.Problems;
+        AnalyseSolution(window);
+        Ui.WaitFor(() => problems.SolutionProblems?.Any(p => p.Code == "CS0029") == true, "Bad.cs's error");
+        window.OpenFile(loose);
+        Passenger.App.Workspace.OpenDocument opened = window.EditorArea.Active!;
+        Ui.WaitFor(() => window.CSharpService?.For(opened)?.Lsp is not null, () => $"the language server to hold {opened.Name}");
+        Ui.Await(window.CSharpService!.For(opened)!.RefreshDiagnosticsAsync(), $"{opened.Name}'s diagnostics");
+        string[] InFile() => [.. problems.FileProblems.Select(p => $"{p.Severity} {p.Code} {p.Position}").Order(StringComparer.Ordinal)];
+        string[] InSolution() => [.. (problems.SolutionProblems ?? []).Where(p => p.Path is { } at && PathNames.Same(at, opened.Path))
+            .Select(p => $"{p.Severity} {p.Code} {p.Position}").Order(StringComparer.Ordinal)];
+        Ui.WaitFor(() => InFile().Any(p => p.Contains("IDE0059", StringComparison.Ordinal)) && InFile().SequenceEqual(InSolution()),
+            () => $"{opened.Name}'s problems listed alike, its unread value's among them: the File tab lists [{string.Join("; ", InFile())}], the Solution tab [{string.Join("; ", InSolution())}]");
+        Marker unread = opened.Markers.First(m => m.Code == "IDE0059");
+        Assert.True(unread is { Kind: MarkerKind.Info, Faded: true }, $"{opened.Name}'s unread value is marked {unread.Kind}{(unread.Faded ? ", faded" : string.Empty)}, not faded under its wave");
+        window.Close();
+        TestFolders.Delete(folder);
     }
 
     /// <summary>The Solution tab's rows, as the pulls since it was shown left them, are those it lists afresh.</summary>

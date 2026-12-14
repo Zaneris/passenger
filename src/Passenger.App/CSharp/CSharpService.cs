@@ -1132,9 +1132,9 @@ public sealed partial class CSharpService : IAsyncDisposable
         return problems;
     }
 
-    /// <summary>Whether Problems lists a diagnostic: an error, a warning or a message, never a hint the editor alone shows.</summary>
-    private static bool Listed(Diagnostic diagnostic) =>
-        diagnostic.Severity is DiagnosticSeverity.Error or DiagnosticSeverity.Warning or DiagnosticSeverity.Information;
+    /// <summary>Whether Problems lists a diagnostic: one drawn as an error, a warning or information, as the File tab lists its
+    /// marker (<see cref="DiagnosticMarks.Kind"/>), never a hint the editor alone shows.</summary>
+    private static bool Listed(Diagnostic diagnostic) => DiagnosticMarks.Kind(diagnostic.Severity) is not null;
 
     /// <summary>An open file's own diagnostics arrived: the solution's problems include them.</summary>
     internal void FileProblemsChanged(OpenDocument document)
