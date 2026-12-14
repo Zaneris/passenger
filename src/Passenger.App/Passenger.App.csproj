@@ -569,7 +569,8 @@
 
   <!-- Windows Forms' designer of stand-ins becomes this project's output under formstandins/ when the app is built or
        published for a system Windows Forms does not draw on: all its build writes for the system, Skia's and HarfBuzz's
-       natives with it, as it shares no assembly with the app. Windows' tests start it from its own build. -->
+       natives with it, but what is the same as the app's, which it takes from the app (TakeAppCopies). Windows' tests
+       start it from its own build. -->
   <Target Name="IncludeFormStandIns" BeforeTargets="AssignTargetPaths"
           Condition="!(('$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('Windows'))) Or $(RuntimeIdentifier.StartsWith('win-')))">
     <MSBuild Projects="../Passenger.FormStandIns/Passenger.FormStandIns.csproj" Targets="GetTargetPath"
@@ -582,12 +583,14 @@
     <ItemGroup>
       <FormStandInsFile Include="$(FormStandInsFolder)**/*" Exclude="$(FormStandInsFolder)*.runtimeconfig.dev.json" />
       <None Include="@(FormStandInsFile)" Link="formstandins/%(FormStandInsFile.RecursiveDir)%(FormStandInsFile.Filename)%(FormStandInsFile.Extension)"
-            CopyToOutputDirectory="PreserveNewest" Visible="false" />
+            CopyToOutputDirectory="PreserveNewest" Visible="false" TakesAppCopies="true"
+            AppPath="%(FormStandInsFile.RecursiveDir)%(FormStandInsFile.Filename)%(FormStandInsFile.Extension)" />
     </ItemGroup>
   </Target>
 
   <!-- MAUI's previewer becomes this project's output under mauipreview/: all its build writes for the system, Avalonia's
-       backend for MAUI, MAUI's controls and Skia's and HarfBuzz's natives with it, as it shares no assembly with the app. -->
+       backend for MAUI, MAUI's controls and Skia's and HarfBuzz's natives with it, but what is the same as the app's, which
+       it takes from the app (TakeAppCopies). -->
   <Target Name="IncludeMauiPreview" BeforeTargets="AssignTargetPaths">
     <MSBuild Projects="../Passenger.MauiPreview/Passenger.MauiPreview.csproj" Targets="GetTargetPath"
              RemoveProperties="SelfContained;PublishReadyToRun" BuildInParallel="$(BuildInParallel)">
@@ -599,7 +602,8 @@
     <ItemGroup>
       <MauiPreviewFile Include="$(MauiPreviewFolder)**/*" Exclude="$(MauiPreviewFolder)*.runtimeconfig.dev.json" />
       <None Include="@(MauiPreviewFile)" Link="mauipreview/%(MauiPreviewFile.RecursiveDir)%(MauiPreviewFile.Filename)%(MauiPreviewFile.Extension)"
-            CopyToOutputDirectory="PreserveNewest" Visible="false" />
+            CopyToOutputDirectory="PreserveNewest" Visible="false" TakesAppCopies="true"
+            AppPath="%(MauiPreviewFile.RecursiveDir)%(MauiPreviewFile.Filename)%(MauiPreviewFile.Extension)" />
     </ItemGroup>
   </Target>
 
@@ -647,8 +651,12 @@
   </Target>
 
   <!-- The debug adapter's output becomes this project's output items under debugger/, so every project that
-       references this one gets it beside its own binaries. -->
+       references this one gets it beside its own binaries: off Windows but what is the same as the app's, which it takes
+       from the app (TakeAppCopies); on Windows whole, as the 32-bit host runs it from debugger/x86/, which holds no app. -->
   <Target Name="IncludeDebugAdapter" BeforeTargets="AssignTargetPaths">
+    <PropertyGroup>
+      <DebuggerTakesAppCopies Condition="'$(CommandFor)' != 'windows'">true</DebuggerTakesAppCopies>
+    </PropertyGroup>
     <MSBuild Projects="../Passenger.DebugAdapter/Passenger.DebugAdapter.csproj" Targets="GetTargetPath"
              RemoveProperties="SelfContained;PublishReadyToRun" BuildInParallel="$(BuildInParallel)">
       <Output TaskParameter="TargetOutputs" ItemName="DebugAdapterAssembly" />
@@ -659,7 +667,8 @@
     <ItemGroup>
       <DebugAdapterFile Include="$(DebugAdapterFolder)**/*" />
       <None Include="@(DebugAdapterFile)" Link="debugger/%(DebugAdapterFile.RecursiveDir)%(DebugAdapterFile.Filename)%(DebugAdapterFile.Extension)"
-            CopyToOutputDirectory="PreserveNewest" Visible="false" />
+            CopyToOutputDirectory="PreserveNewest" Visible="false" TakesAppCopies="$(DebuggerTakesAppCopies)"
+            AppPath="%(DebugAdapterFile.RecursiveDir)%(DebugAdapterFile.Filename)%(DebugAdapterFile.Extension)" />
       <!-- The debug relay a Debug app on an Android device loads, for each of its processors, as tools/debug-relay.sh
            built it (CI builds it on macOS for every system's package): carried whatever system this build runs on.
            An iOS simulator's app (on Apple silicon) and a Mac Catalyst app load their own, of the Mac's processor,
@@ -691,5 +700,38 @@
       <None Include="@(X86AdapterHostFile)" Link="debugger/x86/%(X86AdapterHostFile.Filename)%(X86AdapterHostFile.Extension)"
             CopyToOutputDirectory="PreserveNewest" Visible="false" />
     </ItemGroup>
+  </Target>
+
+  <!-- A helper's file that is the same as the app's, at the same place below the helper's folder as below the app's and
+       with the same bytes (the same assembly built once, a package's file, a native library), is left out of the helper's
+       folder: the helper host gives the helper the app's (AppCopies), as do the previewers' own natives (OwnNatives). The
+       paths are matched first and only those files hashed. Not in a design-time build, which copies nothing. -->
+  <Target Name="TakeAppCopies" BeforeTargets="AssignTargetPaths" Condition="'$(DesignTimeBuild)' != 'true'"
+          DependsOnTargets="ResolveReferences;IncludeFormStandIns;IncludeMauiPreview;IncludeDebugAdapter">
+    <ItemGroup>
+      <_HelperCopy Include="$([System.String]::Copy('%(None.AppPath)').Replace('\', '/'))" Condition="'%(None.TakesAppCopies)' == 'true'"
+                   Key="$([System.String]::Copy('%(None.AppPath)').Replace('\', '/'))" File="%(None.FullPath)" Link="%(None.Link)" />
+      <_AppCopy Include="$([System.String]::Copy('%(ReferenceCopyLocalPaths.DestinationSubDirectory)%(ReferenceCopyLocalPaths.Filename)%(ReferenceCopyLocalPaths.Extension)').Replace('\', '/'))"
+                Key="$([System.String]::Copy('%(ReferenceCopyLocalPaths.DestinationSubDirectory)%(ReferenceCopyLocalPaths.Filename)%(ReferenceCopyLocalPaths.Extension)').Replace('\', '/'))"
+                File="%(ReferenceCopyLocalPaths.FullPath)" />
+      <_HelperCopyOwn Include="@(_HelperCopy)" Exclude="@(_AppCopy)" />
+      <_HelperCopyPlaced Include="@(_HelperCopy)" Exclude="@(_HelperCopyOwn)" />
+      <_AppCopyOwn Include="@(_AppCopy)" Exclude="@(_HelperCopy)" />
+      <_AppCopyPlaced Include="@(_AppCopy)" Exclude="@(_AppCopyOwn)" />
+    </ItemGroup>
+    <GetFileHash Files="@(_HelperCopyPlaced->'%(File)')" Algorithm="SHA256" Condition="'@(_HelperCopyPlaced)' != ''">
+      <Output TaskParameter="Items" ItemName="_HelperCopyHashed" />
+    </GetFileHash>
+    <GetFileHash Files="@(_AppCopyPlaced->'%(File)')" Algorithm="SHA256" Condition="'@(_AppCopyPlaced)' != ''">
+      <Output TaskParameter="Items" ItemName="_AppCopyHashed" />
+    </GetFileHash>
+    <ItemGroup>
+      <_HelperCopyKey Include="@(_HelperCopyHashed->'%(Key)#%(FileHash)')" />
+      <_AppCopyKey Include="@(_AppCopyHashed->'%(Key)#%(FileHash)')" />
+      <_HelperCopyKeyOwn Include="@(_HelperCopyKey)" Exclude="@(_AppCopyKey)" />
+      <_HelperCopyTaken Include="@(_HelperCopyKey)" Exclude="@(_HelperCopyKeyOwn)" />
+      <None Remove="@(_HelperCopyTaken)" MatchOnMetadata="Link" />
+    </ItemGroup>
+    <Message Importance="normal" Text="The helpers take @(_HelperCopyTaken->Count()) files from the app's copies" />
   </Target>
 </Project>
