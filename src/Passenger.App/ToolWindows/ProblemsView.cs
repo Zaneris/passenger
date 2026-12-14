@@ -64,7 +64,15 @@ public sealed class ProblemsView : DockPanel
         // The list comes first among the parts, so the window's action gives it the keys and Find's give them the filter.
         Grid.SetRow(topBar, 0);
         Children.Add(new Grid { RowDefinitions = new RowDefinitions("Auto,*"), Children = { new Panel { [Grid.RowProperty] = 1, Children = { empty, list } }, topBar } });
-        ListKeys.Act(list, new ListActs { Open = Choose, Source = Choose });
+        TreeKeys.Attach<ProblemRow>(list, model.Toggle, row =>
+        {
+            if (row.Problem is not { } problem)
+            {
+                return false;
+            }
+            model.GoTo(problem);
+            return true;
+        });
         list.SelectionChanged += (_, _) =>
         {
             if (!following)
@@ -147,16 +155,18 @@ public sealed class ProblemsView : DockPanel
         }
     }
 
-    /// <summary>A row for whichever group or problem the list hands its container: a group's name and count; a problem's
-    /// icon, its message's first line (a long one cut, all of it on hover) with its link, and where it is.</summary>
+    /// <summary>A row for whichever group or problem the list hands its container: a group's chevron, name and count; a
+    /// problem's icon, its message's first line (a long one cut, all of it on hover) with its link, and where it is. A tab
+    /// that groups its problems keeps the chevron's column on every row, so a problem stands under its group's name.</summary>
     private Control Row()
     {
+        RowExpander chevron = RowExpander.Of<ProblemRow>(model.Toggle);
         RowIcon icon = new() { Margin = new Thickness(0, 0, Gaps.Normal, 0) };
         TextBlock text = new() { VerticalAlignment = VerticalAlignment.Center };
         Button open = new() { Classes = { StyleClasses.Link }, VerticalAlignment = VerticalAlignment.Center };
         TextBlock after = new() { VerticalAlignment = VerticalAlignment.Center };
         TextBlock detail = ListRow.BesideText();
-        ShrinkingRow panel = new() { Height = ListRow.Height, Children = { icon, text, open, after, detail } };
+        ShrinkingRow panel = new() { Height = ListRow.Height, Children = { chevron, icon, text, open, after, detail } };
         open.Click += (_, e) =>
         {
             if (panel.DataContext is ProblemRow { Problem.Link: { } link })
@@ -174,6 +184,9 @@ public sealed class ProblemsView : DockPanel
                 Draw(row);
             }
             ShownWords.Set(detail, TextBlock.TextProperty, row.Problem?.Code is { Length: > 0 } code ? Words.Verbatim($"{row.Detail}  {code}") : row.DetailSaid);
+            chevron.IsVisible = model.Shown != ProblemsTab.File;
+            chevron.Expands = row.Expands;
+            chevron.IsOpen = row.IsExpanded;
         });
 
         void Draw(ProblemRow row)
