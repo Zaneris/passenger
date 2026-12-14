@@ -1217,7 +1217,7 @@
         "type": "CentralTransitive",
         "requested": "[1.13.1, )",
         "resolved": "1.13.1",
-        "contentHash": "cDxGbeMAruZTa9XSoJVx2S/R7oh+Thb+pz0GkYpbfNTDDPp5aYQOt83oROX/+G+DxFvaSYNUOzM3Q+OsmrpSpg=="
+        "contentHash": "VWvGnPoWPNiLazUGDR++pGw1jINJgcu0Kp26mv7pye+zxt+ZXDFiTFqfPzJQzbe/Zs8k45ApiuQN1VbNzju6vA=="
       },
       "K4os.Compression.LZ4": {
         "type": "CentralTransitive",
