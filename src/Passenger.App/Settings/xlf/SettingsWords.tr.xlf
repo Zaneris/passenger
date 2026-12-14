@@ -1007,6 +1007,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Kabuk yolu</target>
         <note>Settings row label: TerminalShell.</note>
       </trans-unit>
+      <trans-unit id="TerminalShellNote">
+        <source>The shells this computer has are listed to choose from; any program and its arguments can be typed instead. Empty, the terminal starts the one Passenger finds.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bu bilgisayardaki kabuklar seçmeniz için listelenir; bunun yerine herhangi bir program ve bağımsız değişkenleri yazılabilir. Boşken terminal, Passenger'ın bulduğu kabuğu başlatır.</target>
+        <note>Settings row note: TerminalShell, an editable drop-down of the installed shells (/etc/shells on macOS and Linux; PowerShell, cmd and WSL's distributions on Windows).</note>
+      </trans-unit>
       <trans-unit id="BrowserNote">
         <source>The browser a web app's page opens in once it listens, as its launch profile's launchBrowser asks: a program (on macOS an app bundle too) with any arguments to give it before the page's address; a run configuration may name its own. Debug drives it, on a profile of Passenger's own, to debug a Blazor app's WebAssembly components, which takes a Chromium browser. Empty, pages open in the system's default browser, and Debug drives the first of Chrome, Edge, Chromium and Brave found where they install, else on the PATH.</source>
         <target state="translated" state-qualifier="leveraged-mt">Bir web uygulamasının sayfasının, uygulama dinlemeye başladığında, başlatma profilinin launchBrowser değerinin istediği gibi açıldığı tarayıcı: sayfanın adresinden önce verilecek bağımsız değişkenleriyle bir program (macOS’te bir uygulama paketi de); bir çalıştırma yapılandırması kendi tarayıcısını adlandırabilir. Hata Ayıklama, bir Blazor uygulamasının WebAssembly bileşenlerinde hata ayıklamak için onu Passenger’ın kendi profilinde sürer; bu, Chromium tabanlı bir tarayıcı gerektirir. Boşken sayfalar sistemin varsayılan tarayıcısında açılır ve Hata Ayıklama, yüklendikleri yerde, yoksa PATH’te bulunan Chrome, Edge, Chromium ve Brave’den ilkini sürer.</target>

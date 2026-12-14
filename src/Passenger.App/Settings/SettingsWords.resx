@@ -816,6 +816,10 @@
     <value>Shell path</value>
     <comment>Settings row label: TerminalShell.</comment>
   </data>
+  <data name="TerminalShellNote" xml:space="preserve">
+    <value>The shells this computer has are listed to choose from; any program and its arguments can be typed instead. Empty, the terminal starts the one Passenger finds.</value>
+    <comment>Settings row note: TerminalShell, an editable drop-down of the installed shells (/etc/shells on macOS and Linux; PowerShell, cmd and WSL's distributions on Windows).</comment>
+  </data>
   <data name="BrowserNote" xml:space="preserve">
     <value>The browser a web app's page opens in once it listens, as its launch profile's launchBrowser asks: a program (on macOS an app bundle too) with any arguments to give it before the page's address; a run configuration may name its own. Debug drives it, on a profile of Passenger's own, to debug a Blazor app's WebAssembly components, which takes a Chromium browser. Empty, pages open in the system's default browser, and Debug drives the first of Chrome, Edge, Chromium and Brave found where they install, else on the PATH.</value>
     <comment>Settings row note: Browser.</comment>

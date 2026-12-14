@@ -403,29 +403,54 @@ public sealed class VimKeysSetting(string property, Func<AppSettings, string> ge
 /// <summary>A program to start and its arguments, written as one command line (<see cref="Run.CommandLine"/>), or null for
 /// the one Passenger finds, <paramref name="found"/>'s (or the words saying none is), which an empty box shows once found off the UI thread; a line naming
 /// no program (quotes round nothing) is refused, saying why under the box. Where it is given <paramref name="described"/>, what the line in force
-/// runs (its version, say) is said under the box as it is typed, once found off the UI thread.</summary>
+/// runs (its version, say) is said under the box as it is typed, once found off the UI thread. Where it is given
+/// <paramref name="offered"/>, the box is a drop-down listing the programs this machine has (its shells), found off the UI
+/// thread, a line still typed in it.</summary>
 public sealed class ProgramSetting(Func<AppSettings, string?> get, Func<AppSettings, string?, AppSettings> set, Func<Words> found, SettingRow row,
-    Func<string?, Task<Words>>? described = null) : Setting(row)
+    Func<string?, Task<Words>>? described = null, Func<Task<IReadOnlyList<string>>>? offered = null) : Setting(row)
 {
     /// <summary>Why a line naming no program is refused.</summary>
     private const string NamesNone = "names no program to start: the program's path comes first, its arguments after it";
 
     public override Control Editor(AppSettings now, Action<Func<AppSettings, AppSettings>> change)
     {
-        TextBox line = new() { Text = get(now) ?? string.Empty };
+        TextBox? box = offered is null ? new TextBox { Text = get(now) ?? string.Empty } : null;
+        ComboBox? choices = offered is null ? null : new FormDropDown { IsEditable = true, Text = get(now) ?? string.Empty };
+        Control line = (Control?)box ?? choices!;
         TextBlock runs = new WrappingWords { Classes = { StyleClasses.Muted }, HorizontalAlignment = HorizontalAlignment.Left, IsVisible = described is not null };
         int asked = 0;
         IdeErrors.Observe(FoundAsync());
         Said();
-        TypedText.Hear(line, () =>
+        if (box is not null)
         {
-            change(s => set(s, string.IsNullOrWhiteSpace(line.Text) ? null : line.Text.Trim()));
-            Said();
-        });
+            TypedText.Hear(box, Typed);
+        }
+        else
+        {
+            IdeErrors.Observe(OfferedAsync());
+            choices!.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == ComboBox.TextProperty)
+                {
+                    Typed();
+                }
+            };
+        }
         return new StackPanel { Spacing = Gaps.Tight, MaxWidth = OptionRow.EditorWidth, Children = { line, runs } };
 
+        string? Text() => box?.Text ?? choices!.Text;
+
+        void Typed()
+        {
+            change(s => set(s, string.IsNullOrWhiteSpace(Text()) ? null : Text()!.Trim()));
+            Said();
+        }
+
         // The program an empty line runs, looked for off the window's thread: a search may walk every PATH folder.
-        async Task FoundAsync() => ShownWords.Set(line, TextBox.PlaceholderTextProperty, await BackgroundWork.Run(found));
+        async Task FoundAsync() => ShownWords.Set(line, box is null ? ComboBox.PlaceholderTextProperty : TextBox.PlaceholderTextProperty, await BackgroundWork.Run(found));
+
+        // The programs this machine has, found off the window's thread: a search may start a program (WSL's list).
+        async Task OfferedAsync() => choices!.ItemsSource = await BackgroundWork.Run(() => offered!());
 
         // What the line runs, the last asked winning.
         async Task DescribeAsync(string? typed)
@@ -441,10 +466,10 @@ public sealed class ProgramSetting(Func<AppSettings, string?> get, Func<AppSetti
         // What a line naming no program runs is nothing: its row says why it is refused instead.
         void Said()
         {
-            runs.IsVisible = described is not null && !Run.CommandLine.NamesNoProgram(line.Text);
+            runs.IsVisible = described is not null && !Run.CommandLine.NamesNoProgram(Text());
             if (runs.IsVisible)
             {
-                IdeErrors.Observe(DescribeAsync(string.IsNullOrWhiteSpace(line.Text) ? null : line.Text.Trim()));
+                IdeErrors.Observe(DescribeAsync(string.IsNullOrWhiteSpace(Text()) ? null : Text()!.Trim()));
             }
         }
     }

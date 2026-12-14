@@ -529,7 +529,8 @@ public static class Declared
             SettingsWords.FilledFolderIconsNote) { When = new(s => s.PlainFolderIcons, SettingsWords.PlainFolderIconsOff) });
 
     public static readonly ProgramSetting TerminalShell = new(s => s.TerminalShell, (s, v) => s with { TerminalShell = v },
-        () => Passenger.Terminal.TerminalSession.DefaultShell().App, new(D.TerminalPage, SettingsWords.TerminalShellLabel, SettingsWords.TerminalShellWords));
+        () => Passenger.Terminal.TerminalSession.DefaultShell().App, new(D.TerminalPage, SettingsWords.TerminalShellLabel, SettingsWords.TerminalShellWords,
+            SettingsWords.TerminalShellNote), offered: () => Passenger.Terminal.InstalledShells.FindAsync());
 
     public static readonly FontSetting TerminalFontFamily = new(nameof(AppSettings.TerminalFontFamily), s => s.TerminalFontFamily, (s, v) => s with { TerminalFontFamily = v },
         SettingsWords.SameAsEditor, FontChoices.Code, new(D.TerminalPage, SettingsWords.TerminalFontFamilyLabel, SettingsWords.TerminalFontFamilyWords));

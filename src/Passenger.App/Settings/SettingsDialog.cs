@@ -1298,7 +1298,8 @@ public sealed partial class SettingsDialog : IdeWindow
         };
         AutomationProperties.SetLabeledBy(editor, name);
         // The one field of an editor of several parts (a check box before it, its problem under it) is heard by the row's words.
-        if (editor is not TextBox && editor.GetLogicalDescendants().OfType<TextBox>().ToList() is [{ } field] && AutomationProperties.GetName(field) is null or "")
+        if (editor is not (TextBox or ComboBox) && editor.GetLogicalDescendants().Where(c => c is TextBox or ComboBox).ToList() is [Control field]
+            && AutomationProperties.GetName(field) is null or "")
         {
             AutomationProperties.SetLabeledBy(field, name);
         }

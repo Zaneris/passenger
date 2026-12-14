@@ -1007,6 +1007,11 @@
         <target state="translated" state-qualifier="leveraged-mt">シェルのパス</target>
         <note>Settings row label: TerminalShell.</note>
       </trans-unit>
+      <trans-unit id="TerminalShellNote">
+        <source>The shells this computer has are listed to choose from; any program and its arguments can be typed instead. Empty, the terminal starts the one Passenger finds.</source>
+        <target state="translated" state-qualifier="leveraged-mt">このコンピューターにあるシェルが一覧から選べます。代わりに任意のプログラムと引数を入力することもできます。空の場合、ターミナルは Passenger が見つけたシェルを起動します。</target>
+        <note>Settings row note: TerminalShell, an editable drop-down of the installed shells (/etc/shells on macOS and Linux; PowerShell, cmd and WSL's distributions on Windows).</note>
+      </trans-unit>
       <trans-unit id="BrowserNote">
         <source>The browser a web app's page opens in once it listens, as its launch profile's launchBrowser asks: a program (on macOS an app bundle too) with any arguments to give it before the page's address; a run configuration may name its own. Debug drives it, on a profile of Passenger's own, to debug a Blazor app's WebAssembly components, which takes a Chromium browser. Empty, pages open in the system's default browser, and Debug drives the first of Chrome, Edge, Chromium and Brave found where they install, else on the PATH.</source>
         <target state="translated" state-qualifier="leveraged-mt">Web アプリのページが待ち受けを始めたときに、起動プロファイルの launchBrowser の指定に従ってそのページを開くブラウザーです: プログラム (macOS ではアプリ バンドルも) と、ページのアドレスの前に渡す引数です。実行構成で独自に指定することもできます。デバッグでは、Blazor アプリの WebAssembly コンポーネントをデバッグするために Passenger 専用のプロファイルでそれを操作するため、Chromium ベースのブラウザーが必要です。空の場合、ページはシステムの既定のブラウザーで開き、デバッグではインストール先で見つかった Chrome、Edge、Chromium、Brave の最初のもの、なければ PATH 上のものを操作します。</target>

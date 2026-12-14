@@ -1455,7 +1455,18 @@ public sealed class SettingsTests : IDisposable
         try
         {
             SettingsDialog dialog = TerminalPage(window);
+            // The shells this machine has are offered, one chosen the setting's line, a line still typed (#3055).
+            ComboBox shells = Editor<ComboBox>(dialog, "Shell path");
+            string[] installed = OperatingSystem.IsWindows() ? [] : [.. Passenger.Terminal.InstalledShells.Listed(File.ReadAllText(Passenger.Terminal.InstalledShells.ShellsFile), File.Exists)];
+            Ui.WaitFor(() => shells.ItemCount > 0, "the installed shells to be offered");
+            string[] offered = [.. shells.Items.OfType<string>()];
+            Assert.True(OperatingSystem.IsWindows() ? offered.Any(s => s.Contains("cmd.exe", StringComparison.OrdinalIgnoreCase)) : offered.SequenceEqual(installed),
+                $"Shell path offers [{string.Join(", ", offered)}], not the shells {(OperatingSystem.IsWindows() ? "Windows has" : $"{Passenger.Terminal.InstalledShells.ShellsFile} names: [{string.Join(", ", installed)}]")}");
+            shells.SelectedItem = offered[^1];
+            Ui.Settle();
+            Assert.Equal(offered[^1], dialog.Working.TerminalShell);
             Ui.Click(ShellPath(dialog));
+            Ui.Press(dialog, Ui.Command("A"));
             dialog.KeyTextInput("\"\"");
             Ui.Settle();
             Assert.True(ShellProblem(dialog) == "This names no program to start: the program's path comes first, its arguments after it",

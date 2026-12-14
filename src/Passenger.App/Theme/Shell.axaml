@@ -489,6 +489,11 @@
     <Style Selector="ComboBox:pointerover /template/ Border#Background">
         <Setter Property="BorderBrush" Value="{DynamicResource Passenger.FieldBorder}" />
     </Style>
+    <!-- An editable drop-down whose text has the keys gains the accent edge on its frame, as a field does: its text box
+         draws no frame of its own. After the frame under the pointer, which would otherwise win. -->
+    <Style Selector="ComboBox[IsEditable=True]:focus-within /template/ Border#Background">
+        <Setter Property="BorderBrush" Value="{DynamicResource Passenger.Accent}" />
+    </Style>
     <!-- A disabled drop-down or field stands on the page's own ground with its frame and dimmed text: Fluent's solid grey
          slab reads as a button, in light most of all. -->
     <Style Selector="ComboBox:disabled /template/ Border#Background">

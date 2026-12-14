@@ -1007,6 +1007,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Caminho do shell</target>
         <note>Settings row label: TerminalShell.</note>
       </trans-unit>
+      <trans-unit id="TerminalShellNote">
+        <source>The shells this computer has are listed to choose from; any program and its arguments can be typed instead. Empty, the terminal starts the one Passenger finds.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Os shells deste computador são listados para escolher; em vez disso, você pode digitar qualquer programa e seus argumentos. Vazio, o terminal inicia o que o Passenger encontra.</target>
+        <note>Settings row note: TerminalShell, an editable drop-down of the installed shells (/etc/shells on macOS and Linux; PowerShell, cmd and WSL's distributions on Windows).</note>
+      </trans-unit>
       <trans-unit id="BrowserNote">
         <source>The browser a web app's page opens in once it listens, as its launch profile's launchBrowser asks: a program (on macOS an app bundle too) with any arguments to give it before the page's address; a run configuration may name its own. Debug drives it, on a profile of Passenger's own, to debug a Blazor app's WebAssembly components, which takes a Chromium browser. Empty, pages open in the system's default browser, and Debug drives the first of Chrome, Edge, Chromium and Brave found where they install, else on the PATH.</source>
         <target state="translated" state-qualifier="leveraged-mt">O navegador em que a página de um aplicativo web abre assim que ele começa a escutar, como o launchBrowser do perfil de inicialização pede: um programa (no macOS, também um pacote de aplicativo) com os argumentos a passar a ele antes do endereço da página; uma configuração de execução pode indicar o próprio. Depurar o controla, em um perfil do próprio Passenger, para depurar os componentes WebAssembly de um aplicativo Blazor, o que exige um navegador Chromium. Vazio, as páginas abrem no navegador padrão do sistema, e Depurar controla o primeiro encontrado entre Chrome, Edge, Chromium e Brave, onde eles são instalados, senão no PATH.</target>

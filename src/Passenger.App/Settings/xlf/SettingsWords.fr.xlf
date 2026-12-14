@@ -1007,6 +1007,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Chemin du shell</target>
         <note>Settings row label: TerminalShell.</note>
       </trans-unit>
+      <trans-unit id="TerminalShellNote">
+        <source>The shells this computer has are listed to choose from; any program and its arguments can be typed instead. Empty, the terminal starts the one Passenger finds.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Les shells de cet ordinateur sont proposés au choix ; vous pouvez aussi saisir n’importe quel programme et ses arguments. Vide, le terminal démarre celui que Passenger trouve.</target>
+        <note>Settings row note: TerminalShell, an editable drop-down of the installed shells (/etc/shells on macOS and Linux; PowerShell, cmd and WSL's distributions on Windows).</note>
+      </trans-unit>
       <trans-unit id="BrowserNote">
         <source>The browser a web app's page opens in once it listens, as its launch profile's launchBrowser asks: a program (on macOS an app bundle too) with any arguments to give it before the page's address; a run configuration may name its own. Debug drives it, on a profile of Passenger's own, to debug a Blazor app's WebAssembly components, which takes a Chromium browser. Empty, pages open in the system's default browser, and Debug drives the first of Chrome, Edge, Chromium and Brave found where they install, else on the PATH.</source>
         <target state="translated" state-qualifier="leveraged-mt">Le navigateur dans lequel s’ouvre la page d’une application web dès qu’elle écoute, comme le demande le launchBrowser de son profil de lancement : un programme (sous macOS, aussi un bundle d’application) avec les arguments à lui passer avant l’adresse de la page ; une configuration d’exécution peut nommer le sien. Déboguer le pilote, sur un profil propre à Passenger, pour déboguer les composants WebAssembly d’une application Blazor, ce qui demande un navigateur Chromium. Vide, les pages s’ouvrent dans le navigateur par défaut du système, et Déboguer pilote le premier de Chrome, Edge, Chromium et Brave trouvé à son emplacement d’installation, sinon dans le PATH.</target>
