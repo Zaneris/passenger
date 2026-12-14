@@ -91,6 +91,10 @@ public sealed partial class LanguageServerProjectsTests : IClassFixture<Restored
     [AvaloniaFact]
     public void Projects_reach_the_server_as_their_packages_editorconfigs_and_loads_arrive_and_a_folder_gone_holds_no_other_window()
     {
+        Flow.StepApart(
+            "another window builds after the project of the file shown and before the rest",
+            () => new LanguageServerProjectsTests(folders),
+            t => t.Another_window_builds_after_the_project_of_the_file_shown_and_before_the_rest());
         Flow.StepApart("a project whose packages arrive during its first build is built again as the server hears of them", () => new LanguageServerProjectsTests(folders), t => t.A_project_whose_packages_arrive_during_its_first_build_is_built_again_as_the_server_hears_of_them());
         Flow.StepApart("an .editorconfig made or deleted above the projects reaches the language server's formatting, with the folder closed or open", () => new LanguageServerProjectsTests(folders), t => t.An_editorconfig_made_or_deleted_above_the_projects_reaches_the_language_servers_formatting_with_the_folder_closed_or_open());
         Flow.StepApart("Find Usages answers at once without a file another project has yet to load, and a rename waits for it", () => new LanguageServerProjectsTests(folders), t => t.Find_usages_answers_at_once_without_a_file_another_project_has_yet_to_load_and_a_rename_waits_for_it());
@@ -757,6 +761,70 @@ public sealed partial class LanguageServerProjectsTests : IClassFixture<Restored
         Assert.True(widget.IsEffectivelyVisible, "The status bar shows no target framework for a file compiled for two");
         Ui.Click(widget);
         Ui.Choose(Assert.IsType<ContextMenu>(window.OpenContextMenu), context);
+    }
+
+    /// <summary>Lib holds the shared host while another window asks for Other. App must wait for both, even when
+    /// MSBuild has enough nodes to build Lib and App together.</summary>
+    private void Another_window_builds_after_the_project_of_the_file_shown_and_before_the_rest()
+    {
+        string other = Write(folder, "Other/Other.csproj", TestProjects.Library());
+        Restore.Run(other);
+        Write(folder, "Directory.Build.targets", """
+            <Project>
+              <Target Name="RecordOrder" BeforeTargets="CoreCompile" Condition="'$(DesignTimeBuild)' == 'true'">
+                <PropertyGroup>
+                  <Marks>$(MSBuildThisFileDirectory)Lib/obj/</Marks>
+                </PropertyGroup>
+                <Touch Files="$(Marks)early" AlwaysCreate="true" Condition="'$(MSBuildProjectName)' == 'App' and !Exists('$(Marks)Other')" />
+                <Touch Files="$(Marks)$(MSBuildProjectName)" AlwaysCreate="true" />
+                <Exec Condition="'$(MSBuildProjectName)' == 'Lib' and '$(OS)' != 'Windows_NT'" Timeout="120000"
+                      Command="while [ ! -f obj/allow-build ]; do sleep 0.1; done" />
+                <Exec Condition="'$(MSBuildProjectName)' == 'Lib' and '$(OS)' == 'Windows_NT'" Timeout="120000"
+                      Command="powershell -NoProfile -Command &quot;while (-not (Test-Path obj/allow-build)) { Start-Sleep -Milliseconds 100 }&quot;" />
+              </Target>
+            </Project>
+            """);
+
+        MainWindow first = new() { Width = 1200, Height = 800 };
+        MainWindow second = new() { Width = 1200, Height = 800 };
+        try
+        {
+            first.Show();
+            first.OpenFolder(Path.Combine(folder, "Shapes.slnx"));
+            first.OpenFile(Path.Combine(folder, "Lib", "Greeter.cs"));
+            Ui.PumpUntil(() => Marked("Lib"), "the project of Greeter.cs to hold the host", TimeSpan.FromMinutes(2));
+
+            ProjectHost host = Ui.AwaitPumped(Waiting.Apart(() => ProjectHosts.ForAsync(folder)), "the shared project host");
+            second.Show();
+            second.OpenFolder(other);
+            Ui.PumpUntil(
+                () => host.Building == 2 && second.Session.DesignTimeBuilds.Awaited == 1,
+                "Other to wait for the host while Lib builds",
+                TimeSpan.FromMinutes(2));
+
+            Write(folder, "Lib/obj/allow-build", "");
+            Ui.PumpUntil(
+                () => Marked("Other") && Marked("App"),
+                "both windows to receive their remaining builds",
+                TimeSpan.FromMinutes(2));
+            Assert.False(Marked("early"), $"App started before the other window's project:\n{HostLines()}");
+
+            // Even when the host yielded to Other, the first window should have sent one request.
+            string completed = $" projects of {folder} at design time in ";
+            Ui.PumpUntil(
+                () => Ui.IdeLog().Contains(completed, StringComparison.Ordinal),
+                "the first window's design-time build to finish",
+                TimeSpan.FromMinutes(2));
+            Assert.Contains($"built 2{completed}", Ui.IdeLog(), StringComparison.Ordinal);
+        }
+        finally
+        {
+            Write(folder, "Lib/obj/allow-build", "");
+            second.Close();
+            first.Close();
+        }
+
+        bool Marked(string name) => File.Exists(Path.Combine(folder, "Lib", "obj", name));
     }
 
     private void Leaving_a_folder_whose_projects_are_still_being_built_lets_the_next_folders_builds_start_at_once()

@@ -360,6 +360,9 @@ public sealed record CancelParams(int Request);
 /// <summary>Projects to build at design time, with the global properties (the solution's, Roslyn's server's own).</summary>
 public sealed record BuildParams(IReadOnlyList<string> Projects, IReadOnlyDictionary<string, string> Properties)
 {
+    /// <summary>How many projects at the front must finish before the others start, for the file shown.</summary>
+    public int First { get; init; }
+
     /// <summary>The global properties some projects take beyond <see cref="Properties"/>, by path: the configuration and
     /// platform a build gives each.</summary>
     public IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? Each { get; init; }
