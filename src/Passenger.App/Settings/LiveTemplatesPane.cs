@@ -174,8 +174,23 @@ public sealed class LiveTemplatesPane : ListPane
         return true;
     }
 
-    /// <summary>Chooses a template in the list by its key, as a restore that made the list again keeps it; false when none has it.</summary>
-    public bool ChooseKey(string key) => Rows.FirstOrDefault(t => t.Key == key) is { } row && Choose(row.Abbreviation);
+    /// <summary>Where the list is scrolled to.</summary>
+    public Vector Scrolled => list.Scroll?.Offset ?? default;
+
+    /// <summary>The template of a key chosen, where one has it, and the list scrolled to <paramref name="scrolled"/>, as a
+    /// restore that made the list again keeps both from the list before.</summary>
+    public void Keep(string? key, Vector scrolled)
+    {
+        if (Rows.FirstOrDefault(t => t.Key == key) is { } row)
+        {
+            list.SelectedItem = row;
+        }
+        list.UpdateLayout();
+        if (list.Scroll is { } scroll)
+        {
+            scroll.Offset = scrolled;
+        }
+    }
 
     /// <summary>A template's check box in the list, which turns it off or on again.</summary>
     public CheckBox? EnabledBox(string shortcut)

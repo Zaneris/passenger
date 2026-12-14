@@ -1195,7 +1195,7 @@
       <trans-unit id="NothingToRestore">
         <source>Only a built-in template you changed goes back to how Passenger carries it</source>
         <target state="translated" state-qualifier="leveraged-mt">केवल आपके द्वारा बदला गया अंतर्निहित टेम्पलेट उसी रूप में लौटता है जैसा Passenger उसे देता है</target>
-        <note>Why Live Templates' Restore Default is greyed: the template chosen is your own, or a built-in one as it came.</note>
+        <note>Settings | Live Templates: why the icon button Restore This Template is greyed: the template chosen is the person's own, which has no carried form to go back to, or one of Passenger's own templates as Passenger carries it.</note>
       </trans-unit>
       <trans-unit id="NoShortcutGiven">
         <source>Press the shortcut first</source>
@@ -3937,7 +3937,37 @@
       <trans-unit id="RestoreDefaults">
         <source>Restore Defaults</source>
         <target state="translated" state-qualifier="leveraged-mt">डिफ़ॉल्ट पुनर्स्थापित करें</target>
-        <note>Settings: the button at a page's heading putting back the settings its rows show as a fresh Passenger has them, until Apply or OK.</note>
+        <note>Settings: the button at a page's heading putting back every setting of the page (whatever a search shows) as a fresh Passenger has them, until Apply or OK; under This repository it takes them out of the repository's .passenger/settings.json instead. On a narrow page it stands as its icon alone, these words then in its tip.</note>
+      </trans-unit>
+      <trans-unit id="RestoreDefaultsTakesOut">
+        <source>Restore Defaults takes this page's settings out of {file}, so your own are in force here again</source>
+        <target state="translated" state-qualifier="leveraged-mt">डिफ़ॉल्ट पुनर्स्थापित करें इस पेज की सेटिंग {file} से हटा देता है, ताकि यहाँ फिर से आपकी अपनी सेटिंग लागू हों</target>
+        <note>Settings, under This repository: the tip of a page's Restore Defaults while it can act: it removes the page's settings from the repository's settings file. {file} is that file by its way from the open folder (./.passenger/settings.json), kept as written in every language.</note>
+      </trans-unit>
+      <trans-unit id="TemplatesAsCarried">
+        <source>Passenger's own templates are as it carries them</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger के अपने टेम्पलेट वैसे ही हैं जैसे वह उन्हें साथ लाता है</target>
+        <note>Settings | Live Templates: why the page's Restore Defaults is greyed: it brings back only Passenger's own templates, and none of them is changed; the person's own templates stay through it.</note>
+      </trans-unit>
+      <trans-unit id="RepositoryTemplatesAsCarried">
+        <source>Only Passenger's own templates come back, and this repository changes none of them</source>
+        <target state="translated" state-qualifier="leveraged-mt">केवल Passenger के अपने टेम्पलेट वापस आते हैं, और यह रिपॉज़िटरी उनमें से किसी को नहीं बदलती</target>
+        <note>Settings | Live Templates, under This repository: why the page's Restore Defaults is greyed: the repository's .passenger/settings.json changes none of Passenger's own templates; templates the repository adds of its own stay through a restore.</note>
+      </trans-unit>
+      <trans-unit id="ComplexityYellowAboveRed">
+        <source>Yellow begins at {yellow, number}, above where red begins at {red, number}, so no score would be yellow</source>
+        <target state="translated" state-qualifier="leveraged-mt">पीला {yellow, number} से शुरू होता है, जो लाल की शुरुआत ({red, number}) से ऊपर है, इसलिए कोई भी स्कोर पीला नहीं होगा</target>
+        <note>Settings | Editor | Analysis and Hints, under the Cognitive complexity rows: why Settings refuses their values: the score from which a function's complexity shows yellow is above the one from which it shows red.</note>
+      </trans-unit>
+      <trans-unit id="SymbolServerNotHttps">
+        <source>{address} is no HTTPS address: symbols are downloaded only over HTTPS, or over http from this computer</source>
+        <target state="translated" state-qualifier="leveraged-mt">{address} कोई HTTPS पता नहीं है: सिंबल केवल HTTPS से, या इस कंप्यूटर से http पर डाउनलोड होते हैं</target>
+        <note>Settings | Build, Run and Debug | Debugger, under Symbol servers: why Settings refuses the list: an address in it is neither HTTPS nor on this computer. {address} is the address as written, kept in every language.</note>
+      </trans-unit>
+      <trans-unit id="VimKeyUnknown">
+        <source>There is no key {key} here: the keys are {keys}, a space between each</source>
+        <target state="translated" state-qualifier="leveraged-mt">यहाँ कोई {key} कुंजी नहीं है: कुंजियाँ {keys} हैं, हर एक के बीच एक स्पेस</target>
+        <note>Settings | Editor | Typing, under Vim mode's Ctrl keys: why Settings refuses the value kept in settings.json: it names a key that is none of those listed. {key} and {keys} are Vim's names of keys (&lt;C-r&gt;), kept as written in every language.</note>
       </trans-unit>
       <trans-unit id="NothingToRestoreHere">
         <source>Every setting on this page is at its default</source>

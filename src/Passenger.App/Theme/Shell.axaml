@@ -933,11 +933,11 @@
         <Setter Property="Background" Value="{DynamicResource Passenger.Selected}" />
     </Style>
     <!-- An action that cannot run now keeps its place, dimmed: a tool's icon, and any button's icons beside its greyed words
-         (a widget's, Restore Defaults'). -->
+         (a widget's, Restore Defaults'), a greyed number box's arrows with its digits. -->
     <Style Selector="Button.tool:disabled /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="Transparent" />
     </Style>
-    <Style Selector="Button:disabled PathIcon">
+    <Style Selector="Button:disabled PathIcon, RepeatButton:disabled PathIcon">
         <Setter Property="Opacity" Value="0.35" />
     </Style>
 

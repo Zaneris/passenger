@@ -966,7 +966,7 @@
   </data>
   <data name="NothingToRestore" xml:space="preserve">
     <value>Only a built-in template you changed goes back to how Passenger carries it</value>
-    <comment>Why Live Templates' Restore Default is greyed: the template chosen is your own, or a built-in one as it came.</comment>
+    <comment>Settings | Live Templates: why the icon button Restore This Template is greyed: the template chosen is the person's own, which has no carried form to go back to, or one of Passenger's own templates as Passenger carries it.</comment>
   </data>
   <data name="NoShortcutGiven" xml:space="preserve">
     <value>Press the shortcut first</value>
@@ -3159,7 +3159,31 @@
   </data>
   <data name="RestoreDefaults" xml:space="preserve">
     <value>Restore Defaults</value>
-    <comment>Settings: the button at a page's heading putting back the settings its rows show as a fresh Passenger has them, until Apply or OK.</comment>
+    <comment>Settings: the button at a page's heading putting back every setting of the page (whatever a search shows) as a fresh Passenger has them, until Apply or OK; under This repository it takes them out of the repository's .passenger/settings.json instead. On a narrow page it stands as its icon alone, these words then in its tip.</comment>
+  </data>
+  <data name="RestoreDefaultsTakesOut" xml:space="preserve">
+    <value>Restore Defaults takes this page's settings out of {file}, so your own are in force here again</value>
+    <comment>Settings, under This repository: the tip of a page's Restore Defaults while it can act: it removes the page's settings from the repository's settings file. {file} is that file by its way from the open folder (./.passenger/settings.json), kept as written in every language.</comment>
+  </data>
+  <data name="TemplatesAsCarried" xml:space="preserve">
+    <value>Passenger's own templates are as it carries them</value>
+    <comment>Settings | Live Templates: why the page's Restore Defaults is greyed: it brings back only Passenger's own templates, and none of them is changed; the person's own templates stay through it.</comment>
+  </data>
+  <data name="RepositoryTemplatesAsCarried" xml:space="preserve">
+    <value>Only Passenger's own templates come back, and this repository changes none of them</value>
+    <comment>Settings | Live Templates, under This repository: why the page's Restore Defaults is greyed: the repository's .passenger/settings.json changes none of Passenger's own templates; templates the repository adds of its own stay through a restore.</comment>
+  </data>
+  <data name="ComplexityYellowAboveRed" xml:space="preserve">
+    <value>Yellow begins at {yellow, number}, above where red begins at {red, number}, so no score would be yellow</value>
+    <comment>Settings | Editor | Analysis and Hints, under the Cognitive complexity rows: why Settings refuses their values: the score from which a function's complexity shows yellow is above the one from which it shows red.</comment>
+  </data>
+  <data name="SymbolServerNotHttps" xml:space="preserve">
+    <value>{address} is no HTTPS address: symbols are downloaded only over HTTPS, or over http from this computer</value>
+    <comment>Settings | Build, Run and Debug | Debugger, under Symbol servers: why Settings refuses the list: an address in it is neither HTTPS nor on this computer. {address} is the address as written, kept in every language.</comment>
+  </data>
+  <data name="VimKeyUnknown" xml:space="preserve">
+    <value>There is no key {key} here: the keys are {keys}, a space between each</value>
+    <comment>Settings | Editor | Typing, under Vim mode's Ctrl keys: why Settings refuses the value kept in settings.json: it names a key that is none of those listed. {key} and {keys} are Vim's names of keys (&lt;C-r&gt;), kept as written in every language.</comment>
   </data>
   <data name="NothingToRestoreHere" xml:space="preserve">
     <value>Every setting on this page is at its default</value>

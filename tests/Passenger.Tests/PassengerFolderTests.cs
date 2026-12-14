@@ -132,6 +132,9 @@ public sealed class PassengerFolderTests : IDisposable
             dialog.Page = SettingsDialog.SavingPage;
             Ui.Settle();
             Assert.True(dialog.RestoreDefaultsButton.IsEffectivelyEnabled, "Restore Defaults is greyed under This repository while the repository sets the Saving page's keys");
+            string takesOut = SettingsWords.RestoreDefaultsTakesOut("./.passenger/settings.json").Shown;
+            Assert.True(Ui.WordsOf(dialog.RestoreDefaultsButton, Avalonia.Controls.ToolTip.TipProperty) == takesOut,
+                $"Restore Defaults' tip under This repository says \"{Ui.WordsOf(dialog.RestoreDefaultsButton, Avalonia.Controls.ToolTip.TipProperty)}\", not what it takes out of the repository's file");
             Ui.Click(dialog.RestoreDefaultsButton);
             Assert.True(dialog.SaidOver("Reformat on save") is null && !dialog.RestoreDefaultsButton.IsEffectivelyEnabled
                 && Ui.WordsOf(dialog.RestoreDefaultsButton, Avalonia.Controls.ToolTip.TipProperty)?.EndsWith(SettingsWords.RepositorySetsNoneHere.Shown, StringComparison.Ordinal) == true,
@@ -141,6 +144,22 @@ public sealed class PassengerFolderTests : IDisposable
             written = Ui.Shared(file);
             Assert.True(!written.Contains("optimizeImportsOnSave", StringComparison.Ordinal) && written.Contains("solutionWideAnalysis", StringComparison.Ordinal),
                 $"Restore Defaults under This repository left the file as\n{written}\nwhere the Saving page's keys were to go and another page's stay");
+
+            // A template the repository adds stays through Restore Defaults, which says it brings back Passenger's own alone.
+            dialog = window.ShowSettings();
+            dialog.Scope = SettingsScope.Repository;
+            dialog.Page = SettingsDialog.LiveTemplatesPage;
+            Ui.Settle();
+            LiveTemplatesPane templates = dialog.Templates;
+            Ui.Click(templates.NewButton);
+            templates.ShortcutBox.Text = "team";
+            templates.TextBox.Text = "Team();";
+            Ui.Settle();
+            string tip = Ui.WordsOf(dialog.RestoreDefaultsButton, Avalonia.Controls.ToolTip.TipProperty) ?? string.Empty;
+            Assert.True(!dialog.RestoreDefaultsButton.IsEffectivelyEnabled && tip.EndsWith(SettingsWords.RepositoryTemplatesAsCarried.Shown, StringComparison.Ordinal),
+                $"With a template of the repository's own, Live Templates' Restore Defaults is {(dialog.RestoreDefaultsButton.IsEffectivelyEnabled ? "lit" : "greyed")} saying \"{tip}\", "
+                + "where it brings back Passenger's own templates alone, none of them changed");
+            Ui.Press(dialog, "ESCAPE");
         }
         finally
         {

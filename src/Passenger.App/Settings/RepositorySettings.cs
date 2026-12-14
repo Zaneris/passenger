@@ -133,11 +133,10 @@ public sealed class RepositorySettings : IDisposable
 
     /// <summary>What the file says of a member at a path set to a value written as JSON, as <see cref="Said"/> words it: a
     /// value Settings has yet to write there.</summary>
-    public Words SaysOf(string path, string value, string folder)
-    {
-        string way = PathNames.Route(File, folder);
-        return SettingsWords.RepositorySets(file: way.StartsWith("..", StringComparison.Ordinal) ? way : "./" + way, setting: path, value: value);
-    }
+    public Words SaysOf(string path, string value, string folder) => SettingsWords.RepositorySets(file: WayFrom(folder), setting: path, value: value);
+
+    /// <summary>The file by its way from a folder, as a row says what it sets: ./.passenger/settings.json.</summary>
+    public string WayFrom(string folder) => PathNames.Route(File, folder) is var way && way.StartsWith("..", StringComparison.Ordinal) ? way : "./" + way;
 
     /// <summary>Whether the file sets a key: a member, or an object's entry ("xamlFormat.attributeStyle").</summary>
     public bool Sets(string key)

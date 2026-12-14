@@ -609,8 +609,29 @@ public sealed partial class SettingsDialog : IdeWindow
         Words? refused = RefusedWhy;
         ToolButtons.Grey(ok, refused);
         ToolButtons.Grey(applyButton, refused ?? (Waiting ? null : SettingsWords.NothingToApply));
+        foreach ((Setting setting, TextBlock line) in refusals)
+        {
+            SayRefusal(setting, line);
+        }
         FollowDefaults();
     }
+
+    /// <summary>The line under each declared setting's row's editor saying why Settings refuses its value, of the row last made.</summary>
+    private readonly Dictionary<Setting, TextBlock> refusals = [];
+
+    /// <summary>Why Settings refuses a setting's value as the page shows it, said under its row's editor while it does.</summary>
+    private void SayRefusal(Setting setting, TextBlock line)
+    {
+        Words? why = setting.RefusalOf(Working);
+        ShownWords.Set(line, TextBlock.TextProperty, why);
+        line.IsVisible = why is not null;
+    }
+
+    /// <summary>Why Settings refuses a declared setting's value, as its row says it while it does, the row made if it is not
+    /// yet; null where it refuses nothing.</summary>
+    public string? RefusalSaid(Setting setting) =>
+        setting.Row is { } row && options.FirstOrDefault(o => o.Page == row.Page && o.Label == row.Label.English)?.Row is not null
+            && refusals.TryGetValue(setting, out TextBlock? line) && line.IsVisible ? line.Text : null;
 
     /// <summary>The settings the page's Restore Defaults puts back, each with how it is shown again: those of every row of the
     /// page, whatever a search shows (the Keymap page's keymap and shortcuts too), under "This repository" those alone a
@@ -629,13 +650,18 @@ public sealed partial class SettingsDialog : IdeWindow
     }
 
     /// <summary>Restore Defaults shown on a page of settings, greyed, saying so, while none of its settings differs from a
-    /// fresh Passenger's, or under "This repository" while the repository sets none of them.</summary>
+    /// fresh Passenger's, or under "This repository" while the repository sets none of them, a page that is one control
+    /// saying it in its own words (<see cref="Option.AtDefaults"/>); under "This repository" its tip saying what it takes
+    /// out of the repository's file.</summary>
     private void FollowDefaults()
     {
         (IReadOnlyList<IReadOnlyList<string>> Members, Action ShowAgain)[] here = [.. Restorable()];
         RestoreDefaultsButton.IsVisible = here.Length > 0;
+        bool repository = scope == SettingsScope.Repository;
+        (Words You, Words Repository)? own = options.FirstOrDefault(o => o.Page == Page && o.AtDefaults is not null)?.AtDefaults;
         ToolButtons.Grey(RestoreDefaultsButton, here.Length == 0 || Differs(here.SelectMany(r => r.Members)) ? null
-            : scope == SettingsScope.Repository ? SettingsWords.RepositorySetsNoneHere : SettingsWords.NothingToRestoreHere);
+            : repository ? own?.Repository ?? SettingsWords.RepositorySetsNoneHere : own?.You ?? SettingsWords.NothingToRestoreHere);
+        RestoreDefaultsButton.More = repository && this.repository is { } kept ? SettingsWords.RestoreDefaultsTakesOut(kept.WayFrom(kept.Top)) : null;
     }
 
     /// <summary>Whether a setting at one of these paths is not as a restore leaves it: apart from a fresh Passenger's, or
@@ -646,7 +672,7 @@ public sealed partial class SettingsDialog : IdeWindow
     /// <summary>Restore Defaults: the settings of every row of the page back as a fresh Passenger has them, as one change,
     /// unapplied until Apply or OK, a search narrowing only what the page shows; under "This repository" taken out of the
     /// repository's file, the person's own then in force. Each row shows them again, made once or made again as the page
-    /// shows it, Live Templates keeping the template chosen.</summary>
+    /// shows it, Live Templates keeping the template chosen and the place its list is scrolled to.</summary>
     public void RestoreDefaults()
     {
         (IReadOnlyList<IReadOnlyList<string>> Members, Action ShowAgain)[] here = [.. Restorable()];
@@ -654,7 +680,7 @@ public sealed partial class SettingsDialog : IdeWindow
         {
             return;
         }
-        string? chosenTemplate = templates?.Chosen?.Key;
+        (string? Chosen, Avalonia.Vector Scrolled)? listed = templates is { } shown ? (shown.Chosen?.Key, shown.Scrolled) : null;
         Restore([.. here.SelectMany(r => r.Members)]);
         // A page that is one control of its own is made again from the settings as it next shows.
         templates = null;
@@ -664,9 +690,9 @@ public sealed partial class SettingsDialog : IdeWindow
             showAgain();
         }
         ShowPage();
-        if (chosenTemplate is not null && Page == LiveTemplatesPage)
+        if (listed is { } kept && Page == LiveTemplatesPage)
         {
-            Templates.ChooseKey(chosenTemplate);
+            Templates.Keep(kept.Chosen, kept.Scrolled);
         }
     }
 
@@ -933,7 +959,8 @@ public sealed partial class SettingsDialog : IdeWindow
         // Restore Defaults puts back the templates Passenger carries, the person's own added kept.
         AddPage(LiveTemplatesPage, () => Templates,
             [SettingsWords.LiveTemplatesWords, .. CSharp.LiveTemplates.BuiltIn.SelectMany(t => (Words[])[Words.Verbatim(t.Abbreviation), t.Described])],
-            nameof(AppSettings.LiveTemplates), members: [.. CSharp.LiveTemplates.BuiltIn.Select(t => TemplatePath(t.Key))]);
+            nameof(AppSettings.LiveTemplates), members: [.. CSharp.LiveTemplates.BuiltIn.Select(t => TemplatePath(t.Key))],
+            atDefaults: (SettingsWords.TemplatesAsCarried, SettingsWords.RepositoryTemplatesAsCarried));
     }
 
     /// <summary>Whether the main menu merges with the window's title, where the system's title bars let it: greyed, saying
@@ -1097,7 +1124,7 @@ public sealed partial class SettingsDialog : IdeWindow
         {
             Control made = editor();
             return row.When is { } when ? Following(row.Label, made, when) : made;
-        }, row.Searched, row.NoteShown, over: row.Over, property: AppSettings.PropertyNamed(setting.Member), path: setting.MemberPath, again: again);
+        }, row.Searched, row.NoteShown, over: row.Over, property: AppSettings.PropertyNamed(setting.Member), path: setting.MemberPath, again: again, refuses: setting);
     }
 
     /// <summary>The editors another setting greys, each by its row's label, with its own tip and what it takes effect under,
@@ -1183,10 +1210,11 @@ public sealed partial class SettingsDialog : IdeWindow
     /// <summary>A page that is one control of its own (the live templates' list and editor), the whole of its width, made
     /// as it is first shown, found by a search for any of its words.</summary>
     private void AddPage(string page, Func<Control> content, IReadOnlyList<Words> keywords, string property, IReadOnlyList<string>? also = null,
-        IReadOnlyList<IReadOnlyList<string>>? members = null) =>
+        IReadOnlyList<IReadOnlyList<string>>? members = null, (Words You, Words Repository)? atDefaults = null) =>
         options.Add(new Option(page, NameOf(page), () => Owned(content(), NotTheRepositorys(property, null)), keywords)
         {
             Lists = true, Property = property, Members = members ?? [.. ((string[])[property, .. also ?? []]).Select(p => SettingMembers.PathOf(MemberOf(p)))],
+            AtDefaults = atDefaults,
         });
 
     /// <summary>An option's editor, greyed under "This repository", saying why, where a repository may not set its setting
@@ -1220,7 +1248,7 @@ public sealed partial class SettingsDialog : IdeWindow
     /// puts its setting back, with <paramref name="also"/> (other settings it changes), unless it shows it
     /// <paramref name="again"/> in place.</summary>
     private Option Add(string page, Words label, Func<Control> editor, Words keywords, Words? note = null, EditorConfigOver? over = null, string? property = null,
-        string? path = null, Words? personsAlone = null, Action? again = null, IReadOnlyList<string>? also = null, bool restores = true)
+        string? path = null, Words? personsAlone = null, Action? again = null, IReadOnlyList<string>? also = null, bool restores = true, Setting? refuses = null)
     {
         // A row an .editorconfig says over is found by the keys that do, as a person reads them in the file.
         string keys = over is null ? string.Empty : $" editorconfig {string.Join(' ', over.Keys.Concat(over.Aliases))}";
@@ -1228,7 +1256,7 @@ public sealed partial class SettingsDialog : IdeWindow
         string? member = path ?? (property is null ? null : MemberOf(property));
         string? said = notTheRepositorys is null ? member : null;
         IReadOnlyList<string> restored = !restores || member is null ? [] : [member, .. (also ?? []).Select(MemberOf)];
-        Option option = new(page, label, () => Row(label, editor(), note, over, said, notTheRepositorys), [keywords], keys: keys)
+        Option option = new(page, label, () => Row(label, editor(), note, over, said, notTheRepositorys, refuses), [keywords], keys: keys)
         {
             Property = property, Members = [.. restored.Select(SettingMembers.PathOf)], Again = again,
         };
@@ -1248,10 +1276,11 @@ public sealed partial class SettingsDialog : IdeWindow
         return option;
     }
 
-    /// <summary>An option's row as its page first shows it: its label, its editor, its note, and what the folder's
-    /// .editorconfig files and its repository's settings (at <paramref name="path"/>) set over it, as last read; greyed under
-    /// "This repository", saying why, where a repository may not set it (<paramref name="notTheRepositorys"/>).</summary>
-    private OptionRow Row(Words label, Control editor, Words? note, EditorConfigOver? over, string? path, Words? notTheRepositorys)
+    /// <summary>An option's row as its page first shows it: its label, its editor, why Settings refuses the value of the
+    /// setting it <paramref name="refuses"/> for while it does, its note, and what the folder's .editorconfig files and its
+    /// repository's settings (at <paramref name="path"/>) set over it, as last read; greyed under "This repository", saying
+    /// why, where a repository may not set it (<paramref name="notTheRepositorys"/>).</summary>
+    private OptionRow Row(Words label, Control editor, Words? note, EditorConfigOver? over, string? path, Words? notTheRepositorys, Setting? refuses = null)
     {
         // Beside an editor of several lines the label stands level with its first line.
         double firstLine = editor switch
@@ -1282,7 +1311,14 @@ public sealed partial class SettingsDialog : IdeWindow
             saidOver.Add((label.English, over, path, setOver));
             SayOver(over, path, setOver);
         }
-        return new OptionRow(name, Owned(editor, notTheRepositorys), said, firstLine, setOver);
+        TextBlock? refusal = null;
+        if (refuses is not null)
+        {
+            refusal = new WrappingWords { HorizontalAlignment = HorizontalAlignment.Left, IsVisible = false, Classes = { StyleClasses.Error } };
+            refusals[refuses] = refusal;
+            SayRefusal(refuses, refusal);
+        }
+        return new OptionRow(name, Owned(editor, notTheRepositorys), said, firstLine, setOver, refusal);
     }
 
     private static CheckBox Check(bool value, Action<bool> changed)
@@ -1355,6 +1391,10 @@ public sealed partial class SettingsDialog : IdeWindow
         /// <summary>The settings.json members its row changes, each by its path, which its page's Restore Defaults puts back;
         /// none for a row of no setting, or one whose setting another row of the page shows.</summary>
         public IReadOnlyList<IReadOnlyList<string>> Members { get; init; } = [];
+
+        /// <summary>Why a page that is one control has nothing for Restore Defaults to put back, in its own words, for the
+        /// person's settings and under "This repository"; null for the words every page says.</summary>
+        public (Words You, Words Repository)? AtDefaults { get; init; }
 
         /// <summary>How a row made once (an editor the dialog keeps) shows the settings again; null for one made again.</summary>
         public Action? Again { get; init; }

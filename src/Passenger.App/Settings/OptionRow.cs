@@ -35,16 +35,18 @@ public sealed class OptionRow : Panel
     /// line centred on the editor.</param>
     /// <param name="saidOver">Where what the folder's .editorconfig files set over the option is said, for a row they may
     /// set; shown only while it says something.</param>
-    public OptionRow(TextBlock label, Control editor, TextBlock? note, double labelTop, TextBlock? saidOver = null)
+    /// <param name="refusal">Where why Settings refuses its value is said, first under the editor, while it does.</param>
+    public OptionRow(TextBlock label, Control editor, TextBlock? note, double labelTop, TextBlock? saidOver = null, TextBlock? refusal = null)
     {
         Label = label;
         Editor = editor;
         Note = note;
         SaidOver = saidOver;
+        Refusal = refusal;
         this.labelTop = labelTop;
         Children.Add(label);
         Children.Add(editor);
-        foreach (TextBlock under in ((TextBlock?[])[note, saidOver]).OfType<TextBlock>())
+        foreach (TextBlock under in ((TextBlock?[])[refusal, note, saidOver]).OfType<TextBlock>())
         {
             Children.Add(under);
         }
@@ -55,6 +57,9 @@ public sealed class OptionRow : Panel
     public Control Editor { get; }
 
     public TextBlock? Note { get; }
+
+    /// <summary>Why Settings refuses the option's value, under the editor before its note, while it does.</summary>
+    public TextBlock? Refusal { get; }
 
     /// <summary>What the open folder's .editorconfig files set over the option, under the note.</summary>
     public TextBlock? SaidOver { get; }
@@ -129,8 +134,8 @@ public sealed class OptionRow : Panel
         return finalSize;
     }
 
-    /// <summary>The note and what is said over the option, those shown, one under the other.</summary>
-    private IEnumerable<TextBlock> Under() => ((TextBlock?[])[Note, SaidOver]).OfType<TextBlock>().Where(t => t.IsVisible);
+    /// <summary>Why the value is refused, the note and what is said over the option, those shown, one under the other.</summary>
+    private IEnumerable<TextBlock> Under() => ((TextBlock?[])[Refusal, Note, SaidOver]).OfType<TextBlock>().Where(t => t.IsVisible);
 
     private void MeasureUnder(double room)
     {

@@ -371,12 +371,32 @@ public sealed class SettingsTests : IDisposable
 
             dialog = window.ShowSettings();
             dialog.Change(s => s with { EditorFontSize = 20 });
-            dialog.Change(s => s with { EditorFontFamily = "Passenger Missing Font" });
-            Assert.NotNull(dialog.Refused);
-            Assert.False(Footer(dialog, "OK").IsEffectivelyEnabled || Footer(dialog, "Apply").IsEffectivelyEnabled, "OK or Apply could put in force a font Settings refuses");
-            string refusing = SettingsWords.ValueRefusedIn(SettingsDialog.PlaceOf(Declared.EditorFontFamily.Row!.Page, Declared.EditorFontFamily.Row.Label)).Shown;
-            Assert.All((string[])["OK", "Apply"], words => Assert.True(Ui.WordsOf(Footer(dialog, words), ToolTip.TipProperty) == refusing,
-                $"Greyed {words}'s tip says \"{Ui.WordsOf(Footer(dialog, words), ToolTip.TipProperty)}\", not the page and row whose value Settings refuses"));
+            AppSettings taken = dialog.Working;
+            // Each refused value greys OK and Apply naming its row, which says why (#3060): a font, a number weighed against another, a list's address.
+            foreach ((Setting refused, AppSettings with) in (IEnumerable<(Setting, AppSettings)>)[
+                (Declared.SignpostComplexityYellowFrom, taken with { SignpostComplexityYellowFrom = 500, SignpostComplexityRedFrom = 16 }),
+                (Declared.SymbolServerAddresses, taken with { SymbolServerAddresses = "http://symbols.example.com" }),
+                (Declared.EditorFontFamily, taken with { EditorFontFamily = "Passenger Missing Font" })])
+            {
+                dialog.Change(_ => with);
+                Assert.NotNull(dialog.Refused);
+                string label = refused.Row!.Label.English;
+                Assert.False(Footer(dialog, "OK").IsEffectivelyEnabled || Footer(dialog, "Apply").IsEffectivelyEnabled, $"OK or Apply could put in force a value of {label} Settings refuses");
+                string refusing = SettingsWords.ValueRefusedIn(SettingsDialog.PlaceOf(refused.Row.Page, refused.Row.Label)).Shown;
+                Assert.All((string[])["OK", "Apply"], words => Assert.True(Ui.WordsOf(Footer(dialog, words), ToolTip.TipProperty) == refusing,
+                    $"Greyed {words}'s tip says \"{Ui.WordsOf(Footer(dialog, words), ToolTip.TipProperty)}\", not the page and row whose value Settings refuses"));
+                Assert.True(dialog.RefusalSaid(refused) is { } said && said == refused.RefusalOf(dialog.Working)?.Shown,
+                    $"{label}'s row says \"{dialog.RefusalSaid(refused)}\" under its editor, where OK's tip sends the person to read why Settings refuses its value");
+            }
+            // A greyed number box dims its arrows with its digits, as a greyed button dims its icon.
+            SettingRow yellow = Declared.SignpostComplexityYellowFrom.Row!;
+            dialog.Page = yellow.Page;
+            dialog.Change(s => s with { SignpostComplexity = false });
+            Ui.Settle();
+            NumericUpDown greyed = Editor<NumericUpDown>(dialog, yellow.Label.English);
+            PathIcon[] arrows = [.. greyed.GetVisualDescendants().OfType<RepeatButton>().SelectMany(b => b.GetVisualDescendants().OfType<PathIcon>())];
+            Assert.True(!greyed.IsEffectivelyEnabled && arrows.Length > 0 && arrows.All(a => a.Opacity < 1),
+                $"The greyed number box of {yellow.Label.English} draws its {arrows.Length} arrows at [{string.Join(", ", arrows.Select(a => a.Opacity))}], as bright as a lit one's beside its dimmed digits");
             Assert.Equal(CodeEditor.CodeFont, window.EditorArea.CodeEditor.FontFamily);
             Ui.Press(dialog, "ESCAPE");
             Assert.False(dialog.IsVisible);
@@ -409,6 +429,14 @@ public sealed class SettingsTests : IDisposable
             Ui.Click(Editor<CheckBox>(dialog, "Show line numbers"));
             dialog.Change(s => s with { EditorFontSize = 19, SoftWrap = true, SoftWrapFiles = "*.md" });
             Assert.True(restore.IsEffectivelyEnabled, "Restore Defaults stays greyed with the Editor page's settings changed");
+            // Lit, it gives no tip while its words show, as a button of words gives none, and its words once its icon stands alone.
+            ShrinkingButton shrinking = dialog.RestoreDefaultsButton;
+            Assert.True(shrinking.WordsShown && ToolTip.GetTip(shrinking) is null, $"Lit Restore Defaults beside its words gives the tip \"{ToolTip.GetTip(shrinking)}\", repeating them");
+            shrinking.Measure(new Size(shrinking.LeastWidth, shrinking.DesiredSize.Height));
+            Assert.True(!shrinking.WordsShown && Ui.WordsOf(shrinking, ToolTip.TipProperty) == SettingsWords.RestoreDefaults.Shown,
+                $"Restore Defaults as its icon alone gives the tip \"{Ui.WordsOf(shrinking, ToolTip.TipProperty)}\", not its words");
+            shrinking.GetVisualParent<Control>()!.InvalidateMeasure();
+            Ui.Settle();
             // A search narrows what the page shows, never what it restores.
             dialog.Query = "line numbers";
             Ui.Settle();
@@ -458,11 +486,20 @@ public sealed class SettingsTests : IDisposable
             templates.TextBox.Text = "Mine();";
             Ui.Settle();
             Assert.True(templates.Choose("while"), "The Live Templates page no longer lists while");
+            // The list scrolled away from the template chosen stays where it is through the restore that makes it again.
+            IScrollable listed = templates.GetVisualDescendants().OfType<ListBox>().First().Scroll!;
+            listed.Offset = new Vector(0, Math.Max(0, listed.Offset.Y - (2 * ListRow.Height)));
+            Ui.Settle();
+            Vector scrolled = templates.Scrolled;
             Ui.Click(restore);
             templates = dialog.Templates;
             Assert.True(templates.Chosen?.Abbreviation == "while" && templates.DescriptionBox.Text == shipped && templates.Rows.Any(t => t.Abbreviation == "mine")
                 && dialog.Working.LiveTemplates.Count == 1,
                 $"Restore Defaults left {templates.Chosen?.Abbreviation ?? "nothing"} chosen, while described \"{templates.DescriptionBox.Text}\", and the person's own template {(templates.Rows.Any(t => t.Abbreviation == "mine") ? "kept" : "gone")}");
+            Ui.Settle();
+            Assert.True(templates.Scrolled == scrolled, $"The templates' list made again by the restore stands scrolled to {templates.Scrolled}, where it stood at {scrolled}");
+            Assert.True(Ui.WordsOf(restore, ToolTip.TipProperty) == SharedWords.Refused(SettingsWords.RestoreDefaults, SettingsWords.TemplatesAsCarried).Shown,
+                $"Restore Defaults greyed with the person's own template standing says \"{Ui.WordsOf(restore, ToolTip.TipProperty)}\", not that Passenger's own templates are as it carries them");
 
             // Every setting moved but those a preview lays on the window, then each page's Restore Defaults: none left moved.
             string[] onScreen = [SettingsDialog.Appearance, SettingsDialog.LayoutPage, SettingsDialog.AccessibilityPage];

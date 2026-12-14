@@ -1,4 +1,3 @@
-using System.Globalization;
 using Passenger.Core;
 using Passenger.Languages;
 using Passenger.Vcs;
@@ -292,8 +291,8 @@ public static class Declared
         { When = ComplexityShown }, refused: YellowAboveRed);
 
     /// <summary>Why complexity's yellow cannot begin where it does: above where red begins, which leaves no score yellow.</summary>
-    private static string? YellowAboveRed(AppSettings s) => s.SignpostComplexityYellowFrom > s.SignpostComplexityRedFrom
-        ? string.Create(CultureInfo.InvariantCulture, $"would have yellow from {s.SignpostComplexityYellowFrom}, above red from {s.SignpostComplexityRedFrom}")
+    private static Words? YellowAboveRed(AppSettings s) => s.SignpostComplexityYellowFrom > s.SignpostComplexityRedFrom
+        ? SettingsWords.ComplexityYellowAboveRed(s.SignpostComplexityYellowFrom, s.SignpostComplexityRedFrom)
         : null;
 
     public static readonly ToggleSetting FoldFileHeader = new(s => s.FoldFileHeader, (s, v) => s with { FoldFileHeader = v },
@@ -623,10 +622,10 @@ public static class Declared
         }, refused: UnreachedSymbolServer);
 
     /// <summary>Why a symbol server listed will not do: one that is neither HTTPS nor http on this machine.</summary>
-    private static string? UnreachedSymbolServer(AppSettings s) =>
+    private static Words? UnreachedSymbolServer(AppSettings s) =>
         s.SymbolServerAddresses.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
             .FirstOrDefault(a => SymbolKey.Server(a) is null) is { } insecure
-            ? $"lists {insecure}, which is no HTTPS address" : null;
+            ? SettingsWords.SymbolServerNotHttps(Words.Code(insecure)) : null;
 
     public static readonly ToggleSetting ShowElapsedAtStops = new(s => s.ShowElapsedAtStops, (s, v) => s with { ShowElapsedAtStops = v },
         new(D.DebuggerPage, SettingsWords.ShowElapsedAtStopsLabel,
