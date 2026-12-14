@@ -185,8 +185,26 @@ public partial class MainWindow
     }
 
     /// <summary>The project widget: New Solution, Open Solution, Open Folder, Open File and Clone Repository, then with
-    /// another window open the Open Solutions (this one checked), then the Recent Solutions to open.</summary>
+    /// another window open the Open Solutions (this one checked), then the Recent Solutions to open, each with the recent
+    /// list's menu (<see cref="RecentMenu"/>) at a right-click or the menu key, and Delete taking it off.</summary>
     public ContextMenu ShowProjectMenu()
+    {
+        ContextMenu menu = new();
+        menu.ItemsSource = ProjectMenuItems(menu);
+        menu.AddHandler(KeyDownEvent, (_, e) =>
+        {
+            if (ListKeys.Removes(e) && e.Source is MenuItem { Tag: RecentRow row })
+            {
+                e.Handled = true;
+                ForgetRecentIn(menu, row);
+            }
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        Open(menu, ProjectButton);
+        return menu;
+    }
+
+    /// <summary>The project widget's items, as it opens and again once one of its recent ones is taken off.</summary>
+    private List<Control> ProjectMenuItems(ContextMenu menu)
     {
         ActionContext context = actions!.Context();
         List<Control> items = [.. ((string[])[AppActions.NewSolution, AppActions.OpenSolution, AppActions.OpenFolder, AppActions.OpenFile, AppActions.CloneRepository])
@@ -198,19 +216,50 @@ public partial class MainWindow
             items.Add(ToolWindows.ListMenus.Heading(WindowWords.OpenSolutions));
             items.AddRange(windows.Select(FlyoutListed));
         }
-        IReadOnlyList<(string Title, Action Open)> recent = RecentMenu();
-        if (recent.Count > 0)
+        IReadOnlyList<RecentRow> recent = RecentListed();
+        if (RecentListedOnce is { } once)
+        {
+            // As File, Recent Solutions says it while they aren't kept: greyed, its tip where they are kept again.
+            items.Add(new Separator());
+            items.Add(ToolWindows.ListMenus.Item(WelcomeWords.RecentNotKeptTitle, () => { }, once));
+        }
+        else if (recent.Count > 0)
         {
             items.Add(new Separator());
             if (windows.Count > 1)
             {
                 items.Add(ToolWindows.ListMenus.Heading(MainMenu.RecentSolutions));
             }
-            items.AddRange(recent.Select(r => ToolWindows.ListMenus.Item(r.Title, r.Open)));
+            items.AddRange(recent.Select(row => RecentItem(menu, row)));
         }
-        ContextMenu menu = new() { ItemsSource = items };
-        Open(menu, ProjectButton);
-        return menu;
+        return items;
+    }
+
+    /// <summary>A recent one in the project widget: a click opens it; its menu is the recent list's, its acts closing the
+    /// widget's but Remove, which takes it off the widget as from every list.</summary>
+    private MenuItem RecentItem(ContextMenu menu, RecentRow row)
+    {
+        MenuItem item = ToolWindows.ListMenus.Item(Words.Verbatim(RecentTitle(row)), () => OpenRecent(row.Path));
+        item.Tag = row;
+        item.ContextMenu = new ContextMenu
+        {
+            ItemsSource = RecentMenu.Of(row, this,
+                () => Closed(() => OpenRecent(row.Path)), () => Closed(() => ShowInFileManager(row.Path)), () => ForgetRecentIn(menu, row)),
+        };
+        return item;
+
+        void Closed(Action act)
+        {
+            menu.Close();
+            act();
+        }
+    }
+
+    /// <summary>A recent one taken off the list for good from the project widget, which lists the rest at once.</summary>
+    private void ForgetRecentIn(ContextMenu menu, RecentRow row)
+    {
+        ForgetRecent(row.Path);
+        menu.ItemsSource = ProjectMenuItems(menu);
     }
 
     /// <summary>The recent folders, solutions and projects, the newest first, each marked when it is gone from disk; none in
@@ -377,9 +426,11 @@ public partial class MainWindow
         return lastFolder is not null && Directory.Exists(lastFolder) ? lastFolder : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     }
 
-    /// <summary>File, Recent Solutions: each but those open in a window, newest first, by name and where it is.</summary>
-    private IReadOnlyList<(string Title, Action Open)> RecentMenu() =>
+    /// <summary>File, Recent Solutions and the project widget's: each but those open in a window, newest first.</summary>
+    private IReadOnlyList<RecentRow> RecentListed() =>
         [.. RecentSolutions.Where(r => !PassengerApp.Windows.Append(this).Distinct().Any(w => w.Folder is { } open
-                && (PathNames.Same(r.Path, open) || PathNames.Same(r.Path, w.WorkspaceModel?.OpenedAs ?? string.Empty))))
-            .Select(r => ($"{r.Name} – {r.Shown}", (Action)(() => OpenRecent(r.Path))))];
+                && (PathNames.Same(r.Path, open) || PathNames.Same(r.Path, w.WorkspaceModel?.OpenedAs ?? string.Empty))))];
+
+    /// <summary>A recent one as a menu lists it: by name and where it is.</summary>
+    private static string RecentTitle(RecentRow row) => $"{row.Name} – {row.Shown}";
 }

@@ -11,6 +11,7 @@ using Passenger.App.Explorer;
 using Passenger.App.Vcs;
 using Passenger.App.Welcome;
 using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.Tests;
 
@@ -82,6 +83,11 @@ public sealed class WelcomeTests : IClassFixture<WelcomeTests.Workspaces>, IDisp
             && unkept.Header == MainWindow.NativeWords(Passenger.App.Welcome.WelcomeWords.RecentNotKeptTitle.Shown) && unkept.ToolTip == listedOnce,
             $"File | Recent Solutions holds [{string.Join(", ", recent.Items.OfType<NativeMenuItem>().Select(i => $"{i.Header} {i.IsEnabled} {i.ToolTip}"))}], "
             + "not one greyed item saying the recent ones aren't kept and where they are kept again");
+        ContextMenu widget = first.ShowProjectMenu();
+        MenuItem[] widgets = [.. widget.Items.OfType<MenuItem>().SkipWhile(i => i.Tag is null && i.Header as string != Passenger.App.Welcome.WelcomeWords.RecentNotKeptTitle.Shown)];
+        widget.Close();
+        Assert.True(widgets is [{ IsEnabled: false } widgetUnkept] && ShownWords.Of(widgetUnkept, ToolTip.TipProperty)?.Shown == listedOnce,
+            $"The project widget lists [{string.Join(", ", widgets.Select(i => i.Header))}] past its actions, not the one greyed item File, Recent Solutions shows while the recent ones aren't kept");
         Passenger.App.Settings.SettingsDialog dialog = first.ShowSettings();
         dialog.Page = Passenger.App.Settings.SettingsDialog.GeneralPage;
         Ui.Settle();
@@ -105,6 +111,7 @@ public sealed class WelcomeTests : IClassFixture<WelcomeTests.Workspaces>, IDisp
     public void Open_and_Recent_Solutions_open_the_workspace_folder_or_file_chosen()
     {
         Flow.StepApart("File Recent Solutions lists the others and opens the one chosen with its recent files", () => new WelcomeTests(workspaces), t => t.File_Recent_Solutions_lists_the_others_and_opens_the_one_chosen_with_its_recent_files());
+        Flow.StepApart("the project widgets recent ones give the recent lists menu and Remove takes one off every list leaving its files", () => new WelcomeTests(workspaces), t => t.The_project_widgets_recent_ones_give_the_recent_lists_menu_and_Remove_takes_one_off_every_list_leaving_its_files());
         Flow.StepApart("Open takes the solution chosen of a folders several and Recent Solutions keeps and reopens that one", () => new WelcomeTests(workspaces), t => t.Open_takes_the_solution_chosen_of_a_folders_several_and_Recent_Solutions_keeps_and_reopens_that_one());
         Flow.StepApart("Open takes a project beside a folders solutions as the workspace alone and Recent Solutions reopens it", () => new WelcomeTests(workspaces), t => t.Open_takes_a_project_beside_a_folders_solutions_as_the_workspace_alone_and_Recent_Solutions_reopens_it());
         Flow.StepApart("Open opens any other file in an editor a binary one as its bytes read only and refuses a path that is not there", () => new WelcomeTests(workspaces), t => t.Open_opens_any_other_file_in_an_editor_a_binary_one_as_its_bytes_read_only_and_refuses_a_path_that_is_not_there());
@@ -289,6 +296,70 @@ public sealed class WelcomeTests : IClassFixture<WelcomeTests.Workspaces>, IDisp
         Assert.Contains($"{RecentRow.Home(gone)} no longer exists", last.Welcome.Notice);
         Assert.Contains("no longer exists", last.Status);
         last.Close();
+    }
+
+    /// <summary>The project widget's recent ones each give the recent list's menu at a right-click, in the Welcome screen's
+    /// words and greying: Show in File Manager shows one where the Welcome screen does and greys for one gone from disk,
+    /// Remove from Recent Solutions (or Delete on it) takes one off the widget at once and off the Welcome screen's list, its
+    /// files left, and a click still opens one (#3078).</summary>
+    private void The_project_widgets_recent_ones_give_the_recent_lists_menu_and_Remove_takes_one_off_every_list_leaving_its_files()
+    {
+        using IDisposable theme = TestsTheme();
+        string gamma = TestFolders.Create("gamma-");
+        string delta = TestFolders.Create("delta-");
+        MainWindow window = Started(LaunchOptions.Empty);
+        foreach (string folder in (string[])[alpha, gamma, delta, beta])
+        {
+            window.OpenFolder(folder);
+            Ui.Settle();
+        }
+        string gone = PathNames.Canonical(gamma);
+        TestFolders.Delete(gamma);
+        ContextMenu widget = window.ShowProjectMenu();
+        Ui.Settle();
+        MenuItem? Recent(string folder) => widget.Items.OfType<MenuItem>().SingleOrDefault(i => i.Tag is RecentRow row && PathNames.Same(row.Path, folder));
+        string[] Headers(ContextMenu menu) => [.. menu.Items.OfType<MenuItem>().Select(i => i.Header as string ?? string.Empty)];
+        string[] welcomes = [Passenger.App.Welcome.WelcomeWords.Open.Shown, FileManager.Showing.Shown, SharedWords.CopyPath.Shown, Passenger.App.Welcome.WelcomeWords.RemoveFromRecent.Shown];
+
+        Ui.RightClick(Recent(gone)!);
+        ContextMenu goneMenu = Recent(gone)!.ContextMenu!;
+        MenuItem show = goneMenu.Items.OfType<MenuItem>().ElementAt(1);
+        Assert.True(goneMenu.IsOpen && Headers(goneMenu).SequenceEqual(welcomes) && !show.IsEnabled && ShownWords.Of(show, ToolTip.TipProperty) == Refusals.RecentGone,
+            $"A right-click on {Name(gamma)}, gone from disk, {(goneMenu.IsOpen ? "opened" : "did not open")} [{string.Join(", ", Headers(goneMenu))}], {show.Header} "
+            + $"{(show.IsEnabled ? "lit" : "greyed")} saying {ShownWords.Of(show, ToolTip.TipProperty)?.English}, where the Welcome screen's list offers [{string.Join(", ", welcomes)}] greyed so");
+        goneMenu.Close();
+        Ui.Settle();
+
+        Ui.RightClick(Recent(alpha)!);
+        ContextMenu alphaMenu = Recent(alpha)!.ContextMenu!;
+        Ui.Click(alphaMenu.Items.OfType<MenuItem>().ElementAt(1));
+        Assert.True(window.ShownInFileManager.Count > 0 && PathNames.Same(window.ShownInFileManager[^1], alpha) && !widget.IsOpen,
+            $"Show in File Manager on {Name(alpha)} showed [{string.Join(", ", window.ShownInFileManager)}] and left the widget {(widget.IsOpen ? "open" : "closed")}");
+
+        widget = window.ShowProjectMenu();
+        Ui.Settle();
+        Ui.RightClick(Recent(alpha)!);
+        Ui.Click(Recent(alpha)!.ContextMenu!.Items.OfType<MenuItem>().Last());
+        Assert.True(Recent(alpha) is null && Recent(delta) is not null && Directory.Exists(alpha) && !window.RecentSolutions.Any(r => PathNames.Same(r.Path, alpha)),
+            $"Remove from Recent Solutions on {Name(alpha)} left the widget listing [{string.Join(", ", widget.Items.OfType<MenuItem>().Where(i => i.Tag is RecentRow).Select(i => i.Header))}], "
+            + $"the recent ones [{string.Join(", ", window.RecentSolutions.Select(r => r.Name))}], its folder {(Directory.Exists(alpha) ? "kept" : "deleted")}");
+        widget.Close();
+        widget = window.ShowProjectMenu();
+        Ui.Settle();
+        Recent(gone)!.Focus();
+        Ui.Press(window, "DELETE");
+        Assert.True(Recent(gone) is null && !window.RecentSolutions.Any(r => r.Path == gone),
+            $"Delete on {Name(gamma)} in the widget left it among [{string.Join(", ", window.RecentSolutions.Select(r => r.Name))}]");
+
+        widget.Close();
+        widget = window.ShowProjectMenu();
+        Ui.Settle();
+        Ui.Click(Recent(delta)!);
+        Ui.Settle();
+        InThisWindow(window);
+        Assert.Equal(PathNames.Canonical(delta), window.Folder);
+        window.Close();
+        TestFolders.Delete(delta);
     }
 
     private void File_Recent_Solutions_lists_the_others_and_opens_the_one_chosen_with_its_recent_files()

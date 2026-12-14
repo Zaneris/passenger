@@ -429,7 +429,7 @@ public partial class MainWindow
             WhyNot = w.Action is { } shows ? actions!.WhyNot(shows, actions.Context()) : w.Unserved,
         })],
         MainMenu.RecentSolutions => RecentListedOnce is { } once ? [new ListedItem(Passenger.App.Welcome.WelcomeWords.RecentNotKeptTitle, () => { }) { WhyNot = once }]
-            : [.. RecentMenu().Select(r => new ListedItem(r.Title, r.Open))],
+            : [.. RecentListed().Select(row => new ListedItem(RecentTitle(row), () => OpenRecent(row.Path)))],
         MainMenu.OpenSolutionWindows => SolutionWindows(),
         MainMenu.NewKinds => NewKinds(RowOf(context)),
         _ => throw new UnreachableException($"No window lists a submenu called {submenu}"),
