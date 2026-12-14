@@ -354,6 +354,8 @@ public sealed class SettingsTests : IDisposable
             Ui.Settle();
             Button apply = Footer(dialog, "Apply");
             Assert.True(!apply.IsEffectivelyEnabled && Footer(dialog, "OK").IsEffectivelyEnabled, "Apply is lit with nothing changed, or OK greyed, as Settings opens");
+            Assert.True(Ui.WordsOf(apply, ToolTip.TipProperty) == SettingsWords.NothingToApply.Shown,
+                $"Greyed Apply's tip says \"{Ui.WordsOf(apply, ToolTip.TipProperty)}\", not that nothing has changed, so a person can't tell why it won't act");
             dialog.Change(s => s with { EditorFontSize = 17 });
             Assert.True(apply.IsEffectivelyEnabled, "Apply stays greyed with the font size changed");
             Ui.Click(apply);
@@ -372,6 +374,9 @@ public sealed class SettingsTests : IDisposable
             dialog.Change(s => s with { EditorFontFamily = "Passenger Missing Font" });
             Assert.NotNull(dialog.Refused);
             Assert.False(Footer(dialog, "OK").IsEffectivelyEnabled || Footer(dialog, "Apply").IsEffectivelyEnabled, "OK or Apply could put in force a font Settings refuses");
+            string refusing = SettingsWords.ValueRefusedIn(SettingsDialog.PlaceOf(Declared.EditorFontFamily.Row!.Page, Declared.EditorFontFamily.Row.Label)).Shown;
+            Assert.All((string[])["OK", "Apply"], words => Assert.True(Ui.WordsOf(Footer(dialog, words), ToolTip.TipProperty) == refusing,
+                $"Greyed {words}'s tip says \"{Ui.WordsOf(Footer(dialog, words), ToolTip.TipProperty)}\", not the page and row whose value Settings refuses"));
             Assert.Equal(CodeEditor.CodeFont, window.EditorArea.CodeEditor.FontFamily);
             Ui.Press(dialog, "ESCAPE");
             Assert.False(dialog.IsVisible);

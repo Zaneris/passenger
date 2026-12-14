@@ -3919,6 +3919,16 @@
         <target state="translated" state-qualifier="leveraged-mt">既定に戻す</target>
         <note>Settings | Live Templates: the button giving a built-in template its shipped form back.</note>
       </trans-unit>
+      <trans-unit id="NothingToApply">
+        <source>Nothing has changed since Settings opened or was last applied</source>
+        <target state="translated" state-qualifier="leveraged-mt">設定を開いてから、または最後に適用してから何も変更されていません</target>
+        <note>Settings: why Apply is greyed: no setting differs from those put in force when the dialog opened or Apply was last chosen.</note>
+      </trans-unit>
+      <trans-unit id="ValueRefusedIn">
+        <source>{place} holds a value Settings refuses; its row says why</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} に設定で受け付けない値があります。理由はその行に表示されています</target>
+        <note>Settings: why OK and Apply are greyed: a row holds a value that can't be put in force. {place} is that row's place in Settings, as Settings | Editor | Font family.</note>
+      </trans-unit>
       <trans-unit id="RestoreDefaults">
         <source>Restore Defaults</source>
         <target state="translated" state-qualifier="leveraged-mt">既定値に戻す</target>

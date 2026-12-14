@@ -519,6 +519,12 @@ public sealed partial class SettingsDialog : IdeWindow
     /// null when they can.</summary>
     public string? Refused => Declared.All.Select(s => s.Refused(applied, persons) ?? s.Refused(repositoryApplied, repositoryWorking)).FirstOrDefault(r => r is not null);
 
+    /// <summary>Why OK and Apply are greyed while a value is refused, naming the page and row that holds it; null when none is.</summary>
+    private Words? RefusedWhy =>
+        Declared.All.FirstOrDefault(s => s.Refused(applied, persons) is not null || s.Refused(repositoryApplied, repositoryWorking) is not null)?.Row is { } row
+            ? SettingsWords.ValueRefusedIn(PlaceOf(row.Page, row.Label))
+            : null;
+
     /// <summary>OK: the settings applied, and the dialog closed; nothing while a value is refused.</summary>
     public void Ok()
     {
@@ -558,9 +564,9 @@ public sealed partial class SettingsDialog : IdeWindow
     /// says whether anything changed since the dialog opened or last applied.</summary>
     private void FollowAnswers()
     {
-        bool refused = Refused is not null;
-        ok.IsEnabled = !refused;
-        applyButton.IsEnabled = !refused && Waiting;
+        Words? refused = RefusedWhy;
+        ToolButtons.Grey(ok, refused);
+        ToolButtons.Grey(applyButton, refused ?? (Waiting ? null : SettingsWords.NothingToApply));
         FollowDefaults();
     }
 

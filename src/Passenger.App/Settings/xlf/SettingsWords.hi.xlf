@@ -3919,6 +3919,16 @@
         <target state="translated" state-qualifier="leveraged-mt">डिफ़ॉल्ट पुनर्स्थापित करें</target>
         <note>Settings | Live Templates: the button giving a built-in template its shipped form back.</note>
       </trans-unit>
+      <trans-unit id="NothingToApply">
+        <source>Nothing has changed since Settings opened or was last applied</source>
+        <target state="translated" state-qualifier="leveraged-mt">सेटिंग्स खुलने या पिछली बार लागू किए जाने के बाद से कुछ नहीं बदला</target>
+        <note>Settings: why Apply is greyed: no setting differs from those put in force when the dialog opened or Apply was last chosen.</note>
+      </trans-unit>
+      <trans-unit id="ValueRefusedIn">
+        <source>{place} holds a value Settings refuses; its row says why</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} में ऐसा मान है जिसे सेटिंग्स अस्वीकार करती हैं; उसकी पंक्ति बताती है क्यों</target>
+        <note>Settings: why OK and Apply are greyed: a row holds a value that can't be put in force. {place} is that row's place in Settings, as Settings | Editor | Font family.</note>
+      </trans-unit>
       <trans-unit id="RestoreDefaults">
         <source>Restore Defaults</source>
         <target state="translated" state-qualifier="leveraged-mt">डिफ़ॉल्ट पुनर्स्थापित करें</target>

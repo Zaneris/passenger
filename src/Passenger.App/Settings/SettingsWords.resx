@@ -3145,6 +3145,14 @@
     <value>Restore Default</value>
     <comment>Settings | Live Templates: the button giving a built-in template its shipped form back.</comment>
   </data>
+  <data name="NothingToApply" xml:space="preserve">
+    <value>Nothing has changed since Settings opened or was last applied</value>
+    <comment>Settings: why Apply is greyed: no setting differs from those put in force when the dialog opened or Apply was last chosen.</comment>
+  </data>
+  <data name="ValueRefusedIn" xml:space="preserve">
+    <value>{place} holds a value Settings refuses; its row says why</value>
+    <comment>Settings: why OK and Apply are greyed: a row holds a value that can't be put in force. {place} is that row's place in Settings, as Settings | Editor | Font family.</comment>
+  </data>
   <data name="RestoreDefaults" xml:space="preserve">
     <value>Restore Defaults</value>
     <comment>Settings: the button at a page's heading putting back the settings its rows show as a fresh Passenger has them, until Apply or OK.</comment>
