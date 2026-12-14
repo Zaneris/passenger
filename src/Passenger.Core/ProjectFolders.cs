@@ -1,19 +1,21 @@
 namespace Passenger.Core;
 
 /// <summary>Which folders under a project's are its own: those its SDK's wildcards enter, passing over its build output
-/// (bin, obj), its dependencies (node_modules) and hidden folders, and of those, for what the project itself holds, none
-/// holding a project of its own, loaded or not. Each name is read as its folder reads names (<see cref="FolderNames"/>), as
+/// (bin, obj), its dependencies (node_modules, apm_modules) and hidden folders, and of those, for what the project itself
+/// holds, none holding a project of its own, loaded or not. Each name is read as its folder reads names (<see cref="FolderNames"/>), as
 /// the build writes into an Obj where case is ignored. Framework-free, since the project host compiles it in.</summary>
 public static class ProjectFolders
 {
     /// <summary>The names of a project's build output, its built files and what the build writes on the way.</summary>
     public static FolderNames Built { get; } = new(["bin", "obj"]);
 
-    /// <summary>The name of the folder a JavaScript package manager fills with a project's dependencies.</summary>
-    public const string Dependencies = "node_modules";
+    /// <summary>The names of the folders a package manager fills with dependencies, others' code kept as fetched: a
+    /// JavaScript one's node_modules, the Agent Package Manager's apm_modules. The one list every walk, search and watch
+    /// reads them from.</summary>
+    public static FolderNames Dependencies { get; } = new(["node_modules", "apm_modules"]);
 
     /// <summary>The names of a project's build output and dependencies, passed over wherever they are under it.</summary>
-    public static FolderNames Passed { get; } = new([.. Built.Names, Dependencies]);
+    public static FolderNames Passed { get; } = new([.. Built.Names, .. Dependencies.Names]);
 
     /// <summary>Whether a project's wildcards enter a folder under its own: not its build output, its dependencies or a
     /// hidden folder.</summary>

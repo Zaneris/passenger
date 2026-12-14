@@ -35,7 +35,7 @@ public static class GitRepositories
 
     /// <summary>A folder no repository's top is looked for in: a dot folder (git's own, an editor's), dependencies and build
     /// output.</summary>
-    private static bool Skipped(string name) => name.StartsWith('.') || name is "node_modules" or "bin" or "obj" or "packages";
+    private static bool Skipped(string name) => name.StartsWith('.') || ProjectFolders.Passed.Names.Contains(name) || name is "packages";
 }
 
 public sealed partial class Git

@@ -18,7 +18,27 @@ public sealed class ProjectFoldersTests : IDisposable
         ("A projects own folders pass over build output dependencies hidden folders and another projects", test => test.A_projects_own_folders_pass_over_build_output_dependencies_hidden_folders_and_another_projects()),
         ("The folders walk and a projects files pass over build output in another letter case as its own folders do", test => test.The_folders_walk_and_a_projects_files_pass_over_build_output_in_another_letter_case_as_its_own_folders_do()),
         ("Build output in another letter case is passed over where case is ignored and the folders other names only as written", test => test.Build_output_in_another_letter_case_is_passed_over_where_case_is_ignored_and_the_folders_other_names_only_as_written()),
-        ("A resource is found by its embedded name only in the projects own folders", test => test.A_resource_is_found_by_its_embedded_name_only_in_the_projects_own_folders()));
+        ("A resource is found by its embedded name only in the projects own folders", test => test.A_resource_is_found_by_its_embedded_name_only_in_the_projects_own_folders()),
+        ("Every package managers dependencies folder is passed over and holds no program the folders read finds", test => test.Every_package_managers_dependencies_folder_is_passed_over_and_holds_no_program_the_folders_read_finds()));
+
+    /// <summary>The folders a package manager fills with others' code, node_modules and the Agent Package Manager's
+    /// apm_modules alike, are passed over by the folder's walk and its searches, and a file-based program vendored in one
+    /// (a skill's script) is never found as the folder's own to build, as one of the person's beside them is
+    /// (#3079).</summary>
+    private void Every_package_managers_dependencies_folder_is_passed_over_and_holds_no_program_the_folders_read_finds()
+    {
+        const string Program = "#!/usr/bin/env dotnet\n#:package Humanizer@2.14.1\nConsole.WriteLine(1);\n";
+        string[] vendored = ["apm_modules/dotnet/skills/scripts/Find-UntestedSources.cs", "node_modules/kit/scripts/Tool.cs"];
+        foreach (string file in (string[])["scripts/Tool.cs", .. vendored])
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.Join(root, file))!);
+            File.WriteAllText(Path.Join(root, file), Program);
+        }
+        string[] passed = [.. ((string[])["apm_modules", "node_modules"]).Where(f => !IgnoredFolders.Is(Path.Join(root, f)) || ProjectFolders.Enters(Path.Join(root, f)))];
+        Assert.True(passed.Length == 0, $"{string.Join(" and ", passed)} entered as code of the person's own, where a package manager fills it with others'");
+        string[] programs = [.. WorkspaceModel.Read(root).Programs.Select(p => Path.GetRelativePath(root, p.Path).Replace(Path.DirectorySeparatorChar, '/'))];
+        Assert.True(programs is ["scripts/Tool.cs"], $"The folder's read found the programs [{string.Join(", ", programs)}], where those vendored in {string.Join(" and ", vendored)} are others' to build");
+    }
 
     private void A_projects_own_folders_pass_over_build_output_dependencies_hidden_folders_and_another_projects()
     {

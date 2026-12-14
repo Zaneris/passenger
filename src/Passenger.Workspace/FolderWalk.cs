@@ -39,7 +39,7 @@ public static class FolderWalk
     /// (canonical) passes over, each once by its path as their evaluations give it: outside the folder (a linked file, a NuGet
     /// package's) or in a folder the walk never enters (a package folder, a build's generated code, with <paramref name="built"/>
     /// a hidden one), but the system's own, one on a share, a device or an automounted path (<see cref="FoundPaths.Askable(string)"/>)
-    /// and one no search takes (<see cref="IgnoredFolders.Searched"/>: in node_modules, what else a build leaves).</summary>
+    /// and one no search takes (<see cref="IgnoredFolders.Searched"/>: in dependencies, what else a build leaves).</summary>
     public static IReadOnlyList<string> HeldBeside(IEnumerable<ProjectModel> projects, string root, bool built = false)
     {
         HashSet<string> seen = new(PathNames.Comparer);
