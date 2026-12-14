@@ -427,7 +427,7 @@ public partial class MainWindow
         {
             WhyNot = w.Action is { } shows ? actions!.WhyNot(shows, actions.Context()) : w.Unserved,
         })],
-        MainMenu.RecentSolutions => [.. RecentMenu().Select(r => new ListedItem(r.Title, r.Open))],
+        MainMenu.RecentSolutions => [.. RecentMenu().Select(r => new ListedItem(RecentTitle(r), () => OpenRecent(r.Path)))],
         MainMenu.OpenSolutionWindows => SolutionWindows(),
         MainMenu.NewKinds => NewKinds(RowOf(context)),
         _ => throw new UnreachableException($"No window lists a submenu called {submenu}"),

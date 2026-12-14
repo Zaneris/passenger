@@ -63,6 +63,7 @@ public sealed class WelcomeTests : IClassFixture<WelcomeTests.Workspaces>, IDisp
     public void Open_and_Recent_Solutions_open_the_workspace_folder_or_file_chosen()
     {
         Flow.StepApart("File Recent Solutions lists the others and opens the one chosen with its recent files", () => new WelcomeTests(workspaces), t => t.File_Recent_Solutions_lists_the_others_and_opens_the_one_chosen_with_its_recent_files());
+        Flow.StepApart("the project widgets recent ones give the Welcome screens menu as a submenu and a click still opens one", () => new WelcomeTests(workspaces), t => t.The_project_widgets_recent_ones_give_the_Welcome_screens_menu_as_a_submenu_and_a_click_still_opens_one());
         Flow.StepApart("Open takes the solution chosen of a folders several and Recent Solutions keeps and reopens that one", () => new WelcomeTests(workspaces), t => t.Open_takes_the_solution_chosen_of_a_folders_several_and_Recent_Solutions_keeps_and_reopens_that_one());
         Flow.StepApart("Open takes a project beside a folders solutions as the workspace alone and Recent Solutions reopens it", () => new WelcomeTests(workspaces), t => t.Open_takes_a_project_beside_a_folders_solutions_as_the_workspace_alone_and_Recent_Solutions_reopens_it());
         Flow.StepApart("Open opens any other file in an editor a binary one as its bytes read only and refuses a path that is not there", () => new WelcomeTests(workspaces), t => t.Open_opens_any_other_file_in_an_editor_a_binary_one_as_its_bytes_read_only_and_refuses_a_path_that_is_not_there());
@@ -274,6 +275,68 @@ public sealed class WelcomeTests : IClassFixture<WelcomeTests.Workspaces>, IDisp
         Ui.WaitFor(() => files.Rows.Count > 0, "the recent files");
         Assert.Equal("Three.cs", window.EditorArea.Active?.Name);
         Assert.Equal(["One.cs"], files.Rows.Select(r => r.Name));
+        window.Close();
+    }
+
+    /// <summary>A recent one in the project widget's menu gives the Welcome screen's menu as its submenu: Show in File
+    /// Manager shows where the Welcome screen does, greyed for one gone from disk; Remove from Recent Solutions takes it off
+    /// the widget's and the Welcome screen's lists and leaves its files; a click still opens one.</summary>
+    private void The_project_widgets_recent_ones_give_the_Welcome_screens_menu_as_a_submenu_and_a_click_still_opens_one()
+    {
+        using IDisposable theme = TestsTheme();
+        string gamma = TestFolders.Create("gamma-");
+        string delta = TestFolders.Create("delta-");
+        string kept = Path.Combine(delta, "kept.txt");
+        File.WriteAllText(kept, "Kept\n");
+        MainWindow window = Started(LaunchOptions.Empty);
+        foreach (string folder in (string[])[gamma, delta, alpha, beta])
+        {
+            window.OpenFolder(folder);
+            Ui.Settle();
+        }
+        string gone = PathNames.Canonical(gamma);
+        TestFolders.Delete(gamma);
+
+        string Title(string folder) => $"{Name(folder)} – {RecentRow.Home(PathNames.Canonical(folder))}";
+        Avalonia.Controls.MenuItem[] Listed(out ContextMenu widget)
+        {
+            widget = window.ShowProjectMenu();
+            Ui.Settle();
+            return [.. widget.Items.OfType<Avalonia.Controls.MenuItem>()];
+        }
+        Avalonia.Controls.MenuItem[] RightClicked(string folder)
+        {
+            Avalonia.Controls.MenuItem item = Listed(out ContextMenu widget).Single(i => i.Header as string == Title(folder));
+            Ui.RightClick(item);
+            Ui.WaitFor(() => item.IsSubMenuOpen, () => $"{Title(folder)}'s submenu");
+            Assert.True(widget.IsOpen, "The widget's menu closed as a recent one's submenu opened beside it");
+            return [.. item.Items.OfType<Avalonia.Controls.MenuItem>()];
+        }
+        Avalonia.Controls.MenuItem Item(Avalonia.Controls.MenuItem[] menu, Words words) => menu.Single(i => i.Header as string == words.Shown);
+
+        Avalonia.Controls.MenuItem[] menu = RightClicked(alpha);
+        Assert.Equal([WelcomeWords.Open.Shown, FileManager.Showing.Shown, SharedWords.CopyPath.Shown, WelcomeWords.RemoveFromRecent.Shown], menu.Select(i => i.Header as string));
+        Ui.Click(Item(menu, FileManager.Showing));
+        Assert.Equal([PathNames.Canonical(alpha)], window.ShownInFileManager);
+
+        menu = RightClicked(gamma);
+        Assert.False(Item(menu, FileManager.Showing).IsEnabled, $"{gone} is gone from disk, and Show in File Manager still offers it");
+        Ui.Click(Item(menu, WelcomeWords.RemoveFromRecent));
+        Ui.Click(Item(RightClicked(delta), WelcomeWords.RemoveFromRecent));
+        Assert.True(File.Exists(kept), "Remove from Recent Solutions deleted the files of what it removed");
+        string[] left = [.. Listed(out ContextMenu after).Select(i => i.Header as string ?? string.Empty)];
+        Assert.True(!left.Contains(Title(gamma)) && !left.Contains(Title(delta)) && left.Contains(Title(alpha)),
+            $"After removing {Name(gamma)} and {Name(delta)} the widget lists [{string.Join(", ", left)}]");
+
+        Ui.Click(after.Items.OfType<Avalonia.Controls.MenuItem>().Single(i => i.Header as string == Title(alpha)));
+        InThisWindow(window);
+        Ui.Settle();
+        Assert.Equal(PathNames.Canonical(alpha), window.Folder);
+        Assert.Null(window.CloseSolution());
+        Ui.Settle();
+        string[] welcome = [.. window.Welcome.Rows.Select(r => r.Name)];
+        Assert.True(!welcome.Contains(Name(gamma)) && !welcome.Contains(Name(delta)),
+            $"The removed ones are still on the Welcome screen: [{string.Join(", ", welcome)}]");
         window.Close();
     }
 

@@ -91,14 +91,10 @@ public sealed class WelcomeView : UserControl
             },
         });
         ListKeys.Search(search, list, OpenChosen);
-        ListMenus.Attach(list, () => list.SelectedItem is not RecentRow chosen ? [] :
-        [
-            ListMenus.Open(WelcomeWords.Open, () => Chosen?.Invoke(this, chosen)),
-            ListMenus.Item(FileManager.Showing, () => RevealRequested?.Invoke(this, chosen), chosen.Missing ? Refusals.RecentGone : null),
-            ListMenus.Item(SharedWords.CopyPath, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Path))),
-            new Separator(),
-            ListMenus.Remove(WelcomeWords.RemoveFromRecent, () => RemoveRequested?.Invoke(this, chosen)),
-        ]);
+        ListMenus.Attach(list, () => list.SelectedItem is not RecentRow chosen ? [] : RecentMenus.Of(chosen, this,
+            open: () => Chosen?.Invoke(this, chosen),
+            reveal: () => RevealRequested?.Invoke(this, chosen),
+            remove: () => RemoveRequested?.Invoke(this, chosen)));
         empty = new EmptyState();
 
         Page page = new() { Classes = { StyleClasses.WelcomePage } };

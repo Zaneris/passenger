@@ -1,5 +1,9 @@
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using Avalonia.VisualTree;
 using Passenger.App.Welcome;
 using Passenger.Core;
 using Passenger.Workspace;
@@ -196,7 +200,7 @@ public partial class MainWindow
             items.Add(ToolWindows.ListMenus.Heading(WindowWords.OpenSolutions));
             items.AddRange(windows.Select(FlyoutListed));
         }
-        IReadOnlyList<(string Title, Action Open)> recent = RecentMenu();
+        IReadOnlyList<RecentRow> recent = RecentMenu();
         if (recent.Count > 0)
         {
             items.Add(new Separator());
@@ -204,7 +208,7 @@ public partial class MainWindow
             {
                 items.Add(ToolWindows.ListMenus.Heading(MainMenu.RecentSolutions));
             }
-            items.AddRange(recent.Select(r => ToolWindows.ListMenus.Item(r.Title, r.Open)));
+            items.AddRange(recent.Select(RecentItem));
         }
         ContextMenu menu = new() { ItemsSource = items };
         Open(menu, ProjectButton);
@@ -351,9 +355,43 @@ public partial class MainWindow
         return lastFolder is not null && Directory.Exists(lastFolder) ? lastFolder : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     }
 
-    /// <summary>File, Recent Solutions: each but those open in a window, newest first, by name and where it is.</summary>
-    private IReadOnlyList<(string Title, Action Open)> RecentMenu() =>
+    /// <summary>File, Recent Solutions and the project widget's: each but those open in a window, newest first.</summary>
+    private IReadOnlyList<RecentRow> RecentMenu() =>
         [.. RecentSolutions.Where(r => !PassengerApp.Windows.Append(this).Distinct().Any(w => w.Folder is { } open
-                && (PathNames.Same(r.Path, open) || PathNames.Same(r.Path, w.WorkspaceModel?.OpenedAs ?? string.Empty))))
-            .Select(r => ($"{r.Name} – {r.Shown}", (Action)(() => OpenRecent(r.Path))))];
+                && (PathNames.Same(r.Path, open) || PathNames.Same(r.Path, w.WorkspaceModel?.OpenedAs ?? string.Empty))))];
+
+    /// <summary>A recent solution as a menu lists it: by name and where it is.</summary>
+    private static string RecentTitle(RecentRow row) => $"{row.Name} – {row.Shown}";
+
+    /// <summary>A recent solution in the project widget's menu: its submenu, beside it as the pointer rests, a right-click
+    /// or Right opens it, is the Welcome screen's menu for it (<see cref="RecentMenus"/>), and a click opens it as
+    /// before.</summary>
+    private MenuItem RecentItem(RecentRow row)
+    {
+        MenuItem item = ToolWindows.ListMenus.Sub(RecentTitle(row), () => RecentMenus.Of(row, this,
+            open: () => OpenRecent(row.Path),
+            reveal: () => ShowInFileManager(row.Path),
+            remove: () => ForgetRecent(row.Path)));
+        // Its submenu's events bubble through it too: only its own are its own.
+        bool Own(RoutedEventArgs e) => e.Source is Visual from && from.FindAncestorOfType<MenuItem>(includeSelf: true) == item;
+        item.ContextRequested += (_, e) =>
+        {
+            if (Own(e))
+            {
+                e.Handled = true;
+                item.IsSubMenuOpen = true;
+            }
+        };
+        // Avalonia's menu only opens a submenu on a click.
+        item.AddHandler(PointerReleasedEvent, (_, e) =>
+        {
+            if (Own(e) && e.InitialPressMouseButton == MouseButton.Left)
+            {
+                e.Handled = true;
+                OpenContextMenu?.Close();
+                OpenRecent(row.Path);
+            }
+        }, handledEventsToo: true);
+        return item;
+    }
 }
