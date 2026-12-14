@@ -214,7 +214,8 @@ public sealed class GeneratedCodeTests : IClassFixture<GeneratedCodeTests.Genera
             TimeSpan.FromMinutes(4));
 
         Assert.True(built.Count == paths.Length && built[^1].Problem is null && PathNames.Same(built[^1].Path, later),
-            $"Expected Later after One and Two, got [{string.Join(", ", built.Select(b => b.Path))}]");
+            $"The design-time builds came in the order [{string.Join(", ", built.Select(b => Path.GetFileNameWithoutExtension(b.Path)))}], where Later, asked after the two "
+            + "the file shown needs, comes once both have: the language server would wait for the rest before it loads those two");
 
         int[] builtBy = [.. names.Select(name => Directory.EnumerateFiles(Path.Combine(folder, name), "BuiltBy.g.cs", SearchOption.AllDirectories).FirstOrDefault() is { } said
             ? int.Parse(File.ReadAllText(said).Trim('/', ' ', '\r', '\n'), CultureInfo.InvariantCulture) : 0)];
