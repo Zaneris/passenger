@@ -46,12 +46,11 @@ public partial class MainWindow
     private void AddPreviewToggle(string id, Words title, PaneKind kind, int order, IReadOnlyList<string> words) =>
         actions!.Add(new IdeAction(id, title, ActionGroups.Editor, _ =>
         {
-            PaneLayout layout = Editors.LayoutOf(kind);
-            Editors.SetLayout(kind, layout with { View = layout.View == PaneView.Editor ? PaneView.Split : PaneView.Editor });
+            Editors.ChooseLayout(kind, Editors.LayoutOf(kind) with { View = Editors.ViewOf(kind) == PaneView.Editor ? PaneView.Split : PaneView.Editor });
         })
         {
             WhyNot = context => WhyNotPreview(context, kind),
-            IsChecked = _ => Editors.LayoutOf(kind).View != PaneView.Editor,
+            IsChecked = _ => Editors.ViewOf(kind) != PaneView.Editor,
             Menus = [new MenuPlace("View", 4, order)],
             Words = words,
             KeysOf = () => AppActions.KeysIn(id) is var keys && keys != id ? keys : null,
@@ -62,7 +61,7 @@ public partial class MainWindow
         actions!.Add(new IdeAction(id, title, ActionGroups.Editor, context => ChooseLayout(Editors.KindOf(context.File!)!.Value, view))
         {
             WhyNot = context => WhyNotPreview(context, Previewed),
-            IsChecked = context => context.File is { } file && Editors.KindOf(file) is { } kind && Previewed.Contains(kind) && Editors.LayoutOf(kind).View == view,
+            IsChecked = context => context.File is { } file && Editors.KindOf(file) is { } kind && Previewed.Contains(kind) && Editors.ViewOf(kind) == view,
             Words = words,
         });
 
@@ -72,7 +71,7 @@ public partial class MainWindow
     private void ChooseLayout(PaneKind kind, PaneView view)
     {
         PaneLayout layout = Editors.LayoutOf(kind);
-        Editors.SetLayout(kind, view == PaneView.Split && layout.View == view ? layout with { Stacked = Editors.ActiveGroup.TurnedSplit } : layout with { View = view });
+        Editors.ChooseLayout(kind, view == PaneView.Split && Editors.ViewOf(kind) == view ? layout with { Stacked = Editors.ActiveGroup.TurnedSplit } : layout with { View = view });
     }
 
     /// <summary>What .gitignore leaves out below a folder, as its repository's git says: none where it is in no repository

@@ -217,7 +217,11 @@ public sealed class EditorGroup : DockPanel
     }
 
     /// <summary>The kind of pane the file shown has beside its editor, null while the group shows a file with none.</summary>
-    private PaneKind? ShownKind => active?.Document is { } shown && InEditor(shown) ? area.KindOf(shown) : null;
+    internal PaneKind? ShownKind => active?.Document is { } shown && InEditor(shown) ? area.KindOf(shown) : null;
+
+    /// <summary>How the file shown stands with its pane: its kind's layout, or its editor alone while another group holds
+    /// the pane; null while the group shows a file with none.</summary>
+    internal PaneView? ShownView => ShownKind is { } kind ? PaneElsewhere ? PaneView.Editor : area.LayoutOf(kind).View : null;
 
     /// <summary>A layout's action and title for the kind of file shown: a form's code and design, else a file's editor and
     /// preview.</summary>
@@ -241,7 +245,7 @@ public sealed class EditorGroup : DockPanel
             ActionTips.Set(button, action, title);
         }
         (string split, Words both) = PaneActions(PaneView.Split);
-        ActionTips.Set(editorAndPane, split, kind is not { } of || area.LayoutOf(of).View != PaneView.Split ? both
+        ActionTips.Set(editorAndPane, split, kind is not { } of || ShownView != PaneView.Split ? both
             : of == PaneKind.Form ? SideUnder ? EditorWords.DesignBesideCode : EditorWords.DesignUnderCode
             : SideUnder ? EditorWords.PreviewBesideEditor : EditorWords.PreviewUnderEditor);
     }
@@ -276,11 +280,28 @@ public sealed class EditorGroup : DockPanel
     /// <summary>The pane of the file the editor shows (a XAML file's preview, a Markdown file's), half the group at first
     /// and resized by the hairline between them: beside the editor, or under it where the group is narrow and tall as
     /// a tool window's two panes stand (<see cref="ToolWindows.PaneSplit"/>), so each keeps a width to read; null for none.
-    /// Another file's pane takes the place the last one was given.</summary>
+    /// Another file's pane takes the place the last one was given; one another group holds comes only as
+    /// <see cref="EditorArea.Hand"/> gives it.</summary>
     public Control? Side
     {
         get => body.Second;
-        set => body.Second = value;
+        set
+        {
+            Control? given = value is null ? null : area.Hand(value, this);
+            PaneElsewhere = given != value;
+            body.Second = given;
+        }
+    }
+
+    /// <summary>Whether the file shown has a pane of its own that another group holds, this one showing its editor alone.</summary>
+    internal bool PaneElsewhere { get; private set; }
+
+    /// <summary>The file's pane goes to another group showing the file, this one showing its editor alone meanwhile.</summary>
+    internal void LetPaneGo()
+    {
+        body.Second = null;
+        PaneElsewhere = true;
+        FollowLayouts();
     }
 
     /// <summary>Whether the pane of the file's own stands under the editor rather than beside it.</summary>
@@ -326,7 +347,6 @@ public sealed class EditorGroup : DockPanel
     internal void FollowSidePreview()
     {
         OpenDocument? document = active?.Document is { } shown && InEditor(shown) ? shown : null;
-        FollowLayouts();
         PaneKind? kind = document is null ? null : area.KindOf(document);
         PaneLayout layout = kind is { } of ? area.LayoutOf(of) : default;
         Database.SqlConsole? console = document is not null && Database.SqlConsole.Speaks(document.Language) ? area.ConsoleOf?.Invoke(document) : null;
@@ -342,10 +362,14 @@ public sealed class EditorGroup : DockPanel
         {
             pane = consoleView ??= make();
         }
-        bool previewOnly = kind is not null && pane is not null && layout.View == PaneView.Preview;
-        bool moveKeys = previewOnly ? Editor.IsKeyboardFocusWithin : kind is not null && layout.View == PaneView.Editor && Side is { IsKeyboardFocusWithin: true };
-        body.SetPresentation(kind is not null ? layout.Stacked : console is not null ? true : null, previewOnly);
+        bool editorKeys = Editor.IsKeyboardFocusWithin;
+        bool sideKeys = Side is { IsKeyboardFocusWithin: true };
         Side = pane;
+        pane = Side;
+        FollowLayouts();
+        bool previewOnly = kind is not null && pane is not null && layout.View == PaneView.Preview;
+        bool moveKeys = previewOnly ? editorKeys : kind is not null && layout.View == PaneView.Editor && sideKeys;
+        body.SetPresentation(kind is not null ? layout.Stacked : console is not null ? true : null, previewOnly);
         markdown?.Show(pane == markdown ? document : null);
         if (pane is MarkdownPreview page && previewAlone && !previewOnly)
         {
@@ -372,7 +396,7 @@ public sealed class EditorGroup : DockPanel
     /// action it runs.</summary>
     internal void FollowLayouts()
     {
-        PaneView? view = ShownKind is { } kind ? area.LayoutOf(kind).View : null;
+        PaneView? view = ShownView;
         layoutModes.IsVisible = view is not null;
         editorOnly.IsChecked = view == PaneView.Editor;
         editorAndPane.IsChecked = view == PaneView.Split;
@@ -775,6 +799,7 @@ public sealed class EditorGroup : DockPanel
         markdown?.Forget(document);
         if (tab == active)
         {
+            Control? held = Side;
             bool keys = preview?.IsKeyboardFocusWithin == true || Markdown?.IsKeyboardFocusWithin == true;
             ClearPreview();
             document.PropertyChanged -= OnDocumentChanged;
@@ -802,6 +827,11 @@ public sealed class EditorGroup : DockPanel
                 godotPage?.Hide();
                 Side = null;
                 FollowSidePreview();
+            }
+            if (held is not null && held != Side)
+            {
+                // The pane beside the file closed goes to a group still showing that file.
+                area.HandBack(this);
             }
         }
     }
