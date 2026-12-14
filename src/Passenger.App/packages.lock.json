@@ -233,9 +233,9 @@
       },
       "JustyBase.NetezzaDriver": {
         "type": "Direct",
-        "requested": "[1.13.1, )",
-        "resolved": "1.13.1",
-        "contentHash": "VWvGnPoWPNiLazUGDR++pGw1jINJgcu0Kp26mv7pye+zxt+ZXDFiTFqfPzJQzbe/Zs8k45ApiuQN1VbNzju6vA=="
+        "requested": "[1.14.0, )",
+        "resolved": "1.14.0",
+        "contentHash": "kwiwt96b5mrIx0Xew97IcKuWoyWwqyPDO/NXG61A+KceEuOPClBIkVM04DaMel8zuZKuXQEc2Bzv8kZmrQpVdA=="
       },
       "K4os.Compression.LZ4": {
         "type": "Direct",
