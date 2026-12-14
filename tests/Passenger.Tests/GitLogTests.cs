@@ -161,8 +161,10 @@ public sealed class GitLogTests : IDisposable
             .OfType<TextBlock>()];
         TextBlock title = cells.Single(t => t.Text == "Main again");
         TextBlock branch = cells.Single(t => t.Text == "main");
-        Assert.True(Left(title) + title.Bounds.Width <= Left(branch));
-        Assert.Contains(cells, t => t.Text == "+2");
+        Assert.True(Left(title) + title.Bounds.Width <= Left(branch),
+            $"The branch's label begins at {Left(branch)}, inside the subject ending at {Left(title) + title.Bounds.Width}: the label stands over the words it follows");
+        Assert.True(cells.Any(t => t.Text == "+2"),
+            "No \"+2\" stands beside main's label, where the commit's other branch and tag are told only in its tip");
 
         double[] authors = [.. rows.Select(row => Left(Cells(row).First()))];
         double[] dates = [.. rows.Select(row => Left(Cells(row).Last()))];
@@ -219,33 +221,35 @@ public sealed class GitLogTests : IDisposable
                 return Graph(c).TranslatePoint(new Point(10 + (arrow.Lane * 12), 2), window)!.Value;
             })];
         Color[] colours = Ui.Pixels(window, shafts);
-        Assert.NotEqual(colours[0], colours[1]);
+        Assert.True(colours[0] != colours[1],
+            $"Two branches' arrows in one lane under successive merges are both drawn {colours[0]}: a person cannot tell the lines apart");
 
-        Assert.Equal(
-            log.Rows[under].Arrows.Single(a => a.To == side.Commit.Hash).Colour,
-            log.Rows[over].Arrows.Single(a => a.To == merge.Commit.Hash).Colour);
+        int downColour = log.Rows[under].Arrows.Single(a => a.To == side.Commit.Hash).Colour;
+        int upColour = log.Rows[over].Arrows.Single(a => a.To == merge.Commit.Hash).Colour;
+        Assert.True(downColour == upColour,
+            $"The arrow under the merge is colour {downColour} and the one over its parent {upColour}: the two ends of one line do not match");
         Follow(log, under, side.Commit.Hash, side.Commit.Subject);
         Follow(log, over, merge.Commit.Hash, merge.Commit.Subject);
 
         // The row under the merge carries its arrow only while the merge is shown.
         log.FilterText = log.Rows[under].Commit.Hash;
         Ui.Landed(() => log.Rows.Count == 1, "the commit under the merge alone");
-        GraphRow alone = Assert.Single(log.Rows);
-        Assert.Empty(alone.Arrows);
-        Assert.Empty(alone.ParentLanes);
-        Assert.Equal(1, alone.Width);
+        GraphRow alone = log.Rows[0];
+        Assert.True(alone.Arrows.Count == 0 && alone.ParentLanes.Count == 0 && alone.Width == 1,
+            $"The commit listed alone by the filter draws {alone.Arrows.Count} arrows and {alone.ParentLanes.Count} lines to parents across {alone.Width} lanes, "
+            + "which lead to commits the filter hid");
 
         log.FilterText = "side";
         Ui.Landed(() => log.Rows.Count == Branches * 3, "the side commits, merges and commits after them");
         GraphRow filtered = log.Rows.Single(r => r.Commit.Hash == merge.Commit.Hash);
-        int parentLane = Assert.Single(filtered.ParentLanes);
-        Assert.Equal(side.Commit.Hash, filtered.Below[parentLane]?.Hash);
-        Assert.Equal(2, filtered.Commit.Parents.Count);
+        Assert.True(filtered.ParentLanes.Count == 1 && filtered.Below[filtered.ParentLanes[0]]?.Hash == side.Commit.Hash && filtered.Commit.Parents.Count == 2,
+            $"Filtered to the side commits, the merge joins lanes [{string.Join(", ", filtered.ParentLanes)}] of its {filtered.Commit.Parents.Count} parents, "
+            + "where it joins only the listed side commit and keeps both parents in its details");
 
         log.FilterText = merge.Commit.Author;
         Ui.Landed(() => log.Rows.Count == 1 + 40 + (Branches * 3), "every commit by the same author");
         Follow(log, under, side.Commit.Hash, side.Commit.Subject);
-        Assert.Equal(merge.Commit.Author, log.FilterText);
+        Assert.True(log.FilterText == merge.Commit.Author, $"Following an arrow changed the filter to '{log.FilterText}', losing what the person typed");
 
         // The comparison omits side 1 but keeps side 2 and its merge.
         GitLogView compared = window.GitWindow.ShowCompare(
@@ -254,8 +258,8 @@ public sealed class GitLogTests : IDisposable
         Ui.Landed(() => compared.Rows.Count == log.Rows.Count - 2, "main without side 1 and its base");
         string second = log.Rows.Single(r => r.Commit.Subject == "Side 2").Commit.Hash;
         IEnumerable<GraphArrow> arrows = compared.Rows.SelectMany(row => row.Arrows);
-        Assert.DoesNotContain(arrows, arrow => arrow.To == side.Commit.Hash);
-        Assert.Contains(arrows, arrow => arrow.To == second);
+        Assert.True(!arrows.Any(arrow => arrow.To == side.Commit.Hash) && arrows.Any(arrow => arrow.To == second),
+            $"The comparison's arrows lead to [{string.Join(", ", arrows.Select(a => a.To[..7]))}]: one to side 1, which it leaves out, or none to side 2, which it lists");
         window.Close();
 
         int IndexOf(GraphRow row) => log.Rows.ToList().IndexOf(row);
@@ -286,14 +290,16 @@ public sealed class GitLogTests : IDisposable
         Ui.Settle();
 
         double left = SubjectLeft("Merge side 5");
-        Assert.True(left < SubjectLeft("Wide merge"));
-        Assert.Equal(left, SubjectLeft("Later 0"));
+        Assert.True(left < SubjectLeft("Wide merge") && left == SubjectLeft("Later 0"),
+            $"Subjects begin at {left} beside a narrow graph, {SubjectLeft("Wide merge")} beside the five-way merge and {SubjectLeft("Later 0")} further down: "
+            + "a narrow graph's subjects move with the widest merge, or do not line up");
 
         ScrollViewer scroll = list.GetVisualDescendants().OfType<ScrollViewer>().First();
         double height = Graph(list.GetRealizedContainers().First()).Bounds.Height;
         scroll.Offset = new Vector(0, 3 * height);
         Ui.Settle();
-        Assert.Equal(left, SubjectLeft("Merge side 5"));
+        Assert.True(SubjectLeft("Merge side 5") == left,
+            $"With the wide merge scrolled away, 'Merge side 5' begins at {SubjectLeft("Merge side 5")}, not {left}: the subjects jump as the log scrolls");
         window.Close();
 
         double SubjectLeft(string subject) => list.GetVisualDescendants()
@@ -339,14 +345,15 @@ public sealed class GitLogTests : IDisposable
 
         list.ScrollIntoView(log.Rows.Count - 1);
         Ui.Settle();
-        Assert.Contains(
-            list.GetVisualDescendants().OfType<TextBlock>(),
-            t => t.Text == "Alexander Robertson");
-        Assert.Equal(before, Positions(log.Rows[^2]));
+        Assert.True(list.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "Alexander Robertson"),
+            "The oldest commit's long author, Alexander Robertson, is not shown whole at the log's foot, where the author column is wide enough for it");
+        Assert.True(Positions(log.Rows[^2]) == before,
+            $"At the log's foot the author and date begin at {Positions(log.Rows[^2])}, not {before}: the columns move as the longest name scrolls into view");
 
         list.ScrollIntoView(0);
         Ui.Settle();
-        Assert.Equal(before, Positions(log.Rows[1]));
+        Assert.True(Positions(log.Rows[1]) == before,
+            $"Back at the top the author and date begin at {Positions(log.Rows[1])}, not {before}: the columns move as the longest name scrolls out of view");
         window.Close();
 
         (double Author, double Date) Positions(GraphRow watched)
@@ -359,7 +366,7 @@ public sealed class GitLogTests : IDisposable
 
         double Left(TextBlock cell)
         {
-            Assert.True(cell.Bounds.Width > 0);
+            Assert.True(cell.Bounds.Width > 0, $"'{cell.Text}' takes no room in its row, so its column cannot be placed");
             return cell.TranslatePoint(default, list)!.Value.X;
         }
     }
@@ -379,9 +386,10 @@ public sealed class GitLogTests : IDisposable
         GraphRow basis = rows[^2];
         GraphRow merge = rows[^4];
         GraphRow fan = rows[^3];
-        Assert.Equal(rows[^5].Lane, merge.ParentLanes[1]);
-        Assert.Equal(rows[^5].Lane, basis.Lane);
-        Assert.Equal(20, fan.Arrows.Count);
+        Assert.True(merge.ParentLanes[1] == rows[^5].Lane && basis.Lane == rows[^5].Lane,
+            $"The near merge joins lane {merge.ParentLanes[1]} and the base sits in lane {basis.Lane}, not the lane {rows[^5].Lane} already running to it: "
+            + "the arrows coming back displaced a line a person was following");
+        Assert.True(fan.Arrows.Count == 20, $"The commit twenty lines meet at draws {fan.Arrows.Count} arrows, so some lines lead nowhere");
 
         ListBox list = CommitList(log);
         Control RowOf(GraphRow row) => list.GetRealizedContainers()
@@ -394,7 +402,8 @@ public sealed class GitLogTests : IDisposable
         double mergeWidth = Graph(RowOf(wideMerge)).Bounds.Width;
         window.Width = MainWindow.SmallestWidth;
         Ui.Settle();
-        Assert.Equal(mergeWidth, Graph(RowOf(wideMerge)).Bounds.Width);
+        Assert.True(Graph(RowOf(wideMerge)).Bounds.Width == mergeWidth,
+            $"In the smallest window the six-parent merge's graph narrowed from {mergeWidth} to {Graph(RowOf(wideMerge)).Bounds.Width}, squeezed by a wider section");
 
         list.ScrollIntoView(rows.Count - 1);
         Ui.Settle();
@@ -410,7 +419,7 @@ public sealed class GitLogTests : IDisposable
             .GetVisualDescendants()
             .OfType<TextBlock>()
             .Single();
-        Assert.True(subject.Bounds.Width >= 48);
+        Assert.True(subject.Bounds.Width >= 48, $"Beside {fan.Arrows.Count} arrows the subject keeps {subject.Bounds.Width} pixels, fewer than its first letters need");
         Assert.True(date.Bounds.Width > 0 && !date.TextLayout.TextLines.Any(line => line.HasCollapsed),
             $"The date beside {fan.Arrows.Count} arrows was cut to {date.Bounds.Width} pixels.");
 
@@ -423,12 +432,12 @@ public sealed class GitLogTests : IDisposable
             .Where(x => pixels[x - 1] == pixels[0] && pixels[x] != pixels[0])
             .Skip(2)];
         GraphArrow[] arrows = [.. fan.Arrows.OrderBy(a => a.Lane)];
-        Assert.Equal(arrows.Length, shafts.Length);
+        Assert.True(shafts.Length == arrows.Length, $"The narrow log draws {shafts.Length} of the {arrows.Length} arrows, so some are out of reach");
         for (int i = 0; i < arrows.Length; i++)
         {
             Ui.Hover(graph, new Point(shafts[i] + 1, graph.Bounds.Height / 2));
-            string tip = Assert.IsType<string>(ToolTip.GetTip(graph));
-            Assert.Contains(GitHashes.Short(arrows[i].To), tip, StringComparison.Ordinal);
+            Assert.True(ToolTip.GetTip(graph) is string tip && tip.Contains(GitHashes.Short(arrows[i].To), StringComparison.Ordinal),
+                $"The arrow drawn {i + 1}th tells '{ToolTip.GetTip(graph)}', not the commit {GitHashes.Short(arrows[i].To)} its line leads to");
         }
         Ui.Click(graph, new Point(shafts[^1] + 1, graph.Bounds.Height / 2));
         Ui.Landed(() => log.Selected?.Hash == arrows[^1].To, "the outermost arrow's child");
@@ -445,7 +454,7 @@ public sealed class GitLogTests : IDisposable
             "--date-order",
             "--format=%H %P");
         string[] records = history.Split('\n', StringSplitOptions.RemoveEmptyEntries);
-        Assert.Equal(records.Length, rows.Count);
+        Assert.True(rows.Count == records.Length, $"The log lists {rows.Count} commits where git lists {records.Length}");
         Dictionary<string, int> index = rows
             .Select((row, i) => (row.Commit.Hash, i))
             .ToDictionary(pair => pair.Hash, pair => pair.i);
@@ -455,8 +464,10 @@ public sealed class GitLogTests : IDisposable
         {
             string[] hashes = records[i].Split(' ', StringSplitOptions.RemoveEmptyEntries);
             GraphRow row = rows[i];
-            Assert.Equal(hashes[0], row.Commit.Hash);
-            Assert.Equal(hashes[1..], row.ParentLanes.Select(lane => row.Below[lane]!.Hash));
+            Assert.True(row.Commit.Hash == hashes[0], $"Row {i} is {row.Commit.Hash}, where git's order has {hashes[0]} there");
+            string[] joined = [.. row.ParentLanes.Select(lane => row.Below[lane]!.Hash)];
+            Assert.True(joined.SequenceEqual(hashes[1..]),
+                $"Row {i}'s dot joins [{string.Join(", ", joined)}], not its parents [{string.Join(", ", hashes[1..])}] in git's order: its lines lead to the wrong commits");
             for (int p = 0; p < row.ParentLanes.Count; p++)
             {
                 int lane = row.ParentLanes[p];
@@ -466,22 +477,22 @@ public sealed class GitLogTests : IDisposable
                 {
                     for (int next = i + 1; next <= end; next++)
                     {
-                        GraphLine line = Assert.IsType<GraphLine>(rows[next].Above[lane]);
-                        Assert.Equal(parent, line.Hash);
-                        Assert.False(line.Cut);
+                        Assert.True(rows[next].Above[lane] is { Cut: false } line && line.Hash == parent,
+                            $"Lane {lane} above row {next} is {rows[next].Above[lane]}, where row {i}'s short line to {parent} runs unbroken");
                     }
                     continue;
                 }
 
                 cuts++;
-                GraphArrow down = Assert.Single(rows[i + 1].Arrows, a => a.Down && a.Lane == lane);
-                GraphArrow up = Assert.Single(rows[end - 1].Arrows, a => !a.Down && a.To == row.Commit.Hash);
-                Assert.Equal(parent, down.To);
-                Assert.Equal(parent, rows[end].Above[up.Lane]?.Hash);
-                Assert.Equal(down.Colour, up.Colour);
+                GraphArrow[] downs = [.. rows[i + 1].Arrows.Where(a => a.Down && a.Lane == lane)];
+                GraphArrow[] ups = [.. rows[end - 1].Arrows.Where(a => !a.Down && a.To == row.Commit.Hash)];
+                Assert.True(downs is [{ } down] && ups is [{ } up] && down.To == parent && rows[end].Above[up.Lane]?.Hash == parent && down.Colour == up.Colour,
+                    $"Row {i}'s line to {parent}, {end - i} rows long, is cut in [{string.Join("; ", downs)}] under it and [{string.Join("; ", ups)}] over its parent, "
+                    + "where one arrow of one colour at each end leads to the other");
             }
         }
-        Assert.Equal(2 * cuts, rows.Sum(r => r.Arrows.Count));
+        Assert.True(rows.Sum(r => r.Arrows.Count) == 2 * cuts,
+            $"The rows draw {rows.Sum(r => r.Arrows.Count)} arrows for {cuts} lines cut short, where each cut line has one at each end");
     }
 
     private void The_last_row_leads_to_its_own_parent_beside_the_arrow_from_the_row_above()
@@ -494,17 +505,18 @@ public sealed class GitLogTests : IDisposable
 
         int last = log.Rows.Count - 1;
         string side = log.Rows[last - 1].Commit.Parents[1];
-        string first = Assert.Single(log.Rows[last].Commit.Parents);
+        string first = log.Rows[last].Commit.Parents[0];
         GraphRow foot = log.Rows[last];
-        Assert.Contains(foot.Arrows, a => a.Down && a.To == side);
-        Assert.Contains(foot.Arrows, a => a.Down && a.To == first);
+        Assert.True(foot.Arrows.Any(a => a.Down && a.To == side) && foot.Arrows.Any(a => a.Down && a.To == first),
+            $"The log's last row draws [{string.Join("; ", foot.Arrows)}], where it leads both to the side commit the row above merged and to its own parent, unread below");
 
         Follow(log, last, side, GitHashes.Short(side)!);
-        Assert.Equal("Side 1", log.Selected?.Subject);
+        Assert.True(log.Selected?.Subject == "Side 1", $"Following the arrow to the side commit chose '{log.Selected?.Subject}', not Side 1, read on to it");
         // Both commits now lead to First. Click the new last row's own arrow.
         Follow(log, log.Rows.Count - 1, first, GitHashes.Short(first)!, fromDot: true);
-        Assert.Equal("First", log.Selected?.Subject);
-        Assert.Empty(log.Rows[^1].Arrows);
+        Assert.True(log.Selected?.Subject == "First" && log.Rows[^1].Arrows.Count == 0,
+            $"Following the last row's own arrow chose '{log.Selected?.Subject}' and left [{string.Join("; ", log.Rows[^1].Arrows)}] at the log's end, "
+            + "where it reads on to First, whose row leads nowhere further");
         window.Close();
     }
 
@@ -532,11 +544,12 @@ public sealed class GitLogTests : IDisposable
             Color[] pixels = Ui.Pixels(
                 window,
                 [Sample(2.5, behind), Sample(2.5, -behind), Sample(5, -behind)]);
-            Assert.NotEqual(pixels[2], pixels[0]);
-            Assert.Equal(pixels[2], pixels[1]);
+            Assert.True(pixels[2] != pixels[0] && pixels[2] == pixels[1],
+                $"Around the arrow to {name} the graph draws [{string.Join(", ", pixels)}], where its head stands out from its shaft only on the side it points to");
         }
         Ui.Hover(graph, at);
-        Assert.Contains(name, Assert.IsType<string>(ToolTip.GetTip(graph)), StringComparison.Ordinal);
+        Assert.True(ToolTip.GetTip(graph) is string tip && tip.Contains(name, StringComparison.Ordinal),
+            $"The arrow to {name} tells '{ToolTip.GetTip(graph)}', not where its line leads");
         Ui.Click(graph, at);
         Ui.Landed(() => log.Selected?.Hash == hash, $"{name} chosen by a click on the arrow leading to it");
     }
@@ -560,7 +573,7 @@ public sealed class GitLogTests : IDisposable
 
         // HEAD is main's tip, the first row; where its ring stands, the row below has only its ground.
         GraphRow head = log.Rows[0];
-        Assert.Equal("After side 1", head.Commit.Subject);
+        Assert.True(head.Commit.Subject == "After side 1", $"The log's first row is '{head.Commit.Subject}', not HEAD's commit 'After side 1', whose ring is looked for there");
         Color[] seen = [.. new[] { RowOf("After side 1"), RowOf("Merge side 1") }.SelectMany(row =>
         {
             Control graph = Graph(row);
