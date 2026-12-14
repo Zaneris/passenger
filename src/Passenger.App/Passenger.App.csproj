@@ -55,6 +55,42 @@
     <None Include="Web/bunfig.toml" Link="web/passenger/bunfig.toml" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!-- Precompiled (ReadyToRun) in a publish but for these, which only a feature a person turns to loads and no start does:
+       DB Deck's drivers and clouds, the profiler's readers, VSTest's client, Aspire's gRPC, Gherkin and the sounds' decoders.
+       Precompiled, each was about three times its size; compiled as it first runs, a first use is at most a tenth of a second
+       slower (a SQLite file read, Postgres and MongoDB connects, DynamoDB's client, a trace read, a test discovery). The
+       decompiler, half a second to a second and a half slower to decompile its first type, stays precompiled. -->
+  <ItemGroup>
+    <PublishReadyToRunExclude Include="AWSSDK.Core.dll;AWSSDK.DynamoDBv2.dll;AWSSDK.Extensions.Numerics.dll;AWSSDK.RDS.dll;AWSSDK.Redshift.dll;
+                               AWSSDK.RedshiftServerless.dll;AWSSDK.S3.dll;AWSSDK.SecretsManager.dll;AWSSDK.SecurityToken.dll;
+                               AWSSDK.SSO.dll;AWSSDK.SSOOIDC.dll;
+                               Azure.Core.dll;Azure.Storage.Blobs.dll;Azure.Storage.Common.dll;Google.Api.Gax.dll;Google.Api.Gax.Rest.dll;
+                               Google.Apis.Auth.dll;Google.Apis.Core.dll;Google.Apis.dll;Google.Apis.Storage.v1.dll;
+                               Google.Cloud.Storage.V1.dll;Microsoft.Azure.Cosmos.Client.dll;Microsoft.Azure.Cosmos.Core.dll;
+                               Microsoft.Azure.Cosmos.Direct.dll;Microsoft.Azure.Cosmos.Serialization.HybridRow.dll;
+                               Cassandra.dll;DnsClient.dll;K4os.Compression.LZ4.dll;MongoDB.Bson.dll;MongoDB.Driver.dll;RESPite.dll;
+                               SharpCompress.dll;Snappier.dll;StackExchange.Redis.dll;ZstdSharp.dll;
+                               Apache.Arrow.dll;Apache.Arrow.Scalars.dll;BouncyCastle.Cryptography.dll;ClickHouse.Driver.Common.dll;
+                               ClickHouse.Driver.dll;ClickHouse.Driver.Tcp.dll;DuckDB.NET.Bindings.dll;DuckDB.NET.Data.dll;
+                               Microsoft.Bcl.Cryptography.dll;Microsoft.Data.SqlClient.dll;
+                               Microsoft.Data.SqlClient.Extensions.Abstractions.dll;Microsoft.Data.SqlClient.Internal.Logging.dll;
+                               Microsoft.Data.Sqlite.dll;Microsoft.Identity.Client.dll;Microsoft.Identity.Client.Extensions.Msal.dll;
+                               Microsoft.IdentityModel.Abstractions.dll;Microsoft.IdentityModel.JsonWebTokens.dll;
+                               Microsoft.IdentityModel.Logging.dll;Microsoft.IdentityModel.Tokens.dll;
+                               Microsoft.IO.RecyclableMemoryStream.dll;Microsoft.Security.AntiSSRF.dll;Microsoft.SqlServer.Server.dll;
+                               MySqlConnector.dll;NodaTime.dll;Npgsql.dll;Renci.SshNet.dll;Snowflake.Data.dll;
+                               SQLitePCLRaw.batteries_v2.dll;SQLitePCLRaw.core.dll;SQLitePCLRaw.provider.e_sqlite3.dll;
+                               System.ClientModel.dll;System.IdentityModel.Tokens.Jwt.dll;System.IO.Hashing.dll;System.Memory.Data.dll;
+                               TimeZoneConverter.dll;
+                               Microsoft.Diagnostics.FastSerialization.dll;Microsoft.Diagnostics.NETCore.Client.dll;
+                               Microsoft.Diagnostics.Runtime.dll;Microsoft.Diagnostics.Tracing.TraceEvent.dll;
+                               Microsoft.TestPlatform.CommunicationUtilities.dll;Microsoft.TestPlatform.CoreUtilities.dll;
+                               Microsoft.TestPlatform.PlatformAbstractions.dll;Microsoft.TestPlatform.VsTestConsole.TranslationLayer.dll;
+                               Microsoft.VisualStudio.TestPlatform.Common.dll;Microsoft.VisualStudio.TestPlatform.ObjectModel.dll;
+                               Google.Protobuf.dll;Grpc.Core.Api.dll;Grpc.Net.Client.dll;Grpc.Net.Common.dll;
+                               Cucumber.Messages.dll;CucumberExpressions.dll;Gherkin.dll;NLayer.dll;NVorbis.dll" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Avalonia" />
     <PackageReference Include="Microsoft.Data.Sqlite" />
