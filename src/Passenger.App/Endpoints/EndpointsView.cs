@@ -233,14 +233,18 @@ public sealed class EndpointsView : DockPanel
             rows.Add(new FileRow(file.Path, Core.PathNames.Shown(file.Path, root)));
             rows.AddRange(file.Requests);
         }
-        foreach (IGrouping<string, WebRoute> project in routes.GroupBy(r => r.Project, Core.PathNames.Comparer))
+        foreach (IGrouping<string, WebRoute> project in routes
+            .GroupBy(r => r.Project, PathNames.Comparer)
+            .OrderBy(g => Path.GetFileNameWithoutExtension(g.Key), StringComparer.OrdinalIgnoreCase))
         {
             rows.Add(new ProjectRow(project.Key, Path.GetFileNameWithoutExtension(project.Key)));
             rows.AddRange(project);
         }
         list.ItemsSource = rows;
         list.SelectedItem = selected is EndpointRequest was ? rows.OfType<EndpointRequest>().FirstOrDefault(r => r.File == was.File && r.Line == was.Line)
-            : selected is WebRoute chosen ? rows.OfType<WebRoute>().FirstOrDefault(r => r.Project == chosen.Project && RouteRequests.Title(r) == RouteRequests.Title(chosen) && r.Handler == chosen.Handler)
+            : selected is WebRoute chosen ? rows.OfType<WebRoute>().FirstOrDefault(r => r.Project == chosen.Project
+                && r.Template == chosen.Template && r.Query == chosen.Query && r.Handler == chosen.Handler
+                && r.Kind == chosen.Kind && r.Methods.SequenceEqual(chosen.Methods))
             : null;
         placeholder.IsVisible = rows.Count == 0;
     }

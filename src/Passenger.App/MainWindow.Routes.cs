@@ -165,18 +165,31 @@ public partial class MainWindow
             return;
         }
         RoutesAsked asked = current.Routes.ToRead();
+        RoutesRequest request = new(asked.Projects, TestProjects());
         RoutesFound? found = await BackgroundWork.Run(async () =>
         {
             try
             {
-                RoutesFound answer = await roslyn.ExtensionAsync<RoutesFound>(Handlers.WebRoutes, new RoutesRequest(asked.Projects)).ConfigureAwait(false);
-                // Paths as the window compares them: canonical, which the server's need not be.
+                RoutesFound answer = await roslyn.ExtensionAsync<RoutesFound>(Handlers.WebRoutes, request).ConfigureAwait(false);
+                // Thousands of routes can share a project or controller. Canonicalize each path once.
+                Dictionary<string, string> paths = new(StringComparer.Ordinal);
+                string Canonical(string path)
+                {
+                    if (!paths.TryGetValue(path, out string? full))
+                    {
+                        full = PathNames.Canonical(path);
+                        paths.Add(path, full);
+                    }
+                    return full;
+                }
+
                 return new RoutesFound([.. answer.Routes.Select(r => r with
                 {
-                    Project = PathNames.Canonical(r.Project),
-                    Path = PathNames.Canonical(r.Path),
-                    HandlerPath = r.HandlerPath is { } handler ? PathNames.Canonical(handler) : null,
-                })], [.. answer.Projects.Select(PathNames.Canonical)]);
+                    Project = Canonical(r.Project),
+                    SourceProject = r.SourceProject is { } source ? Canonical(source) : null,
+                    Path = Canonical(r.Path),
+                    HandlerPath = r.HandlerPath is { } handler ? Canonical(handler) : null,
+                })], [.. answer.Projects.Select(Canonical)]);
             }
             catch (LanguageServerFailed)
             {
@@ -247,9 +260,20 @@ public partial class MainWindow
     private void ShowRouteMarkMenu(CodeEditor editor, OpenDocument document, int line)
     {
         MenuFlyout menu = new();
-        foreach ((WebRoute route, _, _) in RoutesIn(document).Where(r => r.At.Line == line && RouteRequests.Sendable(r.Route)))
+        WebRoute[] routes = [.. RoutesIn(document)
+            .Where(r => r.At.Line == line && RouteRequests.Sendable(r.Route))
+            .Select(r => r.Route)];
+        bool severalHosts = routes.Any(r => !PathNames.Same(r.Project, routes[0].Project));
+        foreach (WebRoute route in routes)
         {
-            menu.Items.Add(ToolWindows.ListMenus.Item(WindowWords.SendRoute(RouteRequests.Title(route)), () => IdeErrors.Observe(SendRouteAsync(route))));
+            string title = RouteRequests.Title(route);
+            if (severalHosts)
+            {
+                title += $" ({Path.GetFileNameWithoutExtension(route.Project)})";
+            }
+            menu.Items.Add(ToolWindows.ListMenus.Item(
+                WindowWords.SendRoute(title),
+                () => IdeErrors.Observe(SendRouteAsync(route))));
         }
         if (menu.Items.Count == 0)
         {
@@ -397,7 +421,7 @@ public partial class MainWindow
         {
             return null;
         }
-        RouteBodyAsked asked = new(route.Project, route.Path, route.At, route.Template);
+        RouteBodyAsked asked = new(route.DeclaringProject, route.Path, route.At, route.Template, TestProjects());
         return await BackgroundWork.Run(async () =>
         {
             try
@@ -517,8 +541,12 @@ public partial class MainWindow
         {
             return [];
         }
-        return [.. session.Routes.All.Where(r => RouteRequests.Calls(request, r))
-            .Select(r => new LspLocation(DocumentUris.FromPath(r.Path), new LspRange(new LspPosition(r.At.Line, r.At.Character), new LspPosition(r.End.Line, r.End.Character))))];
+        return [.. session.Routes.All
+            .Where(r => RouteRequests.Calls(request, r))
+            .Select(r => new LspLocation(
+                DocumentUris.FromPath(r.Path),
+                new LspRange(new LspPosition(r.At.Line, r.At.Character), new LspPosition(r.End.Line, r.End.Character))))
+            .Distinct()];
     }
 
     /// <summary>The .http requests that call the route an open file declares at an offset: null where it declares none.</summary>

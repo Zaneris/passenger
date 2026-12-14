@@ -1519,7 +1519,9 @@ public sealed record GodotPathUse(
     [property: JsonPropertyName("end")] Place End);
 
 /// <summary>The projects whose web routes are asked for, by their project files' paths; none asks for every project's.</summary>
-public sealed record RoutesRequest([property: JsonPropertyName("projects")] IReadOnlyList<string> Projects);
+public sealed record RoutesRequest(
+    [property: JsonPropertyName("projects")] IReadOnlyList<string> Projects,
+    [property: JsonPropertyName("testProjects")] IReadOnlyList<string>? TestProjects = null);
 
 /// <summary>A value a route takes: its name, where it comes from (route, query, body, header, form or services), its type
 /// as written (none for a route parameter no handler parameter takes), its template constraints ("int:min(1)") and
@@ -1537,6 +1539,8 @@ public sealed record RouteParameter(
 /// written (the file, the stretch from <paramref name="At"/> to <paramref name="End"/>, and that file's text's
 /// <see cref="TextHash"/>, which places it only in the text it was read from), where its handler is, the body parameter's
 /// type, and a hub's methods. The JSON body shaped from that type is asked for apart (<see cref="RouteBodyAsked"/>).</summary>
+/// <remarks><paramref name="Project"/> hosts the route. <paramref name="SourceProject"/> identifies the declaring
+/// project when following a mapping into a library, for refreshing the source and reading the request body.</remarks>
 public sealed record WebRoute(
     [property: JsonPropertyName("project")] string Project,
     [property: JsonPropertyName("kind")] string Kind,
@@ -1552,7 +1556,13 @@ public sealed record WebRoute(
     [property: JsonPropertyName("handlerPath")] string? HandlerPath = null,
     [property: JsonPropertyName("handlerAt")] Place? HandlerAt = null,
     [property: JsonPropertyName("bodyType")] string? BodyType = null,
-    [property: JsonPropertyName("operations")] IReadOnlyList<string>? Operations = null);
+    [property: JsonPropertyName("operations")] IReadOnlyList<string>? Operations = null,
+    [property: JsonPropertyName("sourceProject")] string? SourceProject = null)
+{
+    /// <summary>The project that owns the source and its request types, even when several apps serve it.</summary>
+    [JsonIgnore]
+    public string DeclaringProject => SourceProject ?? Project;
+}
 
 /// <summary>The route whose JSON body is asked for, as its <see cref="WebRoute"/> names it: its project, the file it is
 /// written in, where, and its whole template.</summary>
@@ -1560,7 +1570,8 @@ public sealed record RouteBodyAsked(
     [property: JsonPropertyName("project")] string Project,
     [property: JsonPropertyName("path")] string Path,
     [property: JsonPropertyName("at")] Place At,
-    [property: JsonPropertyName("template")] string Template);
+    [property: JsonPropertyName("template")] string Template,
+    [property: JsonPropertyName("testProjects")] IReadOnlyList<string>? TestProjects = null);
 
 /// <summary>A route's JSON body shaped from its body parameter's type; null where it takes none or is no longer there.</summary>
 public sealed record RouteBodyShaped([property: JsonPropertyName("body")] string? Body);

@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.VisualTree;
 using Passenger.App.Editors;
 using Passenger.App;
 using Passenger.App.Endpoints;
@@ -27,13 +28,14 @@ public sealed class WebRoutesTests
         ("GET /api/Products/{id}", RouteKinds.Controller),
         ("POST /api/Products", RouteKinds.Controller),
         ("GET /Admin/Reports/Daily", RouteKinds.Controller),
+        ("POST /api/import", RouteKinds.Controller),
         ("ANY /Home/About/{id?}", RouteKinds.Controller),
         ("POST /Home/Save/{id?}", RouteKinds.Controller),
         ("GET /", RouteKinds.RazorPage),
         ("GET /Orders/Edit/{id:int}", RouteKinds.RazorPage),
         ("POST /Orders/Edit/{id:int}?handler=Cancel", RouteKinds.RazorPage),
         ("GET /counter", RouteKinds.Blazor),
-        ("HUB /chat", RouteKinds.SignalR),
+        ("HUB /live/chat", RouteKinds.SignalR),
     ];
 
     /// <summary>The Endpoints window lists every kind of route and gRPC method the app's code declares, with example
@@ -52,6 +54,12 @@ public sealed class WebRoutesTests
         OpenWindows.CloseAll();
         Flow.Step(nameof(An_endpoint_taking_a_list_of_itself_is_listed_with_its_example_body),
             An_endpoint_taking_a_list_of_itself_is_listed_with_its_example_body);
+        OpenWindows.CloseAll();
+        Flow.Step(nameof(Modules_and_controllers_are_mapped_into_their_hosts),
+            Modules_and_controllers_are_mapped_into_their_hosts);
+        OpenWindows.CloseAll();
+        Flow.Step(nameof(A_modules_routes_keep_the_group_its_caller_gives_it),
+            A_modules_routes_keep_the_group_its_caller_gives_it);
     }
 
     /// <summary>A route's icon sends its request to the running app through an entry written into its http
@@ -93,7 +101,7 @@ public sealed class WebRoutesTests
             WebRoute product = Route(window, "GET /api/Products/{id}");
             Assert.Equal(["id (route)", "details (query)"], product.Parameters.Select(p => $"{p.Name} ({p.Source})"));
             Assert.Equal("Product", Route(window, "POST /api/Products").BodyType);
-            Assert.Equal(["Send"], Route(window, "HUB /chat").Operations);
+            Assert.Equal(["Send"], Route(window, "HUB /live/chat").Operations);
 
             // A key typed in a file of routes costs the UI thread what it costs in a file as long that declares none.
             long plain = KeyCosts(Path.Combine(folder, "Notes.cs"), routes: false);
@@ -133,6 +141,359 @@ public sealed class WebRoutesTests
             }
             Ui.Settle();
             return least;
+        }
+    }
+
+    private void Modules_and_controllers_are_mapped_into_their_hosts()
+    {
+        string folder = TestFolders.Create("route-hosts-");
+        TestFolders.Write(folder, "Lib/Lib.csproj", TestProjects.Library()
+            .With("  <ItemGroup><FrameworkReference Include=\"Microsoft.AspNetCore.App\" /></ItemGroup>\n"));
+        MultiTargetedXamlTests.TargetBoth(
+            Path.Combine(folder, "Lib", "Lib.csproj"),
+            TestProjects.Framework,
+            TestProjects.Framework,
+            MultiTargetedXamlTests.Second);
+        TestFolders.Write(folder, "Lib/Module.cs", """
+            using Microsoft.AspNetCore.Builder;
+            using Microsoft.AspNetCore.Mvc;
+            using Microsoft.AspNetCore.Routing;
+
+            public interface IModule { void Map(IEndpointRouteBuilder routes); }
+            public sealed class Module : IModule
+            {
+                public void Map(IEndpointRouteBuilder e)
+                {
+                    e.MapGet("/items", () => "items");
+                    Captured().MapGet("/ping", () => "ok");
+                    Ignored(e.MapGroup("/wrong")).MapGet("/check", () => "ok");
+
+                    RouteGroupBuilder Captured() => e.MapGroup("/captured");
+                    RouteGroupBuilder Ignored(IEndpointRouteBuilder unused) => e.MapGroup("/right");
+                }
+            }
+
+            public sealed class Unregistered : IModule
+            {
+                public void Map(IEndpointRouteBuilder e) => e.MapGet("/unused", () => "unused");
+            }
+
+            public abstract class OrdersBase : ControllerBase
+            {
+                [HttpPost]
+                public abstract string Save();
+
+                [HttpPut("{id}/patch")]
+                public virtual string Update(int id) => "old";
+
+                [HttpGet("old")]
+                public virtual string List() => "old";
+
+                [NonAction]
+                public virtual string Helper() => "helper";
+
+                [HttpGet("hidden")]
+                public virtual string Hidden() => "hidden";
+            }
+            """);
+        TestFolders.Write(folder, "Lib/OrdersController.cs", """
+            using Microsoft.AspNetCore.Mvc;
+
+            public abstract class OrdersMiddle : OrdersBase
+            {
+                [HttpGet("middle")]
+                public override string Update(int id) => "middle";
+            }
+
+            [Route("orders")]
+            public class OrdersController : OrdersMiddle
+            {
+                public override string Save() => "save";
+                public override string Update(int id) => "update";
+                [HttpGet("list")]
+                public override string List() => "orders";
+                public override string Helper() => "helper";
+                [NonAction]
+                public override string Hidden() => "hidden";
+            }
+            """);
+        string host = TestProjects.Web("<ImplicitUsings>enable</ImplicitUsings>")
+            .With("  <ItemGroup><ProjectReference Include=\"../Lib/Lib.csproj\" /></ItemGroup>\n");
+        foreach (string name in new[] { "First", "Second" })
+        {
+            TestFolders.Write(folder, $"{name}/{name}.csproj", host.Replace(
+                TestProjects.Framework,
+                MultiTargetedXamlTests.Second,
+                StringComparison.Ordinal));
+            TestFolders.Write(folder, $"{name}/Program.cs", $$"""
+                var builder = WebApplication.CreateBuilder(args);
+                builder.Services.AddControllers();
+                var app = builder.Build();
+                app.MapGroup("/mvc").MapControllers();
+                IModule module = new Module();
+                module.Map(routes: app.MapGroup("/{{name}}"));
+                Local((IEndpointRouteBuilder)app).MapGet("/ping", () => "ok");
+                Configure(app, group => group.MapGet("/status", () => "ok"));
+                app.Run();
+
+                static RouteGroupBuilder Local(IEndpointRouteBuilder e) => e.MapGroup("/local");
+
+                static void Configure(IEndpointRouteBuilder e, Action<RouteGroupBuilder> configure)
+                {
+                    configure(e.MapGroup("/callback"));
+                }
+
+                static class Endpoints
+                {
+                    public static void Register(this WebApplication app) => app.MapGet("/root", () => "ok");
+                }
+                """);
+            Restore.Run(Path.Combine(folder, name));
+        }
+
+        TestFolders.Write(folder, "Harness/Harness.csproj", host.With("  <PropertyGroup><IsTestProject>true</IsTestProject></PropertyGroup>\n"));
+        TestFolders.Write(folder, "Harness/Program.cs", """
+            var app = WebApplication.CreateBuilder(args).Build();
+            app.MapControllers();
+            app.MapGet("/test", () => "ok");
+            """);
+        Restore.Run(Path.Combine(folder, "Harness"));
+
+        MainWindow window = Ui.OpenFolder(folder);
+        try
+        {
+            window.ShowToolWindow(ToolWindowIds.Endpoints);
+            Ui.WaitFor(() => Titles(window).Contains("GET /mvc/orders/list"), "the library controller", TimeSpan.FromMinutes(2));
+            Assert.All(window.Endpoints.Routes.Where(r => r.Kind == RouteKinds.Controller), r =>
+                Assert.EndsWith("OrdersController.cs", r.Path, StringComparison.Ordinal));
+            Assert.Equal(2, Titles(window).Count(t => t == "POST /mvc/orders"));
+            Assert.Equal(2, Titles(window).Count(t => t == "PUT /mvc/orders/{id}/patch"));
+            Assert.Equal(
+                [
+                    "First /First/captured/ping", "First /First/items", "First /First/right/check",
+                    "First /callback/status", "First /local/ping",
+                    "First /mvc/orders", "First /mvc/orders/list", "First /mvc/orders/{id}/patch", "First /root",
+                    "Harness /test",
+                    "Second /Second/captured/ping", "Second /Second/items", "Second /Second/right/check",
+                    "Second /callback/status", "Second /local/ping",
+                    "Second /mvc/orders", "Second /mvc/orders/list", "Second /mvc/orders/{id}/patch", "Second /root",
+                ],
+                window.Endpoints.Routes
+                    .Select(r => $"{Path.GetFileNameWithoutExtension(r.Project)} {r.Template}")
+                    .Order(StringComparer.Ordinal));
+
+            WebRoute other = Route(window, "GET /test");
+            window.OpenFile(Path.Combine(folder, "First", "Program.cs"));
+            Ui.Settle();
+            Typing.Replace(window, "MapGroup(\"/mvc\")", "MapGroup(\"/v2\")");
+            Ui.WaitFor(
+                () => Titles(window).Contains("PUT /v2/orders/{id}/patch"),
+                "the new controller prefix in the first app",
+                TimeSpan.FromMinutes(1));
+            Assert.Single(window.Endpoints.Routes, r => r.Template == "/mvc/orders/{id}/patch");
+            Assert.Same(other, Route(window, "GET /test"));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private void A_modules_routes_keep_the_group_its_caller_gives_it()
+    {
+        string folder = TestFolders.Create("route-groups-");
+        string host = TestProjects.Web("<ImplicitUsings>enable</ImplicitUsings>")
+            .With("  <ItemGroup><ProjectReference Include=\"../Catalog/Catalog.csproj\" /></ItemGroup>\n");
+        string library = TestProjects.Library()
+            .With("  <ItemGroup><FrameworkReference Include=\"Microsoft.AspNetCore.App\" /></ItemGroup>\n");
+        TestFolders.Write(folder, "Groups/Groups.csproj", library);
+        TestFolders.Write(folder, "Groups/Groups.cs", """
+            using Microsoft.AspNetCore.Builder;
+            using Microsoft.AspNetCore.Routing;
+
+            public static class Groups
+            {
+                public static void Configure(IEndpointRouteBuilder e, System.Action<RouteGroupBuilder> configure)
+                {
+                    configure(e.MapGroup("/callback"));
+                }
+
+                public static RouteGroupBuilder VersionTwo(IEndpointRouteBuilder endpoints) => endpoints.MapGroup("/v2");
+            }
+            """);
+        TestFolders.Write(folder, "Web/Web.csproj", host
+            .With("  <ItemGroup><ProjectReference Include=\"../Groups/Groups.csproj\" /></ItemGroup>\n"));
+        TestFolders.Write(folder, "Other/Other.csproj", host);
+        TestFolders.Write(folder, "Other/Program.cs", """
+            WebApplication app = WebApplication.CreateBuilder(args).Build();
+            app.MapGroup("/other").MapCatalog();
+            app.MapGroup(args[0]).MapOrders();
+            app.Run();
+            """);
+        // A long chain of conventions still maps the same group.
+        string conventions = string.Concat(Enumerable.Repeat(".RequireAuthorization()", 80));
+        TestFolders.Write(folder, "Web/Program.cs", $$"""
+            WebApplication app = WebApplication.CreateBuilder(args).Build();
+            app.MapGet("/health", () => "ok");
+            app.MapApi().MapCatalog();
+            Groups.VersionTwo(app){{conventions}}.MapCatalog();
+            Groups.Configure(app, group => group.MapGet("/status", () => "ok"));
+            app.MapOrders();
+            app.Replaced();
+            ApiBase api = new Replacement();
+            api.Group(app).MapGet("/unknown", () => "unknown");
+            app.ReplaceByReference().MapGet("/unknown", () => "unknown");
+            app.Swap(app.MapGroup("/swap")).MapGet("/unknown", () => "unknown");
+            app.ChooseGroup(args.Length > 0).MapGet("/unknown", () => "unknown");
+            app.Run();
+
+            class ApiBase
+            {
+                public virtual IEndpointRouteBuilder Group(IEndpointRouteBuilder routes) => routes;
+            }
+
+            class Replacement : ApiBase
+            {
+                public override IEndpointRouteBuilder Group(IEndpointRouteBuilder routes) => routes.MapGroup("/nested");
+            }
+
+            static class Api
+            {
+                public static RouteGroupBuilder MapApi(this IEndpointRouteBuilder endpoints)
+                {
+                    var api = endpoints.MapGroup("/api").RequireAuthorization();
+                    api.MapGet("/session", () => "session");
+                    return api;
+                }
+
+                public static void OtherHost(IEndpointRouteBuilder endpoints) => endpoints.MapApi();
+
+                public static void Replaced(this IEndpointRouteBuilder endpoints)
+                {
+                    endpoints = endpoints.MapGroup("/nested");
+                    endpoints.MapGet("/changed", () => "changed");
+                }
+
+                public static IEndpointRouteBuilder ReplaceByReference(this IEndpointRouteBuilder endpoints)
+                {
+                    Replace(out endpoints, endpoints.MapGroup("/nested"));
+                    return endpoints;
+                }
+
+                private static void Replace(out IEndpointRouteBuilder builder, IEndpointRouteBuilder replacement) =>
+                    builder = replacement;
+
+                public static IEndpointRouteBuilder Swap(this IEndpointRouteBuilder self, IEndpointRouteBuilder other)
+                {
+                    (self, other) = (other, self);
+                    return self;
+                }
+
+                public static IEndpointRouteBuilder ChooseGroup(this IEndpointRouteBuilder endpoints, bool nested)
+                {
+                    if (nested)
+                    {
+                        return endpoints.MapGroup("/nested");
+                    }
+                    return endpoints;
+                }
+            }
+            """);
+        TestFolders.Write(folder, "Catalog/Catalog.csproj", library);
+        TestFolders.Write(folder, "Catalog/Catalog.cs", """
+            using Microsoft.AspNetCore.Builder;
+            using Microsoft.AspNetCore.Routing;
+
+            public static class Catalog
+            {
+                public record Order(int Quantity);
+
+                public static void MapOrders(this IEndpointRouteBuilder endpoints) =>
+                    endpoints.MapPost("/orders", (Order order) => order.Quantity);
+
+                public static void MapCatalog(this IEndpointRouteBuilder endpoints) =>
+                    endpoints.MapGroup("/items").MapList().MapDetails();
+
+                private static IEndpointRouteBuilder MapList(this IEndpointRouteBuilder items)
+                {
+                    items.MapGet("", () => { return "items"; });
+                    return items;
+                }
+
+                private static void MapDetails(this IEndpointRouteBuilder items) =>
+                    items.MapGet("/{id:int}", (int id) => id);
+            }
+            """);
+        Restore.Run(Path.Combine(folder, "Web"));
+        Restore.Run(Path.Combine(folder, "Other"));
+        MainWindow window = Ui.OpenFolder(folder);
+        try
+        {
+            window.ShowToolWindow(ToolWindowIds.Endpoints);
+            Ui.WaitFor(
+                () => Titles(window).Contains("GET /api/items/{id:int}"),
+                () => $"the module's routes under /api/items (listed: {string.Join(", ", Titles(window))})",
+                TimeSpan.FromMinutes(2));
+            Assert.Equal(
+                [
+                    "Other GET /other/items", "Other GET /other/items/{id:int}",
+                    "Web GET /api/items", "Web GET /api/items/{id:int}", "Web GET /api/session",
+                    "Web GET /callback/status", "Web GET /health",
+                    "Web GET /v2/items", "Web GET /v2/items/{id:int}",
+                    "Web POST /orders",
+                ],
+                window.Endpoints.Routes
+                    .Select(r => $"{Path.GetFileNameWithoutExtension(r.Project)} {RouteRequests.Title(r)}")
+                    .Order(StringComparer.Ordinal));
+
+            Assert.Equal("{\n  \"quantity\": 0\n}", Body(window, Route(window, "POST /orders")));
+
+            WebRoute other = Route(window, "GET /other/items/{id:int}");
+            ListBox list = window.Endpoints.GetVisualDescendants()
+                .OfType<ListBox>()
+                .Single(box => box.Items.Contains(other));
+            Ui.DoubleClick(list.ContainerFromItem(other)!);
+            string catalog = Path.Combine(folder, "Catalog", "Catalog.cs");
+            Ui.WaitFor(() => window.EditorArea.Active?.Path == catalog, "opening the shared route from its host");
+            Passenger.App.Workspace.OpenDocument document = window.EditorArea.Active!;
+            int line = Line(document, "items.MapGet(\"/{id:int}");
+            Ui.WaitFor(() => document.RouteMarks.Any(m => m.Line == line), "the module's send icon");
+            Assert.Equal(
+                ["Send GET /api/items/{id:int} (Web)", "Send GET /other/items/{id:int} (Other)", "Send GET /v2/items/{id:int} (Web)"],
+                GutterMenu(window, line)
+                    .Select(item => Ui.WordsOf(item))
+                    .Order(StringComparer.Ordinal));
+            window.RouteMarkMenu!.Hide();
+
+            window.OpenFile(Path.Combine(folder, "Groups", "Groups.cs"));
+            Ui.Settle();
+            Typing.Replace(window, "MapGroup(\"/callback\")", "MapGroup(\"/changed\")");
+            Ui.WaitFor(
+                () => Titles(window).Contains("GET /changed/status"),
+                "the callback's route updated after editing its library",
+                TimeSpan.FromMinutes(1));
+            Assert.DoesNotContain("GET /callback/status", Titles(window));
+
+            Typing.Replace(window, "MapGroup(\"/v2\")", "MapGroup(\"/v3\")");
+            Ui.WaitFor(
+                () => Titles(window).Contains("GET /v3/items"),
+                "the library's routes updated after editing a sibling library",
+                TimeSpan.FromMinutes(1));
+            Assert.DoesNotContain("GET /v2/items", Titles(window));
+            Assert.Single(window.Endpoints.Routes, r => r.Template == "/other/items");
+
+            window.OpenFile(Path.Combine(folder, "Web", "Program.cs"));
+            Ui.Settle();
+            Typing.Replace(window, "MapGroup(\"/api\")", "MapGroup(\"/shop\")");
+            Ui.WaitFor(
+                () => Titles(window).Contains("GET /shop/items"),
+                "the library's routes updated after editing the host",
+                TimeSpan.FromMinutes(1));
+            Assert.DoesNotContain("GET /api/items", Titles(window));
+        }
+        finally
+        {
+            window.Close();
         }
     }
 
@@ -288,7 +649,7 @@ public sealed class WebRoutesTests
             WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
             builder.Services.AddGrpc();
             WebApplication app = builder.Build();
-            app.MapGrpcService<GreeterService>();
+            app.MapGroup("/rpc").MapGrpcService<GreeterService>();
             app.Run();
             """);
         AvaloniaApp.UseFeed(folder);
@@ -298,9 +659,9 @@ public sealed class WebRoutesTests
         {
             window.ShowToolWindow(ToolWindowIds.Endpoints);
             window.OpenFile(Path.Combine(folder, "GreeterService.cs"));
-            Ui.WaitFor(() => Titles(window).Contains("POST /greet.Greeter/SayGoodbye"), "the gRPC service's methods, listed", TimeSpan.FromMinutes(3));
-            Assert.Equal(["POST /greet.Greeter/SayGoodbye", "POST /greet.Greeter/SayHello"], Titles(window).Order(StringComparer.Ordinal));
-            WebRoute hello = Route(window, "POST /greet.Greeter/SayHello");
+            Ui.WaitFor(() => Titles(window).Contains("POST /rpc/greet.Greeter/SayGoodbye"), "the gRPC service's methods, listed", TimeSpan.FromMinutes(3));
+            Assert.Equal(["POST /rpc/greet.Greeter/SayGoodbye", "POST /rpc/greet.Greeter/SayHello"], Titles(window).Order(StringComparer.Ordinal));
+            WebRoute hello = Route(window, "POST /rpc/greet.Greeter/SayHello");
             Assert.Equal((RouteKinds.Grpc, "GreeterService.SayHello", "HelloRequest"), (hello.Kind, hello.Handler, hello.BodyType));
             // A gRPC method takes a gRPC client, not the Endpoints window's HTTP request: no icon sends it.
             Ui.Settle();
@@ -485,7 +846,7 @@ public sealed class WebRoutesTests
             app.MapControllers();
             app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}");
             app.MapRazorPages();
-            app.MapHub<ChatHub>("/chat");
+            app.MapGroup("/live").MapHub<ChatHub>("/chat");
             app.Run();
             """));
         TestFolders.Write(folder, "Orders.cs", """
@@ -552,6 +913,17 @@ public sealed class WebRoutesTests
             {
                 [HttpGet]
                 public string Daily() => "ok";
+            }
+
+            internal class ImportsController : ControllerBase
+            {
+                [HttpPost("api/import")]
+                public IActionResult Import() => Ok();
+
+                public void Helper() { }
+
+                [NonAction, HttpGet("not-an-action")]
+                public void Ignored() { }
             }
 
             // No route of its own: the conventional route's.
