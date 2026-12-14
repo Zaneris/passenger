@@ -235,7 +235,7 @@ public sealed class EndpointsView : DockPanel
         }
         foreach (IGrouping<string, WebRoute> project in routes
             .GroupBy(r => r.Project, PathNames.Comparer)
-            .OrderBy(g => Path.GetFileNameWithoutExtension(g.Key), StringComparer.OrdinalIgnoreCase))
+            .OrderBy(g => Path.GetFileNameWithoutExtension(g.Key), Collation.Shown))
         {
             rows.Add(new ProjectRow(project.Key, Path.GetFileNameWithoutExtension(project.Key)));
             rows.AddRange(project);
