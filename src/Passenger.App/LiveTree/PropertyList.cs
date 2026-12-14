@@ -46,6 +46,9 @@ public sealed record PropertyBreak(bool On, Action Turn, Words? WhyNot);
 public interface IPropertyList
 {
     PropertyColumns Columns { get; }
+
+    /// <summary>The least it stands in with no word of what it says in place of rows cut; 0 while it lists rows.</summary>
+    double WordsLeast { get; }
 }
 
 /// <summary>A list of properties as every one shows it, the Live Visual Tree's running element's, a form's component's, a
@@ -205,6 +208,8 @@ public sealed class PropertyList<T> : DockPanel, IPropertyList where T : class
 
     /// <summary>What the list says in place of rows; null while it lists some.</summary>
     public string? Said => placeholder.IsVisible ? placeholder.Text : null;
+
+    public double WordsLeast => placeholder.IsVisible ? placeholder.Least : 0;
 
     /// <summary>The row chosen, or null.</summary>
     public T? Chosen() => List.SelectedItem as T;

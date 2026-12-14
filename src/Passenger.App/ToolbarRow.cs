@@ -28,6 +28,10 @@ public sealed class ToolbarRow : Panel
     /// has been measured.</summary>
     public double LeastWidth { get; private set; }
 
+    /// <summary>The least it holds with its start group's first part whole (a header's title), every other part at its least,
+    /// known once it has been measured.</summary>
+    public double LeastFirstWhole { get; private set; }
+
     protected override Size MeasureOverride(Size availableSize)
     {
         Control? start = Start;
@@ -65,6 +69,7 @@ public sealed class ToolbarRow : Panel
             height = Math.Max(height, end.DesiredSize.Height);
         }
         LeastWidth = least + endsLeast;
+        LeastFirstWhole = keeps + endsLeast;
         if (start is not null)
         {
             start.Measure(availableSize.WithWidth(Math.Max(0, availableSize.Width - ends)));

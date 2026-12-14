@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Data.Converters;
 using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
+using Avalonia.Media.TextFormatting.Unicode;
 
 namespace Passenger.App;
 
@@ -24,6 +25,28 @@ public sealed class WrappingWords : TextBlock
     public static IValueConverter OfContent { get; } = new FuncValueConverter<object?, object?>(content => content is string words ? new WrappingWords { Text = words } : content);
 
     protected override Type StyleKeyOverride => typeof(TextBlock);
+
+    /// <summary>How wide its widest word stands, each run between two places Unicode's line breaking lets it break (so a
+    /// script written without spaces breaks between its characters) measured whole: the least it takes with no word cut;
+    /// 0 with no words.</summary>
+    public double WidestWord()
+    {
+        if (string.IsNullOrEmpty(Text))
+        {
+            return 0;
+        }
+        Typeface face = new(FontFamily, FontStyle, FontWeight, FontStretch, FontVariations);
+        double widest = 0;
+        int start = 0;
+        LineBreakEnumerator breaks = new(Text.AsSpan());
+        while (breaks.MoveNext(out LineBreak at))
+        {
+            using TextLayout word = new(Text[start..at.PositionMeasure], face, FontSize, null, letterSpacing: LetterSpacing, fontFeatures: FontFeatures);
+            widest = Math.Max(widest, word.Width);
+            start = at.PositionWrap;
+        }
+        return Math.Ceiling(widest);
+    }
 
     protected override TextLayout CreateTextLayout(string? text)
     {

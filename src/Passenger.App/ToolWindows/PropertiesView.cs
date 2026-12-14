@@ -30,11 +30,12 @@ public sealed class PropertiesView : Panel, Docking.IWantsWidth, Docking.IWantsH
     /// <summary>What the window says in place of a list; null while one shows.</summary>
     public string? Said => placeholder.IsVisible ? placeholder.Text : null;
 
-    /// <summary>The name column of the list shown, whose widest name the window would stand no narrower than.</summary>
-    private PropertyColumns? columns;
+    /// <summary>The list of properties shown, whose widest name and words the window would stand no narrower than.</summary>
+    private IPropertyList? listed;
 
-    /// <summary>As wide as the list shown needs for every name whole (<see cref="PropertyColumns.Least"/>), which the frame
-    /// gives the window where it has the room, the names cut as the list cuts them where it has not.</summary>
+    /// <summary>As wide as the list shown needs for every name whole (<see cref="PropertyColumns.Least"/>), and the words
+    /// it or the window says in place of rows for none of their words cut, which the frame gives the window where it has the
+    /// room, the names cut as the list cuts them where it has not.</summary>
     public double WidthWanted { get; private set; }
 
     public event EventHandler? WidthWantedChanged;
@@ -62,6 +63,8 @@ public sealed class PropertiesView : Panel, Docking.IWantsWidth, Docking.IWantsH
             HeightWanted = wanted;
             HeightWantedChanged?.Invoke(this, EventArgs.Empty);
         }
+        // What it says comes whole as its words change, which measures it again.
+        FollowLeast();
         return measured;
     }
 
@@ -82,21 +85,21 @@ public sealed class PropertiesView : Panel, Docking.IWantsWidth, Docking.IWantsH
         shown.Content = list;
         shown.IsVisible = list is not null;
         placeholder.IsVisible = list is null;
-        if (columns is not null)
+        if (listed is not null)
         {
-            columns.LeastChanged -= FollowLeast;
+            listed.Columns.LeastChanged -= FollowLeast;
         }
-        columns = list is null ? null : (list as IPropertyList ?? list.GetLogicalDescendants().OfType<IPropertyList>().FirstOrDefault())?.Columns;
-        if (columns is not null)
+        listed = list is null ? null : list as IPropertyList ?? list.GetLogicalDescendants().OfType<IPropertyList>().FirstOrDefault();
+        if (listed is not null)
         {
-            columns.LeastChanged += FollowLeast;
+            listed.Columns.LeastChanged += FollowLeast;
         }
         FollowLeast();
     }
 
     private void FollowLeast()
     {
-        double wanted = columns?.Least ?? 0;
+        double wanted = Math.Max(listed?.Columns.Least ?? 0, placeholder.IsVisible ? placeholder.Least : listed?.WordsLeast ?? 0);
         if (wanted != WidthWanted)
         {
             WidthWanted = wanted;

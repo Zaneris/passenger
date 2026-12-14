@@ -250,9 +250,14 @@ internal sealed class ToolPane : DockPanel
     /// has been laid out.</summary>
     public double HeaderLeast => headerRow.LeastWidth + header.Padding.Left + header.Padding.Right;
 
-    /// <summary>The least its place may be: its header's (<see cref="HeaderLeast"/>) and its view's own where it wants one
-    /// (<see cref="IWantsWidth"/>), the view's kept only where the frame has the room (<see cref="DockHost"/>).</summary>
-    public double LeastWidth => Math.Max(HeaderLeast, body.Content is IWantsWidth view ? view.WidthWanted : 0);
+    /// <summary>The least its header holds with its title whole, Options at its least: known once it has been laid out.</summary>
+    public double HeaderWhole => headerRow.LeastFirstWhole + header.Padding.Left + header.Padding.Right;
+
+    /// <summary>The least its place may be: its header's (<see cref="HeaderLeast"/>); for a view that wants a width of its
+    /// own (<see cref="IWantsWidth"/>), that width with the header's title whole (<see cref="HeaderWhole"/>), kept only where
+    /// the frame has the room (<see cref="DockHost"/>). In whole units, as the dock gives its places, so a least a screen of
+    /// two pixels a point measures to a half is never given less.</summary>
+    public double LeastWidth => Math.Ceiling(body.Content is IWantsWidth view ? Math.Max(HeaderWhole, view.WidthWanted) : HeaderLeast);
 
     /// <summary>Its <see cref="LeastWidth"/> as it was last told.</summary>
     private double toldLeast;
@@ -525,8 +530,9 @@ internal sealed class ToolPane : DockPanel
 }
 
 /// <summary>A tool window's view that would stand no narrower than a width of its own (the Properties window's widest
-/// name): its place keeps that width where the frame has the room beside the editors and the other side, and lays the view
-/// out narrower where it has not, never past the window's edge (<see cref="ToolPane.LeastWidth"/>).</summary>
+/// name), nor than its header with the window's title whole: its place keeps that width where the frame has the room beside
+/// the editors and the other side, and lays the view out narrower where it has not, never past the window's edge (<see
+/// cref="ToolPane.LeastWidth"/>).</summary>
 public interface IWantsWidth
 {
     /// <summary>The width it would stand no narrower than; 0 for none.</summary>

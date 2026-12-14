@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
@@ -135,7 +136,8 @@ public sealed class WindowsOnlyProjectsTests : IClassFixture<WindowsOnlyProjects
                 && shown.Design.Components.Any(c => c.Field.Length == 0), () => $"Form1's design to be drawn, not \"{(window.EditorArea.ActiveGroup.Side as Passenger.App.WinForms.FormDesignPane)?.Design.Status}\"");
             Passenger.App.WinForms.FormDesignPane design = (Passenger.App.WinForms.FormDesignPane)window.EditorArea.ActiveGroup.Side!;
             Assert.Equal(Passenger.App.WinForms.FormWords.LiveOutlined.English, design.Design.Status.English);
-            // At the window's least width the 800 px form scrolls in its design, the Toolbox beside it with every name whole.
+            // At the window's least width, on a screen of two pixels a point, the 800 px form scrolls in its design.
+            window.SetRenderScaling(2);
             window.Width = MainWindow.SmallestWidth;
             Ui.Settle();
             Passenger.App.WinForms.ToolboxView toolbox = window.ToolboxWindow;
@@ -145,6 +147,19 @@ public sealed class WindowsOnlyProjectsTests : IClassFixture<WindowsOnlyProjects
             TextBlock[] names = [.. toolbox.GetVisualDescendants().OfType<TreeList>().Single().GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible)];
             Assert.True(names.Length > 4, $"The Toolbox shows {names.Length} rows at the window's least width");
             Assert.All(names, name => Assert.False(name.TextLayout.TextLines.Any(l => l.HasCollapsed), $"{name.Text} is cut short in the Toolbox at the window's least width"));
+            // The Properties window, nothing chosen, keeps its title and every word of what it says whole.
+            Control properties = window.PropertiesWindow;
+            TextBlock[] said = [.. properties.GetVisualDescendants().OfType<WrappingWords>().Where(t => t.IsEffectivelyVisible)];
+            TextBlock title = properties.GetVisualAncestors().Select(a => a.GetVisualDescendants().OfType<TextBlock>()
+                .FirstOrDefault(t => t.Classes.Contains(StyleClasses.ToolTitle) && !properties.IsVisualAncestorOf(t))).First(t => t is not null)!;
+            Assert.Equal("Properties", title.Text);
+            Assert.True(said.Length > 0, "The Properties window says nothing with no component chosen");
+            using (Avalonia.Media.TextFormatting.TextLayout word = new("component", new Avalonia.Media.Typeface(said[0].FontFamily, said[0].FontStyle, said[0].FontWeight), said[0].FontSize, null))
+            {
+                Assert.True(window.PropertiesWindow.WidthWanted >= word.Width, $"The Properties window wants {window.PropertiesWindow.WidthWanted:0.#} px, less than \"component\" of its words takes, {word.Width:0.#}");
+            }
+            Assert.All(said.Append(title), words => Assert.False(words.TextLayout.TextLines.Any(l => l.HasCollapsed),
+                $"\"{words.Text}\" is cut short in the Properties window at the window's least width, {words.Bounds.Width:0.#} px of the {properties.Bounds.Width:0.#} its window stands"));
             ScrollViewer scrolled = design.GetVisualDescendants().OfType<ScrollViewer>().First();
             Assert.True(scrolled.Extent.Width > scrolled.Viewport.Width + 1,
                 $"The 800 px form is not scrolled in a design {scrolled.Viewport.Width:0} px across: {scrolled.Extent.Width:0} px of it to scroll over");
