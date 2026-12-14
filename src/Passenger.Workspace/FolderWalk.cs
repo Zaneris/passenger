@@ -54,7 +54,7 @@ public static class FolderWalk
                 continue;
             }
 
-            // MSBuild lists siblings together. Only the files outside the walk need deduplicating.
+            // A folder's items come together: whether the walk enters it is asked once for them, and only those it passes over are told apart.
             ReadOnlySpan<char> folder = Path.GetDirectoryName(path.AsSpan());
             if (folder.IsEmpty || !folder.SequenceEqual(previous))
             {
