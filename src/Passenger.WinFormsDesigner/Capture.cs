@@ -112,12 +112,23 @@ internal static partial class Capture
             ToolboxMaking? making = blank.Made(type);
             Seen(blank, kinds, order, type);
             string key = Key(type);
-            kinds[key] = (kinds.GetValueOrDefault(key) ?? new KindFacts(type.AssemblyQualifiedName!)) with { Making = making, Png = toolboxed ? null : Toolbox.Picture(type) };
+            kinds[key] = (kinds.GetValueOrDefault(key) ?? new KindFacts(type.AssemblyQualifiedName!)) with { Making = making, Png = toolboxed ? null : Toolbox.Picture(type), Size = Fresh(type) };
             if (!order.Contains(key))
             {
                 order.Add(key);
             }
         }
+    }
+
+    /// <summary>The size of a control of a type new from its constructor of no arguments; none for a type of none, or no control.</summary>
+    private static int[]? Fresh(Type type)
+    {
+        if (!typeof(Control).IsAssignableFrom(type) || type.GetConstructor(Type.EmptyTypes) is not { } made)
+        {
+            return null;
+        }
+        using Control control = (Control)made.Invoke(null);
+        return [control.Width, control.Height];
     }
 
     /// <summary>A window's parts as Windows sizes them here: its title bar, and a form's frame round its client area in each

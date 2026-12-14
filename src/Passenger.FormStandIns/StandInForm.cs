@@ -113,6 +113,12 @@ public sealed class StandInForm
     /// <summary>A component's type's full name (as written, for one of no kind carried).</summary>
     public string TypeOf(string component) => component.Length == 0 ? RootType : types[component];
 
+    /// <summary>The controls a component holds (the root's by an empty name), in its Controls' order, the front first, then
+    /// the parts it holds of its own.</summary>
+    public IReadOnlyList<string> HeldBy(string holder) =>
+        [.. (holder.Length == 0 ? Model.ControlsOf(string.Empty).Concat(Model.ControlsOf(FormModel.This)) : Model.ControlsOf(holder)).Concat(Components).Distinct(StringComparer.Ordinal)
+            .Where(c => HolderOf(c) == holder && KindOf(c).Control && PlaceOf(c) is null)];
+
     /// <summary>The component holding it (the root's empty); none for the root and for one in the tray.</summary>
     public string? HolderOf(string component) => holders.GetValueOrDefault(component);
 
