@@ -116,6 +116,13 @@ public sealed record FaceFacts(string Face, int Pixels, string Style)
     public IReadOnlyList<int[]> Kerning { get; init; } = [];
 
     public IReadOnlyList<SampleFacts> Samples { get; init; } = [];
+
+    /// <summary>The height Windows gives a combo box of the face whose text can be typed in (DropDown), whatever its code
+    /// sets.</summary>
+    public int ComboHeight { get; init; }
+
+    /// <summary>The height Windows gives a combo box of the face whose text is only chosen (DropDownList).</summary>
+    public int ComboListHeight { get; init; }
 }
 
 /// <summary>A sample string's extent as Windows Forms measures it: with its default padding, with none, and as GDI's own text
@@ -127,7 +134,13 @@ public sealed record SampleFacts(string Text, int Width, int Height, int Unpadde
 public sealed record TextFacts(IReadOnlyList<int[]> Ranges)
 {
     public IReadOnlyList<FaceFacts> Faces { get; init; } = [];
+
+    /// <summary>Each face's family in each style as GDI+ reads it, of which a font's height in Windows Forms is made.</summary>
+    public IReadOnlyList<FamilyFacts> Families { get; init; } = [];
 }
+
+/// <summary>A face's family in a style as GDI+ reads it, in the font's design units: its em's height and its lines' spacing.</summary>
+public sealed record FamilyFacts(string Face, string Style, int EmHeight, int LineSpacing);
 
 /// <summary>The carried facts' types as JSON reads and writes them.</summary>
 public static class FormFactsWire
