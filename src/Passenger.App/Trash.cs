@@ -25,7 +25,7 @@ public static partial class Trash
         }
         if (OperatingSystem.IsLinux() && Folder is null)
         {
-            return MoveToFreedesktopTrash(path);
+            return FreedesktopTrash.Move(path);
         }
         if (OperatingSystem.IsMacOS() && Folder is null)
         {
@@ -169,68 +169,22 @@ public static partial class Trash
     /// <summary>An NSString's text, copied out before its pool drains.</summary>
     private static string? Utf8(nint text) => text == 0 ? null : Marshal.PtrToStringUTF8(MacObjC.Send(text, MacObjC.Selector("UTF8String")));
 
-    /// <summary>The freedesktop.org Trash in the person's data folder (~/.local/share/Trash), as Linux's file managers
-    /// keep it: the item in files/ under a name of its own, beside a record in info/ of where it was and when it went,
-    /// from which they put it back. A folder on another file system is refused, as a move across them cannot be made.</summary>
-    [System.Runtime.Versioning.SupportedOSPlatform("linux")]
-    private static Trashed MoveToFreedesktopTrash(string path)
+    /// <summary>Renames an item, a link as itself, never what it leads to; one that lies on another volume than it goes to is
+    /// carried there whole, then deleted where it was (<see cref="FolderMoves.Move"/>). Refused, it is where it was.</summary>
+    internal static void MoveTo(string path, string target)
     {
-        const UnixFileMode Private = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
-        string trash = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Trash");
-        Directory.CreateDirectory(trash, Private);
-        string files = Directory.CreateDirectory(Path.Combine(trash, "files"), Private).FullName;
-        string info = Directory.CreateDirectory(Path.Combine(trash, "info"), Private).FullName;
-        string full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
-        string name = Path.GetFileName(full);
-        string where = string.Join('/', full.Split('/').Select(Uri.EscapeDataString));
-        for (int copy = 1; ; copy++)
+        if (OperatingSystem.IsWindows() && !Directory.Exists(path))
         {
-            string kept = copy == 1 ? name : string.Create(CultureInfo.InvariantCulture, $"{name}.{copy}");
-            string target = Path.Combine(files, kept);
-            string record = Path.Combine(info, kept + ".trashinfo");
-            if (Path.Exists(target))
-            {
-                continue;
-            }
-            // Made only when no record has the name, so two programs trashing at once never share one.
-            try
-            {
-                using FileStream claimed = new(record, FileMode.CreateNew, FileAccess.Write);
-                using StreamWriter writer = new(claimed);
-                writer.Write(string.Create(CultureInfo.InvariantCulture, $"[Trash Info]\nPath={where}\nDeletionDate={DateTime.Now:yyyy-MM-ddTHH:mm:ss}\n"));
-            }
-            catch (IOException) when (File.Exists(record))
-            {
-                continue;
-            }
-            try
-            {
-                MoveTo(full, target);
-            }
-            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-            {
-                File.Delete(record);
-                throw;
-            }
-            return new Trashed(path, target, record);
-        }
-    }
-
-    /// <summary>Renames an item, a link as itself, never what it leads to.</summary>
-    private static void MoveTo(string path, string target)
-    {
-        if (Directory.Exists(path))
-        {
-            Directory.Move(path, target);
+            File.Move(path, target);
         }
         else
         {
-            File.Move(path, target);
+            FolderMoves.Move(path, target);
         }
     }
 
     /// <summary>Whether an item is there, a link to nothing too.</summary>
-    private static bool Stands(string path) => File.Exists(path) || Directory.Exists(path) || new FileInfo(path).LinkTarget is not null;
+    internal static bool Stands(string path) => File.Exists(path) || Directory.Exists(path) || new FileInfo(path).LinkTarget is not null;
 }
 
 /// <summary>An item the Trash took: where it was, where it is in the Trash, and the record the Trash keeps of it apart

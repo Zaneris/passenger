@@ -3,8 +3,9 @@ using Passenger.Core;
 namespace Passenger.UnitTests.Core;
 
 /// <summary>A folder carried as from one volume to another (an Undo setting a made project aside under the state, Redo
-/// bringing it back) arrives as it was: its folder and file links still links to where they led, what builds wrote under
-/// bin and obj, hidden files, and each file's last write time. A rename refused on one volume is no move between volumes.</summary>
+/// bringing it back, a Trash on another drive) arrives as it was: its folder and file links still links to where they led,
+/// what builds wrote under bin and obj, hidden files, and each entry's permissions and last write time, as do a file and a
+/// link carried alone. A rename refused on one volume is no move between volumes.</summary>
 public sealed class FolderMovesTests : IDisposable
 {
     private static readonly DateTime Written = new(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
@@ -16,6 +17,7 @@ public sealed class FolderMovesTests : IDisposable
     [Fact]
     public void A_folder_carried_between_volumes_arrives_as_it_was() => Cases.AllApart<FolderMovesTests>(
         ("A folder carried away and back keeps its links build output hidden files and times", test => test.A_folder_carried_away_and_back_keeps_its_links_build_output_hidden_files_and_times()),
+        ("A file and a link carried alone arrive as themselves", test => test.A_file_and_a_link_carried_alone_arrive_as_themselves()),
         ("A carry refused leaves the folder where it was as it was and says why", test => test.A_carry_refused_leaves_the_folder_where_it_was_as_it_was_and_says_why()),
         ("A rename refused for a file held under the folder is thrown never taken for another volume", test => test.A_rename_refused_for_a_file_held_under_the_folder_is_thrown_never_taken_for_another_volume()));
 
@@ -32,6 +34,12 @@ public sealed class FolderMovesTests : IDisposable
         Link(() => File.CreateSymbolicLink(Path.Join(made, "Main.cs"), "Program.cs"));
         Link(() => File.CreateSymbolicLink(Path.Join(made, "shared.txt"), outside));
         Link(() => File.CreateSymbolicLink(Path.Join(made, "gone.txt"), "nothing-there.txt"));
+        Write(Path.Join(made, "Secrets", "key.txt"), "key\n");
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(Path.Join(made, "Secrets"), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+        Directory.SetLastWriteTimeUtc(Path.Join(made, "Lib"), Written);
         List<string> before = Listed(made);
 
         string aside = Path.Join(root, "volume-b", "undone", "Shop");
@@ -44,6 +52,29 @@ public sealed class FolderMovesTests : IDisposable
         Assert.Equal(before, Listed(made));
         Assert.Equal("shared\n", File.ReadAllText(Path.Join(made, "shared.txt")));
         Assert.Equal(["Shop"], Directory.EnumerateFileSystemEntries(Path.Join(root, "volume-a")).Select(Path.GetFileName));
+    }
+
+    private void A_file_and_a_link_carried_alone_arrive_as_themselves()
+    {
+        string from = Path.Join(root, "volume-a");
+        string to = Path.Join(root, "volume-b");
+        string run = Write(Path.Join(from, "run.sh"), "#!/bin/sh\n");
+        Write(Path.Join(from, "Lib", "Code.cs"), "class Code { }\n");
+        Link(() => File.CreateSymbolicLink(Path.Join(from, "gone.txt"), "nothing-there.txt"));
+        Link(() => Directory.CreateSymbolicLink(Path.Join(from, "LibLink"), "Lib"));
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(run, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+        List<string> before = [.. Listed(from).Where(e => !e.StartsWith("Lib/", StringComparison.Ordinal))];
+
+        foreach (string name in (string[])["run.sh", "gone.txt", "LibLink"])
+        {
+            FolderMoves.Carry(Path.Join(from, name), Path.Join(to, name));
+        }
+        Assert.Equal(before, Listed(to));
+        Assert.Equal(["Lib"], Directory.EnumerateFileSystemEntries(from).Select(Path.GetFileName));
+        Assert.Equal("class Code { }\n", File.ReadAllText(Path.Join(from, "Lib", "Code.cs")));
     }
 
     private void A_carry_refused_leaves_the_folder_where_it_was_as_it_was_and_says_why()
@@ -86,8 +117,8 @@ public sealed class FolderMovesTests : IDisposable
         Assert.Equal("runtime\n", File.ReadAllText(Path.Join(target, "Microsoft.NETCore.App", "System.Private.CoreLib.dll")));
     }
 
-    /// <summary>Every entry under a folder, by its path from there: a link with where it leads, a file with its text and
-    /// last write time, a folder by its name.</summary>
+    /// <summary>Every entry under a folder, by its path from there: a link with where it leads, a file with its text, and
+    /// each file and folder with its permissions and last write time.</summary>
     private static List<string> Listed(string folder)
     {
         List<string> listed = [];
@@ -106,15 +137,17 @@ public sealed class FolderMovesTests : IDisposable
                 }
                 else if (entry is DirectoryInfo)
                 {
-                    listed.Add($"{name}/");
+                    listed.Add($"{name}/ {Mode(entry)} at {entry.LastWriteTimeUtc:O}");
                     Walk(entry.FullName);
                 }
                 else
                 {
-                    listed.Add($"{name}: {File.ReadAllText(entry.FullName).Trim()} at {entry.LastWriteTimeUtc:O}");
+                    listed.Add($"{name}: {File.ReadAllText(entry.FullName).Trim()} {Mode(entry)} at {entry.LastWriteTimeUtc:O}");
                 }
             }
         }
+
+        static string Mode(FileSystemInfo entry) => OperatingSystem.IsWindows() ? string.Empty : entry.UnixFileMode.ToString();
     }
 
     private static string Write(string path, string text)
