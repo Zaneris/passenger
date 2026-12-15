@@ -2280,7 +2280,7 @@ public sealed class DatabaseServersTests
         Execute($"INSERT INTO {full} VALUES (3, 'ann', 5, 12.00)");
         Execute($"CREATE VIEW {Quoted(schema)}.{Quoted(view)} AS SELECT ID, CUSTOMER FROM {full}");
         string folder = TestFolders.Create("database-netezza");
-        TestFolders.Write(folder, "Shop.csproj", TestProjects.Console().With("  <ItemGroup>\n    <PackageReference Include=\"JustyBase.NetezzaDriver\" Version=\"1.14.0\" />\n  </ItemGroup>\n"));
+        TestFolders.Write(folder, "Shop.csproj", TestProjects.Console().With("  <ItemGroup>\n    <PackageReference Include=\"JustyBase.NetezzaDriver\" Version=\"1.14.2\" />\n  </ItemGroup>\n"));
         TestFolders.Write(folder, "Program.cs", "System.Console.WriteLine(1);");
         string written = connection.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal);
         TestFolders.Write(folder, "appsettings.json", $$$"""{"ConnectionStrings": {"Warehouse": "{{{written}}}"}}""");
