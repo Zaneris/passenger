@@ -55,7 +55,7 @@ internal sealed class Signposts
     private AppSettings settings;
     private CancellationTokenSource? counting;
 
-    /// <summary>How many times the C# files or the server's projects changed: a count from before a change is asked again.</summary>
+    /// <summary>How many times the C# files, the XAML or the server's projects changed: a count from before a change is asked again.</summary>
     private int generation;
 
     /// <summary>How many counts in a row the server cancelled or refused as stale, each asked again at the next pause up to
@@ -117,6 +117,22 @@ internal sealed class Signposts
         foreach (OpenDocument document in kept.Keys)
         {
             vcs.WantBlame(document, IsOn && settings.SignpostAuthors);
+        }
+    }
+
+    /// <summary>A XAML file open was typed in, whose bindings are counted among the usages of the C# they name: the counts on
+    /// screen are asked again at the next pause, and those of a file not in sight as it is shown.</summary>
+    private void OnXamlChanged(object? sender, DocumentChangedEventArgs change)
+    {
+        generation++;
+        stale = 0;
+        foreach (OpenDocument document in kept.Keys)
+        {
+            if (IsShown(document))
+            {
+                Soon();
+                return;
+            }
         }
     }
 
@@ -196,7 +212,7 @@ internal sealed class Signposts
         }
     }
 
-    /// <summary>The counts asked again soon, every one of them: the server loaded projects, or a C# file changed.</summary>
+    /// <summary>The counts asked again soon, every one of them: the server loaded projects, or a C# file or XAML changed.</summary>
     public void Recount()
     {
         generation++;
@@ -284,6 +300,12 @@ internal sealed class Signposts
 
     private void Track(OpenDocument document)
     {
+        if (document.Language == Language.Xaml)
+        {
+            document.Text.Changed -= OnXamlChanged;
+            document.Text.Changed += OnXamlChanged;
+            return;
+        }
         if (document.Language != Language.CSharp || kept.ContainsKey(document))
         {
             return;
@@ -301,6 +323,7 @@ internal sealed class Signposts
 
     private void Forget(OpenDocument document)
     {
+        document.Text.Changed -= OnXamlChanged;
         if (kept.Remove(document, out Kept? known))
         {
             document.Text.Changed -= known.OnChanged;

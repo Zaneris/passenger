@@ -63,7 +63,7 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
     }
 
     /// <summary>A view model's property that only XAML binds counts its binding as a usage in its signpost, as Show Usages'
-    /// title does, and a press on the signpost lists it (#2964).</summary>
+    /// title does, and a press on the signpost lists it (#2964); a binding written in the XAML alone is counted too (#3116).</summary>
     private void A_property_bound_from_xaml_counts_its_binding_in_its_signpost_as_show_usages_does_and_the_signposts_press_lists_it()
     {
         MainWindow window = app.Open(app.PathOf("ViewModels/MainViewModel.cs"));
@@ -88,6 +88,12 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Assert.True(pressed is [{ } bound] && Path.GetFileName(bound.Path) == "MainWindow.axaml",
             $"Greeting's signpost, which counts its binding, lists {string.Join("; ", pressed.Select(r => $"{Path.GetFileName(r.Path)}:{r.Line + 1}"))}");
         Ui.Press(window, "ESCAPE");
+
+        // A second binding written in the page, no C# changed: counted too once the view model is shown again.
+        window.OpenFile(app.PathOf("MainWindow.axaml"));
+        Typing.Replace(window, "<TextBlock Text=\"{Binding #Go.Content}\" />", "<TextBlock Text=\"{Binding Greeting}\" />");
+        window.OpenFile(app.PathOf("ViewModels/MainViewModel.cs"));
+        Ui.WaitFor(() => Counted() == "2 usages", () => $"Greeting's signpost counting the binding just written in MainWindow.axaml: it says '{Counted()}'");
         window.Close();
     }
 
