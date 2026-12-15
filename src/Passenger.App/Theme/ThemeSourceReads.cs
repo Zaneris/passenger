@@ -19,9 +19,9 @@ public sealed record ListedTheme(ThemeSource Source, string Path, bool Code, The
 /// and what its index passed over.</summary>
 public sealed record SourceRead(ThemeSource Source, Words? Refused, IReadOnlyList<ListedTheme> Listed, IReadOnlyList<Words> Problems)
 {
-    /// <summary>The files it lists that this Passenger refuses and, with no git to look in the source's history for earlier
-    /// copies, holds back, said once for them all; null for none.</summary>
-    public Words? HeldBack { get; init; }
+    /// <summary>The files it lists that this Passenger refuses and whose earlier copies could not be looked for in the
+    /// source's history, said once for all of them with one reason (no git here, or why git could not read it).</summary>
+    public IReadOnlyList<Words> HeldBack { get; init; } = [];
 }
 
 /// <summary>Reads a theme source: its index, then every file it lists, each through <see cref="ThemeFiles"/> and held to the
@@ -75,13 +75,14 @@ public static class ThemeSourceReads
                     turns.Release();
                 }
             }));
-        // Files held back for want of git are said once, their own refusals each the same.
-        IReadOnlyCollection<string> held = history.HeldBack;
-        return held.Count == 0 ? new SourceRead(source, null, read, index.Problems)
-            : new SourceRead(source, null, [.. read.Select(l => held.Contains(l.Path) ? l with { Read = l.Read with { Refused = null } } : l)], index.Problems)
-            {
-                HeldBack = ThemeWords.FilesNeedGit(held.Count, source.Shown),
-            };
+        // Files held back for one reason are said once, their own refusals each the same.
+        IReadOnlyDictionary<string, Words?> held = history.HeldBack;
+        return new SourceRead(source, null, [.. read.Select(l => held.ContainsKey(l.Path) ? l with { Read = l.Read with { Refused = null } } : l)], index.Problems)
+        {
+            HeldBack = [.. read.Where(l => held.ContainsKey(l.Path)).GroupBy(l => held[l.Path]?.English).Select(files => held[files.First().Path] is { } unread
+                ? ThemeWords.FilesHistoryUnread(files.Count(), source.Shown, unread)
+                : ThemeWords.FilesNeedGit(files.Count(), source.Shown))],
+        };
     }
 
     /// <summary>A source's index, one this Passenger refuses taken from its history as a file it lists is; null with why
@@ -100,7 +101,8 @@ public static class ThemeSourceReads
             return (index, null);
         }
         ThemeRead<ThemeIndex> older = (await history.OlderAsync(ThemeFiles.IndexFile, refused, earlier => ThemeFiles.ReadIndex(named, earlier), cancel)).Read;
-        return (history.HeldBack.Contains(ThemeFiles.IndexFile) ? older with { Refused = ThemeWords.IndexNeedsGit } : older, null);
+        return (history.HeldBack.TryGetValue(ThemeFiles.IndexFile, out Words? unread)
+            ? older with { Refused = unread is null ? ThemeWords.IndexNeedsGit : ThemeWords.IndexHistoryUnread(unread) } : older, null);
     }
 
     /// <summary>One file a source lists, as <see cref="ReadAsync"/> reads it, one refused looked for in its history.</summary>

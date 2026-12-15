@@ -26,7 +26,7 @@ public sealed class ThemeHistory
 {
     private readonly ThemeSource source;
     private readonly Lazy<Task<Found>> found;
-    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> heldBack = new(StringComparer.Ordinal);
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, Words?> heldBack = new(StringComparer.Ordinal);
 
     public ThemeHistory(ThemeSource source)
     {
@@ -42,24 +42,20 @@ public sealed class ThemeHistory
     /// it, is not here; or none of these for a source with no history.</summary>
     private sealed record Found(Place? Place, Words? Unread, bool WantsGit);
 
-    /// <summary>The files it was asked for whose earlier copies git, not here, would have looked for, by their paths in the
-    /// source, the index's among them.</summary>
-    public IReadOnlyCollection<string> HeldBack => [.. heldBack.Keys];
+    /// <summary>The files it was asked for whose earlier copies could not be looked for, by their paths in the source, the
+    /// index's among them, each with why the history could not be read: null where git, which would read it, is not here.</summary>
+    public IReadOnlyDictionary<string, Words?> HeldBack => heldBack;
 
     /// <summary>A file of the source that <paramref name="read"/> refused, as <paramref name="refused"/> says: the newest
     /// older copy it takes, with its bytes and where it was taken; else the refusal, saying what the history came to where
-    /// the source has one, a file held back for want of git its own refusal (<see cref="HeldBack"/>, said once for all).</summary>
+    /// the source has one, a file whose history could not be read its own refusal (<see cref="HeldBack"/>, said once for all).</summary>
     public async Task<(ThemeRead<T> Read, byte[]? Bytes, ThemeCopy? Copy)> OlderAsync<T>(string path, Words refused, Func<byte[], ThemeRead<T>> read,
         CancellationToken cancel) where T : class
     {
         Found history = await found.Value;
         if (history.Place is not { } at)
         {
-            if (history.WantsGit)
-            {
-                heldBack[path] = true;
-            }
-            return Refused(history.Unread is { } why ? ThemeWords.HistoryUnread(refused, why) : refused);
+            return history.WantsGit || history.Unread is not null ? Held(history.Unread) : Refused(refused);
         }
         string named = at.Prefix + path;
         if (at.Address is not null && await Git.TakenAsync(at.Repository, named, cancel) is { } kept && kept.Walked == at.Head)
@@ -77,7 +73,7 @@ public sealed class ThemeHistory
         (IReadOnlyList<(string Commit, DateTimeOffset When)>? commits, Words? unwalked) = await Git.ChangesOfAsync(at.Repository, at.Head, named, cancel);
         if (commits is null)
         {
-            return Refused(ThemeWords.HistoryUnread(refused, unwalked ?? Words.Verbatim(string.Empty)));
+            return Held(unwalked ?? Words.Verbatim(string.Empty));
         }
         if (commits.Count == 0)
         {
@@ -89,7 +85,7 @@ public sealed class ThemeHistory
             (byte[]? bytes, _, Words? unread) = await Git.CopyAtAsync(at.Repository, commit, named, ThemeFiles.MostBytes, at.Address, cancel);
             if (unread is not null)
             {
-                return Refused(ThemeWords.HistoryUnread(refused, unread));
+                return Held(unread);
             }
             if (bytes is not null && read(bytes) is { Read: not null } taken)
             {
@@ -101,6 +97,12 @@ public sealed class ThemeHistory
         return Refused(ThemeWords.NoEarlierCopy(refused));
 
         static (ThemeRead<T>, byte[]?, ThemeCopy?) Refused(Words why) => (new ThemeRead<T>(null, why, []), null, null);
+
+        (ThemeRead<T>, byte[]?, ThemeCopy?) Held(Words? why)
+        {
+            heldBack[path] = why;
+            return Refused(refused);
+        }
     }
 
     /// <summary>A file of the source as it stood at a commit, as <see cref="ThemeCopy.BytesAsync"/> reads it.</summary>

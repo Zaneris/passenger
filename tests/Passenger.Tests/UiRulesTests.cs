@@ -5191,8 +5191,8 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             + $"SettingsDialog.PlaceOfPage and the dialog's constant for it, one of {string.Join(", ", pages)}:\n{string.Join("\n", found)}");
     }
 
-    /// <summary>Settings' pages lay their rows out one way, in one dialog: no editor or note holds a width of its own, and
-    /// every page ends the same room above the footer's bar.</summary>
+    /// <summary>Settings' pages lay their rows out one way, in one dialog: no editor or note holds a width of its own, a label
+    /// stands level with its editor's first line, and every page ends the same room above the footer's bar.</summary>
     [AvaloniaFact]
     public void Settings_rows_narrow_by_the_rows_most_and_every_page_ends_the_same_room_above_the_footer()
     {
@@ -5203,6 +5203,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             SettingsDialog shown = settings = window.ShowSettings();
             Ui.Settle();
             Flow.Step("No settings editor or note is given a width of its own, each narrowing by the row's most", () => No_settings_editor_or_note_holds_a_width_of_its_own(window, shown));
+            Flow.Step("Every row's label stands level with its editor's first line", () => Every_settings_label_stands_level_with_its_editors_first_line(shown));
             Flow.Step("Every page of Settings scrolled to its end keeps the same room above the footer", () => Every_settings_page_ends_the_same_room_above_the_footer(shown));
         }
         finally
@@ -5211,6 +5212,42 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             Ui.Settle();
             window.Close();
         }
+    }
+
+    /// <summary>Every row's label beside its editor stands its first line level with the editor's, whatever the editor is:
+    /// the first words it draws (a field's, a box's of several lines, a table's titles, a column's first choice), or its
+    /// middle where it draws none (a lone check box).</summary>
+    private static void Every_settings_label_stands_level_with_its_editors_first_line(SettingsDialog settings)
+    {
+        int beside = 0;
+        List<string> off = [];
+        foreach (string page in settings.Pages.ToList())
+        {
+            settings.Page = page;
+            Ui.Settle();
+            foreach (OptionRow row in settings.GetVisualDescendants().OfType<OptionRow>().Where(r => r is { IsStacked: false, Editor.IsVisible: true }))
+            {
+                beside++;
+                double label = Lines(row.Label, row).First();
+                double editor = row.Editor.GetSelfAndVisualDescendants().OfType<Control>().Where(c => c.IsEffectivelyVisible && c.Bounds.Height > 0).SelectMany(c => Lines(c, row))
+                    .DefaultIfEmpty(Ui.Centre(row.Editor, row).Y).Min();
+                if (Math.Abs(label - editor) > 1)
+                {
+                    off.Add($"{page}, {row.Label.Text}: its label's first line at {label:0.#}, the first of its {row.Editor.GetType().Name} at {editor:0.#}");
+                }
+            }
+        }
+        Assert.True(beside >= 100, $"Only {beside} rows of Settings stand beside their editors: the search no longer reads them");
+        Assert.True(off.Count == 0, $"These rows of Settings stand their label off their editor's first line, which OptionRow.FirstLine finds for every "
+            + $"row: teach it the editor's shape:\n{string.Join("\n", off)}");
+
+        // The middle of the first line a control draws of words of its own, none for one that draws no words.
+        static IEnumerable<double> Lines(Control control, OptionRow row) => control switch
+        {
+            TextBlock { TextLayout.TextLines: [{ Length: > 0 } line, ..] } words => [words.TranslatePoint(new Point(0, words.Padding.Top + line.Height / 2), row)!.Value.Y],
+            TextPresenter { TextLayout.TextLines: [{ } line, ..] } typed => [typed.TranslatePoint(new Point(0, line.Height / 2), row)!.Value.Y],
+            _ => [],
+        };
     }
 
     /// <summary>Every page of Settings, scrolled to its end, keeps the one room between its last row and the footer's bar

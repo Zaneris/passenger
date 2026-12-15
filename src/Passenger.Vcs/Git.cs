@@ -227,6 +227,13 @@ public sealed record GitResult(int Code, string Output, string Error, string? Un
     /// them.</summary>
     public Words Said => !Succeeded && Why is { } why ? why : Words.Verbatim(Message);
 
+    /// <summary><see cref="Said"/> to stand inside a sentence: of git's words, its first line alone.</summary>
+    public Words SaidInLine => !Succeeded && Why is { } why ? why : Words.Verbatim(Bare(ChildResult.FirstLineOf(Message)));
+
+    /// <summary>A line git said, less "error: " or "fatal: " before it.</summary>
+    internal static string Bare(string line) =>
+        line.StartsWith("error: ", StringComparison.Ordinal) || line.StartsWith("fatal: ", StringComparison.Ordinal) ? line[7..] : line;
+
     /// <summary>A failure Passenger says why of itself, with git's exit code where git ran (or one in its place).</summary>
     internal static GitResult Refusal(Words why, int code = 1, string output = "") => new(code, output, why.English) { Why = why };
 }

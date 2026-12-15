@@ -221,11 +221,12 @@ public sealed class VsCodeThemeExplorerTests : IDisposable
             Ui.Click(dialog.AddThemeSourceButton);
             Ui.Settle();
             string added = PathNames.Canonical(source);
+            string named = new ThemeSource(ThemeSourceKind.Folder, added).Shown.Shown;
             ThemePicker picker = dialog.ThemePicker;
             picker.Box.IsDropDownOpen = true;
-            Ui.WaitFor(() => picker.Listed.Contains($"Lit ({added})"), () => $"Lit listed, where it lists {string.Join(", ", picker.Listed)}");
+            Ui.WaitFor(() => picker.Listed.Contains($"Lit ({named})"), () => $"Lit listed, where it lists {string.Join(", ", picker.Listed)}");
             picker.Box.IsDropDownOpen = false;
-            picker.Choose("Lit", added);
+            picker.Choose("Lit", named);
             Ui.Settle();
             Assert.True(picker.Problems is null, $"Lit was refused: {picker.Problems}");
             ThemeFile lantern = CarriedThemes.Theme(CarriedThemes.VsCodePrefix + "Lantern")!;

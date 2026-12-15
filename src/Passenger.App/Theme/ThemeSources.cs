@@ -70,8 +70,12 @@ public sealed partial record ThemeSource(ThemeSourceKind Kind, string Name)
         ThemeSourceKind.BuiltIn => Words.Verbatim(Own),
         ThemeSourceKind.Added => ThemeWords.AddedFromFile,
         ThemeSourceKind.OpenVsx => Words.Verbatim("Open VSX"),
+        ThemeSourceKind.Folder => Words.Verbatim(TextCuts.PathTo(Name, LongestPath)),
         _ => Words.Verbatim(Name),
     };
+
+    /// <summary>The longest a folder's path is said whole, as much of one as Settings' table of sources draws.</summary>
+    private const int LongestPath = 50;
 
     /// <summary>Where its files are read: a folder, or an address ending in <c>/</c>; none for the built-in and added
     /// themes, which are read where Passenger keeps them.</summary>

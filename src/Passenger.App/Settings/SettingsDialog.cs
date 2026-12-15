@@ -1266,15 +1266,6 @@ public sealed partial class SettingsDialog : IdeWindow
     /// why, where a repository may not set it (<paramref name="notTheRepositorys"/>).</summary>
     private OptionRow Row(Words label, Control editor, Words? note, EditorConfigOver? over, string? path, Words? notTheRepositorys, Setting? refuses = null)
     {
-        // Beside an editor of several lines the label stands level with its first line.
-        double firstLine = editor switch
-        {
-            TextBox { AcceptsReturn: true } => 5,
-            StackPanel { Orientation: Orientation.Vertical, Children: [TextBox, ..] } => 5,
-            global::Passenger.App.Settings.ThemeExplorer => 5,
-            StackPanel { Orientation: Orientation.Vertical, Children: [RadioButton or Border { Classes: [StyleClasses.Framed] }, ..] } => 6,
-            _ => -1,
-        };
         TextBlock name = new WrappingWords
         {
             [ShownWords.TextProperty] = label,
@@ -1303,7 +1294,7 @@ public sealed partial class SettingsDialog : IdeWindow
             refusals[refuses] = refusal;
             SayRefusal(refuses, refusal);
         }
-        return new OptionRow(name, Owned(editor, notTheRepositorys), said, firstLine, setOver, refusal);
+        return new OptionRow(name, Owned(editor, notTheRepositorys), said, setOver, refusal);
     }
 
     private static CheckBox Check(bool value, Action<bool> changed)

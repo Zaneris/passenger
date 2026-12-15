@@ -359,10 +359,7 @@ public sealed class ThemePicker : StackPanel
                     refused.Add(SettingsWords.SourceUnread(source.Shown, why));
                 }
                 refused.AddRange(read.Listed.Where(l => l.Code == code && l.Read.Refused is not null).Select(l => l.Read.Refused!));
-                if (read.HeldBack is { } held)
-                {
-                    refused.Add(held);
-                }
+                refused.AddRange(read.HeldBack);
                 Add(source, read.Listed);
             }
             foreach (ThemeFile kept in ThemeListing.Kept(source, code))

@@ -121,10 +121,10 @@ public sealed class ThemeSourcesTests : IDisposable
 
             ThemePicker picker = dialog.ThemePicker;
             picker.Box.IsDropDownOpen = true;
-            Ui.WaitFor(() => picker.Listed.Contains($"Phosphor ({added})"), () => $"the folder's themes listed by name and source, where it lists {string.Join(", ", picker.Listed)}");
-            Assert.Contains($"Moss ({added})", picker.Listed);
+            Ui.WaitFor(() => picker.Listed.Contains($"Phosphor ({Named(added)})"), () => $"the folder's themes listed by name and source, where it lists {string.Join(", ", picker.Listed)}");
+            Assert.Contains($"Moss ({Named(added)})", picker.Listed);
             picker.Box.IsDropDownOpen = false;
-            picker.Choose("Phosphor", added);
+            picker.Choose("Phosphor", Named(added));
             Ui.Settle();
             Assert.Equal(Frame("Phosphor", window.ActualThemeVariant), Drawn(window));
             Assert.True(KeptThemes.Holds(new ThemeSource(ThemeSourceKind.Folder, added), false, "Phosphor"), "Phosphor chosen from the folder is not kept");
@@ -280,7 +280,7 @@ public sealed class ThemeSourcesTests : IDisposable
             string added = PathNames.Canonical(mixed);
             Assert.Equal([added], dialog.Working.ThemeSources);
             ThemePicker picker = dialog.ThemePicker;
-            Ui.WaitFor(() => picker.Listed.Contains($"Ledger ({added})"), () => $"the source's readable theme listed, where it lists {string.Join(", ", picker.Listed)}");
+            Ui.WaitFor(() => picker.Listed.Contains($"Ledger ({Named(added)})"), () => $"the source's readable theme listed, where it lists {string.Join(", ", picker.Listed)}");
             Assert.DoesNotContain(picker.Listed, l => l.StartsWith("Broken", StringComparison.Ordinal));
             Assert.True(picker.Problems?.Contains("Frame in dark as \"teal\", where it takes a color", StringComparison.Ordinal) == true,
                 $"The file the source lists that does not read is not said: {picker.Problems}");
@@ -367,8 +367,8 @@ public sealed class ThemeSourcesTests : IDisposable
     /// <summary>A file of a source's main branch this Passenger refuses (a later format) is taken from the newest copy its git
     /// history holds that it reads, said under the list once chosen and drawn: through the repository's stand-ins, its files
     /// over an address and its history fetched as a blobless clone, holding none of a file it never read; and through a
-    /// folder in a checkout, its own history. A theme no copy of reads is said so, and no hook, fsmonitor or filter of the
-    /// repository runs (#3091).</summary>
+    /// folder in a checkout, its own history. A theme no copy of reads is said so, a history git cannot read once for all its
+    /// files, and no hook, fsmonitor or filter of the repository runs (#3091).</summary>
     private void A_file_a_source_holds_in_a_later_format_is_taken_from_the_newest_copy_its_git_history_holds_that_this_passenger_reads()
     {
         string history = Path.Combine(sources, "history");
@@ -449,6 +449,21 @@ public sealed class ThemeSourcesTests : IDisposable
             Assert.Contains(head, TestGit.Run(clone, "for-each-ref", "--format=%(objectname)", "refs/passenger/walked/"), StringComparison.Ordinal);
             Assert.True(TestGit.Run(clone, "rev-list", "--objects", "--missing=print", "--all").Contains($"?{large}", StringComparison.Ordinal),
                 "The history's clone fetched a file no theme read, where it holds commits and trees and only the copies read");
+
+            // A history git cannot read is said once for the files it holds earlier copies of, in one line, the index's alike.
+            string gone = Path.Combine(sources, "gone");
+            Environment.SetEnvironmentVariable(ThemeSource.HistoryVariable, gone);
+            string index = File.ReadAllText(Path.Combine(history, ThemeFiles.IndexFile));
+            foreach ((string listed, string said) in ((string, string)[])[(index.Replace("\"format\": 2", "\"format\": 1", StringComparison.Ordinal),
+                    $"2 files in {ThemeSource.RepositoryName} need a newer Passenger, and its history could not be read for earlier copies ("),
+                (index, $"{ThemeSource.RepositoryName} could not be read: its index needs a newer Passenger, and its history could not be read for an earlier copy (")])
+            {
+                File.WriteAllText(Path.Combine(history, ThemeFiles.IndexFile), listed);
+                Ui.Await(ThemeListing.ReadAsync(ThemeSource.Repository), "the themes repository read with no history in reach");
+                Ui.Settle();
+                Assert.True(picker.Problems?.Split('\n') is [{ } only] && only.StartsWith(said, StringComparison.Ordinal) && only.EndsWith(')') && only.Length > said.Length + 1,
+                    $"A history git cannot read is said as '{picker.Problems}', where one line says '{said}' and git's own words");
+            }
             dialog.Close();
 
             // A folder in a checkout reads its own history.
@@ -463,7 +478,7 @@ public sealed class ThemeSourcesTests : IDisposable
             Assert.True(dialog.Working.ThemeSources.SequenceEqual([added]), $"The checkout, its index an earlier copy, is not the source added: {dialog.ThemeSourceWords.Text}");
             picker = dialog.ThemePicker;
             picker.Box.IsDropDownOpen = true;
-            Ui.WaitFor(() => picker.Listed.Contains($"Bygone ({added})"), () => $"Bygone listed from the checkout's history, where it lists {string.Join(", ", picker.Listed)} and says {picker.Problems}");
+            Ui.WaitFor(() => picker.Listed.Contains($"Bygone ({Named(added)})"), () => $"Bygone listed from the checkout's history, where it lists {string.Join(", ", picker.Listed)} and says {picker.Problems}");
             picker.Box.IsDropDownOpen = false;
             Assert.False(File.Exists(ran), $"The repository ran a hook, its fsmonitor or a filter: {(File.Exists(ran) ? File.ReadAllText(ran) : string.Empty)}");
             dialog.Close();
@@ -488,6 +503,9 @@ public sealed class ThemeSourcesTests : IDisposable
         Ui.Settle();
         return window;
     }
+
+    /// <summary>A folder source as the picker names it.</summary>
+    private static string Named(string folder) => new ThemeSource(ThemeSourceKind.Folder, folder).Shown.Shown;
 
     /// <summary>The frame's colour a theme of the repository's copy gives in a variant.</summary>
     private static Color Frame(string theme, ThemeVariant variant)

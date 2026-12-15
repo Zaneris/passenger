@@ -804,9 +804,13 @@
     <value>{count, plural, one {# file in {source} needs} other {# files in {source} need}} a newer Passenger, and without git this one cannot look for earlier copies in its history</value>
     <comment>Said once for a theme source on a machine without git, in place of each file's refusal: {count} of the files it lists are in a form this Passenger does not read, and git would let it read the source's history for earlier copies it reads. Keep git as written: it is the program's name.</comment>
   </data>
-  <data name="HistoryUnread" xml:space="preserve">
-    <value>{refused}, and its source's history could not be read for an earlier copy ({why})</value>
-    <comment>Why a theme source's file is refused: {refused} says why this Passenger refuses the copy its source's main branch holds (FileRefused), and its git history could not be fetched or read; {why} is git's own words.</comment>
+  <data name="FilesHistoryUnread" xml:space="preserve">
+    <value>{count, plural, one {# file in {source} needs} other {# files in {source} need}} a newer Passenger, and its history could not be read for earlier copies ({why})</value>
+    <comment>Said once for a theme source whose git history could not be fetched or read, in place of each file's refusal: {count} of the files it lists are in a form this Passenger does not read. {source} names the source, whose history it is; {why} is git's own words, one line.</comment>
+  </data>
+  <data name="IndexHistoryUnread" xml:space="preserve">
+    <value>its index needs a newer Passenger, and its history could not be read for an earlier copy ({why})</value>
+    <comment>Why a theme source could not be read, said after its name (SourceUnread): its index is in a form this Passenger does not read, and its git history could not be fetched or read for an earlier copy; {why} is git's own words, one line.</comment>
   </data>
   <data name="CopyLacks" xml:space="preserve">
     <value>{source} held no {path} at its copy of {date}</value>

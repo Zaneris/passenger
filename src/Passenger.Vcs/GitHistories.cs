@@ -38,14 +38,14 @@ public sealed partial class Git
                 cancel: cancel, reaching: reach);
             if (!cloned.Succeeded)
             {
-                return (null, cloned.Said);
+                return (null, cloned.SaidInLine);
             }
         }
         (GitResult fetched, _) = await RunAsync(folder, ["fetch", "--quiet", "--no-tags", "--filter=blob:none", "origin", $"+HEAD:{HistoryHead}"], TextAsync,
             cancel: cancel, reaching: reach);
         if (!fetched.Succeeded)
         {
-            return (null, fetched.Said);
+            return (null, fetched.SaidInLine);
         }
         return await CommitOfAsync(folder, HistoryHead, cancel);
     }
@@ -63,7 +63,7 @@ public sealed partial class Git
     {
         (GitResult named, string? commit) = await RunAsync(repository, ["rev-parse", "--verify", "--quiet", $"{revision}^{{commit}}"], TextAsync,
             cancel: cancel, reaching: string.Empty);
-        return named.Succeeded && commit?.Trim() is { Length: > 0 } sha ? (sha, null) : (null, named.Said);
+        return named.Succeeded && commit?.Trim() is { Length: > 0 } sha ? (sha, null) : (null, named.SaidInLine);
     }
 
     /// <summary>The commits that changed a file, newest first from <paramref name="revision"/>, each with when it was made;
@@ -75,7 +75,7 @@ public sealed partial class Git
             Encoding.UTF8.GetBytes($"{revision}\n--\n{Literal(path)}\n"), cancel: cancel, reaching: string.Empty);
         if (!walked.Succeeded || listed is null)
         {
-            return (null, walked.Said);
+            return (null, walked.SaidInLine);
         }
         List<(string, DateTimeOffset)> commits = [];
         foreach (string line in listed.Split('\n', StringSplitOptions.RemoveEmptyEntries))
@@ -113,7 +113,7 @@ public sealed partial class Git
             await output.ReadExactlyAsync(copy, cancel);
             return copy;
         }, Encoding.UTF8.GetBytes($"{commit}:{path}\n"), cancel: cancel, reaching: reaching);
-        return (bytes, size, read.Succeeded || bytes is not null ? null : read.Said);
+        return (bytes, size, read.Succeeded || bytes is not null ? null : read.SaidInLine);
     }
 
     /// <summary>When a commit was made, or null where git could not say.</summary>
@@ -145,7 +145,7 @@ public sealed partial class Git
         string key = FileNames.Hash(path, 16);
         string input = $"update {WalkedRefs}{key} {walked}\n" + (taken is null ? $"delete {TakenRefs}{key}\n" : $"update {TakenRefs}{key} {taken}\n");
         (GitResult kept, _) = await RunAsync(repository, ["update-ref", "--stdin"], TextAsync, Encoding.UTF8.GetBytes(input), cancel: cancel, reaching: string.Empty);
-        return kept.Succeeded ? null : kept.Said;
+        return kept.Succeeded ? null : kept.SaidInLine;
     }
 
     /// <summary>The protocol git reaches an address by: a path's or a file address's is file.</summary>
