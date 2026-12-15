@@ -49,8 +49,16 @@
     <comment>Search Everywhere's popup title.</comment>
   </data>
   <data name="EverythingPlaceholder" xml:space="preserve">
-    <value>A type, member or file</value>
+    <value>A type, member, file or text</value>
     <comment>Search Everywhere's search field.</comment>
+  </data>
+  <data name="TextGroup" xml:space="preserve">
+    <value>Text</value>
+    <comment>The heading over Search Everywhere's lines of the folder's files that hold what was typed.</comment>
+  </data>
+  <data name="ShowAllInFindInFiles" xml:space="preserve">
+    <value>Show All in Find in Files</value>
+    <comment>The row after Search Everywhere's lines of text that opens Find in Files on what was typed.</comment>
   </data>
   <data name="FileStructure" xml:space="preserve">
     <value>File Structure: {file}</value>

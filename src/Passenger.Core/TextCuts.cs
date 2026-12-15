@@ -71,6 +71,56 @@ public static class TextCuts
         return new LineCut(string.Concat(head, line.AsSpan(from, to - from), tail), head.Length - from, head.Length, head.Length + to - from);
     }
 
+    /// <summary>A line as a place in it (its characters from <paramref name="start"/> to <paramref name="end"/>) is shown in
+    /// a room as drawn: whole where it fits; from its start where the place stands in sight so; else from at most
+    /// <paramref name="before"/> characters, and a third of the room, before the place, nearer its start where the line ends
+    /// sooner; each end cut marked, cut at whole characters and at no white space. <paramref name="reach"/> says how far along
+    /// the line each character is drawn, the line's end last, and <paramref name="marked"/> how wide the mark is.</summary>
+    public static LineCut Within(string line, int start, int end, ReadOnlySpan<double> reach, double room, double marked, int before, string mark = "…")
+    {
+        double all = reach[line.Length];
+        if (all <= room)
+        {
+            return new LineCut(line, 0, 0, line.Length);
+        }
+        int from = 0;
+        if (reach[end] + marked > room)
+        {
+            from = start;
+            while (from > 0 && start - from < before && reach[start] - reach[from - 1] <= room / 3)
+            {
+                from--;
+            }
+            while (from > 0 && marked + all - reach[from - 1] <= room)
+            {
+                from--;
+            }
+            from = from > 0 ? WholeFrom(line, from, 0) : 0;
+            while (from > 0 && from < start && char.IsWhiteSpace(line[from]))
+            {
+                from++;
+            }
+        }
+        double taken = from > 0 ? marked : 0;
+        int to = line.Length;
+        if (taken + all - reach[from] > room)
+        {
+            to = from;
+            while (to < line.Length && taken + reach[to + 1] - reach[from] + marked <= room)
+            {
+                to++;
+            }
+            to = WholeBefore(line, to, from);
+            while (to > from && char.IsWhiteSpace(line[to - 1]))
+            {
+                to--;
+            }
+        }
+        string head = from > 0 ? mark : string.Empty;
+        string tail = to < line.Length ? mark : string.Empty;
+        return new LineCut(string.Concat(head, line.AsSpan(from, to - from), tail), head.Length - from, head.Length, head.Length + to - from);
+    }
+
     /// <summary>The first place at or after <paramref name="index"/> where a character begins, read from the nearest place
     /// before it that surely begins one: an ASCII character's, else <paramref name="floor"/>'s.</summary>
     private static int WholeFrom(string text, int index, int floor)

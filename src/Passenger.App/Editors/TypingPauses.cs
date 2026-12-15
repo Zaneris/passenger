@@ -79,5 +79,8 @@ public static class TypingPauses
     /// <summary>Before a file's change bars are worked out again.</summary>
     public static TimeSpan ChangeBars => Of(TimeSpan.FromMilliseconds(120));
 
+    /// <summary>Before Find in Files, or Search Everywhere's Text group, searches the folder's files for what was typed.</summary>
+    public static TimeSpan TextSearch => Of(TimeSpan.FromMilliseconds(250));
+
     private static TimeSpan Of(TimeSpan own) => EnvironmentValues.Milliseconds(Variable, own);
 }

@@ -88,6 +88,9 @@ public partial class MainWindow : IdeWindow
         navigator = new Navigation.Navigator(new Navigation.NavigatorParts(Editors, () => session, popups, status, (path, opened) => OpenFile(path, opened), Editors.TextOf)
         {
             Declare = () => Request(AppActions.GoToDeclaration),
+            SearchText = SearchEverywhereAsync,
+            FindInFiles = text => ShowFindInFiles(replace: false, EverywhereScope, text),
+            Ligatures = () => settings.Ligatures,
         });
         // One keymap for the whole window, seen before any control: editor actions go to the editor with the focus.
         windowKeys = new IdeKeys(this, keys, popups, OnEscape, OnKey, OnTypingRefused, RunThere, OnActivity, OnLeft);

@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -8,6 +9,7 @@ using Passenger.App.Editors;
 using Passenger.App;
 using Passenger.App.Explorer;
 using Passenger.App.Navigation;
+using Passenger.App.ToolWindows;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
@@ -103,6 +105,8 @@ public sealed class FindInFilesTests : IDisposable
         Flow.StepApart<FindInFilesTests>("Find in Files' preview shows nothing until a match is chosen, and closed is let go with the file it showed", t => t.Find_in_files_preview_shows_nothing_until_a_match_is_chosen_and_closed_is_let_go_with_the_file_it_showed());
         Flow.StepApart<FindInFilesTests>("matches in files of one name are told apart by their folders as their tabs are", t => t.Matches_in_files_of_one_name_are_told_apart_by_their_folders_as_their_tabs_are());
         Flow.StepApart<FindInFilesTests>("a match far along a long line is shown bold among its neighbors in the popup its preview and the Find window", t => t.A_match_far_along_a_long_line_is_shown_bold_among_its_neighbors_in_the_popup_its_preview_and_the_find_window());
+        Flow.StepApart<FindInFilesTests>("a matched line fills its row at every width the Find window's divider gives it, cut at its start only where its match would stand out of sight",
+            t => t.A_matched_line_fills_its_row_at_every_width_the_find_windows_divider_gives_it());
         Flow.StepApart<FindInFilesTests>("a deep directory is shown from the open folder with its own name in sight at the least width", t => t.A_deep_directory_is_shown_from_the_open_folder_with_its_own_name_in_sight_at_the_least_width());
         Flow.StepApart<FindInFilesTests>("Next and Previous Occurrence step through the Find window's matches from the editor wrapping and opening their groups", t => t.Next_and_previous_occurrence_step_through_the_find_windows_matches_from_the_editor_wrapping_and_opening_their_groups());
         Flow.StepApart<FindInFilesTests>("where the Find window lists nothing Next and Previous Occurrence step through the problems Problems lists", t => t.Where_the_find_window_lists_nothing_next_and_previous_occurrence_step_through_the_problems_problems_lists());
@@ -1455,6 +1459,58 @@ public sealed class FindInFilesTests : IDisposable
                 $"{where} reads '{TextCuts.To(text, 120)}' with [{string.Join(", ", bold)}] bold, where the line is shown cut before the match, bold among its neighbors");
             double end = code.TextLayout.HitTestTextPosition(needle + "needle".Length).X;
             Assert.True(end <= code.Bounds.Width, $"{where} draws the match's end at x {end:0} of its {code.Bounds.Width:0} px, out of sight");
+        }
+    }
+
+    /// <summary>A matched line in the Find window's row, as the divider narrows the row and widens it again: whole while it
+    /// fits; from its start, its end cut, while its match stands in sight from there; else cut before the match, which stands
+    /// in sight; its row filled each time to within a character, wide characters counted as drawn (#3077).</summary>
+    private void A_matched_line_fills_its_row_at_every_width_the_find_windows_divider_gives_it()
+    {
+        const string plain = "public const string Note = \"the parcel holds a needle and thread and a thimble\";";
+        const string wide = "// 注文の経路と関税の計算と手数料の支払いと needle と注文の経路と関税の計算と手数料の支払い";
+        File.WriteAllText(Path.Combine(folder, "Plain.cs"), $"class Plain\n{{\n    {plain}\n}}\n");
+        File.WriteAllText(Path.Combine(folder, "Wide.cs"), $"class Wide\n{{\n    {wide}\n}}\n");
+        MainWindow window = Ui.OpenFolder(folder, 1600, 900, languageServer: false);
+        try
+        {
+            FindInFilesPopup popup = window.ShowFindInFiles(replace: false)!;
+            Ui.Search(popup, "needle");
+            Ui.Press(window, Ui.Command("ENTER"));
+            FindView find = window.Find;
+            Ui.Landed(() => find.Rows.Count(r => r.Usage is not null) == 2, "the matches' rows in the Find window");
+            TreeList rows = find.GetVisualDescendants().OfType<TreeList>().Single();
+            PaneSplit panes = find.GetVisualDescendants().OfType<PaneSplit>().Single();
+            HashSet<string> ways = [];
+            foreach (double width in (double[])[900, 560, 480, 300, 240, 420, 640, 900])
+            {
+                Point divider = Ui.Centre(panes.Divider.Splitter, window);
+                Ui.Drag(window, divider, divider.WithX(panes.TranslatePoint(new Point(width, 0), window)!.Value.X));
+                Ui.Settle();
+                foreach ((string line, string file) in ((string, string)[])[(plain, "Plain.cs"), (wide, "Wide.cs")])
+                {
+                    TextBlock code = Ui.Row(rows, find.Rows.First(r => r.Usage is { } usage && usage.Path.EndsWith(file, StringComparison.Ordinal)))
+                        .GetVisualDescendants().OfType<TextBlock>().Single(t => t.Inlines is { Count: > 0 });
+                    string drawn = Ui.Drawn(code);
+                    double room = code.Bounds.Width;
+                    double taken = code.TextLayout.WidthIncludingTrailingWhitespace;
+                    double cell = new TextLayout("0", new Typeface(code.FontFamily), code.FontSize, null).Width;
+                    double start = new TextLayout(line[..(line.IndexOf("needle", StringComparison.Ordinal) + "needle".Length)], new Typeface(code.FontFamily), code.FontSize, null).Width;
+                    string way = drawn == line ? "whole" : drawn.StartsWith(line[..3], StringComparison.Ordinal) ? "from its start" : "cut before its match";
+                    ways.Add(way);
+                    // The match with an ellipsis after it, but for the width where rounding decides.
+                    bool reaches = start + cell <= room;
+                    Assert.True(drawn.Contains("needle", StringComparison.Ordinal) && (way == "whole" || way == (reaches ? "from its start" : "cut before its match") || Math.Abs(start + cell - room) < 1),
+                        $"{file}'s line in a row of {room:0} px reads '{drawn}', its match's end {start:0} px along the line: it is cut at its start only where the match would stand out of sight otherwise");
+                    Assert.True(taken <= room + 0.5 && (way == "whole" || drawn.EndsWith(line[^2..], StringComparison.Ordinal) || taken > room - (cell * 3)),
+                        $"{file}'s line in a row of {room:0} px reads '{drawn}', {taken:0} px wide: it fills its row however the row came to its width");
+                }
+            }
+            Assert.True(ways.Count == 3, $"The widths showed the lines only {string.Join(" and ", ways)}, so not every way a row shows a line was looked at");
+        }
+        finally
+        {
+            window.Close();
         }
     }
 
