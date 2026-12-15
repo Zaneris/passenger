@@ -30,6 +30,29 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
 
 ## 2026-12-15
 
+- `LongFileAssistTests`' `A_key_in_a_file_of_twenty_thousand_lines_…`, step 6, CI 49568749716 (Linux report shard 4,
+  Windows gate shard 1), at 6118e5760: "The diagnostics landing after a key adding an error and a warning, and its
+  Backspace allocated 9,795 KB on the UI thread among 4,000 warnings, 597 KB among 40: 2378 bytes for each warning". **The
+  IDE**: Problems' File tab cut every marker's words out of its message into a string of its own, only to compare them
+  with the problem it listed before, and since 9b4556333 (#3084) it lists twice as many there, each local never read with
+  its suggestion beside its warning. A Mac allocates the same (2,380), where CI runs no such class. The words are compared
+  in the message as it stands (a898d7655, #3118): 1,291 bytes, the bounds as they were.
+- `VcsTests`' `A_diff_window_takes_the_IDEs_keys_…`, step 7, the same run (macOS gate shard 2) and 0.5.5's, 49135083658,
+  its only two on a Mac: "the window still lacked Notes.txt's diff taken by the tab that follows the Commit window".
+  **The test**, never a race: it compared the path the window names, /private/var/folders/…, with the run's folder as the
+  runner gives it, /var/folders/…, a link, so it could not pass there; just test's folder is under /private/tmp, where the
+  two are one. A second attempt's macOS jobs are the first's carried over, so a green one is no pass. The step compares the
+  canonical path (3f410b785, #3119).
+- `GitLogTests`' `The_log_reads_thousands_of_commits_…`, step 4, the same run (Linux report shard 2, Windows gate shard
+  1): "git commit-tree … exited with code 128: Author identity unknown". **The test**: its repository, filled by
+  fast-import, had no author, which a Mac's git guesses from the account and those runners' can't; the step, new with
+  #3073, had run on a Mac alone. It is given the tests' author, and the run's git configuration now has git guess none,
+  so one without it fails on every system (8b559ec93, #3119).
+- `WebRoutesTests`' `The_endpoints_window_lists_the_apps_routes_and_services`, step 5, the same run (Linux report shard
+  3): "Assert.Same() Failure: Values are not the same instance", two `WebRoute`s of the same values. **The test**: it
+  asked that a route of an app nobody edited be the object read before the edit, where every project's routes are read
+  again whenever the language server has loaded projects, so a read between its two looks gave another object. Which
+  projects a change has read again is a unit test's now (a65cce0ae, #3119).
 - `XamlTests`' `Xaml_is_completed_and_checked_as_its_compiler_reads_it_and_no_text_ends_the_ide`, step 8, CI 49568749716
   (Linux report shard 2, Windows report shard 3), at 6118e5760, and 49135083658 before it on both: "Waited 180 s for
   Greeting's signpost counting its binding in MainWindow.axaml: it says 'no usages'". **A race in the IDE**, in every
