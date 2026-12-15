@@ -130,6 +130,9 @@ internal static class Components
         new(Sides(control.Margin), Sides(control.Padding), [control.MinimumSize.Width, control.MinimumSize.Height], [control.MaximumSize.Width, control.MaximumSize.Height])
         {
             Dimensions = control is ContainerControl container ? [container.CurrentAutoScaleDimensions.Width, container.CurrentAutoScaleDimensions.Height] : null,
+            Border = Capture.Adorned(control),
+            FixedWidth = Capture.Styled(control, ControlStyles.FixedWidth),
+            FixedHeight = Capture.Styled(control, ControlStyles.FixedHeight),
         };
 
     private static int[] Sides(Padding padding) => [padding.Left, padding.Top, padding.Right, padding.Bottom];

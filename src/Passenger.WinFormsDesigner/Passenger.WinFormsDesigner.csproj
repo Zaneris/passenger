@@ -39,6 +39,8 @@
     <Compile Include="../Passenger.Core/FormDesign.cs" Link="FormDesign.cs" />
     <Compile Include="../Passenger.Core/DesignerSays.cs" Link="DesignerSays.cs" />
     <Compile Include="../Passenger.Core/FormFacts.cs" Link="FormFacts.cs" />
+    <Compile Include="../Passenger.Core/WindowsFormsSwitches.cs" Link="WindowsFormsSwitches.cs" />
+    <Compile Include="../Passenger.Core/Trees.cs" Link="Trees.cs" />
     <!-- A window drawn as Windows Forms draws it, as the inspector draws a running app's, its style read in a process of
          either bitness. -->
     <Compile Include="../Passenger.Inspector.WinForms/ControlDrawing.cs" Link="ControlDrawing.cs" />

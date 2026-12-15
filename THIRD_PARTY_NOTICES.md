@@ -1109,11 +1109,21 @@ the check box's and radio button's standard adapters set its options (`CheckBoxS
 `src/System.Windows.Forms/System/Windows/Forms/Controls/TextBox/TextBoxBase.cs`, `PreferredHeight` and
 `ApplyBoundsConstraints` of `src/System.Windows.Forms/System/Windows/Forms/Controls/UpDown/UpDownBase.cs`, and
 `DefaultSimpleStyleHeight` of `src/System.Windows.Forms/System/Windows/Forms/Controls/ComboBox/ComboBox.cs`;
-`src/Passenger.Workspace/WinForms/FormLayout.cs` ports, from the same commit, `LayoutDockedControls`,
-`GetVerticalDockedSize`, `GetHorizontalDockedSize`, `LayoutAnchoredControls`, `ComputeAnchoredBounds`,
-`UpdateAnchorInfo`, `ComputeAnchoredBoundsV2` and `UpdateAnchorInfoV2` of
-`src/System.Windows.Forms/System/Windows/Forms/Layout/DefaultLayout.cs`, and
-`src/Passenger.FormStandIns/WrittenLayout.cs` the `DisplayRectangle` of
+`src/Passenger.Workspace/WinForms/FormScale.cs` ports, from the same commit, `GetScaledBounds`, `ScaleControl` and
+`ScaleSize` of `src/System.Windows.Forms/System/Windows/Forms/Control.cs`;
+`src/Passenger.Workspace/WinForms/Layout/` ports that repository's layout lifecycle: `LayoutControl.cs` from
+`src/System.Windows.Forms/System/Windows/Forms/Control.cs`,
+`src/System.Windows.Forms/System/Windows/Forms/Control.ControlCollection.cs` and
+`src/System.Windows.Forms/System/Windows/Forms/Scrolling/ScrollableControl.cs`, `LayoutContainer.cs` from
+`src/System.Windows.Forms/System/Windows/Forms/Layout/Containers/ContainerControl.cs` and `AutoScaleMode.cs` beside it,
+`LayoutTransaction.cs` from
+`src/System.Windows.Forms/System/Windows/Forms/Layout/LayoutTransaction.cs` and
+`src/System.Windows.Forms/System/Windows/Forms/Control.SuspendLayoutScope.cs`, `LayoutProperties.cs` from
+`src/System.Windows.Forms/System/Windows/Forms/Layout/CommonProperties.cs`, `AnchorStyles.cs`, `DockStyle.cs` and
+`AutoSizeMode.cs` beside it and `src/System.Windows.Forms/System/Windows/Forms/BoundsSpecified.cs`, `LayoutRectangle.cs`
+being Passenger's own, and `DefaultLayout.cs` from
+`src/System.Windows.Forms/System/Windows/Forms/Layout/DefaultLayout.cs`, each file's head naming what it takes; and
+`src/Passenger.FormStandIns/ControlSizes.cs` the `DisplayRectangle` of
 `src/System.Windows.Forms/System/Windows/Forms/Scrolling/ScrollableControl.cs` and of
 `src/System.Windows.Forms/System/Windows/Forms/Controls/GroupBox/GroupBox.cs`. `src/Passenger.FormStandIns/Facts/`
 carries what Windows Forms (that repository's `System.Windows.Forms` and `System.Windows.Forms.Design`) says of its own

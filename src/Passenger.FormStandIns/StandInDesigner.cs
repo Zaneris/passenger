@@ -1,5 +1,6 @@
 using System.Globalization;
 using Passenger.Core;
+using Passenger.Workspace.WinForms;
 
 namespace Passenger.FormStandIns;
 
@@ -30,6 +31,7 @@ public sealed class StandInDesigner(CarriedFacts facts)
             Kind = PreviewKinds.Frame,
             Sequence = request.Sequence,
             Components = layout.Boxes,
+            Scale = layout.Scale == FormScale.None ? null : [layout.Scale.Width, layout.Scale.Height],
             Notes = notes,
             Properties = inspected is null ? null : Inspected.Properties(form, inspected, layout.Laid, culture),
             Events = inspected is null ? null : Inspected.Events(form, inspected),

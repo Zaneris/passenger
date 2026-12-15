@@ -155,6 +155,10 @@ public sealed record FormDesignRequest
     /// (<see cref="FormDesignReply.Making"/>); none for none.</summary>
     public DesignItem? MakingItem { get; init; }
 
+    /// <summary>The form laid out as its app lays it out at 96 DPI rather than on a design surface, for its controls' bounds
+    /// alone (<see cref="FormDesignReply.Components"/>): the judge of the design's layout, which Windows Forms alone answers.</summary>
+    public bool Running { get; init; }
+
     /// <summary>The project turns on Windows Forms' second anchor layout (the runtime option System.Windows.Forms.AnchorLayoutV2),
     /// by which the stand-ins lay out its anchored controls; Windows Forms' own reads it from the build's runtime configuration.</summary>
     public bool AnchorLayoutV2 { get; init; }
@@ -483,6 +487,10 @@ public sealed record FormDesignReply
 
     public IReadOnlyList<DesignedBox>? Components { get; init; }
 
+    /// <summary>How much the form was scaled as it loaded, across and down, as its app scales it (its AutoScaleFactor): what an
+    /// edit made on its drawing is divided by to be written in its code's units; none where it was not scaled.</summary>
+    public float[]? Scale { get; init; }
+
     public IReadOnlyList<DesignNote>? Notes { get; init; }
 
     public DesignerSaid? Message { get; init; }
@@ -576,6 +584,14 @@ public sealed record DesignScaling(IReadOnlyList<int> Margin, IReadOnlyList<int>
 {
     /// <summary>The width and height it scales by (its AutoScaleDimensions as they are now); none for no container.</summary>
     public IReadOnlyList<float>? Dimensions { get; init; }
+
+    /// <summary>How much its window adds round its client area, across and down, which scaling leaves as it is.</summary>
+    public IReadOnlyList<int>? Border { get; init; }
+
+    /// <summary>It keeps its width, or its height, as its form scales (an AutoSize text box its height).</summary>
+    public bool FixedWidth { get; init; }
+
+    public bool FixedHeight { get; init; }
 }
 
 /// <summary>A place and a size in whole pixels: a control's in its holder's client area, a strip's item's in its strip.</summary>

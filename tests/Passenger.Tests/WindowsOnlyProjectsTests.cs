@@ -207,11 +207,54 @@ public sealed class WindowsOnlyProjectsTests : IClassFixture<WindowsOnlyProjects
                 Ui.Run(window, Passenger.Editor.EditorActions.Undo);
             }
             Assert.True(code.Text.Snapshot.ToString() == typed && !code.IsModified, $"Undo left PriceTag's code changed or unsaved:\n{code.Text.Snapshot}");
+            ScaledFormIsEditedInItsCodesUnits(window);
         }
         finally
         {
             window.Close();
         }
+    }
+
+    /// <summary>A form written at twice its font's scale is drawn at half its code's numbers, as its app shows it: a nudge and a
+    /// resize on it change one number of its code, in the code's units, and a new font for the form writes it anew at that
+    /// font's scale, which it is drawn at from then on with nothing scaled.</summary>
+    private void ScaledFormIsEditedInItsCodesUnits(MainWindow window)
+    {
+        window.OpenFile(apps.PathOf("Forms/Scaled.cs"));
+        Passenger.App.WinForms.FormDesignPane? Shown() => window.EditorArea.ActiveGroup.Side as Passenger.App.WinForms.FormDesignPane;
+        DesignBounds? Laid(string field) => Shown()?.Design.Components.FirstOrDefault(c => c.Field == field)?.Laid;
+        void Drawn(string field, DesignBounds at) => Ui.WaitFor(() => Laid(field) == at, () => $"{field} to be drawn at {at}, not {Laid(field)}, the design saying \"{Shown()?.Design.Status}\" and the window {window.Status}");
+        Drawn("Accept", new DesignBounds(16, 8, 76, 24));
+        Drawn("Side", new DesignBounds(300, 10, 90, 50));
+        Passenger.App.WinForms.FormDesignPane pane = Shown()!;
+        string designer = apps.PathOf("Forms/Scaled.Designer.cs");
+        string written = File.ReadAllText(designer);
+        DesignedBox accept = pane.Design.Components.Single(c => c.Field == "Accept");
+        Ui.Click(pane.Frame, new Avalonia.Point(accept.X + (accept.Width / 2), accept.Y + (accept.Height / 2)));
+        Ui.WaitFor(() => pane.Chosen?.Field == "Accept", () => $"Accept to be chosen, not {pane.Chosen?.Field ?? "nothing"}");
+        foreach ((string key, string was, string now, DesignBounds at) in new[]
+        {
+            ("RIGHT", "Accept.Location = new Point(33, 15);", "Accept.Location = new Point(34, 15);", new DesignBounds(17, 8, 76, 24)),
+            ("shift DOWN", "Accept.Size = new Size(151, 47);", "Accept.Size = new Size(151, 50);", new DesignBounds(17, 8, 76, 25)),
+        })
+        {
+            pane.Focus();
+            Ui.Press(window, key);
+            written = written.Replace(was, now, StringComparison.Ordinal);
+            Ui.WaitFor(() => File.ReadAllText(designer) == written, () => $"{key} on the drawing to change \"{was}\" to \"{now}\" alone, where the code is:\n{File.ReadAllText(designer)}");
+            Drawn("Accept", at);
+        }
+        Ui.Click(pane.Frame, new Avalonia.Point(5, pane.Design.Components[0].Height - 5));
+        window.ShowToolWindow(ToolWindowIds.Properties);
+        Ui.WaitFor(() => pane.Chosen?.Field.Length == 0 && window.FormProperties?.Rows.Any(r => r.Name == "Font") == true, () => $"the form's Font to be listed, {pane.Chosen?.Field ?? "nothing"} chosen");
+        WinFormsDesignerTests.Type(window, window.FormProperties!, "Font", "Segoe UI, 12pt");
+        Ui.WaitFor(() => File.ReadAllText(designer).Contains("AutoScaleDimensions = new SizeF(9F, 21F);", StringComparison.Ordinal),
+            () => $"the form's new font to write the scale it is written at now, where the status bar says {window.Status} and the code is:\n{File.ReadAllText(designer)}");
+        Ui.WaitFor(() => Laid("Accept") is { } accepted && File.ReadAllText(designer) is var code && code.Contains($"Accept.Location = new Point({accepted.X}, {accepted.Y});", StringComparison.Ordinal)
+                && code.Contains($"Accept.Size = new Size({accepted.Width}, {accepted.Height});", StringComparison.Ordinal),
+            () => $"the form to be drawn as its code now writes it, scaled no more: Accept is drawn at {Laid("Accept")} where the code is:\n{File.ReadAllText(designer)}");
+        // 34 and 151 across at 14 wide letters are 22 and 97 at 9, 15 and 50 down at 30 high lines 10 and 35 at 21.
+        Drawn("Accept", new DesignBounds(22, 10, 97, 35));
     }
 
     /// <summary>The codes of a document's errors, or its warnings, as the language server last said them.</summary>
@@ -272,6 +315,14 @@ public sealed class WindowsOnlyProjectsTests : IClassFixture<WindowsOnlyProjects
                     + "        Centred.Location = new Point(13, 9);\n        Centred.Name = \"Centred\";\n        Centred.Size = new Size(75, 23);\n        Centred.TabIndex = 0;\n"
                     + "        ClientSize = new Size(280, 160);\n        Controls.Add(Tag1);\n        Controls.Add(Footer);\n        Name = \"Priced\";\n        Text = \"Priced\";\n"
                     + "        Footer.ResumeLayout(false);\n        ResumeLayout(false);\n    }\n\n    private PriceTag Tag1;\n    private Panel Footer;\n    private Button Centred;\n}\n");
+                // A form written where its font was twice as large, which its app and its design scale by half.
+                File.WriteAllText(PathOf("Forms/Scaled.cs"), "namespace Forms;\n\npublic partial class Scaled : Form\n{\n    public Scaled()\n    {\n        InitializeComponent();\n    }\n}\n");
+                File.WriteAllText(PathOf("Forms/Scaled.Designer.cs"), "namespace Forms;\n\npartial class Scaled\n{\n    private void InitializeComponent()\n    {\n        Accept = new Button();\n"
+                    + "        Side = new Panel();\n        SuspendLayout();\n        Accept.Location = new Point(33, 15);\n        Accept.Name = \"Accept\";\n        Accept.Size = new Size(151, 47);\n"
+                    + "        Accept.TabIndex = 0;\n        Side.Anchor = AnchorStyles.Top | AnchorStyles.Right;\n        Side.Location = new Point(601, 21);\n        Side.Name = \"Side\";\n"
+                    + "        Side.Size = new Size(181, 101);\n        Side.TabIndex = 1;\n        AutoScaleDimensions = new SizeF(14F, 30F);\n        AutoScaleMode = AutoScaleMode.Font;\n"
+                    + "        ClientSize = new Size(800, 401);\n        Controls.Add(Accept);\n        Controls.Add(Side);\n        Name = \"Scaled\";\n        Text = \"Scaled\";\n"
+                    + "        ResumeLayout(false);\n    }\n\n    private Button Accept;\n    private Panel Side;\n}\n");
                 File.WriteAllText(PathOf("VbForms/Probe.vb"), "Public Module Probe\n    Public Function Make() As System.Windows.Forms.Button\n        Dim unused As Integer\n"
                     + "        Return New System.Windows.Forms.Button() With {.Text = \"Hi\"}\n    End Function\nEnd Module\n");
             }, Folder);

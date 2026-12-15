@@ -69,6 +69,10 @@ internal sealed class Designer(Assembly? project) : IDisposable
         {
             return new FormDesignReply { Kind = PreviewKinds.Nothing, Sequence = request.Sequence, Message = DesignerSays.NoSurface(name, based.Name) };
         }
+        if (request.Running)
+        {
+            return Ran(request, based, types, notes);
+        }
         surface = new DesignSurface();
         IServiceContainer services = (IServiceContainer)surface.GetService(typeof(IServiceContainer))!;
         services.AddService(typeof(INameCreationService), new Names());
@@ -79,30 +83,25 @@ internal sealed class Designer(Assembly? project) : IDisposable
         services.AddService(typeof(IResourceService), resources);
         services.AddService(typeof(ITypeResolutionService), resolution);
         ran = (types, resources);
-        surface.BeginLoad(new Loading(based, loading => Localized(loading, request, resources)));
-        if (!surface.IsLoaded || surface.GetService(typeof(IDesignerHost)) is not IDesignerHost host || host.RootComponent is not Control root)
+        Dictionary<string, object> made = new(StringComparer.Ordinal);
+        Members? loadedMembers = null;
+        // The code runs as the surface loads, as Windows Forms' own loader runs InitializeComponent: the designers then take what
+        // it sets as written (the form's scale dimensions among them), and its ResumeLayout scales the form as its app does.
+        surface.BeginLoad(new Loading(based, loading =>
+        {
+            Localized(loading, request, resources);
+            if (loading.RootComponent is Control loaded)
+            {
+                loaded.Site!.Name = name;
+                loadedMembers = new(loading);
+                (loading.GetService(typeof(IExtenderProviderService)) as IExtenderProviderService)?.AddExtenderProvider(loadedMembers);
+                Run(request, loaded, made, types, values => new Surface(loading, values, events, resources), loading.Container, notes);
+            }
+        }));
+        if (!surface.IsLoaded || surface.GetService(typeof(IDesignerHost)) is not IDesignerHost host || host.RootComponent is not Control root || loadedMembers is not { } members)
         {
             string why = string.Join("; ", surface.LoadErrors?.Cast<object>().Select(e => e is Exception error ? error.Message : e.ToString()) ?? []);
             return new FormDesignReply { Kind = PreviewKinds.Error, Sequence = request.Sequence, Message = DesignerSays.DidNotLoad(based.Name, why) };
-        }
-        root.Site!.Name = name;
-        Members members = new(host);
-        (host.GetService(typeof(IExtenderProviderService)) as IExtenderProviderService)?.AddExtenderProvider(members);
-        Dictionary<string, object> made = new(StringComparer.Ordinal);
-        Func<string, object?> named = field => field == "this" ? root : made.GetValueOrDefault(field) ?? (field == "components" ? host.Container : null);
-        Values values = new(types, named);
-        Statements statements = new(root, made, values, named, new Surface(host, values, events, resources));
-        for (int i = 0; i < request.Statements.Count; i++)
-        {
-            try
-            {
-                statements.Run(request.Statements[i]);
-            }
-            catch (Exception failed) when (failed is DesignerException or TargetInvocationException or ArgumentException or InvalidOperationException
-                or NotSupportedException or MissingMethodException or FormatException or InvalidCastException or OverflowException or NullReferenceException)
-            {
-                notes.Add(new DesignNote(DesignerException.Of(failed is TargetInvocationException { InnerException: { } inner } ? inner : failed), i));
-            }
         }
         // What each component is as a member of the class: its field's access, or a local of InitializeComponent.
         foreach (DesignerField declared in request.Fields)
@@ -121,6 +120,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
         }
         Components.Reveal(request.Inspect is { } shownField ? Components.Find(host, root, shownField) : null);
         Show(root);
+        LaidOutAsMade(root);
         Placed(resources, host, root, notes);
         int bar = Bar(root);
         Point origin = root.PointToScreen(Point.Empty);
@@ -135,7 +135,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
             LaidOut(root);
             return new FormDesignReply
             {
-                Kind = PreviewKinds.Frame, Sequence = request.Sequence, Components = Components.Boxes(host, root, origin, bar), Notes = notes,
+                Kind = PreviewKinds.Frame, Sequence = request.Sequence, Components = Components.Boxes(host, root, origin, bar), Scale = ScaleOf(root, request), Notes = notes,
                 Making = request.Making is { } kind && types.Named(kind) is { } making ? Made(request, making)
                     : request.MakingItem is { } item && Components.Find(host, root, item.Owner) is { } owner && types.Named(item.Type) is { } itemType
                         ? ItemMade(request, owner.GetType(), item.Collection, itemType) : null,
@@ -151,6 +151,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
             Sequence = request.Sequence,
             Png = png,
             Components = boxes,
+            Scale = ScaleOf(root, request),
             Notes = notes,
             Toolbox = request.Toolbox ? Toolbox.Listed(project, based) : null,
             Properties = inspected is null ? null : Inspecting.Properties(inspected, host, member => Written(request, resources, request.Inspect!, member), spell),
@@ -159,6 +160,94 @@ internal sealed class Designer(Assembly? project) : IDisposable
             WrittenFields = asked?.Fields,
             WrittenResources = asked?.Resources,
         };
+    }
+
+    /// <summary>A form's code run in order against it where it runs (<paramref name="placeOf"/>, given the values it reads), each
+    /// name it writes the form's, a component's or the class's container, a statement that fails noted by its place and the
+    /// rest run.</summary>
+    private static void Run(FormDesignRequest request, Control root, Dictionary<string, object> made, Types types, Func<Values, IStatementPlace> placeOf,
+        IContainer container, List<DesignNote> notes)
+    {
+        Func<string, object?> named = field => field == "this" ? root : made.GetValueOrDefault(field) ?? (field == "components" ? container : null);
+        Values values = new(types, named);
+        Statements statements = new(root, made, values, named, placeOf(values));
+        for (int i = 0; i < request.Statements.Count; i++)
+        {
+            try
+            {
+                statements.Run(request.Statements[i]);
+            }
+            catch (Exception failed) when (failed is DesignerException or TargetInvocationException or ArgumentException or InvalidOperationException
+                or NotSupportedException or MissingMethodException or FormatException or InvalidCastException or OverflowException or NullReferenceException)
+            {
+                notes.Add(new DesignNote(DesignerException.Of(failed is TargetInvocationException { InnerException: { } inner } ? inner : failed), i));
+            }
+        }
+    }
+
+    /// <summary>How much a form was scaled as it loaded: its scale dimensions now (its font's or the screen's) over those its
+    /// code writes; none for a form its code scales by neither, or at the scale it is drawn at.</summary>
+    private static float[]? ScaleOf(Control root, FormDesignRequest request)
+    {
+        if (root is not ContainerControl { AutoScaleMode: AutoScaleMode.Font or AutoScaleMode.Dpi } scaled
+            || request.Statements.LastOrDefault(s => s is { Act: DesignerAct.Assign, Member: "AutoScaleDimensions" } && s.Target.Length == 0)?.Value
+                is not { Kind: DesignerValueKinds.New, Arguments: [{ Text: { } across }, { Text: { } down }] }
+            || !float.TryParse(across.TrimEnd('F', 'f'), NumberStyles.Float, CultureInfo.InvariantCulture, out float writtenWidth)
+            || !float.TryParse(down.TrimEnd('F', 'f'), NumberStyles.Float, CultureInfo.InvariantCulture, out float writtenHeight) || writtenWidth == 0 || writtenHeight == 0)
+        {
+            return null;
+        }
+        SizeF now = scaled.CurrentAutoScaleDimensions;
+        return now.Width == writtenWidth && now.Height == writtenHeight ? null : [now.Width / writtenWidth, now.Height / writtenHeight];
+    }
+
+    /// <summary>The form as its app lays it out at 96 DPI, the judge of the design's layout: its base type made outside any
+    /// design surface (a user control in a form), its code run as InitializeComponent runs it, then shown off every screen as
+    /// an app shows it and each control's bounds read once it has loaded; the root's client area its box's.</summary>
+    private static FormDesignReply Ran(FormDesignRequest request, Type based, Types types, List<DesignNote> notes)
+    {
+        Control root = (Control)Activator.CreateInstance(based)!;
+        using Form shown = root as Form ?? new Form();
+        using Container components = new();
+        if (root != shown)
+        {
+            shown.Controls.Add(root);
+        }
+        Dictionary<string, object> made = new(StringComparer.Ordinal);
+        Run(request, root, made, types, values => new Running(values, new FormResources(request, new Resolution(types))), components, notes);
+        shown.StartPosition = FormStartPosition.Manual;
+        shown.Location = new Point(-32000, -32000);
+        shown.ShowInTaskbar = false;
+        shown.Show();
+        Application.DoEvents();
+        List<DesignedBox> boxes = [new DesignedBox(string.Empty, based.Name, null, 0, 0, root.Width, root.Height, true) { ClientWidth = root.ClientSize.Width, ClientHeight = root.ClientSize.Height }];
+        foreach ((string field, object component) in made)
+        {
+            if (component is Control { Parent: { } parent } control)
+            {
+                string holder = parent == root ? string.Empty : made.FirstOrDefault(m => m.Value == parent).Key ?? string.Empty;
+                boxes.Add(new DesignedBox(field, control.GetType().Name, holder, control.Left, control.Top, control.Width, control.Height, control.Controls.Count > 0)
+                {
+                    Control = true,
+                    Laid = new DesignBounds(control.Left, control.Top, control.Width, control.Height),
+                });
+            }
+        }
+        shown.Close();
+        return new FormDesignReply { Kind = PreviewKinds.Frame, Sequence = request.Sequence, Components = boxes, Notes = notes };
+    }
+
+    /// <summary>A running app as designer code runs in it: a component made as the code makes it, a handler left unhooked (the
+    /// form's own methods are code the judge does not run), the resource manager the one over the form's .resx.</summary>
+    private sealed class Running(Values values, FormResources resources) : IStatementPlace
+    {
+        public object Made(Type type, string field, DesignerValue made) => values.Of(made) ?? throw new DesignerException(DesignerSays.MadeNull(field));
+
+        public void Hook(object on, EventDescriptor raised, string handler)
+        {
+        }
+
+        public object Resources() => resources.Manager();
     }
 
     /// <summary>A new one of a kind as the Toolbox makes it, made on a blank form of a surface of its own (<see cref="Made(Type)"/>):
@@ -380,6 +469,21 @@ internal sealed class Designer(Assembly? project) : IDisposable
         }
     }
 
+    /// <summary>Each holder of a control whose window, made, resizes it (a combo box; a multi-line text box lower than a line of
+    /// its font, for a moment) laid out, as a running app lays it out then; a design surface makes those before its code runs.</summary>
+    private static void LaidOutAsMade(Control holder)
+    {
+        if (holder.Controls.Cast<Control>().Any(c => c is ComboBox || (c is TextBoxBase { Multiline: true } box && box.Height < box.PreferredHeight + 2
+            && !box.Anchor.HasFlag(AnchorStyles.Top | AnchorStyles.Bottom))))
+        {
+            holder.PerformLayout();
+        }
+        foreach (Control held in holder.Controls)
+        {
+            LaidOutAsMade(held);
+        }
+    }
+
     /// <summary>How tall a form's title bar is drawn over its client area: none for a form without one or another control.</summary>
     private static int Bar(Control root) => root is Form { FormBorderStyle: not FormBorderStyle.None } ? SystemInformation.CaptionHeight : 0;
 
@@ -474,6 +578,25 @@ internal sealed class Designer(Assembly? project) : IDisposable
         public void Hook(object on, EventDescriptor raised, string handler) => ((IEventBindingService)events).GetEventProperty(raised).SetValue(on, handler);
 
         public object Resources() => resources.Manager();
+
+        /// <summary>Where Windows Forms' second anchor layout is on, the distances of each anchored control a holder holds taken as
+        /// its layout resumes, as a running app takes them: a design surface takes them as the control is added, before its own
+        /// size and the form's scale, and keeps them. Moved and back with every layout held, so nothing is laid out meanwhile.</summary>
+        public void Called(object on, string method)
+        {
+            if (method != nameof(Control.ResumeLayout) || on is not Control holder || !AppContext.TryGetSwitch(WindowsFormsSwitches.AnchorLayoutV2, out bool second) || !second)
+            {
+                return;
+            }
+            holder.SuspendLayout();
+            foreach (Control anchored in holder.Controls.Cast<Control>().Where(c => c.Dock == DockStyle.None && c.Anchor != (AnchorStyles.Top | AnchorStyles.Left)))
+            {
+                Point at = anchored.Location;
+                anchored.Location = at with { X = at.X + 1 };
+                anchored.Location = at;
+            }
+            holder.ResumeLayout(false);
+        }
     }
 
     /// <summary>The surface's view in a window of its own that is never shown, off every screen, every control's window made

@@ -133,6 +133,9 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     /// <summary>Each component of the last frame, parents before what they hold, those in the tray last.</summary>
     public IReadOnlyList<DesignedBox> Components { get; private set; } = [];
 
+    /// <summary>How much the form was scaled as it was drawn, which an edit made on the drawing is written back by.</summary>
+    public FormScale Scale { get; private set; } = FormScale.None;
+
     /// <summary>What the design is doing, or why it shows nothing.</summary>
     public Words Status { get; private set; } = FormWords.Starting;
 
@@ -483,6 +486,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     {
         FormFiles files = Files;
         IReadOnlyList<DesignedBox> drawn = Components;
+        FormScale scale = Scale;
         Inspection? listed = inspected is { } field ? new Inspection(field, Properties, Events) : null;
         string? code = PathNames.Same(files.Code, files.Designer) ? null : texts(files.Code)?.ToString();
         FormProject now = project();
@@ -508,7 +512,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             templates[key] = itemAsked.Making;
         }
         Dictionary<string, ToolboxMaking?> toolbox = new(templates, StringComparer.Ordinal);
-        if (await BackgroundWork.Run(() => Modelled(was, files.Class, edit, drawn, listed, CultureInfo.CurrentCulture, usings, toolbox, null)) is not { } made)
+        if (await BackgroundWork.Run(() => Modelled(was, files.Class, edit, drawn, listed, CultureInfo.CurrentCulture, usings, toolbox, null, scale)) is not { } made)
         {
             return null;
         }
@@ -524,7 +528,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         }
         IReadOnlyDictionary<string, DesignBounds> measured = Bounds(laid);
         return made.Measures.Any(m => !measured.ContainsKey(m)) ? null
-            : await BackgroundWork.Run(() => Modelled(was, files.Class, edit, drawn, listed, CultureInfo.CurrentCulture, usings, toolbox, laid));
+            : await BackgroundWork.Run(() => Modelled(was, files.Class, edit, drawn, listed, CultureInfo.CurrentCulture, usings, toolbox, laid, scale));
     }
 
     /// <summary>The form's own property that makes it localizable.</summary>
@@ -652,14 +656,14 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     }
 
     /// <summary>An edit made on the model of the designer code it reads (<see cref="FormEdits"/>): the code it changes, the
-    /// component to choose after it and a handler it hooks with its declaration; null where the model makes none of it. A
-    /// resize is placed in its control's holder by the client area the drawing gives it; a property's
-    /// or an event's edit reads them as listed for the component inspected (<paramref name="listed"/>), a value typed in the
-    /// person's culture.</summary>
+    /// component to choose after it and a handler it hooks with its declaration; null where the model makes none of it. The
+    /// edit and the drawing are taken in the code's units first (<paramref name="scale"/>, as the form was drawn), so what it
+    /// writes is the code's; a property's or an event's edit reads them as listed for the component inspected
+    /// (<paramref name="listed"/>), a value typed in the person's culture.</summary>
     internal static ModelEdit? Modelled(string text, string cls, DesignEdit edit, IReadOnlyList<DesignedBox> drawn, Inspection? listed, CultureInfo culture,
-        IReadOnlyCollection<string> usings, IReadOnlyDictionary<string, ToolboxMaking?> toolbox, IReadOnlyList<DesignedBox>? laid)
+        IReadOnlyCollection<string> usings, IReadOnlyDictionary<string, ToolboxMaking?> toolbox, IReadOnlyList<DesignedBox>? laid, FormScale scale)
     {
-        ModelEdit? made = ModelledAlone(text, cls, edit, drawn, listed, culture, usings, toolbox, laid);
+        ModelEdit? made = ModelledAlone(text, cls, edit, drawn, listed, culture, usings, toolbox, laid, scale);
         // A design's own property (a field's access, a member made a local) leaves the order Windows Forms meets fields in.
         bool designed = listed?.Properties.FirstOrDefault(p => p.Name == edit.Member)?.DesignOnly == true;
         return made is { Changes.Count: > 0 } && edit.Kind is DesignEditKinds.Set or DesignEditKinds.Reset or DesignEditKinds.Move && !designed ? Remet(text, cls, made) : made;
@@ -673,13 +677,20 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             : made;
 
     private static ModelEdit? ModelledAlone(string text, string cls, DesignEdit edit, IReadOnlyList<DesignedBox> drawn, Inspection? listed, CultureInfo culture,
-        IReadOnlyCollection<string> usings, IReadOnlyDictionary<string, ToolboxMaking?> toolbox, IReadOnlyList<DesignedBox>? laid)
+        IReadOnlyCollection<string> usings, IReadOnlyDictionary<string, ToolboxMaking?> toolbox, IReadOnlyList<DesignedBox>? laid, FormScale scale)
     {
         if (DesignerCode.Read(text, cls) is not { } source)
         {
             return null;
         }
         FormModel model = new(source.Statements, source.Fields, source.Layout.Qualified);
+        (string Holder, int X, int Y)? place = edit.Kind == DesignEditKinds.Add ? PlaceOf(edit, drawn) : null;
+        if (scale != FormScale.None)
+        {
+            FormUnits units = new(model, scale, drawn);
+            place = place is var (into, x, y) && units.Place(x, y) is var (across, down) ? (into, across, down) : null;
+            (edit, drawn, laid) = (units.Written(edit), units.Boxes, laid is null ? null : units.After(laid));
+        }
         IReadOnlyDictionary<string, DesignBounds>? measured = laid is null ? null : Bounds(laid);
         Func<string, string> spell = FormKinds.Spelling(source.Layout.Qualified, usings);
         ModelEdit Laid(FormEdited made) => FormDesign.Laid(source, model, made, drawn, laid, spell);
@@ -693,7 +704,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         }
         if (edit.Kind == DesignEditKinds.Add)
         {
-            return edit.Type is { } typed && PlaceOf(edit, drawn) is { } place && Added(model, cls, typed, place, drawn, toolbox, spell, measured) is { } added
+            return edit.Type is { } typed && place is { } at && Added(model, cls, typed, at, drawn, toolbox, spell, measured) is { } added
                 ? Laid(added)
                 : null;
         }
@@ -739,7 +750,10 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             {
                 return new ModelEdit(source, setTo, set, null);
             }
-            IReadOnlyList<DesignerChange> asked = measured is not null && whole == "Size" && set.Length > 0 ? [.. setTo.Where(c => c.At != model.SetAt(set, "Size"))] : setTo;
+            IReadOnlyList<DesignerChange> asked = measured is not null && whole == "Size" && set.Length > 0 ? [.. setTo.Where(c => c.At != model.SetAt(set, "Size"))]
+                // Measured with no dimensions of the way it scaled before, which would scale it; one that scales no more has none.
+                : (measured is null || edit.Text is "None" or "Inherit") && whole == "AutoScaleMode" && set.Length == 0 && model.SetAt(set, "AutoScaleDimensions") is { } scaledAt
+                    ? [.. setTo, new DesignerChange(DesignerChangeKinds.Remove, scaledAt)] : setTo;
             return Laid(new FormEdited(asked, set) { LaysOut = true });
         }
         if (edit is { Kind: DesignEditKinds.Picture, Components: [var pictured], Member: { } property, Text: { } file } && listed?.Field == pictured
@@ -1069,6 +1083,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
                     Frame = new Bitmap(bytes);
                 }
                 Components = answer.Components ?? [];
+                Scale = FormScale.Of(answer.Scale);
                 Properties = answer.Properties ?? [];
                 Events = answer.Events ?? [];
                 Notes = [.. (answer.Notes ?? []).Select(n => Placed(n, read))];

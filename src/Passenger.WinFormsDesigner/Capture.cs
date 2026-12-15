@@ -142,6 +142,9 @@ internal static partial class Capture
             metrics[$"Border.{style}.Width"] = framed.Width - framed.ClientSize.Width;
             metrics[$"Border.{style}.Height"] = framed.Height - framed.ClientSize.Height;
         }
+        // The least size a bordered form's window may be tracked to, which holds its size (its most is the screen's, the machine's own).
+        metrics["Window.Least.Width"] = SystemInformation.MinWindowTrackSize.Width;
+        metrics["Window.Least.Height"] = SystemInformation.MinWindowTrackSize.Height;
         // The borders' sizes a text box, a combo box and an up-down box take their heights by.
         metrics["System.BorderSize"] = SystemInformation.BorderSize.Height;
         metrics["System.Border3DSize"] = SystemInformation.Border3DSize.Height;
@@ -273,6 +276,9 @@ internal static partial class Capture
             DefaultEvent = TypeDescriptor.GetDefaultEvent(component)?.Name,
             Control = component is Control,
             Holds = host.GetDesigner(component) is ParentControlDesigner,
+            Adornments = Adornments(component),
+            FixedWidth = Styled(component, ControlStyles.FixedWidth),
+            FixedHeight = Styled(component, ControlStyles.FixedHeight),
         };
     }
 
@@ -389,6 +395,7 @@ internal static partial class Capture
                 Advances = advances,
                 Kerning = kerning,
                 Samples = measuredSamples,
+                ScaleWidth = ScaleWidth(screen, metric),
             };
         }
         finally
@@ -397,6 +404,67 @@ internal static partial class Capture
             DeleteObject(handle);
         }
     }
+
+    /// <summary>A face's auto-scale width as Windows Forms works it out (ContainerControl's font dimensions): for a face of
+    /// variable pitch, its Latin letters' extent over their count, rounded; else its average character width.</summary>
+    private static int ScaleWidth(IntPtr screen, TextMetric metric)
+    {
+        const string Letters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        const byte VariablePitch = 1;
+        if ((metric.PitchAndFamily & VariablePitch) == 0)
+        {
+            return metric.AverageWidth;
+        }
+        GetTextExtentPoint32W(screen, Letters, Letters.Length, out Extent extent);
+        return (int)Math.Round(extent.Width / (float)Letters.Length);
+    }
+
+    /// <summary>What a control's window adds round its client area, by each BorderStyle it may take (its own under the empty
+    /// name), as its window styles make it; none for no control.</summary>
+    private static Dictionary<string, int[]>? Adornments(IComponent component)
+    {
+        if (component is not Control control)
+        {
+            return null;
+        }
+        Dictionary<string, int[]> adornments = new(StringComparer.Ordinal) { [string.Empty] = Adorned(control) };
+        if (control.GetType().GetProperty("BorderStyle") is { CanWrite: true, PropertyType.IsEnum: true } border && border.GetValue(control) is { } was)
+        {
+            foreach (object style in Enum.GetValues(border.PropertyType))
+            {
+                border.SetValue(control, style);
+                adornments[style.ToString()!] = Adorned(control);
+            }
+            border.SetValue(control, was);
+        }
+        return adornments;
+    }
+
+    /// <summary>A control's window's border round its client area, as its CreateParams' styles make it.</summary>
+    internal static int[] Adorned(Control control)
+    {
+        CreateParams made = (CreateParams)typeof(Control).GetProperty("CreateParams", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(control)!;
+        Bounds rect = default;
+        AdjustWindowRectEx(ref rect, (uint)made.Style, false, (uint)made.ExStyle);
+        return [rect.Right - rect.Left, rect.Bottom - rect.Top];
+    }
+
+    /// <summary>A control's style, which only the control reads (Control.GetStyle).</summary>
+    internal static bool Styled(IComponent component, ControlStyles style) =>
+        component is Control control && (bool)typeof(Control).GetMethod("GetStyle", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(control, [style])!;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Bounds
+    {
+        public int Left;
+        public int Top;
+        public int Right;
+        public int Bottom;
+    }
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool AdjustWindowRectEx(ref Bounds rect, uint style, [MarshalAs(UnmanagedType.Bool)] bool menu, uint exStyle);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct TextMetric

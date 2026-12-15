@@ -495,11 +495,12 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
                 $"DropDownStyle = System.Windows.Forms.ComboBoxStyle.{styles[random.Next(styles.Length)]};"]));
     }
 
-    /// <summary>Seeded random forms of docked and anchored controls, some held in panels and group boxes (their docks, anchors,
-    /// places, sizes, borders and padding, and the form's client size), laid out by Windows Forms' own designer and by the
-    /// stand-ins on .NET 11 and .NET 8 as each is installed, then on .NET 11 with its second anchor layout turned on: each
-    /// control's bounds the same. A difference is named with its .NET, layout, seed and code, shrunk to the fewest settings
-    /// still laid out unlike.</summary>
+    /// <summary>Seeded random forms of docked and anchored controls in panels and group boxes (docks, anchors, places, sizes,
+    /// borders, padding, the form's client size, the font or screen it was written at), laid out by the stand-ins and by
+    /// Windows Forms' design surface as the form's app lays them out at 96 DPI (the judge), on .NET 11 and 8 as installed: each
+    /// control's bounds and the client area the same. With the second anchor layout only plain forms are held, written at the
+    /// scale they are drawn at, an edit's trial of each laid out alike by the two. A difference is named with its .NET,
+    /// layout, seed and code, shrunk to the fewest settings still unlike.</summary>
     private void The_stand_ins_lay_out_docked_and_anchored_controls_as_windows_forms_does_over_seeded_random_forms()
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
@@ -520,8 +521,9 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
             int differing = 0;
             for (int seed = 1; seed <= Seeds; seed++)
             {
-                List<FormPart> parts = RandomForm(new Random(seed));
-                if (LaidUnlike(both, parts, second) is null)
+                List<FormPart> parts = RandomForm(new Random(seed), plain: second);
+                string? Unlike() => second ? TriedUnlike(both, parts) : LaidUnlike(both, parts);
+                if (Unlike() is null)
                 {
                     continue;
                 }
@@ -529,19 +531,19 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
                 foreach ((FormPart part, string setting) in parts.SelectMany(p => p.Settings.Select(l => (p, l))).Reverse().ToList())
                 {
                     part.Settings.Remove(setting);
-                    if (LaidUnlike(both, parts, second) is null)
+                    if (Unlike() is null)
                     {
                         part.Settings.Add(setting);
                     }
                 }
                 if (differing <= 5)
                 {
-                    unlike.Add($"{layout}, seed {seed}: {LaidUnlike(both, parts, second)}\n{RandomFormCode(parts)}");
+                    unlike.Add($"{layout}, seed {seed}: {Unlike()}\n{RandomFormCode(parts, performed: !second)}");
                 }
             }
             if (differing > 0)
             {
-                unlike.Insert(0, $"{differing} of {Seeds} forms on {layout} are laid out otherwise than Windows Forms lays them out");
+                unlike.Insert(0, $"{differing} of {Seeds} forms on {layout} are laid out {(second ? "otherwise by the stand-ins than by Windows Forms" : "otherwise than their app lays them out")}");
             }
         }
         Assert.True(unlike.Count == 0, string.Join("\n", unlike));
@@ -553,11 +555,24 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
     private sealed record FormPart(string Field, string Type, string? Holder, List<string> Settings);
 
     /// <summary>A random form: its client size, then its controls in the order the code makes them, each holder before what
-    /// it holds, each holder's in its Controls' order.</summary>
-    private static List<FormPart> RandomForm(Random random)
+    /// it holds, each holder's in its Controls' order; a <paramref name="plain"/> one with nothing to scale and no label
+    /// sized by its text.</summary>
+    private static List<FormPart> RandomForm(Random random, bool plain = false)
     {
         System.Globalization.CultureInfo invariant = System.Globalization.CultureInfo.InvariantCulture;
         List<FormPart> parts = [new FormPart(string.Empty, "Form", null, [string.Create(invariant, $"ClientSize = new System.Drawing.Size({random.Next(150, 600)}, {random.Next(120, 450)});")])];
+        // The form written at another font's or screen's scale, which its app scales as it loads.
+        string[] fonts = ["6F, 13F", "7F, 15F", "8F, 16F", "10F, 25F", "7F, 17F"];
+        string[] screens = ["96F, 96F", "120F, 120F", "144F, 144F", "192F, 192F"];
+        switch (plain ? -1 : random.Next(3))
+        {
+            case 0:
+                parts[0].Settings.AddRange([$"AutoScaleDimensions = new System.Drawing.SizeF({fonts[random.Next(fonts.Length)]});", "AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;"]);
+                break;
+            case 1:
+                parts[0].Settings.AddRange([$"AutoScaleDimensions = new System.Drawing.SizeF({screens[random.Next(screens.Length)]});", "AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;"]);
+                break;
+        }
         string[] docks = ["Top", "Bottom", "Left", "Right", "Fill"];
         string[] edges = ["Top", "Bottom", "Left", "Right"];
         string[] borders = ["None", "FixedSingle", "Fixed3D"];
@@ -588,6 +603,10 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
                 {
                     settings.Add("Multiline = true;");
                 }
+                if (type == "Label" && !plain && random.Next(2) == 0)
+                {
+                    settings.AddRange(["AutoSize = true;", $"Text = \"{field}\";"]);
+                }
                 if (type == "Panel" && random.Next(2) == 0)
                 {
                     settings.Add($"BorderStyle = System.Windows.Forms.BorderStyle.{borders[random.Next(borders.Length)]};");
@@ -609,10 +628,13 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
 
     /// <summary>A random form's designer code as Windows Forms' designer writes it: its controls made, its holders' layouts
     /// suspended, each control's section (its properties and the controls it adds in its Controls' order, by name), the
-    /// form's own, then the layouts resumed.</summary>
-    private static string RandomFormCode(IReadOnlyList<FormPart> parts)
+    /// form's own, then the layouts resumed, each holder of an AutoSize control's <paramref name="performed"/>.</summary>
+    private static string RandomFormCode(IReadOnlyList<FormPart> parts, bool performed = true)
     {
         IEnumerable<FormPart> controls = parts.Where(p => p.Field.Length > 0);
+        // A holder of an AutoSize control (a text box is one unless its code says not) has its layout performed, as the designer writes it.
+        bool HoldsAutoSized(string holder) => performed && controls.Any(p => (p.Holder ?? string.Empty) == holder
+            && (p.Settings.Contains("AutoSize = true;") || (p.Type == "TextBox" && !p.Settings.Contains("AutoSize = false;"))));
         IEnumerable<FormPart> holders = controls.Where(h => parts.Any(p => p.Holder == h.Field));
         string Section(FormPart part, string target)
         {
@@ -625,14 +647,34 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
             + string.Concat(controls.Select(p => $"            this.{p.Field} = new System.Windows.Forms.{p.Type}();\n"))
             + string.Concat(holders.Select(h => $"            this.{h.Field}.SuspendLayout();\n")) + "            this.SuspendLayout();\n"
             + string.Concat(controls.Select(p => Section(p, $"this.{p.Field}"))) + Section(parts[0], "this")
-            + string.Concat(holders.Select(h => $"            this.{h.Field}.ResumeLayout(false);\n")) + "            this.ResumeLayout(false);\n        }\n\n"
+            + string.Concat(holders.Select(h => $"            this.{h.Field}.ResumeLayout(false);\n" + (HoldsAutoSized(h.Field) ? $"            this.{h.Field}.PerformLayout();\n" : string.Empty)))
+            + "            this.ResumeLayout(false);\n" + (HoldsAutoSized(string.Empty) ? "            this.PerformLayout();\n" : string.Empty) + "        }\n\n"
             + string.Concat(controls.Select(p => $"        private System.Windows.Forms.{p.Type} {p.Field};\n")) + "    }\n}\n";
     }
 
-    /// <summary>How the two designers lay out a random form's controls differently: the first few whose bounds differ; none where alike.</summary>
-    private static string? LaidUnlike(BothDesigners both, IReadOnlyList<FormPart> parts, bool anchorLayoutV2)
+    /// <summary>How a random form's controls, and the form's client area, are drawn otherwise than its app lays them out at 96
+    /// DPI (the judge), by the stand-ins and by Windows Forms' own design surface: the first few of each; none where alike.</summary>
+    private static string? LaidUnlike(BothDesigners both, IReadOnlyList<FormPart> parts)
     {
-        (FormDesignReply windows, FormDesignReply stood) = both.Ask(Blank(RandomFormCode(parts)) with { Trial = true, AnchorLayoutV2 = anchorLayoutV2 });
+        FormDesignRequest request = Blank(RandomFormCode(parts));
+        (FormDesignReply surface, FormDesignReply stood) = both.Ask(request);
+        FormDesignReply running = both.AskWindows(request with { Running = true });
+        DesignBounds? ClientOf(FormDesignReply reply) => reply.Components?.FirstOrDefault(c => c.Field.Length == 0) is { } root
+            ? new DesignBounds(0, 0, (int)(root.ClientWidth ?? 0), (int)(root.ClientHeight ?? 0)) : null;
+        IEnumerable<string> Unlike(FormDesignReply laid, string by) => parts.Select(p => (Field: p.Field.Length == 0 ? "the form's client area" : p.Field,
+                Judged: p.Field.Length == 0 ? ClientOf(running) : running.Components?.FirstOrDefault(c => c.Field == p.Field)?.Laid,
+                Laid: p.Field.Length == 0 ? ClientOf(laid) : laid.Components?.FirstOrDefault(c => c.Field == p.Field)?.Laid))
+            .Where(c => c.Judged is null || c.Laid is null || (c.Judged.X, c.Judged.Y, c.Judged.Width, c.Judged.Height) != (c.Laid.X, c.Laid.Y, c.Laid.Width, c.Laid.Height))
+            .Take(3).Select(c => $"{c.Field}: the app {Bounds(c.Judged)}, {by} {Bounds(c.Laid)}");
+        string[] differing = [.. Unlike(stood, "the stand-ins"), .. Unlike(surface, "Windows Forms' design surface")];
+        return differing.Length == 0 ? null : string.Join("; ", differing);
+    }
+
+    /// <summary>How an edit's trial of a plain random form is laid out differently by the two with the second anchor layout: the
+    /// first few whose bounds differ; none where alike.</summary>
+    private static string? TriedUnlike(BothDesigners both, IReadOnlyList<FormPart> parts)
+    {
+        (FormDesignReply windows, FormDesignReply stood) = both.Ask(Blank(RandomFormCode(parts, performed: false)) with { Trial = true, AnchorLayoutV2 = true });
         string[] differing = [.. parts.Where(p => p.Field.Length > 0).Select(p => (p.Field, Theirs: windows.Components?.FirstOrDefault(c => c.Field == p.Field)?.Laid,
                 Ours: stood.Components?.FirstOrDefault(c => c.Field == p.Field)?.Laid))
             .Where(c => c.Theirs is null || c.Ours is null || (c.Theirs.X, c.Theirs.Y, c.Theirs.Width, c.Theirs.Height) != (c.Ours.X, c.Ours.Y, c.Ours.Width, c.Ours.Height))
@@ -810,6 +852,9 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
             FormDesignRequest asked = request with { Sequence = ++sequence };
             return (windows.Ask(asked), stood.Ask(asked));
         }
+
+        /// <summary>Windows Forms' own designer alone asked.</summary>
+        public FormDesignReply AskWindows(FormDesignRequest request) => windows.Ask(request with { Sequence = ++sequence });
 
         public void Dispose()
         {
@@ -1073,7 +1118,10 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Added(("", "Button"), ("", "Label"), ("", "MenuStrip"), ("", "Panel"), ("panel1", "TextBox"));
         Typed("panel1", "Font", "Consolas, 11pt");
         Typed(string.Empty, "Font", "Segoe UI, 12pt");
-        Made("the form scaled by its screen's", () => Inspected(window, pane, string.Empty, "AutoScaleMode", _ => Pick(window.FormProperties!, "AutoScaleMode", "Dpi")));
+        foreach ((string what, string mode) in new[] { ("the form scaled by its screen's", "Dpi"), ("the form scaled by nothing", "None"), ("the form scaled by its font's again", "Font") })
+        {
+            Made(what, () => Inspected(window, pane, string.Empty, "AutoScaleMode", _ => Pick(window.FormProperties!, "AutoScaleMode", mode)));
+        }
         window.Close();
         Assert.True(unlike.Count == 0, string.Join("\n\n", unlike));
     }
