@@ -181,6 +181,10 @@ notices:
 winforms-data +majors:
     python3 -I tools/winforms-data.py {{majors}}
 
+# What Windows told tests/Win32Asks of its theme and its faces, as the Windows Forms layer carries it (tools/win32-facts.py).
+win32-facts folder:
+    python3 -I tools/win32-facts.py {{folder}}
+
 # Every pin against its newest release on its channel, held or not and why (tools/versions.py, tools/versions.json):
 # --check fails on a newer release no hold covers, a hold past its date or a vulnerable version; --pins asks nothing.
 versions *args:

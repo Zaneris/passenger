@@ -1,0 +1,74 @@
+using System.Runtime.InteropServices;
+
+namespace Passenger.Win32;
+
+/// <summary>The window classes the system gives, each a procedure that keeps a control of its own for each window of it.</summary>
+internal static class Builtin
+{
+    /// <summary>A class told of double clicks (CS_DBLCLKS), and an edit box's, which draws on its holder's own context (CS_PARENTDC).</summary>
+    private const uint DoubleClicks = 0x8, HoldersContext = 0x80;
+
+    private delegate nint WindowProcedure(nint window, uint message, nint w, nint l);
+
+    /// <summary>The procedures, kept for as long as a window may call one.</summary>
+    private static readonly List<WindowProcedure> Kept = [];
+
+    private static readonly (string Class, Func<Window, SystemControl> Make)[] Controls =
+    [
+        ("BUTTON", window => new PushButton(window)), ("STATIC", window => new StaticText(window)), ("SCROLLBAR", window => new ScrollBarControl(window)), ("Edit", window => new EditBox(window)),
+        ("RICHEDIT50W", window => new RichBox(window)), ("RichEdit20W", window => new RichBox(window)), ("LISTBOX", window => new ListBox(window)), ("ComboLBox", window => new ListBox(window)),
+        ("COMBOBOX", window => new ComboBox(window)), ("SysTabControl32", window => new TabStrip(window)), ("SysListView32", window => new ListView(window)), ("SysTreeView32", window => new TreeView(window)),
+        ("msctls_progress32", window => new ProgressBar(window)), ("msctls_trackbar32", window => new TrackBar(window)), ("SysMonthCal32", window => new MonthView(window)), ("SysDateTimePick32", window => new DateBox(window)),
+    ];
+
+    public static IReadOnlyDictionary<string, WindowClass> Classes { get; } = Made();
+
+    private static Dictionary<string, WindowClass> Made()
+    {
+        Dictionary<string, WindowClass> classes = new(StringComparer.OrdinalIgnoreCase);
+        foreach ((string name, Func<Window, SystemControl> make) in Controls)
+        {
+            Add(name, make);
+        }
+        foreach (string plain in new[] { "MDICLIENT", "SysHeader32", "tooltips_class32", "ToolbarWindow32", "ReBarWindow32", "msctls_statusbar32", "msctls_updown32", "#32770" })
+        {
+            Add(plain, window => new PlainControl(window));
+        }
+        return classes;
+
+        void Add(string name, Func<Window, SystemControl> make)
+        {
+            WindowProcedure procedure = (handle, message, w, l) => Take(make, handle, message, w, l);
+            Kept.Add(procedure);
+            classes[name] = new WindowClass(name, Marshal.GetFunctionPointerForDelegate(procedure), 0, name == "Edit" ? DoubleClicks | HoldersContext : DoubleClicks, 0, 0, Desk.Atom()) { System = true };
+        }
+    }
+
+    /// <summary>The control a window's own class keeps, whatever class its program made over it.</summary>
+    public static T? Of<T>(Window? window) where T : SystemControl => window?.State as T;
+
+    private static nint Take(Func<Window, SystemControl> make, nint handle, uint message, nint w, nint l)
+    {
+        if (Desk.Of(handle) is not { } window)
+        {
+            return 0;
+        }
+        try
+        {
+            return ((SystemControl)(window.State ??= make(window))).Take(message, w, l);
+        }
+        catch (Exception failure)
+        {
+            Failures.Of($"{window.Class.Name} with message 0x{message:X}", failure);
+            return 0;
+        }
+    }
+}
+
+/// <summary>A class that draws its holder's ground and says what it does not know.</summary>
+internal sealed class PlainControl(Window window) : SystemControl(window)
+{
+    protected override nint? Answer(uint message, nint w, nint l) => null;
+
+    protected override void Draw(DeviceContext context) => context.Fill(Client, Ground(context, Wm.ColorStatic, SystemColor.ButtonFace));
+}

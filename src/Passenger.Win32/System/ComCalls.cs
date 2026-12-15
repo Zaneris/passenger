@@ -1,0 +1,231 @@
+using System.Collections.Concurrent;
+using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.Marshalling;
+
+namespace Passenger.Win32;
+
+/// <summary>ole32 and oleaut32: the clipboard within the program, the table interfaces are kept in for another thread, a picture
+/// read from a stream, and a window's drops, which nobody makes.</summary>
+[Answers(Failed = Results.Failed)]
+internal static unsafe class ComCalls
+{
+    private static readonly StrategyBasedComWrappers Wrappers = new();
+    private static readonly Guid InterfaceTable = new("00000323-0000-0000-C000-000000000046");
+    private static readonly KeptInterfaces Kept = new();
+    private static readonly Lock Clipping = new();
+    private static nint clipped;
+
+    /// <summary>One of an object's interfaces, as a COM caller holds it.</summary>
+    private static int Face(object held, Guid* asked, nint* made)
+    {
+        nint unknown = Wrappers.GetOrCreateComInterfaceForObject(held, CreateComInterfaceFlags.None);
+        int got = Marshal.QueryInterface(unknown, in *asked, out *made);
+        Marshal.Release(unknown);
+        return got;
+    }
+
+    public static int OleInitialize(nint reserved) => Results.Ok;
+
+    public static void OleUninitialize()
+    {
+    }
+
+    [Same]
+    public static int RegisterDragDrop(nint window, nint target) => Results.Ok;
+
+    [Same]
+    public static int RevokeDragDrop(nint window) => Results.Ok;
+
+    [Same]
+    public static int CoRegisterMessageFilter(nint filter, nint* before)
+    {
+        if (before != null)
+        {
+            *before = 0;
+        }
+        return Results.Ok;
+    }
+
+    /// <summary>The data object last put on the clipboard, or one that holds nothing.</summary>
+    public static int OleGetClipboard(nint* data)
+    {
+        lock (Clipping)
+        {
+            if (clipped != 0)
+            {
+                Marshal.AddRef(clipped);
+                *data = clipped;
+                return Results.Ok;
+            }
+        }
+        Guid asked = typeof(IDataHeld).GUID;
+        return Face(new NothingClipped(), &asked, data);
+    }
+
+    public static int OleSetClipboard(nint data)
+    {
+        lock (Clipping)
+        {
+            if (data != 0)
+            {
+                Marshal.AddRef(data);
+            }
+            if (clipped != 0)
+            {
+                Marshal.Release(clipped);
+            }
+            clipped = data;
+        }
+        return Results.Ok;
+    }
+
+    public static int OleFlushClipboard() => Results.Ok;
+
+    public static int OleIsCurrentClipboard(nint data) => data != 0 && data == clipped ? Results.Ok : Results.False;
+
+    /// <summary>The one class made here is the table interfaces are kept in; any other is not registered.</summary>
+    public static int CoCreateInstance(Guid* which, nint outer, uint context, Guid* face, nint* made)
+    {
+        if (*which == InterfaceTable)
+        {
+            return Face(Kept, face, made);
+        }
+        Failures.Once($"no class {*which} is registered");
+        *made = 0;
+        return Results.NotRegistered;
+    }
+
+    public static int OleCreatePictureIndirect(void* described, Guid* face, int own, nint* made) => Face(new OlePicture(), face, made);
+
+    public static void SysFreeString(nint text) => Marshal.FreeBSTR(text);
+
+    /// <summary>A WinRT class is none here: its name is taken, and no object of it made.</summary>
+    [Same]
+    public static int WindowsCreateString(char* text, uint length, nint* made)
+    {
+        *made = 1;
+        return Results.Ok;
+    }
+
+    public static int WindowsDeleteString(nint text) => Results.Ok;
+
+    [Same]
+    public static int RoActivateInstance(nint type, nint* made)
+    {
+        *made = 0;
+        return Results.NotRegistered;
+    }
+}
+
+/// <summary>IDataObject, its calls in their table's order.</summary>
+[GeneratedComInterface, Guid("0000010E-0000-0000-C000-000000000046")]
+internal partial interface IDataHeld
+{
+    [PreserveSig]
+    int GetData(nint format, nint into);
+
+    [PreserveSig]
+    int GetDataHere(nint format, nint into);
+
+    [PreserveSig]
+    int QueryGetData(nint format);
+
+    [PreserveSig]
+    int GetCanonicalFormat(nint format, nint into);
+
+    [PreserveSig]
+    int SetData(nint format, nint data, int release);
+
+    [PreserveSig]
+    int EnumFormats(uint direction, out nint formats);
+
+    [PreserveSig]
+    int Advise(nint format, uint flags, nint sink, out uint connection);
+
+    [PreserveSig]
+    int Unadvise(uint connection);
+
+    [PreserveSig]
+    int EnumAdvise(out nint advised);
+}
+
+/// <summary>The clipboard where nothing is on it: it has no format asked for.</summary>
+[GeneratedComClass]
+internal sealed partial class NothingClipped : IDataHeld
+{
+    public int GetData(nint format, nint into) => Results.NoFormat;
+
+    public int GetDataHere(nint format, nint into) => Results.NoFormat;
+
+    public int QueryGetData(nint format) => Results.NoFormat;
+
+    public int GetCanonicalFormat(nint format, nint into) => Results.NotImplemented;
+
+    public int SetData(nint format, nint data, int release) => Results.NotImplemented;
+
+    public int EnumFormats(uint direction, out nint formats)
+    {
+        formats = 0;
+        return Results.NotImplemented;
+    }
+
+    public int Advise(nint format, uint flags, nint sink, out uint connection)
+    {
+        connection = 0;
+        return Results.NoAdvise;
+    }
+
+    public int Unadvise(uint connection) => Results.NoAdvise;
+
+    public int EnumAdvise(out nint advised)
+    {
+        advised = 0;
+        return Results.NoAdvise;
+    }
+}
+
+/// <summary>IGlobalInterfaceTable, its calls in their table's order.</summary>
+[GeneratedComInterface, Guid("00000146-0000-0000-C000-000000000046")]
+internal unsafe partial interface IInterfaceTable
+{
+    [PreserveSig]
+    int Register(nint unknown, Guid* face, out uint cookie);
+
+    [PreserveSig]
+    int Revoke(uint cookie);
+
+    [PreserveSig]
+    int Get(uint cookie, Guid* face, out nint made);
+}
+
+/// <summary>The table interfaces are kept in, each held by a number until it is taken out.</summary>
+[GeneratedComClass]
+internal sealed unsafe partial class KeptInterfaces : IInterfaceTable
+{
+    private readonly ConcurrentDictionary<uint, nint> held = new();
+    private uint next;
+
+    public int Register(nint unknown, Guid* face, out uint cookie)
+    {
+        Marshal.AddRef(unknown);
+        cookie = Interlocked.Increment(ref next);
+        held[cookie] = unknown;
+        return Results.Ok;
+    }
+
+    public int Revoke(uint cookie)
+    {
+        if (!held.TryRemove(cookie, out nint unknown))
+        {
+            return Results.InvalidArgument;
+        }
+        Marshal.Release(unknown);
+        return Results.Ok;
+    }
+
+    public int Get(uint cookie, Guid* face, out nint made)
+    {
+        made = 0;
+        return held.TryGetValue(cookie, out nint unknown) ? Marshal.QueryInterface(unknown, in *face, out made) : Results.InvalidArgument;
+    }
+}

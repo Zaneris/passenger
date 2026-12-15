@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Win32 as Windows Forms and its controls call it (user32, gdi32, uxtheme, GDI+, comctl32 and the rest), answered in C#
+       over Skia where there is no Windows: windows kept in this process and drawn into pixels, never on a screen. What a
+       function does comes from Microsoft's documentation and from measurements on Windows. A program reaches the answers
+       by the functions' own names, exported by the native library src/Passenger.Win32.Entries, whose table Answers fills
+       with the entries Passenger.Analyzers writes from the classes marked [Answers]. -->
+  <PropertyGroup>
+    <RootNamespace>Passenger.Win32</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="SkiaSharp" />
+    <PackageReference Include="HarfBuzzSharp" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- What Windows 11's light theme has for each part it draws, as measured there; how wide Windows draws text in the faces a
+         system without them draws in another; and the face that stands in for its own (Selawik, OFL). -->
+    <EmbeddedResource Include="Theme/Parts.txt" LogicalName="Parts.txt" />
+    <EmbeddedResource Include="Text/Metrics.txt.gz" LogicalName="Metrics.txt.gz" />
+    <EmbeddedResource Include="../Passenger.FormStandIns/Facts/Text.json.gz" LogicalName="Text.json.gz" Link="Text/Text.json.gz" />
+    <EmbeddedResource Include="../Passenger.FormStandIns/Fonts/selawk.ttf;../Passenger.FormStandIns/Fonts/selawkb.ttf" LogicalName="%(Filename)%(Extension)" Link="Text/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Passenger.UnitTests" />
+  </ItemGroup>
+</Project>

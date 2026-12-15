@@ -1,0 +1,169 @@
+using System.Collections.Concurrent;
+using SkiaSharp;
+
+namespace Passenger.Win32;
+
+/// <summary>A face at a size in whole pixels, as GDI makes one of a LOGFONT: each advance and height as Windows measured it where
+/// it did, else the typeface's own, rounded; its glyphs Skia's.</summary>
+internal sealed class Face
+{
+    /// <summary>The weight from which a face is bold.</summary>
+    public const int Bold = 600;
+
+    /// <summary>What a password's characters are shown as.</summary>
+    public const char Dot = '●';
+
+    private const int Normal = 400, DefaultPixels = 12;
+
+    /// <summary>How far a slant made of an upright face leans.</summary>
+    private const float Slant = -0.21f;
+
+    private static readonly ConcurrentDictionary<(string Name, int Pixels, int Weight, bool Italic), Face> Made = new();
+
+    private readonly Dictionary<(char, char), int> kerning = [];
+    private readonly ConcurrentDictionary<char, int> advances = new();
+    private readonly Measured? measured;
+    private readonly Metrics? metrics;
+
+    private Face(string name, int pixels, int weight, bool italic)
+    {
+        Name = name;
+        Pixels = pixels;
+        IsBold = weight >= Bold;
+        IsItalic = italic;
+        Font = FontOf(Typefaces.Of(name, weight, italic), pixels, IsBold, italic, hinted: true);
+        string style = IsBold && italic ? "Bold, Italic" : IsBold ? "Bold" : italic ? "Italic" : "Regular";
+        measured = MeasuredText.Carried.Faces.FirstOrDefault(face => face.Face.Equals(name, StringComparison.OrdinalIgnoreCase) && face.Pixels == pixels && face.Style == style);
+        foreach (int[] pair in measured?.Kerning ?? [])
+        {
+            kerning[((char)pair[0], (char)pair[1])] = pair[2];
+        }
+        metrics = Metrics.Of(name, IsBold, italic);
+        if (metrics?.At(pixels) is [var ascent, var descent, var inside, var outside, var average])
+        {
+            (Ascent, Descent, Height, InternalLeading, ExternalLeading, AverageWidth) = (ascent, descent, ascent + descent, inside, outside, average);
+            return;
+        }
+        DesignMetrics design = metrics?.Design ?? Typefaces.MetricsOf(Font.Typeface);
+        (Ascent, Descent) = (Scaled(design.Ascent), Scaled(design.Descent));
+        Height = Ascent + Descent;
+        InternalLeading = Math.Max(0, Height - pixels);
+        ExternalLeading = Scaled(Math.Max(0, design.LineSpacing - design.Ascent - design.Descent));
+        AverageWidth = (int)MathF.Round(Font.Metrics.AverageCharacterWidth is > 0 and var mean ? mean : Font.MeasureText("x"));
+
+        int Scaled(int units) => (int)MathF.Round(units * pixels / (float)design.Em);
+    }
+
+    public string Name { get; }
+    public int Pixels { get; }
+    public bool IsBold { get; }
+    public bool IsItalic { get; }
+    public SKFont Font { get; }
+    public int Ascent { get; }
+    public int Descent { get; }
+    public int Height { get; }
+    public int InternalLeading { get; }
+    public int ExternalLeading { get; }
+    public int AverageWidth { get; }
+
+    public int MostWidth => (int)MathF.Ceiling(Font.Metrics.MaxCharacterWidth);
+
+    /// <summary>The height of a combo box of it: one only chosen from, or one typed in.</summary>
+    public int ComboHeight(bool onlyChosen)
+    {
+        const int Edges = 8;
+        return (onlyChosen ? measured?.ComboListHeight : measured?.ComboHeight) is int told and > 0 ? told : Height + Edges;
+    }
+
+    /// <summary>The face a name, a height as LOGFONT gives it (its em negative, its cell positive) and a style come to.</summary>
+    public static Face Of(string name, int height, int weight, bool italic)
+    {
+        name = name.ToUpperInvariant() switch { "" or "MS SHELL DLG 2" => "Tahoma", "MS SHELL DLG" or "SYSTEM" => "Microsoft Sans Serif", _ => name };
+        weight = weight <= 0 ? Normal : weight;
+        int pixels = height < 0 ? -height : height == 0 ? DefaultPixels : EmOf(Metrics.Of(name, weight >= Bold, italic)?.Design ?? Typefaces.MetricsOf(Typefaces.Of(name, weight, italic)), height);
+        return Made.GetOrAdd((name, Math.Max(1, pixels), weight, italic), key => new Face(key.Name, key.Pixels, key.Weight, key.Italic));
+    }
+
+    /// <summary>The em whose cell is so high.</summary>
+    private static int EmOf(DesignMetrics design, int cell) => (int)MathF.Round(cell * design.Em / (float)(design.Ascent + design.Descent));
+
+    /// <summary>A font of a typeface as GDI+ draws it, or as GDI does, hinted.</summary>
+    public static SKFont FontOf(SKTypeface typeface, float pixels, bool bold, bool italic, bool hinted = false) => new(typeface, pixels)
+    {
+        Subpixel = true, Edging = SKFontEdging.Antialias, Hinting = hinted ? SKFontHinting.Full : SKFontHinting.None, Embolden = bold && !typeface.IsBold, SkewX = italic && !typeface.IsItalic ? Slant : 0,
+    };
+
+    /// <summary>A character's advance in whole pixels.</summary>
+    public int Advance(char character)
+    {
+        if (measured is not null && !char.IsControl(character) && MeasuredText.Carried.PlaceOf(character) is >= 0 and int at)
+        {
+            return measured.Advances[at];
+        }
+        if (character == Dot)
+        {
+            const float DotRoom = 0.604f;
+            return (int)MathF.Round(Pixels * DotRoom);
+        }
+        if (metrics?.Advance(character, Pixels) is int advance)
+        {
+            return advance;
+        }
+        return advances.GetOrAdd(character, static (asked, font) => char.IsLowSurrogate(asked) || char.IsControl(asked) ? 0 : (int)MathF.Round(font.MeasureText(asked.ToString())), Font);
+    }
+
+    /// <summary>How much nearer (or further) two characters stand than their advances say.</summary>
+    private int Kern(char before, char after) => kerning.GetValueOrDefault((before, after));
+
+    /// <summary>How wide a run is: with the kerning DrawText applies, or with none, as TextOut lays one out.</summary>
+    public int Width(ReadOnlySpan<char> text, bool kerned)
+    {
+        if (Shaped.Needs(text))
+        {
+            return (int)MathF.Round(Shaped.Of(text, this).Width);
+        }
+        int width = 0;
+        for (int i = 0; i < text.Length; i++)
+        {
+            width += Advance(text[i]) + (kerned && i > 0 ? Kern(text[i - 1], text[i]) : 0);
+        }
+        return width;
+    }
+
+    /// <summary>A run drawn from its baseline's start, each glyph at its advance.</summary>
+    public void Draw(SKCanvas canvas, ReadOnlySpan<char> text, float x, float baseline, SKPaint paint, bool kerned, SKFontEdging edging)
+    {
+        if (Shaped.Needs(text))
+        {
+            Shaped.Of(text, this).Draw(canvas, x, baseline, paint, edging);
+            return;
+        }
+        SKPoint[] places = new SKPoint[text.Length];
+        ushort[] glyphs = new ushort[text.Length];
+        int count = 0;
+        for (int i = 0; i < text.Length; i++)
+        {
+            x += kerned && i > 0 ? Kern(text[i - 1], text[i]) : 0;
+            if (text[i] == Dot)
+            {
+                const float DotSize = 0.23f, DotUp = 0.29f;
+                canvas.DrawCircle(x + (Advance(Dot) / 2f), baseline - (Pixels * DotUp), Pixels * DotSize, paint);
+            }
+            else if (!char.IsWhiteSpace(text[i]) && !char.IsControl(text[i]))
+            {
+                if (Font.GetGlyph(text[i]) is not 0 and ushort glyph)
+                {
+                    (glyphs[count], places[count]) = (glyph, new SKPoint(x, baseline));
+                    count++;
+                }
+                else
+                {
+                    Shaped.Of(text.Slice(i, 1), this).Draw(canvas, x, baseline, paint, edging);
+                }
+            }
+            x += Advance(text[i]);
+        }
+        Font.Edging = edging;
+        Glyphs.Draw(canvas, Font, glyphs.AsSpan(0, count), places.AsSpan(0, count), paint);
+    }
+}
