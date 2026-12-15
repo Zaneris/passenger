@@ -2543,6 +2543,18 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
     <value>See also</value>
     <comment>A heading in Quick Documentation's card, over what a symbol's documentation says to see as well, each a link to it.</comment>
   </data>
+  <data name="RequiredTrimmed" xml:space="preserve">
+    <value>Trimming</value>
+    <comment>A heading in a hover card and Quick Documentation's card, after the documentation, over what a library's member says it needs that an app trimmed of the code it does not use may lack (its RequiresUnreferencedCode attribute's message, in the library's words).</comment>
+  </data>
+  <data name="RequiredAheadOfTime" xml:space="preserve">
+    <value>Native AOT</value>
+    <comment>A heading in a hover card and Quick Documentation's card, after the documentation, over what a library's member says it needs that an app compiled ahead of time to native code (.NET's native AOT) may lack (its RequiresDynamicCode attribute's message, in the library's words).</comment>
+  </data>
+  <data name="RequiredSingleFile" xml:space="preserve">
+    <value>Single-file apps</value>
+    <comment>A heading in a hover card and Quick Documentation's card, after the documentation, over what a library's member says it needs that an app published as a single file may lack (its RequiresAssemblyFiles attribute's message, in the library's words).</comment>
+  </data>
   <data name="OverloadOf" xml:space="preserve">
     <value>Overload {at, number} of {count, number}</value>
     <comment>Under Parameter Info's overloads, which is shown; {at} its place from one, {count} how many there are.</comment>

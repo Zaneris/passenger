@@ -21,7 +21,7 @@ internal sealed class HoverWords(bool whole = false) : IHoverCard
     public void AddHover(Hover hover, bool csharp = false)
     {
         Add(Plain(hover), true);
-        foreach ((Words heading, IReadOnlyList<string> said) in hover.Documentation is { } documented ? PartsOf(documented) : [])
+        foreach ((Words heading, IReadOnlyList<string> said) in PartsOf(hover))
         {
             Add($"{heading.English}:\n{string.Join('\n', said.Select(markdown => Plain(markdown, plainText: false)))}", true);
         }
@@ -35,20 +35,31 @@ internal sealed class HoverWords(bool whole = false) : IHoverCard
         }
     }
 
-    /// <summary>A symbol's whole documentation as Quick Documentation and an agent read it, part by part in one order, each
-    /// under its heading with what it says as Markdown, a part that says nothing left out: type parameters, parameters, what
-    /// it returns, its value, exceptions, remarks, examples, what to see also.</summary>
-    public static IEnumerable<(Words Heading, IReadOnlyList<string> Said)> PartsOf(Roslyn.Extension.WholeDocumentation whole)
+    /// <summary>What a hover says past its own words, as Quick Documentation, the hover card and an agent read it, part by
+    /// part in one order, each under its heading with what it says as Markdown, a part that says nothing left out: of a
+    /// symbol's whole documentation where it came, type parameters, parameters, what it returns, its value, exceptions,
+    /// remarks, examples, what to see also; then, whole or not, what trimming, native AOT and a single-file app require.</summary>
+    public static IEnumerable<(Words Heading, IReadOnlyList<string> Said)> PartsOf(Hover hover)
     {
+        Roslyn.Extension.WholeDocumentation? whole = hover.Documentation;
+        IReadOnlyList<Roslyn.Extension.HoverRequirement> requires = hover.Requires ?? [];
         (Words Heading, IEnumerable<string?> Said)[] parts =
         [
-            (AssistWords.DocumentedTypeParameters, whole.TypeParameters), (AssistWords.DocumentedParameters, whole.Parameters),
-            (AssistWords.DocumentedReturns, [whole.Returns]), (AssistWords.DocumentedValue, [whole.Value]),
-            (AssistWords.DocumentedExceptions, whole.Exceptions), (AssistWords.DocumentedRemarks, [whole.Remarks]),
-            (AssistWords.DocumentedExamples(whole.Examples.Count), whole.Examples), (AssistWords.DocumentedSeeAlso, whole.SeeAlso),
+            .. whole is null ? [] : new (Words, IEnumerable<string?>)[]
+            {
+                (AssistWords.DocumentedTypeParameters, whole.TypeParameters), (AssistWords.DocumentedParameters, whole.Parameters),
+                (AssistWords.DocumentedReturns, [whole.Returns]), (AssistWords.DocumentedValue, [whole.Value]),
+                (AssistWords.DocumentedExceptions, whole.Exceptions), (AssistWords.DocumentedRemarks, [whole.Remarks]),
+                (AssistWords.DocumentedExamples(whole.Examples.Count), whole.Examples), (AssistWords.DocumentedSeeAlso, whole.SeeAlso),
+            },
+            (AssistWords.RequiredTrimmed, Required(Roslyn.Extension.RequirementKind.UnreferencedCode)),
+            (AssistWords.RequiredAheadOfTime, Required(Roslyn.Extension.RequirementKind.DynamicCode)),
+            (AssistWords.RequiredSingleFile, Required(Roslyn.Extension.RequirementKind.AssemblyFiles)),
         ];
         return parts.Select(part => (part.Heading, (IReadOnlyList<string>)[.. part.Said.OfType<string>().Where(said => said.Trim().Length > 0)]))
             .Where(part => part.Item2.Count > 0);
+
+        IEnumerable<string?> Required(Roslyn.Extension.RequirementKind kind) => requires.Where(r => r.Kind == kind).Select(r => r.Message);
     }
 
     /// <summary>A hover card's words as plain text, by its kind: plain text as written, Markdown made plain text, its code
