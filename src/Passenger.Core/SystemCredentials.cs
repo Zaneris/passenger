@@ -127,14 +127,15 @@ public static partial class SystemCredentials
         {
             byte[] bytes = Encoding.UTF8.GetBytes(secret);
             using Owned data = new(CFDataCreate(0, bytes, bytes.Length));
-            // Updating keeps the item's access permissions, including the person's Always Allow choice.
             using Owned existing = Query(service, account);
-            using Owned changes = new(CFDictionaryCreate(0, [Constant(SecurityLibrary, "kSecValueData")], [data.Handle], 1, 0, 0));
-            int status = SecItemUpdate(existing.Handle, changes.Handle);
-            if (status != NotFound)
+            using Owned changes = Table([("kSecValueData", data.Handle)]);
+            // Changed in place, an item keeps who may read it, the person's Always Allow among them.
+            if (SecItemUpdate(existing.Handle, changes.Handle) == 0)
             {
-                return Check(status);
+                return true;
             }
+            // None yet, or one this Passenger may not change: made anew, so no earlier secret outlives this one.
+            Forget(service, account);
             using Owned query = Query(service, account, ("kSecValueData", data.Handle));
             return Check(SecItemAdd(query.Handle, 0));
         }
@@ -170,13 +171,18 @@ public static partial class SystemCredentials
         {
             using Owned serviceText = Text(service);
             using Owned accountText = Text(account);
-            List<(string Key, nint Value)> pairs =
+            return Table(
             [
                 ("kSecClass", Constant(SecurityLibrary, "kSecClassGenericPassword")),
                 ("kSecAttrService", serviceText.Handle),
                 ("kSecAttrAccount", accountText.Handle),
                 .. more,
-            ];
+            ]);
+        }
+
+        /// <summary>A dictionary by Security's own keys, holding its values until it is let go.</summary>
+        private static Owned Table((string Key, nint Value)[] pairs)
+        {
             nint[] keys = [.. pairs.Select(p => Constant(SecurityLibrary, p.Key))];
             nint[] values = [.. pairs.Select(p => p.Value)];
             return new Owned(CFDictionaryCreate(0, keys, values, keys.Length,

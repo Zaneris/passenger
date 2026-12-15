@@ -312,6 +312,21 @@ public sealed class AzureTokenCacheTests
     }
 
     [Fact]
+    public void Pieces_two_Passengers_wrote_at_once_hold_no_sign_in_and_the_next_one_replaces_them() => Cases.Each([false, true], chunked =>
+    {
+        Credentials credentials = new();
+        credentials.SeedPieces(WithoutAccess(Signed("first", 2500)));
+        // Another write's piece ends the refresh token's text where it stands.
+        credentials.Items["cache.1"] = "\"";
+        AzureTokenCache cache = credentials.Cache(chunked);
+        Assert.Null(cache.Read());
+        string later = Signed("later");
+        cache.Keep(later);
+        Assert.Equal(WithoutAccess(later), credentials.Stored(chunked));
+        Assert.Equal(chunked ? 2 : 1, credentials.Items.Count);
+    });
+
+    [Fact]
     public void A_missing_legacy_piece_does_not_discard_the_cleanup_count()
     {
         Credentials credentials = new();

@@ -54,9 +54,9 @@ internal sealed class AzureTokenCache(Func<string, string?> read, Func<string, s
         {
             cache = JsonNode.Parse(stored) as JsonObject ?? [];
         }
-        catch (System.Text.Json.JsonException) when (chunked && marked)
+        catch (System.Text.Json.JsonException)
         {
-            // A refused chunk write can mix versions; durable cleanup metadata lets a later sign-in replace them.
+            // Pieces of two writes (one cut short, or two Passengers' at once) hold no sign-in: the next one replaces them.
             return null;
         }
         if (!chunked && cache[LegacyCount] is JsonValue legacy && legacy.TryGetValue(out int remaining) && remaining > 0)
