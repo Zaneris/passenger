@@ -622,7 +622,13 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             Ui.Settle();
             Assert.True(!popup.Rows.Any(r => r.Kind is SymbolRow.TextKind or SymbolRow.GroupKind), $"Two characters typed searched the text: {Listed()}");
 
+            TaskCompletionSource searched = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            Task searching = window.HoldNextEverywhereSearch(searched.Task);
             window.KeyTextInput("bel printed");
+            Ui.PumpUntil(() => searching.IsCompleted && popup.Rows.Count > 0, "the text's search, held as it begins, said under the Text heading");
+            string? meanwhile = popup.Rows is [{ Kind: SymbolRow.GroupKind } only] ? $"{only.Detail?.English}: {only.Where?.English}" : Listed();
+            searched.SetResult();
+            Assert.True(meanwhile == "Text: Searching…" && popup.Said is null, $"While the text was searched, nothing else found, the popup listed [{meanwhile}] and said '{popup.Said}', where the Text heading says it searches");
             Ui.WaitFor(() => popup.Rows.Any(r => r.Kind == SymbolRow.TextKind), () => $"the lines holding the label's words: [{Listed()}]");
             string[] lines = [.. popup.Rows.Where(r => r.Kind == SymbolRow.TextKind).Select(r => r.Where!.English)];
             Assert.True(lines.Order(StringComparer.Ordinal).SequenceEqual(["Far.cs:3", "Shipping.cs:3", "Strings.resx:4"]),
@@ -673,7 +679,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             named.Query = "Pricing";
             Ui.WaitFor(() => named.IsSettled && named.Rows.Count(r => r.Name == "Pricing") == 2 && named.Rows.Count(r => r.Kind == SymbolRow.TextKind) == 2,
                 () => $"both Pricing types and their lines: [{string.Join(", ", named.Rows.Select(r => $"{r.Kind}:{r.Name} {r.Where?.English}"))}]");
-            string[] symbols = [.. named.Rows.Where(r => r.Name == "Pricing").Select(r => r.Where!.English).Order(StringComparer.Ordinal)];
+            // The two types ranked alike go by their places, whichever the server found first.
+            string[] symbols = [.. named.Rows.Where(r => r.Name == "Pricing").Select(r => r.Where!.English)];
             string[] texts = [.. named.Rows.Where(r => r.Kind == SymbolRow.TextKind).Select(r => r.Where!.English).Order(StringComparer.Ordinal)];
             Assert.True(symbols.SequenceEqual(["Pricing.cs:3 (Billing)", "Pricing.cs:3 (Catalog)"]) && texts.SequenceEqual(symbols),
                 $"The two Pricing.cs were told apart as [{string.Join(", ", symbols)}] among the symbols and [{string.Join(", ", texts)}] among the lines, where every row naming a line names it alike");

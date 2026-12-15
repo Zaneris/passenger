@@ -88,7 +88,7 @@ public partial class MainWindow : IdeWindow
         navigator = new Navigation.Navigator(new Navigation.NavigatorParts(Editors, () => session, popups, status, (path, opened) => OpenFile(path, opened), Editors.TextOf)
         {
             Declare = () => Request(AppActions.GoToDeclaration),
-            SearchText = (query, most, cancellation) => SearchFiles(query, EverywhereScope, cancellation, most),
+            SearchText = SearchEverywhereAsync,
             FindInFiles = text => ShowFindInFiles(replace: false, EverywhereScope, text),
             Ligatures = () => settings.Ligatures,
         });

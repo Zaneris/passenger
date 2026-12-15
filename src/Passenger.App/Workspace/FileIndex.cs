@@ -234,7 +234,7 @@ public sealed class FileIndex
         }
     }
 
-    /// <summary>Matches in the order they go from a list of the best: a lower rank, then a longer path, then later by name.</summary>
+    /// <summary>Matches in the order they go from a list of the best: a lower rank, then the later place (<see cref="GoToPlace"/>).</summary>
     private sealed class WorstFirst : IComparer<(GoToRank Rank, string Path)>
     {
         public static readonly WorstFirst Instance = new();
@@ -242,12 +242,7 @@ public sealed class FileIndex
         public int Compare((GoToRank Rank, string Path) x, (GoToRank Rank, string Path) y)
         {
             int byRank = x.Rank.CompareTo(y.Rank);
-            if (byRank != 0)
-            {
-                return byRank;
-            }
-            int byLength = y.Path.Length.CompareTo(x.Path.Length);
-            return byLength != 0 ? byLength : StringComparer.OrdinalIgnoreCase.Compare(y.Path, x.Path);
+            return byRank != 0 ? byRank : new GoToPlace(y.Path).CompareTo(new GoToPlace(x.Path));
         }
     }
 

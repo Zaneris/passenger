@@ -451,9 +451,9 @@ public sealed class Navigator
         [.. (await RankedSymbols(query, cancel)).Select(found => found.Row)];
 
     /// <summary>The solution's symbols a query names, best first as every Go to list ranks (<see cref="GoToRank"/>), each with
-    /// its rank: what a source generator declares of one the solution's own files declare too left out
+    /// its rank and place: what a source generator declares of one the solution's own files declare too left out
     /// (<see cref="Lsp.WorkspaceSymbols.Kept"/>), what only a generator declares placed as it is gone to.</summary>
-    private async Task<IReadOnlyList<(SymbolRow Row, GoToRank? Rank)>> RankedSymbols(string query, CancellationToken cancel)
+    private async Task<IReadOnlyList<(SymbolRow Row, GoToRank? Rank, GoToPlace Place)>> RankedSymbols(string query, CancellationToken cancel)
     {
         string asked = query.Trim();
         if (asked.Length == 0)
@@ -470,12 +470,11 @@ public sealed class Navigator
         Passenger.App.Editors.OpenTexts open = Editors.Texts();
         System.Collections.Concurrent.ConcurrentDictionary<string, Lsp.ServerLines?> files = symbolFiles;
         IReadOnlyList<(Lsp.SymbolInformation Symbol, string? Path, TextPosition At, GoToRank? Rank)> ranked = await BackgroundWork.Run(() =>
-            (IReadOnlyList<(Lsp.SymbolInformation, string?, TextPosition, GoToRank?)>)[.. GoToRank.Ordered(
-                Lsp.WorkspaceSymbols.Kept(found).Select(symbol => (Symbol: symbol, Rank: GoToRank.OfName(asked, symbol.Name, GoToOrigins.Of(symbol, root)))), s => s.Rank)
-                .Take(200).Select(s => Placed(s.Symbol, s.Rank))], cancel);
+            (IReadOnlyList<(Lsp.SymbolInformation, string?, TextPosition, GoToRank?)>)[.. GoToOrigins.Ordered(Lsp.WorkspaceSymbols.Kept(found), asked, root).Take(200)
+                .Select(s => Placed(s.Symbol, s.Rank))], cancel);
         // Each file named as every list of places names it, told apart from another of its name among them.
         IReadOnlyDictionary<string, string> apart = Workspace.NamesApart.OfEach(ranked.Select(r => r.Path).OfType<string>(), path => Editors.ProjectNameOf?.Invoke(path));
-        return [.. ranked.Select(r => (r.Path is { } path ? SymbolRowOf(r.Symbol, path, FilePlace.Of(path, r.At.Line, apart), r.At) : GeneratedRow(r.Symbol), r.Rank))];
+        return [.. ranked.Select(r => (r.Path is { } path ? SymbolRowOf(r.Symbol, path, FilePlace.Of(path, r.At.Line, apart), r.At) : GeneratedRow(r.Symbol), r.Rank, GoToOrigins.PlaceOf(r.Symbol)))];
 
         // Where a symbol is, as the editor counts its file's lines; no path for one a source generator declares.
         (Lsp.SymbolInformation, string?, TextPosition, GoToRank?) Placed(Lsp.SymbolInformation symbol, GoToRank? rank)
@@ -505,8 +504,7 @@ public sealed class Navigator
     }
 
     /// <summary>Go to Everything: the solution's symbols and the folder's files in one list ranked as every Go to list ranks
-    /// (<see cref="GoToRank"/>), among those ranked alike types first, then files, then members; the recent files before
-    /// anything is typed.</summary>
+    /// (<see cref="GoToRank"/>); the recent files before anything is typed.</summary>
     private async Task<IReadOnlyList<SymbolRow>> SearchEverything(string query, CancellationToken cancel)
     {
         ProjectSession session = Session;
@@ -516,7 +514,7 @@ public sealed class Navigator
             return [.. session.RecentFiles.Skip(Editors.Active is null ? 0 : 1).Select(path => FileRow(PathNames.Shown(path, root)))];
         }
         (string named, TextPosition? at) = GoToFilePopup.PlaceIn(query);
-        IReadOnlyList<(SymbolRow Row, GoToRank? Rank)> symbols = [];
+        IReadOnlyList<(SymbolRow Row, GoToRank? Rank, GoToPlace Place)> symbols = [];
         try
         {
             symbols = session.CSharp?.Session is { IsLoaded: true } ? await RankedSymbols(named, cancel) : [];
@@ -525,10 +523,9 @@ public sealed class Navigator
         {
             // The files still match without the server.
         }
-        IEnumerable<(SymbolRow Row, GoToRank? Rank)> files = session.Index.Ranked(named, 20, HeldBeside(session)).Select(found => (FileRow(found.Path, at), (GoToRank?)found.Rank));
-        static int KindOrder(SymbolRow row) => row.Kind is Lsp.SymbolKind.Class or Lsp.SymbolKind.Enum or Lsp.SymbolKind.Interface or Lsp.SymbolKind.Struct ? 0
-            : row.Kind == SymbolRow.FileKind ? 1 : 2;
-        return [.. GoToRank.Ordered(symbols.Concat(files), found => found.Rank).ThenBy(found => KindOrder(found.Row)).Select(found => found.Row)];
+        IEnumerable<(SymbolRow Row, GoToRank? Rank, GoToPlace Place)> files = session.Index.Ranked(named, 20, HeldBeside(session))
+            .Select(found => (FileRow(found.Path, at), (GoToRank?)found.Rank, new GoToPlace(found.Path)));
+        return [.. GoToRank.Ordered(symbols.Concat(files), found => found.Rank, found => GoToOrigins.KindOf(found.Row.Kind), found => found.Place).Select(found => found.Row)];
 
         SymbolRow FileRow(string relative, TextPosition? place = null) =>
             new(Path.GetFileName(relative), null, Path.GetDirectoryName(relative), SymbolRow.FileKind, Path.Combine(root, relative), place ?? new TextPosition(0, 0))

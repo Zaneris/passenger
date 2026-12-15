@@ -21,6 +21,7 @@ public partial class MainWindow
     private FindSettingsState findSettings = new();
 
     private (Task Until, TaskCompletionSource Reached)? holdFindEvery;
+    private (Task Until, TaskCompletionSource Reached)? holdEverywhere;
 
     /// <summary>Find in Files (Ctrl+Shift+F) or, with replace, Replace in Files (Ctrl+Shift+H), seeded with the text given
     /// (Search Everywhere's query), else the selection's word, in the scope given (from the Solution view), else the one
@@ -474,6 +475,28 @@ public partial class MainWindow
     {
         TaskCompletionSource reached = new(TaskCreationOptions.RunContinuationsAsynchronously);
         holdFindEvery = (until, reached);
+        return reached.Task;
+    }
+
+    /// <summary>The solution's text as Search Everywhere searches it, stopping at <paramref name="most"/> matches.</summary>
+    private async Task<FilesFound> SearchEverywhereAsync(SearchQuery query, int most, CancellationToken cancellation)
+    {
+        if (holdEverywhere is { } hold)
+        {
+            holdEverywhere = null;
+            hold.Reached.TrySetResult();
+            await hold.Until.WaitAsync(cancellation);
+        }
+        return await SearchFiles(query, EverywhereScope, cancellation, most);
+    }
+
+    /// <summary>Search Everywhere's next search of the text waits until <paramref name="until"/> has ended, or a key gives it
+    /// up, before it reads a file, as a large folder keeps it, for a test of what its popup says meanwhile: done once it is
+    /// waiting.</summary>
+    public Task HoldNextEverywhereSearch(Task until)
+    {
+        TaskCompletionSource reached = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        holdEverywhere = (until, reached);
         return reached.Task;
     }
 

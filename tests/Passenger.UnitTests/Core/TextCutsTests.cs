@@ -40,6 +40,30 @@ public sealed class TextCutsTests
             $"'{line}' cut to {longest} around column {at} reads '{cut.Text}' with the column at {cut.Of(at)}, where '{shown}' keeps it at {place}");
     });
 
+    /// <summary>A line shown in a room narrower than it keeps its start while the place stands in sight from there, else is cut
+    /// before the place and fills the room from there, its characters as wide as each is drawn (a wide one two here), each
+    /// end cut marked; the more room, the more of it, whole once it fits.</summary>
+    [Fact]
+    public void A_line_in_a_narrow_room_keeps_its_start_unless_its_place_would_stand_out_of_sight() => Cases.Each(
+    [
+        ("0123456789", 6, 8, 10, "0123456789"),
+        ("0123456789", 6, 8, 9, "01234567…"),
+        ("0123456789", 6, 8, 8, "…3456789"),
+        ("0123456789", 6, 8, 5, "…567…"),
+        ("注文の経路: orders/{id}", 7, 13, 19, "注文の経路: orders…"),
+        ("注文の経路: orders/{id}", 7, 13, 14, "…路: orders/{…"),
+        ("注文の経路: orders/{id}", 0, 2, 8, "注文の…"),
+        ("one two three four", 8, 13, 10, "…wo three…"),
+        ("one two three four", 8, 13, 5, "…thr…"),
+    ], row =>
+    {
+        (string line, int start, int end, int room, string shown) = row;
+        double[] reach = [0, .. line.Select((_, i) => (double)line[..(i + 1)].Sum(c => c > 0x2E80 ? 2 : 1))];
+        LineCut cut = TextCuts.Within(line, start, end, reach, room, 1, 24);
+        Assert.True(cut.Text == shown && cut.Text[cut.Of(start)] == line[start],
+            $"'{line}' in a room of {room} reads '{cut.Text}' with its place at {cut.Of(start)}, where '{shown}' keeps the place in sight and fills the room");
+    });
+
     [Fact]
     public void A_texts_first_characters_are_whole_however_many_code_units_each_takes() => Cases.Each(
     [
