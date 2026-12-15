@@ -62,6 +62,12 @@ public sealed class GitLogView : DockPanel, IOwnKeys
     /// <summary>The least a ref's label narrows to: <see cref="ShortRefs"/> whole, as the label draws them.</summary>
     private double? labelLeast;
 
+    /// <summary>The labels of a remote's branch the rows listed hold whose branch's own name keeps whole at
+    /// <see cref="labelLeast"/>, each at the least that keeps it whole with the remote's mark beside it (where there are two
+    /// remotes, after the remote's initial and an ellipsis, <see cref="RemoteSideFirst"/>); a longer one narrows to
+    /// <see cref="labelLeast"/>, its mark in it.</summary>
+    private Dictionary<string, double>? remoteLeasts;
+
     /// <summary>The date column's width, its margins in it: a full date and time as the rows' words write one, measured once
     /// as a row first shows, so it takes that room even while the log shows only today.</summary>
     private double? dateColumn;
@@ -573,7 +579,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
             rows = Layout(matches, onlyListed: true);
         }
         keptLanes = Math.Clamp(rows.Count == 0 ? 1 : rows.Max(r => r.Width), 1, MinimumLanes);
-        (authorColumn, rowNeeds, labelLeast, dateColumn) = (null, null, null, null);
+        (authorColumn, rowNeeds, labelLeast, dateColumn, remoteLeasts) = (null, null, null, null, null);
         MeasureSections();
         list.ItemsSource = rows;
         if (chosen is not null && rows.FirstOrDefault(r => r.Commit.Hash == chosen) is { } again)
@@ -752,11 +758,14 @@ public sealed class GitLogView : DockPanel, IOwnKeys
                 authorColumn ??= AuthorColumn(author);
                 dateColumn ??= DateColumn(date);
                 labelLeast ??= LabelLeast(label);
+                remoteLeasts ??= RemoteLeasts(label, labelLeast.Value);
                 rowNeeds ??= RowNeeds(words, label, more, tags, labelLeast.Value);
             }
             authorSlot.MaxWidth = authorColumn ?? NarrowAuthorWidth;
             dateSlot.MaxWidth = dateColumn ?? DateColumnWidth;
-            ShrinkingRow.SetLeast(label, (labelLeast ?? 0) + (remote.IsVisible ? Tags.MarkRoom : 0));
+            ShrinkingRow.SetLeast(label, LeastOf(Tags.WordsOf(label).Text, remote.IsVisible));
+            Tags.WordsOf(label).TextTrimming = !remote.IsVisible || Branches is not { Remotes.Count: > 1 } ? TextTrimming.CharacterEllipsis
+                : remoteLeasts?.ContainsKey(Tags.WordsOf(label).Text ?? string.Empty) == true ? RemoteSideFirst : TextTrimming.LeadingCharacterEllipsis;
             authorSlot.IsVisible = AuthorFits(line.Bounds.Width);
         }
 
@@ -822,6 +831,36 @@ public sealed class GitLogView : DockPanel, IOwnKeys
     /// <summary>The room a tag takes beyond its words: its padding and border.</summary>
     private static double ChromeOf(Border tag) => tag.Padding.Left + tag.Padding.Right + tag.BorderThickness.Left + tag.BorderThickness.Right;
 
+    /// <summary>How a remote's branch named with its remote is cut short where there are two remotes and its branch's name
+    /// keeps whole (<see cref="remoteLeasts"/>): its remote's name past its initial first, so the remotes still read apart,
+    /// as "o…/glyphs"; a longer one from its start, keeping as much of its branch's name as it can.</summary>
+    private static readonly TextTrimming RemoteSideFirst = new TextLeadingPrefixTrimming("\u2026", 1);
+
+    /// <summary>The least a label saying <paramref name="shown"/> narrows to (<see cref="remoteLeasts"/>).</summary>
+    private double LeastOf(string? shown, bool remote) =>
+        remote && shown is not null && remoteLeasts?.GetValueOrDefault(shown) is > 0 and var kept ? kept : labelLeast ?? 0;
+
+    /// <summary>Each remote branch's label of the rows listed whose branch's own name keeps whole at <paramref name="least"/>,
+    /// at the least that keeps it whole with what a label adds before it, as <paramref name="label"/> draws.</summary>
+    private Dictionary<string, double> RemoteLeasts(Border label, double least)
+    {
+        Dictionary<string, double> leasts = [];
+        foreach (string name in rows.SelectMany(r => r.Commit.Refs).Distinct(StringComparer.Ordinal))
+        {
+            if (RemoteOf(name) is not { } remote)
+            {
+                continue;
+            }
+            string branch = name[(remote.Length + 1)..];
+            if (Math.Ceiling(Widest(Tags.WordsOf(label), [branch])) + ChromeOf(label) <= least)
+            {
+                string kept = Branches!.Remotes.Count > 1 ? $"{remote[..1]}\u2026/{branch}" : branch;
+                leasts[Labelled(name).Words] = Math.Max(least, Math.Ceiling(Widest(Tags.WordsOf(label), [kept])) + ChromeOf(label) + Tags.MarkRoom);
+            }
+        }
+        return leasts;
+    }
+
     /// <summary>The least a ref's label narrows to, as <paramref name="label"/> draws: <see cref="ShortRefs"/> whole.</summary>
     private static double LabelLeast(Border label) => Math.Ceiling(Widest(Tags.WordsOf(label), ShortRefs)) + ChromeOf(label);
 
@@ -840,8 +879,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
             if (row.Commit.Refs.Count > 0)
             {
                 (string shown, bool remote) = Labelled(Ranked(row.Commit.Refs)[0]);
-                double mark = remote ? Tags.MarkRoom : 0;
-                double whole = Math.Min(least, Math.Ceiling(Widest(words, [shown])) + ChromeOf(label)) + mark;
+                double whole = Math.Min(LeastOf(shown, remote), Math.Ceiling(Widest(words, [shown])) + ChromeOf(label) + (remote ? Tags.MarkRoom : 0));
                 if (row.Commit.Refs.Count > 1)
                 {
                     whole += tags.Spacing + Math.Ceiling(Widest(words, [Others(row.Commit.Refs.Count - 1).Shown])) + ChromeOf(more);
@@ -877,7 +915,8 @@ public sealed class GitLogView : DockPanel, IOwnKeys
 
     /// <summary>What a ref's label says, and whether it is marked a remote's: a remote's branch by its own name, so a label
     /// at its least tells two remote branches apart, its remote's name in the label's tip; where the repository has more
-    /// than one remote, by its whole name, so two remotes' branches of one name never read alike.</summary>
+    /// than one remote, by its whole name, so two remotes' branches of one name never read alike, cut from the remote's side
+    /// (<see cref="RemoteSideFirst"/>).</summary>
     private (string Words, bool Remote) Labelled(string name) =>
         RemoteOf(name) is { } remote ? (Branches!.Remotes.Count > 1 ? name : name[(remote.Length + 1)..], true) : (name, false);
 

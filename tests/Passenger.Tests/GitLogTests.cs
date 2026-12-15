@@ -419,9 +419,9 @@ public sealed class GitLogTests : IDisposable
 
     /// <summary>As the window narrows, the author column goes on every row together, shown only where every row keeps its
     /// subject up to a readable least beside its label at its least, so a wider log never shows a row more cut than a
-    /// narrower one; then subjects narrow to that readable least, labels to theirs (a name of seven letters whole beside its
-    /// +N, a remote's branch by its own name, marked a remote's), and only then subjects further; and the log read again, by
-    /// Refresh or a filter cleared, lays it out alike.</summary>
+    /// narrower one, from 1280 beside a long author and +N; then subjects narrow to that readable least, labels to theirs (a
+    /// name of seven letters whole beside its +N, a remote's branch by its own name, marked, with two remotes after its
+    /// remote's initial), and only then subjects further; and the log read again lays it out alike.</summary>
     private void A_rows_columns_give_way_as_columns_the_author_first_then_each_subject_to_its_least_then_each_label_to_its_own()
     {
         string root = LongNames();
@@ -439,6 +439,8 @@ public sealed class GitLogTests : IDisposable
             bool[] authors = [.. lines.Select(l => l.Line.Children[3].IsVisible).Distinct()];
             Assert.True(authors.Length == 1, $"At {width} wide some rows show their author and some do not: the author column goes row by row");
             Assert.True(authors[0] || !authorsBefore, $"At {width} wide the author column went, which showed {width - 40} wide: a wider log shows less");
+            Assert.True(authors[0] || width < 1280,
+                $"At {width} wide the author column is gone beside Margaret Hamilton's name and the labels' +N, where it showed from 1280 before remotes' labels were marked");
             authorsBefore = authors[0];
             foreach ((ShrinkingRow line, GraphRow row) in lines)
             {
@@ -485,6 +487,21 @@ public sealed class GitLogTests : IDisposable
             Ui.Settle();
             Assert.True(Columns() == first, $"At {width} wide the log with its filter cleared lays its columns out as\n{Columns()}\nwhere it first did\n{first}");
         }
+
+        // With two remotes a remote's label at its least keeps its branch's name after its remote's initial.
+        TestGit.Run(root, "remote", "add", "origin", "https://example.invalid/tiles.git");
+        TestGit.Run(root, "remote", "add", "upstream", "https://example.invalid/upstream.git");
+        TestGit.Run(root, "update-ref", "refs/remotes/upstream/glyphs", "main~4");
+        window.Width = MainWindow.SmallestWidth;
+        int read = log.Loads;
+        Assert.True(window.Perform(AppActions.GitLogRefresh), $"Refresh Git Log was refused: {window.Status}");
+        Ui.Landed(() => log.Loads > read && log.Rows.Count == 12 && log.Branches?.Remotes.Count == 2, "the log read again with its two remotes");
+        Ui.Settle();
+        string[] shown = [.. Lines().Select(l => (ShrinkingRow)l.Line.Children[2]).Where(tags => tags.IsVisible && !ShrinkingRow.HasGone(tags))
+            .Select(tags => (Border)tags.Children[0]).Where(tag => tag.GetVisualDescendants().OfType<RowIcon>().Any(mark => mark.IsVisible))
+            .Select(tag => Shown(Tags.WordsOf(tag))).Order(StringComparer.Ordinal)];
+        Assert.True(shown.Contains("o\u2026/glyphs") && shown.Contains("u\u2026/glyphs") && shown.Contains("o\u2026/tiles"),
+            $"At {MainWindow.SmallestWidth} wide with two remotes the remotes' labels read [{string.Join(", ", shown)}], where each keeps its branch's name after its remote's initial");
         window.Close();
 
         (ShrinkingRow Line, GraphRow Row)[] Lines() => [.. list.GetRealizedContainers()
@@ -498,6 +515,9 @@ public sealed class GitLogTests : IDisposable
         static double Label(ShrinkingRow line) => line.Children[2] is ShrinkingRow { IsVisible: true } tags ? tags.Children[0].Bounds.Width : 0;
 
         static bool Cut(TextBlock text) => text.TextLayout.TextLines.Any(l => l.HasCollapsed);
+
+        // What a label's words show, as cut.
+        static string Shown(TextBlock text) => string.Concat(text.TextLayout.TextLines.SelectMany(l => l.TextRuns).Select(r => r.Text.ToString()));
     }
 
     private void Long_and_short_lines_meet_at_their_Git_parents_and_a_narrow_log_keeps_every_arrow_in_reach()
