@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
+using Avalonia.Media.TextFormatting;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
 using Passenger.App;
@@ -448,27 +449,28 @@ public sealed class GitLogTests : IDisposable
                 double room = line.Children[1].Bounds.Width;
                 ShrinkingRow tags = (ShrinkingRow)line.Children[2];
                 Border labelled = (Border)tags.Children[0];
-                TextBlock label = Tags.WordsOf(labelled);
+                RefWords label = (RefWords)Tags.WordsOf(labelled);
+                string name = label.Drawn.Words ?? string.Empty;
                 bool gone = tags.IsVisible && ShrinkingRow.HasGone(tags);
                 Control more = tags.Children[1];
                 double given = tags.Bounds.Width - (more.IsVisible ? more.Bounds.Width + tags.Spacing : 0);
+                double lacking = tags.IsVisible && !gone ? WidthOf(label, name) - label.TextLayout.TextLines[0].Width : 0;
                 // A label longer than the most a label takes is cut at that most, however wide the log.
-                bool narrowed = tags.IsVisible && !gone && Shown(label) != label.Text && tags.Bounds.Width < tags.MaxWidth - 0.5;
-                bool atLeast = !tags.IsVisible || gone || given <= ShrinkingRow.GetLeast(labelled) + 0.5 || Shown(label) == label.Text;
-                bool belowLeast = tags.IsVisible && !gone && Shown(label) != label.Text && given < ShrinkingRow.GetLeast(labelled) - 0.5;
-                Assert.True(!authors[0] || (!gone && !belowLeast && (!Cut(subject) || room >= 159)),
+                bool narrowed = tags.IsVisible && !gone && Shown(label) != name && tags.Bounds.Width + lacking < tags.MaxWidth - 0.5;
+                bool atLeast = !tags.IsVisible || gone || given <= ShrinkingRow.GetLeast(labelled) + 0.5 || Shown(label) == name;
+                Assert.True(!authors[0] || (!gone && (!Cut(subject) || room >= 159)),
                     $"At {width} wide '{row.Commit.Subject}' shows its author beside a subject {room} wide and a label given {given} (gone: {gone}), "
-                    + "where the author shows only beside every label at its least or more and every subject at a readable least");
-                Assert.True(!narrowed || room <= 161,
-                    $"At {width} wide the label '{label.Text}' is cut while its subject keeps {room}, where the subject narrows to its readable least first");
+                    + "where the author shows only beside every label and every subject at a readable least");
+                Assert.True(!narrowed || room - 160 < lacking + 1,
+                    $"At {width} wide the label '{name}' is cut, {lacking} short, while its subject keeps {room}, where the subject narrows to its readable least first");
                 Assert.True(!Cut(subject) || room >= 159 || atLeast,
                     $"At {width} wide '{row.Commit.Subject}' is cut to {room} beside its label at {given}, above its least {ShrinkingRow.GetLeast(labelled)}: "
                     + "a subject goes below its readable least only once its label is at its own");
                 Assert.True(!gone || room <= 49, $"At {width} wide the label '{label.Text}' went while its subject keeps {room}, where the subject narrows to its least first");
-                Assert.True(label.Text is not ("work" or "develop" or "tiles" or "glyphs") || gone || !Cut(label),
-                    $"At {width} wide the label '{label.Text}' is cut, where a label's least keeps a name of seven letters whole beside its +N");
+                Assert.True(name is not ("work" or "develop" or "tiles" or "glyphs") || gone || !Cut(label),
+                    $"At {width} wide the label '{name}' is cut, where a label's least keeps a name of seven letters whole beside its +N");
             }
-            AssertLabelsReadApart(width, authors[0], twoRemotes: false);
+            AssertLabelsReadApart(width, authors[0]);
 
             // Read again, by Refresh or a filter cleared, the log lays its columns out as it first did.
             string first = Columns();
@@ -489,69 +491,100 @@ public sealed class GitLogTests : IDisposable
         TestGit.Run(root, "remote", "add", "upstream", "https://example.invalid/upstream.git");
         TestGit.Run(root, "update-ref", "refs/remotes/upstream/glyphs", "main~4");
         TestGit.Run(root, "update-ref", "refs/remotes/upstream/csbugs060-3075", "main~7");
-        int read = log.Loads;
-        Assert.True(window.Perform(AppActions.GitLogRefresh), $"Refresh Git Log was refused: {window.Status}");
-        Ui.Landed(() => log.Loads > read && log.Rows.Count == 12 && log.Branches?.Remotes.Count == 2, "the log read again with its two remotes");
+        ReadAgain("the log read again with its two remotes");
+        Assert.True(log.Branches?.Remotes.Count == 2, $"The log's remotes are {log.Branches?.Remotes.Count}, not origin and upstream");
         for (int width = (int)MainWindow.SmallestWidth; width <= 1600; width += 40)
         {
             window.Width = width;
             Ui.Settle();
             bool author = Lines().All(l => l.Line.Children[3].IsVisible);
             Assert.True(author || width < 1280, $"At {width} wide the author column is gone with two remotes, where it shows from 1280");
-            AssertLabelsReadApart(width, author, twoRemotes: true);
+            AssertLabelsReadApart(width, author, "o/", "u/");
         }
 
-        // Remotes of one initial keep as much of their names as tells them apart.
+        // Remotes of one initial keep as much of their names as tells them apart, the author still from 1280.
         TestGit.Run(root, "remote", "add", "octo", "https://example.invalid/octo.git");
-        TestGit.Run(root, "update-ref", "refs/remotes/octo/glyphs", "main~11");
-        window.Width = MainWindow.SmallestWidth;
-        read = log.Loads;
-        Assert.True(window.Perform(AppActions.GitLogRefresh), $"Refresh Git Log was refused: {window.Status}");
-        Ui.Landed(() => log.Loads > read && log.Branches?.Remotes.Count == 3, "the log read again with its three remotes");
-        Ui.Settle();
-        string[] three = [.. Labels().Values];
-        Assert.True(new[] { "or/glyphs", "oc/glyphs", "u/glyphs" }.All(three.Contains),
-            $"Three remotes' branches of one name read [{string.Join(", ", three)}], where origin's and octo's keep two letters of their remote");
+        TestGit.Run(root, "update-ref", "refs/remotes/octo/glyphs", "main~4");
+        TestGit.Run(root, "update-ref", "refs/remotes/octo/tiles", "main~11");
+        ReadAgain("the log read again with its three remotes");
+        for (int width = (int)MainWindow.SmallestWidth; width <= 1600; width += 40)
+        {
+            window.Width = width;
+            Ui.Settle();
+            bool author = Lines().All(l => l.Line.Children[3].IsVisible);
+            Assert.True(author || width < 1280, $"At {width} wide the author column is gone with three remotes, where it shows from 1280");
+            AssertLabelsReadApart(width, author, "or/", "oc/", "u/");
+        }
+
+        // Two of origin's long names ending in one digit (3082, 3092), each with a +N, read apart by their last two, wherever the author then shows.
+        TestGit.Run(root, "update-ref", "-d", "refs/remotes/octo/tiles");
+        TestGit.Run(root, "update-ref", "refs/remotes/origin/csbugs060-3092", "main~11");
+        TestGit.Run(root, "update-ref", "refs/remotes/upstream/release", "main~11");
+        ReadAgain("the log read again with two names ending alike");
+        for (int width = 1280; width <= 1400; width += 20)
+        {
+            window.Width = width;
+            Ui.Settle();
+            AssertLabelsReadApart(width, Lines().All(l => l.Line.Children[3].IsVisible), "or/", "oc/", "u/");
+        }
         window.Close();
 
         (ShrinkingRow Line, GraphRow Row)[] Lines() => [.. list.GetRealizedContainers()
             .Select(c => (c.GetVisualDescendants().OfType<ShrinkingRow>().First(), (GraphRow)c.DataContext!))];
 
-        // What each label says, by its whole words, over the log's rows from its top to its foot.
-        Dictionary<string, string> Labels()
+        void ReadAgain(string what)
         {
-            Dictionary<string, string> labels = new(StringComparer.Ordinal);
-            foreach (int row in (int[])[log.Rows.Count - 1, 0])
+            int read = log.Loads;
+            Assert.True(window.Perform(AppActions.GitLogRefresh), $"Refresh Git Log was refused: {window.Status}");
+            Ui.Landed(() => log.Loads > read && log.Rows.Count == 12, what);
+            Ui.Settle();
+        }
+
+        // What each label draws whole and as it shows, by its ref as git names it, over the log's rows from its foot to its top.
+        Dictionary<string, (string Whole, string Says)> Labels(int width)
+        {
+            Dictionary<string, (string, string)> labels = new(StringComparer.Ordinal);
+            foreach (int at in (int[])[log.Rows.Count - 1, 0])
             {
-                list.ScrollIntoView(row);
+                list.ScrollIntoView(at);
                 Ui.Settle();
-                foreach (TextBlock label in Lines().Select(l => (ShrinkingRow)l.Line.Children[2]).Where(tags => tags.IsVisible && !ShrinkingRow.HasGone(tags))
-                    .Select(tags => Tags.WordsOf((Border)tags.Children[0])))
+                foreach ((ShrinkingRow line, GraphRow row) in Lines())
                 {
-                    labels[label.Text!] = Shown(label);
+                    ShrinkingRow tags = (ShrinkingRow)line.Children[2];
+                    if (!tags.IsVisible || ShrinkingRow.HasGone(tags))
+                    {
+                        continue;
+                    }
+                    RefWords label = (RefWords)Tags.WordsOf((Border)tags.Children[0]);
+                    labels[label.Text!] = (label.Drawn.Words, Shown(label));
+                    // A cut subject ends a letter's room or less from its label, however short the label's form.
+                    TextBlock subject = line.Children[1].GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == row.Commit.Subject);
+                    double gap = tags.Children[0].TranslatePoint(default, line)!.Value.X - subject.TranslatePoint(new Point(subject.TextLayout.TextLines[0].Width, 0), line)!.Value.X;
+                    Assert.True(!Cut(subject) || gap is >= 7.5 and <= 20,
+                        $"At {width} wide '{row.Commit.Subject}', cut, ends {gap:0.#} from its label, which reads '{Shown(label)}', where the room a shorter label leaves is the subject's");
                 }
             }
             return labels;
         }
 
-        // Each label whole or its end after a cut, a remote's of two after its remote's name or initial, and no two alike.
-        void AssertLabelsReadApart(int width, bool author, bool twoRemotes)
+        // Each label whole or its end after a cut, a remote's of several after its remote's name or start, and no two alike.
+        void AssertLabelsReadApart(int width, bool author, params string[] starts)
         {
-            Dictionary<string, string> labels = Labels();
-            string all = string.Join(", ", labels.Select(l => l.Key == l.Value ? l.Key : $"{l.Key} as {l.Value}"));
-            foreach ((string name, string says) in labels)
+            Dictionary<string, (string Whole, string Says)> labels = Labels(width);
+            string all = string.Join(", ", labels.Select(l => l.Value.Whole == l.Value.Says ? l.Key : $"{l.Key} as {l.Value.Says}"));
+            foreach ((string name, (string whole, string says)) in labels)
             {
-                int remote = twoRemotes && (name.StartsWith("origin/", StringComparison.Ordinal) || name.StartsWith("upstream/", StringComparison.Ordinal)) ? name.IndexOf('/') + 1 : 0;
-                string start = remote > 0 ? name[..1] + "/" : string.Empty;
-                string branch = name.StartsWith("tag: ", StringComparison.Ordinal) && says != name ? name[5..] : name[remote..];
+                string start = starts.FirstOrDefault(s => whole == name && name.Contains('/', StringComparison.Ordinal) && name.StartsWith(s[..^1], StringComparison.Ordinal)) ?? string.Empty;
+                string branch = start.Length > 0 ? whole[(whole.IndexOf('/') + 1)..] : whole;
                 bool cut = says.StartsWith(start + "\u2026", StringComparison.Ordinal);
                 string end = cut ? says[(start.Length + 1)..] : branch;
-                Assert.True(says == name || (says == start + (cut ? "\u2026" : string.Empty) + end && branch.EndsWith(end, StringComparison.Ordinal)),
-                    $"At {width} wide the label '{name}' reads '{says}', where it is cut from its start, after its remote's initial where there are two remotes [{all}]");
-                Assert.True(!cut || (branch.Length > 7 && (!branch.StartsWith("csbugs", StringComparison.Ordinal) || end.Length >= (author ? 2 : 4))),
-                    $"At {width} wide{(author ? " beside the author" : "")} the label '{name}' reads '{says}', where its least keeps seven letters whole, or of a longer name its end [{all}]");
+                Assert.True(says == whole || (says == start + (cut ? "\u2026" : string.Empty) + end && branch.EndsWith(end, StringComparison.Ordinal)),
+                    $"At {width} wide the label '{name}' reads '{says}', where it is cut from its start, after its remote's start where there are several [{all}]");
+                Assert.True(!cut || (author ? end.Length >= (start.Length > 2 ? 1 : 2) : branch.Length > 7 && (!branch.StartsWith("csbugs", StringComparison.Ordinal) || end.Length >= 4)),
+                    $"At {width} wide{(author ? " beside the author" : "")} the label '{name}' reads '{says}', where its least keeps its end, and without the author a name of seven letters whole [{all}]");
             }
-            Assert.True(labels.Values.Distinct(StringComparer.Ordinal).Count() == labels.Count && labels.Count >= 9, $"At {width} wide two refs' labels read alike, or few show: [{all}]");
+            Assert.True(labels.Values.Select(l => l.Says).Distinct(StringComparer.Ordinal).Count() == labels.Count && labels.Count >= 9,
+                $"At {width} wide two refs' labels read alike, or few show: [{all}]");
         }
 
         // Each row shown: whether its author shows, the author's and its label's widths and where its date begins.
@@ -562,6 +595,13 @@ public sealed class GitLogTests : IDisposable
         static double Label(ShrinkingRow line) => line.Children[2] is ShrinkingRow { IsVisible: true } tags ? tags.Children[0].Bounds.Width : 0;
 
         static bool Cut(TextBlock text) => text.TextLayout.TextLines.Any(l => l.HasCollapsed);
+
+        // How wide a label draws words, whole.
+        static double WidthOf(TextBlock label, string words)
+        {
+            using TextLayout laid = new(words, new Typeface(label.FontFamily, label.FontStyle, label.FontWeight, label.FontStretch), label.FontSize, null);
+            return laid.Width;
+        }
 
         // What a label's words show, as cut.
         static string Shown(TextBlock text) => string.Concat(text.TextLayout.TextLines.SelectMany(l => l.TextRuns).Select(r => r.Text.ToString()));
@@ -794,20 +834,25 @@ public sealed class GitLogTests : IDisposable
             $"Beside the dot of HEAD's commit the graph shows {seen[0]} on its ground {seen[1]}, and beside the next commit's {seen[2]} on {seen[3]}, where HEAD's dot alone is ringed");
 
         // A label names the current branch, a local one, a tag, then a remote's, by its remote too where there are two.
-        Cases.Each(new (string Holds, string Subject, string Label, bool Remote)[]
+        Cases.Each(new (string Holds, string Subject, string Label, string? Mark)[]
         {
-            ("the current branch before a local one, a tag and a remote's", "After side 1", "main", false),
-            ("a tag before a remote's branch", "Merge side 1", "tag: zz", false),
-            ("a local branch before a remote's", "Main 0", "zz-local", false),
-            ("a second remote's branch by its remote's name too", "Main 1", "upstream/main", true),
-            ("a second remote's branch of a name origin has too", "First", "upstream/a0", true),
+            ("the current branch before a local one, a tag and a remote's", "After side 1", "main", null),
+            ("a tag, marked as the branches panel marks it, before a remote's branch", "Merge side 1", "zz", IconKeys.Label),
+            ("a local branch before a remote's", "Main 0", "zz-local", null),
+            ("a second remote's branch by its remote's name too", "Main 1", "upstream/main", IconKeys.Remote),
+            ("a second remote's branch of a name origin has too", "First", "upstream/a0", IconKeys.Remote),
         }, row =>
         {
             Border tag = RowOf(row.Subject).GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains(StyleClasses.Tag));
-            string label = Tags.WordsOf(tag).Text ?? string.Empty;
-            bool marked = tag.GetVisualDescendants().OfType<RowIcon>().Any(mark => mark.IsVisible && mark.DataKey == IconKeys.Remote);
-            Assert.True(label == row.Label && marked == row.Remote,
-                $"'{row.Subject}' is labelled '{label}'{(marked ? ", marked a remote's," : "")} of [{string.Join(", ", log.Rows.Single(r => r.Commit.Subject == row.Subject).Commit.Refs)}], not '{row.Label}'");
+            RefWords label = (RefWords)Tags.WordsOf(tag);
+            IReadOnlyList<string> refs = log.Rows.Single(r => r.Commit.Subject == row.Subject).Commit.Refs;
+            string? marked = tag.GetVisualDescendants().OfType<RowIcon>().SingleOrDefault(mark => mark.IsVisible)?.DataKey;
+            Assert.True(label.Drawn.Words == row.Label && marked == row.Mark,
+                $"'{row.Subject}' is labelled '{label.Drawn.Words}' marked {marked ?? "with nothing"} of [{string.Join(", ", refs)}], not '{row.Label}' marked {row.Mark ?? "with nothing"}");
+            // A screen reader hears the ref as git names it, its kind with it, as the tip says it.
+            string? heard = Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(label).GetName();
+            Assert.True(heard is not null && refs.Contains(heard) && heard.EndsWith(row.Label, StringComparison.Ordinal) && (row.Mark != IconKeys.Label || heard == "tag: " + row.Label),
+                $"A screen reader hears '{row.Subject}'s label as '{heard}', not as one of [{string.Join(", ", refs)}]");
         }, row => row.Holds);
         // The branches panel marks a remote's branch with the label's cloud.
         Assert.True(log.Branches!.Select("upstream/a0"));
