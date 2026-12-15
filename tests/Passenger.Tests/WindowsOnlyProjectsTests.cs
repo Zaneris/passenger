@@ -171,6 +171,9 @@ public sealed class WindowsOnlyProjectsTests : IClassFixture<WindowsOnlyProjects
                 () => $"Priced's design to be drawn, not \"{(window.EditorArea.ActiveGroup.Side as Passenger.App.WinForms.FormDesignPane)?.Design.Status}\"");
             Passenger.App.WinForms.FormDesignPane priced = (Passenger.App.WinForms.FormDesignPane)window.EditorArea.ActiveGroup.Side!;
             Assert.True(priced.Design.Notes.Count == 0, $"A design reading its base and control from their code says: {string.Join(" | ", priced.Design.Notes.Select(n => n.English))}");
+            // The footer docked across the form keeps its button centred as the project's second anchor layout centres it.
+            Assert.True(priced.Design.Components.Single(c => c.Field == "Centred").Laid is { X: 102, Y: 9 },
+                $"The project's AnchorLayoutV2 is not followed: its centred button is laid at {priced.Design.Components.Single(c => c.Field == "Centred").Laid}, where the second layout puts it at 102,9 and the first at 103,9");
             Ui.WaitFor(() => window.ToolboxWindow.Rows.Any(r => r.Entry?.Name == "PriceTag" && r.Group == DesignerSays.AssemblyComponents("Forms").English),
                 () => $"the Toolbox to offer the project's PriceTag, not {string.Join(", ", window.ToolboxWindow.Rows.Select(r => r.Entry?.Name ?? r.Group).TakeLast(6))}");
             DesignedBox tag = priced.Design.Components.Single(c => c.Field == "Tag1");
@@ -242,6 +245,10 @@ public sealed class WindowsOnlyProjectsTests : IClassFixture<WindowsOnlyProjects
             {
                 await WpfApp.CreateAsync(PathOf("Gallery"), "Gallery", asMade: true);
                 await WpfApp.CreateWindowsFormsAsync(PathOf("Forms"), "Forms");
+                // The forms app turns on Windows Forms' second anchor layout, as its runtime configuration carries it.
+                string forms = File.ReadAllText(PathOf("Forms/Forms.csproj"));
+                File.WriteAllText(PathOf("Forms/Forms.csproj"), forms.Replace("</Project>", "  <ItemGroup>\n    <RuntimeHostConfigurationOption Include=\""
+                    + WindowsFormsSwitches.AnchorLayoutV2 + "\" Value=\"true\" />\n  </ItemGroup>\n</Project>", StringComparison.Ordinal));
                 await WpfApp.CreateWindowsFormsAsync(PathOf("VbForms"), "VbForms", "VB");
                 AvaloniaApp.UseFeed(Folder);
                 File.WriteAllText(PathOf("Desktop.slnx"),
@@ -258,9 +265,13 @@ public sealed class WindowsOnlyProjectsTests : IClassFixture<WindowsOnlyProjects
                     + "    [Category(\"Pricing\"), Description(\"What it costs\"), DefaultValue(typeof(decimal), \"0\")]\n    public decimal Price { get; set; }\n}\n");
                 File.WriteAllText(PathOf("Forms/Priced.cs"), "namespace Forms;\n\npublic partial class Priced : BaseForm\n{\n    public Priced()\n    {\n        InitializeComponent();\n    }\n}\n");
                 File.WriteAllText(PathOf("Forms/Priced.Designer.cs"), "namespace Forms;\n\npartial class Priced\n{\n    private void InitializeComponent()\n    {\n        Tag1 = new PriceTag();\n"
+                    + "        Footer = new Panel();\n        Centred = new Button();\n        Footer.SuspendLayout();\n"
                     + "        SuspendLayout();\n        Tag1.Location = new Point(12, 12);\n        Tag1.Name = \"Tag1\";\n        Tag1.Price = 12.5m;\n        Tag1.Size = new Size(150, 60);\n"
-                    + "        Tag1.TabIndex = 0;\n        ClientSize = new Size(280, 160);\n        Controls.Add(Tag1);\n        Name = \"Priced\";\n        Text = \"Priced\";\n"
-                    + "        ResumeLayout(false);\n    }\n\n    private PriceTag Tag1;\n}\n");
+                    + "        Tag1.TabIndex = 0;\n        Footer.Controls.Add(Centred);\n        Footer.Dock = DockStyle.Bottom;\n        Footer.Location = new Point(0, 119);\n"
+                    + "        Footer.Name = \"Footer\";\n        Footer.Size = new Size(101, 41);\n        Footer.TabIndex = 1;\n        Centred.Anchor = AnchorStyles.None;\n"
+                    + "        Centred.Location = new Point(13, 9);\n        Centred.Name = \"Centred\";\n        Centred.Size = new Size(75, 23);\n        Centred.TabIndex = 0;\n"
+                    + "        ClientSize = new Size(280, 160);\n        Controls.Add(Tag1);\n        Controls.Add(Footer);\n        Name = \"Priced\";\n        Text = \"Priced\";\n"
+                    + "        Footer.ResumeLayout(false);\n        ResumeLayout(false);\n    }\n\n    private PriceTag Tag1;\n    private Panel Footer;\n    private Button Centred;\n}\n");
                 File.WriteAllText(PathOf("VbForms/Probe.vb"), "Public Module Probe\n    Public Function Make() As System.Windows.Forms.Button\n        Dim unused As Integer\n"
                     + "        Return New System.Windows.Forms.Button() With {.Text = \"Hi\"}\n    End Function\nEnd Module\n");
             }, Folder);

@@ -155,6 +155,10 @@ public sealed record FormDesignRequest
     /// (<see cref="FormDesignReply.Making"/>); none for none.</summary>
     public DesignItem? MakingItem { get; init; }
 
+    /// <summary>The project turns on Windows Forms' second anchor layout (the runtime option System.Windows.Forms.AnchorLayoutV2),
+    /// by which the stand-ins lay out its anchored controls; Windows Forms' own reads it from the build's runtime configuration.</summary>
+    public bool AnchorLayoutV2 { get; init; }
+
     /// <summary>The types the form's code names that are none of Windows Forms' own (its base's, its components', the
     /// project's own and its packages'), and with a Toolbox ask those the project and its packages offer, as their code and
     /// assemblies declare them; none where Windows Forms runs and loads them itself.</summary>

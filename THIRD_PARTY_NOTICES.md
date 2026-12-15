@@ -1110,8 +1110,9 @@ the check box's and radio button's standard adapters set its options (`CheckBoxS
 `ApplyBoundsConstraints` of `src/System.Windows.Forms/System/Windows/Forms/Controls/UpDown/UpDownBase.cs`, and
 `DefaultSimpleStyleHeight` of `src/System.Windows.Forms/System/Windows/Forms/Controls/ComboBox/ComboBox.cs`;
 `src/Passenger.Workspace/WinForms/FormLayout.cs` ports, from the same commit, `LayoutDockedControls`,
-`GetVerticalDockedSize`, `GetHorizontalDockedSize`, `LayoutAnchoredControls`, `ComputeAnchoredBounds` and
-`UpdateAnchorInfo` of `src/System.Windows.Forms/System/Windows/Forms/Layout/DefaultLayout.cs`, and
+`GetVerticalDockedSize`, `GetHorizontalDockedSize`, `LayoutAnchoredControls`, `ComputeAnchoredBounds`,
+`UpdateAnchorInfo`, `ComputeAnchoredBoundsV2` and `UpdateAnchorInfoV2` of
+`src/System.Windows.Forms/System/Windows/Forms/Layout/DefaultLayout.cs`, and
 `src/Passenger.FormStandIns/WrittenLayout.cs` the `DisplayRectangle` of
 `src/System.Windows.Forms/System/Windows/Forms/Scrolling/ScrollableControl.cs` and of
 `src/System.Windows.Forms/System/Windows/Forms/Controls/GroupBox/GroupBox.cs`. `src/Passenger.FormStandIns/Facts/`

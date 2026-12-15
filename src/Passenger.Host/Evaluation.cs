@@ -134,6 +134,8 @@ internal static class Evaluation
             Dependencies = [.. each.Select((p, i) => Dependencies(p, named[i], excluded))],
             Symbols = [.. each.Select(DefinedSymbols.Of).OfType<FrameworkSymbols>()],
             Items = items,
+            HostOptions = first.GetItems(MSBuildNames.RuntimeHostConfigurationOption)
+                .GroupBy(o => o.EvaluatedInclude, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Last().GetMetadataValue(MSBuildNames.Value), StringComparer.Ordinal),
             Properties = Carried(first, excluded),
             Inputs = Inputs(file, each, excluded, [.. LookedFor(path, first), .. ConfigsLookedFor(each), .. IncludedHeads(path, items),
                 .. definition is null ? [] : new[] { Stamps.File(definition) }]),

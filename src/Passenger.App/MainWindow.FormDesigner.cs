@@ -239,6 +239,8 @@ public partial class MainWindow
             return new FormProject(form => BuiltFor(projects, form), form => GlobalUsingsOf(projects, form),
                 form => ProjectModel.Owning(projects, form.Designer)?.Property(Passenger.Host.CarriedProperties.Nullable) is "enable" or "annotations",
                 form => FrameworkNames.Major(ProjectModel.Owning(projects, form.Designer)?.Property(MSBuildNames.TargetFramework)),
+                form => ProjectModel.Owning(projects, form.Designer)?.Evaluated?.HostOptions.GetValueOrDefault(WindowsFormsSwitches.AnchorLayoutV2) is { } on
+                    && bool.TryParse(on, out bool turned) && turned,
                 form => ProjectModel.Owning(projects, form.Designer) is { } owning ? xaml.TypesOfAsync(owning.Path) : Task.FromResult<Passenger.Xaml.XamlProject?>(null));
         });
         FormDesignPane pane = new(design, id => Request(id));

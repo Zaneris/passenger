@@ -297,6 +297,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         {
             IReadOnlyList<string> global = now.Usings(files);
             bool annotated = now.Nullable(files);
+            bool anchorLayoutV2 = now.AnchorLayoutV2(files);
             if (DesignerCode.Read(trial ?? designer.ToString(), files.Class) is not { } source)
             {
                 return null;
@@ -322,6 +323,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
                 Toolbox = toolbox,
                 Inspect = inspect,
                 Nullable = annotated,
+                AnchorLayoutV2 = anchorLayoutV2,
                 ResourcesPath = files.Resources,
                 Resources = resources,
                 Cultures = cultures,
@@ -1162,7 +1164,8 @@ public sealed record DesignEdited(Words? Refused, string? Chosen, string? Handle
 
 /// <summary>What a form's project says, from the projects the window held as it was asked, each read off the window's thread:
 /// the assembly its last build made (null for none), the namespaces its global usings bring (none where its build wrote none
-/// yet), whether its code annotates nullability, the .NET major version its Windows Forms is (null where none is known), and
-/// its types as they stand, asked on the window's thread (null for a project whose types Passenger does not read).</summary>
+/// yet), whether its code annotates nullability, the .NET major version its Windows Forms is (null where none is known),
+/// whether it turns on Windows Forms' second anchor layout, and its types as they stand, asked on the window's thread (null
+/// for a project whose types Passenger does not read).</summary>
 public sealed record FormProject(Func<FormFiles, string?> Built, Func<FormFiles, IReadOnlyList<string>> Usings, Func<FormFiles, bool> Nullable,
-    Func<FormFiles, int?> Major, Func<FormFiles, Task<Passenger.Xaml.XamlProject?>> Types);
+    Func<FormFiles, int?> Major, Func<FormFiles, bool> AnchorLayoutV2, Func<FormFiles, Task<Passenger.Xaml.XamlProject?>> Types);

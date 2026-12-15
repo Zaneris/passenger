@@ -497,15 +497,16 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
 
     /// <summary>Seeded random forms of docked and anchored controls, some held in panels and group boxes (their docks, anchors,
     /// places, sizes, borders and padding, and the form's client size), laid out by Windows Forms' own designer and by the
-    /// stand-ins on .NET 11 and .NET 8 as each is installed: each control's bounds the same. A difference is named with its
-    /// .NET, seed and code, shrunk to the fewest settings still laid out unlike.</summary>
+    /// stand-ins on .NET 11 and .NET 8 as each is installed, then on .NET 11 with its second anchor layout turned on: each
+    /// control's bounds the same. A difference is named with its .NET, layout, seed and code, shrunk to the fewest settings
+    /// still laid out unlike.</summary>
     private void The_stand_ins_lay_out_docked_and_anchored_controls_as_windows_forms_does_over_seeded_random_forms()
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
         string folder = TestFolders.Create("winformslayout-");
         List<string> unlike = [];
         List<int> lacking = [];
-        foreach (int major in (int[])[11, 8])
+        foreach ((int major, bool second) in ((int, bool)[])[(11, false), (8, false), (11, true)])
         {
             string runtimes = Path.Combine(Dotnet.Root(), "shared", FrameworkNames.WindowsDesktop);
             if (!Directory.Exists(runtimes) || !Directory.EnumerateDirectories(runtimes, $"{major}.*").Any())
@@ -513,13 +514,14 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
                 lacking.Add(major);
                 continue;
             }
-            using BothDesigners both = new(major, folder);
+            using BothDesigners both = new(major, folder, second);
+            string layout = $".NET {major}{(second ? " with AnchorLayoutV2" : string.Empty)}";
             const int Seeds = 200;
             int differing = 0;
             for (int seed = 1; seed <= Seeds; seed++)
             {
                 List<FormPart> parts = RandomForm(new Random(seed));
-                if (LaidUnlike(both, parts) is null)
+                if (LaidUnlike(both, parts, second) is null)
                 {
                     continue;
                 }
@@ -527,23 +529,23 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
                 foreach ((FormPart part, string setting) in parts.SelectMany(p => p.Settings.Select(l => (p, l))).Reverse().ToList())
                 {
                     part.Settings.Remove(setting);
-                    if (LaidUnlike(both, parts) is null)
+                    if (LaidUnlike(both, parts, second) is null)
                     {
                         part.Settings.Add(setting);
                     }
                 }
                 if (differing <= 5)
                 {
-                    unlike.Add($".NET {major}, seed {seed}: {LaidUnlike(both, parts)}\n{RandomFormCode(parts)}");
+                    unlike.Add($"{layout}, seed {seed}: {LaidUnlike(both, parts, second)}\n{RandomFormCode(parts)}");
                 }
             }
             if (differing > 0)
             {
-                unlike.Insert(0, $"{differing} of {Seeds} forms on .NET {major} are laid out otherwise than Windows Forms lays them out");
+                unlike.Insert(0, $"{differing} of {Seeds} forms on {layout} are laid out otherwise than Windows Forms lays them out");
             }
         }
         Assert.True(unlike.Count == 0, string.Join("\n", unlike));
-        Assert.SkipWhen(lacking.Count > 0, $"The forms were laid out alike, but not on .NET {string.Join(" or ", lacking)}, whose Windows Desktop runtime {Dotnet.Root()} lacks");
+        Assert.SkipWhen(lacking.Count > 0, $"The forms were laid out alike, but not on .NET {string.Join(" or ", lacking.Distinct())}, whose Windows Desktop runtime {Dotnet.Root()} lacks");
     }
 
     /// <summary>A control of a random form: its field, its type, the control holding it (none: the form), and its settings,
@@ -572,13 +574,14 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
                     string.Create(invariant, $"Location = new System.Drawing.Point({random.Next(0, 300)}, {random.Next(0, 250)});"),
                     string.Create(invariant, $"Size = new System.Drawing.Size({random.Next(20, 260)}, {random.Next(15, 200)});"),
                 ];
-                if (random.Next(3) == 0)
+                // A holder docked more often, so what it holds is laid out again at another size, a control centred as often as not.
+                if (random.Next(type is "Panel" or "GroupBox" ? 2 : 3) == 0)
                 {
                     settings.Add($"Dock = System.Windows.Forms.DockStyle.{docks[random.Next(docks.Length)]};");
                 }
                 else if (random.Next(2) == 0)
                 {
-                    string[] anchored = [.. edges.Where(_ => random.Next(2) == 0)];
+                    string[] anchored = random.Next(4) == 0 ? [] : [.. edges.Where(_ => random.Next(2) == 0)];
                     settings.Add($"Anchor = {(anchored.Length == 0 ? "System.Windows.Forms.AnchorStyles.None" : string.Join(" | ", anchored.Select(e => $"System.Windows.Forms.AnchorStyles.{e}")))};");
                 }
                 if (type == "TextBox" && random.Next(2) == 0)
@@ -627,9 +630,9 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
     }
 
     /// <summary>How the two designers lay out a random form's controls differently: the first few whose bounds differ; none where alike.</summary>
-    private static string? LaidUnlike(BothDesigners both, IReadOnlyList<FormPart> parts)
+    private static string? LaidUnlike(BothDesigners both, IReadOnlyList<FormPart> parts, bool anchorLayoutV2)
     {
-        (FormDesignReply windows, FormDesignReply stood) = both.Ask(Blank(RandomFormCode(parts)) with { Trial = true });
+        (FormDesignReply windows, FormDesignReply stood) = both.Ask(Blank(RandomFormCode(parts)) with { Trial = true, AnchorLayoutV2 = anchorLayoutV2 });
         string[] differing = [.. parts.Where(p => p.Field.Length > 0).Select(p => (p.Field, Theirs: windows.Components?.FirstOrDefault(c => c.Field == p.Field)?.Laid,
                 Ours: stood.Components?.FirstOrDefault(c => c.Field == p.Field)?.Laid))
             .Where(c => c.Theirs is null || c.Ours is null || (c.Theirs.X, c.Theirs.Y, c.Theirs.Width, c.Theirs.Height) != (c.Ours.X, c.Ours.Y, c.Ours.Width, c.Ours.Height))
@@ -777,24 +780,27 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         private int sequence;
 
         /// <summary>Both designers, Windows Forms' own on the newest .NET installed, else on a major's (its runtime's
-        /// configuration in a folder), the stand-ins carrying the facts of the same.</summary>
-        public BothDesigners(int? major = null, string? configured = null)
+        /// configuration in a folder, its second anchor layout on where asked), the stand-ins carrying the facts of the same.</summary>
+        public BothDesigners(int? major = null, string? configured = null, bool anchorLayoutV2 = false)
         {
             string standIns = Directory.GetFiles(Path.Combine(Debugging.Helpers.Debuggees.Root, "artifacts", "bin", "Passenger.FormStandIns"), "Passenger.FormStandIns.dll", SearchOption.AllDirectories)
                 .FirstOrDefault() ?? throw new Xunit.Sdk.XunitException("The stand-ins are not built");
             string designer = Path.Combine(AppContext.BaseDirectory, "winformsdesigner", "Passenger.WinFormsDesigner.dll");
-            windows = new(ChildProcesses.DotnetCommand(major is int on && configured is not null ? ["exec", "--runtimeconfig", RuntimeOf(on, configured), designer] : ["exec", designer]));
+            windows = new(ChildProcesses.DotnetCommand(major is int on && configured is not null ? ["exec", "--runtimeconfig", RuntimeOf(on, configured, anchorLayoutV2), designer] : ["exec", designer]));
             stood = new(ChildProcesses.HelperCommand(standIns, major is int carried ? ["--windows-forms", carried.ToString(System.Globalization.CultureInfo.InvariantCulture)] : []));
         }
 
-        /// <summary>A runtime configuration running a program on a major's newest .NET and Windows Desktop, written in a folder.</summary>
-        private static string RuntimeOf(int major, string folder)
+        /// <summary>A runtime configuration running a program on a major's newest .NET and Windows Desktop, and with Windows
+        /// Forms' second anchor layout where asked, written in a folder.</summary>
+        private static string RuntimeOf(int major, string folder, bool anchorLayoutV2)
         {
-            string path = Path.Combine(folder, $"net{major}.runtimeconfig.json");
+            string path = Path.Combine(folder, $"net{major}{(anchorLayoutV2 ? "-v2" : string.Empty)}.runtimeconfig.json");
             string version = $"{major}.0.0";
+            string switched = anchorLayoutV2 ? "true" : "false";
             AtomicFile.Write(path, System.Text.Encoding.UTF8.GetBytes($$$"""
                 {"runtimeOptions": {"tfm": "net{{{major}}}.0", "rollForward": "LatestPatch", "frameworks": [
-                {"name": "Microsoft.NETCore.App", "version": "{{{version}}}"}, {"name": "{{{FrameworkNames.WindowsDesktop}}}", "version": "{{{version}}}"}]}}
+                {"name": "Microsoft.NETCore.App", "version": "{{{version}}}"}, {"name": "{{{FrameworkNames.WindowsDesktop}}}", "version": "{{{version}}}"}],
+                "configProperties": {"{{{WindowsFormsSwitches.AnchorLayoutV2}}}": {{{switched}}} } } }
                 """));
             return path;
         }

@@ -162,6 +162,10 @@ public sealed record EvaluatedProject
     /// <summary>The files the project holds, every framework's, each once.</summary>
     public IReadOnlyList<EvaluatedItem> Items { get; init; } = [];
 
+    /// <summary>The options the project gives its runtime (its RuntimeHostConfigurationOption items), each value by its name,
+    /// the last given winning, as its runtimeconfig.json carries them.</summary>
+    public IReadOnlyDictionary<string, string> HostOptions { get; init; } = new Dictionary<string, string>();
+
     /// <summary>The project file and the files it imports outside the SDK and the package folders (which change only
     /// with their versions, and so with these), and those it would import were they there (the Directory.* files above it,
     /// its restore's props and targets), as they were when it was evaluated.</summary>
