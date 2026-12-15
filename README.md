@@ -210,11 +210,9 @@ Passenger, reach no file outside your open folder. Browse a schema, write SQL wi
 edit rows in a grid and submit them in one transaction, read explain plans, compare schemas, draw a diagram, and reach a
 database through SSL or an SSH tunnel. The website's [DB Deck page](https://passenger-ide.net/databases) has the rest.
 
-For Azure SQL, choose SQL Server, enter the server and database, and choose Microsoft Entra ID under Cloud sign-in.
-Test Connection checks the login without saving; Connect validates it before saving. Both open your browser when
-authentication is needed and resume after you sign in. Azure SQL supplies its tenant automatically; saved accounts
-authenticate silently until another sign-in is needed. Passenger keeps refresh tokens in the operating system's
-credential store, which may ask for permission on first use.
+For Azure SQL, choose SQL Server and, under Cloud sign-in, Microsoft Entra ID. Connect and Test Connection open your
+browser when you need to sign in, in the tenant your server belongs to, and go on by themselves once you have. Your
+sign-in is kept in your system's credential store, never in a file.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="site/images/db-deck-light.webp">
