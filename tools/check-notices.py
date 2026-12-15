@@ -3,7 +3,7 @@
 
 The packages are every one the solution's projects use, transitive ones included (so the solution must be restored
 first), every one Roslyn's language server carries under roslyn/, every one FsAutoComplete carries under fsautocomplete/,
-every one Coverlet carries under coverage/, every one the container tools carry on one of their
+every one Coverlet carries under coverage/, those Windows Forms is taken from for winforms/, every one the container tools carry on one of their
 systems with its runtime pack, every npm package the web language servers' lock file, the tests' own and the site's build
 pin, and every tool dotnet-tools.json pins. A package is named in the notices by its id in backticks.
 """
@@ -145,6 +145,12 @@ def container_tools_packages():
     return used
 
 
+def forms_packages():
+    """Each package the forms host takes Windows Forms from, for the systems that carry it under winforms/."""
+    answer = json.loads(dotnet("msbuild", "src/Passenger.FormsHost/Passenger.FormsHost.csproj", "-property:RuntimeIdentifier=linux-x64", "-getItem:PackageDownload", "-getProperty:TargetFramework"))
+    return {item["Identity"]: {"winforms/"} for item in answer["Items"].get("PackageDownload", []) if "win-" in item["Identity"]}
+
+
 def web_packages():
     """Each npm package the web language servers' lock file pins, carried under web/, each the tests' own lock file pins
     (their project's own ESLint and Prettier), and each the site's build pins (Astro and Svelte); a folder of the site's
@@ -175,7 +181,7 @@ def named_in_notices():
 
 def main():
     used = solution_packages()
-    for package, users in [*roslyn_packages().items(), *fsharp_packages().items(), *coverage_packages().items(), *web_packages().items(), *tool_packages().items()]:
+    for package, users in [*roslyn_packages().items(), *fsharp_packages().items(), *coverage_packages().items(), *forms_packages().items(), *web_packages().items(), *tool_packages().items()]:
         used.setdefault(package, set()).update(users)
     carried = container_tools_packages()
     for package, users in carried.items():
