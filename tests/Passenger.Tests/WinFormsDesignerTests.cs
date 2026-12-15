@@ -778,9 +778,10 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
     }
 
     /// <summary>Properties as listed, but what the stand-ins do not read yet: a picture's parts, which its bytes give, and the
-    /// size Windows Forms lays a strip in the tray out at.</summary>
+    /// size Windows Forms lays a strip in the tray out at; and but the fonts installed, Windows 11's own in the facts.</summary>
     private static IReadOnlyList<DesignProperty>? Unread(IReadOnlyList<DesignProperty>? listed, bool trayed) =>
-        listed?.Select(p => p.Picture ? p with { Parts = null } : trayed && p.Name is "Size" or "Location" ? p with { Text = string.Empty, Parts = null } : p).ToList();
+        listed?.Select(p => p.Picture ? p with { Parts = null } : trayed && p.Name is "Size" or "Location" ? p with { Text = string.Empty, Parts = null }
+            : p with { Choices = p.Name.EndsWith("Font.Name", StringComparison.Ordinal) ? null : p.Choices, Parts = Unread(p.Parts, trayed: false) }).ToList();
 
     /// <summary>A blank form's request (FormsTreeApp.Blank, a form, in a qualified file) of its designer code.</summary>
     private static FormDesignRequest Blank(string designer)

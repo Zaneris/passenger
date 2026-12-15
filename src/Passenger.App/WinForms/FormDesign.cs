@@ -331,6 +331,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
                 Resources = resources,
                 Cultures = cultures,
                 Language = language,
+                Spoken = CultureInfo.CurrentUICulture.Name,
                 Written = written,
                 Trial = trial is not null,
                 Making = making,

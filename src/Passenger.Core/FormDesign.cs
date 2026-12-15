@@ -129,6 +129,10 @@ public sealed record FormDesignRequest
 
     public string? Resources { get; init; }
 
+    /// <summary>The language Passenger speaks, by its culture's name, in which the stand-ins name the cultures a form may be
+    /// designed in; none for the machine's own.</summary>
+    public string? Spoken { get; init; }
+
     /// <summary>The texts of the form's .resx for other cultures beside it (MainForm.fr.resx), by culture name.</summary>
     public IReadOnlyDictionary<string, string> Cultures { get; init; } = new Dictionary<string, string>();
 

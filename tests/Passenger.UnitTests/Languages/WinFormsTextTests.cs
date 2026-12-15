@@ -136,6 +136,40 @@ public sealed class WinFormsTextTests
             Scaling = new DesignScaling([0, 0, 0, 0], [0, 0, 0, 0], [0, 0], [0, 0]) { Border = [border, border], FixedHeight = fixedHeight },
         };
 
+    /// <summary>The facts carried of Windows Forms are its own, not the machine's or the day's they were captured on: no date but
+    /// those Windows Forms names, each marked for the day it is read, no path, and no list of that machine's cultures.</summary>
+    [Fact]
+    public void The_carried_facts_hold_nothing_of_the_day_or_the_machine_they_were_captured_on()
+    {
+        string[] carried = [.. typeof(WinFormsTextTests).Assembly.GetManifestResourceNames().Where(n => n.StartsWith("WinForms.", StringComparison.Ordinal))];
+        Assert.Contains("WinForms.11.json.gz", carried);
+        Assert.All(carried, name =>
+        {
+            using Stream packed = typeof(WinFormsTextTests).Assembly.GetManifestResourceStream(name)!;
+            using StreamReader text = new(new GZipStream(packed, CompressionMode.Decompress));
+            string facts = text.ReadToEnd();
+            Assert.DoesNotMatch(@"\b20\d\d-\d\d-\d\d\b|\b\d{1,2}/\d{1,2}/20\d\d\b|""[A-Za-z]:\\\\|\\\\Users\\\\|""aa-DJ""|""Afar""", facts);
+            Assert.Contains("\"(today), (today)\"", facts);
+            Assert.Contains("\"(now)\"", facts);
+        });
+    }
+
+    [Fact]
+    public void A_date_captured_is_marked_and_read_as_the_day_it_is_listed_on() => Cases.Each<(string Type, string Text, string Kept, string Read)>(
+    [
+        // Captured over midnight, from 31 December 2026 to 1 January 2027; read on 5 March 2030 at 14:07:33.
+        ("DateTime", "2026-12-31", "(today)", "2030-03-05"),
+        ("DateTime", "2027-01-01", "(today)", "2030-03-05"),
+        ("DateTime", "01/01/2027 00:00:02", "(now)", "03/05/2030 14:07:00"),
+        ("SelectionRange", "2026-12-31, 2026-12-31", "(today), (today)", "2030-03-05, 2030-03-05"),
+        // Windows Forms' own dates, and words that are no date, stay.
+        ("DateTime", "12/31/9998", "12/31/9998", "12/31/9998"),
+        ("DateTime", "01/01/1753", "01/01/1753", "01/01/1753"),
+        ("CultureInfo", "(Default)", "(Default)", "(Default)"),
+        ("String", "2026-12-31", "2026-12-31", "2026-12-31"),
+    ], row => Assert.Equal((row.Kept, row.Read), (CapturedTimes.Kept(row.Type, row.Text, new DateTime(2026, 12, 31, 23, 59, 50), new DateTime(2027, 1, 1, 0, 0, 5)),
+        CapturedTimes.Read(row.Kept, new DateTime(2030, 3, 5, 14, 7, 33)))));
+
     private static TextFacts Carried()
     {
         using Stream packed = typeof(WinFormsTextTests).Assembly.GetManifestResourceStream("Text.json.gz")!;

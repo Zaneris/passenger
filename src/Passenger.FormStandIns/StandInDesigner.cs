@@ -26,6 +26,10 @@ public sealed class StandInDesigner(CarriedFacts facts)
         }
         string? inspected = request.Inspect is { } field && (field.Length == 0 || form.Components.Contains(field)) ? field : null;
         CultureInfo culture = CultureInfo.CurrentCulture;
+        if (request.Spoken is { Length: > 0 } spoken)
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(spoken);
+        }
         FormDesignReply reply = new()
         {
             Kind = PreviewKinds.Frame,

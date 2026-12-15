@@ -42,6 +42,7 @@
     <!-- DB Deck's IBM Netezza driver, whose own builder reads the connection strings NetezzaConnections writes. -->
     <PackageReference Include="JustyBase.NetezzaDriver" />
     <EmbeddedResource Include="../../src/Passenger.FormStandIns/Facts/Text.json.gz" LogicalName="Text.json.gz" />
+    <EmbeddedResource Include="../../src/Passenger.FormStandIns/Facts/WinForms.*.json.gz" LogicalName="%(Filename)%(Extension)" />
     <ProjectReference Include="../../src/Passenger.Core/Passenger.Core.csproj" />
     <ProjectReference Include="../../src/Passenger.Dap/Passenger.Dap.csproj" />
     <ProjectReference Include="../../src/Passenger.Debugger/Passenger.Debugger.csproj" />

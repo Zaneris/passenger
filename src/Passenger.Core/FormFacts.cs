@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json.Serialization.Metadata;
 
 // Windows Forms' own facts as its design surface gives them, captured on Windows by its designer
@@ -5,10 +6,37 @@ using System.Text.Json.Serialization.Metadata;
 // Compiled into Core and, as a linked file, into the designer that captures them.
 namespace Passenger.Core;
 
+/// <summary>What the carried facts hold in place of the day and the moment they were captured at: a component made takes its
+/// own (a date picker's value, a calendar's day), which its properties list wherever and whenever they are read.</summary>
+public static class CapturedTimes
+{
+    private const string Today = "(today)";
+
+    private const string Now = "(now)";
+
+    /// <summary>A value's invariant text as carried: a date or a moment of the capture's own days (from <paramref name="began"/>
+    /// to <paramref name="now"/>) by its mark, any other text as it is.</summary>
+    public static string Kept(string type, string text, DateTime began, DateTime now) => type switch
+    {
+        "DateTime" when DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime at) && at.Date >= began.Date && at.Date <= now.Date =>
+            at.TimeOfDay == TimeSpan.Zero ? Today : Now,
+        "SelectionRange" => string.Join(", ", text.Split(',', StringSplitOptions.TrimEntries).Select(d => Kept("DateTime", d, began, now))),
+        _ => text,
+    };
+
+    /// <summary>A carried value's invariant text as a component made now has it: today's date and this minute where it is
+    /// marked.</summary>
+    public static string Read(string text, DateTime now) => !text.Contains('(', StringComparison.Ordinal) ? text
+        : text.Replace(Today, now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), StringComparison.Ordinal)
+            .Replace(Now, now.AddTicks(-(now.Ticks % TimeSpan.TicksPerMinute)).ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal);
+}
+
 /// <summary>What Windows Forms' design surface says of its own kinds of component, at the version of Windows Forms it ran
 /// on: each kind its Toolbox offers, each kind those make with them (a tab control's pages, a strip's items), and the two
 /// roots a design has (a form, a user control). Values are written as their type converters write them in the invariant
-/// culture, types by their full names, as a qualified file names them.</summary>
+/// culture, types by their full names, as a qualified file names them. What belongs to the machine captured on is left out: its
+/// day (<see cref="CapturedTimes"/>) and its cultures, which the machine drawing lists its own of; the fonts a font's Name
+/// offers are Windows 11's own, which a form runs on.</summary>
 public sealed record FormFacts(string Version)
 {
     public IReadOnlyList<KindFacts> Kinds { get; init; } = [];

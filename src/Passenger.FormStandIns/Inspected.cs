@@ -69,18 +69,21 @@ public static class Inspected
         return null;
     }
 
+    /// <summary>The values a property or a part offers: a culture's this machine's, any other's as carried.</summary>
+    private static IReadOnlyList<string>? Choices(DesignProperty carried) => carried.Type == "CultureInfo" ? MachineCultures.Listed(carried.DesignOnly) : carried.Choices;
+
     private static string Last(string dotted) => dotted[(dotted.LastIndexOf('.') + 1)..];
 
     /// <summary>A property as listed for this component: its value, whether the code sets it, its choices of the form's
     /// components where it names one, its colour, its parts and its type as the file names it.</summary>
     private static DesignProperty Shown(StandInForm form, string component, DesignProperty carried, IReadOnlyDictionary<string, DesignBounds> laid, CultureInfo culture)
     {
-        string text = Invariant(form, component, carried, laid) ?? carried.Text;
+        string text = Invariant(form, component, carried, laid) ?? CapturedTimes.Read(carried.Text, DateTime.Now);
         return carried with
         {
             Text = CultureText.Of(carried.Type, text, culture),
             Set = Written(form, component, carried.Name),
-            Choices = References(form, carried) ?? carried.Choices,
+            Choices = References(form, carried) ?? Choices(carried),
             Argb = carried.Type == "Color" ? Colours.Argb(form.Facts, text) : carried.Argb,
             Parts = carried.Parts is { } parts ? [.. parts.Select(p => Part(form, component, carried.Name, carried, p, text, culture))] : null,
             TypeWritten = carried.TypeWritten is { } written ? form.Names.Written(written) : null,
@@ -97,12 +100,14 @@ public static class Inspected
         string? text = whole.Content
             ? form.ValueOf(component, carried.Name) is { } set ? Values.Text(form, carried, set) : null
             : Values.PartOf(whole.Type, wholeText, name);
-        string shown = text ?? carried.Text;
-        bool serialized = carried.Set || shown != carried.Text || Written(form, component, carried.Name);
+        string made = CapturedTimes.Read(carried.Text, DateTime.Now);
+        string shown = text ?? made;
+        bool serialized = carried.Set || shown != made || Written(form, component, carried.Name);
         return carried with
         {
             Text = CultureText.Of(carried.Type, shown, culture),
             Set = serialized && Written(form, component, top),
+            Choices = Choices(carried),
             TypeWritten = carried.TypeWritten is { } written ? form.Names.Written(written) : null,
             Argb = carried.Type == "Color" ? Colours.Argb(form.Facts, shown) : carried.Argb,
             Parts = carried.Parts is { } parts ? [.. parts.Select(p => Part(form, component, top, carried, p, shown, culture))] : null,
@@ -159,18 +164,6 @@ public static class Inspected
         if (form.ValueOf(component, carried.Name) is { } value)
         {
             return Values.Text(form, carried, value);
-        }
-        // A moment a component takes as it is made (a picker's value, a calendar's selection) is now, not the capture's.
-        if (carried.Type == "DateTime" && DateTime.TryParse(carried.Text, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime captured) && captured.TimeOfDay != TimeSpan.Zero
-            && carried.Default is null)
-        {
-            DateTime now = DateTime.Now;
-            return new DateTime(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0, DateTimeKind.Local).ToString(CultureInfo.InvariantCulture);
-        }
-        if (carried.Type == "SelectionRange")
-        {
-            string today = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-            return $"{today}, {today}";
         }
         // A strip item's tool tip is its text, its mnemonic's marks taken out, until it is given one.
         if (carried.Name == "ToolTipText" && form.KindOf(component).Properties.FirstOrDefault(p => p.Name == "Text")?.Text == carried.Text

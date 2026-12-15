@@ -68,6 +68,8 @@ public static class Values
             ("Padding", "Right") when numbers.Length == 4 => numbers[2],
             ("Padding", "Bottom") when numbers.Length == 4 => numbers[3],
             ("Padding", "All") when numbers.Length == 4 => numbers.Distinct().Count() == 1 ? numbers[0] : "-1",
+            ("SelectionRange", "Start") when numbers.Length == 2 => numbers[0],
+            ("SelectionRange", "End") when numbers.Length == 2 => numbers[1],
             ("Font", _) => FontPart(whole, part),
             _ => null,
         };
@@ -142,6 +144,27 @@ public static class CultureText
         int digits = pieces[1].TakeWhile(c => char.IsAsciiDigit(c) || c is '.' or '-').Count();
         string sized = Number(pieces[1][..digits], culture) + pieces[1][digits..];
         return string.Join(separator + " ", [pieces[0], sized, .. pieces.Skip(2)]);
+    }
+}
+
+/// <summary>The cultures a property naming one offers, this machine's, as Windows Forms lists those of the one it runs on: none
+/// first, "(Default)", then each by its name in the person's order.</summary>
+public static class MachineCultures
+{
+    private static (string Language, string Order, bool Displayed, IReadOnlyList<string> Names)? kept;
+
+    /// <param name="displayed">By their names in the language spoken (a form's Language), rather than their codes.</param>
+    public static IReadOnlyList<string> Listed(bool displayed)
+    {
+        (string language, string order) = (CultureInfo.CurrentUICulture.Name, CultureInfo.CurrentCulture.Name);
+        if (kept is { } same && (same.Language, same.Order, same.Displayed) == (language, order, displayed))
+        {
+            return same.Names;
+        }
+        List<string> names = [.. CultureInfo.GetCultures(CultureTypes.SpecificCultures | CultureTypes.NeutralCultures).Where(c => c.Name.Length > 0).Select(c => displayed ? c.DisplayName : c.Name).Distinct()];
+        names.Sort((one, other) => CultureInfo.CurrentCulture.CompareInfo.Compare(one, other, CompareOptions.StringSort));
+        kept = (language, order, displayed, ["(Default)", .. names]);
+        return kept.Value.Names;
     }
 }
 

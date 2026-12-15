@@ -192,7 +192,7 @@ internal static partial class Capture
             string key = Key(provider.GetType());
             kinds[key] = kinds[key] with
             {
-                Gives = [.. Inspecting.Properties(extended, host, _ => false, t => Key(t)).Where(p => p.Provider == name)],
+                Gives = [.. Inspecting.Properties(extended, host, _ => false, t => Key(t)).Where(p => p.Provider == name).Select(Anywhere)],
                 GivesRoot = Inspecting.Properties(root, host, _ => false, t => Key(t)).Any(p => p.Provider == name),
             };
             root.Controls.Remove(extended);
@@ -271,7 +271,7 @@ internal static partial class Capture
             Bases = bases,
             Interfaces = [.. type.GetInterfaces().Select(Key).Order(StringComparer.Ordinal)],
             // Every property counted written, so a part says whether one just made serializes it.
-            Properties = Inspecting.Properties(component, host, _ => true, t => Key(t)),
+            Properties = [.. Inspecting.Properties(component, host, _ => true, t => Key(t)).Select(Anywhere)],
             Events = [.. TypeDescriptor.GetEvents(component, [BrowsableAttribute.Yes]).Cast<EventDescriptor>().OrderBy(e => e.Name, StringComparer.Ordinal).Select(Event)],
             DefaultEvent = TypeDescriptor.GetDefaultEvent(component)?.Name,
             Control = component is Control,
@@ -281,6 +281,17 @@ internal static partial class Capture
             FixedHeight = Styled(component, ControlStyles.FixedHeight),
         };
     }
+
+    private static readonly DateTime Began = DateTime.Now;
+
+    /// <summary>A property without what belongs to the machine and the day it was captured on: the capture's dates marked as
+    /// such, and of the machine's cultures only the default.</summary>
+    private static DesignProperty Anywhere(DesignProperty property) => property with
+    {
+        Text = CapturedTimes.Kept(property.Type, property.Text, Began, DateTime.Now),
+        Choices = property is { Type: "CultureInfo", Choices: [var none, ..] } ? [none] : property.Choices,
+        Parts = property.Parts is { } parts ? [.. parts.Select(Anywhere)] : null,
+    };
 
     private static EventFacts Event(EventDescriptor raised)
     {
