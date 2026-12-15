@@ -1116,7 +1116,7 @@ public sealed class CommandHistory
     public sealed record TextChange(OpenDocument? Document, string Path, TextSnapshot Before, TextSnapshot After, object? Step);
 
     /// <summary>A command being made: what it changes is followed until it is disposed, then kept when it is one of
-    /// several files, a file not open or a move.</summary>
+    /// several files, a file not open or open for it alone, or a move.</summary>
     public sealed class Recording : IDisposable
     {
         private readonly CommandHistory history;
@@ -1631,7 +1631,7 @@ public sealed class CommandHistory
                     texts.Add(new TextChange(null, path, before, TextSnapshot.From(after), null));
                 }
             }
-            if (texts.Count > 1 || texts.Any(t => t.Document is null) || moves.Count > 0 || created.Count > 0 || parts.Count > 0 || deletions.Count > 0
+            if (texts.Count > 1 || texts.Any(t => t.Document is null || editors.Goes(t.Document)) || moves.Count > 0 || created.Count > 0 || parts.Count > 0 || deletions.Count > 0
                 || copies.Count > 0)
             {
                 history.Keep(new Command(name, texts, made.Moves, created, [.. parts], [.. deletions], [.. copies]) { At = Started });

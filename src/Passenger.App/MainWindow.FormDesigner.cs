@@ -402,7 +402,7 @@ public partial class MainWindow
             return;
         }
         FormFiles files = shown.Design.Files;
-        (OpenDocument document, IDisposable hold) = Editors.Lend(files.Designer);
+        (OpenDocument document, IDisposable hold) = Editors.Lend(files.Designer, goes: true);
         try
         {
             if (DesignerCode.Read(document.Text.Snapshot.ToString(), files.Class) is not { } source

@@ -545,12 +545,25 @@ public sealed partial class EditorArea : UserControl
     /// <summary>A file's document as <see cref="Open"/> reads it (an asset's preview, a binary file's bytes) for work that
     /// ends, such as an agent's call: the open one, else one read from disk with no tab, held (<see cref="Hold"/>) until
     /// the hold is disposed. The file system's exception when it cannot be read.</summary>
-    public (OpenDocument Document, IDisposable Hold) Lend(string path)
+    /// <param name="goes">It closes as the work ends, its undo steps with it (<see cref="Goes"/>).</param>
+    public (OpenDocument Document, IDisposable Hold) Lend(string path, bool goes = false)
     {
         string full = PathNames.Canonical(path);
-        OpenDocument document = Find(full) ?? LoadNew(full, asBytes: true);
+        OpenDocument? open = Find(full);
+        OpenDocument document = open ?? LoadNew(full, asBytes: true);
+        if (goes && open is null)
+        {
+            going.Add(document);
+        }
         return (document, Hold(document));
     }
+
+    /// <summary>The files opened for a work alone, which close with it.</summary>
+    private readonly HashSet<OpenDocument> going = [];
+
+    /// <summary>Whether a file closes once the work it was opened for ends, its undo steps with it: a change of it alone is
+    /// then a command's, or nothing could take it back.</summary>
+    public bool Goes(OpenDocument document) => going.Contains(document) && !HasTab(document);
 
     /// <summary>Whether a tab shows the file, in any window.</summary>
     public bool HasTab(OpenDocument document) => AllGroups.Any(g => g.Has(document));
@@ -665,6 +678,7 @@ public sealed partial class EditorArea : UserControl
             return;
         }
         held.Remove(document);
+        going.Remove(document);
         // A file that cannot be written now stays open, its edits shown in a tab again.
         if (documents.Contains(document) && !AllGroups.Any(g => g.Has(document)) && !Close(document))
         {
