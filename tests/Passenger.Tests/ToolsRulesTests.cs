@@ -208,6 +208,35 @@ public sealed partial class ToolsRulesTests
         }, row => row.Holds);
     }
 
+    /// <summary>just comments never passes for what it did not read: a path that isn't there fails, named, as does a list of
+    /// files given as one argument, and its last line says how many files it checked.</summary>
+    [Fact]
+    public async Task Just_comments_fails_naming_a_path_that_is_not_there_and_says_how_many_files_it_checked()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "The tools' recipes run python3, which Windows names otherwise");
+        Assert.SkipWhen(Programs.OnPath("python3") is null, "No python3 on the PATH to run the tools");
+        string top = TestFolders.Create("tool-comments-");
+        string one = TestFolders.Write(top, "One.cs", "namespace N;\n\n/// <summary>A type.</summary>\npublic class One;\n");
+        string two = TestFolders.Write(top, "Two.cs", "namespace N;\n\npublic class Two\n{\n    public void Run()\n    {\n        // Two lines,\n        // where a body has one.\n        Go();\n    }\n}\n");
+        string other = TestFolders.Write(top, "Other.cs", "namespace N;\n\npublic class Other;\n");
+        TestFolders.Write(top, "notes.txt", "No comment is read in it.\n");
+        string gone = Path.Combine(top, "Gone.cs");
+        await Cases.EachAsync<(string Holds, string[] Given, bool Passes, string Says)>(
+        [
+            ("a path that isn't there fails, the rest within their limits", [one, gone], false, $"so nothing was checked: '{gone}'"),
+            ("a list of files given as one argument fails", [$"{one}\n{two}"], false, $"so nothing was checked: '{one}\\n{two}'"),
+            ("the files checked are counted", [one, other], true, "0 comments over their limits or doubled in 2 files\n"),
+            ("a folder's are too, but those that hold no code", [top], false, "1 comments over their limits or doubled in 3 files\n"),
+        ], async row =>
+        {
+            ChildResult ran = await ChildProcesses.RunAsync(ChildProcesses.Command("python3", ["-I", "-B", Path.Combine(Debuggees.Root, "tools", "check-comments.py"), .. row.Given], top),
+                limit: TimeSpan.FromMinutes(1).Scaled(), cancel: TestContext.Current.CancellationToken);
+            string said = (ran.Output + ran.Error).ReplaceLineEndings("\n");
+            Assert.True(ran.Succeeded == row.Passes && said.Contains(row.Says, StringComparison.Ordinal),
+                $"just comments ended with exit {ran.ExitCode}, so a gate running it takes files it never read as within their limits:\n{said}");
+        }, row => row.Holds);
+    }
+
     /// <summary>Every pin is one just versions reads (tools/versions.py --pins, which asks nothing): each package version and
     /// version property of Directory.Packages.props, each action a workflow uses and each dependency of a package.json, so
     /// one added where the tool reads none is never left unchecked (#3002); a test's image is tools/supported-versions.json's,
