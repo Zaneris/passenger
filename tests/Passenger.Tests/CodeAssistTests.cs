@@ -98,7 +98,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Flow.StepApart("typing into a completion list narrows it off the window's thread, in the rows it shows", () => new CodeAssistTests(project), t => t.Typing_into_a_completion_list_narrows_it_off_the_UI_thread_in_the_rows_it_shows());
         Flow.StepApart("a key that changes how many rows the completion list shows lays out only the rows that came or went", () => new CodeAssistTests(project), t => t.A_key_that_changes_how_many_rows_the_completion_list_shows_lays_out_only_the_rows_that_came_or_went());
         Flow.StepApart("a list with no room for its ten rows under or over its line shows those that fit, the row chosen among them", () => new CodeAssistTests(project), t => t.A_completion_list_with_no_room_for_its_ten_rows_shows_those_that_fit_the_row_chosen_among_them());
-        Flow.StepApart("an item's card taller than the editor beside the list over a tool window settles clear of the line typed and the list, inside the editor or past it beside its list, and Escape closes it", () => new CodeAssistTests(project), t => t.An_items_card_taller_than_the_editor_beside_the_list_over_a_tool_window_settles_inside_the_editor_clear_of_the_line_and_list_and_escape_closes_it());
+        Flow.StepApart("an item's card taller than the editor beside the list over a tool window settles where it shows most of itself, clear of the line typed and the list, and Escape closes it", () => new CodeAssistTests(project), t => t.An_items_card_taller_than_the_editor_beside_the_list_over_a_tool_window_settles_where_it_shows_most_of_itself_clear_of_the_line_and_list_and_escape_closes_it());
         Flow.StepApart("a statement's first rows show before the types of namespaces not imported, which join them leaving the choice", () => new CodeAssistTests(project), t => t.A_statements_first_rows_show_before_the_types_of_namespaces_not_imported_which_join_them_leaving_the_choice());
         Flow.StepApart("a statement's whole list narrows here as its name is typed, asking the server nothing", () => new CodeAssistTests(project), t => t.A_statements_whole_list_narrows_here_as_its_name_is_typed_asking_the_server_nothing());
         Flow.StepApart("a statement's list of more than ten thousand lists the names found alike in the server's order", () => new CodeAssistTests(project), t => t.A_statements_list_of_more_than_ten_thousand_lists_the_names_found_alike_in_the_servers_order());
@@ -5090,15 +5090,20 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     }
 
     /// <summary>A completion item's card of long overloads, taller than the editor's rows over the Run window, settles once
-    /// inside them, clear of the line typed and the list with its filters, its words scrolling; Escape closes both and the
-    /// editor takes the next key. 1920 wide it keeps its width beside the list, 1400 wide it narrows on the list's other
-    /// side, 960 wide it goes over or under the list and its line, and 960x500, the editor too low for the list, it stands
-    /// past the editor with its list, inside the window.</summary>
-    private void An_items_card_taller_than_the_editor_beside_the_list_over_a_tool_window_settles_inside_the_editor_clear_of_the_line_and_list_and_escape_closes_it()
+    /// where it shows most of itself, clear of the line typed and the list: 1920 wide beside the list, 1400 wide on its
+    /// other side, 960 wide over or under the list and its line, at 960x500 past the editor with its list, and Serialize's
+    /// card, at the editor's foot and near its top, never at its least beside the list (#3062); over the window a gap from
+    /// its edges and bars. Escape closes both and the editor takes the next key.</summary>
+    private void An_items_card_taller_than_the_editor_beside_the_list_over_a_tool_window_settles_where_it_shows_most_of_itself_clear_of_the_line_and_list_and_escape_closes_it()
     {
-        foreach ((double width, double height) in new[] { (1920.0, 1040.0), (1400.0, 880.0), (MainWindow.SmallestWidth, 700.0), (MainWindow.SmallestWidth, MainWindow.SmallestHeight) })
+        foreach ((double width, double height, string filter, double from) in new[]
+        {
+            (1920.0, 1040.0, "", 0.5), (1400.0, 880.0, "", 0.5), (MainWindow.SmallestWidth, 700.0, "", 0.5), (MainWindow.SmallestWidth, MainWindow.SmallestHeight, "", 0.5),
+            (MainWindow.SmallestWidth, 700.0, "Ser", 0.9), (MainWindow.SmallestWidth, 700.0, "Ser", 0.25),
+        })
         {
             bool past = height == MainWindow.SmallestHeight;
+            string item = filter.Length == 0 ? "Deserialize" : "Serialize";
             MainWindow window = project.Open("Scenes.cs", width: width, height: height);
             window.DockHost.Show(ToolWindowIds.Run);
             Ui.Settle();
@@ -5117,46 +5122,57 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                 };
             }
             Ui.PlaceAfter(editor, "// Typed here.");
-            editor.ScrollTo(new Vector(0, editor.ScrollOffset.Y + editor.PointOf(editor.Selections.Primary.Caret).Y - (editor.Bounds.Height / 2)));
+            editor.ScrollTo(new Vector(0, editor.ScrollOffset.Y + editor.PointOf(editor.Selections.Primary.Caret).Y - (editor.Bounds.Height * from)));
             editor.Focus();
             Ui.Press(window, "ENTER");
             window.KeyTextInput("System.Text.Json.JsonSerializer.");
+            if (filter.Length > 0)
+            {
+                Ui.WaitFor(() => window.Assist.IsCompletionOpen, "JsonSerializer's members listed");
+                window.KeyTextInput(filter);
+            }
             Ui.WaitFor(() => sizes.Values.Any(n => n > EndlessSizes)
-                || (window.Assist.CompletionChosen == "Deserialize" && window.Assist.ItemCard?.GetVisualDescendants().OfType<ColouredCode>().Count() >= 8),
-                () => $"Deserialize's card of overloads beside JsonSerializer's members, where it says {window.Assist.ItemDocumentation ?? "nothing"} at {width}x{height}");
+                || (window.Assist.CompletionChosen == item && window.Assist.ItemCard?.GetVisualDescendants().OfType<ColouredCode>().Count() >= 8),
+                () => $"{item}'s card of overloads beside JsonSerializer's members, where it says {window.Assist.ItemDocumentation ?? "nothing"} at {width}x{height}");
             Ui.Settle();
             Border? card = window.Assist.ItemCard;
             int laidOut = card is null ? sizes.Values.Max() : sizes.GetValueOrDefault(card);
             Assert.True(card is not null && laidOut <= SettledSizes,
-                $"At {width}x{height} Deserialize's card was laid out at another size {laidOut} times as it showed: placed again at every size it took, it never settles, and the window takes no key meanwhile");
+                $"At {width}x{height} {item}'s card was laid out at another size {laidOut} times as it showed: placed again at every size it took, it never settles, and the window takes no key meanwhile");
             Ui.Hold(TimeSpan.FromMilliseconds(250), "frames for a card placed again to show it");
             Assert.True(sizes.GetValueOrDefault(card) == laidOut,
-                $"At {width}x{height} Deserialize's card was laid out at another size {sizes.GetValueOrDefault(card) - laidOut} times once the window was quiet: it is placed again and again");
+                $"At {width}x{height} {item}'s card was laid out at another size {sizes.GetValueOrDefault(card) - laidOut} times once the window was quiet: it is placed again and again");
             Rect room = new(editor.TranslatePoint(default, window)!.Value, editor.Bounds.Size);
             (Rect list, Rect at) = window.Assist.ItemCardPlace!.Value;
-            Rect held = past ? new Rect(window.Bounds.Size) : room;
-            Assert.True(held.Inflate(0.5).Contains(at),
-                $"At {width}x{height} Deserialize's card lies at {at}, past {(past ? $"the window at {held}" : $"the editor's rows at {room}: its foot stands over the Run window")}");
+            Rect held = window.Assist.ItemCardRoom!.Value;
+            bool over = !room.Inflate(0.5).Contains(held);
+            Assert.True(held.Inflate(0.5).Contains(at) && (over || !past),
+                $"At {width}x{height} {item}'s card lies at {at}, past {(over ? $"its room over the window at {held}" : $"the editor's rows at {room}: its foot stands over the Run window")}");
+            Assert.True(new Rect(window.Bounds.Size).Deflate(Gaps.Normal - 0.5).Contains(at),
+                $"At {width}x{height} {item}'s card at {at} touches the window's edge or bars at {window.Bounds.Size}, where a popup over the window keeps a gap from them");
             Rect typed = new(room.X, editor.TranslatePoint(editor.PointOf(editor.Selections.Primary.Caret), window)!.Value.Y, room.Width, editor.LineHeight);
             Assert.False(at.Deflate(0.5).Intersects(typed) || at.Deflate(0.5).Intersects(list),
-                $"At {width}x{height} Deserialize's card lies at {at}, over the {(at.Deflate(0.5).Intersects(typed) ? $"line typed at {typed}" : $"list and its filters at {list}")}: the person cannot see what they type or choose");
-            if (!past)
+                $"At {width}x{height} {item}'s card lies at {at}, over the {(at.Deflate(0.5).Intersects(typed) ? $"line typed at {typed}" : $"list and its filters at {list}")}: the person cannot see what they type or choose");
+            ScrollViewer scrolled = Assert.Single(card.GetVisualDescendants().OfType<ScrollViewer>(), s => s.Content is StackPanel);
+            if (!past && filter.Length == 0)
             {
-                ScrollViewer words = Assert.Single(card.GetVisualDescendants().OfType<ScrollViewer>(), s => s.Content is StackPanel);
-                Assert.True(words.Extent.Height > words.Viewport.Height + 1,
-                    $"At {width}x{height} Deserialize's card shows whole ({words.Extent.Height:0.#} in {words.Viewport.Height:0.#}), so the editor's room was not short for it");
+                Assert.True(scrolled.Extent.Height > scrolled.Viewport.Height + 1,
+                    $"At {width}x{height} {item}'s card shows whole ({scrolled.Extent.Height:0.#} in {scrolled.Viewport.Height:0.#}), so the editor's room was not short for it");
             }
+            // A card at its least beside the list is about a fifth of the narrowest window; anywhere else it shows more.
+            Assert.True(scrolled.Extent.Height <= scrolled.Viewport.Height + 1 || at.Width > MainWindow.SmallestWidth / 4,
+                $"At {width}x{height} {item}'s card stands {at.Width:0.#} wide beside its list, at its least, scrolling {scrolled.Extent.Height:0.#} in {scrolled.Viewport.Height:0.#}, where over or under them it would show more of itself");
             // Its code broken only where it lays itself out, between tokens, never by the words' own wrapping inside a name.
             string? within = card.GetVisualDescendants().OfType<ColouredCode>()
                 .FirstOrDefault(code => code.Child is TextBlock words && words.TextLayout.TextLines.Count > code.Shown.Split('\n').Length)?.Shown;
-            Assert.True(within is null, $"At {width}x{height} Deserialize's card breaks its code inside a name:\n{within}");
+            Assert.True(within is null, $"At {width}x{height} {item}'s card breaks its code inside a name:\n{within}");
 
             Ui.Press(window, "ESCAPE");
             Assert.True(!window.Assist.IsCompletionOpen && window.Assist.ItemCard is null,
                 $"At {width}x{height} Escape left the {(window.Assist.IsCompletionOpen ? "list" : "card")} open");
             Ui.Press(window, "BACK_SPACE");
             string line = editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line);
-            Assert.True(line.TrimStart() == "System.Text.Json.JsonSerializer",
+            Assert.True(line.TrimStart() == ("System.Text.Json.JsonSerializer." + filter)[..^1],
                 $"At {width}x{height} Backspace after Escape left the line '{line}': the editor did not take the key");
             window.Close();
         }

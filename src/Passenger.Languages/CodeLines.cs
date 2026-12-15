@@ -6,8 +6,9 @@ namespace Passenger.Languages;
 
 /// <summary>A card's code laid out to its width in columns: a line wider than the width broken only between its tokens,
 /// after a '.', '(' or ',' or at its spaces, never inside a name or a quoted string, what follows indented a step past the
-/// line's own indent, less where its first token would not fit there; where no such place falls within the width, at the
-/// first after it, a token wider than the width standing alone past it.</summary>
+/// line's own indent, a head's (a line the next is indented under) a step past the next line's, so it stands apart from
+/// them; one step for the whole code, the widest at which every token fits where it is put; where no such place falls
+/// within the width, at the first after it, a token wider than the width standing alone past it.</summary>
 public sealed class CodeLines
 {
     /// <summary>Where the text breaks: each break's offset in the code as given, how many spaces it takes there, and the
@@ -26,26 +27,39 @@ public sealed class CodeLines
     /// <summary>The code <paramref name="code"/> laid out to <paramref name="columns"/>; null where every line fits as it is.</summary>
     public static CodeLines? Of(string code, int columns)
     {
-        List<(int At, int Spaces, int Indent)> breaks = [];
+        columns = Math.Max(1, columns);
+        List<(int Start, int End)> lines = [];
         for (int start = 0; start <= code.Length;)
         {
             int end = code.IndexOf('\n', start);
             end = end < 0 ? code.Length : end;
-            Break(code, start, end, Math.Max(1, columns), breaks);
+            lines.Add((start, end));
             start = end + 1;
+        }
+        List<(int At, int Spaces, int Indent)> breaks = [];
+        for (int step = SignatureLines.Indent.Length; ; step--)
+        {
+            breaks.Clear();
+            bool room = true;
+            for (int i = 0; i < lines.Count; i++)
+            {
+                int own = Spaces(code, lines[i].Start, lines[i].End);
+                int under = i + 1 < lines.Count ? Spaces(code, lines[i + 1].Start, lines[i + 1].End) : 0;
+                room &= Break(code, lines[i].Start, lines[i].End, own, Math.Max(own, under) + step, columns, breaks);
+            }
+            if (room || step == 1)
+            {
+                break;
+            }
         }
         return breaks.Count == 0 ? null : new CodeLines(code, new LineBreaks([.. breaks]));
     }
 
-    /// <summary>The breaks of the line from <paramref name="start"/> to <paramref name="end"/>, each piece as long as fits.</summary>
-    private static void Break(string code, int start, int end, int columns, List<(int At, int Spaces, int Indent)> breaks)
+    /// <summary>The breaks of the line from <paramref name="start"/> to <paramref name="end"/>, each piece as long as fits,
+    /// each after the first at <paramref name="indent"/>; whether every piece's first token fits there.</summary>
+    private static bool Break(string code, int start, int end, int own, int indent, int columns, List<(int At, int Spaces, int Indent)> breaks)
     {
-        int own = 0;
-        while (start + own < end && code[start + own] == ' ')
-        {
-            own++;
-        }
-        int indent = own + SignatureLines.Indent.Length;
+        bool room = true;
         int from = start;
         int used = 0;
         while (used + Columns(code, from, end) > columns)
@@ -92,13 +106,14 @@ public sealed class CodeLines
             }
             if ((fits ?? past) is not { } chosen)
             {
-                return;
+                return room;
             }
             from = chosen.At + chosen.Spaces;
-            // Indented less where the next token would not fit at the step past the line's own.
-            used = Math.Clamp(columns - Columns(code, from, FirstToken(code, from, end)), 0, indent);
+            used = indent;
+            room &= indent + Columns(code, from, FirstToken(code, from, end)) <= columns;
             breaks.Add((chosen.At, chosen.Spaces, used));
         }
+        return room;
     }
 
     /// <summary>How many columns the widest line of <paramref name="code"/> takes.</summary>

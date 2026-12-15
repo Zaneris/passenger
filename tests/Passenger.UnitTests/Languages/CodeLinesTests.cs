@@ -4,8 +4,8 @@ using Passenger.Languages;
 namespace Passenger.UnitTests.Languages;
 
 /// <summary>A card's code laid out to its width: a line too wide broken only between its tokens, after a '.', '(' or ',' or
-/// at a space, never inside a name or a quoted string, what follows indented a step past the line's own indent, its colours
-/// moved with their text; code that fits left as it is.</summary>
+/// at a space, never inside a name or a quoted string, what follows indented a step past the line's own indent, a head's
+/// apart from the lines under it, one step for the whole code; its colours moved with their text; code that fits left as it is.</summary>
 public sealed class CodeLinesTests
 {
     [Fact]
@@ -13,13 +13,15 @@ public sealed class CodeLinesTests
         ("a dotted name breaks after its dots, never inside a name", () => Cases.Each<(string Code, int Columns, string Laid)>(
         [
             ("void System.Text.Json.JsonSerializer.Serialize(", 20, "void System.Text.\n    Json.\n    JsonSerializer.\n    Serialize("),
+            ("void System.Text.Json.JsonSerializer.Serialize(\n    System.IO.Stream utf8Json,", 24,
+                "void System.Text.Json.\n        JsonSerializer.\n        Serialize(\n    System.IO.Stream\n        utf8Json,"),
             ("    System.IO.Stream utf8Json,", 20, "    System.IO.Stream\n        utf8Json,"),
             ("Log(string format = \"a. b, c\")", 16, "Log(string\n    format =\n    \"a. b, c\")"),
         ], row => Assert.Equal(row.Laid, CodeLines.Of(row.Code, row.Columns)?.Text))),
-        ("a token wider than the width stands alone past it, one wider than the indent's room indented less", () => Cases.Each<(string Code, int Columns, string Laid)>(
+        ("a token wider than the width stands alone past it, and every line takes a shorter step where one would not fit at the step", () => Cases.Each<(string Code, int Columns, string Laid)>(
         [
             ("JsonSerializerOptions.Default", 10, "JsonSerializerOptions.\n   Default"),
-            ("    System.Text.Json.Serialization.Metadata", 18, "    System.Text.\n        Json.\n    Serialization.\n        Metadata"),
+            ("    System.Text.Json.Serialization.Metadata", 20, "    System.Text.\n      Json.\n      Serialization.\n      Metadata"),
         ], row => Assert.Equal(row.Laid, CodeLines.Of(row.Code, row.Columns)?.Text))),
         ("code that fits is left as it is", () => Assert.Null(CodeLines.Of("int Twice(int value)\nint Thrice(int value)", 21))),
         ("its colours move with their text", Its_colours_move_with_their_text));

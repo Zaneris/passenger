@@ -5,6 +5,7 @@ using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
 using Avalonia.VisualTree;
 using Passenger.Core;
 using Passenger.Editor;
@@ -166,7 +167,7 @@ internal sealed class PopupPlacement
             && window?.LineOverflow is { } overflow && layer.TranslatePoint(default, overflow) is { } origin)
         {
             OnLayer(popup, overflow);
-            PlaceOn(popup, editor, overflow, at, above, new Rect(origin.X, 0, layer.Bounds.Width, overflow.Bounds.Height));
+            PlaceOn(popup, editor, overflow, at, above, OverWindow(window).Intersect(new Rect(origin.X, 0, layer.Bounds.Width, overflow.Bounds.Height)));
         }
         Follow(popup, () =>
         {
@@ -340,11 +341,11 @@ internal sealed class PopupPlacement
         });
     }
 
-    /// <summary>A card shown beside a popup at its top, on its side of the line it was placed at, and on the popup's own
-    /// layer: inside the editor's rows over the editors, else anywhere over the window (<c>LineOverflow</c>), where a popup
-    /// placed at a line stands past an editor with no room for it, as the card goes where the editor has none for it either.
-    /// Never over the popup or its line, so where even at its least it has no room on either, hidden until the popup is
-    /// placed where it has (<see cref="BesideCard"/>).</summary>
+    /// <summary>A card shown beside a popup at its top, on its side of the line it was placed at: inside the editor's rows
+    /// over the editors, or over the window (<c>LineOverflow</c>, <see cref="OverWindow"/>), wherever it shows more of
+    /// itself, the editor where that is as much and where the popup stands in it. Never over the popup or its line, so
+    /// where even at its least it has no room on either, hidden until the popup is placed where it has
+    /// (<see cref="BesideCard"/>).</summary>
     public void PlaceBeside(InfoCard card, Control beside)
     {
         besides.RemoveAll(b => b.Card == card && b.Popup != beside);
@@ -354,9 +355,17 @@ internal sealed class PopupPlacement
             besides.Add(standing);
         }
         card.IsVisible = true;
-        Canvas? overflow = (TopLevel.GetTopLevel(layer) as MainWindow)?.LineOverflow;
-        bool placed = (beside.Parent != overflow && PlacedOn(card, beside, layer, HeldIn(Editor, layer)))
-            || (overflow is not null && PlacedOn(card, beside, overflow, new Rect(overflow.Bounds.Size)));
+        MainWindow? window = TopLevel.GetTopLevel(layer) as MainWindow;
+        // Its edge kept from the editor's sides; above and below, the rows whole, as a popup placed at a line has.
+        Rect rows = HeldIn(Editor, layer).Deflate(new Thickness(Edge, 0));
+        Spot? inEditor = beside.Parent != window?.LineOverflow ? SpotOn(card, beside, layer, rows) : null;
+        Spot? overWindow = inEditor is not { Shown: >= 1 } && window is not null ? SpotOn(card, beside, window.LineOverflow, OverWindow(window)) : null;
+        Spot? spot = overWindow is not null && !(inEditor?.Shown >= overWindow.Shown) ? overWindow : inEditor;
+        bool placed = spot is not null;
+        if (spot is not null)
+        {
+            Put(card, spot);
+        }
         standing.By = Standing(beside);
         standing.Waiting = !placed;
         if (!placed)
@@ -373,18 +382,31 @@ internal sealed class PopupPlacement
         });
     }
 
-    /// <summary>Places a card beside a popup on <paramref name="onto"/>, held to <paramref name="held"/>: to the popup's
-    /// right where it fits whole, else to the side with more room, narrowed to it so its words wrap rather than run past
-    /// the edge; where neither side has room for words to read, above or below the popup and its line, as wide as the
-    /// room allows; lowered where taller than its room, its words scrolling. Whether it shows whole there.</summary>
-    private bool PlacedOn(InfoCard card, Control beside, Canvas onto, Rect held)
+    /// <summary>Where a card would stand beside a popup: on which canvas, held to what width and height, how much of itself
+    /// it shows there (<see cref="Tried"/>), and its place there by the size it is laid out at.</summary>
+    private sealed record Spot(Canvas Onto, double Wide, double High, double Shown, Func<Size, Point> At);
+
+    /// <summary>A card put where <paramref name="spot"/> says, laid out there once.</summary>
+    private void Put(InfoCard card, Spot spot)
     {
-        OnLayer(card, onto);
+        OnLayer(card, spot.Onto);
+        Fits(card, spot.Wide, spot.High);
+        Point at = spot.At(card.DesiredSize);
+        Canvas.SetLeft(card, at.X);
+        Canvas.SetTop(card, at.Y);
+    }
+
+    /// <summary>Where a card would stand beside a popup on <paramref name="onto"/>, held to <paramref name="held"/>: to the
+    /// popup's right where it fits whole, else to the side with more room, narrowed to it so its words wrap rather than run
+    /// past the edge; above or below the popup and its line, as wide as the room allows, where neither side has room for
+    /// words to read or that shows more of it; lowered where taller than its room, its words scrolling. Tried by measure
+    /// alone, so the card is laid out only where it is put; null where it has no room.</summary>
+    private Spot? SpotOn(InfoCard card, Control beside, Canvas onto, Rect held)
+    {
         card.Within(double.PositiveInfinity);
         card.WithinHeight(double.PositiveInfinity);
-        double width = Measured(card).Width;
-        // Its edge kept from the room's sides; above and below, the rows whole, as a popup placed at a line has.
-        Rect room = held.Deflate(new Thickness(Edge, 0));
+        double width = Remeasured(card).Width;
+        Rect room = held;
         (Rect popup, double lineTop, double lineBottom) = StandsAt(beside, onto);
         (double left, double top) = (popup.X, popup.Y);
         bool belowLine = top >= lineTop;
@@ -400,25 +422,68 @@ internal sealed class PopupPlacement
         double bandBottom = Math.Max(top + popup.Height, lineBottom);
         double under = room.Bottom - bandBottom - (belowLine ? Gap : LineGap);
         double over = bandTop - room.Y - (belowLine ? LineGap : Gap);
-        double x;
-        double y;
-        if ((width <= side || side >= LeastBeside) && Fits(card, side, toBottom - fromTop))
+        double? besideShown = width <= side || side >= LeastBeside ? Tried(card, side, toBottom - fromTop) : null;
+        double? bandShown = besideShown is not >= 1 ? Tried(card, room.Width, Math.Max(under, over)) : null;
+        if (besideShown is { } shown && !(bandShown > shown))
         {
-            x = right ? left + popup.Width + Gap : left - Gap - card.DesiredSize.Width;
-            y = Math.Max(fromTop, Math.Min(top, toBottom - card.DesiredSize.Height));
+            return new Spot(onto, side, toBottom - fromTop, shown, size =>
+                new Point(right ? left + popup.Width + Gap : left - Gap - size.Width, Math.Max(fromTop, Math.Min(top, toBottom - size.Height))));
         }
-        else if (Fits(card, room.Width, Math.Max(under, over)))
+        return bandShown is { } banded
+            ? new Spot(onto, room.Width, Math.Max(under, over), banded, size => new Point(Math.Clamp(left, room.X, Math.Max(room.X, room.Right - size.Width)),
+                size.Height <= under ? room.Bottom - under : room.Y + over - size.Height))
+            : null;
+    }
+
+    /// <summary>How much of itself a card held to <paramref name="wide"/> would show in <paramref name="high"/>, lowered to it
+    /// as far as it gives way, by measure alone: its height there over its whole height at that width; null where it would
+    /// not fit.</summary>
+    private static double? Tried(InfoCard card, double wide, double high)
+    {
+        card.Within(wide);
+        card.WithinHeight(double.PositiveInfinity);
+        double whole = Remeasured(card).Height;
+        if (whole > high)
         {
-            x = Math.Clamp(left, room.X, Math.Max(room.X, room.Right - card.DesiredSize.Width));
-            y = card.DesiredSize.Height <= under ? room.Bottom - under : room.Y + over - card.DesiredSize.Height;
+            card.WithinHeight(high);
+            Remeasured(card);
         }
-        else
+        return card.DesiredSize.Height <= high + 0.5 ? Math.Min(1, card.DesiredSize.Height / Math.Max(1, whole)) : null;
+    }
+
+    /// <summary>A card measured afresh, every part of it, without being laid out, so trying it at a size moves nothing.</summary>
+    private static Size Remeasured(Control card)
+    {
+        foreach (Layoutable part in card.GetVisualDescendants().OfType<Layoutable>())
         {
-            return false;
+            part.InvalidateMeasure();
         }
-        Canvas.SetLeft(card, x);
-        Canvas.SetTop(card, y);
-        return true;
+        card.InvalidateMeasure();
+        card.Measure(Size.Infinity);
+        return card.DesiredSize;
+    }
+
+    /// <summary>The room a popup placed at a line, or beside one, stands in, in its window's coordinates: over the window
+    /// where it stands there (<see cref="OverWindow"/>), else the editor's rows (<see cref="HeldIn"/>).</summary>
+    public Rect? RoomOf(Control popup)
+    {
+        if (TopLevel.GetTopLevel(layer) is not MainWindow window)
+        {
+            return null;
+        }
+        (Visual on, Rect room) = popup.Parent == window.LineOverflow ? (window.LineOverflow, OverWindow(window)) : ((Visual)layer, HeldIn(Editor, layer));
+        return on.TranslatePoint(room.Position, window) is { } at ? new Rect(at, room.Size) : null;
+    }
+
+    /// <summary>Where a popup stands over the window (its <c>LineOverflow</c>): between the tool windows' stripes and the
+    /// title and status bars, kept <see cref="WindowGap"/> from each.</summary>
+    private static Rect OverWindow(MainWindow window)
+    {
+        Canvas overflow = window.LineOverflow;
+        Docking.DockHost dock = window.DockHost;
+        double left = dock.TranslatePoint(new Point(dock.LeftStripeWidth, 0), overflow)?.X ?? 0;
+        double right = dock.TranslatePoint(new Point(dock.Bounds.Width - dock.RightStripeWidth, 0), overflow)?.X ?? overflow.Bounds.Width;
+        return new Rect(left, 0, Math.Max(0, right - left), overflow.Bounds.Height).Deflate(WindowGap);
     }
 
     /// <summary>Where a popup placed at a line stands on <paramref name="onto"/>, and its line's top and foot there, from
@@ -486,9 +551,8 @@ internal sealed class PopupPlacement
         return shown.Intersects(stands) || (shown.Top < lineBottom && shown.Bottom > lineTop);
     }
 
-    /// <summary>Whether a card held to <paramref name="wide"/> fits in <paramref name="high"/>, lowered to it as far as it
-    /// gives way, measured so.</summary>
-    private static bool Fits(InfoCard card, double wide, double high)
+    /// <summary>A card held to <paramref name="wide"/> and lowered to <paramref name="high"/> as far as it gives way, laid out so.</summary>
+    private static void Fits(InfoCard card, double wide, double high)
     {
         card.Within(wide);
         card.WithinHeight(double.PositiveInfinity);
@@ -497,7 +561,6 @@ internal sealed class PopupPlacement
             card.WithinHeight(high);
             Measured(card);
         }
-        return card.DesiredSize.Height <= high + 0.5;
     }
 
     /// <summary>How far a popup placed at a line keeps from the editor's right edge.</summary>
@@ -508,6 +571,9 @@ internal sealed class PopupPlacement
 
     /// <summary>How far a card sits from the popup it describes, and from the editor's edge.</summary>
     private const double Gap = Gaps.Tight;
+
+    /// <summary>How far a popup standing over the window keeps from its edges and bars (<see cref="OverWindow"/>).</summary>
+    private const double WindowGap = Gaps.Normal;
     private const double Edge = 4;
 
     /// <summary>The narrowest a card beside a popup is made, its words a few to a line; narrower, it goes over or under it.</summary>
