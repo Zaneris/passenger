@@ -1,0 +1,696 @@
+using System.Globalization;
+using System.Reflection;
+using System.Text.Json;
+using Avalonia.Headless.XUnit;
+using Avalonia.Media.Imaging;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Passenger.App;
+using Passenger.App.WinForms;
+using Passenger.Core;
+using Passenger.Languages.WinForms;
+using Passenger.Text;
+using Passenger.Xaml.Features;
+
+namespace Passenger.Tests;
+
+/// <summary>What an edit of a Windows Forms design writes, made by Windows Forms' own designer, with no window: forms as both
+/// of Visual Studio's designers write them and as people do, the files held by the test. After each edit the designer file
+/// differs only where the edit meant, every line the designer doesn't read stands, the form compiles, and its design read
+/// afresh from the file is the design as edited, component by component and pixel by pixel. An edit that would lose or
+/// repeat some of the code is refused, and writes nothing. DesignChangesTests holds the same over a model, anywhere.</summary>
+public sealed class WinFormsDesignEditsTests : IDisposable
+{
+    private const string OnlyOnWindows = "Windows Forms draws only on Windows, so its designer runs only there";
+
+    /// <summary>The random run's seed and forms, unless PASSENGER_DESIGN_SEED names one to replay and PASSENGER_DESIGN_ROUNDS a longer run.</summary>
+    private const int Seed = 3102;
+    private const int Rounds = 40;
+
+    /// <summary>A form as the .NET Framework's designer writes it: a list with columns, a group and items, a tree with nodes,
+    /// a panel holding a list, a table of unequal columns and a button.</summary>
+    private const string Lists = """
+        namespace App
+        {
+            partial class Form1
+            {
+                #region Windows Form Designer generated code
+
+                private void InitializeComponent()
+                {
+                    System.Windows.Forms.ListViewGroup listViewGroup1 = new System.Windows.Forms.ListViewGroup("First", System.Windows.Forms.HorizontalAlignment.Left);
+                    System.Windows.Forms.ListViewItem listViewItem1 = new System.Windows.Forms.ListViewItem(new string[] {
+                    "One",
+                    "Uno"}, -1);
+                    System.Windows.Forms.ListViewItem listViewItem2 = new System.Windows.Forms.ListViewItem("Two");
+                    System.Windows.Forms.TreeNode treeNode1 = new System.Windows.Forms.TreeNode("Inner");
+                    System.Windows.Forms.TreeNode treeNode2 = new System.Windows.Forms.TreeNode("Outer", new System.Windows.Forms.TreeNode[] {
+                    treeNode1});
+                    System.Windows.Forms.ListViewItem listViewItem3 = new System.Windows.Forms.ListViewItem("Inside");
+                    this.listView1 = new System.Windows.Forms.ListView();
+                    this.columnHeader1 = ((System.Windows.Forms.ColumnHeader)(new System.Windows.Forms.ColumnHeader()));
+                    this.columnHeader2 = ((System.Windows.Forms.ColumnHeader)(new System.Windows.Forms.ColumnHeader()));
+                    this.treeView1 = new System.Windows.Forms.TreeView();
+                    this.panel1 = new System.Windows.Forms.Panel();
+                    this.listView2 = new System.Windows.Forms.ListView();
+                    this.tableLayoutPanel1 = new System.Windows.Forms.TableLayoutPanel();
+                    this.button1 = new System.Windows.Forms.Button();
+                    this.panel1.SuspendLayout();
+                    this.SuspendLayout();
+                    // 
+                    // listView1
+                    // 
+                    this.listView1.Columns.AddRange(new System.Windows.Forms.ColumnHeader[] {
+                    this.columnHeader1,
+                    this.columnHeader2});
+                    listViewGroup1.Header = "First";
+                    listViewGroup1.Name = "listViewGroup1";
+                    this.listView1.Groups.AddRange(new System.Windows.Forms.ListViewGroup[] {
+                    listViewGroup1});
+                    listViewItem1.Group = listViewGroup1;
+                    this.listView1.Items.AddRange(new System.Windows.Forms.ListViewItem[] {
+                    listViewItem1,
+                    listViewItem2});
+                    this.listView1.Location = new System.Drawing.Point(12, 12);
+                    this.listView1.Name = "listView1";
+                    this.listView1.Size = new System.Drawing.Size(200, 100);
+                    this.listView1.TabIndex = 0;
+                    this.listView1.UseCompatibleStateImageBehavior = false;
+                    this.listView1.View = System.Windows.Forms.View.Details;
+                    // 
+                    // columnHeader1
+                    // 
+                    this.columnHeader1.Text = "Name";
+                    // 
+                    // columnHeader2
+                    // 
+                    this.columnHeader2.Text = "Size";
+                    // 
+                    // treeView1
+                    // 
+                    this.treeView1.Location = new System.Drawing.Point(220, 12);
+                    this.treeView1.Name = "treeView1";
+                    treeNode2.Name = "Outer";
+                    this.treeView1.Nodes.AddRange(new System.Windows.Forms.TreeNode[] {
+                    treeNode2});
+                    this.treeView1.Size = new System.Drawing.Size(120, 100);
+                    this.treeView1.TabIndex = 1;
+                    // 
+                    // panel1
+                    // 
+                    this.panel1.Controls.Add(this.listView2);
+                    this.panel1.Location = new System.Drawing.Point(12, 120);
+                    this.panel1.Name = "panel1";
+                    this.panel1.Size = new System.Drawing.Size(200, 80);
+                    this.panel1.TabIndex = 2;
+                    // 
+                    // listView2
+                    // 
+                    this.listView2.Items.AddRange(new System.Windows.Forms.ListViewItem[] {
+                    listViewItem3});
+                    this.listView2.Location = new System.Drawing.Point(3, 3);
+                    this.listView2.Name = "listView2";
+                    this.listView2.Size = new System.Drawing.Size(120, 70);
+                    this.listView2.TabIndex = 0;
+                    this.listView2.UseCompatibleStateImageBehavior = false;
+                    // 
+                    // tableLayoutPanel1
+                    // 
+                    this.tableLayoutPanel1.ColumnCount = 3;
+                    this.tableLayoutPanel1.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+                    this.tableLayoutPanel1.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 30F));
+                    this.tableLayoutPanel1.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 20F));
+                    this.tableLayoutPanel1.Location = new System.Drawing.Point(220, 120);
+                    this.tableLayoutPanel1.Name = "tableLayoutPanel1";
+                    this.tableLayoutPanel1.RowCount = 2;
+                    this.tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 60F));
+                    this.tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 40F));
+                    this.tableLayoutPanel1.Size = new System.Drawing.Size(120, 80);
+                    this.tableLayoutPanel1.TabIndex = 3;
+                    // 
+                    // button1
+                    // 
+                    this.button1.Location = new System.Drawing.Point(12, 210);
+                    this.button1.Name = "button1";
+                    this.button1.Size = new System.Drawing.Size(75, 23);
+                    this.button1.TabIndex = 4;
+                    this.button1.Text = "button1";
+                    this.button1.UseVisualStyleBackColor = true;
+                    // 
+                    // Form1
+                    // 
+                    this.ClientSize = new System.Drawing.Size(360, 250);
+                    this.Controls.Add(this.button1);
+                    this.Controls.Add(this.tableLayoutPanel1);
+                    this.Controls.Add(this.panel1);
+                    this.Controls.Add(this.treeView1);
+                    this.Controls.Add(this.listView1);
+                    this.Name = "Form1";
+                    this.Text = "Form1";
+                    this.panel1.ResumeLayout(false);
+                    this.ResumeLayout(false);
+
+                }
+
+                #endregion
+
+                private System.Windows.Forms.ListView listView1;
+                private System.Windows.Forms.ColumnHeader columnHeader1;
+                private System.Windows.Forms.ColumnHeader columnHeader2;
+                private System.Windows.Forms.TreeView treeView1;
+                private System.Windows.Forms.Panel panel1;
+                private System.Windows.Forms.ListView listView2;
+                private System.Windows.Forms.TableLayoutPanel tableLayoutPanel1;
+                private System.Windows.Forms.Button button1;
+            }
+        }
+
+        """;
+
+    /// <summary>A grid with cell styles, as the .NET Framework's designer writes one, and a button.</summary>
+    private const string Grid = """
+        namespace App
+        {
+            partial class Form1
+            {
+                #region Windows Form Designer generated code
+
+                private void InitializeComponent()
+                {
+                    System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle1 = new System.Windows.Forms.DataGridViewCellStyle();
+                    System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle2 = new System.Windows.Forms.DataGridViewCellStyle();
+                    this.dataGridView1 = new System.Windows.Forms.DataGridView();
+                    this.Column1 = new System.Windows.Forms.DataGridViewTextBoxColumn();
+                    this.Column2 = new System.Windows.Forms.DataGridViewTextBoxColumn();
+                    this.button1 = new System.Windows.Forms.Button();
+                    ((System.ComponentModel.ISupportInitialize)(this.dataGridView1)).BeginInit();
+                    this.SuspendLayout();
+                    // 
+                    // dataGridView1
+                    // 
+                    dataGridViewCellStyle1.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft;
+                    dataGridViewCellStyle1.BackColor = System.Drawing.Color.Navy;
+                    this.dataGridView1.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle1;
+                    this.dataGridView1.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+                    this.dataGridView1.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
+                    this.Column1,
+                    this.Column2});
+                    this.dataGridView1.Location = new System.Drawing.Point(12, 12);
+                    this.dataGridView1.Name = "dataGridView1";
+                    this.dataGridView1.Size = new System.Drawing.Size(260, 150);
+                    this.dataGridView1.TabIndex = 0;
+                    // 
+                    // Column1
+                    // 
+                    dataGridViewCellStyle2.Format = "N2";
+                    this.Column1.DefaultCellStyle = dataGridViewCellStyle2;
+                    this.Column1.HeaderText = "Price";
+                    this.Column1.Name = "Column1";
+                    // 
+                    // Column2
+                    // 
+                    this.Column2.HeaderText = "Name";
+                    this.Column2.Name = "Column2";
+                    // 
+                    // button1
+                    // 
+                    this.button1.Location = new System.Drawing.Point(12, 180);
+                    this.button1.Name = "button1";
+                    this.button1.Size = new System.Drawing.Size(75, 23);
+                    this.button1.TabIndex = 1;
+                    // 
+                    // Form1
+                    // 
+                    this.ClientSize = new System.Drawing.Size(284, 220);
+                    this.Controls.Add(this.button1);
+                    this.Controls.Add(this.dataGridView1);
+                    this.Name = "Form1";
+                    ((System.ComponentModel.ISupportInitialize)(this.dataGridView1)).EndInit();
+                    this.ResumeLayout(false);
+
+                }
+
+                #endregion
+
+                private System.Windows.Forms.DataGridView dataGridView1;
+                private System.Windows.Forms.DataGridViewTextBoxColumn Column1;
+                private System.Windows.Forms.DataGridViewTextBoxColumn Column2;
+                private System.Windows.Forms.Button button1;
+            }
+        }
+
+        """;
+
+    private static readonly DesignEdit NudgeButton = new(DesignEditKinds.Move) { Components = ["button1"], X = 1 };
+
+    private static readonly DesignEdit AddColumn = new(DesignEditKinds.AddItem) { Components = ["listView1"], Member = "Columns", Type = "System.Windows.Forms.ColumnHeader" };
+
+    private readonly string folder = TestFolders.Create("design-edits-");
+    private readonly Dictionary<string, string> texts = new(PathNames.Comparer);
+    private readonly FormDesign design;
+    private readonly string file;
+    private readonly string code;
+    private readonly string resources;
+
+    public WinFormsDesignEditsTests()
+    {
+        code = Path.Combine(folder, "Form1.cs");
+        file = Path.Combine(folder, "Form1.Designer.cs");
+        resources = Path.Combine(folder, "Form1.resx");
+        design = new FormDesign(new FormFiles(code, file, RandomDesigns.Class), path => texts.TryGetValue(path, out string? text) ? TextSnapshot.From(text) : null,
+            () => new FormProject(_ => null, _ => FormDesign.ImplicitUsings, _ => false));
+    }
+
+    public void Dispose()
+    {
+        design.Dispose();
+        TestFolders.Delete(folder);
+    }
+
+    [AvaloniaFact]
+    public void An_edit_writes_only_what_it_changed_in_both_of_Visual_Studios_spellings_or_is_refused_whole()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
+        foreach (bool old in new[] { true, false })
+        {
+            string Spelled(string text) => old ? text : Short(text);
+            string self = old ? "this." : string.Empty;
+            string lists = Spelled(Lists);
+            string grid = Spelled(Grid);
+
+            string plain = Drawn(lists.Replace(Lines(lists, "Items.AddRange")[0], $"            {self}listView1.Items.AddRange(System.Array.Empty<{(old ? "System.Windows.Forms." : string.Empty)}ListViewItem>());\n", StringComparison.Ordinal));
+            string drawn = Drawn(lists);
+            Assert.True(design.Notes.Count == 0, $"The designer passed over {string.Join(" | ", design.Notes.Select(n => n.English))}");
+            Assert.True(drawn != plain, "The list is drawn with no item, though the form's code gives it two");
+
+            string nudged = Edited(NudgeButton, $"a button nudged beside a table of unequal columns, {(old ? "old" : "new")} spelling");
+            Assert.Equal(lists.Replace("Point(12, 210)", "Point(13, 210)", StringComparison.Ordinal), nudged);
+            string column = Edited(AddColumn, "a column added to a list");
+            Assert.Contains($"{self}columnHeader1,", Flat(column).Replace(", ", ",", StringComparison.Ordinal), StringComparison.Ordinal);
+            Assert.Contains($"{self}columnHeader1, {self}columnHeader2, {self}columnHeader3", Flat(column).Replace(",", ", ", StringComparison.Ordinal).Replace(",  ", ", ", StringComparison.Ordinal), StringComparison.Ordinal);
+            foreach ((string gone, string[] with) in new[]
+            {
+                ("treeView1", new[] { "treeNode1", "treeNode2" }), ("panel1", ["listView2", "listViewItem3"]), ("listView1", ["columnHeader1", "columnHeader3", "listViewItem1", "listViewItem2", "listViewGroup1"]),
+            })
+            {
+                string left = Edited(new DesignEdit(DesignEditKinds.Delete) { Components = [gone] }, $"{gone} deleted");
+                Assert.All(with.Append(gone), name => Assert.DoesNotContain(name, left, StringComparison.Ordinal));
+            }
+
+            Drawn(grid);
+            Assert.True(design.Notes.Count == 0, $"The designer passed over {string.Join(" | ", design.Notes.Select(n => n.English))}");
+            string added = Edited(new DesignEdit(DesignEditKinds.AddItem) { Components = ["dataGridView1"], Member = "Columns", Type = "System.Windows.Forms.DataGridViewTextBoxColumn" }, "a column added to a grid");
+            Assert.Contains($"{self}Column1.DefaultCellStyle = dataGridViewCellStyle2;", added, StringComparison.Ordinal);
+            Refused(new DesignEdit(DesignEditKinds.Set) { Components = ["dataGridView1"], Member = "ColumnHeadersDefaultCellStyle.BackColor", Text = "Red" }, "a cell style the code keeps in a local");
+            string bare = Edited(new DesignEdit(DesignEditKinds.Delete) { Components = ["dataGridView1"] }, "a grid deleted");
+            Assert.DoesNotContain("dataGridView", bare, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    [AvaloniaFact]
+    public void An_edit_leaves_what_0_5_5_repeated_as_it_is_and_one_that_would_lose_or_repeat_code_is_refused()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
+        string lists = Short(Lists);
+        string Style(int width) => $"            tableLayoutPanel1.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, {width}F));\n";
+
+        // As 0.5.5 left a table after one edit, and a list filled by hand.
+        string repeated = lists.Replace(Style(20), Style(20) + Style(30) + Style(20), StringComparison.Ordinal);
+        Drawn(repeated);
+        string nudged = Edited(NudgeButton, "a button nudged beside a table 0.5.5 gave its styles twice");
+        Assert.Equal(repeated.Replace("Point(12, 210)", "Point(13, 210)", StringComparison.Ordinal), nudged);
+        string wider = Edited(new DesignEdit(DesignEditKinds.Set) { Components = ["tableLayoutPanel1"], Member = "ColumnCount", Text = "4" }, "a column added to a table with styles left over");
+        Assert.Equal(nudged.Replace("ColumnCount = 3", "ColumnCount = 4", StringComparison.Ordinal), wider);
+
+        Drawn(lists);
+        wider = Edited(new DesignEdit(DesignEditKinds.Set) { Components = ["tableLayoutPanel1"], Member = "ColumnCount", Text = "4" }, "a column added to a table with a style for each");
+        Assert.Equal(lists.Replace("ColumnCount = 3", "ColumnCount = 4", StringComparison.Ordinal).Replace(Style(20), Style(20) + "            tableLayoutPanel1.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 20F));\n", StringComparison.Ordinal), wider);
+
+        string hand = lists.Replace("        private Button button1;\n", "        private Button button1;\n        private ComboBox comboBox1;\n", StringComparison.Ordinal)
+            .Replace("            button1 = new Button();\n", "            button1 = new Button();\n            comboBox1 = new ComboBox();\n            comboBox1.Items.Add(\"One\");\n            comboBox1.Items.Add(\"Two\");\n", StringComparison.Ordinal)
+            .Replace("            Controls.Add(button1);\n", "            Controls.Add(comboBox1);\n            Controls.Add(button1);\n", StringComparison.Ordinal);
+        Drawn(hand);
+        Assert.Equal(hand.Replace("Point(12, 210)", "Point(13, 210)", StringComparison.Ordinal), Edited(NudgeButton, "a button nudged beside a list filled by hand"));
+        Refused(new DesignEdit(DesignEditKinds.Items) { Components = ["comboBox1"], Member = "Items", Text = "One\nTwo\nThree" }, "the items of a list filled by hand");
+        // As 0.5.5 left that form after one edit: its items and its controls said a second time.
+        string doubled = hand.Replace("            comboBox1.Items.Add(\"Two\");\n", "            comboBox1.Items.Add(\"Two\");\n            comboBox1.Items.AddRange(new object[] { \"One\", \"Two\" });\n", StringComparison.Ordinal)
+            .Replace("            Controls.Add(listView1);\n", "            Controls.Add(listView1);\n            Controls.AddRange(new Control[] { comboBox1, button1 });\n", StringComparison.Ordinal);
+        Drawn(doubled);
+        nudged = Edited(NudgeButton, "a button nudged in a form 0.5.5 gave its items and controls twice");
+        Assert.Equal(doubled.Replace("Point(12, 210)", "Point(13, 210)", StringComparison.Ordinal), nudged);
+        Assert.Equal(nudged.Replace("Point(13, 210)", "Point(14, 210)", StringComparison.Ordinal), Edited(NudgeButton, "the same button nudged again"));
+
+        Drawn(lists.Replace("columnHeader1 = new ColumnHeader()", "columnHeader1 = MakeColumn()", StringComparison.Ordinal));
+        Refused(AddColumn, "a column added where the designer doesn't read another");
+        Drawn(lists.Replace("button1.Text = \"button1\"", "button1.Text = Strings.Title", StringComparison.Ordinal));
+        Refused(new DesignEdit(DesignEditKinds.Set) { Components = ["button1"], Member = "Text", Text = "Typed" }, "a text the code takes from elsewhere");
+        Drawn(lists.Replace("            SuspendLayout();\n", "            SuspendLayout();\n            Own(button1);\n", StringComparison.Ordinal));
+        Refused(new DesignEdit(DesignEditKinds.Delete) { Components = ["button1"] }, "a button a line not read still names");
+
+        // A .resx with a picture nothing reads: another value written beside it could lose it.
+        string picture = Path.Combine(folder, "Dot.png");
+        using (RenderTargetBitmap dot = new(new Avalonia.PixelSize(4, 4)))
+        {
+            dot.Save(picture, PngBitmapEncoderOptions.Default);
+        }
+        texts[resources] = Resx("<data name=\"Old.Image\" type=\"System.Drawing.Bitmap, System.Drawing\" mimetype=\"application/x-microsoft.net.object.bytearray.base64\"><value>AAAA</value></data>");
+        Drawn(lists);
+        Refused(new DesignEdit(DesignEditKinds.Picture) { Components = ["button1"], Member = "Image", Text = picture }, "a picture put in a .resx that can't be read whole");
+        texts.Remove(resources);
+
+        // A control whose Name isn't its field's, as one Visual Studio left so, is the field's still; and the first component a form with no container gets brings it.
+        string renamed = lists.Replace("button1.Name = \"button1\"", "button1.Name = \"button5\"", StringComparison.Ordinal);
+        Drawn(renamed);
+        Assert.Equal(renamed.Replace("Point(12, 210)", "Point(13, 210)", StringComparison.Ordinal), Edited(NudgeButton, "a button of another Name nudged"));
+        Assert.DoesNotContain("button1", Edited(new DesignEdit(DesignEditKinds.Delete) { Components = ["button1"] }, "a button of another Name deleted"), StringComparison.Ordinal);
+        string timed = Edited(new DesignEdit(DesignEditKinds.Add) { Type = "System.Windows.Forms.Timer", Parent = string.Empty }, "a timer added to a form with no container");
+        Assert.Contains("private System.ComponentModel.IContainer components;", timed, StringComparison.Ordinal);
+
+        // An anchored control moved in a docked panel whose written size isn't its docked one takes that size along, and no other edit does.
+        string docked = lists.Replace("            panel1.Location =", "            panel1.Dock = DockStyle.Bottom;\n            panel1.Location =", StringComparison.Ordinal)
+            .Replace("            listView2.Location =", "            listView2.Anchor = AnchorStyles.Right;\n            listView2.Location =", StringComparison.Ordinal);
+        Drawn(docked);
+        Assert.Equal(docked.Replace("Point(12, 210)", "Point(13, 210)", StringComparison.Ordinal), Edited(NudgeButton, "a button nudged beside a docked panel"));
+        Assert.Contains("panel1.Size = new Size(360, 80);", Edited(new DesignEdit(DesignEditKinds.Move) { Components = ["listView2"], X = 1 }, "an anchored list nudged in a docked panel"), StringComparison.Ordinal);
+
+        // A name the class uses, in its other file, is no new component's.
+        texts[code] = RandomDesigns.Code.Replace("    public Form1()", "    private int button2;\n\n    public Form1()", StringComparison.Ordinal);
+        Drawn(lists);
+        Assert.Contains("button3 = new Button();", Edited(new DesignEdit(DesignEditKinds.Add) { Type = "System.Windows.Forms.Button", Parent = string.Empty }, "a button added beside a field button2"), StringComparison.Ordinal);
+    }
+
+    [AvaloniaFact]
+    public void Random_edits_of_random_forms_write_only_what_they_changed_and_read_back_as_edited()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
+        int seed = Given("PASSENGER_DESIGN_SEED", Seed);
+        Random seeds = new(seed);
+        int written = 0;
+        List<string> refusals = [];
+        List<string> wrong = [];
+        for (int round = 0; round < Given("PASSENGER_DESIGN_ROUNDS", Rounds); round++)
+        {
+            int own = seeds.Next();
+            Random random = new(own);
+            texts.Remove(resources);
+            (string form, bool usual) = RandomDesigns.Drawn(random, rich: true);
+            Drawn(form);
+            for (int i = 0; i < 4; i++)
+            {
+                DesignEdit edit = Any(random);
+                string told = $"seed {seed}, form {round} (its own seed {own}), edit {i + 1}, {edit.Kind} {string.Join(',', edit.Components)} {edit.Member} {edit.Text}{edit.Type}";
+                string before = texts[file];
+                try
+                {
+                    (string after, Words? refused) = Made(edit, told);
+                    if (refused is null)
+                    {
+                        written++;
+                        Meant(before, after, edit, told);
+                    }
+                    else
+                    {
+                        refusals.Add($"{edit.Kind}: {refused.English}");
+                        Assert.False(usual && KeepsCode(refused), $"{told}: refused, though the form's code holds nothing unusual: {refused.English}\n{before}");
+                    }
+                }
+                catch (Xunit.Sdk.XunitException failed)
+                {
+                    // The next form says more than this one's next edit would.
+                    wrong.Add(failed.Message);
+                    break;
+                }
+            }
+        }
+        string tally = $"{written} written, {refusals.Count} refused:\n{string.Join('\n', refusals.GroupBy(r => r).OrderByDescending(g => g.Count()).Select(g => $"{g.Count()} {g.Key}"))}";
+        TestContext.Current.TestOutputHelper?.WriteLine(tally);
+        Assert.True(wrong.Count == 0, $"{wrong.Count} forms went wrong, of {tally}\n\n{string.Join("\n\n", wrong.OrderBy(w => w.Length).Take(40))}");
+        Assert.True(written > refusals.Count, $"More edits were refused than written: {tally}");
+    }
+
+    /// <summary>Whether a refusal is Passenger's, for what the form's code holds, rather than Windows Forms' own.</summary>
+    private static bool KeepsCode(Words refused) =>
+        new[] { DesignerSays.KeptAsWritten("x"), DesignerSays.StillUsed("x"), DesignerSays.FileKept("x") }.Any(own => refused.English.EndsWith(own.English[(own.English.LastIndexOf("x ", StringComparison.Ordinal) + 1)..], StringComparison.Ordinal));
+
+    private static int Given(string variable, int otherwise) =>
+        Environment.GetEnvironmentVariable(variable) is { Length: > 0 } given ? int.Parse(given, CultureInfo.InvariantCulture) : otherwise;
+
+    /// <summary>An edit as a person makes one, of any component of the design shown.</summary>
+    private DesignEdit Any(Random random)
+    {
+        List<DesignedBox> all = [.. design.Components.Where(c => c.Field.Length > 0)];
+        List<DesignedBox> controls = [.. all.Where(c => c.Control && c.Type != "TabPage")];
+        T One<T>(IReadOnlyList<T> of) => of[random.Next(of.Count)];
+        string holder = One([string.Empty, .. all.Where(c => c.Holds).Select(c => c.Field)]);
+        DesignEdit add = new(DesignEditKinds.Add) { Type = "System.Windows.Forms." + One(["Button", "Label", "ListView", "DataGridView", "TableLayoutPanel", "Panel", "ComboBox"]), Parent = holder };
+        if (controls.Count == 0)
+        {
+            return add;
+        }
+        DesignedBox control = One(controls);
+        DesignedBox any = One(all);
+        (string Type, string Member, string Item)[] lists =
+        [
+            ("ListView", "Columns", "ColumnHeader"), ("DataGridView", "Columns", "DataGridViewTextBoxColumn"), ("MenuStrip", "Items", "ToolStripMenuItem"), ("TabControl", "TabPages", "TabPage"),
+        ];
+        DesignEdit Set(string component, string member, string text) => new(DesignEditKinds.Set) { Components = [component], Member = member, Text = text };
+        return random.Next(16) switch
+        {
+            0 or 1 => new DesignEdit(DesignEditKinds.Move) { Components = [control.Field], X = random.Next(1, 20), Y = random.Next(-5, 20) },
+            2 => new DesignEdit(DesignEditKinds.Resize) { Components = [control.Field], X = (int)control.X, Y = (int)control.Y, Width = (int)control.Width + 11, Height = (int)control.Height + 7 },
+            3 or 4 => new DesignEdit(DesignEditKinds.Delete) { Components = [any.Field] },
+            5 => new DesignEdit(random.Next(2) == 0 ? DesignEditKinds.Front : DesignEditKinds.Back) { Components = [control.Field] },
+            6 => Set(any.Field, "Text", $"Words {random.Next(100)}"),
+            7 => Set(control.Field, "Enabled", "False"),
+            8 => new DesignEdit(DesignEditKinds.Reset) { Components = [any.Field], Member = "Text" },
+            9 or 10 when lists.Where(l => all.Any(c => c.Type == l.Type)).ToList() is { Count: > 0 } held && One(held) is var (type, member, item) =>
+                new DesignEdit(DesignEditKinds.AddItem) { Components = [One(all.Where(c => c.Type == type).ToList()).Field], Member = member, Type = "System.Windows.Forms." + item },
+            11 when all.Where(c => c.Type == "ComboBox").ToList() is { Count: > 0 } combos => new DesignEdit(DesignEditKinds.Items) { Components = [One(combos).Field], Member = "Items", Text = $"One\nItem {random.Next(100)}" },
+            12 when all.Where(c => c.Places > 1).ToList() is { Count: > 0 } placed => new DesignEdit(DesignEditKinds.Order) { Components = [One(placed).Field], X = random.Next(2) == 0 ? -1 : 1 },
+            13 when all.Where(c => c.Type == "TableLayoutPanel").ToList() is { Count: > 0 } tables => Set(One(tables).Field, "ColumnCount", random.Next(1, 6).ToString(CultureInfo.InvariantCulture)),
+            14 when random.Next(3) == 0 => Set(string.Empty, "Localizable", "True"),
+            14 => Set(string.Empty, "Font", $"Segoe UI, {random.Next(8, 13)}pt"),
+            _ => add,
+        };
+    }
+
+    /// <summary>The design of a designer file's text, drawn; its frame and components in words to compare.</summary>
+    private string Drawn(string text)
+    {
+        texts[file] = text;
+        texts.TryAdd(code, RandomDesigns.Code);
+        if (!design.Running)
+        {
+            Ui.Await(design.StartAsync(), "the designer to start", TimeSpan.FromMinutes(1));
+            Ui.WaitFor(() => design.Frame is not null, () => $"the form to be drawn, not {design.Status.English}", TimeSpan.FromMinutes(1));
+            return Shown();
+        }
+        return Afresh(() => IdeErrors.Observe(design.UpdateAsync()));
+    }
+
+    /// <summary>The next design drawn once <paramref name="asked"/> asks for it.</summary>
+    private string Afresh(Action asked)
+    {
+        Bitmap? last = design.Frame;
+        asked();
+        return After(last);
+    }
+
+    /// <summary>The design drawn after a frame, whether it has come yet or not.</summary>
+    private string After(Bitmap? last)
+    {
+        Ui.WaitFor(() => !ReferenceEquals(design.Frame, last), () => $"the form to be drawn again, not {design.Status.English}", TimeSpan.FromSeconds(30));
+        return Shown();
+    }
+
+    /// <summary>The design shown, to compare: its controls in the order they stand in, the rest (a list's columns) by name, and
+    /// its picture. A menu designer's own strip is left out, and what lies in tab pages told without where it is drawn and
+    /// with no picture, as which page is in front is no part of the form.</summary>
+    /// <param name="pictured">Whether the picture says the form's own: a list's scroll bar, and where a combo box's words
+    /// stand, last on from before its columns, its size or its font changed.</param>
+    private string Shown(bool pictured = true)
+    {
+        HashSet<string> paged = [.. design.Components.Where(c => c.Type == "TabPage").Select(c => c.Field)];
+        foreach (DesignedBox box in design.Components.Where(c => c.Parent is { } parent && paged.Contains(parent)))
+        {
+            paged.Add(box.Field);
+        }
+        using MemoryStream png = new();
+        design.Frame!.Save(png, PngBitmapEncoderOptions.Default);
+        return string.Concat(design.Components.Where(c => c.Type != "TransparentToolStrip").OrderBy(c => c.Control ? string.Empty : c.Field, StringComparer.Ordinal)
+            .Select(c => JsonSerializer.Serialize(paged.Contains(c.Field) ? c with { X = 0, Y = 0, Width = 0, Height = 0, Snaps = null } : c) + "\n"))
+            + (paged.Count > 0 || !pictured ? string.Empty : Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(png.ToArray())));
+    }
+
+    /// <summary>An edit made and written, held to what every edit holds to: the form compiles, the lines not read stand, and
+    /// the design read afresh is the one the edit drew. The designer file after it, or why it was refused, nothing written.</summary>
+    private (string After, Words? Refused) Made(DesignEdit edit, string told)
+    {
+        Dictionary<string, string> was = new(texts, PathNames.Comparer);
+        bool pictured = edit.Member != "Font" && edit.Type?.EndsWith("ColumnHeader", StringComparison.Ordinal) != true
+            && !edit.Components.Any(c => design.Components.Any(d => d.Field == c && (d.Type == "ColumnHeader" || d.Type == "ListView" && edit.Kind == DesignEditKinds.Resize)));
+        Bitmap? last = design.Frame;
+        string edited = string.Empty;
+        DesignEdited done = Ui.Await(design.EditAsync(edit, Words.Verbatim("Edit"), (_, changes) =>
+        {
+            // As the edit drew it: the design asks for itself again, from the file, as the edit ends.
+            last = design.Frame;
+            edited = Shown(pictured);
+            return Task.FromResult(Written(changes));
+        }), $"{told} to be made", TimeSpan.FromSeconds(40));
+        After(last);
+        string afresh = Shown(pictured);
+        if (done.Refused is not null)
+        {
+            Assert.True(was.Count == texts.Count && was.All(t => texts[t.Key] == t.Value), $"{told} was refused ({done.Refused.English}) and wrote all the same");
+            return (texts[file], done.Refused);
+        }
+        Assert.True(Errors() is not { Length: > 0 } errors, $"{told}: the form no longer compiles: {Errors()}\n{Difference(was[file], texts[file])}\n{texts[file]}");
+        Assert.True(edited == afresh, $"{told}: the form is drawn otherwise from its file (+) than as edited (-).\n{Difference(edited, afresh)}\nWritten:\n{Difference(was[file], texts[file])}\n{texts[file]}");
+        return (texts[file], null);
+    }
+
+    private string Edited(DesignEdit edit, string told)
+    {
+        string before = texts[file];
+        (string after, Words? refused) = Made(edit, told);
+        Assert.True(refused is null, $"{told} was refused: {refused?.English}");
+        Meant(before, after, edit, told);
+        return after;
+    }
+
+    private void Refused(DesignEdit edit, string told)
+    {
+        (_, Words? refused) = Made(edit, told);
+        Assert.True(refused is not null, $"{told} was written");
+    }
+
+    /// <summary>What an edit wrote: each line it took out or made names what it was made to, what that holds or lies in, or
+    /// what it made; and no line the designer doesn't read is among them.</summary>
+    private static void Meant(string before, string after, DesignEdit edit, string told)
+    {
+        DesignerSource source = DesignerCode.Read(before, RandomDesigns.Class)!;
+        DesignerSource read = DesignerCode.Read(after, RandomDesigns.Class)!;
+        HashSet<string> gone = [.. source.Fields.Select(f => f.Name).Except(read.Fields.Select(f => f.Name))];
+        Assert.True(RandomDesigns.Lost(before, source, after, read, RandomDesigns.Unread(source), gone) is not { } lost, $"{told}: {RandomDesigns.Lost(before, source, after, read, RandomDesigns.Unread(source), gone)}\n{Difference(before, after)}");
+        if (edit.Components is [""])
+        {
+            return;
+        }
+        HashSet<string> about = [.. edit.Components, .. gone, .. Locals(source).Except(Locals(read)), .. read.Fields.Select(f => f.Name).Except(source.Fields.Select(f => f.Name)), .. edit.Parent is { Length: > 0 } parent ? [parent] : Array.Empty<string>()];
+        // What a control holds is laid out with it, and what holds a component, up to the form, lists it; what stands beside it is neither.
+        HashSet<string> within = [.. about];
+        for (int count = 0; count != within.Count + about.Count;)
+        {
+            count = within.Count + about.Count;
+            foreach (DesignerStatement statement in source.Statements.Concat(read.Statements).Where(s => s is { Act: DesignerAct.Call, Target.Length: > 0 }))
+            {
+                List<string> given = [.. (statement.Arguments ?? []).SelectMany(a => a.Names())];
+                if (statement.Member!.EndsWith("Controls.Add", StringComparison.Ordinal) && within.Contains(statement.Target))
+                {
+                    within.UnionWith(given);
+                }
+                if (given.Any(about.Contains))
+                {
+                    about.Add(statement.Target);
+                }
+            }
+        }
+        about.UnionWith(within);
+        List<string> had = RandomDesigns.Statements(before, source);
+        List<string> has = RandomDesigns.Statements(after, read);
+        // What is docked or anchored, a strip, a tab's page, and what lies in them, its holder places, anew as another beside it comes, goes or moves.
+        HashSet<string> laid = [.. source.Fields.Where(f => f.Type.EndsWith("Strip", StringComparison.Ordinal) || f.Type.EndsWith("TabPage", StringComparison.Ordinal)).Select(f => f.Name),
+            .. source.Statements.Where(s => s is { Act: DesignerAct.Assign, Member: "Dock" or "Anchor" }).Select(s => s.Target)];
+        while (source.Statements.Where(s => s.Member?.EndsWith("Controls.Add", StringComparison.Ordinal) == true && laid.Contains(s.Target)).SelectMany(s => s.Arguments!).SelectMany(a => a.Names()).FirstOrDefault(n => !laid.Contains(n)) is { } inside)
+        {
+            laid.Add(inside);
+        }
+        bool About(DesignerStatement statement) => statement.Names().Any(about.Contains) || statement is { Act: DesignerAct.Assign, Member: "Location" or "Size" } && laid.Contains(statement.Target) || statement.Act == DesignerAct.Call && statement.Target.Length == 0
+            && (statement.Member!.EndsWith("Layout", StringComparison.Ordinal) || edit.Kind is DesignEditKinds.Front or DesignEditKinds.Back) || statement is { Act: DesignerAct.Other, Target.Length: > 0 };
+        IEnumerable<string> stray = has.Except(had).Where(t => !About(read.Statements[has.IndexOf(t)])).Concat(had.Except(has).Where(t => !About(source.Statements[had.IndexOf(t)])));
+        Assert.True(!stray.Any(), $"{told}: lines nothing asked for were written or taken out: {string.Join(" | ", stray)}\n{Difference(before, after)}");
+    }
+
+    private static IEnumerable<string> Locals(DesignerSource source) => source.Statements.Where(s => s is { Act: DesignerAct.Other, Target.Length: > 0 }).Select(s => s.Target);
+
+    private static string Difference(string before, string after)
+    {
+        string[] had = before.Split('\n');
+        string[] has = after.Split('\n');
+        string lines = string.Join('\n', had.Except(has).Select(l => $"- {l.Trim()}").Concat(has.Except(had).Select(l => $"+ {l.Trim()}")));
+        return lines.Length > 0 ? lines : $"The same lines in another order:\n{before}\nthen:\n{after}";
+    }
+
+    private Words? Written(IReadOnlyList<XamlFileChange> changes)
+    {
+        foreach (XamlFileChange change in changes)
+        {
+            string text = change.Made ?? texts[change.Path];
+            foreach (TextEdit edit in (change.Edits?.Invoke(text) ?? []).OrderByDescending(e => e.Start))
+            {
+                text = text[..edit.Start] + edit.Text + text[(edit.Start + edit.Length)..];
+            }
+            texts[change.Path] = text;
+        }
+        return null;
+    }
+
+    /// <summary>The compiler's errors of the form's two files as the test holds them, against the frameworks on this machine.</summary>
+    private string Errors()
+    {
+        string usings = string.Concat(FormDesign.ImplicitUsings.Select(u => $"global using {u};\n"));
+        CSharpCompilation compiled = CSharpCompilation.Create("App", [.. new[] { usings, texts[file], texts[code] }.Select(t => CSharpSyntaxTree.ParseText(t))], References.Value,
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        return string.Join(" | ", compiled.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).Select(d => d.ToString()).Distinct().Take(5));
+    }
+
+    private static readonly Lazy<IReadOnlyList<MetadataReference>> References = new(() =>
+    {
+        string core = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
+        string desktop = VersionOrder.Newest(Directory.EnumerateDirectories(Path.Combine(core, "..", "..", FrameworkNames.WindowsDesktop)))
+            ?? throw new InvalidOperationException("This machine has no Windows Desktop runtime beside the tests' own");
+        List<MetadataReference> found = [];
+        HashSet<string> names = new(StringComparer.OrdinalIgnoreCase);
+        foreach (string assembly in new[] { desktop, core }.SelectMany(f => Directory.EnumerateFiles(f, "*.dll")))
+        {
+            try
+            {
+                AssemblyName.GetAssemblyName(assembly);
+                if (names.Add(Path.GetFileName(assembly)))
+                {
+                    found.Add(MetadataReference.CreateFromFile(assembly));
+                }
+            }
+            catch (BadImageFormatException)
+            {
+                // A native library beside the managed ones.
+            }
+        }
+        return found;
+    });
+
+    /// <summary>A form of the .NET Framework's designer as .NET's writes the same.</summary>
+    private static string Short(string text) => text.Replace("((System.Windows.Forms.ColumnHeader)(new System.Windows.Forms.ColumnHeader()))", "new ColumnHeader()", StringComparison.Ordinal)
+        .Replace("this.", string.Empty, StringComparison.Ordinal).Replace("System.Windows.Forms.", string.Empty, StringComparison.Ordinal).Replace("System.Drawing.", string.Empty, StringComparison.Ordinal);
+
+    private static string Flat(string text) => string.Join(' ', text.Split('\n').Select(l => l.Trim()));
+
+    /// <summary>The statements of a text that hold some words, each whole with its indentation and its line break.</summary>
+    private static List<string> Lines(string text, string words)
+    {
+        DesignerSource source = DesignerCode.Read(text, RandomDesigns.Class)!;
+        return [.. source.Layout.Statements.Where(s => text[s.Start..s.End].Contains(words, StringComparison.Ordinal)).Select(s => text[TextNavigation.LineStart(text, s.Start)..TextNavigation.NextLineStart(text, s.End)])];
+    }
+
+    private static string Resx(string data) => $"""
+        <?xml version="1.0" encoding="utf-8"?>
+        <root>
+          <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+          <resheader name="version"><value>2.0</value></resheader>
+          <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+          <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+          {data}
+        </root>
+        """;
+}

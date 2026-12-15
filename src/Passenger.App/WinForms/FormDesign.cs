@@ -263,6 +263,8 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             {
                 return null;
             }
+            // A project built with no global usings has none; one not built yet is taken to have the SDK's.
+            IReadOnlyList<string> everywhere = global.Count > 0 || now.Built(files) is not null ? global : ImplicitUsings;
             (string Base, IReadOnlyList<string> Usings)? based = DesignerCode.BaseOf(code.ToString(), files.Class) ?? DesignerCode.BaseOf(designer.ToString(), files.Class);
             lock (sent)
             {
@@ -274,7 +276,9 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
                 Class = files.Class,
                 Base = based?.Base,
                 Usings = [.. source.Usings, .. based?.Usings ?? [], .. global.Count > 0 ? global : ImplicitUsings],
+                Scope = [.. source.Usings, .. everywhere],
                 Fields = source.Fields,
+                Names = edit is null ? [] : [.. DesignerCode.NamesOf(designer.ToString(), files.Class).Union(DesignerCode.NamesOf(code.ToString(), files.Class), StringComparer.Ordinal)],
                 Statements = source.Statements,
                 Edit = edit,
                 Qualified = source.Layout.Qualified,

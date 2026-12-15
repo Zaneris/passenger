@@ -6,18 +6,11 @@ using Passenger.Core;
 
 namespace Passenger.WinFormsDesigner;
 
-/// <summary>A statement of the surface's code as Windows Forms' serializers write it: its key (<see cref="DesignerKeys"/>),
-/// the component whose section it is in (none before the first), its code in the file's style and as CodeDOM writes it.</summary>
-internal sealed record SerializedLine(string? Key, string? Section, string Text, string Exact);
-
-/// <summary>A field the surface's code declares: its name and its declaration in the file's style.</summary>
-internal sealed record SerializedField(string Name, string Text);
-
 /// <summary>What the surface holds as code, as the classic designer would write its InitializeComponent: Windows Forms' own
 /// serializers (the root's type serializer, each component's, the designers' shadowed properties) asked for the class, each
 /// statement keyed as Passenger's reader keys the file's, so a change between two of these is placed where the file writes it;
 /// and the .resx files they wrote with it by culture (the form's own empty), as the session's end writes them.</summary>
-internal sealed record Serialized(IReadOnlyList<SerializedLine> Lines, IReadOnlyList<SerializedField> Fields, IReadOnlyDictionary<string, string> Resources)
+internal sealed record Serialized(DesignCode Code, IReadOnlyDictionary<string, string> Resources)
 {
     public static Serialized Of(IDesignerHost host, CodeText text, FormResources resources)
     {
@@ -44,7 +37,7 @@ internal sealed record Serialized(IReadOnlyList<SerializedLine> Lines, IReadOnly
         CodeMemberMethod method = declared.Members.OfType<CodeMemberMethod>().FirstOrDefault(m => m.Name == "InitializeComponent")
             ?? throw new DesignerException(DesignerSays.NoInitializeWritten);
         HashSet<string> fields = [.. declared.Members.OfType<CodeMemberField>().Select(f => f.Name)];
-        List<SerializedLine> lines = [];
+        List<DesignLine> lines = [];
         string? section = null;
         string? heading = null;
         foreach (CodeStatement statement in method.Statements)
@@ -71,9 +64,9 @@ internal sealed record Serialized(IReadOnlyList<SerializedLine> Lines, IReadOnly
                 section = heading;
             }
             heading = null;
-            lines.Add(new SerializedLine(DesignerKeys.Of(neutral), section, text.Statement(statement), text.Exact(statement)));
+            lines.Add(new DesignLine(neutral, section, text.Statement(statement), text.Exact(statement), [.. Names(statement).Distinct(StringComparer.Ordinal)]));
         }
-        return new Serialized(lines, [.. declared.Members.OfType<CodeMemberField>().Select(f => new SerializedField(f.Name, text.Field(f)))], written);
+        return new Serialized(new DesignCode(lines, [.. declared.Members.OfType<CodeMemberField>().Select(f => new DesignField(f.Name, text.Field(f)))]), written);
     }
 
     /// <summary>The object a statement's target names: the root, a component by its field, or a property of either (a split
@@ -107,7 +100,7 @@ internal sealed record Serialized(IReadOnlyList<SerializedLine> Lines, IReadOnly
                 return Of(DesignerAct.Call, [.. target, method.MethodName], fields) with
                 {
                     Arguments = [.. parameters.Cast<CodeExpression>().Select(p => p is CodeThisReferenceExpression ? new DesignerValue(DesignerValueKinds.Name) { Name = "this" }
-                        : Path(p) is [.., var last] ? new DesignerValue(DesignerValueKinds.Name) { Name = last }
+                        : (Path(p) ?? Static(p)) is [.., var last] ? new DesignerValue(DesignerValueKinds.Name) { Name = last }
                         : new DesignerValue(DesignerValueKinds.Unread))],
                 };
             case CodeVariableDeclarationStatement local:
@@ -115,6 +108,37 @@ internal sealed record Serialized(IReadOnlyList<SerializedLine> Lines, IReadOnly
         }
         return new DesignerStatement(DesignerAct.Other, string.Empty, null, 0);
     }
+
+    /// <summary>A static member's name (an enum's member), which the reader reads as a name too; null for anything else.</summary>
+    private static List<string>? Static(CodeExpression expression) => expression switch
+    {
+        CodeFieldReferenceExpression { TargetObject: CodeTypeReferenceExpression, FieldName: var field } => [field],
+        CodePropertyReferenceExpression { TargetObject: CodeTypeReferenceExpression, PropertyName: var property } => [property],
+        _ => null,
+    };
+
+    /// <summary>The components and locals a statement or a value names.</summary>
+    private static IEnumerable<string> Names(CodeObject? code) => code switch
+    {
+        CodeAssignStatement assigned => [.. Names(assigned.Left), .. Names(assigned.Right)],
+        CodeAttachEventStatement hooked => Names(hooked.Event.TargetObject),
+        CodeExpressionStatement { Expression: var expression } => Names(expression),
+        CodeVariableDeclarationStatement local => [local.Name, .. Names(local.InitExpression)],
+        CodeFieldReferenceExpression { TargetObject: CodeThisReferenceExpression, FieldName: var field } => [field],
+        CodeFieldReferenceExpression field => Names(field.TargetObject),
+        CodePropertyReferenceExpression property => Names(property.TargetObject),
+        CodeVariableReferenceExpression variable => [variable.VariableName],
+        CodeMethodInvokeExpression call => [.. Names(call.Method.TargetObject), .. Names(call.Parameters)],
+        CodeObjectCreateExpression made => Names(made.Parameters),
+        CodeArrayCreateExpression array => Names(array.Initializers),
+        CodeCastExpression cast => Names(cast.Expression),
+        CodeBinaryOperatorExpression operation => [.. Names(operation.Left), .. Names(operation.Right)],
+        CodeIndexerExpression indexed => [.. Names(indexed.TargetObject), .. Names(indexed.Indices)],
+        CodeArrayIndexerExpression indexed => [.. Names(indexed.TargetObject), .. Names(indexed.Indices)],
+        _ => [],
+    };
+
+    private static IEnumerable<string> Names(CodeExpressionCollection expressions) => expressions.Cast<CodeExpression>().SelectMany(Names);
 
     private static DesignerStatement Of(DesignerAct act, IReadOnlyList<string> path, HashSet<string> fields) =>
         fields.Contains(path[0]) && path.Count > 1

@@ -44,7 +44,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
         List<DesignNote> notes = [];
         string name = request.Class[(request.Class.LastIndexOfAny(['.', '+']) + 1)..];
         int dot = request.Class.LastIndexOf('.');
-        Types types = new(dot > 0 ? request.Class[..dot] : null, request.Usings, project);
+        Types types = new(dot > 0 ? request.Class[..dot] : null, request.Usings, request.Scope, project);
         Type based = request.Base is { } written ? types.Find(written) ?? Missing(written, notes) : typeof(Form);
         if (!typeof(Control).IsAssignableFrom(based))
         {
@@ -52,7 +52,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
         }
         surface = new DesignSurface();
         IServiceContainer services = (IServiceContainer)surface.GetService(typeof(IServiceContainer))!;
-        services.AddService(typeof(INameCreationService), new Names());
+        services.AddService(typeof(INameCreationService), new Names(Taken(request, based)));
         Events events = new(surface);
         services.AddService(typeof(IEventBindingService), events);
         Resolution resolution = new(types);
@@ -70,38 +70,62 @@ internal sealed class Designer(Assembly? project) : IDisposable
         Func<string, object?> named = field => field == "this" ? root : made.GetValueOrDefault(field) ?? (field == "components" ? host.Container : null);
         Values values = new(types, named);
         Statements statements = new(root, made, values, named, new Surface(host, values, events, resources));
-        for (int i = 0; i < request.Statements.Count; i++)
+        HashSet<string> locals = [.. request.Statements.Where(s => s is { Act: DesignerAct.Other, Target.Length: > 0 } && !Manager(s, types)).Select(s => s.Target)];
+        List<int> drawn = [.. Enumerable.Range(0, request.Statements.Count).Where(i => request.Statements[i].Names().Any(locals.Contains))];
+        void Each(IEnumerable<int> places, Action<DesignerStatement> run)
         {
-            try
+            foreach (int i in places)
             {
-                statements.Run(request.Statements[i]);
-            }
-            catch (Exception failed) when (failed is DesignerException or TargetInvocationException or ArgumentException or InvalidOperationException
-                or NotSupportedException or MissingMethodException or FormatException or InvalidCastException or OverflowException or NullReferenceException)
-            {
-                notes.Add(new DesignNote(DesignerException.Of(failed is TargetInvocationException { InnerException: { } inner } ? inner : failed), i));
+                try
+                {
+                    run(request.Statements[i]);
+                }
+                catch (Exception failed) when (failed is DesignerException or TargetInvocationException or ArgumentException or InvalidOperationException
+                    or NotSupportedException or MissingMethodException or FormatException or InvalidCastException or OverflowException or NullReferenceException)
+                {
+                    notes.Add(new DesignNote(DesignerException.Of(failed is TargetInvocationException { InnerException: { } inner } ? inner : failed), i));
+                }
             }
         }
+        Each(Enumerable.Range(0, request.Statements.Count).Except(drawn), statement =>
+        {
+            if (!Renames(statement, named))
+            {
+                statements.Run(statement);
+            }
+        });
+        HashSet<int> unread = [.. drawn, .. notes.Select(n => n.Statement).OfType<int>()];
         Components.Reveal(request.Inspect is { } shownField ? Components.Find(host, root, shownField) : null);
         Show(root);
+        CodeText text = new(request.Qualified, types);
+        // As the file says it, before the layout gives a docked control its place.
+        Serialized? said = request.Edit is null ? null : Serialized.Of(host, text, resources);
+        LaidOut(root);
+        Application.DoEvents();
         Placed(resources, host, root, notes);
         int bar = Bar(root);
         Point origin = root.PointToScreen(Point.Empty);
         origin.Offset(0, -bar);
-        List<DesignerChange>? changes = null;
+        IReadOnlyList<DesignerChange>? changes = null;
         List<DesignResourceChange>? resourceChanges = null;
         List<DesignResourceFile>? resourcesMade = null;
         List<string>? picked = null;
         string? handler = null;
         if (request.Edit is { } edit)
         {
-            CodeText text = new(request.Qualified, types);
+            Editing.Styled(host, root);
             Serialized before = Serialized.Of(host, text, resources);
             (picked, handler) = Editing.Apply(edit, host, root, origin, bar, types, events, request.Nullable);
             Application.DoEvents();
+            Editing.Styled(host, root);
             Serialized after = Serialized.Of(host, text, resources);
-            changes = Editing.Changes(request, before, after);
+            (IReadOnlyList<DesignerChange> lines, DesignerSaid? refused) = DesignChanges.Of(request, unread, said!.Code, before.Code, after.Code);
+            changes = refused is null ? lines : throw new DesignerException(refused);
             List<DesignResourceChange> kept = Editing.ResourceChanges(before, after);
+            if (kept.Select(c => c.Culture).Distinct(StringComparer.OrdinalIgnoreCase).FirstOrDefault(resources.Misread) is { } misread)
+            {
+                throw new DesignerException(DesignerSays.FileKept(resources.FileOf(misread)));
+            }
             // A culture's .resx the form has none of yet is made whole; the rest are changed an element at a time.
             resourcesMade = [.. after.Resources.Where(r => kept.Any(c => c.Culture == r.Key) && (r.Key.Length == 0 ? request.Resources is null : !request.Cultures.ContainsKey(r.Key)))
                 .Select(r => new DesignResourceFile(r.Key, r.Value))];
@@ -109,6 +133,9 @@ internal sealed class Designer(Assembly? project) : IDisposable
             origin = root.PointToScreen(Point.Empty);
             origin.Offset(0, -bar);
         }
+        // What the code makes of its locals (items, nodes, cell styles) is drawn, never written: it is made once the edit is.
+        Each(drawn, statement => Local(statement, made, values, statements));
+        Application.DoEvents();
         (byte[] png, List<DesignedBox> boxes) = Drawn(host, root, bar, origin);
         IComponent? inspected = request.Inspect is { } field ? Components.Find(host, root, field) : null;
         return new FormDesignReply
@@ -127,6 +154,52 @@ internal sealed class Designer(Assembly? project) : IDisposable
             Properties = inspected is null ? null : Inspecting.Properties(inspected, host, member => Written(request, resources, request.Inspect!, member)),
             Events = inspected is null ? null : Inspecting.Events(inspected, events),
         };
+    }
+
+    /// <summary>Whether a statement gives a component another Name than its field's, as a refactoring that renamed the field
+    /// alone leaves one: setting it on the surface would rename the component, so it is passed over, as Windows Forms' own
+    /// designers do while they load a form, and the field's name stands.</summary>
+    private static bool Renames(DesignerStatement statement, Func<string, object?> named) =>
+        statement is { Act: DesignerAct.Assign, Member: "Name", Value: { Kind: DesignerValueKinds.Literal, Text: { } name } }
+            && named(statement.Target.Length == 0 ? "this" : statement.Target) is IComponent { Site: { } site } && site.Name != name;
+
+    /// <summary>Whether a statement makes the form's resource manager, which the surface's own stands in for.</summary>
+    private static bool Manager(DesignerStatement statement, Types types) =>
+        statement.Value is { Kind: DesignerValueKinds.New, Type: { } written } && types.Find(written) is { } type && typeof(ResourceManager).IsAssignableFrom(type);
+
+    /// <summary>A statement of the code's locals run: one made under its name, or what is made with one.</summary>
+    private static void Local(DesignerStatement statement, Dictionary<string, object> made, Values values, Statements statements)
+    {
+        if (statement is { Act: DesignerAct.Other, Target.Length: > 0, Value: { } value })
+        {
+            made[statement.Target] = values.Of(value) ?? throw new DesignerException(DesignerSays.MadeNull(statement.Target));
+            return;
+        }
+        statements.Run(statement);
+    }
+
+    /// <summary>The names a new component may not take: those the class's code declares, read or not, those only the project's
+    /// last build knows (another file's part of the class; a component's field there may be one deleted since), and its
+    /// base's that it sees.</summary>
+    private HashSet<string> Taken(FormDesignRequest request, Type based)
+    {
+        const BindingFlags Own = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
+        IEnumerable<MemberInfo> inherited = based.GetMembers(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.FlattenHierarchy)
+            .Where(m => m is not (FieldInfo { IsPrivate: true } or MethodBase { IsPrivate: true }));
+        return [.. request.Names, .. request.Fields.Select(f => f.Name), .. request.Statements.Select(s => s.Target), .. inherited.Select(m => m.Name),
+            .. project?.GetType(request.Class, throwOnError: false)?.GetMembers(Own).Where(m => m is not FieldInfo field || !Component(field)).Select(m => m.Name) ?? []];
+
+        static bool Component(FieldInfo field)
+        {
+            try
+            {
+                return typeof(IComponent).IsAssignableFrom(field.FieldType);
+            }
+            catch (Exception missing) when (missing is FileNotFoundException or FileLoadException or TypeLoadException or BadImageFormatException)
+            {
+                return true;
+            }
+        }
     }
 
     /// <summary>Whether the code the request was read from sets a component's member (its dotted name, a part of it set or
@@ -255,6 +328,18 @@ internal sealed class Designer(Assembly? project) : IDisposable
         Application.DoEvents();
     }
 
+    /// <summary>A control and what it holds laid out, as a running form lays each out as it first shows: the code's
+    /// ResumeLayout(false) leaves a docked control unplaced and a table without its cells until then, and an edit would be
+    /// the first to lay them out, and be taken to have moved them.</summary>
+    private static void LaidOut(Control control)
+    {
+        control.PerformLayout();
+        foreach (Control inside in control.Controls)
+        {
+            LaidOut(inside);
+        }
+    }
+
     /// <summary>The root drawn (a form's title bar over its client area) as a PNG, and each component's box in it, parents first,
     /// those in the tray last.</summary>
     private static (byte[] Png, List<DesignedBox> Boxes) Drawn(IDesignerHost host, Control root, int bar, Point origin)
@@ -345,15 +430,15 @@ internal sealed class Designer(Assembly? project) : IDisposable
     }
 
     /// <summary>Names for what the surface makes unnamed, as the designer names a new component: its type's, camel cased, and
-    /// the first number free.</summary>
-    private sealed class Names : INameCreationService
+    /// the first number free, in the surface and among the names the class already uses (<paramref name="taken"/>).</summary>
+    private sealed class Names(HashSet<string> taken) : INameCreationService
     {
         public string CreateName(IContainer? container, Type dataType)
         {
             string stem = char.ToLowerInvariant(dataType.Name[0]) + dataType.Name[1..];
             for (int number = 1; ; number++)
             {
-                if (container?.Components[stem + number] is null)
+                if (container?.Components[stem + number] is null && !taken.Contains(stem + number))
                 {
                     return stem + number;
                 }

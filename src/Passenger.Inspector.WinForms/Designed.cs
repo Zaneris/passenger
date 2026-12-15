@@ -32,7 +32,7 @@ internal static class Designed
             Dictionary<string, object> made = Kept.GetValue(root, _ => new Dictionary<string, object>(StringComparer.Ordinal));
             Func<string, object?> named = name => name == "this" ? root : made.GetValueOrDefault(name) ?? root.GetType().GetField(name, Fields)?.GetValue(root);
             int dot = change.Class.LastIndexOf('.');
-            Values values = new(new Types(dot > 0 ? change.Class[..dot] : null, change.Usings, root.GetType().Assembly), named);
+            Values values = new(new Types(dot > 0 ? change.Class[..dot] : null, change.Usings, change.Usings, root.GetType().Assembly), named);
             Statements run = new(root, made, values, named, new Live(root, values));
             root.SuspendLayout();
             try

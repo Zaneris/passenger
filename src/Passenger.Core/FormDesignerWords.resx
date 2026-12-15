@@ -244,6 +244,18 @@
     <value>{name} is no delegate</value>
     <comment>Why a handler was not written for an event of a Windows Forms design: its handler's type is no delegate; {name} the type.</comment>
   </data>
+  <data name="KeptAsWritten" xml:space="preserve">
+    <value>Changing {name} here would lose or repeat some of the code that sets it: change it in the code</value>
+    <comment>Why a change of a Windows Forms design was refused: the form's code sets that property or fills that list in a way the designer does not read or does not write itself; {name} the property or list, as listView1.Columns.</comment>
+  </data>
+  <data name="StillUsed" xml:space="preserve">
+    <value>{name} is still used by code the designer does not read: take it out there first</value>
+    <comment>Why a control of a Windows Forms design was not deleted: a line of the form's designer code that the designer does not read names it too; {name} the control, as button1.</comment>
+  </data>
+  <data name="FileKept" xml:space="preserve">
+    <value>{file} could not be read whole, so the designer writes nothing to it</value>
+    <comment>Why a change of a Windows Forms design was refused: it would write a value into the form's .resx file, which holds something the designer could not read; {file} the file's name.</comment>
+  </data>
   <data name="NoProperty" xml:space="preserve">
     <value>{type} has no property {name}</value>
     <comment>Why a change of a Windows Forms design was refused: a type lacks a property; {type} the type, {name} the property.</comment>

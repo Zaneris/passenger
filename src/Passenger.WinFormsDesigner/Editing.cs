@@ -12,8 +12,7 @@ namespace Passenger.WinFormsDesigner;
 
 /// <summary>A change made on the surface as the classic designer makes it, through the designers (a Toolbox item made by its
 /// container's designer, properties set through their descriptors, components destroyed by the host), in one transaction;
-/// and what it changed in the code, as Windows Forms' serializers write the surface before and after it, placed by the
-/// file's own statements.</summary>
+/// and what it changed in the form's .resx files, as Windows Forms' resource writer writes them before and after it.</summary>
 internal static class Editing
 {
     /// <summary>Makes an edit; the components to choose after it, and a hook's handler as the code is to declare it.</summary>
@@ -53,6 +52,22 @@ internal static class Editing
             DesignEditKinds.Picture => Each(edit, host, root, (component, member) => Inspecting.Picture(component, member, edit.Text ?? string.Empty)),
             _ => throw new DesignerException(DesignerSays.MakesNo(edit.Kind)),
         };
+    }
+
+    /// <summary>Each table given the styles its columns and rows lack, as its designer does when a change ends with the table
+    /// chosen: before an edit and after it, so a style is written with the edit that asks for it, never with a later one
+    /// that happens to choose something.</summary>
+    public static void Styled(IDesignerHost host, Control root)
+    {
+        if (host.Container.Components.OfType<TableLayoutPanel>().ToArray() is { Length: > 0 } tables && host.GetService(typeof(ISelectionService)) is ISelectionService chosen)
+        {
+            chosen.SetSelectedComponents(tables);
+            using (DesignerTransaction transaction = host.CreateTransaction(nameof(Styled)))
+            {
+                transaction.Commit();
+            }
+            chosen.SetSelectedComponents(new[] { root });
+        }
     }
 
     /// <summary>An item of a type made and added to a component's collection (a strip's items, a menu item's, a list's
@@ -196,6 +211,8 @@ internal static class Editing
             holder = Components.OwnerOf(component, root) ?? string.Empty;
             List<IComponent> gone = [];
             Within(component, gone);
+            // A grid keeps a column that goes while it is listed.
+            Components.ListOf(component)?.Remove(component);
             foreach (IComponent each in gone)
             {
                 host.DestroyComponent(each);
@@ -263,76 +280,6 @@ internal static class Editing
         return within;
     }
 
-    /// <summary>What an edit changed in the code, as lines of the request's file: what it took out of the code, what it moved
-    /// in it (taken out and made again where it goes now), what it gave another value, and what it made, each made after the
-    /// last statement before it that the file writes; and the fields it declared or took out.</summary>
-    public static List<DesignerChange> Changes(FormDesignRequest request, Serialized before, Serialized after)
-    {
-        Dictionary<string, int> file = new(StringComparer.Ordinal);
-        for (int i = 0; i < request.Statements.Count; i++)
-        {
-            if (DesignerKeys.Of(request.Statements[i]) is { } key)
-            {
-                file.TryAdd(key, i);
-            }
-        }
-        Dictionary<string, (int At, SerializedLine Line)> was = new(StringComparer.Ordinal);
-        for (int i = 0; i < before.Lines.Count; i++)
-        {
-            if (before.Lines[i].Key is { } key)
-            {
-                was.TryAdd(key, (i, before.Lines[i]));
-            }
-        }
-        HashSet<string> now = [.. after.Lines.Select(l => l.Key).OfType<string>()];
-        List<DesignerChange> changes = [];
-        HashSet<int> gone = [];
-        foreach (SerializedLine line in before.Lines)
-        {
-            if (line.Key is { } key && !now.Contains(key) && file.TryGetValue(key, out int at) && gone.Add(at))
-            {
-                changes.Add(new DesignerChange(DesignerChangeKinds.Remove, at));
-            }
-        }
-        foreach (string key in Reordered([.. after.Lines.Select(l => l.Key).OfType<string>().Where(was.ContainsKey)], was))
-        {
-            if (file.TryGetValue(key, out int at) && gone.Add(at))
-            {
-                changes.Add(new DesignerChange(DesignerChangeKinds.Remove, at));
-            }
-        }
-        int[] kept = [.. after.Lines.Select(l => l.Key is { } key && file.TryGetValue(key, out int at) && !gone.Contains(at) ? at : -1)];
-        HashSet<string> headed = [.. request.Statements.Where((s, i) => !gone.Contains(i)).Select(s => s.Section).OfType<string>()];
-        (int At, string? Section) anchor = (-1, null);
-        for (int i = 0; i < after.Lines.Count; i++)
-        {
-            SerializedLine line = after.Lines[i];
-            if (line.Key is not { } key)
-            {
-                continue;
-            }
-            if (kept[i] >= 0)
-            {
-                if (!was.TryGetValue(key, out (int At, SerializedLine Line) old) || old.Line.Exact != line.Exact)
-                {
-                    changes.Add(new DesignerChange(DesignerChangeKinds.Replace, kept[i]) { Text = line.Text });
-                }
-                anchor = (kept[i], request.Statements[kept[i]].Section);
-                continue;
-            }
-            // The first of a section the file writes goes under its comment, before the statement after it there.
-            int next = Enumerable.Range(i + 1, after.Lines.Count - i - 1).FirstOrDefault(j => kept[j] >= 0, -1);
-            if (anchor.Section != line.Section && next >= 0 && request.Statements[kept[next]].Section == line.Section && line.Section is not null)
-            {
-                changes.Add(new DesignerChange(DesignerChangeKinds.Insert, kept[next]) { Text = line.Text, Before = true });
-                continue;
-            }
-            changes.Add(new DesignerChange(DesignerChangeKinds.Insert, anchor.At) { Text = line.Text, Header = line.Section is { } section && headed.Add(section) ? section : null });
-        }
-        changes.AddRange(Fields(request, before, after));
-        return changes;
-    }
-
     /// <summary>What an edit changed in the form's .resx files, culture by culture: each element it wrote anew or otherwise, and
     /// each it no longer writes, as Windows Forms' resource writer wrote them before the edit and after it.</summary>
     public static List<DesignResourceChange> ResourceChanges(Serialized before, Serialized after)
@@ -362,69 +309,5 @@ internal static class Editing
             }
         }
         return elements;
-    }
-
-    /// <summary>The fields an edit declared, each after the last component's field before it the file declares (none: where a
-    /// class declaring no component's field takes one), and those it took out; the container's own field is neither.</summary>
-    private static IEnumerable<DesignerChange> Fields(FormDesignRequest request, Serialized before, Serialized after)
-    {
-        const string Container = "components";
-        Dictionary<string, int> declared = new(StringComparer.Ordinal);
-        for (int i = 0; i < request.Fields.Count; i++)
-        {
-            declared.TryAdd(request.Fields[i].Name, i);
-        }
-        HashSet<string> kept = [.. after.Fields.Select(f => f.Name)];
-        HashSet<int> gone = [];
-        foreach (SerializedField field in before.Fields)
-        {
-            if (field.Name != Container && !kept.Contains(field.Name) && declared.TryGetValue(field.Name, out int at) && gone.Add(at))
-            {
-                yield return new DesignerChange(DesignerChangeKinds.Undeclare, at);
-            }
-        }
-        int anchor = -1;
-        foreach (SerializedField field in after.Fields.Where(f => f.Name != Container))
-        {
-            if (declared.TryGetValue(field.Name, out int at))
-            {
-                anchor = gone.Contains(at) ? anchor : at;
-                continue;
-            }
-            yield return new DesignerChange(DesignerChangeKinds.Declare, anchor) { Text = field.Text };
-        }
-    }
-
-    /// <summary>The statements of both whose order the edit changed: those of <paramref name="kept"/> (in their order after it)
-    /// off the longest run that keeps their order before it.</summary>
-    private static List<string> Reordered(List<string> kept, Dictionary<string, (int At, SerializedLine Line)> was)
-    {
-        int[] places = [.. kept.Select(k => was[k].At)];
-        // The longest rising run by patience: each length's smallest last place, found by the framework's halving search.
-        List<int> lasts = [];
-        List<int> ends = [];
-        int[] previous = new int[places.Length];
-        for (int i = 0; i < places.Length; i++)
-        {
-            int found = lasts.BinarySearch(places[i]);
-            int length = found < 0 ? ~found : found;
-            previous[i] = length > 0 ? ends[length - 1] : -1;
-            if (length == lasts.Count)
-            {
-                lasts.Add(places[i]);
-                ends.Add(i);
-            }
-            else
-            {
-                lasts[length] = places[i];
-                ends[length] = i;
-            }
-        }
-        HashSet<int> inOrder = [];
-        for (int at = ends.Count > 0 ? ends[^1] : -1; at >= 0; at = previous[at])
-        {
-            inOrder.Add(at);
-        }
-        return [.. kept.Where((_, i) => !inOrder.Contains(i))];
     }
 }

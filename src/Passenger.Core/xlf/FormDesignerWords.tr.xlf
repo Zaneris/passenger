@@ -292,6 +292,21 @@
         <target state="translated" state-qualifier="leveraged-mt">{name} bir temsilci değil</target>
         <note>Why a handler was not written for an event of a Windows Forms design: its handler's type is no delegate; {name} the type.</note>
       </trans-unit>
+      <trans-unit id="KeptAsWritten">
+        <source>Changing {name} here would lose or repeat some of the code that sets it: change it in the code</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} burada değiştirilirse onu ayarlayan kodun bir kısmı kaybolur veya yinelenir: kodda değiştirin</target>
+        <note>Why a change of a Windows Forms design was refused: the form's code sets that property or fills that list in a way the designer does not read or does not write itself; {name} the property or list, as listView1.Columns.</note>
+      </trans-unit>
+      <trans-unit id="StillUsed">
+        <source>{name} is still used by code the designer does not read: take it out there first</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} hâlâ tasarımcının okumadığı bir kodda kullanılıyor: önce oradan çıkarın</target>
+        <note>Why a control of a Windows Forms design was not deleted: a line of the form's designer code that the designer does not read names it too; {name} the control, as button1.</note>
+      </trans-unit>
+      <trans-unit id="FileKept">
+        <source>{file} could not be read whole, so the designer writes nothing to it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} tamamen okunamadı, bu yüzden tasarımcı ona hiçbir şey yazmıyor</target>
+        <note>Why a change of a Windows Forms design was refused: it would write a value into the form's .resx file, which holds something the designer could not read; {file} the file's name.</note>
+      </trans-unit>
       <trans-unit id="NoProperty">
         <source>{type} has no property {name}</source>
         <target state="translated" state-qualifier="leveraged-mt">{type} türünde {name} özelliği yok</target>

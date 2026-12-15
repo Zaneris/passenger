@@ -140,6 +140,14 @@ public static class DesignerSays
 
     public static DesignerSaid NoDelegate(string name) => Of($"{name} is no delegate", nameof(NoDelegate), Text("name", name));
 
+    public static DesignerSaid KeptAsWritten(string name) =>
+        Of($"Changing {name} here would lose or repeat some of the code that sets it: change it in the code", nameof(KeptAsWritten), Text("name", name));
+
+    public static DesignerSaid StillUsed(string name) =>
+        Of($"{name} is still used by code the designer does not read: take it out there first", nameof(StillUsed), Text("name", name));
+
+    public static DesignerSaid FileKept(string file) => Of($"{file} could not be read whole, so the designer writes nothing to it", nameof(FileKept), Text("file", file));
+
     public static DesignerSaid NoProperty(string type, string name) => Of($"{type} has no property {name}", nameof(NoProperty), Text("type", type), Text("name", name));
 
     // Windows Forms writing the form's code.

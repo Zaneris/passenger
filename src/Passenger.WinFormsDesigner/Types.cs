@@ -16,13 +16,14 @@ internal sealed class Types
 
     private readonly IReadOnlyList<string> scopes;
     private readonly IReadOnlyList<string> around;
-    private readonly IReadOnlyList<string> usings;
+    private readonly IReadOnlyList<string> scope;
     private readonly Dictionary<string, Type?> found = new(StringComparer.Ordinal);
     private readonly Assembly? project;
 
     /// <param name="space">The class's namespace, whose own and outer namespaces' names it reads first.</param>
-    /// <param name="usings">The namespaces the file's usings and the project's global ones bring.</param>
-    public Types(string? space, IReadOnlyList<string> usings, Assembly? project)
+    /// <param name="usings">The namespaces the form's files' usings and the project's global ones bring.</param>
+    /// <param name="scope">Those of them the file written is in.</param>
+    public Types(string? space, IReadOnlyList<string> usings, IReadOnlyList<string> scope, Assembly? project)
     {
         this.project = project;
         List<string> outward = [];
@@ -31,8 +32,8 @@ internal sealed class Types
             outward.Add(at);
         }
         around = outward;
-        this.usings = [.. usings.Distinct(StringComparer.Ordinal)];
-        scopes = [.. around, .. this.usings, string.Empty];
+        this.scope = [.. scope.Distinct(StringComparer.Ordinal)];
+        scopes = [.. around, .. usings.Distinct(StringComparer.Ordinal), string.Empty];
     }
 
     /// <summary>A type as the code is to name it: its keyword, else its name alone where the class's namespaces or its usings
@@ -60,7 +61,7 @@ internal sealed class Types
                 return shadowing == type ? local : full;
             }
         }
-        List<Type> brought = [.. usings.Select(u => Full($"{u}.{local}")).OfType<Type>().Distinct()];
+        List<Type> brought = [.. scope.Select(u => Full($"{u}.{local}")).OfType<Type>().Distinct()];
         return brought is [var only] && only == type || brought.Count == 0 && Full(local) == type ? local : full;
     }
 

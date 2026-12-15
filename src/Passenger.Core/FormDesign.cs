@@ -23,7 +23,8 @@ public enum DesignerAct
 /// <summary>A statement of a Windows Forms class's InitializeComponent: what it does, to which component (the class's field,
 /// empty for the class's own root) and which of its members (a property's dotted path, an event, a method's), where it
 /// starts in the text as an offset (the editor's lines, never Roslyn's, are counted from it), and its value (what a
-/// creation makes, an assignment sets, a hook hooks) or a call's arguments, as the code writes them.</summary>
+/// creation makes, an assignment sets, a hook hooks) or a call's arguments, as the code writes them. One the reader takes
+/// apart no further is other, of no target, its value unread, naming what it acts on where it acts on one.</summary>
 public sealed record DesignerStatement(DesignerAct Act, string Target, string? Member, int At)
 {
     public DesignerValue? Value { get; init; }
@@ -32,6 +33,18 @@ public sealed record DesignerStatement(DesignerAct Act, string Target, string? M
 
     /// <summary>The component whose section comment it stands under (the last one above it); none before the first.</summary>
     public string? Section { get; init; }
+
+    /// <summary>The names it starts at: the component it acts on, the local it makes, what its values read, and every name in
+    /// code the reader doesn't take apart.</summary>
+    public IEnumerable<string> Names() =>
+        [.. Target.Length > 0 ? [Target] : Member is { } member ? [First(member)] : Array.Empty<string>(), .. Value?.Names() ?? [], .. (Arguments ?? []).SelectMany(a => a.Names())];
+
+    /// <summary>The component or local it is a statement of: the one it acts on or makes, one of <paramref name="locals"/> its
+    /// path starts at, or what a statement the reader doesn't take apart acts on; null for the class's own.</summary>
+    public string? Owner(IReadOnlySet<string> locals) =>
+        Target.Length > 0 ? Target : Member is { } member ? locals.Contains(First(member)) ? First(member) : null : Act == DesignerAct.Other ? Value?.Name : null;
+
+    internal static string First(string dotted) => dotted.IndexOf('.') is var dot and > 0 ? dotted[..dot] : dotted;
 }
 
 /// <summary>A value of designer code as the code writes it, its names unresolved (the designer resolves them by the file's
@@ -50,6 +63,12 @@ public sealed record DesignerValue(string Kind)
     public string? Text { get; init; }
 
     public IReadOnlyList<DesignerValue>? Arguments { get; init; }
+
+    /// <summary>The names code the reader doesn't take apart holds, none for what it does.</summary>
+    public IReadOnlyList<string>? Unread { get; init; }
+
+    /// <summary>The names the value reads, each a dotted one's first.</summary>
+    public IEnumerable<string> Names() => [.. Name is { } name ? [DesignerStatement.First(name)] : Array.Empty<string>(), .. Unread ?? [], .. (Arguments ?? []).SelectMany(a => a.Names())];
 }
 
 /// <summary>The kinds of <see cref="DesignerValue"/>.</summary>
@@ -97,7 +116,13 @@ public sealed record FormDesignRequest
 
     public IReadOnlyList<string> Usings { get; init; } = [];
 
+    /// <summary>Those of them the designer file itself is in: what it writes names a type shortly only by these.</summary>
+    public IReadOnlyList<string> Scope { get; init; } = [];
+
     public IReadOnlyList<DesignerField> Fields { get; init; } = [];
+
+    /// <summary>Every name the class's code declares, in both its files: a new component takes none of them.</summary>
+    public IReadOnlyList<string> Names { get; init; } = [];
 
     public IReadOnlyList<DesignerStatement> Statements { get; init; } = [];
 

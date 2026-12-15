@@ -38,6 +38,8 @@
     <Compile Include="../Passenger.Core/Kernel32.cs" Link="Kernel32.cs" />
     <Compile Include="../Passenger.Core/FormDesign.cs" Link="FormDesign.cs" />
     <Compile Include="../Passenger.Core/DesignerSays.cs" Link="DesignerSays.cs" />
+    <!-- What an edit writes, worked out with no Windows Forms in it. -->
+    <Compile Include="../Passenger.Core/DesignChanges.cs" Link="DesignChanges.cs" />
     <!-- A window drawn as Windows Forms draws it, as the inspector draws a running app's, its style read in a process of
          either bitness. -->
     <Compile Include="../Passenger.Inspector.WinForms/ControlDrawing.cs" Link="ControlDrawing.cs" />
