@@ -17,8 +17,9 @@ namespace Passenger.Tests;
 /// and Find Usages from the route to the request.</summary>
 public sealed class WebRoutesTests
 {
-    /// <summary>Each route the shop declares, as the Endpoints window titles it, with what declares it.</summary>
-    private static readonly (string Title, string Kind)[] Declared =
+    /// <summary>Each route the shop declares, as the Endpoints window and an agent's workspace (McpLanguagesTests) title it,
+    /// with what declares it.</summary>
+    internal static readonly (string Title, string Kind)[] Declared =
     [
         ("GET /health", RouteKinds.Minimal),
         ("GET /api/todos/{id:int}", RouteKinds.Minimal),
