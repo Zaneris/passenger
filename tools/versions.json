@@ -430,6 +430,24 @@
       "line": "1"
     },
     {
+      "pin": "nuget:Microsoft.CodeAnalysis.CSharp",
+      "why": "Passenger's analyzers are compiled against it and run in the compiler of the .NET SDK global.json names, 11.0.101's 5.12.0, which refuses analyzers compiled against 5.13.0 (CS9057); the debugger's expression compiler, which must match it, has no 5.13.0 either (MP.Microsoft.CodeAnalysis.CSharp.ExpressionEvaluator.ExpressionCompiler)",
+      "reasoned": "2026-12-15",
+      "while": {
+        "pin": "dotnet:sdk",
+        "newest": "11.0.101"
+      }
+    },
+    {
+      "pin": "nuget:Microsoft.CodeAnalysis.CSharp.Workspaces",
+      "why": "the unit tests' workspaces, at Microsoft.CodeAnalysis.CSharp's version, held with it",
+      "reasoned": "2026-12-15",
+      "while": {
+        "pin": "dotnet:sdk",
+        "newest": "11.0.101"
+      }
+    },
+    {
       "pin": "npm:typescript [src/Passenger.Lsp/WebServers/package.json]",
       "why": "TypeScript 7 is its native port, with no tsserver for typescript-language-server to run",
       "reasoned": "2026-12-12",
