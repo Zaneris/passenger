@@ -404,7 +404,8 @@ internal sealed class Signposts
             stale = 0;
             for (int i = 0; i < asked.Count; i++)
             {
-                known.Counts[asked[i].Key] = new Counted(counts[i].Usages, counts[i].Inheriting, asking);
+                // Counted once the uses beside are in too, so a pause that drops those counts it again.
+                known.Counts[asked[i].Key] = new Counted(counts[i].Usages, counts[i].Inheriting, beside is null ? asking : Counted.Partly);
             }
             Set(document, known);
             if (beside is not null && !await CountBesideAsync(document, known, lsp, beside, asked, counts, version, asking, cancel))
@@ -422,28 +423,24 @@ internal sealed class Signposts
         bool more = false;
         for (int i = 0; i < asked.Count; i++)
         {
-            if (counts[i] is not { Usages: int used, Places: { } places })
+            IReadOnlyList<LspLocation> found = [];
+            if (counts[i] is { Usages: not null, Places: { } places })
             {
-                continue;
-            }
-            IReadOnlyList<LspLocation> found;
-            try
-            {
-                found = await beside(lsp, asked[i].Declaration.NameOffset, [.. places.Select(LspDocument.Located)]);
-            }
-            catch (LanguageServerFailed)
-            {
-                continue;
+                try
+                {
+                    found = await beside(lsp, asked[i].Declaration.NameOffset, [.. places.Select(LspDocument.Located)]);
+                }
+                catch (LanguageServerFailed)
+                {
+                    // The server's own count stands.
+                }
             }
             if (cancel.IsCancellationRequested || version != document.Text.Version || !kept.ContainsKey(document) || asking != generation)
             {
                 return false;
             }
-            if (found.Count > 0)
-            {
-                known.Counts[asked[i].Key] = new Counted(used + found.Count, counts[i].Inheriting, asking);
-                more = true;
-            }
+            known.Counts[asked[i].Key] = new Counted(counts[i].Usages + found.Count, counts[i].Inheriting, asking);
+            more |= found.Count > 0;
         }
         if (more)
         {
@@ -1030,5 +1027,9 @@ internal sealed class Signposts
     }
 
     /// <summary>A declaration's counts as the extension gave them, and the <see cref="generation"/> they were counted in.</summary>
-    private readonly record struct Counted(int? Usages, int? Inheriting, int Generation);
+    private readonly record struct Counted(int? Usages, int? Inheriting, int Generation)
+    {
+        /// <summary>No <see cref="generation"/>: the uses beside the server's are still to add.</summary>
+        public const int Partly = -1;
+    }
 }
