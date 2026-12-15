@@ -86,6 +86,25 @@ public sealed class WinFormsTextTests
         Assert.Equal(((1, 0), (-1, 0), (0, 1)), ((Nudged(1, 0).X, Nudged(1, 0).Y), (Nudged(-1, 0).X, Nudged(-1, 0).Y), (Nudged(0, 1).X, Nudged(0, 1).Y)));
     }
 
+    /// <summary>What the Properties window lists of a control on a form drawn at half its code's size: its code's numbers, the
+    /// drawn ones beside them where they are others, in the person's culture, its parts the code's too.</summary>
+    [Fact]
+    public void A_control_s_places_and_sizes_are_listed_as_its_code_writes_them_with_what_they_are_drawn_at_beside()
+    {
+        System.Globalization.CultureInfo german = System.Globalization.CultureInfo.GetCultureInfo("de-DE");
+        DesignProperty Of(string component, string name, string text, FormScale scale, params DesignProperty[] parts) =>
+            new WrittenSizes(Model(), component).Listed([new DesignProperty(name, "Layout", "Size", text) { Parts = parts }], Drawn().Single(b => b.Field == component), scale, german).Single();
+        FormScale half = new(0.5F, 0.5F);
+        DesignProperty size = Of("ok", "Size", "38; 12", half, new DesignProperty("Size.Width", "Layout", "Int32", "38"), new DesignProperty("Size.Height", "Layout", "Int32", "12"));
+        Assert.Equal(("75; 23", "38; 12", "75", "23"), (size.Text, size.Drawn, size.Parts![0].Text, size.Parts[1].Text));
+        // A window's frame stands round the client area its code gives, as it is.
+        Assert.Equal(("417; 240", "216; 139"), (Of(string.Empty, "Size", "216; 139", half).Text, Of(string.Empty, "Size", "216; 139", half).Drawn));
+        // One its code gives none is listed as it would write what is drawn, and one it knows nothing of as it was.
+        Assert.Equal(("0; 0", null, "Fill"), (Of("ok", "MinimumSize", "0; 0", half).Text, Of("ok", "MinimumSize", "0; 0", half).Drawn, Of("ok", "Dock", "Fill", half).Text));
+        // A control its holder's layout stretched on a form not scaled: its code's width, and the one it is drawn at.
+        Assert.Equal(("100; 50", "52; 27"), (Of("panel", "Size", "52; 27", FormScale.None).Text, Of("panel", "Size", "52; 27", FormScale.None).Drawn));
+    }
+
     private static FormUnits Halved() => new(Model(), new FormScale(0.5F, 0.5F), Drawn());
 
     private static FormModel Model()

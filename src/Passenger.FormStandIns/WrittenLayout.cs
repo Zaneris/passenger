@@ -22,7 +22,7 @@ public sealed class WrittenLayout
     /// <summary>Each component's box, the root first, then each control after its holder, then the rest.</summary>
     public List<DesignedBox> Boxes { get; }
 
-    /// <summary>Each control's place in its holder's client area and its size, by its field.</summary>
+    /// <summary>Each control's place in its holder's client area and its size, by its field, the form's (the empty one) its window's.</summary>
     public Dictionary<string, DesignBounds> Laid { get; }
 
     /// <summary>The height of the form's title bar over its client area; none for a root of no title bar.</summary>
@@ -59,7 +59,7 @@ public sealed class WrittenLayout
                 Scaling = Scaling(form, run.Root),
             },
         ];
-        Dictionary<string, DesignBounds> laid = new(StringComparer.Ordinal);
+        Dictionary<string, DesignBounds> laid = new(StringComparer.Ordinal) { [string.Empty] = new DesignBounds(0, 0, client.Width + frame.Width, client.Height + frame.Height) };
         Dictionary<string, (double X, double Y)> origins = new(StringComparer.Ordinal) { [string.Empty] = (0, bar) };
         HashSet<string> placed = [];
         Place(form, string.Empty, origins, run, boxes, laid, placed);

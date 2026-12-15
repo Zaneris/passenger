@@ -123,6 +123,17 @@ public sealed class FormUnits
                     ClientWidth = width - (box.Width - box.ClientWidth), ClientHeight = height - (box.Height - box.ClientHeight),
                 };
             }
+            if (box.Scaling is { } scaling)
+            {
+                unit = unit with
+                {
+                    Scaling = scaling with
+                    {
+                        Margin = Nearest(box, "Margin", [.. scaling.Margin], scale), Padding = Nearest(box, "Padding", [.. scaling.Padding], scale),
+                        Least = Nearest(box, "MinimumSize", [.. scaling.Least], scale), Most = Nearest(box, "MaximumSize", [.. scaling.Most], scale),
+                    },
+                };
+            }
             placed.TryAdd(box.Field, (box, unit));
             written.Add(unit);
         }
@@ -145,7 +156,20 @@ public sealed class FormUnits
         return nearest == was ? was + Math.Sign(to - from) : nearest;
     }
 
-    private int Nearest(DesignedBox box, Side side, int at) => Kept(box, side) ? at : Back(at - Border(box, side), Factor(side)) + Border(box, side);
+    private int Nearest(DesignedBox box, Side side, int at) => Nearest(box, side, at, scale);
+
+    private static int Nearest(DesignedBox box, Side side, int at, FormScale scale) =>
+        Kept(box, side) ? at : Back(at - Border(box, side), side is Side.X or Side.Width ? scale.Width : scale.Height) + Border(box, side);
+
+    /// <summary>A place's, a size's or its sides' numbers (by the property's name) nearest to what they are drawn at.</summary>
+    internal static int[] Nearest(DesignedBox box, string property, int[] drawn, FormScale scale) => (property, drawn) switch
+    {
+        ("Location", [var x, var y]) => [Back(x, scale.Width), Back(y, scale.Height)],
+        ("MinimumSize" or "MaximumSize", [0, 0]) => drawn,
+        (_, [var width, var height]) => [Nearest(box, Side.Width, width, scale), Nearest(box, Side.Height, height, scale)],
+        (_, [var left, var top, var right, var bottom]) => [Back(left, scale.Width), Back(top, scale.Height), Back(right, scale.Width), Back(bottom, scale.Height)],
+        _ => drawn,
+    };
 
     private int Scaled(int code, Side side, int border) => (int)Math.Round((code - border) * Factor(side)) + border;
 

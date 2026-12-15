@@ -446,7 +446,8 @@ public sealed class FormProperties : DockPanel
             grid.Value.Text = text;
             ShownWords.Set(grid.Label, ToolTip.TipProperty, (row.Property?.Description ?? row.Event?.Description) is { } described ? Words.Verbatim(described) : null);
             ShownWords.Set(grid.Value, ToolTip.TipProperty, text.Length > 0 ? Words.Verbatim(text) : null);
-            grid.Source.Text = row.Property is { } property ? $"{property.Category} · {property.Type}" : row.Event!.Category;
+            ShownWords.Set(grid.Source, TextBlock.TextProperty, row.Property is { Drawn: { } drawn } ? FormWords.DrawnAt(Words.Verbatim(drawn))
+                : Words.Verbatim(row.Property is { } property ? $"{property.Category} · {property.Type}" : row.Event!.Category));
             bool typed = typing == row.Name;
             bool editable = !typed && row.Property is { ReadOnly: false };
             bool listed = editable && row.Property is { Flags: null, Argb: null, Choices.Count: > 0, Exclusive: true };
