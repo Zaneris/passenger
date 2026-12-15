@@ -128,7 +128,7 @@ public static partial class FolderMoves
         if (entry.LinkTarget is not { } target)
         {
             File.Copy(entry.FullName, to);
-            File.SetLastWriteTimeUtc(to, entry.LastWriteTimeUtc);
+            File.SetLastWriteTimeUtc(to, LastWritten(entry));
         }
         else if (entry is DirectoryInfo)
         {
@@ -138,6 +138,15 @@ public static partial class FolderMoves
         {
             File.CreateSymbolicLink(to, target);
         }
+    }
+
+    /// <summary>When an entry was last written, read from the entry itself: Windows lists a folder from an index that NTFS
+    /// brings up to date only later, which gives a folder just written in, or a file written through another hard link, an
+    /// earlier time.</summary>
+    private static DateTime LastWritten(FileSystemInfo entry)
+    {
+        entry.Refresh();
+        return entry.LastWriteTimeUtc;
     }
 
     /// <summary>What a folder's copy is given once the folder carried is gone: its last write time, which each entry copied
@@ -151,11 +160,11 @@ public static partial class FolderMoves
         if (OperatingSystem.IsWindows())
         {
             Directory.CreateDirectory(to);
-            folders.Add(new Kept(to, folder.LastWriteTimeUtc, null));
+            folders.Add(new Kept(to, LastWritten(folder), null));
             return;
         }
         Directory.CreateDirectory(to, folder.UnixFileMode | Owner);
-        folders.Add(new Kept(to, folder.LastWriteTimeUtc, folder.UnixFileMode));
+        folders.Add(new Kept(to, LastWritten(folder), folder.UnixFileMode));
     }
 
     /// <summary>Gives each folder carried what it keeps, the innermost first, as a folder's permissions may shut off those

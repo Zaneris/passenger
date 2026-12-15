@@ -18,6 +18,7 @@ public sealed class FolderMovesTests : IDisposable
     public void A_folder_carried_between_volumes_arrives_as_it_was() => Cases.AllApart<FolderMovesTests>(
         ("A folder carried away and back keeps its links build output hidden files and times", test => test.A_folder_carried_away_and_back_keeps_its_links_build_output_hidden_files_and_times()),
         ("A file and a link carried alone arrive as themselves", test => test.A_file_and_a_link_carried_alone_arrive_as_themselves()),
+        ("A file last written through another hard link keeps that time", test => test.A_file_last_written_through_another_hard_link_keeps_that_time()),
         ("A carry refused leaves the folder where it was as it was and says why", test => test.A_carry_refused_leaves_the_folder_where_it_was_as_it_was_and_says_why()),
         ("A rename refused for a file held under the folder is thrown never taken for another volume", test => test.A_rename_refused_for_a_file_held_under_the_folder_is_thrown_never_taken_for_another_volume()));
 
@@ -77,6 +78,23 @@ public sealed class FolderMovesTests : IDisposable
         Assert.Equal("class Code { }\n", File.ReadAllText(Path.Join(from, "Lib", "Code.cs")));
     }
 
+    /// <summary>Windows goes on listing such a file with the time it had before (<see cref="Listed"/>), which a carry that
+    /// took the listing's word would put over the one its copy already kept.</summary>
+    private void A_file_last_written_through_another_hard_link_keeps_that_time()
+    {
+        string made = Path.Join(root, "volume-a", "Shop");
+        string notes = Write(Path.Join(made, "notes.txt"), "notes\n");
+        string other = Path.Join(Directory.CreateDirectory(Path.Join(root, "elsewhere")).FullName, "notes.txt");
+        File.CreateHardLink(other, notes);
+        File.AppendAllText(other, "more\n");
+        DateTime written = File.GetLastWriteTimeUtc(other);
+        Assert.NotEqual(Written, written);
+
+        string aside = Path.Join(root, "volume-b", "Shop");
+        FolderMoves.Carry(made, aside);
+        Assert.Equal((written, "notes\nmore\n"), (File.GetLastWriteTimeUtc(Path.Join(aside, "notes.txt")), File.ReadAllText(Path.Join(aside, "notes.txt"))));
+    }
+
     private void A_carry_refused_leaves_the_folder_where_it_was_as_it_was_and_says_why()
     {
         string made = Path.Join(root, "volume-a", "Shop");
@@ -118,7 +136,8 @@ public sealed class FolderMovesTests : IDisposable
     }
 
     /// <summary>Every entry under a folder, by its path from there: a link with where it leads, a file with its text, and
-    /// each file and folder with its permissions and last write time.</summary>
+    /// each file and folder with its permissions and its own last write time, which Windows' listing of the folder may be
+    /// behind.</summary>
     private static List<string> Listed(string folder)
     {
         List<string> listed = [];
@@ -130,6 +149,7 @@ public sealed class FolderMovesTests : IDisposable
         {
             foreach (FileSystemInfo entry in new DirectoryInfo(at).EnumerateFileSystemInfos("*", new EnumerationOptions { AttributesToSkip = 0 }))
             {
+                entry.Refresh();
                 string name = Path.GetRelativePath(folder, entry.FullName).Replace('\\', '/');
                 if (entry.LinkTarget is { } target)
                 {
