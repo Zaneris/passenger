@@ -340,11 +340,11 @@ internal sealed class PopupPlacement
         });
     }
 
-    /// <summary>A card shown beside a popup at its top, on its side of the line it was placed at: to its right where it fits
-    /// whole, else to the side with more room, narrowed to it so its words wrap rather than run past the editor's edge.
-    /// Where neither side has room for words to read, above or below the popup and its line, as wide as the editor allows.
-    /// Lowered where taller than its room, its words scrolling; never over the popup or its line, so where even at its
-    /// least it has no room, hidden until the popup is placed where it has (<see cref="BesideCard"/>).</summary>
+    /// <summary>A card shown beside a popup at its top, on its side of the line it was placed at, and on the popup's own
+    /// layer: inside the editor's rows over the editors, else anywhere over the window (<c>LineOverflow</c>), where a popup
+    /// placed at a line stands past an editor with no room for it, as the card goes where the editor has none for it either.
+    /// Never over the popup or its line, so where even at its least it has no room on either, hidden until the popup is
+    /// placed where it has (<see cref="BesideCard"/>).</summary>
     public void PlaceBeside(InfoCard card, Control beside)
     {
         besides.RemoveAll(b => b.Card == card && b.Popup != beside);
@@ -354,12 +354,38 @@ internal sealed class PopupPlacement
             besides.Add(standing);
         }
         card.IsVisible = true;
+        Canvas? overflow = (TopLevel.GetTopLevel(layer) as MainWindow)?.LineOverflow;
+        bool placed = (beside.Parent != overflow && PlacedOn(card, beside, layer, HeldIn(Editor, layer)))
+            || (overflow is not null && PlacedOn(card, beside, overflow, new Rect(overflow.Bounds.Size)));
+        standing.By = Standing(beside);
+        standing.Waiting = !placed;
+        if (!placed)
+        {
+            card.IsVisible = false;
+            return;
+        }
+        Follow(card, () =>
+        {
+            if (beside.IsVisible && beside.Parent is not null)
+            {
+                PlaceBeside(card, beside);
+            }
+        });
+    }
+
+    /// <summary>Places a card beside a popup on <paramref name="onto"/>, held to <paramref name="held"/>: to the popup's
+    /// right where it fits whole, else to the side with more room, narrowed to it so its words wrap rather than run past
+    /// the edge; where neither side has room for words to read, above or below the popup and its line, as wide as the
+    /// room allows; lowered where taller than its room, its words scrolling. Whether it shows whole there.</summary>
+    private bool PlacedOn(InfoCard card, Control beside, Canvas onto, Rect held)
+    {
+        OnLayer(card, onto);
         card.Within(double.PositiveInfinity);
         card.WithinHeight(double.PositiveInfinity);
         double width = Measured(card).Width;
-        // Its edge kept from the editor's sides; above and below, the editor's rows whole, as a popup placed at a line has.
-        Rect room = HeldIn(Editor, layer).Deflate(new Thickness(Edge, 0));
-        (Rect popup, double lineTop, double lineBottom) = StandsAt(beside);
+        // Its edge kept from the room's sides; above and below, the rows whole, as a popup placed at a line has.
+        Rect room = held.Deflate(new Thickness(Edge, 0));
+        (Rect popup, double lineTop, double lineBottom) = StandsAt(beside, onto);
         (double left, double top) = (popup.X, popup.Y);
         bool belowLine = top >= lineTop;
         double toRight = room.Right - (left + popup.Width + Gap);
@@ -388,30 +414,19 @@ internal sealed class PopupPlacement
         }
         else
         {
-            standing.By = Standing(beside);
-            standing.Waiting = true;
-            card.IsVisible = false;
-            return;
+            return false;
         }
-        standing.By = Standing(beside);
-        standing.Waiting = false;
         Canvas.SetLeft(card, x);
         Canvas.SetTop(card, y);
-        Follow(card, () =>
-        {
-            if (beside.IsVisible && beside.Parent is not null)
-            {
-                PlaceBeside(card, beside);
-            }
-        });
+        return true;
     }
 
-    /// <summary>Where a popup placed at a line stands on the layer, and its line's top and foot there: a popup placed past
-    /// the editor stands on the window's overflow; one placed at no line is taken to stand under one just above it.</summary>
-    private (Rect Popup, double LineTop, double LineBottom) StandsAt(Control popup)
+    /// <summary>Where a popup placed at a line stands on <paramref name="onto"/>, and its line's top and foot there, from
+    /// the layer the popup is on; one placed at no line is taken to stand under one just above it.</summary>
+    private (Rect Popup, double LineTop, double LineBottom) StandsAt(Control popup, Visual onto)
     {
         Visual? on = popup.Parent as Visual;
-        Point Moved(Point at) => on is not null && on != layer && on.TranslatePoint(at, layer) is { } here ? here : at;
+        Point Moved(Point at) => on is not null && on != onto && on.TranslatePoint(at, onto) is { } here ? here : at;
         Rect stands = new(Moved(new Point(Canvas.GetLeft(popup), Canvas.GetTop(popup))), popup.Bounds.Width > 0 ? popup.Bounds.Size : Measured(popup));
         double lineTop = lines.TryGetValue(popup, out StrongBox<double>? line) ? Moved(new Point(0, line.Value)).Y : stands.Y - LineGap;
         return (stands, lineTop, line is null ? lineTop : lineTop + Editor.LineHeight);
@@ -466,7 +481,7 @@ internal sealed class PopupPlacement
     /// <summary>Whether a card stands over a popup or across its line.</summary>
     private bool Covers(InfoCard card, Control popup)
     {
-        (Rect stands, double lineTop, double lineBottom) = StandsAt(popup);
+        (Rect stands, double lineTop, double lineBottom) = StandsAt(popup, card.Parent as Visual ?? layer);
         Rect shown = new(new Point(Canvas.GetLeft(card), Canvas.GetTop(card)), card.Bounds.Size);
         return shown.Intersects(stands) || (shown.Top < lineBottom && shown.Bottom > lineTop);
     }

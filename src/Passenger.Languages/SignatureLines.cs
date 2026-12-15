@@ -13,11 +13,11 @@ public sealed class SignatureLines
     public const string Indent = "    ";
 
     /// <summary>Where the text breaks in the one-line signature, each break's offset and how many spaces it takes there.</summary>
-    private readonly (int At, int Spaces)[] breaks;
+    private readonly LineBreaks breaks;
 
-    private SignatureLines(string text, (int At, int Spaces)[] breaks)
+    private SignatureLines(string code, LineBreaks breaks)
     {
-        Text = text;
+        Text = breaks.Laid(code);
         this.breaks = breaks;
     }
 
@@ -27,7 +27,7 @@ public sealed class SignatureLines
     /// <summary>The signature <paramref name="code"/> laid out a parameter a line, keeping leading attribute lines; null
     /// where the signature has no parameters or already spans several lines.</summary>
     public static SignatureLines? Of(string code) =>
-        Scan(code) is { } list && list.Close > list.Breaks[0].At ? new SignatureLines(Laid(code, list.Breaks), [.. list.Breaks]) : null;
+        Scan(code) is { } list && list.Close > list.Breaks[0].At ? new SignatureLines(code, new LineBreaks([.. list.Breaks.Select(b => (b.At, b.Spaces, Indent.Length))])) : null;
 
     /// <summary>Where each parameter of the signature <paramref name="code"/> stands in it, its words without the spaces
     /// round them; none where it has no list of parameters.</summary>
@@ -108,32 +108,7 @@ public sealed class SignatureLines
     }
 
     /// <summary>Spans of the one-line signature moved to where their text stands once it is laid out.</summary>
-    public SyntaxSpan[] Map(IReadOnlyList<SyntaxSpan> spans)
-    {
-        SyntaxSpan[] moved = new SyntaxSpan[spans.Count];
-        for (int i = 0; i < spans.Count; i++)
-        {
-            int start = Moved(spans[i].Start, end: false);
-            moved[i] = new SyntaxSpan(start, Moved(spans[i].Start + spans[i].Length, end: true) - start, spans[i].Kind);
-        }
-        return moved;
-    }
-
-    /// <summary>Where an offset of the one-line signature stands once it is laid out, a span's end at a break before it and
-    /// a start after it; one among a break's spaces where they go.</summary>
-    private int Moved(int offset, bool end)
-    {
-        int shift = 0;
-        foreach ((int at, int spaces) in breaks)
-        {
-            if (offset < at || (end && offset == at))
-            {
-                break;
-            }
-            shift += 1 + Indent.Length - Math.Min(spaces, offset - at);
-        }
-        return offset + shift;
-    }
+    public SyntaxSpan[] Map(IReadOnlyList<SyntaxSpan> spans) => breaks.Map(spans);
 
     /// <summary>The bracket opening the parameter list: the first '(' straight after a name, a type's arguments or an
     /// array's brackets, or the '[' after <c>this</c>.</summary>
@@ -149,17 +124,5 @@ public sealed class SignatureLines
             }
         }
         return null;
-    }
-
-    private static string Laid(string code, List<(int At, int Spaces)> breaks)
-    {
-        System.Text.StringBuilder laid = new(code.Length + (breaks.Count * (1 + Indent.Length)));
-        int from = 0;
-        foreach ((int at, int spaces) in breaks)
-        {
-            laid.Append(code, from, at - from).Append('\n').Append(Indent);
-            from = at + spaces;
-        }
-        return laid.Append(code, from, code.Length - from).ToString();
     }
 }

@@ -365,6 +365,8 @@
     <Compile Include="../../src/Passenger.Languages/CSharp/ServerCode.cs" Link="Languages/ServerCode.cs" />
     <Compile Include="../../src/Passenger.Languages/CSharp/SemanticKinds.cs" Link="Languages/SemanticKinds.cs" />
     <Compile Include="../../src/Passenger.Languages/SignatureLines.cs" Link="Languages/SignatureLines.cs" />
+    <Compile Include="../../src/Passenger.Languages/CodeLines.cs" Link="Languages/CodeLines.cs" />
+    <Compile Include="../../src/Passenger.Languages/LineBreaks.cs" Link="Languages/LineBreaks.cs" />
   </ItemGroup>
 
   <!-- A language server's folding ranges laid as the editor's regions, compiled in since its project's editor brings

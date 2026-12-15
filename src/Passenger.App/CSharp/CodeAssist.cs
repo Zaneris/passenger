@@ -362,9 +362,6 @@ public sealed class CodeAssist
     /// <summary>Where the completion list and the card beside it lie in their window, as last laid out, while the card shows.</summary>
     public (Rect List, Rect Card)? ItemCardPlace => completion.ItemCardPlace;
 
-    /// <summary>Whether the card beside the completion list holds the chosen item's words but waits hidden for room.</summary>
-    public bool ItemCardWaits => completion.ItemCardWaits;
-
     /// <summary>Where the completion list lies in its window, as last laid out, while it shows.</summary>
     public Rect? CompletionPlace => completion.Place;
 

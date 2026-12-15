@@ -82,9 +82,6 @@ internal sealed partial class CodeCompletion
             ? (new Rect(list, completion.Bounds.Size), new Rect(card, itemCard.Bounds.Size))
             : null;
 
-    /// <summary>Whether the card beside the completion list holds the chosen item's words but waits hidden for room.</summary>
-    public bool ItemCardWaits => popups.WaitsBeside(itemCard);
-
     /// <summary>Where the completion list lies in its window, as last laid out, while it shows.</summary>
     public Rect? Place =>
         completion.IsVisible && TopLevel.GetTopLevel(completion) is { } window && completion.TranslatePoint(default, window) is { } at
@@ -225,7 +222,7 @@ internal sealed partial class CodeCompletion
     }
 
     /// <summary>Whether the card beside the list holds the chosen item's words: shown, or waiting for room beside it.</summary>
-    private bool CardHolds => itemCard.IsVisible || ItemCardWaits;
+    private bool CardHolds => itemCard.IsVisible || popups.WaitsBeside(itemCard);
 
     /// <summary>The card beside the list came, or none will, for an item: its words told where they were asked for.</summary>
     private void Described(CompletionItem item)
