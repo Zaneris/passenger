@@ -1,5 +1,3 @@
-using System.Xml;
-using System.Xml.Linq;
 using Passenger.Core;
 using Passenger.Text;
 
@@ -55,27 +53,6 @@ public static partial class FormEdits
                     $"<data name=\"{XmlEntities.Encode(key, '"')}\" type=\"{kind}\" mimetype=\"{TypesBytes}\">\n    <value>\n{lines}</value>\n  </data>"),
             ],
         };
-    }
-
-    /// <summary>Whether a form's .resx can't be read whole, as far as its text tells where Windows Forms does not run to read
-    /// it: it is no XML, or a picture it keeps is no bitmap's or icon's bytes. A value written beside such a one would stand in
-    /// a file the form's resource manager reads nothing of.</summary>
-    public static bool Misread(string? resx)
-    {
-        if (resx is null)
-        {
-            return false;
-        }
-        try
-        {
-            return (XDocument.Parse(resx).Root?.Elements("data") ?? []).Any(data => data.Attribute("mimetype")?.Value == TypesBytes
-                && data.Attribute("type")?.Value.Split(',')[0] is (BitmapType or IconType) and var type
-                && !IsPicture(Convert.FromBase64String(data.Element("value")?.Value ?? string.Empty), icon: type == IconType));
-        }
-        catch (Exception unread) when (unread is XmlException or FormatException)
-        {
-            return true;
-        }
     }
 
     /// <summary>The form's resource manager made after the form's container, where the code makes none.</summary>

@@ -19,13 +19,7 @@
          system without them draws in another; and the face that stands in for its own (Selawik, OFL). -->
     <EmbeddedResource Include="Theme/Parts.txt" LogicalName="Parts.txt" />
     <EmbeddedResource Include="Text/Metrics.txt.gz" LogicalName="Metrics.txt.gz" />
-    <EmbeddedResource Include="../Passenger.FormStandIns/Facts/Text.json.gz" LogicalName="Text.json.gz" Link="Text/Text.json.gz" />
-    <EmbeddedResource Include="../Passenger.FormStandIns/Fonts/selawk.ttf;../Passenger.FormStandIns/Fonts/selawkb.ttf" LogicalName="%(Filename)%(Extension)" Link="Text/%(Filename)%(Extension)" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <!-- What the program says of its screen. -->
-    <Compile Include="../Passenger.Core/FormsScreen.cs" Link="FormsScreen.cs" />
+    <EmbeddedResource Include="Text/Faces.json.gz;Text/selawk.ttf;Text/selawkb.ttf" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

@@ -117,8 +117,7 @@ public sealed class XamlProjectBuilder
     /// <summary>The dialect a project's XAML is in, by the framework it references: MAUI's for <c>UseMaui</c> or MAUI's controls
     /// (whose Avalonia handlers bring Avalonia's package, its Windows head the Windows App SDK's), Avalonia's for its package,
     /// WinUI's for the Windows App SDK's WinUI (<c>UseWinUI</c>, said before a restore), WPF's for WPF's shared framework
-    /// (<c>UseWPF</c>, likewise), Windows Forms' for its own and not WPF's (<c>UseWindowsForms</c>), read for its types alone;
-    /// null for any other.</summary>
+    /// (<c>UseWPF</c>, likewise); null for any other.</summary>
     public static XamlDialect? DialectOf(ProjectInputs inputs)
     {
         if (inputs.Uses("Microsoft.Maui.Controls") || string.Equals(inputs.PropertyValue(MSBuildNames.UseMaui), "true", StringComparison.OrdinalIgnoreCase))
@@ -135,13 +134,7 @@ public sealed class XamlProjectBuilder
         }
         bool wpf = FrameworkNames.UsesWpf(inputs.FrameworkReferences)
             || string.Equals(inputs.PropertyValue("UseWPF"), "true", StringComparison.OrdinalIgnoreCase);
-        if (wpf)
-        {
-            return WpfDialect.Instance;
-        }
-        bool forms = FrameworkNames.UsesWindowsForms(inputs.FrameworkReferences)
-            || string.Equals(inputs.PropertyValue("UseWindowsForms"), "true", StringComparison.OrdinalIgnoreCase);
-        return forms ? WinFormsDialect.Instance : null;
+        return wpf ? WpfDialect.Instance : null;
     }
 
     /// <summary>Whether a file is one of the project's XAML files.</summary>

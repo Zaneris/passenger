@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """What Windows told tests/Win32Asks, packed as the Windows Forms layer carries it (src/Passenger.Win32): the theme's parts
-into Theme/Parts.txt and its faces' measurements into Text/Metrics.txt.gz.
+into Theme/Parts.txt and its faces' measurements into Text/Metrics.txt.gz and Text/Faces.json.gz.
 
-On Windows, `dotnet Win32Asks.dll theme theme.txt` and `dotnet Win32Asks.dll metrics metrics.txt` write the two files this
-reads from FOLDER.
+On Windows, `dotnet Win32Asks.dll theme theme.txt`, `metrics metrics.txt` and `faces faces.json` write the files this reads
+from FOLDER.
 
 Usage: just win32-facts FOLDER
 """
@@ -48,11 +48,13 @@ def parts(lines):
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
-    told, measured = (unlinked.place("win32-facts.py", sys.argv[1], name) for name in ("theme.txt", "metrics.txt"))
+    told, measured, drawn = (unlinked.place("win32-facts.py", sys.argv[1], name) for name in ("theme.txt", "metrics.txt", "faces.json"))
     with open(told, encoding="utf-8") as theme, open(os.path.join(LAYER, "Theme", "Parts.txt"), "w", encoding="utf-8", newline="\n") as written:
         written.writelines(parts(theme))
     with open(measured, encoding="utf-8") as metrics, open(os.path.join(LAYER, "Text", "Metrics.txt.gz"), "wb") as written:
         written.write(gzip.compress(metrics.read().replace(" = ", "|").encode(), compresslevel=9, mtime=0))
+    with open(drawn, encoding="utf-8") as faces, open(os.path.join(LAYER, "Text", "Faces.json.gz"), "wb") as written:
+        written.write(gzip.compress(faces.read().encode(), compresslevel=9, mtime=0))
 
 
 if __name__ == "__main__":

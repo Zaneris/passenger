@@ -51,7 +51,7 @@ internal static unsafe class Metrics
         DeleteDC(hdc);
     }
 
-    private static T At<T>(nint hdc, string name, FontStyle style, int pixels, Func<T> ask)
+    public static T At<T>(nint hdc, string name, FontStyle style, int pixels, Func<T> ask)
     {
         const int Plain = 400, Heavy = 700;
         nint font = CreateFontW(-pixels, 0, 0, 0, (style & FontStyle.Bold) != 0 ? Heavy : Plain, (style & FontStyle.Italic) != 0 ? 1u : 0, 0, 0, 1, 0, 0, 0, 0, name);
@@ -62,7 +62,7 @@ internal static unsafe class Metrics
         return told;
     }
 
-    private static TEXTMETRICW Measured(nint hdc)
+    public static TEXTMETRICW Measured(nint hdc)
     {
         TEXTMETRICW metrics;
         GetTextMetricsW(hdc, &metrics);

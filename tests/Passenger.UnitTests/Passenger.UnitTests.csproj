@@ -41,8 +41,6 @@
     <PackageReference Include="Reqnroll" />
     <!-- DB Deck's IBM Netezza driver, whose own builder reads the connection strings NetezzaConnections writes. -->
     <PackageReference Include="JustyBase.NetezzaDriver" />
-    <EmbeddedResource Include="../../src/Passenger.FormStandIns/Facts/Text.json.gz" LogicalName="Text.json.gz" />
-    <EmbeddedResource Include="../../src/Passenger.FormStandIns/Facts/WinForms.*.json.gz" LogicalName="%(Filename)%(Extension)" />
     <!-- MongoDB's values, as a console's statements are read into (DocumentShell.Parse.cs). -->
     <PackageReference Include="MongoDB.Driver" />
     <ProjectReference Include="../../src/Passenger.Core/Passenger.Core.csproj" />

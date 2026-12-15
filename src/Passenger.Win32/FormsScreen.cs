@@ -1,7 +1,8 @@
-namespace Passenger.Core;
+namespace Passenger.Win32;
 
-/// <summary>What a Windows Forms program is told of its screen where its calls of Windows are answered by Passenger
-/// (src/Passenger.Win32), said before it makes its first window. Windows tells its own.</summary>
+/// <summary>What a Windows Forms program is told of its screen where its calls of Windows are answered here, said before it
+/// makes its first window; a program that says it is built with this file, as the answers are loaded apart from it. Windows
+/// tells its own.</summary>
 public static class FormsScreen
 {
     /// <summary>The longest side a window's messages can carry (WM_SIZE's two 16-bit halves, signed).</summary>

@@ -62,16 +62,6 @@
         <target state="translated" state-qualifier="leveraged-mt">प्रोजेक्ट बिल्ड होने तक {type} नहीं मिलता: Form के रूप में बनाया गया</target>
         <note>A note on a Windows Forms design whose base type is the project's own and not built yet; {type} that type.</note>
       </trans-unit>
-      <trans-unit id="BaseUnreadOffWindows">
-        <source>Off Windows the design doesn't read the types of the project or its packages yet: {type} is drawn as a Form</source>
-        <target state="translated" state-qualifier="leveraged-mt">Windows के बाहर डिज़ाइन अभी प्रोजेक्ट या उसके पैकेजों के टाइप नहीं पढ़ता: {type} को Form के रूप में बनाया गया है</target>
-        <note>A note on a Windows Forms design drawn off Windows, whose base type is the project's own or a package's, which that design does not read yet; {type} that type.</note>
-      </trans-unit>
-      <trans-unit id="TypeUnreadOffWindows">
-        <source>Off Windows the design doesn't read the types of the project or its packages yet: {type} is drawn as a plain control</source>
-        <target state="translated" state-qualifier="leveraged-mt">Windows के बाहर डिज़ाइन अभी प्रोजेक्ट या उसके पैकेजों के टाइप नहीं पढ़ता: {type} को साधारण कंट्रोल के रूप में बनाया गया है</target>
-        <note>A note on a Windows Forms design drawn off Windows, holding a control of the project's own type or a package's, which that design does not read yet; {type} that type.</note>
-      </trans-unit>
       <trans-unit id="NotFoundUntilBuilt">
         <source>{type} is not found until the project is built</source>
         <target state="translated" state-qualifier="leveraged-mt">प्रोजेक्ट बिल्ड होने तक {type} नहीं मिलता</target>

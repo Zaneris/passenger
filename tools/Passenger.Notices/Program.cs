@@ -85,9 +85,6 @@ public sealed class Inputs
     /// <summary>MAUI's previewer's .deps.json files.</summary>
     public List<string> MauiPreviewDeps { get; } = [];
 
-    /// <summary>Windows Forms' designer of stand-ins' .deps.json files.</summary>
-    public List<string> FormStandInsDeps { get; } = [];
-
     /// <summary>The forms host's .deps.json files, which name Windows Forms' own packages.</summary>
     public List<string> FormsDeps { get; } = [];
 
@@ -168,9 +165,6 @@ public sealed class Inputs
                 case "mauipreview":
                     inputs.MauiPreviewDeps.Add(value);
                     break;
-                case "formstandins":
-                    inputs.FormStandInsDeps.Add(value);
-                    break;
                 case "forms":
                     inputs.FormsDeps.Add(value);
                     break;
@@ -223,7 +217,6 @@ public static class Place
     public const string Debugger = "debugger/";
     public const string Host = "host/";
     public const string MauiPreview = "mauipreview/";
-    public const string FormStandIns = "formstandins/";
     public const string Forms = "winforms/";
     public const string Coverage = "coverage/";
     public const string Server = "roslyn/";
@@ -240,10 +233,10 @@ public sealed class Entry(string id, string version)
 
     public string Version => version;
 
-    /// <summary>The app first, then debugger/, host/, mauipreview/, formstandins/, winforms/, coverage/, roslyn/, fsautocomplete/ and web/.</summary>
+    /// <summary>The app first, then debugger/, host/, mauipreview/, winforms/, coverage/, roslyn/, fsautocomplete/ and web/.</summary>
     public SortedSet<string> Places { get; } = new(Comparer<string>.Create((a, b) => Order(a).CompareTo(Order(b))));
 
-    private static int Order(string place) => Array.IndexOf([Place.App, Place.Debugger, Place.Host, Place.MauiPreview, Place.FormStandIns, Place.Forms, Place.Coverage, Place.Server, Place.FSharp, Place.Web, Place.Tools], place);
+    private static int Order(string place) => Array.IndexOf([Place.App, Place.Debugger, Place.Host, Place.MauiPreview, Place.Forms, Place.Coverage, Place.Server, Place.FSharp, Place.Web, Place.Tools], place);
 
     public string Copyright { get; set; } = "";
 
@@ -296,13 +289,6 @@ public static partial class NoticesFile
             foreach ((string id, string version, string? path) in Dependencies(deps))
             {
                 Restored(id, version, path, Place.MauiPreview);
-            }
-        }
-        foreach (string deps in inputs.FormStandInsDeps)
-        {
-            foreach ((string id, string version, string? path) in Dependencies(deps))
-            {
-                Restored(id, version, path, Place.FormStandIns);
             }
         }
         foreach (string deps in inputs.FormsDeps)
@@ -387,8 +373,8 @@ public static partial class NoticesFile
             named below, each part under its own licence:
 
             1. Packages: each with where Passenger carries it (the app; its debugger, under debugger/; its project host,
-               under host/; its .NET MAUI previewer, under mauipreview/; its Windows Forms designer of stand-ins, under
-               formstandins/; Windows Forms itself, for its designer off Windows, under winforms/; Coverlet, which measures
+               under host/; its .NET MAUI previewer, under mauipreview/; Windows
+               Forms itself, for its designer off Windows, under winforms/; Coverlet, which measures
                a test run's coverage, under coverage/; Roslyn's language server, under roslyn/; FsAutoComplete, F#'s language server, under
                fsautocomplete/; the npm packages of the JavaScript, TypeScript, HTML, CSS and JSON language servers,
                under web/), the copyright its package states, and the full text of its licence.

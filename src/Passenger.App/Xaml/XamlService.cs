@@ -215,20 +215,6 @@ public sealed class XamlService : IDisposable
         return !disposed && IsXaml(path) && ProjectOf(path) is { } loading ? loading.Loaded : Task.FromResult<XamlProject?>(null);
     }
 
-    /// <summary>A C# project's types as they stand, by its project file, its load begun if it has not been: its own C#'s as
-    /// the editor holds it and its assemblies'; a Windows Forms project's too, whose forms' designs read them where Windows
-    /// Forms does not run; null for a project whose types Passenger does not read.</summary>
-    public async Task<XamlProject?> TypesOfAsync(string project)
-    {
-        UiThread.Check();
-        if (disposed)
-        {
-            return null;
-        }
-        XamlLoading loading = LoadingOf(project);
-        return await loading.Builder is { } builder && await loading.Loaded is not null ? await BackgroundWork.Run(() => builder.Current) : null;
-    }
-
     /// <summary>An open XAML file's text as it stands, by its path; null when it is not open.</summary>
     public TextSnapshot? OpenText(string path)
     {

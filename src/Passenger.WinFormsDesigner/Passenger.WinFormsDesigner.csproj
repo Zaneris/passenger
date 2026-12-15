@@ -44,8 +44,8 @@
     <Compile Include="../Passenger.Core/Kernel32.cs" Link="Kernel32.cs" />
     <Compile Include="../Passenger.Core/FormDesign.cs" Link="FormDesign.cs" />
     <Compile Include="../Passenger.Core/DesignerSays.cs" Link="DesignerSays.cs" />
-    <Compile Include="../Passenger.Core/FormFacts.cs" Link="FormFacts.cs" />
-    <Compile Include="../Passenger.Core/FormsScreen.cs" Link="FormsScreen.cs" />
+    <!-- What it says of its screen to the answers it runs on off Windows. -->
+    <Compile Include="../Passenger.Win32/FormsScreen.cs" Link="FormsScreen.cs" />
     <Compile Include="../Passenger.Core/WindowsFormsSwitches.cs" Link="WindowsFormsSwitches.cs" />
     <Compile Include="../Passenger.Core/Trees.cs" Link="Trees.cs" />
     <!-- A window drawn as Windows Forms draws it, as the inspector draws a running app's, its style read in a process of

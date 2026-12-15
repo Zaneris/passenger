@@ -1138,40 +1138,9 @@ ae989d4dc9599943d80ff5ba833ec07eead71a11), and flags ored as its `GenerateBinary
 https://github.com/dotnet/winforms (commit 8b8398f0dfb4e6c7ffabc4008c8e30317a781aa0) write them, and `FormEdits.cs`
 places a pasted control as `UpdatePastePositions` and `UpdatePasteTabIndex` of that repository's `CommandSet.cs` do.
 `src/Passenger.Xaml/Localization/ResourceFiles.cs` begins a .resx it makes with the schema and headers that repository's
-`ResXResourceWriter` writes. `src/Passenger.Workspace/WinForms/FormSizes.cs` ports, from that repository's release/10.0
-(commit 5e14dc56b1ce1130a823f46bd633fde4140121f3), `GetPreferredSizeCore` and `GetBordersAndPadding` of
-`src/System.Windows.Forms/System/Windows/Forms/Controls/Labels/Label.cs` and `GetPreferredSize` and
-`ApplyBoundsConstraints` of `src/System.Windows.Forms/System/Windows/Forms/Control.cs`, `GetPreferredSizeCore` of
-`src/System.Windows.Forms/System/Windows/Forms/Controls/Buttons/ButtonBase.cs`, and `GetPreferredSizeCore` and `Compose`
-with its compositions of
-`src/System.Windows.Forms/System/Windows/Forms/Controls/Buttons/ButtonInternal/ButtonBaseAdapter.LayoutOptions.cs`, as
-the check box's and radio button's standard adapters set its options (`CheckBoxStandardAdapter.cs`,
-`RadioButtonStandardAdapter.cs`, `CheckableControlBaseAdapter.cs`), `PreferredHeight` and `SetBoundsCore` of
-`src/System.Windows.Forms/System/Windows/Forms/Controls/TextBox/TextBoxBase.cs`, `PreferredHeight` and
-`ApplyBoundsConstraints` of `src/System.Windows.Forms/System/Windows/Forms/Controls/UpDown/UpDownBase.cs`, and
-`DefaultSimpleStyleHeight` of `src/System.Windows.Forms/System/Windows/Forms/Controls/ComboBox/ComboBox.cs`;
-`src/Passenger.Workspace/WinForms/FormScale.cs` ports, from the same commit, `GetScaledBounds`, `ScaleControl` and
-`ScaleSize` of `src/System.Windows.Forms/System/Windows/Forms/Control.cs`;
-`src/Passenger.Workspace/WinForms/Layout/` ports that repository's layout lifecycle: `LayoutControl.cs` from
-`src/System.Windows.Forms/System/Windows/Forms/Control.cs`,
-`src/System.Windows.Forms/System/Windows/Forms/Control.ControlCollection.cs` and
-`src/System.Windows.Forms/System/Windows/Forms/Scrolling/ScrollableControl.cs`, `LayoutContainer.cs` from
-`src/System.Windows.Forms/System/Windows/Forms/Layout/Containers/ContainerControl.cs` and `AutoScaleMode.cs` beside it,
-`LayoutTransaction.cs` from
-`src/System.Windows.Forms/System/Windows/Forms/Layout/LayoutTransaction.cs` and
-`src/System.Windows.Forms/System/Windows/Forms/Control.SuspendLayoutScope.cs`, `LayoutProperties.cs` from
-`src/System.Windows.Forms/System/Windows/Forms/Layout/CommonProperties.cs`, `AnchorStyles.cs`, `DockStyle.cs` and
-`AutoSizeMode.cs` beside it and `src/System.Windows.Forms/System/Windows/Forms/BoundsSpecified.cs`, `LayoutRectangle.cs`
-being Passenger's own, and `DefaultLayout.cs` from
-`src/System.Windows.Forms/System/Windows/Forms/Layout/DefaultLayout.cs`, each file's head naming what it takes; and
-`src/Passenger.FormStandIns/ControlSizes.cs` the `DisplayRectangle` of
-`src/System.Windows.Forms/System/Windows/Forms/Scrolling/ScrollableControl.cs` and of
-`src/System.Windows.Forms/System/Windows/Forms/Controls/GroupBox/GroupBox.cs`. `src/Passenger.FormStandIns/Facts/`
-carries what Windows Forms (that repository's `System.Windows.Forms` and `System.Windows.Forms.Design`) says of its own
-kinds of component, captured from its design surface by `just winforms-data`: its properties' and events' names,
-categories and descriptions from its resources, its Toolbox items' pictures from their `[ToolboxBitmap]` images, and the
-code its designers write of a new component, all under the MIT License below; its `Text.json.gz`, how Windows measured
-those faces' text and the combo boxes made in them, is Passenger's own measure.
+`ResXResourceWriter` writes. `src/Passenger.Workspace/WinForms/FormScale.cs` ports, from that repository's release/10.0
+(commit 5e14dc56b1ce1130a823f46bd633fde4140121f3), `GetScaledBounds`, `ScaleControl` and `ScaleSize` of
+`src/System.Windows.Forms/System/Windows/Forms/Control.cs`, all under the MIT License below.
 
 ```
 The MIT License (MIT)
@@ -1253,8 +1222,8 @@ Authors, under the SIL Open Font License 1.1, whose full text is beside the font
 
 ## Selawik
 
-`src/Passenger.FormStandIns/Fonts/` holds Selawik 1.01 (Regular and Bold), an open face of Segoe UI's widths, in which
-the Windows Forms designer's stand-ins draw a form's text where Windows Forms does not run, from `Selawik_Release.zip`
+`src/Passenger.Win32/Text/` holds Selawik 1.01 (Regular and Bold), an open face of Segoe UI's widths, in which Windows
+Forms draws a form's text on a system that has no Segoe UI of its own, from `Selawik_Release.zip`
 (https://github.com/microsoft/Selawik/releases/tag/1.01), Copyright 2015 Microsoft Corporation, with Reserved Font Name
 Selawik, under the SIL Open Font License 1.1, whose full text is beside the fonts (`OFL.txt`, the repository's
 `LICENSE.txt`). The fonts are unmodified; their SHA-256:

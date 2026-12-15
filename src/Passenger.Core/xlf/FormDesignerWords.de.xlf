@@ -62,16 +62,6 @@
         <target state="translated" state-qualifier="leveraged-mt">{type} wird erst gefunden, wenn das Projekt erstellt ist: als Form gezeichnet</target>
         <note>A note on a Windows Forms design whose base type is the project's own and not built yet; {type} that type.</note>
       </trans-unit>
-      <trans-unit id="BaseUnreadOffWindows">
-        <source>Off Windows the design doesn't read the types of the project or its packages yet: {type} is drawn as a Form</source>
-        <target state="translated" state-qualifier="leveraged-mt">Außerhalb von Windows liest der Entwurf die Typen des Projekts und seiner Pakete noch nicht: {type} wird als Form gezeichnet</target>
-        <note>A note on a Windows Forms design drawn off Windows, whose base type is the project's own or a package's, which that design does not read yet; {type} that type.</note>
-      </trans-unit>
-      <trans-unit id="TypeUnreadOffWindows">
-        <source>Off Windows the design doesn't read the types of the project or its packages yet: {type} is drawn as a plain control</source>
-        <target state="translated" state-qualifier="leveraged-mt">Außerhalb von Windows liest der Entwurf die Typen des Projekts und seiner Pakete noch nicht: {type} wird als einfaches Steuerelement gezeichnet</target>
-        <note>A note on a Windows Forms design drawn off Windows, holding a control of the project's own type or a package's, which that design does not read yet; {type} that type.</note>
-      </trans-unit>
       <trans-unit id="NotFoundUntilBuilt">
         <source>{type} is not found until the project is built</source>
         <target state="translated" state-qualifier="leveraged-mt">{type} wird erst gefunden, wenn das Projekt erstellt ist</target>

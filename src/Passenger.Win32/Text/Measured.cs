@@ -36,7 +36,7 @@ internal sealed record MeasuredText
 
     private static MeasuredText Read()
     {
-        using Stream json = Win32.Carried.Open("Text.json.gz");
+        using Stream json = Win32.Carried.Open("Faces.json.gz");
         return JsonSerializer.Deserialize<MeasuredText>(json, JsonSerializerOptions.Web)!;
     }
 

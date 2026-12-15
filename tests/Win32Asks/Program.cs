@@ -4,7 +4,7 @@ using System.Text;
 namespace Win32Asks;
 
 /// <summary>Asks one area's questions and writes what it was told to a file: Win32Asks AREA FILE, or every area into a folder,
-/// each in AREA.txt.</summary>
+/// each in AREA.txt; or "pictures FOLDER [PREFIX]" and "faces FILE".</summary>
 internal static class Program
 {
     private static readonly Dictionary<string, Action> Areas = new(StringComparer.Ordinal)
@@ -36,6 +36,11 @@ internal static class Program
                 Drawing.Pictures(args[1]);
             }
             Controls.Pictures(args[1], only);
+            return 0;
+        }
+        if (args[0] == "faces")
+        {
+            File.WriteAllText(args[1], Faces.Asked());
             return 0;
         }
         foreach (string area in args[0] == "all" ? [.. Areas.Keys] : (string[])[args[0]])

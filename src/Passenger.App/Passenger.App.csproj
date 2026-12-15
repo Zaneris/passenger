@@ -265,8 +265,8 @@
                       SkipGetTargetFrameworkProperties="true" GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishReadyToRun;TargetFramework" />
     <!-- The previewer's messages, one definition for both ends. -->
     <Compile Include="../Passenger.WpfPreview/Protocol.cs" Link="Xaml/WpfPreviewProtocol.cs" />
-    <!-- Built first and carried under winformsdesigner/, never linked: Windows Forms' designer runs in its own process
-         (WinForms/FormDesignHost.cs). Built everywhere, as Windows Forms
+    <!-- Built first and carried under winformsdesigner/, never linked: Windows Forms' designer runs in its own process, on a
+         Windows Forms project's own runtime on Windows and through the forms host elsewhere (WinForms/FormDesignHost.cs). Built everywhere, as Windows Forms
          compiles anywhere (EnableWindowsTargeting), and for none of the systems the app is published for. -->
     <ProjectReference Include="../Passenger.WinFormsDesigner/Passenger.WinFormsDesigner.csproj" ReferenceOutputAssembly="false" Private="false"
                       SkipGetTargetFrameworkProperties="true" GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishReadyToRun;TargetFramework" />
@@ -275,11 +275,6 @@
     <ProjectReference Include="../Passenger.MauiPreview/Passenger.MauiPreview.csproj" ReferenceOutputAssembly="false" Private="false"
                       GlobalPropertiesToRemove="SelfContained;PublishReadyToRun" />
     <Compile Include="../Passenger.MauiPreview/Protocol.cs" Link="Xaml/MauiPreviewProtocol.cs" />
-    <!-- Built first and carried under formstandins/, never linked: Windows Forms' designer where Windows Forms does not run,
-         in its own process on Passenger's runtime (WinForms/FormDesignHost.cs), built for the publish's system or this
-         machine's. -->
-    <ProjectReference Include="../Passenger.FormStandIns/Passenger.FormStandIns.csproj" ReferenceOutputAssembly="false" Private="false"
-                      GlobalPropertiesToRemove="SelfContained;PublishReadyToRun" />
   </ItemGroup>
 
   <!-- TraceEvent's props give a build its Windows natives under x86/, amd64/ and arm64/: msdia140 (the DIA SDK, for
@@ -329,7 +324,7 @@
     <None Include="../../docs/release-notes/**/*.md" Link="release-notes/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
 
-  <Target Name="NoticeInputs" DependsOnTargets="ResolvePackageAssets;ResolveRuntimePackAssets;IncludeDebugAdapter;IncludeProjectHost;IncludeMauiPreview;IncludeFormStandIns;IncludeFormsHost;FindCoverlet">
+  <Target Name="NoticeInputs" DependsOnTargets="ResolvePackageAssets;ResolveRuntimePackAssets;IncludeDebugAdapter;IncludeProjectHost;IncludeMauiPreview;IncludeFormsHost;FindCoverlet">
     <MSBuild Projects="../../tools/Passenger.Notices/Passenger.Notices.csproj" Targets="GetTargetPath"
              RemoveProperties="RuntimeIdentifier;SelfContained;PublishReadyToRun" BuildInParallel="$(BuildInParallel)">
       <Output TaskParameter="TargetOutputs" ItemName="NoticesTool" />
@@ -357,7 +352,6 @@
       <NoticeDebuggerDeps Include="$(DebugAdapterFolder)*.deps.json" />
       <NoticeHostDeps Include="$(ProjectHostFolder)*.deps.json" />
       <NoticeMauiPreviewDeps Include="$(MauiPreviewFolder)*.deps.json" />
-      <NoticeFormStandInsDeps Include="$(FormStandInsFolder)*.deps.json" Condition="'$(FormStandInsFolder)' != ''" />
       <NoticeFormsDeps Include="@(FormsHostFile)" Condition="$([System.String]::Copy('%(FormsHostFile.Filename)%(FormsHostFile.Extension)').EndsWith('.deps.json'))" />
       <NoticeCoverageDeps Include="$(CoverletCollector)*.deps.json;$(CoverletConsole)*.deps.json" />
       <NoticesServerPackage Include="@(NoticesServer->WithMetadataValue('Kind', 'package'))" />
@@ -379,7 +373,6 @@
       <NoticeLine Include="@(NoticeDebuggerDeps->'debugger=%(FullPath)')" />
       <NoticeLine Include="@(NoticeHostDeps->'host=%(FullPath)')" />
       <NoticeLine Include="@(NoticeMauiPreviewDeps->'mauipreview=%(FullPath)')" />
-      <NoticeLine Include="@(NoticeFormStandInsDeps->'formstandins=%(FullPath)')" />
       <NoticeLine Include="@(NoticeFormsDeps->'forms=%(FullPath)')" />
       <NoticeLine Include="coveragePackage=coverlet.collector/$(CoverletVersion);coveragePackage=coverlet.console/$(CoverletVersion)" />
       <NoticeLine Include="@(NoticeCoverageDeps->'coverage=%(FullPath)')" />
@@ -397,7 +390,7 @@
   </Target>
 
   <Target Name="WriteNotices" DependsOnTargets="NoticeInputs"
-          Inputs="$(NoticesArguments);@(NoticesTool);@(NoticeText);@(NoticeDebuggerDeps);@(NoticeHostDeps);@(NoticeMauiPreviewDeps);@(NoticeFormStandInsDeps);@(NoticeFormsDeps);@(NoticeCoverageDeps);@(NoticeServerDeps);@(NoticeFSharpDeps);@(NoticeWebStamp)" Outputs="$(NoticesFile)">
+          Inputs="$(NoticesArguments);@(NoticesTool);@(NoticeText);@(NoticeDebuggerDeps);@(NoticeHostDeps);@(NoticeMauiPreviewDeps);@(NoticeFormsDeps);@(NoticeCoverageDeps);@(NoticeServerDeps);@(NoticeFSharpDeps);@(NoticeWebStamp)" Outputs="$(NoticesFile)">
     <Exec Command="&quot;$(NoticesHost)&quot; &quot;@(NoticesTool)&quot; &quot;$(NoticesArguments)&quot;" />
   </Target>
 
@@ -620,27 +613,6 @@
     </ItemGroup>
   </Target>
 
-  <!-- Windows Forms' designer of stand-ins becomes this project's output under formstandins/ when the app is built or
-       published for a system Windows Forms does not draw on: all its build writes for the system, Skia's and HarfBuzz's
-       natives with it, but what is the same as the app's, which it takes from the app (TakeAppCopies). Windows' tests
-       start it from its own build. -->
-  <Target Name="IncludeFormStandIns" BeforeTargets="AssignTargetPaths"
-          Condition="!(('$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('Windows'))) Or $(RuntimeIdentifier.StartsWith('win-')))">
-    <MSBuild Projects="../Passenger.FormStandIns/Passenger.FormStandIns.csproj" Targets="GetTargetPath"
-             RemoveProperties="SelfContained;PublishReadyToRun" BuildInParallel="$(BuildInParallel)">
-      <Output TaskParameter="TargetOutputs" ItemName="FormStandInsAssembly" />
-    </MSBuild>
-    <PropertyGroup>
-      <FormStandInsFolder>@(FormStandInsAssembly->'%(RootDir)%(Directory)')</FormStandInsFolder>
-    </PropertyGroup>
-    <ItemGroup>
-      <FormStandInsFile Include="$(FormStandInsFolder)**/*" Exclude="$(FormStandInsFolder)*.runtimeconfig.dev.json" />
-      <None Include="@(FormStandInsFile)" Link="formstandins/%(FormStandInsFile.RecursiveDir)%(FormStandInsFile.Filename)%(FormStandInsFile.Extension)"
-            CopyToOutputDirectory="PreserveNewest" Visible="false" TakesAppCopies="true"
-            AppPath="%(FormStandInsFile.RecursiveDir)%(FormStandInsFile.Filename)%(FormStandInsFile.Extension)" />
-    </ItemGroup>
-  </Target>
-
   <!-- MAUI's previewer becomes this project's output under mauipreview/: all its build writes for the system, Avalonia's
        backend for MAUI, MAUI's controls and Skia's and HarfBuzz's natives with it, but what is the same as the app's, which
        it takes from the app (TakeAppCopies). -->
@@ -775,7 +747,7 @@
        folder: the helper host gives the helper the app's (AppCopies), as do the previewers' own natives (OwnNatives). The
        paths are matched first and only those files hashed. Not in a design-time build, which copies nothing. -->
   <Target Name="TakeAppCopies" BeforeTargets="AssignTargetPaths" Condition="'$(DesignTimeBuild)' != 'true'"
-          DependsOnTargets="ResolveReferences;IncludeFormStandIns;IncludeMauiPreview;IncludeDebugAdapter">
+          DependsOnTargets="ResolveReferences;IncludeMauiPreview;IncludeDebugAdapter">
     <ItemGroup>
       <_HelperCopy Include="$([System.String]::Copy('%(None.AppPath)').Replace('\', '/'))" Condition="'%(None.TakesAppCopies)' == 'true'"
                    Key="$([System.String]::Copy('%(None.AppPath)').Replace('\', '/'))" File="%(None.FullPath)" Link="%(None.Link)" />

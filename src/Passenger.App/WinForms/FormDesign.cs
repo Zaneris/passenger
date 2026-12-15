@@ -13,7 +13,7 @@ namespace Passenger.App.WinForms;
 /// <summary>One form's or user control's design view: its designer code read as it stands (open or on disk) and drawn by
 /// Windows Forms' designer (<see cref="FormDesignHost"/>) from its project's last build, followed as its files change; what
 /// the pane shows, whatever draws it: the last frame, each component's box in it, what the designer could not make of a
-/// statement (at its line), or why nothing is drawn. On Windows Windows Forms draws it, elsewhere its stand-ins; the designer
+/// statement (at its line), or why nothing is drawn. Windows Forms draws it; the designer
 /// runs only for a trusted folder, one rule on every system, and rests while the design is not shown. A UI-thread object.</summary>
 public sealed class FormDesign : Editors.IRestingView, IDisposable
 {

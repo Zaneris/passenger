@@ -1,5 +1,3 @@
-using System.IO.Compression;
-using System.Text.Json;
 using Passenger.Core;
 using Passenger.Languages.WinForms;
 using Passenger.TestTables;
@@ -7,29 +5,10 @@ using Passenger.Workspace.WinForms;
 
 namespace Passenger.UnitTests.Languages;
 
-/// <summary>Text measured off Windows as Windows Forms' TextRenderer measures it on Windows, from the facts the designer's
-/// stand-ins carry (src/Passenger.FormStandIns/Facts/Text.json.gz).</summary>
-public sealed class WinFormsTextTests
+/// <summary>A form drawn at another scale than its code is written at (<see cref="FormScale"/>, <see cref="FormUnits"/>): what
+/// an edit makes on the drawing written back in the code's own numbers.</summary>
+public sealed class WinFormsUnitsTests
 {
-    [Fact]
-    public void Every_carried_sample_measures_as_TextRenderer_measured_it_on_Windows()
-    {
-        TextFacts facts = Carried();
-        List<string> unlike = [];
-        foreach (FaceFacts face in facts.Faces)
-        {
-            foreach (SampleFacts sample in face.Samples)
-            {
-                (int Unpadded, int Width, int Height) measured = (FormText.Width(facts, face, sample.Text), FormText.Width(facts, face, sample.Text, padded: true), FormText.Height(face));
-                if (measured != (sample.Unpadded, sample.Width, sample.Height))
-                {
-                    unlike.Add($"{face.Face} {face.Pixels}px {face.Style} \"{sample.Text}\": {measured} where Windows measured {(sample.Unpadded, sample.Width, sample.Height)}");
-                }
-            }
-        }
-        Assert.True(facts.Faces.Count > 100 && unlike.Count == 0, $"{unlike.Count} samples measure otherwise than on Windows:\n{string.Join('\n', unlike.Take(20))}");
-    }
-
     /// <summary>A form written at another scale is drawn as its app scales it, a border and a fixed side kept, and what an
     /// edit makes on the drawing comes back in the code's units, rounded to the nearest.</summary>
     [Fact]
@@ -154,45 +133,4 @@ public sealed class WinFormsTextTests
             Control = true, Laid = laid, ClientX = from.X + laid.X + (border / 2), ClientY = from.Y + laid.Y + (border / 2), ClientWidth = laid.Width - border, ClientHeight = laid.Height - border,
             Scaling = new DesignScaling([0, 0, 0, 0], [0, 0, 0, 0], [0, 0], [0, 0]) { Border = [border, border], FixedHeight = fixedHeight },
         };
-
-    /// <summary>The facts carried of Windows Forms are its own, not the machine's or the day's they were captured on: no date but
-    /// those Windows Forms names, each marked for the day it is read, no path, and no list of that machine's cultures.</summary>
-    [Fact]
-    public void The_carried_facts_hold_nothing_of_the_day_or_the_machine_they_were_captured_on()
-    {
-        string[] carried = [.. typeof(WinFormsTextTests).Assembly.GetManifestResourceNames().Where(n => n.StartsWith("WinForms.", StringComparison.Ordinal))];
-        Assert.Contains("WinForms.11.json.gz", carried);
-        Assert.All(carried, name =>
-        {
-            using Stream packed = typeof(WinFormsTextTests).Assembly.GetManifestResourceStream(name)!;
-            using StreamReader text = new(new GZipStream(packed, CompressionMode.Decompress));
-            string facts = text.ReadToEnd();
-            Assert.DoesNotMatch(@"\b20\d\d-\d\d-\d\d\b|\b\d{1,2}/\d{1,2}/20\d\d\b|""[A-Za-z]:\\\\|\\\\Users\\\\|""aa-DJ""|""Afar""", facts);
-            Assert.Contains("\"(today), (today)\"", facts);
-            Assert.Contains("\"(now)\"", facts);
-        });
-    }
-
-    [Fact]
-    public void A_date_captured_is_marked_and_read_as_the_day_it_is_listed_on() => Cases.Each<(string Type, string Text, string Kept, string Read)>(
-    [
-        // Captured over midnight, from 31 December 2026 to 1 January 2027; read on 5 March 2030 at 14:07:33.
-        ("DateTime", "2026-12-31", "(today)", "2030-03-05"),
-        ("DateTime", "2027-01-01", "(today)", "2030-03-05"),
-        ("DateTime", "01/01/2027 00:00:02", "(now)", "03/05/2030 14:07:00"),
-        ("SelectionRange", "2026-12-31, 2026-12-31", "(today), (today)", "2030-03-05, 2030-03-05"),
-        // Windows Forms' own dates, and words that are no date, stay.
-        ("DateTime", "12/31/9998", "12/31/9998", "12/31/9998"),
-        ("DateTime", "01/01/1753", "01/01/1753", "01/01/1753"),
-        ("CultureInfo", "(Default)", "(Default)", "(Default)"),
-        ("String", "2026-12-31", "2026-12-31", "2026-12-31"),
-    ], row => Assert.Equal((row.Kept, row.Read), (CapturedTimes.Kept(row.Type, row.Text, new DateTime(2026, 12, 31, 23, 59, 50), new DateTime(2027, 1, 1, 0, 0, 5)),
-        CapturedTimes.Read(row.Kept, new DateTime(2030, 3, 5, 14, 7, 33)))));
-
-    private static TextFacts Carried()
-    {
-        using Stream packed = typeof(WinFormsTextTests).Assembly.GetManifestResourceStream("Text.json.gz")!;
-        using GZipStream text = new(packed, CompressionMode.Decompress);
-        return JsonSerializer.Deserialize(text, FormFactsWire.Text)!;
-    }
 }

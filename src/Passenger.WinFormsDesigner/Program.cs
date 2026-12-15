@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Text.Json;
 using System.Windows.Forms;
 using Passenger.Core;
+using Passenger.Win32;
 
 namespace Passenger.WinFormsDesigner;
 
@@ -20,32 +21,29 @@ public static class Program
     {
         (TextWriter protocol, TextReader input) = PreviewWire.Start();
         Assembly? project = null;
-        if (args is not (["--capture"] or ["--capture-text"]))
+        if (Options.Read(args) is not { } options)
         {
-            if (Options.Read(args) is not { } options)
+            StandardOutput.Log.WriteLine("Usage: Passenger.WinFormsDesigner [--assembly PROJECT.dll] [--forms System.Windows.Forms.dll] [--packages FOLDER]...");
+            return 2;
+        }
+        if (options.Forms is { } forms)
+        {
+            OwnForms.Read(forms);
+        }
+        if (options.Assembly is { } path)
+        {
+            if (!OperatingSystem.IsWindows())
             {
-                StandardOutput.Log.WriteLine("Usage: Passenger.WinFormsDesigner [--assembly PROJECT.dll] [--forms System.Windows.Forms.dll] [--packages FOLDER]... | --capture | --capture-text");
-                return 2;
-            }
-            if (options.Forms is { } forms)
-            {
-                OwnForms.Read(forms);
-            }
-            if (options.Assembly is { } path)
-            {
-                if (!OperatingSystem.IsWindows())
+                foreach ((string property, string value) in RuntimeConfig.Read(path)?.Properties ?? new Dictionary<string, string>())
                 {
-                    foreach ((string property, string value) in RuntimeConfig.Read(path)?.Properties ?? new Dictionary<string, string>())
-                    {
-                        AppContext.SetData(property, value);
-                    }
-                    ProjectDependencies.Of(path, options.Packages).Use();
+                    AppContext.SetData(property, value);
                 }
-                project = PreviewWire.Project(path, PreviewWire.ByName);
-                if (project is null)
-                {
-                    return PreviewWire.ProjectUnloaded;
-                }
+                ProjectDependencies.Of(path, options.Packages).Use();
+            }
+            project = PreviewWire.Project(path, PreviewWire.ByName);
+            if (project is null)
+            {
+                return PreviewWire.ProjectUnloaded;
             }
         }
         FormsScreen.MostWindow = FormsScreen.Longest;
@@ -53,18 +51,6 @@ public static class Program
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
         LicenseManager.CurrentContext = new DesigntimeLicenseContext();
-        // Windows Forms' own facts written as data, for a design drawn where Windows Forms does not run (just winforms-data).
-        if (args is ["--capture"])
-        {
-            Application.ThreadException += (_, failed) => StandardOutput.Log.WriteLine($"Windows Forms failed as it drew: {failed.Exception}");
-            protocol.WriteLine(JsonSerializer.Serialize(Capture.Kinds(), FormFactsWire.Facts));
-            return 0;
-        }
-        if (args is ["--capture-text"])
-        {
-            protocol.WriteLine(JsonSerializer.Serialize(Capture.Text(Capture.Faces, 8, 24, Capture.Ranges, Capture.Samples), FormFactsWire.Text));
-            return 0;
-        }
         PreviewRequests<FormDesignRequest> requests = new();
         Thread reading = new(() => requests.Read(input)) { IsBackground = true, Name = "Passenger designer requests" };
         reading.Start();

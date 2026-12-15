@@ -178,9 +178,9 @@ internal static class Screen
     public const int Taskbar = 48;
 
     /// <summary>How wide and how tall a window may be.</summary>
-    public static int MostWidth => Core.FormsScreen.MostWindow ?? Width + 20;
+    public static int MostWidth => FormsScreen.MostWindow ?? Width + 20;
 
-    public static int MostHeight => Core.FormsScreen.MostWindow ?? Height + 20;
+    public static int MostHeight => FormsScreen.MostWindow ?? Height + 20;
 
     /// <summary>The screen's own handle, as a monitor.</summary>
     public const nint Handle = 0x10001;

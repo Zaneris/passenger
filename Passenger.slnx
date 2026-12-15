@@ -35,7 +35,6 @@
     <Project Path="src/Passenger.Workspace/Passenger.Workspace.csproj" />
     <Project Path="src/Passenger.Win32/Passenger.Win32.csproj" />
     <Project Path="src/Passenger.WinFormsDesigner/Passenger.WinFormsDesigner.csproj" />
-    <Project Path="src/Passenger.FormStandIns/Passenger.FormStandIns.csproj" />
     <Project Path="src/Passenger.WpfPreview/Passenger.WpfPreview.csproj" />
     <Project Path="src/Passenger.Xaml/Passenger.Xaml.csproj" />
   </Folder>
