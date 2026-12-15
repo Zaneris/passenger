@@ -85,8 +85,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
         ran = (types, resources);
         Dictionary<string, object> made = new(StringComparer.Ordinal);
         Members? loadedMembers = null;
-        // The code runs as the surface loads, as Windows Forms' own loader runs InitializeComponent: the designers then take what
-        // it sets as written (the form's scale dimensions among them), and its ResumeLayout scales the form as its app does.
+        // Run as the surface loads, as Windows Forms' own loader does, so the form's ResumeLayout scales it as its app's does.
         surface.BeginLoad(new Loading(based, loading =>
         {
             Localized(loading, request, resources);

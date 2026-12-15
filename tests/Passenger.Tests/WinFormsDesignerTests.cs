@@ -495,12 +495,11 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
                 $"DropDownStyle = System.Windows.Forms.ComboBoxStyle.{styles[random.Next(styles.Length)]};"]));
     }
 
-    /// <summary>Seeded random forms of docked and anchored controls in panels and group boxes (docks, anchors, places, sizes,
-    /// borders, padding, the form's client size, the font or screen it was written at), laid out by the stand-ins and by
-    /// Windows Forms' design surface as the form's app lays them out at 96 DPI (the judge), on .NET 11 and 8 as installed: each
-    /// control's bounds and the client area the same. With the second anchor layout only plain forms are held, written at the
-    /// scale they are drawn at, an edit's trial of each laid out alike by the two. A difference is named with its .NET,
-    /// layout, seed and code, shrunk to the fewest settings still unlike.</summary>
+    /// <summary>Seeded random forms of docked and anchored controls, written at random fonts and screens, laid out by the
+    /// stand-ins and by Windows Forms' design surface as the form's running app lays them out at 96 DPI (the judge), on .NET 11
+    /// and 8: every control's bounds and the client area. With the second anchor layout only plain forms are held, nothing in
+    /// them scaled or sized by its text, an edit's trial laid out alike by the two. A difference is named with its seed and its
+    /// code, shrunk to the fewest settings still unlike.</summary>
     private void The_stand_ins_lay_out_docked_and_anchored_controls_as_windows_forms_does_over_seeded_random_forms()
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);

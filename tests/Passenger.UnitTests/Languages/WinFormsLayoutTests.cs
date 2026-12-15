@@ -18,8 +18,7 @@ public sealed class WinFormsLayoutTests
         ("a group box shown does not lay out what it holds", () => DockedIn(scrollable: false, performed: false) is (0, 0, 75, 23) ? null : $"{DockedIn(false, false)}"),
         ("a group box's code performing its layout lays out what it holds", () => DockedIn(scrollable: false, performed: true) is (0, 0, 200, 23) ? null : $"{DockedIn(false, true)}"),
         ("a panel lays out what it holds as it is shown", () => DockedIn(scrollable: true, performed: false) is (0, 0, 200, 23) ? null : $"{DockedIn(true, false)}"),
-        // At half its width, the group box's padding of 3 then 2: laid out at the scaled size 96 wide, laid out at 194 wide and
-        // then scaled 97.
+        // Half as wide, its padding 3 then 2: 96 wide where laid out once scaled, 97 where laid out at 194 and then scaled.
         ("a form scaling by its font scales a holder as its layout resumes, before it is laid out", () => Scaled(AutoScaleMode.Font) is (2, 0, 96, 23) ? null : $"{Scaled(AutoScaleMode.Font)}"),
         ("a form scaling by its screen scales a holder as it was laid out at its written size", () => Scaled(AutoScaleMode.Dpi) is (2, 0, 97, 23) ? null : $"{Scaled(AutoScaleMode.Dpi)}"),
         // Its own layout never asked for, then its padding scaled: the panel it holds, laid out as it is shown, has it laid out too.
