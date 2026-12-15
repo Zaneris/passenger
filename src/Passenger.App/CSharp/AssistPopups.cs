@@ -633,13 +633,36 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
 
 /// <summary>Parameter Info's card: a card as every other (<see cref="InfoCard"/>), whose signature stays whole while what
 /// lies under it (<see cref="Below"/>) gives way in height, scrolled, where the room under and over the line is short, so
-/// the card never stands over the line typed (<see cref="PopupPlacement"/>).</summary>
+/// the card never stands over the line typed (<see cref="PopupPlacement"/>); a call's overloads, listed a row each
+/// (<see cref="Overloads"/>), giving way after it, scrolled with the one chosen kept in sight.</summary>
 internal sealed class SignatureCard(Words called, Action<Uri> browse) : InfoCard(called, browse)
 {
     /// <summary>The least of what lies under the signature the card shows as it gives way: a few lines of words.</summary>
     private const double LeastBelow = ListRow.Height * 2;
 
     private readonly ScrollViewer scroller = PopupFrame.Scrolled();
+
+    /// <summary>What scrolls a call's overloads where the card gives way.</summary>
+    private readonly ScrollViewer rows = PopupFrame.Scrolled();
+
+    /// <summary>Whether the overload chosen is to be brought into sight as the card is next laid out.</summary>
+    private bool sighting;
+
+    /// <summary>The parts added from here on are a call's overloads, a row each, until <see cref="AfterOverloads"/>.</summary>
+    public void Overloads()
+    {
+        if (rows.Parent is not null)
+        {
+            return;
+        }
+        rows.Content = new StackPanel { Spacing = Gaps.Small };
+        rows.Offset = default;
+        Parts.Children.Add(rows);
+        Into = (StackPanel)rows.Content;
+    }
+
+    /// <summary>The parts added from here on follow the overloads, never scrolled with them (how many there are).</summary>
+    public void AfterOverloads() => Into = Parts;
 
     /// <summary>The parts added from here on lie under the signature, scrolled where the card gives way, from their top.</summary>
     public void Below()
@@ -658,15 +681,45 @@ internal sealed class SignatureCard(Words called, Action<Uri> browse) : InfoCard
     private protected override ScrollViewer? Scrolling => scroller.Parent is null ? null : scroller;
 
     /// <summary>Held to a room lower than it would be, what lies under the signature scrolled, down to
-    /// <see cref="LeastBelow"/>; as tall as it is of itself in a taller one.</summary>
+    /// <see cref="LeastBelow"/>, then a call's overloads, down to the one chosen, kept in sight; as tall as it is of itself
+    /// in a taller one.</summary>
     public override void WithinHeight(double room)
     {
         scroller.MaxHeight = double.PositiveInfinity;
-        if (double.IsFinite(room) && scroller.Parent is not null)
+        rows.MaxHeight = double.PositiveInfinity;
+        sighting = false;
+        if (!double.IsFinite(room))
         {
-            Measure(Size.Infinity);
-            scroller.MaxHeight = Math.Max(LeastBelow, Math.Floor(room - (DesiredSize.Height - scroller.DesiredSize.Height)));
+            return;
         }
+        Measure(Size.Infinity);
+        double over = DesiredSize.Height - room;
+        if (over > 0 && scroller.Parent is not null && Math.Max(LeastBelow, Math.Floor(scroller.DesiredSize.Height - over)) is var below && below < scroller.DesiredSize.Height)
+        {
+            over -= scroller.DesiredSize.Height - below;
+            scroller.MaxHeight = below;
+        }
+        if (over > 0 && rows.Parent is not null && Chosen is { } chosen)
+        {
+            rows.MaxHeight = Math.Max(chosen.DesiredSize.Height, Math.Floor(rows.DesiredSize.Height - over));
+            sighting = true;
+        }
+    }
+
+    /// <summary>The row of the overload chosen; null with none listed.</summary>
+    private Control? Chosen => (rows.Content as Panel)?.Children.FirstOrDefault(row => row.Classes.Contains(StyleClasses.Chosen));
+
+    /// <summary>Laid out, the overload chosen brought into the middle of the overloads in sight, as far as they go.</summary>
+    protected override Size ArrangeOverride(Size finalSize)
+    {
+        Size arranged = base.ArrangeOverride(finalSize);
+        if (sighting && Chosen is { } chosen && chosen.TranslatePoint(default, (Visual)rows.Content!) is { } at)
+        {
+            sighting = false;
+            double most = Math.Max(0, rows.Extent.Height - rows.Viewport.Height);
+            rows.Offset = new Vector(0, Math.Clamp(at.Y - ((rows.Viewport.Height - chosen.Bounds.Height) / 2), 0, most));
+        }
+        return arranged;
     }
 }
 

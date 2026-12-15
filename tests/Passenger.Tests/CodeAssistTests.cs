@@ -122,6 +122,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Flow.StepApart("Go to Symbol lists a generated method's own declaration alone, and what only a generator wrote after", () => new CodeAssistTests(project), t => t.Go_to_Symbol_lists_a_generated_methods_own_declaration_alone_and_what_only_a_generator_wrote_after());
         Flow.StepApart("parameter info shows every overload, setting back those the arguments no longer fit", () => new CodeAssistTests(project), t => t.Parameter_info_shows_every_overload_setting_back_those_the_arguments_no_longer_fit());
         Flow.StepApart("parameter info typed mid-editor stands off the line typed, its parameter strong", () => new CodeAssistTests(project), t => t.Parameter_info_typed_mid_editor_stands_off_the_line_typed_its_parameter_strong());
+        Flow.StepApart("parameter info of many overloads gives way clear of its line inside the window, its chosen overload in sight", () => new CodeAssistTests(project), t => t.Parameter_info_of_many_overloads_gives_way_clear_of_its_line_inside_the_window_its_chosen_overload_in_sight());
         Flow.StepApart("Quick Documentation of a long description stands inside the editor, and pressed again gives its card the keys to read it and follow a link", () => new CodeAssistTests(project),
             t => t.Quick_documentation_of_a_long_description_stands_inside_the_editor_and_pressed_again_gives_its_card_the_keys_to_read_it_and_follow_a_link());
         Flow.StepApart("the peeks show an interface member's implementation, the caret line's problem, an expression's type and the file's folders", () => new CodeAssistTests(project), t => t.The_peeks_show_an_interface_members_implementation_the_caret_lines_problem_an_expressions_type_and_the_files_folders());
@@ -1200,7 +1201,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.WaitFor(() => Strong() is ["params object[] what"] && window.Assist.SignatureText?.Contains("in the order they were added", StringComparison.Ordinal) == true,
             () => $"the params list strong at its third value, its own words under it, not {string.Join(", ", Strong())}: {window.Assist.SignatureText}");
         AssertOffTheLine("Print's card at a value of its params list");
-        ScrollViewer below = Assert.Single(window.Assist.SignatureCard!.GetVisualDescendants().OfType<ScrollViewer>(), s => s.Content is StackPanel);
+        ScrollViewer below = window.Assist.SignatureCard!.GetVisualDescendants().OfType<ScrollViewer>().Last(s => s.Content is StackPanel);
         Assert.True(below.Extent.Height > below.Viewport.Height + 1,
             $"The list's words, taller than the room over or under the line, show whole ({below.Extent.Height:0.#} in {below.Viewport.Height:0.#}), so the room was not short");
         Avalonia.Controls.Primitives.ScrollBar bar = below.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ScrollBar>()
@@ -1227,8 +1228,62 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             foreach (ColouredCode signature in card.GetVisualDescendants().OfType<ColouredCode>().Where(c => c.Marked is not null))
             {
                 Rect shown = new(signature.TranslatePoint(default, window) ?? default, signature.Bounds.Size);
-                Assert.True(at.Inflate(0.5).Contains(shown) && !card.GetVisualDescendants().OfType<ScrollViewer>().Any(s => s.IsVisualAncestorOf(signature)),
+                Assert.True(at.Inflate(0.5).Contains(shown) && !card.GetVisualDescendants().OfType<ScrollViewer>()
+                    .Any(s => s.IsVisualAncestorOf(signature) && s.Extent.Height > s.Viewport.Height + 0.5),
                     $"{what}: its signature at {shown} is cut short or scrolled in the card at {at}");
+            }
+        }
+    }
+
+    /// <summary>Parameter Info of a call of forty overloads, taller than the room over or under its line, gives way: its
+    /// overloads scroll with the one chosen in sight, the first and one stepped to, the card clear of the line typed and the
+    /// caret and inside the window, at 960x700 with and without the Run window open and at 960x500 (#3092).</summary>
+    private void Parameter_info_of_many_overloads_gives_way_clear_of_its_line_inside_the_window_its_chosen_overload_in_sight()
+    {
+        foreach ((double height, bool run) in new[] { (700.0, false), (700.0, true), (MainWindow.SmallestHeight, true) })
+        {
+            string at = $"{MainWindow.SmallestWidth}x{height}{(run ? " with the Run window open" : "")}";
+            MainWindow window = project.Open("Scenes.cs", width: MainWindow.SmallestWidth, height: height);
+            if (run)
+            {
+                window.DockHost.Show(ToolWindowIds.Run);
+            }
+            Ui.Settle();
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            Ui.PlaceAfter(editor, "// Typed here.");
+            editor.ScrollTo(new Vector(0, editor.ScrollOffset.Y + editor.PointOf(editor.Selections.Primary.Caret).Y - (editor.Bounds.Height / 2)));
+            editor.Focus();
+            Ui.Press(window, "ENTER");
+            window.KeyTextInput("System.Text.Json.JsonSerializer.Deserialize(");
+            Ui.WaitFor(() => Chosen() is not null, () => $"Deserialize's overloads listed at {at}, where the card says {window.Assist.SignatureText ?? "nothing"}");
+            AssertPlaced("its first overload");
+            for (int i = 0; i < 3; i++)
+            {
+                Ui.Press(window, Keys(AppActions.NextOverload));
+            }
+            Ui.WaitFor(() => window.Assist.SignatureText?.Contains(Passenger.App.CSharp.AssistWords.OverloadOf(at: 4, count: 40).Shown, StringComparison.Ordinal) == true,
+                () => $"the fourth overload chosen at {at} after Next Overload's keys three times: {window.Assist.SignatureText}");
+            AssertPlaced("its fourth overload, stepped to");
+            window.Close();
+
+            Border? Chosen() => window.Assist.SignatureCard?.GetVisualDescendants().OfType<Border>().FirstOrDefault(b => b.Classes.Contains(StyleClasses.Chosen));
+
+            // The card clear of the line typed, inside the window, its overloads scrolling with the one chosen in sight.
+            void AssertPlaced(string chosenOne)
+            {
+                Ui.Settle();
+                Border card = window.Assist.SignatureCard!;
+                Rect shown = new(card.TranslatePoint(default, window)!.Value, card.Bounds.Size);
+                double top = editor.TranslatePoint(editor.PointOf(editor.Selections.Primary.Caret), window)!.Value.Y;
+                Assert.True(shown.Bottom <= top + 0.5 || shown.Top >= top + editor.LineHeight - 0.5,
+                    $"At {at} Parameter Info at {chosenOne}, at {shown}, stands over the line typed, from {top:0.#} to {top + editor.LineHeight:0.#}, hiding what is typed and the caret");
+                Assert.True(new Rect(window.Bounds.Size).Inflate(0.5).Contains(shown), $"At {at} Parameter Info at {chosenOne}, at {shown}, runs out of the window at {window.Bounds.Size}");
+                Border chosen = Chosen()!;
+                ScrollViewer rows = chosen.FindAncestorOfType<ScrollViewer>()!;
+                Rect view = new(rows.TranslatePoint(default, window)!.Value, rows.Bounds.Size);
+                Rect row = new(chosen.TranslatePoint(default, window)!.Value, chosen.Bounds.Size);
+                Assert.True(rows.Extent.Height > rows.Viewport.Height + 1 && view.Inflate(0.5).Contains(row),
+                    $"At {at} the overloads at {chosenOne} show whole ({rows.Extent.Height:0.#} in {rows.Viewport.Height:0.#}) or the one chosen at {row} lies out of their sight at {view}");
             }
         }
     }

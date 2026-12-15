@@ -286,12 +286,14 @@ internal sealed class ParameterInfo
         if (count > 1 && help.Signatures.Any(s => s.Fits is not null))
         {
             int top = Math.Clamp(overload - (InfoCard.MostOverloads / 2), 0, Math.Max(0, count - InfoCard.MostOverloads));
+            card.Overloads();
             for (int i = top; i < Math.Min(count, top + InfoCard.MostOverloads); i++)
             {
                 SignatureInformation each = help.Signatures[i];
                 bool fits = each.Fits != false;
                 card.AddOverload(each.Label, each.Code, language, fits, fits ? each.ActiveParameter ?? help.ActiveParameter ?? -1 : -1, chosen: i == overload);
             }
+            card.AfterOverloads();
             card.AddText(AssistWords.OverloadOf(overload + 1, count).Shown);
         }
         else
