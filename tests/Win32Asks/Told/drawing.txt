@@ -1,0 +1,409 @@
+matrix = 1,2,3,4,5,6 True False (5,6)
+matrix turned Prepend = 2.366,3.7321,2.0981,2.4641,5,6
+matrix turned about Prepend = 2.366,3.7321,2.0981,2.4641,4.4833,8.091
+matrix scaled Prepend = 2,4,1.5,2,5,6
+matrix moved Prepend = 1,2,3,4,75,106
+matrix sheared Prepend = 1.75,3,3.5,5,5,6
+matrix multiplied Prepend = 2,4,10,14,24,34
+matrix turned Append = -0.134,2.2321,0.5981,4.9641,1.3301,7.6962
+matrix turned about Append = -0.134,2.2321,0.5981,4.9641,5.5,6.134
+matrix scaled Append = 2,1,6,2,10,3
+matrix moved Append = 1,2,3,4,15,26
+matrix sheared Append = 2,2.25,5,4.75,8,7.25
+matrix multiplied Append = 4,6,10,12,20,23
+matrix inverted = -2,1,1.5,-0.5,1,-2
+matrix that has no inverse = ArgumentException
+matrix from a rectangle = 10,3.3333,-1.25,10,2.5,-13.3333
+points through a matrix = (9,12)(16,22)
+vectors through a matrix = (4,6)(11,16)
+equal matrices = True
+path line = (10,10)(40,25) 0001 Alternate [10,10 30x15]
+path line flattened = True [10,10 30x15]
+path line within = False False True False [6,6 38x23]
+path lines = (10,10)(40,25)(20,40) 000101 Alternate [10,10 30x30]
+path lines flattened = True [10,10 30x30]
+path lines within = False False True False [-10,-10 70x70]
+path two lines = (10,10)(40,25)(40,30)(10,40) 00010101 Alternate [10,10 30x30]
+path two lines flattened = True [10,10 30x30]
+path two lines within = False False True False [-10,-10 70x70]
+path rectangle = (10,10)(40,10)(40,30)(10,30) 00010181 Alternate [10,10 30x20]
+path rectangle flattened = True [10,10 30x20]
+path rectangle within = True False True False [-10,-10 70x60]
+path rectangles = (10,10)(40,10)(40,30)(10,30)(15,15)(20,15)(20,20)(15,20) 0001018100010181 Alternate [10,10 30x20]
+path rectangles flattened = True [10,10 30x20]
+path rectangles within = True False True False [-10,-10 70x60]
+path empty rectangle = empty
+path empty rectangle flattened = False 
+path empty rectangle within = False False False False 
+path ellipse = (40,20)(40,25.523)(33.284,30)(25,30)(16.716,30)(10,25.523)(10,20)(10,14.477)(16.716,10)(25,10)(33.284,10)(40,14.477)(40,20) 00030303030303030303030383 Alternate [10,10 30x20]
+path ellipse flattened = True [10,10 30x20]
+path ellipse within = True False False False [-10,-10 70x60]
+path arc = (36.339,26.547)(31.681,30.132)(23.886,31.043)(17.677,28.727) 00030303 Alternate [17.677,26.547 18.662x4.496]
+path arc flattened = True [17.75,26.75 18.75x3.25]
+path arc within = False False False False [-2.323,6.547 58.662x44.496]
+path arc round = (40,20)(40,25.523)(33.284,30)(25,30)(16.716,30)(10,25.523)(10,20)(10,14.477)(16.716,10)(25,10)(33.284,10)(40,14.477)(40,20) 00030303030303030303030383 Alternate [10,10 30x20]
+path arc round flattened = True [10,10 30x20]
+path arc round within = True False False False [-10,-10 70x60]
+path arc back = (25,30)(33.284,30)(40,25.523)(40,20)(40,14.477)(33.284,10)(25,10)(23.808,10)(22.621,10.095)(21.463,10.282) 00030303030303030303 Alternate [21.463,10 18.537x20]
+path arc back flattened = True [21.5,10 18.5x20]
+path arc back within = False False False False [1.463,-10 58.537x60]
+path pie = (25,20)(36.339,26.547)(31.681,30.132)(23.886,31.043)(17.677,28.727) 0001030383 Alternate [17.677,20 18.662x11.043]
+path pie flattened = True [17.75,20 18.75x10]
+path pie within = False False False False [-2.323,0 58.662x51.043]
+path bezier = (10,10)(20,40)(30,0)(40,30) 00030303 Alternate [10,0 30x40]
+path bezier flattened = True [10,10 30x20]
+path bezier within = False False True False [-10,-20 70x80]
+path beziers = (10,10)(20,40)(30,0)(40,30)(50,60)(60,20)(70,30) 00030303030303 Alternate [10,0 60x60]
+path beziers flattened = True [10,10 60x31.25]
+path beziers within = True False True False [-10,-20 100x100]
+path curve = (10,10)(13.333,15)(23.333,40)(30,40)(36.667,40)(43.333,11.667)(50,10)(56.667,8.333)(66.667,26.667)(70,30) 00030303030303030303 Alternate [10,8.333 60x31.667]
+path curve flattened = True [10,10 60x30]
+path curve within = True False True False [-10,-11.667 100x71.667]
+path tight curve = (10,10)(11.333,12)(27.333,40)(30,40)(32.667,40)(48.667,12)(50,10) 00030303030303 Alternate [10,10 40x30]
+path tight curve flattened = True [10,10 40x30]
+path tight curve within = True False True False [-10,-10 80x70]
+path part of a curve = (30,40)(36.667,40)(43.333,11.667)(50,10) 00030303 Alternate [30,10 20x30]
+path part of a curve flattened = True [30,10 20x30]
+path part of a curve within = False False False False [10,-10 60x70]
+path closed curve = (10,10)(6.667,15)(23.333,40)(30,40)(36.667,40)(53.333,15)(50,10)(46.667,5)(13.333,5)(10,10) 00030303030303030383 Alternate [6.667,5 46.667x35]
+path closed curve flattened = True [9.75,6.25 40.75x33.75]
+path closed curve within = True False True False [-13.333,-15 86.667x75]
+path polygon = (10,10)(40,25)(20,40) 000181 Alternate [10,10 30x30]
+path polygon flattened = True [10,10 30x30]
+path polygon within = False False True False [-10,-10 70x70]
+path rounded = (10,14)(10,11.791)(11.791,10)(14,10)(36,10)(38.209,10)(40,11.791)(40,14)(40,14)(40,14)(40,14)(40,26)(40,28.209)(38.209,30)(36,30)(36,30)(36,30)(36,30)(14,30)(11.791,30)(10,28.209)(10,26)(10,26)(10,26)(10,26) 00030303010303030303030103030303030301030303030383 Alternate [10,10 30x20]
+path rounded flattened = True [10,10 30x20]
+path rounded within = True False True False [-10,-10 70x60]
+path figures = (10,10)(40,25)(40,30)(10,40) 00810081 Alternate [10,10 30x30]
+path figures flattened = True [10,10 30x30]
+path figures within = False False True False [-10,-10 70x70]
+path a path joined = (10,10)(40,25)(1,2)(3,4) 00010101 Alternate [1,2 39x23]
+path a path joined flattened = True [1,2 39x23]
+path a path joined within = True False True True [-19,-18 79x63]
+path a path apart = (10,10)(40,25)(1,2)(3,4) 00010001 Alternate [1,2 39x23]
+path a path apart flattened = True [1,2 39x23]
+path a path apart within = False False True False [-19,-18 79x63]
+path moved = (25,15)(85,15)(85,35)(25,35) 00010181 Alternate [25,15 60x20]
+path moved flattened = True [25,15 60x20]
+path moved within = False False False True [5,-5 100x60]
+path reversed = (14,12)(14,10.895)(13.105,10)(12,10)(10.895,10)(10,10.895)(10,12)(10,13.105)(10.895,14)(12,14)(13.105,14)(14,13.105)(14,12)(20,40)(40,25)(10,10) 00030303030303030303030383000101 Alternate [10,10 30x30]
+path reversed flattened = True [10,10 30x30]
+path reversed within = False False True False [-10,-10 70x70]
+path nothing = empty
+path nothing flattened = False 
+path nothing within = False False False False 
+path's last point = (3,4)
+path's last point of none = (0,0)
+path of points = (1,2)(3,4)(5,6) 000181 Winding [1,2 4x4]
+path widened = [10,8 30x4]
+path reset = 0 Alternate
+region of all = False True [-4194304,-4194304 8388608x8388608] 1 [-4194304,-4194304 8388608x8388608]
+region of a rectangle = False False [10,10 30x20] 1 [10,10 30x20]
+region of a fractional rectangle = False False [10.4,10.6 30.3x20.2] 1 [11,11 30x20]
+region intersect = False False [20,10 10x10] 1 [20,10 10x10]
+region of all intersect = False False [20,5 10x15]
+region of nothing intersect = True False [0,0 0x0] 0 
+region union = False False [10,5 30x25] 2 [20,5 10x5][10,10 30x20]
+region of all union = False True [-4194304,-4194304 8388608x8388608]
+region of nothing union = False False [20,5 10x15] 1 [20,5 10x15]
+region xor = False False [10,5 30x25] 4 [20,5 10x5][10,10 10x10][30,10 10x10][10,20 30x10]
+region of all xor = False False [-4194304,-4194304 8388608x8388608]
+region of nothing xor = False False [20,5 10x15] 1 [20,5 10x15]
+region exclude = False False [10,10 30x20] 3 [10,10 10x10][30,10 10x10][10,20 30x10]
+region of all exclude = False False [-4194304,-4194304 8388608x8388608]
+region of nothing exclude = True False [0,0 0x0] 0 
+region complement = False False [20,5 10x5] 1 [20,5 10x5]
+region of all complement = True False [0,0 0x0]
+region of nothing complement = False False [20,5 10x15] 1 [20,5 10x15]
+region of a path = [10,10 30x20] True False
+region moved = False False [15,7 30x20] 1 [15,7 30x20]
+region turned = False False [21,21 60x40] 1 [21,21 60x40]
+region's points = True False True True False
+equal regions = True
+pen = 1 Center Solid Flat 0 Flat Flat Miter 10 SolidColor FFFF0000 1,0,0,1,0,0 0
+pen Solid = solid
+pen Dash = 3,1
+pen Dot = 1,1
+pen DashDot = 3,1,1,1
+pen DashDotDot = 3,1,1,1,1,1
+pen's own dashes = Custom 1,2,3
+pen's ends = ArrowAnchor RoundAnchor Triangle
+pen of a brush = SolidColor SolidBrush FF0000FF
+pen's transform = -0,3,-2,-0,0,0
+gradient = [10,20 30x40] 0,1.3333,-0.75,0,55,6.6667 Tile False FFFF0000 FF0000FF 1
+gradient at 0 = [10,20 30x40] 1,0,0,1,0,0
+gradient at 0 scaled = [10,20 30x40] 1,0,0,1,0,0
+gradient at 30 = [10,20 30x40] 1.3274,0.7663,-0.6205,1.0748,16.6368,-22.149
+gradient at 30 scaled = [10,20 30x40] 1.183,0.9107,-0.5123,1.183,15.9151,-30.0876
+gradient at 45 = [10,20 30x40] 1.1667,1.1667,-0.875,0.875,30.8333,-24.1667
+gradient at 45 scaled = [10,20 30x40] 1,1.3333,-0.75,1,30,-33.3333
+gradient at 90 = [10,20 30x40] 0,1.3333,-0.75,0,55,6.6667
+gradient at 90 scaled = [10,20 30x40] 0,1.3333,-0.75,0,55,6.6667
+gradient at 135 = [10,20 30x40] -1.1667,1.1667,-0.875,-0.875,89.1667,45.8333
+gradient at 135 scaled = [10,20 30x40] -1,1.3333,-0.75,-1,80,46.6667
+gradient at 200 = [10,20 30x40] -1.3115,-0.4774,0.4091,-1.1241,41.4236,96.8968
+gradient at 200 scaled = [10,20 30x40] -1.2044,-0.5845,0.3288,-1.2044,41.9593,102.789
+gradient between points = [10,20 30x40] 1,1.3333,-0.96,0.72,38.4,-22.1333
+gradient of colors = 3 0,0.3,1
+gradient of no width = ArgumentException
+path gradient = [10,10 30x20] (26.154,20) FFFFFFFF 1 (0,0) Clamp
+path gradient of points = [0,0 40x30] (20,10)
+hatch = DiagonalCross FFFF0000 FF000000
+texture = TileFlipX 1,0,0,1,3,4 {Width=8, Height=4}
+graphics = [-4194304,-4194304 8388608x8388608] [0,0 100x80] SourceOver Default Bilinear 1 Display Default {X=0,Y=0} None 4 SystemDefault 1,0,0,1,0,0 96 96 False False
+graphics moved = 2,0,0,2,10,5 [-5,-2.5 50x40]
+graphics clipped = [11,11 50x40] False True
+graphics clipped twice = [10,10 10x40]
+graphics kept = [10,10 50x40] 1,0,0,1,0,0 None
+graphics contained = 1,0,0,1,0,0
+graphics contained in a rectangle = [-20,-20 200x160]
+graphics in Pixel = (1,2) [0,0 100x80]
+graphics in Point = (1.333,2.667) [0,0 75x60]
+graphics in Inch = (96,192) [0,0 1.042x0.833]
+graphics in Millimeter = (3.78,7.559) [0,0 26.458x21.167]
+graphics in Document = (0.32,0.64) [0,0 312.5x250]
+points between spaces = (-9,-3)
+nearest color = 800A141E
+font Segoe UI 9 Regular = Segoe UI 16 15.961 9 Point 2048 2210 514 2724 1
+font Segoe UI 9 Bold = Segoe UI 16 15.961 9 Point 2048 2210 514 2724 1
+font Segoe UI 12 Regular = Segoe UI 22 21.281 12 Point 2048 2210 514 2724 1
+font Segoe UI 8.25 Italic = Segoe UI 15 14.631 8.25 Point 2048 2210 514 2724 1
+font Segoe UI 20 Regular = Segoe UI 36 35.469 20 Point 2048 2210 514 2724 1
+font Microsoft Sans Serif 8.25 Regular = Microsoft Sans Serif 13 12.45 8.25 Point 2048 1888 430 2318 1
+font Tahoma 8.25 Regular = Tahoma 14 13.277 8.25 Point 2048 2049 423 2472 1
+font in Pixel = 12 9 16 15.961
+font in Inch = 0.2 14.4 26 25.538
+font in Millimeter = 12 34.0158 61 60.325
+font in Document = 12 2.88 6 5.108
+font that is none = Microsoft Sans Serif No Such Font
+family that is none = ArgumentException
+generic families = Microsoft Sans Serif Times New Roman Courier New
+family's styles = True True True True True
+font's own description = Segoe UI 9 Bold, Underline
+measured Segoe UI 9 Regular '' = [0,0 0x0]
+measured in 100 Segoe UI 9 Regular '' = [0,0 0x0]
+measured close Segoe UI 9 Regular '' = [0,0 0x0]
+measured as a label Segoe UI 9 Regular '' = {Width=0, Height=0}
+measured as a label in 100 Segoe UI 9 Regular '' = {Width=0, Height=0}
+measured as a label with no room Segoe UI 9 Regular '' = {Width=0, Height=0}
+measured Segoe UI 9 Regular 'A' = [0,0 11.975x17.461]
+measured in 100 Segoe UI 9 Regular 'A' = [0,0 11.975x17.461]
+measured close Segoe UI 9 Regular 'A' = [0,0 7.74x15.961]
+measured as a label Segoe UI 9 Regular 'A' = {Width=15, Height=15}
+measured as a label in 100 Segoe UI 9 Regular 'A' = {Width=15, Height=15}
+measured as a label with no room Segoe UI 9 Regular 'A' = {Width=8, Height=15}
+measured Segoe UI 9 Regular 'Hello, world' = [0,0 69.273x17.461]
+measured in 100 Segoe UI 9 Regular 'Hello, world' = [0,0 69.273x17.461]
+measured close Segoe UI 9 Regular 'Hello, world' = [0,0 63.375x15.961]
+measured as a label Segoe UI 9 Regular 'Hello, world' = {Width=71, Height=15}
+measured as a label in 100 Segoe UI 9 Regular 'Hello, world' = {Width=71, Height=15}
+measured as a label with no room Segoe UI 9 Regular 'Hello, world' = {Width=64, Height=15}
+measured Segoe UI 9 Regular 'Some words|and a line' = [0,0 71.291x33.422]
+measured in 100 Segoe UI 9 Regular 'Some words|and a line' = [0,0 71.291x33.422]
+measured close Segoe UI 9 Regular 'Some words|and a line' = [0,0 65.338x31.922]
+measured as a label Segoe UI 9 Regular 'Some words|and a line' = {Width=72, Height=30}
+measured as a label in 100 Segoe UI 9 Regular 'Some words|and a line' = {Width=72, Height=30}
+measured as a label with no room Segoe UI 9 Regular 'Some words|and a line' = {Width=65, Height=30}
+measured Segoe UI 9 Regular '  spaced  ' = [0,0 49.018x17.461]
+measured in 100 Segoe UI 9 Regular '  spaced  ' = [0,0 49.018x17.461]
+measured close Segoe UI 9 Regular '  spaced  ' = [0,0 43.711x15.961]
+measured as a label Segoe UI 9 Regular '  spaced  ' = {Width=56, Height=15}
+measured as a label in 100 Segoe UI 9 Regular '  spaced  ' = {Width=56, Height=15}
+measured as a label with no room Segoe UI 9 Regular '  spaced  ' = {Width=49, Height=15}
+measured Segoe UI 9 Regular 'The quick brown fox jumps over the lazy dog' = [0,0 249.022x17.461]
+measured in 100 Segoe UI 9 Regular 'The quick brown fox jumps over the lazy dog' = [0,0 94.553x49.383]
+measured close Segoe UI 9 Regular 'The quick brown fox jumps over the lazy dog' = [0,0 237.885x15.961]
+measured as a label Segoe UI 9 Regular 'The quick brown fox jumps over the lazy dog' = {Width=244, Height=15}
+measured as a label in 100 Segoe UI 9 Regular 'The quick brown fox jumps over the lazy dog' = {Width=99, Height=45}
+measured as a label with no room Segoe UI 9 Regular 'The quick brown fox jumps over the lazy dog' = {Width=237, Height=15}
+measured Segoe UI 9 Regular '&File>Edit' = [0,0 72.709x17.461]
+measured in 100 Segoe UI 9 Regular '&File>Edit' = [0,0 72.709x17.461]
+measured close Segoe UI 9 Regular '&File>Edit' = [0,0 47.666x15.961]
+measured as a label Segoe UI 9 Regular '&File>Edit' = {Width=45, Height=15}
+measured as a label in 100 Segoe UI 9 Regular '&File>Edit' = {Width=45, Height=15}
+measured as a label with no room Segoe UI 9 Regular '&File>Edit' = {Width=48, Height=15}
+measured Segoe UI 9 Bold '' = [0,0 0x0]
+measured in 100 Segoe UI 9 Bold '' = [0,0 0x0]
+measured close Segoe UI 9 Bold '' = [0,0 0x0]
+measured as a label Segoe UI 9 Bold '' = {Width=0, Height=0}
+measured as a label in 100 Segoe UI 9 Bold '' = {Width=0, Height=0}
+measured as a label with no room Segoe UI 9 Bold '' = {Width=0, Height=0}
+measured Segoe UI 9 Bold 'A' = [0,0 12.689x17.461]
+measured in 100 Segoe UI 9 Bold 'A' = [0,0 12.689x17.461]
+measured close Segoe UI 9 Bold 'A' = [0,0 8.438x15.961]
+measured as a label Segoe UI 9 Bold 'A' = {Width=15, Height=15}
+measured as a label in 100 Segoe UI 9 Bold 'A' = {Width=15, Height=15}
+measured as a label with no room Segoe UI 9 Bold 'A' = {Width=8, Height=15}
+measured Segoe UI 9 Bold 'Hello, world' = [0,0 74.986x17.461]
+measured in 100 Segoe UI 9 Bold 'Hello, world' = [0,0 74.986x17.461]
+measured close Segoe UI 9 Bold 'Hello, world' = [0,0 68.924x15.961]
+measured as a label Segoe UI 9 Bold 'Hello, world' = {Width=74, Height=15}
+measured as a label in 100 Segoe UI 9 Bold 'Hello, world' = {Width=74, Height=15}
+measured as a label with no room Segoe UI 9 Bold 'Hello, world' = {Width=67, Height=15}
+measured Segoe UI 9 Bold 'Some words|and a line' = [0,0 75.211x33.422]
+measured in 100 Segoe UI 9 Bold 'Some words|and a line' = [0,0 75.211x33.422]
+measured close Segoe UI 9 Bold 'Some words|and a line' = [0,0 69.141x31.922]
+measured as a label Segoe UI 9 Bold 'Some words|and a line' = {Width=76, Height=30}
+measured as a label in 100 Segoe UI 9 Bold 'Some words|and a line' = {Width=76, Height=30}
+measured as a label with no room Segoe UI 9 Bold 'Some words|and a line' = {Width=69, Height=30}
+measured Segoe UI 9 Bold '  spaced  ' = [0,0 50.84x17.461]
+measured in 100 Segoe UI 9 Bold '  spaced  ' = [0,0 50.84x17.461]
+measured close Segoe UI 9 Bold '  spaced  ' = [0,0 45.48x15.961]
+measured as a label Segoe UI 9 Bold '  spaced  ' = {Width=57, Height=15}
+measured as a label in 100 Segoe UI 9 Bold '  spaced  ' = {Width=57, Height=15}
+measured as a label with no room Segoe UI 9 Bold '  spaced  ' = {Width=50, Height=15}
+measured Segoe UI 9 Bold 'The quick brown fox jumps over the lazy dog' = [0,0 266.518x17.461]
+measured in 100 Segoe UI 9 Bold 'The quick brown fox jumps over the lazy dog' = [0,0 90.902x65.344]
+measured close Segoe UI 9 Bold 'The quick brown fox jumps over the lazy dog' = [0,0 254.889x15.961]
+measured as a label Segoe UI 9 Bold 'The quick brown fox jumps over the lazy dog' = {Width=257, Height=15}
+measured as a label in 100 Segoe UI 9 Bold 'The quick brown fox jumps over the lazy dog' = {Width=100, Height=45}
+measured as a label with no room Segoe UI 9 Bold 'The quick brown fox jumps over the lazy dog' = {Width=250, Height=15}
+measured Segoe UI 9 Bold '&File>Edit' = [0,0 74.549x17.461]
+measured in 100 Segoe UI 9 Bold '&File>Edit' = [0,0 74.549x17.461]
+measured close Segoe UI 9 Bold '&File>Edit' = [0,0 51.65x15.961]
+measured as a label Segoe UI 9 Bold '&File>Edit' = {Width=47, Height=15}
+measured as a label in 100 Segoe UI 9 Bold '&File>Edit' = {Width=47, Height=15}
+measured as a label with no room Segoe UI 9 Bold '&File>Edit' = {Width=50, Height=15}
+measured Segoe UI 12 Regular '' = [0,0 0x0]
+measured in 100 Segoe UI 12 Regular '' = [0,0 0x0]
+measured close Segoe UI 12 Regular '' = [0,0 0x0]
+measured as a label Segoe UI 12 Regular '' = {Width=0, Height=0}
+measured as a label in 100 Segoe UI 12 Regular '' = {Width=0, Height=0}
+measured as a label with no room Segoe UI 12 Regular '' = {Width=0, Height=0}
+measured Segoe UI 12 Regular 'A' = [0,0 15.966x23.281]
+measured in 100 Segoe UI 12 Regular 'A' = [0,0 15.966x23.281]
+measured close Segoe UI 12 Regular 'A' = [0,0 10.32x21.281]
+measured as a label Segoe UI 12 Regular 'A' = {Width=20, Height=21}
+measured as a label in 100 Segoe UI 12 Regular 'A' = {Width=20, Height=21}
+measured as a label with no room Segoe UI 12 Regular 'A' = {Width=10, Height=21}
+measured Segoe UI 12 Regular 'Hello, world' = [0,0 92.365x23.281]
+measured in 100 Segoe UI 12 Regular 'Hello, world' = [0,0 92.365x23.281]
+measured close Segoe UI 12 Regular 'Hello, world' = [0,0 84.5x21.281]
+measured as a label Segoe UI 12 Regular 'Hello, world' = {Width=93, Height=21}
+measured as a label in 100 Segoe UI 12 Regular 'Hello, world' = {Width=93, Height=21}
+measured as a label with no room Segoe UI 12 Regular 'Hello, world' = {Width=83, Height=21}
+measured Segoe UI 12 Regular 'Some words|and a line' = [0,0 95.055x44.563]
+measured in 100 Segoe UI 12 Regular 'Some words|and a line' = [0,0 95.055x44.563]
+measured close Segoe UI 12 Regular 'Some words|and a line' = [0,0 87.117x42.563]
+measured as a label Segoe UI 12 Regular 'Some words|and a line' = {Width=97, Height=42}
+measured as a label in 100 Segoe UI 12 Regular 'Some words|and a line' = {Width=97, Height=42}
+measured as a label with no room Segoe UI 12 Regular 'Some words|and a line' = {Width=87, Height=42}
+measured Segoe UI 12 Regular '  spaced  ' = [0,0 65.357x23.281]
+measured in 100 Segoe UI 12 Regular '  spaced  ' = [0,0 65.357x23.281]
+measured close Segoe UI 12 Regular '  spaced  ' = [0,0 58.281x21.281]
+measured as a label Segoe UI 12 Regular '  spaced  ' = {Width=74, Height=21}
+measured as a label in 100 Segoe UI 12 Regular '  spaced  ' = {Width=74, Height=21}
+measured as a label with no room Segoe UI 12 Regular '  spaced  ' = {Width=64, Height=21}
+measured Segoe UI 12 Regular 'The quick brown fox jumps over the lazy dog' = [0,0 332.029x23.281]
+measured in 100 Segoe UI 12 Regular 'The quick brown fox jumps over the lazy dog' = [0,0 94.758x87.125]
+measured close Segoe UI 12 Regular 'The quick brown fox jumps over the lazy dog' = [0,0 317.18x21.281]
+measured as a label Segoe UI 12 Regular 'The quick brown fox jumps over the lazy dog' = {Width=320, Height=21}
+measured as a label in 100 Segoe UI 12 Regular 'The quick brown fox jumps over the lazy dog' = {Width=94, Height=84}
+measured as a label with no room Segoe UI 12 Regular 'The quick brown fox jumps over the lazy dog' = {Width=310, Height=21}
+measured Segoe UI 12 Regular '&File>Edit' = [0,0 96.945x23.281]
+measured in 100 Segoe UI 12 Regular '&File>Edit' = [0,0 96.945x23.281]
+measured close Segoe UI 12 Regular '&File>Edit' = [0,0 63.555x21.281]
+measured as a label Segoe UI 12 Regular '&File>Edit' = {Width=60, Height=21}
+measured as a label in 100 Segoe UI 12 Regular '&File>Edit' = {Width=60, Height=21}
+measured as a label with no room Segoe UI 12 Regular '&File>Edit' = {Width=63, Height=21}
+measured Segoe UI 8.25 Italic '' = [0,0 0x0]
+measured in 100 Segoe UI 8.25 Italic '' = [0,0 0x0]
+measured close Segoe UI 8.25 Italic '' = [0,0 0x0]
+measured as a label Segoe UI 8.25 Italic '' = {Width=0, Height=0}
+measured as a label in 100 Segoe UI 8.25 Italic '' = {Width=0, Height=0}
+measured as a label with no room Segoe UI 8.25 Italic '' = {Width=0, Height=0}
+measured Segoe UI 8.25 Italic 'A' = [0,0 10.826x16.006]
+measured in 100 Segoe UI 8.25 Italic 'A' = [0,0 10.826x16.006]
+measured close Segoe UI 8.25 Italic 'A' = [0,0 6.95x14.631]
+measured as a label Segoe UI 8.25 Italic 'A' = {Width=14, Height=13}
+measured as a label in 100 Segoe UI 8.25 Italic 'A' = {Width=14, Height=13}
+measured as a label with no room Segoe UI 8.25 Italic 'A' = {Width=7, Height=13}
+measured Segoe UI 8.25 Italic 'Hello, world' = [0,0 62.034x16.006]
+measured in 100 Segoe UI 8.25 Italic 'Hello, world' = [0,0 62.034x16.006]
+measured close Segoe UI 8.25 Italic 'Hello, world' = [0,0 56.665x14.631]
+measured as a label Segoe UI 8.25 Italic 'Hello, world' = {Width=64, Height=13}
+measured as a label in 100 Segoe UI 8.25 Italic 'Hello, world' = {Width=64, Height=13}
+measured as a label with no room Segoe UI 8.25 Italic 'Hello, world' = {Width=57, Height=13}
+measured Segoe UI 8.25 Italic 'Some words|and a line' = [0,0 62.573x30.637]
+measured in 100 Segoe UI 8.25 Italic 'Some words|and a line' = [0,0 62.573x30.637]
+measured close Segoe UI 8.25 Italic 'Some words|and a line' = [0,0 57.191x29.262]
+measured as a label Segoe UI 8.25 Italic 'Some words|and a line' = {Width=63, Height=26}
+measured as a label in 100 Segoe UI 8.25 Italic 'Some words|and a line' = {Width=63, Height=26}
+measured as a label with no room Segoe UI 8.25 Italic 'Some words|and a line' = {Width=56, Height=26}
+measured Segoe UI 8.25 Italic '  spaced  ' = [0,0 43.246x16.006]
+measured in 100 Segoe UI 8.25 Italic '  spaced  ' = [0,0 43.246x16.006]
+measured close Segoe UI 8.25 Italic '  spaced  ' = [0,0 38.43x14.631]
+measured as a label Segoe UI 8.25 Italic '  spaced  ' = {Width=51, Height=13}
+measured as a label in 100 Segoe UI 8.25 Italic '  spaced  ' = {Width=51, Height=13}
+measured as a label with no room Segoe UI 8.25 Italic '  spaced  ' = {Width=44, Height=13}
+measured Segoe UI 8.25 Italic 'The quick brown fox jumps over the lazy dog' = [0,0 221.432x16.006]
+measured in 100 Segoe UI 8.25 Italic 'The quick brown fox jumps over the lazy dog' = [0,0 93.403x45.268]
+measured close Segoe UI 8.25 Italic 'The quick brown fox jumps over the lazy dog' = [0,0 211.422x14.631]
+measured as a label Segoe UI 8.25 Italic 'The quick brown fox jumps over the lazy dog' = {Width=217, Height=13}
+measured as a label in 100 Segoe UI 8.25 Italic 'The quick brown fox jumps over the lazy dog' = {Width=96, Height=39}
+measured as a label with no room Segoe UI 8.25 Italic 'The quick brown fox jumps over the lazy dog' = {Width=210, Height=13}
+measured Segoe UI 8.25 Italic '&File>Edit' = [0,0 66.054x16.006]
+measured in 100 Segoe UI 8.25 Italic '&File>Edit' = [0,0 66.054x16.006]
+measured close Segoe UI 8.25 Italic '&File>Edit' = [0,0 42.749x14.631]
+measured as a label Segoe UI 8.25 Italic '&File>Edit' = {Width=41, Height=13}
+measured as a label in 100 Segoe UI 8.25 Italic '&File>Edit' = {Width=41, Height=13}
+measured as a label with no room Segoe UI 8.25 Italic '&File>Edit' = {Width=42, Height=13}
+measured Segoe UI 20 Regular '' = [0,0 0x0]
+measured in 100 Segoe UI 20 Regular '' = [0,0 0x0]
+measured close Segoe UI 20 Regular '' = [0,0 0x0]
+measured as a label Segoe UI 20 Regular '' = {Width=0, Height=0}
+measured as a label in 100 Segoe UI 20 Regular '' = {Width=0, Height=0}
+measured as a label with no room Segoe UI 20 Regular '' = {Width=0, Height=0}
+measured Segoe UI 20 Regular 'A' = [0,0 26.61x38.802]
+measured in 100 Segoe UI 20 Regular 'A' = [0,0 26.61x38.802]
+measured close Segoe UI 20 Regular 'A' = [0,0 17.201x35.469]
+measured as a label Segoe UI 20 Regular 'A' = {Width=34, Height=37}
+measured as a label in 100 Segoe UI 20 Regular 'A' = {Width=34, Height=37}
+measured as a label with no room Segoe UI 20 Regular 'A' = {Width=17, Height=37}
+measured Segoe UI 20 Regular 'Hello, world' = [0,0 153.941x38.802]
+measured in 100 Segoe UI 20 Regular 'Hello, world' = [0,0 78.099x74.271]
+measured close Segoe UI 20 Regular 'Hello, world' = [0,0 140.833x35.469]
+measured as a label Segoe UI 20 Regular 'Hello, world' = {Width=161, Height=37}
+measured as a label in 100 Segoe UI 20 Regular 'Hello, world' = {Width=93, Height=74}
+measured as a label with no room Segoe UI 20 Regular 'Hello, world' = {Width=144, Height=37}
+measured Segoe UI 20 Regular 'Some words|and a line' = [0,0 158.425x74.271]
+measured in 100 Segoe UI 20 Regular 'Some words|and a line' = [0,0 82.188x145.208]
+measured close Segoe UI 20 Regular 'Some words|and a line' = [0,0 145.195x70.938]
+measured as a label Segoe UI 20 Regular 'Some words|and a line' = {Width=163, Height=74}
+measured as a label in 100 Segoe UI 20 Regular 'Some words|and a line' = {Width=91, Height=148}
+measured as a label with no room Segoe UI 20 Regular 'Some words|and a line' = {Width=146, Height=74}
+measured Segoe UI 20 Regular '  spaced  ' = [0,0 108.928x38.802]
+measured in 100 Segoe UI 20 Regular '  spaced  ' = [0,0 93.867x74.271]
+measured close Segoe UI 20 Regular '  spaced  ' = [0,0 97.135x35.469]
+measured as a label Segoe UI 20 Regular '  spaced  ' = {Width=128, Height=37}
+measured as a label in 100 Segoe UI 20 Regular '  spaced  ' = {Width=100, Height=111}
+measured as a label with no room Segoe UI 20 Regular '  spaced  ' = {Width=111, Height=37}
+measured Segoe UI 20 Regular 'The quick brown fox jumps over the lazy dog' = [0,0 553.381x38.802]
+measured in 100 Segoe UI 20 Regular 'The quick brown fox jumps over the lazy dog' = [0,0 86.055x322.552]
+measured close Segoe UI 20 Regular 'The quick brown fox jumps over the lazy dog' = [0,0 528.633x35.469]
+measured as a label Segoe UI 20 Regular 'The quick brown fox jumps over the lazy dog' = {Width=547, Height=37}
+measured as a label in 100 Segoe UI 20 Regular 'The quick brown fox jumps over the lazy dog' = {Width=100, Height=333}
+measured as a label with no room Segoe UI 20 Regular 'The quick brown fox jumps over the lazy dog' = {Width=530, Height=37}
+measured Segoe UI 20 Regular '&File>Edit' = [0,0 161.576x38.802]
+measured in 100 Segoe UI 20 Regular '&File>Edit' = [0,0 100x109.74]
+measured close Segoe UI 20 Regular '&File>Edit' = [0,0 105.925x35.469]
+measured as a label Segoe UI 20 Regular '&File>Edit' = {Width=104, Height=37}
+measured as a label in 100 Segoe UI 20 Regular '&File>Edit' = {Width=63, Height=74}
+measured as a label with no room Segoe UI 20 Regular '&File>Edit' = {Width=109, Height=37}
+string format = Near Near 0 Character None User 0 0
+string format of types = FitBlackBox, LineLimit, NoClip None
+string's characters and lines = 43 3
+string's ranges = [12,10 29x16][44,10 16x16]
+image Format32bppArgb = 80C86432 20 0000000000000000000000000000000000000000000000003264C8800000000000000000000000000000000000000000000000000000000000000000 96 b96b3caa-0728-11d3-9d7b-0000f81ef32e HasAlpha 32
+image Format32bppPArgb = 80C76331 20 000000000000000000000000000000000000000000000000193264800000000000000000000000000000000000000000000000000000000000000000 96 b96b3caa-0728-11d3-9d7b-0000f81ef32e HasAlpha 32
+image Format32bppRgb = FFC86432 20 0000000000000000000000000000000000000000000000003264C8800000000000000000000000000000000000000000000000000000000000000000 96 b96b3caa-0728-11d3-9d7b-0000f81ef32e None 32
+image Format24bppRgb = FFC86432 16 000000000000000000000000000000000000003264C80000000000000000000000000000000000000000000000000000 96 b96b3caa-0728-11d3-9d7b-0000f81ef32e None 24
+image turned = {Width=2, Height=3} FFFF0000
+image written and read = {Width=3, Height=2} 143.9926 71.9836 Format32bppArgb b96b3caf-0728-11d3-9d7b-0000f81ef32e
+image's frames = 1 7462dc86-6180-4c7e-8e3f-ee7333a7a483 1
+image that is none = ArgumentException
+image made clear = 0 FF0000FF
+image through GDI = Format32bppRgb FFFF7F7F FFFFFFFF
+icon = {Width=32, Height=32}
+encoders = image/bmp image/jpeg image/gif image/tiff image/png
+decoders = image/bmp image/jpeg image/gif image/x-emf image/x-wmf image/tiff image/png image/x-icon

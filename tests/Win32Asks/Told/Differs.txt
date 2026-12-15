@@ -1,0 +1,29 @@
+# What Passenger's answers tell otherwise than Windows, each by the area, the start of the question and why. A line that no longer
+# holds fails Win32AnswersTests as a difference missing from here does.
+windows | show popup | the windows that own or stand under one shown are not asked about their places again: nothing of them changes
+windows | show top | the windows that own or stand under one shown are not asked about their places again: nothing of them changes
+windows | moved shown | a child moved is drawn anew in its place, where Windows copies its pixels there
+windows | sized shown | what stood beside a child sized is drawn anew whole, where Windows draws what it uncovered
+controls | tabs at the left | upright words measure a pixel more where two letters are drawn closer
+controls | upright tabs | upright words measure a pixel more where two letters are drawn closer
+controls | list view SmallIcon | Windows stands small icons wider until the list has drawn itself; a design shows one that has
+controls | font Arial 16 | Arial's letters drawn closer are not carried; its tiles are measured as drawn
+controls | painted Segoe UI 9 LargeIcon 32 A very | a label cut to two lines moves Windows' first item by a pixel or two
+controls | painted Microsoft Sans Serif 8.25 LargeIcon 0 Item | a label cut to two lines moves Windows' item by a pixel
+controls | painted Segoe UI 12 LargeIcon 0 | a label cut to two lines moves Windows' item by a pixel or two
+controls | painted Arial 16 | Arial's letters drawn closer are not carried, and a label cut to two lines moves Windows' item by a pixel or two
+controls | image list | the list's bytes say 32 bits a pixel whatever it is asked, and a half seen pixel rounds otherwise by one
+drawing | path beziers flattened | a curve flattened keeps to the curve, where Windows' reaches a hair past it
+drawing | path rounded | a side between two round corners is a line, where Windows writes a curve as straight
+drawing | measured as a label in 100 Segoe UI 20 Regular '&File>Edit' | a word is broken at a space alone, where Windows breaks one after its >
+drawing | string's ranges | a range measures as wide as its text with its spaces
+drawing | image Format32bpp | a half seen pixel keeps its color to within one, and a pixel of no alpha reads as solid
+drawing | encoders | TIFF is neither read nor written, nor EMF and WMF drawn
+drawing | decoders | TIFF is neither read nor written, nor EMF and WMF drawn
+pictures | progress-marquee | Windows' bar is caught as it moves
+pictures | progress | Windows' bar is caught as it fills
+pictures | status | Windows' bar is caught as it fills
+pictures | button-system-long | a second line's words lie a pixel to the right
+pictures | rich-marked | a rich text box shows its words without their marks
+pictures | drawn-text | one bit a pixel letters are not hinted
+pictures | drawn-labels | GDI's text on a bitmap with alpha loses its smooth edges on Windows

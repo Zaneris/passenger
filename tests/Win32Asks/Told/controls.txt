@@ -1,0 +1,271 @@
+list = {Width=120, Height=94} client {Width=116, Height=90} item 15 {X=0,Y=15,Width=116,Height=15}
+list with more than fits = client {Width=99, Height=90} last {X=0,Y=0,Width=0,Height=0} top 0 preferred 202
+list scrolled past its end = top 7 {X=0,Y=30,Width=99,Height=15}
+list of columns = {Width=180, Height=64} client {Width=176, Height=60} {X=0,Y=45,Width=50,Height=15} {X=50,Y=0,Width=50,Height=15} {X=100,Y=15,Width=50,Height=15}
+list cut, its bar always there = {Width=120, Height=61} client {Width=101, Height=59}
+checked list = {Width=120, Height=94} client {Width=116, Height=90} item 18 {X=0,Y=18,Width=116,Height=18}
+combo Simple = {Width=121, Height=120} client {Width=121, Height=120} item 15 children ComboLBox 0,23,121,117 style 54208041 200; Edit 3,3,118,20 style 50000380 0
+combo Simple chosen = Two 1
+combo DropDown = {Width=121, Height=23} client {Width=121, Height=23} item 15 children Edit 3,3,101,20 style 50000380 0
+combo DropDown chosen = Two 1
+combo DropDownList = {Width=121, Height=23} client {Width=121, Height=23} item 15 children 
+combo DropDownList chosen = Two 1
+combo drawn by its owner = {Width=121, Height=26} item 20
+combo large and flat = {Width=121, Height=33} children Edit 3,3,101,30 style 50000380 0
+tabs plain = {X=2,Y=2,Width=48,Height=20} {X=50,Y=2,Width=73,Height=20} {X=123,Y=2,Width=48,Height=20} shown {X=4,Y=24,Width=232,Height=92} rows 1 page {X=4,Y=24,Width=232,Height=92}
+tabs at the bottom = {X=2,Y=98,Width=48,Height=20} {X=50,Y=98,Width=73,Height=20} {X=123,Y=98,Width=48,Height=20} shown {X=4,Y=4,Width=232,Height=92} rows 1 page {X=4,Y=4,Width=232,Height=92}
+tabs at the left = {X=48,Y=2,Width=23,Height=48} {X=2,Y=2,Width=23,Height=72} {X=25,Y=2,Width=23,Height=48} shown {X=73,Y=4,Width=163,Height=112} rows 3 page {X=73,Y=4,Width=163,Height=112}
+tabs buttons = {X=2,Y=0,Width=48,Height=23} {X=53,Y=0,Width=73,Height=23} {X=129,Y=0,Width=48,Height=23} shown {X=4,Y=27,Width=232,Height=89} rows 1 page {X=4,Y=27,Width=232,Height=89}
+tabs flat buttons = {X=2,Y=0,Width=48,Height=23} {X=60,Y=0,Width=73,Height=23} {X=143,Y=0,Width=48,Height=23} shown {X=4,Y=27,Width=232,Height=89} rows 1 page {X=4,Y=27,Width=232,Height=89}
+tabs fixed = {X=2,Y=2,Width=60,Height=30} {X=62,Y=2,Width=60,Height=30} {X=122,Y=2,Width=60,Height=30} shown {X=4,Y=34,Width=232,Height=82} rows 1 page {X=4,Y=34,Width=232,Height=82}
+tabs padded = {X=2,Y=2,Width=60,Height=26} {X=62,Y=2,Width=85,Height=26} {X=147,Y=2,Width=60,Height=26} shown {X=4,Y=30,Width=232,Height=86} rows 1 page {X=4,Y=30,Width=232,Height=86}
+tabs many lines = {X=2,Y=42,Width=48,Height=20} {X=2,Y=2,Width=73,Height=20} {X=2,Y=22,Width=48,Height=20} shown {X=4,Y=64,Width=112,Height=52} rows 3 page {X=4,Y=64,Width=112,Height=52}
+tabs too narrow = {X=2,Y=2,Width=48,Height=20} {X=50,Y=2,Width=73,Height=20} {X=123,Y=2,Width=48,Height=20} shown {X=4,Y=24,Width=92,Height=92} rows 1 page {X=4,Y=24,Width=92,Height=92}
+tabs pictured = {X=2,Y=2,Width=56,Height=20} {X=58,Y=2,Width=95,Height=20} {X=153,Y=2,Width=62,Height=20} shown {X=4,Y=24,Width=232,Height=92} rows 1 page {X=4,Y=24,Width=232,Height=92}
+tabs, none of them = shown {X=4,Y=4,Width=192,Height=92}
+list view LargeIcon = client {Width=256, Height=156} [{X=0,Y=0,Width=42,Height=22} icon {X=0,Y=0,Width=42,Height=4} label {X=2,Y=5,Width=37,Height=17}] [{X=43,Y=0,Width=42,Height=37} icon {X=43,Y=0,Width=42,Height=4} label {X=45,Y=5,Width=38,Height=32}] [{X=86,Y=0,Width=42,Height=22} icon {X=86,Y=0,Width=42,Height=4} label {X=88,Y=5,Width=37,Height=17}] [{X=129,Y=0,Width=42,Height=22} icon {X=129,Y=0,Width=42,Height=4} label {X=131,Y=5,Width=37,Height=17}] [{X=172,Y=0,Width=42,Height=22} icon {X=172,Y=0,Width=42,Height=4} label {X=174,Y=5,Width=37,Height=17}] [{X=0,Y=43,Width=42,Height=22} icon {X=0,Y=43,Width=42,Height=4} label {X=2,Y=48,Width=37,Height=17}]
+list view LargeIcon pictured = client {Width=256, Height=156} [{X=0,Y=0,Width=74,Height=54} icon {X=0,Y=0,Width=74,Height=36} label {X=18,Y=37,Width=37,Height=17}] [{X=75,Y=0,Width=74,Height=69} icon {X=75,Y=0,Width=74,Height=36} label {X=87,Y=37,Width=49,Height=32}] [{X=150,Y=0,Width=74,Height=54} icon {X=150,Y=0,Width=74,Height=36} label {X=168,Y=37,Width=37,Height=17}] [{X=0,Y=75,Width=74,Height=54} icon {X=0,Y=75,Width=74,Height=36} label {X=18,Y=112,Width=37,Height=17}] [{X=75,Y=75,Width=74,Height=54} icon {X=75,Y=75,Width=74,Height=36} label {X=93,Y=112,Width=37,Height=17}] [{X=150,Y=75,Width=74,Height=54} icon {X=150,Y=75,Width=74,Height=36} label {X=168,Y=112,Width=37,Height=17}]
+list view Details = client {Width=256, Height=156} [{X=0,Y=24,Width=150,Height=19} icon {X=4,Y=24,Width=0,Height=19} label {X=4,Y=24,Width=86,Height=19}] [{X=0,Y=43,Width=150,Height=19} icon {X=4,Y=43,Width=0,Height=19} label {X=4,Y=43,Width=86,Height=19}] [{X=0,Y=62,Width=150,Height=19} icon {X=4,Y=62,Width=0,Height=19} label {X=4,Y=62,Width=86,Height=19}] [{X=0,Y=81,Width=150,Height=19} icon {X=4,Y=81,Width=0,Height=19} label {X=4,Y=81,Width=86,Height=19}] [{X=0,Y=100,Width=150,Height=19} icon {X=4,Y=100,Width=0,Height=19} label {X=4,Y=100,Width=86,Height=19}] [{X=0,Y=119,Width=150,Height=19} icon {X=4,Y=119,Width=0,Height=19} label {X=4,Y=119,Width=86,Height=19}]
+list view Details pictured = client {Width=256, Height=156} [{X=0,Y=24,Width=150,Height=19} icon {X=4,Y=24,Width=16,Height=19} label {X=20,Y=24,Width=70,Height=19}] [{X=0,Y=43,Width=150,Height=19} icon {X=4,Y=43,Width=16,Height=19} label {X=20,Y=43,Width=70,Height=19}] [{X=0,Y=62,Width=150,Height=19} icon {X=4,Y=62,Width=16,Height=19} label {X=20,Y=62,Width=70,Height=19}] [{X=0,Y=81,Width=150,Height=19} icon {X=4,Y=81,Width=16,Height=19} label {X=20,Y=81,Width=70,Height=19}] [{X=0,Y=100,Width=150,Height=19} icon {X=4,Y=100,Width=16,Height=19} label {X=20,Y=100,Width=70,Height=19}] [{X=0,Y=119,Width=150,Height=19} icon {X=4,Y=119,Width=16,Height=19} label {X=20,Y=119,Width=70,Height=19}]
+list view SmallIcon = client {Width=256, Height=156} [{X=2,Y=2,Width=37,Height=19} icon {X=2,Y=2,Width=0,Height=19} label {X=2,Y=2,Width=37,Height=19}] [{X=98,Y=2,Width=82,Height=19} icon {X=98,Y=2,Width=0,Height=19} label {X=98,Y=2,Width=82,Height=19}] [{X=2,Y=21,Width=37,Height=19} icon {X=2,Y=21,Width=0,Height=19} label {X=2,Y=21,Width=37,Height=19}] [{X=98,Y=21,Width=37,Height=19} icon {X=98,Y=21,Width=0,Height=19} label {X=98,Y=21,Width=37,Height=19}] [{X=2,Y=40,Width=37,Height=19} icon {X=2,Y=40,Width=0,Height=19} label {X=2,Y=40,Width=37,Height=19}] [{X=98,Y=40,Width=37,Height=19} icon {X=98,Y=40,Width=0,Height=19} label {X=98,Y=40,Width=37,Height=19}]
+list view SmallIcon pictured = client {Width=256, Height=156} [{X=0,Y=2,Width=53,Height=19} icon {X=0,Y=2,Width=16,Height=19} label {X=16,Y=2,Width=37,Height=19}] [{X=112,Y=2,Width=98,Height=19} icon {X=112,Y=2,Width=16,Height=19} label {X=128,Y=2,Width=82,Height=19}] [{X=0,Y=21,Width=53,Height=19} icon {X=0,Y=21,Width=16,Height=19} label {X=16,Y=21,Width=37,Height=19}] [{X=112,Y=21,Width=53,Height=19} icon {X=112,Y=21,Width=16,Height=19} label {X=128,Y=21,Width=37,Height=19}] [{X=0,Y=40,Width=53,Height=19} icon {X=0,Y=40,Width=16,Height=19} label {X=16,Y=40,Width=37,Height=19}] [{X=112,Y=40,Width=53,Height=19} icon {X=112,Y=40,Width=16,Height=19} label {X=128,Y=40,Width=37,Height=19}]
+list view List = client {Width=256, Height=156} [{X=0,Y=0,Width=90,Height=16} icon {X=0,Y=0,Width=0,Height=16} label {X=0,Y=0,Width=90,Height=16}] [{X=0,Y=16,Width=90,Height=16} icon {X=0,Y=16,Width=0,Height=16} label {X=0,Y=16,Width=90,Height=16}] [{X=0,Y=32,Width=90,Height=16} icon {X=0,Y=32,Width=0,Height=16} label {X=0,Y=32,Width=90,Height=16}] [{X=0,Y=48,Width=90,Height=16} icon {X=0,Y=48,Width=0,Height=16} label {X=0,Y=48,Width=90,Height=16}] [{X=0,Y=64,Width=90,Height=16} icon {X=0,Y=64,Width=0,Height=16} label {X=0,Y=64,Width=90,Height=16}] [{X=0,Y=80,Width=90,Height=16} icon {X=0,Y=80,Width=0,Height=16} label {X=0,Y=80,Width=90,Height=16}]
+list view List pictured = client {Width=256, Height=156} [{X=0,Y=0,Width=90,Height=17} icon {X=0,Y=0,Width=16,Height=17} label {X=16,Y=0,Width=74,Height=17}] [{X=0,Y=17,Width=90,Height=17} icon {X=0,Y=17,Width=16,Height=17} label {X=16,Y=17,Width=74,Height=17}] [{X=0,Y=34,Width=90,Height=17} icon {X=0,Y=34,Width=16,Height=17} label {X=16,Y=34,Width=74,Height=17}] [{X=0,Y=51,Width=90,Height=17} icon {X=0,Y=51,Width=16,Height=17} label {X=16,Y=51,Width=74,Height=17}] [{X=0,Y=68,Width=90,Height=17} icon {X=0,Y=68,Width=16,Height=17} label {X=16,Y=68,Width=74,Height=17}] [{X=0,Y=85,Width=90,Height=17} icon {X=0,Y=85,Width=16,Height=17} label {X=16,Y=85,Width=74,Height=17}]
+list view Tile = client {Width=239, Height=156} [{X=0,Y=2,Width=224,Height=32} icon {X=0,Y=2,Width=6,Height=32} label {X=6,Y=2,Width=218,Height=32}] [{X=0,Y=36,Width=224,Height=32} icon {X=0,Y=36,Width=6,Height=32} label {X=6,Y=36,Width=218,Height=32}] [{X=0,Y=70,Width=224,Height=32} icon {X=0,Y=70,Width=6,Height=32} label {X=6,Y=70,Width=218,Height=32}] [{X=0,Y=104,Width=224,Height=32} icon {X=0,Y=104,Width=6,Height=32} label {X=6,Y=104,Width=218,Height=32}] [{X=0,Y=138,Width=224,Height=32} icon {X=0,Y=138,Width=6,Height=32} label {X=6,Y=138,Width=218,Height=32}] [{X=0,Y=172,Width=224,Height=32} icon {X=0,Y=172,Width=6,Height=32} label {X=6,Y=172,Width=218,Height=32}]
+list view Tile pictured = client {Width=239, Height=139} [{X=0,Y=2,Width=256,Height=34} icon {X=0,Y=2,Width=38,Height=34} label {X=38,Y=2,Width=218,Height=34}] [{X=0,Y=38,Width=256,Height=34} icon {X=0,Y=38,Width=38,Height=34} label {X=38,Y=38,Width=218,Height=34}] [{X=0,Y=74,Width=256,Height=34} icon {X=0,Y=74,Width=38,Height=34} label {X=38,Y=74,Width=218,Height=34}] [{X=0,Y=110,Width=256,Height=34} icon {X=0,Y=110,Width=38,Height=34} label {X=38,Y=110,Width=218,Height=34}] [{X=0,Y=146,Width=256,Height=34} icon {X=0,Y=146,Width=38,Height=34} label {X=38,Y=146,Width=218,Height=34}] [{X=0,Y=182,Width=256,Height=34} icon {X=0,Y=182,Width=38,Height=34} label {X=38,Y=182,Width=218,Height=34}]
+list view with check boxes = {X=0,Y=24,Width=90,Height=19} icon {X=20,Y=24,Width=0,Height=19} label {X=20,Y=24,Width=70,Height=19}
+tree = item 18 indent 19 {X=22,Y=0,Width=29,Height=18} {X=41,Y=18,Width=32,Height=18} {X=41,Y=36,Width=76,Height=18} {X=22,Y=54,Width=43,Height=18} seen 6
+tree pictured = item 18 indent 19 {X=41,Y=0,Width=29,Height=18} {X=60,Y=18,Width=32,Height=18} {X=60,Y=36,Width=76,Height=18} {X=41,Y=54,Width=43,Height=18} seen 6
+month = {Width=227, Height=162} one {Width=225, Height=160}
+date = {Width=200, Height=23} preferred 23
+track Horizontal = {Width=200, Height=45} thumb 60,2,71,21 channel 8,8,192,12 ticks 11 30 48 65 82 100 117 134 151 169
+track Vertical = {Width=45, Height=45} thumb 2,21,21,32 channel 8,8,37,12 ticks 11 15 17 18 20 22 24 26 27 29
+number = {Width=120, Height=23} {X=103,Y=1,Width=16,Height=21} {X=2,Y=2,Width=100,Height=19}
+button of the system's = Button 56012F00 preferred {Width=75, Height=24}
+check box of the system's = Button 56012D05 {Width=70, Height=20}
+scroll bar = ScrollBar 56000000 {Width=120, Height=17}
+text box = {Width=100, Height=23} client {Width=96, Height=19} places {X=1,Y=0} {X=8,Y=0} {X=24,Y=0} {X=56,Y=0} margins 0 lines 1
+text box of lines = client {Width=99, Height=56} lines 4 0:{X=4,Y=1} 16:{X=4,Y=16} 31:{X=4,Y=31} 45:{X=4,Y=46} 4294967295:{X=0,Y=0}
+text box of lines, its lines from its characters = 0 0 1 1 2 3
+text box's choice = 4 5 'quick'
+text box's choice replaced = 'The slow brown fox jumps over the lazy dog
+and back' 8 0 undo False changed False
+rich text box = client {Width=116, Height=56} 'One|Two lines' lines 2 {X=1,Y=1} {X=1,Y=16} length 13
+small icons a before 0 = {X=2,Y=2,Width=10,Height=19}
+small icons a before 16 = {X=0,Y=2,Width=26,Height=19}
+small icons a before 32 = {X=0,Y=2,Width=42,Height=33}
+small icons a after 0 = {X=2,Y=2,Width=10,Height=19}
+small icons a after 16 = {X=0,Y=2,Width=26,Height=19}
+small icons a after 32 = {X=0,Y=2,Width=42,Height=33}
+small icons a|b|c before 0 = {X=2,Y=2,Width=10,Height=19} {X=98,Y=2,Width=11,Height=19} {X=194,Y=2,Width=10,Height=19}
+small icons a|b|c before 16 = {X=0,Y=2,Width=26,Height=19} {X=112,Y=2,Width=27,Height=19} {X=224,Y=2,Width=26,Height=19}
+small icons a|b|c before 32 = {X=0,Y=2,Width=42,Height=33} {X=128,Y=2,Width=43,Height=33} {X=256,Y=2,Width=42,Height=33}
+small icons a|b|c after 0 = {X=2,Y=2,Width=10,Height=19} {X=98,Y=2,Width=11,Height=19} {X=194,Y=2,Width=10,Height=19}
+small icons a|b|c after 16 = {X=0,Y=2,Width=26,Height=19} {X=112,Y=2,Width=27,Height=19} {X=224,Y=2,Width=26,Height=19}
+small icons a|b|c after 32 = {X=0,Y=2,Width=42,Height=33} {X=128,Y=2,Width=43,Height=33} {X=256,Y=2,Width=42,Height=33}
+small icons Item 0|Item 1 before 0 = {X=2,Y=2,Width=37,Height=19} {X=98,Y=2,Width=37,Height=19}
+small icons Item 0|Item 1 before 16 = {X=0,Y=2,Width=53,Height=19} {X=112,Y=2,Width=53,Height=19}
+small icons Item 0|Item 1 before 32 = {X=0,Y=2,Width=69,Height=33} {X=128,Y=2,Width=69,Height=33}
+small icons Item 0|Item 1 after 0 = {X=2,Y=2,Width=37,Height=19} {X=98,Y=2,Width=37,Height=19}
+small icons Item 0|Item 1 after 16 = {X=0,Y=2,Width=53,Height=19} {X=112,Y=2,Width=53,Height=19}
+small icons Item 0|Item 1 after 32 = {X=0,Y=2,Width=69,Height=33} {X=128,Y=2,Width=69,Height=33}
+small icons Item 0|A longer name|Item 2 before 0 = {X=2,Y=2,Width=37,Height=19} {X=98,Y=2,Width=82,Height=19} {X=194,Y=2,Width=37,Height=19}
+small icons Item 0|A longer name|Item 2 before 16 = {X=0,Y=2,Width=53,Height=19} {X=112,Y=2,Width=98,Height=19} {X=224,Y=2,Width=53,Height=19}
+small icons Item 0|A longer name|Item 2 before 32 = {X=0,Y=2,Width=69,Height=33} {X=128,Y=2,Width=114,Height=33} {X=256,Y=2,Width=69,Height=33}
+small icons Item 0|A longer name|Item 2 after 0 = {X=2,Y=2,Width=37,Height=19} {X=98,Y=2,Width=82,Height=19} {X=194,Y=2,Width=37,Height=19}
+small icons Item 0|A longer name|Item 2 after 16 = {X=0,Y=2,Width=53,Height=19} {X=112,Y=2,Width=98,Height=19} {X=224,Y=2,Width=53,Height=19}
+small icons Item 0|A longer name|Item 2 after 32 = {X=0,Y=2,Width=69,Height=33} {X=128,Y=2,Width=114,Height=33} {X=256,Y=2,Width=69,Height=33}
+small icons A longer name|Item 0|Item 2 before 0 = {X=2,Y=2,Width=82,Height=19} {X=98,Y=2,Width=37,Height=19} {X=194,Y=2,Width=37,Height=19}
+small icons A longer name|Item 0|Item 2 before 16 = {X=0,Y=2,Width=98,Height=19} {X=112,Y=2,Width=53,Height=19} {X=224,Y=2,Width=53,Height=19}
+small icons A longer name|Item 0|Item 2 before 32 = {X=0,Y=2,Width=114,Height=33} {X=128,Y=2,Width=69,Height=33} {X=256,Y=2,Width=69,Height=33}
+small icons A longer name|Item 0|Item 2 after 0 = {X=2,Y=2,Width=82,Height=19} {X=98,Y=2,Width=37,Height=19} {X=194,Y=2,Width=37,Height=19}
+small icons A longer name|Item 0|Item 2 after 16 = {X=0,Y=2,Width=98,Height=19} {X=112,Y=2,Width=53,Height=19} {X=224,Y=2,Width=53,Height=19}
+small icons A longer name|Item 0|Item 2 after 32 = {X=0,Y=2,Width=114,Height=33} {X=128,Y=2,Width=69,Height=33} {X=256,Y=2,Width=69,Height=33}
+small icons A very much longer name than that|a|b before 0 = {X=2,Y=2,Width=192,Height=19} {X=194,Y=2,Width=10,Height=19} {X=290,Y=2,Width=11,Height=19}
+small icons A very much longer name than that|a|b before 16 = {X=0,Y=2,Width=208,Height=19} {X=224,Y=2,Width=26,Height=19} {X=0,Y=21,Width=27,Height=19}
+small icons A very much longer name than that|a|b before 32 = {X=0,Y=2,Width=224,Height=33} {X=256,Y=2,Width=42,Height=33} {X=0,Y=35,Width=43,Height=33}
+small icons A very much longer name than that|a|b after 0 = {X=2,Y=2,Width=192,Height=19} {X=194,Y=2,Width=10,Height=19} {X=290,Y=2,Width=11,Height=19}
+small icons A very much longer name than that|a|b after 16 = {X=0,Y=2,Width=208,Height=19} {X=224,Y=2,Width=26,Height=19} {X=0,Y=21,Width=27,Height=19}
+small icons A very much longer name than that|a|b after 32 = {X=0,Y=2,Width=224,Height=33} {X=256,Y=2,Width=42,Height=33} {X=0,Y=35,Width=43,Height=33}
+small icons Alpha|Beta|Gamma|Delta|Epsilon before 0 = {X=2,Y=2,Width=35,Height=19} {X=98,Y=2,Width=27,Height=19} {X=194,Y=2,Width=46,Height=19} {X=290,Y=2,Width=31,Height=19} {X=2,Y=21,Width=42,Height=19}
+small icons Alpha|Beta|Gamma|Delta|Epsilon before 16 = {X=0,Y=2,Width=51,Height=19} {X=112,Y=2,Width=43,Height=19} {X=224,Y=2,Width=62,Height=19} {X=0,Y=21,Width=47,Height=19} {X=112,Y=21,Width=58,Height=19}
+small icons Alpha|Beta|Gamma|Delta|Epsilon before 32 = {X=0,Y=2,Width=67,Height=33} {X=128,Y=2,Width=59,Height=33} {X=256,Y=2,Width=78,Height=33} {X=0,Y=35,Width=63,Height=33} {X=128,Y=35,Width=74,Height=33}
+small icons Alpha|Beta|Gamma|Delta|Epsilon after 0 = {X=2,Y=2,Width=35,Height=19} {X=98,Y=2,Width=27,Height=19} {X=194,Y=2,Width=46,Height=19} {X=290,Y=2,Width=31,Height=19} {X=2,Y=21,Width=42,Height=19}
+small icons Alpha|Beta|Gamma|Delta|Epsilon after 16 = {X=0,Y=2,Width=51,Height=19} {X=112,Y=2,Width=43,Height=19} {X=224,Y=2,Width=62,Height=19} {X=0,Y=21,Width=47,Height=19} {X=112,Y=21,Width=58,Height=19}
+small icons Alpha|Beta|Gamma|Delta|Epsilon after 32 = {X=0,Y=2,Width=67,Height=33} {X=128,Y=2,Width=59,Height=33} {X=256,Y=2,Width=78,Height=33} {X=0,Y=35,Width=63,Height=33} {X=128,Y=35,Width=74,Height=33}
+groups Details = {X=0,Y=89,Width=90,Height=19} {X=0,Y=173,Width=90,Height=19} {X=0,Y=109,Width=90,Height=19} {X=0,Y=193,Width=90,Height=19} {X=0,Y=129,Width=90,Height=19} {X=0,Y=45,Width=90,Height=19} client {Width=256, Height=256}
+groups LargeIcon = {X=0,Y=88,Width=42,Height=22} {X=0,Y=155,Width=42,Height=22} {X=43,Y=88,Width=42,Height=22} {X=43,Y=155,Width=42,Height=22} {X=86,Y=88,Width=42,Height=22} {X=0,Y=21,Width=42,Height=22} client {Width=256, Height=256}
+groups Tile = {X=2,Y=80,Width=224,Height=32} {X=2,Y=206,Width=224,Height=32} {X=2,Y=114,Width=224,Height=32} {X=2,Y=240,Width=224,Height=32} {X=2,Y=148,Width=224,Height=32} {X=2,Y=22,Width=224,Height=32} client {Width=239, Height=256}
+font Microsoft Sans Serif 8.25 = height 13 month {Width=225, Height=160} {Width=227, Height=162} tabs {X=2,Y=2,Width=42,Height=18} {X=44,Y=2,Width=69,Height=18} {X=113,Y=2,Width=42,Height=18} details {X=0,Y=24,Width=90,Height=17} icons {X=0,Y=0,Width=42,Height=20} {X=43,Y=0,Width=42,Height=33} list {X=0,Y=0,Width=96,Height=14} tile {X=0,Y=2,Width=164,Height=28} tree 16 {X=22,Y=0,Width=27,Height=16} combo 21 13 Edit 3,3,101,18 style 50000380 0 21 13 track {Width=121, Height=45}
+font Segoe UI 12 = height 22 month {Width=225, Height=160} {Width=227, Height=162} tabs {X=2,Y=2,Width=66,Height=26} {X=68,Y=2,Width=90,Height=26} {X=158,Y=2,Width=66,Height=26} details {X=0,Y=25,Width=90,Height=25} icons {X=0,Y=0,Width=42,Height=28} {X=43,Y=0,Width=42,Height=49} list {X=0,Y=0,Width=96,Height=22} tile {X=0,Y=2,Width=284,Height=44} tree 24 {X=22,Y=0,Width=37,Height=24} combo 29 21 Edit 3,3,101,26 style 50000380 0 29 21 track {Width=121, Height=45}
+font Tahoma 8.25 = height 14 month {Width=225, Height=160} {Width=227, Height=162} tabs {X=2,Y=2,Width=42,Height=18} {X=44,Y=2,Width=67,Height=18} {X=111,Y=2,Width=42,Height=18} details {X=0,Y=24,Width=90,Height=17} icons {X=0,Y=0,Width=42,Height=20} {X=43,Y=0,Width=42,Height=33} list {X=0,Y=0,Width=96,Height=14} tile {X=0,Y=2,Width=164,Height=28} tree 16 {X=22,Y=0,Width=27,Height=16} combo 21 13 Edit 3,3,101,18 style 50000380 0 21 13 track {Width=121, Height=45}
+font Arial 16 = height 25 month {Width=225, Height=160} {Width=227, Height=162} tabs {X=2,Y=2,Width=72,Height=29} {X=74,Y=2,Width=131,Height=29} {X=205,Y=2,Width=72,Height=29} details {X=0,Y=28,Width=90,Height=28} icons {X=0,Y=0,Width=42,Height=31} {X=43,Y=0,Width=42,Height=55} list {X=0,Y=0,Width=96,Height=25} tile {X=0,Y=2,Width=384,Height=50} tree 26 {X=22,Y=0,Width=52,Height=26} combo 32 24 Edit 3,3,101,29 style 50000380 0 32 24 track {Width=121, Height=45}
+pictures of 16 = tab {X=2,Y=2,Width=56,Height=20} tree 18 {X=41,Y=0,Width=29,Height=18} details {X=0,Y=24,Width=90,Height=19} {X=20,Y=24,Width=70,Height=19}
+pictures of 24 = tab {X=2,Y=2,Width=64,Height=27} tree 24 {X=57,Y=0,Width=29,Height=24} details {X=0,Y=24,Width=90,Height=25} {X=28,Y=24,Width=62,Height=25}
+pictures of 32 = tab {X=2,Y=2,Width=72,Height=35} tree 32 {X=73,Y=0,Width=29,Height=32} details {X=0,Y=24,Width=90,Height=33} {X=36,Y=24,Width=54,Height=33}
+redraw ListBox = 560100C1 560100C1 560100C1
+redraw ComboBox = 56010242 56010242 56010242
+redraw TextBox = 560100C0 460100C0 560100C0
+redraw RichTextBox = 56010044 46010044 56010044
+redraw TreeView = 56010007 56010007 56010007
+redraw ListView = 56010148 56010148 56010148
+redraw TabControl = 56010840 56010840 56010840
+redraw Panel = 56000000 46000000 56000000
+redraw ProgressBar = 56010000 46010000 56010000
+redraw MonthCalendar = 56010003 46010003 56010003
+redraw Button = 56012F00 46012F00 56012F00
+image list Depth32Bit = 4D5346740149014C0201010201000108010001080100010401000103010004FF0121010008FF0142014D0136070001360300012803000110030001030300010101000120050001C01F00013C013A0137018010FF280001FF020001FF040010FF220002FF010001FF010001FF080010FF20000142014D013E0700013E03000128030001100300010303000101010001010500010C170003FF010001E0030001D0030001300300
+image list read Depth32Bit = {Width=4, Height=3} Depth32Bit FFFF0000FF00FF0000000000000000000000000000000000FF0000FF000000000000000000000000000000008037393B FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+image list Depth24Bit = 4D5346740149014C0201010201000108010001080100010401000103010004FF0119010008FF0142014D0136070001360300012803000110030001030300010101000118050001901C0001BB01B901B60CFF1E0001FF05000CFF1A0001FF010001FF07000CFF18000142014D013E0700013E03000128030001100300010303000101010001010500010C170003FF010001E0030001D0030001300300
+image list read Depth24Bit = {Width=4, Height=3} Depth24Bit FFFF0000FF00FF0000000000000000000000000000000000FF0000FF00000000000000000000000000000000FFB6B9BB FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+image list Depth16Bit = 4D5346740149014C0201010201000108010001080100010401000103010004FF0111010008FF0142014D013607000136030001280300011003000103030001010100011005000160190001F7015A01FF017F01FF017F01FF017F01FF017F1400011F030001FF017F01FF017F01FF017F01FF017F1100017C01E00103040001FF017F01FF017F01FF017F01FF017F10000142014D013E0700013E03000128030001100300010303000101010001010500010C170003FF010001E0030001D0030001300300
+image list read Depth16Bit = {Width=4, Height=3} Depth16Bit FFFF0000FF00FF0000000000000000000000000000000000FF0000FF00000000000000000000000000000000FFB5BDBD FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+image list Depth8Bit = 4D5346740149014C0201010201000108010001080100010401000103010004FF0109010008FF0142014D0136010406000136010402000128030001100300010303000101010001080500013019000180020001800300028001000180030001800100018001000280020003C0010001C001DC01C0010001F001CA01A60100013305000133010001330100013301000233020003160100031C0100032201000329010003550100034D010003420100033901000180017C01FF0100025001FF01000193010001D6010001FF01EC01CC010001C601D601EF010001D602E70100019001A901AD020001FF01330300016603000199030001CC02000133030002330200013301660200013301990200013301CC0200013301FF02000166030001660133020002660200016601990200016601CC0200016601FF02000199030001990133020001990166020002990200019901CC0200019901FF020001CC030001CC0133020001CC0166020001CC0199020002CC020001CC01FF020001FF0166020001FF0199020001FF01CC0100013301FF020001FF010001330100013301000166010001330100019901000133010001CC01000133010001FF010001FF0133020003330100023301660100023301990100023301CC0100023301FF0100013301660200013301660133010001330266010001330166019901000133016601CC01000133016601FF0100013301990200013301990133010001330199016601000133029901000133019901CC01000133019901FF0100013301CC0200013301CC01330100013301CC01660100013301CC01990100013302CC0100013301CC01FF0100013301FF01330100013301FF01660100013301FF01990100013301FF01CC0100013302FF0100016603000166010001330100016601000166010001660100019901000166010001CC01000166010001FF0100016601330200016602330100016601330166010001660133019901000166013301CC01000166013301FF01000266020002660133010003660100026601990100026601CC0100016601990200016601990133010001660199016601000166029901000166019901CC01000166019901FF0100016601CC0200016601CC01330100016601CC01990100016602CC0100016601CC01FF0100016601FF0200016601FF01330100016601FF01990100016601FF01CC010001CC010001FF010001FF010001CC010002990200019901330199010001990100019901000199010001CC01000199030001990233010001990100016601000199013301CC01000199010001FF01000199016602000199016601330100019901330166010001990166019901000199016601CC01000199013301FF010002990133010002990166010003990100029901CC0100029901FF0100019901CC0200019901CC01330100016601CC01660100019901CC01990100019902CC0100019901CC01FF0100019901FF0200019901FF01330100019901CC01660100019901FF01990100019901FF01CC0100019902FF010001CC0300019901000133010001CC01000166010001CC01000199010001CC010001CC010001990133020001CC0233010001CC01330166010001CC01330199010001CC013301CC010001CC013301FF010001CC0166020001CC01660133010001990266010001CC01660199010001CC016601CC01000199016601FF010001CC0199020001CC01990133010001CC01990166010001CC0299010001CC019901CC010001CC019901FF010002CC020002CC0133010002CC0166010002CC0199010003CC010002CC01FF010001CC01FF020001CC01FF01330100019901FF0166010001CC01FF0199010001CC01FF01CC010001CC02FF010001CC01000133010001FF01000166010001FF01000199010001CC0133020001FF0233010001FF01330166010001FF01330199010001FF013301CC010001FF013301FF010001FF0166020001FF01660133010001CC0266010001FF01660199010001FF016601CC010001CC016601FF010001FF0199020001FF01990133010001FF01990166010001FF0299010001FF019901CC010001FF019901FF010001FF01CC020001FF01CC0133010001FF01CC0166010001FF01CC0199010001FF02CC010001FF01CC01FF010002FF0133010001CC01FF0166010002FF0199010002FF01CC0100026601FF0100016601FF01660100016602FF010001FF0266010001FF016601FF010002FF016601000121010001A50100035F010003770100038601000396010003CB010003B2010003D7010003DD010003E3010003EA010003F1010003F8010001F001FB01FF010001A402A001000380030001FF020001FF030002FF010001FF030001FF010001FF010002FF020003FF0400010704FF0A0001FC010004FF080001F901FA020004FF08000142014D013E0700013E03000128030001100300010303000101010001010500010C170003FF010001E0030001D0030001300300
+image list read Depth8Bit = {Width=4, Height=3} Depth8Bit FFFF0000FF00FF0000000000000000000000000000000000FF0000FF00000000000000000000000000000000FFC0C0C0 FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+image list Depth4Bit = 4D5346740149014C0201010201000108010001080100010401000103010004FF0105010008FF0142014D01760700017603000128030001100300010303000101010001040500011819000180020001800300028001000180030001800100018001000280020003C001000380030001FF020001FF030002FF010001FF030001FF010001FF010002FF020003FF0200010702FF050001C002FF0400019A010002FF04000142014D013E0700013E03000128030001100300010303000101010001010500010C170003FF010001E0030001D0030001300300
+image list read Depth4Bit = {Width=4, Height=3} Depth4Bit FFFF0000FF00FF0000000000000000000000000000000000FF0000FF00000000000000000000000000000000FFC0C0C0 FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+painted Segoe UI 9 SmallIcon 0 a|b|c = 2,2,10,19 98,2,11,19 194,2,10,19
+painted Segoe UI 9 SmallIcon 0 Item 0|A longer name|Item 2|Item 3 = 2,2,37,19 98,2,82,19 194,2,37,19 290,2,37,19
+painted Segoe UI 9 SmallIcon 0 A very much longer name than that|a|b = 2,2,192,19 194,2,10,19 290,2,11,19
+painted Segoe UI 9 SmallIcon 16 a|b|c = 0,2,26,19 112,2,27,19 224,2,26,19
+painted Segoe UI 9 SmallIcon 16 Item 0|A longer name|Item 2|Item 3 = 0,2,53,19 112,2,98,19 224,2,53,19 0,21,53,19
+painted Segoe UI 9 SmallIcon 16 A very much longer name than that|a|b = 0,2,208,19 224,2,26,19 0,21,27,19
+painted Segoe UI 9 SmallIcon 32 a|b|c = 0,2,42,33 128,2,43,33 256,2,42,33
+painted Segoe UI 9 SmallIcon 32 Item 0|A longer name|Item 2|Item 3 = 0,2,69,33 128,2,114,33 256,2,69,33 0,35,69,33
+painted Segoe UI 9 SmallIcon 32 A very much longer name than that|a|b = 0,2,224,33 256,2,42,33 0,35,43,33
+painted Segoe UI 9 List 0 a|b|c = 0,0,96,16 0,16,96,16 0,32,96,16
+painted Segoe UI 9 List 0 Item 0|A longer name|Item 2|Item 3 = 0,0,96,16 0,16,96,16 0,32,96,16 0,48,96,16
+painted Segoe UI 9 List 0 A very much longer name than that|a|b = 0,0,200,16 0,16,200,16 0,32,200,16
+painted Segoe UI 9 List 16 a|b|c = 0,0,112,17 0,17,112,17 0,34,112,17
+painted Segoe UI 9 List 16 Item 0|A longer name|Item 2|Item 3 = 0,0,112,17 0,17,112,17 0,34,112,17 0,51,112,17
+painted Segoe UI 9 List 16 A very much longer name than that|a|b = 0,0,216,17 0,17,216,17 0,34,216,17
+painted Segoe UI 9 List 32 a|b|c = 0,0,128,33 0,33,128,33 0,66,128,33
+painted Segoe UI 9 List 32 Item 0|A longer name|Item 2|Item 3 = 0,0,128,33 0,33,128,33 0,66,128,33 0,99,128,33
+painted Segoe UI 9 List 32 A very much longer name than that|a|b = 0,0,232,33 0,33,232,33 0,66,232,33
+painted Segoe UI 9 Tile 0 a|b|c = 0,2,224,32 0,36,224,32 0,70,224,32
+painted Segoe UI 9 Tile 0 Item 0|A longer name|Item 2|Item 3 = 0,2,224,32 0,36,224,32 0,70,224,32 0,104,224,32
+painted Segoe UI 9 Tile 0 A very much longer name than that|a|b = 0,2,224,32 0,36,224,32 0,70,224,32
+painted Segoe UI 9 Tile 16 a|b|c = 0,2,240,32 0,36,240,32 0,70,240,32
+painted Segoe UI 9 Tile 16 Item 0|A longer name|Item 2|Item 3 = 0,2,240,32 0,36,240,32 0,70,240,32 0,104,240,32
+painted Segoe UI 9 Tile 16 A very much longer name than that|a|b = 0,2,240,32 0,36,240,32 0,70,240,32
+painted Segoe UI 9 Tile 32 a|b|c = 0,2,256,34 0,38,256,34 0,74,256,34
+painted Segoe UI 9 Tile 32 Item 0|A longer name|Item 2|Item 3 = 0,2,256,34 0,38,256,34 0,74,256,34 0,110,256,34
+painted Segoe UI 9 Tile 32 A very much longer name than that|a|b = 0,2,256,34 0,38,256,34 0,74,256,34
+painted Segoe UI 9 LargeIcon 0 a|b|c = 0,0,42,22 43,0,42,22 86,0,42,22
+painted Segoe UI 9 LargeIcon 0 Item 0|A longer name|Item 2|Item 3 = 0,0,42,22 43,0,42,37 86,0,42,22 129,0,42,22
+painted Segoe UI 9 LargeIcon 0 A very much longer name than that|a|b = 0,0,42,37 43,0,42,22 86,0,42,22
+painted Segoe UI 9 LargeIcon 16 a|b|c = 0,0,58,38 59,0,58,38 118,0,58,38
+painted Segoe UI 9 LargeIcon 16 Item 0|A longer name|Item 2|Item 3 = 0,0,58,38 59,0,58,53 118,0,58,38 177,0,58,38
+painted Segoe UI 9 LargeIcon 16 A very much longer name than that|a|b = 0,0,58,53 59,0,58,38 118,0,58,38
+painted Segoe UI 9 LargeIcon 32 a|b|c = 0,0,74,54 75,0,74,54 150,0,74,54
+painted Segoe UI 9 LargeIcon 32 Item 0|A longer name|Item 2|Item 3 = 0,0,74,54 75,0,74,69 150,0,74,54 225,0,74,54
+painted Segoe UI 9 LargeIcon 32 A very much longer name than that|a|b = 1,0,74,69 76,0,74,54 151,0,74,54
+painted Microsoft Sans Serif 8.25 SmallIcon 0 a|b|c = 2,2,10,17 98,2,10,17 194,2,10,17
+painted Microsoft Sans Serif 8.25 SmallIcon 0 Item 0|A longer name|Item 2|Item 3 = 2,2,33,17 98,2,72,17 194,2,33,17 290,2,33,17
+painted Microsoft Sans Serif 8.25 SmallIcon 0 A very much longer name than that|a|b = 2,2,169,17 194,2,10,17 290,2,10,17
+painted Microsoft Sans Serif 8.25 SmallIcon 16 a|b|c = 0,2,26,17 96,2,26,17 192,2,26,17
+painted Microsoft Sans Serif 8.25 SmallIcon 16 Item 0|A longer name|Item 2|Item 3 = 0,2,49,17 96,2,88,17 192,2,49,17 288,2,49,17
+painted Microsoft Sans Serif 8.25 SmallIcon 16 A very much longer name than that|a|b = 0,2,185,17 192,2,26,17 288,2,26,17
+painted Microsoft Sans Serif 8.25 SmallIcon 32 a|b|c = 0,2,42,33 112,2,42,33 224,2,42,33
+painted Microsoft Sans Serif 8.25 SmallIcon 32 Item 0|A longer name|Item 2|Item 3 = 0,2,65,33 112,2,104,33 224,2,65,33 0,35,65,33
+painted Microsoft Sans Serif 8.25 SmallIcon 32 A very much longer name than that|a|b = 0,2,201,33 224,2,42,33 0,35,42,33
+painted Microsoft Sans Serif 8.25 List 0 a|b|c = 0,0,96,14 0,14,96,14 0,28,96,14
+painted Microsoft Sans Serif 8.25 List 0 Item 0|A longer name|Item 2|Item 3 = 0,0,96,14 0,14,96,14 0,28,96,14 0,42,96,14
+painted Microsoft Sans Serif 8.25 List 0 A very much longer name than that|a|b = 0,0,177,14 0,14,177,14 0,28,177,14
+painted Microsoft Sans Serif 8.25 List 16 a|b|c = 0,0,96,17 0,17,96,17 0,34,96,17
+painted Microsoft Sans Serif 8.25 List 16 Item 0|A longer name|Item 2|Item 3 = 0,0,96,17 0,17,96,17 0,34,96,17 0,51,96,17
+painted Microsoft Sans Serif 8.25 List 16 A very much longer name than that|a|b = 0,0,193,17 0,17,193,17 0,34,193,17
+painted Microsoft Sans Serif 8.25 List 32 a|b|c = 0,0,112,33 0,33,112,33 0,66,112,33
+painted Microsoft Sans Serif 8.25 List 32 Item 0|A longer name|Item 2|Item 3 = 0,0,112,33 0,33,112,33 0,66,112,33 0,99,112,33
+painted Microsoft Sans Serif 8.25 List 32 A very much longer name than that|a|b = 0,0,209,33 0,33,209,33 0,66,209,33
+painted Microsoft Sans Serif 8.25 Tile 0 a|b|c = 0,2,164,28 168,2,164,28 0,32,164,28
+painted Microsoft Sans Serif 8.25 Tile 0 Item 0|A longer name|Item 2|Item 3 = 0,2,164,28 168,2,164,28 0,32,164,28 168,32,164,28
+painted Microsoft Sans Serif 8.25 Tile 0 A very much longer name than that|a|b = 0,2,164,28 168,2,164,28 0,32,164,28
+painted Microsoft Sans Serif 8.25 Tile 16 a|b|c = 0,2,180,28 184,2,180,28 0,32,180,28
+painted Microsoft Sans Serif 8.25 Tile 16 Item 0|A longer name|Item 2|Item 3 = 0,2,180,28 184,2,180,28 0,32,180,28 184,32,180,28
+painted Microsoft Sans Serif 8.25 Tile 16 A very much longer name than that|a|b = 0,2,180,28 184,2,180,28 0,32,180,28
+painted Microsoft Sans Serif 8.25 Tile 32 a|b|c = 0,2,196,34 0,38,196,34 0,74,196,34
+painted Microsoft Sans Serif 8.25 Tile 32 Item 0|A longer name|Item 2|Item 3 = 0,2,196,34 0,38,196,34 0,74,196,34 0,110,196,34
+painted Microsoft Sans Serif 8.25 Tile 32 A very much longer name than that|a|b = 0,2,196,34 0,38,196,34 0,74,196,34
+painted Microsoft Sans Serif 8.25 LargeIcon 0 a|b|c = 0,0,42,20 43,0,42,20 86,0,42,20
+painted Microsoft Sans Serif 8.25 LargeIcon 0 Item 0|A longer name|Item 2|Item 3 = 0,0,42,20 42,0,43,33 86,0,42,20 129,0,42,20
+painted Microsoft Sans Serif 8.25 LargeIcon 0 A very much longer name than that|a|b = 0,0,42,33 43,0,42,20 86,0,42,20
+painted Microsoft Sans Serif 8.25 LargeIcon 16 a|b|c = 0,0,58,36 59,0,58,36 118,0,58,36
+painted Microsoft Sans Serif 8.25 LargeIcon 16 Item 0|A longer name|Item 2|Item 3 = 0,0,58,36 59,0,58,49 118,0,58,36 177,0,58,36
+painted Microsoft Sans Serif 8.25 LargeIcon 16 A very much longer name than that|a|b = 0,0,58,49 59,0,58,36 118,0,58,36
+painted Microsoft Sans Serif 8.25 LargeIcon 32 a|b|c = 0,0,74,52 75,0,74,52 150,0,74,52
+painted Microsoft Sans Serif 8.25 LargeIcon 32 Item 0|A longer name|Item 2|Item 3 = 0,0,74,52 75,0,74,52 150,0,74,52 225,0,74,52
+painted Microsoft Sans Serif 8.25 LargeIcon 32 A very much longer name than that|a|b = 0,0,74,65 75,0,74,52 150,0,74,52
+painted Segoe UI 12 SmallIcon 0 a|b|c = 2,2,12,25 98,2,13,25 194,2,11,25
+painted Segoe UI 12 SmallIcon 0 Item 0|A longer name|Item 2|Item 3 = 2,2,48,25 98,2,106,25 290,2,48,25 2,27,48,25
+painted Segoe UI 12 SmallIcon 0 A very much longer name than that|a|b = 2,2,249,25 290,2,12,25 2,27,13,25
+painted Segoe UI 12 SmallIcon 16 a|b|c = 0,2,28,25 160,2,29,25 0,27,27,25
+painted Segoe UI 12 SmallIcon 16 Item 0|A longer name|Item 2|Item 3 = 0,2,64,25 160,2,122,25 0,27,64,25 160,27,64,25
+painted Segoe UI 12 SmallIcon 16 A very much longer name than that|a|b = 0,2,265,25 0,27,28,25 160,27,29,25
+painted Segoe UI 12 SmallIcon 32 a|b|c = 0,2,44,33 176,2,45,33 0,35,43,33
+painted Segoe UI 12 SmallIcon 32 Item 0|A longer name|Item 2|Item 3 = 0,2,80,33 176,2,138,33 0,35,80,33 176,35,80,33
+painted Segoe UI 12 SmallIcon 32 A very much longer name than that|a|b = 0,2,281,33 0,35,44,33 176,35,45,33
+painted Segoe UI 12 List 0 a|b|c = 0,0,96,22 0,22,96,22 0,44,96,22
+painted Segoe UI 12 List 0 Item 0|A longer name|Item 2|Item 3 = 0,0,114,22 0,22,114,22 0,44,114,22 0,66,114,22
+painted Segoe UI 12 List 0 A very much longer name than that|a|b = 0,0,257,22 0,22,257,22 0,44,257,22
+painted Segoe UI 12 List 16 a|b|c = 0,0,160,22 0,22,160,22 0,44,160,22
+painted Segoe UI 12 List 16 Item 0|A longer name|Item 2|Item 3 = 0,0,160,22 0,22,160,22 0,44,160,22 0,66,160,22
+painted Segoe UI 12 List 16 A very much longer name than that|a|b = 0,0,273,22 0,22,273,22 0,44,273,22
+painted Segoe UI 12 List 32 a|b|c = 0,0,176,33 0,33,176,33 0,66,176,33
+painted Segoe UI 12 List 32 Item 0|A longer name|Item 2|Item 3 = 0,0,176,33 0,33,176,33 0,66,176,33 0,99,176,33
+painted Segoe UI 12 List 32 A very much longer name than that|a|b = 0,0,289,33 0,33,289,33 0,66,289,33
+painted Segoe UI 12 Tile 0 a|b|c = 0,2,284,44 0,48,284,44 0,94,284,44
+painted Segoe UI 12 Tile 0 Item 0|A longer name|Item 2|Item 3 = 0,2,284,44 0,48,284,44 0,94,284,44 0,140,284,44
+painted Segoe UI 12 Tile 0 A very much longer name than that|a|b = 0,2,284,44 0,48,284,44 0,94,284,44
+painted Segoe UI 12 Tile 16 a|b|c = 0,2,300,44 0,48,300,44 0,94,300,44
+painted Segoe UI 12 Tile 16 Item 0|A longer name|Item 2|Item 3 = 0,2,300,44 0,48,300,44 0,94,300,44 0,140,300,44
+painted Segoe UI 12 Tile 16 A very much longer name than that|a|b = 0,2,300,44 0,48,300,44 0,94,300,44
+painted Segoe UI 12 Tile 32 a|b|c = 0,2,316,44 0,48,316,44 0,94,316,44
+painted Segoe UI 12 Tile 32 Item 0|A longer name|Item 2|Item 3 = 0,2,316,44 0,48,316,44 0,94,316,44 0,140,316,44
+painted Segoe UI 12 Tile 32 A very much longer name than that|a|b = 0,2,316,44 0,48,316,44 0,94,316,44
+painted Segoe UI 12 LargeIcon 0 a|b|c = 0,0,42,28 43,0,42,28 86,0,42,28
+painted Segoe UI 12 LargeIcon 0 Item 0|A longer name|Item 2|Item 3 = 0,0,42,49 42,0,43,49 86,0,42,49 129,0,42,49
+painted Segoe UI 12 LargeIcon 0 A very much longer name than that|a|b = 2,0,43,49 46,0,42,28 89,0,42,28
+painted Segoe UI 12 LargeIcon 16 a|b|c = 0,0,58,44 59,0,58,44 118,0,58,44
+painted Segoe UI 12 LargeIcon 16 Item 0|A longer name|Item 2|Item 3 = 0,0,58,44 59,0,58,65 118,0,58,44 177,0,58,44
+painted Segoe UI 12 LargeIcon 16 A very much longer name than that|a|b = 0,0,58,65 59,0,58,44 118,0,58,44
+painted Segoe UI 12 LargeIcon 32 a|b|c = 0,0,74,60 75,0,74,60 150,0,74,60
+painted Segoe UI 12 LargeIcon 32 Item 0|A longer name|Item 2|Item 3 = 0,0,74,60 75,0,74,81 150,0,74,60 225,0,74,60
+painted Segoe UI 12 LargeIcon 32 A very much longer name than that|a|b = 0,0,74,81 75,0,74,60 150,0,74,60
+painted Arial 16 SmallIcon 0 a|b|c = 2,2,16,28 98,2,15,28 194,2,15,28
+painted Arial 16 SmallIcon 0 Item 0|A longer name|Item 2|Item 3 = 2,2,62,28 98,2,136,28 290,2,62,28 2,30,62,28
+painted Arial 16 SmallIcon 0 A very much longer name than that|a|b = 2,2,325,28 2,30,16,28 98,30,15,28
+painted Arial 16 SmallIcon 16 a|b|c = 0,2,32,28 160,2,31,28 0,30,31,28
+painted Arial 16 SmallIcon 16 Item 0|A longer name|Item 2|Item 3 = 0,2,78,28 160,2,152,28 0,30,78,28 160,30,78,28
+painted Arial 16 SmallIcon 16 A very much longer name than that|a|b = 0,2,341,28 0,30,32,28 160,30,31,28
+painted Arial 16 SmallIcon 32 a|b|c = 0,2,48,33 176,2,47,33 0,35,47,33
+painted Arial 16 SmallIcon 32 Item 0|A longer name|Item 2|Item 3 = 0,2,94,33 176,2,168,33 0,35,94,33 176,35,94,33
+painted Arial 16 SmallIcon 32 A very much longer name than that|a|b = 0,2,357,33 0,35,48,33 176,35,47,33
+painted Arial 16 List 0 a|b|c = 0,0,96,25 0,25,96,25 0,50,96,25
+painted Arial 16 List 0 Item 0|A longer name|Item 2|Item 3 = 0,0,144,25 0,25,144,25 0,50,144,25 0,75,144,25
+painted Arial 16 List 0 A very much longer name than that|a|b = 0,0,333,25 0,25,333,25 0,50,333,25
+painted Arial 16 List 16 a|b|c = 0,0,160,25 0,25,160,25 0,50,160,25
+painted Arial 16 List 16 Item 0|A longer name|Item 2|Item 3 = 0,0,160,25 0,25,160,25 0,50,160,25 0,75,160,25
+painted Arial 16 List 16 A very much longer name than that|a|b = 0,0,349,25 0,25,349,25 0,50,349,25
+painted Arial 16 List 32 a|b|c = 0,0,176,33 0,33,176,33 0,66,176,33
+painted Arial 16 List 32 Item 0|A longer name|Item 2|Item 3 = 0,0,176,33 0,33,176,33 0,66,176,33 0,99,176,33
+painted Arial 16 List 32 A very much longer name than that|a|b = 0,0,365,33 0,33,365,33 0,66,365,33
+painted Arial 16 Tile 0 a|b|c = 0,2,324,50 0,54,324,50 0,106,324,50
+painted Arial 16 Tile 0 Item 0|A longer name|Item 2|Item 3 = 0,2,324,50 0,54,324,50 0,106,324,50 0,158,324,50
+painted Arial 16 Tile 0 A very much longer name than that|a|b = 0,2,324,50 0,54,324,50 0,106,324,50
+painted Arial 16 Tile 16 a|b|c = 0,2,340,50 0,54,340,50 0,106,340,50
+painted Arial 16 Tile 16 Item 0|A longer name|Item 2|Item 3 = 0,2,340,50 0,54,340,50 0,106,340,50 0,158,340,50
+painted Arial 16 Tile 16 A very much longer name than that|a|b = 0,2,340,50 0,54,340,50 0,106,340,50
+painted Arial 16 Tile 32 a|b|c = 0,2,356,50 0,54,356,50 0,106,356,50
+painted Arial 16 Tile 32 Item 0|A longer name|Item 2|Item 3 = 0,2,356,50 0,54,356,50 0,106,356,50 0,158,356,50
+painted Arial 16 Tile 32 A very much longer name than that|a|b = 0,2,356,50 0,54,356,50 0,106,356,50
+painted Arial 16 LargeIcon 0 a|b|c = 0,0,42,31 43,0,42,31 86,0,42,31
+painted Arial 16 LargeIcon 0 Item 0|A longer name|Item 2|Item 3 = 0,0,42,55 42,0,43,55 86,0,42,55 129,0,42,55
+painted Arial 16 LargeIcon 0 A very much longer name than that|a|b = 2,0,43,55 46,0,42,31 89,0,42,31
+painted Arial 16 LargeIcon 16 a|b|c = 0,0,58,47 59,0,58,47 118,0,58,47
+painted Arial 16 LargeIcon 16 Item 0|A longer name|Item 2|Item 3 = 0,0,58,71 59,0,58,71 118,0,58,71 177,0,58,71
+painted Arial 16 LargeIcon 16 A very much longer name than that|a|b = 1,0,58,71 60,0,58,47 119,0,58,47
+painted Arial 16 LargeIcon 32 a|b|c = 0,0,74,63 75,0,74,63 150,0,74,63
+painted Arial 16 LargeIcon 32 Item 0|A longer name|Item 2|Item 3 = 0,0,74,63 75,0,74,87 150,0,74,63 225,0,74,63
+painted Arial 16 LargeIcon 32 A very much longer name than that|a|b = 0,0,74,87 75,0,74,63 150,0,74,63
+upright tabs = First:48/48 Second:51/51 Third:48/48 General:52/52 Settings:54/54 Display:50/50 Advanced options:108/108 About:48/48 WWWW:56/56 iiii:48/48 Connection:73/74 Users:48/48
