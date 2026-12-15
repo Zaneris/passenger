@@ -793,6 +793,10 @@ The databases its files name</value>
     <value>SQLite attaches and writes databases only inside the open folder, once it is trusted, and keeps where it writes as it is</value>
     <comment>A statement in DB Deck, the databases' tool window, refused because SQLite, which runs inside Passenger, would attach or write a database outside the open folder (or any while the folder is not trusted), or move where it writes its temporary files.</comment>
   </data>
+  <data name="ServerAskedFile" xml:space="preserve">
+    <value>{database} asked to read or write a file on this machine, which Passenger lets no server do: {import} and {export} move rows from and to a file</value>
+    <comment>A statement in DB Deck, the databases' tool window, stopped because the database's server asked Passenger to send it a file of this machine or to write one here, as a statement of some databases does (IBM Netezza's external tables, MySQL's LOAD DATA LOCAL). {database} the kind of database, as IBM Netezza; {import} and {export} the actions Import Data and Export Data, as their menu items are named.</comment>
+  </data>
   <data name="DuckDbHeldWider" xml:space="preserve">
     <value>{database} is open in another window, reaching files of another folder: close its consoles and tables there first</value>
     <comment>A DuckDB connection in DB Deck, the databases' tool window, not opened because another window of Passenger holds the same DuckDB database open, reaching files of another folder (or of this one where this one is no longer trusted). {database} the database file's name.</comment>

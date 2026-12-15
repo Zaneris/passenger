@@ -987,6 +987,11 @@ Die Datenbanken, die seine Dateien nennen</target>
         <target state="translated" state-qualifier="leveraged-mt">SQLite fügt Datenbanken nur aus dem geöffneten Ordner an und schreibt sie nur dort, sobald er vertrauenswürdig ist, und lässt unverändert, wohin es schreibt</target>
         <note>A statement in DB Deck, the databases' tool window, refused because SQLite, which runs inside Passenger, would attach or write a database outside the open folder (or any while the folder is not trusted), or move where it writes its temporary files.</note>
       </trans-unit>
+      <trans-unit id="ServerAskedFile">
+        <source>{database} asked to read or write a file on this machine, which Passenger lets no server do: {import} and {export} move rows from and to a file</source>
+        <target state="translated" state-qualifier="leveraged-mt">{database} hat verlangt, eine Datei auf diesem Rechner zu lesen oder zu schreiben, und das erlaubt Passenger keinem Server: „{import}“ und „{export}“ bringen Zeilen aus einer Datei und in eine Datei</target>
+        <note>A statement in DB Deck, the databases' tool window, stopped because the database's server asked Passenger to send it a file of this machine or to write one here, as a statement of some databases does (IBM Netezza's external tables, MySQL's LOAD DATA LOCAL). {database} the kind of database, as IBM Netezza; {import} and {export} the actions Import Data and Export Data, as their menu items are named.</note>
+      </trans-unit>
       <trans-unit id="DuckDbHeldWider">
         <source>{database} is open in another window, reaching files of another folder: close its consoles and tables there first</source>
         <target state="translated" state-qualifier="leveraged-mt">{database} ist in einem anderen Fenster geöffnet und reicht dort an Dateien eines anderen Ordners: Schließe zuerst dort seine Konsolen und Tabellen</target>

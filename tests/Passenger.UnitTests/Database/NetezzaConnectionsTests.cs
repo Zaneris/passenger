@@ -1,12 +1,15 @@
+using System.Reflection;
 using JustyBase.NetezzaDriver;
 using Passenger.App.Database;
+using Passenger.Core;
 using Passenger.TestTables;
 
 namespace Passenger.UnitTests.Database;
 
 /// <summary>A Netezza connection through an SSH tunnel dials the tunnel's loopback end and asks for the server's own host
 /// name in TLS, so a certificate is checked against the server it names; a direct one asks for none but its host, and a
-/// name the string gives stands.</summary>
+/// name the string gives stands. No string names a place on this machine for its server's files, and the driver carried is
+/// the one whose servers are known to get none.</summary>
 public sealed class NetezzaConnectionsTests
 {
     [Fact]
@@ -21,4 +24,20 @@ public sealed class NetezzaConnectionsTests
         Assert.True(opened.SslTargetHost == row.TargetHost && !opened.Pooling,
             $"{row.Holds}: TLS asked for \"{opened.SslTargetHost}\" (pooled {opened.Pooling}), so a certificate is checked against another name than the server's");
     });
+
+    [Fact]
+    public void A_string_names_no_place_for_its_servers_files()
+    {
+        NzConnectionStringBuilder opened = new(NetezzaConnections.Of("Host=nz.example.com;Database=SALES;localdatadir=/srv/files;UnloadOverwrite=true;UNLOADTIMESTAMP=true", null));
+        Assert.True(opened.LocalDataDir == Path.Combine(Product.Program, "none") && opened is { UnloadOverwrite: false, UnloadTimestamp: false },
+            $"The string keeps a place of its own for files, {opened.LocalDataDir} (overwriting {opened.UnloadOverwrite}, beside one there {opened.UnloadTimestamp})");
+    }
+
+    [Fact]
+    public void The_driver_is_the_one_whose_servers_are_known_to_get_no_file()
+    {
+        string carried = typeof(NzConnection).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+')[0];
+        Assert.True(carried == NetezzaConnections.Proven, $"IBM Netezza's driver is {carried}, and {NetezzaConnections.Proven} is the one whose servers are known to get no file: "
+            + $"know it of {carried} on every system, then write it in NetezzaConnections.Proven");
+    }
 }

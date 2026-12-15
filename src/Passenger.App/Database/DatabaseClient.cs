@@ -30,11 +30,11 @@ internal static partial class DatabaseClient
 {
     internal const int PageSize = 100;
 
-    /// <summary>Opens a connection, whole (<see cref="Whole"/>), through its SSH tunnel where it has one (its certificate still
-    /// checked against its server's own name), an in-process database's held to what it reaches (<see cref="DatabaseReach"/>).
-    /// A read-only connection is one the server holds read-only too where it can: SQLite's file opened read-only, PostgreSQL's
-    /// and MySQL's sessions' transactions read-only, SQL Server's asked for a read-only session, DuckDB's opened in its
-    /// read-only transaction (<see cref="BeginReadOnlyAsync"/>) unless <paramref name="transacted"/> is false.</summary>
+    /// <summary>Opens a connection, whole (<see cref="Whole"/>), through its SSH tunnel where it has one (its certificate still checked
+    /// against its server's own name), held to what it reaches of this machine (<see cref="DatabaseReach"/>, <see cref="NetezzaTransfers"/>).
+    /// A read-only connection is one the server holds read-only too where it can: SQLite's file opened read-only, PostgreSQL's and
+    /// MySQL's sessions' transactions read-only, SQL Server's asked for a read-only session, DuckDB's opened in its read-only
+    /// transaction (<see cref="BeginReadOnlyAsync"/>) unless <paramref name="transacted"/> is false.</summary>
     internal static async Task<DbConnection> OpenAsync(DatabaseSource source, CancellationToken cancel, bool transacted = true)
     {
         if (!DatabaseKinds.SpeaksSql(source.Kind))
@@ -73,6 +73,7 @@ internal static partial class DatabaseClient
         {
             postgres.Options = $"{postgres.Options} -c default_transaction_read_only=on".Trim();
         }
+        NetezzaTransfers? transfers = source.Kind == DatabaseKind.Netezza ? new() : null;
         DbConnection connection = source.Kind switch
         {
             DatabaseKind.Sqlite => new SqliteConnection(new SqliteConnectionStringBuilder(whole) { Mode = readOnly ? SqliteOpenMode.ReadOnly : SqliteOpenMode.ReadWrite, Pooling = false }.ConnectionString),
@@ -83,7 +84,7 @@ internal static partial class DatabaseClient
             DatabaseKind.DuckDb => DuckDb(whole),
             DatabaseKind.ClickHouse => new ClickHouse.Driver.ADO.ClickHouseConnection(whole),
             DatabaseKind.Snowflake => new Snowflake.Data.Client.SnowflakeDbConnection { ConnectionString = whole },
-            DatabaseKind.Netezza => new NzConnection(NetezzaConnections.Of(whole, through)),
+            DatabaseKind.Netezza => transfers!.Connection(whole, through),
             _ => throw new UnreachableException($"Unknown database provider {source.Kind}"),
         };
         if (accessToken is not null && connection is SqlConnection sql)
@@ -118,6 +119,7 @@ internal static partial class DatabaseClient
                 command.CommandText = "SET SESSION TRANSACTION READ ONLY";
                 await command.ExecuteNonQueryAsync(cancel);
             }
+            transfers?.Check();
             await DatabaseReach.HoldAsync(connection, source, cancel);
             if (readOnly && transacted && source.Kind == DatabaseKind.DuckDb)
             {

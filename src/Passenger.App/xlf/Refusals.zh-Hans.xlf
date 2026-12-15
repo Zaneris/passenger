@@ -987,6 +987,11 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">SQLite 只在打开的文件夹内附加和写入数据库，且须在该文件夹受信任之后，并且不改变其写入位置</target>
         <note>A statement in DB Deck, the databases' tool window, refused because SQLite, which runs inside Passenger, would attach or write a database outside the open folder (or any while the folder is not trusted), or move where it writes its temporary files.</note>
       </trans-unit>
+      <trans-unit id="ServerAskedFile">
+        <source>{database} asked to read or write a file on this machine, which Passenger lets no server do: {import} and {export} move rows from and to a file</source>
+        <target state="translated" state-qualifier="leveraged-mt">{database} 要求读取或写入本机上的文件，而 Passenger 不允许任何服务器这样做：请使用“{import}”和“{export}”在文件与数据库之间移动行</target>
+        <note>A statement in DB Deck, the databases' tool window, stopped because the database's server asked Passenger to send it a file of this machine or to write one here, as a statement of some databases does (IBM Netezza's external tables, MySQL's LOAD DATA LOCAL). {database} the kind of database, as IBM Netezza; {import} and {export} the actions Import Data and Export Data, as their menu items are named.</note>
+      </trans-unit>
       <trans-unit id="DuckDbHeldWider">
         <source>{database} is open in another window, reaching files of another folder: close its consoles and tables there first</source>
         <target state="translated" state-qualifier="leveraged-mt">{database} 已在另一个窗口中打开，可访问另一个文件夹的文件：请先在那里关闭它的控制台和表</target>

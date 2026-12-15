@@ -987,6 +987,11 @@ Os bancos de dados que os arquivos dela indicam</target>
         <target state="translated" state-qualifier="leveraged-mt">O SQLite anexa e grava bancos de dados somente dentro da pasta aberta, depois que ela for confiável, e não muda onde grava</target>
         <note>A statement in DB Deck, the databases' tool window, refused because SQLite, which runs inside Passenger, would attach or write a database outside the open folder (or any while the folder is not trusted), or move where it writes its temporary files.</note>
       </trans-unit>
+      <trans-unit id="ServerAskedFile">
+        <source>{database} asked to read or write a file on this machine, which Passenger lets no server do: {import} and {export} move rows from and to a file</source>
+        <target state="translated" state-qualifier="leveraged-mt">{database} pediu para ler ou gravar um arquivo desta máquina, o que o Passenger não permite a nenhum servidor: {import} e {export} movem linhas de um arquivo e para um arquivo</target>
+        <note>A statement in DB Deck, the databases' tool window, stopped because the database's server asked Passenger to send it a file of this machine or to write one here, as a statement of some databases does (IBM Netezza's external tables, MySQL's LOAD DATA LOCAL). {database} the kind of database, as IBM Netezza; {import} and {export} the actions Import Data and Export Data, as their menu items are named.</note>
+      </trans-unit>
       <trans-unit id="DuckDbHeldWider">
         <source>{database} is open in another window, reaching files of another folder: close its consoles and tables there first</source>
         <target state="translated" state-qualifier="leveraged-mt">{database} está aberto em outra janela, com acesso a arquivos de outra pasta: feche primeiro lá seus consoles e tabelas</target>
