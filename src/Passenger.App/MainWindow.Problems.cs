@@ -244,7 +244,7 @@ public partial class MainWindow
             for (int k = next; k < before.Length && before[k].Position == at; k++)
             {
                 Problem listed = before[k];
-                if (listed.Severity == severity && listed.Message == marker.Said && listed.Code == marker.Code && listed.Link == marker.Link
+                if (listed.Severity == severity && marker.Says(listed.Message) && listed.Code == marker.Code && listed.Link == marker.Link
                     && listed.LinkText == marker.LinkText && listed.Path == file.Path && listed.Project == project)
                 {
                     kept = listed;
