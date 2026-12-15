@@ -26,6 +26,7 @@ public sealed class ThemeHistory
 {
     private readonly ThemeSource source;
     private readonly Lazy<Task<Found>> found;
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> heldBack = new(StringComparer.Ordinal);
 
     public ThemeHistory(ThemeSource source)
     {
@@ -41,17 +42,24 @@ public sealed class ThemeHistory
     /// it, is not here; or none of these for a source with no history.</summary>
     private sealed record Found(Place? Place, Words? Unread, bool WantsGit);
 
+    /// <summary>The files it was asked for whose earlier copies git, not here, would have looked for, by their paths in the
+    /// source, the index's among them.</summary>
+    public IReadOnlyCollection<string> HeldBack => [.. heldBack.Keys];
+
     /// <summary>A file of the source that <paramref name="read"/> refused, as <paramref name="refused"/> says: the newest
     /// older copy it takes, with its bytes and where it was taken; else the refusal, saying what the history came to where
-    /// the source has one.</summary>
+    /// the source has one, a file held back for want of git its own refusal (<see cref="HeldBack"/>, said once for all).</summary>
     public async Task<(ThemeRead<T> Read, byte[]? Bytes, ThemeCopy? Copy)> OlderAsync<T>(string path, Words refused, Func<byte[], ThemeRead<T>> read,
         CancellationToken cancel) where T : class
     {
         Found history = await found.Value;
         if (history.Place is not { } at)
         {
-            return Refused(history.WantsGit ? ThemeWords.NeedsNewerWithoutGit(refused)
-                : history.Unread is { } why ? ThemeWords.HistoryUnread(refused, why) : refused);
+            if (history.WantsGit)
+            {
+                heldBack[path] = true;
+            }
+            return Refused(history.Unread is { } why ? ThemeWords.HistoryUnread(refused, why) : refused);
         }
         string named = at.Prefix + path;
         if (at.Address is not null && await Git.TakenAsync(at.Repository, named, cancel) is { } kept && kept.Walked == at.Head)

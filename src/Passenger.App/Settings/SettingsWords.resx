@@ -3110,8 +3110,8 @@
     <comment>Settings | Appearance | Add from File…: the file picker's kind of file (*.json, *.vsix).</comment>
   </data>
   <data name="OlderCopyInUse" xml:space="preserve">
-    <value>{name}'s newest copy in {source} needs a newer Passenger, so its copy of {date} is in use</value>
-    <comment>Settings | Appearance: under the theme or code colour scheme chosen whose source's main branch holds it in a format this Passenger does not read; {date} is the day of the earlier copy from the source's history in its place.</comment>
+    <value>{name}'s newest copy needs a newer Passenger, so its copy of {date} is in use</value>
+    <comment>Settings | Appearance: under the theme or code colour scheme chosen whose source's main branch holds it in a form this Passenger does not read; {date} is the day of the earlier copy from the source's history in its place.</comment>
   </data>
   <data name="NotKeptYet" xml:space="preserve">
     <value>{source}, not kept yet</value>

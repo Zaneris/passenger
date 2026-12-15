@@ -162,7 +162,8 @@ public sealed class OptionRow : Panel
     }
 
     /// <summary>Where the label and the editor beside it stand from the row's top, as measured: the label where the row
-    /// was given beside a tall editor, else its first line centred on the editor, the rest of it running on below.</summary>
+    /// was given beside a tall editor, else its first line centred on the editor's first line (<see cref="FirstLine"/>), the
+    /// rest of each running on below.</summary>
     private (double Label, double Editor) Tops()
     {
         if (!Editor.IsVisible)
@@ -174,9 +175,17 @@ public sealed class OptionRow : Panel
             return (labelTop, 0);
         }
         double centre = Label.Margin.Top + Label.Padding.Top + (Label.TextLayout.TextLines is [{ } line, ..] ? line.Height : 0) / 2;
-        double middle = Math.Max(centre, Editor.DesiredSize.Height / 2);
-        return (middle - centre, middle - Editor.DesiredSize.Height / 2);
+        double first = FirstLine();
+        double middle = Math.Max(centre, first / 2);
+        return (middle - centre, middle - first / 2);
     }
+
+    /// <summary>How tall the editor's first line stands from its top: a column's first part shown (a picker's field over
+    /// the words it says under it), else the editor whole.</summary>
+    private double FirstLine() =>
+        Editor is StackPanel { Orientation: Orientation.Vertical } column && column.Children.FirstOrDefault(c => c.IsVisible) is { } top
+            ? column.Margin.Top + top.DesiredSize.Height
+            : Editor.DesiredSize.Height;
 
     private double Below() => Under().Sum(t => Gap + t.DesiredSize.Height) - (Editor.IsVisible || !Under().Any() ? 0 : Gap);
 

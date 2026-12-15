@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.Styling;
+using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Settings;
 using Passenger.App.State;
@@ -437,8 +438,13 @@ public sealed class ThemeSourcesTests : IDisposable
             picker.Choose("Bygone", ThemeSource.RepositoryName);
             Ui.Settle();
             Assert.Equal(window.ActualThemeVariant == ThemeVariant.Dark ? Color.Parse("#112233") : Color.Parse("#D1D2D3"), Drawn(window));
-            Assert.True(picker.Older?.StartsWith($"Bygone's newest copy in {ThemeSource.RepositoryName} needs a newer Passenger, so its copy of ", StringComparison.Ordinal) == true,
+            Assert.True(picker.Older?.StartsWith("Bygone's newest copy needs a newer Passenger, so its copy of ", StringComparison.Ordinal) == true,
                 $"The theme taken from its history is not said to be an earlier copy: {picker.Older}");
+            // The words under the picker leave its label level with the drop-down's line.
+            OptionRow row = picker.GetVisualAncestors().OfType<OptionRow>().First();
+            double label = row.Label.TranslatePoint(new Point(0, row.Label.Padding.Top + (row.Label.TextLayout.TextLines[0].Height / 2)), row)!.Value.Y;
+            double field = picker.Box.TranslatePoint(new Point(0, picker.Box.Bounds.Height / 2), row)!.Value.Y;
+            Assert.True(row.IsStacked || Math.Abs(label - field) < 1, $"The Theme label's first line stands at {label:0.#}, off the drop-down's {field:0.#}, as the note under the drop-down moved it");
             string clone = Assert.Single(Directory.GetDirectories(StateStore.Cache("theme-history", ThemeSource.Repository.KeptFolder)));
             Assert.Contains(head, TestGit.Run(clone, "for-each-ref", "--format=%(objectname)", "refs/passenger/walked/"), StringComparison.Ordinal);
             Assert.True(TestGit.Run(clone, "rev-list", "--objects", "--missing=print", "--all").Contains($"?{large}", StringComparison.Ordinal),

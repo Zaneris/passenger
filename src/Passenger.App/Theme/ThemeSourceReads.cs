@@ -17,7 +17,12 @@ public sealed record ListedTheme(ThemeSource Source, string Path, bool Code, The
 
 /// <summary>What reading a source came to: what it lists, or why it could not be read (its index refused or out of reach),
 /// and what its index passed over.</summary>
-public sealed record SourceRead(ThemeSource Source, Words? Refused, IReadOnlyList<ListedTheme> Listed, IReadOnlyList<Words> Problems);
+public sealed record SourceRead(ThemeSource Source, Words? Refused, IReadOnlyList<ListedTheme> Listed, IReadOnlyList<Words> Problems)
+{
+    /// <summary>The files it lists that this Passenger refuses and, with no git to look in the source's history for earlier
+    /// copies, holds back, said once for them all; null for none.</summary>
+    public Words? HeldBack { get; init; }
+}
 
 /// <summary>Reads a theme source: its index, then every file it lists, each through <see cref="ThemeFiles"/> and held to the
 /// most a file may be before it is read whole, from a folder or over <see cref="OutboundHttp"/> (a GitHub repository's raw
@@ -70,7 +75,13 @@ public static class ThemeSourceReads
                     turns.Release();
                 }
             }));
-        return new SourceRead(source, null, read, index.Problems);
+        // Files held back for want of git are said once, their own refusals each the same.
+        IReadOnlyCollection<string> held = history.HeldBack;
+        return held.Count == 0 ? new SourceRead(source, null, read, index.Problems)
+            : new SourceRead(source, null, [.. read.Select(l => held.Contains(l.Path) ? l with { Read = l.Read with { Refused = null } } : l)], index.Problems)
+            {
+                HeldBack = ThemeWords.FilesNeedGit(held.Count, source.Shown),
+            };
     }
 
     /// <summary>A source's index, one this Passenger refuses taken from its history as a file it lists is; null with why
@@ -84,7 +95,12 @@ public static class ThemeSourceReads
         }
         Words named = ThemeWords.FileOf(source.Shown, ThemeFiles.IndexFile);
         ThemeRead<ThemeIndex> index = ThemeFiles.ReadIndex(named, bytes);
-        return (index.Refused is { } refused ? (await history.OlderAsync(ThemeFiles.IndexFile, refused, older => ThemeFiles.ReadIndex(named, older), cancel)).Read : index, null);
+        if (index.Refused is not { } refused)
+        {
+            return (index, null);
+        }
+        ThemeRead<ThemeIndex> older = (await history.OlderAsync(ThemeFiles.IndexFile, refused, earlier => ThemeFiles.ReadIndex(named, earlier), cancel)).Read;
+        return (history.HeldBack.Contains(ThemeFiles.IndexFile) ? older with { Refused = ThemeWords.IndexNeedsGit } : older, null);
     }
 
     /// <summary>One file a source lists, as <see cref="ReadAsync"/> reads it, one refused looked for in its history.</summary>

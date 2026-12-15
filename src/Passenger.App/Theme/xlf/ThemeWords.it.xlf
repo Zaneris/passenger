@@ -982,14 +982,19 @@
         <target state="translated" state-qualifier="leveraged-mt">{refused}, e nessuna copia precedente nella cronologia della sua fonte è leggibile da questo Passenger</target>
         <note>Why a theme source's file is refused: {refused} says why this Passenger refuses the copy its source's main branch holds (FileRefused), and none of the copies its git history holds reads either.</note>
       </trans-unit>
-      <trans-unit id="NeedsNewerWithoutGit">
-        <source>{refused}: this copy needs a newer Passenger, and with git installed this one would look for an earlier copy in its source's history</source>
-        <target state="translated" state-qualifier="leveraged-mt">{refused}: questa copia richiede un Passenger più recente, e con git installato questo cercherebbe una copia precedente nella cronologia della sua fonte</target>
-        <note>Why a theme source's file is refused on a machine without git: {refused} says why this Passenger refuses the copy its source's main branch holds (FileRefused); git would let it read the source's history for an earlier copy it reads. Keep git as written: it is the program's name.</note>
+      <trans-unit id="IndexNeedsGit">
+        <source>its index needs a newer Passenger, and without git this one cannot look for an earlier copy in its history</source>
+        <target state="translated" state-qualifier="leveraged-mt">il suo indice richiede un Passenger più recente, e senza git questo non può cercare una copia precedente nella sua cronologia</target>
+        <note>Why a theme source could not be read on a machine without git, said after its name (SourceUnread): its index is in a form this Passenger does not read, and git would let it read the source's history for an earlier copy it reads. Keep git as written: it is the program's name.</note>
+      </trans-unit>
+      <trans-unit id="FilesNeedGit">
+        <source>{count, plural, one {# file in {source} needs} other {# files in {source} need}} a newer Passenger, and without git this one cannot look for earlier copies in its history</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# file di {source} richiede} many {# di file di {source} richiedono} other {# file di {source} richiedono}} un Passenger più recente, e senza git questo non può cercare copie precedenti nella sua cronologia</target>
+        <note>Said once for a theme source on a machine without git, in place of each file's refusal: {count} of the files it lists are in a form this Passenger does not read, and git would let it read the source's history for earlier copies it reads. Keep git as written: it is the program's name.</note>
       </trans-unit>
       <trans-unit id="HistoryUnread">
-        <source>{refused}, and its source's history, where an earlier copy would be looked for, could not be read: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{refused}, e non è stato possibile leggere la cronologia della sua fonte, dove si cercherebbe una copia precedente: {why}</target>
+        <source>{refused}, and its source's history could not be read for an earlier copy ({why})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{refused}, e non è stato possibile leggere la cronologia della sua fonte per cercare una copia precedente ({why})</target>
         <note>Why a theme source's file is refused: {refused} says why this Passenger refuses the copy its source's main branch holds (FileRefused), and its git history could not be fetched or read; {why} is git's own words.</note>
       </trans-unit>
       <trans-unit id="CopyLacks">

@@ -359,6 +359,10 @@ public sealed class ThemePicker : StackPanel
                     refused.Add(SettingsWords.SourceUnread(source.Shown, why));
                 }
                 refused.AddRange(read.Listed.Where(l => l.Code == code && l.Read.Refused is not null).Select(l => l.Read.Refused!));
+                if (read.HeldBack is { } held)
+                {
+                    refused.Add(held);
+                }
                 Add(source, read.Listed);
             }
             foreach (ThemeFile kept in ThemeListing.Kept(source, code))
@@ -380,7 +384,7 @@ public sealed class ThemePicker : StackPanel
         reading.IsVisible = underWay.Count > 0;
         // The choice's source as last read holds it in a copy from its history.
         Words? fromHistory = chosen is { From: { } its } && ThemeListing.Read(its)?.Listed.FirstOrDefault(l => l.Code == code && l.Read.Read?.Name == chosen.Name) is { Copy: { } copy }
-            ? SettingsWords.OlderCopyInUse(chosen.Name, its.Shown, Moments.Words(copy.When, MomentParts.Day)) : null;
+            ? SettingsWords.OlderCopyInUse(chosen.Name, Moments.Words(copy.When, MomentParts.Day)) : null;
         ShownWords.Set(older, TextBlock.TextProperty, fromHistory);
         older.IsVisible = fromHistory is not null;
         Words[] lines = [.. (said is null ? [] : new[] { said }), .. refused];
