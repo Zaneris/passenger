@@ -290,8 +290,9 @@ public sealed class ProjectBuilds
         {
             using ProjectChecks.Pass pass = Checks.Begin();
             Func<Stamp, bool> holds = pass.Holds;
+            Func<string, bool> there = KeptBuild.PackagesThere();
             return all
-                .Where(p => held.TryGetValue(p, out KeptBuild? build) && build.Stands(holds))
+                .Where(p => held.TryGetValue(p, out KeptBuild? build) && build.Stands(holds, there))
                 .ToDictionary(
                     p => p,
                     p => new ProjectToOpen(p, held[p].Read(), Said(held[p].Diagnostics)),
@@ -322,7 +323,7 @@ public sealed class ProjectBuilds
 
     /// <summary>The errors and warnings a project's builds logged, as the server is given them.</summary>
     internal static List<ProjectDiagnostic> Said(IReadOnlyList<BuildDiagnostic>? logged) =>
-        [.. (logged ?? []).Select(d => new ProjectDiagnostic(d.Error, d.Message, d.Project, d.Restored, d.Code, d.Line, d.Column, d.File))];
+        [.. (logged ?? []).Select(d => new ProjectDiagnostic(d.Error, d.Message, d.Project, d.Restored, d.Code, d.Line, d.Column, d.File, d.PackageGone))];
 
     /// <summary>The SDK the folder's host loads, which the builds kept were made with or not; null when it will not start.</summary>
     private async Task<string?> HostSdkAsync()
@@ -368,7 +369,7 @@ public sealed class ProjectBuilds
         }
         await TakeCacheAsync();
         await LetGoneAsync(path, known.GetValueOrDefault(path)?.Inputs);
-        if (!waiting.ContainsKey(path) && known.TryGetValue(path, out KeptBuild? held) && held.Given == GivenOf(workspace(), path) && await LookAsync(path, held.Inputs, held.Stands))
+        if (!waiting.ContainsKey(path) && known.TryGetValue(path, out KeptBuild? held) && held.Given == GivenOf(workspace(), path) && await LookAsync(path, held.Inputs, () => held.Stands()))
         {
             return new FedProject(new ProjectInfoResult(held.Read(), null, Said(held.Diagnostics)), [], AsRead(held.Inputs));
         }
@@ -864,11 +865,30 @@ public sealed record KeptBuild
         };
     }
 
-    /// <summary>Whether everything the builds read is as they found it; asked off the window's thread, as a large
-    /// solution's inputs are files by the hundred.</summary>
-    public bool Stands() => Stands(Stamps.Holds);
+    /// <summary>Whether everything the builds read is as they found it, the project's packages there as they were or gone as
+    /// they were (<paramref name="there"/>, a look's own: <see cref="PackagesThere"/>), which no file the builds read says;
+    /// asked off the window's thread, as a large solution's inputs are files by the hundred.</summary>
+    public bool Stands(Func<string, bool>? there = null) => Stands(Stamps.Holds, there);
 
-    internal bool Stands(Func<Stamp, bool> holds) => Inputs.All(holds) && Carried.All(c => c.Holds());
+    internal bool Stands(Func<Stamp, bool> holds, Func<string, bool>? there) => Inputs.All(holds) && Carried.All(c => c.Holds())
+        && Diagnostics.Any(d => d.PackageGone) == Inputs.Any(i => Path.GetFileName(i.Path) == Assets && RestoredPackages.Gone(i.Path, there ?? PackagesThere()) is not null);
+
+    /// <summary>Whether a package's file is there, for one look over a solution's projects, which share most of their
+    /// packages: each asked of the disk once, one whose path may not be asked of it taken as there.</summary>
+    internal static Func<string, bool> PackagesThere()
+    {
+        Dictionary<string, bool> asked = new(StringComparer.Ordinal);
+        return file =>
+        {
+            if (!asked.TryGetValue(file, out bool there))
+            {
+                asked[file] = there = !FoundPaths.Askable(file) || File.Exists(file);
+            }
+            return there;
+        };
+    }
+
+    private const string Assets = "project.assets.json";
 
     public string Read()
     {

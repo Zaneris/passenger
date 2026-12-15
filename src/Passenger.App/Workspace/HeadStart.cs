@@ -240,9 +240,10 @@ public sealed class HeadStart
             // Kept with this SDK's MSBuild under the same solution and configuration, a build stands while nothing it read has changed.
             ProjectBuildCache? cache = (await kept).Built is { Sdk: { } sdk } before && PathNames.Same(sdk, host.Sdk) && before.Solution == read.Solution?.Path
                 && before.Configured == read.Build?.Chosen.Key ? before : null;
+            Func<string, bool> there = KeptBuild.PackagesThere();
             // A build stands only for what it was given, as the solution maps the project and what it references now.
             Dictionary<string, KeptBuild> built = await TakenOrMadeAsync(host, projects, cache?.Projects,
-                (path, standing) => standing.Given == ProjectBuilds.GivenOf(read, path) && standing.Stands(), "built", " at design time", async (stale, made) =>
+                (path, standing) => standing.Given == ProjectBuilds.GivenOf(read, path) && standing.Stands(there), "built", " at design time", async (stale, made) =>
             {
                 BuildDone done = await host.BuildAsync(stale, ProjectBuilds.Properties(ProjectModels.Properties(read)), project =>
                 {
@@ -408,9 +409,10 @@ public sealed class HeadStart
             // A build whose inputs changed since it read them (a restore that landed as it ran) is asked for, and made again.
             List<ProjectToOpen> projects = [];
             Dictionary<string, IReadOnlyList<InputRead>> inputs = new(StringComparer.Ordinal);
+            Func<string, bool> there = KeptBuild.PackagesThere();
             foreach (string path in Loaded(read))
             {
-                if (builds.Projects.TryGetValue(path, out KeptBuild? kept) && kept.Stands())
+                if (builds.Projects.TryGetValue(path, out KeptBuild? kept) && kept.Stands(there))
                 {
                     projects.Add(new ProjectToOpen(path, kept.Read(), ProjectBuilds.Said(kept.Diagnostics)));
                     inputs[path] = ProjectBuilds.AsRead(kept.Inputs);

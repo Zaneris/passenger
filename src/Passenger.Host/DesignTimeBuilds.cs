@@ -288,6 +288,11 @@ internal static class DesignTimeBuilds
                 infos.Add(info);
                 made.AddRange(Made(project, instance, directory).Where(m => !made.Any(known => PathNames.Same(known.Path, m.Path))));
             }
+            if (!said.Any(d => d.PackageGone) && restored.Select(assets => RestoredPackages.Gone(assets.Path, File.Exists)).FirstOrDefault(g => g is not null) is (string id, string version))
+            {
+                // Only build files or code of it were to be read, which the SDK passes over where they are not.
+                said.Add(new BuildDiagnostic(true, $"Package {id}, version {version} is not in the package folder any more", path, PackageGone: true));
+            }
             IReadOnlyList<Stamp> heads = [.. Evaluation.IncludedHeads(path, infos.SelectMany(i => i.Documents).Select(d => new EvaluatedItem(MSBuildNames.Compile, d.FilePath)))];
             IReadOnlyList<Stamp> inputs = Evaluation.Inputs(file, loaded, Evaluation.OutsideRoots(outer), [.. restored, .. looked, .. heads]);
             IReadOnlyList<Stamp> walked = Evaluation.Folders(path, folders, infos.SelectMany(i => i.Documents.Concat(i.AdditionalDocuments)).Select(d => d.FilePath));
@@ -584,7 +589,8 @@ internal static class DesignTimeBuilds
         public void Initialize(IEventSource eventSource)
         {
             eventSource.ErrorRaised += (_, e) => Error(e.BuildEventContext, new Logged(e.Message, e.File, e.LineNumber, e.ColumnNumber, e.ProjectFile, e.Code,
-                e.SenderName == MSBuildNames.ResolvePackageAssets && e.Code?.StartsWith("NU", StringComparison.Ordinal) == true));
+                e.SenderName == MSBuildNames.ResolvePackageAssets && e.Code?.StartsWith("NU", StringComparison.Ordinal) == true,
+                e.SenderName == MSBuildNames.ResolvePackageAssets && e.Code == PackageGone));
             eventSource.WarningRaised += (_, e) =>
                 Add(e.BuildEventContext?.SubmissionId, false, new Logged(e.Message, e.File, e.LineNumber, e.ColumnNumber, e.ProjectFile, e.Code));
             eventSource.MessageRaised += (_, e) =>
@@ -783,7 +789,7 @@ internal static class DesignTimeBuilds
                 (string said, (string Path, int Line, int Column)? other) = Placed(logged.Message, logged.File, logged.Line, logged.Column, logged.Logger, built.Project);
                 (int line, int column) = own ? (logged.Line, logged.Column) : other is { } named ? (named.Line, named.Column) : (0, 0);
                 BuildDiagnostic diagnostic = new(error, said, built.Project, logged.Restored, string.IsNullOrEmpty(logged.Code) ? null : logged.Code,
-                    Math.Max(line, 0), Math.Max(column, 0), other?.Path);
+                    Math.Max(line, 0), Math.Max(column, 0), other?.Path, logged.PackageGone);
                 lock (built.Logged)
                 {
                     built.Logged.Add(diagnostic);
@@ -792,8 +798,12 @@ internal static class DesignTimeBuilds
         }
 
         /// <summary>An error or warning as MSBuild logged it, by the project file whose build logged it, and whether it is NuGet's
-        /// from the restore's assets (<see cref="BuildDiagnostic.Restored"/>).</summary>
-        private readonly record struct Logged(string? Message, string? File, int Line, int Column, string? Logger, string? Code, bool Restored = false);
+        /// from the restore's assets (<see cref="BuildDiagnostic.Restored"/>), or the SDK's of a package gone since
+        /// (<see cref="BuildDiagnostic.PackageGone"/>).</summary>
+        private readonly record struct Logged(string? Message, string? File, int Line, int Column, string? Logger, string? Code, bool Restored = false, bool PackageGone = false);
+
+        /// <summary>The SDK's error for a package the restore's assets name that no package folder holds.</summary>
+        private const string PackageGone = "NETSDK1064";
 
         public void Shutdown()
         {
