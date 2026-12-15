@@ -29,7 +29,8 @@ internal static unsafe class PictureCalls
         using SKImage whole = SKImage.FromBitmap(picture);
         using SKPaint paint = new() { ColorFilter = changes?.Filter };
         SKMatrix matrix = graphics.Matrix;
-        bool itself = part.Size == place.Size && by is null && graphics.Matrix.ScaleX == 1 && graphics.Matrix.ScaleY == 1 && graphics.Surface.Scale == 1;
+        float fine = held.Surface.Scale;
+        bool itself = part.Size == place.Size && by is null && graphics.Matrix.ScaleX == 1 && graphics.Matrix.ScaleY == 1 && graphics.Surface.Scale == fine;
         SKSamplingOptions sampling = itself ? new SKSamplingOptions(SKFilterMode.Nearest) : SamplingOf(graphics.State.Interpolation);
         graphics.Draw(paint, canvas =>
         {
@@ -37,13 +38,13 @@ internal static unsafe class PictureCalls
             canvas.Concat(in placed);
             if (itself)
             {
-                canvas.DrawImage(whole, part, place, sampling, paint);
+                canvas.DrawImage(whole, new SKRect(part.Left * fine, part.Top * fine, part.Right * fine, part.Bottom * fine), place, sampling, paint);
                 return;
             }
             // A pixel is taken by its corner: one drawn larger lies half its size before its place, the last fading into nothing.
             (float across, float down) = (place.Width / part.Width, place.Height / part.Height);
             (float beforeX, float beforeY) = graphics.State.PixelOffset is GpState.Half or GpState.HighOffset ? (0, 0) : (Before(across * MathF.Abs(matrix.ScaleX)), Before(down * MathF.Abs(matrix.ScaleY)));
-            SKMatrix local = new(across, 0, place.Left - ((part.Left + beforeX) * across), 0, down, place.Top - ((part.Top + beforeY) * down), 0, 0, 1);
+            SKMatrix local = new(across / fine, 0, place.Left - ((part.Left + beforeX) * across), 0, down / fine, place.Top - ((part.Top + beforeY) * down), 0, 0, 1);
             (SKShaderTileMode tileAcross, SKShaderTileMode tileDown) = changes is { WrapMode: not null and var wrap } ? Wrap.Of(wrap.Value) : (SKShaderTileMode.Decal, SKShaderTileMode.Decal);
             paint.Shader = whole.ToShader(tileAcross, tileDown, sampling, local);
             canvas.DrawRect(place, paint);

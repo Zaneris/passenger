@@ -71,6 +71,7 @@ internal static unsafe class CodecCalls
         {
             throw new NotSupportedException("a GIF cannot be written");
         }
+        // As finely as it was drawn: more pixels than its units where that is finer.
         using SKImage made = SKImage.FromBitmap(I(image).Surface.Bitmap);
         using SKData data = made.Encode(codec.Format == FileFormat.Jpeg ? SKEncodedImageFormat.Jpeg : SKEncodedImageFormat.Png, Quality);
         return codec.Format == FileFormat.Jpeg ? data.ToArray() : Resolution.Into(data.ToArray(), I(image).DpiX, I(image).DpiY);
@@ -102,7 +103,7 @@ internal static unsafe class CodecCalls
         {
             for (int x = 0; x < image.Width; x++)
             {
-                writer.Write((uint)image.Surface.Bitmap.GetPixel(x, y));
+                writer.Write((uint)image.Surface.Plain.GetPixel(x, y));
             }
         }
         writer.Flush();

@@ -181,6 +181,10 @@ public sealed record FormDesignRequest
     /// <summary>Whether a trial says which of the form's .resx files cannot be read whole (<see cref="FormDesignReply.Misread"/>).</summary>
     public bool ReadingResources { get; init; }
 
+    /// <summary>How many pixels to draw each of the form's units with, the window's: drawn so where Passenger answers for
+    /// Windows, at one by Windows itself.</summary>
+    public float PixelsPerUnit { get; init; } = 1;
+
     /// <summary>The form laid out as its app lays it out at 96 DPI rather than on a design surface, for its controls' bounds
     /// alone (<see cref="FormDesignReply.Components"/>): the judge of the design's layout, which Windows Forms alone answers.</summary>
     public bool Running { get; init; }
@@ -450,8 +454,8 @@ public static class DesignerKeys
     private static string Last(string dotted) => dotted[(dotted.LastIndexOf('.') + 1)..];
 }
 
-/// <summary>The designer's answer to the newest request it read: the form as a PNG at 96 DPI with its title bar (a form's) and
-/// each component's box in it (<see cref="DesignedBox"/>), what it could not make of statements (<see cref="DesignNote"/>),
+/// <summary>The designer's answer to the newest request it read: the form as a PNG with its title bar (a form's), as many
+/// pixels to each of its units as were asked where the system draws so, and each component's box in it, in those units (<see cref="DesignedBox"/>), what it could not make of statements (<see cref="DesignNote"/>),
 /// the Toolbox's items and a component's properties and events where asked; or why it drew nothing.</summary>
 public sealed record FormDesignReply
 {

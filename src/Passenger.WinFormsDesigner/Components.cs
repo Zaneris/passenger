@@ -79,9 +79,10 @@ internal static class Components
     /// their items), then the rest of the container's (the tray's, a list's columns).</summary>
     public static List<DesignedBox> Boxes(IDesignerHost host, Control root, Point origin, int bar)
     {
+        Size bars = Passenger.Inspector.WinForms.ControlDrawing.BarsOf(root);
         List<DesignedBox> boxes =
         [
-            new DesignedBox(string.Empty, root.GetType().Name, null, 0, 0, root.ClientSize.Width, bar + root.ClientSize.Height, true)
+            new DesignedBox(string.Empty, root.GetType().Name, null, 0, 0, root.ClientSize.Width + bars.Width, bar + root.ClientSize.Height + bars.Height, true)
             {
                 DefaultEvent = DefaultEvent(root),
                 Stopped = Stopped.Of(root, host),

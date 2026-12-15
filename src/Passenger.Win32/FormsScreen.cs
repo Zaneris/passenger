@@ -9,7 +9,7 @@ public static class FormsScreen
     public const int Longest = short.MaxValue;
 
     /// <summary>Shared by the program and the answers, which are loaded apart from it.</summary>
-    private const string MostData = "Passenger.Forms.MostWindow";
+    private const string MostData = "Passenger.Forms.MostWindow", ScaleData = "Passenger.Forms.Scale";
 
     /// <summary>The longest side a window may have, which Windows Forms holds every form to as it is given a size, where Windows'
     /// is a little over its screen's; null for that. A designer takes any: a form made for a larger screen is drawn whole.</summary>
@@ -17,5 +17,13 @@ public static class FormsScreen
     {
         get => AppContext.GetData(MostData) as int?;
         set => AppContext.SetData(MostData, value);
+    }
+
+    /// <summary>How many pixels each unit is drawn with: the layout stays Windows' at 96 DPI, and what is drawn from then on is as
+    /// fine as the screen it is shown on.</summary>
+    public static float Scale
+    {
+        get => AppContext.GetData(ScaleData) is float scale ? scale : 1;
+        set => AppContext.SetData(ScaleData, value);
     }
 }

@@ -12,6 +12,7 @@ using System.Windows.Forms;
 using System.Windows.Forms.Design;
 using Passenger.Core;
 using Passenger.Inspector.WinForms;
+using Passenger.Win32;
 
 namespace Passenger.WinFormsDesigner;
 
@@ -69,6 +70,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
             // The languages a form may be designed in are named as Passenger, which reads one chosen back, names them.
             CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(spoken);
         }
+        FormsScreen.Scale = Math.Max(1, request.PixelsPerUnit);
         try
         {
             return Drawn(request);
@@ -783,7 +785,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
     /// those in the tray last.</summary>
     private static (byte[] Png, List<DesignedBox> Boxes) Drawn(IDesignerHost host, Control root, int bar, Point origin)
     {
-        Size client = root.ClientSize;
+        Size client = root.ClientSize + ControlDrawing.BarsOf(root);
         using Bitmap picture = new(Math.Max(1, client.Width), Math.Max(1, bar + client.Height), PixelFormat.Format32bppArgb);
         using (Graphics drawing = Graphics.FromImage(picture))
         {

@@ -10,7 +10,7 @@ internal static class Theme
 
     private static readonly string[] Classes =
     [
-        "BUTTON", "COMBOBOX", "EDIT", "EXPLORERBAR", "HEADER", "LISTVIEW", "MENU", "PROGRESS", "REBAR", "SCROLLBAR", "SPIN", "STATUS", "TAB", "TOOLBAR", "TOOLTIP", "TRACKBAR", "TREEVIEW", "Explorer::TreeView", "Explorer::ListView",
+        "BUTTON", "COMBOBOX", "EDIT", "EXPLORERBAR", "HEADER", "LISTBOX", "LISTVIEW", "MENU", "PROGRESS", "REBAR", "SCROLLBAR", "SPIN", "STATUS", "TAB", "TOOLBAR", "TOOLTIP", "TRACKBAR", "TREEVIEW", "Explorer::TreeView", "Explorer::ListView",
         "ItemsView::Header", "WINDOW",
     ];
 

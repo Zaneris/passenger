@@ -36,13 +36,13 @@ internal sealed class GpImage(Surface surface)
     /// <summary>The file format it was read from.</summary>
     public Guid File { get; init; } = FileFormat.Memory;
 
-    public int Width => Surface.Bitmap.Width;
-    public int Height => Surface.Bitmap.Height;
+    public int Width => Surface.Width;
+    public int Height => Surface.Height;
 
     /// <summary>The part of it whose bits a program holds (LockBits), and whether what it writes there is taken back.</summary>
     public (SKRectI Part, bool Writes)? Locked { get; set; }
 
-    public GpImage Clone() => new(new Surface(Surface.Bitmap.Copy(), opaque: Surface.IsOpaque)) { Format = Format, DpiX = DpiX, DpiY = DpiY, File = File };
+    public GpImage Clone() => new(new Surface(Surface.Bitmap.Copy(), Surface.Scale, Surface.IsOpaque)) { Format = Format, DpiX = DpiX, DpiY = DpiY, File = File };
 }
 
 /// <summary>How a picture's colors are changed as it is drawn (ImageAttributes).</summary>

@@ -36,6 +36,10 @@ internal static class Program
                 Drawing.Pictures(args[1]);
             }
             Controls.Pictures(args[1], only);
+            if (only is "" or "look")
+            {
+                Look.Picture(args[1]);
+            }
             return 0;
         }
         if (args[0] == "faces")

@@ -290,9 +290,10 @@ internal sealed unsafe class ComboBox(Window window) : SystemControl(window)
     protected override void Draw(DeviceContext context)
     {
         const string Theme = "COMBOBOX";
-        const int Normal = 1, Disabled = 4, BorderPart = 4, ReadOnlyPart = 5;
+        const int Normal = 1, Down = 3, Disabled = 4, BorderPart = 4, ReadOnlyPart = 5;
         bool chosenOnly = Kind == ComboStyle.DropDownList;
-        int state = Window.IsEnabled ? Normal : Disabled;
+        // One whose list always shows is drawn as one opened.
+        int state = !Window.IsEnabled ? Disabled : Kind == ComboStyle.Simple ? Down : Normal;
         Rect field = new(0, 0, Client.Width, Math.Min(Client.Height, FieldHeight));
         GdiBrush behind = Ground(context, Wm.ColorStatic, SystemColor.ButtonFace);
         context.Fill(Client, behind);

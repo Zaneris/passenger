@@ -71,8 +71,8 @@ internal static unsafe class ImageListCalls
         {
             yield break;
         }
-        SKBitmap from = given.SeenThrough ?? given.Surface.Bitmap;
-        SKBitmap? hidden = Handles.Of<GdiBitmap>(mask)?.Surface.Bitmap;
+        SKBitmap from = given.SeenThrough ?? given.Surface.Plain;
+        SKBitmap? hidden = Handles.Of<GdiBitmap>(mask)?.Surface.Plain;
         for (int at = 0; at == 0 || at + list.Width <= from.Width; at += list.Width)
         {
             SKBitmap picture = GdiIcon.Blank(list.Width, list.Height);

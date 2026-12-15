@@ -65,6 +65,8 @@ internal abstract unsafe class SystemControl(Window window)
             case Wm.NcPaint when Edge is { } edge:
                 Frames.Draw(Window, edge);
                 return 0;
+            case Wm.Print when Edge is { } edge:
+                return DefaultProcedure.Print(Window, w, (uint)l, edge);
             case Wm.Enable:
                 Repaint();
                 return 0;

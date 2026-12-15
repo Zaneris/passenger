@@ -198,7 +198,7 @@ internal sealed class GpTexture(GpImage image, SKRectI part) : GpPlacedBrush
 
     public override SKPaint Paint()
     {
-        using SKImage whole = SKImage.FromBitmap(Image.Surface.Bitmap);
+        using SKImage whole = SKImage.FromBitmap(Image.Surface.Plain);
         using SKImage cut = whole.Subset(part);
         (SKShaderTileMode across, SKShaderTileMode down) = Wrap.Of(WrapMode);
         // Its own pixels where it is as large as it is drawn, not a mix of those beside each other.

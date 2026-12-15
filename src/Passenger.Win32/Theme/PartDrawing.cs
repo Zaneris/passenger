@@ -11,6 +11,9 @@ internal static class PartDrawing
     /// <summary>A part's states, most of its kinds': at rest, under the pointer, pressed, greyed.</summary>
     private const int Rest = 1, Hot = 2, Down = 3, Disabled = 4;
 
+    /// <summary>The last of a list box's parts that are its edge.</summary>
+    private const int ListEdges = 4;
+
     public static void Draw(SKCanvas canvas, string windowClass, int part, int state, SKRect at)
     {
         switch (windowClass)
@@ -20,6 +23,10 @@ internal static class PartDrawing
                 break;
             case "EDIT":
                 Edit(canvas, part, state, at);
+                break;
+            case "LISTBOX" when part <= ListEdges:
+                // An edge with scroll bars, or without: the same.
+                Shapes.Box(canvas, at, White, state switch { Hot => 0xFF171717, Down => 0xFF0078D7, Disabled => 0xFFCCCCCC, _ => 0xFF7A7A7A });
                 break;
             case "COMBOBOX":
                 ComboBox(canvas, part, state, at);

@@ -136,8 +136,25 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     /// <summary>The frame, its status, its error, its components or its notes changed; raised on the UI thread.</summary>
     public event EventHandler? Changed;
 
-    /// <summary>The last frame drawn: its pixels, one a unit of the code.</summary>
+    /// <summary>The last frame drawn, its size in the code's units its root's (<see cref="Components"/>): one pixel to each, or
+    /// the window's where the system draws finer (<see cref="Scaling"/>).</summary>
     public Bitmap? Frame { get; private set; }
+
+    /// <summary>How many pixels the window the design is shown in has to a unit: another draws the form anew.</summary>
+    public double Scaling
+    {
+        get => scaling;
+        set
+        {
+            if (value != scaling)
+            {
+                scaling = value;
+                IdeErrors.Observe(UpdateAsync());
+            }
+        }
+    }
+
+    private double scaling = 1;
 
     /// <summary>Each component of the last frame, parents before what they hold, those in the tray last.</summary>
     public IReadOnlyList<DesignedBox> Components { get; private set; } = [];
@@ -345,6 +362,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
                 Cultures = cultures,
                 Language = language,
                 Spoken = CultureInfo.CurrentUICulture.Name,
+                PixelsPerUnit = (float)scaling,
                 Written = written,
                 Trial = trial is not null,
                 Making = making,

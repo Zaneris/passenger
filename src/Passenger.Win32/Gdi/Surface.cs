@@ -31,11 +31,33 @@ internal sealed class Surface : IDisposable
 
     public SKCanvas Canvas => shown.Canvas;
 
-    public float Scale { get; }
+    public float Scale { get; private set; }
 
     public int Width => (int)(Bitmap.Width / Scale);
 
     public int Height => (int)(Bitmap.Height / Scale);
+
+    /// <summary>Its pixels as a program reads and writes them, one to each of its units: one drawn finer is drawn so from here on.</summary>
+    public SKBitmap Plain
+    {
+        get
+        {
+            if (Scale != 1)
+            {
+                (SKBitmap fine, SKSurface surface, SKRect whole) = (Bitmap, shown, SKRect.Create(Width, Height));
+                Bitmap = new SKBitmap(fine.Info.WithSize(Width, Height));
+                Scale = 1;
+                shown = Over(Bitmap);
+                using (SKImage drawn = SKImage.FromBitmap(fine))
+                {
+                    Canvas.DrawImage(drawn, whole, new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear), null);
+                }
+                surface.Dispose();
+                fine.Dispose();
+            }
+            return Bitmap;
+        }
+    }
 
     /// <summary>Whether its pixels are shown as they are, with nothing under them.</summary>
     public bool IsOpaque { get; }

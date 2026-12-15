@@ -128,16 +128,36 @@ internal static class Frames
         if (down && across)
         {
             Shapes.Box(canvas, new SKRect(client.Right, client.Bottom, client.Right + ScrollBar, client.Bottom + ScrollBar), Ground);
+            if (window.Has(Style.SizeFrame))
+            {
+                DrawGrip(canvas, client.Right, client.Bottom);
+            }
+        }
+    }
+
+    /// <summary>The dots a window is sized by, in the corner its two scroll bars leave.</summary>
+    private static void DrawGrip(SKCanvas canvas, int left, int top)
+    {
+        const uint Dot = 0xFFBFBFBF;
+        const int Across = 6, Down = 7, Apart = 3, Size = 2, Rows = 3;
+        for (int row = 0; row < Rows; row++)
+        {
+            for (int at = Rows - 1 - row; at < Rows; at++)
+            {
+                (int x, int y) = (left + Across + (Apart * at), top + Down + (Apart * row));
+                Shapes.Box(canvas, new SKRect(x, y, x + Size, y + Size), Dot);
+            }
         }
     }
 
     /// <summary>A scroll bar as Windows 11 shows one nobody points at: a thin thumb alone, or its two arrows where it has nowhere to
-    /// go.</summary>
+    /// go, a light line along the side its window's client area is on.</summary>
     public static void DrawBar(SKCanvas canvas, ScrollBar held, SKRect bar, bool upright)
     {
-        const uint Thumb = 0xFF858585, Arrows = 0xFFA4A4A4, Ground = 0xFFF0F0F0;
+        const uint Thumb = 0xFF858585, Arrows = 0xFFA4A4A4, Ground = 0xFFF0F0F0, Light = 0xFFFFFFFF;
         const float Thin = 2, Beside = 8, ArrowHalf = 4.5f;
         Shapes.Box(canvas, bar, Ground);
+        Shapes.Box(canvas, upright ? new SKRect(bar.Left, bar.Top, bar.Left + 1, bar.Bottom) : new SKRect(bar.Left, bar.Top, bar.Right, bar.Top + 1), Light);
         float length = upright ? bar.Height : bar.Width;
         int span = held.Most - held.Least + 1;
         if (held.Disabled || held.Page >= span)

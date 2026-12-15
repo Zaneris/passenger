@@ -121,7 +121,7 @@ internal static unsafe class DefaultProcedure
     }
 
     /// <summary>WM_PRINT: a window's frame, ground, client area and children drawn on a device context of another's.</summary>
-    private static nint Print(Window window, nint context, uint parts)
+    public static nint Print(Window window, nint context, uint parts, ControlEdge? edge = null)
     {
         if (DeviceContext.Of(context) is not { } held || ((parts & PrintPart.CheckVisible) != 0 && !window.IsShown))
         {
@@ -129,7 +129,7 @@ internal static unsafe class DefaultProcedure
         }
         if ((parts & PrintPart.Frame) != 0)
         {
-            Frames.Draw(window, held);
+            Frames.Draw(window, held, edge);
         }
         int saved = held.Save();
         Shift(held, window.Client.Left, window.Client.Top);

@@ -12,8 +12,8 @@ using Passenger.Editor;
 namespace Passenger.App.WinForms;
 
 /// <summary>A form's design beside its code, or alone in the editor's place: a header naming what the designer is doing, with
-/// the Toolbox's and the Properties window's buttons, what it could not make of the code over the frame, and the frame as Windows Forms draws it, a pixel a unit of the code (at the
-/// window's scale, its pixels kept sharp). A click on the frame chooses the component under it, outlined with grab handles;
+/// the Toolbox's and the Properties window's buttons, what it could not make of the code over the frame, and the frame as Windows Forms draws it, a unit
+/// of the code a unit of the window's, as finely as its screen where the system draws so. A click on the frame chooses the component under it, outlined with grab handles;
 /// a drag moves it (into the container it is dropped on), a handle's drag resizes it, each asked of the window as an edit
 /// (<see cref="EditRequested"/>), its outline drawn meanwhile; a double click hooks its default event. With the keys, Tab
 /// and Shift+Tab go from component to component and Escape to the one holding it, the arrows move it a unit and Shift with
@@ -51,6 +51,9 @@ public sealed class FormDesignPane : DockPanel
 
     /// <summary>A press on the frame: what it took (a component, or one of its handles), where, and whether it has become a drag.</summary>
     private (DesignedBox Box, int Handle, Point Start, bool Dragging)? pressed;
+
+    /// <summary>The window the design is shown in, whose screen's pixels it is drawn for.</summary>
+    private TopLevel? shownOn;
 
     /// <summary>What the pane last said it needs.</summary>
     private double needed;
@@ -105,8 +108,21 @@ public sealed class FormDesignPane : DockPanel
         Children.Add(view);
         this.Bind(BackgroundProperty, this.GetResourceObservable(TokenKeys.Editor_Background));
         design.Changed += (_, _) => Show();
+        AttachedToVisualTree += (_, _) =>
+        {
+            shownOn = TopLevel.GetTopLevel(this);
+            shownOn?.ScalingChanged += OnScalingChanged;
+            OnScalingChanged(shownOn, EventArgs.Empty);
+        };
+        DetachedFromVisualTree += (_, _) =>
+        {
+            shownOn?.ScalingChanged -= OnScalingChanged;
+            shownOn = null;
+        };
         Show();
     }
+
+    private void OnScalingChanged(object? sender, EventArgs e) => design.Scaling = shownOn?.RenderScaling ?? design.Scaling;
 
     /// <summary>A component was chosen on the frame, by the pointer or the keys; raised on the UI thread.</summary>
     public event EventHandler<DesignedBox>? ComponentChosen;
@@ -506,10 +522,12 @@ public sealed class FormDesignPane : DockPanel
     private void Show()
     {
         Bitmap? frame = design.Frame;
+        // The frame's own units, whatever pixels each was drawn with.
+        DesignedBox? drawn = frame is null ? null : design.Components.FirstOrDefault(c => c.Field.Length == 0);
         header.Say(design.Status, drawn: frame is not null);
         image.Source = frame;
-        image.Width = frame?.PixelSize.Width ?? 0;
-        image.Height = frame?.PixelSize.Height ?? 0;
+        image.Width = drawn?.Width ?? 0;
+        image.Height = drawn?.Height ?? 0;
         marks.Width = image.Width;
         marks.Height = image.Height;
         ShowStopped();

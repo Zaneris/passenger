@@ -186,5 +186,5 @@ internal static class Screen
     public const nint Handle = 0x10001;
 
     /// <summary>How many pixels a top window draws for each of its units, across and down.</summary>
-    public static float Scale { get; set; } = 1;
+    public static float Scale => FormsScreen.Scale;
 }

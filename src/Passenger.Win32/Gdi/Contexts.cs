@@ -360,7 +360,7 @@ internal static unsafe class Contexts
     }
 
     public static nint CreatePatternBrush(nint bitmap) =>
-        Handles.Of<GdiBitmap>(bitmap) is { } pattern ? Handles.Add(new GdiBrush(SKColors.Black) { Pattern = pattern.Surface.Bitmap.Copy(), PatternHandle = bitmap }) : 0;
+        Handles.Of<GdiBitmap>(bitmap) is { } pattern ? Handles.Add(new GdiBrush(SKColors.Black) { Pattern = pattern.Surface.Plain.Copy(), PatternHandle = bitmap }) : 0;
 
     public static nint CreatePen(int style, int width, uint color) => Handles.Add(new GdiPen(style, width, ColorOf(color)));
 }

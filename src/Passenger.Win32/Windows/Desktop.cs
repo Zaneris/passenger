@@ -2,12 +2,9 @@ using SkiaSharp;
 
 namespace Passenger.Win32;
 
-/// <summary>What a host asks of the windows it holds: the scale they are drawn at, that they be painted, and their pictures.</summary>
+/// <summary>What a host asks of the windows it holds: that they be painted, and their pictures.</summary>
 public static class Desktop
 {
-    /// <summary>How many pixels a unit of 96 an inch is, for windows made from then on.</summary>
-    public static float Scale { get => Screen.Scale; set => Screen.Scale = value; }
-
     /// <summary>Runs the calling thread's messages until none is left.</summary>
     public static void Settle()
     {

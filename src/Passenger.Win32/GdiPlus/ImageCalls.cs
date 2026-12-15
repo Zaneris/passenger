@@ -12,7 +12,8 @@ internal static unsafe class ImageCalls
     public static int GdipCreateBitmapFromScan0(int w, int h, int stride, int format, byte* scan, nint* bitmap)
     {
         bool opaque = PixelFormat.IsOpaque(format);
-        Surface surface = Surface.Of(w, h, 1, opaque);
+        // One made of no pixels is to be drawn on, as finely as the windows are.
+        Surface surface = Surface.Of(w, h, scan == null ? Screen.Scale : 1, opaque);
         surface.Bitmap.Erase(opaque ? SKColors.Black : SKColors.Transparent);
         GpImage image = new(surface) { Format = format };
         if (scan != null)
@@ -22,7 +23,7 @@ internal static unsafe class ImageCalls
         return Made(image, bitmap);
     }
 
-    public static int GdipCreateBitmapFromGraphics(int w, int h, nint g, nint* bitmap) => Made(new GpImage(Surface.Of(w, h, 1, opaque: false)) { Format = PixelFormat.PremultipliedArgb32 }, bitmap);
+    public static int GdipCreateBitmapFromGraphics(int w, int h, nint g, nint* bitmap) => Made(new GpImage(Surface.Of(w, h, Screen.Scale, opaque: false)) { Format = PixelFormat.PremultipliedArgb32 }, bitmap);
 
     public static int GdipCreateBitmapFromHBITMAP(nint handle, nint palette, nint* bitmap)
     {
@@ -46,8 +47,8 @@ internal static unsafe class ImageCalls
     {
         Surface surface = Surface.Of(I(image).Width, I(image).Height, 1, opaque: true);
         surface.Canvas.Clear(new SKColor(background | 0xFF000000));
-        surface.Lay(I(image).Surface.Bitmap, 0, 0);
-        return Give(handle, Handles.Add(new GdiBitmap(surface) { SeenThrough = PixelFormat.IsOpaque(I(image).Format) ? null : SeenThrough(surface.Bitmap, I(image).Surface.Bitmap) }));
+        surface.Lay(I(image).Surface.Plain, 0, 0);
+        return Give(handle, Handles.Add(new GdiBitmap(surface) { SeenThrough = PixelFormat.IsOpaque(I(image).Format) ? null : SeenThrough(surface.Bitmap, I(image).Surface.Plain) }));
     }
 
     /// <summary>A picture's colors as they are over a ground, each as solid as the picture is there: what an image list keeps of
@@ -108,7 +109,7 @@ internal static unsafe class ImageCalls
     public static int GdipCreateBitmapFromStream(nint stream, nint* image) => GdipLoadImageFromStream(stream, image);
     public static int GdipCreateBitmapFromStreamICM(nint stream, nint* image) => GdipLoadImageFromStream(stream, image);
     public static int GdipCreateBitmapFromHICON(nint icon, nint* image) => Handles.Of<GdiIcon>(icon) is { } held ? Made(new GpImage(new Surface(held.Picture.Copy())), image) : InvalidParameter;
-    public static int GdipCreateHICONFromBitmap(nint image, nint* icon) => Give(icon, Handles.Add(new GdiIcon(I(image).Surface.Bitmap.Copy())));
+    public static int GdipCreateHICONFromBitmap(nint image, nint* icon) => Give(icon, Handles.Add(new GdiIcon(I(image).Surface.Plain.Copy())));
     public static int GdipCloneImage(nint image, nint* to) => Made(I(image).Clone(), to);
     public static int GdipDisposeImage(nint image) => Free(image);
     public static int GdipImageForceValidation(nint image) => Set(I(image));
@@ -117,7 +118,7 @@ internal static unsafe class ImageCalls
     {
         Surface cut = Surface.Of(part.Width, part.Height, 1, PixelFormat.IsOpaque(format));
         cut.Bitmap.Erase(cut.IsOpaque ? SKColors.Black : SKColors.Transparent);
-        cut.Lay(I(image).Surface.Bitmap, -part.Left, -part.Top);
+        cut.Lay(I(image).Surface.Plain, -part.Left, -part.Top);
         return Made(new GpImage(cut) { Format = format, DpiX = I(image).DpiX, DpiY = I(image).DpiY }, to);
     }
 
@@ -129,7 +130,7 @@ internal static unsafe class ImageCalls
     {
         const int Quarters = 3, Mirrored = 4;
         GpImage held = I(image);
-        SKBitmap from = held.Surface.Bitmap;
+        SKBitmap from = held.Surface.Plain;
         int quarters = kind & Quarters;
         bool upright = quarters % 2 == 0;
         SKBitmap turned = new(new SKImageInfo(upright ? from.Width : from.Height, upright ? from.Height : from.Width, from.ColorType, from.AlphaType));
@@ -225,7 +226,7 @@ internal static unsafe class ImageCalls
     }
 
     public static int GdipBitmapGetPixel(nint image, int x, int y, uint* argb) =>
-        x < 0 || y < 0 || x >= I(image).Width || y >= I(image).Height ? InvalidParameter : Give(argb, (uint)I(image).Surface.Bitmap.GetPixel(x, y) | (PixelFormat.IsOpaque(I(image).Format) ? 0xFF000000 : 0));
+        x < 0 || y < 0 || x >= I(image).Width || y >= I(image).Height ? InvalidParameter : Give(argb, (uint)I(image).Surface.Plain.GetPixel(x, y) | (PixelFormat.IsOpaque(I(image).Format) ? 0xFF000000 : 0));
 
     public static int GdipBitmapSetPixel(nint image, int x, int y, uint argb)
     {
@@ -233,7 +234,7 @@ internal static unsafe class ImageCalls
         {
             return InvalidParameter;
         }
-        I(image).Surface.Bitmap.SetPixel(x, y, new SKColor(argb));
+        I(image).Surface.Plain.SetPixel(x, y, new SKColor(argb));
         return Ok;
     }
 
@@ -298,7 +299,7 @@ internal static unsafe class ImageCalls
             byte* row = scan + (y * stride);
             for (int x = 0; x < part.Width; x++)
             {
-                SKColor color = image.Surface.Bitmap.GetPixel(part.Left + x, part.Top + y);
+                SKColor color = image.Surface.Plain.GetPixel(part.Left + x, part.Top + y);
                 if (format == PixelFormat.PremultipliedArgb32)
                 {
                     SKPMColor times = SKPMColor.PreMultiply(color);
@@ -335,7 +336,7 @@ internal static unsafe class ImageCalls
                 {
                     color = new SKColor(Whole(color.Red, color.Alpha), Whole(color.Green, color.Alpha), Whole(color.Blue, color.Alpha), color.Alpha);
                 }
-                image.Surface.Bitmap.SetPixel(part.Left + x, part.Top + y, color);
+                image.Surface.Plain.SetPixel(part.Left + x, part.Top + y, color);
             }
         }
     }
