@@ -54,6 +54,9 @@ internal sealed class FixMarks
                 watch.AskOnceRested();
             }
         };
+        // A new name may be another language's, its caret where it was.
+        context.Editors.Moved += Renamed;
+        context.Editors.Followed += Renamed;
         context.Editors.Opened += (_, document) =>
         {
             document.Text.Changed += (_, _) => Each(document, static watch => watch.Edited());
@@ -108,6 +111,14 @@ internal sealed class FixMarks
             {
                 watch.AskOnceRested();
             }
+        }
+    }
+
+    private void Renamed(object? sender, FileMove move)
+    {
+        foreach (OpenDocument document in move.Documents)
+        {
+            Each(document, static watch => watch.Came());
         }
     }
 
@@ -246,7 +257,9 @@ internal sealed class FixMarks
                 rest?.Stop();
                 return;
             }
-            if (owner.Shown != FixesMarked.Never && editor == owner.context.Editor && !editor.IsReadOnly && !toggled)
+            // Nothing is offered in plain text, so no key there starts a pause.
+            if (owner.Shown != FixesMarked.Never && editor == owner.context.Editor && !editor.IsReadOnly && !toggled
+                && owner.context.Editors.Active is { } file && file.Language != Languages.Language.PlainText)
             {
                 (rest ??= new Debounce(TypingPauses.Fixes, () => AskAsync(atOnce: false))).Restart();
                 return;

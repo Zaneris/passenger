@@ -30,6 +30,15 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
 
 ## 2026-12-15
 
+- `ThemeBackgroundTests`' step of a key under a theme's picture, CI 49614365457 (Windows x64's report lane), at 51492606f:
+  "A picture added 712 bytes to a key in a file of 20,000 lines and 72 to one of 200: it costs by the file's size".
+  **Neither: the measure moves with how many windows its process has opened before.** The step repeated in one process on
+  the Mac fails at the 5th, 17th and 25th window in each of three runs, over by 816 to 1,440 bytes against its 512, and
+  nowhere else up to the 40th, whatever else differed between the runs: a key allocates about 500 bytes more for each
+  window opened before, closed since, and one case or another steps up by about 1 KB as it does. So which shard the class
+  falls in decides it. Not the light bulb (#3114), as first thought: its pause at each key of the step's plain text made
+  the step take 17.5 s for 0.9 s, and with the pause gone the same windows fail. What holds the 500 bytes a window is not
+  known; the step's margin is as it was.
 - `Core.FolderMovesTests`' `A_folder_carried_between_volumes_arrives_as_it_was` (unit tests), its first row, CI
   49614365457 (Windows gate shard 1), at f843a77fc: "Expected: "bin/ at 2026-12-15T18:42:49.1049627Z"", "Actual: …
   49.1054923Z". **The test, and the IDE too**: Windows lists a folder from an index that NTFS brings up to date only
