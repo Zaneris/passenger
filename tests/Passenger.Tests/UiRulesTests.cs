@@ -20,6 +20,7 @@ using Avalonia.Themes.Fluent;
 using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Settings;
+using Passenger.Core;
 using Passenger.Editor;
 using Syntax = Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -3922,6 +3923,54 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.True(sawBox && sawButton, "Tab never reached the dialog's check box and a button");
         dialog.Close();
         Ui.Settle();
+    }
+
+    /// <summary>A field of one line is one height whatever it says: empty under its placeholder, with a letter typed and with
+    /// words of the language typed, in every language Passenger carries, a tool window's filter, a dialog's search, a
+    /// form's field and a table's cell alike, so nothing under one moves as a person types (#3110).</summary>
+    [AvaloniaFact]
+    public void A_field_of_one_line_is_as_high_empty_as_filled_in_every_language()
+    {
+        List<string> grown = [];
+        try
+        {
+            foreach (string tag in (string[])["en", .. LanguageSetting.Carried.Select(c => c.Name)])
+            {
+                UiLanguage.Put(UiLanguage.Of(tag, LanguageSetting.Carried)!);
+                Words filter = Passenger.App.ToolWindows.ToolWindowWords.FilterProblems;
+                string said = filter.Shown;
+                (string Kind, TextBox Field)[] fields =
+                [
+                    ("a tool window's filter", SearchBox.Finding(filter)),
+                    ("a dialog's search", SearchBox.Of(filter)),
+                    ("a popup's search", SearchBox.InPopup(filter, filter)),
+                    ("a form's field", new TextBox { PlaceholderText = said }),
+                    ("a table's cell", new TextBox { PlaceholderText = said, Classes = { StyleClasses.Cell } }),
+                ];
+                StackPanel page = new() { Width = 400 };
+                page.Children.AddRange(fields.Select(f => f.Field));
+                Window window = new() { Width = 500, Height = 400, Content = page };
+                window.Show();
+                Ui.Settle();
+                double[] empty = [.. fields.Select(f => f.Field.Bounds.Height)];
+                foreach (string typed in (string[])["a", said])
+                {
+                    foreach ((_, TextBox field) in fields)
+                    {
+                        field.Text = typed;
+                    }
+                    Ui.Settle();
+                    grown.AddRange(fields.Zip(empty).Where(f => Math.Abs(f.First.Field.Bounds.Height - f.Second) > 0.01 || Math.Abs(f.Second - 28) > 0.01)
+                        .Select(f => $"{tag}: {f.First.Kind} is {f.Second:0.##} high empty and {f.First.Field.Bounds.Height:0.##} with '{typed}' typed"));
+                }
+                window.Close();
+            }
+        }
+        finally
+        {
+            UiLanguage.Put(UiLanguage.English);
+        }
+        Assert.True(grown.Count == 0, $"{grown.Count} fields change height as a person types, moving what stands under them:\n{string.Join("\n", grown)}");
     }
 
     /// <summary>Every control Tab reaches in Settings, on every page, shows it has the keys: the ring round it, or its edge
