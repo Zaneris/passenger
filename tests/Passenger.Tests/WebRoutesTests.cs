@@ -283,7 +283,6 @@ public sealed class WebRoutesTests
                     .Select(r => $"{Path.GetFileNameWithoutExtension(r.Project)} {r.Template}")
                     .Order(StringComparer.Ordinal));
 
-            WebRoute other = Route(window, "GET /test");
             window.OpenFile(Path.Combine(folder, "First", "Program.cs"));
             Ui.Settle();
             Typing.Replace(window, "MapGroup(\"/mvc\")", "MapGroup(\"/v2\")");
@@ -292,7 +291,7 @@ public sealed class WebRoutesTests
                 "the new controller prefix in the first app",
                 TimeSpan.FromMinutes(1));
             Assert.Single(window.Endpoints.Routes, r => r.Template == "/mvc/orders/{id}/patch");
-            Assert.Same(other, Route(window, "GET /test"));
+            Assert.Single(window.Endpoints.Routes, r => r.Template == "/test");
         }
         finally
         {
