@@ -3174,6 +3174,11 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
         <target state="translated" state-qualifier="leveraged-mt">関連項目</target>
         <note>A heading in Quick Documentation's card, over what a symbol's documentation says to see as well, each a link to it.</note>
       </trans-unit>
+      <trans-unit id="HoverHeading">
+        <source>{heading}:</source>
+        <target state="translated" state-qualifier="leveraged-mt">{heading}:</target>
+        <note>A heading in a C# hover card, over what stands indented under it: {heading} is Trimming, Native AOT or Single-file apps. It stands among the language server's own headings there (Returns:, Exceptions:), so it ends as those do in the language.</note>
+      </trans-unit>
       <trans-unit id="RequiredTrimmed">
         <source>Trimming</source>
         <target state="translated" state-qualifier="leveraged-mt">トリミング</target>

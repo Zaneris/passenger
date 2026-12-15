@@ -2543,6 +2543,10 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
     <value>See also</value>
     <comment>A heading in Quick Documentation's card, over what a symbol's documentation says to see as well, each a link to it.</comment>
   </data>
+  <data name="HoverHeading" xml:space="preserve">
+    <value>{heading}:</value>
+    <comment>A heading in a C# hover card, over what stands indented under it: {heading} is Trimming, Native AOT or Single-file apps. It stands among the language server's own headings there (Returns:, Exceptions:), so it ends as those do in the language.</comment>
+  </data>
   <data name="RequiredTrimmed" xml:space="preserve">
     <value>Trimming</value>
     <comment>A heading in a hover card and Quick Documentation's card, after the documentation, over what a library's member says it needs that an app trimmed of the code it does not use may lack (its RequiresUnreferencedCode attribute's message, in the library's words).</comment>

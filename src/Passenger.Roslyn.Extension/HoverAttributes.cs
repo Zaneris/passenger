@@ -83,12 +83,9 @@ internal static class HoverAttributes
             declaration = type;
         }
         ImmutableArray<AttributeData> declared = declaration.GetAttributes();
-        IReadOnlyList<HoverRequirement> requires = [.. declared.Select(RequirementOf).OfType<HoverRequirement>().Distinct()
-            .Select(said => said with
-            {
-                Message = ProtocolConversions.GetDocumentationMarkupContent([new TaggedText(TextTags.Text, said.Message)],
-                    document.Project.Language, featureSupportsMarkdown: true).Value,
-            })];
+        IReadOnlyList<HoverRequirement> requires = [.. declared.Select(RequirementOf).OfType<(RequirementKind Kind, string Message, string Address)>().Distinct()
+            .Select(said => new HoverRequirement(said.Kind, ProtocolConversions.GetDocumentationMarkupContent(Said(said.Message, said.Address),
+                document.Project.Language, featureSupportsMarkdown: true).Value))];
         ImmutableArray<AttributeData> attributes = Reachable(declared);
         ImmutableArray<IParameterSymbol> parameters = ((symbol as INamedTypeSymbol)?.DelegateInvokeMethod ?? symbol).GetParameters();
         ImmutableArray<TaggedText> parts = section.TaggedParts;
@@ -127,19 +124,28 @@ internal static class HoverAttributes
         };
     }
 
-    /// <summary>What an attribute says a trimmed, ahead-of-time compiled or single-file app may lack, its message then its
-    /// address; null for any other, and for one saying nothing, which the signature shows as any attribute.</summary>
-    private static HoverRequirement? RequirementOf(AttributeData attribute)
+    /// <summary>What an attribute says a trimmed, ahead-of-time compiled or single-file app may lack, its message and its
+    /// address, each empty where it gives none; null for any other, and for one saying neither, which the signature shows as
+    /// any attribute.</summary>
+    private static (RequirementKind Kind, string Message, string Address)? RequirementOf(AttributeData attribute)
     {
         if (attribute.AttributeClass is not { } type || !Requirements.TryGetValue(FullName(type), out RequirementKind kind))
         {
             return null;
         }
-        string?[] said = [attribute.ConstructorArguments is [{ Value: string message }, ..] ? message : null,
-            attribute.NamedArguments.FirstOrDefault(named => named.Key == "Url").Value.Value as string];
-        string words = string.Join(' ', said.Where(part => !string.IsNullOrWhiteSpace(part)));
-        return words.Length > 0 ? new HoverRequirement(kind, words) : null;
+        string message = attribute.ConstructorArguments is [{ Value: string words }, ..] ? words.Trim() : string.Empty;
+        string address = (attribute.NamedArguments.FirstOrDefault(named => named.Key == "Url").Value.Value as string)?.Trim() ?? string.Empty;
+        return message.Length + address.Length > 0 ? (kind, message, address) : null;
     }
+
+    /// <summary>A requirement's message, then its address as a link to itself, as the server writes one a documentation
+    /// comment gives.</summary>
+    private static ImmutableArray<TaggedText> Said(string message, string address) =>
+    [
+        .. message.Length > 0 ? [new TaggedText(TextTags.Text, message)] : ImmutableArray<TaggedText>.Empty,
+        .. message.Length > 0 && address.Length > 0 ? [Space] : ImmutableArray<TaggedText>.Empty,
+        .. address.Length > 0 ? [new TaggedText(TextTags.Text, address, TaggedTextStyle.None, address, address)] : ImmutableArray<TaggedText>.Empty,
+    ];
 
     /// <summary>A type's name with its namespace, as metadata names it.</summary>
     private static string FullName(INamedTypeSymbol type) =>

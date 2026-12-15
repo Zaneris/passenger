@@ -416,11 +416,22 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
 
         string load = Hover("cache.Load()", "Load");
         Assert.True(load.StartsWith("[RequiresAssemblyFiles]\nvoid Cache.Load()", StringComparison.Ordinal)
-            && load.EndsWith($"{App.CSharp.AssistWords.RequiredTrimmed.Shown}\nReads every type https://example.invalid/trimming", StringComparison.Ordinal),
+            && load.EndsWith($")\n{Headed(App.CSharp.AssistWords.RequiredTrimmed)}\n  Reads every type https://example.invalid/trimming", StringComparison.Ordinal),
             $"A method's hover loses what its trimming warning says or links to, or a requirement given no words:\n{load}");
+        // Its address is a link, opened as every link the window opens is.
+        MarkdownText warned = window.Assist.HoverCard!.GetVisualDescendants().OfType<MarkdownText>().Last();
+        Uri address = new("https://example.invalid/trimming");
+        Assert.Equal([("https://example.invalid/trimming", address)], warned.Links);
+        Ui.Click(warned, warned.PointOf(address));
+        Assert.Equal([address], window.Browsed);
+        Ui.Press(window, "ESCAPE");
 
-        // A library's method alike in the hover card and Quick Documentation (#3093).
-        AssertSaidAfter(Hover("JsonSerializer.Deserialize", "Deserialize"), "hover card");
+        // A library's method (#3093): the hover card heads what it requires as the server heads its own parts, in one text.
+        string card = AssertSaidAfter(Hover("JsonSerializer.Deserialize", "Deserialize"), "hover card", Headed);
+        Assert.True(card.Contains("\n\nExceptions:\n  ", StringComparison.Ordinal) && card.Contains($"\n\n{Headed(App.CSharp.AssistWords.RequiredTrimmed)}\n  JSON", StringComparison.Ordinal)
+            && window.Assist.HoverCard!.GetVisualDescendants().OfType<MarkdownText>().Count() == 1
+            && !window.Assist.HoverCard!.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Classes.Contains(StyleClasses.Strong)),
+            $"The hover card heads what trimming requires otherwise than the server heads its exceptions:\n{card}");
         window.MouseMove(new Point(1, 1), Avalonia.Input.RawInputModifiers.None);
         Ui.WaitFor(() => window.Assist.HoverText is null, "the hover card closed");
         Ui.PlaceAfter(editor, "JsonSerializer.Deser");
@@ -428,17 +439,19 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.Run(window, AppActions.QuickDocumentation);
         Ui.WaitFor(() => window.Assist.HoverText?.Contains(App.CSharp.AssistWords.DocumentedParameters.Shown, StringComparison.Ordinal) == true,
             () => $"Deserialize's whole documentation at Quick Documentation, not {window.Assist.HoverText ?? "no card"}");
-        string whole = AssertSaidAfter(window.Assist.HoverText!, "Quick Documentation");
+        string whole = AssertSaidAfter(window.Assist.HoverText!, "Quick Documentation", heading => heading.Shown);
         Assert.True(whole.IndexOf(App.CSharp.AssistWords.DocumentedExceptions.Shown, StringComparison.Ordinal) < whole.IndexOf(App.CSharp.AssistWords.RequiredTrimmed.Shown, StringComparison.Ordinal),
             $"Quick Documentation says what trimming requires ahead of the documentation's own parts:\n{whole}");
         window.Close();
 
+        static string Headed(Words heading) => App.CSharp.AssistWords.HoverHeading(heading).Shown;
+
         // The card's words: the signature first, no compiler's attribute, then each requirement once after the summary.
-        string AssertSaidAfter(string said, string card)
+        string AssertSaidAfter(string said, string card, Func<Words, string> heading)
         {
             int summary = said.IndexOf("Parses the text representing a single JSON value", StringComparison.Ordinal);
-            int trimmed = said.IndexOf(App.CSharp.AssistWords.RequiredTrimmed.Shown + "\n", StringComparison.Ordinal);
-            int native = said.IndexOf(App.CSharp.AssistWords.RequiredAheadOfTime.Shown + "\n", StringComparison.Ordinal);
+            int trimmed = said.IndexOf(heading(App.CSharp.AssistWords.RequiredTrimmed) + "\n", StringComparison.Ordinal);
+            int native = said.IndexOf(heading(App.CSharp.AssistWords.RequiredAheadOfTime) + "\n", StringComparison.Ordinal);
             Assert.True(said.StartsWith("int[]? System.Text.Json.JsonSerializer.Deserialize<int[]>(", StringComparison.Ordinal) && !said.Contains("[Nullable", StringComparison.Ordinal)
                 && !said.Contains("[Requires", StringComparison.Ordinal), $"The {card} on a library's method leads with or lists the attributes its compiler wrote:\n{said}");
             Assert.True(summary > 0 && summary < trimmed && trimmed < native
