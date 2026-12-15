@@ -296,6 +296,10 @@ public static class DesignEditKinds
 /// offers to choose from (only those where <see cref="Exclusive"/>), and what it is for.</summary>
 public sealed record DesignProperty(string Name, string Category, string Type, string Text)
 {
+    /// <summary>What a place or a size is drawn at where that is not what its code gives it (<see cref="Text"/>): its form's
+    /// scale or its holder's layout changed it; none where they are alike.</summary>
+    public string? Drawn { get; init; }
+
     public bool Set { get; init; }
 
     public bool ReadOnly { get; init; }

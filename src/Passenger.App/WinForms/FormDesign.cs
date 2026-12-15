@@ -60,8 +60,9 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     /// asked of the drawing as each is first needed (none where it made none); forgotten as the Toolbox lists its items again.</summary>
     private readonly Dictionary<string, LocalizedKind?> localized = new(StringComparer.Ordinal);
 
-    /// <summary>What each request sent read, by its sequence, so an answer's notes are placed at their lines.</summary>
-    private readonly Dictionary<int, (TextSnapshot Text, DesignerSource Source)> sent = [];
+    /// <summary>What each request sent read, by its sequence, so an answer's notes are placed at their lines and the sizes of
+    /// the component it lists are its code's.</summary>
+    private readonly Dictionary<int, (TextSnapshot Text, DesignerSource Source, WrittenSizes? Sizes)> sent = [];
 
     /// <param name="texts">A file's text as the editor has it, else as on disk; null for one not there.</param>
     /// <param name="project">What the form's project says as the window holds it now, asked on the window's thread and read off it.</param>
@@ -308,9 +309,10 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             (string Base, IReadOnlyList<string> Usings)? based = DesignerCode.BaseOf(code.ToString(), files.Class) ?? DesignerCode.BaseOf(designer.ToString(), files.Class);
             if (trial is null)
             {
+                WrittenSizes? sizes = inspect is null ? null : new WrittenSizes(new FormModel(source.Statements, source.Fields, source.Layout.Qualified), inspect);
                 lock (sent)
                 {
-                    sent[asked] = (designer, source);
+                    sent[asked] = (designer, source, sizes);
                 }
             }
             IReadOnlyList<string> usings = [.. source.Usings, .. based?.Usings ?? [], .. global.Count > 0 ? global : ImplicitUsings];
@@ -1067,10 +1069,10 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             Toolbox = toolbox;
             ToolboxChanged?.Invoke(this, EventArgs.Empty);
         }
-        (TextSnapshot Text, DesignerSource Source)? read;
+        (TextSnapshot Text, DesignerSource Source, WrittenSizes? Sizes)? read;
         lock (sent)
         {
-            read = sent.TryGetValue(answer.Sequence, out (TextSnapshot, DesignerSource) found) ? found : null;
+            read = sent.TryGetValue(answer.Sequence, out (TextSnapshot, DesignerSource, WrittenSizes?) found) ? found : null;
             foreach (int answered in sent.Keys.Where(k => k <= answer.Sequence).ToList())
             {
                 sent.Remove(answered);
@@ -1085,7 +1087,8 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
                 }
                 Components = answer.Components ?? [];
                 Scale = FormScale.Of(answer.Scale);
-                Properties = answer.Properties ?? [];
+                Properties = read?.Sizes is { } sizes
+                    ? sizes.Listed(answer.Properties ?? [], Components.FirstOrDefault(c => c.Field == sizes.Component), Scale, CultureInfo.CurrentCulture) : answer.Properties ?? [];
                 Events = answer.Events ?? [];
                 Notes = [.. (answer.Notes ?? []).Select(n => Placed(n, read))];
                 // Statements not drawn are counted; a note of the form as a whole (its base drawn as a Form) is none.
@@ -1108,7 +1111,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     }
 
     /// <summary>A note as the pane says it: at its statement's line in the designer code as it was sent.</summary>
-    private static Words Placed(DesignNote note, (TextSnapshot Text, DesignerSource Source)? read) =>
+    private static Words Placed(DesignNote note, (TextSnapshot Text, DesignerSource Source, WrittenSizes? Sizes)? read) =>
         note.Statement is int index && read is { } sent && index < sent.Source.Statements.Count
             ? FormWords.AtLine(Numbers.Words(sent.Text.GetPosition(sent.Source.Statements[index].At).Line + 1), note.Message.Said)
             : note.Message.Said;

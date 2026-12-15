@@ -232,6 +232,9 @@ public sealed class WindowsOnlyProjectsTests : IClassFixture<WindowsOnlyProjects
         DesignedBox accept = pane.Design.Components.Single(c => c.Field == "Accept");
         Ui.Click(pane.Frame, new Avalonia.Point(accept.X + (accept.Width / 2), accept.Y + (accept.Height / 2)));
         Ui.WaitFor(() => pane.Chosen?.Field == "Accept", () => $"Accept to be chosen, not {pane.Chosen?.Field ?? "nothing"}");
+        window.ShowToolWindow(ToolWindowIds.Properties);
+        Ui.WaitFor(() => window.FormProperties?.Rows.Any(r => r.Property is { Name: "Size", Text: "151, 47", Drawn: "76, 24" }) == true,
+            () => $"Accept's Size to be listed as its code writes it, what it is drawn at beside it, not {window.FormProperties?.Rows.FirstOrDefault(r => r.Property?.Name == "Size")?.Property}");
         foreach ((string key, string was, string now, DesignBounds at) in new[]
         {
             ("RIGHT", "Accept.Location = new Point(33, 15);", "Accept.Location = new Point(34, 15);", new DesignBounds(17, 8, 76, 24)),
@@ -244,8 +247,13 @@ public sealed class WindowsOnlyProjectsTests : IClassFixture<WindowsOnlyProjects
             Ui.WaitFor(() => File.ReadAllText(designer) == written, () => $"{key} on the drawing to change \"{was}\" to \"{now}\" alone, where the code is:\n{File.ReadAllText(designer)}");
             Drawn("Accept", at);
         }
+        // Typed as the code writes it: a part of it leaves the other as it was.
+        Ui.WaitFor(() => window.FormProperties?.Rows.Any(r => r.Property is { Name: "Size", Text: "151, 50" }) == true, "Accept's resized Size to be listed");
+        WinFormsDesignerTests.Type(window, window.FormProperties!, "Size", "160, 50");
+        written = written.Replace("Accept.Size = new Size(151, 50);", "Accept.Size = new Size(160, 50);", StringComparison.Ordinal);
+        Ui.WaitFor(() => File.ReadAllText(designer) == written, () => $"a Size typed to be written as typed, where the status bar says {window.Status} and the code is:\n{File.ReadAllText(designer)}");
+        Drawn("Accept", new DesignBounds(17, 8, 80, 25));
         Ui.Click(pane.Frame, new Avalonia.Point(5, pane.Design.Components[0].Height - 5));
-        window.ShowToolWindow(ToolWindowIds.Properties);
         Ui.WaitFor(() => pane.Chosen?.Field.Length == 0 && window.FormProperties?.Rows.Any(r => r.Name == "Font") == true, () => $"the form's Font to be listed, {pane.Chosen?.Field ?? "nothing"} chosen");
         WinFormsDesignerTests.Type(window, window.FormProperties!, "Font", "Segoe UI, 12pt");
         Ui.WaitFor(() => File.ReadAllText(designer).Contains("AutoScaleDimensions = new SizeF(9F, 21F);", StringComparison.Ordinal),
@@ -253,8 +261,8 @@ public sealed class WindowsOnlyProjectsTests : IClassFixture<WindowsOnlyProjects
         Ui.WaitFor(() => Laid("Accept") is { } accepted && File.ReadAllText(designer) is var code && code.Contains($"Accept.Location = new Point({accepted.X}, {accepted.Y});", StringComparison.Ordinal)
                 && code.Contains($"Accept.Size = new Size({accepted.Width}, {accepted.Height});", StringComparison.Ordinal),
             () => $"the form to be drawn as its code now writes it, scaled no more: Accept is drawn at {Laid("Accept")} where the code is:\n{File.ReadAllText(designer)}");
-        // 34 and 151 across at 14 wide letters are 22 and 97 at 9, 15 and 50 down at 30 high lines 10 and 35 at 21.
-        Drawn("Accept", new DesignBounds(22, 10, 97, 35));
+        // 34 and 160 across at 14 wide letters are 22 and 103 at 9, 15 and 50 down at 30 high lines 10 and 35 at 21.
+        Drawn("Accept", new DesignBounds(22, 10, 103, 35));
     }
 
     /// <summary>The codes of a document's errors, or its warnings, as the language server last said them.</summary>
