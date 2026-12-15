@@ -239,19 +239,22 @@ public sealed record ReportPrivacy(string Home, string User, string Computer, IR
     public string Masked(string said)
     {
         string masked = Containers.ContainerSecrets.InSaid(said);
-        foreach (string folder in Folders.SelectMany(Spellings).Distinct(StringComparer.Ordinal).OrderByDescending(f => f.Length))
+        foreach (string folder in LongestFirst(Folders.SelectMany(Spellings)))
         {
             masked = PathMasked(masked, folder, FolderShown);
         }
-        foreach (string home in Spellings(Home))
+        foreach (string home in LongestFirst(Spellings(Home)))
         {
             masked = PathMasked(masked, home, "~");
         }
         return NameMasked(NameMasked(masked, Computer, ComputerShown), User, UserShown);
+
+        // A spelling that ends another (/tmp/shop of /private/tmp/shop) would leave what stands before it.
+        static IEnumerable<string> LongestFirst(IEnumerable<string> spellings) => spellings.Distinct(StringComparer.Ordinal).OrderByDescending(s => s.Length);
     }
 
-    /// <summary>The ways words may write a folder: as given and by its canonical path, its separators either way on
-    /// Windows; none for a disk's root, which every path starts with.</summary>
+    /// <summary>The ways words may write a folder: as given, by its canonical path and as macOS's own link to it
+    /// (<see cref="Linked"/>), its separators either way on Windows; none for a disk's root, which every path starts with.</summary>
     private static IEnumerable<string> Spellings(string folder)
     {
         string given = folder.TrimEnd('/', '\\');
@@ -259,7 +262,8 @@ public sealed record ReportPrivacy(string Home, string User, string Computer, IR
         {
             yield break;
         }
-        foreach (string spelled in (string[])[given, PathNames.Canonical(given).TrimEnd('/', '\\')])
+        string canonical = PathNames.Canonical(given).TrimEnd('/', '\\');
+        foreach (string spelled in (string[])[given, canonical, Linked(canonical)])
         {
             yield return spelled;
             if (OperatingSystem.IsWindows())
@@ -268,6 +272,14 @@ public sealed record ReportPrivacy(string Home, string User, string Computer, IR
             }
         }
     }
+
+    /// <summary>A folder under /private as macOS's links to it name it (/tmp/shop of /private/tmp/shop, /var's too), which
+    /// many programs write; any other as it is.</summary>
+    private static string Linked(string canonical) =>
+        OperatingSystem.IsMacOS() && canonical.StartsWith(MacPrivate + "/", StringComparison.Ordinal)
+            && canonical[MacPrivate.Length..] is var linked && PathNames.Same(PathNames.Canonical(linked), canonical) ? linked : canonical;
+
+    private const string MacPrivate = "/private";
 
     /// <summary>Each place a path is written, in any letter case, as <paramref name="shown"/>, with what follows it: a path
     /// whose name only begins the same (<c>/home/ann</c> of <c>/home/anna</c>) is another's, left as it is.</summary>
