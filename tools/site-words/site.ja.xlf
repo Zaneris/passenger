@@ -1592,9 +1592,9 @@
         <target state="translated" state-qualifier="leveraged-mt">日々の作業に使えますか?</target>
         <note>index: summary 2</note>
       </trans-unit>
-      <trans-unit id="3b3a00b14053">
-        <source>Passenger is young (0.5.5), and its own development runs through it every day: the coding agents that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass on all three. Each release's notes say what it does and its known limits, so you can judge for your own projects.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger はまだ若く (0.5.5)、その開発自体も毎日 Passenger を通じて行われています。その多くを書いているコーディング エージェントは、その MCP サーバーを通じて作業します。テストは IDE 全体を、本物のキー操作とクリックでウィンドウを操作して、macOS、Windows、Linux で検証し、リリースはその中核のテストが 3 つすべてで合格して初めて出荷されます。各リリースのノートには、できることと既知の制限が書かれているので、ご自身のプロジェクトに合うか判断できます。</target>
+      <trans-unit id="9c43a811562b">
+        <source>Passenger is young (0.5.6), and its own development runs through it every day: the coding agents that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass on all three. Each release's notes say what it does and its known limits, so you can judge for your own projects.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger はまだ若く (0.5.6)、その開発自体も毎日 Passenger を通じて行われています。その多くを書いているコーディング エージェントは、その MCP サーバーを通じて作業します。テストは IDE 全体を、本物のキー操作とクリックでウィンドウを操作して、macOS、Windows、Linux で検証し、リリースはその中核のテストが 3 つすべてで合格して初めて出荷されます。各リリースのノートには、できることと既知の制限が書かれているので、ご自身のプロジェクトに合うか判断できます。</target>
         <note>index: p 121</note>
       </trans-unit>
       <trans-unit id="6707ed22cdf8">
@@ -2117,9 +2117,9 @@
         <target state="translated" state-qualifier="leveraged-mt">まだ対応していないもの</target>
         <note>accessibility: h2 5</note>
       </trans-unit>
-      <trans-unit id="ed9588bd7b3f">
-        <source>What a screen reader user still meets in 0.5.5. If something else stands in your way, please &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;open an issue&lt;/a&gt; naming your system and screen reader.</source>
-        <target state="translated" state-qualifier="leveraged-mt">スクリーン リーダーのユーザーが 0.5.5 でまだ直面するもの。ほかに妨げになっているものがあれば、システムとスクリーン リーダーを明記して &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;Issue を作成&lt;/a&gt;してください。</target>
+      <trans-unit id="52ecee9c4efc">
+        <source>What a screen reader user still meets in 0.5.6. If something else stands in your way, please &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;open an issue&lt;/a&gt; naming your system and screen reader.</source>
+        <target state="translated" state-qualifier="leveraged-mt">スクリーン リーダーのユーザーが 0.5.6 でまだ直面するもの。ほかに妨げになっているものがあれば、システムとスクリーン リーダーを明記して &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;Issue を作成&lt;/a&gt;してください。</target>
         <note>accessibility: p 13</note>
       </trans-unit>
       <trans-unit id="89ef1e8ad1a8">
@@ -2540,7 +2540,7 @@
       <trans-unit id="8f35fd494e48">
         <source>What's new in 0.5.4</source>
         <target state="translated" state-qualifier="leveraged-mt">0.5.4 の新機能</target>
-        <note>containers: a 7 (and 4 more pages)</note>
+        <note>containers: a 7 (and 2 more pages)</note>
       </trans-unit>
       <trans-unit id="1856076a1717">
         <source>Docker Compose and Dockerfiles</source>
@@ -2842,6 +2842,11 @@
         <target state="translated" state-qualifier="leveraged-mt">DB デッキは Passenger のデータベース ツールです: 使っているデータベース (クラウドのものも) に接続し、スキーマを参照し、ライブのデータベースからの補完付きで SQL を書き、そのデータを読んで編集できます。別のツールも別のライセンスも不要です。アプリが既に使っている接続を見つけます。Windows、macOS、Linux で使える無料のオープンソースです。</target>
         <note>databases: p 2</note>
       </trans-unit>
+      <trans-unit id="22892f3fc09e">
+        <source>What's new in 0.5.6</source>
+        <target state="translated" state-qualifier="leveraged-mt">0.5.6 の新機能</target>
+        <note>databases: a 9 (and 1 more page)</note>
+      </trans-unit>
       <trans-unit id="1d2353ad4e50">
         <source>DB Deck in Passenger: the API's SQLite database, found from the connection string in its appsettings.json, open in the tree on the right with its Plants and Waterings tables, and the Plants table's rows in a grid among the editor's tabs, with the grid's tools to add, delete, filter and submit</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger の DB デッキ。API の SQLite データベースが appsettings.json の接続文字列から見つかり、右のツリーで Plants と Waterings のテーブルとともに開かれ、Plants テーブルの行がエディターのタブの間のグリッドに、追加、削除、フィルター、送信のためのグリッドのツールとともに表示されています</target>
@@ -2872,9 +2877,9 @@
         <target state="translated" state-qualifier="leveraged-mt">分析</target>
         <note>databases: h3 2</note>
       </trans-unit>
-      <trans-unit id="86ec80c25852">
-        <source>DuckDB, which opens a database file or the Parquet and CSV files in your folder, ClickHouse, Snowflake and Amazon Redshift.</source>
-        <target state="translated" state-qualifier="leveraged-mt">データベース ファイルやフォルダー内の Parquet と CSV のファイルを開く DuckDB、ClickHouse、Snowflake、Amazon Redshift。</target>
+      <trans-unit id="4fac2e7806ba">
+        <source>DuckDB, which opens a database file or the Parquet and CSV files in your folder, ClickHouse, Snowflake, Amazon Redshift and IBM Netezza.</source>
+        <target state="translated" state-qualifier="leveraged-mt">データベース ファイルやフォルダー内の Parquet と CSV のファイルを開く DuckDB、ClickHouse、Snowflake、Amazon Redshift、IBM Netezza。</target>
         <note>databases: p 5</note>
       </trans-unit>
       <trans-unit id="3140d22d8cb3">
@@ -4207,9 +4212,9 @@
         <target state="translated" state-qualifier="leveraged-mt">更新</target>
         <note>linux: h2 4</note>
       </trans-unit>
-      <trans-unit id="dc60f0324f6c">
-        <source>Installed with &lt;code&gt;install.sh&lt;/code&gt;, Passenger updates itself. It downloads a newer release in the background (Help | Check for Updates asks at once), checks it against the release's SHA-256 sums, and puts it in place as it closes, or at once with Restart to Update, keeping your settings. Installed for everyone, it asks for an administrator's password where your desktop can ask, or gives you the command to run. The release it replaced is kept until the new one starts.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;code&gt;install.sh&lt;/code&gt; でインストールした Passenger は自身で更新されます。新しいリリースをバックグラウンドでダウンロードし ([ヘルプ] の [更新の確認] ですぐに確認)、リリースの SHA-256 サムで検証し、閉じるときに、または [再起動して更新] ですぐに、設定を保ったまま置き換えます。すべてのユーザー向けにインストールした場合は、デスクトップが確認できるところで管理者のパスワードを求めるか、実行するコマンドを提示します。置き換えられたリリースは、新しいものが開始するまで保持されます。</target>
+      <trans-unit id="1d3546ac18bc">
+        <source>Installed with &lt;code&gt;install.sh&lt;/code&gt;, Passenger updates itself. It downloads a newer release in the background (Help | Check for Updates asks at once), checks it against the release's SHA-256 sums, and puts it in place as it closes, or at once with Restart to Update, keeping your settings. Installed for everyone, it needs no password where &lt;code&gt;sudo&lt;/code&gt; asks for none, as in a distrobox, asks for an administrator's password where your desktop can ask, or gives you the command to run. The release it replaced is kept until the new one starts.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;code&gt;install.sh&lt;/code&gt; でインストールした Passenger は自身で更新されます。新しいリリースをバックグラウンドでダウンロードし ([ヘルプ] の [更新の確認] ですぐに確認)、リリースの SHA-256 サムで検証し、閉じるときに、または [再起動して更新] ですぐに、設定を保ったまま置き換えます。すべてのユーザー向けにインストールした場合は、distrobox の中のように &lt;code&gt;sudo&lt;/code&gt; がパスワードを求めないところではパスワードなしで更新し、それ以外ではデスクトップが確認できるところで管理者のパスワードを求めるか、実行するコマンドを提示します。置き換えられたリリースは、新しいものが開始するまで保持されます。</target>
         <note>linux: p 10</note>
       </trans-unit>
       <trans-unit id="c0c1a65d399d">

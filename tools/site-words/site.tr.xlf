@@ -1592,9 +1592,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Günlük işe hazır mı?</target>
         <note>index: summary 2</note>
       </trans-unit>
-      <trans-unit id="3b3a00b14053">
-        <source>Passenger is young (0.5.5), and its own development runs through it every day: the coding agents that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass on all three. Each release's notes say what it does and its known limits, so you can judge for your own projects.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger genç (0.5.5) ve kendi geliştirmesi her gün onun içinden yürür: büyük kısmını yazan kodlama ajanları onun MCP sunucusu üzerinden çalışır. Testleri tüm IDE’yi, gerçek tuşlar ve tıklamalarla bir pencereyi macOS, Windows ve Linux’ta yönetir; bir sürüm ancak temel testleri üçünde de geçtiğinde yayımlanır. Her sürümün notları ne yaptığını ve bilinen sınırlarını söyler, böylece kendi projeleriniz için karar verebilirsiniz.</target>
+      <trans-unit id="9c43a811562b">
+        <source>Passenger is young (0.5.6), and its own development runs through it every day: the coding agents that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass on all three. Each release's notes say what it does and its known limits, so you can judge for your own projects.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger genç (0.5.6) ve kendi geliştirmesi her gün onun içinden yürür: büyük kısmını yazan kodlama ajanları onun MCP sunucusu üzerinden çalışır. Testleri tüm IDE’yi, gerçek tuşlar ve tıklamalarla bir pencereyi macOS, Windows ve Linux’ta yönetir; bir sürüm ancak temel testleri üçünde de geçtiğinde yayımlanır. Her sürümün notları ne yaptığını ve bilinen sınırlarını söyler, böylece kendi projeleriniz için karar verebilirsiniz.</target>
         <note>index: p 121</note>
       </trans-unit>
       <trans-unit id="6707ed22cdf8">
@@ -2117,9 +2117,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Henüz yok</target>
         <note>accessibility: h2 5</note>
       </trans-unit>
-      <trans-unit id="ed9588bd7b3f">
-        <source>What a screen reader user still meets in 0.5.5. If something else stands in your way, please &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;open an issue&lt;/a&gt; naming your system and screen reader.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bir ekran okuyucu kullanıcısının 0.5.5’de hâlâ karşılaştıkları. Önünüze başka bir şey çıkarsa lütfen sisteminizi ve ekran okuyucunuzu adlandıran &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;bir sorun açın&lt;/a&gt;.</target>
+      <trans-unit id="52ecee9c4efc">
+        <source>What a screen reader user still meets in 0.5.6. If something else stands in your way, please &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;open an issue&lt;/a&gt; naming your system and screen reader.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bir ekran okuyucu kullanıcısının 0.5.6’de hâlâ karşılaştıkları. Önünüze başka bir şey çıkarsa lütfen sisteminizi ve ekran okuyucunuzu adlandıran &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;bir sorun açın&lt;/a&gt;.</target>
         <note>accessibility: p 13</note>
       </trans-unit>
       <trans-unit id="89ef1e8ad1a8">
@@ -2540,7 +2540,7 @@
       <trans-unit id="8f35fd494e48">
         <source>What's new in 0.5.4</source>
         <target state="translated" state-qualifier="leveraged-mt">0.5.4’deki yenilikler</target>
-        <note>containers: a 7 (and 4 more pages)</note>
+        <note>containers: a 7 (and 2 more pages)</note>
       </trans-unit>
       <trans-unit id="1856076a1717">
         <source>Docker Compose and Dockerfiles</source>
@@ -2842,6 +2842,11 @@
         <target state="translated" state-qualifier="leveraged-mt">DB Güvertesi, Passenger’ın veritabanı araçlarıdır: kullandığınız veritabanlarına, buluttakilere de bağlanın, şemalarına göz atın, canlı veritabanından kod tamamlamayla SQL yazın ve verilerini okuyup düzenleyin; ikinci bir araç veya ikinci bir lisans olmadan. Uygulamanızın zaten kullandığı bağlantıları bulur. Windows, macOS ve Linux’ta ücretsiz ve açık kaynak.</target>
         <note>databases: p 2</note>
       </trans-unit>
+      <trans-unit id="22892f3fc09e">
+        <source>What's new in 0.5.6</source>
+        <target state="translated" state-qualifier="leveraged-mt">0.5.6’deki yenilikler</target>
+        <note>databases: a 9 (and 1 more page)</note>
+      </trans-unit>
       <trans-unit id="1d2353ad4e50">
         <source>DB Deck in Passenger: the API's SQLite database, found from the connection string in its appsettings.json, open in the tree on the right with its Plants and Waterings tables, and the Plants table's rows in a grid among the editor's tabs, with the grid's tools to add, delete, filter and submit</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger’da DB Güvertesi: appsettings.json dosyasındaki bağlantı dizesinden bulunan API’nin SQLite veritabanı sağdaki ağaçta Plants ve Waterings tablolarıyla açık; Plants tablosunun satırları düzenleyicinin sekmeleri arasında bir ızgarada, ekleme, silme, filtreleme ve gönderme için ızgaranın araçlarıyla</target>
@@ -2872,9 +2877,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Analitik</target>
         <note>databases: h3 2</note>
       </trans-unit>
-      <trans-unit id="86ec80c25852">
-        <source>DuckDB, which opens a database file or the Parquet and CSV files in your folder, ClickHouse, Snowflake and Amazon Redshift.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bir veritabanı dosyasını veya klasörünüzdeki Parquet ve CSV dosyalarını açan DuckDB, ClickHouse, Snowflake ve Amazon Redshift.</target>
+      <trans-unit id="4fac2e7806ba">
+        <source>DuckDB, which opens a database file or the Parquet and CSV files in your folder, ClickHouse, Snowflake, Amazon Redshift and IBM Netezza.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bir veritabanı dosyasını veya klasörünüzdeki Parquet ve CSV dosyalarını açan DuckDB, ClickHouse, Snowflake, Amazon Redshift ve IBM Netezza.</target>
         <note>databases: p 5</note>
       </trans-unit>
       <trans-unit id="3140d22d8cb3">
@@ -4207,9 +4212,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Güncelleştirme</target>
         <note>linux: h2 4</note>
       </trans-unit>
-      <trans-unit id="dc60f0324f6c">
-        <source>Installed with &lt;code&gt;install.sh&lt;/code&gt;, Passenger updates itself. It downloads a newer release in the background (Help | Check for Updates asks at once), checks it against the release's SHA-256 sums, and puts it in place as it closes, or at once with Restart to Update, keeping your settings. Installed for everyone, it asks for an administrator's password where your desktop can ask, or gives you the command to run. The release it replaced is kept until the new one starts.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;code&gt;install.sh&lt;/code&gt; ile yüklenen Passenger kendini güncelleştirir. Daha yeni bir sürümü arka planda indirir (Yardım | Güncelleştirmeleri Denetle hemen sorar), sürümün SHA-256 toplamlarına göre denetler ve ayarlarınızı koruyarak kapanırken ya da Güncelleştirip Yeniden Başlat ile hemen yerine koyar. Herkes için yüklendiğinde, masaüstünüzün sorabildiği yerde bir yönetici parolası ister ya da size çalıştırılacak komutu verir. Değiştirdiği sürüm, yenisi başlayana kadar tutulur.</target>
+      <trans-unit id="1d3546ac18bc">
+        <source>Installed with &lt;code&gt;install.sh&lt;/code&gt;, Passenger updates itself. It downloads a newer release in the background (Help | Check for Updates asks at once), checks it against the release's SHA-256 sums, and puts it in place as it closes, or at once with Restart to Update, keeping your settings. Installed for everyone, it needs no password where &lt;code&gt;sudo&lt;/code&gt; asks for none, as in a distrobox, asks for an administrator's password where your desktop can ask, or gives you the command to run. The release it replaced is kept until the new one starts.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;code&gt;install.sh&lt;/code&gt; ile yüklenen Passenger kendini güncelleştirir. Daha yeni bir sürümü arka planda indirir (Yardım | Güncelleştirmeleri Denetle hemen sorar), sürümün SHA-256 toplamlarına göre denetler ve ayarlarınızı koruyarak kapanırken ya da Güncelleştirip Yeniden Başlat ile hemen yerine koyar. Herkes için yüklendiğinde, distrobox’taki gibi &lt;code&gt;sudo&lt;/code&gt; parola sormuyorsa parola gerektirmez; masaüstünüzün sorabildiği yerde bir yönetici parolası ister ya da size çalıştırılacak komutu verir. Değiştirdiği sürüm, yenisi başlayana kadar tutulur.</target>
         <note>linux: p 10</note>
       </trans-unit>
       <trans-unit id="c0c1a65d399d">

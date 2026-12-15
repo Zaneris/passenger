@@ -10,7 +10,7 @@ in English and ten more languages ([your language](#in-your-language)).
 <p align="center">
   <a href="https://passenger-ide.net">Website</a> •
   <a href="https://passenger-ide.net/#download">Download</a> •
-  <a href="docs/release-notes/0.5.5.md">What's new in 0.5.5</a> •
+  <a href="docs/release-notes/0.5.6.md">What's new in 0.5.6</a> •
   <a href="#what-it-does">What it does</a> •
   <a href="#installing">Installing</a> •
   <a href="#your-coding-agent-using-the-ide-as-you-do">Your coding agent</a> •
@@ -202,13 +202,13 @@ logs and traces and a run's OpenTelemetry logs and traces show beside its consol
 
 ### DB Deck
 
-DB Deck is Passenger's database tools: SQLite, PostgreSQL, SQL Server, MySQL and MariaDB, DuckDB, ClickHouse, Snowflake
-and Redshift, Azure's databases with Entra ID and AWS's with IAM or Secrets Manager, and Cosmos DB, MongoDB, Redis,
-DynamoDB and Cassandra, each through a driver Passenger carries. It finds the connections your app, its user secrets and
-its Compose or Aspire run already use, and connects only when you ask; SQLite and DuckDB, which run inside Passenger,
-reach no file outside your open folder. Browse a schema, write SQL with completion from the live database, edit rows in
-a grid and submit them in one transaction, read explain plans, compare schemas, draw a diagram, and reach a database
-through SSL or an SSH tunnel. The website's [DB Deck page](https://passenger-ide.net/databases) has the rest.
+DB Deck is Passenger's database tools: SQLite, PostgreSQL, SQL Server, MySQL and MariaDB, DuckDB, ClickHouse, Snowflake,
+Redshift and IBM Netezza, Azure's databases with Entra ID and AWS's with IAM or Secrets Manager, and Cosmos DB, MongoDB,
+Redis, DynamoDB and Cassandra, each through a driver Passenger carries. It finds the connections your app, its user
+secrets and its Compose or Aspire run already use, and connects only when you ask; SQLite and DuckDB, which run inside
+Passenger, reach no file outside your open folder. Browse a schema, write SQL with completion from the live database,
+edit rows in a grid and submit them in one transaction, read explain plans, compare schemas, draw a diagram, and reach a
+database through SSL or an SSH tunnel. The website's [DB Deck page](https://passenger-ide.net/databases) has the rest.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="site/images/db-deck-light.webp">
