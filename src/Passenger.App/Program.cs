@@ -100,6 +100,7 @@ internal static class Program
             _ = SymbolKey.StandIns;
             _ = Discord.DiscordIpc.Default;
             _ = ThemeSource.Repository.Reached;
+            _ = ThemeSource.Repository.HistoryAddress;
             _ = Containers.BuildKitChecks.ByDefault;
             _ = SystemMotion.Named;
             _ = SystemLanguages.Named;

@@ -76,4 +76,23 @@ public sealed class TextCutsTests
         string first = TextCuts.First(row.Item1, row.Item2);
         Assert.True(first == row.Item3, $"'{row.Item1}''s first {row.Item2} characters read '{first}', where '{row.Item3}' splits none of them");
     });
+
+    /// <summary>A path too long for its room keeps its last name and, where they fit, the one above it and the first ones, the
+    /// names between cut as one; either system's separators, a name alone too long cut at its end.</summary>
+    [Fact]
+    public void A_path_too_long_for_its_room_is_cut_in_its_middle_at_whole_names() => Cases.Each(
+    [
+        ("/Users/me/themes", 16, "/Users/me/themes"),
+        ("/Users/me/work/shared/themes/mine", 24, "/Users/me/…/themes/mine"),
+        ("/Users/me/work/shared/themes/mine", 22, "/Users/…/themes/mine"),
+        ("/Users/me/work/shared/themes/mine", 12, "/…/mine"),
+        ("C:\\Users\\me\\work\\themes\\mine", 23, "C:\\Users\\…\\themes\\mine"),
+        ("/Users/me/an-unbroken-name-of-a-folder", 12, "…/an-unbrok…"),
+        ("a-name-alone", 6, "a-nam…"),
+    ], row =>
+    {
+        (string path, int longest, string shown) = row;
+        string cut = TextCuts.PathTo(path, longest);
+        Assert.True(cut == shown && cut.Length <= longest, $"'{path}' in {longest} characters reads '{cut}', not '{shown}'");
+    });
 }

@@ -33,6 +33,7 @@ public class ThemeSourceTests
         }
         Assert.Equal("https://raw.githubusercontent.com/Zaneris/passenger-themes/HEAD/", ThemeSource.Repository.Place);
         Assert.Equal(ThemeSourceKind.GitHub, Source("a-b/c.d_e").Kind);
+        Assert.Equal("https://github.com/a-b/c.d_e.git", Source("a-b/c.d_e").HistoryAddress);
         Assert.Contains("no full path to a folder", Refused("-a/b"), StringComparison.Ordinal);
         Assert.Contains("no full path to a folder", Refused("a/.."), StringComparison.Ordinal);
         Assert.Contains("no full path to a folder", Refused("a/b/c"), StringComparison.Ordinal);
@@ -45,6 +46,7 @@ public class ThemeSourceTests
         Assert.Equal(new ThemeSource(ThemeSourceKind.Web, "https://example.org/themes/"), Source("https://example.org/themes/passenger-themes.json"));
         Assert.Equal("https://example.org/themes/", Source("https://example.org/themes/").Place);
         Assert.Equal(ThemeSourceKind.Web, Source("http://127.0.0.1:8080/t/").Kind);
+        Assert.Null(Source("https://example.org/themes/").HistoryAddress);
         Assert.Contains("is not https", Refused("http://example.org/themes/"), StringComparison.Ordinal);
         Assert.Contains("carries a query", Refused("https://example.org/themes/?x=1"), StringComparison.Ordinal);
         Assert.Contains("carries a query", Refused("https://me:secret@example.org/themes/"), StringComparison.Ordinal);

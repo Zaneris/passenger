@@ -1,6 +1,8 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Layout;
+using Avalonia.VisualTree;
 
 namespace Passenger.App.Settings;
 
@@ -29,21 +31,16 @@ public sealed class OptionRow : Panel
     /// <summary>Between a check box and the label after it.</summary>
     private const double BoxGap = Gaps.Normal;
 
-    private readonly double labelTop;
-
-    /// <param name="labelTop">Where the label stands beside a tall editor, level with its first line; below zero, its first
-    /// line centred on the editor.</param>
     /// <param name="saidOver">Where what the folder's .editorconfig files set over the option is said, for a row they may
     /// set; shown only while it says something.</param>
     /// <param name="refusal">Where why Settings refuses its value is said, first under the editor, while it does.</param>
-    public OptionRow(TextBlock label, Control editor, TextBlock? note, double labelTop, TextBlock? saidOver = null, TextBlock? refusal = null)
+    public OptionRow(TextBlock label, Control editor, TextBlock? note, TextBlock? saidOver = null, TextBlock? refusal = null)
     {
         Label = label;
         Editor = editor;
         Note = note;
         SaidOver = saidOver;
         Refusal = refusal;
-        this.labelTop = labelTop;
         Children.Add(label);
         Children.Add(editor);
         foreach (TextBlock under in ((TextBlock?[])[refusal, note, saidOver]).OfType<TextBlock>())
@@ -161,22 +158,31 @@ public sealed class OptionRow : Panel
         }
     }
 
-    /// <summary>Where the label and the editor beside it stand from the row's top, as measured: the label where the row
-    /// was given beside a tall editor, else its first line centred on the editor, the rest of it running on below.</summary>
+    /// <summary>Where the label and the editor beside it stand from the row's top, as measured: their first lines level
+    /// (<see cref="FirstLine"/>), the rest of each running on below.</summary>
     private (double Label, double Editor) Tops()
     {
         if (!Editor.IsVisible)
         {
             return (0, 0);
         }
-        if (labelTop >= 0)
-        {
-            return (labelTop, 0);
-        }
         double centre = Label.Margin.Top + Label.Padding.Top + (Label.TextLayout.TextLines is [{ } line, ..] ? line.Height : 0) / 2;
-        double middle = Math.Max(centre, Editor.DesiredSize.Height / 2);
-        return (middle - centre, middle - Editor.DesiredSize.Height / 2);
+        double first = FirstLine(Editor);
+        double middle = Math.Max(centre, first);
+        return (middle - centre, middle - first);
     }
+
+    /// <summary>How far below an editor's top its first line's middle stands, as measured: a column's in the first part of it
+    /// shown, a table's in its titles, a box of several lines' in the first of them, any other editor's halfway down it.</summary>
+    private static double FirstLine(Control editor) => editor.Margin.Top + editor switch
+    {
+        StackPanel { Orientation: Orientation.Vertical } column when column.Children.FirstOrDefault(c => c.IsVisible) is { } first => FirstLine(first),
+        DockPanel table when table.Children.FirstOrDefault(c => c.IsVisible) is { } first && DockPanel.GetDock(first) == Dock.Top => FirstLine(first),
+        Border { Child: { } framed } frame => frame.BorderThickness.Top + frame.Padding.Top + FirstLine(framed),
+        TextBox { AcceptsReturn: true } box when box.FindDescendantOfType<TextPresenter>()?.TextLayout.TextLines is [{ } line, ..] =>
+            box.BorderThickness.Top + box.Padding.Top + line.Height / 2,
+        _ => (editor.DesiredSize.Height - editor.Margin.Top - editor.Margin.Bottom) / 2,
+    };
 
     private double Below() => Under().Sum(t => Gap + t.DesiredSize.Height) - (Editor.IsVisible || !Under().Any() ? 0 : Gap);
 

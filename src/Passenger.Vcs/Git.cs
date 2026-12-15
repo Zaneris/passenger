@@ -227,6 +227,13 @@ public sealed record GitResult(int Code, string Output, string Error, string? Un
     /// them.</summary>
     public Words Said => !Succeeded && Why is { } why ? why : Words.Verbatim(Message);
 
+    /// <summary><see cref="Said"/> to stand inside a sentence: of git's words, its first line alone.</summary>
+    public Words SaidInLine => !Succeeded && Why is { } why ? why : Words.Verbatim(Bare(ChildResult.FirstLineOf(Message)));
+
+    /// <summary>A line git said, less "error: " or "fatal: " before it.</summary>
+    internal static string Bare(string line) =>
+        line.StartsWith("error: ", StringComparison.Ordinal) || line.StartsWith("fatal: ", StringComparison.Ordinal) ? line[7..] : line;
+
     /// <summary>A failure Passenger says why of itself, with git's exit code where git ran (or one in its place).</summary>
     internal static GitResult Refusal(Words why, int code = 1, string output = "") => new(code, output, why.English) { Why = why };
 }
@@ -3214,14 +3221,14 @@ public sealed partial class Git
         return -1;
     }
 
-    /// <summary>Runs git to its end, the one way every call but a clone runs it: <paramref name="input"/> written to it, what
-    /// it writes handed to <paramref name="read"/> as it comes (<see cref="ChildProcesses.RunAsync{T}"/>), and what it asks
-    /// of the person going to <paramref name="asker"/>; canceled, it is ended with all it started (a fetch's upload-pack, a
-    /// push's ssh) and the task is canceled. A start or a read that fails is a failure in the system's words, with no
-    /// answer (<see cref="StartFailure"/>, <see cref="ReadFailure"/>), never thrown.</summary>
+    /// <summary>Runs git to its end, the one way every call but the person's clone runs it: <paramref name="input"/> written to
+    /// it, what it writes handed to <paramref name="read"/> as it comes, what it asks of the person to <paramref name="asker"/>;
+    /// canceled, it is ended with all it started; a start or read that fails a failure in the system's words, never thrown
+    /// (<see cref="StartFailure"/>, <see cref="ReadFailure"/>). Given <paramref name="reaching"/>, it runs as in a folder not
+    /// trusted whatever its trust, reaching remotes by that protocol alone ("" none): a history read as data.</summary>
     private static async Task<(GitResult Result, T? Read)> RunAsync<T>(string folder, IReadOnlyList<string> arguments, Func<Stream, Task<T>> read,
         ReadOnlyMemory<byte> input = default, IReadOnlyDictionary<string, string>? environment = null, IReadOnlyCollection<int>? answers = null,
-        CancellationToken cancel = default, GitAsker? asker = null)
+        CancellationToken cancel = default, GitAsker? asker = null, string? reaching = null)
     {
         // What git answers is what the window shows next (the branch, the bars, the log, a blame): a screenshot waits for it.
         using GitHold held = new();
@@ -3232,7 +3239,7 @@ public sealed partial class Git
         }
         try
         {
-            return await RunStartedAsync(folder, arguments, read, input, environment, answers, cancel, asker, held);
+            return await RunStartedAsync(folder, arguments, read, input, environment, answers, cancel, asker, held, reaching);
         }
         finally
         {
@@ -3246,14 +3253,14 @@ public sealed partial class Git
 
     private static async Task<(GitResult Result, T? Read)> RunStartedAsync<T>(string folder, IReadOnlyList<string> arguments, Func<Stream, Task<T>> read,
         ReadOnlyMemory<byte> input, IReadOnlyDictionary<string, string>? environment, IReadOnlyCollection<int>? answers, CancellationToken cancel, GitAsker? asker,
-        GitHold held)
+        GitHold held, string? reaching)
     {
         // A folder gone (deleted under a window, or with it as it closes) starts no git, which could only fail there.
         if (!Directory.Exists(folder))
         {
             return (Gone(folder), default);
         }
-        (ProcessStartInfo? start, GitResult? refused) = await StartAsync(folder, arguments);
+        (ProcessStartInfo? start, GitResult? refused) = await StartAsync(folder, arguments, reaching);
         if (start is null)
         {
             return (refused ?? NotInstalled, default);
@@ -3374,8 +3381,9 @@ public sealed partial class Git
     /// <summary>How git is started for every call; else why not: it is not installed, or in a folder the person has not
     /// trusted it could not be kept to the folder's files and from running the programs the repository names
     /// (<see cref="UntrustedGit"/>). A clone or an init reads no repository's configuration where it starts, and makes
-    /// its own of the person's: it is fitted to no folder's trust.</summary>
-    private static async Task<(ProcessStartInfo? Start, GitResult? Unstarted)> StartAsync(string folder, IReadOnlyList<string> arguments)
+    /// its own of the person's: it is fitted to no folder's trust. One <paramref name="reaching"/> a protocol runs as in a folder
+    /// not trusted whatever its trust, a clone given what every such git is, reaching remotes by that protocol alone.</summary>
+    private static async Task<(ProcessStartInfo? Start, GitResult? Unstarted)> StartAsync(string folder, IReadOnlyList<string> arguments, string? reaching = null)
     {
         if (await Programs.GitAsync() is not { } git)
         {
@@ -3383,9 +3391,17 @@ public sealed partial class Git
         }
         ProcessStartInfo start = ChildProcesses.Command(git, arguments, folder);
         bool makes = CommandAt(arguments) is >= 0 and int at && arguments[at] is "clone" or "init";
-        if (!makes && !WorkspaceTrust.Trusts(folder) && await UntrustedGit.FitAsync(start, git, folder) is { } why)
+        if (!makes && (reaching is not null || !WorkspaceTrust.Trusts(folder)) && await UntrustedGit.FitAsync(start, git, folder) is { } why)
         {
             return (null, Directory.Exists(folder) ? GitResult.Refusal(why, Withheld) : Gone(folder));
+        }
+        if (reaching is not null)
+        {
+            if (makes)
+            {
+                UntrustedGit.FitMaking(start);
+            }
+            start.Environment[GitVariables.AllowProtocol] = reaching;
         }
         // Git never stops to ask on a terminal: it has none (ChildProcesses), and this keeps it from looking for one.
         start.Environment[GitVariables.TerminalPrompt] = "0";

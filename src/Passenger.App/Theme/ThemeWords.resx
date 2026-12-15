@@ -788,4 +788,32 @@
     <value>{file}: {tag} in descriptions is no language's tag ("de", "pt-BR", "zh-Hans"), so it was passed over</value>
     <comment>A problem a theme file has, passed over: a key of its descriptions, the theme's words in other languages, is no language's tag. {file} names the file, {tag} is the key as written. Keep descriptions as written: it is the file's member.</comment>
   </data>
+  <data name="HistoryVariableOther" xml:space="preserve">
+    <value>{variable} takes a full path to a git repository or an https or file address git fetches from, not ''{named}''</value>
+    <comment>Why Passenger's themes repository's history could not be read: the environment variable standing in for where git fetches it ({variable}) names no repository ({named}).</comment>
+  </data>
+  <data name="NoEarlierCopy" xml:space="preserve">
+    <value>{refused}, and no earlier copy of it in its source's history is one this Passenger reads</value>
+    <comment>Why a theme source's file is refused: {refused} says why this Passenger refuses the copy its source's main branch holds (FileRefused), and none of the copies its git history holds reads either.</comment>
+  </data>
+  <data name="IndexNeedsGit" xml:space="preserve">
+    <value>its index needs a newer Passenger, and without git this one cannot look for an earlier copy in its history</value>
+    <comment>Why a theme source could not be read on a machine without git, said after its name (SourceUnread): its index is in a form this Passenger does not read, and git would let it read the source's history for an earlier copy it reads. Keep git as written: it is the program's name.</comment>
+  </data>
+  <data name="FilesNeedGit" xml:space="preserve">
+    <value>{count, plural, one {# file in {source} needs} other {# files in {source} need}} a newer Passenger, and without git this one cannot look for earlier copies in its history</value>
+    <comment>Said once for a theme source on a machine without git, in place of each file's refusal: {count} of the files it lists are in a form this Passenger does not read, and git would let it read the source's history for earlier copies it reads. Keep git as written: it is the program's name.</comment>
+  </data>
+  <data name="FilesHistoryUnread" xml:space="preserve">
+    <value>{count, plural, one {# file in {source} needs} other {# files in {source} need}} a newer Passenger, and its history could not be read for earlier copies ({why})</value>
+    <comment>Said once for a theme source whose git history could not be fetched or read, in place of each file's refusal: {count} of the files it lists are in a form this Passenger does not read. {source} names the source, whose history it is; {why} is git's own words, one line.</comment>
+  </data>
+  <data name="IndexHistoryUnread" xml:space="preserve">
+    <value>its index needs a newer Passenger, and its history could not be read for an earlier copy ({why})</value>
+    <comment>Why a theme source could not be read, said after its name (SourceUnread): its index is in a form this Passenger does not read, and its git history could not be fetched or read for an earlier copy; {why} is git's own words, one line.</comment>
+  </data>
+  <data name="CopyLacks" xml:space="preserve">
+    <value>{source} held no {path} at its copy of {date}</value>
+    <comment>Why a file beside a theme taken from an earlier copy in its source's history (a picture) could not be read: {source} names the source, {path} the file, {date} the day of the copy.</comment>
+  </data>
 </root>

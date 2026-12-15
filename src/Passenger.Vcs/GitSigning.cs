@@ -307,9 +307,7 @@ public static class SigningFailure
 
     /// <summary>The first line git said that holds these words, less "error: " and "fatal: ".</summary>
     private static string? Line(string said, string words) => said.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-        .FirstOrDefault(l => l.Contains(words, StringComparison.OrdinalIgnoreCase)) is { } line
-        ? line.StartsWith("error: ", StringComparison.Ordinal) || line.StartsWith("fatal: ", StringComparison.Ordinal) ? line[7..] : line
-        : null;
+        .FirstOrDefault(l => l.Contains(words, StringComparison.OrdinalIgnoreCase)) is { } line ? GitResult.Bare(line) : null;
 }
 
 /// <summary>What Commit Signing… sets: the format and key commits are signed with, whether every commit is signed, in the

@@ -24,6 +24,28 @@ public static class TextCuts
         return text[..end] + mark;
     }
 
+    /// <summary>A path of at most <paramref name="longest"/> characters, the names in its middle cut as a path drawn in too
+    /// narrow a room is cut ("/Users/me/…/themes/mine"): its last name and the one above it kept, and those at its start that
+    /// fit before them; a last name too long alone cut at its end.</summary>
+    public static string PathTo(string path, int longest, string mark = "…")
+    {
+        const string separators = "/\\";
+        int last = path.AsSpan(0, Math.Max(0, path.Length - 1)).LastIndexOfAny(separators);
+        if (path.Length <= longest || last <= 0)
+        {
+            return To(path, longest, mark);
+        }
+        int above = path.AsSpan(0, last).LastIndexOfAny(separators);
+        int kept = above > 0 && mark.Length + path.Length - above <= longest ? above : last;
+        int room = longest - mark.Length - (path.Length - kept);
+        if (room < 0)
+        {
+            return To(string.Concat(mark, path.AsSpan(kept)), longest, mark);
+        }
+        int start = path.AsSpan(0, Math.Min(room, kept)).LastIndexOfAny(separators) + 1;
+        return string.Concat(path.AsSpan(0, start), mark, path.AsSpan(kept));
+    }
+
     /// <summary>A text's first <paramref name="characters"/> whole characters, a surrogate pair or a letter with its marks
     /// each one; all of a shorter text.</summary>
     public static string First(string text, int characters)

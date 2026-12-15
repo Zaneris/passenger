@@ -40,6 +40,9 @@ public sealed class ThemePicker : StackPanel
     private readonly Func<AppSettings> working;
     private readonly Action<Func<AppSettings, AppSettings>> change;
     private readonly TextBlock reading = new WrappingWords { Classes = { StyleClasses.Muted }, MaxWidth = OptionRow.EditorWidth, HorizontalAlignment = HorizontalAlignment.Left };
+
+    /// <summary>What it says of a choice its source's main branch holds in a copy this Passenger refuses.</summary>
+    private readonly TextBlock older = new WrappingWords { Classes = { StyleClasses.Muted }, MaxWidth = OptionRow.EditorWidth, HorizontalAlignment = HorizontalAlignment.Left };
     private readonly TextBlock problems = new WrappingWords { Classes = { StyleClasses.Error }, MaxWidth = OptionRow.EditorWidth, HorizontalAlignment = HorizontalAlignment.Left };
     private bool filling;
     private Words? said;
@@ -85,6 +88,7 @@ public sealed class ThemePicker : StackPanel
         choosing.Bind(NarrowingField.MostProperty, this.GetResourceObservable(TokenKeys.DropDownWidth));
         Children.Add(choosing);
         Children.Add(reading);
+        Children.Add(older);
         Children.Add(problems);
         AttachedToVisualTree += (_, _) =>
         {
@@ -110,6 +114,9 @@ public sealed class ThemePicker : StackPanel
 
     /// <summary>What it says of a source being read.</summary>
     public string? Reading => reading.IsVisible ? reading.Text : null;
+
+    /// <summary>What it says of the choice taken from an older copy in its source's history; null for none.</summary>
+    public string? Older => older.IsVisible ? older.Text : null;
 
     /// <summary>Why a source, a file it lists or a file added could not be read; null for nothing.</summary>
     public string? Problems => problems.IsVisible ? problems.Text : null;
@@ -352,6 +359,7 @@ public sealed class ThemePicker : StackPanel
                     refused.Add(SettingsWords.SourceUnread(source.Shown, why));
                 }
                 refused.AddRange(read.Listed.Where(l => l.Code == code && l.Read.Refused is not null).Select(l => l.Read.Refused!));
+                refused.AddRange(read.HeldBack);
                 Add(source, read.Listed);
             }
             foreach (ThemeFile kept in ThemeListing.Kept(source, code))
@@ -371,6 +379,11 @@ public sealed class ThemePicker : StackPanel
         filling = false;
         ShownWords.Set(reading, TextBlock.TextProperty, underWay.Count == 0 ? null : SettingsWords.ReadingSources(underWay.Aggregate(Clauses.Beside)));
         reading.IsVisible = underWay.Count > 0;
+        // The choice's source as last read holds it in a copy from its history.
+        Words? fromHistory = chosen is { From: { } its } && ThemeListing.Read(its)?.Listed.FirstOrDefault(l => l.Code == code && l.Read.Read?.Name == chosen.Name) is { Copy: { } copy }
+            ? SettingsWords.OlderCopyInUse(chosen.Name, Moments.Words(copy.When, MomentParts.Day)) : null;
+        ShownWords.Set(older, TextBlock.TextProperty, fromHistory);
+        older.IsVisible = fromHistory is not null;
         Words[] lines = [.. (said is null ? [] : new[] { said }), .. refused];
         ShownWords.Set(problems, TextBlock.TextProperty, lines.Length == 0 ? null : lines.Aggregate(SettingsWords.LineThenLine));
         problems.IsVisible = lines.Length > 0;
