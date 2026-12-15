@@ -28,7 +28,6 @@ public sealed class OpenDocument : Observable
     private IReadOnlyList<LineMark> lineMarks = [];
     private IReadOnlyList<LineAnnotation> lineAnnotations = [];
     private IReadOnlyList<LineAnnotation> complexityAnnotations = [];
-    private IReadOnlyList<LineAnnotation> telemetryAnnotations = [];
     private IReadOnlyList<LineAnnotation> liveValues = [];
     private IReadOnlyList<LineAnnotation> pinnedValues = [];
 
@@ -843,19 +842,6 @@ public sealed class OpenDocument : Observable
         }
     }
 
-    /// <summary>The selected signal's reading. The source lookup owns this mark only while the text is unchanged.</summary>
-    internal IReadOnlyList<LineAnnotation> TelemetryAnnotations
-    {
-        get => telemetryAnnotations;
-        set
-        {
-            if (Set(ref telemetryAnnotations, value))
-            {
-                Decorations.SetLineAnnotations(ShownAnnotations);
-            }
-        }
-    }
-
     /// <summary>The increments for the function selected in the current C# parse, recomputed as the source changes.</summary>
     internal IReadOnlyList<LineAnnotation> ComplexityAnnotations
     {
@@ -906,8 +892,8 @@ public sealed class OpenDocument : Observable
     /// code, so a stop's own words and values after them never push one out of sight, debugger annotations, live values,
     /// and the errors of a run or failed step.</summary>
     public IReadOnlyList<LineAnnotation> ShownAnnotations => complexityAnnotations.Count == 0 && pinnedValues.Count == 0
-        && telemetryAnnotations.Count == 0 && liveValues.Count == 0 && errorPins.Count == 0 && stepMarks.Count == 0 ? lineAnnotations
-        : [.. complexityAnnotations, .. pinnedValues, .. lineAnnotations, .. liveValues, .. telemetryAnnotations, .. errorPins.Select(p => new LineAnnotation(p.Line, p.Last, p.Warnings ? LineAnnotationLook.Muted : LineAnnotationLook.Error)),
+        && liveValues.Count == 0 && errorPins.Count == 0 && stepMarks.Count == 0 ? lineAnnotations
+        : [.. complexityAnnotations, .. pinnedValues, .. lineAnnotations, .. liveValues, .. errorPins.Select(p => new LineAnnotation(p.Line, p.Last, p.Warnings ? LineAnnotationLook.Muted : LineAnnotationLook.Error)),
             .. stepMarks.Where(m => m.Failure is not null).Select(m => new LineAnnotation(m.Line, m.Failure!, LineAnnotationLook.Error))];
 
     private IReadOnlyList<Editors.ErrorPin> errorPins = [];

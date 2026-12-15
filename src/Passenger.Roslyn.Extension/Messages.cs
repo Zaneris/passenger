@@ -38,7 +38,6 @@ public static class Handlers
     public const string AspireRenameReads = "Passenger.Roslyn.Extension.AspireRenameReads";
     public const string ConnectionReads = "Passenger.Roslyn.Extension.ConnectionReads";
     public const string WebRoutes = "Passenger.Roslyn.Extension.WebRoutes";
-    public const string TelemetrySites = "Passenger.Roslyn.Extension.TelemetrySites";
     public const string RouteBody = "Passenger.Roslyn.Extension.RouteBody";
     public const string LocalizedReads = "Passenger.Roslyn.Extension.LocalizedReads";
     public const string SymbolsNamed = "Passenger.Roslyn.Extension.SymbolsNamed";
@@ -106,18 +105,20 @@ public static class Handlers
     public const string UnityNames = "Passenger.Roslyn.Extension.UnityNames";
     public const string UnityStored = "Passenger.Roslyn.Extension.UnityStored";
     public const string UnityMember = "Passenger.Roslyn.Extension.UnityMember";
+    public const string TelemetrySites = "Passenger.Roslyn.Extension.TelemetrySites";
 
     public static readonly IReadOnlyList<string> All =
     [
         DescribeSignature, ChangeSignature, DescribeInterface, ExtractInterface, DescribeType, MoveTypeToFile, MoveTypeToNamespace,
         DescribeHierarchy, PullMembersUp, PushMembersDown, InterfacesLacking, DocumentTexts, DocumentsWritten, MadeEdits, MadePlaces, ServerWordings, EnglishWords, ReferencesRead, ReferencedFiles, GeneratorsRun, AspireProjectDeclaration, AspireCodeHelp, AspireReferenceFix, AspireRunResources,
-        AspireRename, AspireParameters, AspireNames, AspireRenameReads, ConnectionReads, WebRoutes, RouteBody, TelemetrySites, LocalizedReads, SymbolsNamed, SymbolAt, LibrarySymbolAt, LibraryDeclaredHere, LibraryUsages, LibraryHold, LibrarySourceHold, LibraryDeclaration, ParameterAliases, SymbolContainers, WrittenPlaces,
+        AspireRename, AspireParameters, AspireNames, AspireRenameReads, ConnectionReads, WebRoutes, RouteBody, LocalizedReads, SymbolsNamed, SymbolAt, LibrarySymbolAt, LibraryDeclaredHere, LibraryUsages, LibraryHold, LibrarySourceHold, LibraryDeclaration, ParameterAliases, SymbolContainers, WrittenPlaces,
         ComponentClass, GeneratedTexts, GeneratedNamed, GeneratedListed, PartialHalf, GeneratedParts, GeneratedDocuments, JsInteropCalls, GodotCode, GodotNames, GodotPaths, GodotKindStrings, GodotNameStrings, GodotFix, ToolkitRenames, GeneratedMembers,
         MauiExpressionCompletion, MauiExpressionSymbol, MauiXamlChecks, MauiExpressionUses, MauiExpressionHover, XamlCodeCompletion, XamlCodeSymbol, XamlCodeChecks, XamlCodeHover, XamlCodeUses,
         XamlCodeRename, XamlCodeSignatures,
         CompletionCall, RenameSuggestions, StepBindings, EditorConfigKeys, EditorConfigValues, Signposts, CodeClones, ExtractClones, Dependencies, DependencyAt, ClassDiagram, LayerChecks,
         TestDoublesOffered, CreateFake, FillArguments, ExpressionType, SymbolReference, TypeFits, InspectAt, ValueFlow, Inspections, RunInspection, UnityNames,
         UnityStored, UnityMember,
+        TelemetrySites,
     ];
 }
 

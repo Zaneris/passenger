@@ -212,37 +212,9 @@
     <value>{meter}: {instrument} ({unit})</value>
     <comment>A metric's tip in the Metrics pane: the meter that records it, its instrument and its unit as OpenTelemetry names it (ms, By), all as written.</comment>
   </data>
-  <data name="AppTraces" xml:space="preserve">
-    <value>App Traces</value>
-    <comment>Run tab for the selected application's distributed traces.</comment>
-  </data>
-  <data name="AppMetrics" xml:space="preserve">
-    <value>App Metrics</value>
-    <comment>Run tab for the selected application's metrics.</comment>
-  </data>
-  <data name="AppLogs" xml:space="preserve">
-    <value>App Logs</value>
-    <comment>Run tab for the selected application's structured logs.</comment>
-  </data>
-  <data name="RuntimeInstruments" xml:space="preserve">
-    <value>Runtime instruments</value>
-    <comment>Metrics source read from the selected local .NET process.</comment>
-  </data>
-  <data name="ExportedMetrics" xml:space="preserve">
-    <value>Exported (OTLP)</value>
-    <comment>Metrics source receiving OTLP exports made by the application.</comment>
-  </data>
-  <data name="CollectMetrics" xml:space="preserve">
-    <value>Collect exported metrics (OTLP) in the Run window</value>
-    <comment>Project configuration checkbox, separate from the dashboard for logs and traces.</comment>
-  </data>
-  <data name="CollectMetricsTip" xml:space="preserve">
-    <value>Gives this app's OpenTelemetry exporter a local OTLP/HTTP protobuf endpoint for metrics. Explicit exporter settings are kept. No container is needed.</value>
-    <comment>Tip for the project configuration's exported metrics option.</comment>
-  </data>
-  <data name="EnableMetrics" xml:space="preserve">
-    <value>To see OTLP metrics, enable exported metrics for this project and run it again</value>
-    <comment>Shown on the Exported page when the project has not opted in. A link opens the configurations.</comment>
+  <data name="Metrics" xml:space="preserve">
+    <value>Metrics</value>
+    <comment>Run page showing the selected program’s runtime instruments.</comment>
   </data>
   <data name="EnableLogsAndTraces" xml:space="preserve">
     <value>To see structured logs and traces, enable their collection for this project and run it again</value>
@@ -256,14 +228,6 @@
     <value>The app sends this signal to the endpoint set by {variable}</value>
     <comment>A specific exporter endpoint, identified by its environment variable name, takes precedence over the dashboard.</comment>
   </data>
-  <data name="MetricsKept" xml:space="preserve">
-    <value>The app keeps its own {variable} · Local collection needs OTLP over HTTP/protobuf with no explicit endpoint</value>
-    <comment>The project's exporter destination or protocol, named by its variable, prevents receiving metrics.</comment>
-  </data>
-  <data name="MetricsListenerFailed" xml:space="preserve">
-    <value>Could not start the local metrics receiver. {reason}</value>
-    <comment>Run could not listen on loopback. The application itself still starts.</comment>
-  </data>
   <data name="WaitingForLog" xml:space="preserve">
     <value>Waiting for the first structured log…</value>
     <comment>The dashboard is configured but no logs have arrived.</comment>
@@ -272,25 +236,9 @@
     <value>Waiting for the first trace…</value>
     <comment>The dashboard is configured but no spans have arrived.</comment>
   </data>
-  <data name="WaitingForExport" xml:space="preserve">
-    <value>Waiting for the app's first OTLP metrics export…</value>
-    <comment>The receiver is listening. An instrumented app must export metrics.</comment>
-  </data>
-  <data name="ExportFailed" xml:space="preserve">
-    <value>Could not read the metrics export · Check that the app uses OTLP over HTTP/protobuf</value>
-    <comment>The local metrics receiver failed or received an invalid payload.</comment>
-  </data>
   <data name="SeriesLimit" xml:space="preserve">
     <value>Showing the first {count, number} series. Additional series are ignored.</value>
-    <comment>The per-run limit on the number of distinct exported series has been reached.</comment>
-  </data>
-  <data name="ExportedReadings" xml:space="preserve">
-    <value>Values as exported by the app · One chart per attribute set</value>
-    <comment>Status while showing OTLP metric readings.</comment>
-  </data>
-  <data name="SampleCount" xml:space="preserve">
-    <value>Samples · {count}</value>
-    <comment>Value drawn for an exported histogram or summary. The count is formatted by the app.</comment>
+    <comment>The limit on distinct runtime series in the Metrics page has been reached.</comment>
   </data>
   <data name="GoToSource" xml:space="preserve">
     <value>Go to Telemetry Source</value>
@@ -299,10 +247,6 @@
   <data name="FindSites" xml:space="preserve">
     <value>Find All Emission Sites</value>
     <comment>Show each possible call that emits the selected signal in the Find window.</comment>
-  </data>
-  <data name="EmitterHierarchy" xml:space="preserve">
-    <value>Show Callers of Telemetry Source</value>
-    <comment>Show the call hierarchy of the method around the chosen telemetry call.</comment>
   </data>
   <data name="CaptureNext" xml:space="preserve">
     <value>Capture Next Emission</value>
@@ -334,19 +278,15 @@
   </data>
   <data name="Capturing" xml:space="preserve">
     <value>The debugger will take one snapshot on the next hit at {place}.</value>
-    <comment>A temporary snapshot point is armed, for this debug session or the next.</comment>
-  </data>
-  <data name="SeriesReading" xml:space="preserve">
-    <value>{signal} · {value}</value>
-    <comment>The selected series or span and its current reading, shown beside a source line.</comment>
+    <comment>A temporary snapshot point is armed for this debug session.</comment>
   </data>
   <data name="MetricSourceTip" xml:space="preserve">
     <value>{metric} · Go to source or right-click for more options</value>
     <comment>Tip on a chart name linking to its source.</comment>
   </data>
-  <data name="ShowSampleTrace" xml:space="preserve">
-    <value>Show Sample Trace</value>
-    <comment>Show the trace of an OTLP exemplar, one sample in the selected metric series.</comment>
+  <data name="DebugToCapture" xml:space="preserve">
+    <value>Run this program under the debugger to capture the next emission.</value>
+    <comment>Why Capture Next Emission is disabled in the Run window.</comment>
   </data>
   <data name="MutedCapture" xml:space="preserve">
     <value>Unmute breakpoints before capturing a telemetry call.</value>
@@ -355,21 +295,5 @@
   <data name="SourceChanged" xml:space="preserve">
     <value>This file has changed. Find the telemetry source again.</value>
     <comment>The editor no longer shows the file version used during the search.</comment>
-  </data>
-  <data name="ChooseSample" xml:space="preserve">
-    <value>Select an exported metric with a sample trace for this run.</value>
-    <comment>Why Show Sample Trace needs a metric with an exemplar and an available trace page.</comment>
-  </data>
-  <data name="CapturedCaller" xml:space="preserve">
-    <value>Go to Captured Caller</value>
-    <comment>Show the first caller with source in the selected debugger snapshot.</comment>
-  </data>
-  <data name="NoCapturedCaller" xml:space="preserve">
-    <value>Select a snapshot with source for a caller.</value>
-    <comment>The recorded stack needs a caller with a source location.</comment>
-  </data>
-  <data name="AllSites" xml:space="preserve">
-    <value>Whole series · {reading}</value>
-    <comment>The chart can combine readings from several calls. Its value is shown beside one of those possible calls.</comment>
   </data>
 </root>

@@ -1219,15 +1219,12 @@ public sealed partial class BuildRunController
         parts.Views.RunWindow.Program = null;
     }
 
-    internal void FollowInRun(RunTelemetry? program, int? process, Task ended)
+    internal void FollowInRun(LaunchPlan plan, int? process, Task ended, bool watched = false)
     {
-        if (session.IsEnded)
+        if (!session.IsEnded)
         {
-            program?.Dispose();
-            return;
+            parts.Views.RunWindow.Program = RunTelemetry.Started(plan, process, ended, parts.Views.RunWindow.Follow, watched);
         }
-        parts.Views.RunWindow.Program = program;
-        program?.Started(process, ended, parts.Views.RunWindow.Follow);
     }
 
     /// <summary>A dashboard came up, was kept or went: the Run, Debug and Containers windows' Telemetry follow.</summary>
@@ -1463,7 +1460,6 @@ public sealed partial class BuildRunController
         UpdateHandlerHook? handlers = null;
         // Its logs and traces' dashboard, ended with its program once handed over, else with the start.
         RunDashboard? dashboard = null;
-        RunTelemetry? telemetry = null;
         try
         {
             if (await parts.Editors.SaveAllLandedAsync(work, work.Stopping) is { } unsaved)
@@ -1672,7 +1668,6 @@ public sealed partial class BuildRunController
             {
                 parts.Trimmed?.Invoke(trimmed, chosen.Name);
             }
-            telemetry = RunTelemetry.Prepare(plan, variables, watched);
             Running(work, running);
             WatchBindings(inspected, parts.Views.Run);
             HearNeeds(parts.Views.Run, chosen.Name, debugged: false);
@@ -1689,7 +1684,7 @@ public sealed partial class BuildRunController
                 : await session.Runner.StartAsync(plan.Start(), variables));
             if (notStarted is null)
             {
-                FollowInRun(Take(ref telemetry), session.Runner.ProcessId, session.Runner.Ended);
+                FollowInRun(plan, session.Runner.ProcessId, session.Runner.Ended, watched);
                 TakeOn(plan, session.Runner.Ended);
                 parts.OpenBrowser(plan, session.Runner.Ended);
             }
@@ -1719,7 +1714,6 @@ public sealed partial class BuildRunController
         {
             edits?.Dispose();
             handlers?.Dispose();
-            telemetry?.Dispose();
             dashboard?.Dispose();
         }
     }
@@ -1839,22 +1833,13 @@ public sealed partial class BuildRunController
     /// which it takes. Null once it runs, else why not.</summary>
     private async Task<Words?> StartInTabAsync(PartRun tab, LaunchPlan plan, bool held, Working work, BuiltEdits? edits, Action started)
     {
-        Dictionary<string, string> variables = new(plan.Environment);
-        RunTelemetry? telemetry = RunTelemetry.Prepare(plan, variables);
-        try
+        if (await tab.StartAsync(StartOf(plan, held), null) is { } refused)
         {
-            if (await tab.StartAsync(StartOf(plan with { Environment = variables }, held), null) is { } refused)
-            {
-                edits?.Dispose();
-                return refused;
-            }
-            tab.Telemetry = Take(ref telemetry);
-            tab.Telemetry?.Started(tab.ProcessId, tab.Ended, parts.Views.RunWindow.Follow);
+            edits?.Dispose();
+            return refused;
         }
-        finally
-        {
-            telemetry?.Dispose();
-        }
+        tab.Telemetry = RunTelemetry.Started(plan, tab.ProcessId, tab.Ended, parts.Views.RunWindow.Follow);
+        parts.Views.RunWindow.Follow();
         started();
         if (!held || tab.ProcessId is not { } process)
         {

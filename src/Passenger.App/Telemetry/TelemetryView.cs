@@ -154,7 +154,7 @@ public sealed class TelemetryView : IDisposable
     public TelemetryPage Shown { get; private set; }
 
     /// <summary>Run adds the selected program's metrics beside the two dashboard pages.</summary>
-    internal AppMetrics? MetricsPage { get; init; }
+    internal MetricsPane? MetricsPage { get; init; }
 
     /// <summary>The pages in one place, their tabs over them as a tool window's are.</summary>
     public Control Both
@@ -163,18 +163,12 @@ public sealed class TelemetryView : IDisposable
         {
             if (both is null)
             {
-                ToolTabs.Strip<TelemetryPage> strip = new();
-                if (MetricsPage is null)
+                ToolTabs.Strip<TelemetryPage> strip = new() { Margin = new Thickness(Gaps.Normal, 0) };
+                strip.Add(TelemetryPage.Logs, TelemetryWords.StructuredLogs, name: "telemetryLogs");
+                strip.Add(TelemetryPage.Traces, TelemetryWords.Traces, name: "telemetryTraces");
+                if (MetricsPage is not null)
                 {
-                    strip.Margin = new Thickness(Gaps.Normal, 0);
-                    strip.Add(TelemetryPage.Logs, TelemetryWords.StructuredLogs, name: "telemetryLogs");
-                    strip.Add(TelemetryPage.Traces, TelemetryWords.Traces, name: "telemetryTraces");
-                }
-                else
-                {
-                    strip.Add(TelemetryPage.Traces, TelemetryWords.AppTraces, name: "telemetryTraces");
-                    strip.Add(TelemetryPage.Metrics, TelemetryWords.AppMetrics, name: "telemetryMetrics");
-                    strip.Add(TelemetryPage.Logs, TelemetryWords.AppLogs, name: "telemetryLogs");
+                    strip.Add(TelemetryPage.Metrics, TelemetryWords.Metrics, name: "telemetryMetrics");
                 }
                 strip.Choice = Shown;
                 body = new ContentControl { Content = LogsPage };
@@ -185,7 +179,7 @@ public sealed class TelemetryView : IDisposable
                 {
                     refresh = PageTool(IconKeys.Rerun, ToolWindowWords.Refresh, null, "telemetryRefresh", Refresh, null);
                     refresh.IsVisible = false;
-                    bar = ToolBars.Flow(strip, ToolFlow.Spring(), refresh, MetricsPage.Sources);
+                    bar = ToolBars.Flow(strip, ToolFlow.Spring(), refresh);
                 }
                 Border tabBar = ToolBars.Top(bar);
                 both = WithHeader(tabBar, body);
@@ -196,10 +190,6 @@ public sealed class TelemetryView : IDisposable
                     Shown = chosen;
                     SelectSource();
                     strip.Choice = chosen;
-                    if (MetricsPage is not null)
-                    {
-                        MetricsPage.Sources.IsVisible = chosen == TelemetryPage.Metrics;
-                    }
                     DisplayPage();
                     ShownChanged?.Invoke(this, chosen);
                 }

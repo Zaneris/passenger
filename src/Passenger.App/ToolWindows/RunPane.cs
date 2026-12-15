@@ -152,11 +152,7 @@ public sealed class RunPane : DockPanel
         get => program;
         set
         {
-            if (program != value)
-            {
-                program?.Dispose();
-                program = value;
-            }
+            program = value;
             Follow();
         }
     }

@@ -252,45 +252,10 @@
         <target state="translated" state-qualifier="leveraged-mt">{meter}: {instrument} ({unit})</target>
         <note>A metric's tip in the Metrics pane: the meter that records it, its instrument and its unit as OpenTelemetry names it (ms, By), all as written.</note>
       </trans-unit>
-      <trans-unit id="AppTraces">
-        <source>App Traces</source>
-        <target state="translated" state-qualifier="leveraged-mt">App-Traces</target>
-        <note>Run tab for the selected application's distributed traces.</note>
-      </trans-unit>
-      <trans-unit id="AppMetrics">
-        <source>App Metrics</source>
-        <target state="translated" state-qualifier="leveraged-mt">App-Metriken</target>
-        <note>Run tab for the selected application's metrics.</note>
-      </trans-unit>
-      <trans-unit id="AppLogs">
-        <source>App Logs</source>
-        <target state="translated" state-qualifier="leveraged-mt">App-Protokolle</target>
-        <note>Run tab for the selected application's structured logs.</note>
-      </trans-unit>
-      <trans-unit id="RuntimeInstruments">
-        <source>Runtime instruments</source>
-        <target state="translated" state-qualifier="leveraged-mt">Laufzeitinstrumente</target>
-        <note>Metrics source read from the selected local .NET process.</note>
-      </trans-unit>
-      <trans-unit id="ExportedMetrics">
-        <source>Exported (OTLP)</source>
-        <target state="translated" state-qualifier="leveraged-mt">Exportiert (OTLP)</target>
-        <note>Metrics source receiving OTLP exports made by the application.</note>
-      </trans-unit>
-      <trans-unit id="CollectMetrics">
-        <source>Collect exported metrics (OTLP) in the Run window</source>
-        <target state="translated" state-qualifier="leveraged-mt">Exportierte Metriken (OTLP) im Ausführen-Fenster erfassen</target>
-        <note>Project configuration checkbox, separate from the dashboard for logs and traces.</note>
-      </trans-unit>
-      <trans-unit id="CollectMetricsTip">
-        <source>Gives this app's OpenTelemetry exporter a local OTLP/HTTP protobuf endpoint for metrics. Explicit exporter settings are kept. No container is needed.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Stellt dem OpenTelemetry-Exporter dieser App einen lokalen OTLP/HTTP-Endpunkt für Metriken im Protobuf-Format bereit. Explizite Exportereinstellungen bleiben erhalten. Es wird kein Container benötigt.</target>
-        <note>Tip for the project configuration's exported metrics option.</note>
-      </trans-unit>
-      <trans-unit id="EnableMetrics">
-        <source>To see OTLP metrics, enable exported metrics for this project and run it again</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aktivieren Sie für dieses Projekt die Erfassung exportierter Metriken und führen Sie es erneut aus, um OTLP-Metriken anzuzeigen</target>
-        <note>Shown on the Exported page when the project has not opted in. A link opens the configurations.</note>
+      <trans-unit id="Metrics">
+        <source>Metrics</source>
+        <target state="translated" state-qualifier="leveraged-mt">Metriken</target>
+        <note>Run page showing the selected program’s runtime instruments.</note>
       </trans-unit>
       <trans-unit id="EnableLogsAndTraces">
         <source>To see structured logs and traces, enable their collection for this project and run it again</source>
@@ -307,16 +272,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Die App sendet dieses Signal an den durch {variable} festgelegten Endpunkt</target>
         <note>A specific exporter endpoint, identified by its environment variable name, takes precedence over the dashboard.</note>
       </trans-unit>
-      <trans-unit id="MetricsKept">
-        <source>The app keeps its own {variable} · Local collection needs OTLP over HTTP/protobuf with no explicit endpoint</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die App behält ihre eigene Einstellung für {variable} bei · Für die lokale Erfassung ist OTLP über HTTP/protobuf ohne expliziten Endpunkt erforderlich</target>
-        <note>The project's exporter destination or protocol, named by its variable, prevents receiving metrics.</note>
-      </trans-unit>
-      <trans-unit id="MetricsListenerFailed">
-        <source>Could not start the local metrics receiver. {reason}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der lokale Metrikempfänger konnte nicht gestartet werden. {reason}</target>
-        <note>Run could not listen on loopback. The application itself still starts.</note>
-      </trans-unit>
       <trans-unit id="WaitingForLog">
         <source>Waiting for the first structured log…</source>
         <target state="translated" state-qualifier="leveraged-mt">Warten auf den ersten strukturierten Protokolleintrag…</target>
@@ -327,30 +282,10 @@
         <target state="translated" state-qualifier="leveraged-mt">Warten auf den ersten Trace…</target>
         <note>The dashboard is configured but no spans have arrived.</note>
       </trans-unit>
-      <trans-unit id="WaitingForExport">
-        <source>Waiting for the app's first OTLP metrics export…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Warten auf den ersten OTLP-Metrikexport der App…</target>
-        <note>The receiver is listening. An instrumented app must export metrics.</note>
-      </trans-unit>
-      <trans-unit id="ExportFailed">
-        <source>Could not read the metrics export · Check that the app uses OTLP over HTTP/protobuf</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Metrikexport konnte nicht gelesen werden · Prüfen Sie, ob die App OTLP über HTTP/protobuf verwendet</target>
-        <note>The local metrics receiver failed or received an invalid payload.</note>
-      </trans-unit>
       <trans-unit id="SeriesLimit">
         <source>Showing the first {count, number} series. Additional series are ignored.</source>
         <target state="translated" state-qualifier="leveraged-mt">Die ersten {count, number} Reihen werden angezeigt. Weitere Reihen werden ignoriert.</target>
-        <note>The per-run limit on the number of distinct exported series has been reached.</note>
-      </trans-unit>
-      <trans-unit id="ExportedReadings">
-        <source>Values as exported by the app · One chart per attribute set</source>
-        <target state="translated" state-qualifier="leveraged-mt">Von der App exportierte Werte · Ein Diagramm pro Attributsatz</target>
-        <note>Status while showing OTLP metric readings.</note>
-      </trans-unit>
-      <trans-unit id="SampleCount">
-        <source>Samples · {count}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Messwerte · {count}</target>
-        <note>Value drawn for an exported histogram or summary. The count is formatted by the app.</note>
+        <note>The limit on distinct runtime series in the Metrics page has been reached.</note>
       </trans-unit>
       <trans-unit id="GoToSource">
         <source>Go to Telemetry Source</source>
@@ -361,11 +296,6 @@
         <source>Find All Emission Sites</source>
         <target state="translated" state-qualifier="leveraged-mt">Alle Erfassungsstellen suchen</target>
         <note>Show each possible call that emits the selected signal in the Find window.</note>
-      </trans-unit>
-      <trans-unit id="EmitterHierarchy">
-        <source>Show Callers of Telemetry Source</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aufrufer der Telemetriequelle anzeigen</target>
-        <note>Show the call hierarchy of the method around the chosen telemetry call.</note>
       </trans-unit>
       <trans-unit id="CaptureNext">
         <source>Capture Next Emission</source>
@@ -405,22 +335,17 @@
       <trans-unit id="Capturing">
         <source>The debugger will take one snapshot on the next hit at {place}.</source>
         <target state="translated" state-qualifier="leveraged-mt">Der Debugger erstellt beim nächsten Treffer bei {place} einen Snapshot.</target>
-        <note>A temporary snapshot point is armed, for this debug session or the next.</note>
-      </trans-unit>
-      <trans-unit id="SeriesReading">
-        <source>{signal} · {value}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{signal} · {value}</target>
-        <note>The selected series or span and its current reading, shown beside a source line.</note>
+        <note>A temporary snapshot point is armed for this debug session.</note>
       </trans-unit>
       <trans-unit id="MetricSourceTip">
         <source>{metric} · Go to source or right-click for more options</source>
         <target state="translated" state-qualifier="leveraged-mt">{metric} · Zur Quelle springen oder per Rechtsklick weitere Optionen anzeigen</target>
         <note>Tip on a chart name linking to its source.</note>
       </trans-unit>
-      <trans-unit id="ShowSampleTrace">
-        <source>Show Sample Trace</source>
-        <target state="translated" state-qualifier="leveraged-mt">Beispieltrace anzeigen</target>
-        <note>Show the trace of an OTLP exemplar, one sample in the selected metric series.</note>
+      <trans-unit id="DebugToCapture">
+        <source>Run this program under the debugger to capture the next emission.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Starten Sie dieses Programm im Debugger, um die nächste Ausgabe zu erfassen.</target>
+        <note>Why Capture Next Emission is disabled in the Run window.</note>
       </trans-unit>
       <trans-unit id="MutedCapture">
         <source>Unmute breakpoints before capturing a telemetry call.</source>
@@ -431,26 +356,6 @@
         <source>This file has changed. Find the telemetry source again.</source>
         <target state="translated" state-qualifier="leveraged-mt">Diese Datei hat sich geändert. Suchen Sie erneut nach der Telemetriequelle.</target>
         <note>The editor no longer shows the file version used during the search.</note>
-      </trans-unit>
-      <trans-unit id="ChooseSample">
-        <source>Select an exported metric with a sample trace for this run.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wählen Sie eine exportierte Metrik mit einem Beispieltrace für diesen Lauf aus.</target>
-        <note>Why Show Sample Trace needs a metric with an exemplar and an available trace page.</note>
-      </trans-unit>
-      <trans-unit id="CapturedCaller">
-        <source>Go to Captured Caller</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zum erfassten Aufrufer wechseln</target>
-        <note>Show the first caller with source in the selected debugger snapshot.</note>
-      </trans-unit>
-      <trans-unit id="NoCapturedCaller">
-        <source>Select a snapshot with source for a caller.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wählen Sie eine Momentaufnahme mit Quellcode für einen Aufrufer aus.</target>
-        <note>The recorded stack needs a caller with a source location.</note>
-      </trans-unit>
-      <trans-unit id="AllSites">
-        <source>Whole series · {reading}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Gesamte Reihe · {reading}</target>
-        <note>The chart can combine readings from several calls. Its value is shown beside one of those possible calls.</note>
       </trans-unit>
     </body>
   </file>

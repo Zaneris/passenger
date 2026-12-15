@@ -387,8 +387,6 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         ListMenus.Attach(snapshots, () => snapshots.SelectedItem is not TakenSnapshot chosen ? [] :
         [
             ListMenus.Open(ShowAsStop, () => model.Choose(chosen)),
-            ListMenus.Keyed(TelemetryWords.CapturedCaller, AppActions.GoToCapturedCaller, () => model.Request(AppActions.GoToCapturedCaller),
-                chosen.Caller is null ? TelemetryWords.NoCapturedCaller : null),
             ListMenus.Item(ToolWindowWords.CopyStack, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, model.StackCopied(chosen.Frames)))),
         ]);
         noSnapshots = new EmptyState(Refusals.NoSnapshots);

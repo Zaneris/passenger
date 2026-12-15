@@ -14,45 +14,8 @@ public sealed record OtlpEnvironment(IReadOnlyDictionary<string, string> Told, I
     [
         new("logs", "/v1/logs", OtelVariables.LogsEndpoint, OtelVariables.LogsHeaders, OtelVariables.LogsProtocol),
         new("traces", "/v1/traces", OtelVariables.TracesEndpoint, OtelVariables.TracesHeaders, OtelVariables.TracesProtocol),
-        new("metrics", MetricsPath, OtelVariables.MetricsEndpoint, OtelVariables.MetricsHeaders, OtelVariables.MetricsProtocol),
+        new("metrics", "/v1/metrics", OtelVariables.MetricsEndpoint, OtelVariables.MetricsHeaders, OtelVariables.MetricsProtocol),
     ];
-
-    internal const string MetricsPath = "/v1/metrics";
-    internal const string MetricsKey = "x-passenger-metrics-key";
-    internal const string HttpProtobuf = "http/protobuf";
-
-    /// <summary>Why Run cannot offer an OTLP/HTTP destination. A dashboard's generated endpoints can be replaced,
-    /// but the project's and the environment's own settings always win.</summary>
-    internal static string? KeepsMetrics(IReadOnlyDictionary<string, string> own, bool toDashboard)
-    {
-        if (!toDashboard && (Named(own, OtelVariables.MetricsEndpoint) ?? Named(own, OtelVariables.ExporterEndpoint)) is not null)
-        {
-            return Named(own, OtelVariables.MetricsEndpoint) is null ? OtelVariables.ExporterEndpoint : OtelVariables.MetricsEndpoint;
-        }
-        string? protocol = Named(own, OtelVariables.MetricsProtocol) ?? Named(own, OtelVariables.ExporterProtocol);
-        if (protocol is not null && !protocol.Equals(HttpProtobuf, StringComparison.OrdinalIgnoreCase))
-        {
-            return Named(own, OtelVariables.MetricsProtocol) is null ? OtelVariables.ExporterProtocol : OtelVariables.MetricsProtocol;
-        }
-        return null;
-    }
-
-    /// <summary>Only metrics go to the listener. Keep common and signal-specific headers and an explicit interval.</summary>
-    internal static void OfferMetrics(Dictionary<string, string> variables, IReadOnlyDictionary<string, string> own, string endpoint, string key)
-    {
-        string? headers = Named(own, OtelVariables.MetricsHeaders) ?? Named(own, OtelVariables.ExporterHeaders);
-        string authentication = $"{MetricsKey}={key}";
-        variables[OtelVariables.MetricsEndpoint] = endpoint;
-        variables[OtelVariables.MetricsHeaders] = headers is null ? authentication : $"{headers},{authentication}";
-        if (Named(own, OtelVariables.MetricsProtocol) is null)
-        {
-            variables[OtelVariables.MetricsProtocol] = HttpProtobuf;
-        }
-        if (Own(own, OtelVariables.MetricsInterval) is null)
-        {
-            variables[OtelVariables.MetricsInterval] = "1000";
-        }
-    }
 
     /// <summary>The endpoint variables of the signals it sends elsewhere, each left as it set it.</summary>
     public IReadOnlyList<string> Elsewhere { get; private init; } = [];
@@ -140,10 +103,6 @@ public sealed record OtlpEnvironment(IReadOnlyDictionary<string, string> Told, I
         }
         return effective;
     }
-
-    /// <summary>A local project's environment over the IDE's.</summary>
-    public static IReadOnlyDictionary<string, string> Effective(IReadOnlyDictionary<string, string> own) => Effective(
-        Environment.GetEnvironmentVariables().Cast<System.Collections.DictionaryEntry>().Select(set => KeyValuePair.Create((string)set.Key, (string?)set.Value ?? string.Empty)), own);
 
     /// <summary>The name the program's records go by: its own, where it sets one, else the one told.</summary>
     public static string NameOf(string name, IReadOnlyDictionary<string, string> own) => Own(own, OtelVariables.ServiceName) is { Length: > 0 } its ? its : name;

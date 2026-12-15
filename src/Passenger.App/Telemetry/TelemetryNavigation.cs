@@ -10,8 +10,7 @@ namespace Passenger.App.Telemetry;
 internal sealed class TelemetryNavigation
 {
     public TelemetrySignal? Selected { get; private set; }
-    public bool HasTraces { get; set; }
-    public MetricSample? Sample => HasTraces ? Selected?.Sample : null;
+    public Func<Words?> CannotCapture { get; set; } = () => TelemetryWords.DebugToCapture;
     public event EventHandler? SelectionChanged;
     public event EventHandler<string>? Requested;
 
@@ -58,23 +57,11 @@ internal sealed class TelemetryNavigation
         row.ContextMenu = menu;
     }
 
-    private List<Control> Menu()
-    {
-        List<Control> items =
-        [
-            ListMenus.Source(() => Ask(AppActions.GoToTelemetrySource)),
-            ActionItem(TelemetryWords.FindSites, AppActions.FindTelemetrySites),
-            ActionItem(ActionTitles.CallHierarchy, AppActions.TelemetryCallHierarchy),
-        ];
-        if (Sample is not null)
-        {
-            items.Add(ActionItem(TelemetryWords.ShowSampleTrace, AppActions.ShowTelemetrySample));
-        }
-        items.Add(new Separator());
-        items.Add(ActionItem(TelemetryWords.CaptureNext, AppActions.CaptureTelemetry));
-        return items;
-
-        MenuItem ActionItem(Words title, string action) => ListMenus.Keyed(title, action, () => Ask(action));
-        void Ask(string action) => Requested?.Invoke(this, action);
-    }
+    private List<Control> Menu() =>
+    [
+        ListMenus.Source(Open),
+        ListMenus.Keyed(TelemetryWords.FindSites, AppActions.FindTelemetrySites, () => Requested?.Invoke(this, AppActions.FindTelemetrySites)),
+        new Separator(),
+        ListMenus.Keyed(TelemetryWords.CaptureNext, AppActions.CaptureTelemetry, () => Requested?.Invoke(this, AppActions.CaptureTelemetry), CannotCapture()),
+    ];
 }

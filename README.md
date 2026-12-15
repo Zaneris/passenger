@@ -194,28 +194,20 @@ DbContext's migrations and whether the database has them, in the environment you
 type), and fixes what would stop `dotnet ef` (the tool, the Design package, a provider behind) before it runs. The Endpoints window lists your `.http` files' requests and each web
 project's routes, read from its code with no build, and makes requests from the app's OpenAPI document.
 
-In the Run window, open **Telemetry** beside Console for the selected app. Turn on **Collect logs and traces with
-Aspire's dashboard** in the project's run configuration to follow a structured log in **App Logs** to its span in
-**App Traces** and back.
-**App Metrics** can read a local .NET process's runtime instruments without a dashboard. For an instrumented project,
-turn on **Collect exported metrics (OTLP) in the Run window** and run it again to see a separate chart for each set
-of attributes. The exporter must honor the OTLP metrics endpoint, headers and HTTP/protobuf protocol set through
-environment variables. Passenger keeps explicit exporter settings and closes the local receiver when the run ends.
-If the app exits on its own and its dashboard stays open, its last exported readings stay with the logs and traces
-until you stop or rerun it.
+Open **Run → Telemetry** beside Console for the selected app. **Metrics** reads the local .NET runtime while
+the page is visible. Each set of tags gets its own chart, so you can compare, for example, the same counter
+across regions. Your app's own meters appear first. No exporter or dashboard is needed for metrics.
 
-In **Run** or **Debug**, select a log or span and press **F4** to open its source. In **App Metrics**, click a
-custom instrument's name. Passenger uses a reported file and line when available, or asks Roslyn for matching
-C# calls in the selected project and its references. An observable instrument leads to its callback. If several
-calls match, choose one or right-click the row for **Find All Emission Sites**. The reading beside the code
-belongs to the whole chart series.
+Turn on **Collect logs and traces with Aspire's dashboard** in the project's run configuration to follow a log
+from **Structured logs** to its span in **Traces** and back. In **Run** or **Debug**, press **F4** on a log or
+span to open its source. In **Metrics**, click a custom instrument or focus it and press **F4**. Passenger uses
+a reported file and line when available or asks Roslyn for matching C# calls in the selected project and its
+references. Observable instruments lead to their callbacks. If several calls match, choose one or right-click
+the row for **Find All Emission Sites**.
 
-Right-click the row for **Call Hierarchy** to explore callers of the containing method. **Capture Next Emission**
-adds a one-time snapshot point at the selected call. Run under the debugger and trigger it again. The debugger
-briefly pauses the app to record the stack, then resumes it automatically. In **Debug → Snapshots**,
-right-click the snapshot and choose **Go to Captured Caller** to open
-the nearest caller with source. For an exported metric with an exemplar and an available trace page,
-**Show Sample Trace** opens the sampled trace and span. A chart alone cannot identify every contributing call.
+To see who made a call, right-click a log or span in a live **Debug** session and choose **Capture Next Emission**.
+The next time the program reaches that line, the debugger takes a snapshot and resumes the program. Open the
+snapshot in **Debug → Snapshots** and select a caller in **Frames**.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="site/images/requests-light.webp">

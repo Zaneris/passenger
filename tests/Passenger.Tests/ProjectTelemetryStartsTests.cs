@@ -7,6 +7,7 @@ using Passenger.Core;
 using Passenger.App.Containers;
 using Passenger.App.Debugging;
 using Passenger.App.Telemetry;
+using Passenger.App.ToolWindows;
 
 namespace Passenger.Tests;
 
@@ -65,6 +66,7 @@ public sealed class ProjectTelemetryStartsTests
             ToggleButton besideTab = beside.GetVisualDescendants().OfType<ToggleButton>().Single(t => t.Name is "debugTelemetryTab" or "runTelemetryTab");
             Ui.WaitFor(() => besideTab.IsEffectivelyVisible, $"the Telemetry tab beside the console of the program {start} started");
             Ui.Click(besideTab);
+            RunTelemetryTests.CheckNames(beside);
             TelemetryView besideView = start == AppActions.Debug ? window.DebugWindow.Telemetry.View : window.BottomPanel.RunWindow.Telemetry.View;
             Ui.WaitFor(() => ProjectTelemetryTests.Logged(besideView) is not null, $"web's log beside its console under {start} ({besideView.LogsStatus})", TimeSpan.FromMinutes(1));
             if (start == AppActions.Debug)
@@ -91,10 +93,20 @@ public sealed class ProjectTelemetryStartsTests
         ProjectTelemetryTests.SelectLog(pages, ProjectTelemetryTests.Logged(pages)!);
         Ui.Click(window.DebugWindow.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "telemetryShowTrace" && button.IsEffectivelyVisible));
         Ui.WaitFor(() => pages.SelectedSpan?.Span.Name == "Place order", () => $"the order's span ({pages.TracesStatus})", TimeSpan.FromMinutes(1));
-        Ui.Click(window.DebugWindow.GetVisualDescendants().OfType<Button>().Single(button => button.Name == AppActions.GoToTelemetrySource && button.IsEffectivelyVisible));
+        // No language server. Only the valid reported location opens a document.
+        OpenSpan("Moved file");
+        Assert.Null(window.EditorArea.Active);
+        OpenSpan("Stale line");
+        Assert.Null(window.EditorArea.Active);
+        OpenSpan("Place order");
         RunTelemetryTests.AtCall(window, "Report(span, log);");
         string path = window.EditorArea.Active!.Path;
         int line = window.EditorArea.CodeEditor.CaretPosition.Line;
+        Assert.True(window.Perform(AppActions.MuteBreakpoints));
+        Assert.Equal(TelemetryWords.MutedCapture.English, window.Actions.WhyNot(AppActions.CaptureTelemetry, window.Actions.Context())?.English);
+        Assert.False(window.Perform(AppActions.CaptureTelemetry));
+        Assert.Empty(window.Debugger.Breakpoints.In(path));
+        Assert.True(window.Perform(AppActions.MuteBreakpoints));
         Assert.True(window.Perform(AppActions.CaptureTelemetry), window.Status);
         Ui.WaitFor(() => window.Debugger.Breakpoints.In(path).Any(b => b.Line == line && b.Status == BreakpointStatus.Bound),
             () => $"the capture to bind at {path} line {line + 1} ({window.Status})");
@@ -113,8 +125,23 @@ public sealed class ProjectTelemetryStartsTests
         Assert.True(window.Perform(AppActions.ShowDebugSnapshots), window.Status);
         Ui.Settle();
         Ui.Click(Ui.Row(window.DebugWindow.SnapshotsList, snapshot));
-        Assert.True(window.Perform(AppActions.GoToCapturedCaller), window.Status);
+        Ui.Press(window, "Enter");
+        DebugModel debug = window.BottomPanel.Debug;
+        Ui.WaitFor(() => debug.ShownSnapshot == snapshot && debug.Frames.Count > 1, "the captured frames");
+        TreeList frames = window.DebugWindow.GetVisualDescendants().OfType<TreeList>().Single(list => list.ItemsSource == debug.FrameRows);
+        FrameRow caller = debug.FrameRows.First(row => row.Frame is { Source: not null } frame && frame.Id != snapshot.Top!.Id);
+        Ui.Click(Ui.Row(frames, caller));
         RunTelemetryTests.AtCall(window, "PlaceOrder(log);");
         Assert.Same(snapshot, window.BottomPanel.Debug.ShownSnapshot);
+
+        void OpenSpan(string name)
+        {
+            Ui.WaitFor(() => pages.Spans.Any(row => row.Span.Name == name), $"the {name} span");
+            object item = pages.ItemOf(pages.Spans.First(row => row.Span.Name == name))!;
+            pages.SpanList.ScrollIntoView(item);
+            Ui.Settle();
+            Ui.Click(Ui.Row(pages.SpanList, item));
+            Ui.Press(window, "F4");
+        }
     }
 }

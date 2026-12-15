@@ -172,7 +172,6 @@ public sealed class PartRun : INamedRun, IDisposable
 
     private void EndTelemetry()
     {
-        Telemetry?.Dispose();
         Telemetry?.Dashboard?.Dispose();
         Telemetry = null;
     }

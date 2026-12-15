@@ -202,9 +202,6 @@ public sealed record RunConfiguration
     /// chosen, since its image is pulled the first time.</summary>
     public bool Telemetry { get; init; }
 
-    /// <summary>Whether Run offers this project's OTLP exporter a local destination for metrics.</summary>
-    public bool OtlpMetrics { get; init; }
-
     /// <summary>The service whose published port fills the browser's <c>{ServicePort}</c>: Visual Studio's
     /// composeLaunchServiceName; the first .NET service when none is named.</summary>
     public string LaunchService { get; init; } = string.Empty;

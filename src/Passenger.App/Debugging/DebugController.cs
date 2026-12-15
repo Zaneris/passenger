@@ -3649,11 +3649,11 @@ public sealed partial class DebugController : IDisposable
 
     /// <summary>Shows a snapshot as a past stop: its thread's frames, the top one with a source chosen and gone to, and its
     /// values, the point's own expressions above them, read as they were; nothing of the program is asked.</summary>
-    public void ShowSnapshot(TakenSnapshot snapshot, bool caller = false)
+    public void ShowSnapshot(TakenSnapshot snapshot)
     {
         UiThread.Check();
         view.ShowSnapshot(snapshot);
-        pastFrame = caller ? snapshot.Caller ?? snapshot.Top : snapshot.Top;
+        pastFrame = snapshot.Top;
         UpdateAllMarks();
         if (snapshot.Moment is null)
         {
@@ -3662,10 +3662,11 @@ public sealed partial class DebugController : IDisposable
         view.ShowTab(console: false);
         view.Tree.Load = reference => Task.FromResult(snapshot.Values(reference));
         DapThread thread = snapshot.Thread;
-        view.ShowFrames([thread], thread, snapshot.Frames, pastFrame, thread.Id);
-        if (pastFrame is not null)
+        DapStackFrame? top = snapshot.Top;
+        view.ShowFrames([thread], thread, snapshot.Frames, top, thread.Id);
+        if (top is not null)
         {
-            ShowSnapshotFrame(snapshot, pastFrame, navigate: true);
+            ShowSnapshotFrame(snapshot, top, navigate: true);
         }
         else
         {

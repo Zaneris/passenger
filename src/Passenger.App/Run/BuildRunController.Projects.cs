@@ -555,7 +555,7 @@ public sealed partial class BuildRunController
                 // Run's configuration link can change collection and exporter settings while the other parts run on.
                 if (session.Configurations.ProjectOf(part.Part).Configuration is { } current && current.Name == configuration.Name)
                 {
-                    configuration = configuration with { Telemetry = current.Telemetry, OtlpMetrics = current.OtlpMetrics, Environment = current.Environment };
+                    configuration = configuration with { Telemetry = current.Telemetry, Environment = current.Environment };
                 }
                 BuiltEdits? edits = null;
                 bool hotReload = parts.Settings().HotReload && configuration.NamesNoOtherProgram(session.Projects) && configuration.NotDebugged(session.Projects) is null;

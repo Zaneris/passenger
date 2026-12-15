@@ -61,9 +61,9 @@ public sealed class ProjectTelemetryTests : McpRig
         NeedsDashboard();
         using HeldPort held = new();
         int port = held.Port;
-        string folder = Shop(port, environment: new Dictionary<string, string> { ["OTEL_METRICS_EXEMPLAR_FILTER"] = "trace_based" }, sharedSignals: true);
+        string folder = Shop(port, sharedSignals: true);
         MainWindow window = ContainerRunsTests.Open(folder, languageServer: true);
-        Collect(window, metrics: true);
+        Collect(window);
         McpClient? client = null;
         string? project = null;
         try
@@ -104,26 +104,20 @@ public sealed class ProjectTelemetryTests : McpRig
             RunTelemetryTests.Choose(run, "telemetryShowTrace");
             Ui.WaitFor(() => pages.Shown == TelemetryPage.Traces && pages.SelectedTrace?.TraceId == order.TraceId
                 && pages.SelectedSpan is { Depth: > 0, Span.Name: "Place order" } child && child.Span.SpanId == order.SpanId,
-                () => $"the order's child span in App Traces ({pages.TracesStatus})", TimeSpan.FromMinutes(1));
+                () => $"the order's child span in Traces ({pages.TracesStatus})", TimeSpan.FromMinutes(1));
             RunTelemetryTests.Choose(run, "telemetryShowLogs");
             Ui.WaitFor(() => pages.SelectedLog is { } again && !ReferenceEquals(again, order) && again.SpanId == order.SpanId,
-                () => $"the span's log still selected after App Logs reconnects ({pages.LogsStatus})", TimeSpan.FromMinutes(1));
+                () => $"the span's log still selected after Structured logs reconnects ({pages.LogsStatus})", TimeSpan.FromMinutes(1));
             RunTelemetryTests.Choose(run, "telemetryMetrics");
             MetricsPane metrics = Assert.IsType<MetricsPane>(run.Telemetry.Metrics);
-            Ui.WaitFor(() => metrics.ValueOf("orders.pending  {region=\"east\"}") == "42" && metrics.ValueOf("orders.pending  {region=\"west\"}") == "7",
-                () => $"both exported order series in App Metrics ({metrics.Said}, {string.Join(", ", metrics.Charted.Keys)})", TimeSpan.FromMinutes(1));
-            RunTelemetryTests.ClickMetric(metrics, "orders.pending  {region=\"east\"}");
+            Ui.WaitFor(() => metrics.ValueOf("orders.pending  {region=east}") == "42" && metrics.ValueOf("orders.pending  {region=west}") == "7",
+                () => $"both regional order series in Metrics ({metrics.Said}, {string.Join(", ", metrics.Charted.Keys)})", TimeSpan.FromMinutes(1));
+            RunTelemetryTests.ClickMetric(metrics, "orders.pending  {region=east}");
             RunTelemetryTests.AtCall(window, "meter.CreateObservableGauge");
-            Assert.True(window.Perform(AppActions.CaptureTelemetry), window.Status);
-            Ui.WaitFor(() => window.Debugger.Breakpoints.In(window.EditorArea.Active!.Path).Any(b => b.Column is not null && b.Temporary && b.Snapshot is not null),
-                () => $"a one-time capture inside the callback, past its registration ({window.Status})");
-            Assert.Equal(window.EditorArea.CodeEditor.CaretPosition.Column, Assert.Single(window.Debugger.Breakpoints.In(window.EditorArea.Active!.Path)).Column);
-            Ui.WaitFor(() => metrics.ValueOf("orders.placed") == "1", "the counter with a sampled measurement");
+            Assert.True(Ui.Pumped(() => Answer(port) == "in stock", TimeSpan.FromMinutes(1)), "web did not answer the next order");
+            Ui.WaitFor(() => metrics.ValueOf("orders.placed") is not null, "the order counter after a request with Metrics open", TimeSpan.FromMinutes(1));
             RunTelemetryTests.ClickMetric(metrics, "orders.placed");
             RunTelemetryTests.AtCall(window, "OrderSignals.Placed.Add(1)");
-            Assert.True(window.Perform(AppActions.ShowTelemetrySample), window.Status);
-            Ui.WaitFor(() => pages.Shown == TelemetryPage.Traces && pages.SelectedTrace?.TraceId == order.TraceId && pages.SelectedSpan?.Span.SpanId == order.SpanId,
-                () => $"the chart's sample to select the order's trace and span ({pages.TracesStatus})");
             Assert.Equal(process, window.Session.Runner.ProcessId);
             Assert.Same(dashboard, run.Dashboard);
             Assert.Equal(Name, window.Session.Configurations.Chosen?.Name);
@@ -134,6 +128,7 @@ public sealed class ProjectTelemetryTests : McpRig
             ToggleButton tab = view.GetVisualDescendants().OfType<ToggleButton>().Single(t => t.Name == "containersTelemetryTab");
             Ui.WaitFor(() => tab.IsVisible, "the Telemetry tab of a run that collects telemetry");
             Ui.Click(tab);
+            RunTelemetryTests.CheckNames(view);
             Ui.WaitFor(() => Logged(view.Telemetry) is not null, $"web's log in the Telemetry tab ({view.Telemetry.LogsStatus})", TimeSpan.FromMinutes(1));
             AspireStructuredLog log = Logged(view.Telemetry)!;
             // Its records go by the name its launch profile gives, kept over Passenger's.
@@ -215,7 +210,7 @@ public sealed class ProjectTelemetryTests : McpRig
         int port = held.Port;
         string folder = Shop(port);
         MainWindow window = ContainerRunsTests.Open(folder, engine: new ContainerEngine(cli: null, search: false));
-        Collect(window, metrics: true);
+        Collect(window);
         string? had = Environment.GetEnvironmentVariable(OtelVariables.ExporterEndpoint);
         OwnEnvironment.Set(OtelVariables.ExporterEndpoint, "http://collector.passenger-test.invalid:4318");
         try
@@ -230,8 +225,11 @@ public sealed class ProjectTelemetryTests : McpRig
             Assert.Empty(window.Session.Dashboards);
             RunPane run = window.BottomPanel.RunWindow;
             RunTelemetryTests.Choose(run, "runTelemetryTab");
-            RunTelemetryTests.Choose(run, "telemetryMetrics");
             Assert.Contains(OtelVariables.ExporterEndpoint, RunTelemetryTests.Message(run), StringComparison.Ordinal);
+            RunTelemetryTests.Choose(run, "telemetryMetrics");
+            MetricsPane metrics = Assert.IsType<MetricsPane>(run.Telemetry.Metrics);
+            Ui.WaitFor(() => metrics.ValueOf("orders.pending  {region=east}") == "42",
+                () => $"runtime metrics with a separate exporter ({metrics.Said})", TimeSpan.FromMinutes(1));
         }
         finally
         {
@@ -249,7 +247,7 @@ public sealed class ProjectTelemetryTests : McpRig
         int port = held.Port;
         string folder = Shop(port, Failing);
         MainWindow window = ContainerRunsTests.Open(folder);
-        Collect(window, metrics: true);
+        Collect(window);
         string? project = null;
         try
         {
@@ -275,10 +273,10 @@ public sealed class ProjectTelemetryTests : McpRig
             FollowLog(run, log);
             Ui.WaitFor(() => view.Shown == TelemetryPage.Traces && view.SelectedTrace is { Spans.Count: >= 3 } chosen && chosen.TraceId == log.TraceId,
                 $"the failed request's trace, with web's request to itself ({view.TracesStatus})", TimeSpan.FromMinutes(1));
-            Assert.False(RunTelemetryTests.Open(RunTelemetryTests.CollectorPort(run.Console)));
             RunTelemetryTests.Choose(run, "telemetryMetrics");
             MetricsPane metrics = Assert.IsType<MetricsPane>(run.Telemetry.Metrics);
-            Assert.Equal("1", metrics.ValueOf("orders.failed"));
+            Assert.Empty(metrics.Charted);
+            Assert.Equal(TelemetryWords.NoProgram(Words.Verbatim(Name)).English, metrics.Said);
             Assert.NotEqual(string.Empty, Docker.Run("ps", "-q", "--filter", $"label=com.docker.compose.project={project}"));
         }
         finally
@@ -299,18 +297,12 @@ public sealed class ProjectTelemetryTests : McpRig
 
     /// <summary>web's program that fails: its one request logs the order's failure, asks web itself for its stock, and ends the
     /// app, which exits with code 3.</summary>
-    private static readonly string Failing = $$"""
-        using System.Diagnostics.Metrics;
+    private const string Failing = """
         using OpenTelemetry;
-        using OpenTelemetry.Metrics;
         using OpenTelemetry.Trace;
 
-        using Meter orders = new("Orders");
-        Counter<long> failures = orders.CreateCounter<long>("orders.failed");
-        Console.WriteLine("Collecting at " + Environment.GetEnvironmentVariable("{{OtelVariables.MetricsEndpoint}}"));
         WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
         builder.Services.AddOpenTelemetry()
-            .WithMetrics(metrics => metrics.AddMeter(orders.Name))
             .WithTracing(tracing => tracing.AddAspNetCoreInstrumentation().AddHttpClientInstrumentation())
             .WithLogging(configureBuilder: null, configureOptions: logging => logging.IncludeFormattedMessage = true)
             .UseOtlpExporter();
@@ -320,7 +312,6 @@ public sealed class ProjectTelemetryTests : McpRig
         {
             string stock = await clients.CreateClient().GetStringAsync($"{context.Request.Scheme}://{context.Request.Host}/stock");
             log.LogError("Passenger order {Order} failed: {Stock}", 42, stock);
-            failures.Add(1);
             lifetime.StopApplication();
             return stock;
         });
@@ -377,7 +368,7 @@ public sealed class ProjectTelemetryTests : McpRig
     internal const string Name = "Web: http";
 
     /// <summary>Its configuration's Collect logs and traces turned on in Edit Configurations, off until then, and it chosen.</summary>
-    internal static void Collect(MainWindow window, bool metrics = false, bool dashboard = true)
+    internal static void Collect(MainWindow window)
     {
         Ui.WaitFor(() => window.Configurations.Any(c => c.Name == Name), "the launch profile's configuration");
         // Off until chosen in Edit Configurations, since its image is pulled the first time.
@@ -386,19 +377,9 @@ public sealed class ProjectTelemetryTests : McpRig
         Assert.True(dialog.Choose(Name));
         Assert.True(dialog.TelemetryBox.IsEffectivelyVisible, "A project's page offers no choice to collect logs and traces");
         Assert.Equal(RunConfigurationsDialog.TelemetryTip(containers: false).English, ToolTip.GetTip(dialog.TelemetryBox));
-        if (dashboard)
-        {
-            Ui.Click(dialog.TelemetryBox);
-        }
-        Assert.False(dialog.OtlpMetricsBox.IsChecked);
-        if (metrics)
-        {
-            Ui.Click(dialog.OtlpMetricsBox);
-        }
+        Ui.Click(dialog.TelemetryBox);
         Ui.Click(dialog.OkButton);
-        RunConfiguration saved = window.Configurations.Single(c => c.Name == Name);
-        Assert.Equal(dashboard, saved.Telemetry);
-        Assert.Equal(metrics, saved.OtlpMetrics);
+        Assert.True(window.Configurations.Single(c => c.Name == Name).Telemetry, "Edit Configurations' choice to collect logs and traces was not kept");
         Assert.True(window.SelectConfiguration(Name));
     }
 
@@ -421,7 +402,6 @@ public sealed class ProjectTelemetryTests : McpRig
             using System.Diagnostics.Metrics;
             using System.Runtime.CompilerServices;
             using OpenTelemetry;
-            using OpenTelemetry.Metrics;
             using OpenTelemetry.Trace;
 
             using ActivitySource orders = new("Orders");
@@ -434,7 +414,6 @@ public sealed class ProjectTelemetryTests : McpRig
             WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
             builder.Services.AddOpenTelemetry()
                 .WithTracing(tracing => tracing.AddSource(orders.Name).AddAspNetCoreInstrumentation().AddHttpClientInstrumentation())
-                .WithMetrics(metrics => metrics.AddMeter(meter.Name))
                 .WithLogging(configureBuilder: null, configureOptions: logging => logging.IncludeFormattedMessage = true)
                 .UseOtlpExporter();
             builder.Services.AddHttpClient();
@@ -452,6 +431,14 @@ public sealed class ProjectTelemetryTests : McpRig
                 using Activity span = orders.StartActivity("Place order");
                 Report(span, log);
                 OrderSignals.Placed.Add(1);
+                using (Activity moved = orders.StartActivity("Moved file"))
+                {
+                    moved?.SetTag("code.file.path", "../Web/Program.cs")?.SetTag("code.line.number", 1);
+                }
+                using (Activity stale = orders.StartActivity("Stale line"))
+                {
+                    stale?.SetTag("code.file.path", "Program.cs")?.SetTag("code.line.number", 99999);
+                }
             }
 
             static void Report(Activity span, ILogger log, [CallerFilePath] string path = "", [CallerLineNumber] int line = 0)
@@ -507,14 +494,10 @@ public sealed class ProjectTelemetryTests : McpRig
     /// its launch profile naming the port given, which it listens at once past its gate (<see cref="HeldPort"/>), or given 0
     /// one of the system's choosing at once, and the name its records go by, its packages the package cache's (the run's local
     /// feed its only source).</summary>
-    internal static string Shop(int port, string? program = null, IReadOnlyDictionary<string, string>? environment = null, bool sharedSignals = false)
+    internal static string Shop(int port, string? program = null, bool sharedSignals = false)
     {
         string folder = TestFolders.Create("prj-telemetry-");
         string variables = port == 0 ? string.Empty : $", {HeldPort.GateMember(HeldPort.GateIn(folder))}";
-        if (environment is not null)
-        {
-            variables += string.Concat(environment.Select(pair => $", {JsonSerializer.Serialize(pair.Key)}: {JsonSerializer.Serialize(pair.Value)}"));
-        }
         string version = AvaloniaApp.Metadata("OpenTelemetryVersion");
         string projects = "  <Project Path=\"Web/Web.csproj\" />\n";
         string web = TestProjects.Web("<ImplicitUsings>enable</ImplicitUsings>").With($"""

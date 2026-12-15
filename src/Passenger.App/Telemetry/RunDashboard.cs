@@ -97,7 +97,9 @@ public sealed class RunDashboard : ITelemetryRun, IDisposable
         CancellationToken cancel)
     {
         UiThread.Check();
-        IReadOnlyDictionary<string, string> own = OtlpEnvironment.Effective(plan.Environment);
+        IReadOnlyDictionary<string, string> own = OtlpEnvironment.Effective(
+            Environment.GetEnvironmentVariables().Cast<System.Collections.DictionaryEntry>().Select(set => KeyValuePair.Create((string)set.Key, (string?)set.Value ?? string.Empty)),
+            plan.Environment);
         if (OtlpEnvironment.NoneComes(own, logsAndTracesOnly: true) is { Count: > 0 } elsewhere)
         {
             Words reason = TelemetryWords.SendsElsewhere(plan.Name, Plural.Listed(Words.Names(elsewhere)), elsewhere.Count);

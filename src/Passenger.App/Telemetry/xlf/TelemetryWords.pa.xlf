@@ -252,45 +252,10 @@
         <target state="translated" state-qualifier="leveraged-mt">{meter}: {instrument} ({unit})</target>
         <note>A metric's tip in the Metrics pane: the meter that records it, its instrument and its unit as OpenTelemetry names it (ms, By), all as written.</note>
       </trans-unit>
-      <trans-unit id="AppTraces">
-        <source>App Traces</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਐਪ ਟ੍ਰੇਸ</target>
-        <note>Run tab for the selected application's distributed traces.</note>
-      </trans-unit>
-      <trans-unit id="AppMetrics">
-        <source>App Metrics</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਐਪ ਮੈਟ੍ਰਿਕਸ</target>
-        <note>Run tab for the selected application's metrics.</note>
-      </trans-unit>
-      <trans-unit id="AppLogs">
-        <source>App Logs</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਐਪ ਲੌਗ</target>
-        <note>Run tab for the selected application's structured logs.</note>
-      </trans-unit>
-      <trans-unit id="RuntimeInstruments">
-        <source>Runtime instruments</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਰਨਟਾਈਮ ਇੰਸਟਰੂਮੈਂਟ</target>
-        <note>Metrics source read from the selected local .NET process.</note>
-      </trans-unit>
-      <trans-unit id="ExportedMetrics">
-        <source>Exported (OTLP)</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਨਿਰਯਾਤ ਕੀਤੇ (OTLP)</target>
-        <note>Metrics source receiving OTLP exports made by the application.</note>
-      </trans-unit>
-      <trans-unit id="CollectMetrics">
-        <source>Collect exported metrics (OTLP) in the Run window</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਚਲਾਓ ਵਿੰਡੋ ਵਿੱਚ ਨਿਰਯਾਤ ਕੀਤੇ ਮੈਟ੍ਰਿਕਸ (OTLP) ਇਕੱਠੇ ਕਰੋ</target>
-        <note>Project configuration checkbox, separate from the dashboard for logs and traces.</note>
-      </trans-unit>
-      <trans-unit id="CollectMetricsTip">
-        <source>Gives this app's OpenTelemetry exporter a local OTLP/HTTP protobuf endpoint for metrics. Explicit exporter settings are kept. No container is needed.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਐਪ ਦੇ OpenTelemetry ਐਕਸਪੋਰਟਰ ਨੂੰ protobuf ਫਾਰਮੈਟ ਵਿੱਚ ਮੈਟ੍ਰਿਕਸ ਲਈ ਇੱਕ ਸਥਾਨਕ OTLP/HTTP ਐਂਡਪੁਆਇੰਟ ਦਿੰਦਾ ਹੈ। ਐਕਸਪੋਰਟਰ ਦੀਆਂ ਸਪਸ਼ਟ ਤੌਰ 'ਤੇ ਦਿੱਤੀਆਂ ਸੈਟਿੰਗਾਂ ਕਾਇਮ ਰਹਿੰਦੀਆਂ ਹਨ। ਕਿਸੇ ਕੰਟੇਨਰ ਦੀ ਲੋੜ ਨਹੀਂ ਹੈ।</target>
-        <note>Tip for the project configuration's exported metrics option.</note>
-      </trans-unit>
-      <trans-unit id="EnableMetrics">
-        <source>To see OTLP metrics, enable exported metrics for this project and run it again</source>
-        <target state="translated" state-qualifier="leveraged-mt">OTLP ਮੈਟ੍ਰਿਕਸ ਦੇਖਣ ਲਈ ਇਸ ਪ੍ਰੋਜੈਕਟ ਵਿੱਚ ਨਿਰਯਾਤ ਕੀਤੇ ਮੈਟ੍ਰਿਕਸ ਇਕੱਠੇ ਕਰਨ ਦੀ ਚੋਣ ਚਾਲੂ ਕਰੋ ਅਤੇ ਪ੍ਰੋਜੈਕਟ ਮੁੜ ਚਲਾਓ</target>
-        <note>Shown on the Exported page when the project has not opted in. A link opens the configurations.</note>
+      <trans-unit id="Metrics">
+        <source>Metrics</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਮੈਟ੍ਰਿਕਸ</target>
+        <note>Run page showing the selected program’s runtime instruments.</note>
       </trans-unit>
       <trans-unit id="EnableLogsAndTraces">
         <source>To see structured logs and traces, enable their collection for this project and run it again</source>
@@ -307,16 +272,6 @@
         <target state="translated" state-qualifier="leveraged-mt">ਐਪ ਇਹ ਸਿਗਨਲ {variable} ਨਾਲ ਤੈਅ ਕੀਤੇ ਐਂਡਪੁਆਇੰਟ 'ਤੇ ਭੇਜਦੀ ਹੈ</target>
         <note>A specific exporter endpoint, identified by its environment variable name, takes precedence over the dashboard.</note>
       </trans-unit>
-      <trans-unit id="MetricsKept">
-        <source>The app keeps its own {variable} · Local collection needs OTLP over HTTP/protobuf with no explicit endpoint</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਐਪ {variable} ਲਈ ਆਪਣੀ ਸੈਟਿੰਗ ਰੱਖਦੀ ਹੈ · ਸਥਾਨਕ ਸੰਗ੍ਰਹਿ ਲਈ HTTP/protobuf ਉੱਤੇ OTLP ਲੋੜੀਂਦਾ ਹੈ ਅਤੇ ਕੋਈ ਐਂਡਪੁਆਇੰਟ ਸਪਸ਼ਟ ਤੌਰ 'ਤੇ ਤੈਅ ਨਹੀਂ ਹੋਣਾ ਚਾਹੀਦਾ</target>
-        <note>The project's exporter destination or protocol, named by its variable, prevents receiving metrics.</note>
-      </trans-unit>
-      <trans-unit id="MetricsListenerFailed">
-        <source>Could not start the local metrics receiver. {reason}</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਸਥਾਨਕ ਮੈਟ੍ਰਿਕਸ ਰਿਸੀਵਰ ਸ਼ੁਰੂ ਨਹੀਂ ਹੋ ਸਕਿਆ। {reason}</target>
-        <note>Run could not listen on loopback. The application itself still starts.</note>
-      </trans-unit>
       <trans-unit id="WaitingForLog">
         <source>Waiting for the first structured log…</source>
         <target state="translated" state-qualifier="leveraged-mt">ਪਹਿਲੇ ਢਾਂਚਾਗਤ ਲੌਗ ਦੀ ਉਡੀਕ ਹੈ…</target>
@@ -327,30 +282,10 @@
         <target state="translated" state-qualifier="leveraged-mt">ਪਹਿਲੇ ਟ੍ਰੇਸ ਦੀ ਉਡੀਕ ਹੈ…</target>
         <note>The dashboard is configured but no spans have arrived.</note>
       </trans-unit>
-      <trans-unit id="WaitingForExport">
-        <source>Waiting for the app's first OTLP metrics export…</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਐਪ ਵੱਲੋਂ ਪਹਿਲੇ OTLP ਮੈਟ੍ਰਿਕਸ ਨਿਰਯਾਤ ਦੀ ਉਡੀਕ ਹੈ…</target>
-        <note>The receiver is listening. An instrumented app must export metrics.</note>
-      </trans-unit>
-      <trans-unit id="ExportFailed">
-        <source>Could not read the metrics export · Check that the app uses OTLP over HTTP/protobuf</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਨਿਰਯਾਤ ਕੀਤੇ ਮੈਟ੍ਰਿਕਸ ਪੜ੍ਹੇ ਨਹੀਂ ਜਾ ਸਕੇ · ਜਾਂਚ ਕਰੋ ਕਿ ਐਪ HTTP/protobuf ਉੱਤੇ OTLP ਵਰਤਦੀ ਹੈ</target>
-        <note>The local metrics receiver failed or received an invalid payload.</note>
-      </trans-unit>
       <trans-unit id="SeriesLimit">
         <source>Showing the first {count, number} series. Additional series are ignored.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਪਹਿਲੀਆਂ {count, number} ਲੜੀਆਂ ਦਿਖਾਈਆਂ ਜਾ ਰਹੀਆਂ ਹਨ। ਵਾਧੂ ਲੜੀਆਂ ਅਣਡਿੱਠੀਆਂ ਕੀਤੀਆਂ ਜਾਂਦੀਆਂ ਹਨ।</target>
-        <note>The per-run limit on the number of distinct exported series has been reached.</note>
-      </trans-unit>
-      <trans-unit id="ExportedReadings">
-        <source>Values as exported by the app · One chart per attribute set</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਐਪ ਵੱਲੋਂ ਨਿਰਯਾਤ ਕੀਤੇ ਮੁੱਲ · ਗੁਣਾਂ ਦੇ ਹਰ ਸਮੂਹ ਲਈ ਇੱਕ ਚਾਰਟ</target>
-        <note>Status while showing OTLP metric readings.</note>
-      </trans-unit>
-      <trans-unit id="SampleCount">
-        <source>Samples · {count}</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਨਮੂਨੇ · {count}</target>
-        <note>Value drawn for an exported histogram or summary. The count is formatted by the app.</note>
+        <note>The limit on distinct runtime series in the Metrics page has been reached.</note>
       </trans-unit>
       <trans-unit id="GoToSource">
         <source>Go to Telemetry Source</source>
@@ -361,11 +296,6 @@
         <source>Find All Emission Sites</source>
         <target state="translated" state-qualifier="leveraged-mt">ਟੈਲੀਮੈਟਰੀ ਭੇਜਣ ਵਾਲੀਆਂ ਸਾਰੀਆਂ ਥਾਵਾਂ ਲੱਭੋ</target>
         <note>Show each possible call that emits the selected signal in the Find window.</note>
-      </trans-unit>
-      <trans-unit id="EmitterHierarchy">
-        <source>Show Callers of Telemetry Source</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਟੈਲੀਮੈਟਰੀ ਦੇ ਸਰੋਤ ਨੂੰ ਕਾਲ ਕਰਨ ਵਾਲੇ ਫੰਕਸ਼ਨ ਦਿਖਾਓ</target>
-        <note>Show the call hierarchy of the method around the chosen telemetry call.</note>
       </trans-unit>
       <trans-unit id="CaptureNext">
         <source>Capture Next Emission</source>
@@ -405,22 +335,17 @@
       <trans-unit id="Capturing">
         <source>The debugger will take one snapshot on the next hit at {place}.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਅਗਲੀ ਵਾਰ {place} ’ਤੇ ਪਹੁੰਚਣ ’ਤੇ ਡੀਬੱਗਰ ਇੱਕ ਸਨੈਪਸ਼ਾਟ ਲਵੇਗਾ।</target>
-        <note>A temporary snapshot point is armed, for this debug session or the next.</note>
-      </trans-unit>
-      <trans-unit id="SeriesReading">
-        <source>{signal} · {value}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{signal} · {value}</target>
-        <note>The selected series or span and its current reading, shown beside a source line.</note>
+        <note>A temporary snapshot point is armed for this debug session.</note>
       </trans-unit>
       <trans-unit id="MetricSourceTip">
         <source>{metric} · Go to source or right-click for more options</source>
         <target state="translated" state-qualifier="leveraged-mt">{metric} · ਸਰੋਤ ’ਤੇ ਜਾਓ ਜਾਂ ਹੋਰ ਚੋਣਾਂ ਲਈ ਸੱਜਾ ਕਲਿੱਕ ਕਰੋ</target>
         <note>Tip on a chart name linking to its source.</note>
       </trans-unit>
-      <trans-unit id="ShowSampleTrace">
-        <source>Show Sample Trace</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਨਮੂਨਾ ਟਰੇਸ ਦਿਖਾਓ</target>
-        <note>Show the trace of an OTLP exemplar, one sample in the selected metric series.</note>
+      <trans-unit id="DebugToCapture">
+        <source>Run this program under the debugger to capture the next emission.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਅਗਲਾ ਨਿਕਾਸ ਕੈਪਚਰ ਕਰਨ ਲਈ ਇਸ ਪ੍ਰੋਗਰਾਮ ਨੂੰ ਡੀਬੱਗਰ ਵਿੱਚ ਚਲਾਓ।</target>
+        <note>Why Capture Next Emission is disabled in the Run window.</note>
       </trans-unit>
       <trans-unit id="MutedCapture">
         <source>Unmute breakpoints before capturing a telemetry call.</source>
@@ -431,26 +356,6 @@
         <source>This file has changed. Find the telemetry source again.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਫ਼ਾਈਲ ਬਦਲ ਗਈ ਹੈ। ਟੈਲੀਮੈਟਰੀ ਦਾ ਸਰੋਤ ਮੁੜ ਲੱਭੋ।</target>
         <note>The editor no longer shows the file version used during the search.</note>
-      </trans-unit>
-      <trans-unit id="ChooseSample">
-        <source>Select an exported metric with a sample trace for this run.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਰਨ ਲਈ ਨਮੂਨਾ ਟਰੇਸ ਵਾਲਾ ਨਿਰਯਾਤ ਕੀਤਾ ਮੈਟ੍ਰਿਕ ਚੁਣੋ।</target>
-        <note>Why Show Sample Trace needs a metric with an exemplar and an available trace page.</note>
-      </trans-unit>
-      <trans-unit id="CapturedCaller">
-        <source>Go to Captured Caller</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਕੈਪਚਰ ਕੀਤੇ ਕਾਲਰ ’ਤੇ ਜਾਓ</target>
-        <note>Show the first caller with source in the selected debugger snapshot.</note>
-      </trans-unit>
-      <trans-unit id="NoCapturedCaller">
-        <source>Select a snapshot with source for a caller.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਅਜਿਹਾ ਸਨੈਪਸ਼ਾਟ ਚੁਣੋ ਜਿਸ ਵਿੱਚ ਕਾਲਰ ਦਾ ਸਰੋਤ ਕੋਡ ਹੋਵੇ।</target>
-        <note>The recorded stack needs a caller with a source location.</note>
-      </trans-unit>
-      <trans-unit id="AllSites">
-        <source>Whole series · {reading}</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਪੂਰੀ ਲੜੀ · {reading}</target>
-        <note>The chart can combine readings from several calls. Its value is shown beside one of those possible calls.</note>
       </trans-unit>
     </body>
   </file>

@@ -1,5 +1,3 @@
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Passenger.App.CSharp;
 using Passenger.App.Debugging;
 using Passenger.App.Navigation;
@@ -7,8 +5,6 @@ using Passenger.App.Telemetry;
 using Passenger.App.ToolWindows;
 using Passenger.App.Workspace;
 using Passenger.Core;
-using Passenger.Editor;
-using Passenger.Languages.CSharp;
 using Passenger.Lsp;
 using Passenger.Roslyn.Extension;
 using Passenger.Text;
@@ -20,12 +16,11 @@ namespace Passenger.App;
 /// source without a server. A Roslyn search can identify several calls contributing to one reading.</summary>
 public partial class MainWindow
 {
-    private Action? clearTelemetryMark;
-
     private DebugView MakeDebugView()
     {
         debugView = new DebugView(Bottom.Debug);
         BindTelemetry(debugView.Telemetry, ToolWindowIds.Debug);
+        debugView.Telemetry.Navigation.CannotCapture = () => Bottom.Debug.NotLive() ?? (session.Debug.Breakpoints.Muted ? TelemetryWords.MutedCapture : null);
         return debugView;
     }
 
@@ -50,27 +45,7 @@ public partial class MainWindow
     {
         SourceAction(A.GoToTelemetrySource, TelemetryWords.GoToSource);
         SourceAction(A.FindTelemetrySites, TelemetryWords.FindSites);
-        SourceAction(A.TelemetryCallHierarchy, TelemetryWords.EmitterHierarchy);
         SourceAction(A.CaptureTelemetry, TelemetryWords.CaptureNext);
-        Add(A.GoToCapturedCaller, TelemetryWords.CapturedCaller, ActionGroups.Run, _ =>
-        {
-            if (ChosenSnapshot() is { } snapshot)
-            {
-                session.Debug.ShowSnapshot(snapshot, caller: true);
-            }
-        }, _ => ChosenSnapshot()?.Caller is null ? TelemetryWords.NoCapturedCaller : null);
-
-        TakenSnapshot? ChosenSnapshot() =>
-            debugView?.SnapshotsList is { IsEffectivelyVisible: true, SelectedItem: TakenSnapshot snapshot } ? snapshot : null;
-
-        Add(A.ShowTelemetrySample, TelemetryWords.ShowSampleTrace, ActionGroups.Run, context =>
-        {
-            if (Selected(context) is { Navigation.Sample: { } sample } pane)
-            {
-                pane.View.ShowPage(TelemetryPage.Traces);
-                pane.View.SelectTrace(sample.TraceId, sample.SpanId);
-            }
-        }, context => Selected(context)?.Navigation.Sample is null ? TelemetryWords.ChooseSample : null);
 
         void SourceAction(string id, Words title)
         {
@@ -80,11 +55,22 @@ public partial class MainWindow
                 {
                     IdeErrors.Observe(WorkingAsync(id, TelemetryWords.LookingForSource, () => TelemetrySourceAsync(id, pane, signal)));
                 }
-            }, context => Selected(context) is { Navigation.Selected: { } signal } pane
-                ? signal.Reported is null && (pane.Project is null || session.CSharp is not { IsReady: true })
-                    ? pane.Project is null ? TelemetryWords.NoSites : session.WhyCSharpCannot(title)
-                    : null
-                : TelemetryWords.ChooseSignal);
+            }, context =>
+            {
+                if (Selected(context) is not { Navigation.Selected: { } signal } pane)
+                {
+                    return TelemetryWords.ChooseSignal;
+                }
+                if (id == A.CaptureTelemetry && pane.Navigation.CannotCapture() is { } why)
+                {
+                    return why;
+                }
+                if (signal.Reported is null && (pane.Project is null || session.CSharp is not { IsReady: true }))
+                {
+                    return pane.Project is null ? TelemetryWords.NoSites : session.WhyCSharpCannot(title);
+                }
+                return null;
+            });
         }
 
         TelemetryPane? Selected(ActionContext context)
@@ -220,25 +206,11 @@ public partial class MainWindow
             {
                 return (false, TelemetryWords.NoSites);
             }
-            MarkTelemetry(document, position.Line, pane.Navigation, signal, sites.Count > 1);
             Words place = FilePlace.Of(site.Path, position.Line);
             if (action == A.CaptureTelemetry)
             {
-                return CaptureTelemetry(document, position, place);
-            }
-            if (action == A.TelemetryCallHierarchy)
-            {
-                if (document.Syntax?.Current.Root.FindToken(text.GetOffset(position)).Parent?.AncestorsAndSelf().FirstOrDefault(node =>
-                    node is BaseMethodDeclarationSyntax or LocalFunctionStatementSyntax or BasePropertyDeclarationSyntax) is not { } declaration
-                    || DeclaredNames.Of(declaration) is not SyntaxToken token)
-                {
-                    return (false, WindowWords.NoCallableAtCaret);
-                }
-                Editors.CodeEditor.GoTo(text.GetPosition(token.SpanStart));
-                if (await ShowCallHierarchyAsync() is { } why)
-                {
-                    return (false, why);
-                }
+                // Resolving a call or choosing between matches can outlive the debug session.
+                return pane.Navigation.CannotCapture() is { } why ? (false, why) : CaptureTelemetry(document, position, place);
             }
             return (true, place);
         }
@@ -253,10 +225,6 @@ public partial class MainWindow
         {
             return (false, Refusals.NotCSharp);
         }
-        if (points.Muted)
-        {
-            return (false, TelemetryWords.MutedCapture);
-        }
         int line = position.Line;
         if (points.In(document.Path).Any(p => p.Line == line))
         {
@@ -270,44 +238,5 @@ public partial class MainWindow
             point.Snapshot = new SnapshotPoint(Limit: 1);
         });
         return (true, TelemetryWords.Capturing(place));
-    }
-
-    /// <summary>Keep the value on just the line requested. A chart reading belongs to its series, which can include
-    /// several calls. The mark leaves with the selection or the version of the document it names.</summary>
-    private void MarkTelemetry(OpenDocument document, int line, TelemetryNavigation navigation, TelemetrySignal signal, bool several)
-    {
-        clearTelemetryMark?.Invoke();
-        clearTelemetryMark = Clear;
-        navigation.SelectionChanged += Changed;
-        signal.Changed += Show;
-        document.Text.Changed += Changed;
-        Editors.Closed += ClosedDocument;
-        Show(null, EventArgs.Empty);
-
-        void Show(object? sender, EventArgs e)
-        {
-            Words label = several && signal.Kind == TelemetryKind.Metric ? TelemetryWords.AllSites(signal.Annotation) : signal.Annotation;
-            document.TelemetryAnnotations = [new LineAnnotation(line, label, LineAnnotationLook.Chip)];
-        }
-
-        void ClosedDocument(object? sender, OpenDocument closed)
-        {
-            if (document == closed)
-            {
-                Clear();
-            }
-        }
-
-        void Changed(object? sender, EventArgs e) => Clear();
-
-        void Clear()
-        {
-            clearTelemetryMark = null;
-            navigation.SelectionChanged -= Changed;
-            signal.Changed -= Show;
-            document.Text.Changed -= Changed;
-            Editors.Closed -= ClosedDocument;
-            document.TelemetryAnnotations = [];
-        }
     }
 }

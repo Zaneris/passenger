@@ -15,7 +15,8 @@ public sealed class TelemetryPane : Panel
     private TelemetryView? view;
     private TelemetrySource? source;
     private RunTelemetry? program;
-    private AppMetrics? metrics;
+    private RunTelemetry? charting;
+    private CancellationTokenSource? watching;
     private EmptyState? unavailable;
     private Visual[] parents = [];
 
@@ -28,7 +29,7 @@ public sealed class TelemetryPane : Panel
     internal TelemetryNavigation Navigation { get; } = new();
     internal Func<IReadOnlyList<string>>? Folders { get; set; }
     internal event EventHandler<LinkTarget>? LinkClicked;
-    public MetricsPane? Metrics => metrics?.Charts;
+    public MetricsPane? Metrics => view?.MetricsPage;
     public event EventHandler<string>? ActionRequested;
 
     /// <summary>The selected start changed, or one of its sources ended. Clear the old records even when hidden.</summary>
@@ -67,13 +68,16 @@ public sealed class TelemetryPane : Panel
         {
             if (view is null)
             {
-                if (forRun)
+                view = new TelemetryView(Navigation)
                 {
-                    metrics = new AppMetrics { Charts = { Paused = (process, where) => Paused?.Invoke(process, where) == true } };
-                    metrics.Charts.Navigation = Navigation;
-                    metrics.ActionRequested += Requested;
-                }
-                view = new TelemetryView(Navigation) { MetricsPage = metrics, Folders = () => Folders?.Invoke() ?? [] };
+                    MetricsPage = forRun ? new MetricsPane
+                    {
+                        SeparateSeries = true,
+                        Navigation = Navigation,
+                        Paused = (process, where) => Paused?.Invoke(process, where) == true,
+                    } : null,
+                    Folders = () => Folders?.Invoke() ?? [],
+                };
                 view.LinkClicked += (_, target) => LinkClicked?.Invoke(this, target);
                 view.ShownChanged += (_, _) => Follow();
                 Children.Add(view.Both);
@@ -120,8 +124,6 @@ public sealed class TelemetryPane : Panel
         }
     }
 
-    private void Requested(object? sender, string action) => ActionRequested?.Invoke(this, action);
-
     /// <summary>Streams its source's page shown while the pane is in a window and shown, else nothing.</summary>
     private void Follow()
     {
@@ -131,7 +133,6 @@ public sealed class TelemetryPane : Panel
             return;
         }
         TelemetryView pages = View;
-        Navigation.HasTraces = shows && program is not null && Unavailable(program, TelemetryPage.Traces) is null;
         bool charts = pages.Shown == TelemetryPage.Metrics;
         if (!shows)
         {
@@ -141,7 +142,10 @@ public sealed class TelemetryPane : Panel
         {
             pages.SelectSource();
         }
-        metrics?.Follow(shows && charts ? program : null);
+        if (pages.MetricsPage is { } metrics)
+        {
+            Chart(metrics, shows && charts ? program : null);
+        }
         if (shows && program is not null)
         {
             Words? reason = charts ? null : Unavailable(program, pages.Shown);
@@ -149,8 +153,9 @@ public sealed class TelemetryPane : Panel
             {
                 if (unavailable is null)
                 {
-                    unavailable = AppMetrics.Configuration();
-                    unavailable.ActionRequested += Requested;
+                    unavailable = new EmptyState();
+                    unavailable.Offer(AppActions.EditConfigurations, ActionTitles.EditConfigurations);
+                    unavailable.ActionRequested += (_, action) => ActionRequested?.Invoke(this, action);
                 }
                 unavailable.Say(reason);
                 pages.DisplayPage(unavailable);
@@ -175,5 +180,43 @@ public sealed class TelemetryPane : Panel
         bool logs = page == TelemetryPage.Logs;
         return dashboard.Sent.Contains(logs ? "logs" : "traces") ? null
             : TelemetryWords.SignalElsewhere(logs ? OtelVariables.LogsEndpoint : OtelVariables.TracesEndpoint);
+    }
+
+    /// <summary>Only the visible Metrics page follows a runtime. A dashboard can remain after its program exits.</summary>
+    private void Chart(MetricsPane metrics, RunTelemetry? selected)
+    {
+        if (charting != selected || selected?.Process is null && watching is not null)
+        {
+            charting = selected;
+            watching?.Cancel();
+            watching?.Dispose();
+            watching = null;
+            metrics.Stop();
+            if (selected is { Watched: { } child, Process: int parent })
+            {
+                watching = new CancellationTokenSource();
+                IdeErrors.Observe(WatchAsync(metrics, selected.Name, parent, child, watching.Token));
+            }
+        }
+        if (selected is not null && watching is null)
+        {
+            metrics.Show(selected.Name, selected.Process);
+        }
+    }
+
+    /// <summary>A dotnet watch start's runtime is its child, which a rebuild can replace.</summary>
+    private static async Task WatchAsync(MetricsPane metrics, string name, int parent, string child, CancellationToken stop)
+    {
+        try
+        {
+            while (!stop.IsCancellationRequested)
+            {
+                int? id = await BackgroundWork.Run(() => DotnetProcesses.Under(parent).FirstOrDefault(p => p.Program.Equals(child, StringComparison.OrdinalIgnoreCase))?.Id);
+                stop.ThrowIfCancellationRequested();
+                metrics.Show(name, id, TelemetryWords.WaitingForMetrics(Words.Verbatim(name)));
+                await Task.Delay(TimeSpan.FromSeconds(1), stop);
+            }
+        }
+        catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
     }
 }

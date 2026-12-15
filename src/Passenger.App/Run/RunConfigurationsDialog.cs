@@ -48,7 +48,6 @@ public sealed class RunConfigurationsDialog : IdeWindow
     private readonly Control aspireRow;
     private readonly Control godotRow;
     private readonly Control telemetryRow;
-    private readonly Control metricsRow;
     private readonly Control buildConfigurationRow;
     private readonly Control sceneRow;
 
@@ -214,9 +213,6 @@ public sealed class RunConfigurationsDialog : IdeWindow
         KeepBackingBox = new CheckBox { Content = keepWords };
         TextBlock telemetryWords = new WrappingWords { [ShownWords.TextProperty] = TelemetryWords };
         TelemetryBox = new CheckBox { Content = telemetryWords, Name = "TelemetryBox" };
-        TextBlock metricsWords = new WrappingWords { [ShownWords.TextProperty] = Telemetry.TelemetryWords.CollectMetrics };
-        OtlpMetricsBox = new CheckBox { Content = metricsWords, Name = "OtlpMetricsBox" };
-        ShownWords.Set(OtlpMetricsBox, ToolTip.TipProperty, Telemetry.TelemetryWords.CollectMetricsTip);
 
         DockerfileBox = Field(LaunchWords.DockerfilePlaceholder);
         ContextBox = Field(LaunchWords.ContextPlaceholder);
@@ -234,7 +230,6 @@ public sealed class RunConfigurationsDialog : IdeWindow
         ModeBox.SelectionChanged += (_, _) => Edit(c => c with { Mode = ModeBox.SelectedIndex == 1 ? ContainerMode.Images : ContainerMode.Fast });
         KeepBackingBox.IsCheckedChanged += (_, _) => Edit(c => c with { KeepBackingServices = KeepBackingBox.IsChecked == true });
         TelemetryBox.IsCheckedChanged += (_, _) => Edit(c => c with { Telemetry = TelemetryBox.IsChecked == true });
-        OtlpMetricsBox.IsCheckedChanged += (_, _) => Edit(c => c with { OtlpMetrics = OtlpMetricsBox.IsChecked == true });
         TextBlock sharedWords = new WrappingWords { [ShownWords.TextProperty] = LaunchWords.ShareWithTeam };
         SharedBox = new CheckBox { Content = sharedWords, Name = "SharedBox" };
         SharedBox.IsCheckedChanged += (_, _) => Edit(c => c with { Shared = SharedBox.IsChecked == true }, reshow: true);
@@ -309,7 +304,6 @@ public sealed class RunConfigurationsDialog : IdeWindow
             (Row(LaunchWords.ModeLabel, ModeBox, fields: ["mode"]), [RunKind.Compose, RunKind.Dockerfile, RunKind.SdkContainer]),
             (Row(null, KeepBackingBox, marked: keepWords, fields: ["keepBackingServices"]), [RunKind.Compose]),
             (telemetryRow = Row(null, TelemetryBox, marked: telemetryWords, fields: ["telemetry"]), [RunKind.Project, RunKind.Compose, RunKind.Dockerfile, RunKind.SdkContainer]),
-            (metricsRow = Row(null, OtlpMetricsBox, marked: metricsWords, fields: ["otlpMetrics"]), [RunKind.Project]),
             (launchRows[3] = Row(LaunchWords.EnvironmentLabel, variables, top: true, fields: ["environment"]),
                 [RunKind.Project, RunKind.Dockerfile, RunKind.SdkContainer, RunKind.Script]),
             (launchRows[4] = Row(null, ConsoleBox, marked: consoleWords, fields: ["console"]), [RunKind.Project, RunKind.Script]),
@@ -660,9 +654,6 @@ public sealed class RunConfigurationsDialog : IdeWindow
 
     /// <summary>Collect logs and traces: Aspire's dashboard beside a container run's services.</summary>
     public CheckBox TelemetryBox { get; }
-
-    /// <summary>The project's opt-in to OTLP metrics in the Run window.</summary>
-    public CheckBox OtlpMetricsBox { get; }
 
     /// <summary>The words of <see cref="TelemetryBox"/>, by which what turns it on names it.</summary>
     public static Words TelemetryWords => LaunchWords.CollectTelemetry;
@@ -1352,7 +1343,6 @@ public sealed class RunConfigurationsDialog : IdeWindow
             ModeBox.SelectedIndex = shown.Mode == ContainerMode.Images ? 1 : 0;
             KeepBackingBox.IsChecked = shown.KeepBackingServices;
             TelemetryBox.IsChecked = shown.Telemetry;
-            OtlpMetricsBox.IsChecked = shown.OtlpMetrics;
             SharedBox.IsChecked = shown.Shared;
             if (shown.IsMultiple)
             {
@@ -1469,10 +1459,6 @@ public sealed class RunConfigurationsDialog : IdeWindow
     /// Reset and (made from a project's launch profile) Write to Launch Profile; nothing for one unchanged or the person's own.</summary>
     private void ShowChanges(Entry? row)
     {
-        // A terminal, a different executable or an app running elsewhere has no local Run pane for this project.
-        metricsRow.IsVisible = row?.Configuration is { Kind: RunKind.Project, Aspire: false, Console: ConsoleKind.Internal, Program.Length: 0 } run
-            && Project(run) is { GodotFolder: null, IsFunctionsApp: false } local && local.NetFrameworkOf(run.Framework) is null && !run.RunsPackage(projects)
-            && !(run.Framework.Length > 0 ? Devices.DeviceTargets.RunsElsewhere(run.Framework) : Devices.DeviceTargets.RunsOnlyElsewhere(local.TargetFrameworks));
         HashSet<string> changed = row?.Source is { } source ? [.. ConfigurationEdit.Changed(source, row.Configuration)] : [];
         string from = row?.Source is { } made ? SourceName(made) : string.Empty;
         foreach ((TextBlock label, _, string[] fields) in marks)

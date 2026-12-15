@@ -16,7 +16,6 @@ internal sealed record TelemetryLink(string Path, int Line, int Column) : LinkTa
 internal sealed class TelemetrySignal(TelemetryKind kind, string? name, string? scope, string title)
 {
     private Dictionary<string, string>? fields;
-    private Words? reading;
 
     public TelemetryKind Kind { get; } = kind;
     public string? Name { get; } = name;
@@ -24,22 +23,7 @@ internal sealed class TelemetrySignal(TelemetryKind kind, string? name, string? 
     public string? Level { get; private init; }
     public string Title { get; } = title;
     public TelemetryLink? Reported { get; init; }
-    public MetricSample? Sample { get; private set; }
-    public event EventHandler? Changed;
-
     public Words Label => Words.Verbatim(TextCuts.To(Title.ReplaceLineEndings(" "), 96));
-
-    public Words Annotation => reading is { } value ? TelemetryWords.SeriesReading(Label, value) : Label;
-
-    public void Read(Words value, MetricSample? sample)
-    {
-        Sample = sample;
-        if (reading != value)
-        {
-            reading = value;
-            Changed?.Invoke(this, EventArgs.Empty);
-        }
-    }
 
     public static TelemetrySignal From(AspireStructuredLog log)
     {
@@ -65,7 +49,6 @@ internal sealed class TelemetrySignal(TelemetryKind kind, string? name, string? 
     public static TelemetrySignal From(AspireSpan span) => new(TelemetryKind.Span, span.Name, span.ActivitySource, span.Name ?? string.Empty)
     {
         Reported = Location(Attributes(span.Data)),
-        reading = AspireJson.DurationMs(span.Data) is double took ? TelemetryWords.TookMilliseconds(took) : null,
     };
 
     private static Dictionary<string, string> Attributes(JsonElement data)
@@ -78,7 +61,7 @@ internal sealed class TelemetrySignal(TelemetryKind kind, string? name, string? 
         return attributes;
     }
 
-    internal static TelemetryLink? Location(Dictionary<string, string> attributes)
+    private static TelemetryLink? Location(Dictionary<string, string> attributes)
     {
         string? path = attributes.GetValueOrDefault("code.file.path") ?? attributes.GetValueOrDefault("code.filepath");
         int line = Number("code.line.number", "code.lineno");

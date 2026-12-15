@@ -335,7 +335,6 @@ public sealed class ProfilerCommands
         }
         // Its logs and traces' dashboard, ended with the program once it runs, else with this start.
         Telemetry.RunDashboard? dashboard = plan!.Dashboard;
-        Telemetry.RunTelemetry? telemetry = null;
         OutputView run = parts.RunConsole;
         // An Avalonia app is profiled with the inspector in it, which records its frames into the run's trace.
         (LaunchPlan listened, Godot.GodotGame? game) = profiled.Listened(plan!);
@@ -349,12 +348,7 @@ public sealed class ProfilerCommands
         work.Say(ProfilingWords.Starting(chosen.Name));
         try
         {
-            Dictionary<string, string> variables = new(launched.Environment);
-            if (!inTerminal)
-            {
-                telemetry = Telemetry.RunTelemetry.Prepare(plan, variables);
-            }
-            ProfileTarget target = new(launched.Program, launched.Arguments, launched.WorkingDirectory, variables)
+            ProfileTarget target = new(launched.Program, launched.Arguments, launched.WorkingDirectory, launched.Environment)
             {
                 Called = launched.Godot is not null || launched.ByAppHost ? launched.ProgramName : null,
                 OwnDesktop = launched.OnOwnDesktop ? launched.OwnDesktopWhy : null,
@@ -394,8 +388,7 @@ public sealed class ProfilerCommands
             profiled.Profiling = running;
             if (!inTerminal)
             {
-                builds.FollowInRun(telemetry, running.ProcessId, running.ExitedAsync());
-                telemetry = null;
+                builds.FollowInRun(plan, running.ProcessId, running.ExitedAsync());
             }
             TaskCompletionSource landed = new(TaskCreationOptions.RunContinuationsAsynchronously);
             ProfiledProgram program = new(running, chosen.Name, target.Name, landed.Task) { Terminal = tab };
@@ -476,7 +469,6 @@ public sealed class ProfilerCommands
             {
                 profiled.ProfileStarting = null;
             }
-            telemetry?.Dispose();
             dashboard?.Dispose();
         }
     }
