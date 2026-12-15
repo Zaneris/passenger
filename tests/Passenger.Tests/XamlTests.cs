@@ -59,6 +59,7 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Flow.StepApart("an interface typed as its own base or in a cycle beside open XAML leaves the XAML checked and the IDE running", () => new XamlTests(app), t => t.An_interface_typed_as_its_own_base_or_in_a_cycle_beside_open_xaml_leaves_the_xaml_checked_and_the_ide_running());
         Flow.StepApart("a character reference to half a surrogate pair leaves its file and the project's others with their help", () => new XamlTests(app), t => t.A_character_reference_to_half_a_surrogate_pair_leaves_its_file_and_the_projects_others_with_their_help());
         Flow.StepApart("a property bound from XAML counts its binding in its signpost as Show Usages does, and the signpost's press lists it", () => new XamlTests(app), t => t.A_property_bound_from_xaml_counts_its_binding_in_its_signpost_as_show_usages_does_and_the_signposts_press_lists_it());
+        Flow.StepApart("a signpost whose project's XAML is still read says no property is unused, and counts its binding once read though another file was shown meanwhile", () => new XamlTests(app), t => t.A_signpost_whose_projects_xaml_is_still_read_says_no_property_is_unused_and_counts_its_binding_once_read_though_another_file_was_shown_meanwhile());
     }
 
     /// <summary>A view model's property that only XAML binds counts its binding as a usage in its signpost, as Show Usages'
@@ -68,7 +69,7 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         MainWindow window = app.Open(app.PathOf("ViewModels/MainViewModel.cs"));
         CodeEditor editor = window.EditorArea.CodeEditor;
         int line = editor.Document.Snapshot.GetLineFromOffset(editor.Document.Snapshot.ToString().IndexOf("public string Greeting", StringComparison.Ordinal));
-        string Counted() => editor.RowsAbove.Where(r => editor.Document.Snapshot.GetLineFromOffset(r.Offset) == line).SelectMany(r => r.Words).Select(w => w.Text).FirstOrDefault() ?? string.Empty;
+        string Counted() => SaidAbove(window, "public string Greeting");
         Ui.WaitFor(() => Counted() == "1 usage" && editor.RowAbovePoint(line, 0, 0) is not null,
             () => $"Greeting's signpost counting its binding in MainWindow.axaml: it says '{Counted()}'");
         // The project's XAML read for the signpost is work nobody asked for, so the status bar says nothing of it (#2988).
@@ -88,6 +89,36 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
             $"Greeting's signpost, which counts its binding, lists {string.Join("; ", pressed.Select(r => $"{Path.GetFileName(r.Path)}:{r.Line + 1}"))}");
         Ui.Press(window, "ESCAPE");
         window.Close();
+    }
+
+    /// <summary>A signpost counted while its project's XAML is first read, which the first file opened of any project is:
+    /// another file shown and left before the read ends puts the count off, and the property XAML binds is never said to
+    /// have no usages, its binding counted once the XAML is read (#3116).</summary>
+    private void A_signpost_whose_projects_xaml_is_still_read_says_no_property_is_unused_and_counts_its_binding_once_read_though_another_file_was_shown_meanwhile()
+    {
+        MainWindow window = app.Open(app.PathOf("ViewModels/MainViewModel.cs"), before: w => w.ApplySettings(w.Settings with { SignpostUsages = false }));
+        TaskCompletionSource read = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        window.XamlService.HoldNextLoad(read.Task);
+        window.ApplySettings(window.Settings with { SignpostUsages = true });
+        Ui.PumpUntil(() => SaidAbove(window, "class Person").Contains("usage", StringComparison.Ordinal), "Person's signpost to count its uses in C# while the project's XAML is still read");
+        window.OpenFile(app.PathOf("MainWindow.axaml.cs"));
+        window.OpenFile(app.PathOf("ViewModels/MainViewModel.cs"));
+        Ui.Hold(Passenger.App.Editors.TypingPauses.Signposts * 5, "the pause after the file is shown again, which counts its declarations anew, to pass while the XAML is read");
+        string unread = SaidAbove(window, "public string Greeting");
+        read.SetResult();
+        Assert.True(unread != "no usages", "Greeting's signpost says 'no usages' before the XAML that binds it was read, so it looks safe to delete");
+        Ui.WaitFor(() => SaidAbove(window, "public string Greeting") == "1 usage",
+            () => $"Greeting's signpost counting its binding once the XAML was read: it says '{SaidAbove(window, "public string Greeting")}'");
+        window.Close();
+    }
+
+    /// <summary>The first word of the signpost above the first line of the file shown holding <paramref name="code"/>; empty with none.</summary>
+    private static string SaidAbove(MainWindow window, string code)
+    {
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        TextSnapshot text = editor.Document.Snapshot;
+        int line = text.GetLineFromOffset(text.ToString().IndexOf(code, StringComparison.Ordinal));
+        return editor.RowsAbove.Where(r => text.GetLineFromOffset(r.Offset) == line).SelectMany(r => r.Words).Select(w => w.Text).FirstOrDefault() ?? string.Empty;
     }
 
     /// <summary>Compiled bindings: one with no data type marked, the fix giving the view its view model's type clearing
