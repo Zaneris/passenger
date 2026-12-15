@@ -64,6 +64,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
     private readonly FormFold tunnelFold = new() { Said = DatabaseWords.SshTunnelFold };
     private readonly FormFold stringFold = new() { Said = DatabaseWords.ConnectionStringFold };
     private readonly Button connect;
+    private readonly Button test = new() { Name = "DatabaseConnectionTest", [ShownWords.ContentProperty] = DatabaseWords.TestConnection };
     private readonly string folder;
     private readonly CancellationTokenSource closing = new();
     private readonly DatabaseSource? initial;
@@ -91,6 +92,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
     {
         this.initial = initial;
         this.folder = folder;
+        progress.Name = "DatabaseConnectionProgress";
         bool foundOnly = initial?.Found is not null;
         Closed += (_, _) => closing.Cancel();
         this[ShownWords.TitleProperty] = initial is null ? DatabaseWords.AddConnectionTitle : foundOnly ? DatabaseWords.ConnectionSettingsTitle : DatabaseWords.EditConnectionTitle;
@@ -179,6 +181,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
         connect = DialogFooter.Default(initial is null ? DatabaseWords.Connect : DatabaseWords.SaveAndConnect);
         connect.Name = "DatabaseConnectionConnect";
         connect.Click += (_, _) => IdeErrors.Observe(ConnectAsync());
+        test.Click += (_, _) => IdeErrors.Observe(ConnectAsync(testOnly: true));
         DatabaseSource? Made()
         {
             try
@@ -230,15 +233,19 @@ public sealed class DatabaseConnectionDialog : IdeWindow
         }
 
         // Connect: the connection made, its tunnel opened and signed in to, each host key no one trusted yet asked first.
-        async Task ConnectAsync()
+        async Task ConnectAsync(bool testOnly = false)
         {
+            if (!connect.IsEnabled || !test.IsEnabled)
+            {
+                return;
+            }
             if (Made() is not { } made)
             {
                 return;
             }
             if (tunnel.IsChecked != true || !Tunnels(made.Kind))
             {
-                Close(made with { Tunnel = null });
+                await CompleteAsync(made with { Tunnel = null }, testOnly);
                 return;
             }
             if (sshHost.Text?.Trim() is not { Length: > 0 } through)
@@ -256,6 +263,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
                 HostKeys = initial?.Tunnel?.HostKeys ?? [],
             };
             ToolButtons.Grey(connect, Refusals.UnderWay);
+            ToolButtons.Grey(test, Refusals.UnderWay);
             try
             {
                 error.IsVisible = false;
@@ -289,9 +297,67 @@ public sealed class DatabaseConnectionDialog : IdeWindow
             finally
             {
                 ToolButtons.Grey(connect, null);
+                ToolButtons.Grey(test, null);
                 Progress(null);
             }
-            Close(made with { Tunnel = given, TunnelSecret = typed.Length > 0 ? typed : null });
+            await CompleteAsync(made with { Tunnel = given, TunnelSecret = typed.Length > 0 ? typed : null }, testOnly);
+        }
+
+        async Task CompleteAsync(DatabaseSource source, bool testOnly)
+        {
+            if (!testOnly && !(source.Kind == DatabaseKind.SqlServer && source.SignIn is { Kind: CloudSignInKind.AzureEntra }))
+            {
+                Close(source);
+                return;
+            }
+            ToolButtons.Grey(connect, Refusals.UnderWay);
+            ToolButtons.Grey(test, Refusals.UnderWay);
+            ToolButtons.Grey(entraSignIn, Refusals.UnderWay);
+            error.IsVisible = false;
+            Progress(DatabaseWords.Opening(source.Named));
+            DatabaseSource checking = source.Tunnel is null ? source : source with
+            {
+                Id = Guid.NewGuid(),
+                TunnelSecret = source.TunnelSecret ?? SystemCredentials.Read(DatabaseController.CredentialService, source.TunnelAccount),
+            };
+            try
+            {
+                using IDisposable interaction = AzureSignIn.AllowInteraction(browse is null ? null : (account, tenant, scope, cancel) =>
+                    AzureSignIn.SignInTokenAsync(account, tenant, scope, page => UiThread.Post(() =>
+                    {
+                        if (!cancel.IsCancellationRequested)
+                        {
+                            browse(page);
+                        }
+                    }), code => UiThread.Post(() => SayEntra(DatabaseWords.EnterEntraCode(code), code)), cancel));
+                await BackgroundWork.Run(() => DatabaseClient.CheckAsync(checking, closing.Token), closing.Token);
+                Progress(DatabaseWords.ConnectionRead(source.Named));
+                if (!testOnly)
+                {
+                    Close(source);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                Progress(DatabaseWords.OperationStopped);
+            }
+            catch (Exception failed) when (failed is System.Data.Common.DbException or IOException or UnauthorizedAccessException or InvalidOperationException
+                or ArgumentException or TimeoutException or System.Net.Sockets.SocketException)
+            {
+                Progress(null);
+                Say(DatabaseController.Failure(failed, source));
+            }
+            finally
+            {
+                if (checking.Id != source.Id)
+                {
+                    SshTunnels.Close([checking.Id]);
+                }
+                ToolButtons.Grey(connect, null);
+                ToolButtons.Grey(test, null);
+                ToolButtons.Grey(entraSignIn, null);
+                entraSignIn.IsEnabled = browse is not null;
+            }
         }
 
         // Why it cannot connect, at the footer's start as every dialog's problem stands.
@@ -314,7 +380,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
             [DialogFooter.InsetProperty] = true,
             Spacing = FormRows.Between,
             Children = { fields, about, progress },
-        }, DialogFooter.OkCancel(connect, () => Close(null), error));
+        }, DialogFooter.OkCancel(connect, () => Close(null), error, test));
         error.IsVisible = false;
         progress.IsVisible = false;
         ShowProvider();
@@ -521,16 +587,26 @@ public sealed class DatabaseConnectionDialog : IdeWindow
             SayEntra(DatabaseWords.SignInOnPage);
             try
             {
-                string account = await AzureSignIn.SignInAsync(browse!, code => UiThread.Post(() => SayEntra(DatabaseWords.EnterEntraCode(code), code)),
-                    closing.Token);
+                DatabaseKind kind = initial?.Found is not null ? initial.Kind : (DatabaseKind)provider.SelectedIndex;
+                string tenant = entraTenant.Text?.Trim() ?? string.Empty;
+                string account = await BackgroundWork.Run(() => AzureSignIn.SignInAsync(null, tenant,
+                    kind == DatabaseKind.SqlServer ? AzureSignIn.AzureSql : AzureSignIn.OpenSourceDatabases,
+                    page => UiThread.Post(() =>
+                    {
+                        if (!closing.IsCancellationRequested)
+                        {
+                            browse!(page);
+                        }
+                    }), code => UiThread.Post(() => SayEntra(DatabaseWords.EnterEntraCode(code), code)), closing.Token), closing.Token);
                 await ListAccountsAsync(account);
             }
             catch (IOException failed)
             {
                 SayEntra(RefusedException.Of(failed));
             }
-            catch (OperationCanceledException) when (closing.IsCancellationRequested)
+            catch (OperationCanceledException)
             {
+                SayEntra(DatabaseWords.StoppedEntraSignIn);
                 return;
             }
             finally

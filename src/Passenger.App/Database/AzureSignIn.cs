@@ -1,6 +1,4 @@
-using System.Globalization;
 using System.Text;
-using System.Text.Json.Nodes;
 using System.Web;
 using Microsoft.Identity.Client;
 using Passenger.App.Containers;
@@ -37,13 +35,73 @@ public static class AzureSignIn
     /// <summary>The hosts a stand-in answers for.</summary>
     private static readonly string[] Hosts = ["login.microsoftonline.com", "management.azure.com"];
 
-    /// <summary>The most characters a credential store's entry holds here (Windows' takes 2,560 bytes of UTF-16).</summary>
-    private const int Piece = 1200;
-
     private static readonly Lazy<IPublicClientApplication> App = new(Made);
+
+    private static readonly AsyncLocal<Func<string?, string?, string, CancellationToken, Task<string>>?> interaction = new();
+    private static readonly SemaphoreSlim prompting = new(1, 1);
+
+    internal static Func<string?, string?, string, CancellationToken, Task<string>>? CurrentInteraction => interaction.Value;
+
+    /// <summary>Allows only this operation to ask the person for a database token, through its window. Background
+    /// discovery and agents keep silent acquisition; the permission follows the operation onto its worker threads.</summary>
+    internal static IDisposable AllowInteraction(Func<string?, string?, string, CancellationToken, Task<string>>? ask)
+    {
+        Func<string?, string?, string, CancellationToken, Task<string>>? previous = interaction.Value;
+        interaction.Value = ask;
+        return new Interaction(previous);
+    }
+
+    private sealed class Interaction(Func<string?, string?, string, CancellationToken, Task<string>>? previous) : IDisposable
+    {
+        public void Dispose() => interaction.Value = previous;
+    }
+
+    /// <summary>Gets the database's token silently, asking through this operation's window only when needed. Concurrent
+    /// connections wait for the current prompt and try its saved account before opening another browser.</summary>
+    internal static async Task<string> ConnectionTokenAsync(string? account, string? tenant, string scope, CancellationToken cancel)
+    {
+        try
+        {
+            return await SilentAsync();
+        }
+        catch (AzureSignInNeededException) when (interaction.Value is not null)
+        {
+            await prompting.WaitAsync(cancel);
+            try
+            {
+                try
+                {
+                    return await SilentAsync();
+                }
+                catch (AzureSignInNeededException needed)
+                {
+                    return await interaction.Value!(needed.Account, tenant, scope, cancel);
+                }
+            }
+            finally
+            {
+                prompting.Release();
+            }
+        }
+
+        async Task<string> SilentAsync() => await TokenAsync(account is { Length: > 0 } named ? named : await OnlyAccountAsync(), tenant, scope, cancel);
+    }
+
+    /// <summary>The token's actual expiry, as MSAL knows it, handed to SqlClient with the token after any interactive
+    /// sign-in finished. The second acquisition reads the saved result from MSAL's cache.</summary>
+    internal static async Task<(string Token, DateTimeOffset ExpiresOn)> ConnectionTokenWithExpiryAsync(string? account, string? tenant, string scope, CancellationToken cancel)
+    {
+        await ConnectionTokenAsync(account, tenant, scope, cancel);
+        AuthenticationResult signed = await TokenResultAsync(account is { Length: > 0 } named ? named : await OnlyAccountAsync(), tenant, scope, cancel);
+        return (signed.AccessToken, signed.ExpiresOn);
+    }
 
     private static readonly Lock gate = new();
     private static bool read;
+    private static readonly AzureTokenCache cache = new(
+        account => SystemCredentials.Read(CredentialService, account),
+        (account, secret) => SystemCredentials.Store(CredentialService, account, secret),
+        account => SystemCredentials.Forget(CredentialService, account), OperatingSystem.IsWindows());
 
     /// <summary>The address <see cref="EndpointVariable"/> names, or null for Entra's and Azure's own.</summary>
     public static Uri? StandIn => EnvironmentValues.Address(EndpointVariable, "Entra's sign-in and Azure Resource Manager are asked at instead");
@@ -87,13 +145,35 @@ public static class AzureSignIn
     /// <summary>Signs an account in: Entra's page opened through <paramref name="browse"/> for the person there, where its
     /// answer comes back to this machine; else a device's code, said through <paramref name="told"/>, its page opened too.
     /// The account's name once signed in.</summary>
-    public static async Task<string> SignInAsync(Action<Uri> browse, Action<string> told, CancellationToken cancel)
+    public static Task<string> SignInAsync(Action<Uri> browse, Action<string> told, CancellationToken cancel) =>
+        SignInAsync(null, null, ResourceManager, browse, told, cancel);
+
+    /// <summary>The account chosen on the sign-in page for this service and tenant.</summary>
+    public static async Task<string> SignInAsync(string? account, string? tenant, string scope, Action<Uri> browse, Action<string> told, CancellationToken cancel) =>
+        (await SignedInAsync(account, tenant, scope, browse, told, cancel)).Account.Username;
+
+    /// <summary>Signs in directly for the database's scope and tenant, so SQL consent and tenant policies can finish
+    /// interactively without requiring permission to list Azure resources.</summary>
+    public static async Task<string> SignInTokenAsync(string? account, string? tenant, string scope, Action<Uri> browse, Action<string> told, CancellationToken cancel) =>
+        (await SignedInAsync(account, tenant, scope, browse, told, cancel)).AccessToken;
+
+    private static async Task<AuthenticationResult> SignedInAsync(string? account, string? tenant, string scope, Action<Uri> browse, Action<string> told, CancellationToken cancel)
     {
         try
         {
-            return await InteractiveAsync(browse, told, cancel);
+            AuthenticationResult signed = await InteractiveAsync(account, tenant, scope, browse, told, cancel);
+            if (account is { Length: > 0 } && !string.Equals(account, signed.Account.Username, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new AzureSignInNeededException(account);
+            }
+            ContainerSecrets.Mark(signed.AccessToken);
+            return signed;
         }
-        catch (MsalException refused) when (refused is not MsalClientException { ErrorCode: MsalError.AuthenticationCanceledError })
+        catch (MsalClientException canceled) when (canceled.ErrorCode == MsalError.AuthenticationCanceledError)
+        {
+            throw new OperationCanceledException(cancel);
+        }
+        catch (MsalException refused)
         {
             throw new DatabaseClientException(Refusals.AzureRefused(DatabaseWords.AzureTheSignIn, RefusedException.Of(refused)), refused);
         }
@@ -103,34 +183,34 @@ public static class AzureSignIn
         }
     }
 
-    private static async Task<string> InteractiveAsync(Action<Uri> browse, Action<string> told, CancellationToken cancel)
+    private static async Task<AuthenticationResult> InteractiveAsync(string? account, string? tenant, string scope, Action<Uri> browse, Action<string> told, CancellationToken cancel)
     {
         try
         {
-            return await OnPageAsync(browse, cancel);
+            return await OnPageAsync(account, tenant, scope, browse, cancel);
         }
         catch (MsalClientException unfinished) when (unfinished.ErrorCode is not (MsalError.AuthenticationCanceledError or MsalError.AccessDenied))
         {
-            AuthenticationResult coded = await App.Value.AcquireTokenWithDeviceCode([ResourceManager], device =>
+            AcquireTokenWithDeviceCodeParameterBuilder asked = App.Value.AcquireTokenWithDeviceCode([scope], device =>
             {
                 told(device.UserCode);
                 browse(new Uri(device.VerificationUrl));
                 return Task.CompletedTask;
-            }).ExecuteAsync(cancel);
-            return coded.Account.Username;
+            });
+            return await (tenant is { Length: > 0 } ? asked.WithTenantId(tenant) : asked).ExecuteAsync(cancel);
         }
     }
 
     /// <summary>An account signed in on Entra's page, which opens only once the address its answer comes back to takes
     /// connections: MSAL listens there only after it has asked for the page, and a browser answering first is refused.
     /// A page whose sign-in ended before then opens nothing.</summary>
-    private static async Task<string> OnPageAsync(Action<Uri> browse, CancellationToken cancel)
+    private static async Task<AuthenticationResult> OnPageAsync(string? account, string? tenant, string scope, Action<Uri> browse, CancellationToken cancel)
     {
         using CancellationTokenSource asking = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         CancellationToken ended = asking.Token;
         try
         {
-            AuthenticationResult signed = await App.Value.AcquireTokenInteractive([ResourceManager])
+            AcquireTokenInteractiveParameterBuilder asked = App.Value.AcquireTokenInteractive([scope])
                 .WithUseEmbeddedWebView(false)
                 .WithPrompt(Prompt.SelectAccount)
                 .WithSystemWebViewOptions(new SystemWebViewOptions
@@ -141,9 +221,12 @@ public static class AzureSignIn
                         return Task.CompletedTask;
                     },
                     HtmlMessageSuccess = DatabaseWords.AzureSignedInPage.Shown,
-                })
-                .ExecuteAsync(cancel);
-            return signed.Account.Username;
+                });
+            if (account is { Length: > 0 })
+            {
+                asked = asked.WithLoginHint(account);
+            }
+            return await (tenant is { Length: > 0 } ? asked.WithTenantId(tenant) : asked).ExecuteAsync(cancel);
         }
         finally
         {
@@ -168,7 +251,10 @@ public static class AzureSignIn
 
     /// <summary>A token for a scope, asked silently for the account named in a tenant (empty for the account's own): an
     /// <see cref="AzureSignInNeededException"/> where no sign-in of it holds.</summary>
-    public static async Task<string> TokenAsync(string account, string? tenant, string scope, CancellationToken cancel)
+    public static async Task<string> TokenAsync(string account, string? tenant, string scope, CancellationToken cancel) =>
+        (await TokenResultAsync(account, tenant, scope, cancel)).AccessToken;
+
+    private static async Task<AuthenticationResult> TokenResultAsync(string account, string? tenant, string scope, CancellationToken cancel)
     {
         IAccount chosen = (await App.Value.GetAccountsAsync()).FirstOrDefault(a => string.Equals(a.Username, account, StringComparison.OrdinalIgnoreCase))
             ?? throw new AzureSignInNeededException(account);
@@ -177,7 +263,7 @@ public static class AzureSignIn
             AcquireTokenSilentParameterBuilder asked = App.Value.AcquireTokenSilent([scope], chosen);
             AuthenticationResult given = await (tenant is { Length: > 0 } ? asked.WithTenantId(tenant) : asked).ExecuteAsync(cancel);
             ContainerSecrets.Mark(given.AccessToken);
-            return given.AccessToken;
+            return given;
         }
         catch (MsalUiRequiredException)
         {
@@ -220,7 +306,7 @@ public static class AzureSignIn
                 return;
             }
             read = true;
-            if (Read() is { } kept)
+            if (cache.Read() is { } kept)
             {
                 args.TokenCache.DeserializeMsalV3(Encoding.UTF8.GetBytes(kept));
             }
@@ -228,48 +314,17 @@ public static class AzureSignIn
     }
 
     /// <summary>Keeps the sign-ins as they change, their accounts and refresh tokens alone (access tokens last an hour, and are
-    /// asked again), in pieces the credential store holds.</summary>
+    /// asked again). Windows needs pieces to fit Credential Manager; macOS and Linux keep one item.</summary>
     private static void Keep(TokenCacheNotificationArgs args)
     {
         if (!args.HasStateChanged)
         {
             return;
         }
-        JsonObject cache = JsonNode.Parse(args.TokenCache.SerializeMsalV3()) as JsonObject ?? [];
-        cache.Remove("AccessToken");
-        string kept = cache.ToJsonString();
         lock (gate)
         {
-            int pieces = (kept.Length + Piece - 1) / Piece;
-            for (int at = 0; at < pieces; at++)
-            {
-                SystemCredentials.Store(CredentialService, string.Create(CultureInfo.InvariantCulture, $"cache.{at}"), kept.Substring(at * Piece, Math.Min(Piece, kept.Length - at * Piece)));
-            }
-            int had = int.TryParse(SystemCredentials.Read(CredentialService, "cache"), out int count) ? count : 0;
-            for (int at = pieces; at < had; at++)
-            {
-                SystemCredentials.Forget(CredentialService, string.Create(CultureInfo.InvariantCulture, $"cache.{at}"));
-            }
-            SystemCredentials.Store(CredentialService, "cache", pieces.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            cache.Keep(Encoding.UTF8.GetString(args.TokenCache.SerializeMsalV3()));
         }
-    }
-
-    private static string? Read()
-    {
-        if (!int.TryParse(SystemCredentials.Read(CredentialService, "cache"), out int pieces) || pieces <= 0)
-        {
-            return null;
-        }
-        StringBuilder kept = new();
-        for (int at = 0; at < pieces; at++)
-        {
-            if (SystemCredentials.Read(CredentialService, string.Create(CultureInfo.InvariantCulture, $"cache.{at}")) is not { } piece)
-            {
-                return null;
-            }
-            kept.Append(piece);
-        }
-        return kept.ToString();
     }
 
     /// <summary>A request to Entra or Azure Resource Manager sent to the stand-in, at the same path.</summary>

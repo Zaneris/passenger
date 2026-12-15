@@ -28,6 +28,19 @@ public static class DatabaseFilters
 
 internal static partial class DatabaseClient
 {
+    /// <summary>Validates opening the database without running a user's statement; non-SQL drivers validate by reading
+    /// their database list. The connection is disposed before the test finishes.</summary>
+    internal static async Task CheckAsync(DatabaseSource source, CancellationToken cancel)
+    {
+        if (DatabaseKinds.SpeaksSql(source.Kind))
+        {
+            await using DbConnection connection = await OpenAsync(source, cancel, transacted: false);
+        }
+        else
+        {
+            await DatabasesAsync(source, cancel);
+        }
+    }
     internal const int PageSize = 100;
 
     /// <summary>Opens a connection, whole (<see cref="Whole"/>), through its SSH tunnel where it has one (its certificate still
@@ -89,6 +102,10 @@ internal static partial class DatabaseClient
         if (accessToken is not null && connection is SqlConnection sql)
         {
             sql.AccessToken = accessToken;
+        }
+        if (connection is SqlConnection entra && source.SignIn is { Kind: CloudSignInKind.AzureEntra } azure)
+        {
+            SqlEntra.Apply(entra, azure, cancel);
         }
         if (readOnly && connection is ClickHouse.Driver.ADO.ClickHouseConnection clickHouse)
         {
@@ -564,6 +581,12 @@ internal static partial class DatabaseClient
             return await store.Databases(source, cancel);
         }
         await using DbConnection connection = await OpenAsync(source, cancel);
+        if (source.Kind == DatabaseKind.SqlServer && source.SignIn is { Kind: CloudSignInKind.AzureEntra } && source.Database is { Length: > 0 }
+            && DatabaseKinds.Endpoint(source.Kind, Whole(source)).Host.EndsWith(".database.windows.net", StringComparison.OrdinalIgnoreCase))
+        {
+            // Azure SQL users can belong only to the database named, without server-wide enumeration permissions.
+            return [source.Database];
+        }
         string sql = source.Kind switch
         {
             DatabaseKind.Netezza => "SELECT DATABASE FROM _v_database WHERE DATABASE<>'SYSTEM' ORDER BY 1",

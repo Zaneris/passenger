@@ -72,6 +72,10 @@ internal static class CloudSignIns
         }
         if (signIn.Kind == CloudSignInKind.AzureEntra)
         {
+            if (kind == DatabaseKind.SqlServer)
+            {
+                return new SignedIn(SqlEntra.ConnectionString(connection), null);
+            }
             return await EntraAsync(kind, connection, signIn, cancel);
         }
         return new SignedIn(await AwsAsync(kind, connection, signIn, cancel), null);
@@ -82,20 +86,11 @@ internal static class CloudSignIns
     /// the connection names none.</summary>
     private static async Task<SignedIn> EntraAsync(DatabaseKind kind, string connection, CloudSignIn signIn, CancellationToken cancel)
     {
-        string account = signIn.Account is { Length: > 0 } named ? named : await AzureSignIn.OnlyAccountAsync();
-        string token = await AzureSignIn.TokenAsync(account, signIn.Tenant, kind == DatabaseKind.SqlServer ? AzureSignIn.AzureSql : AzureSignIn.OpenSourceDatabases, cancel);
+        string token = await AzureSignIn.ConnectionTokenAsync(signIn.Account, signIn.Tenant, AzureSignIn.OpenSourceDatabases, cancel);
         DbConnectionStringBuilder laid = DatabaseKinds.Builder(kind, connection);
-        if (kind == DatabaseKind.SqlServer)
-        {
-            foreach (string key in (string[])["User ID", "Password", "Integrated Security", "Authentication"])
-            {
-                laid.Remove(key);
-            }
-            return new SignedIn(laid.ConnectionString, token);
-        }
         if (DatabaseKinds.Value(connection, "Username", "User ID", "UserID", "User", "Uid") is null)
         {
-            laid["User ID"] = account;
+            laid["User ID"] = signIn.Account is { Length: > 0 } named ? named : await AzureSignIn.OnlyAccountAsync();
         }
         laid["Password"] = token;
         return new SignedIn(laid.ConnectionString, null);

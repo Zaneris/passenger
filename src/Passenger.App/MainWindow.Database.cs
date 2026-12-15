@@ -21,7 +21,11 @@ public partial class MainWindow
     /// only in shape, each a different action's, so kept apart.</summary>
     private void AddDatabase()
     {
-        DatabaseController controller = database = new DatabaseController(work, said => status.Text = said, why => Refuse(why)) { ByAgent = () => AgentActs };
+        DatabaseController controller = database = new DatabaseController(work, said => status.Text = said, why => Refuse(why))
+        {
+            ByAgent = () => AgentActs,
+            SignInToEntra = AskForDatabaseTokenAsync,
+        };
         Docking.ToolWindow shown = new(ToolWindowIds.Database, ToolWindowTitles.Database, IconKeys.Database, () =>
         {
             DatabaseExplorer view = databaseExplorer = new DatabaseExplorer(controller, WhyNotOpened, WhyNotTrusted, id => RowMenuItem(id, DatabaseContext),
@@ -449,6 +453,39 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>Authenticates within the operation already opening the database, whose Stop also ends the sign-in.
+    /// Only the browser and progress return to the window's thread; acquiring the token stays on the worker.</summary>
+    private async Task<string> AskForDatabaseTokenAsync(Working working, string? account, string? tenant, string scope, CancellationToken cancel)
+    {
+        UiThread.Post(() =>
+        {
+            if (!cancel.IsCancellationRequested)
+            {
+                working.Say(DatabaseWords.SignInOnPage);
+            }
+        });
+        try
+        {
+            return await BackgroundWork.Run(() => AzureSignIn.SignInTokenAsync(account, tenant, scope, page => UiThread.Post(() =>
+            {
+                if (!cancel.IsCancellationRequested)
+                {
+                    Browse(page);
+                }
+            }), code => UiThread.Post(() =>
+            {
+                if (!cancel.IsCancellationRequested)
+                {
+                    SayCode(working, DatabaseWords.EnterEntraCode(code), code);
+                }
+            }), cancel), cancel);
+        }
+        finally
+        {
+            UiThread.Post(() => databaseExplorer?.SayCode(null, null));
+        }
+    }
+
     /// <summary>Sign In for an Entra ID connection: Entra's page opened in the browser for the person to sign in there, a
     /// device's code said where that page cannot answer this machine; then the connections read again.</summary>
     private async Task SignInToEntraAsync()
@@ -461,8 +498,17 @@ public partial class MainWindow
         {
             try
             {
-                string account = await AzureSignIn.SignInAsync(page => UiThread.Post(() => Browse(page)),
-                    code => UiThread.Post(() => SayCode(work, DatabaseWords.EnterEntraCode(code), code)), work.Stopping);
+                DatabaseSource source = ChosenConnection()!;
+                CloudSignIn signIn = source.SignIn!;
+                string account = await BackgroundWork.Run(() => AzureSignIn.SignInAsync(signIn.Account, signIn.Tenant,
+                    source.Kind == DatabaseKind.SqlServer ? AzureSignIn.AzureSql : AzureSignIn.OpenSourceDatabases,
+                    page => UiThread.Post(() =>
+                    {
+                        if (!work.IsStopped)
+                        {
+                            Browse(page);
+                        }
+                    }), code => UiThread.Post(() => SayCode(work, DatabaseWords.EnterEntraCode(code), code)), work.Stopping), work.Stopping);
                 work.Tell(true, DatabaseWords.SignedInToEntra(account));
             }
             catch (IOException failed)
@@ -470,7 +516,7 @@ public partial class MainWindow
                 work.Tell(false, RefusedException.Of(failed));
                 return;
             }
-            catch (OperationCanceledException) when (work.IsStopped)
+            catch (OperationCanceledException)
             {
                 work.Tell(false, DatabaseWords.StoppedEntraSignIn);
                 return;

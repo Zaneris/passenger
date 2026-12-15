@@ -73,6 +73,13 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
     /// a connection is no person's (<see cref="PersonConnected"/>); none by default.</summary>
     public Func<bool> ByAgent { get; init; } = () => false;
 
+    /// <summary>The window's browser sign-in for a database token. Only a person's explicit operation grants it;
+    /// discovery and catalog completion never ask the person to authenticate.</summary>
+    public Func<Working, string?, string?, string, CancellationToken, Task<string>>? SignInToEntra { get; init; }
+
+    private IDisposable AllowEntra(Working working) => AzureSignIn.AllowInteraction(!ByAgent() && SignInToEntra is { } ask
+        ? (account, tenant, scope, cancel) => ask(working, account, tenant, scope, cancel) : null);
+
     /// <summary>Whether the person asked to open a connection going where <paramref name="source"/> goes, signed in as it is,
     /// since the folder opened: their explorer's read, console or comparison, whether or not it answered.</summary>
     public bool PersonConnected(DatabaseSource source) => persons.Any(source.GoesAs);
@@ -210,6 +217,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
         }
         if (!catalogs.TryGetValue(source.Id, out Task<SqlCatalog?>? catalog))
         {
+            using IDisposable signingIn = AzureSignIn.AllowInteraction(null);
             Hold(source);
             CancellationToken cancel = lifetime.Token;
             catalog = catalogs[source.Id] = BackgroundWork.Run(async () =>
@@ -403,6 +411,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
             return false;
         }
         using Working working = started;
+        using IDisposable signingIn = AllowEntra(working);
         using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(working.Stopping, lifetime.Token);
         console.Run(working);
         Opening(source);
@@ -455,6 +464,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
             return work.Busy(AppActions.DatabaseExport);
         }
         using Working working = started;
+        using IDisposable signingIn = AllowEntra(working);
         using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(working.Stopping, lifetime.Token);
         Hold(source.Connection);
         string file = Path.GetFileName(choice.Path);
@@ -530,6 +540,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
             return work.Busy(AppActions.DatabaseImport);
         }
         using Working working = started;
+        using IDisposable signingIn = AllowEntra(working);
         using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(working.Stopping, lifetime.Token);
         Hold(source);
         bool ended = false;
@@ -1147,6 +1158,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
     {
         running = started;
         using Working working = started;
+        using IDisposable signingIn = AllowEntra(working);
         using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(working.Stopping, lifetime.Token);
         // A DuckDB connection's first open may download its engine, whose stages the work says.
         using IDisposable telling = DuckDbNative.Tell(stage => UiThread.Post(() =>

@@ -34,6 +34,9 @@ public sealed class StandInEntra : IDisposable
     /// <summary>Each token given, with its account, the tenant it was asked of and the service it is for.</summary>
     public ConcurrentQueue<(string Account, string Tenant, string Service)> Issued { get; } = new();
 
+    /// <summary>Refresh tokens require another interactive sign-in, as when a tenant's policy changes.</summary>
+    public bool RequireInteraction { get; set; }
+
     /// <summary>The token an account (ann, of ann@contoso.com) is given for a service: ossrdbms (PostgreSQL's and MySQL's),
     /// sql or arm.</summary>
     public static string TokenOf(string account, string service) => $"entra.{account}.{service}";
@@ -121,6 +124,14 @@ public sealed class StandInEntra : IDisposable
     {
         Dictionary<string, string> form = Encoding.UTF8.GetString(asked.Body).Split('&').Select(p => p.Split('=', 2)).Where(p => p.Length == 2)
             .ToDictionary(p => Uri.UnescapeDataString(p[0]), p => Uri.UnescapeDataString(p[1].Replace('+', ' ')), StringComparer.Ordinal);
+        if (RequireInteraction && form.GetValueOrDefault("grant_type") == "refresh_token")
+        {
+            await asked.ReplyAsync(400, "application/json", new JsonObject
+            {
+                ["error"] = "invalid_grant", ["suberror"] = "basic_action", ["error_description"] = "AADSTS50076: sign in again",
+            }.ToJsonString());
+            return;
+        }
         string? name = form.GetValueOrDefault("grant_type") switch
         {
             "authorization_code" when form.GetValueOrDefault("code") is { } code && code.StartsWith("code-", StringComparison.Ordinal) => code["code-".Length..],

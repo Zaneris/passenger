@@ -81,13 +81,14 @@ public static partial class SystemCredentials
         }
     }
 
-    /// <summary>Forgets the secret kept under the service and account, where one is.</summary>
-    public static void Forget(string service, string account)
+    /// <summary>Forgets the secret kept under the service and account, where one is. False where the system's store
+    /// refused the deletion, so a caller that keeps cleanup metadata can try again.</summary>
+    public static bool Forget(string service, string account)
     {
         Held.TryRemove((service, account), out _);
         if (!Kept)
         {
-            return;
+            return true;
         }
         try
         {
@@ -103,10 +104,12 @@ public static partial class SystemCredentials
             {
                 LinuxSecrets.Forget(service, account);
             }
+            return true;
         }
         catch (Exception failed) when (failed is ExternalException or DllNotFoundException or EntryPointNotFoundException)
         {
             PassengerLog.Write($"Credentials: the system's store kept {service}: {failed.Message}");
+            return false;
         }
     }
 
@@ -122,9 +125,16 @@ public static partial class SystemCredentials
 
         public static bool Store(string service, string account, string secret)
         {
-            Forget(service, account);
             byte[] bytes = Encoding.UTF8.GetBytes(secret);
             using Owned data = new(CFDataCreate(0, bytes, bytes.Length));
+            // Updating keeps the item's access permissions, including the person's Always Allow choice.
+            using Owned existing = Query(service, account);
+            using Owned changes = new(CFDictionaryCreate(0, [Constant(SecurityLibrary, "kSecValueData")], [data.Handle], 1, 0, 0));
+            int status = SecItemUpdate(existing.Handle, changes.Handle);
+            if (status != NotFound)
+            {
+                return Check(status);
+            }
             using Owned query = Query(service, account, ("kSecValueData", data.Handle));
             return Check(SecItemAdd(query.Handle, 0));
         }
@@ -215,6 +225,9 @@ public static partial class SystemCredentials
 
         [LibraryImport(Security)]
         private static partial int SecItemAdd(nint attributes, nint result);
+
+        [LibraryImport(Security)]
+        private static partial int SecItemUpdate(nint query, nint attributesToUpdate);
 
         [LibraryImport(Security)]
         private static partial int SecItemCopyMatching(nint query, out nint result);
