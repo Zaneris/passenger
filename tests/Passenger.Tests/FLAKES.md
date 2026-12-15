@@ -28,6 +28,22 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   - Outside the code: 7 (the runner, GitHub, xunit, Rosetta).
   - Unlabelled: 7.
 
+## 2026-12-15
+
+- `XamlTests`' `Xaml_is_completed_and_checked_as_its_compiler_reads_it_and_no_text_ends_the_ide`, step 8, CI 49568749716
+  (Linux report shard 2, Windows report shard 3), at 6118e5760, and 49135083658 before it on both: "Waited 180 s for
+  Greeting's signpost counting its binding in MainWindow.axaml: it says 'no usages'". **A race in the IDE**, in every
+  version since 0.5.4: a signpost's declaration was kept as counted once the server's count landed, before the uses in
+  XAML were looked for, so whatever had the signposts count again before the project's first XAML read ended (a scroll,
+  another tab, each piece of work the server tells of) dropped that look for good. Not the test: an ordinary app's view
+  model opened by itself on the Ubuntu VM, with the pauses a person has, said "no usages" over each of its six bound
+  properties in 2 of 2 starts. CI's macOS lane never runs the step. A declaration is counted only once both halves are
+  in (f9f578e01), and says no "no usages" until then (860bb8d34, #3116); the old code fails the step on both VMs, the new passes it.
+- `McpLanguagesTests`' `An_agent_reads_navigates_and_renames_XAML_Aspire_project_files_and_Razor_through_Passengers_own_readers`,
+  step 7, CI 49568749716 (Linux report shard 2, Windows report shard 1), at 6118e5760: "The agent's routes lack HUB
+  /chat". **The test**: the web app it shares with `WebRoutesTests` maps its hub in a group since 5c6c736a7, at
+  /live/chat, which that class's own list followed and this test's did not. Both hold one list now (0e8e5ffb7, #3117).
+
 ## 2026-12-12
 
 - `McpIdeTests`' `An_agents_IDE_tools_answer_settings_problems_finds_history_and_pictures_as_the_window_holds_them`, step
