@@ -300,7 +300,7 @@
         <note>A component chosen on a form's design as a screen reader is told of it: its field, its type and its box in units.</note>
       </trans-unit>
       <trans-unit id="DrawnAt">
-        <source>Drawn at {value}</source>
+        <source>Drawn: {value}</source>
         <target state="translated" state-qualifier="leveraged-mt">绘制：{value}</target>
         <note>Beside a place or a size in the Properties window, which lists what the form's code writes: what it is drawn at where that is another, {value} its numbers (76, 24), as the form is scaled or its holder lays it out.</note>
       </trans-unit>
