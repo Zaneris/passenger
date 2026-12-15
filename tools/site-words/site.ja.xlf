@@ -1197,9 +1197,9 @@
         <target state="translated" state-qualifier="leveraged-mt">不変のロープ上に構築された独自のテキスト コントロール: 複数のキャレット、折りたたみ、ソフト ラップ、ライブ テンプレート、後置テンプレート、囲みテンプレート、インレイ ヒント、分割と専用ウィンドウでのタブ。キー操作のコストはファイルのサイズではなく、変更したものの分だけです。</target>
         <note>index: p 91</note>
       </trans-unit>
-      <trans-unit id="c74c13b66831">
-        <source>C# comes from Roslyn: diagnostics, completion, signature help, quick fixes and refactorings such as Change Signature, Extract Interface, Move and Safe Delete, Go to Declaration, Implementation and Base Symbols, Find Usages, hierarchies and decompiled library sources. Problems lists the whole solution's without a build, and Razor and Blazor files get C# and HTML help together. A regex, JSON or SQL in a string is colored as its own language.</source>
-        <target state="translated" state-qualifier="leveraged-mt">C# は Roslyn から: 診断、補完、シグネチャ ヘルプ、クイック修正と、シグネチャの変更、インターフェイスの抽出、移動、安全な削除などのリファクタリング、宣言・実装・基本シンボルへの移動、使用箇所の検索、階層、ライブラリの逆コンパイルされたソース。問題ウィンドウはビルドなしでソリューション全体の問題を一覧表示し、Razor と Blazor のファイルでは C# と HTML の支援を同時に受けられます。文字列内の正規表現、JSON、SQL はそれぞれの言語として色分けされます。</target>
+      <trans-unit id="76aeb02c2f23">
+        <source>C# comes from Roslyn: diagnostics, completion, signature help, quick fixes a light bulb points to, refactorings such as Change Signature, Extract Interface, Move and Safe Delete, Go to Declaration, Implementation and Base Symbols, Find Usages, hierarchies and decompiled library sources. Problems lists the whole solution's without a build, and Razor and Blazor files get C# and HTML help together. A regex, JSON or SQL in a string is colored as its own language.</source>
+        <target state="translated" state-qualifier="leveraged-mt">C# は Roslyn から: 診断、補完、シグネチャ ヘルプ、電球が知らせるクイック修正と、シグネチャの変更、インターフェイスの抽出、移動、安全な削除などのリファクタリング、宣言・実装・基本シンボルへの移動、使用箇所の検索、階層、ライブラリの逆コンパイルされたソース。問題ウィンドウはビルドなしでソリューション全体の問題を一覧表示し、Razor と Blazor のファイルでは C# と HTML の支援を同時に受けられます。文字列内の正規表現、JSON、SQL はそれぞれの言語として色分けされます。</target>
         <note>index: p 92</note>
       </trans-unit>
       <trans-unit id="f848ce9867a9">

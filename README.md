@@ -247,11 +247,11 @@ game Godot's own Play starts, and Passenger becomes Godot's script editor in one
 
 A text control of its own over an immutable rope: multiple carets, folding, soft wrap, Extend Selection, live, postfix
 and surround templates, inlay hints, and splits and tabs in windows of their own; a key costs what it changed, not the
-file's size. C# comes from Roslyn: diagnostics, completion, quick fixes and refactorings (Change Signature, Extract
-Interface, Move, Pull Members Up, Safe Delete and more), Go to Declaration, Implementation and Base Symbols, Find
-Usages, call and type hierarchies and decompiled library sources, and Problems lists the whole solution's without a
-build. A file-based program (`dotnet run app.cs`) opens as a project of its own, and a solution filter (`.slnf`) loads
-only the projects it names.
+file's size. C# comes from Roslyn: diagnostics, completion, quick fixes a light bulb points to, refactorings (Change
+Signature, Extract Interface, Move, Pull Members Up, Safe Delete and more), Go to Declaration, Implementation and Base
+Symbols, Find Usages, call and type hierarchies and decompiled library sources, and Problems lists the whole solution's
+without a build. A file-based program (`dotnet run app.cs`) opens as a project of its own, and a solution filter
+(`.slnf`) loads only the projects it names.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="site/images/editor-light.webp">
