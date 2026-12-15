@@ -77,6 +77,31 @@
         <target state="translated" state-qualifier="leveraged-mt">प्रोजेक्ट बिल्ड होने तक {type} नहीं मिलता</target>
         <note>Why a Windows Forms design could not make a type of the project's that is not built yet; {type} the type as the code names it.</note>
       </trans-unit>
+      <trans-unit id="CallsAbsent">
+        <source>{type} calls {function} of {library}, which isn't on this system</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} {library} का {function} कॉल करता है, जो इस सिस्टम पर नहीं है</target>
+        <note>Said in a control's place in a Windows Forms design where the control is not drawn: its code calls a Windows function that is not there off Windows; {type} the control's type, {function} and {library} the function and the library it is in, as the code names them.</note>
+      </trans-unit>
+      <trans-unit id="NeedsLibrary">
+        <source>{type} needs {library}, which isn't on this system</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} को {library} चाहिए, जो इस सिस्टम पर नहीं है</target>
+        <note>Said in a control's place in a Windows Forms design where the control is not drawn: its code loads a library that is not there; {type} the control's type, {library} the library's name, as the code names it.</note>
+      </trans-unit>
+      <trans-unit id="NeedsComponent">
+        <source>{type} needs a COM component that isn't on this system</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} को ऐसा COM कॉम्पोनेंट चाहिए जो इस सिस्टम पर नहीं है</target>
+        <note>Said in a control's place in a Windows Forms design where the control is not drawn: it shows a component Windows or another program registers (Internet Explorer's, for a WebBrowser); {type} the control's type.</note>
+      </trans-unit>
+      <trans-unit id="Gone">
+        <source>Windows Forms no longer has {type}, on Windows either: {instead} takes its place</source>
+        <target state="translated" state-qualifier="leveraged-mt">Windows Forms में अब {type} नहीं है, Windows पर भी नहीं: उसकी जगह {instead} है</target>
+        <note>Why a Windows Forms design does not draw a control of .NET Framework's that today's .NET keeps by name alone, failing as it is made; {type} that type (MainMenu) and {instead} the one that took its place (MenuStrip), both as code names them.</note>
+      </trans-unit>
+      <trans-unit id="Failed">
+        <source>{type} failed: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} विफल हुआ: {why}</target>
+        <note>Said in a control's place in a Windows Forms design where the control is not drawn: its own code threw an error as its window was made or drawn; {type} the control's type, {why} the error's words.</note>
+      </trans-unit>
       <trans-unit id="MadeNull">
         <source>{field} was made null</source>
         <target state="translated" state-qualifier="leveraged-mt">{field} null के रूप में बना</target>

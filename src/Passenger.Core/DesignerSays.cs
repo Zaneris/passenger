@@ -46,6 +46,19 @@ public static class DesignerSays
 
     public static DesignerSaid NotFoundUntilBuilt(string type) => Of($"{type} is not found until the project is built", nameof(NotFoundUntilBuilt), Text("type", type));
 
+    // Why a control its own code stops is not drawn, said in its place.
+
+    public static DesignerSaid CallsAbsent(string type, string function, string library) =>
+        Of($"{type} calls {function} of {library}, which isn't on this system", nameof(CallsAbsent), Text("type", type), Text("function", function), Text("library", library));
+
+    public static DesignerSaid NeedsLibrary(string type, string library) => Of($"{type} needs {library}, which isn't on this system", nameof(NeedsLibrary), Text("type", type), Text("library", library));
+
+    public static DesignerSaid NeedsComponent(string type) => Of($"{type} needs a COM component that isn't on this system", nameof(NeedsComponent), Text("type", type));
+
+    public static DesignerSaid Gone(string type, string instead) => Of($"Windows Forms no longer has {type}, on Windows either: {instead} takes its place", nameof(Gone), Text("type", type), Text("instead", instead));
+
+    public static DesignerSaid Failed(string type, string why) => Of($"{type} failed: {why}", nameof(Failed), Text("type", type), Text("why", why));
+
     public static DesignerSaid MadeNull(string field) => Of($"{field} was made null", nameof(MadeNull), Text("field", field));
 
     public static DesignerSaid FileUnread(string file, string why) => Of($"{file} could not be read: {why}", nameof(FileUnread), Text("file", file), Text("why", why));

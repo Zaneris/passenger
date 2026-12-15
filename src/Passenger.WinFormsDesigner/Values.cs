@@ -212,7 +212,7 @@ internal sealed class Values(Types types, Func<string, object?> component)
 
 /// <summary>What the designer could not make of a statement, or a change it refused, in its own words: their English its
 /// message, the words themselves what it answers (<see cref="Said"/>), which the window says in the person's language.</summary>
-internal sealed class DesignerException(DesignerSaid said) : Exception(said.English)
+internal sealed class DesignerException(DesignerSaid said, Exception? cause = null) : Exception(said.English, cause)
 {
     public DesignerSaid Said { get; } = said;
 

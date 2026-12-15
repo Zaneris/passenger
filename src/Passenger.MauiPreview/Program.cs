@@ -30,8 +30,8 @@ public static class Program
         OwnNatives.Use(typeof(SkiaSharp.SKImageInfo).Assembly, typeof(HarfBuzzSharp.Blob).Assembly);
         // Each element made from XAML keeps its line and column only with MAUI's diagnostics on: what its box is placed by.
         AppContext.SetSwitch("Microsoft.Maui.RuntimeFeature.EnableMauiDiagnostics", true);
-        ProjectDependencies dependencies = ProjectDependencies.Of(options.Assembly, options.Packages);
-        AssemblyLoadContext.Default.Resolving += (context, name) => dependencies.Find(name) is { } path ? context.LoadFromAssemblyPath(path) : null;
+        // After MAUI's and Avalonia's assemblies, which are the previewer's own.
+        ProjectDependencies.Of(options.Assembly, options.Packages).Use();
         if (PreviewWire.Project(options.Assembly, AssemblyLoadContext.Default.LoadFromAssemblyPath) is not { } project)
         {
             return PreviewWire.ProjectUnloaded;

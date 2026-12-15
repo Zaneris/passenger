@@ -69,6 +69,11 @@ public sealed class WindowsOnlyProjectsTests : IClassFixture<WindowsOnlyProjects
     [AvaloniaFact]
     public void Off_windows_they_are_marked_windows_only_and_run_debug_and_profile_say_they_need_windows()
     {
+        // As made, whichever test came first: the other builds them.
+        if (Directory.Exists(apps.PathOf("Forms/bin")))
+        {
+            Directory.Delete(apps.PathOf("Forms/bin"), recursive: true);
+        }
         MainWindow window = apps.Open();
         try
         {
@@ -134,12 +139,12 @@ public sealed class WindowsOnlyProjectsTests : IClassFixture<WindowsOnlyProjects
             dialog.Close();
             Ui.Settle();
 
-            // Its form opens in its design, drawn by the designer's stand-ins, with nothing of its files written.
+            // Its form opens in its design, drawn by Windows Forms itself, with nothing of its files written.
             window.OpenFile(apps.PathOf("Forms/Form1.cs"));
             Ui.WaitFor(() => window.EditorArea.ActiveGroup.Side is Passenger.App.WinForms.FormDesignPane { Design.Frame: not null } shown
                 && shown.Design.Components.Any(c => c.Field.Length == 0), () => $"Form1's design to be drawn, not \"{(window.EditorArea.ActiveGroup.Side as Passenger.App.WinForms.FormDesignPane)?.Design.Status}\"");
             Passenger.App.WinForms.FormDesignPane design = (Passenger.App.WinForms.FormDesignPane)window.EditorArea.ActiveGroup.Side!;
-            Assert.Equal(Passenger.App.WinForms.FormWords.LiveOutlined.English, design.Design.Status.English);
+            Assert.Equal(Passenger.App.Xaml.XamlWords.Live.English, design.Design.Status.English);
             // At the window's least width, on a screen of two pixels a point, the 800 px form scrolls in its design.
             window.SetRenderScaling(2);
             window.Width = MainWindow.SmallestWidth;
@@ -169,12 +174,21 @@ public sealed class WindowsOnlyProjectsTests : IClassFixture<WindowsOnlyProjects
                 $"The 800 px form is not scrolled in a design {scrolled.Viewport.Width:0} px across: {scrolled.Extent.Width:0} px of it to scroll over");
             apps.AssertAsMade();
 
-            // A form on the project's own base, holding its own control, is read from their code with no build.
+            // A form on the project's own base, holding its own control, says what is missing until its project is built.
             window.OpenFile(apps.PathOf("Forms/Priced.cs"));
             Ui.WaitFor(() => window.EditorArea.ActiveGroup.Side is Passenger.App.WinForms.FormDesignPane { Design.Frame: not null } shown && shown.Design.Components.Any(c => c.Field == "Tag1"),
                 () => $"Priced's design to be drawn, not \"{(window.EditorArea.ActiveGroup.Side as Passenger.App.WinForms.FormDesignPane)?.Design.Status}\"");
             Passenger.App.WinForms.FormDesignPane priced = (Passenger.App.WinForms.FormDesignPane)window.EditorArea.ActiveGroup.Side!;
-            Assert.True(priced.Design.Notes.Count == 0, $"A design reading its base and control from their code says: {string.Join(" | ", priced.Design.Notes.Select(n => n.English))}");
+            Assert.Equal([DesignerSays.NotFoundUntilBuilt("PriceTag").English], priced.StoppedShown);
+            Assert.Equal([DesignerSays.DrawnAsForm("BaseForm").English], priced.Design.Notes.Select(n => n.English));
+            void Built()
+            {
+                window.Perform(AppActions.Build);
+                Ui.WaitFor(() => !window.IsBuilding, "the build", TimeSpan.FromMinutes(4));
+            }
+            Built();
+            Ui.WaitFor(() => priced.Design is { DrawnFrom: not null, Notes.Count: 0 } && !priced.StoppedShown.Any(),
+                () => $"Priced to be drawn from its build, not \"{priced.Design.Status}\": {string.Join(" | ", priced.Design.Notes.Select(n => n.English).Concat(priced.StoppedShown))}", TimeSpan.FromMinutes(1));
             // The footer docked across the form keeps its button centred as the project's second anchor layout centres it.
             Assert.True(priced.Design.Components.Single(c => c.Field == "Centred").Laid is { X: 102, Y: 9 },
                 $"The project's AnchorLayoutV2 is not followed: its centred button is laid at {priced.Design.Components.Single(c => c.Field == "Centred").Laid}, where the second layout puts it at 102,9 and the first at 103,9");
@@ -196,21 +210,23 @@ public sealed class WindowsOnlyProjectsTests : IClassFixture<WindowsOnlyProjects
             priced.Focus();
             Ui.Run(window, Passenger.Editor.EditorActions.Undo);
             Ui.WaitFor(() => File.ReadAllText(designer) == before, () => $"Undo to take PriceTag back out of Priced's code, where the status bar says {window.Status}");
-            // A property typed into its chosen control's code is listed from the text as typed, unsaved and unbuilt, and goes with Undo.
+            // A property written into its chosen control's code is listed once the project is built again.
             Ui.Click(priced.Frame, new Avalonia.Point(tag.X + (tag.Width / 2), tag.Y + (tag.Height / 2)));
             Ui.WaitFor(() => priced.Chosen?.Field == "Tag1", () => $"Tag1 to be chosen again, not {priced.Chosen?.Field ?? "nothing"}");
             window.OpenFile(apps.PathOf("Forms/PriceTag.cs"));
             OpenDocument code = window.EditorArea.Active!;
             string typed = code.Text.Snapshot.ToString();
             Typing.Replace(window, "    public decimal Price { get; set; }\n", "    public decimal Price { get; set; }\n\n    [DefaultValue(0)]\n    public int Count { get; set; }\n");
+            window.OpenFile(apps.PathOf("Forms/Priced.cs"));
+            Built();
             Ui.WaitFor(() => window.FormProperties?.Rows.Any(r => r.Property is { Name: "Count", Text: "0" }) == true,
-                () => $"Tag1's Count, typed into PriceTag's code, to be listed, not [{string.Join(", ", window.FormProperties?.Rows.Select(r => r.Property?.Name).TakeLast(8) ?? [])}]");
+                () => $"Tag1's Count, built into PriceTag, to be listed, not [{string.Join(", ", window.FormProperties?.Rows.Select(r => r.Property?.Name).TakeLast(8) ?? [])}]");
             window.OpenFile(apps.PathOf("Forms/PriceTag.cs"));
             for (int undone = 0; undone < 20 && code.Text.Snapshot.ToString() != typed; undone++)
             {
                 Ui.Run(window, Passenger.Editor.EditorActions.Undo);
             }
-            Assert.True(code.Text.Snapshot.ToString() == typed && !code.IsModified, $"Undo left PriceTag's code changed or unsaved:\n{code.Text.Snapshot}");
+            Assert.True(code.Text.Snapshot.ToString() == typed, $"Undo left PriceTag's code changed:\n{code.Text.Snapshot}");
             ScaledFormIsEditedInItsCodesUnits(window);
         }
         finally

@@ -27,7 +27,7 @@ public sealed class XamlService : IDisposable
     /// <summary>Where the <c>dotnet</c> that builds a project keeps its packs, which hold the framework's reference
     /// assemblies (<see cref="Dotnet.WorkloadsAsync"/>); found off the UI thread, as finding it may wait for the login
     /// shell's environment.</summary>
-    private static async Task<WorkloadFolders?> DotnetAsync(string project)
+    internal static async Task<WorkloadFolders?> DotnetAsync(string project)
     {
         try
         {

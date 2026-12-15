@@ -66,7 +66,7 @@ internal static class Toolbox
 
     /// <summary>Windows Forms' own kinds a design may hold, as a Toolbox item would make them (<see cref="Offered"/>): those
     /// its Toolbox lists and the bases and parts it lists none of.</summary>
-    public static IEnumerable<Type> OwnKinds() => typeof(Form).Assembly.GetExportedTypes().Where(Offered);
+    public static IEnumerable<Type> OwnKinds() => typeof(Form).Assembly.GetExportedTypes().Where(t => OwnForms.Has(t) && Offered(t));
 
     /// <summary>Whether Windows Forms means one of its own kinds to be placed from the Toolbox: it describes it itself (its
     /// <c>[SRDescription]</c>, the Toolbox's tip), as it does every control and component it offers a person; a base (Control,

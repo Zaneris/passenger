@@ -24,6 +24,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- What the program says of its screen. -->
+    <Compile Include="../Passenger.Core/FormsScreen.cs" Link="FormsScreen.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="Passenger.UnitTests" />
   </ItemGroup>
 </Project>

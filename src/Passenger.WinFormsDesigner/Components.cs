@@ -84,6 +84,7 @@ internal static class Components
             new DesignedBox(string.Empty, root.GetType().Name, null, 0, 0, root.ClientSize.Width, bar + root.ClientSize.Height, true)
             {
                 DefaultEvent = DefaultEvent(root),
+                Stopped = Stopped.Of(root, host),
                 ClientX = 0,
                 ClientY = bar,
                 ClientWidth = root.ClientSize.Width,
@@ -109,7 +110,7 @@ internal static class Components
     }
 
     private static DesignedBox Box(IComponent component, Control root, string? owner, Rectangle at, bool holds) =>
-        new(NameOf(component, root), component.GetType().Name, owner, at.X, at.Y, at.Width, at.Height, holds)
+        new(NameOf(component, root), component is Absent { Stands: { } stop } ? stop.Type : component.GetType().Name, owner, at.X, at.Y, at.Width, at.Height, holds)
         {
             DefaultEvent = DefaultEvent(component),
             Place = ListOf(component) is { } list ? list.IndexOf(component) : null,
@@ -169,6 +170,7 @@ internal static class Components
                 boxes.Add(Box(control, root, Named(holder, root), at, host.GetDesigner(control) is ParentControlDesigner) with
                 {
                     Snaps = drawn ? Snaps(control, host, at) : null,
+                    Stopped = Stopped.Of(control, host),
                     ClientX = client?.X,
                     ClientY = client?.Y,
                     ClientWidth = client?.Width,

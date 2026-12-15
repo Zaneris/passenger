@@ -14,7 +14,7 @@ internal static class Inspecting
     /// <summary>A component's properties; <paramref name="written"/> says whether the form's code sets one, by its dotted
     /// name, which shows it set (an extender's is set where its provider's code says).</summary>
     public static List<DesignProperty> Properties(IComponent component, IDesignerHost host, Func<string, bool> written, Func<Type, string> spell) =>
-        [.. TypeDescriptor.GetProperties(component, [BrowsableAttribute.Yes]).Cast<PropertyDescriptor>().OrderBy(p => p.Name, StringComparer.Ordinal)
+        [.. TypeDescriptor.GetProperties(component, [BrowsableAttribute.Yes]).Cast<PropertyDescriptor>().Where(p => OwnForms.Lists(component.GetType(), p.Name)).OrderBy(p => p.Name, StringComparer.Ordinal)
             .Select(p => Listed(component, component, p, p.Name, host, written, spell, depth: 0, remade: false))];
 
     /// <summary>A property of a component as the grid lists it, browsable or not, without its parts, as data about its type.</summary>
@@ -44,7 +44,7 @@ internal static class Inspecting
         if (depth < 2 && value is not null && converter.GetPropertiesSupported(context) && converter.GetProperties(context, value) is { Count: > 0 } listed)
         {
             bool whole = !property.IsReadOnly && converter.GetCreateInstanceSupported(context);
-            parts = [.. listed.Cast<PropertyDescriptor>().Where(p => p.IsBrowsable).OrderBy(p => p.Name, StringComparer.Ordinal)
+            parts = [.. listed.Cast<PropertyDescriptor>().Where(p => p.IsBrowsable && OwnForms.Lists(value.GetType(), p.Name)).OrderBy(p => p.Name, StringComparer.Ordinal)
                 .Select(p => Listed(component, value, p, $"{path}.{p.Name}", host, written, spell, depth + 1, whole))];
         }
         IComponent? provider = property.Attributes[typeof(ExtenderProvidedPropertyAttribute)] is ExtenderProvidedPropertyAttribute { Provider: IComponent giver } ? giver : null;
@@ -118,13 +118,13 @@ internal static class Inspecting
     /// <summary>Windows Forms' own types of a kind made by a constructor of no arguments that a test lets through, by their
     /// full names with their assembly's, in their names' order.</summary>
     private static List<string> Kinds(Type kind, Func<Type, bool> offered) =>
-        [.. kind.Assembly.GetExportedTypes().Where(t => kind.IsAssignableFrom(t) && !t.IsAbstract && t.GetConstructor(Type.EmptyTypes) is not null && offered(t))
+        [.. kind.Assembly.GetExportedTypes().Where(t => kind.IsAssignableFrom(t) && !t.IsAbstract && t.GetConstructor(Type.EmptyTypes) is not null && OwnForms.Has(t) && offered(t))
             .OrderBy(t => t.Name, StringComparer.Ordinal).Select(t => t.AssemblyQualifiedName ?? t.FullName!)];
 
     /// <summary>A component's events; <paramref name="spell"/> names a type as the designer file does, <paramref name="declare"/>
     /// as the form's code declares a handler.</summary>
     public static List<DesignEvent> Events(IComponent component, IEventBindingService events, Func<Type, string> spell, Func<Type, string> declare, bool nullable) =>
-        [.. TypeDescriptor.GetEvents(component, [BrowsableAttribute.Yes]).Cast<EventDescriptor>().OrderBy(e => e.Name, StringComparer.Ordinal)
+        [.. TypeDescriptor.GetEvents(component, [BrowsableAttribute.Yes]).Cast<EventDescriptor>().Where(e => OwnForms.Lists(component.GetType(), e.Name)).OrderBy(e => e.Name, StringComparer.Ordinal)
             .Select(e => Signed(new DesignEvent(e.Name, e.Category)
             {
                 Handler = events.GetEventProperty(e).GetValue(component) as string,

@@ -175,7 +175,7 @@ internal static unsafe class WindowKeeper
         SizeLimits limits = new()
         {
             MaximizedSize = new Point(Screen.Width + (2 * Over), Screen.Height + (2 * Over)), MaximizedAt = new Point(-Over, -Over), Least = new Point(LeastWidth, LeastHeight),
-            Most = new Point(Screen.Width + 20, Screen.Height + 20),
+            Most = new Point(Screen.MostWidth, Screen.MostHeight),
         };
         Desk.Send(window, Wm.GetMinMaxInfo, 0, (nint)(&limits));
         width = Math.Clamp(width, limits.Least.X, Math.Max(limits.Least.X, limits.Most.X));

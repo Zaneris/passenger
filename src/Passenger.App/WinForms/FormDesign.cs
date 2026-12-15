@@ -29,8 +29,9 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     private readonly AnswerHold drawing = new();
     private FormDesignHost? host;
 
-    /// <summary>The build the designer was last started on, as its project named it then; null for none.</summary>
-    private string? startedOn;
+    /// <summary>The build the designer was last started on and the Windows Forms it was compiled against, as its project named
+    /// them then; null for none.</summary>
+    private (string? Assembly, string? Forms) startedOn;
 
     private string? inspected;
     private int sequence;
@@ -55,6 +56,9 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     /// it, and how a collection's editor makes an item the model does not make itself (<see cref="ItemKey"/>), asked of the
     /// drawing once each is first added (none where its item made none); forgotten as the Toolbox lists its items again.</summary>
     private readonly Dictionary<string, ToolboxMaking?> templates = new(StringComparer.Ordinal);
+
+    /// <summary>Why each Toolbox kind that could not be made was not.</summary>
+    private readonly Dictionary<string, Words> unmade = new(StringComparer.Ordinal);
 
     /// <summary>What a localizable form's .resx keeps of each kind, by the kind as the form's code names it (its base's empty),
     /// asked of the drawing as each is first needed (none where it made none); forgotten as the Toolbox lists its items again.</summary>
@@ -178,8 +182,13 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     /// <summary>Whether an edit is being made, which the next waits for.</summary>
     public bool Editing => editing;
 
+    /// <summary>The designer's start under way, else its last.</summary>
+    private Task starting = Task.CompletedTask;
+
     /// <summary>The designer started on the project's newest build, once the folder is trusted; or says why not.</summary>
-    public async Task StartAsync()
+    public Task StartAsync() => starting = StartedAsync();
+
+    private async Task StartedAsync()
     {
         UiThread.Check();
         int start = ++starts;
@@ -191,20 +200,22 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         }
         FormFiles files = Files;
         FormProject now = project();
-        string? assembly = await BackgroundWork.Run(() => now.Built(files));
+        (string? assembly, string? forms) = await BackgroundWork.Run(async () => (now.Built(files), await now.Forms(files)));
         if (disposed || resting || start != starts)
         {
             return;
         }
-        FormDesignHost? started = await FormDesignHost.StartAsync(Path.GetFileName(files.Code), assembly, now.Major(files), Say, Answered, Ended);
+        FormDesignHost? started = await FormDesignHost.StartAsync(Path.GetFileName(files.Code), assembly, forms, Say, Answered, Ended);
         if (disposed || resting || start != starts)
         {
             started?.Dispose();
             return;
         }
         host = started;
-        startedOn = assembly;
+        startedOn = (assembly, forms);
         listed = false;
+        // What an earlier designer could not make, this one may, on another build.
+        told = null;
         lastSent = 0;
         IdeErrors.Observe(UpdateAsync());
         // An evaluation or a build that landed while it started may name another build.
@@ -228,8 +239,8 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         }
         FormFiles files = Files;
         FormProject now = project();
-        string? started = startedOn;
-        if (await BackgroundWork.Run(() => Outdated(started, running.Build, now.Built(files))) && host == running)
+        (string? Assembly, string? Forms) started = startedOn;
+        if (await BackgroundWork.Run(async () => Outdated(started.Assembly, running.Build, now.Built(files)) || await now.Forms(files) != started.Forms) && host == running)
         {
             await RestartAsync();
         }
@@ -275,7 +286,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     /// <summary>A request of the designer code as it stands, read off the window's thread (a trial's of the code given); null,
     /// said in the pane, where the files no longer give the class its code.</summary>
     private async Task<FormDesignRequest?> RequestAsync(string? trial = null, string? making = null, IReadOnlyList<string>? localizing = null,
-        string? describing = null, DesignItem? itemMaking = null, bool readingResources = false)
+        string? describing = null, DesignItem? itemMaking = null, bool readingResources = false, bool fontFirst = false)
     {
         if (texts(Files.Designer) is not { } designer || texts(Files.Code) is not { } code)
         {
@@ -299,13 +310,10 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         bool written = asksWritten && trial is null;
         string? inspect = trial is null ? inspected : describing;
         FormProject now = project();
-        // Where Windows Forms does not run to load them, the stand-ins are told the types its code names that are none of its own.
-        Passenger.Xaml.XamlProject? types = FormDesignHost.StandsIn ? await now.Types(files) : null;
         FormDesignRequest? request = await BackgroundWork.Run(() =>
         {
             IReadOnlyList<string> global = now.Usings(files);
             bool annotated = now.Nullable(files);
-            bool anchorLayoutV2 = now.AnchorLayoutV2(files);
             if (DesignerCode.Read(trial ?? designer.ToString(), files.Class) is not { } source)
             {
                 return null;
@@ -327,12 +335,11 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
                 Base = based?.Base,
                 Usings = usings,
                 Fields = source.Fields,
-                Statements = source.Statements,
+                Statements = fontFirst ? [.. source.Statements.OrderBy(s => s is { Act: DesignerAct.Assign, Target: "", Member: "Font" } ? 0 : 1)] : source.Statements,
                 Qualified = source.Layout.Qualified,
                 Toolbox = toolbox,
                 Inspect = inspect,
                 Nullable = annotated,
-                AnchorLayoutV2 = anchorLayoutV2,
                 ResourcesPath = files.Resources,
                 Resources = resources,
                 Cultures = cultures,
@@ -344,9 +351,6 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
                 Localizing = localizing,
                 MakingItem = itemMaking,
                 ReadingResources = readingResources,
-                Types = types is null ? [] : DesignedTypes.Of(types, files.Class,
-                    [.. source.Fields.Select(f => f.Type), .. based is { } named ? [named.Base] : Array.Empty<string>(), .. making is { } made ? [made.Split(',')[0]] : Array.Empty<string>()],
-                    usings, toolbox),
             };
         });
         if (request is null)
@@ -358,11 +362,12 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
 
     /// <summary>An edit made on the design's model (<see cref="FormEdits"/>) and written into the designer file as one command
     /// of global Undo, named <paramref name="name"/>, through <paramref name="write"/> (null once written, else why not); what to
-    /// choose after it, or why it was not made: the designer not running, an edit under way, a change the model makes none of.</summary>
+    /// choose after it, or why it was not made: the designer not running, an edit under way, a change the model makes none of.
+    /// One asked as the designer starts, or starts again on a newer build, is made once it stands.</summary>
     public async Task<DesignEdited> EditAsync(DesignEdit edit, Words name, Func<Words, IReadOnlyList<XamlFileChange>, Task<Words?>> write)
     {
         UiThread.Check();
-        if (disposed || resting || host is null)
+        if (disposed || resting || (host is null && starting.IsCompleted))
         {
             return new DesignEdited(Status, null);
         }
@@ -379,7 +384,18 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         DesignEdited? modelled;
         try
         {
-            modelled = await ModelEditAsync(edit, name, write);
+            int on;
+            do
+            {
+                await starting.Ended();
+                if (disposed || resting || host is null)
+                {
+                    return new DesignEdited(Status, null);
+                }
+                on = starts;
+                modelled = await ModelEditAsync(edit, name, write);
+            }
+            while (modelled is null && starts != on);
         }
         finally
         {
@@ -394,19 +410,20 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         {
             { Kind: DesignEditKinds.Paste } => edit.Text is { } copied && DesignerCode.Designed(copied).Contains(FormEdits.Copies) ? Refusals.NotCopiedOrPasted : Refusals.NothingCopied,
             { Kind: DesignEditKinds.Set, Member: not Localizing and { } property, Text: { } typed } => Refusals.NoValueFor(Words.Verbatim(typed), Words.Verbatim(property)),
+            { Kind: DesignEditKinds.Add, Type: { } kind } when unmade.TryGetValue(kind, out Words? why) => why,
             _ => Refusals.DesignChangeUnwritten,
         }, null);
     }
 
-    /// <summary>The form a designer code would make, laid out by the drawing's designer and drawn nowhere: each component's
-    /// box, which the sizes Windows Forms measures (an auto-sized control's) are read from, how a new one of the Toolbox
-    /// kind <paramref name="making"/> names is made (or a new item <paramref name="itemMaking"/> names), what a localizable
-    /// form's .resx keeps of each kind <paramref name="localizing"/> names, the Properties window's list of the component
-    /// <paramref name="describing"/> names, and which .resx files can't be read whole; null where it lays out none.</summary>
+    /// <summary>The form a designer code would make, laid out and drawn nowhere: its boxes, how a Toolbox kind (<paramref name="making"/>) or an
+    /// item (<paramref name="itemMaking"/>) is made, what the .resx keeps of the kinds <paramref name="localizing"/>, the properties of
+    /// <paramref name="describing"/>, and which .resx files can't be read whole; null where none is laid out. With <paramref name="fontFirst"/>
+    /// the form has its font before its controls, which scale with it as a standing form's do; its code gives it after them,
+    /// which scales nothing.</summary>
     private async Task<FormDesignReply?> TrialAsync(string designer, string? making = null, IReadOnlyList<string>? localizing = null, string? describing = null,
-        DesignItem? itemMaking = null, bool readingResources = false)
+        DesignItem? itemMaking = null, bool readingResources = false, bool fontFirst = false)
     {
-        if (host is null || await RequestAsync(designer, making, localizing, describing, itemMaking, readingResources) is not { } request || host is null)
+        if (host is null || await RequestAsync(designer, making, localizing, describing, itemMaking, readingResources, fontFirst) is not { } request || host is null)
         {
             return null;
         }
@@ -540,6 +557,10 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         if (edit is { Kind: DesignEditKinds.Add, Type: { } typed } && FormKinds.Named(typed) is null && !templates.ContainsKey(typed) && await TrialAsync(was, typed) is { } asked)
         {
             templates[typed] = asked.Making;
+            if (asked.Unmade is { } why)
+            {
+                unmade[typed] = why.Said;
+            }
         }
         if (edit is { Kind: DesignEditKinds.AddItem, Type: { } item, Components: [var owner], Member: { } collection } && !FormEdits.MakesItem(item.Split(',')[0].Trim())
             && ItemKey(owner, collection, item) is var key && !templates.ContainsKey(key) && await TrialAsync(was, making: null, itemMaking: new DesignItem(owner, collection, item)) is { } itemAsked)
@@ -562,7 +583,8 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         }
         // What Windows Forms lays out is laid out by the drawing as the edit would make it, and made again at the bounds measured.
         string trial = TextEdit.Applied(was, EditsOf(was, files.Class, made));
-        if (await TrialAsync(trial) is not { Components: { } laid })
+        bool refonted = edit is { Kind: DesignEditKinds.Set, Components: [""], Member: { } changed } && changed.Split('.')[0] == "Font";
+        if (await TrialAsync(trial, fontFirst: refonted) is not { Components: { } laid })
         {
             return null;
         }
@@ -1146,6 +1168,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         {
             listed = true;
             templates.Clear();
+            unmade.Clear();
             localized.Clear();
             Toolbox = toolbox;
             ToolboxChanged?.Invoke(this, EventArgs.Empty);
@@ -1175,8 +1198,14 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
                 told = read is { } said ? (said.Text.ToString(), Undrawn(answer), answer.Names ?? []) : told;
                 // Statements not drawn are counted; a note of the form as a whole (its base drawn as a Form) is none.
                 int undrawn = (answer.Notes ?? []).Count(n => n.Statement is not null);
-                Status = FormDesignHost.StandsIn ? undrawn == 0 ? FormWords.LiveOutlined : FormWords.LiveOutlinedNotDrawn(undrawn)
-                    : undrawn == 0 ? XamlWords.Live : FormWords.LiveNotDrawn(undrawn);
+                int stopped = Components.Count(c => c.Stopped is not null);
+                Status = (stopped, undrawn) switch
+                {
+                    (0, 0) => XamlWords.Live,
+                    (0, _) => FormWords.LiveNotDrawn(undrawn),
+                    (_, 0) => FormWords.LiveControlsNotDrawn(stopped),
+                    _ => FormWords.LiveNeitherDrawn(controls: stopped, statements: undrawn),
+                };
                 break;
             case PreviewKinds.Error:
                 Notes = [answer.Message?.Said ?? FormWords.DidNotLoad];
@@ -1193,7 +1222,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     }
 
     /// <summary>The statements an answer says the drawing could not make, by their places in the code it was sent.</summary>
-    private static HashSet<int> Undrawn(FormDesignReply answer) => [.. (answer.Notes ?? []).Select(n => n.Statement).OfType<int>()];
+    private static HashSet<int> Undrawn(FormDesignReply answer) => [.. (answer.Notes ?? []).Select(n => n.Statement).OfType<int>(), .. answer.Passed ?? []];
 
     /// <summary>A note as the pane says it: at its statement's line in the designer code as it was sent.</summary>
     private static Words Placed(DesignNote note, (TextSnapshot Text, DesignerSource Source, WrittenSizes? Sizes)? read) =>
@@ -1281,9 +1310,7 @@ public sealed record Inspection(string Field, IReadOnlyList<DesignProperty> Prop
 public sealed record DesignEdited(Words? Refused, string? Chosen, string? Handler = null);
 
 /// <summary>What a form's project says, from the projects the window held as it was asked, each read off the window's thread:
-/// the assembly its last build made (null for none), the namespaces its global usings bring (none where its build wrote none
-/// yet), whether its code annotates nullability, the .NET major version its Windows Forms is (null where none is known),
-/// whether it turns on Windows Forms' second anchor layout, and its types as they stand, asked on the window's thread (null
-/// for a project whose types Passenger does not read).</summary>
-public sealed record FormProject(Func<FormFiles, string?> Built, Func<FormFiles, IReadOnlyList<string>> Usings, Func<FormFiles, bool> Nullable,
-    Func<FormFiles, int?> Major, Func<FormFiles, bool> AnchorLayoutV2, Func<FormFiles, Task<Passenger.Xaml.XamlProject?>> Types);
+/// the assembly its last build made (null for none), the reference assembly of the Windows Forms it is compiled against (null
+/// where it is not known, or not yet), the namespaces its global usings bring (none where its build wrote none
+/// yet), and whether its code annotates nullability.</summary>
+public sealed record FormProject(Func<FormFiles, string?> Built, Func<FormFiles, Task<string?>> Forms, Func<FormFiles, IReadOnlyList<string>> Usings, Func<FormFiles, bool> Nullable);

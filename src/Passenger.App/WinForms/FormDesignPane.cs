@@ -34,6 +34,9 @@ public sealed class FormDesignPane : DockPanel
     private readonly Banner notes = Banner.Wrapping(error: true);
     private readonly Image image;
     private readonly Canvas marks;
+
+    /// <summary>Over each control the design could not draw, why, in its place.</summary>
+    private readonly Canvas stopped = new();
     private readonly ElementOutline outline;
     private readonly Border edge;
     private readonly ToolWindows.EmptyState waiting;
@@ -73,18 +76,13 @@ public sealed class FormDesignPane : DockPanel
             handles[i] = handle;
             marks.Children.Add(handle);
         }
-        Panel framed = new() { Children = { image, marks } };
+        Panel framed = new() { Children = { image, stopped, marks } };
         edge = new DesignEdge(framed);
         waiting = new ToolWindows.EmptyState { MaxWidth = 320, HorizontalAlignment = HorizontalAlignment.Center };
         Panel view = new() { ClipToBounds = true, Background = Brushes.Transparent, Children = { new ScrollViewer { HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, Content = edge }, waiting } };
         // The view takes the presses, so a handle standing past the frame's edge is grabbed too.
         view.PointerPressed += OnFramePressed;
         view.PointerMoved += OnFrameMoved;
-        if (FormDesignHost.StandsIn)
-        {
-            // Outlines name their controls, a name cut short in a small box: the one under the pointer is named whole.
-            image.PointerMoved += (_, e) => NameUnder(e.GetPosition(image));
-        }
         view.PointerReleased += OnFrameReleased;
         view.PointerCaptureLost += (_, _) => EndDrag();
         view.DoubleTapped += (_, e) =>
@@ -177,21 +175,6 @@ public sealed class FormDesignPane : DockPanel
     /// <summary>The deepest component drawn at a point of the frame, in its pixels, under the front-most of those that hold it;
     /// the root where none other is.</summary>
     public DesignedBox? ComponentAt(Point point) => Under(point, null).LastOrDefault();
-
-    /// <summary>The component the frame's tip names; null for none.</summary>
-    private string? named;
-
-    /// <summary>The component under a point of the frame, named with its type in the frame's tip; the form's own none.</summary>
-    private void NameUnder(Point point)
-    {
-        string? under = ComponentAt(point) is { Field.Length: > 0 } box ? box.Field : null;
-        if (under != named)
-        {
-            named = under;
-            ShownWords.Set(image, ToolTip.TipProperty, design.Components.FirstOrDefault(c => c.Field == under) is { } shown
-                ? FormWords.TrayTip(Words.Verbatim(shown.Field), Words.Verbatim(shown.Type)) : null);
-        }
-    }
 
     /// <summary>The components drawn at a point, from the root inward: of each one's boxes, listed front first as Windows Forms
     /// orders a holder's controls, the first there (one being moved passed over, with what it holds).</summary>
@@ -487,6 +470,39 @@ public sealed class FormDesignPane : DockPanel
         tray.IsVisible = held.Count > 0;
     }
 
+    /// <summary>Why each control that is not drawn is not, a box over its place: its words as far as it has room, whole in its tip.</summary>
+    private void ShowStopped()
+    {
+        List<DesignedBox> held = design.Frame is null ? [] : [.. design.Components.Where(c => c.Stopped is not null && c.Width > 0 && c.Height > 0)];
+        while (stopped.Children.Count < held.Count)
+        {
+            WrappingWords why = new() { Classes = { StyleClasses.Caption }, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Small, 0) };
+            Border made = new() { Child = why, ClipToBounds = true, BorderThickness = new Thickness(Hairlines.Width) };
+            made.Bind(Border.BackgroundProperty, made.GetResourceObservable(TokenKeys.Banner));
+            made.Bind(Border.BorderBrushProperty, made.GetResourceObservable(TokenKeys.Divider));
+            stopped.Children.Add(made);
+        }
+        for (int i = 0; i < stopped.Children.Count; i++)
+        {
+            Border place = (Border)stopped.Children[i];
+            place.IsVisible = i < held.Count;
+            if (place.IsVisible)
+            {
+                DesignedBox box = held[i];
+                Words why = box.Stopped!.Said;
+                Canvas.SetLeft(place, box.X);
+                Canvas.SetTop(place, box.Y);
+                place.Width = box.Width;
+                place.Height = box.Height;
+                ShownWords.Set(place.Child!, TextBlock.TextProperty, why);
+                ShownWords.Set(place, ToolTip.TipProperty, why);
+            }
+        }
+    }
+
+    /// <summary>What the design says in place of the controls it could not draw.</summary>
+    public IEnumerable<string?> StoppedShown => stopped.Children.Where(c => c.IsVisible).Select(c => ((c as Border)?.Child as TextBlock)?.Text);
+
     private void Show()
     {
         Bitmap? frame = design.Frame;
@@ -496,6 +512,7 @@ public sealed class FormDesignPane : DockPanel
         image.Height = frame?.PixelSize.Height ?? 0;
         marks.Width = image.Width;
         marks.Height = image.Height;
+        ShowStopped();
         edge.IsVisible = frame is not null;
         waiting.Say(design.Status);
         waiting.IsVisible = frame is null;

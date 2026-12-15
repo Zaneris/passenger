@@ -148,8 +148,8 @@ public sealed record FormDesignRequest
 
     public string? Resources { get; init; }
 
-    /// <summary>The language Passenger speaks, by its culture's name, in which the stand-ins name the cultures a form may be
-    /// designed in; none for the machine's own.</summary>
+    /// <summary>The language Passenger speaks, by its culture's name, in which the cultures a form may be designed in are named;
+    /// none for the machine's own.</summary>
     public string? Spoken { get; init; }
 
     /// <summary>The texts of the form's .resx for other cultures beside it (MainForm.fr.resx), by culture name.</summary>
@@ -523,6 +523,10 @@ public sealed record FormDesignReply
 
     public IReadOnlyList<DesignNote>? Notes { get; init; }
 
+    /// <summary>The statements passed over in whole or in part, by their places, for naming a component that could not be made:
+    /// the note says so of the one that makes it, once, and what these set or fill is not drawn as the code has it.</summary>
+    public IReadOnlyList<int>? Passed { get; init; }
+
     /// <summary>The names ending in a number, as a new component's does, that the class's base and the rest of it, as last
     /// built, use: a new component takes none of them.</summary>
     public IReadOnlyList<string>? Names { get; init; }
@@ -534,6 +538,9 @@ public sealed record FormDesignReply
     /// <summary>How a new one of the kind a trial asked of is made (<see cref="FormDesignRequest.Making"/>), or a new item of a
     /// collection (<see cref="FormDesignRequest.MakingItem"/>); none where its Toolbox item or its collection made none.</summary>
     public ToolboxMaking? Making { get; init; }
+
+    /// <summary>Why the kind a trial asked of was not made, where making it failed.</summary>
+    public DesignerSaid? Unmade { get; init; }
 
     /// <summary>What a localizable form's .resx keeps of each kind a trial asked of and of the form's base
     /// (<see cref="FormDesignRequest.Localizing"/>), a kind its code names no type of left out.</summary>
@@ -586,6 +593,9 @@ public sealed record DesignedBox(string Field, string Type, string? Parent, doub
 
     /// <summary>How many items that list holds; 0 for one of no list.</summary>
     public int Places { get; init; }
+
+    /// <summary>Why it is not drawn, which the window says in its place; none for one that is.</summary>
+    public DesignerSaid? Stopped { get; init; }
 
     /// <summary>Whether it is a control, which stands in front of or behind the others its holder holds.</summary>
     public bool Control { get; init; }

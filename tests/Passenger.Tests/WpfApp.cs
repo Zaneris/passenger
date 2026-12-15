@@ -43,7 +43,7 @@ internal static class WpfApp
     /// <paramref name="forms"/>, a Windows Forms app (FormsTreeApp); with <paramref name="properties"/>' lines too. Its path.</summary>
     public static string Project(string folder, string name, bool forms = false, params string[] properties)
     {
-        string more = string.Concat(properties.Select(p => $"\n    {p}"));
+        string more = string.Concat((OperatingSystem.IsWindows() ? properties : [.. properties, "<EnableWindowsTargeting>true</EnableWindowsTargeting>"]).Select(p => $"\n    {p}"));
         AddToFeed(Pinned());
         AvaloniaApp.UseFeed(folder);
         string project = Path.Combine(folder, name + ".csproj");

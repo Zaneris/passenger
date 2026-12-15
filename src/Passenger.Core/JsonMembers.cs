@@ -61,7 +61,7 @@ public static class JsonMembers
         for (int line = 0; line < words.Length; line = NextLine(words, line))
         {
             ReadOnlySpan<char> text = LineAt(words, line);
-            int end = text is "{" ? ClosingLine(words, NextLine(words, line)) : text.StartsWith('{') && text.EndsWith('}') ? line + text.Length : -1;
+            int end = text is "{" ? ClosingLine(words, NextLine(words, line)) : text is ['{', .., '}'] ? line + text.Length : -1;
             if (end < 0)
             {
                 continue;

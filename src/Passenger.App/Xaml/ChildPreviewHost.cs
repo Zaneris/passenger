@@ -63,7 +63,7 @@ internal abstract class ChildPreviewHost : IPreviewHost
     /// copy's runtime configuration and dependencies, packages probed for in <paramref name="caches"/> too, for 32-bit x86 as
     /// <see cref="X86Async"/> says; on its own configuration, rolling forward to the newest runtime, for a build of none or
     /// before .NET 8, or with no assembly. Null with why where it cannot start.</summary>
-    internal static async Task<(ProcessStartInfo? Start, Words? Refused)> CommandAsync(string previewer, string? assembly, IEnumerable<string> caches)
+    internal static async Task<(ProcessStartInfo? Start, Words? Refused)> CommandAsync(string previewer, string? assembly, IEnumerable<string> caches, IEnumerable<string>? more = null)
     {
         string configuration = Path.ChangeExtension(previewer, ".runtimeconfig.json");
         string folder = Path.GetDirectoryName(assembly ?? previewer)!;
@@ -99,7 +99,7 @@ internal abstract class ChildPreviewHost : IPreviewHost
         {
             hosting.AddRange(["--runtimeconfig", configuration]);
         }
-        string[] loads = assembly is null ? [] : ["--assembly", assembly];
+        string[] loads = [.. assembly is null ? [] : new[] { "--assembly", assembly }, .. more ?? []];
         // The previewer, built for any processor, runs as the x86 dotnet or the build's own apphost runs it.
         ProcessStartInfo start = x86 switch
         {

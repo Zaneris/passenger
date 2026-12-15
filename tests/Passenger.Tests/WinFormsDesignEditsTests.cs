@@ -256,7 +256,7 @@ public sealed class WinFormsDesignEditsTests : IDisposable
         file = Path.Combine(folder, "Form1.Designer.cs");
         resources = Path.Combine(folder, "Form1.resx");
         design = new FormDesign(new FormFiles(code, file, RandomDesigns.Class), path => texts.TryGetValue(path, out string? text) ? TextSnapshot.From(text) : null,
-            () => new FormProject(_ => null, _ => FormDesign.ImplicitUsings, _ => false, _ => null, _ => false, _ => Task.FromResult<Passenger.Xaml.XamlProject?>(null)));
+            () => new FormProject(_ => null, _ => Task.FromResult<string?>(null), _ => FormDesign.ImplicitUsings, _ => false));
     }
 
     public void Dispose()
@@ -278,7 +278,7 @@ public sealed class WinFormsDesignEditsTests : IDisposable
             string plain = Drawn(lists.Replace(Lines(lists, "Items.AddRange")[0], $"            {self}listView1.Items.AddRange(System.Array.Empty<{(old ? "System.Windows.Forms." : string.Empty)}ListViewItem>());\n", StringComparison.Ordinal));
             string drawn = Drawn(lists);
             Assert.True(design.Notes.Count == 0, $"The designer passed over {string.Join(" | ", design.Notes.Select(n => n.English))}");
-            Assert.True(!OperatingSystem.IsWindows() || drawn != plain, "The list is drawn with no item, though the form's code gives it two");
+            Assert.True(drawn != plain, "The list is drawn with no item, though the form's code gives it two");
 
             string nudged = Edited(NudgeButton, $"a button nudged beside a table of unequal columns, {(old ? "old" : "new")} spelling");
             Assert.Equal(lists.Replace("Point(12, 210)", "Point(13, 210)", StringComparison.Ordinal), nudged);
@@ -338,6 +338,11 @@ public sealed class WinFormsDesignEditsTests : IDisposable
 
         Drawn(lists.Replace("columnHeader1 = new ColumnHeader()", "columnHeader1 = MakeColumn()", StringComparison.Ordinal));
         Refused(AddColumn, "a column added where the designer doesn't read another");
+        Drawn(lists.Replace("        private Button button1;\n", "        private Button button1;\n        private Nowhere.Picker picker1;\n", StringComparison.Ordinal)
+            .Replace("            button1 = new Button();\n", "            button1 = new Button();\n            picker1 = new Nowhere.Picker();\n", StringComparison.Ordinal)
+            .Replace("button1.Text = \"button1\"", "button1.Tag = picker1", StringComparison.Ordinal));
+        Assert.True(design.Notes.Count == 1, $"A component that can't be made is said {design.Notes.Count} times, not once: {string.Join(" | ", design.Notes.Select(n => n.English))}");
+        Refused(new DesignEdit(DesignEditKinds.Set) { Components = ["button1"], Member = "Tag", Text = "Typed" }, "a value the code takes from a component that can't be made");
         Drawn(lists.Replace("button1.Text = \"button1\"", "button1.Text = Strings.Title", StringComparison.Ordinal));
         Refused(new DesignEdit(DesignEditKinds.Set) { Components = ["button1"], Member = "Text", Text = "Typed" }, "a text the code takes from elsewhere");
         Drawn(lists.Replace("            SuspendLayout();\n", "            SuspendLayout();\n            Own(button1);\n", StringComparison.Ordinal));

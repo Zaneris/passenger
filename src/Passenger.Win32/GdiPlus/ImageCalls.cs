@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Runtime.InteropServices;
 using SkiaSharp;
 using static Passenger.Win32.Flat;
@@ -64,8 +65,29 @@ internal static unsafe class ImageCalls
         return seen;
     }
 
-    private static int Decoded(byte[] data, nint* image)
+    /// <summary>An icon file of its last picture alone, whatever the sizes and depths of those before it, which is the one Windows
+    /// reads as an image; any other file as it is.</summary>
+    private static byte[] LastOfIcon(byte[] data)
     {
+        const int Head = 6, Entry = 16, SizeAt = 8, OffsetAt = 12;
+        if (data.Length < Head + Entry || data.AsSpan(0, 4) is not [0, 0, 1, 0] || BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(4)) is not (> 1 and var count) || data.Length < Head + (count * Entry))
+        {
+            return data;
+        }
+        ReadOnlySpan<byte> last = data.AsSpan(Head + ((count - 1) * Entry), Entry);
+        (uint size, uint from) = (BinaryPrimitives.ReadUInt32LittleEndian(last[SizeAt..]), BinaryPrimitives.ReadUInt32LittleEndian(last[OffsetAt..]));
+        if (from + (ulong)size > (ulong)data.Length)
+        {
+            return data;
+        }
+        byte[] alone = [0, 0, 1, 0, 1, 0, .. last, .. data.AsSpan((int)from, (int)size)];
+        BinaryPrimitives.WriteUInt32LittleEndian(alone.AsSpan(Head + OffsetAt), Head + Entry);
+        return alone;
+    }
+
+    private static int Decoded(byte[] file, nint* image)
+    {
+        byte[] data = LastOfIcon(file);
         using SKCodec? codec = SKCodec.Create(new SKMemoryStream(data));
         if (codec is null)
         {
@@ -74,7 +96,7 @@ internal static unsafe class ImageCalls
         SKBitmap bitmap = new(new SKImageInfo(codec.Info.Width, codec.Info.Height, SKColorType.Bgra8888, SKAlphaType.Premul));
         codec.GetPixels(bitmap.Info, bitmap.GetPixels());
         (float across, float down) = Resolution.Of(data);
-        return Made(new GpImage(new Surface(bitmap)) { File = FileFormat.Of(codec.EncodedFormat), Format = codec.Info.IsOpaque ? PixelFormat.Rgb24 : PixelFormat.Argb32, DpiX = across, DpiY = down }, image);
+        return Made(new GpImage(new Surface(bitmap)) { File = FileFormat.Of(codec.EncodedFormat), Format = codec.Info.IsOpaque && codec.EncodedFormat != SKEncodedImageFormat.Ico ? PixelFormat.Rgb24 : PixelFormat.Argb32, DpiX = across, DpiY = down }, image);
     }
 
     public static int GdipLoadImageFromFile(char* file, nint* image) => File.Exists(new string(file)) ? Decoded(File.ReadAllBytes(new string(file)), image) : FileNotFound;

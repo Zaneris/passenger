@@ -75,6 +75,70 @@ public static class DesignedForms
             + "    #endregion\n}\n",
             $"namespace FormsTreeApp;\n\npublic partial class {form} : Form\n{{\n    public {form}()\n    {{\n        InitializeComponent();\n    }}\n}}\n");
 
+    /// <summary>A form whose list's items and tree's nodes are locals of its code, as .NET's designer writes them.</summary>
+    public static readonly string Items = AsWritten("""
+        namespace FormsTreeApp;
+
+        partial class Items
+        {
+            private void InitializeComponent()
+            {
+                ListViewItem listViewItem1 = new ListViewItem("One");
+                ListViewItem listViewItem2 = new ListViewItem(new string[] { "Two", "second" }, -1);
+                TreeNode treeNode1 = new TreeNode("Leaf");
+                TreeNode treeNode2 = new TreeNode("Root", new TreeNode[] { treeNode1 });
+                files = new ListView();
+                nameColumn = new ColumnHeader();
+                nodes = new TreeView();
+                SuspendLayout();
+                //
+                // files
+                //
+                files.Columns.AddRange(new ColumnHeader[] { nameColumn });
+                files.Items.AddRange(new ListViewItem[] { listViewItem1, listViewItem2 });
+                files.Location = new Point(12, 12);
+                files.Name = "files";
+                files.Size = new Size(160, 90);
+                files.TabIndex = 0;
+                files.UseCompatibleStateImageBehavior = false;
+                files.View = View.Details;
+                //
+                // nameColumn
+                //
+                nameColumn.Name = "nameColumn";
+                nameColumn.Text = "Name";
+                //
+                // nodes
+                //
+                nodes.Location = new Point(12, 108);
+                nodes.Name = "nodes";
+                treeNode1.Name = "leaf";
+                treeNode1.Text = "Leaf";
+                treeNode2.Name = "root";
+                treeNode2.Text = "Root";
+                nodes.Nodes.AddRange(new TreeNode[] { treeNode2 });
+                nodes.Size = new Size(160, 90);
+                nodes.TabIndex = 1;
+                //
+                // Items
+                //
+                AutoScaleDimensions = new SizeF(7F, 15F);
+                AutoScaleMode = AutoScaleMode.Font;
+                ClientSize = new Size(184, 210);
+                Controls.Add(nodes);
+                Controls.Add(files);
+                Name = "Items";
+                Text = "Items";
+                ResumeLayout(false);
+            }
+
+            private ListView files;
+            private ColumnHeader nameColumn;
+            private TreeView nodes;
+        }
+
+        """);
+
     /// <summary>A panel of a project's own whose collection of components of its own its collection's editor fills.</summary>
     public const string Shelf = """
         using System.Collections.ObjectModel;

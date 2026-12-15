@@ -14,7 +14,7 @@
   </resheader>
   <data name="DesignerMissing" xml:space="preserve">
     <value>Windows Forms' designer is missing from Passenger's folder ({folder})</value>
-    <comment>A form's design asked for where Passenger's folder lacks its designer; folder is the designer's folder in it, as written (winformsdesigner/ or formstandins/).</comment>
+    <comment>A form's design asked for where Passenger's folder lacks its designer; folder is the designer's folder in it, as written (winformsdesigner/).</comment>
   </data>
   <data name="CouldNotStart" xml:space="preserve">
     <value>The designer could not start: {why}</value>
@@ -56,13 +56,13 @@
     <value>Live. {count, plural, one {# statement} other {# statements}} not drawn</value>
     <comment>A form's design while its designer draws it but for some of its statements.</comment>
   </data>
-  <data name="LiveOutlined" xml:space="preserve">
-    <value>Live, drawn as outlines</value>
-    <comment>A form's design drawn where Windows Forms does not run, each control an outline of its box with its name.</comment>
+  <data name="LiveControlsNotDrawn" xml:space="preserve">
+    <value>Live. {count, plural, one {# control} other {# controls}} not drawn</value>
+    <comment>A form's design while its designer draws it but for some of its controls, each saying why in its place.</comment>
   </data>
-  <data name="LiveOutlinedNotDrawn" xml:space="preserve">
-    <value>Live, drawn as outlines. {count, plural, one {# statement} other {# statements}} not drawn</value>
-    <comment>A form's design drawn where Windows Forms does not run, each control an outline of its box, with statements of its code it could not draw; count is how many.</comment>
+  <data name="LiveNeitherDrawn" xml:space="preserve">
+    <value>Live. {controls, plural, one {# control} other {# controls}} and {statements, plural, one {# statement} other {# statements}} not drawn</value>
+    <comment>A form's design while its designer draws it but for some of its controls, each saying why in its place, and some of its code's statements.</comment>
   </data>
   <data name="DidNotLoad" xml:space="preserve">
     <value>The form did not load</value>

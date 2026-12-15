@@ -57,5 +57,6 @@
     <Compile Include="../Passenger.Core/OwnNatives.cs" Link="OwnNatives.cs" />
     <Compile Include="../Passenger.Core/AppCopies.cs" Link="AppCopies.cs" />
     <Compile Include="../Passenger.Core/LenientJson.cs" Link="LenientJson.cs" />
+    <Compile Include="../Passenger.Core/ProjectDependencies.cs" Link="ProjectDependencies.cs" />
   </ItemGroup>
 </Project>

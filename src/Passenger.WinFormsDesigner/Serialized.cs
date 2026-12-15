@@ -38,7 +38,7 @@ internal sealed record Serialized(IReadOnlyList<SerializedLine> Lines, IReadOnly
             declared = serializer.Serialize(manager, host.RootComponent, host.Container.Components);
             if (manager.Errors.Count > 0)
             {
-                throw new DesignerException(DesignerSays.CodeUnwritten(string.Join("; ", manager.Errors.Cast<object>().Select(e => e is Exception error ? error.Message : e.ToString()))));
+                throw new DesignerException(DesignerSays.CodeUnwritten(string.Join("; ", manager.Errors.Cast<object>().Select(e => e is Exception error ? error.Message : e.ToString()))), manager.Errors.OfType<Exception>().FirstOrDefault());
             }
         }
         Dictionary<string, string> written = resources.Taken();

@@ -50,7 +50,11 @@ internal sealed unsafe class TreeView(Window window) : SystemControl(window)
     private nint chosen;
     private uint back = DefaultColor;
     private uint ink = DefaultColor;
-    private uint lines = DefaultColor;
+
+    /// <summary>CLR_DEFAULT, the color lines are told to have until one is given.</summary>
+    private const uint DefaultLines = 0xFF000000;
+
+    private uint lines = DefaultLines;
     private uint extended;
     private int indent = DefaultIndent;
     private int? askedHeight;
@@ -352,7 +356,7 @@ internal sealed unsafe class TreeView(Window window) : SystemControl(window)
     /// <summary>The dotted lines from a node to those round it, and the button that opens it.</summary>
     private void DrawStem(DeviceContext context, Node node, int depth, int top) => context.Draw(canvas =>
     {
-        SKColor color = lines == DefaultColor || lines == 0xFF000000 ? new SKColor(Dots) : Contexts.ColorOf(lines);
+        SKColor color = lines is DefaultColor or DefaultLines ? new SKColor(Dots) : Contexts.ColorOf(lines);
         using SKPaint dots = new() { Color = color, Style = SKPaintStyle.Stroke, PathEffect = SKPathEffect.CreateDash([1, 1], 0) };
         float middle = top + (RowHeight / 2) + 1.5f;
         int left = LeftOf(depth);

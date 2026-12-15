@@ -30,6 +30,23 @@ internal sealed class Designer(Assembly? project) : IDisposable
     /// <summary>The surface's types and resources as its code was run, which what it makes is written with.</summary>
     private (Types Types, FormResources Resources)? ran;
 
+    /// <summary>What the surface's designers tell of their failures.</summary>
+    private Untold? untold;
+
+    /// <summary>Why the Toolbox's kind last asked for was not made.</summary>
+    private DesignerSaid? unmade;
+
+    /// <summary>What failed in a window's own procedure as the form was drawn, no designer of a control's hearing it.</summary>
+    private readonly List<Exception> thrown = [];
+
+    /// <summary>A failure Windows Forms would ask a person about at a box of its own, taken and said in the log: no one sees a
+    /// box of a designer that shows nothing, which would wait for an answer for good.</summary>
+    public void Threw(Exception failure)
+    {
+        thrown.Add(failure);
+        StandardOutput.Log.WriteLine($"The design failed as it was drawn: {failure}");
+    }
+
     /// <summary>The class a blank form the Toolbox's kinds are made on is drawn as.</summary>
     private const string Blank = "Blank";
 
@@ -47,6 +64,11 @@ internal sealed class Designer(Assembly? project) : IDisposable
 
     public FormDesignReply Draw(FormDesignRequest request)
     {
+        if (request.Spoken is { Length: > 0 } spoken)
+        {
+            // The languages a form may be designed in are named as Passenger, which reads one chosen back, names them.
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(spoken);
+        }
         try
         {
             return Drawn(request);
@@ -57,10 +79,28 @@ internal sealed class Designer(Assembly? project) : IDisposable
         }
     }
 
+    /// <summary>The form drawn, again with a box in the place of each control that stopped more than itself, until none does.</summary>
     private FormDesignReply Drawn(FormDesignRequest request)
     {
+        Dictionary<string, Stop> stopped = new(StringComparer.Ordinal);
+        while (true)
+        {
+            int known = stopped.Count;
+            FormDesignReply drawn = Drawn(request, stopped);
+            if (stopped.Count == known)
+            {
+                return drawn;
+            }
+        }
+    }
+
+    /// <param name="stopped">Why each control drawn as a box is, by its field, where one found to stop others is added.</param>
+    private FormDesignReply Drawn(FormDesignRequest request, Dictionary<string, Stop> stopped)
+    {
         Close();
+        thrown.Clear();
         List<DesignNote> notes = [];
+        List<int> passed = [];
         string name = request.Class[(request.Class.LastIndexOfAny(['.', '+']) + 1)..];
         int dot = request.Class.LastIndexOf('.');
         Types types = new(dot > 0 ? request.Class[..dot] : null, request.Usings, project);
@@ -76,6 +116,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
         surface = new DesignSurface();
         IServiceContainer services = (IServiceContainer)surface.GetService(typeof(IServiceContainer))!;
         services.AddService(typeof(INameCreationService), new Names());
+        services.AddService(typeof(IUIService), untold = new Untold());
         Events events = new(surface);
         services.AddService(typeof(IEventBindingService), events);
         Resolution resolution = new(types);
@@ -94,11 +135,12 @@ internal sealed class Designer(Assembly? project) : IDisposable
                 loaded.Site!.Name = name;
                 loadedMembers = new(loading);
                 (loading.GetService(typeof(IExtenderProviderService)) as IExtenderProviderService)?.AddExtenderProvider(loadedMembers);
-                Run(request, loaded, made, types, values => new Surface(loading, values, events, resources), loading.Container, notes);
+                Run(request, loaded, made, types, values => new Surface(loading, values, events, resources, stopped), loading.Container, notes, stopped, passed);
             }
         }));
         if (!surface.IsLoaded || surface.GetService(typeof(IDesignerHost)) is not IDesignerHost host || host.RootComponent is not Control root || loadedMembers is not { } members)
         {
+            Blamed(this);
             string why = string.Join("; ", surface.LoadErrors?.Cast<object>().Select(e => e is Exception error ? error.Message : e.ToString()) ?? []);
             return new FormDesignReply { Kind = PreviewKinds.Error, Sequence = request.Sequence, Message = DesignerSays.DidNotLoad(based.Name, why) };
         }
@@ -119,6 +161,10 @@ internal sealed class Designer(Assembly? project) : IDisposable
         }
         Components.Reveal(request.Inspect is { } shownField ? Components.Find(host, root, shownField) : null);
         Show(root);
+        foreach ((Control heard, Exception failed) in Stopped.Heard(root, host))
+        {
+            Stopped.Add(stopped, failed, made, heard);
+        }
         LaidOutAsMade(root);
         Placed(resources, host, root, notes);
         int bar = Bar(root);
@@ -132,12 +178,14 @@ internal sealed class Designer(Assembly? project) : IDisposable
         if (request.Trial)
         {
             LaidOut(root);
+            Blamed(root);
             return new FormDesignReply
             {
-                Kind = PreviewKinds.Frame, Sequence = request.Sequence, Components = Components.Boxes(host, root, origin, bar), Scale = ScaleOf(root, request), Notes = notes,
+                Kind = PreviewKinds.Frame, Sequence = request.Sequence, Components = Components.Boxes(host, root, origin, bar), Scale = ScaleOf(root, request), Notes = notes, Passed = passed,
                 Making = request.Making is { } kind && types.Named(kind) is { } making ? Made(request, making)
                     : request.MakingItem is { } item && Components.Find(host, root, item.Owner) is { } owner && types.Named(item.Type) is { } itemType
                         ? ItemMade(request, owner.GetType(), item.Collection, itemType) : null,
+                Unmade = unmade,
                 Localized = request.Localizing is { } kinds ? Localized(request, kinds) : null,
                 Misread = request.ReadingResources ? [.. request.Cultures.Keys.Prepend(string.Empty).Where(resources.Misread)] : null,
                 Properties = inspected is null ? null : Inspecting.Properties(inspected, host, member => Written(request, resources, request.Inspect!, member), spell),
@@ -145,6 +193,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
             };
         }
         (byte[] png, List<DesignedBox> boxes) = Drawn(host, root, bar, origin);
+        Blamed(root);
         return new FormDesignReply
         {
             Kind = PreviewKinds.Frame,
@@ -153,6 +202,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
             Components = boxes,
             Scale = ScaleOf(root, request),
             Notes = notes,
+            Passed = passed,
             Names = Taken(request, based),
             Toolbox = request.Toolbox ? Toolbox.Listed(project, based) : null,
             Properties = inspected is null ? null : Inspecting.Properties(inspected, host, member => Written(request, resources, request.Inspect!, member), spell),
@@ -161,30 +211,68 @@ internal sealed class Designer(Assembly? project) : IDisposable
             WrittenFields = asked?.Fields,
             WrittenResources = asked?.Resources,
         };
+
+        void Blamed(object other)
+        {
+            foreach (Exception failed in thrown.ToList())
+            {
+                Stopped.Add(stopped, failed, made, other);
+            }
+        }
     }
 
     /// <summary>A form's code run in order against it where it runs (<paramref name="placeOf"/>, given the values it reads), each
-    /// name it writes the form's, a component's or the class's container, a statement that fails noted by its place and the
-    /// rest run.</summary>
+    /// name it writes the form's, a component's or the class's container, a statement that fails noted by its place, one that
+    /// names a component not made passed over in whole or in part (<paramref name="passed"/>), and the rest run.</summary>
     private static void Run(FormDesignRequest request, Control root, Dictionary<string, object> made, Types types, Func<Values, IStatementPlace> placeOf,
-        IContainer container, List<DesignNote> notes)
+        IContainer container, List<DesignNote> notes, Dictionary<string, Stop>? stopped = null, List<int>? passed = null)
     {
         Func<string, object?> named = field => field == "this" ? root : made.GetValueOrDefault(field) ?? (field == "components" ? container : null);
         Values values = new(types, named);
         Statements statements = new(root, made, values, named, placeOf(values));
+        Unmade unmade = new();
         for (int i = 0; i < request.Statements.Count; i++)
         {
+            DesignerStatement? without = unmade.Without(request.Statements[i]);
+            if (without != request.Statements[i])
+            {
+                passed?.Add(i);
+            }
+            if (without is not { } statement)
+            {
+                continue;
+            }
             try
             {
-                if (!Renames(request.Statements[i], named))
+                if (!Renames(statement, named))
                 {
-                    statements.Run(request.Statements[i]);
+                    statements.Run(statement);
                 }
             }
-            catch (Exception failed) when (failed is DesignerException or TargetInvocationException or ArgumentException or InvalidOperationException
-                or NotSupportedException or MissingMethodException or FormatException or InvalidCastException or OverflowException or NullReferenceException)
+            catch (Exception failed)
             {
-                notes.Add(new DesignNote(DesignerException.Of(failed is TargetInvocationException { InnerException: { } inner } ? inner : failed), i));
+                // The project's own code runs here, and may throw anything.
+                Tell(failed, statement, i);
+            }
+        }
+
+        void Tell(Exception failed, DesignerStatement statement, int place)
+        {
+            object on = named(statement.Target) ?? root;
+            string type = on.GetType().Name;
+            if (statement is { Act: DesignerAct.Create, Value.Type: { } written })
+            {
+                type = written[(written.LastIndexOf('.') + 1)..];
+                if (stopped is not null && Unmade.Placed(request, statement.Target))
+                {
+                    stopped[statement.Target] = new Stop(type, Stopped.Said(type, failed));
+                    return;
+                }
+                unmade.Add(statement.Target);
+            }
+            if (stopped is null || !Stopped.Add(stopped, failed, made, on))
+            {
+                notes.Add(new DesignNote(Stopped.Missing(type, failed) ?? DesignerException.Of(Stopped.Deepest(failed)), place));
             }
         }
     }
@@ -293,7 +381,9 @@ internal sealed class Designer(Assembly? project) : IDisposable
     {
         using Designer blank = new(project);
         blank.Draw(new FormDesignRequest { Sequence = request.Sequence, Class = Blank, Usings = request.Usings, Qualified = true });
-        return blank.Made(type);
+        ToolboxMaking? made = blank.Made(type);
+        unmade = blank.unmade;
+        return made;
     }
 
     /// <summary>A new one of a kind as the Toolbox makes it on this blank form, written as Windows Forms' serializers write the
@@ -310,6 +400,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
         {
             if (Toolbox.Made(designer, type, Point.Empty, placed: false).Length == 0)
             {
+                unmade = untold?.Failed is { } told ? Stopped.Said(type.Name, told) : null;
                 return null;
             }
             Application.DoEvents();
@@ -320,10 +411,11 @@ internal sealed class Designer(Assembly? project) : IDisposable
                     .Where(e => !e.Key.Name.EndsWith(".TrayLocation", StringComparison.Ordinal)).Select(e => new DesignResourceChange(e.Key.Kind, e.Key.Name, e.Value))],
             };
         }
-        catch (Exception unmade) when (unmade is DesignerException or TargetInvocationException or ArgumentException or InvalidOperationException or NotSupportedException
+        catch (Exception failed) when (failed is DesignerException or TargetInvocationException or ArgumentException or InvalidOperationException or NotSupportedException
             or System.Runtime.InteropServices.ExternalException)
         {
-            StandardOutput.Log.WriteLine($"The Toolbox made no {type.Name} on a blank form: {(unmade is TargetInvocationException { InnerException: { } inner } ? inner : unmade).Message}");
+            StandardOutput.Log.WriteLine($"The Toolbox made no {type.Name} on a blank form: {Stopped.Deepest(failed).Message}");
+            unmade = Stopped.Said(type.Name, failed);
             return null;
         }
     }
@@ -439,7 +531,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
             HashSet<string> set = [.. plain.Lines.Select(l => l.Key).OfType<string>().Where(k => k.StartsWith($"set {name}.", StringComparison.Ordinal))
                 .Select(k => k[$"set {name}.".Length..].Split('.')[0])];
             List<LocalizedProperty> properties = [.. TypeDescriptor.GetProperties(component).Cast<PropertyDescriptor>()
-                .Where(p => Localizable(p) && p.Attributes[typeof(ExtenderProvidedPropertyAttribute)] is not ExtenderProvidedPropertyAttribute { Provider: not null })
+                .Where(p => Localizable(p) && OwnForms.Lists(component.GetType(), p.Name) && p.Attributes[typeof(ExtenderProvidedPropertyAttribute)] is not ExtenderProvidedPropertyAttribute { Provider: not null })
                 .OrderBy(p => p.Name, StringComparer.Ordinal)
                 .Select(p => Localizing(component, p, host, spell) with { Always = set.Contains(p.Name) ? null : kept.GetValueOrDefault($"{key}.{p.Name}") })];
             // What a provider gives the others, as the form's own properties list it.
@@ -596,13 +688,13 @@ internal sealed class Designer(Assembly? project) : IDisposable
     /// <summary>The design surface as designer code runs there: a component made in the surface's container under its
     /// field's name, a handler's name kept by the binding service (a handler runs in the app, never on the surface), the
     /// resource manager the one over the form's .resx as it stands.</summary>
-    private sealed class Surface(IDesignerHost host, Values values, Events events, FormResources resources) : IStatementPlace
+    private sealed class Surface(IDesignerHost host, Values values, Events events, FormResources resources, Dictionary<string, Stop> stopped) : IStatementPlace
     {
         public object Made(Type type, string field, DesignerValue made)
         {
             if (made.Arguments is null or { Count: 0 } or [{ Kind: DesignerValueKinds.Name, Name: "components" }] && typeof(IComponent).IsAssignableFrom(type))
             {
-                return host.CreateComponent(type, field);
+                return Sited(type, field);
             }
             object component = values.Of(made) ?? throw new DesignerException(DesignerSays.MadeNull(field));
             if (component is IComponent sited)
@@ -611,6 +703,34 @@ internal sealed class Designer(Assembly? project) : IDisposable
             }
             return component;
         }
+
+        /// <summary>A component made on the surface; for a control its own code stops, a box that says why in its place.</summary>
+        private IComponent Sited(Type type, string field)
+        {
+            try
+            {
+                return host.CreateComponent(type, field);
+            }
+            catch (Exception unmade) when (typeof(Control).IsAssignableFrom(type))
+            {
+                return Boxed(field, new Stop(type.Name, Stopped.Said(type.Name, unmade)));
+            }
+        }
+
+        public object? Standing(string field) => stopped.TryGetValue(field, out Stop? stop) ? Boxed(field, stop) : null;
+
+        private Absent Boxed(string field, Stop stop)
+        {
+            if (host.Container.Components[field] is { } half)
+            {
+                host.DestroyComponent(half);
+            }
+            Absent box = (Absent)host.CreateComponent(typeof(Absent), field);
+            box.Stands = stop;
+            return box;
+        }
+
+        public bool StandsFor(object made) => made is Absent;
 
         public void Hook(object on, EventDescriptor raised, string handler) => ((IEventBindingService)events).GetEventProperty(raised).SetValue(on, handler);
 
@@ -756,9 +876,14 @@ internal sealed class Designer(Assembly? project) : IDisposable
         public string CreateName(IContainer? container, Type dataType)
         {
             string stem = char.ToLowerInvariant(dataType.Name[0]) + dataType.Name[1..];
+            if (container is null)
+            {
+                // A local's, which the serializer numbers itself.
+                return stem;
+            }
             for (int number = 1; ; number++)
             {
-                if (container?.Components[stem + number] is null)
+                if (container.Components[stem + number] is null)
                 {
                     return stem + number;
                 }

@@ -1,13 +1,13 @@
 using System.Reflection;
+using System.Runtime.Loader;
 using System.Text.Json;
-using Passenger.Core;
 
-namespace Passenger.MauiPreview;
+namespace Passenger.Core;
 
-/// <summary>Where the project's own dependencies are: beside its assembly in its build's folder, else where its
-/// .deps.json says each package's assembly lies under one of the package folders its restore resolves into (a library's
-/// build copies none of its packages). MAUI's and Avalonia's assemblies are the previewer's own, found before these.</summary>
-internal sealed class ProjectDependencies(string folder, IReadOnlyDictionary<string, string> packaged)
+/// <summary>Where a project's own dependencies are, for a previewer of Passenger's own started on no .deps.json of the
+/// project's: beside its assembly in its build's folder, else where its .deps.json says each package's assembly lies under one
+/// of the package folders its restore resolves into (a library's build copies none of its packages).</summary>
+public sealed class ProjectDependencies(string folder, IReadOnlyDictionary<string, string> packaged)
 {
     /// <summary>The dependencies of the assembly at a path, its .deps.json read against the package folders given.</summary>
     public static ProjectDependencies Of(string assembly, IReadOnlyList<string> packageFolders)
@@ -29,6 +29,9 @@ internal sealed class ProjectDependencies(string folder, IReadOnlyDictionary<str
         }
         return new ProjectDependencies(folder, packaged);
     }
+
+    /// <summary>Has each assembly this process has none of taken from the project's.</summary>
+    public void Use() => AssemblyLoadContext.Default.Resolving += (context, name) => Find(name) is { } path ? context.LoadFromAssemblyPath(path) : null;
 
     /// <summary>The file of an assembly the project depends on; null where neither its build nor its packages hold it.</summary>
     public string? Find(AssemblyName name)

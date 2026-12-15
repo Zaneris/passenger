@@ -5,7 +5,7 @@
       <trans-unit id="DesignerMissing">
         <source>Windows Forms' designer is missing from Passenger's folder ({folder})</source>
         <target state="translated" state-qualifier="leveraged-mt">Falta el diseñador de Windows Forms en la carpeta de Passenger ({folder})</target>
-        <note>A form's design asked for where Passenger's folder lacks its designer; folder is the designer's folder in it, as written (winformsdesigner/ or formstandins/).</note>
+        <note>A form's design asked for where Passenger's folder lacks its designer; folder is the designer's folder in it, as written (winformsdesigner/).</note>
       </trans-unit>
       <trans-unit id="CouldNotStart">
         <source>The designer could not start: {why}</source>
@@ -57,15 +57,15 @@
         <target state="translated" state-qualifier="leveraged-mt">En vivo. {count, plural, one {# instrucción sin dibujar} many {# de instrucciones sin dibujar} other {# instrucciones sin dibujar}}</target>
         <note>A form's design while its designer draws it but for some of its statements.</note>
       </trans-unit>
-      <trans-unit id="LiveOutlined">
-        <source>Live, drawn as outlines</source>
-        <target state="translated" state-qualifier="leveraged-mt">En vivo, dibujado como contornos</target>
-        <note>A form's design drawn where Windows Forms does not run, each control an outline of its box with its name.</note>
+      <trans-unit id="LiveControlsNotDrawn">
+        <source>Live. {count, plural, one {# control} other {# controls}} not drawn</source>
+        <target state="translated" state-qualifier="leveraged-mt">En vivo. {count, plural, one {# control sin dibujar} many {# de controles sin dibujar} other {# controles sin dibujar}}</target>
+        <note>A form's design while its designer draws it but for some of its controls, each saying why in its place.</note>
       </trans-unit>
-      <trans-unit id="LiveOutlinedNotDrawn">
-        <source>Live, drawn as outlines. {count, plural, one {# statement} other {# statements}} not drawn</source>
-        <target state="translated" state-qualifier="leveraged-mt">En vivo, dibujado como contornos. {count, plural, one {# instrucción sin dibujar} many {# de instrucciones sin dibujar} other {# instrucciones sin dibujar}}</target>
-        <note>A form's design drawn where Windows Forms does not run, each control an outline of its box, with statements of its code it could not draw; count is how many.</note>
+      <trans-unit id="LiveNeitherDrawn">
+        <source>Live. {controls, plural, one {# control} other {# controls}} and {statements, plural, one {# statement} other {# statements}} not drawn</source>
+        <target state="translated" state-qualifier="leveraged-mt">En vivo. {controls, plural, one {# control} many {# de controles} other {# controles}} y {statements, plural, one {# instrucción} many {# de instrucciones} other {# instrucciones}} sin dibujar</target>
+        <note>A form's design while its designer draws it but for some of its controls, each saying why in its place, and some of its code's statements.</note>
       </trans-unit>
       <trans-unit id="DidNotLoad">
         <source>The form did not load</source>
