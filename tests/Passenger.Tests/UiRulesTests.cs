@@ -5911,6 +5911,8 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                 bool Trims(Syntax.ExpressionSyntax part) => part switch
                 {
                     Syntax.IdentifierNameSyntax name => trimmed.Contains(name.Identifier.ValueText),
+                    // A card's link, whose words trim by its style.
+                    Syntax.InvocationExpressionSyntax { Expression: Syntax.MemberAccessExpressionSyntax { Expression: Syntax.IdentifierNameSyntax { Identifier.ValueText: nameof(PopupFrame) }, Name.Identifier.ValueText: nameof(PopupFrame.Action) } } => true,
                     Syntax.ObjectCreationExpressionSyntax made => TypeName(made.Type) == nameof(TextBlock) && Sets(made, nameof(TextBlock.TextTrimming), v => v is not Syntax.MemberAccessExpressionSyntax { Name.Identifier.ValueText: "None" }),
                     _ => false,
                 };

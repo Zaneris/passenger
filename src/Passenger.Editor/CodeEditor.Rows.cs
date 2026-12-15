@@ -60,11 +60,13 @@ public sealed partial class CodeEditor
     /// <summary>How many rows the editor has drawn, each with its gutter: what a frame records.</summary>
     public long RowsDrawn { get; private set; }
 
-    /// <summary>The rows' layer and the overlay, under the scroll bars and the stripe.</summary>
+    /// <summary>The rows' layer, the overlay and what the host stands in the gutter, under the scroll bars and the stripe.</summary>
     private void AddLayers()
     {
         VisualChildren.Insert(0, rowsLayer);
         VisualChildren.Insert(1, overlay);
+        VisualChildren.Insert(2, standing);
+        LogicalChildren.Add(standing);
     }
 
     /// <summary>Asks the next frame to draw every row again: what a change to what they show needs.</summary>
@@ -201,6 +203,7 @@ public sealed partial class CodeEditor
         rowsLayer.Place(new Rect(0, -scroll.Y, size.Width, size.Height));
         overlay.Place(new Rect(size));
         overlay.Redraw();
+        PlaceStanding();
 
         views.EndFrame();
         // The widest line drawn since the text changed, so a long line deleted gives its width back, but the view stays.

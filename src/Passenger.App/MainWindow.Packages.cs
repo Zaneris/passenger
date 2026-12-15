@@ -113,7 +113,7 @@ public partial class MainWindow
         ? PackagesWords.ReferenceFixedVersion(Words.Verbatim(package))
         : PackagesWords.ReferenceFixedVersionFor(Words.Verbatim(package), Words.Verbatim(string.Join(", ", frameworks)));
 
-    /// <summary>On a project file's mark of a vulnerable version it gets only through others, the fix Show Context Actions and
+    /// <summary>On a project file's mark of a vulnerable version it gets only through others, the fix Show Fixes and Refactorings and
     /// an agent's code_actions find: a reference of the project's own at the least version that fixes it, in the frameworks
     /// that get it (<see cref="FolderPackages.TransitiveFixAsync"/>), written as the NuGet window's Fix writes it.</summary>
     private IReadOnlyList<CSharp.EditorFix> PackageFixes(OpenDocument file, int offset)

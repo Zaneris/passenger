@@ -20,6 +20,78 @@
       "below": "13.0.0"
     },
     {
+      "pin": "nuget:Avalonia",
+      "why": "12.2.2 came out hours before 0.5.6 and changes what Passenger works around or reaches into (scroll bars, popups, tooltips, accessibility and the headless platform), which needs a round of tests of its own: the move is 0.6.0's (#3123)",
+      "reasoned": "2026-12-15",
+      "below": "12.2.3"
+    },
+    {
+      "pin": "nuget:Avalonia.Desktop",
+      "why": "goes with Avalonia, at its version (#3123)",
+      "reasoned": "2026-12-15",
+      "below": "12.2.3"
+    },
+    {
+      "pin": "nuget:Avalonia.Fonts.Inter",
+      "why": "goes with Avalonia, at its version (#3123)",
+      "reasoned": "2026-12-15",
+      "below": "12.2.3"
+    },
+    {
+      "pin": "nuget:Avalonia.HarfBuzz",
+      "why": "goes with Avalonia, at its version (#3123)",
+      "reasoned": "2026-12-15",
+      "below": "12.2.3"
+    },
+    {
+      "pin": "nuget:Avalonia.Headless",
+      "why": "goes with Avalonia, at its version (#3123)",
+      "reasoned": "2026-12-15",
+      "below": "12.2.3"
+    },
+    {
+      "pin": "nuget:Avalonia.Headless.XUnit",
+      "why": "goes with Avalonia, at its version (#3123)",
+      "reasoned": "2026-12-15",
+      "below": "12.2.3"
+    },
+    {
+      "pin": "nuget:Avalonia.Markup.Xaml.Loader",
+      "why": "goes with Avalonia, at its version (#3123)",
+      "reasoned": "2026-12-15",
+      "below": "12.2.3"
+    },
+    {
+      "pin": "nuget:Avalonia.Skia",
+      "why": "goes with Avalonia, at its version (#3123)",
+      "reasoned": "2026-12-15",
+      "below": "12.2.3"
+    },
+    {
+      "pin": "nuget:Avalonia.Templates (AvaloniaTemplatesVersion)",
+      "why": "goes with Avalonia, at its version (#3123)",
+      "reasoned": "2026-12-15",
+      "below": "12.2.3"
+    },
+    {
+      "pin": "nuget:Avalonia.Templates (New Project)",
+      "why": "goes with Avalonia, at its version (#3123)",
+      "reasoned": "2026-12-15",
+      "below": "12.2.3"
+    },
+    {
+      "pin": "nuget:Avalonia.Themes.Fluent",
+      "why": "goes with Avalonia, at its version (#3123)",
+      "reasoned": "2026-12-15",
+      "below": "12.2.3"
+    },
+    {
+      "pin": "nuget:Avalonia.Themes.Fluent2",
+      "why": "goes with Avalonia, at its version (#3123)",
+      "reasoned": "2026-12-15",
+      "below": "12.2.3"
+    },
+    {
       "pin": "nuget:Aspire.Hosting.AppHost (Aspire13Version)",
       "why": "Aspire 13's last line, kept while people use 13 far more than 17 (#2345)",
       "reasoned": "2026-12-12",
@@ -316,12 +388,12 @@
     },
     {
       "pin": "nuget:xunit.v3",
-      "why": "the line Avalonia.Headless.XUnit is built against (AvaloniaUI/Avalonia.Headless.Integrations#3)",
-      "reasoned": "2026-12-12",
+      "why": "the line Avalonia.Headless.XUnit is built against, 12.2.2 asking for 3.2.2 and below 4 (AvaloniaUI/Avalonia.Headless.Integrations#3)",
+      "reasoned": "2026-12-15",
       "below": "5.0.0",
       "while": {
         "pin": "nuget:Avalonia.Headless.XUnit",
-        "newest": "12.2.1"
+        "newest": "12.2.2"
       }
     },
     {
@@ -428,6 +500,24 @@
       "why": "DuckDB.NET 2.0 is a new major version, not taken in a patch release; DB Deck's DuckDB driver moves to it in 0.6.0 (#3063)",
       "reasoned": "2026-12-13",
       "line": "1"
+    },
+    {
+      "pin": "nuget:Microsoft.CodeAnalysis.CSharp",
+      "why": "Passenger's analyzers are compiled against it and run in the compiler of the .NET SDK global.json names, 11.0.101's 5.12.0, which refuses analyzers compiled against 5.13.0 (CS9057); the debugger's expression compiler, which must match it, has no 5.13.0 either (MP.Microsoft.CodeAnalysis.CSharp.ExpressionEvaluator.ExpressionCompiler)",
+      "reasoned": "2026-12-15",
+      "while": {
+        "pin": "dotnet:sdk",
+        "newest": "11.0.101"
+      }
+    },
+    {
+      "pin": "nuget:Microsoft.CodeAnalysis.CSharp.Workspaces",
+      "why": "the unit tests' workspaces, at Microsoft.CodeAnalysis.CSharp's version, held with it",
+      "reasoned": "2026-12-15",
+      "while": {
+        "pin": "dotnet:sdk",
+        "newest": "11.0.101"
+      }
     },
     {
       "pin": "npm:typescript [src/Passenger.Lsp/WebServers/package.json]",

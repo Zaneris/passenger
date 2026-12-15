@@ -147,7 +147,8 @@ that needs none (`सहेजा नहीं जा सका: {file}`).
 | optimize imports | इम्पोर्ट ऑप्टिमाइज़ करें | translit | removes and sorts the usings |
 | code cleanup | कोड क्लीनअप | translit |  |
 | reformat code | कोड फिर से फ़ॉर्मेट करें | translit |  |
-| context actions | कॉन्टेक्स्ट एक्शन | translit | Show Context Actions |
+| fixes and refactorings | फ़िक्स और रीफ़ैक्टरिंग | translit | Show Fixes and Refactorings, whose list is titled so (AssistWords, FixesAndRefactorings) |
+| light bulb | बल्ब | translit | the gutter's mark of fixes; SettingsWords, MarkFixesLabel |
 | completion | कोड कम्प्लीशन | translit | the code completion list |
 | parameter info | पैरामीटर जानकारी | translit |  |
 | go to declaration | डिक्लेरेशन पर जाएँ | translit |  |

@@ -194,7 +194,7 @@ public partial class MainWindow
     }
 
     /// <summary>The contexts whose model has changes no migration covers, in Problems' Build tab beside the build's own, each
-    /// at its class, where Show Context Actions offers Add Migration… (<see cref="MigrationFixes"/>).</summary>
+    /// at its class, where Show Fixes and Refactorings offers Add Migration… (<see cref="MigrationFixes"/>).</summary>
     private void ShowPendingModelChanges(IReadOnlyList<Run.Problem> pending)
     {
         session.Problems.RemoveAll(p => p.Code == MigrationsController.PendingCode);
@@ -202,7 +202,7 @@ public partial class MainWindow
         buildRun.ShowProblems();
     }
 
-    /// <summary>Passenger's own fixes of the Migrations window, where Show Context Actions and an agent's code_actions find
+    /// <summary>Passenger's own fixes of the Migrations window, where Show Fixes and Refactorings and an agent's code_actions find
     /// them: on a context's declaration, Add Migration… when its model has changes no migration covers; there and on the
     /// startup project's file, the fixes of what keeps dotnet ef from working (the choosers' aside, which are the window's).</summary>
     private IReadOnlyList<CSharp.EditorFix> MigrationFixes(Workspace.OpenDocument file, int offset)

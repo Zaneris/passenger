@@ -62,6 +62,9 @@ internal sealed partial class CodeCompletion
         completion.Filters.Changed += (_, _) => Filter();
     }
 
+    /// <summary>The list opened over the caret.</summary>
+    public event EventHandler? Opened;
+
     /// <summary>The list closed, however it closed: what a language kept of it goes.</summary>
     public event EventHandler? Closed;
 
@@ -842,7 +845,12 @@ internal sealed partial class CodeCompletion
             completion.Filters.Offer(AfterDot(narrowing.List) ? narrowing.Ranked.Kinds : MemberKinds.None, fresh: opening);
         }
         filtered = (narrowing.List, narrowing.Typed, narrowing.Kinds);
+        bool opens = !completion.IsVisible;
         completion.IsVisible = true;
+        if (opens)
+        {
+            Opened?.Invoke(this, EventArgs.Empty);
+        }
         completion.Within(popups.Widest);
         popups.Place(completion, narrowing.List.Start, above: false);
         if (opening)

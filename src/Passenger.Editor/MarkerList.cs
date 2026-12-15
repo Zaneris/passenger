@@ -148,6 +148,19 @@ public sealed class MarkerList : IReadOnlyList<Marker>
         return Count;
     }
 
+    /// <summary>The markers touching a range, in order, found by halving: none before those reaching it is read, nor any
+    /// past the first to start after it.</summary>
+    public IEnumerable<Marker> Touching(TextRange range)
+    {
+        for (int i = FirstReaching(range.Start); i < Count && this[i] is { } marker && marker.Range.Start <= range.End; i++)
+        {
+            if (marker.Range.End >= range.Start)
+            {
+                yield return marker;
+            }
+        }
+    }
+
     /// <summary>Whether another list holds the very markers this one does, in order, each perhaps moved: the same kinds and
     /// the very same messages, as lists carried from one through the same edits do, which are compared by the runs they
     /// share; a list made afresh reads its messages anew, so it never holds the same.</summary>

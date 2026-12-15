@@ -195,6 +195,10 @@ internal sealed class LanguageAssists(LinkAssist links, HttpAssist http, EditorC
     /// XAML a project using it may hold, or in a Godot game.</summary>
     public bool MayBeUsedBesideServer(OpenDocument document) => xaml.MayUseCodeOf(document) || csharp.InGodotGame(document);
 
+    /// <summary><see cref="MayBeUsedBesideServer"/> once the folders of the projects using the file are walked, where none was
+    /// yet, so no file of projects holding no XAML is.</summary>
+    public async Task<bool> IsUsedBesideServerAsync(OpenDocument document) => csharp.InGodotGame(document) || await xaml.HoldsXamlUsingAsync(document);
+
     public ComposeAssist Compose => compose;
 
     public SettingsAssist Settings => settings;
@@ -237,7 +241,7 @@ internal sealed class LanguageAssists(LinkAssist links, HttpAssist http, EditorC
         }
     }
 
-    /// <summary>Every language's own fixes at an offset of a file, in the ladder's order: what Show Context Actions and an
+    /// <summary>Every language's own fixes at an offset of a file, in the ladder's order: what Show Fixes and Refactorings and an
     /// agent's code_actions both list after the window's other fixes.</summary>
     public IReadOnlyList<EditorFix> Fixes(OpenDocument document, int offset) => [.. ladder.SelectMany(l => l.Fixes(document, offset))];
 

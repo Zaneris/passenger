@@ -986,6 +986,7 @@ public sealed class GitLogTests : IDisposable
         string root = PathNames.Canonical(TestFolders.Create("gitlog-long-"));
         folders.Add(root);
         TestGit.Run(root, "init", "-q", "-b", "main");
+        TestGit.Author(root);
         StringBuilder stream = new();
         int time = 0;
         Commit("main", "First", from: 0, merge: 0);

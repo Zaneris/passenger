@@ -403,7 +403,7 @@ public partial class MainWindow
 
     /// <summary>Make the Mobile Edits offered on a line of a project or Info.plist that one of its heads' edits changes, and
     /// Keep .NET's Assemblies Whole in Debug on a project's line naming a Mac Catalyst framework whose Debug build trims them,
-    /// where Show Context Actions and an agent's code_actions find them.</summary>
+    /// where Show Fixes and Refactorings and an agent's code_actions find them.</summary>
     private IReadOnlyList<CSharp.EditorFix> MobileFixes(OpenDocument file, int offset)
     {
         // Any other file's text is never copied to find it has none.

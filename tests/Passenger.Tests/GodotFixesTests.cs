@@ -7,7 +7,7 @@ using Passenger.Text;
 
 namespace Passenger.Tests;
 
-/// <summary>The fixes Show Context Actions offers on a Godot 4 game's checks, as a person makes them: a connection to a
+/// <summary>The fixes Show Fixes and Refactorings offers on a Godot 4 game's checks, as a person makes them: a connection to a
 /// method the script lacks makes it with the signal's parameters, from the code and from the open scene; a property the
 /// scene sets that the script lacks is made with the type of its value; an input action, group or autoload the
 /// project's files lack is added where Godot looks, once the person agrees to the line it writes. Each mark goes and
@@ -91,7 +91,7 @@ public sealed class GodotFixesTests : IClassFixture<GodotFixesTests.Game>
     private static string TextOf(MainWindow window, string path) =>
         window.EditorArea.Documents.FirstOrDefault(d => PathNames.Same(d.Path, PathNames.Canonical(path)))?.Text.Snapshot.ToString() ?? File.ReadAllText(path);
 
-    /// <summary>A fix offered at the caret placed after some text, chosen from Show Context Actions' list.</summary>
+    /// <summary>A fix offered at the caret placed after some text, chosen from Show Fixes and Refactorings' list.</summary>
     private static void Fix(MainWindow window, string after, string fix)
     {
         Ui.PlaceAfter(window.EditorArea.CodeEditor, after);

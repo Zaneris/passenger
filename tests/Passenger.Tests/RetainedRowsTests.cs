@@ -28,9 +28,37 @@ public sealed class RetainedRowsTests
     {
         Flow.StepApart<RetainedRowsTests>("a view the wheel scrolled shows every row as the rows drawn afresh there do", t => t.A_view_the_wheel_scrolled_shows_every_row_as_the_rows_drawn_afresh_there_do());
         Flow.StepApart<RetainedRowsTests>("a key draws again only the rows it changed and those the caret left or entered", t => t.A_key_draws_again_only_the_rows_it_changed_and_those_the_caret_left_or_entered());
+        Flow.StepApart<RetainedRowsTests>("a host's control standing in the gutter comes, moves, scrolls with its line and goes with no row drawn again", t => t.A_hosts_control_standing_in_the_gutter_comes_moves_scrolls_with_its_line_and_goes_with_no_row_drawn_again());
         Flow.StepApart<RetainedRowsTests>("rows where lines were deleted or put back show what an editor opened on the text shows", t => t.Rows_where_lines_were_deleted_or_put_back_show_what_an_editor_opened_on_the_text_shows());
         Flow.StepApart<RetainedRowsTests>("rows where lines were pasted and worked on show what an editor opened on the text shows", t => t.Rows_where_lines_were_pasted_and_worked_on_show_what_an_editor_opened_on_the_text_shows());
         Flow.StepApart<RetainedRowsTests>("a line typed into after rows scrolled away shows what was typed", t => t.A_line_typed_into_after_rows_scrolled_away_shows_what_was_typed());
+    }
+
+    /// <summary>A control the host stands in a column of the gutter (the mark of fixes at the caret's line) is laid out alone:
+    /// put beside a line, moved to another and taken away, it has no row drawn again, and it goes with its line as the view
+    /// scrolls.</summary>
+    private void A_hosts_control_standing_in_the_gutter_comes_moves_scrolls_with_its_line_and_goes_with_no_row_drawn_again()
+    {
+        EditorRig rig = Steady(string.Join('\n', Enumerable.Range(0, 400).Select(Line)));
+        CodeEditor editor = rig.Editor;
+        Passenger.App.Navigation.BookmarkColumn strip = new(editor);
+        editor.SetGutterColumns([strip], []);
+        Border mark = new();
+        Ui.Settle();
+        (long drawn, int frames) = (editor.RowsDrawn, 0);
+        foreach (int? line in (int?[])[3, 9, null, 5])
+        {
+            editor.Stand(mark, strip, line);
+            Ui.Draw();
+            frames++;
+            Assert.True(mark.IsVisible == line is not null && (line is null || Off(line.Value) < 1), $"The control stands {(mark.IsVisible ? "shown" : "hidden")}, {(line is null ? 0 : Off(line.Value))} off line {line}'s middle");
+        }
+        Assert.True(editor.RowsDrawn == drawn, $"A control put, moved and taken away in {frames} frames had {editor.RowsDrawn - drawn} rows drawn again, where it is laid out alone");
+        editor.ScrollTo(new Vector(0, editor.LineHeight * 2.5));
+        Ui.Draw();
+        Assert.True(Off(5) < 1, $"Scrolled, the control stands {Off(5)} off its line's middle");
+
+        double Off(int line) => Math.Abs(mark.TranslatePoint(new Point(0, mark.Bounds.Height / 2), editor)!.Value.Y - (editor.PointOf(editor.Document.Snapshot.GetLineStart(line)).Y + (editor.LineHeight / 2)));
     }
 
     private void A_view_the_wheel_scrolled_shows_every_row_as_the_rows_drawn_afresh_there_do()

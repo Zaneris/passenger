@@ -91,74 +91,74 @@
       },
       "AWSSDK.DynamoDBv2": {
         "type": "Direct",
-        "requested": "[4.1.0.7, )",
-        "resolved": "4.1.0.7",
-        "contentHash": "gDheM/QGJ5pNefRmGsnz0OIsngxUQc94YI6C13hbbQKPhBa2Ygt4K8tmvKfSJ2S4vm095X01vCpufyuLXIzZ8A==",
+        "requested": "[4.1.0.8, )",
+        "resolved": "4.1.0.8",
+        "contentHash": "6qyJJedQMyMp209e7th5dYJwNokjsnYz+0IZX/9Yqk/lqN01ReBlXcqMDmBK8CL8qw67F0ONHuGXvM5X6K873Q==",
         "dependencies": {
-          "AWSSDK.Core": "[4.1.3.1, 5.0.0)"
+          "AWSSDK.Core": "[4.1.4, 5.0.0)"
         }
       },
       "AWSSDK.RDS": {
         "type": "Direct",
-        "requested": "[4.1.3.3, )",
-        "resolved": "4.1.3.3",
-        "contentHash": "fPplgSVfvCZ/1grrL6EizktV9m0mbZrxFljBi4Yy6xG7YK3JA8Ni9EqQ+Z7p96rpzw2tyZ4a4eGvyIWAroLhiw==",
+        "requested": "[4.1.3.4, )",
+        "resolved": "4.1.3.4",
+        "contentHash": "sQuzBPEs1jK2Eq5jhd8kzI3pxTpKzrZaXkLh1mquvr8C70hk1+674UcyAGyEbNG0eFYAgiCXLv/5ZsMppN8UOg==",
         "dependencies": {
-          "AWSSDK.Core": "[4.1.3.1, 5.0.0)"
+          "AWSSDK.Core": "[4.1.4, 5.0.0)"
         }
       },
       "AWSSDK.Redshift": {
         "type": "Direct",
-        "requested": "[4.1.1.4, )",
-        "resolved": "4.1.1.4",
-        "contentHash": "NMBJj2oNzNZ5cl10wFvl/iI6TesRoo+PpO3CguP2RHG5j+8qZf7ccBslqWH9GvF1dy1Zl/h4cLt36bAd61BMfA==",
+        "requested": "[4.1.1.5, )",
+        "resolved": "4.1.1.5",
+        "contentHash": "fozlVo+wWTAGR/eXzPSROJqKCH70FDq3uuvZk5lxEj5sAXeX/SOgrMQL1aJWGNu5A9uIOS4WAbfgpMIIFDM57w==",
         "dependencies": {
-          "AWSSDK.Core": "[4.1.3.1, 5.0.0)"
+          "AWSSDK.Core": "[4.1.4, 5.0.0)"
         }
       },
       "AWSSDK.RedshiftServerless": {
         "type": "Direct",
-        "requested": "[4.1.2.3, )",
-        "resolved": "4.1.2.3",
-        "contentHash": "yfUF8aYEJVfMv5vD9x3FdEn3RaKuh0ltMSJYB5IIrc6kFCnLuFDUGIZAsC3vfLM00GFOCcOqCPl+737uQ8isrQ==",
+        "requested": "[4.1.2.4, )",
+        "resolved": "4.1.2.4",
+        "contentHash": "ptjkObWBkKw7jpsFaf0FNHZLdEreR7eq7DT2S8xaw9gCWAcGZmoaKeganp+t18FHCTg21ibaOxAGFkFmQcpbRw==",
         "dependencies": {
-          "AWSSDK.Core": "[4.1.3.1, 5.0.0)"
+          "AWSSDK.Core": "[4.1.4, 5.0.0)"
         }
       },
       "AWSSDK.SecretsManager": {
         "type": "Direct",
-        "requested": "[4.1.1.6, )",
-        "resolved": "4.1.1.6",
-        "contentHash": "VdCUIwx2pQhrNkAkLBHunFLgjpsLS+4g6TRVhr+noHRAzmkFXF5aszO1goxfhjWLh5JW7RkOjjrw0mM86OxYCg==",
+        "requested": "[4.1.1.7, )",
+        "resolved": "4.1.1.7",
+        "contentHash": "wdeoyslydeIpbq6T40kkrrvN68qsgViftr0j+SpKEPNpGYTkw9GQ8DtT8wUp5SWxKiz3pY3Sq0wT+odWiHLMyQ==",
         "dependencies": {
-          "AWSSDK.Core": "[4.1.3.1, 5.0.0)"
+          "AWSSDK.Core": "[4.1.4, 5.0.0)"
         }
       },
       "AWSSDK.SecurityToken": {
         "type": "Direct",
-        "requested": "[4.1.3.3, )",
-        "resolved": "4.1.3.3",
-        "contentHash": "V939PyzRvA2vXDPZ+S2h4IPMKSefXqldgbQU1hR8KRd20PTsxPlAj7VCu0ZBIrC8ThBsiCavrHQyifDe22KnsA==",
+        "requested": "[4.1.3.4, )",
+        "resolved": "4.1.3.4",
+        "contentHash": "bOn+gDGb9fhUPwlbGghWHulvG60pRq0lWz8aMdlmY6b1akx8VFntcsDmIzS06QZ5+CDzTiWJsQGA2FU+IR+Hcg==",
         "dependencies": {
-          "AWSSDK.Core": "[4.1.3.1, 5.0.0)"
+          "AWSSDK.Core": "[4.1.4, 5.0.0)"
         }
       },
       "AWSSDK.SSO": {
         "type": "Direct",
-        "requested": "[4.1.0.7, )",
-        "resolved": "4.1.0.7",
-        "contentHash": "g4QF1bvss/BfywhIfVXiztLOSZDyG3cf2/208ceeMS096kc824MXHM6ey4rXfuI9SR05jsWhRyhkO995JRT2dA==",
+        "requested": "[4.1.0.8, )",
+        "resolved": "4.1.0.8",
+        "contentHash": "QpoDbsFv9d75jLCrwNnQZhy0W8HnU/mUyPPg/qgSnBxENqnK0UN3vvr88Kwyy/s2GTBtewVMsr6kgr4G8cPk2A==",
         "dependencies": {
-          "AWSSDK.Core": "[4.1.3.1, 5.0.0)"
+          "AWSSDK.Core": "[4.1.4, 5.0.0)"
         }
       },
       "AWSSDK.SSOOIDC": {
         "type": "Direct",
-        "requested": "[4.1.0.7, )",
-        "resolved": "4.1.0.7",
-        "contentHash": "/J0iyoBvb3yVMpe5lw9kH2xVsVGhnq9tAitMj++hyVdJVhaN0YAthXcZSBmdCIdwMUSxgIkPzp6pQw1Djqnd2w==",
+        "requested": "[4.1.0.8, )",
+        "resolved": "4.1.0.8",
+        "contentHash": "iM1AL+GV5nntVGq3GeOztpxCGZtIkmTXwFkfc71V9Nr9s7J5//7h3FJxDT9AUtcNQMW2+8PxEZ5mAhesLdFOvw==",
         "dependencies": {
-          "AWSSDK.Core": "[4.1.3.1, 5.0.0)"
+          "AWSSDK.Core": "[4.1.4, 5.0.0)"
         }
       },
       "CassandraCSharpDriver": {
@@ -233,9 +233,9 @@
       },
       "JustyBase.NetezzaDriver": {
         "type": "Direct",
-        "requested": "[1.14.0, )",
-        "resolved": "1.14.0",
-        "contentHash": "kwiwt96b5mrIx0Xew97IcKuWoyWwqyPDO/NXG61A+KceEuOPClBIkVM04DaMel8zuZKuXQEc2Bzv8kZmrQpVdA=="
+        "requested": "[1.14.2, )",
+        "resolved": "1.14.2",
+        "contentHash": "9NBw/wHDkT7IMDhVQr/akWWz2wDmsZajajpFb7oZU9PEKReuZRUId2Z4CpACJ7X+d6Hc34VCHFImcq1ZGzfbYA=="
       },
       "K4os.Compression.LZ4": {
         "type": "Direct",
@@ -530,8 +530,8 @@
       },
       "AWSSDK.Core": {
         "type": "Transitive",
-        "resolved": "4.1.3.1",
-        "contentHash": "gF3nG2BIMzR/5SHHEyRVjfJ5Gann5X9W69MqAxeJhpNioaLuhl9q54PjJviWcBMullaoYA8pfBAFy6CJfzUFSw==",
+        "resolved": "4.1.4",
+        "contentHash": "0oj3drBTz5vEYYgjbzjAYz9IOcM0IWS7/nqgLDpEX3XiO6IggEd0aiedccp2m1pxCImFR7gFxCNwrhZClsxnMg==",
         "dependencies": {
           "AWSSDK.Extensions.Numerics": "[4.1.0, 5.0.0)",
           "System.IO.Hashing": "11.0.0"
@@ -1170,33 +1170,33 @@
       "passenger.dap": {
         "type": "Project",
         "dependencies": {
-          "Passenger.Core": "[0.5.5, )"
+          "Passenger.Core": "[0.5.6, )"
         }
       },
       "passenger.editor": {
         "type": "Project",
         "dependencies": {
           "Avalonia": "[12.2.1, )",
-          "Passenger.Core": "[0.5.5, )",
-          "Passenger.Text": "[0.5.5, )"
+          "Passenger.Core": "[0.5.6, )",
+          "Passenger.Text": "[0.5.6, )"
         }
       },
       "passenger.languages": {
         "type": "Project",
         "dependencies": {
           "Microsoft.CodeAnalysis.CSharp": "[5.12.0, )",
-          "Passenger.Editor": "[0.5.5, )",
-          "Passenger.Lsp": "[0.5.5, )",
-          "Passenger.Text": "[0.5.5, )",
-          "Passenger.Workspace": "[0.5.5, )",
+          "Passenger.Editor": "[0.5.6, )",
+          "Passenger.Lsp": "[0.5.6, )",
+          "Passenger.Text": "[0.5.6, )",
+          "Passenger.Workspace": "[0.5.6, )",
           "Tint": "[0.3.0, )"
         }
       },
       "passenger.lsp": {
         "type": "Project",
         "dependencies": {
-          "Passenger.Core": "[0.5.5, )",
-          "Passenger.Text": "[0.5.5, )",
+          "Passenger.Core": "[0.5.6, )",
+          "Passenger.Text": "[0.5.6, )",
           "StreamJsonRpc": "[2.26.154, )"
         }
       },
@@ -1204,9 +1204,9 @@
         "type": "Project",
         "dependencies": {
           "NuGet.Configuration": "[8.0.1, )",
-          "Passenger.Core": "[0.5.5, )",
-          "Passenger.Text": "[0.5.5, )",
-          "Passenger.Workspace": "[0.5.5, )"
+          "Passenger.Core": "[0.5.6, )",
+          "Passenger.Text": "[0.5.6, )",
+          "Passenger.Workspace": "[0.5.6, )"
         }
       },
       "passenger.profiler": {
@@ -1215,28 +1215,28 @@
           "Microsoft.Diagnostics.NETCore.Client": "[0.2.750501, )",
           "Microsoft.Diagnostics.Runtime": "[4.2.751201, )",
           "Microsoft.Diagnostics.Tracing.TraceEvent": "[4.0.2, )",
-          "Passenger.Core": "[0.5.5, )"
+          "Passenger.Core": "[0.5.6, )"
         }
       },
       "passenger.terminal": {
         "type": "Project",
         "dependencies": {
           "Avalonia": "[12.2.1, )",
-          "Passenger.Editor": "[0.5.5, )",
+          "Passenger.Editor": "[0.5.6, )",
           "Porta.Pty": "[2.2.5, )"
         }
       },
       "passenger.text": {
         "type": "Project",
         "dependencies": {
-          "Passenger.Core": "[0.5.5, )"
+          "Passenger.Core": "[0.5.6, )"
         }
       },
       "passenger.vcs": {
         "type": "Project",
         "dependencies": {
-          "Passenger.Core": "[0.5.5, )",
-          "Passenger.Text": "[0.5.5, )"
+          "Passenger.Core": "[0.5.6, )",
+          "Passenger.Text": "[0.5.6, )"
         }
       },
       "passenger.workspace": {
@@ -1244,17 +1244,17 @@
         "dependencies": {
           "Cucumber.CucumberExpressions": "[17.1.0, )",
           "Gherkin": "[35.0.0, )",
-          "Passenger.Core": "[0.5.5, )",
-          "Passenger.Text": "[0.5.5, )"
+          "Passenger.Core": "[0.5.6, )",
+          "Passenger.Text": "[0.5.6, )"
         }
       },
       "passenger.xaml": {
         "type": "Project",
         "dependencies": {
           "Microsoft.CodeAnalysis.CSharp": "[5.12.0, )",
-          "Passenger.Core": "[0.5.5, )",
-          "Passenger.Packages": "[0.5.5, )",
-          "Passenger.Text": "[0.5.5, )"
+          "Passenger.Core": "[0.5.6, )",
+          "Passenger.Packages": "[0.5.6, )",
+          "Passenger.Text": "[0.5.6, )"
         }
       },
       "Cucumber.CucumberExpressions": {

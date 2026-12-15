@@ -238,7 +238,7 @@ public sealed partial class MobileHeadEditsTests
         return window;
     }
 
-    /// <summary>A fix chosen from Show Context Actions with the caret after some text of a file it opens.</summary>
+    /// <summary>A fix chosen from Show Fixes and Refactorings with the caret after some text of a file it opens.</summary>
     private static void Choose(MainWindow window, string file, string after, string fix)
     {
         window.OpenFile(file);

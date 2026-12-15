@@ -46,7 +46,7 @@
   "vim": {
     "$comment": "Vim: the tag VimTests compares Vim mode with, as tools/vim.sh builds it.",
     "channel": "tag",
-    "tested": "9.2.1514"
+    "tested": "9.2.1523"
   },
   "images": {
     "$comment": "The images the tests run, each as its registry names it: what the container tests run on, which CI pulls and keeps in its cache (ContainersTests.Images), and DB Deck's servers and the SSH bastion DatabaseServersTests runs, which no test pulls.",

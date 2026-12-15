@@ -6,11 +6,12 @@ using Passenger.Editor;
 namespace Passenger.App.Navigation;
 
 /// <summary>The gutter's bookmarks, left of the line numbers: a ribbon on each line the editor's decorations bookmark, a
-/// numbered one's digit in its place, read for the lines on screen. A press on it is the gutter's.</summary>
+/// numbered one's digit in its place, read for the lines on screen. A press on it is the gutter's. The light bulb of fixes
+/// at the caret's line stands over its strip (<see cref="CSharp.FixMarks"/>).</summary>
 public sealed class BookmarkColumn(CodeEditor editor) : IGutterColumn
 {
     /// <summary>Its strip, the numbers' margin.</summary>
-    private const double StripWidth = 14;
+    public const double StripWidth = 14;
 
     /// <summary>Never raised: its width stays, and the editor draws its decorations again as they are set.</summary>
     public event EventHandler? Changed

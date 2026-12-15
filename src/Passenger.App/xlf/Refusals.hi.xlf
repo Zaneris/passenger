@@ -1785,7 +1785,7 @@ Godot का हेडलेस एडिटर
       <trans-unit id="ProblemNamesNoFile">
         <source>The problem names no file</source>
         <target state="translated" state-qualifier="leveraged-mt">समस्या किसी फ़ाइल का नाम नहीं लेती</target>
-        <note>A problem's Go to Source or Show Context Actions where it is said of no file (a build's, the toolset's).</note>
+        <note>A problem's Go to Source or Show Fixes and Refactorings where it is said of no file (a build's, the toolset's).</note>
       </trans-unit>
       <trans-unit id="ProblemHasNoLink">
         <source>The problem gives no link</source>
@@ -1793,14 +1793,14 @@ Godot का हेडलेस एडिटर
         <note>A problem's Open Link where it gives none.</note>
       </trans-unit>
       <trans-unit id="ToolsetUnfixed">
-        <source>No context action fixes a problem of the toolset or the environment</source>
-        <target state="translated" state-qualifier="leveraged-mt">कोई कॉन्टेक्स्ट एक्शन टूलसेट या एनवायरनमेंट की समस्या ठीक नहीं करता</target>
-        <note>Show Context Actions on a problem of the toolset or the environment, which no code action fixes.</note>
+        <source>No fix is offered for a problem of the toolset or the environment</source>
+        <target state="translated" state-qualifier="leveraged-mt">टूलसेट या एनवायरनमेंट की समस्या के लिए कोई फ़िक्स उपलब्ध नहीं है</target>
+        <note>Show Fixes and Refactorings on a problem of the toolset or the environment, which no code action fixes.</note>
       </trans-unit>
       <trans-unit id="BindingUnfixed">
         <source>No member of the binding's source is near enough its path to offer</source>
         <target state="translated" state-qualifier="leveraged-mt">बाइंडिंग के सोर्स का कोई मेंबर उसके पथ के इतना पास नहीं कि सुझाया जा सके</target>
-        <note>Show Context Actions on a failed binding whose source's type has no member near its path.</note>
+        <note>Show Fixes and Refactorings on a failed binding whose source's type has no member near its path.</note>
       </trans-unit>
       <trans-unit id="TestUnplaced">
         <source>The test's runner gives no file for it</source>

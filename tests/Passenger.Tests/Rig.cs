@@ -196,8 +196,9 @@ public sealed class TestRun : IAsyncDisposable
         Environment.SetEnvironmentVariable(Passenger.App.Godot.GodotUserFolders.HomeVariable, Path.Combine(Root, "godot"));
         // Nor the person's Biome: its daemon's socket, cache and logs, under the run's shortest folder, as its socket's path is long.
         Environment.SetEnvironmentVariable(Passenger.App.Web.WebTool.BiomeHomeVariable, Temporary != PersonsTemporary ? Temporary : Path.Combine(Root, "biome"));
+        // A repository with no author of its own refuses a commit on every system, where a Mac's git would guess one from the account.
         string gitConfig = Path.Combine(Root, "gitconfig");
-        File.WriteAllText(gitConfig, string.Empty);
+        File.WriteAllText(gitConfig, "[user]\n\tuseConfigOnly = true\n");
         Environment.SetEnvironmentVariable(StateStore.Variable, Settings);
         // As Passenger's Main has it, which no test's window runs.
         SdkTemporary.State = () => StateStore.DefaultRoot;
@@ -2309,6 +2310,17 @@ public static class Ui
     public static int RowOf(CodeEditor editor, int offset) =>
         (int)Math.Round((editor.PointOf(offset).Y + editor.ScrollOffset.Y) / editor.LineHeight);
 
+    /// <summary>Show Fixes and Refactorings at the caret once the light bulb stands lit beside its line, as it does wherever
+    /// the list has a fix for a problem there.</summary>
+    public static void ShowFixes(Passenger.App.MainWindow window)
+    {
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        editor.Focus();
+        WaitFor(() => window.Assist.FixMark is { Lit: true } mark && mark.Line == editor.CaretPosition.Line,
+            () => $"the light bulb lit beside line {editor.CaretPosition.Line + 1}, whose problem has a fix, not {window.Assist.FixMark}");
+        Run(window, Passenger.App.AppActions.QuickFix);
+    }
+
     /// <summary>The caret put just after the first place some text is in an editor, failing when the text is not there.</summary>
     public static void PlaceAfter(CodeEditor editor, string text)
     {
@@ -3429,11 +3441,22 @@ public static class TestGit
     public static async Task InitAsync(string folder)
     {
         await RunAsync(folder, "init", "-q", "-b", "main");
-        await RunAsync(folder, "config", Passenger.Vcs.GitConfigKeys.UserEmail, "tests@passenger.invalid");
-        await RunAsync(folder, "config", "user.name", "Passenger Tests");
+        await AuthorAsync(folder);
         await RunAsync(folder, "config", "core.autocrlf", "false");
         await RunAsync(folder, "add", "-A");
         await RunAsync(folder, "commit", "-q", "-m", "First");
+    }
+
+    /// <summary><see cref="AuthorAsync"/> from the UI thread, as <see cref="Run"/> runs git there.</summary>
+    public static void Author(string folder) =>
+        Ui.AwaitPumped(Waiting.Apart(() => AuthorAsync(folder)), $"the tests' author given to {folder}", (Limit * 2) + TestFolders.Spare);
+
+    /// <summary>The tests' author given to a repository not made by <see cref="InitAsync"/> (one fast-import fills, a clone),
+    /// whose commits git refuses without one.</summary>
+    public static async Task AuthorAsync(string folder)
+    {
+        await RunAsync(folder, "config", Passenger.Vcs.GitConfigKeys.UserEmail, "tests@passenger.invalid");
+        await RunAsync(folder, "config", "user.name", "Passenger Tests");
     }
 }
 

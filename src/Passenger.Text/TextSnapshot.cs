@@ -181,6 +181,13 @@ public sealed class TextSnapshot
         return Rope.BreaksBefore(root, offset);
     }
 
+    /// <summary>The line an offset is on, without its line break; the last line's for an offset past the text's end.</summary>
+    public TextRange LineAround(int offset)
+    {
+        LineSpan line = GetLine(GetLineFromOffset(Math.Clamp(offset, 0, Length)));
+        return new TextRange(line.Start, line.Length);
+    }
+
     /// <summary>The line and column of an offset. An offset inside a "\r\n" reports the end of
     /// the line's content.</summary>
     public TextPosition GetPosition(int offset)

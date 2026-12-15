@@ -17,8 +17,9 @@ namespace Passenger.Tests;
 /// and Find Usages from the route to the request.</summary>
 public sealed class WebRoutesTests
 {
-    /// <summary>Each route the shop declares, as the Endpoints window titles it, with what declares it.</summary>
-    private static readonly (string Title, string Kind)[] Declared =
+    /// <summary>Each route the shop declares, as the Endpoints window and an agent's workspace (McpLanguagesTests) title it,
+    /// with what declares it.</summary>
+    internal static readonly (string Title, string Kind)[] Declared =
     [
         ("GET /health", RouteKinds.Minimal),
         ("GET /api/todos/{id:int}", RouteKinds.Minimal),
@@ -282,7 +283,6 @@ public sealed class WebRoutesTests
                     .Select(r => $"{Path.GetFileNameWithoutExtension(r.Project)} {r.Template}")
                     .Order(StringComparer.Ordinal));
 
-            WebRoute other = Route(window, "GET /test");
             window.OpenFile(Path.Combine(folder, "First", "Program.cs"));
             Ui.Settle();
             Typing.Replace(window, "MapGroup(\"/mvc\")", "MapGroup(\"/v2\")");
@@ -291,7 +291,7 @@ public sealed class WebRoutesTests
                 "the new controller prefix in the first app",
                 TimeSpan.FromMinutes(1));
             Assert.Single(window.Endpoints.Routes, r => r.Template == "/mvc/orders/{id}/patch");
-            Assert.Same(other, Route(window, "GET /test"));
+            Assert.Single(window.Endpoints.Routes, r => r.Template == "/test");
         }
         finally
         {

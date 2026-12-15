@@ -106,7 +106,7 @@ public sealed class BindingErrorsTests : IClassFixture<RestoredFolders>, IDispos
         Ui.Settle();
         ListBox list = window.ProblemsWindow.GetVisualDescendants().OfType<ListBox>().First();
         list.SelectedItem = problems.Rows.Single(r => r.Problem is not null);
-        Ui.ChooseFromMenu(list, "Show Context Actions");
+        Ui.ChooseFromMenu(list, "Show Fixes and Refactorings");
         Ui.WaitFor(() => window.Assist.Offered.Count > 0, "the binding's fixes");
         Assert.Equal("Change 'Nmae' to 'Name'", window.Assist.Offered[0]);
         Assert.Single(window.Assist.Offered, offered => offered.StartsWith("Change ", StringComparison.Ordinal));
@@ -151,7 +151,7 @@ public sealed class BindingErrorsTests : IClassFixture<RestoredFolders>, IDispos
         Ui.Settle();
         ListBox list = window.ProblemsWindow.GetVisualDescendants().OfType<ListBox>().First();
         list.SelectedItem = problems.Rows.Single(r => r.Problem is not null);
-        Ui.ChooseFromMenu(list, "Show Context Actions");
+        Ui.ChooseFromMenu(list, "Show Fixes and Refactorings");
         Ui.WaitFor(() => window.Assist.Offered.Count > 0, "the binding's fixes");
         Assert.Equal("Change 'Nmae' to 'Name'", window.Assist.Offered[0]);
         Ui.Press(window, "ENTER");

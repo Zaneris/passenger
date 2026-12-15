@@ -602,8 +602,8 @@ public sealed class McpLanguagesTests(McpLanguagesTests.Restored restored) : Mcp
         Assert.Equal("<package>\n  <metadata>\n    <id>Shop</id>\n    <!-- Pasted:\ra\rb -->\n  </metadata>\n</package>\n", File.ReadAllText(spec));
     }
 
-    /// <summary>A web app's routes, read from its code: the workspace with routes lists each with its handler, parameters and
-    /// place, and without them says nothing of routes.</summary>
+    /// <summary>A web app's routes, read from its code: the workspace with routes lists each route the Endpoints window does,
+    /// at the same address, with its handler, parameters and place, and without them says nothing of routes.</summary>
     private async Task An_agent_lists_a_web_apps_routes_read_from_its_code()
     {
         string shop = await Taken("mcproutes-");
@@ -613,10 +613,9 @@ public sealed class McpLanguagesTests(McpLanguagesTests.Restored restored) : Mcp
             "The workspace listed routes unasked");
         JsonElement routes = (await Call(client, McpTools.Workspace, new() { ["routes"] = true })).GetProperty("routes");
         string[] listed = [.. routes.EnumerateArray().Select(r => r.GetProperty("route").GetString()!)];
-        foreach (string route in new[] { "GET /api/todos/{id:int}", "PUT /orders/{id:guid}", "GET /api/Products/{id}", "POST /Orders/Edit/{id:int}?handler=Cancel", "GET /counter", "HUB /chat" })
-        {
-            Assert.True(listed.Contains(route), $"The agent's routes lack {route}: {string.Join(", ", listed)}");
-        }
+        string[] declared = [.. WebRoutesTests.Declared.Select(d => d.Title)];
+        Assert.True(listed.Order(StringComparer.Ordinal).SequenceEqual(declared.Order(StringComparer.Ordinal)),
+            $"The agent's routes are not those the Endpoints window lists: they lack {string.Join(", ", declared.Except(listed))} and add {string.Join(", ", listed.Except(declared))}, of {string.Join(", ", listed)}");
         JsonElement todo = routes.EnumerateArray().First(r => r.GetProperty("route").GetString() == "GET /api/todos/{id:int}");
         Assert.Equal(("Minimal API", "lambda", "Program.cs", 12), (todo.GetProperty("kind").GetString(), todo.GetProperty("handler").GetString(),
             todo.GetProperty("path").GetString(), todo.GetProperty("line").GetInt32()));

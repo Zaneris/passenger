@@ -204,6 +204,12 @@ public sealed class WebTool
         _ => 6,
     };
 
+    /// <summary>Whether a fix mends a problem of the line it was asked for, rather than the file's every one, has it left
+    /// unsaid (a suppression, which Biome names by its kind and Oxlint by its title) or opens its rule's page.</summary>
+    internal bool Mends(LintFix fix) => this == Eslint ? Rank(fix) is 0 or 1 or 3
+        : fix.Action.Kind is { } kind && kind.StartsWith("quickfix", StringComparison.Ordinal) && !kind.StartsWith("quickfix.suppressRule", StringComparison.Ordinal)
+            && !fix.Action.Title.StartsWith("Disable ", StringComparison.Ordinal);
+
     public override string ToString() => Name;
 }
 

@@ -720,7 +720,7 @@
       <trans-unit id="NoFixesHere">
         <source>No fixes or refactorings here</source>
         <target state="translated" state-qualifier="leveraged-mt">ここには修正もリファクタリングもありません</target>
-        <note>Show Context Actions at a place where nothing is offered.</note>
+        <note>Show Fixes and Refactorings at a place where nothing is offered.</note>
       </trans-unit>
       <trans-unit id="NoRefactoringsHere">
         <source>No refactorings here</source>
@@ -1185,12 +1185,12 @@
       <trans-unit id="QuickFixKind">
         <source>Quick-fix</source>
         <target state="translated" state-qualifier="leveraged-mt">クイック修正</target>
-        <note>What Show Context Actions says beside a language server's fix.</note>
+        <note>What Show Fixes and Refactorings says beside a language server's fix.</note>
       </trans-unit>
-      <trans-unit id="ContextActionKind">
-        <source>Context action</source>
-        <target state="translated" state-qualifier="leveraged-mt">コンテキスト アクション</target>
-        <note>What Show Context Actions says beside a language server's refactoring.</note>
+      <trans-unit id="RefactoringKind">
+        <source>Refactoring</source>
+        <target state="translated" state-qualifier="leveraged-mt">リファクタリング</target>
+        <note>What Show Fixes and Refactorings says beside a language server's refactoring.</note>
       </trans-unit>
       <trans-unit id="NotXamlRead">
         <source>{file} is not XAML Passenger reads</source>
@@ -1617,12 +1617,7 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
       <trans-unit id="NoXamlFixesHere">
         <source>No fixes here</source>
         <target state="translated" state-qualifier="leveraged-mt">ここには修正がありません</target>
-        <note>What Show Context Actions in a XAML file says where it has nothing to offer at the caret.</note>
-      </trans-unit>
-      <trans-unit id="Fixes">
-        <source>Fixes</source>
-        <target state="translated" state-qualifier="leveraged-mt">修正</target>
-        <note>The title of the list of a XAML file's fixes at the caret.</note>
+        <note>What Show Fixes and Refactorings in a XAML file says where it has nothing to offer at the caret.</note>
       </trans-unit>
       <trans-unit id="DeclaredOutsideCode">
         <source>{name} is declared outside the folder''s code</source>

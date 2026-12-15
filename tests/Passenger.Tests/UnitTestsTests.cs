@@ -324,7 +324,7 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
             t.Test_actions_are_offered_only_where_tests_are_and_the_solution_row_runs_its_tests();
             OpenWindows.CloseAll();
         });
-        Flow.StepApart<UnitTestsTests>("a fake made of a dependency from show context actions stands in for it in a test that runs green", () => new UnitTestsTests(restored), t =>
+        Flow.StepApart<UnitTestsTests>("a fake made of a dependency from show fixes and refactorings stands in for it in a test that runs green", () => new UnitTestsTests(restored), t =>
         {
             t.A_fake_made_of_a_dependency_from_show_context_actions_stands_in_for_it_in_a_test_that_runs_green();
             OpenWindows.CloseAll();
@@ -483,7 +483,7 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         again.Close();
     }
 
-    /// <summary>Show Context Actions offers Create Fake at an interface's name into the test project that sees it, first, and
+    /// <summary>Show Fixes and Refactorings offers Create Fake at an interface's name into the test project that sees it, first, and
     /// at a sealed class the seam it needs; the fake is made as one command of Undo; Fill Arguments with Doubles from the Code
     /// menu writes a call's missing clock as a double of the mocking library the project references, one step of Undo; and
     /// tests standing them in run green (#2087). Create Fake while the server loads says it waits for the server, never that there is nothing to
@@ -542,6 +542,9 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         Ui.WaitFor(() => window.Assist.Offered.Contains("Create Fake of Calendar"), () => $"the sealed class's fake among [{string.Join(", ", window.Assist.Offered)}]");
         Assert.Equal("is sealed: Extract Interface, then Introduce Parameter", window.Assist.OfferedDetails[window.Assist.Offered.ToList().IndexOf("Create Fake of Calendar")]);
         Ui.Press(window, "ESCAPE");
+        // An offer to make something fixes nothing: on a clean class's name the bulb stays unlit (#3114).
+        Ui.WaitFor(() => window.Assist.FixMark is not null, "the bulb beside the clean class whose fake is offered");
+        Assert.True(window.Assist.FixMark is { Lit: false } && editor.Markers.Count == 0, $"The bulb is lit on the name of a class with nothing to fix, where Create Fake is offered (the file's marks: [{string.Join(", ", editor.Markers.Select(m => m.Message))}])");
 
         Ui.PlaceAfter(editor, "interface ICl");
         Ui.Run(window, AppActions.QuickFix);

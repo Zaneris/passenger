@@ -1197,9 +1197,9 @@
         <target state="translated" state-qualifier="leveraged-mt">自研文本控件，构建在不可变 rope 之上：多光标、折叠、自动换行、实时模板、后缀模板和包围模板、内嵌提示，以及在独立窗口中的拆分和选项卡。每次按键的开销只取决于它改动了什么，而与文件大小无关。</target>
         <note>index: p 91</note>
       </trans-unit>
-      <trans-unit id="c74c13b66831">
-        <source>C# comes from Roslyn: diagnostics, completion, signature help, quick fixes and refactorings such as Change Signature, Extract Interface, Move and Safe Delete, Go to Declaration, Implementation and Base Symbols, Find Usages, hierarchies and decompiled library sources. Problems lists the whole solution's without a build, and Razor and Blazor files get C# and HTML help together. A regex, JSON or SQL in a string is colored as its own language.</source>
-        <target state="translated" state-qualifier="leveraged-mt">C# 由 Roslyn 提供：诊断、补全、签名帮助、快速修复，以及“更改签名”“提取接口”“移动”和“安全删除”等重构，转到声明、实现和基符号，查找用法、层次结构和反编译的库源代码。“问题”无需生成即可列出整个解决方案的问题，Razor 和 Blazor 文件同时获得 C# 和 HTML 帮助。字符串中的正则表达式、JSON 或 SQL 会按其自身语言着色。</target>
+      <trans-unit id="76aeb02c2f23">
+        <source>C# comes from Roslyn: diagnostics, completion, signature help, quick fixes a light bulb points to, refactorings such as Change Signature, Extract Interface, Move and Safe Delete, Go to Declaration, Implementation and Base Symbols, Find Usages, hierarchies and decompiled library sources. Problems lists the whole solution's without a build, and Razor and Blazor files get C# and HTML help together. A regex, JSON or SQL in a string is colored as its own language.</source>
+        <target state="translated" state-qualifier="leveraged-mt">C# 由 Roslyn 提供：诊断、补全、签名帮助、由灯泡提示的快速修复，以及“更改签名”“提取接口”“移动”和“安全删除”等重构，转到声明、实现和基符号，查找用法、层次结构和反编译的库源代码。“问题”无需生成即可列出整个解决方案的问题，Razor 和 Blazor 文件同时获得 C# 和 HTML 帮助。字符串中的正则表达式、JSON 或 SQL 会按其自身语言着色。</target>
         <note>index: p 92</note>
       </trans-unit>
       <trans-unit id="f848ce9867a9">
@@ -1592,9 +1592,9 @@
         <target state="translated" state-qualifier="leveraged-mt">它能胜任日常工作吗？</target>
         <note>index: summary 2</note>
       </trans-unit>
-      <trans-unit id="3b3a00b14053">
-        <source>Passenger is young (0.5.5), and its own development runs through it every day: the coding agents that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass on all three. Each release's notes say what it does and its known limits, so you can judge for your own projects.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger 还很年轻（0.5.5），但它自己的开发每天都在它上面进行：编写其大部分代码的编码智能体正是通过它的 MCP 服务器工作。它的测试驱动整个 IDE，用真实的按键和点击操作窗口，覆盖 macOS、Windows 和 Linux；只有核心测试在三个系统上都通过，版本才会发布。每个版本的说明都会写明它能做什么、有哪些已知限制，方便你为自己的项目做判断。</target>
+      <trans-unit id="9c43a811562b">
+        <source>Passenger is young (0.5.6), and its own development runs through it every day: the coding agents that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass on all three. Each release's notes say what it does and its known limits, so you can judge for your own projects.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 还很年轻（0.5.6），但它自己的开发每天都在它上面进行：编写其大部分代码的编码智能体正是通过它的 MCP 服务器工作。它的测试驱动整个 IDE，用真实的按键和点击操作窗口，覆盖 macOS、Windows 和 Linux；只有核心测试在三个系统上都通过，版本才会发布。每个版本的说明都会写明它能做什么、有哪些已知限制，方便你为自己的项目做判断。</target>
         <note>index: p 121</note>
       </trans-unit>
       <trans-unit id="6707ed22cdf8">
@@ -2117,9 +2117,9 @@
         <target state="translated" state-qualifier="leveraged-mt">尚未支持</target>
         <note>accessibility: h2 5</note>
       </trans-unit>
-      <trans-unit id="ed9588bd7b3f">
-        <source>What a screen reader user still meets in 0.5.5. If something else stands in your way, please &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;open an issue&lt;/a&gt; naming your system and screen reader.</source>
-        <target state="translated" state-qualifier="leveraged-mt">屏幕阅读器用户在 0.5.5 中仍会遇到的问题。如果还有其他困扰，请&lt;a href="https://github.com/Zaneris/passenger/issues"&gt;提交 issue&lt;/a&gt;，并注明你的系统和屏幕阅读器。</target>
+      <trans-unit id="52ecee9c4efc">
+        <source>What a screen reader user still meets in 0.5.6. If something else stands in your way, please &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;open an issue&lt;/a&gt; naming your system and screen reader.</source>
+        <target state="translated" state-qualifier="leveraged-mt">屏幕阅读器用户在 0.5.6 中仍会遇到的问题。如果还有其他困扰，请&lt;a href="https://github.com/Zaneris/passenger/issues"&gt;提交 issue&lt;/a&gt;，并注明你的系统和屏幕阅读器。</target>
         <note>accessibility: p 13</note>
       </trans-unit>
       <trans-unit id="89ef1e8ad1a8">
@@ -2540,7 +2540,7 @@
       <trans-unit id="8f35fd494e48">
         <source>What's new in 0.5.4</source>
         <target state="translated" state-qualifier="leveraged-mt">0.5.4 新功能</target>
-        <note>containers: a 7 (and 4 more pages)</note>
+        <note>containers: a 7 (and 2 more pages)</note>
       </trans-unit>
       <trans-unit id="1856076a1717">
         <source>Docker Compose and Dockerfiles</source>
@@ -2842,6 +2842,11 @@
         <target state="translated" state-qualifier="leveraged-mt">数据库工作台是 Passenger 的数据库工具：连接你使用的数据库（云端的也可以），浏览其架构，借助来自实时数据库的补全编写 SQL，读取和编辑其数据，无需第二个工具，也无需第二份许可证。它还能找到你的应用已在使用的连接。免费开源，支持 Windows、macOS 和 Linux。</target>
         <note>databases: p 2</note>
       </trans-unit>
+      <trans-unit id="22892f3fc09e">
+        <source>What's new in 0.5.6</source>
+        <target state="translated" state-qualifier="leveraged-mt">0.5.6 新功能</target>
+        <note>databases: a 9 (and 1 more page)</note>
+      </trans-unit>
       <trans-unit id="1d2353ad4e50">
         <source>DB Deck in Passenger: the API's SQLite database, found from the connection string in its appsettings.json, open in the tree on the right with its Plants and Waterings tables, and the Plants table's rows in a grid among the editor's tabs, with the grid's tools to add, delete, filter and submit</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger 中的数据库工作台：根据 API 的 appsettings.json 中的连接字符串找到其 SQLite 数据库，在右侧的树中打开，显示 Plants 和 Waterings 表；Plants 表的行以网格形式显示在编辑器的选项卡之间，网格工具可添加、删除、筛选和提交</target>
@@ -2872,9 +2877,9 @@
         <target state="translated" state-qualifier="leveraged-mt">分析型</target>
         <note>databases: h3 2</note>
       </trans-unit>
-      <trans-unit id="86ec80c25852">
-        <source>DuckDB, which opens a database file or the Parquet and CSV files in your folder, ClickHouse, Snowflake and Amazon Redshift.</source>
-        <target state="translated" state-qualifier="leveraged-mt">DuckDB（可打开数据库文件，或文件夹中的 Parquet 和 CSV 文件）、ClickHouse、Snowflake 和 Amazon Redshift。</target>
+      <trans-unit id="4fac2e7806ba">
+        <source>DuckDB, which opens a database file or the Parquet and CSV files in your folder, ClickHouse, Snowflake, Amazon Redshift and IBM Netezza.</source>
+        <target state="translated" state-qualifier="leveraged-mt">DuckDB（可打开数据库文件，或文件夹中的 Parquet 和 CSV 文件）、ClickHouse、Snowflake、Amazon Redshift 和 IBM Netezza。</target>
         <note>databases: p 5</note>
       </trans-unit>
       <trans-unit id="3140d22d8cb3">
@@ -4207,9 +4212,9 @@
         <target state="translated" state-qualifier="leveraged-mt">更新</target>
         <note>linux: h2 4</note>
       </trans-unit>
-      <trans-unit id="dc60f0324f6c">
-        <source>Installed with &lt;code&gt;install.sh&lt;/code&gt;, Passenger updates itself. It downloads a newer release in the background (Help | Check for Updates asks at once), checks it against the release's SHA-256 sums, and puts it in place as it closes, or at once with Restart to Update, keeping your settings. Installed for everyone, it asks for an administrator's password where your desktop can ask, or gives you the command to run. The release it replaced is kept until the new one starts.</source>
-        <target state="translated" state-qualifier="leveraged-mt">用 &lt;code&gt;install.sh&lt;/code&gt; 安装后，Passenger 会自动更新。它在后台下载新版本（“帮助” | “检查更新”可立即检查），对照版本的 SHA-256 校验和进行检查，并在关闭时替换到位，也可以通过“重新启动以更新”立即完成，你的设置都会保留。为所有人安装时，它会在桌面环境支持的情况下请求管理员密码，否则会给出需要你运行的命令。被替换的版本会一直保留，直到新版本启动。</target>
+      <trans-unit id="1d3546ac18bc">
+        <source>Installed with &lt;code&gt;install.sh&lt;/code&gt;, Passenger updates itself. It downloads a newer release in the background (Help | Check for Updates asks at once), checks it against the release's SHA-256 sums, and puts it in place as it closes, or at once with Restart to Update, keeping your settings. Installed for everyone, it needs no password where &lt;code&gt;sudo&lt;/code&gt; asks for none, as in a distrobox, asks for an administrator's password where your desktop can ask, or gives you the command to run. The release it replaced is kept until the new one starts.</source>
+        <target state="translated" state-qualifier="leveraged-mt">用 &lt;code&gt;install.sh&lt;/code&gt; 安装后，Passenger 会自动更新。它在后台下载新版本（“帮助” | “检查更新”可立即检查），对照版本的 SHA-256 校验和进行检查，并在关闭时替换到位，也可以通过“重新启动以更新”立即完成，你的设置都会保留。为所有人安装时，如果 &lt;code&gt;sudo&lt;/code&gt; 不要求密码（例如在 distrobox 中），则无需密码；否则它会在桌面环境支持的情况下请求管理员密码，否则会给出需要你运行的命令。被替换的版本会一直保留，直到新版本启动。</target>
         <note>linux: p 10</note>
       </trans-unit>
       <trans-unit id="c0c1a65d399d">

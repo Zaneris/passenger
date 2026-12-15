@@ -1197,9 +1197,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Un control de texto propio sobre una rope inmutable: varios cursores, plegado, ajuste de línea, plantillas dinámicas, sufijas y envolventes, sugerencias insertadas, y divisiones y pestañas en ventanas propias. Una tecla cuesta lo que cambia, no el tamaño del archivo.</target>
         <note>index: p 91</note>
       </trans-unit>
-      <trans-unit id="c74c13b66831">
-        <source>C# comes from Roslyn: diagnostics, completion, signature help, quick fixes and refactorings such as Change Signature, Extract Interface, Move and Safe Delete, Go to Declaration, Implementation and Base Symbols, Find Usages, hierarchies and decompiled library sources. Problems lists the whole solution's without a build, and Razor and Blazor files get C# and HTML help together. A regex, JSON or SQL in a string is colored as its own language.</source>
-        <target state="translated" state-qualifier="leveraged-mt">C# viene de Roslyn: diagnósticos, autocompletado, ayuda de firmas, correcciones rápidas y refactorizaciones como Cambiar firma, Extraer interfaz, Mover y Eliminación segura, Ir a la declaración, a la implementación y a los símbolos base, Buscar usos, jerarquías y orígenes de bibliotecas descompilados. Problemas enumera los de toda la solución sin compilar, y los archivos de Razor y Blazor reciben ayuda de C# y HTML a la vez. Una regex, un JSON o un SQL dentro de una cadena se colorea como su propio lenguaje.</target>
+      <trans-unit id="76aeb02c2f23">
+        <source>C# comes from Roslyn: diagnostics, completion, signature help, quick fixes a light bulb points to, refactorings such as Change Signature, Extract Interface, Move and Safe Delete, Go to Declaration, Implementation and Base Symbols, Find Usages, hierarchies and decompiled library sources. Problems lists the whole solution's without a build, and Razor and Blazor files get C# and HTML help together. A regex, JSON or SQL in a string is colored as its own language.</source>
+        <target state="translated" state-qualifier="leveraged-mt">C# viene de Roslyn: diagnósticos, autocompletado, ayuda de firmas, correcciones rápidas que señala una bombilla, refactorizaciones como Cambiar firma, Extraer interfaz, Mover y Eliminación segura, Ir a la declaración, a la implementación y a los símbolos base, Buscar usos, jerarquías y orígenes de bibliotecas descompilados. Problemas enumera los de toda la solución sin compilar, y los archivos de Razor y Blazor reciben ayuda de C# y HTML a la vez. Una regex, un JSON o un SQL dentro de una cadena se colorea como su propio lenguaje.</target>
         <note>index: p 92</note>
       </trans-unit>
       <trans-unit id="f848ce9867a9">
@@ -1592,9 +1592,9 @@
         <target state="translated" state-qualifier="leveraged-mt">¿Está listo para el trabajo diario?</target>
         <note>index: summary 2</note>
       </trans-unit>
-      <trans-unit id="3b3a00b14053">
-        <source>Passenger is young (0.5.5), and its own development runs through it every day: the coding agents that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass on all three. Each release's notes say what it does and its known limits, so you can judge for your own projects.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger es joven (0.5.5), y su propio desarrollo pasa por él cada día: los agentes de programación que escriben buena parte de él trabajan a través de su servidor MCP. Sus pruebas manejan el IDE entero, una ventana con teclas y clics reales, en macOS, Windows y Linux, y una versión solo se publica cuando sus pruebas principales pasan en los tres. Las notas de cada versión dicen lo que hace y sus límites conocidos, para que usted juzgue para sus propios proyectos.</target>
+      <trans-unit id="9c43a811562b">
+        <source>Passenger is young (0.5.6), and its own development runs through it every day: the coding agents that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass on all three. Each release's notes say what it does and its known limits, so you can judge for your own projects.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger es joven (0.5.6), y su propio desarrollo pasa por él cada día: los agentes de programación que escriben buena parte de él trabajan a través de su servidor MCP. Sus pruebas manejan el IDE entero, una ventana con teclas y clics reales, en macOS, Windows y Linux, y una versión solo se publica cuando sus pruebas principales pasan en los tres. Las notas de cada versión dicen lo que hace y sus límites conocidos, para que usted juzgue para sus propios proyectos.</target>
         <note>index: p 121</note>
       </trans-unit>
       <trans-unit id="6707ed22cdf8">
@@ -2117,9 +2117,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Todavía no</target>
         <note>accessibility: h2 5</note>
       </trans-unit>
-      <trans-unit id="ed9588bd7b3f">
-        <source>What a screen reader user still meets in 0.5.5. If something else stands in your way, please &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;open an issue&lt;/a&gt; naming your system and screen reader.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Lo que un usuario de lector de pantalla aún encuentra en la 0.5.5. Si algo más se le interpone, &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;abra una incidencia&lt;/a&gt; indicando su sistema y su lector de pantalla.</target>
+      <trans-unit id="52ecee9c4efc">
+        <source>What a screen reader user still meets in 0.5.6. If something else stands in your way, please &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;open an issue&lt;/a&gt; naming your system and screen reader.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Lo que un usuario de lector de pantalla aún encuentra en la 0.5.6. Si algo más se le interpone, &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;abra una incidencia&lt;/a&gt; indicando su sistema y su lector de pantalla.</target>
         <note>accessibility: p 13</note>
       </trans-unit>
       <trans-unit id="89ef1e8ad1a8">
@@ -2540,7 +2540,7 @@
       <trans-unit id="8f35fd494e48">
         <source>What's new in 0.5.4</source>
         <target state="translated" state-qualifier="leveraged-mt">Novedades de la 0.5.4</target>
-        <note>containers: a 7 (and 4 more pages)</note>
+        <note>containers: a 7 (and 2 more pages)</note>
       </trans-unit>
       <trans-unit id="1856076a1717">
         <source>Docker Compose and Dockerfiles</source>
@@ -2842,6 +2842,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Cubierta BD son las herramientas de bases de datos de Passenger: conéctese a las bases de datos que usa, también en la nube, explore sus esquemas, escriba SQL con autocompletado desde la base de datos en vivo, y lea y edite sus datos, sin una segunda herramienta ni una segunda licencia. Encuentra las conexiones que su aplicación ya usa. Gratuito y de código abierto, en Windows, macOS y Linux.</target>
         <note>databases: p 2</note>
       </trans-unit>
+      <trans-unit id="22892f3fc09e">
+        <source>What's new in 0.5.6</source>
+        <target state="translated" state-qualifier="leveraged-mt">Novedades de la 0.5.6</target>
+        <note>databases: a 9 (and 1 more page)</note>
+      </trans-unit>
       <trans-unit id="1d2353ad4e50">
         <source>DB Deck in Passenger: the API's SQLite database, found from the connection string in its appsettings.json, open in the tree on the right with its Plants and Waterings tables, and the Plants table's rows in a grid among the editor's tabs, with the grid's tools to add, delete, filter and submit</source>
         <target state="translated" state-qualifier="leveraged-mt">Cubierta BD en Passenger: la base de datos SQLite de la API, encontrada a partir de la cadena de conexión de su appsettings.json, abierta en el árbol de la derecha con sus tablas Plants y Waterings, y las filas de la tabla Plants en una cuadrícula entre las pestañas del editor, con las herramientas de la cuadrícula para agregar, eliminar, filtrar y enviar</target>
@@ -2872,9 +2877,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Analíticas</target>
         <note>databases: h3 2</note>
       </trans-unit>
-      <trans-unit id="86ec80c25852">
-        <source>DuckDB, which opens a database file or the Parquet and CSV files in your folder, ClickHouse, Snowflake and Amazon Redshift.</source>
-        <target state="translated" state-qualifier="leveraged-mt">DuckDB, que abre un archivo de base de datos o los archivos Parquet y CSV de su carpeta, ClickHouse, Snowflake y Amazon Redshift.</target>
+      <trans-unit id="4fac2e7806ba">
+        <source>DuckDB, which opens a database file or the Parquet and CSV files in your folder, ClickHouse, Snowflake, Amazon Redshift and IBM Netezza.</source>
+        <target state="translated" state-qualifier="leveraged-mt">DuckDB, que abre un archivo de base de datos o los archivos Parquet y CSV de su carpeta, ClickHouse, Snowflake, Amazon Redshift e IBM Netezza.</target>
         <note>databases: p 5</note>
       </trans-unit>
       <trans-unit id="3140d22d8cb3">
@@ -4207,9 +4212,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Actualizar</target>
         <note>linux: h2 4</note>
       </trans-unit>
-      <trans-unit id="dc60f0324f6c">
-        <source>Installed with &lt;code&gt;install.sh&lt;/code&gt;, Passenger updates itself. It downloads a newer release in the background (Help | Check for Updates asks at once), checks it against the release's SHA-256 sums, and puts it in place as it closes, or at once with Restart to Update, keeping your settings. Installed for everyone, it asks for an administrator's password where your desktop can ask, or gives you the command to run. The release it replaced is kept until the new one starts.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Instalado con &lt;code&gt;install.sh&lt;/code&gt;, Passenger se actualiza solo. Descarga una versión más reciente en segundo plano (Ayuda | Buscar actualizaciones pregunta al instante), la comprueba frente a las sumas SHA-256 de la versión y la coloca al cerrarse, o al instante con Reiniciar para actualizar, conservando su configuración. Instalado para todos, pide la contraseña de un administrador donde su escritorio puede pedirla, o le da el comando que debe ejecutar. La versión reemplazada se conserva hasta que se inicia la nueva.</target>
+      <trans-unit id="1d3546ac18bc">
+        <source>Installed with &lt;code&gt;install.sh&lt;/code&gt;, Passenger updates itself. It downloads a newer release in the background (Help | Check for Updates asks at once), checks it against the release's SHA-256 sums, and puts it in place as it closes, or at once with Restart to Update, keeping your settings. Installed for everyone, it needs no password where &lt;code&gt;sudo&lt;/code&gt; asks for none, as in a distrobox, asks for an administrator's password where your desktop can ask, or gives you the command to run. The release it replaced is kept until the new one starts.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Instalado con &lt;code&gt;install.sh&lt;/code&gt;, Passenger se actualiza solo. Descarga una versión más reciente en segundo plano (Ayuda | Buscar actualizaciones pregunta al instante), la comprueba frente a las sumas SHA-256 de la versión y la coloca al cerrarse, o al instante con Reiniciar para actualizar, conservando su configuración. Instalado para todos, no necesita contraseña donde &lt;code&gt;sudo&lt;/code&gt; no la pide, como en una distrobox, pide la de un administrador donde su escritorio puede pedirla, o le da el comando que debe ejecutar. La versión reemplazada se conserva hasta que se inicia la nueva.</target>
         <note>linux: p 10</note>
       </trans-unit>
       <trans-unit id="c0c1a65d399d">

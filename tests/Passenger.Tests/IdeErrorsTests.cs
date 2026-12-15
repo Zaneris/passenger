@@ -59,11 +59,11 @@ public sealed class IdeErrorsTests : IDisposable
         Flow.StepApart<IdeErrorsTests>("Report in IDE Internal Errors and Helps Report a Problem open GitHubs new issue page filled in with nothing private and a long stack cut", t => t.Report_in_IDE_Internal_Errors_and_Helps_Report_a_Problem_open_GitHubs_new_issue_page_filled_in_with_nothing_private_and_a_long_stack_cut());
     }
 
-    /// <summary>Report in IDE Internal Errors opens GitHub's new issue page for Passenger in the person's browser filled in
-    /// with the chosen error, one caught now or the crash the last run ended on, and Help's Report a Problem with none: the
-    /// repository's form, the error's type and the method it was thrown in as the title, its exception and stack, and this
-    /// Passenger's facts, with no secret (masked in IDE Internal Errors and the log too), open folder, home folder, user
-    /// or computer name in it, a long stack cut at a line's end, naming the log; an agent's ide_action refused (#2645).</summary>
+    /// <summary>Report in IDE Internal Errors opens GitHub's new issue page in the browser filled in with the chosen error,
+    /// one caught now or the crash the last run ended on, and Help's Report a Problem with none: the repository's form, the
+    /// error's type and method as the title, its exception and stack, and this Passenger's facts, with no secret (the log
+    /// masking it too), open folder by either of macOS's names for it, home folder, user or computer name in it, a long
+    /// stack cut at a line's end, naming the log; an agent's ide_action refused (#2645).</summary>
     private void Report_in_IDE_Internal_Errors_and_Helps_Report_a_Problem_open_GitHubs_new_issue_page_filled_in_with_nothing_private_and_a_long_stack_cut()
     {
         string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
@@ -75,7 +75,10 @@ public sealed class IdeErrorsTests : IDisposable
         window.Show();
         window.Start(LaunchOptions.Empty with { Folder = folder });
         Ui.Settle();
-        string message = $"Could not read {Path.Combine(folder, "Shop", "Shop.csproj")} beside {Path.Combine(home, "Private", "plan.txt")} "
+        // On macOS the run's folder is under /private, which the system's own links name without it (/tmp, /var).
+        string real = PathNames.Canonical(folder);
+        string linked = real.StartsWith("/private/", StringComparison.Ordinal) ? real["/private".Length..] : real;
+        string message = $"Could not read {Path.Combine(real, "Shop", "Shop.csproj")} or {Path.Combine(linked, "Shop.slnx")} beside {Path.Combine(home, "Private", "plan.txt")} "
             + $"as {Environment.UserName} on {Environment.MachineName} with password={secret}";
         // Thrown on purpose, deep enough that its stack outgrows the address; cleared as the step ends.
         Dispatcher.UIThread.Post(() => Deep(150, message));
@@ -100,7 +103,7 @@ public sealed class IdeErrorsTests : IDisposable
             string sep = Path.DirectorySeparatorChar.ToString();
             Assert.True(body.Contains("**Now:** Passenger caught the error below and ran on.", StringComparison.Ordinal) && body.Contains("**The aim:**", StringComparison.Ordinal)
                 && body.Contains("**Done when:**", StringComparison.Ordinal) && body.Contains($"- Version: {Product.Version}", StringComparison.Ordinal)
-                && body.Contains($"Could not read {ReportPrivacy.FolderShown}{sep}Shop{sep}Shop.csproj beside ~{sep}Private{sep}plan.txt as {ReportPrivacy.UserShown} on {ReportPrivacy.ComputerShown} with password=", StringComparison.Ordinal),
+                && body.Contains($"Could not read {ReportPrivacy.FolderShown}{sep}Shop{sep}Shop.csproj or {ReportPrivacy.FolderShown}{sep}Shop.slnx beside ~{sep}Private{sep}plan.txt as {ReportPrivacy.UserShown} on {ReportPrivacy.ComputerShown} with password=", StringComparison.Ordinal),
                 $"Report of an error was to fill in the repository's form, its exception masked and the facts of this Passenger; it filled in:\n{body}");
             Private(body, home, folder, secret);
             Assert.True(address.AbsoluteUri.Length <= ProblemReport.Longest && body.Contains("The rest is cut here to fit GitHub's address:", StringComparison.Ordinal)
