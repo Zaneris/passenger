@@ -33,7 +33,7 @@ public partial class MainWindow
             Action = AppActions.ShowUnityPackages,
             Tools = () => unityPackages?.Tabs,
             TabNames = ToolWindows.UnityPackagesView.TabNames,
-            Menus = [new MenuPlace("Tools", 0, 7)],
+            Menus = [new MenuPlace("Tools", 2, 7)],
         });
         Func<ActionContext, Words?> none = _ => Folder is null ? Refusals.NoFolder : session.Workspace?.Unity is null ? Refusals.NoUnityProject : null;
         actions!.Add(new IdeAction(AppActions.UnityPackagesRefresh, ActionTitles.UnityPackagesRefresh, ActionGroups.Unity, _ => IdeErrors.Observe(UnityPackages.RefreshAskedAsync()))
