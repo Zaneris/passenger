@@ -30,6 +30,14 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
 
 ## 2026-12-15
 
+- `Core.FolderMovesTests`' `A_folder_carried_between_volumes_arrives_as_it_was` (unit tests), its first row, CI
+  49614365457 (Windows gate shard 1), at f843a77fc: "Expected: "bin/ at 2026-12-15T18:42:49.1049627Z"", "Actual: …
+  49.1054923Z". **The test, and the IDE too**: Windows lists a folder from an index that NTFS brings up to date only
+  later, so a folder just written in is listed with its earlier time. The test's own listing read that time there, and the
+  carry in it was right; but the carry took its times from a listing as well, so it could give a folder or a file the
+  earlier one. On the Windows VM a listed folder was behind in 72 of 2,000 tries, by up to 16 ms, and a file written
+  through another hard link in 299 of 300, an entry read again never. Both read each entry's own time now, with no
+  tolerance, and a row of its own holds the hard link's (25d8634db, #3120).
 - `LongFileAssistTests`' `A_key_in_a_file_of_twenty_thousand_lines_…`, step 6, CI 49568749716 (Linux report shard 4,
   Windows gate shard 1), at 6118e5760: "The diagnostics landing after a key adding an error and a warning, and its
   Backspace allocated 9,795 KB on the UI thread among 4,000 warnings, 597 KB among 40: 2378 bytes for each warning". **The
