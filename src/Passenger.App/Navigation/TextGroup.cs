@@ -7,13 +7,13 @@ using Passenger.Text;
 namespace Passenger.App.Navigation;
 
 /// <summary>Search Everywhere's Text group: the lines of the folder's files that hold the query, found as Find in Files
-/// finds them over the whole solution (<see cref="FileSearch"/>), from <see cref="Least"/> characters on, a pause after
-/// the last key (<see cref="TypingPauses.TextSearch"/>), each key giving up the search under way; the first
-/// <see cref="Most"/> matches under a heading that counts them as Find in Files does, a "+" where it stopped there, then a
-/// row carrying the query on to Find in Files. A UI-thread object of its popup.</summary>
+/// finds them over the whole solution (<see cref="FileSearch"/>), from <see cref="Least"/> columns on, a pause after the
+/// last key (<see cref="TypingPauses.TextSearch"/>), each key giving up the search under way, its heading saying it
+/// searches meanwhile; the first <see cref="Most"/> matches under the heading, which counts them as Find in Files does, a
+/// "+" where it stopped there, then a row carrying the query on to Find in Files. A UI-thread object of its popup.</summary>
 public sealed class TextGroup
 {
-    /// <summary>The fewest characters searched for.</summary>
+    /// <summary>The fewest columns searched for, two wide characters among them (<see cref="WideCharacters.Cells"/>).</summary>
     public const int Least = 3;
 
     /// <summary>The most matches listed.</summary>
@@ -44,8 +44,9 @@ public sealed class TextGroup
     public SymbolRow OnToFindInFiles { get; } =
         new(string.Empty, NavigationWords.ShowAllInFindInFiles, ActionTips.Keys(AppActions.FindInFiles), SymbolRow.FindAllKind, string.Empty, default);
 
-    /// <summary>The query the rows were found for, trimmed, and the rows: none below <see cref="Least"/> characters or where
-    /// nothing matched, else the heading, the lines and the row on to Find in Files.</summary>
+    /// <summary>The query the rows were found for, trimmed, and the rows: none below <see cref="Least"/> columns or where
+    /// nothing matched, the heading alone saying it searches while it does, else the heading, the lines and the row on to
+    /// Find in Files.</summary>
     public (string For, IReadOnlyList<SymbolRow> Rows)? Found { get; private set; }
 
     /// <summary>Rows were found for a query.</summary>
@@ -55,15 +56,25 @@ public sealed class TextGroup
     public void Follow(Func<string> asked)
     {
         query = asked;
-        typing.Restart();
+        Retyped();
     }
 
-    /// <summary>The query changed: the search under way is given up, and the next waits for a pause.</summary>
+    /// <summary>The query changed: the search under way is given up, the heading says it searches while the next waits for
+    /// a pause and runs.</summary>
     public void Retyped()
     {
         asking?.Cancel();
+        string asked = query().Trim();
+        Found = (asked, Searched(asked) ? [searching] : []);
+        Landed?.Invoke(this, EventArgs.Empty);
         typing.Restart();
     }
+
+    /// <summary>Whether a query is long enough to search the text for: <see cref="Least"/> columns, as drawn.</summary>
+    private static bool Searched(string asked) => TextNavigation.ColumnAfter(asked, 0, 1) >= Least;
+
+    /// <summary>The heading while the text is searched.</summary>
+    private readonly SymbolRow searching = new(string.Empty, NavigationWords.TextGroup, NavigationWords.Searching, SymbolRow.GroupKind, string.Empty, default);
 
     /// <summary>Gives up the search under way, and any to come: the popup closed.</summary>
     public void Stop()
@@ -78,7 +89,7 @@ public sealed class TextGroup
         CancellationTokenSource mine = asking = new CancellationTokenSource();
         string asked = query().Trim();
         IReadOnlyList<SymbolRow> rows = [];
-        if (asked.Length >= Least)
+        if (Searched(asked))
         {
             try
             {

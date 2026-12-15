@@ -591,20 +591,26 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         }
     }
 
-    /// <summary>Search Everywhere lists, from three characters on, the lines of the folder's text that hold what was typed
-    /// under their heading after the symbols and files it ranks, as Find in Files finds them: a string's and a .resx value's,
-    /// never one in a dependency's folder Find in Files passes over; the heading is passed over by the keys, a line chosen
-    /// opens its file with its match selected, and the keymap's Find in Files keys carry the query on to Find in Files,
-    /// which lists the same lines (#3077).</summary>
+    /// <summary>Search Everywhere lists, from three columns on (two wide characters), the lines holding what was typed after
+    /// its symbols and files, as Find in Files finds them: a string's and a .resx value's, never a dependency's, a match far
+    /// along its line drawn in its row there and in Find in Files, a file of another's name told apart as its symbols are; the
+    /// heading is passed over by the keys, a line chosen opens with its match selected, and the keymap's Find in Files keys
+    /// carry the query on to Find in Files, which lists the same lines (#3077).</summary>
     private void Search_everywhere_lists_the_lines_of_text_that_hold_what_was_typed_after_its_symbols_and_files_as_find_in_files_finds_them()
     {
         const string said = "Shipping label printed at the depot";
-        Directory.CreateDirectory(project.PathOf(Path.Combine("node_modules", "courier")));
+        foreach (string folder in (string[])[Path.Combine("node_modules", "courier"), "Billing", "Catalog"])
+        {
+            Directory.CreateDirectory(project.PathOf(folder));
+        }
         project.Write(
         [
             ("Shipping.cs", $"static class Shipping\n{{\n    public const string Note = \"{said}\";\n}}\n"),
             ("Strings.resx", $"<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<root>\n  <data name=\"Printed\" xml:space=\"preserve\">\n    <value>{said}.</value>\n  </data>\n</root>\n"),
             (Path.Combine("node_modules", "courier", "index.js"), $"module.exports = \"{said}\";\n"),
+            ("Far.cs", $"static class Far\n{{\n    public static readonly string[] Steps = [\"weigh the goods\", \"count the goods\", \"declare what the crate holds\", \"seal the crate\", \"{said}\"];\n}}\n"),
+            (Path.Combine("Billing", "Pricing.cs"), "namespace Billing;\n\npublic static class Pricing\n{\n    // 注文の値段\n}\n"),
+            (Path.Combine("Catalog", "Pricing.cs"), "namespace Catalog;\n\npublic static class Pricing\n{\n}\n"),
         ]);
         MainWindow window = project.Open("Program.cs");
         try
@@ -619,8 +625,10 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             window.KeyTextInput("bel printed");
             Ui.WaitFor(() => popup.Rows.Any(r => r.Kind == SymbolRow.TextKind), () => $"the lines holding the label's words: [{Listed()}]");
             string[] lines = [.. popup.Rows.Where(r => r.Kind == SymbolRow.TextKind).Select(r => r.Where!.English)];
-            Assert.True(lines.Order(StringComparer.Ordinal).SequenceEqual(["Shipping.cs:3", "Strings.resx:4"]),
+            Assert.True(lines.Order(StringComparer.Ordinal).SequenceEqual(["Far.cs:3", "Shipping.cs:3", "Strings.resx:4"]),
                 $"The Text group listed [{string.Join(", ", lines)}], where a string's line and a .resx value's are found and a dependency's folder is passed over as Find in Files passes it");
+            Assert.True(DrawnLine(popup, row => row is SymbolRow { Kind: SymbolRow.TextKind } line && line.Path.EndsWith("Far.cs", StringComparison.Ordinal)) is var far && far.Contains("label printed", StringComparison.Ordinal),
+                $"The line holding the label far along it drew '{far}', where its row is cut around the match so it stands in sight");
             Assert.True(popup.Rows is [{ Kind: SymbolRow.GroupKind }, ..] && popup.Rows[^1] is { Kind: SymbolRow.FindAllKind } carry && carry.Where?.Shown == ActionTips.Keys(AppActions.FindInFiles)?.Shown,
                 $"The lines did not stand under their heading, then a row on to Find in Files naming the keymap's keys for it: [{Listed()}]");
             Assert.Equal(SymbolRow.TextKind, popup.Selected?.Kind);
@@ -654,12 +662,34 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             Ui.WaitFor(() => find.Searching.IsCompleted && find.Lines.Count > 0, () => $"Find in Files' lines; it says '{find.Status}'");
             Assert.True(find.Text == "label printed" && find.ScopeKind == SearchScopeKind.Solution && find.Lines.Count == listed,
                 $"The keymap's Find in Files keys opened it on '{find.Text}' in {find.ScopeKind} with {find.Lines.Count} lines, where it takes the query over the whole solution and lists the {listed} the Text group did");
+            Ui.Settle();
+            Assert.True(DrawnLine(find, row => row is SearchLine line && line.Path.EndsWith("Far.cs", StringComparison.Ordinal)) is var found && found.Contains("label printed", StringComparison.Ordinal),
+                $"Find in Files drew the line holding the label far along it as '{found}', where its row is cut around the match so it stands in sight");
+            Ui.Press(window, "ESCAPE");
+
+            // A file of another's name is told apart the one way, whether its symbol or its line is listed.
+            Ui.Run(window, AppActions.GoToEverything);
+            SymbolPopup named = Assert.IsType<SymbolPopup>(window.Popup);
+            named.Query = "Pricing";
+            Ui.WaitFor(() => named.IsSettled && named.Rows.Count(r => r.Name == "Pricing") == 2 && named.Rows.Count(r => r.Kind == SymbolRow.TextKind) == 2,
+                () => $"both Pricing types and their lines: [{string.Join(", ", named.Rows.Select(r => $"{r.Kind}:{r.Name} {r.Where?.English}"))}]");
+            string[] symbols = [.. named.Rows.Where(r => r.Name == "Pricing").Select(r => r.Where!.English).Order(StringComparer.Ordinal)];
+            string[] texts = [.. named.Rows.Where(r => r.Kind == SymbolRow.TextKind).Select(r => r.Where!.English).Order(StringComparer.Ordinal)];
+            Assert.True(symbols.SequenceEqual(["Pricing.cs:3 (Billing)", "Pricing.cs:3 (Catalog)"]) && texts.SequenceEqual(symbols),
+                $"The two Pricing.cs were told apart as [{string.Join(", ", symbols)}] among the symbols and [{string.Join(", ", texts)}] among the lines, where every row naming a line names it alike");
+            named.Query = "注文";
+            Ui.WaitFor(() => named.Rows.Any(r => r.Kind == SymbolRow.TextKind && r.Path.EndsWith("Pricing.cs", StringComparison.Ordinal)),
+                () => $"the line two wide characters find, as three narrow ones do: [{string.Join(", ", named.Rows.Select(r => $"{r.Kind}:{r.Name} {r.Where?.English}"))}]");
         }
         finally
         {
             window.Close();
         }
     }
+
+    /// <summary>The words a list's row of code draws for the item <paramref name="of"/> takes, as laid out in its room.</summary>
+    private static string DrawnLine(Control list, Func<object?, bool> of) =>
+        Ui.Drawn(list.GetVisualDescendants().OfType<TextBlock>().First(t => t.Classes.Contains(StyleClasses.Code) && t.IsEffectivelyVisible && of(t.DataContext)));
 
     /// <summary>The Syntax Tree window, at the right's top, shows the shown C# file's syntax as parsed: the node, token or
     /// trivia the selection is in is chosen a moment after it moves, the editor keeping the keys; a row clicked, or moved to

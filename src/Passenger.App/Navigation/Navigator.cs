@@ -469,27 +469,39 @@ public sealed class Navigator
         string? root = Session.Folder;
         Passenger.App.Editors.OpenTexts open = Editors.Texts();
         System.Collections.Concurrent.ConcurrentDictionary<string, Lsp.ServerLines?> files = symbolFiles;
-        return await BackgroundWork.Run(() => (IReadOnlyList<(SymbolRow, GoToRank?)>)[.. GoToRank.Ordered(
-            Lsp.WorkspaceSymbols.Kept(found).Select(symbol => (Symbol: symbol, Rank: GoToRank.OfName(asked, symbol.Name, GoToOrigins.Of(symbol, root)))), s => s.Rank)
-            .Take(200).Select(s => (RowOf(s.Symbol), s.Rank))], cancel);
+        IReadOnlyList<(Lsp.SymbolInformation Symbol, string? Path, TextPosition At, GoToRank? Rank)> ranked = await BackgroundWork.Run(() =>
+            (IReadOnlyList<(Lsp.SymbolInformation, string?, TextPosition, GoToRank?)>)[.. GoToRank.Ordered(
+                Lsp.WorkspaceSymbols.Kept(found).Select(symbol => (Symbol: symbol, Rank: GoToRank.OfName(asked, symbol.Name, GoToOrigins.Of(symbol, root)))), s => s.Rank)
+                .Take(200).Select(s => Placed(s.Symbol, s.Rank))], cancel);
+        // Each file named as every list of places names it, told apart from another of its name among them.
+        IReadOnlyDictionary<string, string> apart = Workspace.NamesApart.OfEach(ranked.Select(r => r.Path).OfType<string>(), path => Editors.ProjectNameOf?.Invoke(path));
+        return [.. ranked.Select(r => (r.Path is { } path ? SymbolRowOf(r.Symbol, path, FilePlace.Of(path, r.At.Line, apart), r.At) : GeneratedRow(r.Symbol), r.Rank))];
 
-        SymbolRow RowOf(Lsp.SymbolInformation symbol)
+        // Where a symbol is, as the editor counts its file's lines; no path for one a source generator declares.
+        (Lsp.SymbolInformation, string?, TextPosition, GoToRank?) Placed(Lsp.SymbolInformation symbol, GoToRank? rank)
         {
-            if (Lsp.DocumentUris.GeneratedName(symbol.Location.Uri) is { } made)
+            if (Lsp.DocumentUris.GeneratedName(symbol.Location.Uri) is not null)
             {
-                return new SymbolRow(symbol.Name, Container(symbol.ContainerName), NavigationWords.GeneratedPlace(made, string.Create(CultureInfo.InvariantCulture, $"{symbol.Location.Range.Start.Line + 1}")), symbol.Kind, made,
-                    new TextPosition(symbol.Location.Range.Start.Line, symbol.Location.Range.Start.Character))
-                {
-                    ServerPosition = symbol.Location.Range.Start,
-                    Generated = symbol.Location.Uri,
-                };
+                return (symbol, null, default, rank);
             }
             string path = Lsp.DocumentUris.ToPath(symbol.Location.Uri);
             Lsp.ServerLines? lines = open.Open(path) is { } text
                 ? ServerPlaces.Differing(text)
                 : files.GetOrAdd(path, at => ServerPlaces.Differing(ServerPlaces.Read(at)));
-            return SymbolRowOf(symbol, path, root, ServerPlaces.PositionOf(lines, symbol.Location.Range.Start));
+            return (symbol, path, ServerPlaces.PositionOf(lines, symbol.Location.Range.Start), rank);
         }
+    }
+
+    /// <summary>The row of a symbol a source generator declares, placed in its generated document as it is gone to.</summary>
+    private static SymbolRow GeneratedRow(Lsp.SymbolInformation symbol)
+    {
+        string made = Lsp.DocumentUris.GeneratedName(symbol.Location.Uri)!;
+        return new SymbolRow(symbol.Name, Container(symbol.ContainerName), NavigationWords.GeneratedPlace(made, string.Create(CultureInfo.InvariantCulture, $"{symbol.Location.Range.Start.Line + 1}")), symbol.Kind, made,
+            new TextPosition(symbol.Location.Range.Start.Line, symbol.Location.Range.Start.Character))
+        {
+            ServerPosition = symbol.Location.Range.Start,
+            Generated = symbol.Location.Uri,
+        };
     }
 
     /// <summary>Go to Everything: the solution's symbols and the folder's files in one list ranked as every Go to list ranks
@@ -525,11 +537,11 @@ public sealed class Navigator
             };
     }
 
-    /// <summary>A symbol's row, at <paramref name="at"/>: where the server put it, as the editor counts its file's lines.</summary>
-    private static SymbolRow SymbolRowOf(Lsp.SymbolInformation symbol, string path, string? root, TextPosition at)
+    /// <summary>A symbol's row, at <paramref name="at"/>: where the server put it, as the editor counts its file's lines,
+    /// named <paramref name="where"/> (<see cref="FilePlace.Of(string, int, IReadOnlyDictionary{string, string})"/>).</summary>
+    private static SymbolRow SymbolRowOf(Lsp.SymbolInformation symbol, string path, Words where, TextPosition at)
     {
-        string where = PathNames.Shown(path, root);
-        return new SymbolRow(symbol.Name, Container(symbol.ContainerName), string.Create(CultureInfo.InvariantCulture, $"{where}:{at.Line + 1}"), symbol.Kind, path, at)
+        return new SymbolRow(symbol.Name, Container(symbol.ContainerName), where, symbol.Kind, path, at)
         {
             ServerPosition = symbol.Location.Range.Start,
         };
