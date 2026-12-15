@@ -28,4 +28,18 @@ public class IgnoredFoldersTests
         Assert.True(any);
         Assert.True(allocated == 0, $"Asking 2,000 times whether a file is the runner's allocated {allocated:N0} bytes, which a status of thousands of files pays each time it is read");
     }
+
+    /// <summary>A folder at the top of a drive of its own on Linux holds that drive's Trash once something is deleted there,
+    /// which neither a walk nor Git's view takes for the person's work: the file deleted would be listed again (#3120).</summary>
+    [Fact]
+    public void On_Linux_a_drives_Trash_is_no_work_of_the_persons()
+    {
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "Only Linux keeps a Trash in a folder at the top of each drive");
+        foreach (string trash in (string[])[IgnoredFolders.OwnTrash!, IgnoredFolders.SharedTrash])
+        {
+            Assert.True(IgnoredFolders.Is(Path.Join("/media/work", trash)) && IgnoredFolders.AnyIn("/media/work", $"{trash}/files/Shop.cs"), $"A walk of a drive's top folder enters {trash}");
+            Assert.True(IgnoredFolders.InToolOutput($"/media/work/{trash}/files/Shop.cs"), $"Git's view lists a deleted file in {trash} as unversioned");
+        }
+        Assert.False(IgnoredFolders.Is("/media/work/.Trashed") || IgnoredFolders.InToolOutput("/media/work/Trash/Shop.cs"), "A folder of the person's named like a Trash is passed over");
+    }
 }
