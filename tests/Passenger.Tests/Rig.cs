@@ -2930,14 +2930,30 @@ public static class TestProjects
 
     /// <summary>C# compiled into a library at <paramref name="path"/>, against the runtime's own assemblies and the
     /// <paramref name="references"/> given; <paramref name="what"/> names it where it does not compile.</summary>
-    public static void CompileLibrary(string path, string code, string what, params string[] references)
+    public static void CompileLibrary(string path, string code, string what, params string[] references) =>
+        Compile(path, code, what, references, Microsoft.CodeAnalysis.OutputKind.DynamicallyLinkedLibrary);
+
+    /// <summary>C# compiled into a program at <paramref name="path"/> (a .dll) that the tests' own .NET runs (dotnet exec),
+    /// with the <paramref name="references"/> given beside it.</summary>
+    public static void CompileProgram(string path, string code, string what, params string[] references)
+    {
+        Compile(path, code, what, references, Microsoft.CodeAnalysis.OutputKind.ConsoleApplication);
+        foreach (string reference in references)
+        {
+            File.Copy(reference, Path.Combine(Path.GetDirectoryName(path)!, Path.GetFileName(reference)));
+        }
+        File.WriteAllText(Path.ChangeExtension(path, ".runtimeconfig.json"),
+            $$"""{"runtimeOptions": {"tfm": "net{{Environment.Version.Major}}.0", "framework": {"name": "Microsoft.NETCore.App", "version": "{{Environment.Version}}"} } }""");
+    }
+
+    private static void Compile(string path, string code, string what, string[] references, Microsoft.CodeAnalysis.OutputKind kind)
     {
         IEnumerable<Microsoft.CodeAnalysis.MetadataReference> referenced = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
             .Where(p => Path.GetFileName(p) is { } name && (name.StartsWith("System.", StringComparison.Ordinal) || name is "netstandard.dll" or "mscorlib.dll"))
             .Concat(references)
             .Select(p => Microsoft.CodeAnalysis.MetadataReference.CreateFromFile(p));
         Microsoft.CodeAnalysis.CSharp.CSharpCompilation compilation = Microsoft.CodeAnalysis.CSharp.CSharpCompilation.Create(Path.GetFileNameWithoutExtension(path),
-            [Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(code)], referenced, new Microsoft.CodeAnalysis.CSharp.CSharpCompilationOptions(Microsoft.CodeAnalysis.OutputKind.DynamicallyLinkedLibrary));
+            [Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(code)], referenced, new Microsoft.CodeAnalysis.CSharp.CSharpCompilationOptions(kind));
         Microsoft.CodeAnalysis.Emit.EmitResult emitted = Microsoft.CodeAnalysis.FileSystemExtensions.Emit(compilation, path);
         Assert.True(emitted.Success, $"{what} does not compile: {string.Join("; ", emitted.Diagnostics)}");
     }

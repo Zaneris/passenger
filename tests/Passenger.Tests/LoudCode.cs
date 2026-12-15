@@ -1,9 +1,9 @@
 namespace Passenger.Tests;
 
 /// <summary>C# a test puts into a process of Passenger's whose standard output is a protocol's (a startup hook, a control a
-/// previewer makes), which writes there by each way there is: the console's writers, the standard output itself, a program
-/// it starts with nothing redirected, the C library's, the console's error, and last a line it never ends, which a peer
-/// reading the protocol would take as the start of its next message.</summary>
+/// previewer makes), which writes there far more than a pipe holds, then by each way there is: the console's writers, the
+/// standard output itself, a program it starts with nothing redirected, the C library's, the console's error, and last a
+/// line it never ends, which a peer reading the protocol would take as the start of its next message.</summary>
 internal static class LoudCode
 {
     public const string Usings = """
@@ -33,6 +33,10 @@ internal static class LoudCode
     /// <summary>The writes, statements of a method of the class that declares <see cref="Declared"/>.</summary>
     public const string Writes = """
                 bool windows = OperatingSystem.IsWindows();
+                for (int line = 0; line < 4000; line++)
+                {
+                    Console.WriteLine("Line " + line + " of the many written, far more than a pipe holds");
+                }
                 Console.WriteLine("Loud wrote through the console");
                 Console.Out.Flush();
                 using (StreamWriter output = new StreamWriter(Console.OpenStandardOutput()))

@@ -591,8 +591,8 @@ public sealed class ProjectLoadTests : IDisposable
 
     /// <summary>A project whose design-time build writes to the console, as a task does that says what it did or starts a
     /// program that does (WebCompiler's), by each way there is: the console's writers, the standard output itself, a program
-    /// started that inherits it, the C library's standard output and the console's error. It loads with its code, the
-    /// project host's answers untouched by what it wrote, and Passenger's log keeps each line as its build's output.</summary>
+    /// started that inherits it, the C library's standard output and the console's error, then far more than a pipe holds. It
+    /// loads with its code, the project host's answers untouched, and Passenger's log keeps each line as its build's output.</summary>
     private void A_project_whose_design_time_build_writes_to_the_console_loads_with_its_code_and_the_log_keeps_each_line_as_its_builds_output()
     {
         // Built alone, so in the project host's own process, where what it writes is heard: MSBuild's other nodes write nowhere.
@@ -652,6 +652,10 @@ public sealed class ProjectLoadTests : IDisposable
                         Flush(IntPtr.Zero);
                     }
                     Console.Error.WriteLine("Loud wrote to the console's error");
+                    for (int line = 0; line < 4000; line++)
+                    {
+                        Console.WriteLine("Line " + line + " of the many this task writes, far more than a pipe holds");
+                    }
                     return true;
                 }
             }

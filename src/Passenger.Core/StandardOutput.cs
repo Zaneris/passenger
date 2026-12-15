@@ -25,7 +25,7 @@ public static partial class StandardOutput
     /// <summary>The process's log once its standard output is taken: the standard error it was given, a line written whole
     /// at a time, where the process says its own words and what it heard. The console's error is no longer it, but the
     /// pipe, whose lines a write just before the process ends would never reach.</summary>
-    public static TextWriter Log { get; } = TextWriter.Synchronized(new StreamWriter(Console.OpenStandardError(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false)) { AutoFlush = true });
+    public static TextWriter Log { get; } = TextWriter.Synchronized(new StreamWriter(OperatingSystem.IsWindows() ? Console.OpenStandardError() : new ErrorStream(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false)) { AutoFlush = true });
 
     /// <summary>How a log begins a line heard where the process cannot tell what wrote it (a program it started, native
     /// code), saying only where it was written.</summary>
@@ -156,6 +156,67 @@ public static partial class StandardOutput
         bool taken = Dup2(opened, 1) == 0;
         CloseDescriptor(opened);
         return taken;
+    }
+
+    /// <summary>The standard error written to straight. Off Windows each of the console's own streams takes the lock on
+    /// <see cref="Console.Out"/> as it writes, which a thread that has filled the pipe holds until the pipe is read: the thread
+    /// reading it, saying here what it read, would wait for that lock, and neither would go on.</summary>
+    private sealed class ErrorStream : Stream
+    {
+        private const int Error = 2, Interrupted = 4;
+
+        /// <summary>EAGAIN: a descriptor its starter made one that does not wait is full.</summary>
+        private static readonly int Full = OperatingSystem.IsMacOS() ? 35 : 11;
+
+        public override bool CanRead => false;
+
+        public override bool CanSeek => false;
+
+        public override bool CanWrite => true;
+
+        public override long Length => throw new NotSupportedException();
+
+        public override long Position
+        {
+            get => throw new NotSupportedException();
+            set => throw new NotSupportedException();
+        }
+
+        /// <summary>All of it written, waiting while the descriptor is full, as a write to a pipe waits. Where it cannot be
+        /// (nothing reads it any more, it is closed, its file's disk is full) the rest is let go: the log has nowhere else to
+        /// say so, and the process does its work without one.</summary>
+        public override unsafe void Write(ReadOnlySpan<byte> buffer)
+        {
+            fixed (byte* bytes = buffer)
+            {
+                for (int written = 0; written < buffer.Length;)
+                {
+                    nint wrote = Libc.Write(Error, bytes + written, (nuint)(buffer.Length - written));
+                    int why = wrote < 0 ? Marshal.GetLastPInvokeError() : 0;
+                    if (why == Full)
+                    {
+                        Thread.Sleep(1);
+                    }
+                    else if (why is not (0 or Interrupted))
+                    {
+                        return;
+                    }
+                    written += (int)Math.Max(0, wrote);
+                }
+            }
+        }
+
+        public override void Write(byte[] buffer, int offset, int count) => Write(buffer.AsSpan(offset, count));
+
+        public override void Flush()
+        {
+        }
+
+        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+
+        public override void SetLength(long value) => throw new NotSupportedException();
     }
 
     /// <summary>Why a step failed, and what is left as it was.</summary>
