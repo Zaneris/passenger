@@ -146,9 +146,12 @@ def container_tools_packages():
 
 
 def forms_packages():
-    """Each package the forms host takes Windows Forms from, for the systems that carry it under winforms/."""
-    answer = json.loads(dotnet("msbuild", "src/Passenger.FormsHost/Passenger.FormsHost.csproj", "-property:RuntimeIdentifier=linux-x64", "-getItem:PackageDownload", "-getProperty:TargetFramework"))
-    return {item["Identity"]: {"winforms/"} for item in answer["Items"].get("PackageDownload", []) if "win-" in item["Identity"]}
+    """Each package the forms host takes Windows Forms from (its FormsPack items), for the systems that carry it under winforms/."""
+    answer = json.loads(dotnet("msbuild", "src/Passenger.FormsHost/Passenger.FormsHost.csproj", "-property:RuntimeIdentifier=linux-x64", "-getItem:FormsPack", "-getProperty:TargetFramework"))
+    packs = answer["Items"].get("FormsPack", [])
+    if not packs:
+        sys.exit("check-notices: Passenger.FormsHost.csproj names no FormsPack, where it takes Windows Forms from: the check looked in the wrong place")
+    return {item["Identity"]: {"winforms/"} for item in packs}
 
 
 def web_packages():

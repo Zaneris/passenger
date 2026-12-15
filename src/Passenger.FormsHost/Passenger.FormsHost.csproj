@@ -29,9 +29,12 @@
                       GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishReadyToRun" />
   </ItemGroup>
 
-  <!-- Windows Forms of the same release as the runtime it runs on. Its package for either processor has the same assemblies
-       once they are IL alone. -->
+  <!-- Windows Forms of the same release as the runtime it runs on, each package with its content's hash, as nuget.org's copy
+       has it: no lock file holds a package a project only downloads, so HoldForms does, and a new release of .NET's gives new
+       ones. The package for either processor has the same assemblies once they are IL alone. -->
   <ItemGroup Condition="'$(FormsTriple)' != ''">
+    <FormsPack Include="$(FormsPackageId)" Version="[$(BundledNETCoreAppPackageVersion)]" ContentHash="82eMFpZ1TPC80uVdKkGDUtjTi9E6Cw6TWbUSKGPhDUh1HHjwmBi/ceybNjBgq2jMnXhEMS8DMLRYIHMelU25kA==" />
+    <FormsPack Include="$(FormsRuntimePackageId)" Version="[$(BundledNETCoreAppPackageVersion)]" ContentHash="Pci2S0JSteHXsaK/wUfnE8J+oUaaxrz0an49yo1synsR0bSPONh5hapV+j+vHERFus00K9Y1GZ7tO5BAWCzIKw==" />
     <RustCrate Include="../Passenger.Win32.Entries/" Triple="$(FormsTriple)" File="$(FormsLibrary)" Environment="PASSENGER_WIN32_ENTRIES=$(FormsEntries)" Sources="$(FormsEntries)" />
   </ItemGroup>
 
@@ -49,8 +52,8 @@
   <!-- A self-contained build downloads the runtime packages of every system already, one of these among them. -->
   <Target Name="DownloadForms" Condition="'$(FormsTriple)' != ''" AfterTargets="ProcessFrameworkReferences">
     <ItemGroup>
-      <FormsDownload Include="$(FormsPackageId);$(FormsRuntimePackageId)" Exclude="@(PackageDownload)" />
-      <PackageDownload Include="@(FormsDownload)" Version="[$(BundledNETCoreAppPackageVersion)]" />
+      <FormsDownload Include="@(FormsPack)" Exclude="@(PackageDownload)" />
+      <PackageDownload Include="@(FormsDownload)" />
     </ItemGroup>
   </Target>
 
@@ -73,7 +76,17 @@
     </ItemGroup>
   </Target>
 
-  <Target Name="WriteForms" DependsOnTargets="FindFormsParts" Condition="'$(FormsTriple)' != ''" Inputs="@(FormsSource);@(FormsPatchTool)" Outputs="@(FormsWritten)">
+  <Target Name="HoldForms" DependsOnTargets="FindFormsParts" Condition="'$(FormsTriple)' != ''">
+    <ItemGroup>
+      <FormsPackHeld Include="@(FormsPack)">
+        <Told>$([MSBuild]::EnsureTrailingSlash('$(NuGetPackageRoot)'))$([System.String]::Copy('%(FormsPack.Identity)').ToLowerInvariant())/$(BundledNETCoreAppPackageVersion)/.nupkg.metadata</Told>
+      </FormsPackHeld>
+    </ItemGroup>
+    <Error Condition="!$([System.IO.File]::ReadAllText('%(FormsPackHeld.Told)').Contains('&quot;%(FormsPackHeld.ContentHash)&quot;'))"
+           Text="%(FormsPackHeld.Identity) $(BundledNETCoreAppPackageVersion) is not the package its FormsPack names: the contentHash in %(FormsPackHeld.Told) is another. Where the SDK moved, check the package's signature (dotnet nuget verify) and write its hash in Passenger.FormsHost.csproj" />
+  </Target>
+
+  <Target Name="WriteForms" DependsOnTargets="HoldForms" Condition="'$(FormsTriple)' != ''" Inputs="@(FormsSource);@(FormsPatchTool)" Outputs="@(FormsWritten)">
     <Exec Command="&quot;$(FormsPatchHost)&quot; &quot;@(FormsPatchTool)&quot; assemblies &quot;$(FormsFolder)&quot; @(FormsSource->'&quot;%(Identity)&quot;', ' ')" />
     <Touch Files="@(FormsWritten)" />
   </Target>
