@@ -81,7 +81,7 @@ public static class Tags
     /// <summary>The room a tag's mark takes before its words, its gap from them in it.</summary>
     public const double MarkRoom = RowIcon.GlyphSize + MarkGap;
 
-    private const double MarkGap = Gaps.Tight;
+    private const double MarkGap = Gaps.Hair;
 
     /// <summary>A symbol kind's badge (Go to Symbol, completion): its letter in the badges' text colour, on a ground the row
     /// gives by its kind.</summary>

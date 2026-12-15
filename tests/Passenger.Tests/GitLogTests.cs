@@ -697,6 +697,10 @@ public sealed class GitLogTests : IDisposable
         TestGit.Run(root, "tag", "zz", "HEAD~1");
         TestGit.Run(root, "update-ref", "refs/remotes/origin/a0", "main~3");
         TestGit.Run(root, "branch", "zz-local", "main~3");
+        // A second remote with branches of the names origin has, alone at their commits.
+        TestGit.Run(root, "remote", "add", "upstream", "https://example.invalid/upstream.git");
+        TestGit.Run(root, "update-ref", "refs/remotes/upstream/main", "main~2");
+        TestGit.Run(root, "update-ref", "refs/remotes/upstream/a0", "main~4");
         MainWindow window = Ui.OpenFolder(root, languageServer: false, width: 1300, height: 900);
         window.RequestedThemeVariant = ThemeVariant.Dark;
         window.Perform(AppActions.ShowGit);
@@ -722,17 +726,28 @@ public sealed class GitLogTests : IDisposable
         Assert.True(seen[0] != seen[1] && seen[2] == seen[3],
             $"Beside the dot of HEAD's commit the graph shows {seen[0]} on its ground {seen[1]}, and beside the next commit's {seen[2]} on {seen[3]}, where HEAD's dot alone is ringed");
 
-        // A label names the current branch, then a local branch, a tag, a remote's branch, whatever order git lists them in.
-        Cases.Each(new (string Holds, string Subject, string Label)[]
+        // A label names the current branch, a local one, a tag, then a remote's, by its remote too where there are two.
+        Cases.Each(new (string Holds, string Subject, string Label, bool Remote)[]
         {
-            ("the current branch before a local one, a tag and a remote's", "After side 1", "main"),
-            ("a tag before a remote's branch", "Merge side 1", "tag: zz"),
-            ("a local branch before a remote's", "Main 0", "zz-local"),
+            ("the current branch before a local one, a tag and a remote's", "After side 1", "main", false),
+            ("a tag before a remote's branch", "Merge side 1", "tag: zz", false),
+            ("a local branch before a remote's", "Main 0", "zz-local", false),
+            ("a second remote's branch by its remote's name too", "Main 1", "upstream/main", true),
+            ("a second remote's branch of a name origin has too", "First", "upstream/a0", true),
         }, row =>
         {
-            string label = Tags.WordsOf(RowOf(row.Subject).GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains(StyleClasses.Tag))).Text ?? string.Empty;
-            Assert.True(label == row.Label, $"'{row.Subject}' is labelled '{label}' of [{string.Join(", ", log.Rows.Single(r => r.Commit.Subject == row.Subject).Commit.Refs)}], not '{row.Label}'");
+            Border tag = RowOf(row.Subject).GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains(StyleClasses.Tag));
+            string label = Tags.WordsOf(tag).Text ?? string.Empty;
+            bool marked = tag.GetVisualDescendants().OfType<RowIcon>().Any(mark => mark.IsVisible && mark.DataKey == IconKeys.Remote);
+            Assert.True(label == row.Label && marked == row.Remote,
+                $"'{row.Subject}' is labelled '{label}'{(marked ? ", marked a remote's," : "")} of [{string.Join(", ", log.Rows.Single(r => r.Commit.Subject == row.Subject).Commit.Refs)}], not '{row.Label}'");
         }, row => row.Holds);
+        // The branches panel marks a remote's branch with the label's cloud.
+        Assert.True(log.Branches!.Select("upstream/a0"));
+        Ui.Settle();
+        TreeList branches = log.Branches.GetVisualDescendants().OfType<TreeList>().Single();
+        Assert.True(branches.ContainerFromItem(log.Branches.Selected!)?.GetVisualDescendants().OfType<RowIcon>().Any(mark => mark.IsVisible && mark.DataKey == IconKeys.Remote) == true,
+            "The branches panel marks upstream/a0, a remote's branch, otherwise than the log's label does");
 
         // Alone in its one lane, HEAD's ring keeps the gap a dot leaves the subject.
         log.FilterText = head.Commit.Hash;
