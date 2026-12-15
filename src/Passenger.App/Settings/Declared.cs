@@ -246,6 +246,10 @@ public static class Declared
     public static readonly ToggleSetting FullDocumentationOnHover = new(s => s.FullDocumentationOnHover, (s, v) => s with { FullDocumentationOnHover = v },
         new(D.AnalysisPage, SettingsWords.FullDocumentationOnHoverLabel, SettingsWords.FullDocumentationOnHoverWords));
 
+    public static readonly ChoiceSetting<FixesMarked> MarkFixes = new(s => s.MarkFixes, (s, v) => s with { MarkFixes = v },
+        [(FixesMarked.FixesAndRefactorings, SettingsWords.MarkFixesAllChoice), (FixesMarked.Fixes, SettingsWords.MarkFixesFixesChoice), (FixesMarked.Never, SettingsWords.MarkFixesNeverChoice)],
+        new(D.AnalysisPage, SettingsWords.MarkFixesLabel, SettingsWords.MarkFixesWords, SettingsWords.MarkFixesNote));
+
     public static readonly ToggleSetting ParameterHints = new(s => s.ParameterHints, (s, v) => s with { ParameterHints = v },
         new(D.AnalysisPage, SettingsWords.ParameterHintsLabel, SettingsWords.ParameterHintsWords));
 

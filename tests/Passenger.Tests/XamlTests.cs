@@ -833,9 +833,10 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Assert.Equal(MarkerKind.Error, MarkerOn(editor, document, "CompiledBinding").Kind);
 
         Ui.PlaceAfter(editor, "{Binding Gree");
-        Ui.Run(window, AppActions.QuickFix);
+        Ui.ShowFixes(window);
         Ui.WaitFor(() => window.Assist.Offered.Count > 0, "the fixes offered on the binding's line");
         Assert.Equal(["Add x:DataType 'MainViewModel' to UserControl", "Use ReflectionBinding"], window.Assist.Offered.Take(2));
+        Assert.Equal("Fixes and refactorings", window.Assist.OfferedTitle);
         Ui.Press(window, "ENTER");
         Ui.Settle();
         string typed = Unbound.Replace("xaml\">", "xaml\"\n             xmlns:vm=\"using:Gallery.ViewModels\"\n             x:DataType=\"vm:MainViewModel\">", StringComparison.Ordinal);
@@ -896,6 +897,7 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Ui.Run(window, AppActions.QuickFix);
         Ui.WaitFor(() => window.Assist.Offered.Count > 0, "the fixes offered on the binding element's line");
         Assert.Equal(["Add x:DataType 'MainViewModel' to UserControl", "Use ReflectionBinding"], window.Assist.Offered.Take(2));
+        Assert.Equal("Fixes and refactorings", window.Assist.OfferedTitle);
         Ui.Press(window, "ENTER");
         Ui.Settle();
         string typed = Unbound.Replace("using:Gallery.ViewModels\">", "using:Gallery.ViewModels\"\n             x:DataType=\"vm:MainViewModel\">", StringComparison.Ordinal);

@@ -146,7 +146,8 @@ takes it off by that character); never …… or ...
 | optimize imports | 优化导入 |  | removes and sorts the usings |
 | code cleanup | 代码清理 |  |  |
 | reformat code | 重新格式化代码 |  |  |
-| context actions | 上下文操作 |  | Show Context Actions |
+| fixes and refactorings | 修复和重构 |  | Show Fixes and Refactorings, whose list is titled so (AssistWords, FixesAndRefactorings) |
+| light bulb | 灯泡 |  | the gutter's mark of fixes; SettingsWords, MarkFixesLabel |
 | completion | 代码补全 |  | the code completion list |
 | parameter info | 参数信息 |  |  |
 | go to declaration | 转到声明 |  |  |
@@ -496,7 +497,7 @@ takes it off by that character); never …… or ...
 | Narrator (Windows) | 讲述人 |  | SettingsWords SoundCuesNote |
 | English (a language's own name) | English |  | SettingsWords LanguageEnglish |
 | base type; inheritors | 基类型; 继承者 |  | AssistWords SelectBaseAndMembers |
-| fix (n.); Quick-fix; Context action | 修复; 快速修复; 上下文操作 |  | AssistWords QuickFixKind |
+| fix (n.); Quick-fix; Refactoring | 修复; 快速修复; 重构 |  | AssistWords QuickFixKind |
 | severity; diagnostic | 严重性; 诊断 |  | AssistWords RoslynTakes |
 | raw string | 原始字符串 |  | AssistWords RawStringCannotSay |
 | untracked / tracked (Git) | 未跟踪 / 已跟踪 |  | AssistWords UntrackedFolder |

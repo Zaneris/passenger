@@ -852,6 +852,7 @@ public sealed partial class CodeEditor : Control
     {
         vertical.Measure(availableSize);
         horizontal.Measure(availableSize);
+        standing.Measure(availableSize);
         double width = double.IsInfinity(availableSize.Width) ? 600 : availableSize.Width;
         double height = double.IsInfinity(availableSize.Height) ? 400 : availableSize.Height;
         return new Size(width, height);
@@ -864,6 +865,7 @@ public sealed partial class CodeEditor : Control
         Rect bar = new(finalSize.Width - barWidth, 0, barWidth, Math.Max(0, finalSize.Height - barHeight));
         vertical.Arrange(bar);
         stripe.Arrange(bar);
+        standing.Arrange(new Rect(finalSize));
         horizontal.Arrange(new Rect(GutterWidth, finalSize.Height - barHeight, Math.Max(0, finalSize.Width - GutterWidth - barWidth), barHeight));
         UpdateScrollBars();
         if (pendingEnd && finalSize.Height > 0)

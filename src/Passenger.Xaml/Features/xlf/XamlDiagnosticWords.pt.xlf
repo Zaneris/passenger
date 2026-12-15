@@ -180,57 +180,57 @@
       <trans-unit id="AddDataTypeFix">
         <source>Add x:DataType ''{type}'' to {element}</source>
         <target state="translated" state-qualifier="leveraged-mt">Adicionar x:DataType “{type}” a {element}</target>
-        <note>A fix of a XAML file's problem, offered by Show Context Actions and named by Undo; it gives an element the data type its compiled bindings resolve against; {type} the view model's name, {element} the element's (UserControl, DataTemplate); x:DataType is a name.</note>
+        <note>A fix of a XAML file's problem, offered by Show Fixes and Refactorings and named by Undo; it gives an element the data type its compiled bindings resolve against; {type} the view model's name, {element} the element's (UserControl, DataTemplate); x:DataType is a name.</note>
       </trans-unit>
       <trans-unit id="UseBindingFix">
         <source>Use {binding}</source>
         <target state="translated" state-qualifier="leveraged-mt">Usar {binding}</target>
-        <note>A fix of a XAML file's problem, offered by Show Context Actions and named by Undo; it turns a compiled binding into one read as the app runs; {binding} the markup extension's name (ReflectionBinding).</note>
+        <note>A fix of a XAML file's problem, offered by Show Fixes and Refactorings and named by Undo; it turns a compiled binding into one read as the app runs; {binding} the markup extension's name (ReflectionBinding).</note>
       </trans-unit>
       <trans-unit id="BoundAsAppRuns">
         <source>Bound as the app runs</source>
         <target state="translated" state-qualifier="leveraged-mt">Associado em tempo de execução</target>
-        <note>Beside a fix of a XAML file's problem in Show Context Actions' list: what using ReflectionBinding makes of the binding, one resolved as the app runs rather than compiled.</note>
+        <note>Beside a fix of a XAML file's problem in Show Fixes and Refactorings' list: what using ReflectionBinding makes of the binding, one resolved as the app runs rather than compiled.</note>
       </trans-unit>
       <trans-unit id="CreatePropertyFix">
         <source>Create property ''{name}''</source>
         <target state="translated" state-qualifier="leveraged-mt">Criar a propriedade “{name}”</target>
-        <note>A fix of a XAML file's problem, offered by Show Context Actions and named by Undo; it creates the property a binding names on the type that lacks it; {name} the property's name.</note>
+        <note>A fix of a XAML file's problem, offered by Show Fixes and Refactorings and named by Undo; it creates the property a binding names on the type that lacks it; {name} the property's name.</note>
       </trans-unit>
       <trans-unit id="CreateConverterFix">
         <source>Create converter ''{key}''</source>
         <target state="translated" state-qualifier="leveraged-mt">Criar o conversor “{key}”</target>
-        <note>A fix of a XAML file's problem, offered by Show Context Actions and named by Undo; it creates the converter a binding's StaticResource names, its class and its resource; {key} the resource's key.</note>
+        <note>A fix of a XAML file's problem, offered by Show Fixes and Refactorings and named by Undo; it creates the converter a binding's StaticResource names, its class and its resource; {key} the resource's key.</note>
       </trans-unit>
       <trans-unit id="AddToVariantFix">
         <source>Add ''{key}'' to {variant}</source>
         <target state="translated" state-qualifier="leveraged-mt">Adicionar “{key}” a {variant}</target>
-        <note>A fix of a XAML file's problem, offered by Show Context Actions and named by Undo; it copies a resource into a theme dictionary that lacks it; {key} the resource's key, {variant} the theme variant (Light, Dark).</note>
+        <note>A fix of a XAML file's problem, offered by Show Fixes and Refactorings and named by Undo; it copies a resource into a theme dictionary that lacks it; {key} the resource's key, {variant} the theme variant (Light, Dark).</note>
       </trans-unit>
       <trans-unit id="MadeIn">
         <source>{made} in {file}</source>
         <target state="translated" state-qualifier="leveraged-mt">{made} em {file}</target>
-        <note>Beside a fix of a XAML file's problem in Show Context Actions' list: what Create property writes and the file it writes it in; {made} what it writes ([ObservableProperty], Property with change notification), {file} the C# file.</note>
+        <note>Beside a fix of a XAML file's problem in Show Fixes and Refactorings' list: what Create property writes and the file it writes it in; {made} what it writes ([ObservableProperty], Property with change notification), {file} the C# file.</note>
       </trans-unit>
       <trans-unit id="PlainProperty">
         <source>Property</source>
         <target state="translated" state-qualifier="leveraged-mt">Propriedade</target>
-        <note>Beside a fix of a XAML file's problem in Show Context Actions' list: Create property writes a plain property, one with no change notification.</note>
+        <note>Beside a fix of a XAML file's problem in Show Fixes and Refactorings' list: Create property writes a plain property, one with no change notification.</note>
       </trans-unit>
       <trans-unit id="NotifyingProperty">
         <source>Property with change notification</source>
         <target state="translated" state-qualifier="leveraged-mt">Propriedade com notificação de alteração</target>
-        <note>Beside a fix of a XAML file's problem in Show Context Actions' list: Create property writes a property that says when it changes (INotifyPropertyChanged).</note>
+        <note>Beside a fix of a XAML file's problem in Show Fixes and Refactorings' list: Create property writes a property that says when it changes (INotifyPropertyChanged).</note>
       </trans-unit>
       <trans-unit id="CommandProperty">
         <source>ICommand property</source>
         <target state="translated" state-qualifier="leveraged-mt">Propriedade ICommand</target>
-        <note>Beside a fix of a XAML file's problem in Show Context Actions' list: Create property writes a property of type ICommand, for a command a binding names; ICommand is a name.</note>
+        <note>Beside a fix of a XAML file's problem in Show Fixes and Refactorings' list: Create property writes a property of type ICommand, for a command a binding names; ICommand is a name.</note>
       </trans-unit>
       <trans-unit id="CompiledAsExtension">
         <source>Compiled as '{'CompiledBinding'}' is</source>
         <target state="translated" state-qualifier="leveraged-mt">Compilado da mesma forma que '{'CompiledBinding'}'</target>
-        <note>Beside a fix of a XAML file's problem in Show Context Actions' list: what using Binding in place of a &lt;CompiledBinding&gt; element makes of it, a binding compiled as the {CompiledBinding} markup extension is; {CompiledBinding} as written, quoted.</note>
+        <note>Beside a fix of a XAML file's problem in Show Fixes and Refactorings' list: what using Binding in place of a &lt;CompiledBinding&gt; element makes of it, a binding compiled as the {CompiledBinding} markup extension is; {CompiledBinding} as written, quoted.</note>
       </trans-unit>
     </body>
   </file>

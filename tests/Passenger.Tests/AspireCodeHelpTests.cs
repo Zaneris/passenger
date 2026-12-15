@@ -747,7 +747,7 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
 
     /// <summary>A connection string a service reads by a name no resource of its AppHost has, by GetConnectionString or a
     /// ConnectionStrings: key, is warned of on the name unless something the service runs with gives it, read as a
-    /// configuration key's warning reads it (its appsettings, its launch profile); Show Context Actions there offers
+    /// configuration key's warning reads it (its appsettings, its launch profile); Show Fixes and Refactorings there offers
     /// Passenger's own Change to the declared name near it first, one edit Undo takes back, and its warning goes once the name
     /// is a resource's. An agent's code_actions lists the same fix first and apply_code_action makes it, saved.</summary>
     private void A_connection_string_no_resource_names_is_warned_of_unless_settings_give_it_and_changed_to_the_declared_name_near_it()
@@ -930,7 +930,7 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
             Ui.Run(window, AppActions.GoToDeclaration);
             Ui.WaitFor(() => editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line).Contains("int value", StringComparison.Ordinal),
                 "Go to Declaration to reach the local in a file no AppHost involves");
-            Assert.False(asked.IsCompleted, "Completion, Show Context Actions or Go to Declaration in a file no AppHost involves asked Passenger's extension for Aspire's help");
+            Assert.False(asked.IsCompleted, "Completion, Show Fixes and Refactorings or Go to Declaration in a file no AppHost involves asked Passenger's extension for Aspire's help");
         }
         finally
         {

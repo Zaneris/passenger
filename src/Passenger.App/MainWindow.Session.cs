@@ -627,7 +627,11 @@ public partial class MainWindow
             }
             service.ProjectsLoaded += (_, _) => dependencyMap?.CodeMoved();
             service.StateChanged += (_, _) => status.ShowLanguage(LanguageLabel());
-            service.StateChanged += (_, _) => usages.Refresh();
+            service.StateChanged += (_, _) =>
+            {
+                usages.Refresh();
+                assist.RefreshFixes();
+            };
             service.StateChanged += (_, _) => OutlineWhenUnseen();
             service.StateChanged += (_, _) => structure?.FollowServer();
             service.StateChanged += (_, _) => Editors.OutlinesMayHaveCome();

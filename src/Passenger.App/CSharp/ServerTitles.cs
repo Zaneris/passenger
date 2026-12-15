@@ -21,7 +21,7 @@ internal static class ServerTitles
     [
         (RoslynNames.ExtractMethod, true), (RoslynNames.ExtractInterface, false), (RoslynNames.IntroduceLocal, false), (RoslynNames.Inline, false),
         (RoslynNames.IntroduceField, false), (RoslynNames.IntroduceConstant, false), (RoslynNames.IntroduceParameter, false), (RoslynNames.EncapsulateField, false),
-        (RoslynNames.RemoveUnnecessaryUsings, true), (RoslynNames.SortUsings, true), .. RoslynNames.Generate.Select(g => (g, false)),
+        (RoslynNames.RemoveUnnecessaryUsings, true), (RoslynNames.SortUsings, true), (RoslynNames.Suppress, false), (RoslynNames.Configure, false), .. RoslynNames.Generate.Select(g => (g, false)),
         (RoslynNames.InProject, true), (RoslynNames.InFile, true), (RoslynNames.Project, true),
     ];
 

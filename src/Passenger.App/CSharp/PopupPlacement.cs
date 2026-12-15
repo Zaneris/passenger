@@ -246,8 +246,14 @@ internal sealed class PopupPlacement
             size = Measured(popup);
             over = at.Y - size.Height - LineGap;
         }
-        bool fitsOver = over >= room.Top;
-        bool fitsUnder = below + size.Height <= room.Bottom;
+        // A card more is coming to takes the side it will show whole on, while there is one.
+        double coming = (popup as InfoCard)?.Coming ?? 0;
+        if (over - coming < room.Top && below + size.Height + coming > room.Bottom)
+        {
+            coming = 0;
+        }
+        bool fitsOver = over - coming >= room.Top;
+        bool fitsUnder = below + size.Height + coming <= room.Bottom;
         double x = Math.Clamp(at.X - 4, room.Left, Math.Max(room.Left, room.Right - size.Width - RightEdge));
         double y = above ? (fitsOver ? over : below) : (fitsUnder || !fitsOver ? below : over);
         if (popup is IHeldToEditor && !fitsOver && !fitsUnder)
@@ -256,8 +262,50 @@ internal sealed class PopupPlacement
         }
         Canvas.SetLeft(popup, x);
         Canvas.SetTop(popup, y);
-        lines.AddOrUpdate(popup, new StrongBox<double>(at.Y));
+        lines.AddOrUpdate(popup, new StrongBox<(double Y, Rect Room)>((at.Y, room)));
         return fitsOver || fitsUnder;
+    }
+
+    /// <summary>More put in a card just placed at a line, away from the line: at its foot under it, at its head over it, its side
+    /// and its left kept, so nothing it shows moves. Where it has no room there, one already read (<paramref name="read"/>)
+    /// keeps its height, what is added at its foot scrolled to, or is given no more where it is too low to scroll.</summary>
+    public void Grow(InfoCard card, bool read, Action<bool> add)
+    {
+        if (card.Parent is not Visual onto || !lines.TryGetValue(card, out StrongBox<(double Y, Rect Room)>? placed))
+        {
+            add(false);
+            return;
+        }
+        Rect room = placed.Value.Room;
+        (Rect stands, double lineTop, double lineBottom) = StandsAt(card, onto);
+        bool over = stands.Y < lineTop;
+        double most = over ? lineTop - LineGap - room.Top : room.Bottom - lineBottom - LineGap;
+        bool atHead = over && (!read || stands.Height + card.Coming <= most);
+        if (over && !atHead && !card.Holds)
+        {
+            return;
+        }
+        card.Within(read ? room.Right - RightEdge - stands.X : room.Width - RightEdge);
+        add(atHead);
+        double height = Measured(card).Height;
+        double held = atHead ? most : over ? stands.Height : Math.Max(most, stands.Height);
+        if (height > held)
+        {
+            card.WithinHeight(held);
+            height = Measured(card).Height;
+        }
+        if (atHead)
+        {
+            Canvas.SetTop(card, Math.Max(room.Top, lineTop - LineGap - height));
+        }
+        if (!read)
+        {
+            Canvas.SetLeft(card, Math.Max(room.Left, Math.Min(stands.X, room.Right - RightEdge - card.DesiredSize.Width)));
+        }
+        if (placings.TryGetValue(card, out Placing? followed))
+        {
+            followed.Size = card.DesiredSize;
+        }
     }
 
     /// <summary>Where a popup placed at a line of an editor is held, in the coordinates of the layer it is placed on: across
@@ -493,7 +541,7 @@ internal sealed class PopupPlacement
         Visual? on = popup.Parent as Visual;
         Point Moved(Point at) => on is not null && on != onto && on.TranslatePoint(at, onto) is { } here ? here : at;
         Rect stands = new(Moved(new Point(Canvas.GetLeft(popup), Canvas.GetTop(popup))), popup.Bounds.Width > 0 ? popup.Bounds.Size : Measured(popup));
-        double lineTop = lines.TryGetValue(popup, out StrongBox<double>? line) ? Moved(new Point(0, line.Value)).Y : stands.Y - LineGap;
+        double lineTop = lines.TryGetValue(popup, out StrongBox<(double Y, Rect Room)>? line) ? Moved(new Point(0, line.Value.Y)).Y : stands.Y - LineGap;
         return (stands, lineTop, line is null ? lineTop : lineTop + Editor.LineHeight);
     }
 
@@ -585,7 +633,7 @@ internal sealed class PopupPlacement
 
     /// <summary>The top of the line each popup placed at a line was placed at, in the layer's coordinates, kept no longer
     /// than the popup.</summary>
-    private readonly ConditionalWeakTable<Control, StrongBox<double>> lines = [];
+    private readonly ConditionalWeakTable<Control, StrongBox<(double Y, Rect Room)>> lines = [];
 
     /// <summary>The popups go to the layer over the active editor's window, an editor window's when it has the active
     /// group, since a popup is placed in its layer's coordinates and one window's cannot reach another's.</summary>
@@ -602,9 +650,12 @@ internal sealed class PopupPlacement
         }
     }
 
-    public void ShowModal(ChoicePopup popup, int offset, Words what, Func<Choice?, Task> done)
+    public void ShowModal(ChoicePopup popup, int offset, Words what, Func<Choice?, Task> done) => ShowModal(popup, Editor.PointOf(offset), what, done);
+
+    /// <summary>A list of choices opened under the line whose top is at a point of the editor, at the point's left.</summary>
+    public void ShowModal(ChoicePopup popup, Point at, Words what, Func<Choice?, Task> done)
     {
-        if (!OpenedModal(popup, offset, above: false, what, done))
+        if (!OpenedModal(popup, at, above: false, what, done))
         {
             return;
         }
@@ -629,7 +680,7 @@ internal sealed class PopupPlacement
     public void ShowModal(RenameBox box, int offset, Func<string?, Task> done)
     {
         Words renaming = ActionTitles.Rename.TrimmedEnd('…');
-        if (!OpenedModal(box, offset, above: true, renaming, done))
+        if (!OpenedModal(box, Editor.PointOf(offset), above: true, renaming, done))
         {
             return;
         }
@@ -638,14 +689,14 @@ internal sealed class PopupPlacement
 
     /// <summary>A modal popup opened and placed at a line, its dismissal carried to <paramref name="done"/> as no answer;
     /// false where it is refused (<see cref="Refused"/>), so no more is made of it.</summary>
-    private bool OpenedModal<T>(Control popup, int offset, bool above, Words what, Func<T?, Task> done) where T : class
+    private bool OpenedModal<T>(Control popup, Point at, bool above, Words what, Func<T?, Task> done) where T : class
     {
         if (Refused(what, () => done(null)))
         {
             return false;
         }
         Open(popup, () => IdeErrors.Observe(Carried(what, () => done(null))));
-        Place(popup, offset, above);
+        Place(popup, at, above);
         return true;
     }
 

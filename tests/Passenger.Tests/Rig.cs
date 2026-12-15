@@ -2310,6 +2310,17 @@ public static class Ui
     public static int RowOf(CodeEditor editor, int offset) =>
         (int)Math.Round((editor.PointOf(offset).Y + editor.ScrollOffset.Y) / editor.LineHeight);
 
+    /// <summary>Show Fixes and Refactorings at the caret once the light bulb stands lit beside its line, as it does wherever
+    /// the list has a fix for a problem there.</summary>
+    public static void ShowFixes(Passenger.App.MainWindow window)
+    {
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        editor.Focus();
+        WaitFor(() => window.Assist.FixMark is { Lit: true } mark && mark.Line == editor.CaretPosition.Line,
+            () => $"the light bulb lit beside line {editor.CaretPosition.Line + 1}, whose problem has a fix, not {window.Assist.FixMark}");
+        Run(window, Passenger.App.AppActions.QuickFix);
+    }
+
     /// <summary>The caret put just after the first place some text is in an editor, failing when the text is not there.</summary>
     public static void PlaceAfter(CodeEditor editor, string text)
     {

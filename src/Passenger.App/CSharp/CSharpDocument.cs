@@ -61,6 +61,8 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
     /// <summary>The diagnostics last pulled, moved with the text since, so their lines are the text's as it is now.</summary>
     public IReadOnlyList<Diagnostic> Diagnostics => diagnostics.Placed;
 
+    public IReadOnlyList<Diagnostic> DiagnosticsIn(TextRange range) => diagnostics.In(range);
+
     /// <summary>How Passenger's own findings carry their data: each kind a record, read back only where every member its
     /// constructor takes is there, so the kinds one source marks are told apart.</summary>
     private static readonly JsonSerializerOptions OwnData = new() { RespectRequiredConstructorParameters = true };
@@ -85,9 +87,9 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
     internal IReadOnlyList<(TextRange Range, string Message, T Data)> OwnOn<T>(string source, int? line) where T : class
     {
         List<(TextRange, string, T)> found = [];
-        foreach ((Diagnostic diagnostic, TextRange range) in diagnostics.PlacedRanges)
+        foreach ((Diagnostic diagnostic, TextRange range) in diagnostics.Chosen((d, _) => d.Source == source))
         {
-            if (diagnostic.Source == source && (line is not { } on || diagnostic.Range.Start.Line <= on && on <= diagnostic.Range.End.Line)
+            if ((line is not { } on || diagnostic.Range.Start.Line <= on && on <= diagnostic.Range.End.Line)
                 && diagnostic.Data is { ValueKind: JsonValueKind.Object } data && Read(data) is { } read)
             {
                 found.Add((range, diagnostic.Message, read));

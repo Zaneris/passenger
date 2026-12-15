@@ -101,16 +101,14 @@ public sealed class ToolDocument : IDisposable
         {
             return [];
         }
-        int line = lsp.PositionOf(caret).Line;
-        List<Diagnostic> here = [.. Diagnostics.Where(d => d.Range.Start.Line <= line && line <= d.Range.End.Line)];
+        TextRange line = document.Text.Snapshot.LineAround(caret);
+        IReadOnlyList<Diagnostic> here = diagnostics.In(line);
         if (here.Count == 0)
         {
             return [];
         }
         // Another tool than ESLint answers only where the range asked reaches a problem: it is asked the caret's whole line.
-        TextSnapshot text = document.Text.Snapshot;
-        LineSpan caretLine = text.GetLine(text.GetLineFromOffset(caret));
-        TextRange asked = Tool == WebTool.Eslint ? new TextRange(caret, 0) : TextRange.FromBounds(caretLine.Start, caretLine.End);
+        TextRange asked = Tool == WebTool.Eslint ? new TextRange(caret, 0) : line;
         IReadOnlyList<CodeAction> actions = await lsp.CodeActionsAsync(asked, here, cancel);
         List<LintFix> fixes = [.. actions.Where(a => a.Disabled is null && (a.Command is not null || a.Edit is not null || a.Data is not null))
             .Select(a => Tool.Named(a, this)).OrderBy(Tool.Rank)];
@@ -121,6 +119,13 @@ public sealed class ToolDocument : IDisposable
         }
         return fixes;
     }
+
+    /// <summary>Whether one of its fixes answers for a problem at an offset, by its rule or the problems its server names with
+    /// it; one with neither is taken to.</summary>
+    public bool AnswersAt(LintFix fix, int offset) =>
+        fix.Rule is { } rule ? diagnostics.In(new TextRange(offset, 0)).Any(d => d.Code == rule)
+            : fix.Action.Diagnostics is not { } answered || (Lsp is { } lsp
+                && DiagnosticMarks.Offsets(lsp.OffsetsOf, answered, static d => d.Range).Any(at => at.Start <= offset && offset <= at.End));
 
     /// <summary>The edit that fixes every problem the tool can fix in the file (its <c>source.fixAll</c> action, what
     /// <c>eslint --fix</c> would write), for the text as it is now; null when the server has none to give.</summary>

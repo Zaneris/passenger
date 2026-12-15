@@ -1785,7 +1785,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       <trans-unit id="ProblemNamesNoFile">
         <source>The problem names no file</source>
         <target state="translated" state-qualifier="leveraged-mt">Das Problem nennt keine Datei</target>
-        <note>A problem's Go to Source or Show Context Actions where it is said of no file (a build's, the toolset's).</note>
+        <note>A problem's Go to Source or Show Fixes and Refactorings where it is said of no file (a build's, the toolset's).</note>
       </trans-unit>
       <trans-unit id="ProblemHasNoLink">
         <source>The problem gives no link</source>
@@ -1793,14 +1793,14 @@ Die Datenbanken, die seine Dateien nennen</target>
         <note>A problem's Open Link where it gives none.</note>
       </trans-unit>
       <trans-unit id="ToolsetUnfixed">
-        <source>No context action fixes a problem of the toolset or the environment</source>
-        <target state="translated" state-qualifier="leveraged-mt">Keine Kontextaktion behebt ein Problem des Toolsets oder der Umgebung</target>
-        <note>Show Context Actions on a problem of the toolset or the environment, which no code action fixes.</note>
+        <source>No fix is offered for a problem of the toolset or the environment</source>
+        <target state="translated" state-qualifier="leveraged-mt">Für ein Problem des Toolsets oder der Umgebung wird keine Korrektur angeboten</target>
+        <note>Show Fixes and Refactorings on a problem of the toolset or the environment, which no code action fixes.</note>
       </trans-unit>
       <trans-unit id="BindingUnfixed">
         <source>No member of the binding's source is near enough its path to offer</source>
         <target state="translated" state-qualifier="leveraged-mt">Kein Member der Quelle der Bindung liegt nah genug an ihrem Pfad, um ihn anzubieten</target>
-        <note>Show Context Actions on a failed binding whose source's type has no member near its path.</note>
+        <note>Show Fixes and Refactorings on a failed binding whose source's type has no member near its path.</note>
       </trans-unit>
       <trans-unit id="TestUnplaced">
         <source>The test's runner gives no file for it</source>

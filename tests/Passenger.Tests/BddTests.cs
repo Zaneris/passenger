@@ -14,7 +14,7 @@ namespace Passenger.Tests;
 /// <summary>A Reqnroll solution's steps and their definitions as one thing (<see cref="ReqnrollProjects"/>): the bindings read
 /// from the code with no build, a project's own and those of the library it references; a step no definition binds marked,
 /// the hover card naming a step's definition with its summary, Go to Declaration from a step to it, Find Usages from it to its steps, and
-/// completion offering the steps of a step's kind, and a missing step's definition written by Show Context Actions.</summary>
+/// completion offering the steps of a step's kind, and a missing step's definition written by Show Fixes and Refactorings.</summary>
 public sealed class BddTests : IClassFixture<RestoredFolders>, IDisposable
 {
     private readonly string folder;
@@ -68,7 +68,7 @@ public sealed class BddTests : IClassFixture<RestoredFolders>, IDisposable
             t.Find_usages_of_a_step_definition_lists_its_steps_and_completion_offers_the_steps_of_a_steps_kind();
             OpenWindows.CloseAll();
         });
-        Flow.StepApart<BddTests>("show context actions on a step none binds writes its definition into the class binding the feature's steps", () => new BddTests(folders), t =>
+        Flow.StepApart<BddTests>("show fixes and refactorings on a step none binds writes its definition into the class binding the feature's steps", () => new BddTests(folders), t =>
         {
             t.Show_context_actions_on_a_step_none_binds_writes_its_definition_into_the_class_binding_the_features_steps();
             OpenWindows.CloseAll();
@@ -227,7 +227,7 @@ public sealed class BddTests : IClassFixture<RestoredFolders>, IDisposable
             OpenDocument feature = window.EditorArea.Active!;
             Ui.WaitFor(() => feature.Markers.Any(m => m.Code == Passenger.App.Bdd.FeatureAnalysis.Undefined), "the step nobody wrote marked");
             Ui.PlaceAfter(window.EditorArea.CodeEditor, "Given a step no");
-            Ui.Run(window, AppActions.QuickFix);
+            Ui.ShowFixes(window);
             Choose(window, "Define step 'a step nobody wrote'");
             Ui.WaitFor(() => window.EditorArea.Active?.Path == PathNames.Canonical(StepsFile), "the step definitions shown");
             string written = window.EditorArea.Active!.Text.Snapshot.ToString();

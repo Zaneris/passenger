@@ -160,7 +160,8 @@ culture's own (the `{n, number}` arguments write it); never type a number's sepa
 | optimize imports | Importe optimieren |  | removes and sorts the usings |
 | code cleanup | Codebereinigung |  |  |
 | reformat code | Code neu formatieren |  |  |
-| context actions | Kontextaktionen |  | Show Context Actions |
+| fixes and refactorings | Korrekturen und Refactorings |  | Show Fixes and Refactorings, whose list is titled so (AssistWords, FixesAndRefactorings) |
+| light bulb | Glühbirne |  | the gutter's mark of fixes; SettingsWords, MarkFixesLabel |
 | completion | Codevervollständigung |  | the code completion list |
 | parameter info | Parameterinfo |  |  |
 | go to declaration | Gehe zu Deklaration |  |  |

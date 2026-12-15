@@ -241,7 +241,7 @@ internal sealed class LanguageAssists(LinkAssist links, HttpAssist http, EditorC
         }
     }
 
-    /// <summary>Every language's own fixes at an offset of a file, in the ladder's order: what Show Context Actions and an
+    /// <summary>Every language's own fixes at an offset of a file, in the ladder's order: what Show Fixes and Refactorings and an
     /// agent's code_actions both list after the window's other fixes.</summary>
     public IReadOnlyList<EditorFix> Fixes(OpenDocument document, int offset) => [.. ladder.SelectMany(l => l.Fixes(document, offset))];
 

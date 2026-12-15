@@ -127,6 +127,8 @@ public sealed class WebDocument : IServerDocument, IDisposable
 
     public IReadOnlyList<Diagnostic> Diagnostics => diagnostics.Placed;
 
+    public IReadOnlyList<Diagnostic> DiagnosticsIn(TextRange range) => diagnostics.In(range);
+
     /// <summary>The file's share of each of the folder's tools that serves it (ESLint, Oxlint, Biome, Oxfmt), in the order
     /// their problems are listed (<see cref="FolderTools"/>).</summary>
     public List<ToolDocument> Tools { get; } = [];

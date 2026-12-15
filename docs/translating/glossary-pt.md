@@ -146,7 +146,8 @@ Push*, *Efetuar Pull*, *Efetuar Fetch*, *Efetuar Rebase*; *Mesclar* for merge.
 | optimize imports | Otimizar Importações |  | removes and sorts the usings |
 | code cleanup | Limpeza de Código |  |  |
 | reformat code | Reformatar Código |  |  |
-| context actions | Ações de Contexto |  | Show Context Actions |
+| fixes and refactorings | Correções e Refatorações |  | Show Fixes and Refactorings, whose list is titled so (AssistWords, FixesAndRefactorings) |
+| light bulb | lâmpada |  | the gutter's mark of fixes; SettingsWords, MarkFixesLabel |
 | completion | Autocompletar |  | the code completion list |
 | parameter info | Informações de Parâmetro |  |  |
 | go to declaration | Ir para Declaração |  |  |
@@ -499,7 +500,7 @@ Push*, *Efetuar Pull*, *Efetuar Fetch*, *Efetuar Rebase*; *Mesclar* for merge.
 | Narrator (Windows) | Narrador |  | SettingsWords SoundCuesNote |
 | English (a language's own name) | English |  | SettingsWords LanguageEnglish |
 | base type; inheritors | tipo base; herdeiros |  | AssistWords SelectBaseAndMembers |
-| fix (n.); Quick-fix; Context action | correção; Correção rápida; Ação de contexto |  | AssistWords QuickFixKind |
+| fix (n.); Quick-fix; Refactoring | correção; Correção rápida; Refatoração |  | AssistWords QuickFixKind |
 | severity; diagnostic | gravidade; diagnóstico |  | AssistWords RoslynTakes |
 | raw string | cadeia de caracteres bruta |  | AssistWords RawStringCannotSay |
 | untracked / tracked (Git) | não rastreado / rastreado |  | AssistWords UntrackedFolder |

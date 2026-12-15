@@ -147,7 +147,8 @@ them with the Git word after it in a title: *Enviar (push)*, *Extraer (pull)*, *
 | optimize imports | optimizar importaciones |  | removes and sorts the usings |
 | code cleanup | limpieza de código |  |  |
 | reformat code | volver a formatear el código |  |  |
-| context actions | acciones contextuales |  | Show Context Actions |
+| fixes and refactorings | correcciones y refactorizaciones |  | Show Fixes and Refactorings, whose list is titled so (AssistWords, FixesAndRefactorings) |
+| light bulb | bombilla |  | the gutter's mark of fixes; SettingsWords, MarkFixesLabel |
 | completion | autocompletado |  | the code completion list |
 | parameter info | información de parámetros |  |  |
 | go to declaration | ir a la declaración |  |  |

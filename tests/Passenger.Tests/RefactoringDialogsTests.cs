@@ -464,7 +464,7 @@ public sealed class RefactoringDialogsTests
     }
 
     /// <summary>Pull Members Up is where a refactoring of a member is looked for, Refactor This and the editor's Refactor
-    /// submenu, which offers C#'s own refactorings in a C# file, and Show Context Actions on the member's name pulls it up
+    /// submenu, which offers C#'s own refactorings in a C# file, and Show Fixes and Refactorings on the member's name pulls it up
     /// into the interface its class implements that lacks it, with no dialog, which Undo takes back whole.</summary>
     private void PullIntoAnInterfaceFromContextActions(MainWindow window, List<(string Title, string Text)> asked)
     {

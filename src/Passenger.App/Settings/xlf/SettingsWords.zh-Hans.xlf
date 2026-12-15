@@ -407,6 +407,16 @@
         <target state="translated" state-qualifier="leveraged-mt">所有 C# 文件（无论是否打开）的错误和警告会随代码更改列在“问题”的“解决方案”选项卡中，无需生成。为此，语言服务器会分析整个解决方案，在大型解决方案中这会占用更多处理器时间和内存；关闭后，它只分析打开的文件。状态栏的分析图标也可以开关此设置。</target>
         <note>Settings row note: SolutionWideAnalysis.</note>
       </trans-unit>
+      <trans-unit id="MarkFixesLabel">
+        <source>Show a light bulb beside the caret's line</source>
+        <target state="translated" state-qualifier="leveraged-mt">在光标所在行旁显示灯泡</target>
+        <note>Settings row label: MarkFixes; the bulb shows in the editor's gutter, left of the line numbers. Its choices say which lines it shows at.</note>
+      </trans-unit>
+      <trans-unit id="MarkFixesNote">
+        <source>Once the caret rests, at its line: lit where something fixes a problem there, unlit where there are only refactorings. A click opens Show Fixes and Refactorings.</source>
+        <target state="translated" state-qualifier="leveraged-mt">光标停下后显示在其所在行：有操作可修复该行的问题时点亮，只有重构时不亮。单击可打开“显示修复和重构”。</target>
+        <note>Settings row note: MarkFixes, the light bulb; Show Fixes and Refactorings is an action's title, as ActionTitles' QuickFix says it.</note>
+      </trans-unit>
       <trans-unit id="ParameterHintsLabel">
         <source>Show parameter name hints</source>
         <target state="translated" state-qualifier="leveraged-mt">显示参数名称提示</target>
@@ -1672,6 +1682,11 @@
         <target state="translated" state-qualifier="leveraged-mt">错误 问题 整个解决方案 分析 检查 无需生成 开销 内存 处理器 慢 大型</target>
         <note>Settings' search: the words that find the row “Solution-wide analysis”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
+      <trans-unit id="MarkFixesWords">
+        <source>light bulb lightbulb fixes quick fix quick actions code actions context actions refactorings gutter mark</source>
+        <target state="translated" state-qualifier="leveraged-mt">灯泡 修复 快速修复 快速操作 代码操作 上下文操作 重构 装订线 light bulb quick fix</target>
+        <note>Settings' search: the words that find the row “Show a light bulb beside the caret's line”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
       <trans-unit id="ParameterHintsWords">
         <source>inlay hints parameter names arguments</source>
         <target state="translated" state-qualifier="leveraged-mt">内嵌提示 提示 参数名称 参数 实参</target>
@@ -2256,6 +2271,21 @@
         <source>Never</source>
         <target state="translated" state-qualifier="leveraged-mt">从不</target>
         <note>Settings | Play sound cues: the name of the choice Never.</note>
+      </trans-unit>
+      <trans-unit id="MarkFixesAllChoice">
+        <source>For fixes and refactorings</source>
+        <target state="translated" state-qualifier="leveraged-mt">有修复或重构时</target>
+        <note>Settings | Show a light bulb beside the caret's line: the name of the choice of showing it wherever Show Fixes and Refactorings lists something.</note>
+      </trans-unit>
+      <trans-unit id="MarkFixesFixesChoice">
+        <source>For fixes only</source>
+        <target state="translated" state-qualifier="leveraged-mt">仅有修复时</target>
+        <note>Settings | Show a light bulb beside the caret's line: the name of the choice of showing it only where a problem of the line has a fix.</note>
+      </trans-unit>
+      <trans-unit id="MarkFixesNeverChoice">
+        <source>Never</source>
+        <target state="translated" state-qualifier="leveraged-mt">从不</target>
+        <note>Settings | Show a light bulb beside the caret's line: the name of the choice Never.</note>
       </trans-unit>
       <trans-unit id="ConfirmBeforeClosingNeverChoice">
         <source>Never</source>
@@ -3143,8 +3173,8 @@
         <note>Settings' search: the words that find the row “Configuration” on the ESLint and Prettier pages, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="EslintConfigurationNote">
-        <source>Automatic: the eslint package installed in the project, found from each file's folder up, with the project's own configuration (eslint.config.js, or .eslintrc). Its problems show as you type, and Show Context Actions fixes them. ESLint runs on the runtime the Web page names.</source>
-        <target state="translated" state-qualifier="leveraged-mt">自动：使用项目中安装的 eslint 包（从每个文件所在文件夹向上查找）及项目自身的配置（eslint.config.js 或 .eslintrc）。其问题在键入时显示，“显示上下文操作”可修复它们。ESLint 在“Web”页面指定的运行时上运行。</target>
+        <source>Automatic: the eslint package installed in the project, found from each file's folder up, with the project's own configuration (eslint.config.js, or .eslintrc). Its problems show as you type, and Show Fixes and Refactorings fixes them. ESLint runs on the runtime the Web page names.</source>
+        <target state="translated" state-qualifier="leveraged-mt">自动：使用项目中安装的 eslint 包（从每个文件所在文件夹向上查找）及项目自身的配置（eslint.config.js 或 .eslintrc）。其问题在键入时显示，“显示修复和重构”可修复它们。ESLint 在“Web”页面指定的运行时上运行。</target>
         <note>Settings row note: ESLint's Configuration.</note>
       </trans-unit>
       <trans-unit id="PrettierConfigurationNote">

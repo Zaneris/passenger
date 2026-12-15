@@ -1431,19 +1431,19 @@ The databases its files name</value>
   </data>
   <data name="ProblemNamesNoFile" xml:space="preserve">
     <value>The problem names no file</value>
-    <comment>A problem's Go to Source or Show Context Actions where it is said of no file (a build's, the toolset's).</comment>
+    <comment>A problem's Go to Source or Show Fixes and Refactorings where it is said of no file (a build's, the toolset's).</comment>
   </data>
   <data name="ProblemHasNoLink" xml:space="preserve">
     <value>The problem gives no link</value>
     <comment>A problem's Open Link where it gives none.</comment>
   </data>
   <data name="ToolsetUnfixed" xml:space="preserve">
-    <value>No context action fixes a problem of the toolset or the environment</value>
-    <comment>Show Context Actions on a problem of the toolset or the environment, which no code action fixes.</comment>
+    <value>No fix is offered for a problem of the toolset or the environment</value>
+    <comment>Show Fixes and Refactorings on a problem of the toolset or the environment, which no code action fixes.</comment>
   </data>
   <data name="BindingUnfixed" xml:space="preserve">
     <value>No member of the binding's source is near enough its path to offer</value>
-    <comment>Show Context Actions on a failed binding whose source's type has no member near its path.</comment>
+    <comment>Show Fixes and Refactorings on a failed binding whose source's type has no member near its path.</comment>
   </data>
   <data name="TestUnplaced" xml:space="preserve">
     <value>The test's runner gives no file for it</value>
