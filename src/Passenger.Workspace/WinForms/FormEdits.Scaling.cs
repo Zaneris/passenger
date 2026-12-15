@@ -26,8 +26,8 @@ public static partial class FormEdits
             changes.AddRange(Changed(component, "Padding", was.Padding, now.Padding, "System.Windows.Forms.Padding"));
             changes.AddRange(Changed(component, "MinimumSize", was.Least, now.Least, "System.Drawing.Size"));
             changes.AddRange(Changed(component, "MaximumSize", was.Most, now.Most, "System.Drawing.Size"));
-            if (was.Dimensions is [var width, var height] && now.Dimensions is [var across, var down] && (width, height) != (across, down)
-                && model.ValueOf(component, "AutoScaleDimensions") is { Type: { } dimensions })
+            if (was.Dimensions is [var width, var height] && now.Dimensions is [var across, var down] && (width, height) != (across, down) && (across, down) != (0, 0)
+                && (model.ValueOf(component, "AutoScaleDimensions")?.Type ?? (component.Length == 0 ? spell("System.Drawing.SizeF") : null)) is { } dimensions)
             {
                 changes.AddRange(Given(model, component, "AutoScaleDimensions", new DesignerValue(DesignerValueKinds.New) { Type = dimensions, Arguments = [Single(across), Single(down)] }));
             }

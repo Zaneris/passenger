@@ -17,11 +17,18 @@ internal interface IStatementPlace
 
     /// <summary>The form's resource manager as its code makes one.</summary>
     object Resources();
+
+    /// <summary>A method the code calls on an object ended; nothing to do where the code runs as its app runs it.</summary>
+    void Called(object on, string method)
+    {
+    }
 }
 
 /// <summary>Designer code's statements run against a form's objects as its compiled InitializeComponent runs them: components
 /// and the code's locals made, properties set along their dotted paths, methods called, handlers hooked. Each name the code
-/// writes is the form's, a component's or a local's, as <paramref name="named"/> finds it.</summary>
+/// writes is the form's, a component's or a local's, as <paramref name="named"/> finds it. A form is laid out as its app lays
+/// it out at 100% (96 DPI), scaled as it loads where its code was written at another font or screen, and what an edit
+/// changes is written back in the code's units, so opening it anywhere changes no line of it.</summary>
 internal sealed class Statements(Control root, Dictionary<string, object> made, Values values, Func<string, object?> named, IStatementPlace place)
 {
     /// <summary>The locals the code declared with no value yet (<c>Label label1;</c>), which a later assignment makes.</summary>
@@ -63,6 +70,7 @@ internal sealed class Statements(Control root, Dictionary<string, object> made, 
             case DesignerAct.Call:
                 (object on, string method) = Reached(statement);
                 values.Call(on, method, statement.Arguments ?? []);
+                place.Called(on, method);
                 return;
             case DesignerAct.Hook:
                 (object hooked, string name) = Walked(Owner(statement), statement.Member!);

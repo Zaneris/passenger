@@ -72,6 +72,16 @@ public sealed record KindFacts(string Type)
     /// arguments makes, or no control.</summary>
     public int[]? Size { get; init; }
 
+    /// <summary>What a control's window adds round its client area (its border, as its window styles make it), its width and
+    /// height, which scaling keeps: as made under the empty name, and by each BorderStyle it may take; none for no control.</summary>
+    public IReadOnlyDictionary<string, int[]>? Adornments { get; init; }
+
+    /// <summary>Its width, or its height, is its own, which scaling leaves (its control styles FixedWidth and FixedHeight).</summary>
+    public bool FixedWidth { get; init; }
+
+    public bool FixedHeight { get; init; }
+
+
     public bool Holds { get; init; }
 }
 
@@ -127,6 +137,10 @@ public sealed record FaceFacts(string Face, int Pixels, string Style)
 
     /// <summary>The height Windows gives a combo box of the face whose text is only chosen (DropDownList).</summary>
     public int ComboListHeight { get; init; }
+
+    /// <summary>The width Windows Forms scales a form by in the face (its font's auto-scale width): the average of the Latin
+    /// letters' extent, rounded, for a face of variable pitch, else the face's average character width.</summary>
+    public int ScaleWidth { get; init; }
 }
 
 /// <summary>A sample string's extent as Windows Forms measures it: with its default padding, with none, and as GDI's own text
