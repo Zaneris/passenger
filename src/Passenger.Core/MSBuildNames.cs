@@ -110,6 +110,10 @@ public static class MSBuildNames
     // What a project says it is to the tools that read it (a project Unity generated says Unity).
     public const string ProjectCapability = "ProjectCapability";
 
+    // An option a project gives its runtime, which its runtimeconfig.json carries: its name and its Value.
+    public const string RuntimeHostConfigurationOption = "RuntimeHostConfigurationOption";
+    public const string Value = "Value";
+
     // What a project references: packages (every project's, or downloaded alone; their versions, under central package
     // management in PackageVersion items), projects and shared frameworks, and the frameworks the SDK knows with their
     // targeting packs.

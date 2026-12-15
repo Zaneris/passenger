@@ -122,10 +122,11 @@ public sealed class WrittenLayout
         Dictionary<string, LaidControl> laidOut = new(StringComparer.Ordinal);
         LaidControl root = new(string.Empty, (0, 0, client.Width, client.Height))
         {
-            Display = form.Facts.Is(form.RootType, ScrollableControl) ? size => Inside(form, string.Empty, (0, 0, size.Width, size.Height)) : null,
+            Display = form.Facts.Is(form.RootType, ScrollableControl) || form.Root.Bases.Contains(ScrollableControl, StringComparer.Ordinal)
+                ? size => Inside(form, string.Empty, (0, 0, size.Width, size.Height)) : null,
         };
         Hold(form, root, laidOut);
-        FormLayout.Lay(root);
+        FormLayout.Lay(root, form.Request.AnchorLayoutV2);
         return laidOut;
     }
 

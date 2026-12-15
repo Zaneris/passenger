@@ -1,7 +1,7 @@
 // Ported from dotnet/winforms (MIT), release/10.0:
 // src/System.Windows.Forms/System/Windows/Forms/Layout/DefaultLayout.cs (LayoutDockedControls, GetVerticalDockedSize,
-// GetHorizontalDockedSize, LayoutAnchoredControls, ComputeAnchoredBounds and UpdateAnchorInfo, as anchors are laid out
-// where AnchorLayoutV2 is off).
+// GetHorizontalDockedSize, LayoutAnchoredControls, ComputeAnchoredBounds and UpdateAnchorInfo, and where AnchorLayoutV2 is
+// on ComputeAnchoredBoundsV2 and UpdateAnchorInfoV2).
 namespace Passenger.Workspace.WinForms;
 
 /// <summary>A form's controls laid out as Windows Forms' default layout lays out each holder's docked and anchored controls
@@ -11,22 +11,29 @@ namespace Passenger.Workspace.WinForms;
 public static class FormLayout
 {
     /// <summary>Lays out a holder's controls and theirs, each control's bounds kept at the distances its anchors name from
-    /// its holder's display rectangle at the size the code gave the holder.</summary>
-    public static void Lay(LaidControl root)
+    /// its holder's display rectangle at the size the code gave the holder, as the first anchor layout keeps them or, where
+    /// <paramref name="second"/>, as the second does.</summary>
+    public static void Lay(LaidControl root, bool second = false)
     {
-        Anchor(root);
-        LayOut(root);
+        Anchor(root, second);
+        LayOut(root, second);
     }
 
     /// <summary>The distances each anchored control keeps from its holder's display rectangle, as its holder's code leaves them
-    /// (the layout's UpdateAnchorInfo, which each holder's ResumeLayout runs for each of its controls).</summary>
-    private static void Anchor(LaidControl holder)
+    /// (the layout's UpdateAnchorInfo, which each holder's ResumeLayout runs for each of its controls; the second layout's
+    /// as the code last sets the control's bounds, from the rectangle's size alone).</summary>
+    private static void Anchor(LaidControl holder, bool second)
     {
         if (holder.Display?.Invoke((holder.Bounds.Width, holder.Bounds.Height)) is { } display)
         {
             foreach (LaidControl control in holder.Children.Where(c => c.NeedsAnchoring))
             {
                 (int x, int y, int width, int height) = control.Bounds;
+                if (second)
+                {
+                    control.Distances = (x, y, display.Width - (x + width), display.Height - (y + height));
+                    continue;
+                }
                 int left = x - display.X;
                 int top = y - display.Y;
                 int right = x + width - display.X;
@@ -56,18 +63,23 @@ public static class FormLayout
         }
         foreach (LaidControl control in holder.Children)
         {
-            Anchor(control);
+            Anchor(control, second);
         }
     }
 
     /// <summary>A holder's docked controls, then its anchored ones, then each of its controls' own.</summary>
-    private static void LayOut(LaidControl holder)
+    private static void LayOut(LaidControl holder, bool second)
     {
         if (holder.Display?.Invoke((holder.Bounds.Width, holder.Bounds.Height)) is { } display)
         {
             Dock(holder, display);
             foreach (LaidControl control in Enumerable.Reverse(holder.Children).Where(c => c.NeedsAnchoring))
             {
+                if (second)
+                {
+                    AnchorSecond(control, display);
+                    continue;
+                }
                 (int left, int top, int right, int bottom) = control.Distances;
                 (left, top, right, bottom) = (left + display.X, top + display.Y, right + display.X, bottom + display.Y);
                 if (control.AnchoredTo("Right"))
@@ -95,8 +107,41 @@ public static class FormLayout
         }
         foreach (LaidControl control in holder.Children)
         {
-            LayOut(control);
+            LayOut(control, second);
         }
+    }
+
+    /// <summary>An anchored control's bounds as the second anchor layout keeps them (ComputeAnchoredBoundsV2): stretched
+    /// between two opposite edges it is anchored to, kept from the one it is anchored to alone, else the room it leaves
+    /// shared evenly; its place in the display rectangle's size alone, none where the rectangle is empty.</summary>
+    private static void AnchorSecond(LaidControl control, (int X, int Y, int Width, int Height) display)
+    {
+        if (display == (0, 0, 0, 0))
+        {
+            return;
+        }
+        (int left, int top, int right, int bottom) = control.Distances;
+        (_, _, int width, int height) = control.Bounds;
+        (left, right, width) = Along(control.AnchoredTo("Left"), control.AnchoredTo("Right"), display.Width, left, right, width);
+        (top, bottom, height) = Along(control.AnchoredTo("Top"), control.AnchoredTo("Bottom"), display.Height, top, bottom, height);
+        control.Distances = (left, top, right, bottom);
+        control.SetBounds(left, top, width, height);
+    }
+
+    /// <summary>One way across a control as the second anchor layout keeps it: its distances from the two edges and its length,
+    /// stretched where anchored to both, kept from the near edge, else from the far one, else the room it leaves shared evenly.</summary>
+    private static (int Near, int Far, int Length) Along(bool near, bool far, int room, int fromNear, int fromFar, int length)
+    {
+        if (near)
+        {
+            return (fromNear, fromFar, far ? room - (fromFar + fromNear) : length);
+        }
+        if (far)
+        {
+            return (room - length - fromFar, fromFar, length);
+        }
+        int growOrShrink = (room - (fromNear + fromFar + length)) / 2;
+        return (fromNear + growOrShrink, fromFar + growOrShrink, length);
     }
 
     /// <summary>A holder's docked controls from the back of its Controls to the front, each given an edge of what the ones
