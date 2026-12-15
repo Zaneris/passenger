@@ -1,0 +1,159 @@
+using SkiaSharp;
+
+namespace Passenger.Win32;
+
+/// <summary>What stands round a window's client area, as Windows 11 frames one at 96 dots an inch: a title bar, an edge, scroll
+/// bars; how much room each takes, and how it is drawn.</summary>
+internal static class Frames
+{
+    public const int ScrollBar = 17;
+
+    private const int Side = 8, TitleBar = 31, SizingSide = 7, DialogSide = 3, Menu = 20, ButtonWidth = 46;
+
+    /// <summary>The room a frame takes at each side, scroll bars aside.</summary>
+    public static Rect Around(uint style, uint extended)
+    {
+        bool titled = (style & Style.Caption) == Style.Caption;
+        bool dialog = (style & Style.DialogFrame) != 0 || (extended & ExtendedStyle.DialogFrame) != 0;
+        int plain = (style & Style.SizeFrame) != 0 ? SizingSide : dialog ? DialogSide : (style & Style.Border) != 0 ? 1 : 0;
+        (int side, int top) = titled ? (Side, TitleBar) : (plain, plain);
+        int edge = ((extended & ExtendedStyle.ClientEdge) != 0 ? 2 : 0) + ((extended & ExtendedStyle.StaticEdge) != 0 ? 1 : 0);
+        return new Rect(side + edge, top + edge, side + edge, side + edge);
+    }
+
+    /// <summary>The client area within a window's whole, its scroll bars' room taken.</summary>
+    public static Rect Inner(Rect outer, uint style, uint extended)
+    {
+        Rect around = Around(style, extended);
+        (int left, int top) = (outer.Left + around.Left, outer.Top + around.Top);
+        int right = outer.Right - around.Right - ((style & Style.VerticalScroll) != 0 ? ScrollBar : 0);
+        int bottom = outer.Bottom - around.Bottom - ((style & Style.HorizontalScroll) != 0 ? ScrollBar : 0);
+        return new Rect(left, top, Math.Max(left, right), Math.Max(top, bottom));
+    }
+
+    /// <summary>A client area grown to the window it needs (AdjustWindowRectEx), which takes no scroll bars into account.</summary>
+    public static Rect Outer(Rect client, uint style, bool menu, uint extended)
+    {
+        Rect around = Around(style, extended);
+        return new Rect(client.Left - around.Left, client.Top - around.Top - (menu ? Menu : 0), client.Right + around.Right, client.Bottom + around.Bottom);
+    }
+
+    /// <summary>Draws a window's frame on its own pixels, its client area left alone, a themed control's lines round it where it has some.</summary>
+    public static void Draw(Window window, ControlEdge? edge = null)
+    {
+        Point corner = window.PixelCorner;
+        SKRegion visible = Painter.Showing(window, whole: true, clipChildren: false);
+        visible.Op(window.Client.Offset(corner.X, corner.Y), SKRegionOperation.Difference);
+        Draw(window, new DeviceContext(Painter.PixelsOf(window), corner.X, corner.Y, visible), edge);
+    }
+
+    public static void Draw(Window window, DeviceContext context, ControlEdge? edge = null) => context.Draw(canvas =>
+    {
+        Rect whole = new(0, 0, window.Bounds.Width, window.Bounds.Height);
+        if (window.Parent is null && window.Has(Style.Caption))
+        {
+            DrawTitleBar(canvas, window, whole);
+        }
+        else if (window.HasExtended(ExtendedStyle.ClientEdge))
+        {
+            if (edge is { } themed)
+            {
+                Shapes.Box(canvas, whole, 0, themed.Line);
+                Shapes.Box(canvas, new SKRect(1, 1, whole.Width - 1, whole.Height - 1), 0, themed.Inner);
+                Shapes.Box(canvas, new SKRect(0, whole.Height - 1, whole.Width, whole.Height), themed.Foot);
+            }
+            else
+            {
+                ClassicEdge.Window(canvas, whole);
+            }
+        }
+        else if (window.HasExtended(ExtendedStyle.StaticEdge))
+        {
+            ClassicEdge.Thin(canvas, whole);
+        }
+        else if (window.Has(Style.Border))
+        {
+            Shapes.Box(canvas, whole, 0, (uint)SystemColors.Of(SystemColor.WindowFrame));
+        }
+        DrawBars(canvas, window);
+    });
+
+    private static void DrawTitleBar(SKCanvas canvas, Window window, SKRect whole)
+    {
+        const uint White = 0xFFFFFFFF, Ground = 0xFFF0F0F0;
+        const int TextAt = 32, TextDown = 8, FontHeight = -12;
+        Shapes.Box(canvas, new SKRect(0, 0, whole.Width, window.Client.Top), White);
+        Shapes.Box(canvas, new SKRect(0, window.Client.Top, window.Client.Left, whole.Height), Ground);
+        Shapes.Box(canvas, new SKRect(window.Client.Right, window.Client.Top, whole.Width, whole.Height), Ground);
+        Shapes.Box(canvas, new SKRect(0, window.Client.Bottom, whole.Width, whole.Height), Ground);
+        Face face = Face.Of("Segoe UI", FontHeight, 400, italic: false);
+        using SKPaint ink = new() { IsAntialias = true, Color = SKColors.Black };
+        face.Draw(canvas, window.Text, TextAt, TextDown + face.Ascent, ink, kerned: true, SKFontEdging.SubpixelAntialias);
+        // Minimize, maximize and close, from the right.
+        for (int i = 0; i < 3; i++)
+        {
+            const uint Black = 0xFF000000;
+            float x = whole.Width - Side - (ButtonWidth * (3 - i)) + 18.5f;
+            switch (i)
+            {
+                case 0 when window.Has(Style.MinimizeBox) || window.Has(Style.MaximizeBox):
+                    Shapes.Box(canvas, new SKRect(x, 15, x + 10, 16), Black);
+                    break;
+                case 1 when window.Has(Style.MinimizeBox) || window.Has(Style.MaximizeBox):
+                    Shapes.Box(canvas, new SKRect(x - 0.5f, 11, x + 9.5f, 21), 0, Black);
+                    break;
+                case 2 when window.Has(Style.SystemMenu):
+                    Shapes.Line(canvas, Black, 1, [new(x, 11), new(x + 9, 20)]);
+                    Shapes.Line(canvas, Black, 1, [new(x + 9, 11), new(x, 20)]);
+                    break;
+            }
+        }
+    }
+
+    /// <summary>The scroll bars its style gives it, each thumb at its place.</summary>
+    private static void DrawBars(SKCanvas canvas, Window window)
+    {
+        const uint Ground = 0xFFF0F0F0;
+        (Rect client, bool down, bool across) = (window.Client, window.Has(Style.VerticalScroll), window.Has(Style.HorizontalScroll));
+        if (down)
+        {
+            SKRect bar = new(client.Right, client.Top, client.Right + ScrollBar, client.Bottom);
+            DrawBar(canvas, window.Bars[1], bar, upright: true);
+        }
+        if (across)
+        {
+            SKRect bar = new(client.Left, client.Bottom, client.Right, client.Bottom + ScrollBar);
+            DrawBar(canvas, window.Bars[0], bar, upright: false);
+        }
+        if (down && across)
+        {
+            Shapes.Box(canvas, new SKRect(client.Right, client.Bottom, client.Right + ScrollBar, client.Bottom + ScrollBar), Ground);
+        }
+    }
+
+    /// <summary>A scroll bar as Windows 11 shows one nobody points at: a thin thumb alone, or its two arrows where it has nowhere to
+    /// go.</summary>
+    public static void DrawBar(SKCanvas canvas, ScrollBar held, SKRect bar, bool upright)
+    {
+        const uint Thumb = 0xFF858585, Arrows = 0xFFA4A4A4, Ground = 0xFFF0F0F0;
+        const float Thin = 2, Beside = 8, ArrowHalf = 4.5f;
+        Shapes.Box(canvas, bar, Ground);
+        float length = upright ? bar.Height : bar.Width;
+        int span = held.Most - held.Least + 1;
+        if (held.Disabled || held.Page >= span)
+        {
+            Shapes.Arrow(canvas, upright ? new SKRect(bar.Left, bar.Top, bar.Right, bar.Top + ScrollBar) : new SKRect(bar.Left, bar.Top, bar.Left + ScrollBar, bar.Bottom), upright ? Pointing.Up : Pointing.Left, Arrows, ArrowHalf);
+            Shapes.Arrow(canvas, upright ? new SKRect(bar.Left, bar.Bottom - ScrollBar, bar.Right, bar.Bottom) : new SKRect(bar.Right - ScrollBar, bar.Top, bar.Right, bar.Bottom), upright ? Pointing.Down : Pointing.Right, Arrows, ArrowHalf);
+            return;
+        }
+        int room = (int)length - (2 * ScrollBar);
+        if (room < ScrollBar)
+        {
+            return;
+        }
+        int thumb = Math.Max(ScrollBar, room * Math.Max(1, held.Page) / span);
+        int at = ScrollBar + ((room - thumb) * (held.Position - held.Least) / Math.Max(1, held.Last - held.Least));
+        using SKPaint paint = new() { IsAntialias = true, Color = new SKColor(Thumb) };
+        canvas.DrawRoundRect(upright ? SKRect.Create(bar.Left + Beside, bar.Top + at, Thin, thumb) : SKRect.Create(bar.Left + at, bar.Top + Beside, thumb, Thin), Thin / 2, Thin / 2, paint);
+    }
+}

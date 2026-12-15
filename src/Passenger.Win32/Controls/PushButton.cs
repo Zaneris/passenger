@@ -1,0 +1,141 @@
+using SkiaSharp;
+
+namespace Passenger.Win32;
+
+/// <summary>A button of the system's own drawing: one pressed, a check box, a radio button, or the frame round a group.</summary>
+internal sealed class PushButton(Window window) : SystemControl(window)
+{
+    private const string Theme = "BUTTON";
+
+    private const int Glyph = 13;
+
+    private const nint Off = 0, On = 1, Between = 2;
+
+    private nint mark;
+    private nint picture;
+    private bool isPressed;
+
+    private uint Kind => Window.Style & ButtonStyle.KindMask;
+
+    private bool IsMarked => Kind is ButtonStyle.CheckBox or ButtonStyle.AutoCheckBox or ButtonStyle.ThreeState or ButtonStyle.AutoThreeState || IsRadio;
+
+    private bool IsRadio => Kind is ButtonStyle.Radio or ButtonStyle.AutoRadio;
+
+    protected override nint? Answer(uint message, nint w, nint l)
+    {
+        const int Clicked = 0, Pushed = 4;
+        switch (message)
+        {
+            case Wm.SetText:
+                DefaultProcedure.Answer(Window, message, w, l);
+                Repaint();
+                return 1;
+            case Bm.GetCheck:
+                return mark;
+            case Bm.SetCheck:
+                mark = w;
+                Repaint();
+                return 0;
+            case Bm.GetState:
+                return mark | (isPressed ? Pushed : 0);
+            case Bm.SetState:
+                isPressed = w != 0;
+                Repaint();
+                return 0;
+            case Bm.SetStyle:
+                Window.Style = (Window.Style & ~0xFFFFu) | ((uint)w & 0xFFFF);
+                Repaint();
+                return 0;
+            case Bm.GetImage:
+                return picture;
+            case Bm.SetImage:
+                nint before = picture;
+                picture = l;
+                Repaint();
+                return before;
+            case Bm.Click:
+                mark = Kind switch { ButtonStyle.AutoCheckBox => mark == Off ? On : Off, ButtonStyle.AutoThreeState => (mark + 1) % (Between + 1), ButtonStyle.AutoRadio => On, _ => mark };
+                Repaint();
+                Tell(Clicked);
+                return 0;
+            default:
+                return null;
+        }
+    }
+
+    protected override unsafe void Draw(DeviceContext context)
+    {
+        if (Kind == ButtonStyle.OwnerDrawn)
+        {
+            DrawingItem asked = new() { Kind = 4, Id = (uint)Window.Id, Action = OwnerDrawn.DrawEntire, State = Window.IsEnabled ? 0 : OwnerDrawn.Disabled, Window = Window.Handle, Context = context.Handle, Area = Client };
+            Desk.Tell(Window, Wm.DrawItem, Window.Id, (nint)(&asked));
+            return;
+        }
+        context.Fill(Client, Ground(context, Kind is ButtonStyle.Push or ButtonStyle.DefaultPush ? Wm.ColorButton : Wm.ColorStatic, SystemColor.ButtonFace));
+        SKColor ink = Window.IsEnabled ? context.State.TextColor : SystemColors.Of(SystemColor.GrayText);
+        if (Kind == ButtonStyle.Group)
+        {
+            DrawGroup(context, ink);
+        }
+        else if (IsMarked && !Window.Has(ButtonStyle.LikePush))
+        {
+            DrawMarked(context, ink);
+        }
+        else
+        {
+            DrawPush(context, Window.IsEnabled ? SystemColors.Of(SystemColor.ButtonText) : ink);
+        }
+    }
+
+    /// <summary>How its words stand, from its style: across as it asks or its kind does, down in the middle where it asks nothing.</summary>
+    private uint FormatOf(uint across)
+    {
+        uint asked = Window.Style & ButtonStyle.Center;
+        uint format = (asked switch { ButtonStyle.Left => 0, ButtonStyle.Right => TextFormat.Right, ButtonStyle.Center => TextFormat.Center, _ => across }) | TextFormat.HidePrefix;
+        return Window.Has(ButtonStyle.Multiline) ? format | TextFormat.WordBreak : format | TextFormat.SingleLine;
+    }
+
+    /// <summary>The place its words take in a box: as wide as it is, as high as they are, where its style puts them.</summary>
+    private Rect PlaceOf(Rect box, uint format)
+    {
+        int height = Math.Min(box.Height, new Lines(Face, Window.Text, box, format | TextFormat.CalculateOnly).Height);
+        int top = (Window.Style & ButtonStyle.Middle) switch { ButtonStyle.Top => box.Top, ButtonStyle.Bottom => box.Bottom - height, _ => box.Top + ((box.Height - height) / 2) };
+        return new Rect(box.Left, top, box.Right, top + height);
+    }
+
+    private void DrawPush(DeviceContext context, SKColor ink)
+    {
+        const int Part = 1, Pressed = 3, Disabled = 4, Default = 5, Edge = 3;
+        int state = !Window.IsEnabled ? Disabled : isPressed || mark != Off ? Pressed : Kind == ButtonStyle.DefaultPush ? Default : 1;
+        context.Draw(canvas => PartDrawing.Draw(canvas, Theme, Part, state, Client));
+        uint format = FormatOf(TextFormat.Center);
+        Write(context, Window.Text, PlaceOf(new Rect(Edge, Edge, Client.Width - Edge, Client.Height - Edge), format), format, ink);
+    }
+
+    private void DrawMarked(DeviceContext context, SKColor ink)
+    {
+        const int RadioPart = 2, CheckPart = 3, Gap = 3, StatesOfEach = 4, Pressed = 2, Disabled = 3;
+        bool right = Window.Has(ButtonStyle.MarkAtRight);
+        int state = 1 + ((int)mark * StatesOfEach) + (!Window.IsEnabled ? Disabled : isPressed ? Pressed : 0);
+        int left = right ? Client.Width - Glyph : 0;
+        int top = (Window.Style & ButtonStyle.Middle) switch { ButtonStyle.Top => 1, ButtonStyle.Bottom => Client.Height - Glyph - 1, _ => (Client.Height - Glyph) / 2 };
+        context.Draw(canvas => PartDrawing.Draw(canvas, Theme, IsRadio ? RadioPart : CheckPart, state, new Rect(left, top, left + Glyph, top + Glyph)));
+        uint format = FormatOf(0);
+        Rect box = right ? new Rect(0, 0, left - Gap, Client.Height) : new Rect(Glyph + Gap, 0, Client.Width, Client.Height);
+        Write(context, Window.Text, PlaceOf(box, format), format, ink);
+    }
+
+    private void DrawGroup(DeviceContext context, SKColor ink)
+    {
+        const int Part = 4, TextAt = 9, Beside = 2;
+        int width = Face.Width(Window.Text, kerned: true);
+        Rect frame = new(0, Face.Height / 2, Client.Width, Client.Height - 1);
+        GdiBrush ground = Ground(context, Wm.ColorStatic, SystemColor.ButtonFace);
+        context.Draw(canvas => PartDrawing.Draw(canvas, Theme, Part, 1, frame));
+        if (width > 0)
+        {
+            context.Fill(new Rect(TextAt - Beside, 0, TextAt + width + Beside, Face.Height), ground);
+            Write(context, Window.Text, new Rect(TextAt, 0, Client.Width, Face.Height), TextFormat.SingleLine | TextFormat.HidePrefix, ink);
+        }
+    }
+}

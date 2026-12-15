@@ -63,13 +63,14 @@ others=$(tar -tzf "$archive" | grep -v '^passenger/' || true)
 mkdir -p "$check"
 tar -C "$check" -xzf "$archive"
 shipped="$check/passenger"
-for part in passenger install.sh app/Passenger app/passenger-helper app/createdump; do
+for part in passenger install.sh app/Passenger app/passenger-helper app/passenger-forms app/createdump; do
     [ -x "$shipped/$part" ] || fail "the archive has no executable $part"
 done
 for part in "$app.desktop" "$app.xml" "$app.png" "$app.svg" app/Passenger.dll app/libSkiaSharp.so app/libHarfBuzzSharp.so \
     app/libporta_pty.so app/LICENSE.txt app/THIRD-PARTY-NOTICES.txt app/roslyn/Microsoft.CodeAnalysis.LanguageServer.dll \
     app/roslyn-extension/Passenger.Roslyn.Extension.dll app/fsautocomplete/fsautocomplete.dll app/debugger/Passenger.DebugAdapter.dll app/debugger/libdbgshim.so \
     app/passenger-helper.dll app/passenger-helper.deps.json app/passenger-helper.runtimeconfig.json \
+    app/passenger-forms.dll app/passenger-forms.deps.json app/passenger-forms.runtimeconfig.json app/Passenger.Win32.dll app/libpassenger_win32.so app/winforms/System.Windows.Forms.dll \
     app/web/node_modules.tar.gz app/web/node_modules.tar.gz.sha256; do
     [ -f "$shipped/$part" ] || fail "the archive has no $part"
 done

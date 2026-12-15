@@ -1,0 +1,144 @@
+using SkiaSharp;
+
+namespace Passenger.Win32;
+
+/// <summary>One of the system's own controls: what its window class keeps of it, answers and draws. It draws in the font it is
+/// given, on the ground its holder gives it (WM_CTLCOLOR), and what it does not answer the system does.</summary>
+internal abstract unsafe class SystemControl(Window window)
+{
+    /// <summary>The version of the common controls these answer as: the themed ones.</summary>
+    private const int Version = 6;
+
+    private bool draws = true;
+
+    public Window Window { get; } = window;
+
+    protected nint FontHandle { get; private set; } = Stock.SystemHandle;
+
+    protected virtual Face Face => (Handles.Of<GdiFont>(FontHandle) ?? Stock.System).Face;
+
+    protected Rect Client => new(0, 0, Window.Client.Width, Window.Client.Height);
+
+    /// <summary>The line round it where it has a sunken edge; null for the look before themes.</summary>
+    protected virtual ControlEdge? Edge => null;
+
+    /// <summary>Whether it is still a shown window while it is told not to draw itself, as those are that keep it for themselves.</summary>
+    protected virtual bool KeepsShown => false;
+
+    /// <summary>What a message comes to; null for one its class leaves to the system.</summary>
+    protected abstract nint? Answer(uint message, nint w, nint l);
+
+    protected abstract void Draw(DeviceContext context);
+
+    protected virtual void FontChanged()
+    {
+    }
+
+    public nint Take(uint message, nint w, nint l)
+    {
+        switch (message)
+        {
+            case Wm.SetFont:
+                FontHandle = w == 0 ? Stock.SystemHandle : w;
+                FontChanged();
+                Repaint();
+                return 0;
+            case Wm.GetFont:
+                return FontHandle == Stock.SystemHandle ? 0 : FontHandle;
+            case Wm.SetRedraw when KeepsShown:
+                draws = w != 0;
+                return 0;
+            case Wm.Paint:
+                Painting painting;
+                nint context = w != 0 ? w : PaintCalls.BeginPaint(Window.Handle, &painting);
+                Drawn(context);
+                if (w == 0)
+                {
+                    PaintCalls.EndPaint(Window.Handle, &painting);
+                }
+                return 0;
+            case Wm.PrintClient:
+                Drawn(w);
+                return 0;
+            case Wm.EraseBackground:
+                return 1;
+            case Wm.NcPaint when Edge is { } edge:
+                Frames.Draw(Window, edge);
+                return 0;
+            case Wm.Enable:
+                Repaint();
+                return 0;
+            case Common.SetVersion or Common.GetVersion:
+                return Version;
+        }
+        if (Answer(message, w, l) is { } answer)
+        {
+            return answer;
+        }
+        // A control's own message, or one every common control shares.
+        if (message is (>= 0xB0 and <= 0xFF) or (>= 0x140 and <= 0x1FF) or (>= Wm.User and <= Common.LastOfAll))
+        {
+            Failures.Unknown(Window.Class.Name, message);
+        }
+        return DefaultProcedure.Answer(Window, message, w, l);
+    }
+
+    private void Drawn(nint context)
+    {
+        if (draws && DeviceContext.Of(context) is { } held)
+        {
+            int saved = held.Save();
+            held.State.Font = FontHandle;
+            held.State.BackMode = DeviceContextState.Transparent;
+            Draw(held);
+            held.Restore(saved);
+        }
+    }
+
+    /// <summary>Has itself drawn again, all of it.</summary>
+    protected void Repaint() => Painter.Invalidate(Window);
+
+    protected void Tell(int what) => Desk.Notify(Window, what);
+
+    /// <summary>The ground its holder gives it, which sets its text's color with it; a system color's where it gives none.</summary>
+    protected GdiBrush Ground(DeviceContext context, uint message, int color) => Handles.Of<GdiBrush>(Desk.Tell(Window, message, context.Handle, Window.Handle)) ?? SystemColors.BrushOf(SystemColors.Brush(color))!;
+
+    /// <summary>Has its holder draw a row of it, in a state besides being greyed (WM_DRAWITEM).</summary>
+    protected void Ask(DeviceContext context, uint kind, int row, uint state, Rect at, nint data)
+    {
+        int saved = context.Save();
+        DrawingItem asked = new()
+        {
+            Kind = kind, Id = (uint)Window.Id, Item = (uint)row, Action = OwnerDrawn.DrawEntire, State = state | (Window.IsEnabled ? 0 : OwnerDrawn.Disabled), Window = Window.Handle, Context = context.Handle, Area = at, Data = data,
+        };
+        Desk.Tell(Window, Wm.DrawItem, Window.Id, (nint)(&asked));
+        context.Restore(saved);
+    }
+
+    /// <summary>Text in its font, laid out as DrawText does.</summary>
+    protected void Write(DeviceContext context, string text, Rect area, uint format, SKColor? color = null)
+    {
+        SKColor before = context.State.TextColor;
+        context.State.TextColor = color ?? before;
+        new Lines(Face, text, area, format).Draw(context);
+        context.State.TextColor = before;
+    }
+
+    /// <summary>Shows or takes away its own scroll bar, its range set to what it holds.</summary>
+    protected void Scrolls(bool upright, int most, int page, int position, bool kept = false)
+    {
+        ScrollBar bar = Window.Bars[upright ? 1 : 0];
+        bool needed = page < most;
+        (bar.Least, bar.Most, bar.Page, bar.Position, bar.Disabled) = (0, Math.Max(0, most - 1), page, position, !needed);
+        uint style = upright ? Style.VerticalScroll : Style.HorizontalScroll;
+        if (Window.Has(style) != (needed || kept))
+        {
+            Window.Style ^= style;
+            WindowKeeper.Reframe(Window);
+        }
+        Window.FrameWaits |= Window.IsShown;
+    }
+}
+
+/// <summary>The lines round a themed control with a sunken edge: its outer one, an inner one, and the outer one's foot.</summary>
+internal readonly record struct ControlEdge(uint Line, uint Inner, uint Foot);

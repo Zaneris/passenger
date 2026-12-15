@@ -1,0 +1,192 @@
+using System.Diagnostics;
+
+namespace Passenger.Win32;
+
+/// <summary>A thread's messages: those posted, those sent to it from other threads, its timers, its quit.</summary>
+internal sealed class MessageQueue
+{
+    /// <summary>The least a timer waits (USER_TIMER_MINIMUM).</summary>
+    private const int LeastTimer = 10;
+
+    /// <summary>How long a message sent to another thread waits for it.</summary>
+    private static readonly TimeSpan MostSent = TimeSpan.FromSeconds(5);
+
+    private readonly Lock gate = new();
+    private readonly LinkedList<Message> posted = [];
+    private readonly Queue<Action> sent = [];
+    private readonly Dictionary<(nint Window, nint Id), Timer> timers = [];
+    private readonly AutoResetEvent woken = new(false);
+    private int nextTimer = 0x7000;
+    private int? quit;
+
+    private sealed record Timer(long Set, int Every, nint Procedure)
+    {
+        public int Left => Math.Max(0, Every - (int)Stopwatch.GetElapsedTime(Set).TotalMilliseconds);
+    }
+
+    public void Wake() => woken.Set();
+
+    public void Post(Message message)
+    {
+        lock (gate)
+        {
+            posted.AddLast(message);
+        }
+        woken.Set();
+    }
+
+    public void Quit(int code)
+    {
+        quit = code;
+        woken.Set();
+    }
+
+    /// <summary>A message another thread sends, run here as this thread next looks for one; 0 where it never does.</summary>
+    public nint Send(Func<nint> call)
+    {
+        using ManualResetEventSlim done = new();
+        nint answer = 0;
+        lock (gate)
+        {
+            sent.Enqueue(() =>
+            {
+                answer = call();
+                done.Set();
+            });
+        }
+        woken.Set();
+        return done.Wait(MostSent) ? answer : 0;
+    }
+
+    /// <summary>A timer begun, or begun again under its id: the id, one of the system's where it has no window.</summary>
+    public nint Start(nint window, nint id, int every, nint procedure)
+    {
+        lock (gate)
+        {
+            id = window == 0 && !timers.ContainsKey((0, id)) ? ++nextTimer : id;
+            timers[(window, id)] = new Timer(Stopwatch.GetTimestamp(), Math.Max(LeastTimer, every), procedure);
+        }
+        woken.Set();
+        return id == 0 ? 1 : id;
+    }
+
+    public bool Stop(nint window, nint id)
+    {
+        lock (gate)
+        {
+            return timers.Remove((window, id));
+        }
+    }
+
+    /// <summary>A destroyed window's messages and timers let go.</summary>
+    public void Forget(nint window)
+    {
+        lock (gate)
+        {
+            for (LinkedListNode<Message>? node = posted.First; node is not null;)
+            {
+                LinkedListNode<Message>? next = node.Next;
+                if (node.Value.Window == window)
+                {
+                    posted.Remove(node);
+                }
+                node = next;
+            }
+            foreach ((nint, nint) key in timers.Keys.Where(key => key.Window == window).ToArray())
+            {
+                timers.Remove(key);
+            }
+        }
+    }
+
+    /// <summary>The next message for a window and what it holds (every window of the thread for zero) in a range of numbers, in
+    /// the system's order: one sent runs at once, then one posted, the quit, a window to paint, a timer due.</summary>
+    public bool Take(nint window, uint first, uint last, bool remove, out Message message)
+    {
+        RunSent();
+        Window? within = Desk.Of(window);
+        bool every = first == 0 && last == 0;
+        bool Asked(uint number) => every || (number >= first && number <= last);
+        lock (gate)
+        {
+            for (LinkedListNode<Message>? node = posted.First; node is not null; node = node.Next)
+            {
+                if (Asked(node.Value.Number) && (window == 0 || node.Value.Window == window || (within is not null && Desk.Of(node.Value.Window)?.IsUnder(within) == true)))
+                {
+                    message = node.Value;
+                    if (remove)
+                    {
+                        posted.Remove(node);
+                    }
+                    return true;
+                }
+            }
+        }
+        if (quit is int code)
+        {
+            message = new Message { Number = Wm.Quit, W = code };
+            quit = remove ? null : quit;
+            return true;
+        }
+        if (Asked(Wm.Paint) && Painter.Waiting(Environment.CurrentManagedThreadId, within) is { } waiting)
+        {
+            message = new Message { Window = waiting.Handle, Number = Wm.Paint };
+            return true;
+        }
+        return TakeTimer(window, Asked(Wm.Timer), remove, out message);
+    }
+
+    private bool TakeTimer(nint window, bool asked, bool remove, out Message message)
+    {
+        if (asked)
+        {
+            lock (gate)
+            {
+                foreach (((nint Window, nint Id) key, Timer timer) in timers)
+                {
+                    if (timer.Left == 0 && (window == 0 || key.Window == window))
+                    {
+                        if (remove)
+                        {
+                            timers[key] = timer with { Set = Stopwatch.GetTimestamp() };
+                        }
+                        message = new Message { Window = key.Window, Number = Wm.Timer, W = key.Id, L = timer.Procedure };
+                        return true;
+                    }
+                }
+            }
+        }
+        message = default;
+        return false;
+    }
+
+    private void RunSent()
+    {
+        while (true)
+        {
+            Action? call;
+            lock (gate)
+            {
+                if (!sent.TryDequeue(out call))
+                {
+                    return;
+                }
+            }
+            call();
+        }
+    }
+
+    /// <summary>Waits for a message to come or a timer to fall due, at most so long in milliseconds (forever for -1); whether one did.</summary>
+    public bool Wait(int most)
+    {
+        int asked = most;
+        lock (gate)
+        {
+            foreach (Timer timer in timers.Values)
+            {
+                most = most < 0 ? timer.Left : Math.Min(most, timer.Left);
+            }
+        }
+        return woken.WaitOne(most) || most != asked;
+    }
+}

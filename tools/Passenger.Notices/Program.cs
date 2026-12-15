@@ -88,6 +88,9 @@ public sealed class Inputs
     /// <summary>Windows Forms' designer of stand-ins' .deps.json files.</summary>
     public List<string> FormStandInsDeps { get; } = [];
 
+    /// <summary>The forms host's .deps.json files, which name Windows Forms' own packages.</summary>
+    public List<string> FormsDeps { get; } = [];
+
     /// <summary>Coverlet's packages carried under coverage/, as Id/Version, and their .deps.json files, which name what they
     /// carry of others' (whose nuspecs they do not carry).</summary>
     public List<string> CoveragePackages { get; } = [];
@@ -168,6 +171,9 @@ public sealed class Inputs
                 case "formstandins":
                     inputs.FormStandInsDeps.Add(value);
                     break;
+                case "forms":
+                    inputs.FormsDeps.Add(value);
+                    break;
                 case "coveragePackage":
                     inputs.CoveragePackages.Add(value);
                     break;
@@ -218,6 +224,7 @@ public static class Place
     public const string Host = "host/";
     public const string MauiPreview = "mauipreview/";
     public const string FormStandIns = "formstandins/";
+    public const string Forms = "winforms/";
     public const string Coverage = "coverage/";
     public const string Server = "roslyn/";
     public const string FSharp = "fsautocomplete/";
@@ -233,10 +240,10 @@ public sealed class Entry(string id, string version)
 
     public string Version => version;
 
-    /// <summary>The app first, then debugger/, host/, mauipreview/, formstandins/, coverage/, roslyn/, fsautocomplete/ and web/.</summary>
+    /// <summary>The app first, then debugger/, host/, mauipreview/, formstandins/, winforms/, coverage/, roslyn/, fsautocomplete/ and web/.</summary>
     public SortedSet<string> Places { get; } = new(Comparer<string>.Create((a, b) => Order(a).CompareTo(Order(b))));
 
-    private static int Order(string place) => Array.IndexOf([Place.App, Place.Debugger, Place.Host, Place.MauiPreview, Place.FormStandIns, Place.Coverage, Place.Server, Place.FSharp, Place.Web, Place.Tools], place);
+    private static int Order(string place) => Array.IndexOf([Place.App, Place.Debugger, Place.Host, Place.MauiPreview, Place.FormStandIns, Place.Forms, Place.Coverage, Place.Server, Place.FSharp, Place.Web, Place.Tools], place);
 
     public string Copyright { get; set; } = "";
 
@@ -296,6 +303,13 @@ public static partial class NoticesFile
             foreach ((string id, string version, string? path) in Dependencies(deps))
             {
                 Restored(id, version, path, Place.FormStandIns);
+            }
+        }
+        foreach (string deps in inputs.FormsDeps)
+        {
+            foreach ((string id, string version, string? path) in Dependencies(deps))
+            {
+                Restored(id, version, path, Place.Forms);
             }
         }
         foreach (string package in inputs.CoveragePackages)
@@ -374,8 +388,8 @@ public static partial class NoticesFile
 
             1. Packages: each with where Passenger carries it (the app; its debugger, under debugger/; its project host,
                under host/; its .NET MAUI previewer, under mauipreview/; its Windows Forms designer of stand-ins, under
-               formstandins/; Coverlet, which measures a test run's coverage,
-               under coverage/; Roslyn's language server, under roslyn/; FsAutoComplete, F#'s language server, under
+               formstandins/; Windows Forms itself, for its designer off Windows, under winforms/; Coverlet, which measures
+               a test run's coverage, under coverage/; Roslyn's language server, under roslyn/; FsAutoComplete, F#'s language server, under
                fsautocomplete/; the npm packages of the JavaScript, TypeScript, HTML, CSS and JSON language servers,
                under web/), the copyright its package states, and the full text of its licence.
             2. The notices the packages carry of their own.

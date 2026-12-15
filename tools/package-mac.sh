@@ -428,7 +428,8 @@ said=$(plutil -extract CFBundleVersion raw -o - "$plist")
 [ "$said" = "$build" ] || fail "the app's Info.plist says build $said, not $build"
 for part in roslyn/Microsoft.CodeAnalysis.LanguageServer.dll roslyn-extension/Passenger.Roslyn.Extension.dll fsautocomplete/fsautocomplete.dll \
     debugger/Passenger.DebugAdapter.dll debugger/libdbgshim.dylib inspector/Passenger.Inspector.dll inspector/Avalonia.Headless.dll passenger-helper passenger-helper.dll \
-    passenger-helper.deps.json passenger-helper.runtimeconfig.json LICENSE.txt THIRD-PARTY-NOTICES.txt; do
+    passenger-helper.deps.json passenger-helper.runtimeconfig.json passenger-forms passenger-forms.dll passenger-forms.deps.json passenger-forms.runtimeconfig.json \
+    Passenger.Win32.dll libpassenger_win32.dylib winforms/System.Windows.Forms.dll LICENSE.txt THIRD-PARTY-NOTICES.txt; do
     [ -f "$shipped/Contents/MacOS/$part" ] || fail "the app has no $part"
 done
 for part in web/passenger/prettier.cjs web/passenger/docker-hub.cjs web/passenger/yaml-schemas.mjs web/passenger/bunfig.toml web/schemas/compose-spec.json \

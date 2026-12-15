@@ -163,6 +163,11 @@
     <AssemblyMetadata Include="GoDotTestVersion" Value="$(GoDotTestVersion)" />
   </ItemGroup>
 
+  <!-- What asks Windows and Passenger's answers the same questions (Win32AnswersTests): built first, never linked. -->
+  <ItemGroup>
+    <ProjectReference Include="../Win32Asks/Win32Asks.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
+  </ItemGroup>
+
   <!-- VSTest's SDK and xunit's adapter at the versions this project restores, for the VSTest project TestFramesTests make
        (HeadlessTestsFolder): the run's feed holds neither, so its restore finds them only in the package cache. -->
   <ItemGroup>

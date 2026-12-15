@@ -10,6 +10,7 @@
     <Project Path="src/Passenger.Debugger/Passenger.Debugger.csproj" />
     <Project Path="src/Passenger.Debugger.Interop/Passenger.Debugger.Interop.csproj" />
     <Project Path="src/Passenger.Editor/Passenger.Editor.csproj" />
+    <Project Path="src/Passenger.FormsHost/Passenger.FormsHost.csproj" />
     <Project Path="src/Passenger.Helper/Passenger.Helper.csproj" />
     <Project Path="src/Passenger.Host/Passenger.Host.csproj" />
     <Project Path="src/Passenger.Inspector/Passenger.Inspector.csproj" />
@@ -32,6 +33,7 @@
     <Project Path="src/Passenger.Text/Passenger.Text.csproj" />
     <Project Path="src/Passenger.Vcs/Passenger.Vcs.csproj" />
     <Project Path="src/Passenger.Workspace/Passenger.Workspace.csproj" />
+    <Project Path="src/Passenger.Win32/Passenger.Win32.csproj" />
     <Project Path="src/Passenger.WinFormsDesigner/Passenger.WinFormsDesigner.csproj" />
     <Project Path="src/Passenger.FormStandIns/Passenger.FormStandIns.csproj" />
     <Project Path="src/Passenger.WpfPreview/Passenger.WpfPreview.csproj" />
@@ -40,12 +42,14 @@
   <Folder Name="/tests/">
     <Project Path="tests/Passenger.Tests/Passenger.Tests.csproj" />
     <Project Path="tests/Passenger.UnitTests/Passenger.UnitTests.csproj" />
+    <Project Path="tests/Win32Asks/Win32Asks.csproj" />
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/Passenger.NodePackages/Passenger.NodePackages.csproj" />
     <Project Path="tools/Passenger.GodotSweep/Passenger.GodotSweep.csproj" />
     <Project Path="tools/Passenger.Notices/Passenger.Notices.csproj" />
     <Project Path="tools/Passenger.RoslynPatch/Passenger.RoslynPatch.csproj" />
+    <Project Path="tools/Passenger.WinFormsPatch/Passenger.WinFormsPatch.csproj" />
   </Folder>
   <Folder Name="/tests/AspireGraphs/">
     <Project Path="tests/AspireGraphs/ApiService/AspireGraphs.ApiService.csproj" />

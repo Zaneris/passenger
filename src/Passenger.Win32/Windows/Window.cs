@@ -1,0 +1,113 @@
+using SkiaSharp;
+
+namespace Passenger.Win32;
+
+/// <summary>A window class: its procedure and what a window of it starts with.</summary>
+internal sealed record WindowClass(string Name, nint Procedure, nint Background, uint Style, nint Cursor, nint Instance, int Atom)
+{
+    /// <summary>One of the system's own, known to every program.</summary>
+    public bool System { get; init; }
+
+    public int Windows;
+}
+
+/// <summary>A window as Win32 has one: its class, styles, place among its siblings (the front one first), and what of it waits
+/// to be painted. A top window holds the pixels it and its children draw on.</summary>
+internal sealed class Window
+{
+    public required WindowClass Class { get; init; }
+    public nint Handle { get; set; }
+    public int Thread { get; init; }
+    public string Text { get; set; } = string.Empty;
+    public uint Style { get; set; }
+    public uint ExtendedStyle { get; set; }
+    public nint Id { get; set; }
+    public nint Instance { get; init; }
+    public nint UserData { get; set; }
+    public nint Procedure { get; set; }
+    public Window? Parent { get; set; }
+    public nint Owner { get; set; }
+    public List<Window> Children { get; } = [];
+
+    /// <summary>Where it stands: in its parent's client area, a top window on the screen.</summary>
+    public Rect Bounds { get; set; }
+
+    /// <summary>Its client area, from its bounds' corner.</summary>
+    public Rect Client { get; set; }
+
+    /// <summary>What of its client area waits to be painted; null where nothing does.</summary>
+    public SKRegion? Update { get; set; }
+
+    /// <summary>Whether its ground is to be erased as it is next painted.</summary>
+    public bool Erases { get; set; }
+
+    /// <summary>Whether its frame waits to be drawn.</summary>
+    public bool FrameWaits { get; set; }
+
+    /// <summary>Whether it was told its size and place: one with a title bar is as it is first shown, any other as it is made.</summary>
+    public bool IsPlaced { get; set; }
+
+    /// <summary>Whether it is being destroyed, which asking again leaves as it is; and whether it is.</summary>
+    public bool IsEnding { get; set; }
+
+    public bool Destroyed { get; set; }
+
+    /// <summary>The region it is cut to (SetWindowRgn), its own from its bounds' corner; null where it is its whole.</summary>
+    public SKRegion? Shape { get; set; }
+
+    public Surface? Pixels { get; set; }
+
+    /// <summary>What a class of the system's own keeps of it.</summary>
+    public object? State { get; set; }
+
+    /// <summary>Its scroll bars, the horizontal one first.</summary>
+    public ScrollBar[] Bars { get; } = [new(), new()];
+
+    public bool IsChild => (Style & Win32.Style.Child) != 0;
+
+    public bool IsVisible => (Style & Win32.Style.Visible) != 0;
+
+    public bool IsEnabled => (Style & Win32.Style.Disabled) == 0;
+
+    /// <summary>Whether it and each window it stands in is visible.</summary>
+    public bool IsShown => IsVisible && (Parent is null || Parent.IsShown);
+
+    public Window Top => Parent is null ? this : Parent.Top;
+
+    /// <summary>Its corner on the screen.</summary>
+    public Point Corner => Parent is null ? new Point(Bounds.Left, Bounds.Top) : new Point(Parent.ClientCorner.X + Bounds.Left, Parent.ClientCorner.Y + Bounds.Top);
+
+    public Point ClientCorner => new(Corner.X + Client.Left, Corner.Y + Client.Top);
+
+    /// <summary>Its corner on its top window's pixels.</summary>
+    public Point PixelCorner => new(Corner.X - Top.Bounds.Left, Corner.Y - Top.Bounds.Top);
+
+    public bool Has(uint style) => (Style & style) == style;
+
+    public bool HasExtended(uint style) => (ExtendedStyle & style) == style;
+
+    public bool IsUnder(Window other)
+    {
+        for (Window? at = Parent; at is not null; at = at.Parent)
+        {
+            if (at == other)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+}
+
+/// <summary>A scroll bar's range, page and place (SCROLLINFO).</summary>
+internal sealed class ScrollBar
+{
+    public int Least { get; set; }
+    public int Most { get; set; } = 100;
+    public int Page { get; set; }
+    public int Position { get; set; }
+    public bool Disabled { get; set; }
+
+    /// <summary>The last place it scrolls to: its most less all of its page but one.</summary>
+    public int Last => Math.Max(Least, Most - Math.Max(Page - 1, 0));
+}

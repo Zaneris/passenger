@@ -1,0 +1,58 @@
+namespace Passenger.WinFormsPatch;
+
+/// <summary>What the build of Passenger's forms host (src/Passenger.FormsHost) needs of Windows Forms and of Passenger's Win32:
+/// <c>assemblies INTO FILE...</c> writes Microsoft's assemblies again to run where there is no Windows (<see cref="Assemblies"/>);
+/// <c>entries ANSWERS FILE ASSEMBLY...</c> writes the names of the functions answered, for the native library that exports them
+/// (<see cref="EntryNames"/>), once each is found to take what the assemblies give it (<see cref="Signatures"/>); <c>dependencies DEPS FOLDER (ID/VERSION FILE...)...</c> names the assemblies written in the host's .deps.json
+/// (<see cref="Dependencies"/>).</summary>
+public static class Program
+{
+    public static int Main(string[] args)
+    {
+        try
+        {
+            switch (args)
+            {
+                case ["assemblies", { } into, .. { Length: > 0 } files]:
+                    Assemblies.Write(into, files);
+                    return 0;
+                case ["entries", { } answers, { } file, .. { Length: > 0 } callers]:
+                    Signatures.Check(answers, callers);
+                    EntryNames.Write(answers, file);
+                    return 0;
+                case ["dependencies", { } deps, { } folder, .. { Length: > 0 } packages]:
+                    Dependencies.Write(deps, folder, packages);
+                    return 0;
+                default:
+                    Console.Error.WriteLine("Passenger.WinFormsPatch : error PWP0001: takes assemblies INTO FILE..., entries ANSWERS FILE ASSEMBLY..., or dependencies DEPS FOLDER (ID/VERSION FILE...)...");
+                    return 1;
+            }
+        }
+        catch (PatchException e)
+        {
+            // MSBuild's own form, so the build fails with the line as an error.
+            foreach (string line in e.Message.Split('\n'))
+            {
+                Console.Error.WriteLine($"Passenger.WinFormsPatch : error PWP0002: {line}");
+            }
+            return 1;
+        }
+    }
+
+    /// <summary>Writes a file whole beside where it goes, then puts it there, and only where it says something else: what is built
+    /// from it is not built again for nothing.</summary>
+    internal static void Put(string path, string text)
+    {
+        if (File.Exists(path) && File.ReadAllText(path) == text)
+        {
+            return;
+        }
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
+        string written = $"{path}.{Guid.NewGuid():N}.tmp";
+        File.WriteAllText(written, text);
+        File.Move(written, path, overwrite: true);
+    }
+}
+
+/// <summary>Why Windows Forms could not be made to run over Passenger's Win32.</summary>
+public sealed class PatchException(string message) : Exception(message);

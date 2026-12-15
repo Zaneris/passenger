@@ -193,6 +193,10 @@
          run in it (ChildProcesses.HelperCommand). -->
     <ProjectReference Include="../Passenger.Helper/Passenger.Helper.csproj" ReferenceOutputAssembly="false" Private="false"
                       GlobalPropertiesToRemove="PublishReadyToRun" />
+    <!-- Built first, for a publish's system on its runtime pack, and carried beside the app, never linked: what runs a Windows
+         Forms program where there is no Windows (IncludeFormsHost). -->
+    <ProjectReference Include="../Passenger.FormsHost/Passenger.FormsHost.csproj" ReferenceOutputAssembly="false" Private="false"
+                      GlobalPropertiesToRemove="PublishReadyToRun" />
     <!-- Built first, for a publish's system on its runtime pack, and carried beside the app, never linked: the passenger-ide
          command on Windows (IncludeLauncher). -->
     <ProjectReference Include="../Passenger.Launcher/Passenger.Launcher.csproj" ReferenceOutputAssembly="false" Private="false"
@@ -322,7 +326,7 @@
     <None Include="../../docs/release-notes/**/*.md" Link="release-notes/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
 
-  <Target Name="NoticeInputs" DependsOnTargets="ResolvePackageAssets;ResolveRuntimePackAssets;IncludeDebugAdapter;IncludeProjectHost;IncludeMauiPreview;IncludeFormStandIns;FindCoverlet">
+  <Target Name="NoticeInputs" DependsOnTargets="ResolvePackageAssets;ResolveRuntimePackAssets;IncludeDebugAdapter;IncludeProjectHost;IncludeMauiPreview;IncludeFormStandIns;IncludeFormsHost;FindCoverlet">
     <MSBuild Projects="../../tools/Passenger.Notices/Passenger.Notices.csproj" Targets="GetTargetPath"
              RemoveProperties="RuntimeIdentifier;SelfContained;PublishReadyToRun" BuildInParallel="$(BuildInParallel)">
       <Output TaskParameter="TargetOutputs" ItemName="NoticesTool" />
@@ -351,6 +355,7 @@
       <NoticeHostDeps Include="$(ProjectHostFolder)*.deps.json" />
       <NoticeMauiPreviewDeps Include="$(MauiPreviewFolder)*.deps.json" />
       <NoticeFormStandInsDeps Include="$(FormStandInsFolder)*.deps.json" Condition="'$(FormStandInsFolder)' != ''" />
+      <NoticeFormsDeps Include="@(FormsHostFile)" Condition="$([System.String]::Copy('%(FormsHostFile.Filename)%(FormsHostFile.Extension)').EndsWith('.deps.json'))" />
       <NoticeCoverageDeps Include="$(CoverletCollector)*.deps.json;$(CoverletConsole)*.deps.json" />
       <NoticesServerPackage Include="@(NoticesServer->WithMetadataValue('Kind', 'package'))" />
       <NoticeServerDeps Include="%(NoticesServerPackage.Folder)**/*.deps.json" />
@@ -372,6 +377,7 @@
       <NoticeLine Include="@(NoticeHostDeps->'host=%(FullPath)')" />
       <NoticeLine Include="@(NoticeMauiPreviewDeps->'mauipreview=%(FullPath)')" />
       <NoticeLine Include="@(NoticeFormStandInsDeps->'formstandins=%(FullPath)')" />
+      <NoticeLine Include="@(NoticeFormsDeps->'forms=%(FullPath)')" />
       <NoticeLine Include="coveragePackage=coverlet.collector/$(CoverletVersion);coveragePackage=coverlet.console/$(CoverletVersion)" />
       <NoticeLine Include="@(NoticeCoverageDeps->'coverage=%(FullPath)')" />
       <NoticeLine Include="@(NoticesServerPackage->'server=%(Identity)')" />
@@ -388,7 +394,7 @@
   </Target>
 
   <Target Name="WriteNotices" DependsOnTargets="NoticeInputs"
-          Inputs="$(NoticesArguments);@(NoticesTool);@(NoticeText);@(NoticeDebuggerDeps);@(NoticeHostDeps);@(NoticeMauiPreviewDeps);@(NoticeFormStandInsDeps);@(NoticeCoverageDeps);@(NoticeServerDeps);@(NoticeFSharpDeps);@(NoticeWebStamp)" Outputs="$(NoticesFile)">
+          Inputs="$(NoticesArguments);@(NoticesTool);@(NoticeText);@(NoticeDebuggerDeps);@(NoticeHostDeps);@(NoticeMauiPreviewDeps);@(NoticeFormStandInsDeps);@(NoticeFormsDeps);@(NoticeCoverageDeps);@(NoticeServerDeps);@(NoticeFSharpDeps);@(NoticeWebStamp)" Outputs="$(NoticesFile)">
     <Exec Command="&quot;$(NoticesHost)&quot; &quot;@(NoticesTool)&quot; &quot;$(NoticesArguments)&quot;" />
   </Target>
 
@@ -680,6 +686,21 @@
     </MSBuild>
     <ItemGroup>
       <None Include="@(HelperHostFile)" Link="%(HelperHostFile.Filename)%(HelperHostFile.Extension)"
+            CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    </ItemGroup>
+  </Target>
+
+  <!-- The forms host becomes this project's output beside the app when it is built or published for a system Windows Forms
+       does not draw on: its apphost, assembly, .deps.json and runtimeconfig.json, the Win32 answers and their library, and
+       Windows Forms itself under winforms/. -->
+  <Target Name="IncludeFormsHost" BeforeTargets="AssignTargetPaths"
+          Condition="!(('$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('Windows'))) Or $(RuntimeIdentifier.StartsWith('win-')))">
+    <MSBuild Projects="../Passenger.FormsHost/Passenger.FormsHost.csproj" Targets="GetFormsHost"
+             RemoveProperties="PublishReadyToRun" BuildInParallel="$(BuildInParallel)">
+      <Output TaskParameter="TargetOutputs" ItemName="FormsHostFile" />
+    </MSBuild>
+    <ItemGroup>
+      <None Include="@(FormsHostFile)" Link="%(FormsHostFile.Folder)%(FormsHostFile.Filename)%(FormsHostFile.Extension)"
             CopyToOutputDirectory="PreserveNewest" Visible="false" />
     </ItemGroup>
   </Target>
