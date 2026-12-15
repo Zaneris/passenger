@@ -63,7 +63,7 @@ public static class ShellEnvironment
     }
 
     /// <summary>The person's login shell on macOS and Linux, which this environment is read from and the terminal runs.</summary>
-    public static string LoginShell() => LoginShell(Environment.GetEnvironmentVariable("SHELL"), File.Exists, OperatingSystem.IsMacOS());
+    public static string LoginShell() => LoginShell(Environment.GetEnvironmentVariable("SHELL"), Programs.Runs, OperatingSystem.IsMacOS());
 
     /// <summary>The login shell where SHELL is <paramref name="named"/> and <paramref name="exists"/> says which files are
     /// there: SHELL where it names a file, else zsh on macOS, else bash where it is installed, else sh.</summary>

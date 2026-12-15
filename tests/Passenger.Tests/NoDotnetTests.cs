@@ -259,7 +259,7 @@ public sealed class NoDotnetTests : IAsyncDisposable
     {
         Dotnet.PlacesStandIn = null;
         Assert.Equal(DotnetPlace.Runtime, Dotnet.Find()?.Place);
-        string host = TestFolders.Write(Installs, DotnetName, "the installed host\n");
+        string host = StandInProgram.Write(Path.Combine(Installs, DotnetName), "the installed host\n");
 
         Dotnet.Use(Installs);
 

@@ -376,6 +376,11 @@ public static partial class ChildProcesses
                 {
                     process.Start();
                 }
+                catch (Win32Exception failed)
+                {
+                    process.Dispose();
+                    throw new ProgramNotStartedException(failed, start.FileName, start.WorkingDirectory);
+                }
                 catch
                 {
                     process.Dispose();
@@ -1095,6 +1100,10 @@ public static partial class ChildProcesses
         {
             started = Process.Start(start);
         }
+        catch (Win32Exception failed)
+        {
+            throw new ProgramNotStartedException(failed, start.FileName, start.WorkingDirectory);
+        }
         finally
         {
             givenBack?.Invoke();
@@ -1151,6 +1160,21 @@ public sealed class ChildOutputException(Words why) : IOException(why.English), 
 public sealed class ChildTimeoutException(Words why) : TimeoutException(why.English), IWordedFailure
 {
     public Words Why { get; } = why;
+}
+
+/// <summary>A program the system refused to start, said with its path in each reader's language
+/// (<see cref="SystemFailures.NotStarted"/>), the system's own number for why its <see cref="Win32Exception.NativeErrorCode"/>.</summary>
+public sealed class ProgramNotStartedException : Win32Exception, IWordedFailure
+{
+    internal ProgramNotStartedException(Win32Exception failed, string program, string folder)
+        : this(failed.NativeErrorCode, SystemFailures.NotStarted(failed, program, folder))
+    {
+    }
+
+    private ProgramNotStartedException(int code, Words why)
+        : base(code, why.English) => Why = why;
+
+    public Words Why { get; }
 }
 
 /// <summary>A child the system did not start, said by its program.</summary>

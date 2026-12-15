@@ -519,7 +519,7 @@ public sealed record LaunchOptions(string? Folder, IReadOnlyList<string> Files, 
         }
         string program = words[0];
         string? found = program.Contains('/') || program.Contains(Path.DirectorySeparatorChar)
-            ? (File.Exists(program) ? Path.GetFullPath(program) : null)
+            ? (FileLinks.LeadsToFile(program) ? Path.GetFullPath(program) : null)
             : Core.Programs.Command(program);
         return found is null
             ? throw new MalformedException(CommandLineWords.AgentProgram(Words.Verbatim(program)))

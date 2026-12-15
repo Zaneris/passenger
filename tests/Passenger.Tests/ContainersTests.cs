@@ -511,6 +511,7 @@ public sealed class ContainersTests
         Flow.StepApart<ContainersTests>("hiding the Containers window ends a services metrics and a lookup under way starts none", t => t.Hiding_the_Containers_window_ends_a_services_metrics_and_a_lookup_under_way_starts_none());
         Flow.StepApart<ContainersTests>("a services metrics say why its program is not reached and look again until found or its run ends", t => t.A_services_metrics_say_why_its_program_is_not_reached_and_look_again_until_found_or_its_run_ends());
         Flow.StepApart<ContainersTests>("the window follows an engine that starts stops and starts again and lists compose projects by their labels with no compose", t => t.The_window_follows_an_engine_that_starts_stops_and_starts_again_and_lists_compose_projects_by_their_labels_with_no_compose());
+        Flow.StepApart<ContainersTests>("refresh takes the docker there is now past a dead link and once another is installed", t => t.Refresh_takes_the_docker_there_is_now_past_a_dead_link_and_once_another_is_installed());
         Flow.StepApart<ContainersTests>("a container restarting or exited with an error shows failed one stopped shows stopped and each says its state in the persons language", t => t.A_container_restarting_or_exited_with_an_error_shows_failed_one_stopped_shows_stopped_and_each_says_its_state_in_the_persons_language());
         Flow.StepApart<ContainersTests>("a log whose command ends leaving a job on its output says it finished and ends the job", t => t.A_log_whose_command_ends_leaving_a_job_on_its_output_says_it_finished_and_ends_the_job());
     }
@@ -578,6 +579,8 @@ public sealed class ContainersTests
             Assert.Null(window.Actions.WhyNot(AppActions.ContainerPrune, window.Actions.Context())?.Shown);
             EngineState known = Ui.Await(engine.StateAsync(), "the engine's state, its command missing");
             Assert.False(known.IsReady, $"An engine whose command is missing serves: {known}");
+            Assert.True(known.Problem?.English == $"The container engine did not answer: {engine.Cli} was not found",
+                $"An engine whose command is missing is not said with the command's path, in Passenger's words: {known.Problem?.English}");
             string? why = window.Actions.WhyNot(AppActions.ContainerPrune, window.Actions.Context())?.Shown;
             Assert.True(why is not null && why == known.Problem?.Shown,
                 $"Prune, the engine known not to serve ({known.Problem}), was refused with \"{why}\" rather than the engine's own words");
@@ -1364,6 +1367,44 @@ public sealed class ContainersTests
         finally
         {
             window.Close();
+        }
+    }
+
+    /// <summary>The link a removed Docker Desktop left first on the PATH leads nowhere, and the engine's command after it is
+    /// the one a shell runs; that engine removed in its turn and another's command put in the link's place, Refresh reads the
+    /// engine through the one there is now, with no restart.</summary>
+    private void Refresh_takes_the_docker_there_is_now_past_a_dead_link_and_once_another_is_installed()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "The stand-in engine is a shell script");
+        string first = TestFolders.Create("ctr-first-");
+        string after = TestFolders.Create("ctr-after-");
+        string link = Path.Combine(first, "docker");
+        TestFolders.Link(link, Path.Combine(first, "Docker.app", "docker"));
+        (string cli, _) = StandInEngine(after, up: true, compose: true);
+        string? path = Environment.GetEnvironmentVariable("PATH");
+        Environment.SetEnvironmentVariable("PATH", string.Join(Path.PathSeparator, first, after, path));
+        MainWindow window = new() { Width = 1200, Height = 800, Engine = new ContainerEngine() };
+        try
+        {
+            window.Show();
+            window.OpenFolder(TestFolders.Create("ctr-refresh-"));
+            ContainersView view = Shown(window);
+            Ui.WaitFor(() => view.HasRead, "the engine's state read");
+            Assert.True(view.State is { Status: EngineStatus.Ready } ready && PathNames.Same(ready.Cli!, cli),
+                $"With a dead link to docker before it on the PATH, {cli} was not the engine's command: {view.State?.Cli}, {view.State?.Problem}");
+
+            File.Delete(cli);
+            File.Delete(link);
+            (string installed, _) = StandInEngine(first, up: true, compose: true);
+            Assert.True(window.Perform(AppActions.ContainersRefresh), "Refresh did not run");
+            Ui.WaitFor(() => view.State?.Cli is { } now && PathNames.Same(now, installed),
+                () => $"Refresh to take the docker installed since, not {view.State?.Cli} ({view.State?.Problem})");
+            Assert.True(view.State is { Status: EngineStatus.Ready }, $"The engine installed since is not read: {view.State?.Problem}");
+        }
+        finally
+        {
+            window.Close();
+            Environment.SetEnvironmentVariable("PATH", path);
         }
     }
 

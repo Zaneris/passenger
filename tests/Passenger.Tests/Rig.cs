@@ -1125,9 +1125,7 @@ public static class TestFolders
         {
             return Write(folder, $"{name}.cmd", $"@echo off\r\n{cmd}\r\n");
         }
-        string program = Write(folder, name, $"#!/bin/sh\n{sh}\n");
-        File.SetUnixFileMode(program, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-        return program;
+        return StandInProgram.Write(Path.GetFullPath(Path.Combine(folder, name)), $"#!/bin/sh\n{sh}\n");
     }
 
     /// <summary>The lines of a stand-in's .cmd that write one line at the end of <paramref name="record"/>, the record of its

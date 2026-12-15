@@ -275,7 +275,7 @@ public static partial class GodotExecutables
         {
             return InBundle(full, from);
         }
-        if (!File.Exists(full))
+        if (!FileLinks.LeadsToFile(full))
         {
             return new GodotFound(full, from);
         }
@@ -445,10 +445,11 @@ public static partial class GodotExecutables
             {
                 continue;
             }
-            List<string> files = [.. Names.Select(n => Path.Combine(folder, windows ? n + ".exe" : n)).Where(File.Exists)];
+            Func<string, bool> runs = windows ? FileLinks.LeadsToFile : Programs.Runs;
+            List<string> files = [.. Names.Select(n => Path.Combine(folder, windows ? n + ".exe" : n)).Where(runs)];
             try
             {
-                files.AddRange(Directory.EnumerateFiles(folder, "Godot_v*").Where(f => Downloaded(Path.GetFileName(f), windows)).Order(StringComparer.Ordinal));
+                files.AddRange(Directory.EnumerateFiles(folder, "Godot_v*").Where(f => Downloaded(Path.GetFileName(f), windows) && runs(f)).Order(StringComparer.Ordinal));
             }
             catch (Exception unlisted) when (unlisted is IOException or UnauthorizedAccessException)
             {

@@ -61,7 +61,7 @@ public sealed class DotnetInstallationTests : IDisposable
     private void The_installation_chosen_comes_before_the_dotnet_running_this_program_while_its_dotnet_is_there()
     {
         string host = Path.Join(root, Dotnet.HostName);
-        File.WriteAllText(host, "the installed host\n");
+        StandInProgram.Write(host, "the installed host\n");
         Dotnet.Chosen = root;
         try
         {
@@ -157,7 +157,7 @@ public sealed class DotnetInstallationTests : IDisposable
     {
         string installation = Directory.CreateDirectory(Path.Join(root, name)).FullName;
         string host = Path.Join(installation, Dotnet.HostName);
-        File.WriteAllText(host, "the installed host\n");
+        StandInProgram.Write(host, "the installed host\n");
         foreach (string sdk in sdks)
         {
             string runtime = $"{sdk.Split('.')[0]}.0.0{(sdk.Contains('-', StringComparison.Ordinal) ? sdk[sdk.IndexOf('-', StringComparison.Ordinal)..] : string.Empty)}";
