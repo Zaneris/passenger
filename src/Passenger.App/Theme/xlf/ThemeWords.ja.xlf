@@ -972,6 +972,31 @@
         <target state="translated" state-qualifier="leveraged-mt">{file}: descriptions の {tag} は言語のタグ ("de"、"pt-BR"、"zh-Hans") ではないため、スキップしました</target>
         <note>A problem a theme file has, passed over: a key of its descriptions, the theme's words in other languages, is no language's tag. {file} names the file, {tag} is the key as written. Keep descriptions as written: it is the file's member.</note>
       </trans-unit>
+      <trans-unit id="HistoryVariableOther">
+        <source>{variable} takes a full path to a git repository or an https or file address git fetches from, not ''{named}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">{variable} は「{named}」ではなく、git リポジトリへの完全なパス、または git の取得元となる https か file のアドレスを受け付けます</target>
+        <note>Why Passenger's themes repository's history could not be read: the environment variable standing in for where git fetches it ({variable}) names no repository ({named}).</note>
+      </trans-unit>
+      <trans-unit id="NoEarlierCopy">
+        <source>{refused}, and no earlier copy of it in its source's history is one this Passenger reads</source>
+        <target state="translated" state-qualifier="leveraged-mt">{refused}。また、ソースの履歴にも、この Passenger が読める以前のコピーはありません</target>
+        <note>Why a theme source's file is refused: {refused} says why this Passenger refuses the copy its source's main branch holds (FileRefused), and none of the copies its git history holds reads either.</note>
+      </trans-unit>
+      <trans-unit id="NeedsNewerWithoutGit">
+        <source>{refused}: this copy needs a newer Passenger, and with git installed this one would look for an earlier copy in its source's history</source>
+        <target state="translated" state-qualifier="leveraged-mt">{refused}: このコピーには新しい Passenger が必要です。git がインストールされていれば、ソースの履歴から以前のコピーを探します</target>
+        <note>Why a theme source's file is refused on a machine without git: {refused} says why this Passenger refuses the copy its source's main branch holds (FileRefused); git would let it read the source's history for an earlier copy it reads. Keep git as written: it is the program's name.</note>
+      </trans-unit>
+      <trans-unit id="HistoryUnread">
+        <source>{refused}, and its source's history, where an earlier copy would be looked for, could not be read: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{refused}。また、以前のコピーを探すソースの履歴を読み込めませんでした: {why}</target>
+        <note>Why a theme source's file is refused: {refused} says why this Passenger refuses the copy its source's main branch holds (FileRefused), and its git history could not be fetched or read; {why} is git's own words.</note>
+      </trans-unit>
+      <trans-unit id="CopyLacks">
+        <source>{source} held no {path} at its copy of {date}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{source} の {date} のコピーには {path} がありませんでした</target>
+        <note>Why a file beside a theme taken from an earlier copy in its source's history (a picture) could not be read: {source} names the source, {path} the file, {date} the day of the copy.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

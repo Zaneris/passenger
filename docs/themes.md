@@ -510,6 +510,19 @@ the language, the last laid winning.
 - A member or token this Passenger does not know is passed over and named, so a typo shows and a file written for a
   later Passenger still reads.
 
+## Keep your main branch current
+
+A source's maintainer keeps one main branch, current, and nothing for older Passengers. A Passenger that refuses a file
+there (one of a later format, a value of a kind it does not take, a broken file) looks in the source's git history for
+the newest copy of it that it reads, and uses that one, saying under Settings' list which day's copy is in use; the
+index is followed the same way. A token a Passenger does not know is still passed over, never a reason to look back.
+
+A GitHub repository's history is fetched into Passenger's cache with its commits and trees alone, each copy's bytes only
+as it is read, and the walk is kept for the main branch's commit, so a later refresh fetches only new commits. A folder in
+a git checkout reads its own history. A web address has none: a file there that Passenger refuses stays refused. No
+program of the repository runs as its history is read (no hook, filter or fsmonitor). Passenger needs git for it; without
+git, the refusal says so.
+
 ## A theme chosen is kept
 
 A theme or scheme you choose is kept as its file was read, under Passenger's state folder in `themes/` (a folder for each

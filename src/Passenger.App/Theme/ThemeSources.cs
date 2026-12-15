@@ -45,6 +45,15 @@ public sealed partial record ThemeSource(ThemeSourceKind Kind, string Name)
     /// <summary>Where a GitHub repository's files are read, each under <c>owner/name/HEAD/</c>.</summary>
     public static readonly Uri GitHubRaw = new("https://raw.githubusercontent.com/");
 
+    /// <summary>Where git fetches a GitHub repository's history from, <c>owner/name.git</c> under it.</summary>
+    public static readonly Uri GitHubGit = new("https://github.com/");
+
+    /// <summary>The variable naming the git repository whose history is read in Passenger's themes repository's place, a
+    /// full path (fetched as a file address, so as a partial clone) or an address git fetches from, as <see cref="Variable"/>
+    /// names its files' place.</summary>
+    [IdentifierHome]
+    public const string HistoryVariable = "PASSENGER_THEMES_GIT";
+
     public static readonly ThemeSource BuiltIn = new(ThemeSourceKind.BuiltIn, "built-in");
 
     public static readonly ThemeSource Added = new(ThemeSourceKind.Added, "added");
@@ -81,6 +90,15 @@ public sealed partial record ThemeSource(ThemeSourceKind Kind, string Name)
             ? instead
             : throw new ThemeRefusedException(ThemeWords.ThemesVariableOther(Variable, named, why ?? Words.Verbatim(string.Empty)))
         : this;
+
+    /// <summary>Where git fetches the history a file this Passenger refuses is looked for in (<see cref="ThemeHistory"/>): a
+    /// GitHub repository's, or <see cref="HistoryVariable"/>'s for Passenger's themes repository where it names one; none for
+    /// a folder, whose checkout holds its own, or a web address. A value there that names no repository is fatal.</summary>
+    public string? HistoryAddress => this == Repository && Environment.GetEnvironmentVariable(HistoryVariable) is { Length: > 0 } named
+        ? Path.IsPathFullyQualified(named) ? new Uri(named).AbsoluteUri
+            : Uri.TryCreate(named, UriKind.Absolute, out Uri? address) && address.Scheme is "https" or "file" ? named
+            : throw new ThemeRefusedException(ThemeWords.HistoryVariableOther(HistoryVariable, named))
+        : Reached is { Kind: ThemeSourceKind.GitHub } reached ? new Uri(GitHubGit, $"{reached.Name}.git").AbsoluteUri : null;
 
     /// <summary>Passenger's own theme, Tokens.axaml, by the name Settings lists it under and a theme names it as its base.</summary>
     public const string Own = "Passenger";

@@ -972,6 +972,31 @@
         <target state="translated" state-qualifier="leveraged-mt">{file}: descriptions में {tag} किसी भाषा का टैग ("de", "pt-BR", "zh-Hans") नहीं है, इसलिए उसे छोड़ दिया गया</target>
         <note>A problem a theme file has, passed over: a key of its descriptions, the theme's words in other languages, is no language's tag. {file} names the file, {tag} is the key as written. Keep descriptions as written: it is the file's member.</note>
       </trans-unit>
+      <trans-unit id="HistoryVariableOther">
+        <source>{variable} takes a full path to a git repository or an https or file address git fetches from, not ''{named}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">{variable} किसी git रिपॉज़िटरी का पूरा पाथ या कोई https या file पता लेता है जहाँ से git लाता है, “{named}” नहीं</target>
+        <note>Why Passenger's themes repository's history could not be read: the environment variable standing in for where git fetches it ({variable}) names no repository ({named}).</note>
+      </trans-unit>
+      <trans-unit id="NoEarlierCopy">
+        <source>{refused}, and no earlier copy of it in its source's history is one this Passenger reads</source>
+        <target state="translated" state-qualifier="leveraged-mt">{refused}, और उसके स्रोत के इतिहास में उसकी कोई पिछली कॉपी ऐसी नहीं है जिसे यह Passenger पढ़ता हो</target>
+        <note>Why a theme source's file is refused: {refused} says why this Passenger refuses the copy its source's main branch holds (FileRefused), and none of the copies its git history holds reads either.</note>
+      </trans-unit>
+      <trans-unit id="NeedsNewerWithoutGit">
+        <source>{refused}: this copy needs a newer Passenger, and with git installed this one would look for an earlier copy in its source's history</source>
+        <target state="translated" state-qualifier="leveraged-mt">{refused}: इस कॉपी को नए Passenger की ज़रूरत है, और git इंस्टॉल होने पर यह उसके स्रोत के इतिहास में कोई पिछली कॉपी ढूँढता</target>
+        <note>Why a theme source's file is refused on a machine without git: {refused} says why this Passenger refuses the copy its source's main branch holds (FileRefused); git would let it read the source's history for an earlier copy it reads. Keep git as written: it is the program's name.</note>
+      </trans-unit>
+      <trans-unit id="HistoryUnread">
+        <source>{refused}, and its source's history, where an earlier copy would be looked for, could not be read: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{refused}, और उसके स्रोत का इतिहास, जहाँ पिछली कॉपी ढूँढी जाती, पढ़ा नहीं जा सका: {why}</target>
+        <note>Why a theme source's file is refused: {refused} says why this Passenger refuses the copy its source's main branch holds (FileRefused), and its git history could not be fetched or read; {why} is git's own words.</note>
+      </trans-unit>
+      <trans-unit id="CopyLacks">
+        <source>{source} held no {path} at its copy of {date}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{source} की {date} की कॉपी में कोई {path} नहीं था</target>
+        <note>Why a file beside a theme taken from an earlier copy in its source's history (a picture) could not be read: {source} names the source, {path} the file, {date} the day of the copy.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

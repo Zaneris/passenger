@@ -105,6 +105,10 @@ internal static partial class UntrustedGit
         static Words Unread(string repository, string why) => GitWords.UntrustedConfigUnread(Words.Verbatim(repository), Words.Verbatim(why));
     }
 
+    /// <summary>Fits a clone or an init to run as one in a folder not trusted would: no hook, fsmonitor or maintenance of the
+    /// person's own runs in the repository it makes.</summary>
+    public static void FitMaking(ProcessStartInfo start) => Give(start.Environment, Always);
+
     /// <summary>The working tree a repository's own settings name (core.worktree) where it is not the folder its .git is
     /// in, as git names it; null where they name none, or that folder, or git cannot say.</summary>
     public static async Task<string?> WorkTreeNamedAsync(string git, string folder)

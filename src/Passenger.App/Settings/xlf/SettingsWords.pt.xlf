@@ -3874,6 +3874,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Temas do Passenger e do VS Code</target>
         <note>Settings | Appearance | Add from File…: the file picker's kind of file (*.json, *.vsix).</note>
       </trans-unit>
+      <trans-unit id="OlderCopyInUse">
+        <source>{name}'s newest copy in {source} needs a newer Passenger, so its copy of {date} is in use</source>
+        <target state="translated" state-qualifier="leveraged-mt">A cópia mais recente de {name} em {source} precisa de um Passenger mais novo, então a cópia de {date} está em uso</target>
+        <note>Settings | Appearance: under the theme or code colour scheme chosen whose source's main branch holds it in a format this Passenger does not read; {date} is the day of the earlier copy from the source's history in its place.</note>
+      </trans-unit>
       <trans-unit id="NotKeptYet">
         <source>{source}, not kept yet</source>
         <target state="translated" state-qualifier="leveraged-mt">{source}, ainda sem cópia guardada</target>
