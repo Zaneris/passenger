@@ -11,7 +11,9 @@ public sealed record StepSnippet(string Code, string Method, StepKind Kind);
 
 /// <summary>A step definition written for a step no definition binds, as Reqnroll's editors write one: the attribute of its
 /// kind with a Cucumber Expression (<c>{int}</c>, <c>{decimal}</c>, <c>{string}</c> for the numbers and quoted text in it)
-/// or, as the project's skeleton style says, a regular expression in a verbatim string; an outline's placeholders made
+/// or, as the project's skeleton style says, a regular expression in a verbatim string, which is also what a step's text is
+/// written as, anchored at both ends, where Reqnroll would read the style's expression the other way (a step ending in
+/// <c>$</c> or beginning with <c>^</c>, a <c>/</c> or a <c>\.</c> in a regular expression); an outline's placeholders made
 /// parameters named for them and typed by their examples' values; a doc string's <c>string multilineText</c> and a table's
 /// <c>DataTable dataTable</c> (SpecFlow's <c>Table table</c>) last; its method named for its keyword and words, async where
 /// the style is; a body that says the step is pending.</summary>
@@ -23,7 +25,8 @@ public static partial class StepSnippets
         bool cucumber = style is SkeletonStyle.CucumberExpression or SkeletonStyle.AsyncCucumberExpression;
         bool async = style is SkeletonStyle.AsyncCucumberExpression or SkeletonStyle.AsyncRegex;
         List<Part> parts = Parts(step, culture);
-        StringBuilder expression = new();
+        StringBuilder cucumberText = new();
+        StringBuilder regexText = new();
         List<string> words = [];
         List<(string Type, string Name)> parameters = [];
         HashSet<string> names = new(StringComparer.Ordinal);
@@ -31,11 +34,13 @@ public static partial class StepSnippets
         {
             if (part.Literal is { } literal)
             {
-                expression.Append(cucumber ? EscapeCucumber(literal) : RegexSyntax().Replace(literal, m => "\\" + m.Value));
+                cucumberText.Append(EscapeCucumber(literal));
+                regexText.Append(RegexSyntax().Replace(literal, m => "\\" + m.Value));
                 words.AddRange(NameWords(literal));
                 continue;
             }
-            expression.Append(cucumber ? part.Cucumber : part.Regex);
+            cucumberText.Append(part.Cucumber);
+            regexText.Append(part.Regex);
             string name = part.Name ?? string.Create(CultureInfo.InvariantCulture, $"p{parameters.Count}");
             while (!names.Add(name))
             {
@@ -53,7 +58,16 @@ public static partial class StepSnippets
         }
         string method = step.Kind + string.Concat(words.Select(w => char.ToUpperInvariant(w[0]) + w[1..]));
         method = Unique(async ? method + "Async" : method, taken);
-        string attribute = cucumber ? CSharpLiterals.Quoted(expression.ToString()) : CSharpLiterals.Written(expression.ToString(), "@");
+        // Reqnroll tells a Cucumber Expression from a regular expression by the text's look, not by the style chosen, so a form it
+        // would read the other way (a Cucumber Expression ending in '$', a regular expression with no anchor or pattern it knows) is
+        // written as the regular expression anchored at both ends, which it always reads as one and which binds the whole step.
+        // A regular expression it reads as a Cucumber Expression stays as it is where both mean the same, as plain words do.
+        string expression = cucumber ? cucumberText.ToString() : regexText.ToString();
+        bool readAsIntended = StepExpressions.IsCucumberExpression(expression) == cucumber
+            || (!cucumber && cucumberText.ToString() == expression);
+        string attribute = readAsIntended
+            ? (cucumber ? CSharpLiterals.Quoted(expression) : CSharpLiterals.Written(expression, "@"))
+            : CSharpLiterals.Written("^" + regexText + "$", "@");
         string returns = async ? "async Task" : "void";
         string code = $"[{step.Kind}({attribute})]\npublic {returns} {method}({string.Join(", ", parameters.Select(p => $"{p.Type} {CSharpNames.Written(p.Name)}"))})\n{{\n    throw new PendingStepException();\n}}\n";
         return new StepSnippet(code, method, step.Kind);
