@@ -48,7 +48,7 @@
                 </Card>
                 <Card title="Analytics">
                     <p>DuckDB, which opens a database file or the Parquet and CSV files in your folder, ClickHouse,
-                        Snowflake, Amazon Redshift and IBM Netezza.</p>
+                        Snowflake and Amazon Redshift.</p>
                 </Card>
                 <Card title="Azure">
                     <p>Azure SQL Database and Managed Instance, and Azure Database for PostgreSQL and MySQL, found from the
@@ -96,8 +96,8 @@
                 <Card title="Your agent, read-only">
                     <p>Through Passenger's <a href="/agents">MCP server</a>, a coding agent lists the connections, reads a
                         schema and runs a query, and is refused any statement that would change data, and any connection
-                        an agent wrote into your files until you've connected it yourself. For now it can't query IBM
-                        Netezza, Snowflake or Amazon Redshift.</p>
+                        an agent wrote into your files until you've connected it yourself. For now it can't query
+                        Snowflake or Amazon Redshift.</p>
                 </Card>
             </div>
         </section>

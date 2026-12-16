@@ -2877,9 +2877,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Analytics</target>
         <note>databases: h3 2</note>
       </trans-unit>
-      <trans-unit id="4fac2e7806ba">
-        <source>DuckDB, which opens a database file or the Parquet and CSV files in your folder, ClickHouse, Snowflake, Amazon Redshift and IBM Netezza.</source>
-        <target state="translated" state-qualifier="leveraged-mt">DuckDB, das eine Datenbankdatei oder die Parquet- und CSV-Dateien in deinem Ordner öffnet, ClickHouse, Snowflake, Amazon Redshift und IBM Netezza.</target>
+      <trans-unit id="86ec80c25852">
+        <source>DuckDB, which opens a database file or the Parquet and CSV files in your folder, ClickHouse, Snowflake and Amazon Redshift.</source>
+        <target state="translated" state-qualifier="leveraged-mt">DuckDB, das eine Datenbankdatei oder die Parquet- und CSV-Dateien in deinem Ordner öffnet, ClickHouse, Snowflake und Amazon Redshift.</target>
         <note>databases: p 5</note>
       </trans-unit>
       <trans-unit id="3140d22d8cb3">
@@ -2982,9 +2982,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Dein Agent, schreibgeschützt</target>
         <note>databases: h3 12</note>
       </trans-unit>
-      <trans-unit id="98967f5fe70a">
-        <source>Through Passenger's &lt;a href="/agents"&gt;MCP server&lt;/a&gt;, a coding agent lists the connections, reads a schema and runs a query, and is refused any statement that would change data, and any connection an agent wrote into your files until you've connected it yourself. For now it can't query IBM Netezza, Snowflake or Amazon Redshift.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Über den &lt;a href="/agents"&gt;MCP-Server&lt;/a&gt; von Passenger listet ein Coding-Agent die Verbindungen auf, liest ein Schema und führt eine Abfrage aus – und jede Anweisung, die Daten ändern würde, wird ihm verweigert, ebenso jede Verbindung, die ein Agent in deine Dateien geschrieben hat, bis du sie selbst verbunden hast. IBM Netezza, Snowflake und Amazon Redshift kann er vorerst nicht abfragen.</target>
+      <trans-unit id="ddbe6bc90303">
+        <source>Through Passenger's &lt;a href="/agents"&gt;MCP server&lt;/a&gt;, a coding agent lists the connections, reads a schema and runs a query, and is refused any statement that would change data, and any connection an agent wrote into your files until you've connected it yourself. For now it can't query Snowflake or Amazon Redshift.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Über den &lt;a href="/agents"&gt;MCP-Server&lt;/a&gt; von Passenger listet ein Coding-Agent die Verbindungen auf, liest ein Schema und führt eine Abfrage aus – und jede Anweisung, die Daten ändern würde, wird ihm verweigert, ebenso jede Verbindung, die ein Agent in deine Dateien geschrieben hat, bis du sie selbst verbunden hast. Snowflake und Amazon Redshift kann er vorerst nicht abfragen.</target>
         <note>databases: p 15</note>
       </trans-unit>
       <trans-unit id="06141bd6cfbd">

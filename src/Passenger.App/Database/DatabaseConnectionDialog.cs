@@ -22,7 +22,7 @@ namespace Passenger.App.Database;
 /// (<see cref="SshTunnels"/>).</summary>
 public sealed class DatabaseConnectionDialog : IdeWindow
 {
-    private readonly FormDropDown provider = new() { Name = "DatabaseProvider", ItemsSource = DatabaseKinds.Offered, SelectedIndex = 1 };
+    private readonly FormDropDown provider = new() { Name = "DatabaseProvider", ItemsSource = Kinds(), SelectedIndex = 1 };
     private readonly TextBox name = new() { Name = "DatabaseConnectionName", [ShownWords.PlaceholderTextProperty] = DatabaseWords.ConnectionNamePlaceholder };
     private readonly TextBox host = new() { Name = "DatabaseHost", Text = Localhost };
     private readonly NumericUpDown port = NumberBoxes.Naming(new NumericUpDown { Name = "DatabasePort", Minimum = 1, Maximum = 65535, Value = 5432 });
@@ -260,6 +260,12 @@ public sealed class DatabaseConnectionDialog : IdeWindow
         {
             if (Made() is not { } made)
             {
+                return;
+            }
+            // Said before its tunnel is opened.
+            if (DatabaseKinds.WhyOff(made.Kind) is { } off)
+            {
+                Say(off);
                 return;
             }
             if (tunnel.IsChecked != true || !Tunnels(made.Kind))
@@ -777,6 +783,17 @@ public sealed class DatabaseConnectionDialog : IdeWindow
     /// <summary>Holds the signed-in accounts' read, once answered, from landing until <paramref name="until"/> ends, for a
     /// test of what the dialog shows meanwhile.</summary>
     public void HoldAccounts(Task until) => accountsHeld = until;
+
+    /// <summary>The kinds offered, one turned off greyed, saying why.</summary>
+    private static ComboBoxItem[] Kinds()
+    {
+        ComboBoxItem[] kinds = DropDown.Choices(DatabaseKinds.Offered.Select(title => Words.Verbatim(title)));
+        for (int kind = 0; kind < kinds.Length; kind++)
+        {
+            ToolButtons.Grey(kinds[kind], DatabaseKinds.WhyOff((DatabaseKind)kind));
+        }
+        return kinds;
+    }
 
     /// <summary>Adds a labelled row to a form's panel.</summary>
     private static Grid Row(Panel panel, Words? label, Control field) => Row(panel, label, field, out _);

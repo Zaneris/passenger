@@ -105,6 +105,7 @@ public sealed class DatabaseServersTests
         Assert.SkipWhen(kind == DatabaseKind.Snowflake, "Snowflake runs only as Snowflake's own service, which no container stands in for, and this run has no account of it");
         if (kind == DatabaseKind.Netezza)
         {
+            Assert.SkipWhen(DatabaseKinds.WhyOff(DatabaseKind.Netezza) is not null, "No window opens a Netezza connection while it is turned off (NetezzaConnections.Off)");
             NetezzaServer();
             return;
         }

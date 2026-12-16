@@ -6,6 +6,9 @@ namespace Passenger.App.Database;
 /// <summary>The string an IBM Netezza connection opens with, as its driver reads it.</summary>
 internal static class NetezzaConnections
 {
+    /// <summary>The one switch: whether IBM Netezza is turned off, no connection to its servers opened for anyone.</summary>
+    internal static bool Off => true;
+
     /// <summary>The driver's version whose servers are known to get no file of this machine's: another is written here only
     /// once that is known of it.</summary>
     internal const string Proven = "1.14.2";

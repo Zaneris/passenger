@@ -2877,9 +2877,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ਐਨਾਲਿਟਿਕਸ</target>
         <note>databases: h3 2</note>
       </trans-unit>
-      <trans-unit id="4fac2e7806ba">
-        <source>DuckDB, which opens a database file or the Parquet and CSV files in your folder, ClickHouse, Snowflake, Amazon Redshift and IBM Netezza.</source>
-        <target state="translated" state-qualifier="leveraged-mt">DuckDB, ਜੋ ਡਾਟਾਬੇਸ ਫ਼ਾਈਲ ਜਾਂ ਤੁਹਾਡੇ ਫੋਲਡਰ ਦੀਆਂ Parquet ਅਤੇ CSV ਫ਼ਾਈਲਾਂ ਖੋਲ੍ਹਦਾ ਹੈ, ClickHouse, Snowflake, Amazon Redshift ਅਤੇ IBM Netezza।</target>
+      <trans-unit id="86ec80c25852">
+        <source>DuckDB, which opens a database file or the Parquet and CSV files in your folder, ClickHouse, Snowflake and Amazon Redshift.</source>
+        <target state="translated" state-qualifier="leveraged-mt">DuckDB, ਜੋ ਡਾਟਾਬੇਸ ਫ਼ਾਈਲ ਜਾਂ ਤੁਹਾਡੇ ਫੋਲਡਰ ਦੀਆਂ Parquet ਅਤੇ CSV ਫ਼ਾਈਲਾਂ ਖੋਲ੍ਹਦਾ ਹੈ, ClickHouse, Snowflake ਅਤੇ Amazon Redshift।</target>
         <note>databases: p 5</note>
       </trans-unit>
       <trans-unit id="3140d22d8cb3">
@@ -2982,9 +2982,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ਤੁਹਾਡਾ ਏਜੰਟ, ਸਿਰਫ਼ ਪੜ੍ਹਨ ਲਈ</target>
         <note>databases: h3 12</note>
       </trans-unit>
-      <trans-unit id="98967f5fe70a">
-        <source>Through Passenger's &lt;a href="/agents"&gt;MCP server&lt;/a&gt;, a coding agent lists the connections, reads a schema and runs a query, and is refused any statement that would change data, and any connection an agent wrote into your files until you've connected it yourself. For now it can't query IBM Netezza, Snowflake or Amazon Redshift.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger ਦੇ &lt;a href="/agents"&gt;MCP ਸਰਵਰ&lt;/a&gt; ਰਾਹੀਂ ਕੋਡਿੰਗ ਏਜੰਟ ਕਨੈਕਸ਼ਨਾਂ ਦੀ ਸੂਚੀ ਦੇਖਦਾ ਹੈ, ਸਕੀਮਾ ਪੜ੍ਹਦਾ ਹੈ ਅਤੇ ਕੁਐਰੀ ਚਲਾਉਂਦਾ ਹੈ, ਅਤੇ ਡਾਟਾ ਬਦਲਣ ਵਾਲੀ ਹਰ ਸਟੇਟਮੈਂਟ ਉਸ ਲਈ ਮਨ੍ਹਾਂ ਹੈ, ਅਤੇ ਉਹ ਕਨੈਕਸ਼ਨ ਵੀ ਜੋ ਕਿਸੇ ਏਜੰਟ ਨੇ ਤੁਹਾਡੀਆਂ ਫਾਈਲਾਂ ਵਿੱਚ ਲਿਖਿਆ ਹੋਵੇ, ਜਦੋਂ ਤੱਕ ਤੁਸੀਂ ਉਸਨੂੰ ਖ਼ੁਦ ਕਨੈਕਟ ਨਾ ਕਰ ਲਓ। ਫ਼ਿਲਹਾਲ ਉਹ IBM Netezza, Snowflake ਜਾਂ Amazon Redshift ’ਤੇ ਕੁਐਰੀ ਨਹੀਂ ਚਲਾ ਸਕਦਾ।</target>
+      <trans-unit id="ddbe6bc90303">
+        <source>Through Passenger's &lt;a href="/agents"&gt;MCP server&lt;/a&gt;, a coding agent lists the connections, reads a schema and runs a query, and is refused any statement that would change data, and any connection an agent wrote into your files until you've connected it yourself. For now it can't query Snowflake or Amazon Redshift.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger ਦੇ &lt;a href="/agents"&gt;MCP ਸਰਵਰ&lt;/a&gt; ਰਾਹੀਂ ਕੋਡਿੰਗ ਏਜੰਟ ਕਨੈਕਸ਼ਨਾਂ ਦੀ ਸੂਚੀ ਦੇਖਦਾ ਹੈ, ਸਕੀਮਾ ਪੜ੍ਹਦਾ ਹੈ ਅਤੇ ਕੁਐਰੀ ਚਲਾਉਂਦਾ ਹੈ, ਅਤੇ ਡਾਟਾ ਬਦਲਣ ਵਾਲੀ ਹਰ ਸਟੇਟਮੈਂਟ ਉਸ ਲਈ ਮਨ੍ਹਾਂ ਹੈ, ਅਤੇ ਉਹ ਕਨੈਕਸ਼ਨ ਵੀ ਜੋ ਕਿਸੇ ਏਜੰਟ ਨੇ ਤੁਹਾਡੀਆਂ ਫਾਈਲਾਂ ਵਿੱਚ ਲਿਖਿਆ ਹੋਵੇ, ਜਦੋਂ ਤੱਕ ਤੁਸੀਂ ਉਸਨੂੰ ਖ਼ੁਦ ਕਨੈਕਟ ਨਾ ਕਰ ਲਓ। ਫ਼ਿਲਹਾਲ ਉਹ Snowflake ਜਾਂ Amazon Redshift ’ਤੇ ਕੁਐਰੀ ਨਹੀਂ ਚਲਾ ਸਕਦਾ।</target>
         <note>databases: p 15</note>
       </trans-unit>
       <trans-unit id="06141bd6cfbd">

@@ -2877,9 +2877,9 @@
         <target state="translated" state-qualifier="leveraged-mt">分析型</target>
         <note>databases: h3 2</note>
       </trans-unit>
-      <trans-unit id="4fac2e7806ba">
-        <source>DuckDB, which opens a database file or the Parquet and CSV files in your folder, ClickHouse, Snowflake, Amazon Redshift and IBM Netezza.</source>
-        <target state="translated" state-qualifier="leveraged-mt">DuckDB（可打开数据库文件，或文件夹中的 Parquet 和 CSV 文件）、ClickHouse、Snowflake、Amazon Redshift 和 IBM Netezza。</target>
+      <trans-unit id="86ec80c25852">
+        <source>DuckDB, which opens a database file or the Parquet and CSV files in your folder, ClickHouse, Snowflake and Amazon Redshift.</source>
+        <target state="translated" state-qualifier="leveraged-mt">DuckDB（可打开数据库文件，或文件夹中的 Parquet 和 CSV 文件）、ClickHouse、Snowflake 和 Amazon Redshift。</target>
         <note>databases: p 5</note>
       </trans-unit>
       <trans-unit id="3140d22d8cb3">
@@ -2982,9 +2982,9 @@
         <target state="translated" state-qualifier="leveraged-mt">你的 AI 智能体，只读访问</target>
         <note>databases: h3 12</note>
       </trans-unit>
-      <trans-unit id="98967f5fe70a">
-        <source>Through Passenger's &lt;a href="/agents"&gt;MCP server&lt;/a&gt;, a coding agent lists the connections, reads a schema and runs a query, and is refused any statement that would change data, and any connection an agent wrote into your files until you've connected it yourself. For now it can't query IBM Netezza, Snowflake or Amazon Redshift.</source>
-        <target state="translated" state-qualifier="leveraged-mt">通过 Passenger 的 &lt;a href="/agents"&gt;MCP 服务器&lt;/a&gt;，编码智能体可以列出连接、读取架构和运行查询，任何会修改数据的语句都会被拒绝；智能体写入你文件中的连接，在你亲自连接之前，它也无法连接。目前它无法查询 IBM Netezza、Snowflake 或 Amazon Redshift。</target>
+      <trans-unit id="ddbe6bc90303">
+        <source>Through Passenger's &lt;a href="/agents"&gt;MCP server&lt;/a&gt;, a coding agent lists the connections, reads a schema and runs a query, and is refused any statement that would change data, and any connection an agent wrote into your files until you've connected it yourself. For now it can't query Snowflake or Amazon Redshift.</source>
+        <target state="translated" state-qualifier="leveraged-mt">通过 Passenger 的 &lt;a href="/agents"&gt;MCP 服务器&lt;/a&gt;，编码智能体可以列出连接、读取架构和运行查询，任何会修改数据的语句都会被拒绝；智能体写入你文件中的连接，在你亲自连接之前，它也无法连接。目前它无法查询 Snowflake 或 Amazon Redshift。</target>
         <note>databases: p 15</note>
       </trans-unit>
       <trans-unit id="06141bd6cfbd">

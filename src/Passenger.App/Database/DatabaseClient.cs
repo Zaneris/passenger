@@ -37,6 +37,11 @@ internal static partial class DatabaseClient
     /// transaction (<see cref="BeginReadOnlyAsync"/>) unless <paramref name="transacted"/> is false.</summary>
     internal static async Task<DbConnection> OpenAsync(DatabaseSource source, CancellationToken cancel, bool transacted = true)
     {
+        // Before anything is dialed, the one place every way to a connection passes.
+        if (DatabaseKinds.WhyOff(source.Kind) is { } off)
+        {
+            throw new RefusedException(off);
+        }
         if (!DatabaseKinds.SpeaksSql(source.Kind))
         {
             throw new RefusedException(Refusals.NotSql(DatabaseKinds.Title(source.Kind)));
