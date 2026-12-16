@@ -136,7 +136,7 @@ public sealed partial class CodeEditor
         /// <summary>How far from the left edge a press takes the width.</summary>
         private const double Grip = 4;
 
-        /// <summary>How strong a block's colour is over the ground: faint enough that the slider and the marks stand out.</summary>
+        /// <summary>How strong a block's colour is over the ground, and every mark's and underline's over the map: soft, so the code stays the first thing seen and the slider stands out.</summary>
         private const double Strength = 0.5;
 
         /// <summary>How long the caret's mark is, at the map's right edge.</summary>
@@ -489,10 +489,14 @@ public sealed partial class CodeEditor
             {
                 context.DrawImage(bitmap, new Rect(0, 0, width / scaling, height / scaling));
             }
-            DrawUnderlines(context, palette);
-            DrawMarks(context, palette);
+            // The marks and underlines as soft as the blocks: the code stays the first thing seen.
+            using (context.PushOpacity(Strength))
+            {
+                DrawUnderlines(context, palette);
+                DrawMarks(context, palette);
+            }
             // Faint, so the lines under it still show their colours: stronger only while the pointer is over it.
-            using (context.PushOpacity(over || dragging is not null ? 0.6 : 0.35))
+            using (context.PushOpacity(over || dragging is not null ? 0.6 : 0.45))
             {
                 context.FillRectangle(over || dragging is not null ? palette.MapSliderHover : palette.MapSlider, SliderRect());
             }
