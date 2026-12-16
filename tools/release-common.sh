@@ -1,7 +1,8 @@
 # What the release scripts and the recipes beside them share, sourced by each (package-mac.sh, package-win.sh,
 # package-linux.sh, container-tools.sh, debug-relay.sh, recorder-rust.sh, release-notes.sh, app-icon.sh) and by
 # `just publish` after their `set -eu`: a failure said under the script's name, the checkout's root, the version a release
-# is, a project's Release publish, and the check of a portable copy. A function given the checkout's root takes it first.
+# is, a project's Release publish, and the checks of what it carries and of a portable copy. A function given the
+# checkout's root takes it first.
 
 # Says why on stderr, under the name of the script that sourced this ($0 without .sh), and ends it.
 fail() {
@@ -59,6 +60,17 @@ publish_app() {
     publish_root=$1
     shift
     publish_project "$publish_root" Passenger.App "$@" -p:PublishReadyToRun=true
+}
+
+# The files a publish carries for programs of other processors, each checked to be built for them (tools/processors.py):
+# check_processors ROOT APP [HOST], HOST the debugger's 32-bit host where the package has taken it out of APP.
+check_processors() {
+    processors_tool="$1/tools/processors.py"
+    shift
+    case $(uname -s) in
+        MINGW* | MSYS* | CYGWIN*) python -I "$processors_tool" "$@" ;;
+        *) python3 -I "$processors_tool" "$@" ;;
+    esac || fail "a program of another processor cannot load what the publish carries for it"
 }
 
 # A portable copy as a person makes one of a build unpacked: check_portable PROGRAM COPY runs the copy's PROGRAM as a
