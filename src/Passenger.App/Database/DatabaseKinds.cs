@@ -40,6 +40,10 @@ public static partial class DatabaseKinds
     /// <summary>Whether the kind's database is a file of its own (SQLite's, DuckDB's), opened with no server, port or tunnel.</summary>
     public static bool IsFile(DatabaseKind kind) => kind is DatabaseKind.Sqlite or DatabaseKind.DuckDb;
 
+    /// <summary>Whether one connection to the server opens any of its databases (<see cref="DatabaseSource.In"/>) and a console's
+    /// statements stay in the one it opened, so the console may choose which: its runs and its completion follow the choice.</summary>
+    public static bool PicksDatabase(DatabaseKind kind) => kind is DatabaseKind.SqlServer or DatabaseKind.Postgres or DatabaseKind.MySql;
+
     /// <summary>Whether a database is its one schema (MySQL's, ClickHouse's), which the explorer leaves out.</summary>
     public static bool SchemaIsDatabase(DatabaseKind kind) => kind is DatabaseKind.MySql or DatabaseKind.ClickHouse || !SpeaksSql(kind);
 

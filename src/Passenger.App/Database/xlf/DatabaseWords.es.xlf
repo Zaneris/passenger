@@ -964,6 +964,21 @@ Escribir y confirmar envía los cambios de las tablas y confirma las transaccion
         <target state="translated" state-qualifier="leveraged-mt">Elija una conexión</target>
         <note>A query console's connection drop-down while it holds none, its connection removed or no longer found: Run Statement asks which then.</note>
       </trans-unit>
+      <trans-unit id="ConsoleDatabaseName">
+        <source>Database</source>
+        <target state="new">Database</target>
+        <note>A query console's database drop-down, as a screen reader names it.</note>
+      </trans-unit>
+      <trans-unit id="ConsoleDatabaseTip">
+        <source>The database of the connection's server this file's SQL runs in, and whose tables and columns completion offers</source>
+        <target state="new">The database of the connection's server this file's SQL runs in, and whose tables and columns completion offers</target>
+        <note>The tip of a query console's database drop-down.</note>
+      </trans-unit>
+      <trans-unit id="NoConsoleDatabase">
+        <source>Default database</source>
+        <target state="new">Default database</target>
+        <note>A query console's database drop-down while no database was chosen: the one its connection opens.</note>
+      </trans-unit>
       <trans-unit id="ConsoleCommitName">
         <source>Commit</source>
         <target state="translated" state-qualifier="leveraged-mt">Confirmación</target>
