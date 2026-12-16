@@ -567,6 +567,11 @@ Les bases de données que ses fichiers désignent</target>
         <target state="translated" state-qualifier="leveraged-mt">Aucun .NET n’est installé : les fichiers s’ouvrent et se modifient, Git et le terminal fonctionnent, mais les projets ont besoin du SDK .NET pour se charger, se générer, s’exécuter et se tester</target>
         <note>No dotnet at all, runtime or SDK, was found.</note>
       </trans-unit>
+      <trans-unit id="SdkNotFoundShellUnread">
+        <source>No .NET SDK was found, and your shell's settings couldn't be read. Quit Passenger and start it from a terminal to use them.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aucun SDK .NET trouvé, et les réglages de votre shell n’ont pas pu être lus. Quittez Passenger et lancez-le depuis un terminal pour les utiliser.</target>
+        <note>No .NET SDK was found where Passenger, started from the desktop, could not read the environment the person's login shell sets up, which may say where one is. Started from a terminal, Passenger has the terminal's; one already running keeps its own, so it is quit first.</note>
+      </trans-unit>
       <trans-unit id="AgentChangesPathAt">
         <source>An agent never changes the person's shell PATH: ask the person, who does it with the banner over Passenger's window, or {place}</source>
         <target state="translated" state-qualifier="leveraged-mt">Un agent ne modifie jamais le PATH du shell de la personne : demandez à la personne, qui le fait avec la bannière au-dessus de la fenêtre de Passenger, ou {place}</target>

@@ -99,6 +99,11 @@ public sealed class NoDotnetTests : IAsyncDisposable
             t.With_no_dotnet_the_Welcome_screen_names_it_its_New_Solution_refusing_in_those_words_with_no_install_or_link();
             return Task.CompletedTask;
         });
+        await Flow.StepApartAsync<NoDotnetTests>("with no dotnet found and the login shells environment unread the window says so and never that none is installed", t =>
+        {
+            t.With_no_dotnet_found_and_the_login_shells_environment_unread_the_window_says_so_and_never_that_none_is_installed();
+            return Task.CompletedTask;
+        });
         await Flow.StepApartAsync<NoDotnetTests>("a csharp folder with no dotnet names it refuses what needs it in those words to the person and an agent and still edits and commits", t =>
         {
             t.A_csharp_folder_with_no_dotnet_names_it_refuses_what_needs_it_in_those_words_to_the_person_and_an_agent_and_still_edits_and_commits();
@@ -155,6 +160,29 @@ public sealed class NoDotnetTests : IAsyncDisposable
 
         NothingOffered(window);
         window.Close();
+    }
+
+    /// <summary>Started from the desktop over a login shell whose environment could not be read, which may name a .NET, the
+    /// banner, its link to the log that says why, and New Solution's refusal say that.</summary>
+    private void With_no_dotnet_found_and_the_login_shells_environment_unread_the_window_says_so_and_never_that_none_is_installed()
+    {
+        ShellEnvironment.Unread = true;
+        try
+        {
+            MainWindow window = new() { Width = 1200, Height = 800, StartsLanguageServer = false };
+            window.Show();
+            Ui.Settle();
+            string said = "No .NET SDK was found, and your shell's settings couldn't be read. Quit Passenger and start it from a terminal to use them.";
+            Assert.True(window.DotnetSaid == said, $"With no .NET found and the shell's environment unread, the banner said: {window.DotnetSaid}");
+            Assert.Equal(said, window.Actions.WhyNot(AppActions.NewSolution, window.Actions.Context())?.Shown);
+            Assert.True(window.GetVisualDescendants().OfType<Button>().Any(b => b.IsEffectivelyVisible && Equals(b.Content, ActionTitles.ShowLog(FileManager.Name).Shown)),
+                "The window has no link to the log over it, which alone says why the shell's environment could not be read");
+            window.Close();
+        }
+        finally
+        {
+            ShellEnvironment.Unread = false;
+        }
     }
 
     private void A_csharp_folder_with_no_dotnet_names_it_refuses_what_needs_it_in_those_words_to_the_person_and_an_agent_and_still_edits_and_commits()

@@ -567,6 +567,11 @@ Godot का हेडलेस एडिटर
         <target state="translated" state-qualifier="leveraged-mt">कोई .NET इंस्टॉल नहीं है: फ़ाइलें खुलती और संपादित होती हैं, और Git और टर्मिनल काम करते हैं, पर प्रोजेक्ट को लोड, बिल्ड, रन और टेस्ट करने के लिए .NET SDK चाहिए</target>
         <note>No dotnet at all, runtime or SDK, was found.</note>
       </trans-unit>
+      <trans-unit id="SdkNotFoundShellUnread">
+        <source>No .NET SDK was found, and your shell's settings couldn't be read. Quit Passenger and start it from a terminal to use them.</source>
+        <target state="translated" state-qualifier="leveraged-mt">कोई .NET SDK नहीं मिला, और आपके शेल की सेटिंग्स पढ़ी नहीं जा सकीं। उन्हें इस्तेमाल करने के लिए Passenger बंद करें और उसे टर्मिनल से शुरू करें।</target>
+        <note>No .NET SDK was found where Passenger, started from the desktop, could not read the environment the person's login shell sets up, which may say where one is. Started from a terminal, Passenger has the terminal's; one already running keeps its own, so it is quit first.</note>
+      </trans-unit>
       <trans-unit id="AgentChangesPathAt">
         <source>An agent never changes the person's shell PATH: ask the person, who does it with the banner over Passenger's window, or {place}</source>
         <target state="translated" state-qualifier="leveraged-mt">कोई एजेंट कभी व्यक्ति के शेल का PATH नहीं बदलता: व्यक्ति से कहें, जो इसे Passenger की विंडो के ऊपर बैनर से करता है, या {place}</target>
