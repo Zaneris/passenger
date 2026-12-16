@@ -232,14 +232,17 @@ public sealed class ChoiceSetting<T> : Setting where T : struct, Enum
     private readonly Func<AppSettings, T, AppSettings> set;
     private readonly IReadOnlyList<(T Value, Words Name)> choices;
     private readonly T fallback;
+    private readonly Func<AppSettings, string?>? refused;
 
-    public ChoiceSetting(Func<AppSettings, T> get, Func<AppSettings, T, AppSettings> set, IReadOnlyList<(T Value, Words Name)>? choices = null, SettingRow? row = null)
+    public ChoiceSetting(Func<AppSettings, T> get, Func<AppSettings, T, AppSettings> set, IReadOnlyList<(T Value, Words Name)>? choices = null, SettingRow? row = null,
+        Func<AppSettings, string?>? refused = null)
         : base(row)
     {
         this.get = get;
         this.set = set;
         this.choices = choices ?? [.. Enum.GetValues<T>().Select(v => (v, Words.Verbatim(v.ToString())))];
         fallback = get(new AppSettings());
+        this.refused = refused;
     }
 
     public override Control Editor(AppSettings now, Action<Func<AppSettings, AppSettings>> change) => Box(now, change);
@@ -261,6 +264,11 @@ public sealed class ChoiceSetting<T> : Setting where T : struct, Enum
 
     public override AppSettings Other(AppSettings settings) =>
         set(settings, choices.Select(c => c.Value).FirstOrDefault(v => !EqualityComparer<T>.Default.Equals(v, get(settings))));
+
+    /// <summary>Why the value the settings stand at is refused (<paramref name="refused"/>, which may weigh it against
+    /// another setting's), naming the setting; null where it is allowed.</summary>
+    public override string? Refused(AppSettings was, AppSettings now) =>
+        refused is not null && refused(now) is { } why ? $"{Row!.Label.English} ({SettingsDialog.PlaceOfPage(Row.Page)}) {why}" : null;
 
     /// <summary>Its values' names with their words parted by underscores (<c>do_not_touch</c>), which a reader taking a name
     /// with or without them takes.</summary>
@@ -470,6 +478,36 @@ public sealed class LinesSetting(Func<AppSettings, string> get, Func<AppSettings
     private const StringSplitOptions Split = StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries;
 
     private string[] Parts(string text) => text.Split(separator, Split);
+}
+
+/// <summary>A text of one line, empty for none, its placeholder <paramref name="placeholder"/>'s where it names what an
+/// empty box means; a value <paramref name="refused"/> says will not do is refused.</summary>
+public sealed class TextSetting(Func<AppSettings, string?> get, Func<AppSettings, string?, AppSettings> set, SettingRow row,
+    Func<AppSettings, string?>? refused = null, Words? placeholder = null) : Setting(row)
+{
+    public override Control Editor(AppSettings now, Action<Func<AppSettings, AppSettings>> change) => Box(now, change);
+
+    /// <summary>The box alone, for a row the dialog builds round it.</summary>
+    public TextBox Box(AppSettings now, Action<Func<AppSettings, AppSettings>> change)
+    {
+        TextBox box = new() { Text = get(now) ?? string.Empty, MaxWidth = OptionRow.EditorWidth };
+        if (placeholder is not null)
+        {
+            ShownWords.Set(box, TextBox.PlaceholderTextProperty, placeholder);
+        }
+        TypedText.Hear(box, () => change(s => set(s, string.IsNullOrWhiteSpace(box.Text) ? null : box.Text.Trim())));
+        return box;
+    }
+
+    public override AppSettings Clamp(AppSettings settings) =>
+        set(settings, string.IsNullOrWhiteSpace(get(settings)) ? null : get(settings)!.Trim());
+
+    public override AppSettings Other(AppSettings settings) => set(settings, string.IsNullOrEmpty(get(settings)) ? "text" : null);
+
+    /// <summary>Why the value the settings come to with it changed is refused (<paramref name="refused"/>), naming the
+    /// setting; null where it is left as it was or allowed.</summary>
+    public override string? Refused(AppSettings was, AppSettings now) =>
+        refused is not null && get(now) != get(was) && refused(now) is { } why ? $"{Row!.Label.English} ({SettingsDialog.PlaceOfPage(Row.Page)}) {why}" : null;
 }
 
 /// <summary>A font family by name (<paramref name="property"/>'s), chosen from a drop-down of what <paramref name="fonts"/>

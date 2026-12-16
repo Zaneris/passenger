@@ -24,6 +24,7 @@ public partial class MainWindow
 
     private void AddSettings()
     {
+        OutboundHttp.AuthenticationWhere ??= () => SettingsDialog.PlaceOf(SettingsDialog.NetworkPage);
         Editors.ForEachEditor(editor => TakeEditorSettings(editor, whole: true));
         settingsStore.Changed += OnSettingsChanged;
         settingsStore.PreviewChanged += OnPreviewChanged;

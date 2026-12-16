@@ -1,5 +1,7 @@
+using System.Net;
 using System.Text.Json.Nodes;
 using Passenger.App.State;
+using Passenger.Core;
 using Passenger.Vcs;
 
 namespace Passenger.App.Settings;
@@ -366,6 +368,25 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// a day, and an installed Passenger downloads a newer one to install as it restarts. Off, nothing is asked unless
     /// Help, Check for Updates is chosen, and nothing is downloaded at all.</summary>
     public bool CheckForUpdates { get; init; } = true;
+
+    /// <summary>What proxy Passenger's own requests go through: the system's (or the environment's <c>http_proxy</c>,
+    /// <c>https_proxy</c> and <c>all_proxy</c>, which override any choice for tests and CI), none, or the one
+    /// <see cref="ProxyHost"/> and the fields after it name.</summary>
+    public ProxyUse Proxy { get; init; }
+
+    /// <summary>The proxy's host, where <see cref="Proxy"/> is <see cref="ProxyUse.Custom"/>.</summary>
+    public string? ProxyHost { get; init; }
+
+    /// <summary>The proxy's port, 1 to 65535.</summary>
+    public int ProxyPort { get; init; } = 8080;
+
+    /// <summary>The proxy's username, where it asks for one; its password is kept in the system's store
+    /// (<see cref="NetworkProxy"/>), never in settings.json.</summary>
+    public string? ProxyUsername { get; init; }
+
+    /// <summary>The hosts the proxy leaves alone, sent to directly: a host's name, or a suffix of it after a leading dot
+    /// or star, apart by ';'.</summary>
+    public string ProxyNoProxyFor { get; init; } = string.Empty;
 
     /// <summary>How much of a Run, Build or Debug console's text is kept, in KB, the oldest lines dropped past
     /// it.</summary>
@@ -789,6 +810,16 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// <summary>The consoles' text size in force: the person's, else the code's.</summary>
     public double ConsoleSize() => ConsoleFontSize ?? CodeSize();
 
+    /// <summary>The proxy Passenger's requests go through where the environment names none: none at all, the one the
+    /// person named (its password read from the system's store), or null for the system's own.</summary>
+    public IWebProxy? ProxyOf() => Proxy switch
+    {
+        ProxyUse.None => OutboundHttp.None,
+        ProxyUse.Custom when ProxyHost is { Length: > 0 } host => OutboundHttp.Custom(host, ProxyPort, ProxyUsername,
+            NetworkProxy.Password(host), ProxyNoProxyFor.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)),
+        _ => null,
+    };
+
     /// <summary>Where the editor's tabs stand: the person's place, else the theme's, else across the top.</summary>
     public EditorTabsPlace TabsPlace() => EditorTabs ?? Themes.Layout?.EditorTabs ?? EditorTabsPlace.Top;
 
@@ -820,6 +851,9 @@ public sealed record AppSettings : IStateDocument<AppSettings>
             PrettierPackage = string.IsNullOrWhiteSpace(PrettierPackage) ? null : PrettierPackage.Trim(),
             PrettierFiles = string.IsNullOrWhiteSpace(PrettierFiles) ? defaults.PrettierFiles : PrettierFiles.Trim(),
             SoftWrapFiles = SoftWrapFiles ?? defaults.SoftWrapFiles,
+            ProxyHost = string.IsNullOrWhiteSpace(ProxyHost) ? null : ProxyHost.Trim(),
+            ProxyUsername = string.IsNullOrWhiteSpace(ProxyUsername) ? null : ProxyUsername.Trim(),
+            ProxyNoProxyFor = ProxyNoProxyFor ?? defaults.ProxyNoProxyFor,
             XamlFormat = (XamlFormat ?? defaults.XamlFormat).Clamped(),
             GDScriptFormat = (GDScriptFormat ?? defaults.GDScriptFormat).Clamped(),
             AgentFolders = [.. (AgentFolders ?? []).Where(f => !string.IsNullOrWhiteSpace(f)).Distinct(Passenger.Core.PathNames.Comparer)],
@@ -1014,4 +1048,19 @@ public enum DiscordShown
     PassengerOnly,
     Solution,
     SolutionAndFile,
+}
+
+/// <summary>What proxy Passenger's own requests go through, in the order Settings lists them.</summary>
+public enum ProxyUse
+{
+    /// <summary>The system's own, or the environment's <c>http_proxy</c>, <c>https_proxy</c> and <c>all_proxy</c>,
+    /// which override any choice.</summary>
+    System,
+
+    /// <summary>None: every request goes to its host directly.</summary>
+    None,
+
+    /// <summary>The proxy <see cref="AppSettings.ProxyHost"/>, <see cref="AppSettings.ProxyPort"/>,
+    /// <see cref="AppSettings.ProxyUsername"/> and <see cref="AppSettings.ProxyNoProxyFor"/> name.</summary>
+    Custom,
 }

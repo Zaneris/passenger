@@ -4144,6 +4144,176 @@
         <target state="translated" state-qualifier="leveraged-mt">À l’ouverture d’un dossier approuvé contenant des projets .NET, Passenger recherche les agents IA installés sur cet ordinateur, par leurs commandes et leurs propres fichiers de paramètres, et propose une fois de connecter ceux qui ne le sont pas. Il ne lit que ces fichiers et n’envoie rien nulle part. Désactivé, Passenger ne cherche pas, et cette page ne liste aucun agent.</target>
         <note>Settings row note: OfferAgents.</note>
       </trans-unit>
+      <trans-unit id="NetworkPage">
+        <source>Network</source>
+        <target state="new">Network</target>
+        <note>Settings' page: the proxy Passenger's own requests go through.</note>
+      </trans-unit>
+      <trans-unit id="ProxyLabel">
+        <source>Proxy</source>
+        <target state="new">Proxy</target>
+        <note>Settings row label: what proxy Passenger's own requests go through.</note>
+      </trans-unit>
+      <trans-unit id="ProxyWords">
+        <source>the proxy Passenger's requests go through, its username and password kept in the system's store</source>
+        <target state="new">the proxy Passenger's requests go through, its username and password kept in the system's store</target>
+        <note>Settings row search words: Proxy.</note>
+      </trans-unit>
+      <trans-unit id="ProxyNote">
+        <source>http_proxy, https_proxy and all_proxy in the environment stand over any choice here.</source>
+        <target state="new">http_proxy, https_proxy and all_proxy in the environment stand over any choice here.</target>
+        <note>Settings row note: Proxy, naming the environment variables that override it.</note>
+      </trans-unit>
+      <trans-unit id="ProxySystemChoice">
+        <source>Use the system proxy</source>
+        <target state="new">Use the system proxy</target>
+        <note>Settings' Proxy choice: the system's own proxy, which the environment's variables stand over.</note>
+      </trans-unit>
+      <trans-unit id="ProxyNoneChoice">
+        <source>No proxy</source>
+        <target state="new">No proxy</target>
+        <note>Settings' Proxy choice: every request goes to its host directly.</note>
+      </trans-unit>
+      <trans-unit id="ProxyCustomChoice">
+        <source>Custom</source>
+        <target state="new">Custom</target>
+        <note>Settings' Proxy choice: the proxy the rows under it name.</note>
+      </trans-unit>
+      <trans-unit id="ProxyHostLabel">
+        <source>Host</source>
+        <target state="new">Host</target>
+        <note>Settings row label: the custom proxy's host.</note>
+      </trans-unit>
+      <trans-unit id="ProxyHostWords">
+        <source>the proxy's host, as a name or an address</source>
+        <target state="new">the proxy's host, as a name or an address</target>
+        <note>Settings row search words: ProxyHost.</note>
+      </trans-unit>
+      <trans-unit id="ProxyPortLabel">
+        <source>Port</source>
+        <target state="new">Port</target>
+        <note>Settings row label: the custom proxy's port.</note>
+      </trans-unit>
+      <trans-unit id="ProxyPortWords">
+        <source>the proxy's port, from 1 to 65535</source>
+        <target state="new">the proxy's port, from 1 to 65535</target>
+        <note>Settings row search words: ProxyPort.</note>
+      </trans-unit>
+      <trans-unit id="ProxyUsernameLabel">
+        <source>Username</source>
+        <target state="new">Username</target>
+        <note>Settings row label: the custom proxy's username, where it asks for one.</note>
+      </trans-unit>
+      <trans-unit id="ProxyUsernameWords">
+        <source>the proxy's username, where it asks for one</source>
+        <target state="new">the proxy's username, where it asks for one</target>
+        <note>Settings row search words: ProxyUsername.</note>
+      </trans-unit>
+      <trans-unit id="ProxyPasswordLabel">
+        <source>Password</source>
+        <target state="new">Password</target>
+        <note>Settings row label: the custom proxy's password, kept in the system's store.</note>
+      </trans-unit>
+      <trans-unit id="ProxyPasswordWords">
+        <source>the proxy's password, kept in the system's store</source>
+        <target state="new">the proxy's password, kept in the system's store</target>
+        <note>Settings row search words: ProxyPassword.</note>
+      </trans-unit>
+      <trans-unit id="ProxyPasswordNone">
+        <source>not needed</source>
+        <target state="new">not needed</target>
+        <note>An empty proxy password box's placeholder: the proxy asks for no password.</note>
+      </trans-unit>
+      <trans-unit id="ProxyPasswordKept">
+        <source>kept in the system's store</source>
+        <target state="new">kept in the system's store</target>
+        <note>A proxy password box's placeholder, when a password is kept in the system's store: nothing more needs typing.</note>
+      </trans-unit>
+      <trans-unit id="ProxyPasswordNote">
+        <source>The password is kept in the system's store (Keychain, Credential Manager, Secret Service), never in settings.json or the log.</source>
+        <target state="new">The password is kept in the system's store (Keychain, Credential Manager, Secret Service), never in settings.json or the log.</target>
+        <note>Settings row note: the proxy's password, and where it is kept.</note>
+      </trans-unit>
+      <trans-unit id="ProxyNoProxyForLabel">
+        <source>No proxy for</source>
+        <target state="new">No proxy for</target>
+        <note>Settings row label: the hosts the custom proxy leaves alone, sent to directly.</note>
+      </trans-unit>
+      <trans-unit id="ProxyNoProxyForWords">
+        <source>the hosts sent directly, not through the proxy, a host's name or a suffix of it after a dot, apart by ;</source>
+        <target state="new">the hosts sent directly, not through the proxy, a host's name or a suffix of it after a dot, apart by ;</target>
+        <note>Settings row search words: ProxyNoProxyFor.</note>
+      </trans-unit>
+      <trans-unit id="ProxyNoProxyForNone">
+        <source>localhost; 127.0.0.1</source>
+        <target state="new">localhost; 127.0.0.1</target>
+        <note>An empty "No proxy for" box's placeholder, naming this machine's hosts as the usual choice.</note>
+      </trans-unit>
+      <trans-unit id="ProxyCustomOff">
+        <source>the proxy is not custom</source>
+        <target state="new">the proxy is not custom</target>
+        <note>Why a custom proxy's row is greyed: Proxy is not Custom.</note>
+      </trans-unit>
+      <trans-unit id="ProxyTestLabel">
+        <source>Test the proxy</source>
+        <target state="new">Test the proxy</target>
+        <note>Settings row label: a button reading a source through the proxy as typed.</note>
+      </trans-unit>
+      <trans-unit id="ProxyTest">
+        <source>Test</source>
+        <target state="new">Test</target>
+        <note>The button reading Passenger's themes repository through the proxy as typed.</note>
+      </trans-unit>
+      <trans-unit id="ProxyTestReached">
+        <source>{address} was read</source>
+        <target state="new">{address} was read</target>
+        <note>What a successful proxy Test says: the themes repository's index was read at that address; {address} is the address.</note>
+      </trans-unit>
+      <trans-unit id="ProxyTestWords">
+        <source>read Passenger's themes repository through the proxy and say what came back</source>
+        <target state="new">read Passenger's themes repository through the proxy and say what came back</target>
+        <note>Settings row search words: Test the proxy.</note>
+      </trans-unit>
+      <trans-unit id="ProxyTestNote">
+        <source>Reads the themes repository's index through the proxy as typed, and says what came back: read, or why not, a 407 said as the proxy asking for authentication.</source>
+        <target state="new">Reads the themes repository's index through the proxy as typed, and says what came back: read, or why not, a 407 said as the proxy asking for authentication.</target>
+        <note>Settings row note: Test the proxy.</note>
+      </trans-unit>
+      <trans-unit id="ProxyTestNoHost">
+        <source>name the proxy's host first</source>
+        <target state="new">name the proxy's host first</target>
+        <note>What Test says when the proxy is custom and its host is empty.</note>
+      </trans-unit>
+      <trans-unit id="ProxyInForceLabel">
+        <source>In force</source>
+        <target state="new">In force</target>
+        <note>Settings row label: which proxy Passenger's requests go through now.</note>
+      </trans-unit>
+      <trans-unit id="ProxyInForceWords">
+        <source>which proxy is in force: the environment's where it names one, else the settings applied</source>
+        <target state="new">which proxy is in force: the environment's where it names one, else the settings applied</target>
+        <note>Settings row search words: In force.</note>
+      </trans-unit>
+      <trans-unit id="ProxyInForceSystem">
+        <source>In force: the system's proxy.</source>
+        <target state="new">In force: the system's proxy.</target>
+        <note>Settings' Network page: what proxy is in force, the system's own.</note>
+      </trans-unit>
+      <trans-unit id="ProxyInForceNone">
+        <source>In force: no proxy.</source>
+        <target state="new">In force: no proxy.</target>
+        <note>Settings' Network page: what proxy is in force, none.</note>
+      </trans-unit>
+      <trans-unit id="ProxyInForceCustom">
+        <source>In force: {host}:{port}.</source>
+        <target state="new">In force: {host}:{port}.</target>
+        <note>Settings' Network page: what proxy is in force, the one named; {host} its host, {port} its port.</note>
+      </trans-unit>
+      <trans-unit id="ProxyInForceEnvironment">
+        <source>In force: {name} in the environment stands over Settings.</source>
+        <target state="new">In force: {name} in the environment stands over Settings.</target>
+        <note>Settings' Network page: what proxy is in force, the environment's variable; {name} its name (http_proxy).</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>
