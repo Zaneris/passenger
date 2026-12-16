@@ -1,12 +1,15 @@
+using System.Runtime.ExceptionServices;
 using Microsoft.Data.SqlClient;
-using Passenger.Core;
+using Microsoft.Identity.Client;
 
 namespace Passenger.App.Database;
 
-/// <summary>Azure SQL's token acquired after the server reports its tenant and resource during federated authentication.
-/// An account's home tenant can differ from the database's, so a token acquired before that exchange may be rejected.</summary>
+/// <summary>Azure SQL signed in to by a Microsoft Entra ID token of the tenant the server names as a login begins: an
+/// account's home tenant may be another, whose token the server refuses. The tenant is all it takes the server's word for:
+/// the token is Azure SQL's, asked at Entra's own address.</summary>
 internal static class SqlEntra
 {
+    /// <summary>The connection's string with nothing of a sign-in of its own.</summary>
     public static string ConnectionString(string connection)
     {
         SqlConnectionStringBuilder sql = new(connection);
@@ -17,35 +20,57 @@ internal static class SqlEntra
         return sql.ConnectionString;
     }
 
-    public static void Apply(SqlConnection connection, CloudSignIn signIn, CancellationToken opening)
+    /// <summary>Opens the connection with a token got silently. Where the account has to sign in, the person is asked once
+    /// the attempt is over, where they may be (<see cref="AzureSignIn.MayAsk"/>), and the connection opened again: no login
+    /// waits at the server meanwhile, the connection's own time limit never runs out on a person signing in, and a session
+    /// SqlClient connects again by itself later asks nobody.</summary>
+    public static async Task OpenAsync(SqlConnection connection, CloudSignIn signIn, CancellationToken cancel)
     {
-        SqlConnectionStringBuilder sql = new(ConnectionString(connection.ConnectionString));
-        // Browser sign-in and MFA need longer than SQL's default fifteen seconds; an explicit timeout stays the person's.
-        if (!sql.ShouldSerialize("Connect Timeout"))
+        string tenant = signIn.Tenant;
+        // Why no token was got, which SqlClient gives only inside an error in its own words.
+        Exception? failed = null;
+        connection.AccessTokenCallback = async (login, ended) =>
         {
-            sql.ConnectTimeout = 120;
-        }
-        connection.ConnectionString = sql.ConnectionString;
-        Func<string?, string?, string, CancellationToken, Task<string>>? ask = AzureSignIn.CurrentInteraction;
-        connection.AccessTokenCallback = async (parameters, cancel) =>
-        {
-            using IDisposable interaction = AzureSignIn.AllowInteraction(ask);
-            using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(opening, cancel);
-            return await TokenAsync(parameters.Authority, parameters.Resource, signIn, stop.Token);
+            tenant = TenantOf(login.Authority) ?? signIn.Tenant;
+            using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(cancel, ended);
+            try
+            {
+                AuthenticationResult signed = await AzureSignIn.SilentAsync(signIn.Account, tenant, AzureSignIn.AzureSql, stop.Token);
+                return new SqlAuthenticationToken(signed.AccessToken, signed.ExpiresOn);
+            }
+            catch (OperationCanceledException stopped)
+            {
+                failed = cancel.IsCancellationRequested ? stopped : new TimeoutException();
+                throw;
+            }
+            catch (IOException refused)
+            {
+                failed = refused;
+                throw;
+            }
         };
+        for (bool asked = false; ; asked = true)
+        {
+            failed = null;
+            try
+            {
+                await connection.OpenAsync(cancel);
+                return;
+            }
+            catch (SqlException) when (failed is AzureSignInNeededException && AzureSignIn.MayAsk && !asked)
+            {
+                await AzureSignIn.AskedAsync(signIn.Account, tenant, AzureSignIn.AzureSql, cancel);
+            }
+            catch (SqlException) when (failed is not null)
+            {
+                ExceptionDispatchInfo.Throw(failed);
+            }
+        }
     }
 
-    internal static async Task<SqlAuthenticationToken> TokenAsync(string authority, string resource, CloudSignIn signIn, CancellationToken cancel)
-    {
-        string tenant = TenantOf(authority) ?? signIn.Tenant;
-        string scope = resource.EndsWith("/.default", StringComparison.Ordinal) ? resource : resource.TrimEnd('/') + "/.default";
-        IdeLog.Write(IdeLog.Ide, $"Azure SQL authentication: tenant {tenant}, resource {resource}");
-        (string token, DateTimeOffset expires) = await AzureSignIn.ConnectionTokenWithExpiryAsync(signIn.Account, tenant, scope, cancel);
-        return new SqlAuthenticationToken(token, expires);
-    }
-
-    internal static string? TenantOf(string authority) =>
-        Uri.TryCreate(authority, UriKind.Absolute, out Uri? uri)
-        && uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() is { } tenant && Guid.TryParse(tenant, out _)
+    /// <summary>The tenant an authority's address names by its id, null for any other address or name.</summary>
+    internal static string? TenantOf(string? authority) =>
+        Uri.TryCreate(authority, UriKind.Absolute, out Uri? address)
+        && address.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries) is [var tenant, ..] && Guid.TryParseExact(tenant, "D", out _)
             ? tenant : null;
 }

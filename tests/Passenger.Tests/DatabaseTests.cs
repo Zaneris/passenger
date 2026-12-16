@@ -1658,6 +1658,15 @@ public sealed partial class DatabaseTests
                     Assert.False(row.IsExpanded || held.Database.IsConnected(row.Source), "weather.db opened in a folder not trusted");
                     Assert.DoesNotContain(held.EditorArea.Documents, d => PathNames.Same(d.Path, weather));
 
+                    // Nor does its settings' Test Connection open it.
+                    Assert.True(held.Perform(AppActions.DatabaseConnectionEdit), "Edit Database Connection did not run");
+                    Ui.WaitFor(() => held.OwnedWindows.OfType<DatabaseConnectionDialog>().Any(d => d.IsVisible), "weather.db's settings");
+                    DatabaseConnectionDialog settings = held.OwnedWindows.OfType<DatabaseConnectionDialog>().Single(d => d.IsVisible);
+                    Ui.Click(Field<Button>(settings, "DatabaseConnectionTest"));
+                    Finished(settings);
+                    Assert.Equal(Refusals.Untrusted.English, Said(settings, "DatabaseConnectionError"));
+                    Ui.ClickButton(settings, "Cancel");
+
                     // Trusted, its row is no longer greyed and opens.
                     Ui.ClickButton(held, held.Actions[AppActions.TrustFolder]!.Title.English);
                     Ui.WaitFor(() => row.Waits is null, "weather.db's row no longer greyed once the folder is trusted");

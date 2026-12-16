@@ -28,8 +28,10 @@ public static class DatabaseFilters
 
 internal static partial class DatabaseClient
 {
-    /// <summary>Validates opening the database without running a user's statement; non-SQL drivers validate by reading
-    /// their database list. The connection is disposed before the test finishes.</summary>
+    internal const int PageSize = 100;
+
+    /// <summary>Opens a connection and lets it go, running nothing on it; one whose client has no connection to open reads
+    /// the server's databases.</summary>
     internal static async Task CheckAsync(DatabaseSource source, CancellationToken cancel)
     {
         if (DatabaseKinds.SpeaksSql(source.Kind))
@@ -41,7 +43,6 @@ internal static partial class DatabaseClient
             await DatabasesAsync(source, cancel);
         }
     }
-    internal const int PageSize = 100;
 
     /// <summary>Opens a connection, whole (<see cref="Whole"/>), through its SSH tunnel where it has one (its certificate still
     /// checked against its server's own name), an in-process database's held to what it reaches (<see cref="DatabaseReach"/>).
@@ -66,10 +67,9 @@ internal static partial class DatabaseClient
             }
         }
         string whole = Whole(source);
-        string? accessToken = null;
         if (source.SignIn is { } signIn)
         {
-            (whole, accessToken) = await CloudSignIns.SignedInAsync(source.Kind, whole, signIn, cancel);
+            whole = await CloudSignIns.SignedInAsync(source.Kind, whole, signIn, cancel);
         }
         string? through = null;
         if (source.Tunnel is { } tunnel && !DatabaseKinds.IsFile(source.Kind) && source.Kind != DatabaseKind.Snowflake)
@@ -99,14 +99,6 @@ internal static partial class DatabaseClient
             DatabaseKind.Netezza => new NzConnection(NetezzaConnections.Of(whole, through)),
             _ => throw new UnreachableException($"Unknown database provider {source.Kind}"),
         };
-        if (accessToken is not null && connection is SqlConnection sql)
-        {
-            sql.AccessToken = accessToken;
-        }
-        if (connection is SqlConnection entra && source.SignIn is { Kind: CloudSignInKind.AzureEntra } azure)
-        {
-            SqlEntra.Apply(entra, azure, cancel);
-        }
         if (readOnly && connection is ClickHouse.Driver.ADO.ClickHouseConnection clickHouse)
         {
             // 2 refuses every change of data or schema and still takes the settings a query sends.
@@ -120,7 +112,8 @@ internal static partial class DatabaseClient
         {
             try
             {
-                await connection.OpenAsync(cancel);
+                await (connection is SqlConnection sql && source.SignIn is { Kind: CloudSignInKind.AzureEntra } entra ? SqlEntra.OpenAsync(sql, entra, cancel)
+                    : connection.OpenAsync(cancel));
             }
             catch (DbException) when (readOnly && connection is DuckDB.NET.Data.DuckDBConnection writable && DuckDbApart(writable.ConnectionString) is { } apart)
             {
@@ -278,7 +271,7 @@ internal static partial class DatabaseClient
     }
 
     /// <summary>Marks each part of a connection string's secret parts, so no message says them.</summary>
-    private static void MarkSecrets(string? secret)
+    internal static void MarkSecrets(string? secret)
     {
         if (secret is not { Length: > 0 })
         {
@@ -581,12 +574,6 @@ internal static partial class DatabaseClient
             return await store.Databases(source, cancel);
         }
         await using DbConnection connection = await OpenAsync(source, cancel);
-        if (source.Kind == DatabaseKind.SqlServer && source.SignIn is { Kind: CloudSignInKind.AzureEntra } && source.Database is { Length: > 0 }
-            && DatabaseKinds.Endpoint(source.Kind, Whole(source)).Host.EndsWith(".database.windows.net", StringComparison.OrdinalIgnoreCase))
-        {
-            // Azure SQL users can belong only to the database named, without server-wide enumeration permissions.
-            return [source.Database];
-        }
         string sql = source.Kind switch
         {
             DatabaseKind.Netezza => "SELECT DATABASE FROM _v_database WHERE DATABASE<>'SYSTEM' ORDER BY 1",

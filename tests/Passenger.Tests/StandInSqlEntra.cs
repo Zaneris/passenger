@@ -1,34 +1,59 @@
 using System.Buffers.Binary;
 using System.Collections.Concurrent;
 using System.Net;
+using System.Net.Security;
 using System.Net.Sockets;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 
 namespace Passenger.Tests;
 
-/// <summary>A loopback TDS peer for SqlClient's real federated authentication exchange. No SQL engine or TLS:
-/// only prelogin, LOGIN7, FEDAUTHINFO, the client's token and login's answer. Wire layouts checked against
-/// https://github.com/dotnet/SqlClient/blob/main/src/Microsoft.Data.SqlClient/src/Microsoft/Data/SqlClient/Parser/TdsParser.cs
-/// (TryProcessFedAuthInfo, SendFedAuthToken, TryProcessLoginAck). Queries return DONE with no rows.</summary>
+/// <summary>A loopback TDS peer for SqlClient's real federated authentication exchange, with no SQL engine: prelogin, LOGIN7,
+/// FEDAUTHINFO, the client's token and login's answer, then DONE with no rows to each query. It speaks TDS 8, its certificate
+/// pinned by <see cref="ConnectionString"/>. Wire layouts checked against https://github.com/dotnet/SqlClient/blob/main/src/Microsoft.Data.SqlClient/src/Microsoft/Data/SqlClient/Parser/TdsParser.cs
+/// (TryProcessFedAuthInfo, SendFedAuthToken, TryProcessLoginAck).</summary>
 public sealed class StandInSqlEntra : IDisposable
 {
+    /// <summary>The server's own tenant, and the service Azure SQL names for its tokens.</summary>
     public const string Tenant = "01aa0000-0000-4000-8000-000000000001";
+    public const string AzureSql = "https://database.windows.net/";
+
     private readonly TcpListener listener = new(IPAddress.Loopback, 0);
     private readonly CancellationTokenSource end = new();
+    private readonly X509Certificate2 certificate;
     private readonly Task accepting;
     private readonly ConcurrentQueue<Task> serving = new();
     private volatile bool rejectLogin;
+    private volatile string named = Tenant;
+    private volatile string resource = AzureSql;
+    private int open;
 
     public ConcurrentQueue<string> Tokens { get; } = new();
     public ConcurrentQueue<string> Heard { get; } = new();
     public bool RejectLogin { get => rejectLogin; set => rejectLogin = value; }
+
+    /// <summary>The tenant and the service it names as a login begins.</summary>
+    public string NamedTenant { get => named; set => named = value; }
+    public string NamedResource { get => resource; set => resource = value; }
+
+    /// <summary>The connections clients have open to it.</summary>
+    public int Open => Volatile.Read(ref open);
+
     public string ConnectionString { get; }
 
-    public StandInSqlEntra()
+    /// <summary>Listens, its certificate written into <paramref name="folder"/> for the connection string to pin.</summary>
+    public StandInSqlEntra(string folder)
     {
+        using RSA key = RSA.Create(2048);
+        CertificateRequest asked = new("CN=localhost", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        using X509Certificate2 made = asked.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
+        // Windows serves TLS by no key held in memory alone.
+        certificate = X509CertificateLoader.LoadPkcs12(made.Export(X509ContentType.Pkcs12), null);
+        TestFolders.Write(folder, "sql.crt", made.ExportCertificatePem());
         listener.Start();
-        int port = ((IPEndPoint)listener.LocalEndpoint).Port;
-        ConnectionString = $"Server=127.0.0.1,{port};Database=shop;Encrypt=False;Pooling=False;Connect Timeout=30;ConnectRetryCount=0";
+        ConnectionString = $"Server=127.0.0.1,{((IPEndPoint)listener.LocalEndpoint).Port};Database=shop;Pooling=False;Connect Timeout=30;ConnectRetryCount=0;"
+            + $"Encrypt=Strict;Server Certificate={Path.Combine(folder, "sql.crt")}";
         accepting = Waiting.Apart(AcceptAsync);
     }
 
@@ -38,6 +63,7 @@ public sealed class StandInSqlEntra : IDisposable
         listener.Stop();
         Ui.AwaitPumped(accepting, "the SQL stand-in stopped accepting");
         Ui.AwaitPumped(Task.WhenAll(serving), "the SQL stand-in's clients stopped");
+        certificate.Dispose();
         end.Dispose();
     }
 
@@ -58,11 +84,12 @@ public sealed class StandInSqlEntra : IDisposable
 
     private async Task ServeAsync(TcpClient client)
     {
+        Interlocked.Increment(ref open);
         try
         {
             using (client)
             {
-                NetworkStream stream = client.GetStream();
+                await using Stream stream = await EncryptedAsync(client.GetStream());
                 (byte type, _) = await ReadAsync(stream);
                 if (type != 0x12)
                 {
@@ -76,7 +103,7 @@ public sealed class StandInSqlEntra : IDisposable
                 {
                     throw new InvalidOperationException($"Expected LOGIN7, got {type:X2}");
                 }
-                await ReplyAsync(stream, FedAuthInfo());
+                await ReplyAsync(stream, FedAuthInfo(NamedTenant, NamedResource));
                 (type, byte[] token) = await ReadAsync(stream);
                 if (type != 8 || token.Length < 8 || BinaryPrimitives.ReadUInt32LittleEndian(token.AsSpan(4)) != token.Length - 8)
                 {
@@ -99,13 +126,25 @@ public sealed class StandInSqlEntra : IDisposable
                 }
             }
         }
-        catch (Exception gone) when (gone is OperationCanceledException or IOException or SocketException or ObjectDisposedException)
+        catch (Exception gone) when (gone is OperationCanceledException or IOException or SocketException or ObjectDisposedException
+            or System.Security.Authentication.AuthenticationException)
         {
             Heard.Enqueue(gone.Message);
         }
+        finally
+        {
+            Interlocked.Decrement(ref open);
+        }
     }
 
-    private async Task<(byte Type, byte[] Body)> ReadAsync(NetworkStream stream)
+    private async Task<Stream> EncryptedAsync(NetworkStream network)
+    {
+        SslStream encrypted = new(network);
+        await encrypted.AuthenticateAsServerAsync(new SslServerAuthenticationOptions { ServerCertificate = certificate, ApplicationProtocols = [new("tds/8.0")] }, end.Token);
+        return encrypted;
+    }
+
+    private async Task<(byte Type, byte[] Body)> ReadAsync(Stream stream)
     {
         using MemoryStream body = new();
         byte[] header = new byte[8];
@@ -127,7 +166,7 @@ public sealed class StandInSqlEntra : IDisposable
         return (type, body.ToArray());
     }
 
-    private async Task ReplyAsync(NetworkStream stream, byte[] body)
+    private async Task ReplyAsync(Stream stream, byte[] body)
     {
         byte[] header = [4, 1, 0, 0, 0, 0, 1, 0];
         BinaryPrimitives.WriteUInt16BigEndian(header.AsSpan(2), checked((ushort)(body.Length + 8)));
@@ -135,10 +174,11 @@ public sealed class StandInSqlEntra : IDisposable
         await stream.WriteAsync(body, end.Token);
     }
 
-    private static byte[] FedAuthInfo()
+    /// <summary>What a server asks a login's token by: the authority of its tenant, and the service the token is for.</summary>
+    public static byte[] FedAuthInfo(string tenant, string service)
     {
-        byte[] authority = Encoding.Unicode.GetBytes($"https://login.windows.net/{Tenant}/");
-        byte[] resource = Encoding.Unicode.GetBytes("https://database.windows.net/");
+        byte[] authority = Encoding.Unicode.GetBytes($"https://login.windows.net/{tenant}/");
+        byte[] resource = Encoding.Unicode.GetBytes(service);
         using MemoryStream body = new();
         using BinaryWriter write = new(body);
         write.Write((byte)0xee);

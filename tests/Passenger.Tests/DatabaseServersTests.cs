@@ -515,16 +515,28 @@ public sealed class DatabaseServersTests
                 Assert.True(dialog.IsVisible, "Testing the new SSH password closed the connection dialog");
                 Assert.False(Field<TextBlock>("DatabaseConnectionError").IsVisible,
                     Field<TextBlock>("DatabaseConnectionError").Text ?? "Testing the new SSH password failed");
-                Assert.Equal(DatabaseWords.ConnectionRead("Direct").Shown, Ui.WordsOf(Field<TextBlock>("DatabaseConnectionProgress")));
+                Assert.Equal(DatabaseWords.ConnectedTo("Direct").Shown, Ui.WordsOf(Field<TextBlock>("DatabaseConnectionProgress")));
                 Assert.DoesNotContain(window.Database.Sources, source => source.Name == "Direct");
+                // The host key trusted for the test is not asked about again.
                 Ui.ClickButton(dialog, "Connect");
-                Ui.WaitFor(() => dialog.OwnedWindows.OfType<ConfirmDialog>().Any(d => d.IsVisible), "the connection's host key question");
-                Ui.ClickButton(dialog.OwnedWindows.OfType<ConfirmDialog>().Single(d => d.IsVisible), "Trust");
                 Ui.WaitFor(() => !dialog.IsVisible && window.Database.Sources.Any(s => s.Name == "Direct"), () => window.Database.Said.English);
                 DatabaseSource direct = window.Database.Sources.Single(s => s.Name == "Direct");
                 Assert.StartsWith("SHA256:", Assert.Single(direct.Tunnel!.HostKeys).Fingerprint, StringComparison.Ordinal);
                 Assert.Equal(SshPassword, SystemCredentials.Read(DatabaseController.CredentialService, direct.TunnelAccount));
                 window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Source.Id == direct.Id));
+
+                // Its settings opened again test it by the secrets kept, and by a password typed over the one kept.
+                Assert.True(window.Perform(AppActions.DatabaseConnectionEdit), "Edit Database Connection did not run");
+                Ui.WaitFor(() => window.OwnedWindows.OfType<DatabaseConnectionDialog>().Any(d => d.IsVisible), "Direct's settings");
+                dialog = window.OwnedWindows.OfType<DatabaseConnectionDialog>().Single(d => d.IsVisible);
+                Ui.ClickButton(dialog, "Test Connection");
+                Ui.WaitFor(() => Field<Button>("DatabaseConnectionTest").IsEnabled, "Direct tested as kept", TimeSpan.FromMinutes(1));
+                Assert.False(Field<TextBlock>("DatabaseConnectionError").IsVisible, $"Direct was not tested by the secrets kept: {Field<TextBlock>("DatabaseConnectionError").Text}");
+                Field<TextBox>("DatabasePassword").Text = "not the password";
+                Ui.ClickButton(dialog, "Test Connection");
+                Ui.WaitFor(() => Field<Button>("DatabaseConnectionTest").IsEnabled, "Direct tested by another password", TimeSpan.FromMinutes(1));
+                Assert.True(Field<TextBlock>("DatabaseConnectionError").IsVisible, "Direct was tested by the password kept, not the one typed");
+                Ui.ClickButton(dialog, "Cancel");
                 Assert.True(window.Perform(AppActions.DatabaseConsole), "Open Query Console did not run");
                 Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console is { } opened && opened != console, "a console of the connection through the bastion");
                 SqlConsole through = window.EditorArea.ActiveGroup.Console!.Console!;
@@ -2633,7 +2645,7 @@ public sealed class DatabaseServersTests
                 Field<NumericUpDown>(first, "DatabasePort").Value = postgresPort;
                 Field<TextBox>(first, "DatabaseName").Text = "postgres";
                 Assert.False(Field<TextBox>(first, "DatabasePassword").IsEffectivelyVisible, "The password stayed asked for with Entra ID's sign-in chosen");
-                SignInOnEntra("ann", () => Ui.ClickButton(first, "Connect"));
+                SignInOnEntra("ann", () => Ui.Click(Field<Button>(first, "DatabaseConnectionConnect"), settle: false));
                 Ui.WaitFor(() => !first.IsVisible && window.Database.Sources.Any(s => s.Name == "Shop on PostgreSQL"),
                     () => $"the connection kept ({Field<TextBlock>(first, "DatabaseConnectionError").Text}, the dialog shown: {first.IsVisible}); the log ends:\n{string.Join('\n', Ui.IdeLog().Split('\n').TakeLast(15))}");
                 Ui.WaitFor(() => !window.Database.Busy, () => window.Database.Said.English);

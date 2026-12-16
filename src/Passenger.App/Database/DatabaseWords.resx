@@ -1060,6 +1060,10 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <value>The account's own</value>
     <comment>The connection dialog's Entra ID tenant box, its placeholder.</comment>
   </data>
+  <data name="ServersOwnTenant" xml:space="preserve">
+    <value>The server's own</value>
+    <comment>The connection dialog's Entra ID tenant box for SQL Server, its placeholder: the server names its own tenant.</comment>
+  </data>
   <data name="SslFold" xml:space="preserve">
     <value>SSL</value>
     <comment>The connection dialog's fold of SSL settings.</comment>
@@ -1354,7 +1358,11 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
   </data>
   <data name="TestConnection" xml:space="preserve">
     <value>Test Connection</value>
-    <comment>The connection dialog's button that opens the database to validate authentication without saving the connection.</comment>
+    <comment>The connection dialog's button that opens the database as given and lets it go, saving nothing.</comment>
+  </data>
+  <data name="ConnectedTo" xml:space="preserve">
+    <value>Connected to {connection}</value>
+    <comment>The connection dialog once Test Connection opened the database: connection is its name.</comment>
   </data>
   <data name="EntraChoice" xml:space="preserve">
     <value>Microsoft Entra ID</value>

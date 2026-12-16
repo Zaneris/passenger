@@ -453,32 +453,17 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Authenticates within the operation already opening the database, whose Stop also ends the sign-in.
-    /// Only the browser and progress return to the window's thread; acquiring the token stays on the worker.</summary>
+    /// <summary>A database's token asked of the person by the work opening it, which says so as its stage and whose Stop ends
+    /// the sign-in.</summary>
     private async Task<string> AskForDatabaseTokenAsync(Working working, string? account, string? tenant, string scope, CancellationToken cancel)
     {
-        UiThread.Post(() =>
-        {
-            if (!cancel.IsCancellationRequested)
-            {
-                working.Say(DatabaseWords.SignInOnPage);
-            }
-        });
         try
         {
-            return await BackgroundWork.Run(() => AzureSignIn.SignInTokenAsync(account, tenant, scope, page => UiThread.Post(() =>
+            return await AzureSignIn.SignInTokenAsync(account, tenant, scope, page =>
             {
-                if (!cancel.IsCancellationRequested)
-                {
-                    Browse(page);
-                }
-            }), code => UiThread.Post(() =>
-            {
-                if (!cancel.IsCancellationRequested)
-                {
-                    SayCode(working, DatabaseWords.EnterEntraCode(code), code);
-                }
-            }), cancel), cancel);
+                working.Say(DatabaseWords.SignInOnPage);
+                Browse(page);
+            }, code => SayCode(working, DatabaseWords.EnterEntraCode(code), code), cancel);
         }
         finally
         {
@@ -500,15 +485,9 @@ public partial class MainWindow
             {
                 DatabaseSource source = ChosenConnection()!;
                 CloudSignIn signIn = source.SignIn!;
-                string account = await BackgroundWork.Run(() => AzureSignIn.SignInAsync(signIn.Account, signIn.Tenant,
-                    source.Kind == DatabaseKind.SqlServer ? AzureSignIn.AzureSql : AzureSignIn.OpenSourceDatabases,
-                    page => UiThread.Post(() =>
-                    {
-                        if (!work.IsStopped)
-                        {
-                            Browse(page);
-                        }
-                    }), code => UiThread.Post(() => SayCode(work, DatabaseWords.EnterEntraCode(code), code)), work.Stopping), work.Stopping);
+                // Not held: it waits on the person at Entra's page, for as long as they take.
+                string account = await BackgroundWork.Unheld(() => AzureSignIn.SignInAsync(signIn.Account, signIn.Tenant, AzureSignIn.ScopeOf(source.Kind), Browse,
+                    code => SayCode(work, DatabaseWords.EnterEntraCode(code), code), work.Stopping), work.Stopping);
                 work.Tell(true, DatabaseWords.SignedInToEntra(account));
             }
             catch (IOException failed)
@@ -544,7 +523,7 @@ public partial class MainWindow
         Words said;
         if (CloudSignIns.SignsInToEntra(source))
         {
-            IReadOnlyList<string> forgot = await AzureSignIn.SignOutAsync(source.SignIn?.Account);
+            IReadOnlyList<string> forgot = await BackgroundWork.Run(() => AzureSignIn.SignOutAsync(source.SignIn?.Account));
             said = forgot.Count == 0 ? DatabaseWords.NoEntraSignIn : DatabaseWords.SignedOutOfEntra(Plural.Listed([.. forgot.Select(Words.Verbatim)]));
         }
         else if (CloudSignIns.ProfileOf(source) is { } profile && AwsProfiles.IdentityCenterOf(profile) is { } session)
@@ -629,7 +608,7 @@ public partial class MainWindow
         {
             return;
         }
-        DatabaseConnectionDialog dialog = new(folder, original, page => UiThread.Post(() => Browse(page)));
+        DatabaseConnectionDialog dialog = new(folder, original, Browse, WhyNotOpened);
         if (await dialog.ShowDialog<DatabaseSource?>(this) is not { } source || session != current)
         {
             return;

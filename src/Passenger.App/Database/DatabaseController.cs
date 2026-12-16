@@ -819,19 +819,46 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
         string? old = keepsOld ? SystemCredentials.Read(CredentialService, account) : null;
         if (secret is { Length: > 0 })
         {
-            DbConnectionStringBuilder merged = new() { ConnectionString = old ?? string.Empty };
-            DbConnectionStringBuilder given = new() { ConnectionString = secret };
-            foreach (string key in given.Keys)
-            {
-                merged[key] = given[key];
-            }
-            return SystemCredentials.Store(CredentialService, account, merged.ConnectionString) && SystemCredentials.Kept;
+            return SystemCredentials.Store(CredentialService, account, Over(old, secret)) && SystemCredentials.Kept;
         }
         if (!keepsOld)
         {
             SystemCredentials.Forget(CredentialService, account);
         }
         return true;
+    }
+
+    /// <summary>Secret parts laid over those stored.</summary>
+    private static string Over(string? stored, string given)
+    {
+        DbConnectionStringBuilder merged = new() { ConnectionString = stored ?? string.Empty };
+        DbConnectionStringBuilder laid = new() { ConnectionString = given };
+        foreach (string key in laid.Keys)
+        {
+            merged[key] = laid[key];
+        }
+        return merged.ConnectionString;
+    }
+
+    /// <summary>A connection as its dialog gives it, whole for one check before it is kept: each secret given again in place
+    /// of the one stored, the rest as stored, and an id of its own, so the check opens nothing another's work holds.</summary>
+    internal static DatabaseSource AsGiven(DatabaseSource source) => source with
+    {
+        Id = Guid.NewGuid(),
+        ConnectionString = DatabaseKinds.LaidOver(source.Kind, source.SecretKept ? WithStored(source.Kind, source.ConnectionString, source.Account) : source.ConnectionString,
+            source.Over.Length > 0 ? WithStored(source.Kind, source.Over, source.OverAccount) : string.Empty),
+        SecretKept = false,
+        Over = string.Empty,
+        TunnelSecret = source.Tunnel is null ? null : source.TunnelSecret ?? SystemCredentials.Read(CredentialService, source.TunnelAccount),
+    };
+
+    /// <summary>A connection's string with the secrets stored under an account put back, those it gives itself standing.</summary>
+    private static string WithStored(DatabaseKind kind, string given, string account)
+    {
+        (string rest, string secret) = KeptConnection.Split(kind, given);
+        string all = Over(SystemCredentials.Read(CredentialService, account), secret);
+        DatabaseClient.MarkSecrets(all);
+        return KeptConnection.Joined(kind, rest, all);
     }
 
     /// <summary>Stores a tunnel's password or passphrase given, or forgets it; false where it is kept for this session alone.</summary>
@@ -856,6 +883,10 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
         LetGoOf([source.Id]);
         Changed?.Invoke(this, EventArgs.Empty);
     }
+
+    /// <summary>Whether a failure is one a database's opening or reading gives, said to the person in its place.</summary>
+    internal static bool Fails(Exception error) => error is DbException or IOException or UnauthorizedAccessException or JsonException or ArgumentException
+        or InvalidOperationException or FormatException or OverflowException or TimeoutException or System.Net.Sockets.SocketException;
 
     /// <summary>What a failure says to the person: its words where it carries them (a refusal) or where an in-process
     /// database's lock refused it (<see cref="DatabaseReach.Refused"/>), else the database's or the system's own message, the
@@ -1184,8 +1215,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
             Said = DatabaseWords.OperationStopped;
             working.Tell(false, Said);
         }
-        catch (Exception error) when (error is DbException or IOException or UnauthorizedAccessException or JsonException or ArgumentException
-            or InvalidOperationException or FormatException or OverflowException or TimeoutException or System.Net.Sockets.SocketException)
+        catch (Exception error) when (Fails(error))
         {
             Said = Failure(error, source);
             IdeErrors.Write($"Database operation failed: {Said.English}");
