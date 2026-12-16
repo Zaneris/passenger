@@ -1,6 +1,7 @@
 using System.Data.Common;
 using DuckDB.NET.Data;
 using Microsoft.Data.Sqlite;
+using MySqlConnector;
 using Passenger.Core;
 
 namespace Passenger.App.Database;
@@ -167,7 +168,8 @@ internal static class DatabaseReach
 
     /// <summary>What a statement's failure says in Passenger's words where the lock refused it: DuckDB's file outside what it
     /// reaches, named (a secret an address holds masked), one written inside the folder <paramref name="source"/> reaches said
-    /// to lead out of it, as DuckDB follows its links before it judges; SQLite's authorizer's refusal; null for any other.</summary>
+    /// to lead out of it, as DuckDB follows its links before it judges; SQLite's authorizer's refusal; a MySQL server's asking
+    /// for a file of this machine's; null for any other.</summary>
     internal static Words? Refused(Exception error, DatabaseSource? source = null)
     {
         const string Opening = "Permission Error: Cannot access ";
@@ -179,6 +181,11 @@ internal static class DatabaseReach
             return Path.IsPathFullyQualified(file) && source is not null && Of(source) is { } reach && PathNames.IsUnder(Path.GetFullPath(file), reach)
                 ? Refusals.DuckDbLinkOutside(Containers.ContainerSecrets.InSaid(file))
                 : Refusals.DuckDbFileOutside(Containers.ContainerSecrets.InSaid(file));
+        }
+        if (error is MySqlException { InnerException: NotSupportedException })
+        {
+            // The driver's answer to a server asking for a file, which the connection keeps it from sending.
+            return ServerAskedFileException.Said(DatabaseKind.MySql);
         }
         return error is SqliteException { SqliteErrorCode: SQLitePCL.raw.SQLITE_AUTH } ? Refusals.SqliteReachOutside : null;
     }

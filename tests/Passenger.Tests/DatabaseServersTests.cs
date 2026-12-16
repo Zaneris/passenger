@@ -1097,9 +1097,9 @@ public sealed class DatabaseServersTests
         }
     }
 
-    /// <summary>Writes an authority's certificate (ca.crt), a server's for "db" alone that it signed with its key (server.crt,
+    /// <summary>Writes an authority's certificate (ca.crt), a server's for <paramref name="host"/> alone that it signed with its key (server.crt,
     /// server.key), and a client's for the user "certified" with its key encrypted (client.crt, client.key), into a folder.</summary>
-    private static void Certify(string folder)
+    internal static void Certify(string folder, string host = "db")
     {
         DateTimeOffset now = DateTimeOffset.UtcNow;
         using RSA authorityKey = RSA.Create(2048);
@@ -1108,9 +1108,9 @@ public sealed class DatabaseServersTests
         authorityAsk.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.KeyCertSign | X509KeyUsageFlags.CrlSign, true));
         using X509Certificate2 authority = authorityAsk.CreateSelfSigned(now.AddDays(-1), now.AddDays(30));
         using RSA serverKey = RSA.Create(2048);
-        CertificateRequest serverAsk = new("CN=db", serverKey, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        CertificateRequest serverAsk = new($"CN={host}", serverKey, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         SubjectAlternativeNameBuilder names = new();
-        names.AddDnsName("db");
+        names.AddDnsName(host);
         serverAsk.CertificateExtensions.Add(names.Build());
         serverAsk.CertificateExtensions.Add(new X509BasicConstraintsExtension(false, false, 0, false));
         serverAsk.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.DigitalSignature | X509KeyUsageFlags.KeyEncipherment, true));

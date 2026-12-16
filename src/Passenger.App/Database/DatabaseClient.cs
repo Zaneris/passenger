@@ -176,11 +176,12 @@ internal static partial class DatabaseClient
     }
 
     /// <summary>A MySQL connection, its console's SET @a and SELECT @a the session's own variables, its parameters bound by
-    /// name over them; through a tunnel, its certificate verified here against its authority and its server's own name,
-    /// as the driver would check the tunnel's address.</summary>
+    /// name over them, its server given no file of this machine's whatever the string says (LOAD DATA LOCAL); through a
+    /// tunnel, its certificate verified here against its authority and its server's own name, as the driver would check the
+    /// tunnel's address.</summary>
     private static MySqlConnection MySql(string whole, string? through)
     {
-        MySqlConnectionStringBuilder my = new(whole) { Pooling = false, AllowUserVariables = true };
+        MySqlConnectionStringBuilder my = new(whole) { Pooling = false, AllowUserVariables = true, AllowLoadLocalInfile = false };
         X509Certificate2? client = null;
         if (my is { SslCert.Length: > 0, SslKey.Length: > 0, CertificatePassword.Length: > 0, CertificateFile.Length: 0 })
         {
