@@ -1,7 +1,7 @@
 <script module>
     export const title = "Passenger: free C# and .NET IDE for Windows, macOS and Linux";
     export const description = "A free, open-source C# and .NET IDE for Windows, macOS and Linux: step back debugging, Hot Reload, a profiler, database tools, a Windows Forms designer, and tools your AI coding agent can use.";
-    export const modified = "2026-12-15";
+    export const modified = "2026-12-16";
     export const nav = {
         label: "Sections",
         links: [
@@ -25,9 +25,9 @@
         "url": null,
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Windows, macOS, Linux",
-        "softwareVersion": "0.5.6",
+        "softwareVersion": "0.5.7",
         "downloadUrl": "https://github.com/Zaneris/passenger/releases",
-        "releaseNotes": "https://github.com/Zaneris/passenger/releases/tag/v0.5.6",
+        "releaseNotes": "https://github.com/Zaneris/passenger/releases/tag/v0.5.7",
         "offers": {
             "@type": "Offer",
             "price": "0",
@@ -824,7 +824,7 @@
                 </details>
                 <details>
                     <summary>Is it ready for daily work?</summary>
-                    <p>Passenger is young (0.5.6), and its own development runs through it every day: the coding agents
+                    <p>Passenger is young (0.5.7), and its own development runs through it every day: the coding agents
                         that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real
                         keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass
                         on all three. Each release's notes say what it does and its known limits, so you can judge for

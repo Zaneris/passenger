@@ -1,7 +1,7 @@
 <script module>
     export const title = "DB Deck: free database tools in Passenger, the C# IDE";
     export const description = "Browse, query and edit SQL Server, PostgreSQL, MySQL, SQLite, MongoDB, Redis, DynamoDB and more, Azure's and AWS's included, in a free and open-source .NET IDE.";
-    export const modified = "2026-12-15";
+    export const modified = "2026-12-16";
     export const nav = {
         label: "Pages",
         links: [
@@ -29,7 +29,7 @@
                 Windows, macOS and Linux.</p>
             <div class="actions">
                 <a class="button primary" href="/#download">Download Passenger</a>
-                <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.6">What's new in 0.5.6</a>
+                <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.7">What's new in 0.5.7</a>
             </div>
         </div>
     </div>
@@ -87,8 +87,7 @@
                         to zoom, pan and arrange.</p>
                 </Card>
                 <Card title="Production, guarded">
-                    <p>Mark a connection read-only, or production, which asks before any statement that changes data.
-                        SQL Server's reads are held read-only by the server too, where it can.</p>
+                    <p>Mark a connection read-only, or production, which asks before any statement that changes data.</p>
                 </Card>
                 <Card title="Data in and out">
                     <p>A result or a table exported as CSV, JSON or SQL inserts, a CSV or JSON file imported into a table
@@ -96,8 +95,9 @@
                 </Card>
                 <Card title="Your agent, read-only">
                     <p>Through Passenger's <a href="/agents">MCP server</a>, a coding agent lists the connections, reads a
-                        schema and runs a query, and is refused any statement that would change data, and any connection an agent wrote into your files
-                        until you've connected it yourself.</p>
+                        schema and runs a query, and is refused any statement that would change data, and any connection
+                        an agent wrote into your files until you've connected it yourself. For now it can't query IBM
+                        Netezza, Snowflake or Amazon Redshift.</p>
                 </Card>
             </div>
         </section>
