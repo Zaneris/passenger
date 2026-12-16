@@ -80,12 +80,13 @@ public sealed class FeatureAnalysis
             return Read(fallbackFolder is null ? ReqnrollConfig.Parse("{}", false) : ReqnrollConfig.In(fallbackFolder), null);
         }
 
-        FeatureAnalysis[] readings = [.. projects
-            .Select(p => Read(ReqnrollConfig.In(Path.GetDirectoryName(p.Project)!), p.Steps))];
-        if (readings.Length == 1)
+        if (projects.Count == 1)
         {
-            return readings[0];
+            return Read(ConfigOf(projects[0].Project), projects[0].Steps);
         }
+        // Of several, an undefined step's mark names the project whose definitions miss it.
+        FeatureAnalysis[] readings = [.. projects
+            .Select(p => Read(ConfigOf(p.Project), p.Steps, Words.Verbatim(Path.GetFileNameWithoutExtension(p.Project))))];
 
         FeatureAnalysis first = readings.FirstOrDefault(r => r.Steps is not null && r.Reading.Feature is not null)
             ?? readings.FirstOrDefault(r => r.Reading.Feature is not null)
@@ -100,7 +101,7 @@ public sealed class FeatureAnalysis
             Colours = first.Colours,
             ColoursDiffer = first.ColoursDiffer,
             Marks = [.. readings
-                .SelectMany((reading, index) => reading.Marks.Select(m => InProject(m, projects[index].Project)))
+                .SelectMany(reading => reading.Marks)
                 .DistinctBy(m => (m.Range, m.Kind, m.Message))
                 .OrderBy(m => m.Range.Start)],
             Matches = readings
@@ -111,20 +112,17 @@ public sealed class FeatureAnalysis
                     g => StepMatch.Across([.. g.Select(pair => pair.Value)])),
         };
 
-        FeatureAnalysis Read(ReqnrollConfig config, ProjectSteps? steps) => Match(text, version, config, steps, shown, stepsRead);
-    }
+        FeatureAnalysis Read(ReqnrollConfig config, ProjectSteps? steps, Words? project = null) => Match(text, version, config, steps, project, shown, stepsRead);
 
-    private static Marker InProject(Marker mark, string project) => mark is { Code: Undefined, Worded: { } said }
-        ? Worded(mark.Range, mark.Kind, Undefined, BddWords.UndefinedInProject(
-            project: Words.Verbatim(Path.GetFileNameWithoutExtension(project)),
-            message: said))
-        : mark;
+        static ReqnrollConfig ConfigOf(string project) => ReqnrollConfig.In(Path.GetDirectoryName(project)!);
+    }
 
     private static FeatureAnalysis Match(
         TextSnapshot text,
         int version,
         ReqnrollConfig config,
         ProjectSteps? steps,
+        Words? project,
         ShownColours shown,
         int stepsRead)
     {
@@ -140,7 +138,7 @@ public sealed class FeatureAnalysis
             }
         }
         analysis.Matches = matches;
-        analysis.Marks = analysis.MarksOf();
+        analysis.Marks = analysis.MarksOf(project);
         analysis.Colours = analysis.ColoursOf();
         analysis.ColoursDiffer = ColourLayer.Differing(shown, analysis.Colours);
         return analysis;
@@ -162,7 +160,8 @@ public sealed class FeatureAnalysis
     /// <summary>A step's keyword and text as a range of the file.</summary>
     public TextRange WholeOf(FeatureStep step) => new(OffsetOf(step.Line, step.KeywordColumn), step.Keyword.Length + step.Text.Length);
 
-    private Marker[] MarksOf()
+    /// <summary>Its marks, an undefined step's naming <paramref name="project"/> where it is one of several compiling the file.</summary>
+    private Marker[] MarksOf(Words? project)
     {
         List<Marker> marks = [];
         foreach (FeatureError error in Reading.Errors)
@@ -197,7 +196,13 @@ public sealed class FeatureAnalysis
             // A step nearly bound is said undefined at the argument its definition refuses.
             if (match.Status == MatchStatus.Undefined && !match.Refused.Any(r => !r.Fails && r.Line == step.Line))
             {
-                marks.Add(Worded(WholeOf(step), MarkerKind.Warning, Undefined, match.Why is { } said ? BddWords.NoDefinitionBindsWhy(said) : BddWords.NoDefinitionBinds));
+                marks.Add(Worded(WholeOf(step), MarkerKind.Warning, Undefined, (project, match.Why) switch
+                {
+                    (null, null) => BddWords.NoDefinitionBinds,
+                    (null, { } why) => BddWords.NoDefinitionBindsWhy(why),
+                    ({ } named, null) => BddWords.NoDefinitionInBinds(named),
+                    ({ } named, { } why) => BddWords.NoDefinitionInBindsWhy(project: named, why: why),
+                }));
             }
             else if (match.Status == MatchStatus.Ambiguous)
             {

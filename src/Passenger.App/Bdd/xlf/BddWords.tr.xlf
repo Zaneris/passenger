@@ -104,11 +104,6 @@
 {then}</target>
         <note>A tip's lines, one under another.</note>
       </trans-unit>
-      <trans-unit id="UndefinedInProject">
-        <source>[{project}] {message}</source>
-        <target state="translated" state-qualifier="leveraged-mt">[{project}] {message}</target>
-        <note>A shared feature's undefined step: {project} is the project missing the definition, {message} the reason.</note>
-      </trans-unit>
       <trans-unit id="NoDefinitionBinds">
         <source>No step definition binds this step</source>
         <target state="translated" state-qualifier="leveraged-mt">Hiçbir adım tanımı bu adımı bağlamıyor</target>
@@ -120,6 +115,23 @@
         <target state="translated" state-qualifier="leveraged-mt">Hiçbir adım tanımı bu adımı bağlamıyor
 {why}</target>
         <note>A .feature file's step's mark: no step definition binds it; {why} why the definitions whose expression fits it do not, a line each.</note>
+      </trans-unit>
+      <trans-unit id="NoDefinitionInBinds">
+        <source>No step definition in {project} binds this step</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} içindeki hiçbir adım tanımı bu adımı bağlamıyor</target>
+        <note>The mark of a step in a .feature file several projects compile: no step definition of {project}, one of them, binds it.</note>
+      </trans-unit>
+      <trans-unit id="NoDefinitionInBindsWhy">
+        <source>No step definition in {project} binds this step
+{why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} içindeki hiçbir adım tanımı bu adımı bağlamıyor
+{why}</target>
+        <note>The mark of a step in a .feature file several projects compile: no step definition of {project}, one of them, binds it; {why} why the definitions whose expression fits it do not, a line each.</note>
+      </trans-unit>
+      <trans-unit id="CompiledByNone">
+        <source>No Reqnroll or SpecFlow project compiles this feature, so its steps are not checked against any step definition</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bu özelliği hiçbir Reqnroll veya SpecFlow projesi derlemiyor, bu yüzden adımları hiçbir adım tanımına karşı denetlenmiyor</target>
+        <note>The banner over a .feature file no project's Reqnroll or SpecFlow generator takes (the names of the test frameworks), so no step of it is marked undefined.</note>
       </trans-unit>
       <trans-unit id="SeveralDefinitionsBind">
         <source>Several step definitions bind this step: {definitions}</source>

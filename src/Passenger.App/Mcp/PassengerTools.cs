@@ -569,7 +569,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         ProjectModel[] projects = await FeatureProjectsAsync(feature.Path, cancel);
         if (projects.Length == 0)
         {
-            return "No evaluated project compiles this feature, so its steps were not checked against any definitions";
+            return Bdd.BddWords.CompiledByNone.English;
         }
         if (Session.CSharp is null)
         {

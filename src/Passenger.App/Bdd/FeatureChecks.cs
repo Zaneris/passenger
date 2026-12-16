@@ -8,7 +8,8 @@ namespace Passenger.App.Bdd;
 
 /// <summary>Each open .feature file read and its steps matched (<see cref="FeatureAnalysis"/>) off the window's thread, as it
 /// opens, once typing pauses, and as its project's bindings are read again: its marks set and its colours laid over its
-/// grammar's, and the last reading kept for the editor's commands. A UI-thread object.</summary>
+/// grammar's, and the last reading kept for the editor's commands; one no project compiles says so in its banner, as its
+/// steps then go unmarked. A UI-thread object.</summary>
 internal sealed class FeatureChecks : OpenFileChecks<FeatureChecks.Kept>
 {
     public const string Checker = "Passenger's reading of its steps";
@@ -50,6 +51,7 @@ internal sealed class FeatureChecks : OpenFileChecks<FeatureChecks.Kept>
 
     protected override void LetGo(OpenDocument document, Kept kept)
     {
+        Say(document, kept, null);
         if (kept.Layer is { } layer)
         {
             if (document.Highlighter == layer)
@@ -105,6 +107,7 @@ internal sealed class FeatureChecks : OpenFileChecks<FeatureChecks.Kept>
         string? previous = kept.Last?.Reading.Dialect.Language;
         kept.Last = analysis;
         document.Markers = analysis.Marks;
+        Say(document, kept, UncheckedWhy(document.Path));
         kept.Layer?.Set(analysis.Colours, version, analysis.ColoursDiffer);
         if (previous is not null && previous != analysis.Reading.Dialect.Language)
         {
@@ -114,11 +117,49 @@ internal sealed class FeatureChecks : OpenFileChecks<FeatureChecks.Kept>
         return analysis;
     }
 
+    /// <summary>Why a feature's steps are checked against no step definition: the folder's Reqnroll and SpecFlow projects,
+    /// each evaluated, none compiling it. Null while it is compiled, or while which features they compile is not yet known.</summary>
+    private Words? UncheckedWhy(string path)
+    {
+        StepCatalog steps = session.Steps;
+        if (!steps.HasRead || !steps.Projects.Any())
+        {
+            return null;
+        }
+        IReadOnlyList<ProjectModel> projects = session.Projects;
+        bool known = steps.Projects.All(s => projects.FirstOrDefault(p => PathNames.Same(p.Path, s.Project))?.FeatureFiles is not null);
+        return known && !ProjectModel.CompilingFeature(projects, path).Any() ? BddWords.CompiledByNone : null;
+    }
+
+    /// <summary>Sets the feature's banner to what its check says, never over another's notice, taking back only its own.</summary>
+    private static void Say(OpenDocument document, Kept kept, Words? said)
+    {
+        bool own = kept.Notice is not null && ReferenceEquals(document.Notice, kept.Notice);
+        if (said is null)
+        {
+            if (own)
+            {
+                document.Notice = null;
+            }
+            kept.Notice = null;
+            return;
+        }
+        if (own ? kept.Notice!.English == said.English : document.Notice is not null)
+        {
+            return;
+        }
+        document.Notice = said;
+        kept.Notice = said;
+    }
+
     /// <summary>What is kept of an open feature: its colours laid over its grammar's, and its last reading.</summary>
     internal sealed class Kept
     {
         public ColourLayer? Layer { get; set; }
 
         public FeatureAnalysis? Last { get; set; }
+
+        /// <summary>What its banner says of it, while it says it.</summary>
+        public Words? Notice { get; set; }
     }
 }

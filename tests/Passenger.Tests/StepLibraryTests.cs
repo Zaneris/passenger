@@ -130,13 +130,16 @@ public sealed class StepLibraryTests : IClassFixture<RestoredFolders>, IDisposab
             Assert.Null(window.OpenFile(Path.Combine(root, ReqnrollProjects.Both)));
             Ui.WaitFor(() => window.EditorArea.Active!.Markers.Any(m => m.Code == FeatureAnalysis.Undefined), "the step missing from the library marked");
             string message = Assert.Single(window.EditorArea.Active!.Markers).Message;
-            Assert.Contains("Calc.Steps", message, StringComparison.Ordinal);
+            Assert.True(message.EndsWith("No step definition in Calc.Steps binds this step", StringComparison.Ordinal), $"the mark names the library in a sentence: {message}");
             Assert.DoesNotContain("Calc.Specs", message, StringComparison.Ordinal);
+            Assert.Null(window.EditorArea.ActiveGroup.BannerText);
             Assert.Null(window.OpenFile(Path.Combine(root, "Calc.Specs", "Features", "Calculator.feature")));
             window.ShowToolWindow(ToolWindowIds.Structure);
             Ui.WaitFor(() => window.StructureView.Rows.Any(r => r.Name == "Entfernt")
                 && window.EditorArea.ActiveGroup.Navigation.Shown.Contains("Rechner"), "the excluded feature read in German");
             Assert.Empty(window.EditorArea.Active!.Markers);
+            Ui.WaitFor(() => window.EditorArea.ActiveGroup.BannerText == BddWords.CompiledByNone.Shown,
+                () => $"the banner says no project compiles the excluded feature, so its unmarked steps are unchecked: {window.EditorArea.ActiveGroup.BannerText}");
 
             TestFolders.Write(root, "Calc.Specs/reqnroll.json", "{}");
             Ui.WaitFor(() => window.EditorArea.Active!.Markers.Any(m => m.Code == FeatureAnalysis.Language)

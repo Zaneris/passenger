@@ -90,7 +90,7 @@ public sealed class BddMcpTests(RestoredFolders folders) : McpRig, IClassFixture
 
         JsonElement removed = Assert.Single((await Call(client, McpTools.Diagnostics, new() { ["path"] = Feature })).EnumerateArray());
         Assert.Equal("info", removed.GetProperty("severity").GetString());
-        Assert.Contains("No evaluated project compiles this feature", removed.GetProperty("message").GetString(), StringComparison.Ordinal);
+        Assert.Contains("No Reqnroll or SpecFlow project compiles this feature", removed.GetProperty("message").GetString(), StringComparison.Ordinal);
         string excluded = (await Call(client, McpTools.Outline, new() { ["path"] = Feature })).GetString()!;
         Assert.Contains("Szenario: Entfernt", excluded, StringComparison.Ordinal);
 
