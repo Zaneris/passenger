@@ -137,7 +137,10 @@ public sealed partial class CodeEditor
         private const double Grip = 4;
 
         /// <summary>How strong a block's colour is over the ground: faint enough that the slider and the marks stand out.</summary>
-        private const double Strength = 0.8;
+        private const double Strength = 0.5;
+
+        /// <summary>How long the caret's mark is, at the map's right edge.</summary>
+        private const double CaretMarkLength = 8;
 
         private const int Painted = -1;
         private const int Blank = -2;
@@ -488,7 +491,11 @@ public sealed partial class CodeEditor
             }
             DrawUnderlines(context, palette);
             DrawMarks(context, palette);
-            context.FillRectangle(over || dragging is not null ? palette.MapSliderHover : palette.MapSlider, SliderRect());
+            // Faint, so the lines under it still show their colours: stronger only while the pointer is over it.
+            using (context.PushOpacity(over || dragging is not null ? 0.6 : 0.35))
+            {
+                context.FillRectangle(over || dragging is not null ? palette.MapSliderHover : palette.MapSlider, SliderRect());
+            }
             context.FillRectangle(resizing is not null ? palette.MapSliderHover : palette.MapEdge, new Rect(0, 0, 1 / scaling, Bounds.Height));
         }
 
@@ -546,7 +553,7 @@ public sealed partial class CodeEditor
         }
 
         /// <summary>The stripe's marks on the lines shown, from the same list the stripe draws, each on its line's row: a
-        /// change down the left edge, a problem, match or use a band at the right, a bookmark a dot, the caret a line across.</summary>
+        /// change down the left edge, a problem, match or use a band at the right, a bookmark a dot, the caret a short mark at the right edge.</summary>
         private void DrawMarks(DrawingContext context, Palette palette)
         {
             StripeBuild built = editor.BuiltMarks();
@@ -585,7 +592,7 @@ public sealed partial class CodeEditor
             if (caretRow >= first && caretRow < last)
             {
                 context.FillRectangle(ErrorStripe.BrushOf(palette, editor.CaretMark()),
-                    new Rect(0, ((caretRow - first) * row) + (row / 2) - (0.5 / scaling), Bounds.Width, 1 / scaling));
+                    new Rect(Bounds.Width - CaretMarkLength, ((caretRow - first) * row) + (row / 2) - (1 / scaling), CaretMarkLength, 2 / scaling));
             }
         }
 

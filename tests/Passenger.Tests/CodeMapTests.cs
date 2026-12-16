@@ -26,6 +26,7 @@ public sealed class CodeMapTests
         Flow.Step("the map's edge drags its width, told once as the drag ends", The_maps_edge_drags_its_width_told_once_as_the_drag_ends);
         Flow.Step("a key in a long file paints again only the line it changed, a scroll only the lines come into view", A_key_in_a_long_file_paints_only_its_line_and_a_scroll_only_the_lines_come_into_view);
         Flow.Step("End on a long line scrolls the caret out from under the map", End_on_a_long_line_scrolls_the_caret_out_from_under_the_map);
+        Flow.Step("the text ends where the map begins", The_text_ends_where_the_map_begins);
     }
 
     private static EditorRig WithMap(string text)
@@ -203,6 +204,20 @@ public sealed class CodeMapTests
         Ui.Settle();
         double caret = editor.PointOf(rig.Document.Snapshot.GetLine(0).End).X;
         Assert.True(caret < editor.CodeMapArea.X, $"End left the caret at {caret:0.#}, under the map from {editor.CodeMapArea.X:0.#}");
+        rig.Window.Close();
+    }
+
+    /// <summary>The text ends where the map begins: right of the map, a long line's row and its caret line show what an
+    /// empty line's row does, no letter or line's ground of theirs.</summary>
+    private void The_text_ends_where_the_map_begins()
+    {
+        EditorRig rig = WithMap($"{new string('W', 400)}\n\n{new string('W', 400)}\n");
+        CodeEditor editor = rig.Editor;
+        Rect map = editor.CodeMapArea;
+        double x = map.Right + 1;
+        Avalonia.Media.Color At(int line) => Ui.Pixel(rig.Window, InWindow(rig, new Point(x, editor.PointOf(rig.Document.Snapshot.GetLineStart(line)).Y + (editor.LineHeight / 2))));
+        Assert.Equal(At(1), At(2));
+        Assert.Equal(At(1), At(0));
         rig.Window.Close();
     }
 }
