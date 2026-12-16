@@ -1210,6 +1210,156 @@ public sealed class DatabaseServersTests
             () => $"{Field<TextBlock>("DatabaseConnectionError").Text} {window.Database.Said}", TimeSpan.FromMinutes(1));
     }
 
+    /// <summary>A console's database drop-down on a server holding two databases of tables of their own: the rows it lists as
+    /// it is opened, the connection's own database first, a statement run and the tables completion offers each in the database
+    /// chosen, the connection's own again from its first row, and, in manual commit, a change of database refused while a
+    /// transaction is open and made once it is committed. SQL Server's connection names no database, PostgreSQL's and MySQL's
+    /// do.</summary>
+    [AvaloniaTheory]
+    [InlineData(DatabaseKind.Postgres, PostgresImage)]
+    [InlineData(DatabaseKind.MySql, MySqlImage)]
+    [InlineData(DatabaseKind.MySql, MariaDbImage)]
+    [InlineData(DatabaseKind.SqlServer, SqlServerImage)]
+    public void A_console_runs_and_completes_in_the_database_its_drop_down_chooses(DatabaseKind kind, string image)
+    {
+        Assert.SkipWhen(Docker.WhyNot is not null, Docker.WhyNot ?? string.Empty);
+        Assert.SkipWhen(Docker.Said("image", "inspect", image) is null, $"The engine lacks {image}, which this test never pulls: pull it to run the test");
+        string name = $"ptest{Environment.ProcessId.ToString(CultureInfo.InvariantCulture)}dbpick{kind}{(image == MariaDbImage ? "maria" : string.Empty)}".ToLowerInvariant();
+        (int port, string[] environment) = kind switch
+        {
+            DatabaseKind.Postgres => (5432, (string[])["POSTGRES_PASSWORD=" + Password, "POSTGRES_DB=shop"]),
+            DatabaseKind.MySql when image == MySqlImage => (3306, ["MYSQL_ROOT_PASSWORD=" + Password, "MYSQL_DATABASE=shop"]),
+            DatabaseKind.MySql => (3306, ["MARIADB_ROOT_PASSWORD=" + Password, "MARIADB_DATABASE=shop"]),
+            _ => (1433, ["ACCEPT_EULA=Y", "MSSQL_SA_PASSWORD=" + Password]),
+        };
+        try
+        {
+            Docker.Run(["run", "-d", "--name", name, "--label", Docker.RunLabel, "-p", $"127.0.0.1::{port}", .. environment.SelectMany(e => new[] { "-e", e }), image]);
+            int published = Published(name, port);
+            string connection = kind switch
+            {
+                DatabaseKind.Postgres => $"Host=127.0.0.1;Port={published};Database=shop;Username=postgres;Password={Password}",
+                DatabaseKind.MySql => $"Server=127.0.0.1;Port={published};Database=shop;User ID=root;Password={Password}",
+                _ => $"Server=127.0.0.1,{published};User ID=sa;Password={Password};TrustServerCertificate=True",
+            };
+            Ui.WaitFor(() => TakesConnections(kind, connection), $"{image} to take connections", TimeSpan.FromMinutes(3));
+            // Each database holds one table the other lacks: a console on a server-level connection reads the connection's own.
+            foreach (string database in (string[])["alpha", "beta"])
+            {
+                Execute(kind, connection, $"CREATE DATABASE {database}");
+                Execute(kind, InDatabase(kind, connection, database), $"CREATE TABLE {database}_items (id int PRIMARY KEY, label varchar(20))");
+            }
+            (string current, string own) = kind switch
+            {
+                DatabaseKind.Postgres => ("SELECT current_database()", "shop"),
+                DatabaseKind.MySql => ("SELECT DATABASE()", "shop"),
+                _ => ("SELECT DB_NAME()", "master"),
+            };
+            string ownRow = kind == DatabaseKind.SqlServer ? DatabaseWords.NoConsoleDatabase.Shown : DatabaseWords.ConsoleDatabaseDefault(Words.Verbatim(own)).Shown;
+
+            string folder = TestFolders.Create("database-picker");
+            TestFolders.Write(folder, "Shop.csproj", TestProjects.Console());
+            TestFolders.Write(folder, "Program.cs", "System.Console.WriteLine(1);");
+            TestFolders.Write(folder, "appsettings.json", $$$"""{"ConnectionStrings":{"Server":"{{{connection}}}"}}""");
+            MainWindow window = Ui.Keeping(folder, TestFolders.Create("database-picker-state"));
+            try
+            {
+                window.ShowToolWindow(ToolWindowIds.Database);
+                Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy, () => window.Database.Said.English);
+                window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Server"));
+                Assert.True(window.Perform(AppActions.DatabaseConsole), "Open Query Console did not run");
+                Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console is not null, "the console with its results under it");
+                SqlConsoleView view = window.EditorArea.ActiveGroup.Console!;
+                SqlConsole console = view.Console!;
+                ComboBox databases = window.GetVisualDescendants().OfType<ComboBox>().Single(c => c.Name == "ConsoleDatabase");
+                Assert.True(databases.IsVisible, "The database drop-down is not shown for a connection of this server");
+
+                // Before the connection was opened the drop-down holds only the database the connection opens, chosen.
+                Assert.Single(view.DatabaseRows);
+                Assert.Equal((null, ownRow), view.DatabaseRows[0]);
+                Assert.Equal(0, databases.SelectedIndex);
+                // Opened, it reads the server's databases as the person's own opening of the connection, and lists them below it.
+                databases.IsDropDownOpen = true;
+                Ui.WaitFor(() => view.DatabaseRows.Select(r => r.Name).Contains("beta") && !window.Database.Busy, () => $"{window.Database.Said.English}: {string.Join(", ", view.DatabaseRows.Select(r => r.Label))}",
+                    TimeSpan.FromMinutes(1));
+                databases.IsDropDownOpen = false;
+                Assert.Equal((null, ownRow), view.DatabaseRows[0]);
+                Assert.Contains("alpha", view.DatabaseRows.Select(r => r.Name));
+                // A connection naming its database lists it only as the first row; one naming none opens master, an ordinary row too.
+                int listed = view.DatabaseRows.Count(r => r.Name == own);
+                Assert.True(listed == (kind == DatabaseKind.SqlServer ? 1 : 0), $"The database {own} is listed {listed} times below the first row");
+
+                foreach (string database in (string[])["beta", "alpha"])
+                {
+                    string other = database == "beta" ? "alpha" : "beta";
+                    databases.SelectedIndex = view.DatabaseRows.ToList().FindIndex(r => r.Name == database);
+                    Assert.Equal(database, console.Database);
+                    Run(window, current);
+                    Assert.True(console.Results is [{ Error: null }], console.Said.English);
+                    Assert.Equal(database, console.Results[0].Sets[0].Cell(0, 0));
+                    // Completion offers this database's table and not the other's, each read through a connection of its own.
+                    Replace(window, "SELECT * FROM ");
+                    window.KeyTextInput(database[..1]);
+                    Ui.WaitFor(() => window.Assist.CompletionLabels.Contains($"{database}_items"), () => $"{database}'s table, where the list shows {string.Join(", ", window.Assist.CompletionLabels.Take(8))}");
+                    Assert.DoesNotContain($"{other}_items", window.Assist.CompletionLabels);
+                    Ui.Press(window, "ESCAPE");
+                }
+
+                // The first row returns the console to the database its connection opens.
+                databases.SelectedIndex = 0;
+                Assert.Null(console.Database);
+                Run(window, current);
+                Assert.Equal(own, console.Results[0].Sets[0].Cell(0, 0));
+
+                // In manual commit a transaction stays in the database it began in: a change is refused until it ends.
+                window.GetVisualDescendants().OfType<ComboBox>().Single(c => c.Name == "ConsoleCommit").SelectedIndex = 1;
+                databases.SelectedIndex = view.DatabaseRows.ToList().FindIndex(r => r.Name == "beta");
+                Run(window, current);
+                Assert.True(console.InTransaction, "A statement in manual commit opened no transaction");
+                Assert.Equal(Refusals.TransactionOpen.English, window.Database.SetDatabase(console, "alpha")?.English);
+                Assert.Equal("beta", console.Database);
+                Assert.True(window.Perform(AppActions.DatabaseCommit), "Commit did not run");
+                Ui.WaitFor(() => !console.InTransaction && !console.Running, () => console.Said.English, TimeSpan.FromMinutes(1));
+                databases.SelectedIndex = view.DatabaseRows.ToList().FindIndex(r => r.Name == "alpha");
+                Assert.Equal("alpha", console.Database);
+                Run(window, current);
+                Assert.Equal("alpha", console.Results[0].Sets[0].Cell(0, 0));
+                Assert.True(window.Perform(AppActions.DatabaseCommit), "Commit did not run");
+                Ui.WaitFor(() => !console.InTransaction && !console.Running, () => console.Said.English, TimeSpan.FromMinutes(1));
+            }
+            finally
+            {
+                window.Close();
+            }
+        }
+        finally
+        {
+            Docker.Remove(name);
+        }
+    }
+
+    /// <summary>Whether the server takes a connection, as it does once it has made its own databases.</summary>
+    private static bool TakesConnections(DatabaseKind kind, string connection)
+    {
+        try
+        {
+            Execute(kind, connection, "SELECT 1");
+            return true;
+        }
+        catch (Exception unready) when (unready is DbException or IOException or InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>The connection's string opening another database of its server.</summary>
+    private static string InDatabase(DatabaseKind kind, string connection, string database) => kind switch
+    {
+        DatabaseKind.Postgres => new Npgsql.NpgsqlConnectionStringBuilder(connection) { Database = database }.ConnectionString,
+        DatabaseKind.MySql => new MySqlConnector.MySqlConnectionStringBuilder(connection) { Database = database }.ConnectionString,
+        _ => new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(connection) { InitialCatalog = database }.ConnectionString,
+    };
+
     private static void Replace(MainWindow window, string statement)
     {
         CodeEditor editor = window.EditorArea.CodeEditor;

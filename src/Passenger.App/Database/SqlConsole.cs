@@ -438,6 +438,11 @@ public sealed class SqlConsoleView : DockPanel
             .. names.Where(name => name != own).Select(name => new DatabaseChoice(name, Words.Verbatim(name)))];
     }
 
+    /// <summary>The database drop-down's rows as shown, for a test to read: each database's name (null for the one the
+    /// connection opens) and its words.</summary>
+    public IReadOnlyList<(string? Name, string Label)> DatabaseRows =>
+        [.. (databases.ItemsSource as List<DatabaseChoice> ?? []).Select(c => (c.Name, c.Label.Shown))];
+
     /// <summary>The databases of a connection's server a console may choose from, as the controller has read them.</summary>
     public Func<DatabaseSource, IReadOnlyList<string>> DatabasesOf { get; init; } = _ => [];
 
