@@ -93,6 +93,7 @@ public sealed class OutputView : DockPanel, IOwnKeys
     public OutputView(bool toolbar = true, ConsoleRuns? runs = null)
     {
         Document = new TextDocument();
+        Document.HoldToThread();
         Sink = new ConsoleSink(Flush, limit);
         colours.Links = Links;
         this.runs = runs;

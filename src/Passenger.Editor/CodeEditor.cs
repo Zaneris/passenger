@@ -84,6 +84,8 @@ public sealed partial class CodeEditor : Control
 
     public CodeEditor()
     {
+        // An editor belongs to the thread it is made on: made on another than the window's, its every change would throw.
+        Dispatcher.UIThread.VerifyAccess();
         Focusable = true;
         ClipToBounds = true;
         Cursor = IbeamCursor;
@@ -494,6 +496,8 @@ public sealed partial class CodeEditor : Control
 
     private void ShowText(TextDocument value, DocumentDecorations? shared)
     {
+        VerifyAccess();
+        value.HoldToThread();
         KeepWraps();
         StopWrapping();
         document.ChangedFirst -= OnChangedFirst;
