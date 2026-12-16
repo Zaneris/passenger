@@ -204,7 +204,7 @@ public sealed partial class CodeEditor
 
         views.EndFrame();
         // The widest line drawn since the text changed, so a long line deleted gives its width back, but the view stays.
-        widestLine = widestStale ? Math.Max(widest, scroll.X + Viewport.Width - TextPadLeft - (metrics.CharWidth * 4)) : Math.Max(widestLine, widest);
+        widestLine = widestStale ? Math.Max(widest, scroll.X + Viewport.Width - MapRoom - TextPadLeft - (metrics.CharWidth * 4)) : Math.Max(widestLine, widest);
         widestStale = false;
         if (widestLine != measuredWidth)
         {
@@ -213,6 +213,7 @@ public sealed partial class CodeEditor
             Avalonia.Threading.Dispatcher.UIThread.Post(UpdateScrollBars);
         }
         RefreshStripe();
+        RefreshMap();
     }
 
     /// <summary>Gives each row shown a slot: the one that drew it, if all need not be drawn again, which draws it again only

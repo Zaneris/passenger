@@ -507,6 +507,26 @@
         <target state="translated" state-qualifier="leveraged-mt">ਰੈਪ ਕੀਤੇ ਹਿੱਸਿਆਂ ਲਈ ਮੂਲ ਲਾਈਨ ਦਾ ਇੰਡੈਂਟ ਵਰਤੋ</target>
         <note>Settings row label: SoftWrapIndent.</note>
       </trans-unit>
+      <trans-unit id="ShowCodeMapLabel">
+        <source>Show code map</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੋਡ ਮੈਪ ਦਿਖਾਓ</target>
+        <note>Settings row label: ShowCodeMap, the wider scroll bar drawing the file's lines as coloured blocks.</note>
+      </trans-unit>
+      <trans-unit id="ShowCodeMapNote">
+        <source>The file's lines drawn as colored blocks beside the scroll bar: a click takes the editor there.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਫ਼ਾਈਲ ਦੀਆਂ ਲਾਈਨਾਂ ਸਕ੍ਰੋਲ ਬਾਰ ਦੇ ਕੋਲ ਰੰਗੀਨ ਬਲਾਕਾਂ ਵਜੋਂ: ਇੱਕ ਕਲਿੱਕ ਸੰਪਾਦਕ ਨੂੰ ਉੱਥੇ ਲੈ ਜਾਂਦਾ ਹੈ।</target>
+        <note>Settings: the note under Show code map.</note>
+      </trans-unit>
+      <trans-unit id="CodeMapWidthLabel">
+        <source>Code map width</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੋਡ ਮੈਪ ਦੀ ਚੌੜਾਈ</target>
+        <note>Settings row label: CodeMapWidth.</note>
+      </trans-unit>
+      <trans-unit id="CodeMapOff">
+        <source>The code map is off</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੋਡ ਮੈਪ ਬੰਦ ਹੈ</target>
+        <note>Why a code map row is greyed.</note>
+      </trans-unit>
       <trans-unit id="ShowWhitespacesLabel">
         <source>Show whitespaces</source>
         <target state="translated" state-qualifier="leveraged-mt">ਵ੍ਹਾਈਟਸਪੇਸ ਦਿਖਾਓ</target>
@@ -1771,6 +1791,16 @@
         <source>soft wrap wrapped indent indentation fragments</source>
         <target state="translated" state-qualifier="leveraged-mt">ਸਾਫਟ ਰੈਪ ਇੰਡੈਂਟ</target>
         <note>Settings' search: the words that find the row “Use the original line's indent for wrapped fragments”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="ShowCodeMapWords">
+        <source>code map minimap overview scroll bar scrollbar blocks</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੋਡ ਮੈਪ ਮਿਨੀਮੈਪ ਝਾਤ ਸਕ੍ਰੋਲ ਬਾਰ ਬਲਾਕ</target>
+        <note>Settings' search: the words that find the row “Show code map”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="CodeMapWidthWords">
+        <source>code map minimap width size pixels</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੋਡ ਮੈਪ ਮਿਨੀਮੈਪ ਚੌੜਾਈ ਆਕਾਰ ਪਿਕਸਲ</target>
+        <note>Settings' search: the words that find the row “Code map width”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ShowWhitespacesWords">
         <source>whitespace spaces tabs dots arrows invisible characters appearance</source>

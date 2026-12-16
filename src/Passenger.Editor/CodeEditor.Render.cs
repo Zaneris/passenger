@@ -752,6 +752,11 @@ public sealed partial class CodeEditor
         public IBrush LinkUnderline { get; private init; } = None;
         public IBrush PopupBorder { get; private init; } = None;
 
+        /// <summary>The code map's slider (the scroll bar's thumb), under the pointer, and its edge's line.</summary>
+        public IBrush MapSlider { get; private init; } = None;
+        public IBrush MapSliderHover { get; private init; } = None;
+        public IBrush MapEdge { get; private init; } = None;
+
         /// <summary>The look's popup corners (the host's <c>Passenger.PopupRadius</c>), which the fold preview's card takes.</summary>
         public double PopupRadius { get; private init; } = 4;
 
@@ -842,6 +847,9 @@ public sealed partial class CodeEditor
                 SoftWrapSign = F(TokenKeys.Editor_SoftWrapSign) ?? defaults.SoftWrapSign,
                 LinkUnderline = F(TokenKeys.Editor_LinkUnderline) ?? defaults.LinkUnderline,
                 PopupBorder = F(TokenKeys.Editor_PopupBorder) ?? defaults.PopupBorder,
+                MapSlider = F(TokenKeys.ScrollThumb) ?? defaults.MapSlider,
+                MapSliderHover = F(TokenKeys.ScrollThumbHover) ?? defaults.MapSliderHover,
+                MapEdge = F(TokenKeys.Separator) ?? defaults.MapEdge,
                 PopupRadius = control.TryFindResource(TokenKeys.PopupRadius, control.ActualThemeVariant, out object? radius) && radius is CornerRadius corners
                     ? corners.TopLeft : defaults.PopupRadius,
                 TextPadding = control.TryFindResource(TokenKeys.EditorTextPadding, control.ActualThemeVariant, out object? padding) && padding is double room

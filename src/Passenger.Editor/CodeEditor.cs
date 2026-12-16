@@ -88,15 +88,18 @@ public sealed partial class CodeEditor : Control
         ClipToBounds = true;
         Cursor = IbeamCursor;
         stripe = new ErrorStripe(this);
+        codeMap = new CodeMap(this) { IsVisible = false };
         overlay = new Painted(DrawOverlay);
         prepareFrame = _ => PrepareFrame();
         AddLayers();
         VisualChildren.Add(vertical);
         VisualChildren.Add(horizontal);
         VisualChildren.Add(stripe);
+        VisualChildren.Add(codeMap);
         LogicalChildren.Add(vertical);
         LogicalChildren.Add(horizontal);
         LogicalChildren.Add(stripe);
+        LogicalChildren.Add(codeMap);
         vertical.PropertyChanged += OnScrollBarChanged;
         horizontal.PropertyChanged += OnScrollBarChanged;
         // Started only while focused: a timer running holds the editor, and all it shows, from the dispatcher.
@@ -504,6 +507,7 @@ public sealed partial class CodeEditor : Control
         document.ChangedFirst += OnChangedFirst;
         document.Changed += OnDocumentChanged;
         lineShape++;
+        codeMap.Forget();
         // A template's places, a composition, a GoTo waiting for layout and the folds are offsets in the text left behind.
         EndSnippet();
         CancelChoices();
@@ -552,6 +556,7 @@ public sealed partial class CodeEditor : Control
             }
             toldShowing = null;
             colouring++;
+            codeMap.Forget();
             Redraw();
         }
     }
@@ -613,7 +618,7 @@ public sealed partial class CodeEditor : Control
     private void BringAcross(TextRange range)
     {
         TextSnapshot text = document.Snapshot;
-        double width = Viewport.Width - TextPadLeft - vertical.DesiredSize.Width;
+        double width = Viewport.Width - TextPadLeft - RightRoom;
         if (range.Length == 0 || Bounds.Width <= 0 || Place(text, range.End, LeansBack(range.End)).X <= scroll.X + width)
         {
             return;
@@ -864,7 +869,8 @@ public sealed partial class CodeEditor : Control
         Rect bar = new(finalSize.Width - barWidth, 0, barWidth, Math.Max(0, finalSize.Height - barHeight));
         vertical.Arrange(bar);
         stripe.Arrange(bar);
-        horizontal.Arrange(new Rect(GutterWidth, finalSize.Height - barHeight, Math.Max(0, finalSize.Width - GutterWidth - barWidth), barHeight));
+        ArrangeCodeMap(bar);
+        horizontal.Arrange(new Rect(GutterWidth, finalSize.Height - barHeight, Math.Max(0, finalSize.Width - GutterWidth - RightRoom), barHeight));
         UpdateScrollBars();
         if (pendingEnd && finalSize.Height > 0)
         {
@@ -1031,9 +1037,9 @@ public sealed partial class CodeEditor : Control
         {
             x = Math.Max(0, caretX - room);
         }
-        else if (caretX + room > x + viewport.Width - TextPadLeft - vertical.DesiredSize.Width)
+        else if (caretX + room > x + viewport.Width - TextPadLeft - RightRoom)
         {
-            x = caretX + room - (viewport.Width - TextPadLeft - vertical.DesiredSize.Width);
+            x = caretX + room - (viewport.Width - TextPadLeft - RightRoom);
         }
         widestLine = Math.Max(widestLine, caretX);
         ScrollTo(new Vector(x, y));
@@ -1053,6 +1059,7 @@ public sealed partial class CodeEditor : Control
     private void OnDocumentChanged(object? sender, DocumentChangedEventArgs e)
     {
         FollowLineShape(e);
+        codeMap.Follow(e);
         // What was offered to choose among is the text left behind.
         CancelChoices();
         FollowUsages();
@@ -1138,12 +1145,17 @@ public sealed partial class CodeEditor : Control
         if (within is { } range)
         {
             // Only the rows the change reached are made again, their colours asked anew; the rest stand as drawn.
+            // The map shows more lines than the view: its own lines are painted again whether the view's change or not.
+            codeMap.Forget(document.Snapshot.GetLineFromOffset(range.Start), document.Snapshot.GetLineFromOffset(Math.Min(range.End, document.Snapshot.Length)));
+            RefreshMap();
             if (views.Drop(document.Snapshot, range))
             {
                 RedrawChanged();
             }
             return;
         }
+        codeMap.Forget();
+        RefreshMap();
         if (views.Keep(document.Snapshot, Colours))
         {
             return;
@@ -1175,7 +1187,7 @@ public sealed partial class CodeEditor : Control
         vertical.IsVisible = ShowScrollBars && (showErrorStripe || softWrap || RowCount * metrics.LineHeight > viewport.Height);
         double maxX = MaxScrollX;
         horizontal.Maximum = maxX;
-        horizontal.ViewportSize = viewport.Width;
+        horizontal.ViewportSize = viewport.Width - MapRoom;
         horizontal.LargeChange = viewport.Width;
         horizontal.SmallChange = metrics.CharWidth * 4;
         horizontal.Value = scroll.X;
@@ -1207,7 +1219,7 @@ public sealed partial class CodeEditor : Control
 
     /// <summary>How far the view scrolls sideways: to the widest line drawn and a little more, or nowhere while the lines
     /// wrap to the view.</summary>
-    private double MaxScrollX => softWrap && Wraps is not null ? 0 : Math.Max(0, widestLine + TextPadLeft + metrics.CharWidth * 4 - Viewport.Width);
+    private double MaxScrollX => softWrap && Wraps is not null ? 0 : Math.Max(0, widestLine + TextPadLeft + metrics.CharWidth * 4 - Viewport.Width + MapRoom);
 
     private void RefreshStyle()
     {
@@ -1225,8 +1237,9 @@ public sealed partial class CodeEditor : Control
         annotationRuns = (ItalicRunWith(palette.Annotation), ItalicRunWith(palette.Error), ItalicRunWith(palette.ChangedValue));
         ForgetGutterLook();
         ForgetLines();
-        // The stripe paints with the palette too, so it is drawn again with the next frame.
+        // The stripe and the map paint with the palette too, so they are drawn again with the next frame.
         stripeDrawn = default;
+        codeMap.Forget();
         InvalidateArrange();
         Redraw();
     }
