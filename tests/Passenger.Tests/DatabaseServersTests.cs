@@ -1213,8 +1213,10 @@ public sealed class DatabaseServersTests
     /// <summary>A console's database drop-down on a server holding two databases of tables of their own: the rows it lists as
     /// it is opened, the connection's own database first, a statement run and the tables completion offers each in the database
     /// chosen, the connection's own again from its first row, and, in manual commit, a change of database refused while a
-    /// transaction is open and made once it is committed. SQL Server's connection names no database, PostgreSQL's and MySQL's
-    /// do.</summary>
+    /// transaction is open and made once it is committed, refused too while a statement runs, the unknown-name marks following
+    /// the choice, two consoles on one connection each keeping to a database of its own, and the choice of a console of a
+    /// connection made by hand kept as the window opens again. SQL Server's connection names no database, PostgreSQL's and
+    /// MySQL's do.</summary>
     [AvaloniaTheory]
     [InlineData(DatabaseKind.Postgres, PostgresImage)]
     [InlineData(DatabaseKind.MySql, MySqlImage)]
@@ -1261,7 +1263,11 @@ public sealed class DatabaseServersTests
             TestFolders.Write(folder, "Shop.csproj", TestProjects.Console());
             TestFolders.Write(folder, "Program.cs", "System.Console.WriteLine(1);");
             TestFolders.Write(folder, "appsettings.json", $$$"""{"ConnectionStrings":{"Server":"{{{connection}}}"}}""");
-            MainWindow window = Ui.Keeping(folder, TestFolders.Create("database-picker-state"));
+            // Two more consoles' files, one for a second console on the connection and one for a connection made by hand.
+            TestFolders.Write(folder, "second.sql", string.Empty);
+            TestFolders.Write(folder, "hand.sql", string.Empty);
+            string state = TestFolders.Create("database-picker-state");
+            MainWindow window = Ui.Keeping(folder, state);
             try
             {
                 window.ShowToolWindow(ToolWindowIds.Database);
@@ -1303,7 +1309,45 @@ public sealed class DatabaseServersTests
                     Ui.WaitFor(() => window.Assist.CompletionLabels.Contains($"{database}_items"), () => $"{database}'s table, where the list shows {string.Join(", ", window.Assist.CompletionLabels.Take(8))}");
                     Assert.DoesNotContain($"{other}_items", window.Assist.CompletionLabels);
                     Ui.Press(window, "ESCAPE");
+                    // The unknown-name marks follow it too: the other database's table is unknown here, this one's is known.
+                    Replace(window, $"SELECT * FROM {database}_items; SELECT * FROM {other}_items");
+                    Passenger.App.Workspace.OpenDocument file = window.EditorArea.Active!;
+                    Ui.WaitFor(() => file.Markers.Any(m => m.Message.Contains($"{other}_items", StringComparison.Ordinal)),
+                        () => $"{other}_items marked unknown in {database}, where the marks are {string.Join("; ", file.Markers.Select(m => m.Message))}");
+                    Assert.DoesNotContain(file.Markers, m => m.Message.Contains($"{database}_items", StringComparison.Ordinal));
                 }
+
+                // Not while a statement runs: it stays in the database it began in.
+                string sleep = kind switch { DatabaseKind.Postgres => "SELECT pg_sleep(30)", DatabaseKind.MySql => "SELECT SLEEP(30)", _ => "WAITFOR DELAY '00:00:30'" };
+                Replace(window, sleep);
+                Assert.True(window.Perform(AppActions.DatabaseRun), "Run Statement did not run");
+                Ui.WaitFor(() => console.Running, "the long statement to run");
+                Assert.Equal(Refusals.SqlRunning.English, window.Database.SetDatabase(console, "beta")?.English);
+                Assert.Equal("alpha", console.Database);
+                console.Stop();
+                Ui.WaitFor(() => !console.Running, () => console.Said.English, TimeSpan.FromMinutes(1));
+
+                // Two consoles on one connection, each in a database of its own, keep each to it however they are used in turn.
+                DatabaseSource server = window.Database.Sources.Single(s => s.Name == "Server");
+                SqlConsole twin = window.Database.Bind(Path.Combine(folder, "second.sql"), server)!;
+                Assert.Null(window.Database.SetDatabase(twin, "beta"));
+                foreach (SqlConsole each in (SqlConsole[])[console, twin, console, twin])
+                {
+                    Assert.Null(window.EditorArea.Open(each.Path));
+                    Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console == each, "the console of the file opened");
+                    string chosen = each.Database!;
+                    Run(window, current);
+                    Assert.Equal(chosen, each.Results[0].Sets[0].Cell(0, 0));
+                    Replace(window, "SELECT * FROM ");
+                    window.KeyTextInput(chosen[..1]);
+                    string rival = chosen == "alpha" ? "beta" : "alpha";
+                    Ui.WaitFor(() => window.Assist.CompletionLabels.Contains($"{chosen}_items"), () => $"{chosen}'s table in its console, where the list shows {string.Join(", ", window.Assist.CompletionLabels.Take(8))}");
+                    Assert.DoesNotContain($"{rival}_items", window.Assist.CompletionLabels);
+                    Ui.Press(window, "ESCAPE");
+                }
+                Assert.Equal(("alpha", "beta"), (console.Database, twin.Database));
+                Assert.Null(window.EditorArea.Open(console.Path));
+                Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console == console, "the first console again");
 
                 // The first row returns the console to the database its connection opens.
                 databases.SelectedIndex = 0;
@@ -1326,6 +1370,31 @@ public sealed class DatabaseServersTests
                 Assert.Equal("alpha", console.Results[0].Sets[0].Cell(0, 0));
                 Assert.True(window.Perform(AppActions.DatabaseCommit), "Commit did not run");
                 Ui.WaitFor(() => !console.InTransaction && !console.Running, () => console.Said.English, TimeSpan.FromMinutes(1));
+
+                // The choice is kept for the console's file where its connection is kept (one made by hand), let go as the console
+                // moves to another connection, and there again once the window is opened again on the same state.
+                MadeByHand(window, kind, "Hand", connection);
+                string handFile = Path.Combine(folder, "hand.sql");
+                DatabaseSource hand = window.Database.Sources.Single(s => s.Name == "Hand");
+                SqlConsole kept = window.Database.Bind(handFile, hand)!;
+                Assert.Null(window.Database.SetDatabase(kept, "beta"));
+                Assert.NotNull(window.Database.Bind(handFile, server));
+                Assert.Null(kept.Database);
+                Assert.NotNull(window.Database.Bind(handFile, hand));
+                Assert.Null(kept.Database);
+                Assert.Null(window.Database.SetDatabase(kept, "beta"));
+                window.Close();
+                window = Ui.Keeping(folder, state);
+                window.ShowToolWindow(ToolWindowIds.Database);
+                Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy && window.Database.Sources.Any(s => s.Name == "Hand"), () => window.Database.Said.English);
+                Assert.Equal("beta", window.Database.ConsoleOf(handFile)?.Database);
+                Assert.Null(window.EditorArea.Open(handFile));
+                Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console?.Path == handFile, "the kept console");
+                SqlConsoleView reopened = window.EditorArea.ActiveGroup.Console!;
+                ComboBox shown = window.GetVisualDescendants().OfType<ComboBox>().Single(c => c.Name == "ConsoleDatabase");
+                Assert.Equal("beta", reopened.DatabaseRows[shown.SelectedIndex].Name);
+                Run(window, current);
+                Assert.Equal("beta", reopened.Console!.Results[0].Sets[0].Cell(0, 0));
             }
             finally
             {
