@@ -51,10 +51,10 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
     /// console that chose another database of the server reads its own (<see cref="Within"/>), none replacing another's.</summary>
     private readonly Dictionary<(Guid Id, string Through), Task<SqlCatalog?>> catalogs = [];
 
-    /// <summary>The databases each connection's server holds, as the console's drop-down lists them; read once the connection
-    /// was opened this session, and asked for once for each.</summary>
+    /// <summary>The databases each connection's server holds, as the console's drop-down last read them (<see cref="LoadDatabasesAsync"/>),
+    /// and the connections whose drop-down is reading them now.</summary>
     private readonly Dictionary<Guid, IReadOnlyList<string>> databaseLists = [];
-    private readonly HashSet<Guid> databasesAsked = [];
+    private readonly HashSet<Guid> databasesLoading = [];
 
     public event EventHandler? Changed;
 
@@ -327,7 +327,6 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
     private void ForgetOf(Guid id)
     {
         connected.Remove(id);
-        databasesAsked.Remove(id);
         databaseLists.Remove(id);
         ForgetCatalogs(id);
     }
@@ -339,60 +338,52 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
     public static DatabaseSource Within(SqlConsole console, DatabaseSource source) =>
         console.Database is { Length: > 0 } chosen && DatabaseKinds.PicksDatabase(source.Kind) ? source.In(chosen) : source;
 
-    /// <summary>The databases of a connection's server a console may choose from, once the connection was opened this session
-    /// (a console's drop-down never opens one); empty before, and for a server that holds none to choose. They are read in the
-    /// background the first time, and <see cref="Changed"/> says when they are there.</summary>
-    public IReadOnlyList<string> DatabasesOf(DatabaseSource source)
-    {
-        UiThread.Check();
-        if (!DatabaseKinds.PicksDatabase(source.Kind) || !connected.Contains(source.Id))
-        {
-            return [];
-        }
-        if (databasesAsked.Add(source.Id))
-        {
-            Hold(source);
-            IdeErrors.Observe(ReadDatabasesAsync(source));
-        }
-        return databaseLists.GetValueOrDefault(source.Id) ?? [];
-    }
+    /// <summary>The databases of a connection's server a console may choose from, as the drop-down last read them; empty
+    /// before it was opened (<see cref="LoadDatabasesAsync"/>).</summary>
+    public IReadOnlyList<string> DatabasesOf(DatabaseSource source) => databaseLists.GetValueOrDefault(source.Id) ?? [];
 
-    /// <summary>Reads the databases of a connection's server for a console's drop-down the person opened, opening the connection
-    /// as they asked where it was not opened yet; none where it is opened already (<see cref="DatabasesOf"/> reads then) or
-    /// its server holds no database to choose.</summary>
+    /// <summary>Reads the databases of a connection's server again, as a console's drop-down is opened: where the connection
+    /// was opened this session quietly, else as the person's own opening of it, through the explorer's reading. One read at a
+    /// time for a connection; <see cref="Changed"/> says when the list is read. Nothing for a server that holds none to choose.</summary>
     public async Task LoadDatabasesAsync(DatabaseSource source)
     {
         UiThread.Check();
-        if (!DatabaseKinds.PicksDatabase(source.Kind) || connected.Contains(source.Id))
+        if (!DatabaseKinds.PicksDatabase(source.Kind) || !databasesLoading.Add(source.Id))
         {
             return;
         }
-        IReadOnlyList<string>? read = await ReadAsync(source, DatabaseWords.Opening(source.Named), cancel => DatabaseClient.DatabasesAsync(source, cancel));
-        if (read is null)
-        {
-            return;
-        }
-        databasesAsked.Add(source.Id);
-        databaseLists[source.Id] = read;
-        Changed?.Invoke(this, EventArgs.Empty);
-    }
-
-    private async Task ReadDatabasesAsync(DatabaseSource source)
-    {
-        CancellationToken cancel = lifetime.Token;
-        IReadOnlyList<string> read;
         try
         {
-            read = await BackgroundWork.Run(() => DatabaseClient.DatabasesAsync(source, cancel));
+            IReadOnlyList<string>? read = connected.Contains(source.Id) ? await ReadDatabasesQuietlyAsync(source)
+                : await ReadAsync(source, DatabaseWords.Opening(source.Named), cancel => DatabaseClient.DatabasesAsync(source, cancel));
+            if (read is not null)
+            {
+                databaseLists[source.Id] = read;
+                Changed?.Invoke(this, EventArgs.Empty);
+            }
+        }
+        finally
+        {
+            databasesLoading.Remove(source.Id);
+        }
+    }
+
+    /// <summary>The databases of a connection already opened, read without a stage of their own; null where the read failed,
+    /// said in the IDE's errors.</summary>
+    private async Task<IReadOnlyList<string>?> ReadDatabasesQuietlyAsync(DatabaseSource source)
+    {
+        Hold(source);
+        CancellationToken cancel = lifetime.Token;
+        try
+        {
+            return await BackgroundWork.Run(() => DatabaseClient.DatabasesAsync(source, cancel));
         }
         catch (Exception failed) when (failed is DbException or IOException or InvalidOperationException or OperationCanceledException or TimeoutException
             or System.Net.Sockets.SocketException)
         {
             IdeErrors.Write($"Database: {source.Name}'s databases were not read for a console: {ContainerSecrets.InSaid(RefusedException.Of(failed).English, known: [source.ConnectionString])}");
-            return;
+            return null;
         }
-        databaseLists[source.Id] = read;
-        Changed?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Has a console run in another database of its connection's server, or in the one the connection opens where
@@ -561,8 +552,6 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
                     ran = [.. results];
                 }
                 Remember(source, ran);
-                // A run may have made or dropped a database: the drop-down lists the server's again.
-                databasesAsked.Remove(source.Id);
                 console.Ran(ran, said);
             });
     }
@@ -1196,13 +1185,14 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
             {
                 catalogs.Remove(gone);
             }
-            databasesAsked.RemoveWhere(id => moved.Contains(id) || Find(id) is null);
-            databaseLists.Keys.Where(id => !databasesAsked.Contains(id)).ToList().ForEach(id => databaseLists.Remove(id));
+            foreach (Guid gone in databaseLists.Keys.Where(id => moved.Contains(id) || Find(id) is null).ToList())
+            {
+                databaseLists.Remove(gone);
+            }
         }
         else
         {
             catalogs.Clear();
-            databasesAsked.Clear();
             databaseLists.Clear();
         }
         Discovered = true;

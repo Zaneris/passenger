@@ -979,6 +979,11 @@ Escribir y confirmar envía los cambios de las tablas y confirma las transaccion
         <target state="new">Default database</target>
         <note>A query console's database drop-down while no database was chosen: the one its connection opens.</note>
       </trans-unit>
+      <trans-unit id="ConsoleDatabaseDefault">
+        <source>{database} (default)</source>
+        <target state="new">{database} (default)</target>
+        <note>A query console's database drop-down: its first row, the database its connection opens, named, where the connection's string names one; choosing it returns the console to it.</note>
+      </trans-unit>
       <trans-unit id="ConsoleCommitName">
         <source>Commit</source>
         <target state="translated" state-qualifier="leveraged-mt">Confirmación</target>
