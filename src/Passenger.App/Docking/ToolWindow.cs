@@ -277,6 +277,22 @@ public sealed class ToolWindow([IdentifierOf(typeof(ToolWindowIds))] string id, 
     /// is again.</summary>
     public bool Offered { get; internal set; }
 
+    /// <summary>Whether it was put where it stands (its place, its order there, its View Mode) otherwise than by the default
+    /// layout, which then moves it no more (<see cref="DockHost.UseDefault"/>); null where a layout an earlier version kept
+    /// did not say.</summary>
+    public bool? PlacedByHand { get; internal set; }
+
+    /// <summary>Whether it was opened or hidden otherwise than the default layout has it; null as
+    /// <see cref="PlacedByHand"/>.</summary>
+    public bool? OpenedByHand { get; internal set; }
+
+    /// <summary>Whether it was closed off its stripe, or put back on it, otherwise than the default layout has it; null as
+    /// <see cref="PlacedByHand"/>.</summary>
+    public bool? ClosedByHand { get; internal set; }
+
+    /// <summary>Whether it showed and was closed off its stripe as the dock last told of a change.</summary>
+    internal (bool Shown, bool Closed) Told { get; set; }
+
     /// <summary>What it asks of its side's split while it shares the side with another, one over the other: its half's share
     /// of the side (a star), or the height its view needs (pixels), which its half takes while under half the side; null
     /// leaves the split as the person last left it.</summary>

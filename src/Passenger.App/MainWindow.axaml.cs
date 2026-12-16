@@ -979,6 +979,14 @@ public partial class MainWindow : IdeWindow
         });
     }
 
+    /// <summary>The window a person uses opens on the settings and the layout they left, and keeps each: the settings first,
+    /// whose theme gives the default the layout was arranged over.</summary>
+    public void KeepState()
+    {
+        KeepSettings();
+        KeepLayout();
+    }
+
     /// <summary>The window a person uses keeps its layout: it opens on the person's one layout, and makes each change of
     /// it the person's; and each folder's editors, recent files, breakpoints and bookmarks, which come back when the folder
     /// opens again.</summary>
@@ -1131,6 +1139,7 @@ public partial class MainWindow : IdeWindow
             Dock.Apply(store.Layout.Value);
         }
         laid = Dock.Capture();
+        UseThemeLayout();
     }
 
     /// <summary>The window's change of layout made the person's, which another window takes at its next folder's opening,
