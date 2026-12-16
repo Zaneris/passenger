@@ -1688,6 +1688,39 @@ public sealed partial class DatabaseTests
         return window;
     }
 
+    [AvaloniaFact]
+    public void A_server_asking_for_a_file_is_refused_beside_its_statement_and_its_rows_are_read()
+    {
+        string folder = TestFolders.Create("database-netezza-file");
+        string kept = Path.Combine(folder, "kept.txt");
+        // The catalog a console's completion reads holds nothing here.
+        StandInNetezza server = new((client, statement) => statement.StartsWith("SELECT city", StringComparison.Ordinal) ? client.WriteRowsAsync("CITY", "Oslo", "Lima")
+            : statement.StartsWith("CREATE", StringComparison.Ordinal) ? client.ReadFileAsync(kept) : Task.CompletedTask);
+        TestFolders.Write(folder, "kept.txt", "a made-up line no server is sent");
+        TestFolders.Write(folder, "Shop.csproj", TestProjects.Console().With("  <ItemGroup>\n    <PackageReference Include=\"JustyBase.NetezzaDriver\" Version=\"1.14.2\" />\n  </ItemGroup>\n"));
+        TestFolders.Write(folder, "Program.cs", "System.Console.WriteLine(1);");
+        TestFolders.Write(folder, "appsettings.json", $$$"""{"ConnectionStrings":{"Warehouse":"{{{server.ConnectionString}}}"}}""");
+        MainWindow window = Open(folder, TestFolders.Create("database-netezza-file-settings-"));
+        try
+        {
+            window.ShowToolWindow(ToolWindowIds.Database);
+            Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy && window.Database.Sources.Any(s => s is { Name: "Warehouse", Kind: DatabaseKind.Netezza }), () => window.Database.Said.English);
+            SqlConsole console = ConsoleOn(window, "Warehouse");
+            Run(window, "SELECT city FROM orders");
+            Assert.True(console.Results is [{ Error: null, Sets: [{ RowCount: 2 } rows] }] && rows.Cell(1, 0) == "Lima", $"A Netezza statement's rows were not read: {console.Said.English}");
+            Run(window, "CREATE EXTERNAL TABLE 'orders.txt' AS SELECT city FROM orders");
+            Assert.True(console.Results is [{ Error: { } error }] && error.English == ServerAskedFileException.Said(DatabaseKind.Netezza).English,
+                $"A server's asking for a file reads {console.Results.LastOrDefault()?.Error?.English ?? "as no failure"} beside its statement");
+            byte[] sent = Ui.Await(server.SentBackAsync(), "the stand-in's client to leave");
+            Assert.True(sent.Length == 0, $"The server was sent {sent.Length} bytes once it asked for a file");
+        }
+        finally
+        {
+            window.Close();
+            Ui.Await(server.DisposeAsync().AsTask().ContinueWith(_ => true, TaskScheduler.Default), "the stand-in's end");
+        }
+    }
+
     private static DatabaseExplorer Explorer(MainWindow window) => window.DatabaseExplorer;
 
     [System.Runtime.InteropServices.LibraryImport("libc", EntryPoint = "mkfifo", SetLastError = true, StringMarshalling = System.Runtime.InteropServices.StringMarshalling.Utf8)]
