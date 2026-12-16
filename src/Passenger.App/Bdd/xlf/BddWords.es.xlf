@@ -104,6 +104,11 @@
 {then}</target>
         <note>A tip's lines, one under another.</note>
       </trans-unit>
+      <trans-unit id="UndefinedInProject">
+        <source>[{project}] {message}</source>
+        <target state="translated" state-qualifier="leveraged-mt">[{project}] {message}</target>
+        <note>A shared feature's undefined step: {project} is the project missing the definition, {message} the reason.</note>
+      </trans-unit>
       <trans-unit id="NoDefinitionBinds">
         <source>No step definition binds this step</source>
         <target state="translated" state-qualifier="leveraged-mt">Ninguna definición de paso enlaza este paso</target>

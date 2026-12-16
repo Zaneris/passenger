@@ -32,7 +32,7 @@ public sealed class BddSpecFlowTests : IDisposable
             "public abstract class StepDefinitionBaseAttribute(string? regex) : System.Attribute\n{\n    public string? Regex { get; } = regex;\n}\n\n" +
             "public class GivenAttribute(string? regex) : StepDefinitionBaseAttribute(regex)\n{\n}\n\npublic class WhenAttribute(string? regex) : StepDefinitionBaseAttribute(regex)\n{\n}\n\n" +
             "public class ThenAttribute(string? regex) : StepDefinitionBaseAttribute(regex)\n{\n}\n\npublic class Table\n{\n}\n");
-        TestFolders.Write(made, "Shop.Specs/Shop.Specs.csproj", TestProjects.Library().With("  <ItemGroup>\n    <ProjectReference Include=\"../SpecFlow/TechTalk.SpecFlow.csproj\" />\n  </ItemGroup>\n"));
+        TestFolders.Write(made, "Shop.Specs/Shop.Specs.csproj", TestProjects.Library().With("  <ItemGroup>\n    <SpecFlowFeatureFiles Include=\"**/*.feature\" />\n    <ProjectReference Include=\"../SpecFlow/TechTalk.SpecFlow.csproj\" />\n  </ItemGroup>\n"));
         TestFolders.Write(made, "Shop.Specs/BasketSteps.cs",
             "using TechTalk.SpecFlow;\n\nnamespace Shop.Specs;\n\n[Binding]\npublic class BasketSteps\n{\n    [Given(@\"the basket holds (\\d+) items\")]\n    public void GivenTheBasketHolds(int count)\n    {\n    }\n}\n");
         TestFolders.Write(made, "Shop.Specs/Basket.feature", "Feature: Basket\n\nScenario: Full\n  Given the basket holds 3 items\n  Then the total is 12\n");

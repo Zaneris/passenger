@@ -512,17 +512,69 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }), .. stale is null ? [] : (Finding[])[new Finding("warning", null, stale.English, Relative(document.Path), 1, 1)]];
     });
 
+    /// <summary>The generators that take this feature, once the folder has seen new files and MSBuild has read
+    /// their projects. Before a first restore even the generator's item type may be missing.</summary>
+    private async Task<ProjectModel[]> FeatureProjectsAsync(string path, CancellationToken cancel, bool bindings = true)
+    {
+        await LookedAgainForCodeAsync(cancel);
+        await Session.WorkspaceRead.WaitAsync(ServerLimit, cancel);
+        if (!Session.Trusted || Session.Projects.Count == 0)
+        {
+            return [];
+        }
+
+        await EvaluatedAsync();
+        ProjectModel[] projects = [.. ProjectModel.CompilingFeature(Session.Projects, path)];
+        if (projects.Length == 0)
+        {
+            // Until imports are restored, any project in the solution could link this file.
+            if (Session.CSharp is not null && ServerDown() is null)
+            {
+                await ServerSettledAsync(null, _ => true, cancel);
+            }
+
+            // Check the stamps of imports and globbed folders even if their watcher has yet to report the change.
+            Session.Evaluate();
+            await EvaluatedAsync();
+            projects = [.. ProjectModel.CompilingFeature(Session.Projects, path)];
+        }
+
+        // An explicit item may already be known while its project's step definitions still await restore.
+        if (bindings && Session.CSharp is not null)
+        {
+            foreach (ProjectModel project in projects)
+            {
+                await ServerSettledAsync(project.Path, _ => true, cancel);
+            }
+        }
+        return projects;
+
+        async Task EvaluatedAsync()
+        {
+            bool Evaluated() => Session.Models.Followed && Session.Models.Idle.IsCompleted;
+            await Until(Evaluated, ServerLimit, cancel);
+            if (!Evaluated())
+            {
+                throw new TimeoutException($"Still waiting for the projects that compile {Relative(path)} to be evaluated");
+            }
+        }
+    }
+
     /// <summary>Waits until a feature's marks are of its steps matched against the step definitions as the code stands: the
     /// C# language server settled on the folder, as every C# question waits for it (refused saying so while it still loads),
     /// the bindings read and the file read against them. Null once they are; else why its steps are matched against none,
     /// its project's failed load among them, the server then holding none of the project's definitions.</summary>
     private async Task<string?> FeatureMatchedAsync(OpenDocument feature, CancellationToken cancel)
     {
+        ProjectModel[] projects = await FeatureProjectsAsync(feature.Path, cancel);
+        if (projects.Length == 0)
+        {
+            return "No evaluated project compiles this feature, so its steps were not checked against any definitions";
+        }
         if (Session.CSharp is null)
         {
             return Refusals.StepsUnmatched(serverRuns: false).English;
         }
-        await ServerSettledAsync(feature.Path, _ => true, cancel);
         await window.StepsAsync(cancel);
         if (!Session.Steps.HasRead)
         {
@@ -530,9 +582,17 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
         Bdd.FeatureAnalysis? read = await Session.Features.CurrentAsync(feature);
         // A file read with no step (one its reader finds no feature in) has none to match.
-        return (read is { Reading.Steps.Count: > 0 } && Session.ProjectOf(feature.Path)?.Path is { } project && Session.CSharp?.FailedLoadOf(project) is { } failed
-            ? Refusals.StepsUnmatched(Relative(project), failed.Message)
-            : null)?.English;
+        if (read is { Reading.Steps.Count: > 0 })
+        {
+            foreach (ProjectModel project in projects)
+            {
+                if (Session.CSharp?.FailedLoadOf(project.Path) is { } failed)
+                {
+                    return Refusals.StepsUnmatched(Relative(project.Path), failed.Message).English;
+                }
+            }
+        }
+        return null;
     }
 
     /// <summary>Waits until a XAML file's marks are its check's of its text as it stands, and, where that check asks the C#
@@ -1421,7 +1481,13 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
         OpenDocument document;
         LspDocument? lsp = null;
-        if (CSharp.XamlAssist.LaysOut(Resolve(path)) || Godot.GodotScriptTypes.IsScript(Resolve(path)) || Bdd.FeatureChecks.IsFeature(Resolve(path)))
+        if (Bdd.FeatureChecks.IsFeature(Resolve(path)))
+        {
+            document = await DocumentAsync(path, cancel);
+            await FeatureProjectsAsync(document.Path, cancel, bindings: false);
+            await Session.Features.CurrentAsync(document);
+        }
+        else if (CSharp.XamlAssist.LaysOut(Resolve(path)) || Godot.GodotScriptTypes.IsScript(Resolve(path)))
         {
             document = await DocumentAsync(path, cancel);
         }
@@ -1714,7 +1780,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                 return CSharp.GodotShaderAssist.Outline(shader.Document.Text.Snapshot.ToString()) is { Count: > 0 } declared
                     ? string.Join('\n', declared.Select(d => string.Create(CultureInfo.InvariantCulture, $"{d.Written} ({d.Kind}, line {d.Line})"))) : "Nothing is declared in this file";
             case FeatureServed feature:
-                Outline<Navigation.SymbolRow> parts = await new Editors.FeatureOutline(feature.Document.Text, () => Session.FeatureProjectFolder(feature.Document.Path))
+                Outline<Navigation.SymbolRow> parts = await new Editors.FeatureOutline(feature.Document, Session.Features)
                     .ReadAsync(feature.Document.Path, null, cancel);
                 return parts.Rows.Count == 0 ? "The file has no feature"
                     : string.Join('\n', parts.Rows.Select(row => string.Create(CultureInfo.InvariantCulture, $"{new string(' ', row.Depth * 2)}{row.Detail?.English ?? row.Name}: {row.Name} (line {row.Position.Line + 1})")));
@@ -2443,14 +2509,15 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             try
             {
                 // The bindings the definitions are named from, read from the code as the server has it now.
-                await ServerSettledAsync(feature.Path, _ => true, cancel);
+                await ServerSettledAsync(feature.Project, _ => true, cancel);
                 await window.StepsAsync(cancel);
             }
             catch (Exception unread) when (unread is TimeoutException or InvalidOperationException)
             {
                 AgentCall.Say($"The steps' definitions are not named: {unread.Message}");
             }
-            Bdd.FeatureAnalysis analysis = await Session.Features.ReadAsync(feature.Path, feature.Text);
+            Bdd.FeatureAnalysis file = await Session.Features.ReadAsync(feature.Path, feature.Text);
+            Bdd.FeatureAnalysis analysis = file.Readings.FirstOrDefault(r => r.Steps is { } steps && PathNames.Same(steps.Project, feature.Project)) ?? file;
             foreach (IGrouping<Testing.TestOutcome, (Passenger.Workspace.Gherkin.StepResult Result, Testing.TestOutcome Test)> test in feature.Steps.GroupBy(s => s.Test, ReferenceEqualityComparer.Instance as IEqualityComparer<Testing.TestOutcome>))
             {
                 steps[test.Key] = [.. test.Select(s => StepOf(feature, analysis, s.Result, s.Test))];

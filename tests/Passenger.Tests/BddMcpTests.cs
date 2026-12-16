@@ -30,6 +30,9 @@ public sealed class BddMcpTests(RestoredFolders folders) : McpRig, IClassFixture
     public async Task An_agent_works_a_features_steps_definitions_diagnostics_and_runs_as_Reqnroll_reads_them()
     {
         await Flow.StepApartAsync("an agent goes between steps and their definitions lists a features parts defines a missing step and renames one", () => new BddMcpTests(folders), t => t.An_agent_goes_between_steps_and_their_definitions_lists_a_features_parts_defines_a_missing_step_and_renames_one());
+        await Flow.StepApartAsync("a linked step and a shared one are found and renamed once per file",
+            () => new BddMcpTests(folders),
+            t => t.LinkedAndSharedAsync());
         await Flow.StepApartAsync("an agents first diagnostics of a feature lists its undefined step and the argument its definition cannot take", () => new BddMcpTests(folders), t => t.An_agents_first_diagnostics_of_a_feature_lists_its_undefined_step_and_the_argument_its_definition_cannot_take());
         await Flow.StepApartAsync("an agents diagnostics say a feature is read in its projects language and finds no feature and what that leaves unmatched", () => new BddMcpTests(folders), t => t.An_agents_diagnostics_say_a_feature_is_read_in_its_projects_language_and_finds_no_feature_and_what_that_leaves_unmatched());
         await Flow.StepApartAsync("an agents run of a scenario answers its failing step with its definition and arguments and runs green once the definition is fixed", () => new BddMcpTests(folders), t => t.An_agents_run_of_a_scenario_answers_its_failing_step_with_its_definition_and_arguments_and_runs_green_once_the_definition_is_fixed());
@@ -57,18 +60,58 @@ public sealed class BddMcpTests(RestoredFolders folders) : McpRig, IClassFixture
         string[] fixes = [.. (await Call(client, McpTools.CodeActions, At(Feature, 26, 10))).EnumerateArray().Select(a => a.GetString()!)];
         Assert.Equal(["Define step 'a step nobody wrote' [quickfix]"], fixes);
 
+        string added = Path.Combine("Calc.Specs", "Features", "Added.feature");
+        TestFolders.Write(folder, added, "Feature: Added\n\nScenario: New\n  Given the first number is 3\n  And a step nobody wrote\n");
+        JsonElement finding = Assert.Single((await Call(client, McpTools.Diagnostics, new() { ["path"] = added })).EnumerateArray());
+        Assert.True(finding.TryGetProperty("code", out JsonElement code)
+            && code.GetString() == FeatureAnalysis.Undefined
+            && finding.GetProperty("line").GetInt32() == 5,
+            $"The first diagnostics after writing a feature must match its steps: {finding}");
+
         string renamed = (await Call(client, McpTools.Rename, new(At(Feature, 9, 12)) { ["newName"] = "the initial number is {int}" })).GetString()!;
         Assert.StartsWith("Renamed the step to \"the initial number is {int}\"", renamed, StringComparison.Ordinal);
         Assert.Contains("[Given(\"the initial number is {int}\")]", File.ReadAllText(Path.Combine(folder, Steps)), StringComparison.Ordinal);
         Assert.Contains("  Given the initial number is 50\n", File.ReadAllText(Path.Combine(folder, Feature)), StringComparison.Ordinal);
     }
 
-    /// <summary>An agent's first call of a fresh session, diagnostics on a feature, lists the marks its steps' definitions
+    private async Task LinkedAndSharedAsync()
+    {
+        string folder = PathNames.Canonical(await folders.TakeAsync("bddlinked-", ReqnrollProjects.WriteLinked));
+        DeleteAtEnd(folder);
+        McpClient client = await Start(["--mcp", folder]);
+        string linked = ReqnrollProjects.Linked;
+        string both = ReqnrollProjects.Both;
+
+        Assert.Empty((await Call(client, McpTools.Diagnostics, new() { ["path"] = linked })).EnumerateArray());
+        JsonElement declared = Assert.Single((await Call(client, McpTools.Definition, At(linked, 4, 20))).EnumerateArray());
+        Assert.Equal(Steps, declared.GetProperty("path").GetString());
+        string outline = (await Call(client, McpTools.Outline, new() { ["path"] = linked })).GetString()!;
+        Assert.Contains("Szenario: Start", outline, StringComparison.Ordinal);
+
+        JsonElement removed = Assert.Single((await Call(client, McpTools.Diagnostics, new() { ["path"] = Feature })).EnumerateArray());
+        Assert.Equal("info", removed.GetProperty("severity").GetString());
+        Assert.Contains("No evaluated project compiles this feature", removed.GetProperty("message").GetString(), StringComparison.Ordinal);
+        string excluded = (await Call(client, McpTools.Outline, new() { ["path"] = Feature })).GetString()!;
+        Assert.Contains("Szenario: Entfernt", excluded, StringComparison.Ordinal);
+
+        JsonElement uses = await Call(client, McpTools.Usages, At(both, 5, 15));
+        Assert.Equal(2, uses.GetProperty("count").GetInt32());
+        string shared = Path.Combine("Calc.Steps", "SharedSteps.cs");
+        await Call(client, McpTools.Rename, new(At(shared, 8, 28)) { ["newName"] = "the calculator is reset" });
+        Assert.Equal("# language: en\nFeature: Shared\n\nScenario: Start\n  Given the calculator is reset\n  And the second number is 7\n",
+            File.ReadAllText(Path.Combine(folder, both)));
+        await Call(client, McpTools.Rename, new(At(Steps, 11, 17)) { ["newName"] = "the initial number is {int}" });
+        Assert.Equal("Funktionalität: Rechner\n\nSzenario: Start\n  Angenommen the initial number is 3\n  Und the calculator is reset\n",
+            File.ReadAllText(Path.Combine(folder, linked)));
+    }
+
+    /// <summary>An agent's first call before restore, diagnostics on a feature, lists the marks its steps' definitions
     /// make (a step none binds, an argument its definition cannot take), the definitions read as the C# server loads, never
     /// answering as of none read.</summary>
     private async Task An_agents_first_diagnostics_of_a_feature_lists_its_undefined_step_and_the_argument_its_definition_cannot_take()
     {
-        string folder = PathNames.Canonical(await folders.TakeAsync("bddmcp-", made => ReqnrollProjects.Write(made)));
+        string folder = PathNames.Canonical(TestFolders.Create("bddmcp-"));
+        ReqnrollProjects.Write(folder);
         DeleteAtEnd(folder);
         TestFolders.Write(folder, Broken, "Feature: Broken\n\nScenario: Too much\n  Given the second number is 99999999999\n  And a step nobody wrote\n");
         McpClient client = await Start(["--mcp", folder]);

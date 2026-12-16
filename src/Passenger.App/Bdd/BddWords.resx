@@ -93,6 +93,10 @@
 {then}</value>
     <comment>A tip's lines, one under another.</comment>
   </data>
+  <data name="UndefinedInProject" xml:space="preserve">
+    <value>[{project}] {message}</value>
+    <comment>A shared feature's undefined step: {project} is the project missing the definition, {message} the reason.</comment>
+  </data>
   <data name="NoDefinitionBinds" xml:space="preserve">
     <value>No step definition binds this step</value>
     <comment>A .feature file's step's mark: no step definition binds it.</comment>

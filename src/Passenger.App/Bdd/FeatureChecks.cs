@@ -1,6 +1,7 @@
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Languages;
+using Passenger.Workspace;
 using Passenger.Workspace.Gherkin;
 
 namespace Passenger.App.Bdd;
@@ -26,6 +27,9 @@ internal sealed class FeatureChecks : OpenFileChecks<FeatureChecks.Kept>
 
     /// <summary>Raised on the window's thread as an open file's reading lands.</summary>
     public event EventHandler<OpenDocument>? Analysed;
+
+    /// <summary>The outline can change without an edit when a generator or its configuration becomes known.</summary>
+    public event EventHandler<OpenDocument>? DialectChanged;
 
     protected override (string Checker, Kept Kept)? Follow(OpenDocument document)
     {
@@ -65,11 +69,27 @@ internal sealed class FeatureChecks : OpenFileChecks<FeatureChecks.Kept>
         KeptOf(document) is { } kept ? Of(document) ?? await AnalyseAsync(document, kept) : null;
 
     /// <summary>A feature's text read against what is known of its project now, a text that is not open read from disk.</summary>
-    public async Task<FeatureAnalysis> ReadAsync(string path, Passenger.Text.TextSnapshot text)
+    public Task<FeatureAnalysis> ReadAsync(
+        string path,
+        Passenger.Text.TextSnapshot text,
+        int version = -1,
+        ShownColours? shown = null)
     {
-        string? folder = session.FeatureProjectFolder(path);
-        ProjectSteps? steps = session.Steps.For(session.ProjectOf(path)?.Path);
-        return await BackgroundWork.Run(() => FeatureAnalysis.Of(text, -1, folder is null ? ReqnrollConfig.Parse("{}", false) : ReqnrollConfig.In(folder), steps, ShownColours.None));
+        UiThread.Check();
+        StepCatalog steps = session.Steps;
+        int read = steps.Version;
+        (string Project, ProjectSteps? Steps)[] projects = [.. ProjectModel.CompilingFeature(session.Projects, path)
+            .Select(p => (p.Path, steps.HasRead ? steps.For(p.Path) : null))];
+
+        // Even before restore a local feature needs its language, but its folder cannot supply bindings.
+        string? fallback = projects.Length == 0 ? session.ProjectOf(path)?.Folder : null;
+        return BackgroundWork.Run(() => FeatureAnalysis.Of(
+            text,
+            version,
+            projects,
+            fallback,
+            shown ?? ShownColours.None,
+            read));
     }
 
     private async Task<FeatureAnalysis> AnalyseAsync(OpenDocument document, Kept kept)
@@ -77,19 +97,19 @@ internal sealed class FeatureChecks : OpenFileChecks<FeatureChecks.Kept>
         Passenger.Text.TextSnapshot text = document.Text.Snapshot;
         Reading reading = Begin(document);
         int version = reading.Version;
-        string? folder = session.FeatureProjectFolder(document.Path);
-        ProjectSteps? steps = session.Steps.For(session.ProjectOf(document.Path)?.Path);
-        ShownColours shown = kept.Layer?.Shown ?? ShownColours.None;
-        int read = session.Steps.Version;
-        FeatureAnalysis analysis = await BackgroundWork.Run(() =>
-            FeatureAnalysis.Of(text, version, folder is null ? ReqnrollConfig.Parse("{}", false) : ReqnrollConfig.In(folder), steps, shown, read));
+        FeatureAnalysis analysis = await ReadAsync(document.Path, text, version, kept.Layer?.Shown);
         if (!Stands(document, reading))
         {
             return analysis;
         }
+        string? previous = kept.Last?.Reading.Dialect.Language;
         kept.Last = analysis;
         document.Markers = analysis.Marks;
         kept.Layer?.Set(analysis.Colours, version, analysis.ColoursDiffer);
+        if (previous is not null && previous != analysis.Reading.Dialect.Language)
+        {
+            DialectChanged?.Invoke(this, document);
+        }
         Analysed?.Invoke(this, document);
         return analysis;
     }

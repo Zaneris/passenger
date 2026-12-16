@@ -27,7 +27,10 @@ public sealed record ProjectModelCache : IStateDocument<ProjectModelCache>
     public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned, ForgetWindowsTargeted, ForgetAll, ForgetUncarried, ForgetUnpublishable, ForgetAll,
         ForgetUnrestored, ForgetUndefined, ForgetUnversioned, ForgetUnserved, ForgetUncentral, ForgetGodotless,
         ForgetUnfoldered, ForgetUnbundled, ForgetGodotFoldered, ForgetUnconfigured, ForgetUndeclared, ForgetFunctionless, ForgetUnshared,
-        ForgetMauiless, ForgetUnassembled, ForgetUnanalyzed];
+        ForgetMauiless, ForgetUnassembled, ForgetUnanalyzed, ForgetFeatures];
+
+    /// <summary>Visible items alone cannot tell which features the project compiles.</summary>
+    private static void ForgetFeatures(JsonObject document) => document.Remove("projects");
 
     /// <summary>The evaluations of projects referencing others, kept before they carried which of those their compiler loads
     /// as analyzers and generators, whose builds older than their sources the projects using them say, are evaluated again.</summary>

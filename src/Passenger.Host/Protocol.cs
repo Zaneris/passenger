@@ -162,6 +162,9 @@ public sealed record EvaluatedProject
     /// <summary>The files the project holds, every framework's, each once.</summary>
     public IReadOnlyList<EvaluatedItem> Items { get; init; } = [];
 
+    /// <summary>The feature generators' inputs by canonical path, including items hidden from the Solution view.</summary>
+    public IReadOnlyList<string> FeatureFiles { get; init; } = [];
+
     /// <summary>The project file and the files it imports outside the SDK and the package folders (which change only
     /// with their versions, and so with these), and those it would import were they there (the Directory.* files above it,
     /// its restore's props and targets), as they were when it was evaluated.</summary>

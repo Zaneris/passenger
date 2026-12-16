@@ -118,6 +118,15 @@ internal static class Evaluation
         Project first = each[0];
         HashSet<string> excluded = OutsideRoots(first);
         List<EvaluatedItem> items = Items(each);
+        // SpecFlow does not advertise its item type, and neither generator skips hidden items.
+        string[] features = [.. each
+            .SelectMany(p => p.GetItems(MSBuildNames.ReqnrollFeatureFile)
+                .Concat(p.GetItems(MSBuildNames.ReqnrollFeatureFiles))
+                .Concat(p.GetItems(MSBuildNames.SpecFlowFeatureFiles)))
+            .Select(i => i.GetMetadataValue(MSBuildNames.FullPath))
+            .Where(f => f.Length > 0)
+            .Select(PathNames.Canonical)
+            .Distinct(PathNames.Comparer)];
         bool unity = first.GetItems(MSBuildNames.ProjectCapability).Any(c => c.EvaluatedInclude.Equals(UnityArguments.Capability, StringComparison.OrdinalIgnoreCase));
         string? definition = unity ? UnityAssemblyDefinitions.Of(items) : null;
         return new EvaluatedProject
@@ -134,10 +143,11 @@ internal static class Evaluation
             Dependencies = [.. each.Select((p, i) => Dependencies(p, named[i], excluded))],
             Symbols = [.. each.Select(DefinedSymbols.Of).OfType<FrameworkSymbols>()],
             Items = items,
+            FeatureFiles = features,
             Properties = Carried(first, excluded),
             Inputs = Inputs(file, each, excluded, [.. LookedFor(path, first), .. ConfigsLookedFor(each), .. IncludedHeads(path, items),
                 .. definition is null ? [] : new[] { Stamps.File(definition) }]),
-            Folders = Folders(path, folders, items.Select(i => i.Path)),
+            Folders = Folders(path, folders, items.Select(i => i.Path).Concat(features)),
         };
     }
 

@@ -245,7 +245,7 @@ public sealed class ProjectModels
         if (!made.TryGetValue(project.Path, out ProjectModel? model) || !ReferenceEquals(model.Evaluated, evaluated)
             || (!ReferenceEquals(model.Made, built) && !model.Made.SequenceEqual(built)))
         {
-            made[project.Path] = model = ProjectModel.From(project.Path, evaluated) with { Made = built };
+            made[project.Path] = model = ProjectModel.From(project.Path, evaluated, project.FeatureFiles) with { Made = built };
         }
         return model;
     }
