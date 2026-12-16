@@ -1,5 +1,7 @@
 using System.Runtime.InteropServices;
 using Avalonia;
+using Avalonia.Animation;
+using Avalonia.Animation.Easings;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
@@ -136,8 +138,28 @@ public sealed partial class CodeEditor
         /// <summary>How far from the left edge a press takes the width.</summary>
         private const double Grip = 4;
 
-        /// <summary>How strong a block's colour is over the ground, and every mark's and underline's over the map: soft, so the code stays the first thing seen and the slider stands out.</summary>
-        private const double Strength = 0.5;
+        /// <summary>How strong the map's blocks, marks and underlines are over the ground at rest: soft, so the code stays
+        /// the first thing seen and the slider stands out.</summary>
+        private const double RestStrength = 0.4;
+
+        /// <summary>How strong they are while the pointer is over the map or drags it.</summary>
+        private const double HoverStrength = 0.6;
+
+        /// <summary>The map's strength, eased between rest and hover. The bitmap holds its blocks whole and is drawn at this
+        /// opacity over the ground, so a change only draws again, nothing is painted.</summary>
+        private static readonly StyledProperty<double> StrengthProperty =
+            AvaloniaProperty.Register<CodeMap, double>(nameof(Strength), RestStrength);
+
+        static CodeMap()
+        {
+            AffectsRender<CodeMap>(StrengthProperty);
+        }
+
+        private double Strength
+        {
+            get => GetValue(StrengthProperty);
+            set => SetValue(StrengthProperty, value);
+        }
 
         /// <summary>How long the caret's mark is, at the map's right edge.</summary>
         private const double CaretMarkLength = 8;
@@ -179,6 +201,8 @@ public sealed partial class CodeEditor
             this.editor = editor;
             // A block is a whole number of the screen's pixels drawn at its size: none to smooth.
             RenderOptions.SetBitmapInterpolationMode(this, BitmapInterpolationMode.None);
+            // CSS's ease.
+            Transitions = [new DoubleTransition { Property = StrengthProperty, Duration = TimeSpan.FromSeconds(0.3), Easing = new SplineEasing(0.25, 0.1, 0.25, 1) }];
         }
 
         /// <summary>Counts what makes the bitmap paint again with nothing else moved.</summary>
@@ -457,7 +481,7 @@ public sealed partial class CodeEditor
             }
             if (!colours.TryGetValue(kind, out int colour))
             {
-                colours[kind] = colour = Opaque(editor.palette.Syntax(kind), editor.palette.Background, Strength);
+                colours[kind] = colour = Opaque(editor.palette.Syntax(kind), editor.palette.Background, 1);
             }
             return colour;
         }
@@ -485,13 +509,13 @@ public sealed partial class CodeEditor
             {
                 Paint();
             }
-            if (bitmap is not null)
-            {
-                context.DrawImage(bitmap, new Rect(0, 0, width / scaling, height / scaling));
-            }
-            // The marks and underlines as soft as the blocks: the code stays the first thing seen.
+            // The blocks, marks and underlines at one strength over the ground: the code stays the first thing seen.
             using (context.PushOpacity(Strength))
             {
+                if (bitmap is not null)
+                {
+                    context.DrawImage(bitmap, new Rect(0, 0, width / scaling, height / scaling));
+                }
                 DrawUnderlines(context, palette);
                 DrawMarks(context, palette);
             }
@@ -627,7 +651,7 @@ public sealed partial class CodeEditor
             }
             // The room taken once: the slider's height changes as wrapped lines come into view, a drag's measure doesn't.
             dragging = (point.Y, editor.scroll.Y, View().Room);
-            InvalidateVisual();
+            Lift();
         }
 
         protected override void OnPointerMoved(PointerEventArgs e)
@@ -653,7 +677,7 @@ public sealed partial class CodeEditor
             if (!over)
             {
                 over = true;
-                InvalidateVisual();
+                Lift();
             }
         }
 
@@ -661,7 +685,7 @@ public sealed partial class CodeEditor
         {
             base.OnPointerExited(e);
             over = false;
-            InvalidateVisual();
+            Lift();
         }
 
         protected override void OnPointerReleased(PointerReleasedEventArgs e)
@@ -685,6 +709,13 @@ public sealed partial class CodeEditor
                 editor.CodeMapResized?.Invoke(editor, editor.codeMapWidth);
             }
             dragging = null;
+            Lift();
+        }
+
+        /// <summary>The map eased up while the pointer is over it or drags it, back to rest once it is neither.</summary>
+        private void Lift()
+        {
+            Strength = over || dragging is not null ? HoverStrength : RestStrength;
             InvalidateVisual();
         }
     }
