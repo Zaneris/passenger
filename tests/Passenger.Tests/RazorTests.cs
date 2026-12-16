@@ -5,6 +5,8 @@ using Passenger.App.Editors;
 using Passenger.App;
 using Passenger.App.CSharp;
 using Passenger.App.Debugging;
+using Passenger.App.Navigation;
+using Passenger.App.ToolWindows;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Dap;
@@ -282,7 +284,16 @@ public sealed class RazorTests : IClassFixture<BlazorShop>
         Ui.WaitFor(() => window.EditorArea.Active?.Name == "Tally.razor.cs", "the code-behind opened at the method");
         Assert.Equal(new TextPosition(11, "    private void ".Length), window.EditorArea.CodeEditor.CaretPosition);
 
-        window.OpenFile(app.PathOf("Components/Pages/Tally.razor"));
+        editor = window.EditorArea.CodeEditor;
+        Ui.WaitFor(() => editor.RowAbovePoint(11, 0, 0) is not null, "AddClick's usage count");
+        Ui.Click(editor, editor.RowAbovePoint(11, 0, 0)!.Value);
+        Ui.WaitFor(() => window.Popup is UsagesPopup, "the uses of AddClick from its signpost");
+        Usage usage = Assert.Single(((UsagesPopup)window.Popup!).Rows);
+        Assert.Equal(app.Named("Components/Pages/Tally.razor"), usage.Path);
+        Assert.False(usage.Generated);
+        Ui.Press(window, "ENTER");
+        Ui.WaitFor(() => window.EditorArea.Active?.Name == "Tally.razor", "the signpost leading back to the markup");
+        Assert.Equal(new TextPosition(6, "<button class=\"btn btn-primary\" @onclick=\"".Length), window.EditorArea.CodeEditor.CaretPosition);
         Ui.Settle();
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "@cli");
         Ui.Press(window, Ui.Shortcut(AppActions.GoToDeclaration));

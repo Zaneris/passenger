@@ -33,6 +33,11 @@ public sealed class WrittenPlaces : IExtensionWorkspaceMessageHandler<WrittenSpa
         SourceText text = await document.GetValueTextAsync(cancel).ConfigureAwait(false);
         int start = Offset(text, span.Start);
         TextSpan generated = TextSpan.FromBounds(start, Math.Max(start, Offset(text, span.End)));
+        return await WrittenAsync(document, generated, cancel).ConfigureAwait(false);
+    }
+
+    internal static async Task<UriSpan?> WrittenAsync(SourceGeneratedDocument document, TextSpan generated, CancellationToken cancel)
+    {
         if (await ProtocolConversions.TextSpanToLocationAsync(document, generated, isStale: false, cancel).ConfigureAwait(false) is { } mapped
             && mapped.DocumentUri.ParsedDocumentUri?.Scheme != SourceGeneratedDocumentUri.Scheme)
         {
