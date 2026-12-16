@@ -992,11 +992,6 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <target state="translated" state-qualifier="leveraged-mt">{database} ਨੇ ਇਸ ਮਸ਼ੀਨ ਦੀ ਕੋਈ ਫ਼ਾਈਲ ਪੜ੍ਹਨ ਜਾਂ ਲਿਖਣ ਲਈ ਕਿਹਾ, ਅਤੇ Passenger ਕਿਸੇ ਸਰਵਰ ਨੂੰ ਇਹ ਨਹੀਂ ਕਰਨ ਦਿੰਦਾ: {import} ਅਤੇ {export} ਕਤਾਰਾਂ ਨੂੰ ਫ਼ਾਈਲ ਤੋਂ ਲਿਆਉਂਦੇ ਅਤੇ ਫ਼ਾਈਲ ਵਿੱਚ ਲੈ ਜਾਂਦੇ ਹਨ</target>
         <note>A statement in DB Deck, the databases' tool window, stopped because the database's server asked Passenger to send it a file of this machine or to write one here, as a statement of some databases does (IBM Netezza's external tables, MySQL's LOAD DATA LOCAL). {database} the kind of database, as IBM Netezza; {import} and {export} the actions Import Data and Export Data, as their menu items are named.</note>
       </trans-unit>
-      <trans-unit id="NetezzaOff">
-        <source>IBM Netezza is turned off in this version. Your connections are kept.</source>
-        <target state="translated" state-qualifier="leveraged-mt">IBM Netezza ਇਸ ਵਰਜਨ ਵਿੱਚ ਬੰਦ ਹੈ। ਤੁਹਾਡੇ ਕਨੈਕਸ਼ਨ ਕਾਇਮ ਰਹਿੰਦੇ ਹਨ।</target>
-        <note>Why DB Deck, the databases' tool window, opens no connection to an IBM Netezza server in this version of Passenger: said where one is asked for, and as the tip of IBM Netezza's greyed choice in New Database Connection. The connections the person made stay listed.</note>
-      </trans-unit>
       <trans-unit id="DuckDbHeldWider">
         <source>{database} is open in another window, reaching files of another folder: close its consoles and tables there first</source>
         <target state="translated" state-qualifier="leveraged-mt">{database} ਕਿਸੇ ਹੋਰ ਵਿੰਡੋ ਵਿੱਚ ਖੁੱਲ੍ਹਾ ਹੈ ਅਤੇ ਕਿਸੇ ਹੋਰ ਫੋਲਡਰ ਦੀਆਂ ਫ਼ਾਈਲਾਂ ਤੱਕ ਪਹੁੰਚਦਾ ਹੈ: ਪਹਿਲਾਂ ਉੱਥੇ ਉਸ ਦੇ ਕੰਸੋਲ ਅਤੇ ਟੇਬਲ ਬੰਦ ਕਰੋ</target>

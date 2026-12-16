@@ -36,9 +36,9 @@ public static class HeldReads
     /// <summary>SQL Server's error for a login that may not see plans.</summary>
     private const int NoShowPlan = 262;
 
-    /// <summary>Why no agent's query runs on a kind of database: it is turned off, or no server of its own has been seen to
-    /// keep one to reading; null where one does.</summary>
-    public static string? WhyNot(DatabaseKind kind) => DatabaseKinds.WhyOff(kind) is { } off ? off.English : kind is DatabaseKind.Netezza or DatabaseKind.Snowflake or DatabaseKind.Redshift
+    /// <summary>Why no agent's query runs on a kind of database: no server of its own has been seen to keep one to reading;
+    /// null where one does.</summary>
+    public static string? WhyNot(DatabaseKind kind) => kind is DatabaseKind.Netezza or DatabaseKind.Snowflake or DatabaseKind.Redshift
         ? $"{DatabaseKinds.Title(kind).English} is not known to keep an agent's query to reading, so none is run there: ask with table for what one holds, or ask the person to run it in DB Deck" : null;
 
     /// <summary>Whether an agent's session reads a backslash in a string as <see cref="SqlText"/> does: PostgreSQL's is told to;

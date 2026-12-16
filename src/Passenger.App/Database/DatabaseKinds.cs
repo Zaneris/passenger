@@ -31,9 +31,6 @@ public static partial class DatabaseKinds
         _ => Words.Verbatim("Snowflake"),
     };
 
-    /// <summary>Why no connection of the kind is opened in this version; null where one is.</summary>
-    public static Words? WhyOff(DatabaseKind kind) => kind == DatabaseKind.Netezza && NetezzaConnections.Off ? Refusals.NetezzaOff : null;
-
     /// <summary>The kinds as the connection dialog offers them, in <see cref="DatabaseKind"/>'s order.</summary>
     public static IReadOnlyList<string> Offered { get; } = ["SQLite", "PostgreSQL", "SQL Server", "MySQL / MariaDB", "DuckDB", "ClickHouse", "Snowflake", "MongoDB", "Cosmos DB", "Redis", "DynamoDB", "Cassandra", "Amazon Redshift", "IBM Netezza"];
 

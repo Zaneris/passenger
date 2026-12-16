@@ -202,8 +202,8 @@ logs and traces and a run's OpenTelemetry logs and traces show beside its consol
 
 ### DB Deck
 
-DB Deck is Passenger's database tools: SQLite, PostgreSQL, SQL Server, MySQL and MariaDB, DuckDB, ClickHouse, Snowflake
-and Redshift, Azure's databases with Entra ID and AWS's with IAM or Secrets Manager, and Cosmos DB, MongoDB,
+DB Deck is Passenger's database tools: SQLite, PostgreSQL, SQL Server, MySQL and MariaDB, DuckDB, ClickHouse, Snowflake,
+Redshift and IBM Netezza, Azure's databases with Entra ID and AWS's with IAM or Secrets Manager, and Cosmos DB, MongoDB,
 Redis, DynamoDB and Cassandra, each through a driver Passenger carries. It finds the connections your app, its user
 secrets and its Compose or Aspire run already use, and connects only when you ask; SQLite and DuckDB, which run inside
 Passenger, reach no file outside your open folder. Browse a schema, write SQL with completion from the live database,
