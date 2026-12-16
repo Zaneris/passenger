@@ -722,9 +722,10 @@ internal static partial class DatabaseClient
     }
 
     /// <summary>Runs each of <paramref name="runs"/> in turn on a connection held open, in its <paramref name="transaction"/>
-    /// where it has one, as <see cref="RunAsync"/> does; false where one failed.</summary>
+    /// where it has one, as <see cref="RunAsync"/> does; false where one failed. Where a run goes <paramref name="alone"/>, its
+    /// text is sent as one statement, which no driver parts and whose server refuses a second in it.</summary>
     internal static async Task<bool> RunOnAsync(DatabaseSource source, DbConnection connection, DbTransaction? transaction, IReadOnlyList<string> runs, int limit,
-        Action<SqlResult> told, CancellationToken cancel, IReadOnlyDictionary<string, string>? values = null)
+        Action<SqlResult> told, CancellationToken cancel, IReadOnlyDictionary<string, string>? values = null, bool alone = false)
     {
         List<List<SqlParameter>> parameters = SqlParameters.Of(runs, source.Kind);
         for (int at = 0; at < runs.Count; at++)
@@ -738,10 +739,18 @@ internal static partial class DatabaseClient
                 command.CommandText = InFolder(source, values is null ? run : Bind(command, run, parameters[at], values, source.Kind));
                 command.Transaction = transaction;
                 command.CommandTimeout = 0;
+                await using DbBatch? single = alone && connection is NpgsqlConnection ? connection.CreateBatch() : null;
+                if (single is not null)
+                {
+                    DbBatchCommand only = single.CreateBatchCommand();
+                    only.CommandText = command.CommandText;
+                    single.BatchCommands.Add(only);
+                    single.Timeout = 0;
+                }
                 using CancellationTokenRegistration interrupt = Interrupt(connection, cancel);
                 int affected;
                 bool cut = false;
-                DbDataReader reader = await command.ExecuteReaderAsync(cancel);
+                DbDataReader reader = single is null ? await command.ExecuteReaderAsync(cancel) : await single.ExecuteReaderAsync(cancel);
                 try
                 {
                     do
@@ -754,7 +763,11 @@ internal static partial class DatabaseClient
                             {
                                 // The rest of a long result is cancelled unread, but passed over in PostgreSQL's transaction, which a cancel ends.
                                 cut = true;
-                                if (transaction is null || !DatabaseKinds.SpeaksPostgres(source.Kind))
+                                if (single is not null)
+                                {
+                                    single.Cancel();
+                                }
+                                else if (transaction is null || !DatabaseKinds.SpeaksPostgres(source.Kind))
                                 {
                                     command.Cancel();
                                 }

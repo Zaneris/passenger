@@ -1770,7 +1770,7 @@ public sealed partial class DatabaseTests
     }
 
     /// <summary>Runs one statement in the console shown, waiting for what it came to unless it is left running.</summary>
-    private static void Run(MainWindow window, string statement, bool settle = true)
+    internal static void Run(MainWindow window, string statement, bool settle = true)
     {
         Replace(window, statement);
         SqlConsole sql = window.EditorArea.ActiveGroup.Console!.Console!;
@@ -1779,6 +1779,16 @@ public sealed partial class DatabaseTests
         {
             Ui.WaitFor(() => !sql.Running, () => sql.Said.English);
         }
+    }
+
+    /// <summary>The console of the connection of that name, opened from its row in the explorer.</summary>
+    internal static SqlConsole ConsoleOn(MainWindow window, string connection)
+    {
+        Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == connection));
+        Assert.True(window.Perform(AppActions.DatabaseConsole), "Open Query Console did not run");
+        Guid id = window.Database.Sources.Single(s => s.Name == connection).Id;
+        Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console?.Connection == id, $"{connection}'s console");
+        return window.EditorArea.ActiveGroup.Console!.Console!;
     }
 
     /// <summary>What each work of the window's tells it came to from now on, in turn.</summary>
