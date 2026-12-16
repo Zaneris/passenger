@@ -2476,7 +2476,9 @@ public sealed class DatabaseServersTests
                     Field<TextBox>("DatabaseAwsSecret").Text = secret;
                     Field<TextBox>("DatabaseAwsCluster").Text = cluster;
                     Ui.ClickButton(dialog, "Save and Connect");
-                    Ui.WaitFor(() => !dialog.IsVisible, () => Field<TextBlock>("DatabaseConnectionError").Text ?? "the settings kept");
+                    Ui.WaitFor(() => !dialog.IsVisible && window.OwnedWindows.OfType<ConfirmDialog>().Any(d => d.IsVisible),
+                        () => Field<TextBlock>("DatabaseConnectionError").Text ?? "the question whether the sign-in goes to the file's server, none of AWS's own");
+                    Ui.ClickButton(window.OwnedWindows.OfType<ConfirmDialog>().Single(d => d.IsVisible), "Send Sign-In");
                 }
                 SignIn("Iam", 1, "process");
                 Ui.WaitFor(() => !window.Database.Busy, () => window.Database.Said.English);
