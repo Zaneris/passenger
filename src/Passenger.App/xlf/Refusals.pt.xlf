@@ -1117,6 +1117,31 @@ Os bancos de dados que os arquivos dela indicam</target>
         <target state="translated" state-qualifier="leveraged-mt">O Azure recusou {what}: {said}</target>
         <note>Microsoft Entra ID's sign-in failed, or Azure refused what was asked of it.</note>
       </trans-unit>
+      <trans-unit id="ServerNotEncrypted">
+        <source>{host} takes no encrypted connection, so your sign-in wasn't sent: turn on SSL at the server</source>
+        <target state="translated" state-qualifier="leveraged-mt">{host} não aceita conexões criptografadas, então sua entrada não foi enviada: ative o SSL no servidor</target>
+        <note>A connection that signs in through a cloud (AWS, Microsoft Entra ID), its server taking no SSL: {host} is the server's host.</note>
+      </trans-unit>
+      <trans-unit id="ServerNotVerified">
+        <source>{host}'s certificate couldn't be verified, so your sign-in wasn't sent: check the host, or give its certificate file under SSL in the connection's settings</source>
+        <target state="translated" state-qualifier="leveraged-mt">Não foi possível verificar o certificado de {host}, então sua entrada não foi enviada: confira o host ou informe o arquivo de certificado dele em SSL, nas configurações da conexão</target>
+        <note>A connection that signs in through a cloud (AWS, Microsoft Entra ID), its server's certificate not verified: {host} is the server's host.</note>
+      </trans-unit>
+      <trans-unit id="SignInForAnotherServer">
+        <source>{connection} now points to {server}, not {chosen}, so its sign-in wasn't sent: confirm the server in DB Deck yourself</source>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} agora aponta para {server}, e não para {chosen}, então a entrada não foi enviada: confirme você mesmo o servidor no DB Deck</target>
+        <note>A database connection refused, its cloud sign-in (AWS, Microsoft Entra ID) chosen for another server than the connection names now: {connection} is its name, {server} the host and port it names now, {chosen} those the sign-in was chosen for. Also what an AI agent is told, "yourself" being the person.</note>
+      </trans-unit>
+      <trans-unit id="SignInForNoServer">
+        <source>{connection}'s sign-in wasn't sent to {server}: confirm the server in DB Deck yourself</source>
+        <target state="translated" state-qualifier="leveraged-mt">A entrada de {connection} não foi enviada a {server}: confirme você mesmo o servidor no DB Deck</target>
+        <note>A database connection refused, its cloud sign-in (AWS, Microsoft Entra ID) not yet chosen for any server: {connection} is its name, {server} the host and port it names. Also what an AI agent is told, "yourself" being the person.</note>
+      </trans-unit>
+      <trans-unit id="SignInServerByThePerson">
+        <source>Only the person chooses which server a sign-in goes to, never an agent</source>
+        <target state="translated" state-qualifier="leveraged-mt">Somente o usuário escolhe a qual servidor uma entrada vai, nunca um agente</target>
+        <note>Why an AI agent's input cannot answer whether a connection's cloud sign-in goes to the server it names.</note>
+      </trans-unit>
       <trans-unit id="AwsSignInNotApproved">
         <source>AWS profile {profile}'s sign-in was not approved in the browser before its code ran out</source>
         <target state="translated" state-qualifier="leveraged-mt">A entrada do perfil {profile} da AWS não foi aprovada no navegador antes que o código dela expirasse</target>

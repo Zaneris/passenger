@@ -897,6 +897,26 @@ The databases its files name</value>
     <value>Azure refused {what}: {said}</value>
     <comment>Microsoft Entra ID's sign-in failed, or Azure refused what was asked of it.</comment>
   </data>
+  <data name="ServerNotEncrypted" xml:space="preserve">
+    <value>{host} takes no encrypted connection, so your sign-in wasn't sent: turn on SSL at the server</value>
+    <comment>A connection that signs in through a cloud (AWS, Microsoft Entra ID), its server taking no SSL: {host} is the server's host.</comment>
+  </data>
+  <data name="ServerNotVerified" xml:space="preserve">
+    <value>{host}'s certificate couldn't be verified, so your sign-in wasn't sent: check the host, or give its certificate file under SSL in the connection's settings</value>
+    <comment>A connection that signs in through a cloud (AWS, Microsoft Entra ID), its server's certificate not verified: {host} is the server's host.</comment>
+  </data>
+  <data name="SignInForAnotherServer" xml:space="preserve">
+    <value>{connection} now points to {server}, not {chosen}, so its sign-in wasn't sent: confirm the server in DB Deck yourself</value>
+    <comment>A database connection refused, its cloud sign-in (AWS, Microsoft Entra ID) chosen for another server than the connection names now: {connection} is its name, {server} the host and port it names now, {chosen} those the sign-in was chosen for. Also what an AI agent is told, &quot;yourself&quot; being the person.</comment>
+  </data>
+  <data name="SignInForNoServer" xml:space="preserve">
+    <value>{connection}'s sign-in wasn't sent to {server}: confirm the server in DB Deck yourself</value>
+    <comment>A database connection refused, its cloud sign-in (AWS, Microsoft Entra ID) not yet chosen for any server: {connection} is its name, {server} the host and port it names. Also what an AI agent is told, &quot;yourself&quot; being the person.</comment>
+  </data>
+  <data name="SignInServerByThePerson" xml:space="preserve">
+    <value>Only the person chooses which server a sign-in goes to, never an agent</value>
+    <comment>Why an AI agent's input cannot answer whether a connection's cloud sign-in goes to the server it names.</comment>
+  </data>
   <data name="AwsSignInNotApproved" xml:space="preserve">
     <value>AWS profile {profile}'s sign-in was not approved in the browser before its code ran out</value>
     <comment>IAM Identity Center's device sign-in was refused, or ran out before the person approved it.</comment>

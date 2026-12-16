@@ -75,6 +75,7 @@
     <!-- How a Linux install for everyone is put in place as root, from what an update's readying found. -->
     <Compile Include="../../src/Passenger.App/Updates/RootInstalls.cs" Link="App/RootInstalls.cs" />
     <Compile Include="../../src/Passenger.App/Database/DatabaseKind.cs" Link="App/DatabaseKind.cs" />
+    <Compile Include="../../src/Passenger.App/Database/CloudHosts.cs" Link="App/CloudHosts.cs" />
     <Compile Include="../../src/Passenger.App/Database/SqlText.cs" Link="App/SqlText.cs" />
     <Compile Include="../../src/Passenger.App/Database/CassandraFaults.cs" Link="App/CassandraFaults.cs" />
     <Compile Include="../../src/Passenger.App/Database/SqlNames.cs" Link="App/SqlNames.cs" />

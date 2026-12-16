@@ -1768,6 +1768,81 @@ Escribir y confirmar envía los cambios de las tablas y confirma las transaccion
         <target state="translated" state-qualifier="leveraged-mt">Comprobado: su certificado y nombre de host</target>
         <note>The connection dialog's SSL choice: its certificate and host name checked.</note>
       </trans-unit>
+      <trans-unit id="ServerUnverified">
+        <source>Encrypted, but not verified: give Amazon's certificate file to verify the server</source>
+        <target state="translated" state-qualifier="leveraged-mt">Cifrada, pero sin comprobar: indique el archivo de certificado de Amazon para comprobar el servidor</target>
+        <note>Said after a connection to Amazon RDS that signs in through AWS first opens: SSL is on, the server's certificate checked against nothing, as Amazon's own authority signs it. The file is that authority's.</note>
+      </trans-unit>
+      <trans-unit id="SignInSentTo">
+        <source>Sent only to {server}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Se envía solo a {server}</target>
+        <note>The connection dialog under a cloud sign-in (AWS, Microsoft Entra ID), a password sent as the connection's own SSL says: {server} is the host and port the sign-in goes to.</note>
+      </trans-unit>
+      <trans-unit id="SignInSentEncrypted">
+        <source>Sent only to {server}, encrypted</source>
+        <target state="translated" state-qualifier="leveraged-mt">Se envía solo a {server}, con cifrado</target>
+        <note>The connection dialog under a cloud sign-in: {server} is the host and port the sign-in goes to, over an encrypted connection.</note>
+      </trans-unit>
+      <trans-unit id="SignInSentVerified">
+        <source>Sent only to {server}, encrypted and verified</source>
+        <target state="translated" state-qualifier="leveraged-mt">Se envía solo a {server}, con cifrado y comprobación del servidor</target>
+        <note>The connection dialog under a cloud sign-in: {server} is the host and port the sign-in goes to, over an encrypted connection, the server's certificate and host name verified.</note>
+      </trans-unit>
+      <trans-unit id="SignInSentElsewhere">
+        <source>{sent}. It isn't one of {cloud}'s servers.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{sent}. No es uno de los servidores de {cloud}.</target>
+        <note>The connection dialog under a cloud sign-in whose server is none of the cloud's own: {sent} says where and how the sign-in goes (Sent only to db.example.com:5432, encrypted), {cloud} is Azure or AWS.</note>
+      </trans-unit>
+      <trans-unit id="SignInSentUnverified">
+        <source>{sent}. Give Amazon's certificate file under SSL to verify the server.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{sent}. Indique el archivo de certificado de Amazon en SSL para comprobar el servidor.</target>
+        <note>The connection dialog under an AWS sign-in to Amazon RDS, whose certificate nothing verifies yet: {sent} says where and how the sign-in goes (Sent only to shop.abc.us-east-1.rds.amazonaws.com:5432, encrypted). The file is Amazon's own authority's.</note>
+      </trans-unit>
+      <trans-unit id="SignInServerNotClouds">
+        <source>{asked} It isn't one of {cloud}'s, so whoever runs it gets your sign-in, which may work on your other {cloud} databases.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{asked} No es de {cloud}, así que quien lo administre recibe su inicio de sesión, que puede servir también en sus otras bases de datos de {cloud}.</target>
+        <note>The question whether a connection's cloud sign-in goes to a server that is none of the cloud's own: {asked} is the question's first sentence (Orders now points to a different server.), {cloud} is Azure or AWS.</note>
+      </trans-unit>
+      <trans-unit id="SignsInTo">
+        <source>{server} · {where}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{server} · {where}</target>
+        <note>After a connection's name in DB Deck's tree: the server its cloud sign-in is sent to, then where it was found.</note>
+      </trans-unit>
+      <trans-unit id="SignInServerTitle">
+        <source>Send Your Sign-In to a Different Server?</source>
+        <target state="translated" state-qualifier="leveraged-mt">¿Enviar su inicio de sesión a otro servidor?</target>
+        <note>The title of the question asked as a connection names another server than its cloud sign-in was chosen for.</note>
+      </trans-unit>
+      <trans-unit id="SignInServerTitleFirst">
+        <source>Send Your Sign-In to This Server?</source>
+        <target state="translated" state-qualifier="leveraged-mt">¿Enviar su inicio de sesión a este servidor?</target>
+        <note>The title of the question asked as a connection's cloud sign-in is sent to its server for the first time.</note>
+      </trans-unit>
+      <trans-unit id="SignInServerAsked">
+        <source>{connection} now points to a different server.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} apunta ahora a otro servidor.</target>
+        <note>The question as a connection names another server than its cloud sign-in was chosen for, both servers listed under it: {connection} is its name.</note>
+      </trans-unit>
+      <trans-unit id="SignInServerFirst">
+        <source>You haven't confirmed the server {connection} signs in to.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aún no ha confirmado el servidor en el que {connection} inicia sesión.</target>
+        <note>The question as a connection's cloud sign-in is sent to its server for the first time, the server listed under it: {connection} is its name.</note>
+      </trans-unit>
+      <trans-unit id="SignInServerNew">
+        <source>New</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nuevo</target>
+        <note>The label of the server a connection names now, in the question whether its cloud sign-in goes there.</note>
+      </trans-unit>
+      <trans-unit id="SignInServerChosen">
+        <source>You chose</source>
+        <target state="translated" state-qualifier="leveraged-mt">Elegido por usted</target>
+        <note>The label of the server a connection's cloud sign-in was chosen for, under the one it names now, in the question whether the sign-in goes to that one.</note>
+      </trans-unit>
+      <trans-unit id="SendSignIn">
+        <source>Send Sign-In</source>
+        <target state="translated" state-qualifier="leveraged-mt">Enviar inicio de sesión</target>
+        <note>The answer that sends a connection's cloud sign-in to the server the question names.</note>
+      </trans-unit>
       <trans-unit id="CsvFormat">
         <source>CSV</source>
         <target state="translated" state-qualifier="leveraged-mt">CSV</target>

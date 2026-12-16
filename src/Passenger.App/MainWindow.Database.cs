@@ -1,8 +1,12 @@
 using System.Diagnostics;
 using System.Globalization;
+using Avalonia.Controls;
+using Avalonia.Layout;
+using Avalonia.Media;
 using Passenger.App.Database;
 using Passenger.App.Workspace;
 using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Text;
 using Passenger.Workspace;
 
@@ -21,7 +25,7 @@ public partial class MainWindow
     /// only in shape, each a different action's, so kept apart.</summary>
     private void AddDatabase()
     {
-        DatabaseController controller = database = new DatabaseController(work, said => status.Text = said, why => Refuse(why)) { ByAgent = () => AgentActs };
+        DatabaseController controller = database = new DatabaseController(work, said => status.Text = said, why => Refuse(why)) { ByAgent = () => AgentActs, AskServer = AskSignInServerAsync };
         Docking.ToolWindow shown = new(ToolWindowIds.Database, ToolWindowTitles.Database, IconKeys.Database, () =>
         {
             DatabaseExplorer view = databaseExplorer = new DatabaseExplorer(controller, WhyNotOpened, WhyNotTrusted, id => RowMenuItem(id, DatabaseContext),
@@ -573,6 +577,33 @@ public partial class MainWindow
             {
                 await explorer.ReadAgainAsync(source, source.Database);
             }
+        }
+    }
+
+    /// <summary>Asks the person whether a connection's cloud sign-in goes to the server it names, listed over the one it was
+    /// chosen for (null for none), saying so where that server is not the cloud's own.</summary>
+    private Task<bool> AskSignInServerAsync(DatabaseSource source, SignInServer? was)
+    {
+        Words asked = was is null ? DatabaseWords.SignInServerFirst(source.Named) : DatabaseWords.SignInServerAsked(source.Named);
+        StackPanel servers = new() { Spacing = Gaps.Tight };
+        FormRows.Scope(servers);
+        servers.Children.Add(Server(was is null ? DatabaseWords.ServerLabel : DatabaseWords.SignInServerNew, SignInServers.Of(source), now: true));
+        if (was is not null)
+        {
+            servers.Children.Add(Server(DatabaseWords.SignInServerChosen, was, now: false));
+        }
+        return new ConfirmDialog(was is null ? DatabaseWords.SignInServerTitleFirst : DatabaseWords.SignInServerTitle,
+            SignInServers.IsClouds(source) ? asked : DatabaseWords.SignInServerNotClouds(asked, SignInServers.CloudOf(source.SignIn!)), DatabaseWords.SendSignIn, detail: servers)
+        {
+            EnterAgrees = false, PersonsAlone = Refusals.SignInServerByThePerson,
+        }.ShowDialog<bool>(this);
+
+        // A server whole, wrapping where it is long, as its name's end says whose it is.
+        static Grid Server(Words label, SignInServer server, bool now)
+        {
+            Grid row = FormRows.Of(label, new SelectableWords { Classes = { now ? StyleClasses.Strong : StyleClasses.Muted }, [ShownWords.TextProperty] = server.Shown, TextWrapping = TextWrapping.Wrap }, out TextBlock name);
+            name.VerticalAlignment = VerticalAlignment.Top;
+            return row;
         }
     }
 

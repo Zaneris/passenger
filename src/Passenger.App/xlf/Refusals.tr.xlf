@@ -1117,6 +1117,31 @@ Dosyalarının adlandırdığı veritabanları</target>
         <target state="translated" state-qualifier="leveraged-mt">Azure {what} isteğini reddetti: {said}</target>
         <note>Microsoft Entra ID's sign-in failed, or Azure refused what was asked of it.</note>
       </trans-unit>
+      <trans-unit id="ServerNotEncrypted">
+        <source>{host} takes no encrypted connection, so your sign-in wasn't sent: turn on SSL at the server</source>
+        <target state="translated" state-qualifier="leveraged-mt">{host} şifreli bağlantı kabul etmiyor, bu yüzden oturum açma bilginiz gönderilmedi: sunucuda SSL’i açın</target>
+        <note>A connection that signs in through a cloud (AWS, Microsoft Entra ID), its server taking no SSL: {host} is the server's host.</note>
+      </trans-unit>
+      <trans-unit id="ServerNotVerified">
+        <source>{host}'s certificate couldn't be verified, so your sign-in wasn't sent: check the host, or give its certificate file under SSL in the connection's settings</source>
+        <target state="translated" state-qualifier="leveraged-mt">{host} sertifikası doğrulanamadı, bu yüzden oturum açma bilginiz gönderilmedi: konağı denetleyin ya da bağlantının ayarlarında SSL altında sertifika dosyasını verin</target>
+        <note>A connection that signs in through a cloud (AWS, Microsoft Entra ID), its server's certificate not verified: {host} is the server's host.</note>
+      </trans-unit>
+      <trans-unit id="SignInForAnotherServer">
+        <source>{connection} now points to {server}, not {chosen}, so its sign-in wasn't sent: confirm the server in DB Deck yourself</source>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} artık {chosen} yerine {server} sunucusunu gösteriyor, bu yüzden oturum açma bilgisi gönderilmedi: sunucuyu DB Güvertesi’nde kendiniz onaylayın</target>
+        <note>A database connection refused, its cloud sign-in (AWS, Microsoft Entra ID) chosen for another server than the connection names now: {connection} is its name, {server} the host and port it names now, {chosen} those the sign-in was chosen for. Also what an AI agent is told, "yourself" being the person.</note>
+      </trans-unit>
+      <trans-unit id="SignInForNoServer">
+        <source>{connection}'s sign-in wasn't sent to {server}: confirm the server in DB Deck yourself</source>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} bağlantısının oturum açma bilgisi {server} sunucusuna gönderilmedi: sunucuyu DB Güvertesi’nde kendiniz onaylayın</target>
+        <note>A database connection refused, its cloud sign-in (AWS, Microsoft Entra ID) not yet chosen for any server: {connection} is its name, {server} the host and port it names. Also what an AI agent is told, "yourself" being the person.</note>
+      </trans-unit>
+      <trans-unit id="SignInServerByThePerson">
+        <source>Only the person chooses which server a sign-in goes to, never an agent</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bir oturum açma bilgisinin hangi sunucuya gideceğini yalnızca kişi seçer, asla bir ajan seçmez</target>
+        <note>Why an AI agent's input cannot answer whether a connection's cloud sign-in goes to the server it names.</note>
+      </trans-unit>
       <trans-unit id="AwsSignInNotApproved">
         <source>AWS profile {profile}'s sign-in was not approved in the browser before its code ran out</source>
         <target state="translated" state-qualifier="leveraged-mt">{profile} AWS profilinin oturum açması, kodunun süresi dolmadan önce tarayıcıda onaylanmadı</target>

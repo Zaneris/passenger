@@ -141,7 +141,7 @@ public static class DialogFooter
     public static void Question(Window dialog, Words title, IEnumerable<Control> paragraphs, StackPanel answers, Control? left = null)
     {
         Control[] said = [.. paragraphs];
-        AutomationProperties.SetHelpText(dialog, string.Join(" ", said.OfType<TextBlock>().Select(words => words.Text)));
+        AutomationProperties.SetHelpText(dialog, string.Join(" ", said.SelectMany(part => part is TextBlock words ? [words.Text ?? string.Empty] : part is Panel form ? FormRows.Said(form) : [])));
         ShownWords.Set(dialog, Window.TitleProperty, title);
         DialogWidths.Fix(dialog, DialogWidths.Question);
         StackPanel page = new() { [InsetProperty] = true, Spacing = Gaps.Wide };

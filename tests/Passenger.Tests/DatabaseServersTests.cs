@@ -171,8 +171,7 @@ public sealed class DatabaseServersTests
         Certify(certificates);
         string[] serving = kind switch
         {
-            DatabaseKind.Postgres => ["--entrypoint", "sh", image, "-c", "chown postgres /certs/server.key && chmod 600 /certs/server.key && exec docker-entrypoint.sh postgres "
-                + "-c ssl=on -c ssl_cert_file=/certs/server.crt -c ssl_key_file=/certs/server.key -c ssl_ca_file=/certs/ca.crt"],
+            DatabaseKind.Postgres => PostgresOverSsl(image),
             DatabaseKind.MySql => [image, "--ssl-cert=/certs/server.crt", "--ssl-key=/certs/server.key", "--ssl-ca=/certs/ca.crt"],
             _ => [image],
         };
@@ -1095,6 +1094,21 @@ public sealed class DatabaseServersTests
             Execute(kind, connection, "CREATE USER 'certified'@'%' REQUIRE X509");
             Execute(kind, connection, "GRANT SELECT ON shop.* TO 'certified'@'%'");
         }
+    }
+
+    /// <summary>What docker create runs of a PostgreSQL image for it to take SSL by the certificates copied to /certs (<see cref="Certify"/>).</summary>
+    private static string[] PostgresOverSsl(string image) =>
+        ["--entrypoint", "sh", image, "-c", "chown postgres /certs/server.key && chmod 600 /certs/server.key && exec docker-entrypoint.sh postgres "
+            + "-c ssl=on -c ssl_cert_file=/certs/server.crt -c ssl_key_file=/certs/server.key -c ssl_ca_file=/certs/ca.crt"];
+
+    /// <summary>Starts a PostgreSQL container that takes SSL, its port on this machine's loopback.</summary>
+    private static void RunPostgresOverSsl(string name, string image)
+    {
+        string certificates = TestFolders.Create("database-certificates");
+        Certify(certificates);
+        Docker.Run(["create", "--name", name, "--label", Docker.RunLabel, "-e", $"POSTGRES_PASSWORD={Password}", "-p", "127.0.0.1::5432", .. PostgresOverSsl(image)]);
+        Docker.Run("cp", certificates, $"{name}:/certs");
+        Docker.Run("start", name);
     }
 
     /// <summary>Writes an authority's certificate (ca.crt), a server's for <paramref name="host"/> alone that it signed with its key (server.crt,
@@ -2411,7 +2425,7 @@ public sealed class DatabaseServersTests
         Environment.SetEnvironmentVariable(AwsProfiles.EndpointVariable, aws.Root);
         try
         {
-            Docker.Run(["run", "-d", "--name", name, "--label", Docker.RunLabel, "-e", $"POSTGRES_PASSWORD={Password}", "-p", "127.0.0.1::5432", image]);
+            RunPostgresOverSsl(name, image);
             int port = Published(name, 5432);
             string admin = $"Host=127.0.0.1;Port={port};Username=postgres;Password={Password};Database=postgres;Pooling=false";
             Assert.True(Ui.Await(Waiting.Apart(() => Waiting.UntilAsync(() => AwsUsersMadeAsync(admin), TimeSpan.FromMinutes(2))),
@@ -2577,7 +2591,7 @@ public sealed class DatabaseServersTests
         Environment.SetEnvironmentVariable(AzureSignIn.EndpointVariable, entra.Root);
         try
         {
-            Docker.Run(["run", "-d", "--name", postgres, "--label", Docker.RunLabel, "-e", $"POSTGRES_PASSWORD={Password}", "-p", "127.0.0.1::5432", PostgresImage]);
+            RunPostgresOverSsl(postgres, PostgresImage);
             Docker.Run(["run", "-d", "--name", maria, "--label", Docker.RunLabel, "-e", $"MARIADB_ROOT_PASSWORD={Password}", "-e", "MARIADB_DATABASE=shop", "-p", "127.0.0.1::3306",
                 MariaDbImage]);
             int postgresPort = Published(postgres, 5432);

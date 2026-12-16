@@ -1117,6 +1117,31 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <target state="translated" state-qualifier="leveraged-mt">Azure ਨੇ {what} ਨਾਮਨਜ਼ੂਰ ਕੀਤਾ: {said}</target>
         <note>Microsoft Entra ID's sign-in failed, or Azure refused what was asked of it.</note>
       </trans-unit>
+      <trans-unit id="ServerNotEncrypted">
+        <source>{host} takes no encrypted connection, so your sign-in wasn't sent: turn on SSL at the server</source>
+        <target state="translated" state-qualifier="leveraged-mt">{host} ਕੋਈ ਐਨਕ੍ਰਿਪਟਡ ਕਨੈਕਸ਼ਨ ਨਹੀਂ ਲੈਂਦਾ, ਇਸ ਲਈ ਤੁਹਾਡਾ ਸਾਈਨ-ਇਨ ਨਹੀਂ ਭੇਜਿਆ ਗਿਆ: ਸਰਵਰ 'ਤੇ SSL ਚਾਲੂ ਕਰੋ</target>
+        <note>A connection that signs in through a cloud (AWS, Microsoft Entra ID), its server taking no SSL: {host} is the server's host.</note>
+      </trans-unit>
+      <trans-unit id="ServerNotVerified">
+        <source>{host}'s certificate couldn't be verified, so your sign-in wasn't sent: check the host, or give its certificate file under SSL in the connection's settings</source>
+        <target state="translated" state-qualifier="leveraged-mt">{host} ਦਾ ਸਰਟੀਫਿਕੇਟ ਪ੍ਰਮਾਣਿਤ ਨਹੀਂ ਹੋ ਸਕਿਆ, ਇਸ ਲਈ ਤੁਹਾਡਾ ਸਾਈਨ-ਇਨ ਨਹੀਂ ਭੇਜਿਆ ਗਿਆ: ਹੋਸਟ ਜਾਂਚੋ, ਜਾਂ ਕਨੈਕਸ਼ਨ ਦੀਆਂ ਸੈਟਿੰਗਾਂ ਵਿੱਚ SSL ਹੇਠ ਇਸ ਦੀ ਸਰਟੀਫਿਕੇਟ ਫਾਈਲ ਦਿਓ</target>
+        <note>A connection that signs in through a cloud (AWS, Microsoft Entra ID), its server's certificate not verified: {host} is the server's host.</note>
+      </trans-unit>
+      <trans-unit id="SignInForAnotherServer">
+        <source>{connection} now points to {server}, not {chosen}, so its sign-in wasn't sent: confirm the server in DB Deck yourself</source>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} ਹੁਣ {chosen} ਦੀ ਥਾਂ {server} ਵੱਲ ਇਸ਼ਾਰਾ ਕਰਦਾ ਹੈ, ਇਸ ਲਈ ਇਸ ਦਾ ਸਾਈਨ-ਇਨ ਨਹੀਂ ਭੇਜਿਆ ਗਿਆ: DB Deck ਵਿੱਚ ਆਪ ਸਰਵਰ ਦੀ ਪੁਸ਼ਟੀ ਕਰੋ</target>
+        <note>A database connection refused, its cloud sign-in (AWS, Microsoft Entra ID) chosen for another server than the connection names now: {connection} is its name, {server} the host and port it names now, {chosen} those the sign-in was chosen for. Also what an AI agent is told, "yourself" being the person.</note>
+      </trans-unit>
+      <trans-unit id="SignInForNoServer">
+        <source>{connection}'s sign-in wasn't sent to {server}: confirm the server in DB Deck yourself</source>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} ਦਾ ਸਾਈਨ-ਇਨ {server} ਨੂੰ ਨਹੀਂ ਭੇਜਿਆ ਗਿਆ: DB Deck ਵਿੱਚ ਆਪ ਸਰਵਰ ਦੀ ਪੁਸ਼ਟੀ ਕਰੋ</target>
+        <note>A database connection refused, its cloud sign-in (AWS, Microsoft Entra ID) not yet chosen for any server: {connection} is its name, {server} the host and port it names. Also what an AI agent is told, "yourself" being the person.</note>
+      </trans-unit>
+      <trans-unit id="SignInServerByThePerson">
+        <source>Only the person chooses which server a sign-in goes to, never an agent</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਾਈਨ-ਇਨ ਕਿਸ ਸਰਵਰ ਨੂੰ ਜਾਵੇ, ਇਹ ਸਿਰਫ਼ ਵਿਅਕਤੀ ਚੁਣਦਾ ਹੈ, ਕਦੇ ਕੋਈ ਏਜੰਟ ਨਹੀਂ</target>
+        <note>Why an AI agent's input cannot answer whether a connection's cloud sign-in goes to the server it names.</note>
+      </trans-unit>
       <trans-unit id="AwsSignInNotApproved">
         <source>AWS profile {profile}'s sign-in was not approved in the browser before its code ran out</source>
         <target state="translated" state-qualifier="leveraged-mt">AWS ਪ੍ਰੋਫਾਈਲ {profile} ਦਾ ਸਾਈਨ-ਇਨ ਕੋਡ ਦੀ ਮਿਆਦ ਖ਼ਤਮ ਹੋਣ ਤੋਂ ਪਹਿਲਾਂ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਮਨਜ਼ੂਰ ਨਹੀਂ ਹੋਇਆ</target>
