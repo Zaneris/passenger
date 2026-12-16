@@ -190,6 +190,13 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// it on and off for one file).</summary>
     public bool ShowWhitespaces { get; init; }
 
+    /// <summary>Show code map: the rows drawn as coloured blocks in a wider scroll bar beside the error stripe, off at
+    /// first.</summary>
+    public bool ShowCodeMap { get; init; }
+
+    /// <summary>The code map's width, in pixels, which a drag of its left edge sets too.</summary>
+    public double CodeMapWidth { get; init; } = Passenger.Editor.CodeEditor.DefaultCodeMapWidth;
+
     /// <summary>"Change font size with Ctrl+Mouse Wheel" (Command on macOS): off at first, so the wheel only
     /// scrolls.</summary>
     public bool WheelZoom { get; init; }
@@ -720,7 +727,8 @@ public sealed record AppSettings : IStateDocument<AppSettings>
         [nameof(OpenBuildWindowOnBuild)] = PersonsOwn.Layout, [nameof(OpenBuildWindowOnImplicitBuild)] = PersonsOwn.Layout, [nameof(ShowBuildResults)] = PersonsOwn.Layout,
         [nameof(EditorFontSize)] = PersonsOwn.Sight, [nameof(EditorLineSpacing)] = PersonsOwn.Sight, [nameof(Ligatures)] = PersonsOwn.Sight,
         [nameof(ShowLineNumbers)] = PersonsOwn.Sight, [nameof(ShowNavigationBar)] = PersonsOwn.Sight, [nameof(RainbowBraces)] = PersonsOwn.Sight,
-        [nameof(ShowWhitespaces)] = PersonsOwn.Sight, [nameof(SoftWrap)] = PersonsOwn.Sight, [nameof(SoftWrapFiles)] = PersonsOwn.Sight,
+        [nameof(ShowWhitespaces)] = PersonsOwn.Sight, [nameof(ShowCodeMap)] = PersonsOwn.Sight, [nameof(CodeMapWidth)] = PersonsOwn.Sight,
+        [nameof(SoftWrap)] = PersonsOwn.Sight, [nameof(SoftWrapFiles)] = PersonsOwn.Sight,
         [nameof(SoftWrapIndent)] = PersonsOwn.Sight, [nameof(FoldFileHeader)] = PersonsOwn.Sight, [nameof(FoldImports)] = PersonsOwn.Sight,
         [nameof(FoldDocComments)] = PersonsOwn.Sight, [nameof(FoldMethodBodies)] = PersonsOwn.Sight, [nameof(FoldPreprocessorRegions)] = PersonsOwn.Sight,
         [nameof(FoldComments)] = PersonsOwn.Sight, [nameof(FoldXmlTags)] = PersonsOwn.Sight, [nameof(FullDocumentationOnHover)] = PersonsOwn.Sight,

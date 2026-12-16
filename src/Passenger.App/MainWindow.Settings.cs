@@ -357,6 +357,8 @@ public partial class MainWindow
             settingsTakers[editor] = whole;
         }
         editor.ZoomRequested += (_, points) => Zoom(settings.CodeSize() + points);
+        // A drag of the code map's edge sets the width for every editor, as Settings does.
+        editor.CodeMapResized += (_, width) => ApplySettings(settings with { CodeMapWidth = width });
     }
 
     /// <summary>Every editor taking the editor's settings takes them as they are now.</summary>
@@ -380,6 +382,8 @@ public partial class MainWindow
         if (whole)
         {
             editor.ShowLineNumbers = with.ShowLineNumbers;
+            editor.ShowCodeMap = with.ShowCodeMap;
+            editor.CodeMapWidth = with.CodeMapWidth;
             editor.ShowParameterHints = with.ParameterHints;
             editor.ShowTypeHints = with.TypeHints;
             editor.UsesVim = with.VimMode;

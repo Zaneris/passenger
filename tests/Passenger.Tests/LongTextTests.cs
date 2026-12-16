@@ -99,7 +99,7 @@ public sealed class LongTextTests : IDisposable
         TestContext.Current.TestOutputHelper?.WriteLine(
             $"A key read {smallRead:N0} characters to measure in a line of 10,000 and {largeRead:N0} in one of a million, allocating {smallBytes:N0} and {largeBytes:N0} bytes on the UI thread");
         Assert.True(largeRead <= smallRead + 256,
-            $"A key in a line of a million characters read {largeRead:N0} of them to measure the line, against {smallRead:N0} in a line of 10,000: the line was measured again whole");
+            $"A key in a line of a million characters read {largeRead:N0} of them to measure or draw the line, against {smallRead:N0} in a line of 10,000: the line, or a view drawn beside it, read it whole");
         Assert.True(largeBytes <= smallBytes + 2048,
             $"A key in a line of a million characters allocated {largeBytes:N0} bytes on the UI thread, against {smallBytes:N0} in a line of 10,000: the line's measure was made again");
     }
@@ -121,7 +121,7 @@ public sealed class LongTextTests : IDisposable
         TestContext.Current.TestOutputHelper?.WriteLine(
             $"With soft wrap, a key read {smallRead:N0} characters to wrap and measure in a line of 10,000 and {largeRead:N0} in one of a million, allocating {smallBytes:N0} and {largeBytes:N0} bytes on the UI thread");
         Assert.True(largeRead <= smallRead + 256,
-            $"With soft wrap, a key in a line of a million characters read {largeRead:N0} of them to wrap the line, against {smallRead:N0} in a line of 10,000: the line was wrapped again whole");
+            $"With soft wrap, a key in a line of a million characters read {largeRead:N0} of them to wrap or draw the line, against {smallRead:N0} in a line of 10,000: the line, or a view drawn beside it, read it whole");
         Assert.True(largeBytes <= smallBytes + 2048,
             $"With soft wrap, a key in a line of a million characters allocated {largeBytes:N0} bytes on the UI thread, against {smallBytes:N0} in a line of 10,000: the line's rows were made again");
     }
@@ -596,6 +596,10 @@ public sealed class LongTextTests : IDisposable
             rig = new EditorRig(text);
             rig.Editor.Highlighter = new Numbers();
             rig.Editor.SoftWrap = softWrap;
+            // Every view drawn beside the text from it on, a problem over the long line among them: each reads only what
+            // it shows of the line, as the text does, its reads counted in CharactersMeasured with the text's.
+            rig.Editor.ShowCodeMap = true;
+            rig.Editor.SetMarkers([new Marker(TextRange.FromBounds(text.IndexOf('\n') + 1, text.LastIndexOf("\nbelow", StringComparison.Ordinal)), MarkerKind.Info, "said")]);
             rig.PlaceCaret(middle);
             Ui.Settle();
             keys = [() => rig.Type("x"), () => rig.Type("中"), () => rig.Press("BACK_SPACE"), () => rig.Press("BACK_SPACE")];

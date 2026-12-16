@@ -416,6 +416,22 @@
     <value>Use the original line's indent for wrapped fragments</value>
     <comment>Settings row label: SoftWrapIndent.</comment>
   </data>
+  <data name="ShowCodeMapLabel" xml:space="preserve">
+    <value>Show code map</value>
+    <comment>Settings row label: ShowCodeMap, the wider scroll bar drawing the file's lines as coloured blocks.</comment>
+  </data>
+  <data name="ShowCodeMapNote" xml:space="preserve">
+    <value>The file's lines drawn as colored blocks beside the scroll bar: a click takes the editor there.</value>
+    <comment>Settings: the note under Show code map.</comment>
+  </data>
+  <data name="CodeMapWidthLabel" xml:space="preserve">
+    <value>Code map width</value>
+    <comment>Settings row label: CodeMapWidth.</comment>
+  </data>
+  <data name="CodeMapOff" xml:space="preserve">
+    <value>The code map is off</value>
+    <comment>Why a code map row is greyed.</comment>
+  </data>
   <data name="ShowWhitespacesLabel" xml:space="preserve">
     <value>Show whitespaces</value>
     <comment>Settings row label: ShowWhitespaces.</comment>
@@ -1427,6 +1443,14 @@
   <data name="SoftWrapIndentWords" xml:space="preserve">
     <value>soft wrap wrapped indent indentation fragments</value>
     <comment>Settings' search: the words that find the row “Use the original line's indent for wrapped fragments”, apart by spaces; add your language's own words for it.</comment>
+  </data>
+  <data name="ShowCodeMapWords" xml:space="preserve">
+    <value>code map minimap overview scroll bar scrollbar blocks</value>
+    <comment>Settings' search: the words that find the row “Show code map”, apart by spaces; add your language's own words for it.</comment>
+  </data>
+  <data name="CodeMapWidthWords" xml:space="preserve">
+    <value>code map minimap width size pixels</value>
+    <comment>Settings' search: the words that find the row “Code map width”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="ShowWhitespacesWords" xml:space="preserve">
     <value>whitespace spaces tabs dots arrows invisible characters appearance</value>
