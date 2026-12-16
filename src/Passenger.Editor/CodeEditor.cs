@@ -35,6 +35,11 @@ public sealed partial class CodeEditor : Control
     public static readonly StyledProperty<CaretBlink> CaretBlinkProperty =
         AvaloniaProperty.Register<CodeEditor, CaretBlink>(nameof(CaretBlink), CaretBlink.Default);
 
+    /// <summary>Whether what the editor fades (the code map under the pointer) eases, or switches at once where the system
+    /// asks for less motion (Passenger.App's StillMotion styles set it off).</summary>
+    public static readonly StyledProperty<bool> EasesProperty =
+        AvaloniaProperty.Register<CodeEditor, bool>(nameof(Eases), true);
+
     public static readonly StyledProperty<double> CaretWidthProperty =
         AvaloniaProperty.Register<CodeEditor, double>(nameof(CaretWidth), Carets.DefaultWidth);
 
@@ -355,6 +360,12 @@ public sealed partial class CodeEditor : Control
     }
 
     /// <summary>The line caret's width: the one in force (<see cref="Carets"/>) unless given.</summary>
+    public bool Eases
+    {
+        get => GetValue(EasesProperty);
+        set => SetValue(EasesProperty, value);
+    }
+
     public double CaretWidth
     {
         get => GetValue(CaretWidthProperty);

@@ -27,6 +27,7 @@ public sealed class CodeMapTests
         Flow.Step("a key in a long file paints again only the line it changed, a scroll only the lines come into view", A_key_in_a_long_file_paints_only_its_line_and_a_scroll_only_the_lines_come_into_view);
         Flow.Step("End on a long line scrolls the caret out from under the map", End_on_a_long_line_scrolls_the_caret_out_from_under_the_map);
         Flow.Step("the text ends where the map begins", The_text_ends_where_the_map_begins);
+        Flow.Step("the blocks ease stronger under the pointer and back, the marks drawn whole throughout", The_blocks_ease_stronger_under_the_pointer_and_back_the_marks_drawn_whole);
     }
 
     private static EditorRig WithMap(string text)
@@ -218,6 +219,42 @@ public sealed class CodeMapTests
         Avalonia.Media.Color At(int line) => Ui.Pixel(rig.Window, InWindow(rig, new Point(x, editor.PointOf(rig.Document.Snapshot.GetLineStart(line)).Y + (editor.LineHeight / 2))));
         Assert.Equal(At(1), At(2));
         Assert.Equal(At(1), At(0));
+        rig.Window.Close();
+    }
+
+    /// <summary>The code's blocks rest soft and ease stronger while the pointer is over the map, then back as it leaves; an
+    /// error's mark is drawn in its whole colour, as it is what a person looks for (on a line out of view, so neither the
+    /// slider nor the caret's mark is drawn over it).</summary>
+    private void The_blocks_ease_stronger_under_the_pointer_and_back_the_marks_drawn_whole()
+    {
+        EditorRig rig = WithMap(string.Concat(Enumerable.Range(0, 200).Select(i => $"int value{i} = {i};\n")));
+        CodeEditor editor = rig.Editor;
+        const int Wrong = 150;
+        int start = rig.Document.Snapshot.GetLineStart(Wrong);
+        editor.SetMarkers([new Marker(TextRange.FromBounds(start, start + 3), MarkerKind.Error, "wrong")]);
+        Ui.Settle();
+        double rest = editor.CodeMapStrength;
+
+        Rect map = editor.CodeMapArea;
+        rig.Window.MouseMove(InWindow(rig, new Point(map.Center.X, map.Bottom - 4)));
+        Ui.Draw();
+        double easing = editor.CodeMapStrength;
+        Ui.Hold(TimeSpan.FromMilliseconds(500), "past the ease");
+        Ui.Draw();
+        double over = editor.CodeMapStrength;
+        Assert.True(easing < over && over > rest, $"Under the pointer the blocks went from {rest} to {easing} in the first frame and {over} after the ease");
+
+        CodeEditor.StripeMark error = Assert.Single(editor.StripeMarks, m => m.Kind == StripeMarkKind.Error);
+        Avalonia.Media.Color whole = ((Avalonia.Media.ISolidColorBrush)editor.StripeBrushOf(error)).Color;
+        double y = editor.CodeMapYOf(Wrong) ?? throw new InvalidOperationException($"The map shows no row for line {Wrong}");
+        Assert.True(y > editor.CodeMapSlider.Bottom, $"Line {Wrong}'s row at {y:0.#} is under the slider, which is drawn over it");
+        Point mark = InWindow(rig, new Point(map.Right - 1.5, y));
+        Assert.Equal(whole, Ui.Pixel(rig.Window, mark));
+
+        rig.Window.MouseMove(InWindow(rig, new Point(map.X - 100, map.Bottom - 4)));
+        Ui.Hold(TimeSpan.FromMilliseconds(500), "past the ease back");
+        Ui.Draw();
+        Assert.Equal(rest, editor.CodeMapStrength);
         rig.Window.Close();
     }
 }

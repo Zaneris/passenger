@@ -79,6 +79,12 @@ public sealed partial class CodeEditor
     /// <summary>How many of the map's lines have been painted: a key paints those it changed alone.</summary>
     internal long CodeMapRowsPainted { get; private set; }
 
+    /// <summary>The colour a stripe's mark is drawn in, on the stripe and on the map alike.</summary>
+    internal IBrush StripeBrushOf(StripeMark mark) => ErrorStripe.BrushOf(palette, mark);
+
+    /// <summary>How strong the map's blocks are now, eased or not.</summary>
+    internal double CodeMapStrength => codeMap.Strength;
+
     /// <summary>The line the map shows at a height, in this control's coordinates.</summary>
     internal int CodeMapLineAt(double y) => codeMap.LineAt(y - codeMap.Bounds.Y);
 
@@ -138,14 +144,14 @@ public sealed partial class CodeEditor
         /// <summary>How far from the left edge a press takes the width.</summary>
         private const double Grip = 4;
 
-        /// <summary>How strong the map's blocks, marks and underlines are over the ground at rest: soft, so the code stays
-        /// the first thing seen and the slider stands out.</summary>
+        /// <summary>How strong the code's blocks are over the ground at rest: soft, so the code stays the first thing seen
+        /// and the slider and the marks stand out.</summary>
         private const double RestStrength = 0.4;
 
         /// <summary>How strong they are while the pointer is over the map or drags it.</summary>
         private const double HoverStrength = 0.6;
 
-        /// <summary>The map's strength, eased between rest and hover. The bitmap holds its blocks whole and is drawn at this
+        /// <summary>The blocks' strength, eased between rest and hover. The bitmap holds its blocks whole and is drawn at this
         /// opacity over the ground, so a change only draws again, nothing is painted.</summary>
         private static readonly StyledProperty<double> StrengthProperty =
             AvaloniaProperty.Register<CodeMap, double>(nameof(Strength), RestStrength);
@@ -155,7 +161,7 @@ public sealed partial class CodeEditor
             AffectsRender<CodeMap>(StrengthProperty);
         }
 
-        private double Strength
+        public double Strength
         {
             get => GetValue(StrengthProperty);
             set => SetValue(StrengthProperty, value);
@@ -192,6 +198,10 @@ public sealed partial class CodeEditor
         private int ground;
         private char[] chars = new char[256];
 
+        /// <summary>The ease between rest and hover, CSS's <c>ease</c> over 0.3 s, taken off where the editor stands still
+        /// (<see cref="CodeEditor.Eases"/>).</summary>
+        private readonly Transitions ease = [new DoubleTransition { Property = StrengthProperty, Duration = TimeSpan.FromSeconds(0.3), Easing = new SplineEasing(0.25, 0.1, 0.25, 1) }];
+
         private (double Y, double Scroll, double Room)? dragging;
         private (double X, double Width)? resizing;
         private bool over;
@@ -201,8 +211,6 @@ public sealed partial class CodeEditor
             this.editor = editor;
             // A block is a whole number of the screen's pixels drawn at its size: none to smooth.
             RenderOptions.SetBitmapInterpolationMode(this, BitmapInterpolationMode.None);
-            // CSS's ease.
-            Transitions = [new DoubleTransition { Property = StrengthProperty, Duration = TimeSpan.FromSeconds(0.3), Easing = new SplineEasing(0.25, 0.1, 0.25, 1) }];
         }
 
         /// <summary>Counts what makes the bitmap paint again with nothing else moved.</summary>
@@ -509,16 +517,16 @@ public sealed partial class CodeEditor
             {
                 Paint();
             }
-            // The blocks, marks and underlines at one strength over the ground: the code stays the first thing seen.
-            using (context.PushOpacity(Strength))
+            // The code's blocks soft over the ground; the marks and underlines whole, as they are what a person looks for.
+            if (bitmap is not null)
             {
-                if (bitmap is not null)
+                using (context.PushOpacity(Strength))
                 {
                     context.DrawImage(bitmap, new Rect(0, 0, width / scaling, height / scaling));
                 }
-                DrawUnderlines(context, palette);
-                DrawMarks(context, palette);
             }
+            DrawUnderlines(context, palette);
+            DrawMarks(context, palette);
             // Faint, so the lines under it still show their colours: stronger only while the pointer is over it.
             using (context.PushOpacity(over || dragging is not null ? 0.6 : 0.45))
             {
@@ -715,6 +723,7 @@ public sealed partial class CodeEditor
         /// <summary>The map eased up while the pointer is over it or drags it, back to rest once it is neither.</summary>
         private void Lift()
         {
+            Transitions = editor.Eases ? ease : null;
             Strength = over || dragging is not null ? HoverStrength : RestStrength;
             InvalidateVisual();
         }
