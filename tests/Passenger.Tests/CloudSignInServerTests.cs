@@ -1,0 +1,238 @@
+using System.Globalization;
+using System.Security.Cryptography.X509Certificates;
+using System.Text.Json.Nodes;
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Avalonia.VisualTree;
+using Passenger.App;
+using Passenger.App.Database;
+using Passenger.App.Mcp;
+using Passenger.Core;
+
+namespace Passenger.Tests;
+
+/// <summary>Which server a cloud sign-in belongs to, for connections a folder's file names: DB Deck driven over
+/// appsettings.json written anew, its servers stand-ins that keep what they are given (<see cref="StandInSignIn"/>),
+/// Microsoft Entra ID and AWS stand-ins that count what they are asked.</summary>
+public sealed class CloudSignInServerTests
+{
+    private const string Secret = "from-secrets-manager";
+    private const string Temporary = "redshift-for-a-while";
+
+    private readonly string folder = TestFolders.Create("sign-in-servers");
+    private readonly string state = TestFolders.Create("sign-in-servers-state");
+    private string sqlServer = string.Empty;
+
+    [AvaloniaFact]
+    public void A_cloud_sign_in_goes_to_the_server_it_was_chosen_for_and_to_another_only_once_the_person_agrees()
+    {
+        using StandInEntra entra = new();
+        using StandInAws aws = new();
+        aws.Secrets["shop"] = new JsonObject { ["username"] = "reader", ["password"] = Secret }.ToJsonString();
+        aws.Clusters["analytics"] = ("IAM:ann", Temporary);
+        string home = Path.Combine(AwsProfiles.Home, ".aws");
+        Directory.CreateDirectory(home);
+        TestFolders.Write(home, "config", "[profile keys]\nregion = us-east-1\naws_access_key_id = AKIDSTANDINKEYS\naws_secret_access_key = stand-in-keys-secret\n");
+        (string? azureAsked, string? awsAsked) = (Environment.GetEnvironmentVariable(AzureSignIn.EndpointVariable), Environment.GetEnvironmentVariable(AwsProfiles.EndpointVariable));
+        Environment.SetEnvironmentVariable(AzureSignIn.EndpointVariable, entra.Root);
+        Environment.SetEnvironmentVariable(AwsProfiles.EndpointVariable, aws.Root);
+        using X509Certificate2 authority = StandInSignIn.Certificate("Passenger Test Authority", null);
+        using X509Certificate2 signed = StandInSignIn.Certificate("localhost", "localhost", authority);
+        using StandInSignIn first = new(DatabaseKind.Postgres, signed);
+        using StandInSignIn second = new(DatabaseKind.Postgres, signed);
+        using StandInSignIn third = new(DatabaseKind.Postgres, signed);
+        using StandInSignIn database = new(DatabaseKind.SqlServer);
+        sqlServer = $"localhost,{database.Port.ToString(CultureInfo.InvariantCulture)}";
+        string token = StandInEntra.TokenOf("ann", "ossrdbms");
+        TestFolders.Write(folder, "Shop.csproj", TestProjects.Console());
+        Names("127.0.0.1", first.Port);
+        MainWindow window = Keeping();
+        try
+        {
+            Ui.Await(Waiting.Apart(() => AzureSignIn.SignInAsync(page => IdeErrors.Observe(Waiting.Apart(() => StandInEntra.ApproveAsync(page, "ann"))), _ => { },
+                TestContext.Current.CancellationToken)), "ann signed in");
+
+            Flow.Step("the dialog and the row of a connection found in a file name the server its sign-in goes to, and an agent's input chooses none", () =>
+            {
+                DatabaseConnectionDialog dialog = Settings(window, "Shop");
+                Field<ComboBox>(dialog, "DatabaseSignIn").SelectedIndex = (int)CloudSignInKind.AzureEntra + 1;
+                Ui.Settle();
+                string named = At("127.0.0.1", first.Port);
+                Assert.Equal(SharedWords.Sentences(DatabaseWords.SignInGoesTo(Words.Verbatim(named)), DatabaseWords.SignInServerNotClouds(Words.Verbatim(named), "Azure")).English,
+                    Ui.WordsOf(Field<TextBlock>(dialog, "DatabaseSignInServerSaid")));
+                Assert.Equal(Refusals.SignInServerByThePerson.Shown, AgentAsks.Input(() => Ui.ClickButton(dialog, "Save and Connect")));
+                Assert.True(dialog.IsVisible && !first.Given(token), "An agent's input chose the server the person's sign-in goes to");
+                Ui.ClickButton(dialog, "Save and Connect");
+                Ui.WaitFor(() => !dialog.IsVisible && !window.Database.Busy, () => window.Database.Said.English);
+                Assert.True(first.Given(token), $"The server the person chose the sign-in for was not given it: {window.Database.Said.English}");
+                Assert.Equal(DatabaseWords.SignsInTo(Words.Verbatim(named), Words.Verbatim("found in Shop")).English, Row(window, "Shop").Detail.English);
+                SignsIn(window, "Vault", CloudSignInKind.AwsSecret);
+                SignsIn(window, "Stock", CloudSignInKind.AwsIam);
+            });
+
+            Flow.Step("a connection whose file names another server sends its sign-in there only once the person agrees, never an agent", () =>
+            {
+                Names("127.0.0.1", second.Port);
+                Follows(window, second.Port);
+                int asked = entra.Issued.Count;
+                (int secrets, int clusters) = (aws.Read.Count, aws.Asked.Count);
+                (Words now, Words was) = (Words.Verbatim(At("127.0.0.1", second.Port)), Words.Verbatim(At("127.0.0.1", first.Port)));
+                foreach (string each in new[] { "Shop", "Vault", "Stock" })
+                {
+                    Assert.Equal(Refusals.SignInForAnotherServer(Words.Verbatim(each), now, was).English, Agents(window, each));
+                }
+                Assert.Equal((asked, secrets, clusters), (entra.Issued.Count, aws.Read.Count, aws.Asked.Count));
+
+                ConfirmDialog question = Question(window, "Shop");
+                Assert.Contains(SharedWords.Sentences(DatabaseWords.SignInServerAsked(Words.Verbatim("Shop"), now, was), DatabaseWords.SignInServerNotClouds(now, "Azure")).English, Said(question));
+                Assert.Equal(Refusals.SignInServerByThePerson.Shown, AgentAsks.Input(() => Ui.ClickButton(question, "Send Sign-In")));
+                Assert.True(question.IsVisible, "An agent's input answered where the person's sign-in goes");
+                Ui.ClickButton(question, "Cancel");
+                Ui.WaitFor(() => !window.Database.Busy, () => window.Database.Said.English);
+                Assert.Equal(Refusals.SignInForAnotherServer(Words.Verbatim("Shop"), now, was).English, window.Database.Said.English);
+                Assert.False(second.Given(token) || second.Given(Secret) || second.Given(Temporary), "A server the person agreed to nothing for was given a sign-in");
+
+                Ui.ClickButton(Question(window, "Shop"), "Send Sign-In");
+                Ui.WaitFor(() => !window.Database.Busy, () => window.Database.Said.English);
+                Assert.True(second.Given(token), $"The server the person agreed to was not given the sign-in: {window.Database.Said.English}");
+                Assert.False(Agents(window, "Shop").Contains("sign-in", StringComparison.Ordinal), "The agent was refused a server the person agreed to");
+                Assert.False(second.Given(Secret) || second.Given(Temporary), "Agreeing to one connection's server sent another's sign-in there");
+            });
+
+            Flow.Step("a server is another by its host, its port, a partner or a pipe, and not by its letters' case", () =>
+            {
+                SignsIn(window, "Sql", CloudSignInKind.AwsSecret);
+                string port = database.Port.ToString(CultureInfo.InvariantCulture);
+                Words was = Words.Verbatim($"localhost:{port}");
+                int secrets = aws.Read.Count;
+                Cases.Each<(string Server, string Now)>([
+                    ("localhost", "localhost:1433"), ($"localhost,{port};Failover Partner=other.example", $"localhost:{port}, other.example:1433"),
+                    ("""np:\\\\other.example\\pipe\\localhost""", """np:\\other.example\pipe\localhost"""), ("""localhost\\dev""", """localhost\dev"""),
+                ], row =>
+                {
+                    Names("127.0.0.1", second.Port, row.Server);
+                    Ui.WaitFor(() => Row(window, "Sql").Detail.English.StartsWith($"{row.Now} ·", StringComparison.Ordinal), () => $"the folder's connections followed to {row.Now}: {Row(window, "Sql").Detail.English}");
+                    Assert.Equal(Refusals.SignInForAnotherServer(Words.Verbatim("Sql"), Words.Verbatim(row.Now), was).English, Agents(window, "Sql"));
+                });
+                Assert.Equal(secrets, aws.Read.Count);
+                Names("127.0.0.1", second.Port, $"tcp:LOCALHOST,{port}");
+                Ui.WaitFor(() => Row(window, "Sql").Detail.English.StartsWith($"localhost:{port} ·", StringComparison.Ordinal), "the folder's connections followed to the server chosen");
+                Assert.DoesNotContain("sign-in", Agents(window, "Sql"), StringComparison.Ordinal);
+                Assert.True(aws.Read.Count > secrets, "The server the sign-in was chosen for, written in other letters, was taken for another");
+            });
+
+            Flow.Step("the server stays chosen as the folder is opened again, and one kept with none is its cloud's own or the person's to choose", () =>
+            {
+                window.Close();
+                Names("127.0.0.1", third.Port);
+                window = Keeping();
+                Assert.Equal(Refusals.SignInForAnotherServer(Words.Verbatim("Shop"), Words.Verbatim(At("127.0.0.1", third.Port)), Words.Verbatim(At("127.0.0.1", second.Port))).English, Agents(window, "Shop"));
+                window.Close();
+
+                string kept = Assert.Single(Directory.GetFiles(Path.Combine(state, "workspaces"), "database.json", SearchOption.AllDirectories));
+                JsonObject written = JsonNode.Parse(File.ReadAllText(kept))!.AsObject();
+                Assert.True(written.Remove("signInServers"), "The folder's state keeps no servers of its sign-ins");
+                File.WriteAllText(kept, written.ToJsonString());
+                Names("localhost", third.Port);
+                Environment.SetEnvironmentVariable(CloudHosts.Variable, "rds");
+                window = Keeping();
+                Words now = Words.Verbatim(At("localhost", third.Port));
+                Assert.Equal(Refusals.SignInForNoServer(Words.Verbatim("Shop"), now).English, Agents(window, "Shop"));
+                Assert.DoesNotContain("sign-in", Agents(window, "Vault"), StringComparison.Ordinal);
+                Assert.True(third.Given(Secret), "A sign-in kept with no server was not taken as its cloud's own host's");
+                Assert.False(third.Given(token), "A sign-in kept with no server went to a host that is not its cloud's own");
+                ConfirmDialog question = Question(window, "Shop");
+                Assert.Contains(SharedWords.Sentences(DatabaseWords.SignInServerFirst(Words.Verbatim("Shop"), now), DatabaseWords.SignInServerNotClouds(now, "Azure")).English, Said(question));
+                Ui.ClickButton(question, "Cancel");
+                Ui.WaitFor(() => !window.Database.Busy, () => window.Database.Said.English);
+            });
+        }
+        finally
+        {
+            window.Close();
+            Environment.SetEnvironmentVariable(CloudHosts.Variable, null);
+            Ui.Await(Waiting.Apart(() => AzureSignIn.SignOutAsync(null)), "ann signed out");
+            Environment.SetEnvironmentVariable(AzureSignIn.EndpointVariable, azureAsked);
+            Environment.SetEnvironmentVariable(AwsProfiles.EndpointVariable, awsAsked);
+            File.Delete(Path.Combine(home, "config"));
+        }
+    }
+
+    /// <summary>A window that keeps its state in the test's own, DB Deck showing the folder's connections.</summary>
+    private MainWindow Keeping()
+    {
+        MainWindow window = new() { Width = 1200, Height = 800, StateFolder = state, StartsLanguageServer = false };
+        window.Show();
+        window.KeepLayout();
+        window.OpenFolder(folder);
+        Ui.Settle();
+        window.ShowToolWindow(ToolWindowIds.Database);
+        Ui.WaitFor(() => !window.Database.Busy && window.Database.Sources.Any(s => s.Name == "Shop"), () => window.Database.Said.English);
+        return window;
+    }
+
+    /// <summary>The folder's settings, each PostgreSQL connection (Stock Redshift's) naming a host and port.</summary>
+    private void Names(string host, int port, string? sql = null)
+    {
+        string server = $"Host={host};Port={port.ToString(CultureInfo.InvariantCulture)};Database=shop;Username=ann;Timeout=10";
+        TestFolders.Write(folder, "appsettings.json", $$"""
+            { "ConnectionStrings": { "Shop": "{{server}}", "Vault": "{{server}};Application Name=vault", "Stock": "{{server}};Server Compatibility Mode=Redshift", "Sql": "Server={{sql ?? sqlServer}};Initial Catalog=shop;Encrypt=False;Connect Timeout=10" } }
+            """);
+    }
+
+    private static string At(string host, int port) => string.Create(CultureInfo.InvariantCulture, $"{host}:{port}");
+
+    private static void Follows(MainWindow window, int port)
+    {
+        Ui.WaitFor(() => window.Database.Reaching(DatabaseKind.Postgres, $"tcp://127.0.0.1:{port.ToString(CultureInfo.InvariantCulture)}", "shop", null) is not null, "the folder's connections followed to the server its file names");
+        Ui.Settle();
+    }
+
+    private static DatabaseNode Row(MainWindow window, string name) => window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == name);
+
+    private static DatabaseConnectionDialog Settings(MainWindow window, string name)
+    {
+        window.DatabaseExplorer.Choose(Row(window, name));
+        Assert.True(window.Perform(AppActions.DatabaseConnectionEdit), $"{name}'s settings did not open");
+        Ui.WaitFor(() => window.OwnedWindows.OfType<DatabaseConnectionDialog>().Any(d => d.IsVisible), $"{name}'s settings");
+        return window.OwnedWindows.OfType<DatabaseConnectionDialog>().Single(d => d.IsVisible);
+    }
+
+    /// <summary>A connection given an AWS sign-in by the person, whatever its server then answers.</summary>
+    private static void SignsIn(MainWindow window, string name, CloudSignInKind signIn)
+    {
+        DatabaseConnectionDialog dialog = Settings(window, name);
+        Field<ComboBox>(dialog, "DatabaseSignIn").SelectedIndex = (int)signIn + 1;
+        ComboBox profiles = Field<ComboBox>(dialog, "DatabaseAwsProfile");
+        Ui.WaitFor(() => profiles.Items.Contains("keys"), "the AWS profiles listed");
+        profiles.SelectedItem = "keys";
+        Field<TextBox>(dialog, "DatabaseAwsRegion").Text = "us-east-1";
+        Field<TextBox>(dialog, "DatabaseAwsSecret").Text = "shop";
+        Field<TextBox>(dialog, "DatabaseAwsCluster").Text = "analytics";
+        Ui.Settle();
+        Ui.ClickButton(dialog, "Save and Connect");
+        Ui.WaitFor(() => !dialog.IsVisible && !window.Database.Busy, () => window.Database.Said.English);
+    }
+
+    /// <summary>What an agent's query of a connection was answered, as it hears it.</summary>
+    private static string Agents(MainWindow window, string name)
+    {
+        Task<object> reading = new PassengerTools(window).Database(connection: name, sql: "SELECT 1");
+        Ui.WaitFor(() => reading.IsCompleted, $"the agent's query of {name}");
+        Assert.DoesNotContain(window.OwnedWindows, w => w.IsVisible);
+        return reading.Exception?.InnerException?.Message ?? "it answered";
+    }
+
+    /// <summary>The question the person's Connect of a connection asks.</summary>
+    private static ConfirmDialog Question(MainWindow window, string name)
+    {
+        window.DatabaseExplorer.Choose(Row(window, name));
+        Assert.True(window.Perform(AppActions.DatabaseConnect), $"Connect did not run: {window.Status}");
+        Ui.WaitFor(() => window.OwnedWindows.OfType<ConfirmDialog>().Any(d => d.IsVisible), () => $"the question where {name}'s sign-in goes: {window.Database.Said.English}");
+        return window.OwnedWindows.OfType<ConfirmDialog>().Single(d => d.IsVisible);
+    }
+
+    private static string[] Said(ConfirmDialog question) => [.. question.GetVisualDescendants().OfType<TextBlock>().Select(t => Ui.WordsOf(t))];
+
+    private static T Field<T>(Window dialog, string name) where T : Control => dialog.GetVisualDescendants().OfType<T>().Single(c => c.Name == name);
+}

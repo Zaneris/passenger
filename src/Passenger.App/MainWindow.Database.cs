@@ -21,7 +21,7 @@ public partial class MainWindow
     /// only in shape, each a different action's, so kept apart.</summary>
     private void AddDatabase()
     {
-        DatabaseController controller = database = new DatabaseController(work, said => status.Text = said, why => Refuse(why)) { ByAgent = () => AgentActs };
+        DatabaseController controller = database = new DatabaseController(work, said => status.Text = said, why => Refuse(why)) { ByAgent = () => AgentActs, AskServer = AskSignInServerAsync };
         Docking.ToolWindow shown = new(ToolWindowIds.Database, ToolWindowTitles.Database, IconKeys.Database, () =>
         {
             DatabaseExplorer view = databaseExplorer = new DatabaseExplorer(controller, WhyNotOpened, WhyNotTrusted, id => RowMenuItem(id, DatabaseContext),
@@ -574,6 +574,19 @@ public partial class MainWindow
                 await explorer.ReadAgainAsync(source, source.Database);
             }
         }
+    }
+
+    /// <summary>Asks the person whether a connection's cloud sign-in goes to the server it names, beside the one it was chosen
+    /// for (null for none), saying so where that server is not the cloud's own.</summary>
+    private Task<bool> AskSignInServerAsync(DatabaseSource source, SignInServer? was)
+    {
+        Words now = SignInServers.Of(source).Shown;
+        Words asked = was is null ? DatabaseWords.SignInServerFirst(source.Named, now) : DatabaseWords.SignInServerAsked(source.Named, now, was.Shown);
+        return new ConfirmDialog(DatabaseWords.SignInServerTitle, SignInServers.IsClouds(source) ? asked
+            : SharedWords.Sentences(asked, DatabaseWords.SignInServerNotClouds(now, SignInServers.CloudOf(source.SignIn!))), DatabaseWords.SendSignIn)
+        {
+            EnterAgrees = false, PersonsAlone = Refusals.SignInServerByThePerson,
+        }.ShowDialog<bool>(this);
     }
 
     private async Task EditDatabaseConnectionAsync(DatabaseSource? original)

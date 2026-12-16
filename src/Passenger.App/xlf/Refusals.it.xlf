@@ -1112,6 +1112,31 @@ I database indicati dai suoi file</target>
         <target state="translated" state-qualifier="leveraged-mt">Azure ha rifiutato {what}: {said}</target>
         <note>Microsoft Entra ID's sign-in failed, or Azure refused what was asked of it.</note>
       </trans-unit>
+      <trans-unit id="ServerNotEncrypted">
+        <source>{host} takes no encrypted connection, the only one a cloud sign-in is sent over: turn SSL on at the server</source>
+        <target state="translated" state-qualifier="leveraged-mt">{host} non accetta connessioni crittografate, le sole tramite cui viene inviato un accesso cloud: attiva SSL sul server</target>
+        <note>A connection that signs in through a cloud (AWS, Microsoft Entra ID), its server taking no SSL: {host} is the server's host.</note>
+      </trans-unit>
+      <trans-unit id="ServerNotVerified">
+        <source>{host}'s certificate could not be verified, so the sign-in was not sent to it: give the file that verifies it under SSL in the connection's settings, or check that the host is the one you mean</source>
+        <target state="translated" state-qualifier="leveraged-mt">Non è stato possibile verificare il certificato di {host}, quindi l’accesso non gli è stato inviato: indica il file che lo verifica in SSL, nelle impostazioni della connessione, o controlla che l’host sia quello che intendi</target>
+        <note>A connection that signs in through a cloud (AWS, Microsoft Entra ID), its server's certificate not verified: {host} is the server's host.</note>
+      </trans-unit>
+      <trans-unit id="SignInForAnotherServer">
+        <source>{connection} now names {server}, and its sign-in was chosen for {chosen}, so nothing was sent: connect it in DB Deck yourself and agree to send the sign-in to {server}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} ora indica {server} e il suo accesso è stato scelto per {chosen}, quindi non è stato inviato nulla: connettila tu stesso in DB Deck e accetta di inviare l’accesso a {server}</target>
+        <note>A database connection refused, its cloud sign-in (AWS, Microsoft Entra ID) chosen for another server than the connection names now: {connection} is its name, {server} the host and port it names now, {chosen} those the sign-in was chosen for. Also what an AI agent is told, "you" being the person.</note>
+      </trans-unit>
+      <trans-unit id="SignInForNoServer">
+        <source>{connection} has a sign-in chosen for no server yet, so nothing was sent to {server}: connect it in DB Deck yourself and agree to send the sign-in there</source>
+        <target state="translated" state-qualifier="leveraged-mt">L’accesso di {connection} non è ancora stato scelto per nessun server, quindi non è stato inviato nulla a {server}: connettila tu stesso in DB Deck e accetta di inviargli l’accesso</target>
+        <note>A database connection refused, its cloud sign-in (AWS, Microsoft Entra ID) not yet chosen for any server: {connection} is its name, {server} the host and port it names. Also what an AI agent is told, "you" being the person.</note>
+      </trans-unit>
+      <trans-unit id="SignInServerByThePerson">
+        <source>Only the person chooses which server a sign-in is sent to: no agent's input reaches the question</source>
+        <target state="translated" state-qualifier="leveraged-mt">Solo la persona sceglie a quale server viene inviato un accesso: nessun input di un agente raggiunge la domanda</target>
+        <note>Why only the person answers whether a connection's cloud sign-in goes to the server it names.</note>
+      </trans-unit>
       <trans-unit id="AwsSignInNotApproved">
         <source>AWS profile {profile}'s sign-in was not approved in the browser before its code ran out</source>
         <target state="translated" state-qualifier="leveraged-mt">L’accesso del profilo AWS {profile} non è stato approvato nel browser prima della scadenza del suo codice</target>
