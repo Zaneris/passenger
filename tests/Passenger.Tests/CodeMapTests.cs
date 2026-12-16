@@ -27,7 +27,7 @@ public sealed class CodeMapTests
         Flow.Step("a key in a long file paints again only the line it changed, a scroll only the lines come into view", A_key_in_a_long_file_paints_only_its_line_and_a_scroll_only_the_lines_come_into_view);
         Flow.Step("End on a long line scrolls the caret out from under the map", End_on_a_long_line_scrolls_the_caret_out_from_under_the_map);
         Flow.Step("the text ends where the map begins", The_text_ends_where_the_map_begins);
-        Flow.Step("the blocks ease stronger under the pointer and back, the marks drawn whole throughout", The_blocks_ease_stronger_under_the_pointer_and_back_the_marks_drawn_whole);
+        Flow.Step("the blocks ease stronger under the pointer and back, the marks as strong as under the pointer throughout", The_blocks_ease_stronger_under_the_pointer_and_back_the_marks_as_strong_throughout);
     }
 
     private static EditorRig WithMap(string text)
@@ -223,9 +223,9 @@ public sealed class CodeMapTests
     }
 
     /// <summary>The code's blocks rest soft and ease stronger while the pointer is over the map, then back as it leaves; an
-    /// error's mark is drawn in its whole colour, as it is what a person looks for (on a line out of view, so neither the
-    /// slider nor the caret's mark is drawn over it).</summary>
-    private void The_blocks_ease_stronger_under_the_pointer_and_back_the_marks_drawn_whole()
+    /// error's mark stands as strong as the blocks under the pointer, at rest too, as it is what a person looks for (on a
+    /// line out of view, so neither the slider nor the caret's mark is drawn over it).</summary>
+    private void The_blocks_ease_stronger_under_the_pointer_and_back_the_marks_as_strong_throughout()
     {
         EditorRig rig = WithMap(string.Concat(Enumerable.Range(0, 200).Select(i => $"int value{i} = {i};\n")));
         CodeEditor editor = rig.Editor;
@@ -234,8 +234,17 @@ public sealed class CodeMapTests
         editor.SetMarkers([new Marker(TextRange.FromBounds(start, start + 3), MarkerKind.Error, "wrong")]);
         Ui.Settle();
         double rest = editor.CodeMapStrength;
-
         Rect map = editor.CodeMapArea;
+        CodeEditor.StripeMark error = Assert.Single(editor.StripeMarks, m => m.Kind == StripeMarkKind.Error);
+        Avalonia.Media.Color whole = ((Avalonia.Media.ISolidColorBrush)editor.StripeBrushOf(error)).Color;
+        double y = editor.CodeMapYOf(Wrong) ?? throw new InvalidOperationException($"The map shows no row for line {Wrong}");
+        Assert.True(y > editor.CodeMapSlider.Bottom, $"Line {Wrong}'s row at {y:0.#} is under the slider, which is drawn over it");
+        Point mark = InWindow(rig, new Point(map.Right - 1.5, y));
+        // The ground beside a short line's blocks, on the next line, which has no mark.
+        Avalonia.Media.Color ground = Ui.Pixel(rig.Window, InWindow(rig, new Point(map.Right - 1.5, editor.CodeMapYOf(Wrong + 1)!.Value)));
+        Avalonia.Media.Color atRest = Ui.Pixel(rig.Window, mark);
+        AssertMarkAt(atRest, whole, ground, over: editor.CodeMapStrength, "at rest");
+
         rig.Window.MouseMove(InWindow(rig, new Point(map.Center.X, map.Bottom - 4)));
         Ui.Draw();
         double easing = editor.CodeMapStrength;
@@ -244,12 +253,7 @@ public sealed class CodeMapTests
         double over = editor.CodeMapStrength;
         Assert.True(easing < over && over > rest, $"Under the pointer the blocks went from {rest} to {easing} in the first frame and {over} after the ease");
 
-        CodeEditor.StripeMark error = Assert.Single(editor.StripeMarks, m => m.Kind == StripeMarkKind.Error);
-        Avalonia.Media.Color whole = ((Avalonia.Media.ISolidColorBrush)editor.StripeBrushOf(error)).Color;
-        double y = editor.CodeMapYOf(Wrong) ?? throw new InvalidOperationException($"The map shows no row for line {Wrong}");
-        Assert.True(y > editor.CodeMapSlider.Bottom, $"Line {Wrong}'s row at {y:0.#} is under the slider, which is drawn over it");
-        Point mark = InWindow(rig, new Point(map.Right - 1.5, y));
-        Assert.Equal(whole, Ui.Pixel(rig.Window, mark));
+        Assert.Equal(atRest, Ui.Pixel(rig.Window, mark));
 
         rig.Window.MouseMove(InWindow(rig, new Point(map.X - 100, map.Bottom - 4)));
         Ui.Hold(TimeSpan.FromMilliseconds(500), "past the ease back");
@@ -257,4 +261,15 @@ public sealed class CodeMapTests
         Assert.Equal(rest, editor.CodeMapStrength);
         rig.Window.Close();
     }
+
+    /// <summary>A mark's pixel is its colour at the blocks' strength under the pointer over the ground, whatever the blocks'
+    /// strength is now.</summary>
+    private static void AssertMarkAt(Avalonia.Media.Color pixel, Avalonia.Media.Color whole, Avalonia.Media.Color ground, double over, string when)
+    {
+        const double Hover = 0.6;
+        int Mix(byte top, byte under) => (int)Math.Round((top * Hover) + (under * (1 - Hover)));
+        bool near = Math.Abs(pixel.R - Mix(whole.R, ground.R)) <= 2 && Math.Abs(pixel.G - Mix(whole.G, ground.G)) <= 2 && Math.Abs(pixel.B - Mix(whole.B, ground.B)) <= 2;
+        Assert.True(near, $"{when}, with the blocks at {over}, an error's mark was {pixel}, not {whole} at {Hover} over {ground}");
+    }
+
 }

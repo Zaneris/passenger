@@ -148,7 +148,8 @@ public sealed partial class CodeEditor
         /// and the slider and the marks stand out.</summary>
         private const double RestStrength = 0.4;
 
-        /// <summary>How strong they are while the pointer is over the map or drags it.</summary>
+        /// <summary>How strong the blocks are while the pointer is over the map or drags it, and the marks and underlines
+        /// always: what a person looks for on the map never fades with it.</summary>
         private const double HoverStrength = 0.6;
 
         /// <summary>The blocks' strength, eased between rest and hover. The bitmap holds its blocks whole and is drawn at this
@@ -517,7 +518,8 @@ public sealed partial class CodeEditor
             {
                 Paint();
             }
-            // The code's blocks soft over the ground; the marks and underlines whole, as they are what a person looks for.
+            // The code's blocks soft over the ground; the marks and underlines always as strong as the blocks under the
+            // pointer, as they are what a person looks for.
             if (bitmap is not null)
             {
                 using (context.PushOpacity(Strength))
@@ -525,8 +527,11 @@ public sealed partial class CodeEditor
                     context.DrawImage(bitmap, new Rect(0, 0, width / scaling, height / scaling));
                 }
             }
-            DrawUnderlines(context, palette);
-            DrawMarks(context, palette);
+            using (context.PushOpacity(HoverStrength))
+            {
+                DrawUnderlines(context, palette);
+                DrawMarks(context, palette);
+            }
             // Faint, so the lines under it still show their colours: stronger only while the pointer is over it.
             using (context.PushOpacity(over || dragging is not null ? 0.6 : 0.45))
             {
