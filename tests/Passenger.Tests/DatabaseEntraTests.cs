@@ -10,7 +10,7 @@ namespace Passenger.Tests;
 public sealed partial class DatabaseTests
 {
     [AvaloniaFact]
-    public void SQL_Entra_connections_authenticate_before_saving_and_test_without_saving()
+    public void SQL_Entra_connections_are_tested_without_saving_and_saved_before_they_open()
     {
         using StandInEntra entra = new();
         using StandInSqlEntra sql = new(TestFolders.Create("database-sql-entra-server"));
@@ -58,28 +58,34 @@ public sealed partial class DatabaseTests
                 Assert.Single(window.Browsed);
                 sql.NamedResource = StandInSqlEntra.AzureSql;
             });
-            Flow.Step("a server rejecting the acquired token keeps Connect open and saves nothing", () =>
+            Flow.Step("Test Connection says why a server turned the sign-in away, saving nothing", () =>
             {
                 sql.RejectLogin = true;
-                Ui.Click(Field<Button>(dialog, "DatabaseConnectionConnect"));
+                Ui.Click(Field<Button>(dialog, "DatabaseConnectionTest"));
                 Finished(dialog);
                 Assert.True(dialog.IsVisible);
-                Assert.True(Field<TextBlock>(dialog, "DatabaseConnectionError").IsVisible);
-                Assert.Contains("Login failed", Ui.WordsOf(Field<TextBlock>(dialog, "DatabaseConnectionError")), StringComparison.OrdinalIgnoreCase);
+                Assert.Contains("Login failed", Said(dialog, "DatabaseConnectionError"), StringComparison.OrdinalIgnoreCase);
                 Assert.Empty(window.Database.Sources);
                 Assert.Equal(3, sql.Tokens.Count);
                 Assert.Single(window.Browsed);
-                sql.RejectLogin = false;
             });
-            Flow.Step("Connect authenticates silently with the saved account before saving the connection", () =>
+            Flow.Step("Connect saves the connection at once and opens it, asking for a sign-in and saying what went wrong there", () =>
             {
-                Ui.Click(Field<Button>(dialog, "DatabaseConnectionConnect"));
-                Ui.WaitFor(() => !window.Database.Busy && window.Database.Sources.Any(source => source.Name == "Local SQL"),
-                    () => window.Database.Said.English);
-                Assert.False(dialog.IsVisible);
-                Assert.True(sql.Tokens.Count >= 4);
-                Assert.Single(window.Browsed);
+                Ui.Await(Waiting.Apart(() => AzureSignIn.SignOutAsync(null)), "the saved account forgotten");
+                Ui.Click(Field<Button>(dialog, "DatabaseConnectionConnect"), settle: false);
+                Uri page = Page(2);
+                Assert.False(dialog.IsVisible, "The dialog waited for the sign-in");
+                Assert.Equal("Local SQL", Assert.Single(window.Database.Sources).Name);
+                Approve(page);
+                Ui.WaitFor(() => !window.Database.Busy, () => window.Database.Said.English);
+                Assert.Contains("Login failed", window.Database.Said.English, StringComparison.OrdinalIgnoreCase);
                 Assert.Single(window.Database.Sources);
+                sql.RejectLogin = false;
+                window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(row => row.Kind == DatabaseNodeKind.Connection && row.Source.Name == "Local SQL"));
+                Assert.True(window.Perform(AppActions.DatabaseConnect), "Connect did not run");
+                Ui.WaitFor(() => !window.Database.Busy, () => window.Database.Said.English);
+                Assert.Equal(DatabaseWords.ConnectionRead(Words.Verbatim("Local SQL")).English, window.Database.Said.English);
+                Assert.Equal(2, window.Browsed.Count);
             });
             Flow.Step("the saved connection's SQL console reconnects silently through the production database path", () =>
             {
@@ -97,7 +103,7 @@ public sealed partial class DatabaseTests
                 Assert.Single(console.Results);
                 Assert.Null(console.Results[0].Error);
                 Assert.True(sql.Tokens.Count > tokens, "The console did not authenticate a new SQL connection");
-                Assert.Single(window.Browsed);
+                Assert.Equal(2, window.Browsed.Count);
             });
             Flow.Step("a console's run whose account has to sign in again opens the page and goes on once the person has", () =>
             {
@@ -106,7 +112,7 @@ public sealed partial class DatabaseTests
                 entra.RequireInteraction = true;
                 sql.NamedTenant = Other;
                 Run(window, "SELECT 1", settle: false);
-                Uri page = Page(2);
+                Uri page = Page(3);
                 Assert.Contains(Other, page.AbsolutePath, StringComparison.Ordinal);
                 Approve(page);
                 SqlConsole console = window.EditorArea.ActiveGroup.Console!.Console!;
@@ -121,24 +127,23 @@ public sealed partial class DatabaseTests
                 Ui.Await(Waiting.Apart(() => AzureSignIn.SignOutAsync(null)), "the saved account forgotten");
                 int tokens = sql.Tokens.Count;
                 dialog = Ask();
-                Ui.Click(Field<Button>(dialog, "DatabaseConnectionConnect"), settle: false);
-                Page(3);
-                // Its page closed unanswered, the sign-in is asked for again rather than the form given up.
                 Ui.Click(Field<Button>(dialog, "DatabaseConnectionTest"), settle: false);
                 Page(4);
+                // Its page closed unanswered, the sign-in is asked for again rather than the form given up.
+                Ui.Click(Field<Button>(dialog, "DatabaseConnectionTest"), settle: false);
+                Page(5);
                 Ui.ClickButton(dialog, "Cancel");
                 Ui.Settle();
                 Assert.False(dialog.IsVisible);
                 Assert.Equal(tokens, sql.Tokens.Count);
                 Assert.Single(window.Database.Sources);
             });
-            Flow.Step("an agent's input into the connection dialog, or its SQL console run, that needs a sign-in is refused without browsing", () =>
+            Flow.Step("an agent's input chooses no server for a sign-in in the connection dialog, and its SQL console run that needs one is refused without browsing", () =>
             {
                 int tokens = sql.Tokens.Count;
                 dialog = Ask();
                 AgentAsks.Input(() => Ui.Click(Field<Button>(dialog, "DatabaseConnectionTest")));
-                Finished(dialog);
-                Assert.Equal(Refusals.AzureSignInNeeded(null).English, Said(dialog, "DatabaseConnectionError"));
+                Assert.Equal(Refusals.SignInServerByThePerson.English, Said(dialog, "DatabaseConnectionError"));
                 Ui.ClickButton(dialog, "Cancel");
                 Replace(window, "SELECT 2");
                 Assert.Null(AgentAsks.Input(() => Assert.True(window.Perform(AppActions.DatabaseRun), "The agent's Run Statement did not run")));
@@ -146,7 +151,7 @@ public sealed partial class DatabaseTests
                 Ui.WaitFor(() => !console.Running && !window.Database.Busy, () => console.Said.English);
                 Assert.Equal(Refusals.AzureSignInNeeded(null).English, console.Said.English);
                 Assert.Equal(tokens, sql.Tokens.Count);
-                Assert.Equal(4, window.Browsed.Count);
+                Assert.Equal(5, window.Browsed.Count);
             });
             Flow.Step("signing in on the page as another account than the connection's is refused, that account not kept", () =>
             {
@@ -172,7 +177,7 @@ public sealed partial class DatabaseTests
                     Assert.True(disabled.IsVisible);
                     Assert.False(Field<Button>(disabled, "DatabaseEntraSignIn").IsEnabled);
                     Assert.True(Field<TextBlock>(disabled, "DatabaseConnectionError").IsVisible);
-                    Assert.Equal(4, window.Browsed.Count);
+                    Assert.Equal(5, window.Browsed.Count);
                     Assert.Single(window.Database.Sources);
                     Ui.ClickButton(disabled, "Cancel");
                     Assert.Null(Ui.Await(result, "the dialog canceled"));

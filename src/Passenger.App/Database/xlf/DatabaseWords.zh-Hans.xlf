@@ -1783,6 +1783,56 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <target state="translated" state-qualifier="leveraged-mt">验证：证书和主机名</target>
         <note>The connection dialog's SSL choice: its certificate and host name checked.</note>
       </trans-unit>
+      <trans-unit id="ServerUnverified">
+        <source>Encrypted, but the server's certificate isn't verified: give Amazon's authority file to verify it</source>
+        <target state="translated" state-qualifier="leveraged-mt">已加密，但未验证服务器的证书：请提供 Amazon 证书颁发机构的文件以进行验证</target>
+        <note>The connection dialog under a cloud sign-in to Amazon RDS, and as such a connection opens: SSL is on, the server's certificate checked against nothing, as Amazon's own authority signs it.</note>
+      </trans-unit>
+      <trans-unit id="SignInSentEncrypted">
+        <source>This sign-in is sent only over an encrypted connection</source>
+        <target state="translated" state-qualifier="leveraged-mt">此登录信息仅通过加密连接发送</target>
+        <note>The connection dialog under a cloud sign-in: what the sign-in's token or password goes over.</note>
+      </trans-unit>
+      <trans-unit id="SignInSentVerified">
+        <source>This sign-in is sent only over an encrypted connection, to a server whose certificate and host name are verified</source>
+        <target state="translated" state-qualifier="leveraged-mt">此登录信息仅通过加密连接发送到证书和主机名均已验证的服务器</target>
+        <note>The connection dialog under a cloud sign-in: what the sign-in's token or password goes over, and to which servers.</note>
+      </trans-unit>
+      <trans-unit id="SignInGoesTo">
+        <source>This sign-in is sent to {server}, and to no other server</source>
+        <target state="translated" state-qualifier="leveraged-mt">此登录信息会发送到 {server}，不会发送到其他服务器</target>
+        <note>The connection dialog under a cloud sign-in (AWS, Microsoft Entra ID): {server} is the host and port its token or password goes to.</note>
+      </trans-unit>
+      <trans-unit id="SignInServerNotClouds">
+        <source>{server} isn't one of {cloud}'s own servers: whoever runs it receives the sign-in, which may open your other {cloud} databases too</source>
+        <target state="translated" state-qualifier="leveraged-mt">{server} 不是 {cloud} 自己的服务器：运行它的人会收到登录信息，而该信息可能也能打开你的其他 {cloud} 数据库</target>
+        <note>After the server a cloud sign-in goes to is named, in the connection dialog and in the question: {server} is its host and port, {cloud} is Azure or AWS.</note>
+      </trans-unit>
+      <trans-unit id="SignsInTo">
+        <source>{server} · {where}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{server} · {where}</target>
+        <note>After a connection's name in DB Deck's tree: the server its cloud sign-in is sent to, then where it was found.</note>
+      </trans-unit>
+      <trans-unit id="SignInServerTitle">
+        <source>Send the Sign-In to This Server?</source>
+        <target state="translated" state-qualifier="leveraged-mt">将登录信息发送到此服务器？</target>
+        <note>The title of the question whether a connection's cloud sign-in goes to the server it names.</note>
+      </trans-unit>
+      <trans-unit id="SignInServerAsked">
+        <source>{connection} now names {server}. Its sign-in was chosen for {chosen}, and goes to {server} from now on if you agree</source>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} 现在指向 {server}。其登录信息是为 {chosen} 选择的，如果你同意，从现在起会发送到 {server}</target>
+        <note>The question as a connection found in a file names another server than its cloud sign-in was chosen for: {connection} is its name, {server} the host and port it names now, {chosen} those the sign-in was chosen for.</note>
+      </trans-unit>
+      <trans-unit id="SignInServerFirst">
+        <source>{connection} has a sign-in chosen for no server yet. It goes to {server} from now on if you agree</source>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} 的登录信息尚未为任何服务器选择。如果你同意，从现在起会发送到 {server}</target>
+        <note>The question as a connection's cloud sign-in is first sent to its server: {connection} is its name, {server} its host and port.</note>
+      </trans-unit>
+      <trans-unit id="SendSignIn">
+        <source>Send Sign-In</source>
+        <target state="translated" state-qualifier="leveraged-mt">发送登录信息</target>
+        <note>The answer that sends a connection's cloud sign-in to the server the question names.</note>
+      </trans-unit>
       <trans-unit id="CsvFormat">
         <source>CSV</source>
         <target state="translated" state-qualifier="leveraged-mt">CSV</target>

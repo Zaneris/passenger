@@ -67,9 +67,11 @@ internal static partial class DatabaseClient
             }
         }
         string whole = Whole(source);
+        bool held = false;
         if (source.SignIn is { } signIn)
         {
-            whole = await CloudSignIns.SignedInAsync(source.Kind, whole, signIn, cancel);
+            held = DatabaseSsl.Holds(source.Kind, whole, signIn.Kind);
+            whole = await CloudSignIns.SignedInAsync(source, whole, signIn, cancel);
         }
         string? through = null;
         if (source.Tunnel is { } tunnel && !DatabaseKinds.IsFile(source.Kind) && source.Kind != DatabaseKind.Snowflake)
@@ -92,7 +94,7 @@ internal static partial class DatabaseClient
             DatabaseKind.Postgres => new NpgsqlConnection(postgres!.ConnectionString),
             DatabaseKind.Redshift => RedshiftConnection(postgres!.ConnectionString),
             DatabaseKind.SqlServer => new SqlConnection(SqlServer(whole, readOnly)),
-            DatabaseKind.MySql => MySql(whole, through),
+            DatabaseKind.MySql => MySql(whole, through, held),
             DatabaseKind.DuckDb => DuckDb(whole),
             DatabaseKind.ClickHouse => new ClickHouse.Driver.ADO.ClickHouseConnection(whole),
             DatabaseKind.Snowflake => new Snowflake.Data.Client.SnowflakeDbConnection { ConnectionString = whole },
@@ -121,6 +123,10 @@ internal static partial class DatabaseClient
                 await connection.DisposeAsync();
                 connection = apart;
                 await connection.OpenAsync(cancel);
+            }
+            catch (DbException failed) when (held && DatabaseSsl.WhyNotSent(failed, through ?? DatabaseKinds.Endpoint(source.Kind, whole).Host) is { } why)
+            {
+                throw new DatabaseClientException(why, failed);
             }
             if (readOnly && source.Kind == DatabaseKind.MySql)
             {
@@ -184,9 +190,10 @@ internal static partial class DatabaseClient
     }
 
     /// <summary>A MySQL connection, its console's SET @a and SELECT @a the session's own variables, its parameters bound by
-    /// name over them; through a tunnel, its certificate verified here against its authority and its server's own name,
-    /// as the driver would check the tunnel's address.</summary>
-    private static MySqlConnection MySql(string whole, string? through)
+    /// name over them; its certificate verified here, against its authority's file, else the system's, and its server's own
+    /// name, through a tunnel, whose address the driver would check, and for a cloud's sign-in (<paramref name="held"/>),
+    /// which waits for no later check of the driver's.</summary>
+    private static MySqlConnection MySql(string whole, string? through, bool held)
     {
         MySqlConnectionStringBuilder my = new(whole) { Pooling = false, AllowUserVariables = true };
         X509Certificate2? client = null;
@@ -204,19 +211,18 @@ internal static partial class DatabaseClient
             my.SslKey = string.Empty;
             my.CertificatePassword = string.Empty;
         }
-        string? authority = null;
-        string? named = null;
-        if (through is not null && my.SslMode is MySqlSslMode.VerifyCA or MySqlSslMode.VerifyFull)
+        bool verified = (held || through is not null) && my.SslMode is MySqlSslMode.VerifyCA or MySqlSslMode.VerifyFull;
+        string? authority = my.SslCa;
+        bool named = my.SslMode == MySqlSslMode.VerifyFull;
+        if (verified)
         {
-            authority = my.SslCa;
-            named = my.SslMode == MySqlSslMode.VerifyFull ? through : null;
             my.SslMode = MySqlSslMode.Required;
             my.SslCa = string.Empty;
         }
         MySqlConnection connection = new(my.ConnectionString);
-        if (authority is not null)
+        if (verified)
         {
-            connection.RemoteCertificateValidationCallback = (_, certificate, _, _) => DatabaseSsl.Verified(certificate, authority, named);
+            connection.RemoteCertificateValidationCallback = (_, certificate, chain, errors) => DatabaseSsl.Verified(certificate, chain, errors, authority, named, through);
         }
         if (client is not null)
         {

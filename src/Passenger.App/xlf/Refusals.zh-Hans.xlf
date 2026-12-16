@@ -1112,6 +1112,31 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">Azure 拒绝了 {what}：{said}</target>
         <note>Microsoft Entra ID's sign-in failed, or Azure refused what was asked of it.</note>
       </trans-unit>
+      <trans-unit id="ServerNotEncrypted">
+        <source>{host} takes no encrypted connection, the only one a cloud sign-in is sent over: turn SSL on at the server</source>
+        <target state="translated" state-qualifier="leveraged-mt">{host} 不接受加密连接，而云登录信息仅通过加密连接发送：请在服务器上启用 SSL</target>
+        <note>A connection that signs in through a cloud (AWS, Microsoft Entra ID), its server taking no SSL: {host} is the server's host.</note>
+      </trans-unit>
+      <trans-unit id="ServerNotVerified">
+        <source>{host}'s certificate could not be verified, so the sign-in was not sent to it: give the file that verifies it under SSL in the connection's settings, or check that the host is the one you mean</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法验证 {host} 的证书，因此未向其发送登录信息：请在连接设置的 SSL 中提供用于验证的文件，或确认这是你要连接的主机</target>
+        <note>A connection that signs in through a cloud (AWS, Microsoft Entra ID), its server's certificate not verified: {host} is the server's host.</note>
+      </trans-unit>
+      <trans-unit id="SignInForAnotherServer">
+        <source>{connection} now names {server}, and its sign-in was chosen for {chosen}, so nothing was sent: connect it in DB Deck yourself and agree to send the sign-in to {server}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} 现在指向 {server}，而其登录信息是为 {chosen} 选择的，因此未发送任何内容：请亲自在“数据库工作台”中连接它，并同意将登录信息发送到 {server}</target>
+        <note>A database connection refused, its cloud sign-in (AWS, Microsoft Entra ID) chosen for another server than the connection names now: {connection} is its name, {server} the host and port it names now, {chosen} those the sign-in was chosen for. Also what an AI agent is told, "you" being the person.</note>
+      </trans-unit>
+      <trans-unit id="SignInForNoServer">
+        <source>{connection} has a sign-in chosen for no server yet, so nothing was sent to {server}: connect it in DB Deck yourself and agree to send the sign-in there</source>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} 的登录信息尚未为任何服务器选择，因此未向 {server} 发送任何内容：请亲自在“数据库工作台”中连接它，并同意将登录信息发送到该服务器</target>
+        <note>A database connection refused, its cloud sign-in (AWS, Microsoft Entra ID) not yet chosen for any server: {connection} is its name, {server} the host and port it names. Also what an AI agent is told, "you" being the person.</note>
+      </trans-unit>
+      <trans-unit id="SignInServerByThePerson">
+        <source>Only the person chooses which server a sign-in is sent to: no agent's input reaches the question</source>
+        <target state="translated" state-qualifier="leveraged-mt">只有用户才能选择将登录信息发送到哪台服务器：智能体的输入无法到达该问题</target>
+        <note>Why only the person answers whether a connection's cloud sign-in goes to the server it names.</note>
+      </trans-unit>
       <trans-unit id="AwsSignInNotApproved">
         <source>AWS profile {profile}'s sign-in was not approved in the browser before its code ran out</source>
         <target state="translated" state-qualifier="leveraged-mt">AWS 配置文件 {profile} 的登录未在其代码过期前于浏览器中获得批准</target>

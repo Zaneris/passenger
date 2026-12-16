@@ -2,8 +2,10 @@ using System.Buffers.Binary;
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Net;
+using System.Net.Security;
 using System.Net.Sockets;
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -121,12 +123,14 @@ public sealed class PostgresIamProxy : IDisposable
 {
     private readonly TcpListener listener = new(IPAddress.Loopback, 0);
     private readonly CancellationTokenSource end = new();
+    private readonly X509Certificate2 certificate;
     private readonly int server;
     private readonly string secretKey;
     private readonly Task accepting;
 
     public PostgresIamProxy(int server, string secretKey)
     {
+        certificate = StandInSignIn.Certificate("127.0.0.1", "127.0.0.1");
         this.server = server;
         this.secretKey = secretKey;
         listener.Start();
@@ -170,13 +174,21 @@ public sealed class PostgresIamProxy : IDisposable
         {
             try
             {
-                NetworkStream near = client.GetStream();
+                Stream near = client.GetStream();
                 byte[] startup;
                 while (true)
                 {
                     startup = await MessageAsync(near, typed: false);
-                    // SSL's and GSS's requests are refused, so the client starts over in the clear.
-                    if (startup.Length == 8 && BinaryPrimitives.ReadInt32BigEndian(startup.AsSpan(4)) is 80877103 or 80877104)
+                    int code = startup.Length == 8 ? BinaryPrimitives.ReadInt32BigEndian(startup.AsSpan(4)) : 0;
+                    if (code == 80877103)
+                    {
+                        await near.WriteAsync("S"u8.ToArray(), end.Token);
+                        SslStream encrypted = new(near);
+                        await encrypted.AuthenticateAsServerAsync(new SslServerAuthenticationOptions { ServerCertificate = certificate }, end.Token);
+                        near = encrypted;
+                        continue;
+                    }
+                    if (code == 80877104)
                     {
                         await near.WriteAsync("N"u8.ToArray(), end.Token);
                         continue;
@@ -207,14 +219,15 @@ public sealed class PostgresIamProxy : IDisposable
                 await Task.WhenAny(near.CopyToAsync(far, either.Token), far.CopyToAsync(near, either.Token));
                 await either.CancelAsync();
             }
-            catch (Exception ended) when (ended is IOException or SocketException or OperationCanceledException or ObjectDisposedException)
+            catch (Exception ended) when (ended is IOException or SocketException or OperationCanceledException or ObjectDisposedException
+                or System.Security.Authentication.AuthenticationException)
             {
             }
         }
     }
 
     /// <summary>A message of PostgreSQL's protocol whole: a typed one (its type byte first) or the startup's.</summary>
-    private async Task<byte[]> MessageAsync(NetworkStream stream, bool typed)
+    private async Task<byte[]> MessageAsync(Stream stream, bool typed)
     {
         int head = typed ? 5 : 4;
         byte[] start = new byte[head];
