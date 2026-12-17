@@ -79,6 +79,7 @@ public static class MSBuildNames
 
     /// <summary>The kind of framework a project builds for, one of FrameworkNames' identifiers (.NETCoreApp).</summary>
     public const string TargetFrameworkIdentifier = "TargetFrameworkIdentifier";
+    public const string TargetFrameworkProfile = "TargetFrameworkProfile";
 
     // The compiler's own: the preprocessor symbols a project defines, and its C# version.
     public const string DefineConstants = "DefineConstants";
