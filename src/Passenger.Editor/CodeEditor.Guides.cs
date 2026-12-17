@@ -114,6 +114,8 @@ public sealed partial class CodeEditor
             Edited(offset);
         }
 
+        public CodeBlocks? At(int line) => PartOf(line) is int part and >= 0 ? Parts[part].Blocks : null;
+
         public bool Covers(List<RowSpan> rows)
         {
             int part = 0;

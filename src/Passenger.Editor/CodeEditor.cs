@@ -1087,7 +1087,7 @@ public sealed partial class CodeEditor : Control
         {
             // Come up to a line's first row, the rows above it come into view with it.
             int line = text.GetLineFromOffset(offset);
-            y = Math.Max(0, top - pinned - (Rows.RowOf(line) == row ? Rows.AboveOf(line) * metrics.LineHeight : 0));
+            y = Math.Max(0, top - PinnedOver(line) * metrics.LineHeight - (Rows.RowOf(line) == row ? Rows.AboveOf(line) * metrics.LineHeight : 0));
         }
         else if (top + metrics.LineHeight > y + usable)
         {

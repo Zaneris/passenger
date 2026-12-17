@@ -223,7 +223,7 @@ public sealed partial class CodeEditor
         rowsClip.Place(new Rect(0, 0, Math.Max(0, size.Width - MapRoom), size.Height));
         rowsLayer.Place(new Rect(0, -scroll.Y, size.Width, size.Height));
         PlaceGuides(stale);
-        RefreshSticky(text, guides.Count > 0 ? guides.Parts[0].Blocks : null);
+        RefreshSticky(text, guides.Count > 0 ? guides : null);
         overlay.Place(new Rect(size));
         overlay.Redraw();
         PlaceStanding();

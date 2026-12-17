@@ -71,16 +71,29 @@ public sealed class CodeBlocks
     public IReadOnlyList<CodeBlock> Blocks => blocks;
 
     /// <summary>The nearest enclosing headers, returned in reading order. An opening still on screen
-    /// stays in the document alone. The caller supplies the room available in the view.</summary>
-    public int Headers(int line, Span<int> destination)
+    /// stays in the document alone. The caller supplies the room available in the view, and
+    /// <paramref name="hidden"/> counts the outer headers it has no room for.</summary>
+    public int Headers(int line, Span<int> destination, out int hidden)
     {
         int count = 0;
-        for (int i = blocks.Count - 1; i >= 0 && count < destination.Length; i--)
+        int inner = -1;
+        hidden = 0;
+        for (int i = blocks.Count - 1; i >= 0; i--)
         {
             CodeBlock block = blocks[i];
-            if (block.Opening < line && line <= block.Last)
+            // Two blocks may open on one line, which is one header.
+            if (block.Opening >= line || line > block.Last || block.Opening == inner)
+            {
+                continue;
+            }
+            inner = block.Opening;
+            if (count < destination.Length)
             {
                 destination[count++] = block.Opening;
+            }
+            else
+            {
+                hidden++;
             }
         }
         destination[..count].Reverse();
