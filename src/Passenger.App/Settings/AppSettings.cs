@@ -217,6 +217,9 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// it on and off for one file).</summary>
     public bool ShowWhitespaces { get; init; }
 
+    public bool StickyLines { get; init; }
+    public int StickyLineCount { get; init; } = 3;
+
     /// <summary>"Indentation guides": a line down each block, the caret's stronger, coloured by level at first, each in its
     /// brackets' colour as rainbow braces are.</summary>
     public Editor.GuideStyle IndentGuides { get; init; } = Editor.GuideStyle.Levels;
@@ -785,6 +788,7 @@ public sealed record AppSettings : IStateDocument<AppSettings>
         [nameof(LineNumbers)] = PersonsOwn.Sight, [nameof(ShowNavigationBar)] = PersonsOwn.Sight, [nameof(RainbowBraces)] = PersonsOwn.Sight,
         [nameof(IndentGuides)] = PersonsOwn.Sight, [nameof(ShowRuler)] = PersonsOwn.Sight, [nameof(RulerColumn)] = PersonsOwn.Sight, [nameof(MarkdownFontSize)] = PersonsOwn.Sight,
         [nameof(ShowWhitespaces)] = PersonsOwn.Sight, [nameof(ShowCodeMap)] = PersonsOwn.Sight, [nameof(CodeMapWidth)] = PersonsOwn.Sight,
+        [nameof(StickyLines)] = PersonsOwn.Sight, [nameof(StickyLineCount)] = PersonsOwn.Sight,
         [nameof(SoftWrap)] = PersonsOwn.Sight, [nameof(SoftWrapFiles)] = PersonsOwn.Sight,
         [nameof(SoftWrapIndent)] = PersonsOwn.Sight, [nameof(FoldFileHeader)] = PersonsOwn.Sight, [nameof(FoldImports)] = PersonsOwn.Sight,
         [nameof(FoldDocComments)] = PersonsOwn.Sight, [nameof(FoldMethodBodies)] = PersonsOwn.Sight, [nameof(FoldPreprocessorRegions)] = PersonsOwn.Sight,

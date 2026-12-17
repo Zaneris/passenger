@@ -214,6 +214,11 @@ public sealed partial class CodeEditor
             return;
         }
         PointerPoint point = e.GetCurrentPoint(this);
+        if (point.Properties.IsLeftButtonPressed && PressSticky(point.Position))
+        {
+            e.Handled = true;
+            return;
+        }
         if (PressAbove(point.Position, e.KeyModifiers, point.Properties.IsRightButtonPressed))
         {
             Focus();

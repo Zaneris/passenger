@@ -9,6 +9,50 @@ namespace Passenger.UnitTests.Editor;
 public class CodeBlocksTests
 {
     [Fact]
+    public void Sticky_headers_keep_the_outer_class_past_hundreds_of_methods_and_take_the_closest_levels()
+    {
+        TextSnapshot text = TextSnapshot.From("class C\n{\n" +
+            string.Concat(Enumerable.Repeat("    void M()\n    {\n        Work();\n    }\n", 250)) + "}");
+        List<FoldRegion> folds = [new(text.GetLine(0).End, text.Length, "")];
+        for (int line = 2; line < 1002; line += 4)
+        {
+            folds.Add(new(text.GetLine(line).End, text.GetLine(line + 3).End, ""));
+        }
+        CodeBlocks scopes = new();
+        scopes.Read(text, FoldList.Of(folds), BlockReading.Brackets, 998, 1002, 4);
+        Span<int> headers = stackalloc int[5];
+        Assert.Equal(2, scopes.Headers(1000, headers));
+        Assert.Equal(0, headers[0]);
+        Assert.Equal(998, headers[1]);
+        Assert.Equal(1, scopes.Headers(1000, headers[..1]));
+        Assert.Equal(998, headers[0]);
+        Assert.Equal(1, scopes.Headers(998, headers));
+        Assert.Equal(0, headers[0]);
+        Assert.Equal(0, scopes.Headers(1000, []));
+    }
+
+    [Fact]
+    public void A_brace_on_its_own_pins_the_declaration_and_repeated_lookups_allocate_nothing()
+    {
+        TextSnapshot text = TextSnapshot.From("class C\n{\n    void Work()\n    {\n        Save();\n    }\n}");
+        CodeBlocks scopes = new();
+        scopes.Read(text, [], BlockReading.Brackets, 0, 6, 4);
+        Span<int> headers = stackalloc int[5];
+        Assert.Equal(2, scopes.Headers(4, headers));
+        Assert.Equal(0, headers[0]);
+        Assert.Equal(2, headers[1]);
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        int total = 0;
+        for (int i = 0; i < 10000; i++)
+        {
+            total += scopes.Headers(4, headers);
+        }
+        long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.Equal(20000, total);
+        Assert.Equal(0, bytes);
+    }
+
+    [Fact]
     public void Each_reading_finds_the_blocks_its_languages_write_and_none_where_they_mean_nothing() =>
         Cases.Each(new (string Holds, BlockReading Reading, string Source, Func<TextSnapshot, FoldRegion[]> Folds, int Tab, CodeBlock[] Blocks)[]
         {

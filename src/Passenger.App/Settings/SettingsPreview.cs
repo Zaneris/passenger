@@ -102,6 +102,8 @@ public sealed class SettingsPreview : IDisposable
         SoftWrap = Shown(from.SoftWrap, to.SoftWrap, saved.SoftWrap),
         SoftWrapFiles = Shown(from.SoftWrapFiles, to.SoftWrapFiles, saved.SoftWrapFiles),
         SoftWrapIndent = Shown(from.SoftWrapIndent, to.SoftWrapIndent, saved.SoftWrapIndent),
+        StickyLines = Shown(from.StickyLines, to.StickyLines, saved.StickyLines),
+        StickyLineCount = Shown(from.StickyLineCount, to.StickyLineCount, saved.StickyLineCount),
         IndentGuides = Shown(from.IndentGuides, to.IndentGuides, saved.IndentGuides),
         ShowRuler = Shown(from.ShowRuler, to.ShowRuler, saved.ShowRuler),
         RulerColumn = Shown(from.RulerColumn, to.RulerColumn, saved.RulerColumn),

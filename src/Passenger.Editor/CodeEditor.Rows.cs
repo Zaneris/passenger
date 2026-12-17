@@ -153,6 +153,11 @@ public sealed partial class CodeEditor
             }
             return;
         }
+        if (sticky is not null && (rowsStale || gutter != drawnWith.Gutter || metrics != drawnWith.Metrics ||
+            palette != drawnWith.Palette || lineNumbers != drawnWith.Numbers))
+        {
+            sticky.Text = null;
+        }
         rowsStale = false;
         rowsChanged = false;
         overlayStale = false;
@@ -218,6 +223,7 @@ public sealed partial class CodeEditor
         rowsClip.Place(new Rect(0, 0, Math.Max(0, size.Width - MapRoom), size.Height));
         rowsLayer.Place(new Rect(0, -scroll.Y, size.Width, size.Height));
         PlaceGuides(stale);
+        RefreshSticky(text, guides.Count > 0 ? guides.Parts[0].Blocks : null);
         overlay.Place(new Rect(size));
         overlay.Redraw();
         PlaceStanding();
@@ -474,6 +480,10 @@ public sealed partial class CodeEditor
         }
         TextSnapshot before = change.Before;
         (int first, int last, int shift, int lines) = Reach(change);
+        if (sticky is { Count: > 0 } pinned && pinned.Text == before && first > pinned.HeaderEnd)
+        {
+            pinned.Text = change.After;
+        }
         FollowAboveSlots(change, first, last, lines);
         foreach (RowSlot slot in slots)
         {

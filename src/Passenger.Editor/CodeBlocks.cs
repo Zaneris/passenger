@@ -70,6 +70,23 @@ public sealed class CodeBlocks
 
     public IReadOnlyList<CodeBlock> Blocks => blocks;
 
+    /// <summary>The nearest enclosing headers, returned in reading order. An opening still on screen
+    /// stays in the document alone. The caller supplies the room available in the view.</summary>
+    public int Headers(int line, Span<int> destination)
+    {
+        int count = 0;
+        for (int i = blocks.Count - 1; i >= 0 && count < destination.Length; i--)
+        {
+            CodeBlock block = blocks[i];
+            if (block.Opening < line && line <= block.Last)
+            {
+                destination[count++] = block.Opening;
+            }
+        }
+        destination[..count].Reverse();
+        return count;
+    }
+
     /// <summary>A line's indent in columns, where it is read (int.MaxValue for a blank line, which every guide passes).</summary>
     public int Width(int line) => widths[line - first];
 

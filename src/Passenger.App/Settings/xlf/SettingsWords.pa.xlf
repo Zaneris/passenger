@@ -4664,6 +4664,31 @@
         <target state="translated" state-qualifier="leveraged-mt">{place} ਖੋਲ੍ਹੋ</target>
         <note>What a click on the status bar's words does, worded after "Click to": opens the page of Settings {place} names.</note>
       </trans-unit>
+      <trans-unit id="StickyLinesLabel">
+        <source>Keep scope headers visible while scrolling</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਕ੍ਰੋਲ ਕਰਨ ਵੇਲੇ ਬਲਾਕ ਦੇ ਸਿਰਲੇਖ ਦਿਖਾਉਂਦੇ ਰਹੋ</target>
+        <note>Editor settings for sticky lines. StickyLinesLabel.</note>
+      </trans-unit>
+      <trans-unit id="StickyLinesWords">
+        <source>sticky lines scroll pin enclosing blocks</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਥਿਰ ਲਾਈਨਾਂ ਸਕ੍ਰੋਲ ਬਲਾਕ</target>
+        <note>Editor settings for sticky lines. StickyLinesWords.</note>
+      </trans-unit>
+      <trans-unit id="StickyLineCountLabel">
+        <source>Maximum sticky lines</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਥਿਰ ਲਾਈਨਾਂ ਦੀ ਵੱਧ ਤੋਂ ਵੱਧ ਗਿਣਤੀ</target>
+        <note>Editor settings for sticky lines. StickyLineCountLabel.</note>
+      </trans-unit>
+      <trans-unit id="StickyLineCountWords">
+        <source>sticky scroll limit pinned headers</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸੀਮਾ ਸਥਿਰ ਸਿਰਲੇਖ</target>
+        <note>Editor settings for sticky lines. StickyLineCountWords.</note>
+      </trans-unit>
+      <trans-unit id="StickyLinesOff">
+        <source>Sticky lines are off.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਥਿਰ ਲਾਈਨਾਂ ਬੰਦ ਹਨ।</target>
+        <note>Editor settings for sticky lines. StickyLinesOff.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

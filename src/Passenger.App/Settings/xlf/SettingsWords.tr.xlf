@@ -4664,6 +4664,31 @@
         <target state="translated" state-qualifier="leveraged-mt">{place} aç</target>
         <note>What a click on the status bar's words does, worded after "Click to": opens the page of Settings {place} names.</note>
       </trans-unit>
+      <trans-unit id="StickyLinesLabel">
+        <source>Keep scope headers visible while scrolling</source>
+        <target state="translated" state-qualifier="leveraged-mt">Kaydırırken blok başlıklarını görünür tut</target>
+        <note>Editor settings for sticky lines. StickyLinesLabel.</note>
+      </trans-unit>
+      <trans-unit id="StickyLinesWords">
+        <source>sticky lines scroll pin enclosing blocks</source>
+        <target state="translated" state-qualifier="leveraged-mt">sabit satırlar kaydırma bloklar</target>
+        <note>Editor settings for sticky lines. StickyLinesWords.</note>
+      </trans-unit>
+      <trans-unit id="StickyLineCountLabel">
+        <source>Maximum sticky lines</source>
+        <target state="translated" state-qualifier="leveraged-mt">En fazla sabit satır sayısı</target>
+        <note>Editor settings for sticky lines. StickyLineCountLabel.</note>
+      </trans-unit>
+      <trans-unit id="StickyLineCountWords">
+        <source>sticky scroll limit pinned headers</source>
+        <target state="translated" state-qualifier="leveraged-mt">sınır sabit başlıklar</target>
+        <note>Editor settings for sticky lines. StickyLineCountWords.</note>
+      </trans-unit>
+      <trans-unit id="StickyLinesOff">
+        <source>Sticky lines are off.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sabit satırlar kapalı.</target>
+        <note>Editor settings for sticky lines. StickyLinesOff.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -149,7 +149,7 @@ public sealed partial class CodeEditor
     {
         GuidePage page = guides;
         int tab = Math.Max(1, Indent.TabWidth);
-        if (guideStyle == GuideStyle.Off || guideReading == BlockReading.None || shown.Count == 0)
+        if ((guideStyle == GuideStyle.Off && stickyLimit == 0) || guideReading == BlockReading.None || shown.Count == 0)
         {
             page.Forget();
             return;
@@ -195,11 +195,14 @@ public sealed partial class CodeEditor
         block.Opening < span.Line && span.Line <= block.Last
         && (span.Row == 0 ? blocks.Width(span.Line) > block.Column : span.Indent > GuideOffset(block.Column) + 0.5);
 
+    /// <summary>The part of the page whose guides a line's rows draw, -1 for none or with the guides off.</summary>
+    private int GuidedPart(int line) => guideStyle == GuideStyle.Off ? -1 : guides.PartOf(line);
+
     /// <summary>The depth of the guide a line's first row draws at a column of indentation, as the frame last drawn has it;
     /// null where none passes the line there.</summary>
     public int? GuideDepthAt(int line, int column)
     {
-        if (guides.PartOf(line) is not (int part and >= 0))
+        if (GuidedPart(line) is not (int part and >= 0))
         {
             return null;
         }
@@ -217,7 +220,7 @@ public sealed partial class CodeEditor
     /// <summary>The guides a row draws, mixed into its key.</summary>
     private void AddGuides(ref RowKey key, RowSpan span)
     {
-        int part = guides.PartOf(span.Line);
+        int part = GuidedPart(span.Line);
         if (part < 0)
         {
             return;
@@ -256,7 +259,7 @@ public sealed partial class CodeEditor
             double x = RulerX(column);
             context.DrawLine(palette.PenOf(palette.Ruler, 1), new Point(x, 0), new Point(x, height));
         }
-        int part = guides.PartOf(span.Line);
+        int part = GuidedPart(span.Line);
         if (part < 0)
         {
             return;
@@ -283,7 +286,7 @@ public sealed partial class CodeEditor
     {
         (int Part, int Block) next = (-1, -1);
         int caret = CaretPosition.Line;
-        if (guides.PartOf(caret) is int part and >= 0)
+        if (GuidedPart(caret) is int part and >= 0)
         {
             IReadOnlyList<CodeBlock> blocks = guides.Parts[part].Blocks.Blocks;
             for (int i = blocks.Count - 1; i >= 0; i--)
