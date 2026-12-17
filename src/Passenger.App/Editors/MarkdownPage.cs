@@ -24,6 +24,10 @@ internal sealed class MarkdownPage(Action<Uri> follow)
     /// opens declarations.</summary>
     public Func<bool>? SymbolLinks { get; init; }
 
+    /// <summary>Whether its lines wrap at a no-break space too, but at a line's start, its indent: a C# card's, whose server
+    /// writes the space before each name it links as one.</summary>
+    public bool WrapsAtEverySpace { get; init; }
+
     /// <summary>The file an image's target names when the page may draw it, else null (a web image, one outside the open
     /// folder, a file of no image type or none there); null on a page that draws no image.</summary>
     public Func<string, string?>? ImageFile { get; init; }
