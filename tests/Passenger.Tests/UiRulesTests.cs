@@ -7993,9 +7993,13 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                 {
                     found.Add($"{at}: says nothing of whether Undo takes back what it agrees to");
                 }
-                else if (lastingWords.FirstOrDefault(w => node.ToString().Contains(w, StringComparison.Ordinal)) is { } lasts && seen.Add(lasts) && said != "true")
+                else if (lastingWords.FirstOrDefault(w => node.ToString().Contains(w, StringComparison.Ordinal)) is { } lasts)
                 {
-                    found.Add($"{at}: {lasts} asks before what lasts past Undo, saying {said}");
+                    seen.Add(lasts);
+                    if (said != "true")
+                    {
+                        found.Add($"{at}: {lasts} asks before what lasts past Undo, saying {said}");
+                    }
                 }
             }
         }

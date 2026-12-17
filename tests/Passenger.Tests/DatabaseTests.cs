@@ -874,7 +874,15 @@ public sealed partial class DatabaseTests
                 Ui.WaitFor(() => sql.Said.English == "Not run.", () => sql.Said.English);
                 Assert.Equal("kept", Scalar(folder, "SELECT Note FROM Products WHERE Id=2"));
                 Assert.True(window.Perform(AppActions.DatabaseRun), "Run Statement did not run");
-                Ui.ClickButton(Confirm(window), "Run");
+                // Its action takes the button's own Space, once Tab has reached it.
+                ConfirmDialog lasting = Confirm(window);
+                Button agree = lasting.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Run");
+                for (int tabs = 0; tabs < 4 && !agree.IsFocused; tabs++)
+                {
+                    Ui.Press(lasting, "TAB");
+                }
+                Assert.True(agree.IsFocused, "Tab did not reach Run in the question before a change on production");
+                Ui.Press(lasting, "SPACE");
                 Ui.WaitFor(() => !sql.Running && sql.Results is [{ Error: null } ran] && ran.Statement.StartsWith("UPDATE", StringComparison.Ordinal), () => sql.Said.English);
                 Assert.Equal("production", Scalar(folder, "SELECT Note FROM Products WHERE Id=2"));
                 Assert.True(window.Perform(AppActions.DatabaseReadOnly), "Read-Only Connection did not run");

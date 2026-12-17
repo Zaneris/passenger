@@ -35,10 +35,10 @@ public sealed class ConfirmDialog : IdeWindow
     /// <summary>Whether Don't ask again is ticked, which the asker keeps only as the person agrees, never on a Cancel.</summary>
     public bool NotAgain => notAgain?.IsChecked == true;
 
-    /// <summary>Whether what it agrees to lasts, no Undo taking it back (a stash dropped, a force push, a remote's branch
+    /// <summary>Whether what it agrees to lasts, no Undo taking it back (a hard reset, a force push, a remote's branch
     /// deleted): Cancel is then its default, Enter cancelling, so neither a stray Enter nor a key meant for something else
     /// does it, which takes a click or its button's Space. A question whose action Undo takes back (a delete to the Trash,
-    /// one command of global undo) has its action the default. Every question says which (UiRulesTests).</summary>
+    /// a stash dropped, one command of global undo) has its action the default. Every question says which (UiRulesTests).</summary>
     public required bool Lasting
     {
         get => lasting;
