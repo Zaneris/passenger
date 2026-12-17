@@ -34,7 +34,7 @@ public partial class MainWindow
         };
         Editors.Root = () => Folder;
         Editors.LeftOutUnder = LeftOutUnderAsync;
-        Editors.FileLinkClicked += (_, path) => OpenLinkedFile(path);
+        Editors.FileLinkClicked += (_, path) => IdeErrors.Observe(OpenLinkedFileAsync(path));
     }
 
     /// <summary>Why a preview's action that takes some kinds of file is greyed: no file is shown, or one of another kind.</summary>
@@ -94,18 +94,20 @@ public partial class MainWindow
     }
 
     /// <summary>A file a preview's link names, opened in the editor; a folder of the open folder shown in the Explorer, opened
-    /// and chosen; one not there said in the status bar, and a share's or a device's never asked of the disk.</summary>
-    private void OpenLinkedFile(string path)
+    /// and chosen; one not there said in the status bar. The disk is asked off the window's thread, and never of a share's
+    /// or a device's path.</summary>
+    private async Task OpenLinkedFileAsync(string path)
     {
         if (!FoundPaths.Askable(path))
         {
             status.Text = WindowWords.PreviewLinkNeverOpened(path);
         }
-        else if (File.Exists(path))
+        else if (await FoundPaths.FileAsync(path) is { } file)
         {
-            OpenFile(path);
+            OpenFile(file);
         }
-        else if (!(Folder is { } open && PathNames.IsUnder(path, open) && Directory.Exists(path) && RevealFolder(PathNames.Canonical(path))))
+        else if (!(Folder is { } open && PathNames.IsUnder(path, open) && await BackgroundWork.Run(() => Directory.Exists(path))
+            && RevealFolder(PathNames.Canonical(path))))
         {
             status.Text = WindowWords.PreviewLinkMissing(PathNames.Shown(path, Folder));
         }
