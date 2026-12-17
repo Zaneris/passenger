@@ -110,8 +110,9 @@ public sealed class StylesheetClassesTests : IClassFixture<StyledShop>
             PageClasses remote = Ui.Landed(stylesheets.ClassesAsync(Path.Combine(folder, "remote.html"), CancellationToken.None),
                 "classes imported by the downloaded stylesheet");
 
-            Assert.Contains("imported-colour", local.Classes.Keys);
-            Assert.Contains("imported-colour", remote.Classes.Keys);
+            Assert.True(local.Classes.ContainsKey("imported-colour"), $"The stylesheet on disk gives [{string.Join(", ", local.Classes.Keys)}], without the class its first @import brings");
+            Assert.True(remote.Classes.ContainsKey("imported-colour"),
+                $"The stylesheet downloaded with a byte order mark gives [{string.Join(", ", remote.Classes.Keys)}], its first @import lost, so the class it brings is said to be in no stylesheet");
         }
         finally
         {
