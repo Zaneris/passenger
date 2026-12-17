@@ -1900,8 +1900,8 @@ public sealed class TerminalTests
     /// <summary>A path naming another machine in a program's output (a share's by either slash, a device's, one under an
     /// automount root), as a stack frame, a compiler's message, a Godot error's place or a file address writes it, is no
     /// link and never asked of the disk as the terminal or the Run window shows it, so showing a line reaches no other
-    /// machine and mounts nothing; a frame in a file of the folder's still links it once the disk, asked off the window's
-    /// thread, has answered, and a click opens it at its line.</summary>
+    /// machine; a frame in the folder's file links it once the disk, asked off the window's thread, has answered. A
+    /// relative path printed while the shell says it is on another machine is no link until this machine's speaks.</summary>
     private void A_path_naming_another_machine_in_the_terminal_or_a_console_is_never_asked_of_the_disk()
     {
         InFolder(folder =>
@@ -1927,6 +1927,17 @@ public sealed class TerminalTests
             Assert.Equal(PathNames.Canonical(program), window.EditorArea.Active?.Path);
             Assert.Equal(1, window.EditorArea.CodeEditor.CaretPosition.Line);
 
+            window.TerminalPanel.FocusView();
+            Ui.Settle();
+            RunCase(window, "elsewhere", Environment.MachineName);
+            long far = WaitForLine(shell, "far src/Program.cs:2", "the line a shell on another machine printed");
+            Assert.True(Over(far) is null && shell.Screen.IsElsewhere,
+                "A relative path printed while the shell says it is on another machine links this machine's file of that name, which a click would open");
+            Ui.Press(window, "ENTER");
+            long near = WaitForLine(shell, "near src/Program.cs:2", "the line printed once this machine's shell said where it is");
+            WaitForPromptBelow(window, shell, "near src/Program.cs:2");
+            Assert.True(Over(near) is not null && !shell.Screen.IsElsewhere, "Back on this machine, as its shell said, a relative path to the folder's file is no link");
+
             Ui.Run(window, AppActions.ShowRun);
             OutputView run = window.BottomPanel.Run;
             run.Append(string.Concat(FoundPathLines.Select(said => said + "\n")));
@@ -1946,6 +1957,13 @@ public sealed class TerminalTests
             Assert.True(resolved == PathNames.ResolvedOnThisThread, "Reading a line's links asked the disk on the window's thread, which a slow disk would hold");
             Assert.Contains(Ui.LinksIn(run.Links, Later), l => l.Target is FileLink { Path: var linked } && PathNames.Same(linked, PathNames.Canonical(other)));
             window.Close();
+
+            TerminalLink? Over(long line)
+            {
+                window.MouseMove(view.TranslatePoint(view.PointOf(line, "far src/".Length), window)!.Value);
+                Ui.Settle();
+                return view.HoveredLink;
+            }
 
             void Held(ConsoleLinks links, string where)
             {

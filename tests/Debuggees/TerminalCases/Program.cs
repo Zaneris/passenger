@@ -278,6 +278,13 @@ switch (args)
             + " esc \e]8;;file:///%5C%5Cotherhost%5Cshare%5Cz\e\\path\e]8;;\e\\"
             + $" here \e]8;;{new Uri(there).AbsoluteUri}\e\\notes\e]8;;\e\\ gone \e]8;;{new Uri(missing).AbsoluteUri}\e\\lost\e]8;;\e\\\r\n");
         break;
+    case ["elsewhere", string here]:
+        // As ssh and its end: a shell says it is in another host's folder (OSC 7) and names a file from there, then, once a
+        // line is typed, a shell of this host says where it is and names the file again.
+        Write("\e]7;file://far-server.example.com/home/shop\afar src/Program.cs:2\r\n");
+        Console.ReadLine();
+        Write($"\e]7;file://{here}/home/shop\anear src/Program.cs:2\r\n");
+        break;
     case ["found-paths"]:
         // Paths naming another machine as a stack frame, a deterministic build's frame, a compiler's message, a Godot
         // error's place and file addresses write them (a share's by either slash, a device's, an automount root's), then a
