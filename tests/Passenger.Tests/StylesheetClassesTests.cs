@@ -63,8 +63,8 @@ public sealed class StylesheetClassesTests : IClassFixture<StyledShop>
         app.Reset();
     }
 
-    /// <summary>An HTML file's classes complete from the stylesheets it links, and a stylesheet is downloaded again
-    /// once its link gives another integrity.</summary>
+    /// <summary>An HTML file's classes complete from the stylesheets it links, a stylesheet is downloaded again once its
+    /// link gives another integrity, and one downloaded with a byte order mark is read as the same file on disk is.</summary>
     [AvaloniaFact]
     public void A_pages_stylesheets_are_read_as_their_links_name_them()
     {
@@ -81,6 +81,42 @@ public sealed class StylesheetClassesTests : IClassFixture<StyledShop>
         app.Reset();
         Flow.Step(nameof(An_html_file_folds_by_its_elements_and_its_class_completes_from_the_stylesheet_it_links_and_a_misspelt_one_is_marked),
             An_html_file_folds_by_its_elements_and_its_class_completes_from_the_stylesheet_it_links_and_a_misspelt_one_is_marked);
+        Flow.Step(nameof(A_byte_order_mark_does_not_hide_the_first_stylesheet_import), A_byte_order_mark_does_not_hide_the_first_stylesheet_import);
+    }
+
+    /// <summary>A page's stylesheet read alike from its downloaded copy and the same file on disk, a byte order mark at its
+    /// start left out of both, so neither loses the @import on its first line (#3165).</summary>
+    private static void A_byte_order_mark_does_not_hide_the_first_stylesheet_import()
+    {
+        string folder = TestFolders.Create("stylesheet-import-");
+        try
+        {
+            const string import = "@import \"imported.css\";\n";
+            const string imported = ".imported-colour { color: teal; }";
+            using StandInHttp server = new(exchange => exchange.ReplyAsync(200, "text/css",
+                exchange.Path == "/main.css" ? "\uFEFF" + import : imported));
+            TestFolders.Write(folder, "remote.html", $"<link rel=\"stylesheet\" href=\"{server.Root}/main.css\" />");
+            TestFolders.Write(folder, "local.html", "<link rel=\"stylesheet\" href=\"main.css\" />");
+            File.WriteAllText(Path.Combine(folder, "main.css"), import, Encoding.UTF8);
+            TestFolders.Write(folder, "imported.css", imported);
+            PageStylesheets stylesheets = new()
+            {
+                Files = () => (folder, Directory.GetFiles(folder)),
+                Remote = new(() => true),
+            };
+
+            PageClasses local = Ui.Landed(stylesheets.ClassesAsync(Path.Combine(folder, "local.html"), CancellationToken.None),
+                "classes imported by the local stylesheet");
+            PageClasses remote = Ui.Landed(stylesheets.ClassesAsync(Path.Combine(folder, "remote.html"), CancellationToken.None),
+                "classes imported by the downloaded stylesheet");
+
+            Assert.Contains("imported-colour", local.Classes.Keys);
+            Assert.Contains("imported-colour", remote.Classes.Keys);
+        }
+        finally
+        {
+            TestFolders.Delete(folder);
+        }
     }
 
     private void A_cdns_class_completes_in_a_component_only_once_settings_allow_its_download_beside_a_packages_and_the_components_own()
