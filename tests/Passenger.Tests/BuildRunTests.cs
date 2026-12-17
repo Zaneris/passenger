@@ -1208,8 +1208,8 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
 
     /// <summary>A web project whose launchSettings.json holds an IIS Express profile alone runs as its own program, with no
     /// profile, as dotnet run does; its console says the profile was passed over and why, and the environment the app runs in,
-    /// which the profile's variables would have named, where nothing was said and the app's Development settings silently
-    /// didn't apply (#3121).</summary>
+    /// which the profile's variables would have named. With an ordinary profile beside it nothing is passed over: neither
+    /// that profile's plan nor one made by hand with no profile says so (#3121).</summary>
     private void A_web_project_whose_only_launch_profile_cannot_run_here_says_so_as_it_runs_and_the_environment_it_runs_in()
     {
         Write("Sample.slnx", "<Solution>\n  <Project Path=\"src/Hello/Hello.csproj\" />\n  <Project Path=\"src/Site/Site.csproj\" />\n</Solution>\n");
@@ -1233,6 +1233,18 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
             Assert.True(output.Contains($"Environment: {environment}", StringComparison.Ordinal), $"The site ran in another environment than {environment}: {output}");
             Assert.True(output.Contains(passedOver, StringComparison.Ordinal) && output.Contains(runsIn, StringComparison.Ordinal),
                 $"The run did not say the IIS Express profile was passed over (\"{passedOver}\") and the environment it runs in (\"{runsIn}\"): {output}");
+
+            Write("src/Site/Properties/launchSettings.json", "{\n  \"profiles\": {\n    \"IIS Express\": { \"commandName\": \"IISExpress\" },\n"
+                + "    \"Kestrel\": { \"commandName\": \"Project\", \"environmentVariables\": { \"ASPNETCORE_ENVIRONMENT\": \"Development\" } }\n  }\n}\n");
+            Ui.WaitFor(() => window.Configurations.Select(c => c.Name).SequenceEqual(["Hello", "Site: IIS Express", "Site: Kestrel"]),
+                () => $"the Kestrel profile's configuration in place of the project's own, where the window has {string.Join(", ", window.Configurations.Select(c => c.Name))}");
+            RunConfiguration byHand = new() { Name = "Site by hand", Project = Path.Combine(Folder, "src", "Site", "Site.csproj") };
+            foreach (RunConfiguration beside in (RunConfiguration[])[window.Configurations.Single(c => c.Name == "Site: Kestrel"), byHand])
+            {
+                (LaunchPlan? plan, Words? problem) = Ui.Await(window.Builds.ResolvePlanAsync(beside, null), $"{beside.Name}'s plan", TimeSpan.FromMinutes(1));
+                Assert.True(plan is { Notes.Count: 0 },
+                    $"{beside.Name}, of a project with a profile that runs here, has no plan or says a profile was passed over: {problem?.English ?? string.Join("; ", plan!.Notes.Select(n => n.English))}");
+            }
         }
         finally
         {
@@ -2132,8 +2144,6 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
             Ui.WaitFor(() => Output(window).Contains("Now listening on:", StringComparison.Ordinal), "the quiet site to listen", TimeSpan.FromMinutes(2));
             Ui.Hold(TimeSpan.FromSeconds(1.5), "the quiet site running a while, listening: no browser is to open meanwhile");
             Assert.Single(window.Browsed);
-            // A project with a profile that runs here passes over none of the others: its runs say nothing of profiles.
-            Assert.DoesNotContain("runs with no launch profile", Output(window), StringComparison.Ordinal);
         }
         finally
         {
