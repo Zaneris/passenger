@@ -128,7 +128,9 @@ public partial class MainWindow
             bool now;
             try
             {
-                now = await BackgroundWork.Run(() => DotnetProcesses.ElsewhereInFront(shell)) == true;
+                // Asked as a frame is drawn, the answer is taken in a turn of its own however soon it came.
+                now = await BackgroundWork.Run(() => DotnetProcesses.ElsewhereInFront(shell))
+                    .ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.ForceYielding) == true;
             }
             finally
             {

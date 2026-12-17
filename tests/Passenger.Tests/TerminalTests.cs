@@ -197,7 +197,9 @@ public sealed class TerminalTests
             Ui.WaitFor(Linked, "the path printed by this machine's shell to be a link");
 
             Run(window, OperatingSystem.IsWindows() ? "bin\\ssh.exe" : "./bin/ssh");
-            Ui.WaitFor(() => !Linked(), "the path to be no link while ssh runs in front of the shell, as the other machine's");
+            Ui.WaitFor(() => !Linked(), () => $"the path to be no link while ssh runs in front of the shell, as the other machine's; the system says the shell"
+                + $" has the terminal: {DotnetProcesses.ShellInFront(shell.ProcessId!.Value)?.ToString() ?? "unsaid"},"
+                + $" a shell elsewhere in front: {DotnetProcesses.ElsewhereInFront(shell.ProcessId!.Value)?.ToString() ?? "unsaid"}");
             Ui.Hold(TimeSpan.FromMilliseconds(1500), "ssh running past the next look, which must still find it in front");
             Assert.False(Linked(), "The path became a link again while ssh still ran in front of the shell");
 
