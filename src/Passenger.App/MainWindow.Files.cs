@@ -729,7 +729,7 @@ public partial class MainWindow
                 return Words.Verbatim(FileHolders.Itself);
             }
             List<string> under = [.. held.Paths.Where(p => !PathNames.Same(p, path)).Select(p => PathNames.Shown(p, path))];
-            Words? inside = under.Count == 0 ? null : under.Count <= 3 ? Plural.Listed(Words.Names(under)) : WindowWords.TwoAndMore(under[0], under[1], under.Count - 2);
+            Words? inside = under.Count == 0 ? null : FewNames.Of(under);
             string id = held.Process.ToString(System.Globalization.CultureInfo.InvariantCulture);
             return DotnetProcesses.Describe(held.Process) is { } process
                 ? inside is null ? WindowWords.HolderProgram(process.Program, id) : WindowWords.HolderProgramWithin(process.Program, id, inside)

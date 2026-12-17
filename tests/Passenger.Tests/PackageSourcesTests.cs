@@ -7,6 +7,7 @@ using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Packages;
 using Passenger.App.ToolWindows;
+using Passenger.Core;
 using Passenger.Packages;
 
 namespace Passenger.Tests;
@@ -21,7 +22,8 @@ public sealed class PackageSourcesTests : NuGetFeedsFolder
     /// <summary>The folder's feeds are listed, searched one or all, disabled and enabled, and a new one written into
     /// its nuget.config; a feed added to a nuget.config open in a tab outside the folder shows there; a feed's search
     /// on another host that asks for credentials is refused and never sent them; installing from the private feed
-    /// restores with its credentials, which nothing logs; a test's folder takes no feed of the person's.</summary>
+    /// restores with its credentials, which nothing logs; a test's folder takes no feed of the person's; and deleting a feed
+    /// says first which package patterns lose it and which another feed takes, Undo bringing the file back.</summary>
     [AvaloniaFact]
     public void A_folders_feeds_are_listed_and_edited_and_their_credentials_go_only_to_their_own_host_and_nowhere_in_a_log()
     {
@@ -50,6 +52,88 @@ public sealed class PackageSourcesTests : NuGetFeedsFolder
             t.The_nuget_window_on_a_test_folder_finds_no_feed_audit_source_or_mapping_in_effect_but_the_runs_clearing_file_above_it();
             OpenWindows.CloseAll();
         });
+        Flow.Step("deleting a feed says first which patterns lose it and which another feed takes, and Undo brings the file back", () =>
+        {
+            Deleting_a_feed_removes_its_mapping_and_undo_restores_the_config();
+            OpenWindows.CloseAll();
+        });
+    }
+
+    /// <summary>Deleting a feed says first which package patterns it leaves with no feed and which another feed takes, the
+    /// feed's mapping goes with it, and Undo brings the file back.</summary>
+    private static void Deleting_a_feed_removes_its_mapping_and_undo_restores_the_config()
+    {
+        string folder = TestFolders.Create("source-removal-");
+        string config = Path.Combine(folder, "nuget.config");
+        string inherited = """
+            <configuration>
+            <packageSources><clear /><add key="private" value="../fictional-feed" /></packageSources>
+            <packageSourceMapping>
+              <packageSource key="private"><package pattern="Passenger.Shared.*" /></packageSource>
+            </packageSourceMapping>
+            </configuration>
+            """;
+        File.WriteAllText(config, inherited);
+        string child = Directory.CreateDirectory(Path.Combine(folder, "child")).FullName;
+        string childConfig = Path.Combine(child, "nuget.config");
+        const string original = """
+            <configuration>
+              <packageSources><add key="local" value="../feed" /></packageSources>
+              <packageSourceMapping>
+                <packageSource key="LOCAL">
+                  <package pattern="Passenger.Sample" />
+                  <package pattern="Passenger.Shared.Example" />
+                  <package pattern="Passenger.Tools" />
+                  <package pattern="Passenger.Data.*" />
+                  <package pattern="Passenger.Shared.Other" />
+                  <package pattern="Passenger.Web" />
+                </packageSource>
+              </packageSourceMapping>
+            </configuration>
+            """;
+        File.WriteAllText(childConfig, original);
+        MainWindow window = Ui.OpenFolder(child, languageServer: false);
+        window.Perform(AppActions.ShowNuGet);
+        NuGetView nuget = window.NuGet;
+        ToggleButton tab = ((Passenger.App.ToolWindows.ToolTabs.Strip<string>)nuget.Tabs)["Sources"];
+        Ui.Click(tab, settle: false);
+        Ui.Landed(() => nuget.ShowsSources && nuget.Sources.Files.Count > 0, "the Sources tab");
+
+        ConfirmDialog confirm = AskToDelete();
+        // Each a row, its label before its patterns: past three, the first two and how many more.
+        string[] said = [.. Descendants<TextBlock>(confirm).Select(text => text.Text ?? string.Empty)];
+        (string Label, string Patterns)[] rows =
+        [
+            (ToolWindowWords.PackagesWithNoFeed.Shown, WindowWords.TwoAndMore("Passenger.Sample", "Passenger.Tools", 2).Shown),
+            (ToolWindowWords.PackagesNowFrom(Plural.Listed(Words.Names(["private"]))).Shown, Plural.Listed(Words.Names(["Passenger.Shared.Example", "Passenger.Shared.Other"])).Shown),
+        ];
+        Assert.True(rows.All(row => Array.IndexOf(said, row.Label) is >= 0 and var at && at + 1 < said.Length && said[at + 1] == row.Patterns),
+            $"Deleting the feed did not say first which patterns lose it and which the inherited feed takes ({string.Join("; ", rows.Select(row => $"{row.Label}: {row.Patterns}"))}):\n"
+            + string.Join("\n", said));
+        Assert.Equal(original, File.ReadAllText(childConfig));
+        Ui.ClickButton(confirm, "Cancel");
+        Assert.Equal(original, File.ReadAllText(childConfig));
+        Assert.Null(window.EditorArea.Commands.ToUndo(null));
+
+        confirm = AskToDelete();
+        Ui.ClickButton(confirm, "Delete Feed");
+        Ui.Landed(() => window.EditorArea.Commands.ToUndo(null)?.Name.English == ToolWindowWords.DeleteFeed.English, "the config change in Undo");
+        Assert.DoesNotContain("packageSourceMapping", File.ReadAllText(childConfig), StringComparison.Ordinal);
+        Assert.Equal(inherited, File.ReadAllText(config));
+
+        MigrationsTests.UndoFromExplorer(window, childConfig);
+        Ui.Landed(() => File.ReadAllText(childConfig) == original, "the original config restored by Undo");
+        window.Close();
+        TestFolders.Delete(folder);
+
+        ConfirmDialog AskToDelete()
+        {
+            Button delete = nuget.Sources.GetVisualDescendants().OfType<Grid>().Single(g => g.Tag as string == "local").Children.OfType<Button>()
+                .Single(button => Equals(ToolTip.GetTip(button), ToolWindowWords.DeleteFeed.Shown));
+            Ui.Click(delete, settle: false);
+            Ui.Landed(() => window.OwnedWindows.OfType<ConfirmDialog>().Any(), "the delete feed question");
+            return Assert.Single(window.OwnedWindows.OfType<ConfirmDialog>());
+        }
     }
 
     /// <summary>The Sources tab and the chooser list the folder's two feeds; a search of one feed finds only its packages and
