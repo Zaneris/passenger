@@ -322,6 +322,10 @@ public sealed class Hover
     /// <summary>Whether requesting full documentation can add to the compact hover.</summary>
     [JsonPropertyName(Roslyn.Extension.CodeParts.CanExpandDocumentation)]
     public bool CanExpandDocumentation { get; init; }
+
+    /// <summary>What a C# symbol says a trimmed, ahead-of-time compiled or single-file app may lack; null where it says nothing.</summary>
+    [JsonPropertyName(Roslyn.Extension.CodeParts.Requires)]
+    public IReadOnlyList<Roslyn.Extension.HoverRequirement>? Requires { get; init; }
 }
 
 public sealed class SignatureHelp

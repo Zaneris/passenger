@@ -402,10 +402,14 @@ internal static partial class DatabaseClient
                 _ => "CASE WHEN COLUMNPROPERTY(OBJECT_ID(QUOTENAME(TABLE_SCHEMA)+'.'+QUOTENAME(TABLE_NAME)), COLUMN_NAME, 'IsComputed')=1 OR COLUMNPROPERTY(OBJECT_ID(QUOTENAME(TABLE_SCHEMA)+'.'+QUOTENAME(TABLE_NAME)), COLUMN_NAME, 'IsIdentity')=1 THEN 1 ELSE 0 END",
             };
             // Redshift's own view of its columns holds external tables' and late-binding views' too.
-            string columnsOf = source.Kind == DatabaseKind.Redshift ? "svv_columns" : "information_schema.columns";
-            DatabaseRows info = await ReadAsync(connection, $"SELECT column_name, {ColumnType(source.Kind)}, is_nullable, {generated} FROM {columnsOf} WHERE table_schema=@schema AND table_name=@table ORDER BY ordinal_position", parameters, cancel);
+            string columnsOf = source.Kind == DatabaseKind.Redshift ? "svv_columns" : "INFORMATION_SCHEMA.COLUMNS";
+            // SQL Server resolves even system names under the database collation, where i and I can differ.
+            DatabaseRows info = await ReadAsync(connection, $"SELECT COLUMN_NAME, {ColumnType(source.Kind)}, IS_NULLABLE, {generated} FROM {columnsOf} "
+                + "WHERE TABLE_SCHEMA=@schema AND TABLE_NAME=@table ORDER BY ORDINAL_POSITION", parameters, cancel);
             DatabaseRows constraints = await ReadAsync(connection,
-                "SELECT tc.constraint_type, kcu.column_name, tc.constraint_name FROM information_schema.table_constraints tc JOIN information_schema.key_column_usage kcu ON tc.constraint_name=kcu.constraint_name AND tc.table_schema=kcu.table_schema AND tc.table_name=kcu.table_name WHERE tc.table_schema=@schema AND tc.table_name=@table ORDER BY tc.constraint_name,kcu.ordinal_position", parameters, cancel);
+                "SELECT tc.CONSTRAINT_TYPE, kcu.COLUMN_NAME, tc.CONSTRAINT_NAME FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS tc "
+                + "JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu ON tc.CONSTRAINT_NAME=kcu.CONSTRAINT_NAME AND tc.TABLE_SCHEMA=kcu.TABLE_SCHEMA AND tc.TABLE_NAME=kcu.TABLE_NAME "
+                + "WHERE tc.TABLE_SCHEMA=@schema AND tc.TABLE_NAME=@table ORDER BY tc.CONSTRAINT_NAME,kcu.ORDINAL_POSITION", parameters, cancel);
             keys.AddRange(constraints.Rows.Select(r => $"{r[2]} · {r[0]} · {r[1]}"));
             Dictionary<(string Table, string Column), string> vectors = source.Kind == DatabaseKind.SqlServer
                 ? await DatabaseDdl.SqlServerVectorsAsync(connection, info.Rows.Select(r => (string)r[1]!), table.Schema, table.Name, cancel) : [];

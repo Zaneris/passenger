@@ -125,6 +125,7 @@ internal sealed class CodedHoverHandler(IGlobalOptionService options) : ILspServ
         WholeDocumentation? whole = null;
         bool canExpand = false;
         ImmutableArray<QuickInfoSection> sections = info.Sections;
+        IReadOnlyList<HoverRequirement> requires = [];
         if (csharp)
         {
             (SemanticModel model, ISymbol? symbol) = await HoverLinks.DocumentedAsync(document, info.Span.Start, cancellationToken).ConfigureAwait(false);
@@ -135,7 +136,8 @@ internal sealed class CodedHoverHandler(IGlobalOptionService options) : ILspServ
                     : null;
                 canExpand = !request.Whole && WholeDocumentations.CanExpand(docs.Comment);
             }
-            sections = HoverLinks.Link(await HoverAttributes.AnnotateAsync(document, info, cancellationToken).ConfigureAwait(false), symbol);
+            (ImmutableArray<QuickInfoSection> annotated, requires) = await HoverAttributes.AnnotateAsync(document, info, cancellationToken).ConfigureAwait(false);
+            sections = HoverLinks.Link(annotated, symbol);
         }
         // The documentation said whole says these itself, each part where it belongs.
         sections = whole is null ? sections : [.. sections.Where(s => s.Kind is not (QuickInfoSectionKinds.RemarksDocumentationComments
@@ -151,6 +153,7 @@ internal sealed class CodedHoverHandler(IGlobalOptionService options) : ILspServ
             Code = CodeCards.Blocks(tags, csharp ? tag => tag.NavigationTarget : null),
             Documentation = whole,
             CanExpandDocumentation = canExpand,
+            Requires = requires.Count > 0 ? requires : null,
         };
     }
 }
@@ -176,6 +179,10 @@ internal sealed class CodedHover : LspHover
     [JsonPropertyName(CodeParts.CanExpandDocumentation)]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool CanExpandDocumentation { get; init; }
+
+    [JsonPropertyName(CodeParts.Requires)]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<HoverRequirement>? Requires { get; init; }
 }
 
 /// <summary><see cref="ExtensionMethods.CompletionResolve"/>: completionItem/resolve by the server's own resolving, with the

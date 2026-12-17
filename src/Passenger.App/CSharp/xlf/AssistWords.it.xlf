@@ -3222,6 +3222,26 @@ Vuoi rinominarlo comunque in {name}, lasciando {count, plural, one {quel punto c
         <target state="translated" state-qualifier="leveraged-mt">Vedi anche</target>
         <note>A heading in Quick Documentation's card, over what a symbol's documentation says to see as well, each a link to it.</note>
       </trans-unit>
+      <trans-unit id="HoverHeading">
+        <source>{heading}:</source>
+        <target state="translated" state-qualifier="leveraged-mt">{heading}:</target>
+        <note>A heading in a C# hover card, over what stands indented under it: {heading} is Trimming, Native AOT or Single-file apps. It stands among the language server's own headings there (Returns:, Exceptions:), so it ends as those do in the language.</note>
+      </trans-unit>
+      <trans-unit id="RequiredTrimmed">
+        <source>Trimming</source>
+        <target state="translated" state-qualifier="leveraged-mt">Riduzione</target>
+        <note>A heading in a hover card and Quick Documentation's card, after the documentation, over what a library's member says it needs that an app trimmed of the code it does not use may lack (its RequiresUnreferencedCode attribute's message, in the library's words).</note>
+      </trans-unit>
+      <trans-unit id="RequiredAheadOfTime">
+        <source>Native AOT</source>
+        <target state="translated" state-qualifier="leveraged-mt">AOT nativo</target>
+        <note>A heading in a hover card and Quick Documentation's card, after the documentation, over what a library's member says it needs that an app compiled ahead of time to native code (.NET's native AOT) may lack (its RequiresDynamicCode attribute's message, in the library's words).</note>
+      </trans-unit>
+      <trans-unit id="RequiredSingleFile">
+        <source>Single-file apps</source>
+        <target state="translated" state-qualifier="leveraged-mt">App a file singolo</target>
+        <note>A heading in a hover card and Quick Documentation's card, after the documentation, over what a library's member says it needs that an app published as a single file may lack (its RequiresAssemblyFiles attribute's message, in the library's words).</note>
+      </trans-unit>
       <trans-unit id="OverloadOf">
         <source>Overload {at, number} of {count, number}</source>
         <target state="translated" state-qualifier="leveraged-mt">Overload {at, number} di {count, number}</target>

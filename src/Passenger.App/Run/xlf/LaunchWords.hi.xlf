@@ -1132,6 +1132,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{name} dotnet {assembly} के रूप में चलता है, अपने apphost से नहीं: {why}</target>
         <note>A run's note: the program starts through the dotnet command, not its own apphost, and why.</note>
       </trans-unit>
+      <trans-unit id="ProfilePassedOver">
+        <source>{name} runs with no launch profile: {profile} in {settings} cannot run here, as {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} बिना लॉन्च प्रोफ़ाइल के चलता है: {settings} की प्रोफ़ाइल {profile} यहाँ नहीं चल सकती, क्योंकि {why}</target>
+        <note>A run's note: the project's own program starts with none of its launch profiles, as none of them can run here; {profile} is the profile's name and {settings} its file, as written; {why} says why it cannot run.</note>
+      </trans-unit>
+      <trans-unit id="RunsInEnvironment">
+        <source>{from, select, run {{name} runs in the {environment} environment, as its run configuration names it} passenger {{name} runs in the {environment} environment, as Passenger's own variables name it} other {{name} runs in the {environment} environment, as no ASPNETCORE_ENVIRONMENT or DOTNET_ENVIRONMENT names another}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{from, select, run {{name} {environment} एनवायरनमेंट में चलता है, जैसा इसका रन कॉन्फ़िगरेशन बताता है} passenger {{name} {environment} एनवायरनमेंट में चलता है, जैसा Passenger के अपने वेरिएबल बताते हैं} other {{name} {environment} एनवायरनमेंट में चलता है, क्योंकि ASPNETCORE_ENVIRONMENT या DOTNET_ENVIRONMENT कोई दूसरा नहीं बताते}}</target>
+        <note>A run's note, after one saying it runs with no launch profile: the ASP.NET Core environment the web app runs in ({environment}, as "Production"), and what named it. ASPNETCORE_ENVIRONMENT and DOTNET_ENVIRONMENT are variables' names, kept as written.</note>
+      </trans-unit>
       <trans-unit id="DependedOn">
         <source>{service} is marked Don't start, but a service it starts depends on it: Compose starts it from its own image, as its files build it</source>
         <target state="translated" state-qualifier="leveraged-mt">{service} पर शुरू न करें लगा है, लेकिन इसकी शुरू की एक सर्विस इस पर निर्भर है: Compose इसे इसकी अपनी इमेज से शुरू करता है, जैसे इसकी फ़ाइलें इसे बिल्ड करती हैं</target>

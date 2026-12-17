@@ -1132,6 +1132,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{name} é executado como dotnet {assembly}, não pelo apphost dele: {why}</target>
         <note>A run's note: the program starts through the dotnet command, not its own apphost, and why.</note>
       </trans-unit>
+      <trans-unit id="ProfilePassedOver">
+        <source>{name} runs with no launch profile: {profile} in {settings} cannot run here, as {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} é executado sem perfil de inicialização: {profile} em {settings} não pode ser executado aqui, pois {why}</target>
+        <note>A run's note: the project's own program starts with none of its launch profiles, as none of them can run here; {profile} is the profile's name and {settings} its file, as written; {why} says why it cannot run.</note>
+      </trans-unit>
+      <trans-unit id="RunsInEnvironment">
+        <source>{from, select, run {{name} runs in the {environment} environment, as its run configuration names it} passenger {{name} runs in the {environment} environment, as Passenger's own variables name it} other {{name} runs in the {environment} environment, as no ASPNETCORE_ENVIRONMENT or DOTNET_ENVIRONMENT names another}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{from, select, run {{name} é executado no ambiente {environment}, como sua configuração de execução indica} passenger {{name} é executado no ambiente {environment}, como as variáveis do próprio Passenger indicam} other {{name} é executado no ambiente {environment}, pois nem ASPNETCORE_ENVIRONMENT nem DOTNET_ENVIRONMENT indicam outro}}</target>
+        <note>A run's note, after one saying it runs with no launch profile: the ASP.NET Core environment the web app runs in ({environment}, as "Production"), and what named it. ASPNETCORE_ENVIRONMENT and DOTNET_ENVIRONMENT are variables' names, kept as written.</note>
+      </trans-unit>
       <trans-unit id="DependedOn">
         <source>{service} is marked Don't start, but a service it starts depends on it: Compose starts it from its own image, as its files build it</source>
         <target state="translated" state-qualifier="leveraged-mt">{service} está marcado como Não iniciar, mas um serviço iniciado depende dele: o Compose o inicia pela própria imagem dele, como os arquivos dele a criam</target>
