@@ -37,6 +37,10 @@ that before starting. We may offer to build an accepted idea ourselves, creditin
 A new feature is the best Passenger can make it from what it already has, not a copy of another IDE's. Only its
 keyboard shortcuts follow Rider's keymaps.
 
+On Linux, Passenger supports the major families (Debian and Ubuntu, Fedora, Arch, openSUSE) and no distribution
+narrower than those: a package, module or fix for one distribution's own layout (NixOS, for one) is left to that
+distribution's packagers.
+
 ## Setting up
 
 You need the .NET 11 SDK (11.0.101 or a later 11.0 SDK, as `global.json` asks),
