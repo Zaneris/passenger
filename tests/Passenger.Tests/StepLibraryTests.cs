@@ -88,7 +88,7 @@ public sealed class StepLibraryTests : IClassFixture<RestoredFolders>, IDisposab
     [AvaloniaFact]
     public void The_Step_Library_lists_each_definition_with_its_uses_and_writes_a_chosen_phrase_into_the_feature()
     {
-        Flow.Step("the generator items alone decide which steps are checked, counted and found", LinkedFeatures);
+        Flow.Step("the generator items alone decide which steps are checked, counted and found", The_generator_items_alone_decide_which_steps_are_checked_counted_and_found);
         Flow.StepApart<StepLibraryTests>("every definition is listed under its kind with its uses and tags and the filter narrows them by words and tags", () => new StepLibraryTests(folders), t =>
         {
             t.Every_definition_is_listed_under_its_kind_with_its_uses_and_tags_and_the_filter_narrows_them_by_words_and_tags();
@@ -106,7 +106,11 @@ public sealed class StepLibraryTests : IClassFixture<RestoredFolders>, IDisposab
         });
     }
 
-    private void LinkedFeatures()
+    /// <summary>A feature the specs link from the library binds its steps there, each counted once and found from its
+    /// definition, its scenarios the specs' tests; a step of one two projects compile that one of them lacks is marked
+    /// naming that project; and one no project compiles is read in its folder's language, unmarked, its banner saying
+    /// so, and read again as that folder's configuration changes.</summary>
+    private void The_generator_items_alone_decide_which_steps_are_checked_counted_and_found()
     {
         string root = PathNames.Canonical(folders.Take("linked-", ReqnrollProjects.WriteLinked));
         MainWindow window = Ui.OpenFolder(root);

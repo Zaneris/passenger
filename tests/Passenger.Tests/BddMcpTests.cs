@@ -30,9 +30,7 @@ public sealed class BddMcpTests(RestoredFolders folders) : McpRig, IClassFixture
     public async Task An_agent_works_a_features_steps_definitions_diagnostics_and_runs_as_Reqnroll_reads_them()
     {
         await Flow.StepApartAsync("an agent goes between steps and their definitions lists a features parts defines a missing step and renames one", () => new BddMcpTests(folders), t => t.An_agent_goes_between_steps_and_their_definitions_lists_a_features_parts_defines_a_missing_step_and_renames_one());
-        await Flow.StepApartAsync("a linked step and a shared one are found and renamed once per file",
-            () => new BddMcpTests(folders),
-            t => t.LinkedAndSharedAsync());
+        await Flow.StepApartAsync("a linked step and a shared one are found and renamed once per file", () => new BddMcpTests(folders), t => t.A_linked_step_and_a_shared_one_are_found_and_renamed_once_per_file());
         await Flow.StepApartAsync("an agents first diagnostics of a feature lists its undefined step and the argument its definition cannot take", () => new BddMcpTests(folders), t => t.An_agents_first_diagnostics_of_a_feature_lists_its_undefined_step_and_the_argument_its_definition_cannot_take());
         await Flow.StepApartAsync("an agents diagnostics say a feature is read in its projects language and finds no feature and what that leaves unmatched", () => new BddMcpTests(folders), t => t.An_agents_diagnostics_say_a_feature_is_read_in_its_projects_language_and_finds_no_feature_and_what_that_leaves_unmatched());
         await Flow.StepApartAsync("an agents run of a scenario answers its failing step with its definition and arguments and runs green once the definition is fixed", () => new BddMcpTests(folders), t => t.An_agents_run_of_a_scenario_answers_its_failing_step_with_its_definition_and_arguments_and_runs_green_once_the_definition_is_fixed());
@@ -74,7 +72,11 @@ public sealed class BddMcpTests(RestoredFolders folders) : McpRig, IClassFixture
         Assert.Contains("  Given the initial number is 50\n", File.ReadAllText(Path.Combine(folder, Feature)), StringComparison.Ordinal);
     }
 
-    private async Task LinkedAndSharedAsync()
+    /// <summary>A feature a project links from another's folder has no mark, its step leading to the definition in the
+    /// project compiling it, read in that project's language; one no project compiles says so and is still outlined; a
+    /// step of a feature two projects compile is found once in its file, and a rename of its definition changes each
+    /// file once.</summary>
+    private async Task A_linked_step_and_a_shared_one_are_found_and_renamed_once_per_file()
     {
         string folder = PathNames.Canonical(await folders.TakeAsync("bddlinked-", ReqnrollProjects.WriteLinked));
         DeleteAtEnd(folder);
