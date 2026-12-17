@@ -12,11 +12,12 @@ public sealed record StepSnippet(string Code, string Method, StepKind Kind);
 /// <summary>A step definition written for a step no definition binds, as Reqnroll's editors write one: the attribute of its
 /// kind with a Cucumber Expression (<c>{int}</c>, <c>{decimal}</c>, <c>{string}</c> for the numbers and quoted text in it)
 /// or, as the project's skeleton style says, a regular expression in a verbatim string, which is also what a step's text is
-/// written as, anchored at both ends, where Reqnroll would read the style's expression the other way (a step ending in
-/// <c>$</c> or beginning with <c>^</c>, a <c>/</c> or a <c>\.</c> in a regular expression); an outline's placeholders made
-/// parameters named for them and typed by their examples' values; a doc string's <c>string multilineText</c> and a table's
-/// <c>DataTable dataTable</c> (SpecFlow's <c>Table table</c>) last; its method named for its keyword and words, async where
-/// the style is; a body that says the step is pending.</summary>
+/// written as, anchored at both ends, where Reqnroll, telling the two apart by their look, would read the style's expression
+/// the other way (a step ending in <c>$</c> or beginning with <c>^</c>, a <c>/</c> or a <c>\.</c> in a regular expression)
+/// and not alike, as it reads plain words; an outline's placeholders made parameters named for them and typed by their
+/// examples' values; a doc string's <c>string multilineText</c> and a table's <c>DataTable dataTable</c> (SpecFlow's
+/// <c>Table table</c>) last; its method named for its keyword and words, async where the style is; a body that says the
+/// step is pending.</summary>
 public static partial class StepSnippets
 {
     /// <summary>A step's snippet in its reading, in the binding culture's numbers, its method's name not one of <paramref name="taken"/>.</summary>
@@ -58,10 +59,7 @@ public static partial class StepSnippets
         }
         string method = step.Kind + string.Concat(words.Select(w => char.ToUpperInvariant(w[0]) + w[1..]));
         method = Unique(async ? method + "Async" : method, taken);
-        // Reqnroll tells a Cucumber Expression from a regular expression by the text's look, not by the style chosen, so a form it
-        // would read the other way (a Cucumber Expression ending in '$', a regular expression with no anchor or pattern it knows) is
-        // written as the regular expression anchored at both ends, which it always reads as one and which binds the whole step.
-        // A regular expression it reads as a Cucumber Expression stays as it is where both mean the same, as plain words do.
+        // An expression Reqnroll's look would read as the other kind is anchored, unless it means the same either way.
         string expression = cucumber ? cucumberText.ToString() : regexText.ToString();
         bool readAsIntended = StepExpressions.IsCucumberExpression(expression) == cucumber
             || (!cucumber && cucumberText.ToString() == expression);
