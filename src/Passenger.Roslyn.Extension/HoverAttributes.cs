@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Editing;
 using Microsoft.CodeAnalysis.FindSymbols;
+using Microsoft.CodeAnalysis.LanguageServer;
 using Microsoft.CodeAnalysis.QuickInfo;
 using Microsoft.CodeAnalysis.Shared.Extensions;
 
@@ -12,9 +13,37 @@ namespace Passenger.Roslyn.Extension;
 /// <summary>A C# card's signature with the attributes declared on the symbol it shows, written as C# writes them, their
 /// literals coloured as code's: the symbol's own each on a line above it, a parameter's before that parameter. An attribute
 /// whose type, or a type an argument of it names, is out of reach where the card is asked (a library's own, a compiler's
-/// state machine) is left out, as no code there could write it.</summary>
+/// state machine) is left out, as no code there could write it; so is one the compiler writes for itself
+/// (<see cref="CompilersOwn"/>), and what trimming, native AOT and single-file apps require is said after the
+/// documentation (<see cref="HoverRequirement"/>).</summary>
 internal static class HoverAttributes
 {
+    /// <summary>The attributes the compiler writes for what the code says in words of its own (nullable annotations,
+    /// <c>params</c>, <c>this</c>, <c>scoped</c>, <c>required</c>, <c>in</c>, a tuple's names, <c>dynamic</c>, <c>nint</c>,
+    /// a ref struct, an indexer, an iterator or async method, a constant default, a type it embeds), which the signature shows as written.</summary>
+    private static readonly HashSet<string> CompilersOwn =
+    [
+        "System.ParamArrayAttribute", "System.Reflection.DefaultMemberAttribute", "Microsoft.CodeAnalysis.EmbeddedAttribute",
+        .. new[]
+        {
+            "NullableAttribute", "NullableContextAttribute", "NullablePublicOnlyAttribute", "NativeIntegerAttribute",
+            "DynamicAttribute", "TupleElementNamesAttribute", "IsReadOnlyAttribute", "IsByRefLikeAttribute",
+            "IsUnmanagedAttribute", "ScopedRefAttribute", "RefSafetyRulesAttribute", "RequiresLocationAttribute",
+            "ParamCollectionAttribute", "ExtensionAttribute", "ExtensionMarkerAttribute", "RequiredMemberAttribute",
+            "CompilerFeatureRequiredAttribute", "FixedBufferAttribute", "AsyncStateMachineAttribute",
+            "IteratorStateMachineAttribute", "AsyncIteratorStateMachineAttribute", "CompilerGeneratedAttribute",
+            "DecimalConstantAttribute", "DateTimeConstantAttribute", "PreserveBaseOverridesAttribute",
+        }.Select(name => "System.Runtime.CompilerServices." + name),
+    ];
+
+    /// <summary>The attributes saying what a trimmed, ahead-of-time compiled or single-file app may lack, by their kind.</summary>
+    private static readonly Dictionary<string, RequirementKind> Requirements = new(StringComparer.Ordinal)
+    {
+        ["System.Diagnostics.CodeAnalysis.RequiresUnreferencedCodeAttribute"] = RequirementKind.UnreferencedCode,
+        ["System.Diagnostics.CodeAnalysis.RequiresDynamicCodeAttribute"] = RequirementKind.DynamicCode,
+        ["System.Diagnostics.CodeAnalysis.RequiresAssemblyFilesAttribute"] = RequirementKind.AssemblyFiles,
+    };
+
     private static readonly TaggedText LineBreak = new(TextTags.LineBreak, Environment.NewLine);
     private static readonly TaggedText Space = new(TextTags.Space, " ");
     private static readonly SymbolDisplayFormat AttributeType = new(
@@ -22,15 +51,17 @@ internal static class HoverAttributes
         genericsOptions: SymbolDisplayGenericsOptions.IncludeTypeParameters,
         miscellaneousOptions: SymbolDisplayMiscellaneousOptions.EscapeKeywordIdentifiers | SymbolDisplayMiscellaneousOptions.UseSpecialTypes);
 
-    /// <summary>The quick info's sections, its description's signature with the attributes of the symbol at its place; as
-    /// given where there are none to show.</summary>
-    public static async Task<ImmutableArray<QuickInfoSection>> AnnotateAsync(Document document, QuickInfoItem quickInfo, CancellationToken cancel)
+    /// <summary>The quick info's sections, its description's signature with the attributes of the symbol at its place (as
+    /// given where there are none to show), and what the symbol requires of a trimmed, ahead-of-time compiled or
+    /// single-file app, each once.</summary>
+    public static async Task<(ImmutableArray<QuickInfoSection> Sections, IReadOnlyList<HoverRequirement> Requires)> AnnotateAsync(Document document,
+        QuickInfoItem quickInfo, CancellationToken cancel)
     {
         QuickInfoSection? section = quickInfo.Sections.FirstOrDefault(s => s.Kind == QuickInfoSectionKinds.Description);
         int block = section?.TaggedParts.IndexOf(new TaggedText(TextTags.CodeBlockStart, string.Empty)) ?? -1;
         if (section is null || block < 0)
         {
-            return quickInfo.Sections;
+            return (quickInfo.Sections, []);
         }
 
         int position = quickInfo.Span.Start;
@@ -40,7 +71,7 @@ internal static class HoverAttributes
         ISymbol? symbol = info.AliasSymbol?.Target ?? (info.ReferencedSymbols is [var referenced] ? referenced : null);
         if (symbol is not (INamedTypeSymbol or IMethodSymbol or IPropertySymbol or IFieldSymbol or IEventSymbol))
         {
-            return quickInfo.Sections;
+            return (quickInfo.Sections, []);
         }
 
         ISymbol declaration = (symbol as IMethodSymbol)?.ReducedFrom ?? symbol;
@@ -51,7 +82,11 @@ internal static class HoverAttributes
         {
             declaration = type;
         }
-        ImmutableArray<AttributeData> attributes = Reachable(declaration.GetAttributes());
+        ImmutableArray<AttributeData> declared = declaration.GetAttributes();
+        IReadOnlyList<HoverRequirement> requires = [.. declared.Select(RequirementOf).OfType<(RequirementKind Kind, string Message, string Address)>().Distinct()
+            .Select(said => new HoverRequirement(said.Kind, ProtocolConversions.GetDocumentationMarkupContent(Said(said.Message, said.Address),
+                document.Project.Language, featureSupportsMarkdown: true).Value))];
+        ImmutableArray<AttributeData> attributes = Reachable(declared);
         ImmutableArray<IParameterSymbol> parameters = ((symbol as INamedTypeSymbol)?.DelegateInvokeMethod ?? symbol).GetParameters();
         ImmutableArray<TaggedText> parts = section.TaggedParts;
         int copied = block + 1;
@@ -59,7 +94,7 @@ internal static class HoverAttributes
             ? ParameterStarts(parts, copied, parameters, symbol is IPropertySymbol { IsIndexer: true } ? "[" : "(") : [];
         if (attributes.IsEmpty && starts.Length == 0)
         {
-            return quickInfo.Sections;
+            return (quickInfo.Sections, requires);
         }
 
         SyntaxGenerator generator = SyntaxGenerator.GetGenerator(document);
@@ -74,10 +109,11 @@ internal static class HoverAttributes
             copied = start;
         }
         tags.AddRange(parts.AsSpan()[copied..]);
-        return quickInfo.Sections.Replace(section, QuickInfoSection.Create(section.Kind, tags.ToImmutable()));
+        return (quickInfo.Sections.Replace(section, QuickInfoSection.Create(section.Kind, tags.ToImmutable())), requires);
 
         ImmutableArray<AttributeData> Reachable(ImmutableArray<AttributeData> all) => [.. all.Where(attribute =>
             attribute.AttributeClass is { } attributeClass && model.IsAccessible(position, attributeClass)
+            && !CompilersOwn.Contains(FullName(attributeClass)) && RequirementOf(attribute) is null
             && attribute.ConstructorArguments.Concat(attribute.NamedArguments.Select(argument => argument.Value)).All(Named))];
 
         bool Named(TypedConstant value) => value.Kind switch
@@ -87,6 +123,33 @@ internal static class HoverAttributes
             _ => true,
         };
     }
+
+    /// <summary>What an attribute says a trimmed, ahead-of-time compiled or single-file app may lack, its message and its
+    /// address, each empty where it gives none; null for any other, and for one saying neither, which the signature shows as
+    /// any attribute.</summary>
+    private static (RequirementKind Kind, string Message, string Address)? RequirementOf(AttributeData attribute)
+    {
+        if (attribute.AttributeClass is not { } type || !Requirements.TryGetValue(FullName(type), out RequirementKind kind))
+        {
+            return null;
+        }
+        string message = attribute.ConstructorArguments is [{ Value: string words }, ..] ? words.Trim() : string.Empty;
+        string address = (attribute.NamedArguments.FirstOrDefault(named => named.Key == "Url").Value.Value as string)?.Trim() ?? string.Empty;
+        return message.Length + address.Length > 0 ? (kind, message, address) : null;
+    }
+
+    /// <summary>A requirement's message, then its address as a link to itself, as the server writes one a documentation
+    /// comment gives.</summary>
+    private static ImmutableArray<TaggedText> Said(string message, string address) =>
+    [
+        .. message.Length > 0 ? [new TaggedText(TextTags.Text, message)] : ImmutableArray<TaggedText>.Empty,
+        .. message.Length > 0 && address.Length > 0 ? [Space] : ImmutableArray<TaggedText>.Empty,
+        .. address.Length > 0 ? [new TaggedText(TextTags.Text, address, TaggedTextStyle.None, address, address)] : ImmutableArray<TaggedText>.Empty,
+    ];
+
+    /// <summary>A type's name with its namespace, as metadata names it.</summary>
+    private static string FullName(INamedTypeSymbol type) =>
+        type.ContainingNamespace is { IsGlobalNamespace: false } space ? $"{space.ToDisplayString()}.{type.MetadataName}" : type.MetadataName;
 
     /// <summary>Where each parameter begins among the signature's parts, found by its name in the outermost list opened
     /// by <paramref name="opening"/> (a tuple's names and an optional parameter's brackets lie inside it); none where they

@@ -239,8 +239,10 @@ internal static class DesignTimeBuilds
     private static async Task<BuiltProject> Build(string path, ProjectCollection collection, EvaluationContext context, Dictionary<string, string> global, DiagnosticLogger diagnostics,
         CancellationToken cancel)
     {
+        long began = DateTime.UtcNow.Ticks;
         Stamp file = Stamps.Project(path);
         IReadOnlyList<Stamp> folders = Evaluation.Walked(path);
+        IReadOnlyList<Stamp> above = [.. Evaluation.LookedFor(path, null)];
         string? language = Path.GetExtension(path).ToLowerInvariant() switch
         {
             ".csproj" or ".cs" => "C#",
@@ -257,7 +259,7 @@ internal static class DesignTimeBuilds
             Project outer = Evaluation.Load(path, collection, context, global, null);
             loaded.Add(outer);
             // As the evaluation found them, not as the builds leave obj/.
-            List<Stamp> looked = [.. Evaluation.LookedFor(path, outer)];
+            List<Stamp> looked = [.. Evaluation.Before(above, Evaluation.LookedFor(path, outer))];
             IReadOnlyList<string> frameworks = Evaluation.FrameworksOf(outer);
             List<Project> each = frameworks.Count == 0 ? [outer] : [.. frameworks.Select(f => Evaluation.Load(path, collection, context, global, f))];
             loaded.AddRange(each.Where(p => p != outer));
@@ -300,8 +302,8 @@ internal static class DesignTimeBuilds
         }
         catch (Exception error) when (error is InvalidProjectFileException or IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
         {
-            // A project file that does not read is said with MSBuild's code and the place in it MSBuild names.
-            return new BuiltProject(path, RawJson.EmptyArray, [file], error.Message, error is InvalidProjectFileException { ProjectFile: { Length: > 0 } broken } invalid
+            // A project file that does not read is said with MSBuild's code and the place in it MSBuild names; a fix to what broke has it built again.
+            return new BuiltProject(path, RawJson.EmptyArray, Evaluation.Failed(path, file, error, above, began), error.Message, error is InvalidProjectFileException { ProjectFile: { Length: > 0 } broken } invalid
                 && PathNames.Same(broken, path) ? [new BuildDiagnostic(true, invalid.BaseMessage, path, Code: invalid.ErrorCode, Line: Math.Max(invalid.LineNumber, 0), Column: Math.Max(invalid.ColumnNumber, 0))] : null);
         }
         finally

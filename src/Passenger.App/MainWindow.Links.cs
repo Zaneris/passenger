@@ -53,8 +53,11 @@ public partial class MainWindow
 
     /// <summary>The terminal's links: web addresses and stack frames as the consoles find them, and any path to a file,
     /// a relative one under the folder the shell said it is in, then the open folder's, each asked of the disk off the
-    /// window's thread. A line's links are given as the view takes them once for each time they are found, so a frame
-    /// drawing the line again makes nothing.</summary>
+    /// window's thread. While a program in front of the shell runs a shell on another machine (ssh, docker exec, <see
+    /// cref="DotnetProcesses.ElsewhereInFront"/>), a relative path is that machine's, so none is a link until a shell of this
+    /// machine is back in front; the system is asked as the terminal draws, at most once a second, and again each second
+    /// while the other machine's shell runs. A line's links are given as the view takes them once for each time they are
+    /// found, so a frame drawing the line again makes nothing.</summary>
     private void AddTerminalLinks(ToolWindows.TerminalPanel terminal)
     {
         ConsoleLinks links = new() { FilePaths = true };
@@ -62,7 +65,10 @@ public partial class MainWindow
         System.Runtime.CompilerServices.ConditionalWeakTable<FoundLink[], (int Start, int Length, object Target, bool Hidden)[]> given = [];
         string? shellFolder = null;
         bool elsewhere = false;
-        links.Folders = () => elsewhere ? [] : session.ConsoleFolders(shellFolder);
+        bool inFront = false;
+        bool asking = false;
+        long asked = 0;
+        links.Folders = () => elsewhere || inFront ? [] : session.ConsoleFolders(shellFolder);
         // Drawn again in a frame of its own: a change of the shell's folder forgets what was found while a frame is drawn.
         links.Changed += (_, _) => UiThread.Post(terminal.View.InvalidateVisual);
         terminal.View.Links = text =>
@@ -75,6 +81,7 @@ public partial class MainWindow
                 elsewhere = away;
                 links.Forget();
             }
+            AskElsewhere();
             FoundLink[] found = links.In(text);
             if (found.Length == 0)
             {
@@ -93,6 +100,42 @@ public partial class MainWindow
         };
         terminal.View.LinkTo = ProgramLink;
         terminal.View.LinkClicked += (_, target) => OpenLink((LinkTarget)target);
+
+        void AskElsewhere()
+        {
+            if (asking || Environment.TickCount64 - asked < 1000 || terminal.Active?.ProcessId is not int shell)
+            {
+                return;
+            }
+            asking = true;
+            asked = Environment.TickCount64;
+            IdeErrors.Observe(AskAsync(shell));
+        }
+
+        async Task AskAsync(int shell)
+        {
+            bool now;
+            try
+            {
+                now = await BackgroundWork.Run(() => DotnetProcesses.ElsewhereInFront(shell)) == true;
+            }
+            finally
+            {
+                asking = false;
+            }
+            if (now != inFront)
+            {
+                inFront = now;
+                links.Forget();
+                terminal.View.InvalidateVisual();
+            }
+            if (inFront)
+            {
+                // The shell back in front may draw nothing more, so its return is looked for until it comes.
+                await Task.Delay(1000);
+                AskElsewhere();
+            }
+        }
     }
 
     /// <summary>What a link a program made in the terminal opens (OSC 8, as Spectre.Console's link markup writes): a web

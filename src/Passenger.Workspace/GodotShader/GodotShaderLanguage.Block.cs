@@ -1100,7 +1100,7 @@ public sealed partial class GodotShaderLanguage
                 pos = GetTkPos();
                 tk = GetToken();
 
-                callsInfo[discardFunction.Name].UsesRestrictedItems.Add(("discard", new CallItem(CallItemType.Builtin, pos)));
+                CallsOf(discardFunction.Name).UsesRestrictedItems.Add(("discard", new CallItem(CallItemType.Builtin, pos)));
 
                 if (!EndsStatement(tk, "discard"))
                 {

@@ -1275,6 +1275,54 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
 Renommer quand même {old} en {name}, en laissant {count, plural, one {cet emplacement tel quel} many {ces emplacements tels quels} other {ces emplacements tels quels}} ?</target>
         <note>The question asked before a GDScript rename that cannot see some uses: {old} is the name, {name} the new one, {places} the places (a line each), {count} how many.</note>
       </trans-unit>
+      <trans-unit id="RenameLeaves">
+        <source>{count, plural, one {This place may use {old} too, and stays as it is} other {These places may use {old} too, and stay as they are}}:
+
+{places}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Cet emplacement peut aussi utiliser {old} et reste tel quel} many {Ces emplacements peuvent aussi utiliser {old} et restent tels quels} other {Ces emplacements peuvent aussi utiliser {old} et restent tels quels}} :
+
+{places}</target>
+        <note>A paragraph of the question asked before a CSS class or id is renamed where some places are left: {old} is the name with its . or #, {places} the places (a line each: a file's name and line, and the code there), {count} how many.</note>
+      </trans-unit>
+      <trans-unit id="RenameMerges">
+        <source>{count, plural, one {This place uses {name} already} other {These places use {name} already}}, so {old} would merge into it:
+
+{places}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Cet emplacement utilise déjà {name}} many {Ces emplacements utilisent déjà {name}} other {Ces emplacements utilisent déjà {name}}}, donc {old} fusionnerait avec lui :
+
+{places}</target>
+        <note>A paragraph of the question asked before a CSS class or id is renamed to a name the same pages use already, the two then one: {old} is the name with its . or #, {name} the new one with its . or #, {places} the places (a line each: a file's name and line, and the code there), {count} how many.</note>
+      </trans-unit>
+      <trans-unit id="RenameItAnyway">
+        <source>Rename it to {name} anyway?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Renommer quand même en {name} ?</target>
+        <note>The last line of the question asked before a CSS class or id is renamed where some places are left or the new name is used already: {name} is the new name.</note>
+      </trans-unit>
+      <trans-unit id="UsedAlready">
+        <source>{name} is used already: {places}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} est déjà utilisé : {places}</target>
+        <note>Why a CSS class or id was not renamed to a name the same pages use already, as a clause: {name} is the new name with its . or #, {places} each a file's name and line, and the code there.</note>
+      </trans-unit>
+      <trans-unit id="MayUseToo">
+        <source>{count, plural, one {# place} other {# places}} may use it too: {places}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# emplacement peut aussi l’utiliser} many {# d’emplacements peuvent aussi l’utiliser} other {# emplacements peuvent aussi l’utiliser}} : {places}</target>
+        <note>A note under Find Usages' list of a CSS class or id, and why its Rename asks first: places that may name it, as one put together from parts; {places} each a file's name and line, and the code there.</note>
+      </trans-unit>
+      <trans-unit id="RenamedLeavingThese">
+        <source>{renamed}, leaving {places}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{renamed}, en laissant {places}</target>
+        <note>Said once a CSS class or id is renamed: {renamed} is what was done (Renamed in 3 files), {places} the places left as they are, each a file's name and line, and the code there.</note>
+      </trans-unit>
+      <trans-unit id="CodeAtPlace">
+        <source>{place} {code}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} {code}</target>
+        <note>A place in a list, and the code there: {place} is the file's name and line (site.scss:4), {code} the code (&amp;-title).</note>
+      </trans-unit>
+      <trans-unit id="NotStyleName">
+        <source>''{name}'' can''t name a class or an id, so {old} keeps its name</source>
+        <target state="translated" state-qualifier="leveraged-mt">« {name} » ne peut nommer ni une classe ni un id, donc {old} garde son nom</target>
+        <note>Why a CSS class or id was not renamed: {name} is the name given, {old} the one it has, with its . or #.</note>
+      </trans-unit>
       <trans-unit id="RenameAnyway">
         <source>Rename Anyway</source>
         <target state="translated" state-qualifier="leveraged-mt">Renommer quand même</target>
@@ -3173,6 +3221,26 @@ Renommer quand même {old} en {name}, en laissant {count, plural, one {cet empla
         <source>See also</source>
         <target state="translated" state-qualifier="leveraged-mt">Voir aussi</target>
         <note>A heading in Quick Documentation's card, over what a symbol's documentation says to see as well, each a link to it.</note>
+      </trans-unit>
+      <trans-unit id="HoverHeading">
+        <source>{heading}:</source>
+        <target state="translated" state-qualifier="leveraged-mt">{heading} :</target>
+        <note>A heading in a C# hover card, over what stands indented under it: {heading} is Trimming, Native AOT or Single-file apps. It stands among the language server's own headings there (Returns:, Exceptions:), so it ends as those do in the language.</note>
+      </trans-unit>
+      <trans-unit id="RequiredTrimmed">
+        <source>Trimming</source>
+        <target state="translated" state-qualifier="leveraged-mt">Découpage</target>
+        <note>A heading in a hover card and Quick Documentation's card, after the documentation, over what a library's member says it needs that an app trimmed of the code it does not use may lack (its RequiresUnreferencedCode attribute's message, in the library's words).</note>
+      </trans-unit>
+      <trans-unit id="RequiredAheadOfTime">
+        <source>Native AOT</source>
+        <target state="translated" state-qualifier="leveraged-mt">AOT natif</target>
+        <note>A heading in a hover card and Quick Documentation's card, after the documentation, over what a library's member says it needs that an app compiled ahead of time to native code (.NET's native AOT) may lack (its RequiresDynamicCode attribute's message, in the library's words).</note>
+      </trans-unit>
+      <trans-unit id="RequiredSingleFile">
+        <source>Single-file apps</source>
+        <target state="translated" state-qualifier="leveraged-mt">Applications monofichier</target>
+        <note>A heading in a hover card and Quick Documentation's card, after the documentation, over what a library's member says it needs that an app published as a single file may lack (its RequiresAssemblyFiles attribute's message, in the library's words).</note>
       </trans-unit>
       <trans-unit id="OverloadOf">
         <source>Overload {at, number} of {count, number}</source>

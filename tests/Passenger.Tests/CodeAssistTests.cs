@@ -133,7 +133,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Flow.StepApart("Quick Documentation says a method's whole documentation, each part under its heading, which the hover card grows into at its link or by Settings", () => new CodeAssistTests(project),
             t => t.Quick_documentation_says_a_methods_whole_documentation_each_part_under_its_heading_which_the_hover_card_grows_into_at_its_link_or_by_settings());
         Flow.StepApart("a documentation comment's tags, attributes' names and values and words take colours of their own and a cref's names keep those of what they name", () => new CodeAssistTests(project), t => t.A_documentation_comments_tags_attributes_names_and_values_and_words_take_colours_of_their_own_and_a_crefs_names_keep_those_of_what_they_name());
-        Flow.StepApart("a hover's signature shows the attributes declared on the symbol and its parameters, those out of reach left out", () => new CodeAssistTests(project), t => t.A_hovers_signature_shows_the_attributes_declared_on_the_symbol_and_its_parameters_those_out_of_reach_left_out());
+        Flow.StepApart("a hover's signature shows the attributes declared on the symbol and its parameters, those out of reach or the compiler's left out, and what trimming requires after its documentation", () => new CodeAssistTests(project), t => t.A_hovers_signature_shows_the_attributes_declared_on_the_symbol_and_its_parameters_those_out_of_reach_or_the_compilers_left_out_and_what_trimming_requires_after_its_documentation());
     }
 
     /// <summary>Find Usages groups, previews and keeps each search, lists each place once and gives its results the
@@ -371,7 +371,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.True(editor.IsKeyboardFocusWithin, $"Escape on the hover card left the editor without its keys, which {window.FocusManager?.GetFocusedElement()?.GetType().Name ?? "nothing"} has");
     }
 
-    private void A_hovers_signature_shows_the_attributes_declared_on_the_symbol_and_its_parameters_those_out_of_reach_left_out()
+    private void A_hovers_signature_shows_the_attributes_declared_on_the_symbol_and_its_parameters_those_out_of_reach_or_the_compilers_left_out_and_what_trimming_requires_after_its_documentation()
     {
         MainWindow window = WithoutNavigationBar(project.Open("AttributeUses.cs"));
         CodeEditor editor = window.EditorArea.CodeEditor;
@@ -413,7 +413,54 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         string plain = Hover("cache.Reset()", "Reset");
         Assert.True(plain.StartsWith("void Cache.Reset()", StringComparison.Ordinal) && !plain.Contains("[CachePolicy", StringComparison.Ordinal),
             $"A method's hover shows an attribute its caller could not name, a private one of its class:\n{plain}");
+
+        string load = Hover("cache.Load()", "Load");
+        Assert.True(load.StartsWith("[RequiresAssemblyFiles]\nvoid Cache.Load()", StringComparison.Ordinal)
+            && load.EndsWith($")\n{Headed(App.CSharp.AssistWords.RequiredTrimmed)}\n  Reads every type https://example.invalid/trimming", StringComparison.Ordinal),
+            $"A method's hover loses what its trimming warning says or links to, or a requirement given no words:\n{load}");
+        // Its address is a link, opened as every link the window opens is.
+        MarkdownText warned = window.Assist.HoverCard!.GetVisualDescendants().OfType<MarkdownText>().Last();
+        Uri address = new("https://example.invalid/trimming");
+        Assert.Equal([("https://example.invalid/trimming", address)], warned.Links);
+        Ui.Click(warned, warned.PointOf(address));
+        Assert.Equal([address], window.Browsed);
+        Ui.Press(window, "ESCAPE");
+
+        // A library's method (#3093): the hover card heads what it requires as the server heads its own parts, in one text.
+        string card = AssertSaidAfter(Hover("JsonSerializer.Deserialize", "Deserialize"), "hover card", Headed);
+        Assert.True(card.Contains("\n\nExceptions:\n  ", StringComparison.Ordinal) && card.Contains($"\n\n{Headed(App.CSharp.AssistWords.RequiredTrimmed)}\n  JSON", StringComparison.Ordinal)
+            && window.Assist.HoverCard!.GetVisualDescendants().OfType<MarkdownText>().Count() == 1
+            && !window.Assist.HoverCard!.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Classes.Contains(StyleClasses.Strong)),
+            $"The hover card heads what trimming requires otherwise than the server heads its exceptions:\n{card}");
+        window.MouseMove(new Point(1, 1), Avalonia.Input.RawInputModifiers.None);
+        Ui.WaitFor(() => window.Assist.HoverText is null, "the hover card closed");
+        Ui.PlaceAfter(editor, "JsonSerializer.Deser");
+        editor.Focus();
+        Ui.Run(window, AppActions.QuickDocumentation);
+        Ui.WaitFor(() => window.Assist.HoverText?.Contains(App.CSharp.AssistWords.DocumentedParameters.Shown, StringComparison.Ordinal) == true,
+            () => $"Deserialize's whole documentation at Quick Documentation, not {window.Assist.HoverText ?? "no card"}");
+        string whole = AssertSaidAfter(window.Assist.HoverText!, "Quick Documentation", heading => heading.Shown);
+        Assert.True(whole.IndexOf(App.CSharp.AssistWords.DocumentedExceptions.Shown, StringComparison.Ordinal) < whole.IndexOf(App.CSharp.AssistWords.RequiredTrimmed.Shown, StringComparison.Ordinal),
+            $"Quick Documentation says what trimming requires ahead of the documentation's own parts:\n{whole}");
         window.Close();
+
+        static string Headed(Words heading) => App.CSharp.AssistWords.HoverHeading(heading).Shown;
+
+        // The card's words: the signature first, no compiler's attribute, then each requirement once after the summary.
+        string AssertSaidAfter(string said, string card, Func<Words, string> heading)
+        {
+            int summary = said.IndexOf("Parses the text representing a single JSON value", StringComparison.Ordinal);
+            int trimmed = said.IndexOf(heading(App.CSharp.AssistWords.RequiredTrimmed) + "\n", StringComparison.Ordinal);
+            int native = said.IndexOf(heading(App.CSharp.AssistWords.RequiredAheadOfTime) + "\n", StringComparison.Ordinal);
+            Assert.True(said.StartsWith("int[]? System.Text.Json.JsonSerializer.Deserialize<int[]>(", StringComparison.Ordinal) && !said.Contains("[Nullable", StringComparison.Ordinal)
+                && !said.Contains("[Requires", StringComparison.Ordinal), $"The {card} on a library's method leads with or lists the attributes its compiler wrote:\n{said}");
+            Assert.True(summary > 0 && summary < trimmed && trimmed < native
+                && Count("Use the overload that takes a JsonTypeInfo") == 1 && Count("might need runtime code generation") == 1,
+                $"The {card} says what trimming and native AOT require ahead of the method's documentation, or more than once:\n{said}");
+            return said;
+
+            int Count(string words) => said.Split(words).Length - 1;
+        }
 
         string Hover(string usage, string name)
         {
@@ -5935,6 +5982,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                         _ = cache.Pair((1, 2));
                         cache.Extend(3);
                         cache.Reset();
+                        cache.Load();
+                        _ = System.Text.Json.JsonSerializer.Deserialize<int[]>("[1]");
                     }
                 }
                 """);
@@ -5961,6 +6010,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                     public void Set([CachePolicy("value", Slots = new int[] { 1, 2 })] int @class) { }
                     public (int value, int size) Pair([CachePolicy("pair")] (int, int) value) => value;
                     [Kept] public void Reset() { }
+                    [System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Reads every type", Url = "https://example.invalid/trimming")]
+                    [System.Diagnostics.CodeAnalysis.RequiresAssemblyFiles]
+                    public void Load() { }
 
                     private sealed class KeptAttribute : Attribute;
                 }

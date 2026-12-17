@@ -33,6 +33,27 @@ public static class Stamps
         return new Stamp(path, Hash(head), head.Count, Head: true);
     }
 
+    /// <summary>A file as its reader found it, by its last write then (<paramref name="written"/>, as the reader kept it, in
+    /// local time or UTC by its kind; none for text given it in place of the file's), its length now: one written since it was
+    /// read stamped as no file is, so what read it is read again.</summary>
+    public static Stamp AsRead(string path, DateTime written)
+    {
+        Stamp now = File(path);
+        DateTime then = new(now.Ticks, DateTimeKind.Utc);
+        return written == default || now.Length >= 0 && (written.Kind == DateTimeKind.Utc ? then : then.ToLocalTime()) == written ? now : Unread(path);
+    }
+
+    /// <summary>A file stamped after its reader began at <paramref name="began"/> (UTC ticks), as it is now unless it was
+    /// written since, as the reader may have read it before: then as no file is, so what read it is read again.</summary>
+    public static Stamp Since(string path, long began)
+    {
+        Stamp now = File(path);
+        return now.Length >= 0 && now.Ticks >= began ? Unread(path) : now;
+    }
+
+    /// <summary>A file read as it may no longer be, which no file's stamp is.</summary>
+    private static Stamp Unread(string path) => new(path, 0, 0);
+
     /// <summary>A file that counts only by being there or not, as its reader found it (<paramref name="there"/>): an edit of it
     /// is no change, its coming or going is.</summary>
     public static Stamp Presence(string path, bool there) => new(path, 0, there ? 0 : -1, Presence: true);

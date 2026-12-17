@@ -1028,6 +1028,42 @@
 Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {them as they are}}?</value>
     <comment>The question asked before a GDScript rename that cannot see some uses: {old} is the name, {name} the new one, {places} the places (a line each), {count} how many.</comment>
   </data>
+  <data name="RenameLeaves" xml:space="preserve">
+    <value>{count, plural, one {This place may use {old} too, and stays as it is} other {These places may use {old} too, and stay as they are}}:
+
+{places}</value>
+    <comment>A paragraph of the question asked before a CSS class or id is renamed where some places are left: {old} is the name with its . or #, {places} the places (a line each: a file's name and line, and the code there), {count} how many.</comment>
+  </data>
+  <data name="RenameMerges" xml:space="preserve">
+    <value>{count, plural, one {This place uses {name} already} other {These places use {name} already}}, so {old} would merge into it:
+
+{places}</value>
+    <comment>A paragraph of the question asked before a CSS class or id is renamed to a name the same pages use already, the two then one: {old} is the name with its . or #, {name} the new one with its . or #, {places} the places (a line each: a file's name and line, and the code there), {count} how many.</comment>
+  </data>
+  <data name="RenameItAnyway" xml:space="preserve">
+    <value>Rename it to {name} anyway?</value>
+    <comment>The last line of the question asked before a CSS class or id is renamed where some places are left or the new name is used already: {name} is the new name.</comment>
+  </data>
+  <data name="UsedAlready" xml:space="preserve">
+    <value>{name} is used already: {places}</value>
+    <comment>Why a CSS class or id was not renamed to a name the same pages use already, as a clause: {name} is the new name with its . or #, {places} each a file's name and line, and the code there.</comment>
+  </data>
+  <data name="MayUseToo" xml:space="preserve">
+    <value>{count, plural, one {# place} other {# places}} may use it too: {places}</value>
+    <comment>A note under Find Usages' list of a CSS class or id, and why its Rename asks first: places that may name it, as one put together from parts; {places} each a file's name and line, and the code there.</comment>
+  </data>
+  <data name="RenamedLeavingThese" xml:space="preserve">
+    <value>{renamed}, leaving {places}</value>
+    <comment>Said once a CSS class or id is renamed: {renamed} is what was done (Renamed in 3 files), {places} the places left as they are, each a file's name and line, and the code there.</comment>
+  </data>
+  <data name="CodeAtPlace" xml:space="preserve">
+    <value>{place} {code}</value>
+    <comment>A place in a list, and the code there: {place} is the file's name and line (site.scss:4), {code} the code (&amp;-title).</comment>
+  </data>
+  <data name="NotStyleName" xml:space="preserve">
+    <value>''{name}'' can''t name a class or an id, so {old} keeps its name</value>
+    <comment>Why a CSS class or id was not renamed: {name} is the name given, {old} the one it has, with its . or #.</comment>
+  </data>
   <data name="RenameAnyway" xml:space="preserve">
     <value>Rename Anyway</value>
     <comment>The button that makes a rename that cannot see every use.</comment>
@@ -2542,6 +2578,22 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
   <data name="DocumentedSeeAlso" xml:space="preserve">
     <value>See also</value>
     <comment>A heading in Quick Documentation's card, over what a symbol's documentation says to see as well, each a link to it.</comment>
+  </data>
+  <data name="HoverHeading" xml:space="preserve">
+    <value>{heading}:</value>
+    <comment>A heading in a C# hover card, over what stands indented under it: {heading} is Trimming, Native AOT or Single-file apps. It stands among the language server's own headings there (Returns:, Exceptions:), so it ends as those do in the language.</comment>
+  </data>
+  <data name="RequiredTrimmed" xml:space="preserve">
+    <value>Trimming</value>
+    <comment>A heading in a hover card and Quick Documentation's card, after the documentation, over what a library's member says it needs that an app trimmed of the code it does not use may lack (its RequiresUnreferencedCode attribute's message, in the library's words).</comment>
+  </data>
+  <data name="RequiredAheadOfTime" xml:space="preserve">
+    <value>Native AOT</value>
+    <comment>A heading in a hover card and Quick Documentation's card, after the documentation, over what a library's member says it needs that an app compiled ahead of time to native code (.NET's native AOT) may lack (its RequiresDynamicCode attribute's message, in the library's words).</comment>
+  </data>
+  <data name="RequiredSingleFile" xml:space="preserve">
+    <value>Single-file apps</value>
+    <comment>A heading in a hover card and Quick Documentation's card, after the documentation, over what a library's member says it needs that an app published as a single file may lack (its RequiresAssemblyFiles attribute's message, in the library's words).</comment>
   </data>
   <data name="OverloadOf" xml:space="preserve">
     <value>Overload {at, number} of {count, number}</value>
