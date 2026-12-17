@@ -85,14 +85,15 @@ public sealed class ProjectEvaluationTests : IDisposable
         Flow.StepApart<ProjectEvaluationTests>("a project holding folder links back up its own tree keeps its real folders alone as what its evaluation and build read", t => t.A_project_holding_folder_links_back_up_its_own_tree_keeps_its_real_folders_alone_as_what_its_evaluation_and_build_read());
     }
 
-    /// <summary>A wait that gives up names what the project host has not answered, and the project of the file shown
-    /// and those it references load in the language server first, as one flow, each step the check one test made in an
-    /// instance of its own.</summary>
+    /// <summary>A wait that gives up names what the project host has not answered, the project of the file shown and those
+    /// it references load in the language server first, and a design-time build that read a file since written again
+    /// stands no more, as one flow, each step the check one test made in an instance of its own.</summary>
     [AvaloniaFact]
     public void A_projects_evaluation_names_what_it_waits_for_and_loads_the_file_shown_first()
     {
         Flow.StepApart<ProjectEvaluationTests>("a wait that gives up names what the project host has not answered", t => t.A_wait_that_gives_up_names_what_the_project_host_has_not_answered());
         Flow.StepApart<ProjectEvaluationTests>("the project of the file shown and those it references load in the language server before the rest", t => t.The_project_of_the_file_shown_and_those_it_references_load_in_the_language_server_before_the_rest());
+        Flow.StepApart<ProjectEvaluationTests>("a design-time build that read a file since written again stands no more", t => t.A_design_time_build_that_read_a_file_since_written_again_stands_no_more());
     }
 
     private void A_project_shows_its_files_and_packages_as_MSBuild_evaluates_its_conditions_imports_wildcards_and_central_versions()
@@ -355,6 +356,72 @@ public sealed class ProjectEvaluationTests : IDisposable
                 System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(failed);
             }
         }
+    }
+
+    /// <summary>A design-time build is stamped with what it read as it read it (#3184): Directory.Packages.props emptied as
+    /// App's build has Lib read and written again before the build ends, as an update tool writes it, leaves the build's own
+    /// stamp of it standing no more, so the language server, told so with the build, has App built again, which reads it whole;
+    /// and a build that failed on a Directory.Build.props that does not read stands no more once that file is fixed.</summary>
+    private void A_design_time_build_that_read_a_file_since_written_again_stands_no_more()
+    {
+        Write("Late/Directory.Packages.props", "<Project>\n  <PropertyGroup>\n    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>\n  </PropertyGroup>\n</Project>\n");
+        Write("Late/Directory.Build.props", $"<Project>\n  <PropertyGroup>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n  </PropertyGroup>\n</Project>\n");
+        Write("Late/Directory.Build.targets", """
+            <Project>
+              <PropertyGroup>
+                <Late>$(MSBuildThisFileDirectory)</Late>
+              </PropertyGroup>
+              <Target Name="EmptyThePackages" BeforeTargets="_GetProjectReferenceTargetFrameworkProperties" Condition="'$(MSBuildProjectName)' == 'App' and Exists('$(Late)armed')">
+                <Copy SourceFiles="$(Late)Directory.Packages.props" DestinationFiles="$(Late)whole.props" />
+                <Copy SourceFiles="$(Late)empty.txt" DestinationFiles="$(Late)Directory.Packages.props" />
+              </Target>
+              <Target Name="WriteThePackagesAgain" AfterTargets="_GetProjectReferenceTargetFrameworkProperties" Condition="'$(MSBuildProjectName)' == 'App' and Exists('$(Late)armed')">
+                <Copy SourceFiles="$(Late)whole.props" DestinationFiles="$(Late)Directory.Packages.props" />
+                <Touch Files="$(Late)Directory.Packages.props" />
+                <Delete Files="$(Late)armed" />
+              </Target>
+            </Project>
+            """);
+        Write("Late/empty.txt", string.Empty);
+        Write("Late/Lib/Lib.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\" />\n");
+        Write("Late/Lib/Lib.cs", "namespace Lib;\n\npublic static class Said\n{\n}\n");
+        Write("Late/App/App.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <ItemGroup>\n    <ProjectReference Include=\"../Lib/Lib.csproj\" />\n  </ItemGroup>\n</Project>\n");
+        Write("Late/App/App.cs", "namespace App;\n\npublic static class Says\n{\n}\n");
+        string app = Path.Combine(folder, "Late", "App", "App.csproj");
+        string packages = Path.Combine(folder, "Late", "Directory.Packages.props");
+        string props = Path.Combine(folder, "Late", "Directory.Build.props");
+        Restore.Run(app);
+        ProjectHost host = Ui.Await(Waiting.Apart(() => ProjectHosts.ForAsync(folder)), "the folder's project host");
+
+        Write("Late/armed", string.Empty);
+        BuiltProject rewritten = Built("App's build as Directory.Packages.props is emptied and written again");
+        Assert.False(File.Exists(Path.Combine(folder, "Late", "armed")), "App's design-time build never emptied Directory.Packages.props and wrote it again");
+        Assert.True(Unstanding(rewritten).Any(s => PathNames.Same(s.Path, packages)),
+            $"App's design-time build, Directory.Packages.props written again as it ran, still stands on it, so an error of its read of it emptied stays: it read [{Read(rewritten)}]");
+        BuiltProject again = Built("App's build once Directory.Packages.props is whole");
+        Assert.True(again.Problem is null && again.Diagnostics?.Any(d => d.Error) != true,
+            $"App's design-time build after Directory.Packages.props was whole again says {again.Problem ?? string.Join("; ", (again.Diagnostics ?? []).Where(d => d.Error).Select(d => d.Message))}");
+        Assert.Empty(Unstanding(again));
+
+        string whole = File.ReadAllText(props);
+        Write("Late/Directory.Build.props", whole.Replace("<PropertyGroup>", "<PropertyGroup Condition=\"'a' == 'b' and\">", StringComparison.Ordinal));
+        BuiltProject broken = Built("App's build over a Directory.Build.props that does not read");
+        Assert.NotNull(broken.Problem);
+        Write("Late/Directory.Build.props", whole);
+        Assert.True(Unstanding(broken).Any(s => PathNames.Same(s.Path, props)),
+            $"App's design-time build that failed on Directory.Build.props still stands once it is fixed, so its failure stays: it read [{Read(broken)}]");
+
+        BuiltProject Built(string what)
+        {
+            List<BuiltProject> replies = [];
+            Ui.Await(Waiting.Apart(() => host.BuildAsync([app], new Dictionary<string, string>(), replies.Add)), what);
+            return Assert.Single(replies);
+        }
+
+        // What the window tells the language server changed since the build read it, as its builds' answer goes.
+        static IEnumerable<Stamp> Unstanding(BuiltProject built) => built.Inputs.Where(i => !i.Folder && !Stamps.Holds(i));
+
+        static string Read(BuiltProject built) => string.Join(", ", built.Inputs.Where(i => !i.Folder).Select(i => $"{Path.GetFileName(i.Path)} {i.Ticks}/{i.Length}"));
     }
 
     /// <summary>A window on the solution with no C# language server: the Solution view's projects are the project host's
