@@ -230,8 +230,6 @@ public class GodotShaderLanguageTests
         Assert.Equal(2, Check(code, GodotShaderCheckOptions.Of("config_version=5\n", null)).Messages.Count);
     }
 
-    /// <summary>A shader nested far past the stack its parse has left is no error of the shader's: reading stops there, said
-    /// as a note, where a stack that ran out would end the IDE with it.</summary>
     /// <summary>A struct whose only member fails is said at the member alone, as Godot 4.7.2 stops there: the member taken
     /// out to read on leaves the struct empty, which is no error of the person's. A struct written empty is still said.</summary>
     private void A_struct_whose_only_member_fails_is_said_once_as_Godot_says_it_and_one_written_empty_still_is()
@@ -242,6 +240,8 @@ public class GodotShaderLanguageTests
             Check(Failing + "struct E {\n};\n").Messages);
     }
 
+    /// <summary>A shader nested far past the stack its parse has left is no error of the shader's: reading stops there, said
+    /// as a note, where a stack that ran out would end the IDE with it.</summary>
     private void A_shader_nested_too_deeply_has_a_note_and_no_error() => Cases.Each<(string Start, string Open, string Inside, string Close)>(
     [
         ("float a = ", "(", "1.0", ")"),

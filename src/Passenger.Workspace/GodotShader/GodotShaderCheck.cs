@@ -167,11 +167,10 @@ public static class GodotShaderCheck
     }
 
     /// <summary>Every error of the code, the first as Godot gives it, then each Godot would give once the statements of
-    /// those before were taken out: a condition or a local's initializer first, so the rest is still read, else the
-    /// statement whole, else what holds it. What a taken-out declaration would make wrong after it (a use of its name, a function left
-    /// with no return, a <c>switch</c> left with no <c>case</c>, a struct left with no member, labels of another type than its
-    /// condition taken out) is left unsaid, and all past where a compile ran out of stack. With the last compile, whose shader is
-    /// the one read furthest.</summary>
+    /// those before were taken out: a condition or a local's initializer first, so the rest is still read, else the statement
+    /// whole, else what holds it. What a taken-out declaration would make wrong after it (a use of its name, a function left with
+    /// no return, a <c>switch</c> with no <c>case</c>, a struct with no member, labels of another type than its condition taken
+    /// out) is left unsaid, and all past where a compile ran out of stack. With the last compile, whose shader is read furthest.</summary>
     private static (GodotShaderLanguage Language, List<GodotShaderLanguage.CompileError> Errors) Compiled(string code, GodotShaderLanguage.ShaderCompileInfo info)
     {
         List<GodotShaderLanguage.CompileError> errors = [];
