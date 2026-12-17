@@ -75,6 +75,18 @@ public sealed partial class CodeEditor
             }
         }
 
+        public CodeBlocks? At(int line)
+        {
+            for (int i = 0; i < Count; i++)
+            {
+                if (Parts[i].First <= line && line <= Parts[i].Last)
+                {
+                    return Parts[i].Blocks;
+                }
+            }
+            return null;
+        }
+
         public bool Covers(List<RowSpan> rows)
         {
             int part = 0;
@@ -179,7 +191,7 @@ public sealed partial class CodeEditor
             guideLayer.Redraw();
         }
         (int Part, int Block) next = (-1, -1);
-        CodeBlocks? scopes = null;
+        GuidePage? scopes = null;
         if (guideLanguage is { } language && (guideStyle != GuideStyle.Off || stickyLimit > 0) && rowsShown.Count > 0 && text == document.Snapshot)
         {
             int tab = Math.Max(1, Indent.TabWidth);
@@ -191,7 +203,7 @@ public sealed partial class CodeEditor
             }
             else
             {
-                scopes = page.Parts[0].Blocks;
+                scopes = page;
                 int caret = CaretPosition.Line;
                 for (int p = 0; p < page.Count; p++)
                 {

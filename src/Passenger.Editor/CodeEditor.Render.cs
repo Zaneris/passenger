@@ -429,7 +429,7 @@ public sealed partial class CodeEditor
     }
 
     /// <summary>The chip words beside the code stand on (an inlay hint, a folded region's placeholder, an annotation of the
-    /// chip's look), one shape for each: from <paramref name="left"/>, <paramref name="width"/> wide, within the row whose
+    /// chip's look, how many headers the pinned ones leave out), one shape for each: from <paramref name="left"/>, <paramref name="width"/> wide, within the row whose
     /// top is <paramref name="y"/>. Its box, which a click on it is read against.</summary>
     private Rect DrawChip(DrawingContext context, double left, double width, double y)
     {

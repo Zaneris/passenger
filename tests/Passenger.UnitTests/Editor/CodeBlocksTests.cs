@@ -19,9 +19,9 @@ public class CodeBlocksTests
         {
             CodeBlocks blocks = new();
             blocks.Read(TextSnapshot.From(code), [], language, 0, 3, 4);
-            Assert.Equal(1, blocks.Headers(1, headers));
+            Assert.Equal(1, blocks.Headers(1, headers, out _));
             Assert.Equal(0, headers[0]);
-            Assert.Equal(0, blocks.Headers(3, headers));
+            Assert.Equal(0, blocks.Headers(3, headers, out _));
         }
     }
 
@@ -38,14 +38,20 @@ public class CodeBlocksTests
         CodeBlocks scopes = new();
         scopes.Read(text, FoldList.Of(folds), "csharp", 998, 1002, 4);
         Span<int> headers = stackalloc int[5];
-        Assert.Equal(2, scopes.Headers(1000, headers));
+        Assert.Equal(2, scopes.Headers(1000, headers, out _));
         Assert.Equal(0, headers[0]);
         Assert.Equal(998, headers[1]);
-        Assert.Equal(1, scopes.Headers(1000, headers[..1]));
+        Assert.Equal(1, scopes.Headers(1000, headers[..1], out int hidden));
         Assert.Equal(998, headers[0]);
-        Assert.Equal(1, scopes.Headers(998, headers));
+        Assert.Equal(1, hidden);
+        Assert.Equal(1, scopes.Headers(998, headers, out _));
         Assert.Equal(0, headers[0]);
-        Assert.Equal(0, scopes.Headers(1000, []));
+        Assert.Equal(0, scopes.Headers(1000, [], out _));
+        // Two blocks opened on one line are one header.
+        folds.Insert(1, new(text.GetLine(0).End, text.GetLine(1001).End, ""));
+        scopes.Read(text, FoldList.Of(folds), "csharp", 998, 1002, 4);
+        Assert.Equal(2, scopes.Headers(1000, headers, out hidden));
+        Assert.Equal(0, hidden);
     }
 
     [Fact]
@@ -55,14 +61,14 @@ public class CodeBlocksTests
         CodeBlocks scopes = new();
         scopes.Read(text, [], "csharp", 0, 6, 4);
         Span<int> headers = stackalloc int[5];
-        Assert.Equal(2, scopes.Headers(4, headers));
+        Assert.Equal(2, scopes.Headers(4, headers, out _));
         Assert.Equal(0, headers[0]);
         Assert.Equal(2, headers[1]);
         long before = GC.GetAllocatedBytesForCurrentThread();
         int total = 0;
         for (int i = 0; i < 10000; i++)
         {
-            total += scopes.Headers(4, headers);
+            total += scopes.Headers(4, headers, out _);
         }
         long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
         Assert.Equal(20000, total);
