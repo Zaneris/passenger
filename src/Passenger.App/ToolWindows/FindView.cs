@@ -757,6 +757,7 @@ public sealed class FindView : DockPanel
             TextDocument document = new(text);
             preview.Document = document;
             (preview.Highlighter as IDisposable)?.Dispose();
+            preview.SetGuideSource(Languages.Language.ForPath(usage.Path).Id, null);
             preview.Highlighter = Languages.Highlighters.For(Languages.Language.ForPath(usage.Path), document, parseOptions(usage.Path));
             preview.Tag = usage.Path;
         }

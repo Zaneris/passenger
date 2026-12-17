@@ -190,6 +190,13 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// it on and off for one file).</summary>
     public bool ShowWhitespaces { get; init; }
 
+    public bool StickyLines { get; init; }
+    public int StickyLineCount { get; init; } = 3;
+
+    public Editor.GuideStyle IndentGuides { get; init; } = Editor.GuideStyle.Plain;
+    public bool ShowRuler { get; init; } = true;
+    public int RulerColumn { get; init; }
+
     /// <summary>"Change font size with Ctrl+Mouse Wheel" (Command on macOS): off at first, so the wheel only
     /// scrolls.</summary>
     public bool WheelZoom { get; init; }
@@ -720,6 +727,8 @@ public sealed record AppSettings : IStateDocument<AppSettings>
         [nameof(OpenBuildWindowOnBuild)] = PersonsOwn.Layout, [nameof(OpenBuildWindowOnImplicitBuild)] = PersonsOwn.Layout, [nameof(ShowBuildResults)] = PersonsOwn.Layout,
         [nameof(EditorFontSize)] = PersonsOwn.Sight, [nameof(EditorLineSpacing)] = PersonsOwn.Sight, [nameof(Ligatures)] = PersonsOwn.Sight,
         [nameof(ShowLineNumbers)] = PersonsOwn.Sight, [nameof(ShowNavigationBar)] = PersonsOwn.Sight, [nameof(RainbowBraces)] = PersonsOwn.Sight,
+        [nameof(StickyLines)] = PersonsOwn.Sight, [nameof(StickyLineCount)] = PersonsOwn.Sight,
+        [nameof(IndentGuides)] = PersonsOwn.Sight, [nameof(ShowRuler)] = PersonsOwn.Sight, [nameof(RulerColumn)] = PersonsOwn.Sight,
         [nameof(ShowWhitespaces)] = PersonsOwn.Sight, [nameof(SoftWrap)] = PersonsOwn.Sight, [nameof(SoftWrapFiles)] = PersonsOwn.Sight,
         [nameof(SoftWrapIndent)] = PersonsOwn.Sight, [nameof(FoldFileHeader)] = PersonsOwn.Sight, [nameof(FoldImports)] = PersonsOwn.Sight,
         [nameof(FoldDocComments)] = PersonsOwn.Sight, [nameof(FoldMethodBodies)] = PersonsOwn.Sight, [nameof(FoldPreprocessorRegions)] = PersonsOwn.Sight,

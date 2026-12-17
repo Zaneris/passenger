@@ -3457,4 +3457,64 @@
     <value>{project} has Passenger's package {newer}, later than the {version} this Passenger carries, which leaves it as it is</value>
     <comment>The Unity package's row's note where the open project has a later package than Passenger carries.</comment>
   </data>
+  <data name="GuidesOff" xml:space="preserve">
+    <value>Off</value>
+    <comment>Editor settings for vertical guides. GuidesOff.</comment>
+  </data>
+  <data name="GuidesPlain" xml:space="preserve">
+    <value>One color</value>
+    <comment>Editor settings for vertical guides. GuidesPlain.</comment>
+  </data>
+  <data name="GuidesLevels" xml:space="preserve">
+    <value>Color by level</value>
+    <comment>Editor settings for vertical guides. GuidesLevels.</comment>
+  </data>
+  <data name="IndentGuidesLabel" xml:space="preserve">
+    <value>Indentation guides</value>
+    <comment>Editor settings for vertical guides. IndentGuidesLabel.</comment>
+  </data>
+  <data name="IndentGuidesWords" xml:space="preserve">
+    <value>indent nesting block vertical lines rainbow</value>
+    <comment>Editor settings for vertical guides. IndentGuidesWords.</comment>
+  </data>
+  <data name="ShowRulerLabel" xml:space="preserve">
+    <value>Show line length guide</value>
+    <comment>Editor settings for vertical guides. ShowRulerLabel.</comment>
+  </data>
+  <data name="ShowRulerWords" xml:space="preserve">
+    <value>ruler right margin maximum column</value>
+    <comment>Editor settings for vertical guides. ShowRulerWords.</comment>
+  </data>
+  <data name="RulerColumnLabel" xml:space="preserve">
+    <value>Default line length</value>
+    <comment>Editor settings for vertical guides. RulerColumnLabel.</comment>
+  </data>
+  <data name="RulerColumnWords" xml:space="preserve">
+    <value>ruler column max_line_length</value>
+    <comment>Editor settings for vertical guides. RulerColumnWords.</comment>
+  </data>
+  <data name="RulerColumnNote" xml:space="preserve">
+    <value>Use 0 for no default. A file’s .editorconfig takes precedence, including off.</value>
+    <comment>Editor settings for vertical guides. RulerColumnNote.</comment>
+  </data>
+  <data name="StickyLinesLabel" xml:space="preserve">
+    <value>Keep scope headers visible while scrolling</value>
+    <comment>Editor settings for sticky lines. StickyLinesLabel.</comment>
+  </data>
+  <data name="StickyLinesWords" xml:space="preserve">
+    <value>sticky lines scroll pin enclosing blocks</value>
+    <comment>Editor settings for sticky lines. StickyLinesWords.</comment>
+  </data>
+  <data name="StickyLineCountLabel" xml:space="preserve">
+    <value>Maximum sticky lines</value>
+    <comment>Editor settings for sticky lines. StickyLineCountLabel.</comment>
+  </data>
+  <data name="StickyLineCountWords" xml:space="preserve">
+    <value>sticky scroll limit pinned headers</value>
+    <comment>Editor settings for sticky lines. StickyLineCountWords.</comment>
+  </data>
+  <data name="StickyLinesOff" xml:space="preserve">
+    <value>Sticky lines are off.</value>
+    <comment>Editor settings for sticky lines. StickyLinesOff.</comment>
+  </data>
 </root>

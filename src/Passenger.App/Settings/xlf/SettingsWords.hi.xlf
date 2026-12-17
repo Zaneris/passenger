@@ -4309,6 +4309,81 @@
         <target state="translated" state-qualifier="leveraged-mt">{project} में Passenger का पैकेज {newer} है, जो इस Passenger के साथ आए {version} से नया है, इसलिए उसे वैसा ही छोड़ा जाता है</target>
         <note>The Unity package's row's note where the open project has a later package than Passenger carries.</note>
       </trans-unit>
+      <trans-unit id="GuidesOff">
+        <source>Off</source>
+        <target state="translated" state-qualifier="leveraged-mt">बंद</target>
+        <note>Editor settings for vertical guides. GuidesOff.</note>
+      </trans-unit>
+      <trans-unit id="GuidesPlain">
+        <source>One color</source>
+        <target state="translated" state-qualifier="leveraged-mt">एक रंग</target>
+        <note>Editor settings for vertical guides. GuidesPlain.</note>
+      </trans-unit>
+      <trans-unit id="GuidesLevels">
+        <source>Color by level</source>
+        <target state="translated" state-qualifier="leveraged-mt">स्तर के अनुसार रंग</target>
+        <note>Editor settings for vertical guides. GuidesLevels.</note>
+      </trans-unit>
+      <trans-unit id="IndentGuidesLabel">
+        <source>Indentation guides</source>
+        <target state="translated" state-qualifier="leveraged-mt">इंडेंट गाइड</target>
+        <note>Editor settings for vertical guides. IndentGuidesLabel.</note>
+      </trans-unit>
+      <trans-unit id="IndentGuidesWords">
+        <source>indent nesting block vertical lines rainbow</source>
+        <target state="translated" state-qualifier="leveraged-mt">इंडेंट नेस्टिंग ब्लॉक खड़ी रेखाएँ इंद्रधनुष</target>
+        <note>Editor settings for vertical guides. IndentGuidesWords.</note>
+      </trans-unit>
+      <trans-unit id="ShowRulerLabel">
+        <source>Show line length guide</source>
+        <target state="translated" state-qualifier="leveraged-mt">पंक्ति की लंबाई की गाइड दिखाएँ</target>
+        <note>Editor settings for vertical guides. ShowRulerLabel.</note>
+      </trans-unit>
+      <trans-unit id="ShowRulerWords">
+        <source>ruler right margin maximum column</source>
+        <target state="translated" state-qualifier="leveraged-mt">रूलर दायाँ हाशिया अधिकतम कॉलम</target>
+        <note>Editor settings for vertical guides. ShowRulerWords.</note>
+      </trans-unit>
+      <trans-unit id="RulerColumnLabel">
+        <source>Default line length</source>
+        <target state="translated" state-qualifier="leveraged-mt">पंक्ति की डिफ़ॉल्ट लंबाई</target>
+        <note>Editor settings for vertical guides. RulerColumnLabel.</note>
+      </trans-unit>
+      <trans-unit id="RulerColumnWords">
+        <source>ruler column max_line_length</source>
+        <target state="translated" state-qualifier="leveraged-mt">रूलर कॉलम max_line_length</target>
+        <note>Editor settings for vertical guides. RulerColumnWords.</note>
+      </trans-unit>
+      <trans-unit id="RulerColumnNote">
+        <source>Use 0 for no default. A file’s .editorconfig takes precedence, including off.</source>
+        <target state="translated" state-qualifier="leveraged-mt">डिफ़ॉल्ट मान न रखने के लिए 0 डालें। फ़ाइल की .editorconfig सेटिंग को प्राथमिकता मिलती है, भले ही उसका मान off हो।</target>
+        <note>Editor settings for vertical guides. RulerColumnNote.</note>
+      </trans-unit>
+      <trans-unit id="StickyLinesLabel">
+        <source>Keep scope headers visible while scrolling</source>
+        <target state="translated" state-qualifier="leveraged-mt">स्क्रॉल करते समय ब्लॉक के शीर्षक दिखाते रहें</target>
+        <note>Editor settings for sticky lines. StickyLinesLabel.</note>
+      </trans-unit>
+      <trans-unit id="StickyLinesWords">
+        <source>sticky lines scroll pin enclosing blocks</source>
+        <target state="translated" state-qualifier="leveraged-mt">स्थिर पंक्तियाँ स्क्रॉल ब्लॉक</target>
+        <note>Editor settings for sticky lines. StickyLinesWords.</note>
+      </trans-unit>
+      <trans-unit id="StickyLineCountLabel">
+        <source>Maximum sticky lines</source>
+        <target state="translated" state-qualifier="leveraged-mt">स्थिर पंक्तियों की अधिकतम संख्या</target>
+        <note>Editor settings for sticky lines. StickyLineCountLabel.</note>
+      </trans-unit>
+      <trans-unit id="StickyLineCountWords">
+        <source>sticky scroll limit pinned headers</source>
+        <target state="translated" state-qualifier="leveraged-mt">सीमा स्थिर शीर्षक</target>
+        <note>Editor settings for sticky lines. StickyLineCountWords.</note>
+      </trans-unit>
+      <trans-unit id="StickyLinesOff">
+        <source>Sticky lines are off.</source>
+        <target state="translated" state-qualifier="leveraged-mt">स्थिर पंक्तियाँ बंद हैं।</target>
+        <note>Editor settings for sticky lines. StickyLinesOff.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

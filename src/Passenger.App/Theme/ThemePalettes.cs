@@ -293,6 +293,13 @@ public static class ThemePalettes
         t["Editor.SmartStepChosen"] = Mix(editor, p.Purple, 0.38);
         t["Editor.SmartStepBorder"] = Legible(p.Purple, [editor], Mark, dark);
         t["Editor.Whitespace"] = G("Editor.Whitespace", Mix(editor, text, 0.2));
+        t["Editor.IndentGuide"] = G("Editor.IndentGuide", Mix(editor, text, 0.2));
+        t["Editor.ActiveIndentGuide"] = G("Editor.ActiveIndentGuide", Mix(editor, text, 0.5));
+        t["Editor.Ruler"] = G("Editor.Ruler", Mix(editor, text, 0.24));
+        t["Editor.Guide1"] = G("Editor.Guide1", Mix(editor, p.Blue, 0.6));
+        t["Editor.Guide2"] = G("Editor.Guide2", Mix(editor, p.Orange, 0.6));
+        t["Editor.Guide3"] = G("Editor.Guide3", Mix(editor, p.Purple, 0.6));
+        t["Editor.Guide4"] = G("Editor.Guide4", Mix(editor, p.Green, 0.6));
         t["Editor.SoftWrapSign"] = Mix(editor, text, 0.38);
         t["Editor.LinkUnderline"] = G("Editor.LinkUnderline", p.Blue);
         t["Editor.Bookmark"] = Legible(p.Blue, [gutterGround], Mark, dark);

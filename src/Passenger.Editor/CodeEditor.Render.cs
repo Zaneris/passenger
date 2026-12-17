@@ -429,7 +429,7 @@ public sealed partial class CodeEditor
     }
 
     /// <summary>The chip words beside the code stand on (an inlay hint, a folded region's placeholder, an annotation of the
-    /// chip's look), one shape for each: from <paramref name="left"/>, <paramref name="width"/> wide, within the row whose
+    /// chip's look, how many headers the pinned ones leave out), one shape for each: from <paramref name="left"/>, <paramref name="width"/> wide, within the row whose
     /// top is <paramref name="y"/>. Its box, which a click on it is read against.</summary>
     private Rect DrawChip(DrawingContext context, double left, double width, double y)
     {
@@ -748,6 +748,13 @@ public sealed partial class CodeEditor
         public IBrush UsageWriteMark { get; private init; } = None;
         public IBrush MatchedBrace { get; private init; } = None;
         public IBrush Whitespace { get; private init; } = None;
+        public IBrush IndentGuide { get; private init; } = None;
+        public IBrush ActiveIndentGuide { get; private init; } = None;
+        public IBrush Ruler { get; private init; } = None;
+        public IBrush Guide1 { get; private init; } = None;
+        public IBrush Guide2 { get; private init; } = None;
+        public IBrush Guide3 { get; private init; } = None;
+        public IBrush Guide4 { get; private init; } = None;
         public IBrush SoftWrapSign { get; private init; } = None;
         public IBrush LinkUnderline { get; private init; } = None;
         public IBrush PopupBorder { get; private init; } = None;
@@ -839,6 +846,13 @@ public sealed partial class CodeEditor
                 UsageWriteMark = F(TokenKeys.Editor_UsageWriteMark) ?? defaults.UsageWriteMark,
                 MatchedBrace = F(TokenKeys.Editor_MatchedBrace) ?? defaults.MatchedBrace,
                 Whitespace = F(TokenKeys.Editor_Whitespace) ?? defaults.Whitespace,
+                IndentGuide = F(TokenKeys.Editor_IndentGuide) ?? defaults.Whitespace,
+                ActiveIndentGuide = F(TokenKeys.Editor_ActiveIndentGuide) ?? defaults.Whitespace,
+                Ruler = F(TokenKeys.Editor_Ruler) ?? defaults.Whitespace,
+                Guide1 = F(TokenKeys.Editor_Guide1) ?? defaults.Whitespace,
+                Guide2 = F(TokenKeys.Editor_Guide2) ?? defaults.Whitespace,
+                Guide3 = F(TokenKeys.Editor_Guide3) ?? defaults.Whitespace,
+                Guide4 = F(TokenKeys.Editor_Guide4) ?? defaults.Whitespace,
                 SoftWrapSign = F(TokenKeys.Editor_SoftWrapSign) ?? defaults.SoftWrapSign,
                 LinkUnderline = F(TokenKeys.Editor_LinkUnderline) ?? defaults.LinkUnderline,
                 PopupBorder = F(TokenKeys.Editor_PopupBorder) ?? defaults.PopupBorder,

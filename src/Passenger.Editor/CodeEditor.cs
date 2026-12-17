@@ -1015,11 +1015,12 @@ public sealed partial class CodeEditor : Control
         double y = scroll.Y;
         Size viewport = Viewport;
         double usable = viewport.Height - horizontal.DesiredSize.Height;
-        if (top < y)
+        double pinned = (sticky?.Count ?? 0) * metrics.LineHeight;
+        if (top < y + pinned)
         {
             // Come up to a line's first row, the rows above it come into view with it.
             int line = text.GetLineFromOffset(offset);
-            y = Rows.RowOf(line) == row ? Math.Max(0, top - (Rows.AboveOf(line) * metrics.LineHeight)) : top;
+            y = Math.Max(0, top - PinnedOver(line) * metrics.LineHeight - (Rows.RowOf(line) == row ? Rows.AboveOf(line) * metrics.LineHeight : 0));
         }
         else if (top + metrics.LineHeight > y + usable)
         {

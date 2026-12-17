@@ -4309,6 +4309,81 @@
         <target state="translated" state-qualifier="leveraged-mt">{project} projesinde Passenger’ın paketi {newer} var; bu Passenger’ın taşıdığı {version} sürümünden yeni olduğundan olduğu gibi bırakılır</target>
         <note>The Unity package's row's note where the open project has a later package than Passenger carries.</note>
       </trans-unit>
+      <trans-unit id="GuidesOff">
+        <source>Off</source>
+        <target state="translated" state-qualifier="leveraged-mt">Kapalı</target>
+        <note>Editor settings for vertical guides. GuidesOff.</note>
+      </trans-unit>
+      <trans-unit id="GuidesPlain">
+        <source>One color</source>
+        <target state="translated" state-qualifier="leveraged-mt">Tek renk</target>
+        <note>Editor settings for vertical guides. GuidesPlain.</note>
+      </trans-unit>
+      <trans-unit id="GuidesLevels">
+        <source>Color by level</source>
+        <target state="translated" state-qualifier="leveraged-mt">Düzeye göre renk</target>
+        <note>Editor settings for vertical guides. GuidesLevels.</note>
+      </trans-unit>
+      <trans-unit id="IndentGuidesLabel">
+        <source>Indentation guides</source>
+        <target state="translated" state-qualifier="leveraged-mt">Girinti kılavuzları</target>
+        <note>Editor settings for vertical guides. IndentGuidesLabel.</note>
+      </trans-unit>
+      <trans-unit id="IndentGuidesWords">
+        <source>indent nesting block vertical lines rainbow</source>
+        <target state="translated" state-qualifier="leveraged-mt">girinti iç içe blok dikey çizgiler gökkuşağı</target>
+        <note>Editor settings for vertical guides. IndentGuidesWords.</note>
+      </trans-unit>
+      <trans-unit id="ShowRulerLabel">
+        <source>Show line length guide</source>
+        <target state="translated" state-qualifier="leveraged-mt">Satır uzunluğu kılavuzunu göster</target>
+        <note>Editor settings for vertical guides. ShowRulerLabel.</note>
+      </trans-unit>
+      <trans-unit id="ShowRulerWords">
+        <source>ruler right margin maximum column</source>
+        <target state="translated" state-qualifier="leveraged-mt">cetvel sağ kenar en fazla sütun</target>
+        <note>Editor settings for vertical guides. ShowRulerWords.</note>
+      </trans-unit>
+      <trans-unit id="RulerColumnLabel">
+        <source>Default line length</source>
+        <target state="translated" state-qualifier="leveraged-mt">Varsayılan satır uzunluğu</target>
+        <note>Editor settings for vertical guides. RulerColumnLabel.</note>
+      </trans-unit>
+      <trans-unit id="RulerColumnWords">
+        <source>ruler column max_line_length</source>
+        <target state="translated" state-qualifier="leveraged-mt">cetvel sütun max_line_length</target>
+        <note>Editor settings for vertical guides. RulerColumnWords.</note>
+      </trans-unit>
+      <trans-unit id="RulerColumnNote">
+        <source>Use 0 for no default. A file’s .editorconfig takes precedence, including off.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Varsayılan değer istemiyorsanız 0 kullanın. Dosyanın .editorconfig ayarı off olduğunda bile önceliklidir.</target>
+        <note>Editor settings for vertical guides. RulerColumnNote.</note>
+      </trans-unit>
+      <trans-unit id="StickyLinesLabel">
+        <source>Keep scope headers visible while scrolling</source>
+        <target state="translated" state-qualifier="leveraged-mt">Kaydırırken blok başlıklarını görünür tut</target>
+        <note>Editor settings for sticky lines. StickyLinesLabel.</note>
+      </trans-unit>
+      <trans-unit id="StickyLinesWords">
+        <source>sticky lines scroll pin enclosing blocks</source>
+        <target state="translated" state-qualifier="leveraged-mt">sabit satırlar kaydırma bloklar</target>
+        <note>Editor settings for sticky lines. StickyLinesWords.</note>
+      </trans-unit>
+      <trans-unit id="StickyLineCountLabel">
+        <source>Maximum sticky lines</source>
+        <target state="translated" state-qualifier="leveraged-mt">En fazla sabit satır sayısı</target>
+        <note>Editor settings for sticky lines. StickyLineCountLabel.</note>
+      </trans-unit>
+      <trans-unit id="StickyLineCountWords">
+        <source>sticky scroll limit pinned headers</source>
+        <target state="translated" state-qualifier="leveraged-mt">sınır sabit başlıklar</target>
+        <note>Editor settings for sticky lines. StickyLineCountWords.</note>
+      </trans-unit>
+      <trans-unit id="StickyLinesOff">
+        <source>Sticky lines are off.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sabit satırlar kapalı.</target>
+        <note>Editor settings for sticky lines. StickyLinesOff.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>
