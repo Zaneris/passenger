@@ -20,10 +20,10 @@ internal static class HoverAttributes
 {
     /// <summary>The attributes the compiler writes for what the code says in words of its own (nullable annotations,
     /// <c>params</c>, <c>this</c>, <c>scoped</c>, <c>required</c>, <c>in</c>, a tuple's names, <c>dynamic</c>, <c>nint</c>,
-    /// a ref struct, an indexer, an iterator or async method, a constant default), which the signature shows as written.</summary>
+    /// a ref struct, an indexer, an iterator or async method, a constant default, a type it embeds), which the signature shows as written.</summary>
     private static readonly HashSet<string> CompilersOwn =
     [
-        "System.ParamArrayAttribute", "System.Reflection.DefaultMemberAttribute",
+        "System.ParamArrayAttribute", "System.Reflection.DefaultMemberAttribute", "Microsoft.CodeAnalysis.EmbeddedAttribute",
         .. new[]
         {
             "NullableAttribute", "NullableContextAttribute", "NullablePublicOnlyAttribute", "NativeIntegerAttribute",
