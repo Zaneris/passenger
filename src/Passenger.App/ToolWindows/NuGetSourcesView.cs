@@ -240,7 +240,20 @@ public sealed class NuGetSourcesView : Panel
         {
             return;
         }
-        ConfirmDialog confirm = new(ToolWindowWords.DeletingFeed, ToolWindowWords.DeleteFeedQuestion(feed.Name), ToolWindowWords.DeleteFeed);
+        IReadOnlyList<string> affected;
+        try
+        {
+            PackageSourceSet loaded = sources;
+            affected = await BackgroundWork.Run(() => loaded.PatternsLosingFeed(file.Path, feed.Name));
+        }
+        catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or XmlException or InvalidOperationException or NuGet.Configuration.NuGetConfigurationException)
+        {
+            ShowWriteProblem(failed);
+            return;
+        }
+        Control? warning = affected.Count == 0 ? null : DialogFooter.Paragraph(
+            ToolWindowWords.DeleteFeedLostPatterns(Words.Verbatim(string.Join(", ", affected))));
+        ConfirmDialog confirm = new(ToolWindowWords.DeletingFeed, ToolWindowWords.DeleteFeedQuestion(feed.Name), ToolWindowWords.DeleteFeed, detail: warning);
         if (await confirm.ShowDialog<bool>(window))
         {
             await WriteAsync([file.Path], () => NuGetConfigEditor.Remove(file.Path, feed.Name), ToolWindowWords.DeleteFeed);
@@ -279,8 +292,7 @@ public sealed class NuGetSourcesView : Panel
         }
         catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or XmlException or InvalidOperationException)
         {
-            ShownWords.Set(problem, TextBlock.TextProperty, ToolWindowWords.ChangeNotWritten(RefusedException.Of(failed)));
-            problem.IsVisible = true;
+            ShowWriteProblem(failed);
         }
         owner.Packages.Wrote(paths);
         await owner.ReloadSourcesAsync();
@@ -290,6 +302,12 @@ public sealed class NuGetSourcesView : Panel
             ShownWords.Set(problem, TextBlock.TextProperty, said);
             problem.IsVisible = true;
         }
+    }
+
+    private void ShowWriteProblem(Exception failed)
+    {
+        ShownWords.Set(problem, TextBlock.TextProperty, ToolWindowWords.ChangeNotWritten(RefusedException.Of(failed)));
+        problem.IsVisible = true;
     }
 
     /// <summary>A row for whichever file the list hands its container: its icon, its name and folder, and where it

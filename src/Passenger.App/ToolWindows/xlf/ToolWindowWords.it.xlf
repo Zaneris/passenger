@@ -2819,6 +2819,11 @@ Tieni premuto {key} per selezionare più filtri</target>
         <target state="translated" state-qualifier="leveraged-mt">Vuoi eliminare il feed {feed}?</target>
         <note>The question asked before a feed is deleted.</note>
       </trans-unit>
+      <trans-unit id="DeleteFeedLostPatterns">
+        <source>Packages matching {patterns} will have no feed to restore from.</source>
+        <target state="new">Packages matching {patterns} will have no feed to restore from.</target>
+        <note>Shown before removing a NuGet feed. The argument is a list of package ID patterns.</note>
+      </trans-unit>
       <trans-unit id="ChangeNotWritten">
         <source>The change could not be written: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">Impossibile scrivere la modifica: {why}</target>

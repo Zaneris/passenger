@@ -55,7 +55,9 @@ public static class NuGetConfigEditor
     });
 
     /// <summary>Takes a feed out of the file, with what the file says of it elsewhere.</summary>
-    public static void Remove(string path, string name) => Change(path, text =>
+    public static void Remove(string path, string name) => Change(path, text => Remove(text, name));
+
+    internal static void Remove(XmlText text, string name)
     {
         while ((Child(text, Sources, name) ?? Child(text, Disabled, name) ?? Held(text, name).FirstOrDefault()) is { } element)
         {
@@ -71,7 +73,7 @@ public static class NuGetConfigEditor
         {
             text.Remove(mapping);
         }
-    });
+    }
 
     /// <summary>Disables a feed in this file, or takes this file's disabling of it away.</summary>
     public static void SetEnabled(string path, string name, bool enabled) => Change(path, text => Enable(text, name, enabled));

@@ -21,30 +21,57 @@ public sealed class PackageSourcesTests : NuGetFeedsFolder
     [AvaloniaFact]
     public void Deleting_a_feed_removes_its_mapping_and_undo_restores_the_config()
     {
-        string original = File.ReadAllText(config).Replace("</configuration>", """
+        string inherited = File.ReadAllText(config).Replace("</configuration>", """
             <packageSourceMapping>
-              <packageSource key="LOCAL"><package pattern="Passenger.Sample" /></packageSource>
-              <packageSource key="private"><package pattern="Passenger.Private" /></packageSource>
+              <packageSource key="private"><package pattern="Passenger.Shared.*" /></packageSource>
             </packageSourceMapping>
             </configuration>
             """, StringComparison.Ordinal);
-        File.WriteAllText(config, original);
-        MainWindow window = Open();
+        File.WriteAllText(config, inherited);
+        string child = Directory.CreateDirectory(Path.Combine(folder, "child")).FullName;
+        string childConfig = Path.Combine(child, "nuget.config");
+        const string original = """
+            <configuration>
+              <packageSources><add key="local" value="../feed" /></packageSources>
+              <packageSourceMapping>
+                <packageSource key="LOCAL">
+                  <package pattern="Passenger.Sample" />
+                  <package pattern="Passenger.Shared.Example" />
+                </packageSource>
+              </packageSourceMapping>
+            </configuration>
+            """;
+        File.WriteAllText(childConfig, original);
+        MainWindow window = Ui.OpenFolder(child, languageServer: false);
+        window.Perform(AppActions.ShowNuGet);
         NuGetView nuget = window.NuGet;
         ShowSources(nuget);
 
-        Button delete = FeedRow(nuget, "local").Children.OfType<Button>()
-            .Single(button => Equals(ToolTip.GetTip(button), "Delete Feed"));
-        Ui.Click(delete);
-        ConfirmDialog confirm = Assert.Single(window.OwnedWindows.OfType<ConfirmDialog>());
+        ConfirmDialog confirm = AskToDelete();
+        Assert.Contains(Descendants<TextBlock>(confirm), text => text.Text == "Packages matching Passenger.Sample will have no feed to restore from.");
+        Assert.Equal(original, File.ReadAllText(childConfig));
+        Ui.ClickButton(confirm, "Cancel");
+        Assert.Equal(original, File.ReadAllText(childConfig));
+        Assert.Null(window.EditorArea.Commands.ToUndo(null));
+
+        confirm = AskToDelete();
         Ui.ClickButton(confirm, "Delete Feed");
         Ui.Landed(() => window.EditorArea.Commands.ToUndo(null)?.Name.English == "Delete Feed", "the config change in Undo");
-        Assert.DoesNotContain("Passenger.Sample", File.ReadAllText(config), StringComparison.Ordinal);
-        Assert.Contains("Passenger.Private", File.ReadAllText(config), StringComparison.Ordinal);
+        Assert.DoesNotContain("packageSourceMapping", File.ReadAllText(childConfig), StringComparison.Ordinal);
+        Assert.Equal(inherited, File.ReadAllText(config));
 
-        MigrationsTests.UndoFromExplorer(window, config);
-        Ui.Landed(() => File.ReadAllText(config) == original, "the original config restored by Undo");
+        MigrationsTests.UndoFromExplorer(window, childConfig);
+        Ui.Landed(() => File.ReadAllText(childConfig) == original, "the original config restored by Undo");
         window.Close();
+
+        ConfirmDialog AskToDelete()
+        {
+            Button delete = FeedRow(nuget, "local").Children.OfType<Button>()
+                .Single(button => Equals(ToolTip.GetTip(button), "Delete Feed"));
+            Ui.Click(delete, settle: false);
+            Ui.Landed(() => window.OwnedWindows.OfType<ConfirmDialog>().Any(), "the delete feed question");
+            return Assert.Single(window.OwnedWindows.OfType<ConfirmDialog>());
+        }
     }
 
     /// <summary>The folder's feeds are listed, searched one or all, disabled and enabled, and a new one written into

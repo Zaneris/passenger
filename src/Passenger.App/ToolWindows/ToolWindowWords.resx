@@ -2262,6 +2262,10 @@ Hold {key} to select multiple filters</value>
     <value>Are you sure you want to delete feed {feed}?</value>
     <comment>The question asked before a feed is deleted.</comment>
   </data>
+  <data name="DeleteFeedLostPatterns" xml:space="preserve">
+    <value>Packages matching {patterns} will have no feed to restore from.</value>
+    <comment>Shown before removing a NuGet feed. The argument is a list of package ID patterns.</comment>
+  </data>
   <data name="ChangeNotWritten" xml:space="preserve">
     <value>The change could not be written: {why}</value>
     <comment>The Sources tab's words where a change to a nuget.config could not be written.</comment>

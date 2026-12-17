@@ -171,6 +171,55 @@ public sealed class PackageSourceSet
     public bool Allows(string feed, string id) =>
         mapping?.IsEnabled != true || mapping.GetConfiguredPackageSources(id).Contains(feed, StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>The configured patterns that would lose their last eligible feed after a deletion.</summary>
+    public IReadOnlyList<string> PatternsLosingFeed(string path, string name)
+    {
+        if (!Mapped)
+        {
+            return [];
+        }
+
+        // Let NuGet apply the same precedence and clear elements to the proposed file. The preview only needs feed
+        // names, disabled flags and patterns. Do not copy credentials or source URLs into the scratch file.
+        XElement root = XDocument.Load(path).Root!;
+        XElement preview = new("configuration");
+        if (NuGetConfigNames.Section(root, NuGetConfigNames.PackageSources) is { } sourceSection)
+        {
+            preview.Add(new XElement(sourceSection.Name, sourceSection.Elements()
+                .Where(element => NuGetConfigNames.Is(element, "clear") || NuGetConfigNames.Is(element, "add"))
+                .Select(element =>
+                NuGetConfigNames.Is(element, "clear") ? new XElement(element.Name)
+                : new XElement(element.Name, new XAttribute("key", NuGetConfigNames.KeyOf(element)!),
+                    new XAttribute("value", "https://example.invalid/" + Uri.EscapeDataString(NuGetConfigNames.KeyOf(element)!))))));
+        }
+        preview.Add(NuGetConfigNames.Section(root, NuGetConfigNames.DisabledPackageSources));
+        preview.Add(NuGetConfigNames.Section(root, NuGetConfigNames.Mapping));
+        Passenger.Workspace.XmlText edited = new(preview.ToString());
+        NuGetConfigEditor.Remove(edited, name);
+
+        DirectoryInfo scratch = Directory.CreateTempSubdirectory("passenger-nuget-preview-");
+        try
+        {
+            string proposal = Path.Combine(scratch.FullName, Path.GetFileName(path));
+            AtomicFile.Write(proposal, Encoding.UTF8.GetBytes(edited.Text));
+            ISettings settings = Settings.LoadSettingsGivenConfigPaths(
+                [.. Files.Select(file => PathNames.Same(file.Path, path) ? proposal : file.Path)]);
+            PackageSourceMapping after = PackageSourceMapping.GetPackageSourceMapping(settings);
+            string[] remaining = [.. new PackageSourceProvider(settings).LoadPackageSources()
+                .Where(feed => feed.IsEnabled).Select(feed => feed.Name)];
+            string[] enabled = [.. Enabled.Select(feed => feed.Name)];
+            // A trailing * stands for the pattern's own range, so a narrower pattern cannot mask a lost prefix.
+            return [.. MappingPatterns.SelectMany(entry => entry.Patterns).Distinct(StringComparer.OrdinalIgnoreCase)
+                .Where(pattern => enabled.Any(feed => Allows(feed, pattern))
+                    && !remaining.Any(feed => !after.IsEnabled
+                        || after.GetConfiguredPackageSources(pattern).Contains(feed, StringComparer.OrdinalIgnoreCase)))];
+        }
+        finally
+        {
+            scratch.Delete(recursive: true);
+        }
+    }
+
     /// <summary>How long after a version of a package is published a feed lets it be chosen for the person: its minimum
     /// publish age, none for a package the exceptions name, as NuGet's own choice of a version reads them.</summary>
     public TimeSpan MinPublishAgeOf(string feed, string id) =>
