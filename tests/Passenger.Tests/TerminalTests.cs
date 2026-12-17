@@ -165,8 +165,8 @@ public sealed class TerminalTests
 
     /// <summary>A relative path printed while ssh runs in front of the shell is the other machine's, though the open folder
     /// has a file of that path: it is no link while ssh runs, and one again once the shell is back in front (#3207). The
-    /// stand-in ssh is a program of the system's that waits on the terminal as ssh does, under ssh's name: cat linked as ssh,
-    /// ended by Ctrl+D, and on Windows sort copied as ssh.exe, ended by Ctrl+Z.</summary>
+    /// stand-in ssh is a program of the system's that waits on the terminal as ssh does, under ssh's name: on macOS cat linked
+    /// as ssh and on Linux sh, ended by Ctrl+D, and on Windows sort copied as ssh.exe, ended by Ctrl+Z.</summary>
     private void A_relative_path_printed_while_ssh_runs_in_front_of_the_shell_is_no_link_until_the_shell_is_back()
     {
         InFolder(folder =>
@@ -179,7 +179,8 @@ public sealed class TerminalTests
             }
             else
             {
-                File.CreateSymbolicLink(Path.Combine(bin, "ssh"), "/bin/cat");
+                // Linux's coreutils may be one program that refuses to run by another name (Ubuntu's from 26.04).
+                File.CreateSymbolicLink(Path.Combine(bin, "ssh"), OperatingSystem.IsMacOS() ? "/bin/cat" : "/bin/sh");
             }
             (MainWindow window, TerminalSession shell) = Open(folder, OperatingSystem.IsWindows() ? "cmd.exe" : "/bin/sh");
             TerminalView view = window.TerminalPanel.View;
@@ -199,7 +200,7 @@ public sealed class TerminalTests
             Run(window, OperatingSystem.IsWindows() ? "bin\\ssh.exe" : "./bin/ssh");
             Ui.WaitFor(() => !Linked(), () => $"the path to be no link while ssh runs in front of the shell, as the other machine's; the system says the shell"
                 + $" has the terminal: {DotnetProcesses.ShellInFront(shell.ProcessId!.Value)?.ToString() ?? "unsaid"},"
-                + $" a shell elsewhere in front: {DotnetProcesses.ElsewhereInFront(shell.ProcessId!.Value)?.ToString() ?? "unsaid"}");
+                + $" a shell elsewhere in front: {DotnetProcesses.ElsewhereInFront(shell.ProcessId!.Value)?.ToString() ?? "unsaid"}. The terminal shows:\n{Screen(shell)}");
             Ui.Hold(TimeSpan.FromMilliseconds(1500), "ssh running past the next look, which must still find it in front");
             Assert.False(Linked(), "The path became a link again while ssh still ran in front of the shell");
 
