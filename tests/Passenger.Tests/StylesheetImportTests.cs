@@ -4,6 +4,8 @@ using Passenger.App.Web;
 
 namespace Passenger.Tests;
 
+/// <summary>A page's stylesheet read alike from its downloaded copy and the same file on disk, a byte order mark at its
+/// start left out of both, so neither loses the @import on its first line.</summary>
 public sealed class StylesheetImportTests : IDisposable
 {
     private readonly string folder = TestFolders.Create("stylesheet-import-");
