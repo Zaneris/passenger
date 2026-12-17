@@ -1134,7 +1134,7 @@
       </trans-unit>
       <trans-unit id="ProfilePassedOver">
         <source>{name} runs with no launch profile: {profile} in {settings} cannot run here, as {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} 在没有启动配置文件的情况下运行: {settings} 中的 {profile} 无法在此运行，因为{why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">由于 {settings} 中的 {profile} 无法在此处运行，{name} 在没有启动配置文件的情况下运行：{why}</target>
         <note>A run's note: the project's own program starts with none of its launch profiles, as none of them can run here; {profile} is the profile's name and {settings} its file, as written; {why} says why it cannot run.</note>
       </trans-unit>
       <trans-unit id="RunsInEnvironment">

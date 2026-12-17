@@ -1134,12 +1134,12 @@
       </trans-unit>
       <trans-unit id="ProfilePassedOver">
         <source>{name} runs with no launch profile: {profile} in {settings} cannot run here, as {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} s'exécute sans profil de lancement : {profile} dans {settings} ne peut pas s'exécuter ici, car {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} s’exécute sans profil de lancement : {profile} dans {settings} ne peut pas s’exécuter ici, car {why}</target>
         <note>A run's note: the project's own program starts with none of its launch profiles, as none of them can run here; {profile} is the profile's name and {settings} its file, as written; {why} says why it cannot run.</note>
       </trans-unit>
       <trans-unit id="RunsInEnvironment">
         <source>{from, select, run {{name} runs in the {environment} environment, as its run configuration names it} passenger {{name} runs in the {environment} environment, as Passenger's own variables name it} other {{name} runs in the {environment} environment, as no ASPNETCORE_ENVIRONMENT or DOTNET_ENVIRONMENT names another}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{from, select, run {{name} s'exécute dans l'environnement {environment}, comme le nomme sa configuration d'exécution} passenger {{name} s'exécute dans l'environnement {environment}, comme le nomment les variables propres à Passenger} other {{name} s'exécute dans l'environnement {environment}, car ni ASPNETCORE_ENVIRONMENT ni DOTNET_ENVIRONMENT n'en nomme un autre}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{from, select, run {{name} s’exécute dans l’environnement {environment}, comme le nomme sa configuration d’exécution} passenger {{name} s’exécute dans l’environnement {environment}, comme le nomment les variables propres à Passenger} other {{name} s’exécute dans l’environnement {environment}, car ni ASPNETCORE_ENVIRONMENT ni DOTNET_ENVIRONMENT n’en nomme un autre}}</target>
         <note>A run's note, after one saying it runs with no launch profile: the ASP.NET Core environment the web app runs in ({environment}, as "Production"), and what named it. ASPNETCORE_ENVIRONMENT and DOTNET_ENVIRONMENT are variables' names, kept as written.</note>
       </trans-unit>
       <trans-unit id="DependedOn">
