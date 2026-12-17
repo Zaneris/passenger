@@ -324,6 +324,7 @@ public partial class MainWindow
         editor.LineSpacing = with.EditorLineSpacing;
         editor.Ligatures = with.Ligatures;
         editor.RainbowBraces = with.RainbowBraces;
+        editor.SetGuides(with.IndentGuides, with.ShowRuler ? with.RulerColumn : -1);
         editor.ZoomsWithWheel = with.WheelZoom;
         editor.MiddleClickScrolls = with.MiddleClick == MiddleClick.Autoscroll;
         editor.WrapIndent = with.SoftWrapIndent;

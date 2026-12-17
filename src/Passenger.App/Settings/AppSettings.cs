@@ -194,6 +194,10 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// it on and off for one file).</summary>
     public bool ShowWhitespaces { get; init; }
 
+    public Editor.GuideStyle IndentGuides { get; init; } = Editor.GuideStyle.Plain;
+    public bool ShowRuler { get; init; } = true;
+    public int RulerColumn { get; init; }
+
     /// <summary>"Change font size with Ctrl+Mouse Wheel" (Command on macOS): off at first, so the wheel only
     /// scrolls.</summary>
     public bool WheelZoom { get; init; }

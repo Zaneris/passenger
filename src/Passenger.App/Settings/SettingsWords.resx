@@ -3325,4 +3325,44 @@
     <value>When a trusted folder with .NET projects opens, Passenger looks for the AI agents installed on this computer, by their commands and their own settings files, and offers once to connect those that aren't. It reads those files alone and sends nothing anywhere. Off, Passenger doesn't look, and this page lists no agents.</value>
     <comment>Settings row note: OfferAgents.</comment>
   </data>
+  <data name="GuidesOff" xml:space="preserve">
+    <value>Off</value>
+    <comment>Editor settings for vertical guides. GuidesOff.</comment>
+  </data>
+  <data name="GuidesPlain" xml:space="preserve">
+    <value>One color</value>
+    <comment>Editor settings for vertical guides. GuidesPlain.</comment>
+  </data>
+  <data name="GuidesLevels" xml:space="preserve">
+    <value>Color by level</value>
+    <comment>Editor settings for vertical guides. GuidesLevels.</comment>
+  </data>
+  <data name="IndentGuidesLabel" xml:space="preserve">
+    <value>Indentation guides</value>
+    <comment>Editor settings for vertical guides. IndentGuidesLabel.</comment>
+  </data>
+  <data name="IndentGuidesWords" xml:space="preserve">
+    <value>indent nesting block vertical lines rainbow</value>
+    <comment>Editor settings for vertical guides. IndentGuidesWords.</comment>
+  </data>
+  <data name="ShowRulerLabel" xml:space="preserve">
+    <value>Show line length guide</value>
+    <comment>Editor settings for vertical guides. ShowRulerLabel.</comment>
+  </data>
+  <data name="ShowRulerWords" xml:space="preserve">
+    <value>ruler right margin maximum column</value>
+    <comment>Editor settings for vertical guides. ShowRulerWords.</comment>
+  </data>
+  <data name="RulerColumnLabel" xml:space="preserve">
+    <value>Default line length</value>
+    <comment>Editor settings for vertical guides. RulerColumnLabel.</comment>
+  </data>
+  <data name="RulerColumnWords" xml:space="preserve">
+    <value>ruler column max_line_length</value>
+    <comment>Editor settings for vertical guides. RulerColumnWords.</comment>
+  </data>
+  <data name="RulerColumnNote" xml:space="preserve">
+    <value>Use 0 for no default. A file’s .editorconfig takes precedence, including off.</value>
+    <comment>Editor settings for vertical guides. RulerColumnNote.</comment>
+  </data>
 </root>

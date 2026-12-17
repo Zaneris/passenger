@@ -283,6 +283,13 @@
             <SolidColorBrush x:Key="Passenger.Editor.SmartStepChosen" Color="#5B3F8F" />
             <SolidColorBrush x:Key="Passenger.Editor.SmartStepBorder" Color="#B58CF2" read:Mark="Editor.Background" />
             <SolidColorBrush x:Key="Passenger.Editor.Whitespace" Color="#3D4659" read:None="spaces and tabs shown, quiet so the code reads first" />
+            <SolidColorBrush x:Key="Passenger.Editor.IndentGuide" Color="#3D4659" read:None="a decorative vertical line behind the code" />
+            <SolidColorBrush x:Key="Passenger.Editor.ActiveIndentGuide" Color="#8997AD" read:None="a decorative vertical line behind the code" />
+            <SolidColorBrush x:Key="Passenger.Editor.Ruler" Color="#454D5B" read:None="a decorative vertical line behind the code" />
+            <SolidColorBrush x:Key="Passenger.Editor.Guide1" Color="#397693" read:None="a decorative vertical line behind the code" />
+            <SolidColorBrush x:Key="Passenger.Editor.Guide2" Color="#A07637" read:None="a decorative vertical line behind the code" />
+            <SolidColorBrush x:Key="Passenger.Editor.Guide3" Color="#84639D" read:None="a decorative vertical line behind the code" />
+            <SolidColorBrush x:Key="Passenger.Editor.Guide4" Color="#387C6A" read:None="a decorative vertical line behind the code" />
             <SolidColorBrush x:Key="Passenger.Editor.SoftWrapSign" Color="#5B667C" read:None="a wrapped line's sign, quiet so the code reads first" />
             <SolidColorBrush x:Key="Passenger.Editor.LinkUnderline" Color="#4F7FD9" read:None="the line under a name to follow, its words in their own colour" />
             <SolidColorBrush x:Key="Passenger.Editor.Bookmark" Color="#80A8FF" read:Mark="Editor.Gutter" />
@@ -551,6 +558,13 @@
             <SolidColorBrush x:Key="Passenger.Editor.SmartStepChosen" Color="#CDB8F5" />
             <SolidColorBrush x:Key="Passenger.Editor.SmartStepBorder" Color="#7B4FD6" />
             <SolidColorBrush x:Key="Passenger.Editor.Whitespace" Color="#C9D0DC" />
+            <SolidColorBrush x:Key="Passenger.Editor.IndentGuide" Color="#C9D0DC" />
+            <SolidColorBrush x:Key="Passenger.Editor.ActiveIndentGuide" Color="#758499" />
+            <SolidColorBrush x:Key="Passenger.Editor.Ruler" Color="#C0C7D3" />
+            <SolidColorBrush x:Key="Passenger.Editor.Guide1" Color="#69A3C0" />
+            <SolidColorBrush x:Key="Passenger.Editor.Guide2" Color="#BC914B" />
+            <SolidColorBrush x:Key="Passenger.Editor.Guide3" Color="#AB8AC1" />
+            <SolidColorBrush x:Key="Passenger.Editor.Guide4" Color="#63A998" />
             <SolidColorBrush x:Key="Passenger.Editor.SoftWrapSign" Color="#8A94A8" />
             <SolidColorBrush x:Key="Passenger.Editor.LinkUnderline" Color="#7FA3F2" />
             <SolidColorBrush x:Key="Passenger.Editor.Bookmark" Color="#2F6BF2" />

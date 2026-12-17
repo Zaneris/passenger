@@ -651,6 +651,7 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
         TextDocument shown = new(text.ToString());
         preview.Show(shown, SelectionSet.Single(0), default);
         (preview.Highlighter as IDisposable)?.Dispose();
+        preview.SetGuideSource(Languages.Language.ForPath(line.Path).Id, null);
         preview.Highlighter = Languages.Highlighters.For(Languages.Language.ForPath(line.Path), shown, parseOptions(line.Path));
         if (line.Line < shown.Snapshot.LineCount)
         {

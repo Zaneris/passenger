@@ -144,6 +144,10 @@ public sealed partial class CodeEditor
         rowsChanged = false;
         overlayStale = false;
         drawnWith = drawing;
+        double previousScroll = frameScrollY;
+        TextSnapshot? previousText = frameText;
+        int previousFirst = rowsShown.Count > 0 ? rowsShown[0].Line : -1;
+        int previousLast = rowsShown.Count > 0 ? rowsShown[^1].Line : -1;
         frameScrollY = scroll.Y;
         frameHoveredNumberLine = hoveredNumberLine;
         Frames++;
@@ -201,6 +205,7 @@ public sealed partial class CodeEditor
         PlaceRows(shown, lineViews, rowsShownAt, stale, now);
         PlaceAbove(text, aboveShown, stale, now);
         rowsLayer.Place(new Rect(0, -scroll.Y, size.Width, size.Height));
+        RefreshGuides(stale || scroll.Y != previousScroll || previousText != text || previousFirst != first || previousLast != last);
         overlay.Place(new Rect(size));
         overlay.Redraw();
         PlaceStanding();
