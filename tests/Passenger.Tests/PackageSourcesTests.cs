@@ -12,12 +12,56 @@ using Passenger.Packages;
 
 namespace Passenger.Tests;
 
-/// <summary>Deleting a feed says first which package patterns it leaves with no feed and which another feed takes, the
-/// feed's mapping goes with it, and Undo brings the file back.</summary>
-public sealed class PackageSourceRemovalTests
+/// <summary>The NuGet window takes its feeds from the folder's nuget.config: a folder of packages and a private v3 feed on
+/// a loopback port that asks for the credentials the file gives. Sources lists them, adds a feed leaving the rest of the
+/// file as it was, and disables one, which leaves the chooser and search; the chooser searches All Feeds or one; an
+/// install restores with the credentials, which nothing logs. The run's NuGet home stands in for the person's, so their
+/// nuget.config is never read or written.</summary>
+public sealed class PackageSourcesTests : NuGetFeedsFolder
 {
+    /// <summary>The folder's feeds are listed, searched one or all, disabled and enabled, and a new one written into
+    /// its nuget.config; a feed added to a nuget.config open in a tab outside the folder shows there; a feed's search
+    /// on another host that asks for credentials is refused and never sent them; installing from the private feed
+    /// restores with its credentials, which nothing logs; a test's folder takes no feed of the person's; and deleting a feed
+    /// says first which package patterns lose it and which another feed takes, Undo bringing the file back.</summary>
     [AvaloniaFact]
-    public void Deleting_a_feed_removes_its_mapping_and_undo_restores_the_config()
+    public void A_folders_feeds_are_listed_and_edited_and_their_credentials_go_only_to_their_own_host_and_nowhere_in_a_log()
+    {
+        Flow.StepApart<PackageSourcesTests>("the folder's feeds are listed searched one or all disabled and enabled and a new one written into its NuGet config", t =>
+        {
+            t.The_folders_feeds_are_listed_searched_one_or_all_disabled_and_enabled_and_a_new_one_written_into_its_nuget_config();
+            OpenWindows.CloseAll();
+        });
+        Flow.StepApart<PackageSourcesTests>("a feed added to a NuGet config open in a tab outside the folder shows there", t =>
+        {
+            t.A_feed_added_to_a_nuget_config_open_in_a_tab_outside_the_folder_shows_there();
+            OpenWindows.CloseAll();
+        });
+        Flow.StepApart<PackageSourcesTests>("a feed's search on another host that asks for credentials is refused and never sent the feed's credentials", t =>
+        {
+            t.A_feeds_search_on_another_host_that_asks_for_credentials_is_refused_and_never_sent_the_feeds_credentials();
+            OpenWindows.CloseAll();
+        });
+        Flow.StepApart<PackageSourcesTests>("installing from the private feed restores with its credentials which nothing logs", t =>
+        {
+            t.Installing_from_the_private_feed_restores_with_its_credentials_which_nothing_logs();
+            OpenWindows.CloseAll();
+        });
+        Flow.StepApart<NuGetIsolationTests>("the NuGet window on a test's folder finds no feed, audit source or mapping in effect but the run's clearing file above it", t =>
+        {
+            t.The_nuget_window_on_a_test_folder_finds_no_feed_audit_source_or_mapping_in_effect_but_the_runs_clearing_file_above_it();
+            OpenWindows.CloseAll();
+        });
+        Flow.Step("deleting a feed says first which patterns lose it and which another feed takes, and Undo brings the file back", () =>
+        {
+            Deleting_a_feed_removes_its_mapping_and_undo_restores_the_config();
+            OpenWindows.CloseAll();
+        });
+    }
+
+    /// <summary>Deleting a feed says first which package patterns it leaves with no feed and which another feed takes, the
+    /// feed's mapping goes with it, and Undo brings the file back.</summary>
+    private static void Deleting_a_feed_removes_its_mapping_and_undo_restores_the_config()
     {
         string folder = TestFolders.Create("source-removal-");
         string config = Path.Combine(folder, "nuget.config");
@@ -87,49 +131,6 @@ public sealed class PackageSourceRemovalTests
             Ui.Landed(() => window.OwnedWindows.OfType<ConfirmDialog>().Any(), "the delete feed question");
             return Assert.Single(window.OwnedWindows.OfType<ConfirmDialog>());
         }
-    }
-    private static IEnumerable<T> Descendants<T>(Visual parent) => parent.GetVisualDescendants().OfType<T>();
-}
-
-/// <summary>The NuGet window takes its feeds from the folder's nuget.config: a folder of packages and a private v3 feed on
-/// a loopback port that asks for the credentials the file gives. Sources lists them, adds a feed leaving the rest of the
-/// file as it was, and disables one, which leaves the chooser and search; the chooser searches All Feeds or one; an
-/// install restores with the credentials, which nothing logs. The run's NuGet home stands in for the person's, so their
-/// nuget.config is never read or written.</summary>
-public sealed class PackageSourcesTests : NuGetFeedsFolder
-{
-    /// <summary>The folder's feeds are listed, searched one or all, disabled and enabled, and a new one written into
-    /// its nuget.config; a feed added to a nuget.config open in a tab outside the folder shows there; a feed's search
-    /// on another host that asks for credentials is refused and never sent them; installing from the private feed
-    /// restores with its credentials, which nothing logs; a test's folder takes no feed of the person's.</summary>
-    [AvaloniaFact]
-    public void A_folders_feeds_are_listed_and_edited_and_their_credentials_go_only_to_their_own_host_and_nowhere_in_a_log()
-    {
-        Flow.StepApart<PackageSourcesTests>("the folder's feeds are listed searched one or all disabled and enabled and a new one written into its NuGet config", t =>
-        {
-            t.The_folders_feeds_are_listed_searched_one_or_all_disabled_and_enabled_and_a_new_one_written_into_its_nuget_config();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<PackageSourcesTests>("a feed added to a NuGet config open in a tab outside the folder shows there", t =>
-        {
-            t.A_feed_added_to_a_nuget_config_open_in_a_tab_outside_the_folder_shows_there();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<PackageSourcesTests>("a feed's search on another host that asks for credentials is refused and never sent the feed's credentials", t =>
-        {
-            t.A_feeds_search_on_another_host_that_asks_for_credentials_is_refused_and_never_sent_the_feeds_credentials();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<PackageSourcesTests>("installing from the private feed restores with its credentials which nothing logs", t =>
-        {
-            t.Installing_from_the_private_feed_restores_with_its_credentials_which_nothing_logs();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<NuGetIsolationTests>("the NuGet window on a test's folder finds no feed, audit source or mapping in effect but the run's clearing file above it", t =>
-        {
-            t.The_nuget_window_on_a_test_folder_finds_no_feed_audit_source_or_mapping_in_effect_but_the_runs_clearing_file_above_it();
-            OpenWindows.CloseAll();
-        });
     }
 
     /// <summary>The Sources tab and the chooser list the folder's two feeds; a search of one feed finds only its packages and
