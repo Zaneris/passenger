@@ -1318,6 +1318,11 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <target state="translated" state-qualifier="leveraged-mt">Celui du compte</target>
         <note>The connection dialog's Entra ID tenant box, its placeholder.</note>
       </trans-unit>
+      <trans-unit id="ServersOwnTenant">
+        <source>The server's own</source>
+        <target state="translated" state-qualifier="leveraged-mt">Celui du serveur</target>
+        <note>The connection dialog's Entra ID tenant box for SQL Server, its placeholder: the server names its own tenant.</note>
+      </trans-unit>
       <trans-unit id="SslFold">
         <source>SSL</source>
         <target state="translated" state-qualifier="leveraged-mt">SSL</target>
@@ -1682,6 +1687,16 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <source>AWS Secrets Manager secret</source>
         <target state="translated" state-qualifier="leveraged-mt">Secret AWS Secrets Manager</target>
         <note>The connection dialog's sign-in choice: a Secrets Manager secret's user and password.</note>
+      </trans-unit>
+      <trans-unit id="TestConnection">
+        <source>Test Connection</source>
+        <target state="translated" state-qualifier="leveraged-mt">Tester la connexion</target>
+        <note>The connection dialog's button that opens the database as given and lets it go, saving nothing.</note>
+      </trans-unit>
+      <trans-unit id="ConnectedTo">
+        <source>Connected to {connection}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Connecté à {connection}</target>
+        <note>The connection dialog once Test Connection opened the database: connection is its name.</note>
       </trans-unit>
       <trans-unit id="EntraChoice">
         <source>Microsoft Entra ID</source>

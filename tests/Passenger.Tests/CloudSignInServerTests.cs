@@ -51,7 +51,7 @@ public sealed class CloudSignInServerTests
         MainWindow window = Keeping();
         try
         {
-            Ui.Await(Waiting.Apart(() => AzureSignIn.SignInAsync(page => IdeErrors.Observe(Waiting.Apart(() => StandInEntra.ApproveAsync(page, "ann"))), _ => { },
+            Ui.Await(Waiting.Apart(() => AzureSignIn.SignInAsync(null, null, AzureSignIn.AzureSql, page => IdeErrors.Observe(Waiting.Apart(() => StandInEntra.ApproveAsync(page, "ann"))), _ => { },
                 TestContext.Current.CancellationToken)), "ann signed in");
 
             Flow.Step("a sign-in given to a connection found in a file goes to a server that is not its cloud's own only once the person agrees, an agent's input giving none", () =>
@@ -64,6 +64,10 @@ public sealed class CloudSignInServerTests
                 Assert.Equal(Refusals.SignInServerByThePerson.Shown, AgentAsks.Input(() => Ui.ClickButton(dialog, "Save and Connect")));
                 Assert.True(dialog.IsVisible && !first.Given(token), "An agent's input chose the server the person's sign-in goes to");
                 int issued = entra.Issued.Count;
+                Ui.ClickButton(dialog, "Test Connection");
+                Ui.WaitFor(() => Field<Button>(dialog, "DatabaseConnectionTest").IsEnabled && Field<TextBlock>(dialog, "DatabaseConnectionError").IsVisible, "Test Connection's answer");
+                Assert.Equal(Refusals.SignInForNoServer(Words.Verbatim("Shop"), Words.Verbatim(named)).English, Ui.WordsOf(Field<TextBlock>(dialog, "DatabaseConnectionError")));
+                Assert.True(!first.Given(token) && entra.Issued.Count == issued, "Test Connection gave the sign-in to a server the person did not agree to");
                 Ui.ClickButton(dialog, "Save and Connect");
                 Assert.Equal([DatabaseWords.SignInServerTitleFirst.English, DatabaseWords.SignInServerNotClouds(DatabaseWords.SignInServerFirst(Words.Verbatim("Shop")), "Azure").English,
                     DatabaseWords.ServerLabel.English, named], Said(Asked(window, "Shop")));
