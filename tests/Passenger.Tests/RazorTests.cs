@@ -338,7 +338,25 @@ public sealed class RazorTests : IClassFixture<BlazorShop>
         window.KeyTextInput("<Tally ");
         Ui.Run(window, AppActions.Complete);
         Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("Start"), "the code-behind's [Parameter] among the component's attributes");
+        Ui.Press(window, "ESCAPE");
+        window.KeyTextInput("Start=\"3\" />");
+
+        // The parameter set by the tag is used by code Razor writes of it: its count lists Show Usages' places but its declaration.
+        window.OpenFile(app.PathOf("Components/Pages/Tally.razor.cs"));
+        editor = window.EditorArea.CodeEditor;
+        Ui.PlaceAfter(editor, "public int Sta");
+        Ui.Run(window, AppActions.ShowUsages);
+        Ui.WaitFor(() => window.Popup is UsagesPopup popup && popup.Rows.Count == 4, () => $"Show Usages of Start, the tag's among them ({window.Status})");
+        string[] shown = [.. Listed().Where(place => place != "Tally.razor.cs:8")];
+        Ui.Press(window, "ESCAPE");
+        Ui.WaitFor(() => editor.RowAbovePoint(6, 0, 0) is not null, "Start's usage count");
+        Ui.Click(editor, editor.RowAbovePoint(6, 0, 0)!.Value);
+        Ui.WaitFor(() => window.Popup is UsagesPopup, () => $"the uses of Start from its count ({window.Status})");
+        string[] counted = Listed();
+        Assert.True(counted.SequenceEqual(shown), $"Start's count lists [{string.Join(", ", counted)}], where Show Usages lists [{string.Join(", ", shown)}]");
         window.Close();
+
+        string[] Listed() => [.. ((UsagesPopup)window.Popup!).Rows.Select(r => $"{Path.GetFileName(r.Path)}:{r.Line + 1}{(r.Generated ? " generated" : "")}")];
     }
 
     /// <summary>Renaming a component's parameter renames it where the markup sets it; renaming a code-behind's member renames

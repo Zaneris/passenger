@@ -89,14 +89,15 @@ public sealed class Signposts : IExtensionDocumentMessageHandler<SignpostsAsked,
         return places;
     }
 
-    /// <summary>The places a signpost counted, a use in generated code taken back to where it was written.</summary>
+    /// <summary>The places a signpost counted, a use in generated code taken back to where it was written as the server takes a
+    /// reference's, so the list is Find Usages' own: one written of no line stays in the generated code.</summary>
     private static async Task<IReadOnlyList<UriSpan>> PlacesAsync(IReadOnlyList<(Document Document, TextSpan Span)> uses, CancellationToken cancel)
     {
         List<UriSpan> named = new(uses.Count);
         foreach ((Document document, TextSpan span) in uses)
         {
             UriSpan? written = document is SourceGeneratedDocument generated
-                ? await WrittenPlaces.WrittenAsync(generated, span, cancel).ConfigureAwait(false) : null;
+                ? await WrittenPlaces.MappedAsync(generated, span, cancel).ConfigureAwait(false) : null;
             named.Add(written ?? await PartialHalf.SpanAsync(document, span, cancel).ConfigureAwait(false));
         }
         return named;
