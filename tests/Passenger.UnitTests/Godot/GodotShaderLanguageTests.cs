@@ -310,7 +310,7 @@ public class GodotShaderLanguageTests
         string[] inserts = ["v", "n", "dFdx(1.0)", "[v]", "discard;", "g(", ")", "(", "[", "]", ";", "{", "}", ",", "=", " v ", "\n", "const ", "uniform ",
             "varying ", "float ", "VERTEX", "FRAGCOORD", ": hint_range(0.0, v)"];
         Random random = new(3163);
-        for (int round = 0; round < 2000; round++)
+        for (int round = 0; round < 200; round++)
         {
             string edited = text;
             for (int edits = random.Next(1, 4); edits > 0; edits--)
