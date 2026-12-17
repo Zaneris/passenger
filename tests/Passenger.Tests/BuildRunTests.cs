@@ -85,6 +85,7 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
         Flow.StepApart("the run window shows each streams line whole whatever the other writes into it and a prompt as written", () => new BuildRunTests(folders), t => t.The_run_window_shows_each_streams_line_whole_whatever_the_other_writes_into_it_and_a_prompt_as_written());
         Flow.StepApart("a programs characters outside the systems code page reach the run window as written and the program as typed", () => new BuildRunTests(folders), t => t.A_programs_characters_outside_the_systems_code_page_reach_the_run_window_as_written_and_the_program_as_typed());
         Flow.StepApart("Run starts the projects apphost on the dotnet passenger builds with", () => new BuildRunTests(folders), t => t.Run_starts_the_projects_apphost_on_the_dotnet_passenger_builds_with());
+        Flow.StepApart("a web project whose only launch profile cannot run here says so as it runs and the environment it runs in", () => new BuildRunTests(folders), t => t.A_web_project_whose_only_launch_profile_cannot_run_here_says_so_as_it_runs_and_the_environment_it_runs_in());
         Flow.StepApart("a builds command line turns the terminal logger off only where the folders SDK takes the switch", () => new BuildRunTests(folders), t => t.A_builds_command_line_turns_the_terminal_logger_off_only_where_the_folders_SDK_takes_the_switch());
         Flow.StepApart("Choose and Run runs the configuration chosen and Run Anything a command line in a Terminal tab from their keys", () => new BuildRunTests(folders), t => t.Choose_and_Run_runs_the_configuration_chosen_and_Run_Anything_a_command_line_in_a_Terminal_tab_from_their_keys());
         Flow.StepApart("a build message naming a file but no place in it links the file and a failed builds error reads whole where it was first said", () => new BuildRunTests(folders), t => t.A_build_message_naming_a_file_but_no_place_in_it_links_the_file_and_a_failed_builds_error_reads_whole_where_it_was_first_said());
@@ -1205,6 +1206,42 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
         }
     }
 
+    /// <summary>A web project whose launchSettings.json holds an IIS Express profile alone runs as its own program, with no
+    /// profile, as dotnet run does; its console says the profile was passed over and why, and the environment the app runs in,
+    /// which the profile's variables would have named, where nothing was said and the app's Development settings silently
+    /// didn't apply (#3121).</summary>
+    private void A_web_project_whose_only_launch_profile_cannot_run_here_says_so_as_it_runs_and_the_environment_it_runs_in()
+    {
+        Write("Sample.slnx", "<Solution>\n  <Project Path=\"src/Hello/Hello.csproj\" />\n  <Project Path=\"src/Site/Site.csproj\" />\n</Solution>\n");
+        Write("src/Site/Site.csproj", TestProjects.Web("<ImplicitUsings>enable</ImplicitUsings>"));
+        Write("src/Site/Program.cs", "WebApplication app = WebApplication.Create(args);\nConsole.WriteLine($\"Environment: {app.Environment.EnvironmentName}\");\n");
+        Write("src/Site/Properties/launchSettings.json", "{\n  \"iisSettings\": { \"iisExpress\": { \"applicationUrl\": \"http://localhost:51234\", \"sslPort\": 0 } },\n"
+            + "  \"profiles\": {\n    \"IIS Express\": { \"commandName\": \"IISExpress\", \"environmentVariables\": { \"ASPNETCORE_ENVIRONMENT\": \"Development\" } }\n  }\n}\n");
+        Restore.Run(Path.Combine(Folder, "src", "Site"));
+        MainWindow window = Open();
+        try
+        {
+            Assert.Equal(["Hello", "Site", "Site: IIS Express"], window.Configurations.Select(c => c.Name));
+            Assert.True(window.SelectConfiguration("Site"));
+            Ui.Launched(window, window.RunAsync(), "the site to start", TimeSpan.FromMinutes(2));
+            Ui.WaitFor(() => Output(window).Contains("Process finished", StringComparison.Ordinal), "the site to end", TimeSpan.FromMinutes(2));
+            string output = Output(window);
+            // Passenger's own variables reach every run, so the environment is the one they name where they name one.
+            (string environment, RunEnvironmentFrom from) = AspNetCoreVariables.RunEnvironment(_ => null, "Production");
+            string passedOver = LaunchWords.ProfilePassedOver("Site", Words.Verbatim("IIS Express"), Words.Verbatim("Properties/launchSettings.json"), LaunchWords.IisExpressProfile).Shown;
+            string runsIn = LaunchWords.RunsInEnvironment(from: from == RunEnvironmentFrom.Passenger ? "passenger" : "default", name: "Site", environment: Words.Verbatim(environment)).Shown;
+            Assert.True(output.Contains($"Environment: {environment}", StringComparison.Ordinal), $"The site ran in another environment than {environment}: {output}");
+            Assert.True(output.Contains(passedOver, StringComparison.Ordinal) && output.Contains(runsIn, StringComparison.Ordinal),
+                $"The run did not say the IIS Express profile was passed over (\"{passedOver}\") and the environment it runs in (\"{runsIn}\"): {output}");
+        }
+        finally
+        {
+            window.Perform(AppActions.Stop);
+            Ui.WaitFor(() => !window.Runner.IsRunning, "the site to stop");
+            window.Close();
+        }
+    }
+
     /// <summary>A build's command line holds MSBuild's terminal logger switch only where the SDK the folder's dotnet names
     /// takes it: one before 8.0.100 (here a stand-in for the folder's dotnet --version, its project host loading this
     /// machine's SDK, which builds) refuses it as unknown (MSB1001), so its build leaves it out and keeps its other switches;
@@ -2095,6 +2132,8 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
             Ui.WaitFor(() => Output(window).Contains("Now listening on:", StringComparison.Ordinal), "the quiet site to listen", TimeSpan.FromMinutes(2));
             Ui.Hold(TimeSpan.FromSeconds(1.5), "the quiet site running a while, listening: no browser is to open meanwhile");
             Assert.Single(window.Browsed);
+            // A project with a profile that runs here passes over none of the others: its runs say nothing of profiles.
+            Assert.DoesNotContain("runs with no launch profile", Output(window), StringComparison.Ordinal);
         }
         finally
         {

@@ -1132,6 +1132,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{name} dotnet {assembly} ਵਜੋਂ ਚੱਲਦਾ ਹੈ, ਆਪਣੇ apphost ਨਾਲ ਨਹੀਂ: {why}</target>
         <note>A run's note: the program starts through the dotnet command, not its own apphost, and why.</note>
       </trans-unit>
+      <trans-unit id="ProfilePassedOver">
+        <source>{name} runs with no launch profile: {profile} in {settings} cannot run here, as {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ਬਿਨਾਂ ਲਾਂਚ ਪ੍ਰੋਫ਼ਾਈਲ ਦੇ ਚੱਲਦਾ ਹੈ: {settings} ਵਿੱਚ {profile} ਇੱਥੇ ਨਹੀਂ ਚੱਲ ਸਕਦਾ, ਕਿਉਂਕਿ {why}</target>
+        <note>A run's note: the project's own program starts with none of its launch profiles, as none of them can run here; {profile} is the profile's name and {settings} its file, as written; {why} says why it cannot run.</note>
+      </trans-unit>
+      <trans-unit id="RunsInEnvironment">
+        <source>{from, select, run {{name} runs in the {environment} environment, as its run configuration names it} passenger {{name} runs in the {environment} environment, as Passenger's own variables name it} other {{name} runs in the {environment} environment, as no ASPNETCORE_ENVIRONMENT or DOTNET_ENVIRONMENT names another}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{from, select, run {{name} {environment} ਵਾਤਾਵਰਨ ਵਿੱਚ ਚੱਲਦਾ ਹੈ, ਜਿਵੇਂ ਇਸਦੀ ਰਨ ਕੌਂਫ਼ਿਗਰੇਸ਼ਨ ਦੱਸਦੀ ਹੈ} passenger {{name} {environment} ਵਾਤਾਵਰਨ ਵਿੱਚ ਚੱਲਦਾ ਹੈ, ਜਿਵੇਂ Passenger ਦੇ ਆਪਣੇ ਵੇਰੀਏਬਲ ਦੱਸਦੇ ਹਨ} other {{name} {environment} ਵਾਤਾਵਰਨ ਵਿੱਚ ਚੱਲਦਾ ਹੈ, ਕਿਉਂਕਿ ASPNETCORE_ENVIRONMENT ਜਾਂ DOTNET_ENVIRONMENT ਕੋਈ ਹੋਰ ਨਹੀਂ ਦੱਸਦੇ}}</target>
+        <note>A run's note, after one saying it runs with no launch profile: the ASP.NET Core environment the web app runs in ({environment}, as "Production"), and what named it. ASPNETCORE_ENVIRONMENT and DOTNET_ENVIRONMENT are variables' names, kept as written.</note>
+      </trans-unit>
       <trans-unit id="DependedOn">
         <source>{service} is marked Don't start, but a service it starts depends on it: Compose starts it from its own image, as its files build it</source>
         <target state="translated" state-qualifier="leveraged-mt">{service} 'ਤੇ ਸ਼ੁਰੂ ਨਾ ਕਰੋ ਲੱਗਿਆ ਹੈ, ਪਰ ਇਸ ਦੀ ਸ਼ੁਰੂ ਕੀਤੀ ਇੱਕ ਸਰਵਿਸ ਇਸ 'ਤੇ ਨਿਰਭਰ ਹੈ: Compose ਇਸ ਨੂੰ ਇਸ ਦੀ ਆਪਣੀ ਇਮੇਜ ਤੋਂ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ, ਜਿਵੇਂ ਇਸ ਦੀਆਂ ਫ਼ਾਈਲਾਂ ਇਸ ਨੂੰ ਬਿਲਡ ਕਰਦੀਆਂ ਹਨ</target>
