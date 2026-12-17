@@ -7921,13 +7921,13 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     /// <summary>A label row of words to read, not a field (a question's servers, a migration's database), is FormRows.Read,
     /// and a question's rows of them FormRows.Asked, so each wraps whole with its label at its first line, one spacing apart,
     /// heard as the label then the words: FormRows.Of handed words (a TextBlock, SelectableWords, WrappingWords or a
-    /// paragraph made there), or FormRows.Read in a method that asks a question (makes a ConfirmDialog or ChoiceDialog),
-    /// fails here, naming its line (#3245).</summary>
+    /// paragraph made there), or FormRows.Read in a method that asks a question (one naming ConfirmDialog, ChoiceDialog or
+    /// the window's ConfirmAsync), fails here, naming its line (#3245).</summary>
     [Fact]
     public void Every_questions_rows_of_words_are_FormRows_Asked()
     {
         string[] words = ["TextBlock", "SelectableWords", "WrappingWords", "SelectableTextBlock"];
-        string[] questions = ["ConfirmDialog", "ChoiceDialog"];
+        string[] questions = ["ConfirmDialog", "ChoiceDialog", "ConfirmAsync"];
         List<string> found = [];
         int rows = 0;
         foreach ((string path, Microsoft.CodeAnalysis.SyntaxNode root) in UiSyntax(TestContext.Current.CancellationToken).Where(f => !f.Path.EndsWith("/FormRows.cs", StringComparison.Ordinal)))
@@ -7943,8 +7943,8 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                 bool ofWords = made == "Of" && (field is Syntax.ObjectCreationExpressionSyntax { Type: var type } && words.Contains(type.ToString())
                     || field is Syntax.InvocationExpressionSyntax { Expression: Syntax.MemberAccessExpressionSyntax { Expression: Syntax.IdentifierNameSyntax { Identifier.ValueText: "DialogFooter" }, Name.Identifier.ValueText: "Paragraph" } });
                 Microsoft.CodeAnalysis.SyntaxNode? method = call.Ancestors().FirstOrDefault(a => a is Syntax.BaseMethodDeclarationSyntax or Syntax.LocalFunctionStatementSyntax or Syntax.PropertyDeclarationSyntax);
-                bool inQuestion = made == "Read" && method is not null && method.DescendantNodes().OfType<Syntax.ObjectCreationExpressionSyntax>()
-                    .Any(n => questions.Contains(n.Type.ToString()));
+                bool inQuestion = made == "Read" && method is not null && method.DescendantNodes().OfType<Syntax.IdentifierNameSyntax>()
+                    .Any(n => questions.Contains(n.Identifier.ValueText));
                 if (ofWords || inQuestion)
                 {
                     found.Add($"{path}:{call.GetLocation().GetLineSpan().StartLinePosition.Line + 1}: {call.ToString().Split('\n')[0]}");
