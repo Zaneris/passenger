@@ -663,7 +663,7 @@ public static partial class DotnetProcesses
     {
         if (OperatingSystem.IsWindows())
         {
-            return NamesUnderWindows(shell).Any(name => RemoteShells.Runs([name]));
+            return RemoteUnderWindows(shell);
         }
         int front;
         int own;
@@ -707,50 +707,43 @@ public static partial class DotnetProcesses
         }
     }
 
-    /// <summary>The names of the programs a Windows process started, and of those they started in turn, a few deep: every
-    /// process listed once, its parent asked once.</summary>
-    private static List<string> NamesUnderWindows(int ancestor)
+    /// <summary>Whether a Windows process started a program that runs a shell on another machine, or one it started did in
+    /// turn, a few deep: the system's processes listed once, and only those the walk reaches opened, each its parent's only
+    /// where it began no earlier (Windows keeps a gone parent's id, which a later process may be given). Null where the
+    /// process is gone.</summary>
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private static bool? RemoteUnderWindows(int ancestor)
     {
-        List<(int Id, int? Parent, string Name)> all = [];
-        foreach (System.Diagnostics.Process process in System.Diagnostics.Process.GetProcesses())
+        using SafeProcessHandle top = Kernel32.OpenProcess(Kernel32.ProcessQueryLimitedInformation, false, (uint)ancestor);
+        if (top.IsInvalid || Kernel32.BeganAt(top) is not { } began)
         {
-            using (process)
+            return null;
+        }
+        List<(int Child, int Parent)> listed = Kernel32.Processes();
+        Dictionary<int, long> level = new() { [ancestor] = began };
+        for (int depth = 0; depth < 4 && level.Count > 0; depth++)
+        {
+            Dictionary<int, long> next = [];
+            foreach ((int child, int parent) in listed)
             {
-                if (process.Id != ancestor && NameOf(process) is { } name)
+                if (child == parent || !level.TryGetValue(parent, out long parentBegan))
                 {
-                    all.Add((process.Id, ParentOf(process.Id), name));
+                    continue;
                 }
+                using SafeProcessHandle opened = Kernel32.OpenProcess(Kernel32.ProcessQueryLimitedInformation, false, (uint)child);
+                if (opened.IsInvalid || Kernel32.BeganUnder(opened, parent, parentBegan) is not { } childBegan)
+                {
+                    continue;
+                }
+                if (Kernel32.ExecutableOf(opened) is { } program && RemoteShells.Runs([program]))
+                {
+                    return true;
+                }
+                next[child] = childBegan;
             }
+            level = next;
         }
-        List<string> names = [];
-        HashSet<int> reached = [ancestor];
-        for (int depth = 0; depth < 4; depth++)
-        {
-            List<(int Id, int? Parent, string Name)> next = [.. all.Where(p => p.Parent is int parent && reached.Contains(parent) && !reached.Contains(p.Id))];
-            if (next.Count == 0)
-            {
-                break;
-            }
-            foreach ((int id, _, string name) in next)
-            {
-                reached.Add(id);
-                names.Add(name);
-            }
-        }
-        return names;
-
-        // One that ended since it was listed has no name to give.
-        static string? NameOf(System.Diagnostics.Process process)
-        {
-            try
-            {
-                return process.ProcessName;
-            }
-            catch (InvalidOperationException)
-            {
-                return null;
-            }
-        }
+        return false;
     }
 
     /// <summary>How many parents up from a process its ancestor is, or null when it is none of its nearest few.</summary>
