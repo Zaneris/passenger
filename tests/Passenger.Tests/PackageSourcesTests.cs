@@ -18,6 +18,35 @@ namespace Passenger.Tests;
 /// nuget.config is never read or written.</summary>
 public sealed class PackageSourcesTests : NuGetFeedsFolder
 {
+    [AvaloniaFact]
+    public void Deleting_a_feed_removes_its_mapping_and_undo_restores_the_config()
+    {
+        string original = File.ReadAllText(config).Replace("</configuration>", """
+            <packageSourceMapping>
+              <packageSource key="LOCAL"><package pattern="Passenger.Sample" /></packageSource>
+              <packageSource key="private"><package pattern="Passenger.Private" /></packageSource>
+            </packageSourceMapping>
+            </configuration>
+            """, StringComparison.Ordinal);
+        File.WriteAllText(config, original);
+        MainWindow window = Open();
+        NuGetView nuget = window.NuGet;
+        ShowSources(nuget);
+
+        Button delete = FeedRow(nuget, "local").Children.OfType<Button>()
+            .Single(button => Equals(ToolTip.GetTip(button), "Delete Feed"));
+        Ui.Click(delete);
+        ConfirmDialog confirm = Assert.Single(window.OwnedWindows.OfType<ConfirmDialog>());
+        Ui.ClickButton(confirm, "Delete Feed");
+        Ui.Landed(() => window.EditorArea.Commands.ToUndo(null)?.Name.English == "Delete Feed", "the config change in Undo");
+        Assert.DoesNotContain("Passenger.Sample", File.ReadAllText(config), StringComparison.Ordinal);
+        Assert.Contains("Passenger.Private", File.ReadAllText(config), StringComparison.Ordinal);
+
+        MigrationsTests.UndoFromExplorer(window, config);
+        Ui.Landed(() => File.ReadAllText(config) == original, "the original config restored by Undo");
+        window.Close();
+    }
+
     /// <summary>The folder's feeds are listed, searched one or all, disabled and enabled, and a new one written into
     /// its nuget.config; a feed added to a nuget.config open in a tab outside the folder shows there; a feed's search
     /// on another host that asks for credentials is refused and never sent them; installing from the private feed

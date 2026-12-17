@@ -243,7 +243,7 @@ public sealed class NuGetSourcesView : Panel
         ConfirmDialog confirm = new(ToolWindowWords.DeletingFeed, ToolWindowWords.DeleteFeedQuestion(feed.Name), ToolWindowWords.DeleteFeed);
         if (await confirm.ShowDialog<bool>(window))
         {
-            await WriteAsync([file.Path], () => NuGetConfigEditor.Remove(file.Path, feed.Name));
+            await WriteAsync([file.Path], () => NuGetConfigEditor.Remove(file.Path, feed.Name), ToolWindowWords.DeleteFeed);
         }
     }
 
@@ -253,7 +253,7 @@ public sealed class NuGetSourcesView : Panel
     /// <summary>Writes the change to <paramref name="paths"/> off the window's thread, then, once they have landed (saying
     /// meanwhile which another program holds), has the window take those open into its editors and reads the sources
     /// again; a file that will not take it says why under the tab.</summary>
-    private async Task WriteAsync(IReadOnlyList<string> paths, Action change)
+    private async Task WriteAsync(IReadOnlyList<string> paths, Action change, Words? undoName = null)
     {
         problem.IsVisible = false;
         try
@@ -261,6 +261,14 @@ public sealed class NuGetSourcesView : Panel
             if (owner.Packages.SaveFirst is { } save && await save(null, CancellationToken.None) is { } unsaved)
             {
                 throw new RefusedException(unsaved);
+            }
+            using Editors.CommandHistory.Recording? recording = undoName is null ? null : owner.Packages.Commands?.RecordWrites(undoName);
+            if (recording is not null)
+            {
+                foreach (string path in paths)
+                {
+                    recording.Watch(path);
+                }
             }
             await BackgroundWork.Run(change);
             if (await Editors.EditorArea.LandedAsync(paths, Waiting) is [(_, Exception unlanded), ..])
