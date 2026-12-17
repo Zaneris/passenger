@@ -4,7 +4,6 @@ using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Lsp;
 using Passenger.Text;
-using Passenger.Workspace;
 using Passenger.Workspace.Gherkin;
 
 namespace Passenger.App.Bdd;
@@ -26,9 +25,6 @@ internal sealed class BddSource(Func<ProjectSession> session, EditorArea editors
 
     /// <summary>The bindings as they stand, read first where a read is due.</summary>
     public Task<StepCatalog> StepsAsync(CancellationToken cancel = default) => readSteps(cancel);
-
-    /// <summary>The bindings a file's project sees; null for a file of no Reqnroll project.</summary>
-    public ProjectSteps? StepsOf(string path) => session().Steps.For(session().ProjectOf(path)?.Path);
 
     /// <summary>An open feature's reading of its text and the bindings as they stand, a read of the bindings that is due made first.</summary>
     public async Task<FeatureAnalysis?> AnalysisAsync(OpenDocument document)
@@ -62,25 +58,22 @@ internal sealed class BddSource(Func<ProjectSession> session, EditorArea editors
             && at.Character >= place.Column && at.Character <= place.Column + length;
     }
 
-    /// <summary>The Reqnroll projects that see a binding (its own, and those that reference the project declaring it).</summary>
+    /// <summary>The projects that see a binding in their own assembly or one their configuration names.</summary>
     public IReadOnlyList<ProjectSteps> ProjectsSeeing(StepBinding binding) =>
         [.. session().Steps.Projects.Where(p => p.Bindings.Any(b => b.SameAs(binding)))];
 
-    /// <summary>Every feature file of the projects given, each read against its own project's bindings.</summary>
+    /// <summary>Each physical file once, with the matches from every project that compiles it.</summary>
     public async Task<IReadOnlyList<(string Path, FeatureAnalysis Analysis)>> FeaturesAsync(IEnumerable<ProjectSteps> projects)
     {
         List<(string, FeatureAnalysis)> read = [];
-        foreach (ProjectSteps project in projects)
+        HashSet<string> wanted = projects.Select(p => p.Project).ToHashSet(PathNames.Comparer);
+        IEnumerable<string> files = session().Projects
+            .Where(p => wanted.Contains(p.Path) && p.FeatureFiles is not null)
+            .SelectMany(p => p.FeatureFiles!)
+            .Distinct(PathNames.Comparer);
+        foreach (string file in files)
         {
-            if (session().Projects.FirstOrDefault(p => PathNames.Same(p.Path, project.Project)) is not { } model)
-            {
-                continue;
-            }
-            string[] files = await BackgroundWork.Run(() => FolderWalk.ProjectFiles(model, ".feature").ToArray());
-            foreach (string file in files)
-            {
-                read.Add((file, await AnalysisOfAsync(file)));
-            }
+            read.Add((file, await AnalysisOfAsync(file)));
         }
         return read;
     }

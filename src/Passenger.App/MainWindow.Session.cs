@@ -365,6 +365,17 @@ public partial class MainWindow
         // The Explorer's filter shows the files the index has, so it follows them as they are walked, come and go.
         next.Index.Walked += (_, _) => WhileBound(next, () => Explorer.Refilter());
         next.Index.Changed += (_, _) => WhileBound(next, () => Explorer.Refilter());
+        next.Features.DialectChanged += (_, document) => WhileBound(next, () =>
+        {
+            if (Editors.Active == document)
+            {
+                structure?.Invalidate();
+            }
+            foreach (Editors.EditorGroup group in Editors.Groups.Where(g => g.Active == document))
+            {
+                IdeErrors.Observe(group.Navigation.ReadAsync());
+            }
+        });
         // A scene's tree takes in the scenes it instances and the scripts it names, written on disk or typed.
         next.GodotScenes.Changed += (_, _) =>
         {

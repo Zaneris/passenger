@@ -66,7 +66,7 @@ internal sealed class StepUses(BddSource bdd)
         UiThread.Check();
         if (CountedAs >= 0 && analysis.StepsRead == CountedAs)
         {
-            Take(path, analysis.Steps is null ? null : StepLibrary.BoundBy(analysis.Matches.Values));
+            Take(path, StepLibrary.BoundBy(analysis.Matches.Values));
         }
     }
 
@@ -83,7 +83,7 @@ internal sealed class StepUses(BddSource bdd)
             {
                 return;
             }
-            Take(path, analysis?.Steps is null ? null : StepLibrary.BoundBy(analysis.Matches.Values));
+            Take(path, analysis is null ? null : StepLibrary.BoundBy(analysis.Matches.Values));
         }
     }
 

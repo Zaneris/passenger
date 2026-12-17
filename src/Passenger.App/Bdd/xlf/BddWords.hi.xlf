@@ -116,6 +116,23 @@
 {why}</target>
         <note>A .feature file's step's mark: no step definition binds it; {why} why the definitions whose expression fits it do not, a line each.</note>
       </trans-unit>
+      <trans-unit id="NoDefinitionInBinds">
+        <source>No step definition in {project} binds this step</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} में कोई स्टेप डेफ़िनिशन इस स्टेप को बाइंड नहीं करती</target>
+        <note>The mark of a step in a .feature file several projects compile: no step definition of {project}, one of them, binds it.</note>
+      </trans-unit>
+      <trans-unit id="NoDefinitionInBindsWhy">
+        <source>No step definition in {project} binds this step
+{why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} में कोई स्टेप डेफ़िनिशन इस स्टेप को बाइंड नहीं करती
+{why}</target>
+        <note>The mark of a step in a .feature file several projects compile: no step definition of {project}, one of them, binds it; {why} why the definitions whose expression fits it do not, a line each.</note>
+      </trans-unit>
+      <trans-unit id="CompiledByNone">
+        <source>No Reqnroll or SpecFlow project compiles this feature, so its steps are not checked against any step definition</source>
+        <target state="translated" state-qualifier="leveraged-mt">कोई Reqnroll या SpecFlow प्रोजेक्ट इस फ़ीचर को कंपाइल नहीं करता, इसलिए इसके स्टेप किसी स्टेप डेफ़िनिशन से नहीं जाँचे जाते</target>
+        <note>The banner over a .feature file no project's Reqnroll or SpecFlow generator takes (the names of the test frameworks), so no step of it is marked undefined.</note>
+      </trans-unit>
       <trans-unit id="SeveralDefinitionsBind">
         <source>Several step definitions bind this step: {definitions}</source>
         <target state="translated" state-qualifier="leveraged-mt">कई स्टेप डेफ़िनिशन इस स्टेप को बाँधती हैं: {definitions}</target>
