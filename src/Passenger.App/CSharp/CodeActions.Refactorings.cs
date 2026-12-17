@@ -355,7 +355,7 @@ internal sealed partial class CodeActions
         int count = doomed.Uses.Count;
         Words text = AssistWords.UsagesWouldBreak(Declared(doomed.Removal).Capitalized(), count);
         ScrollViewer list = new() { MaxHeight = 220, Content = rows, Margin = new Thickness(0, 0, 0, Gaps.Tight) };
-        return await new ConfirmDialog(SafeDeleting, text, AssistWords.DeleteAnyway, detail: list).ShowDialog<bool>(owner);
+        return await new ConfirmDialog(SafeDeleting, text, AssistWords.DeleteAnyway, detail: list) { Lasting = false }.ShowDialog<bool>(owner);
     }
 
     /// <summary>A file not open written with the declaration taken out, off the window's thread, in its own encoding,

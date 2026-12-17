@@ -226,7 +226,7 @@ public sealed class MenuTests : IDisposable
 
             // A dialog over the window (an agent's question) answered gives the window back the focus it had before the menu.
             ClickOpen(window, widget);
-            ConfirmDialog question = new("Allow app_key?", "An agent wants to press keys in Passenger.", "Allow", "Deny");
+            ConfirmDialog question = new("Allow app_key?", "An agent wants to press keys in Passenger.", "Allow", "Deny") { Lasting = false };
             _ = question.ShowDialog<bool>(window);
             Ui.Settle();
             question.Close(true);

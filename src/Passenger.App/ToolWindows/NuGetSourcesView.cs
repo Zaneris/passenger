@@ -262,7 +262,7 @@ public sealed class NuGetSourcesView : Panel
             moved.Add(new(ToolWindowWords.PackagesNowFrom(Plural.Listed(Words.Names(taken.First().Feeds))), FewNames.Of([.. taken.Select(r => r.Pattern)])));
         }
         ConfirmDialog confirm = new(ToolWindowWords.DeletingFeed, ToolWindowWords.DeleteFeedQuestion(feed.Name), ToolWindowWords.DeleteFeed,
-            detail: moved.Count == 0 ? null : FormRows.Asked(moved));
+            detail: moved.Count == 0 ? null : FormRows.Asked(moved)) { Lasting = false };
         if (await confirm.ShowDialog<bool>(window))
         {
             await WriteAsync([file.Path], () => NuGetConfigEditor.Remove(file.Path, feed.Name), ToolWindowWords.DeleteFeed);

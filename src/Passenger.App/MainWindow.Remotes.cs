@@ -96,7 +96,7 @@ public partial class MainWindow
         int branches = (await vcs.BranchTreeAsync()).Branches.Count(b => b.Kind == RefKind.Remote && b.Name.StartsWith(remote.Name + "/", StringComparison.Ordinal));
         IReadOnlyList<string> tracking = await vcs.TrackingAsync(remote.Name);
         Words text = VcsWords.RemoveRemoteAsks(remote.Name, branches, tracking.Count, Plural.Listed(Words.Names(tracking)), VcsController.UrlShown(remote.Url));
-        if (await ConfirmAsync(VcsWords.RemoveRemoteTitle, text, VcsWords.RemoveRemoteAnswer, null) && vcs == session.Vcs)
+        if (await ConfirmAsync(VcsWords.RemoveRemoteTitle, text, VcsWords.RemoveRemoteAnswer, null, lasting: true) && vcs == session.Vcs)
         {
             await vcs.RemoveRemoteAsync(remote.Name);
         }
@@ -136,7 +136,7 @@ public partial class MainWindow
             return;
         }
         string there = $"{plan.Remote}/{plan.RemoteBranch}";
-        if (plan.Force && !await ConfirmAsync(VcsWords.ForcePushTitle, VcsWords.ForcePushAsked(plan.Branch, there), VcsWords.ForcePushTitle, null))
+        if (plan.Force && !await ConfirmAsync(VcsWords.ForcePushTitle, VcsWords.ForcePushAsked(plan.Branch, there), VcsWords.ForcePushTitle, null, lasting: true))
         {
             return;
         }

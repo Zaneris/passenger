@@ -154,7 +154,7 @@ public partial class MainWindow
     /// <paramref name="work"/> told where not: <paramref name="declined"/>, or why it failed in <paramref name="failed"/>'s words.</summary>
     private async Task<bool> AskedChangeAsync(Working work, Words asked, Words text, Words button, Words declined, Func<MacCommand> change, Func<Words, Words> failed)
     {
-        if (!await ConfirmAsync(asked, text, button, null, Refusals.CommandIsThePersons))
+        if (!await ConfirmAsync(asked, text, button, null, lasting: false, Refusals.CommandIsThePersons))
         {
             Told(work, false, declined);
             return false;

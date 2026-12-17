@@ -615,7 +615,7 @@ public partial class MainWindow
         return new ConfirmDialog(was is null ? DatabaseWords.SignInServerTitleFirst : DatabaseWords.SignInServerTitle,
             SignInServers.IsClouds(source) ? asked : DatabaseWords.SignInServerNotClouds(asked, SignInServers.CloudOf(source.SignIn!)), DatabaseWords.SendSignIn, detail: servers)
         {
-            EnterAgrees = false, PersonsAlone = Refusals.SignInServerByThePerson,
+            Lasting = true, EnterAgrees = false, PersonsAlone = Refusals.SignInServerByThePerson,
         }.ShowDialog<bool>(this);
     }
 
@@ -677,7 +677,7 @@ public partial class MainWindow
             return;
         }
         Words asked = source.Found is null ? DatabaseWords.RemoveMadeAsked(source.Named) : DatabaseWords.RemoveFoundAsked(source.Named);
-        if (await new ConfirmDialog(DatabaseWords.RemoveConnectionTitle, asked, DatabaseWords.Remove).ShowDialog<bool>(this))
+        if (await new ConfirmDialog(DatabaseWords.RemoveConnectionTitle, asked, DatabaseWords.Remove) { Lasting = true }.ShowDialog<bool>(this))
         {
             database!.Remove(source);
         }
@@ -1040,7 +1040,7 @@ public partial class MainWindow
             boxes.Add((name, box));
             rows.Children.Add(FormRows.Of(name, box));
         }
-        ConfirmDialog dialog = new(DatabaseWords.RunWithParameters, DatabaseWords.ParametersAsked(statements, asked.Count), DatabaseWords.Run, detail: rows);
+        ConfirmDialog dialog = new(DatabaseWords.RunWithParameters, DatabaseWords.ParametersAsked(statements, asked.Count), DatabaseWords.Run, detail: rows) { Lasting = false };
         // The first value is typed as the question opens, as a question asking one is.
         dialog.Opened += (_, _) =>
         {
@@ -1236,7 +1236,7 @@ public partial class MainWindow
     /// <summary>Asks before a change on a connection marked production, Cancel taking Enter so no stray key runs it; never
     /// for an agent, which may not change a production database.</summary>
     private async Task<bool> AskProductionAsync(Words title, Words question, Words yes) =>
-        !AgentsOwn && Mcp.AgentCall.Current is null && await new ConfirmDialog(title, question, yes) { EnterAgrees = false }.ShowDialog<bool>(this);
+        !AgentsOwn && Mcp.AgentCall.Current is null && await new ConfirmDialog(title, question, yes) { Lasting = true }.ShowDialog<bool>(this);
 
     /// <summary>Whether the window asks the person, closed, about its database changes not written.</summary>
     private bool askingDatabase;

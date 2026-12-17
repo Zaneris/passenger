@@ -96,13 +96,13 @@ public partial class MainWindow
         bool force = false;
         if (branch.Kind == RefKind.Local && !await session.Vcs.IsMergedAsync(branch))
         {
-            if (!await ConfirmAsync(VcsWords.NotFullyMergedTitle, VcsWords.NotFullyMergedAsked(branch.Name, session.Vcs.Branch ?? Head), VcsWords.DeleteAnswer, null))
+            if (!await ConfirmAsync(VcsWords.NotFullyMergedTitle, VcsWords.NotFullyMergedAsked(branch.Name, session.Vcs.Branch ?? Head), VcsWords.DeleteAnswer, null, lasting: true))
             {
                 return null;
             }
             force = true;
         }
-        else if (branch.Kind == RefKind.Remote && !await ConfirmAsync(VcsWords.DeleteRemoteBranchTitle, VcsWords.DeleteRemoteBranchAsked(branch.Name), VcsWords.DeleteAnswer, null))
+        else if (branch.Kind == RefKind.Remote && !await ConfirmAsync(VcsWords.DeleteRemoteBranchTitle, VcsWords.DeleteRemoteBranchAsked(branch.Name), VcsWords.DeleteAnswer, null, lasting: true))
         {
             return null;
         }

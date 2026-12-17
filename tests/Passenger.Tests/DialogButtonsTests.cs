@@ -150,6 +150,13 @@ public sealed class DialogButtonsTests : IDisposable
         {
             InPlatformOrder(dialog, title, chosen, cancel);
         }
+        else if (dialog is ConfirmDialog { Lasting: true } lasting && shown.FirstOrDefault(b => b.IsCancel) is { } kept)
+        {
+            // Cancel the default of what lasts past Undo, the action still where a dialog's action stands.
+            Button action = shown.First(b => !b.IsCancel && b.Parent == kept.Parent);
+            Assert.True(kept.IsDefault || !lasting.EnterAgrees, $"In {title}, what lasts past Undo is agreed to by Enter, where Cancel is its default");
+            InPlatformOrder(dialog, title, action, kept);
+        }
 
         // A plain button: its own ground (white in light) inside a field's edge, lit where the pointer is over it.
         foreach (Button button in text.Where(b => !b.Classes.Contains(StyleClasses.Primary) && b.IsEffectivelyEnabled))

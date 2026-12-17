@@ -869,7 +869,8 @@ public sealed partial class DatabaseTests
                 Assert.DoesNotContain(window.OwnedWindows.OfType<ConfirmDialog>(), d => d.IsVisible);
                 Replace(window, "UPDATE Products SET Note='production' WHERE Id=2");
                 Assert.True(window.Perform(AppActions.DatabaseRun), "Run Statement did not run");
-                Ui.ClickButton(Confirm(window), "Cancel");
+                // A change on production lasts past Undo, so Enter on the question cancels it (#3234).
+                Ui.Press(DialogButtonsTests.Check(Confirm(window)), "ENTER");
                 Ui.WaitFor(() => sql.Said.English == "Not run.", () => sql.Said.English);
                 Assert.Equal("kept", Scalar(folder, "SELECT Note FROM Products WHERE Id=2"));
                 Assert.True(window.Perform(AppActions.DatabaseRun), "Run Statement did not run");

@@ -305,7 +305,7 @@ public partial class MainWindow
             }
             string kind = chosen?.Object?.Kind ?? (chosen?.Kind == ContainerRowKind.Group ? chosen.Label : "container");
             pruning = ContainerCommands.Prune(kind);
-            ConfirmDialog asked = new(ContainerWords.PruneTitle, ContainerWords.PruneAsks(pruning.what), ContainerWords.Prune);
+            ConfirmDialog asked = new(ContainerWords.PruneTitle, ContainerWords.PruneAsks(pruning.what), ContainerWords.Prune) { Lasting = true };
             Asked = asked;
             // The work ends as the dialog asks: the prune after it is begun again under the same id.
             answer = asked.ShowDialog<bool>(this);
@@ -325,7 +325,7 @@ public partial class MainWindow
     {
         if (row.Object is { Kind: "volume" } volume)
         {
-            ConfirmDialog asked = new(ContainerWords.RemoveVolumeTitle, ContainerWords.RemoveVolumeAsks(volume.Name), ContainerWords.Remove);
+            ConfirmDialog asked = new(ContainerWords.RemoveVolumeTitle, ContainerWords.RemoveVolumeAsks(volume.Name), ContainerWords.Remove) { Lasting = true };
             Asked = asked;
             if (!await asked.ShowDialog<bool>(this))
             {

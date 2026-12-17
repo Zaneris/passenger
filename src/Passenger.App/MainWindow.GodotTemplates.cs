@@ -61,7 +61,7 @@ public partial class MainWindow
         working.Say(GodotWording.AskingBaseClasses);
         if (!await ConfirmAsync(GodotWording.WriteTemplatesAsked,
             GodotWording.WriteTemplatesQuestion(GodotScriptTemplates.Name, shape, space, GodotScriptTemplates.Folder, Path.GetFileName(project.Path)),
-            GodotWording.WriteTemplates, checks))
+            GodotWording.WriteTemplates, checks, lasting: false))
         {
             return (false, GodotWording.TemplatesLeft);
         }

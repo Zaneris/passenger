@@ -206,6 +206,7 @@ public partial class MainWindow
         ConfirmDialog dialog = new(McpWords.OpenHere(Words.Verbatim(name)), McpWords.WantsToOpen(agent, Words.Verbatim(opening), Words.Verbatim(replacing)),
             McpWords.Allow, McpWords.DontAllow)
         {
+            Lasting = false,
             EnterAgrees = false,
         };
         return await AskForAgentAsync(dialog, () => Answered(dialog.Answered), McpWords.WaitsToOpen(agent, Words.Verbatim(name)), cancel);

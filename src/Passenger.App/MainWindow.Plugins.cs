@@ -15,7 +15,7 @@ public partial class MainWindow
     private Task<bool> AskPluginAsync(Words title, Words question, Words yes, IReadOnlyList<PluginFile> files, IReadOnlyList<Words> also) =>
         ConfirmAsync(title, question, yes, Copyable(string.Join(Environment.NewLine, [
             .. files.Select(f => (f.Made ? PluginWording.NewFile(PathNames.Shown(f.Path, Folder)) : PluginWording.UpdatedFile(PathNames.Shown(f.Path, Folder))).Shown),
-            .. also.Select(w => w.Shown)])));
+            .. also.Select(w => w.Shown)])), lasting: false);
 
     /// <summary>Writes a plugin's files and the other files it changes (<paramref name="also"/>) as one command of Undo:
     /// <paramref name="before"/> first, which may refuse, then the files, then <paramref name="after"/>. Null once written,

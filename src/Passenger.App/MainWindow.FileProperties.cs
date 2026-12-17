@@ -194,7 +194,7 @@ public partial class MainWindow
                     return;
                 }
                 if (change.Reload == Safety.Unsafe && !await ConfirmAsync(WindowWords.IncompatibleEncoding(to.Name), WindowWords.NotStoredIn(document.Name, to.Name, from),
-                    WindowWords.ReloadAnyway, null))
+                    WindowWords.ReloadAnyway, null, lasting: false))
                 {
                     return;
                 }
@@ -204,7 +204,7 @@ public partial class MainWindow
             else if (answer == WindowWords.ConvertAnswer)
             {
                 if (change.Convert == Safety.Unsafe && !await ConfirmAsync(WindowWords.IncompatibleEncoding(to.Name),
-                    WindowWords.DoNotConvert(to.Name, $"{change.Unheld}"), WindowWords.ConvertAnyway, null))
+                    WindowWords.DoNotConvert(to.Name, $"{change.Unheld}"), WindowWords.ConvertAnyway, null, lasting: false))
                 {
                     return;
                 }
