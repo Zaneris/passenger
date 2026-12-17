@@ -67,11 +67,6 @@
         <target state="translated" state-qualifier="leveraged-mt">bir Avalonia, WPF veya .NET MAUI projesinin XAML’i</target>
         <note>A kind of file with a preview, said after "The preview is for", alone or in a list of the kinds: a XAML file of a project whose framework Passenger previews.</note>
       </trans-unit>
-      <trans-unit id="FormsDrawOnWindows">
-        <source>Windows Forms draws only on Windows, where its designer runs</source>
-        <target state="translated" state-qualifier="leveraged-mt">Windows Forms yalnızca tasarımcısının çalıştığı Windows’ta çizer</target>
-        <note>A form's design asked for off Windows, where Windows Forms draws nothing.</note>
-      </trans-unit>
       <trans-unit id="PackageOpensOnPersonsScreen">
         <source>it runs as a Windows app package, whose windows Windows opens on the person's screen whoever starts it, and a Passenger nobody sees opens none there: built unpackaged (WindowsPackageType None) it runs on a desktop of its own, where nobody sees it, and a person's Passenger (--mcp-attach) runs it on their screen</source>
         <target state="translated" state-qualifier="leveraged-mt">bir Windows uygulama paketi olarak çalışıyor; Windows, onu kim başlatırsa başlatsın pencerelerini kişinin ekranında açar ve kimsenin görmediği bir Passenger orada hiçbir pencere açmaz: paketlenmeden derlenirse (WindowsPackageType None) kimsenin görmediği kendi masaüstünde çalışır ve kişinin Passenger’ı (--mcp-attach) onu kendi ekranında çalıştırır</target>
@@ -137,15 +132,30 @@
         <target state="translated" state-qualifier="leveraged-mt">Tasarımcı hâlâ son değişikliği yapıyor</target>
         <note>An edit of a design asked for while the designer makes the last one.</note>
       </trans-unit>
-      <trans-unit id="DesignChangedMeanwhile">
-        <source>The form's code changed while the designer worked: make the change again</source>
-        <target state="translated" state-qualifier="leveraged-mt">Tasarımcı çalışırken formun kodu değişti: değişikliği yeniden yapın</target>
-        <note>The form's code changed (or the designer started again) while the designer made an edit, which it then wrote nowhere.</note>
+      <trans-unit id="DesignChangeUnwritten">
+        <source>That change can't be written into the form's code</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bu değişiklik formun koduna yazılamaz</target>
+        <note>An edit of a Windows Forms design (a move, a resize, a value, an item added) that Passenger's model of the form makes no code of, so nothing is written.</note>
+      </trans-unit>
+      <trans-unit id="NoValueFor">
+        <source>''{text}' is no value for {property}</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{text}”, {property} için bir değer değil</target>
+        <note>A value typed for a property of a Windows Forms design that the property's type does not read; {text} what was typed, {property} the property's name.</note>
+      </trans-unit>
+      <trans-unit id="NotCopiedOrPasted">
+        <source>Only a control and what it holds is copied, from a form that is not localizable, and pasted into the form, a panel or a tab page of a form in its default font</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yalnızca bir denetim, içerdikleriyle birlikte, yerelleştirilebilir olmayan bir formdan kopyalanır ve varsayılan yazı tipindeki bir formun kendisine, bir panele veya bir sekme sayfasına yapıştırılır</target>
+        <note>Cut, Copy or Paste in a Windows Forms design of what the design's model does not copy or paste there (a tray component, a localizable form, a container that lays out what it holds).</note>
       </trans-unit>
       <trans-unit id="DesignChangesNothing">
         <source>That changes nothing the form's code says</source>
         <target state="translated" state-qualifier="leveraged-mt">Bu, formun kodunun söylediği hiçbir şeyi değiştirmez</target>
         <note>An edit of a design that the form's code says nothing of (a control moved to where it stood).</note>
+      </trans-unit>
+      <trans-unit id="AddedInDefaultLanguage">
+        <source>A localizable form takes new components in its default language alone: set its Language to (Default) first</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yerelleştirilebilir bir form yeni bileşenleri yalnızca varsayılan dilinde alır: önce Language değerini (Default) olarak ayarlayın</target>
+        <note>A component added from the Toolbox, pasted or added to a list's items in a localizable form's design while it is designed in another language than its default one, which Windows Forms refuses too; (Default) is how the form's Language row names its default language.</note>
       </trans-unit>
       <trans-unit id="PropertyAtDefault">
         <source>The form's code sets nothing of it: it stands at its default</source>
@@ -651,6 +661,16 @@ Dosyalarının adlandırdığı veritabanları</target>
         <source>No program in the {window, select, run {Run} debug {Debug} other {Profiler}} window said it needs a terminal</source>
         <target state="translated" state-qualifier="leveraged-mt">{window, select, run {Çalıştır} debug {Hata Ayıklama} other {Profil Oluşturucu}} penceresindeki hiçbir program terminal gerektirdiğini söylemedi</target>
         <note>Run or Debug in the Terminal asked for while no program the window's console holds said it needs one.</note>
+      </trans-unit>
+      <trans-unit id="NetFrameworkNotDebugged">
+        <source>{name} runs on .NET Framework ({framework}), which Passenger builds, runs and tests but does not debug or profile: its debugger and tools need .NET (CoreCLR)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name}, .NET Framework ({framework}) üzerinde çalışır; Passenger onu derler, çalıştırır ve test eder ama hatalarını ayıklamaz ve profilini çıkarmaz: hata ayıklayıcısı ve araçları .NET (CoreCLR) gerektirir</target>
+        <note>Debug, Attach, Profile, Hot Reload, recording or an app's inspector asked of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's.</note>
+      </trans-unit>
+      <trans-unit id="NetFrameworkNotDebuggedOffWindows">
+        <source>{name} runs on .NET Framework ({framework}), which Passenger compiles here, and runs and tests on Windows, but does not debug or profile: its debugger and tools need .NET (CoreCLR)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name}, .NET Framework ({framework}) üzerinde çalışır; Passenger onu burada derler, Windows’ta çalıştırır ve test eder ama hatalarını ayıklamaz ve profilini çıkarmaz: hata ayıklayıcısı ve araçları .NET (CoreCLR) gerektirir</target>
+        <note>As NetFrameworkNotDebugged, on macOS or Linux, where a .NET Framework program compiles but runs on Windows alone: Debug, Profile, Hot Reload or a test's debugging asked of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's.</note>
       </trans-unit>
       <trans-unit id="ScriptOnlyRuns">
         <source>{name} runs a package.json script with its package manager, which Run starts: Passenger debugs and profiles .NET programs</source>
@@ -2422,6 +2442,21 @@ Dosyalarının adlandırdığı veritabanları</target>
         <target state="translated" state-qualifier="leveraged-mt">Ajanların sormadan katıldığı klasörleri yalnızca kişi değiştirir; pencerenin sorusuyla ve Ayarlar’da; asla bir ajan değil</target>
         <note>An agent's settings_set of the folders agents join without asking the person.</note>
       </trans-unit>
+      <trans-unit id="LocalHistoryIsThePersons">
+        <source>Keep Local History is the person's to change in Settings, never an agent's: turned off, nothing an agent's changes write over is kept to put back</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yerel Geçmişi tut ayarını kişi Ayarlar'da değiştirir, asla bir ajan değil: kapalıyken bir ajanın değişikliklerinin üzerine yazdığı hiçbir şey geri yüklemek için tutulmaz</target>
+        <note>An agent's settings_set of Keep Local History, which decides whether Local History keeps each version of the open folder's files.</note>
+      </trans-unit>
+      <trans-unit id="RecentSolutionsAreThePersons">
+        <source>Keep recent solutions is the person's to change in Settings, never an agent's: turned off, the list of what they opened is cleared</source>
+        <target state="translated" state-qualifier="leveraged-mt">Son çözümleri hatırla ayarını kişi Ayarlar'da değiştirir, asla bir ajan değil: kapalıyken açtıklarının listesi temizlenir</target>
+        <note>An agent's settings_set of Keep recent solutions, which decides whether Passenger keeps the solutions opened lately.</note>
+      </trans-unit>
+      <trans-unit id="LocalHistoryOff">
+        <source>Local History is off, so it keeps nothing new: {place} turns it on</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yerel Geçmiş kapalı, bu yüzden yeni bir şey tutmuyor: {place} onu açar</target>
+        <note>Local History's window's banner, Put Label's refusal and an agent's answer while Keep Local History is off. {place} is that row's place in Settings.</note>
+      </trans-unit>
       <trans-unit id="UpdateChecksAreThePersons">
         <source>Check for updates is the person's to change in Settings, never an agent's: turned off, Passenger hears of no newer release, a security release included</source>
         <target state="translated" state-qualifier="leveraged-mt">Güncelleştirmeleri denetle ayarını Ayarlar’da yalnızca kişi değiştirir, asla bir ajan değil: kapatılırsa Passenger, bir güvenlik sürümü dâhil hiçbir yeni sürümden haberdar olmaz</target>
@@ -2731,6 +2766,41 @@ Dosyalarının adlandırdığı veritabanları</target>
         <source>Passenger's addon in {project} is version {version}, which takes no agent's acts: Install Passenger's Godot Addon… updates it, and Godot's editor takes it as it next opens the project</source>
         <target state="translated" state-qualifier="leveraged-mt">{project} içindeki Passenger eklentisi {version} sürümünde ve hiçbir ajanın eylemini almıyor: Passenger’ın Godot Eklentisini Yükle… onu güncelleştirir ve Godot’nun düzenleyicisi projeyi bir sonraki açışında onu alır</target>
         <note>An agent's act in Godot's editor whose addon is older than one that takes it.</note>
+      </trans-unit>
+      <trans-unit id="NoEngineProjectFor">
+        <source>The open folder holds no Godot project (project.godot) and no Unity project (ProjectSettings/ProjectVersion.txt beside an Assets folder), whose editors {tool} acts in</source>
+        <target state="translated" state-qualifier="leveraged-mt">Açık klasör, {tool} aracının düzenleyicilerinde çalıştığı bir Godot projesi (project.godot) ya da Unity projesi (bir Assets klasörünün yanında ProjectSettings/ProjectVersion.txt) içermiyor</target>
+        <note>An agent's act in a game engine's editor ({tool}) asked of a folder that holds no Godot or Unity project.</note>
+      </trans-unit>
+      <trans-unit id="EngineProjectUnnamedFor">
+        <source>The folder holds a Godot project and a Unity project: name the scene by its path, which tells whose editor {tool} acts in</source>
+        <target state="translated" state-qualifier="leveraged-mt">Klasör bir Godot projesi ve bir Unity projesi içeriyor: sahneyi, {tool} aracının hangi düzenleyicide çalışacağını söyleyen yoluyla adlandırın</target>
+        <note>An agent's act in a game engine's editor ({tool}) naming no scene, in a folder holding both a Godot project and a Unity project.</note>
+      </trans-unit>
+      <trans-unit id="UnityEditorOfPersonBy">
+        <source>{tool} acts in the person's own Unity Editor, which connects to the Passenger window they use, never to an agent's own: attach to that window (--mcp-attach)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{tool}, kişinin kendi Unity Editor uygulamasında çalışır; Unity Editor kişinin kullandığı Passenger penceresine bağlanır, asla bir ajanın kendisininkine bağlanmaz: o pencereye iliştirin (--mcp-attach)</target>
+        <note>An agent's act in the Unity Editor ({tool}) from its own Passenger, which no editor of the person's reaches.</note>
+      </trans-unit>
+      <trans-unit id="NoUnityPackageIn">
+        <source>Passenger's Unity package is not in {project}: {install} puts it there (asking the person), and the Unity Editor connects once it next loads the project's code</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger’ın Unity paketi {project} içinde değil: {install} onu oraya koyar (kişiye sorarak) ve Unity Editor projenin kodunu bir sonraki yüklediğinde bağlanır</target>
+        <note>An agent's act in the Unity Editor on a project without Passenger's package: {project} the Unity project's name, {install} the menu place of Install Passenger's Unity Package….</note>
+      </trans-unit>
+      <trans-unit id="NoUnityEditorConnected">
+        <source>No Unity Editor on {project} is connected: open the project in Unity ({open}), whose Passenger's package connects to this window</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} üzerinde bağlı Unity Editor yok: projeyi Unity’de açın ({open}); onun Passenger paketi bu pencereye bağlanır</target>
+        <note>An agent's act in the Unity Editor on a project whose editor is not connected: {project} the Unity project's name, {open} the menu place of Open in Unity Editor.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackageOlderAt">
+        <source>Passenger's Unity package in {project} is version {version}, which takes no agent's edits: {install} updates it, and the Unity Editor takes it as it next loads the project's code</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} içindeki Passenger’ın Unity paketi {version} sürümünde ve hiçbir ajanın düzenlemesini almıyor: {install} onu güncelleştirir ve Unity Editor projenin kodunu bir sonraki yüklediğinde onu alır</target>
+        <note>An agent's act in the Unity Editor whose package is older than one that takes it: {project} the Unity project's name, {version} the package's link version, {install} the menu place of Install Passenger's Unity Package….</note>
+      </trans-unit>
+      <trans-unit id="UnityEditorPlaysFor">
+        <source>{tool} acts on the Unity Editor's scenes outside Play mode, and the editor on {project} plays: the app_ tools reach its scenes until it stops</source>
+        <target state="translated" state-qualifier="leveraged-mt">{tool}, Play modu dışında Unity Editor’ün sahnelerinde çalışır ve {project} üzerindeki düzenleyici oynatıyor: app_ araçları, o durana kadar sahnelerine ulaşır</target>
+        <note>An agent's act in the Unity Editor ({tool}) while it is in Play mode, whose scenes the agent's app_ tools reach then: {project} the Unity project's name.</note>
       </trans-unit>
       <trans-unit id="GodotSolutionNamesNone">
         <source>Godot carries a game's C# in an export only where a .sln or .slnx in {folder} names {project}, and none there does: Make Godot's Solution makes one</source>
@@ -3086,6 +3156,101 @@ Dosyalarının adlandırdığı veritabanları</target>
         <source>{name}'s declaration could not be opened</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} bildirimi açılamadı</target>
         <note>A refactoring asked in a class diagram, whose type's or member's file could not be opened in the editor to run it there. {name} is the type's or member's name.</note>
+      </trans-unit>
+      <trans-unit id="NotTheRepositorys">
+        <source>{setting} is yours alone to set, never a repository's: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{setting} ayarını yalnızca siz belirlersiniz, hiçbir zaman bir depo değil: {why}</target>
+        <note>A setting ({setting}, as settings.json names it) that a repository's .passenger/settings.json may not set, said where that file sets it and on its row greyed in Settings under This repository; {why} is one of the Persons… reasons.</note>
+      </trans-unit>
+      <trans-unit id="PersonsEverywhere">
+        <source>it is in force in every window at once</source>
+        <target state="translated" state-qualifier="leveraged-mt">her pencerede aynı anda geçerlidir</target>
+        <note>Why a repository may not set a setting: the look, the language, the keys and the logs are the whole app's, in every window. Follows "… never a repository's:".</note>
+      </trans-unit>
+      <trans-unit id="PersonsLayout">
+        <source>it lays out your windows</source>
+        <target state="translated" state-qualifier="leveraged-mt">pencerelerinizin yerleşimini belirler</target>
+        <note>Why a repository may not set a setting: the tool windows' and menus' arrangement is the person's. Follows "… never a repository's:".</note>
+      </trans-unit>
+      <trans-unit id="PersonsSight">
+        <source>it is how you see the code</source>
+        <target state="translated" state-qualifier="leveraged-mt">kodu nasıl gördüğünüzü belirler</target>
+        <note>Why a repository may not set a setting: fonts, hints, folds and what the editor shows are the person's. Follows "… never a repository's:".</note>
+      </trans-unit>
+      <trans-unit id="PersonsHands">
+        <source>it is how you type and work</source>
+        <target state="translated" state-qualifier="leveraged-mt">nasıl yazıp çalıştığınızı belirler</target>
+        <note>Why a repository may not set a setting: Vim mode, typing help, saving and how things open are the person's. Follows "… never a repository's:".</note>
+      </trans-unit>
+      <trans-unit id="PersonsAttention">
+        <source>it asks you, or calls on your attention</source>
+        <target state="translated" state-qualifier="leveraged-mt">size sorar ya da dikkatinizi ister</target>
+        <note>Why a repository may not set a setting: questions Passenger asks, sounds and a window coming forward are the person's. Follows "… never a repository's:".</note>
+      </trans-unit>
+      <trans-unit id="PersonsReach">
+        <source>it names a program, a server or a host, or reaches the network</source>
+        <target state="translated" state-qualifier="leveraged-mt">bir program, sunucu ya da ana makine belirtir veya ağa erişir</target>
+        <note>Why a repository may not set a setting: what runs on the person's computer and what it sends out are theirs. Follows "… never a repository's:".</note>
+      </trans-unit>
+      <trans-unit id="PersonsAgents">
+        <source>it decides what agents may do</source>
+        <target state="translated" state-qualifier="leveraged-mt">ajanların neler yapabileceğini belirler</target>
+        <note>Why a repository may not set a setting: what AI agents may do in Passenger is the person's. Follows "… never a repository's:".</note>
+      </trans-unit>
+      <trans-unit id="PersonsTrust">
+        <source>it decides whose code runs on your computer</source>
+        <target state="translated" state-qualifier="leveraged-mt">bilgisayarınızda kimin kodunun çalışacağını belirler</target>
+        <note>Why a repository may not set the folders trusted. Follows "… never a repository's:".</note>
+      </trans-unit>
+      <trans-unit id="PersonsUnasked">
+        <source>it runs the folder's tests unasked</source>
+        <target state="translated" state-qualifier="leveraged-mt">klasörün testlerini sorulmadan çalıştırır</target>
+        <note>Why a repository may not turn continuous testing on. Follows "… never a repository's:".</note>
+      </trans-unit>
+      <trans-unit id="SetByRepository">
+        <source>This repository's .passenger/settings.json sets {setting}: change it there, or in Settings under This repository</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bu deponun .passenger/settings.json dosyası {setting} ayarını belirliyor: orada ya da Ayarlar'da Bu depo altında değiştirin</target>
+        <note>An action that changes a setting ({setting}, as settings.json names it) refused while the repository the window's folder is in sets it, so the person's own value would not take effect here.</note>
+      </trans-unit>
+      <trans-unit id="NoTeamFilesToMove">
+        <source>No team file Git tracks is left at the folder's top to move into .passenger</source>
+        <target state="translated" state-qualifier="leveraged-mt">Klasörün en üstünde .passenger içine taşınacak, Git'in izlediği bir ekip dosyası kalmadı</target>
+        <note>Move Team Files into .passenger with nothing to move: passenger-runs.json and passenger-layers.json are in the folder's .passenger, or not tracked by Git at its top.</note>
+      </trans-unit>
+      <trans-unit id="NoUnityEditorMakes">
+        <source>New Project makes a Unity project with Unity {version} or later, and none is installed where Unity Hub installs editors or named in {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yeni Proje, Unity {version} veya sonrasıyla bir Unity projesi yapar ve Unity Hub’ın düzenleyicileri yüklediği yerde yüklü ya da {place} içinde adı verilen hiçbiri yok</target>
+        <note>No Unity editor makes a project: {version} the least Unity version (7000.0.0a23), {place} the Settings page that names one; Unity Hub is Unity's installer.</note>
+      </trans-unit>
+      <trans-unit id="UnityEditorTooOld">
+        <source>The Unity editor chosen is {found}: New Project makes a Unity project with Unity {version} or later</source>
+        <target state="translated" state-qualifier="leveraged-mt">Seçilen Unity düzenleyicisi {found}: Yeni Proje, Unity {version} veya sonrasıyla bir Unity projesi yapar</target>
+        <note>The Unity editor found is older than New Project takes: {found} its version, {version} the least.</note>
+      </trans-unit>
+      <trans-unit id="UnityPlayerOnBackend">
+        <source>Unity {version} builds {platform}'s player with {backends} alone, and Passenger runs and debugs .NET (CoreCLR) players only</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {version}, {platform} oynatıcısını yalnızca {backends} ile derler ve Passenger yalnızca .NET (CoreCLR) oynatıcılarını çalıştırır ve hata ayıklar</target>
+        <note>Why Export of a Unity project refuses a platform: {version} the Unity editor's version (7000.0.0a23), {platform} the platform as Unity names it (Android), {backends} the scripting backends its player runs on (IL2CPP); CoreCLR and IL2CPP are Unity's names of its backends.</note>
+      </trans-unit>
+      <trans-unit id="UnityPlayerNoCoreClr">
+        <source>Unity {version} builds no CoreCLR player for {platform}, and Passenger runs and debugs .NET (CoreCLR) players only</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {version}, {platform} için CoreCLR oynatıcısı derlemez ve Passenger yalnızca .NET (CoreCLR) oynatıcılarını çalıştırır ve hata ayıklar</target>
+        <note>Why Export of a Unity project refuses a platform whose player runs on no CoreCLR in that editor: {version} the Unity editor's version (7000.0.0a23), {platform} the platform as Unity names it (iOS).</note>
+      </trans-unit>
+      <trans-unit id="UnityModuleMissing">
+        <source>{platform}'s CoreCLR player needs {module} of Unity {version}, which is not installed: add it to that editor with Unity Hub</source>
+        <target state="translated" state-qualifier="leveraged-mt">{platform} CoreCLR oynatıcısı Unity {version} için {module} gerektirir ve bu yüklü değil: onu Unity Hub ile o düzenleyiciye ekleyin</target>
+        <note>Why Export of a Unity project refuses a platform whose build support is not installed: {platform} the platform as Unity names it (Windows), {module} the module's name as Unity Hub lists it (Windows Build Support (CoreCLR)), {version} the editor's version; Unity Hub is Unity's installer.</note>
+      </trans-unit>
+      <trans-unit id="UnityBuildSupportUnlisted">
+        <source>Unity {version} has no build support for {platform} installed</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {version} için {platform} derleme desteği yüklü değil</target>
+        <note>Why Export of a Unity project refuses a platform whose build support is not installed, where Unity Hub lists no modules for the editor: {version} the editor's version, {platform} the platform as Unity names it.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackageExportsOlder">
+        <source>Passenger's Unity package in {project} is older than the one that exports players: {install} updates it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} içindeki Passenger Unity paketi, oynatıcıları dışa aktaran paketten eski: {install} onu günceller</target>
+        <note>Why Export of a Unity project did not start: the project's copy of Passenger's package differs from this Passenger's. {project} the Unity project's name, {install} the menu place of Install Passenger's Unity Package….</note>
       </trans-unit>
     </body>
   </file>

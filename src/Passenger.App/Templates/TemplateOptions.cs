@@ -53,20 +53,20 @@ public sealed class TemplateOptions
             values[option.Name] = value;
             // One of the rest says what it is under its field, where its switch or name alone may not.
             TextBlock[] said = !option.Picked && option.Description is { IsEmpty: false } description ? [FormRows.Note(description)] : [];
-            // A template's option says what its template says of it, in every language.
-            Words label = Words.Verbatim(option.Label);
+            // A template's option says what its template says of it, in every language; Passenger's own templates word theirs.
+            Words label = option.Shown;
             Control editor;
             Control row;
             switch (option.Kind)
             {
                 case TemplateOptionKind.Bool:
-                    CheckBox box = new() { Content = option.Label, IsChecked = IsTrue(value) != option.Inverted };
+                    CheckBox box = new() { [ShownWords.ContentProperty] = label, IsChecked = IsTrue(value) != option.Inverted };
                     box.IsCheckedChanged += (_, _) => Set(option, (box.IsChecked == true) != option.Inverted ? "true" : "false");
                     editor = box;
                     row = Row(null, box, said);
                     break;
                 case TemplateOptionKind.Choice:
-                    FormDropDown choices = new() { ItemsSource = option.Choices.Select(c => c.Label).ToList() };
+                    FormDropDown choices = new() { ItemsSource = DropDown.Choices(option.Choices.Select(c => c.Shown)) };
                     choices.SelectedIndex = Math.Max(0, option.Choices.ToList().FindIndex(c => c.Value.Equals(value, StringComparison.OrdinalIgnoreCase)));
                     choices.SelectionChanged += (_, _) =>
                     {

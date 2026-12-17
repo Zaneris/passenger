@@ -11,10 +11,19 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
     <ProjectReference Include="../Passenger.Core/Passenger.Core.csproj" />
     <!-- The package cache a project's restores use, as its nuget.config names it, for a project not restored yet. -->
     <ProjectReference Include="../Passenger.Packages/Passenger.Packages.csproj" />
     <ProjectReference Include="../Passenger.Text/Passenger.Text.csproj" />
+  </ItemGroup>
+
+  <!-- Roslyn's compiler, the server's own (RoslynServer.targets), which the app's process takes from roslyn/: compiled
+       against this machine's server, the same assemblies on every system. -->
+  <PropertyGroup>
+    <RoslynServerFor>$(NETCoreSdkRuntimeIdentifier)</RoslynServerFor>
+  </PropertyGroup>
+  <Import Project="../Passenger.Lsp/RoslynServer.targets" />
+  <ItemGroup>
+    <RoslynServerAssembly Include="Microsoft.CodeAnalysis;Microsoft.CodeAnalysis.CSharp" />
   </ItemGroup>
 </Project>

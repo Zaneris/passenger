@@ -147,6 +147,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Ocultar gráficos</target>
         <note>The Live Visual Tree window: the link hiding a game's monitors' charts.</note>
       </trans-unit>
+      <trans-unit id="NoRoomForCharts">
+        <source>No room to show the charts now</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sem espaço para mostrar os gráficos agora</target>
+        <note>The Live Visual Tree window: a muted line where a game's monitors' charts would stand, while they are asked for and the window is too short for a row of them; they show once it has the room.</note>
+      </trans-unit>
       <trans-unit id="FilterProperties">
         <source>Filter properties</source>
         <target state="translated" state-qualifier="leveraged-mt">Filtrar propriedades</target>

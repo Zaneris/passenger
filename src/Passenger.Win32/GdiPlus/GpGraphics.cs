@@ -1,0 +1,124 @@
+using SkiaSharp;
+
+namespace Passenger.Win32;
+
+/// <summary>A Graphics: what it draws on, from where, how its units lie, and how it draws.</summary>
+internal sealed class GpGraphics(Surface surface, int x, int y, SKRegion? visible)
+{
+    public const float Dpi = 96;
+
+    private readonly List<(uint Id, GpState State)> saved = [];
+    private uint next = 1;
+
+    public Surface Surface { get; } = surface;
+    public int X { get; } = x;
+    public int Y { get; } = y;
+
+    /// <summary>What its device context lets it draw in, in its own pixels.</summary>
+    public SKRegion? Visible { get; } = visible;
+
+    /// <summary>The device context it was made of.</summary>
+    public nint Context { get; init; }
+
+    /// <summary>Whether that context was made for it alone, and goes with it.</summary>
+    public bool OwnsContext { get; init; }
+
+    public GpState State { get; private set; } = new();
+
+    public uint Save()
+    {
+        saved.Add((next, State with { Clip = State.Clip?.Clone() }));
+        return next++;
+    }
+
+    public void Restore(uint id)
+    {
+        int at = saved.FindIndex(each => each.Id == id);
+        if (at >= 0)
+        {
+            State = saved[at].State;
+            saved.RemoveRange(at, saved.Count - at);
+        }
+    }
+
+    /// <summary>How many pixels a page's unit is (GraphicsUnit).</summary>
+    public float PageUnit => State.PageScale * UnitPixels(State.PageUnit, Dpi);
+
+    /// <summary>How many pixels a unit of measure is at so many dots an inch (GraphicsUnit, Unit).</summary>
+    public static float UnitPixels(int unit, float dpi)
+    {
+        const int Point = 3, Inch = 4, Document = 5, Millimeter = 6;
+        return unit switch { Point => dpi / 72, Inch => dpi, Document => dpi / 300, Millimeter => dpi / 25.4f, _ => 1 };
+    }
+
+    /// <summary>From its world's units to its pixels.</summary>
+    public SKMatrix Matrix => PageUnit == 1 ? State.World : State.World.PostConcat(SKMatrix.CreateScale(PageUnit, PageUnit));
+
+    /// <summary>Its clip in its pixels; null for none.</summary>
+    public SKRegion? Clip => State.Clip?.Pixels(SKMatrix.Identity);
+
+    /// <summary>What it may draw in, in its pixels: its clip within what its device context lets it.</summary>
+    public SKRegion? Drawn => GpRegion.Combined(Visible, Clip, GpRegion.Intersect);
+
+    public bool IsSmooth => State.Smoothing is GpState.HighQuality or GpState.Antialiased;
+
+    /// <summary>How much further right and down Skia takes a pixel's middle to lie than GDI+ does: half a pixel, unless its offset
+    /// mode says it is there (HighQuality, Half).</summary>
+    private float Nudge => State.PixelOffset is 2 or 4 ? 0 : IsSmooth ? 0.5f : 0.49f;
+
+    /// <summary>Draws in its world's units.</summary>
+    public void Draw(SKPaint paint, Action<SKCanvas> draw, bool nudged = true)
+    {
+        paint.IsAntialias = IsSmooth;
+        DrawAs(paint, draw, nudged);
+    }
+
+    /// <summary>Draws in its world's units, the paint's edges as they are.</summary>
+    public void DrawAs(SKPaint paint, Action<SKCanvas> draw, bool nudged)
+    {
+        const int SourceCopy = 1;
+        paint.BlendMode = State.Compositing == SourceCopy ? SKBlendMode.Src : SKBlendMode.SrcOver;
+        using SKRegion? drawn = Drawn;
+        using SKRegion? clip = drawn is null ? null : Painter.Moved(drawn, X, Y);
+        Surface.Draw(clip, X, Y, canvas =>
+        {
+            if (nudged)
+            {
+                canvas.Translate(Nudge, Nudge);
+            }
+            SKMatrix matrix = Matrix;
+            canvas.Concat(in matrix);
+            draw(canvas);
+        });
+    }
+}
+
+/// <summary>How a Graphics draws: what Save keeps.</summary>
+internal sealed record GpState
+{
+    /// <summary>SmoothingMode.</summary>
+    public const int HighSpeed = 1, HighQuality = 2, None = 3, Antialiased = 4;
+
+    public SKMatrix World { get; set; } = SKMatrix.Identity;
+    public float PageScale { get; set; } = 1;
+
+    /// <summary>GraphicsUnit: the screen's own at first (Display).</summary>
+    public int PageUnit { get; set; } = 1;
+
+    public GpRegion? Clip { get; set; }
+    public int Smoothing { get; set; } = None;
+
+    /// <summary>PixelOffsetMode: where a pixel is taken to lie, by its middle in two of them.</summary>
+    public const int HighOffset = 2, Half = 4;
+
+    public int PixelOffset { get; set; }
+
+    /// <summary>InterpolationMode: Bilinear at first.</summary>
+    public int Interpolation { get; set; } = 3;
+
+    public int Compositing { get; set; }
+    public int Quality { get; set; }
+    public int TextHint { get; set; }
+    public uint Contrast { get; set; } = 4;
+    public Point Origin { get; set; }
+}

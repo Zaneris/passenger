@@ -211,7 +211,7 @@ public sealed class XamlGeneratedMembersTests : IClassFixture<XamlGeneratedMembe
             string generators = Directory.CreateDirectory(Path.Combine(folder, "Generators")).FullName;
             TestProjects.WordsGenerator(Path.Combine(generators, "ShopWords.dll"), "Shop.Words.Offers");
             TestProjects.CompileLibrary(Path.Combine(generators, "ShopDesign.dll"), DesignGenerator, "the design context's generator",
-                typeof(Microsoft.CodeAnalysis.IIncrementalGenerator).Assembly.Location);
+                TestProjects.AnalyzersCompiler);
             Directory.CreateDirectory(Path.Combine(folder, "Theme"));
             File.WriteAllText(Path.Combine(folder, "Theme/AccentExtension.cs"), Accent);
             File.WriteAllText(Path.Combine(folder, "AccentStyles.axaml"), AccentStyles);

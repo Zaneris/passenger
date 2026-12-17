@@ -1,0 +1,200 @@
+using SkiaSharp;
+
+namespace Passenger.Win32;
+
+/// <summary>What of the windows shows, and what waits to be painted.</summary>
+internal static class Painter
+{
+    /// <summary>What of a window's client area, or of its whole, shows on its top window's pixels: within each window it stands
+    /// in, less the siblings standing over it where its style cuts them out, and its own children where asked.</summary>
+    public static SKRegion Showing(Window window, bool whole, bool clipChildren)
+    {
+        Point corner = window.PixelCorner;
+        SKRegion region = new((whole ? new Rect(0, 0, window.Bounds.Width, window.Bounds.Height) : window.Client).Offset(corner.X, corner.Y));
+        if (window.Shape is { } shape)
+        {
+            using SKRegion moved = Moved(shape, corner.X, corner.Y);
+            region.Op(moved, SKRegionOperation.Intersect);
+        }
+        for (Window child = window; child.Parent is { } parent; child = parent)
+        {
+            (int x, int y) = (parent.PixelCorner.X + parent.Client.Left, parent.PixelCorner.Y + parent.Client.Top);
+            region.Op(new Rect(x, y, x + parent.Client.Width, y + parent.Client.Height), SKRegionOperation.Intersect);
+            if (child.Has(Style.ClipSiblings))
+            {
+                CutOut(region, parent.Children.TakeWhile(sibling => sibling != child), x, y);
+            }
+        }
+        if (clipChildren)
+        {
+            CutOut(region, window.Children, corner.X + window.Client.Left, corner.Y + window.Client.Top);
+        }
+        return region;
+    }
+
+    private static void CutOut(SKRegion region, IEnumerable<Window> over, int x, int y)
+    {
+        foreach (Window window in over.Where(window => window.IsVisible && !window.HasExtended(ExtendedStyle.Transparent)))
+        {
+            if (window.Shape is { } shape)
+            {
+                using SKRegion moved = Moved(shape, x + window.Bounds.Left, y + window.Bounds.Top);
+                region.Op(moved, SKRegionOperation.Difference);
+            }
+            else
+            {
+                region.Op(window.Bounds.Offset(x, y), SKRegionOperation.Difference);
+            }
+        }
+    }
+
+    public static SKRegion Moved(SKRegion region, int x, int y)
+    {
+        SKRegion moved = new(region);
+        moved.Translate(x, y);
+        return moved;
+    }
+
+    /// <summary>The pixels a window draws on: its top window's, sized as it is.</summary>
+    public static Surface PixelsOf(Window window)
+    {
+        Window top = window.Top;
+        int width = Math.Max(1, top.Bounds.Width);
+        int height = Math.Max(1, top.Bounds.Height);
+        if (top.Pixels is not { } held)
+        {
+            top.Pixels = Surface.Of(width, height, Screen.Scale, opaque: true);
+        }
+        else if (held.Width != width || held.Height != height)
+        {
+            held.Resize(width, height);
+        }
+        return top.Pixels;
+    }
+
+    /// <summary>A device context of a window's client area, or of its whole, its corner the origin: drawing only where the window
+    /// shows, and within a region of its own where one is given.</summary>
+    public static DeviceContext ContextOf(Window window, bool whole, SKRegion? within = null)
+    {
+        if (window == Desk.Desktop)
+        {
+            return DeviceContext.Add(new DeviceContext(Surface.Of(1, 1, 1, opaque: true), 0, 0, null) { Window = window });
+        }
+        Point corner = whole ? window.PixelCorner : new Point(window.PixelCorner.X + window.Client.Left, window.PixelCorner.Y + window.Client.Top);
+        SKRegion visible = window.IsShown ? Showing(window, whole, window.Has(Style.ClipChildren)) : new SKRegion();
+        if (within is not null)
+        {
+            using SKRegion moved = Moved(within, corner.X, corner.Y);
+            visible.Op(moved, SKRegionOperation.Intersect);
+        }
+        return DeviceContext.Add(new DeviceContext(PixelsOf(window), corner.X, corner.Y, visible) { Window = window });
+    }
+
+    /// <summary>Marks part of a window's client area, or all of it, to be painted, and of the windows in it where asked; its frame
+    /// too.</summary>
+    public static void Invalidate(Window window, SKRegion? area = null, bool erase = true, bool children = false, bool frame = false)
+    {
+        if (!window.IsShown || window == Desk.Desktop)
+        {
+            return;
+        }
+        Rect client = new(0, 0, window.Client.Width, window.Client.Height);
+        SKRegion asked = area is null ? new SKRegion(client) : new SKRegion(area);
+        asked.Op(client, SKRegionOperation.Intersect);
+        if (!asked.IsEmpty)
+        {
+            window.Update ??= new SKRegion();
+            window.Update.Op(asked, SKRegionOperation.Union);
+            window.Erases |= erase;
+        }
+        window.FrameWaits |= frame;
+        if (children)
+        {
+            foreach (Window child in window.Children.ToArray())
+            {
+                using SKRegion? part = area is null ? null : Moved(asked, -child.Bounds.Left - child.Client.Left, -child.Bounds.Top - child.Client.Top);
+                Invalidate(child, part, erase: true, children, frame: part is null || part.Bounds.IntersectsWith(new SKRectI(-child.Client.Left, -child.Client.Top, child.Bounds.Width, child.Bounds.Height)));
+            }
+        }
+        Desk.Queue(window.Thread).Wake();
+    }
+
+    /// <summary>The first window of a thread that waits to be painted, parents before what they hold and those in front before
+    /// those behind, within one window where it is given. A frame that waits is drawn on the way.</summary>
+    public static Window? Waiting(int thread, Window? within)
+    {
+        foreach (Window top in within is null ? Desk.Tops.Where(window => window.Thread == thread) : [within])
+        {
+            if (Within(top) is { } found)
+            {
+                return found;
+            }
+        }
+        return null;
+
+        static Window? Within(Window window)
+        {
+            if (!window.IsShown)
+            {
+                return null;
+            }
+            if (window.Update is not null)
+            {
+                return window;
+            }
+            DrawFrame(window);
+            return window.Children.ToArray().Select(Within).FirstOrDefault(found => found is not null);
+        }
+    }
+
+    private static void DrawFrame(Window window)
+    {
+        if (window.FrameWaits)
+        {
+            window.FrameWaits = false;
+            Desk.Send(window, Wm.NcPaint, 1);
+        }
+    }
+
+    /// <summary>Erases the ground of what waits of a window without waiting for it to be painted, its frame drawn first where asked.</summary>
+    public static void EraseNow(Window window, bool frame)
+    {
+        if (frame)
+        {
+            DrawFrame(window);
+        }
+        if (window.Erases && window.Update is { } update)
+        {
+            nint context = ContextOf(window, whole: false, update).Handle;
+            window.Erases = Desk.Send(window, Wm.EraseBackground, context) == 0;
+            Handles.Remove(context);
+        }
+    }
+
+    /// <summary>Paints what waits of a window at once, and of the windows in it where asked (UpdateWindow, RDW_UPDATENOW).</summary>
+    public static void PaintNow(Window window, bool children)
+    {
+        if (!window.IsShown)
+        {
+            return;
+        }
+        if (window.Update is null)
+        {
+            DrawFrame(window);
+        }
+        else
+        {
+            SKRegion before = window.Update;
+            Desk.Send(window, Wm.Paint);
+            // A procedure that paints nothing of it is not asked for ever.
+            window.Update = ReferenceEquals(window.Update, before) ? null : window.Update;
+        }
+        if (children)
+        {
+            foreach (Window child in window.Children.ToArray())
+            {
+                PaintNow(child, children);
+            }
+        }
+    }
+}

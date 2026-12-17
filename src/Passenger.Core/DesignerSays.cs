@@ -40,14 +40,15 @@ public static class DesignerSays
 
     public static DesignerSaid DrawnAsForm(string type) => Of($"{type} is not found until the project is built: drawn as a Form", nameof(DrawnAsForm), Text("type", type));
 
+    public static DesignerSaid BaseUnreadOffWindows(string type) => Of($"Off Windows the design doesn't read the types of the project or its packages yet: {type} is drawn as a Form", nameof(BaseUnreadOffWindows), Text("type", type));
+
+    public static DesignerSaid TypeUnreadOffWindows(string type) => Of($"Off Windows the design doesn't read the types of the project or its packages yet: {type} is drawn as a plain control", nameof(TypeUnreadOffWindows), Text("type", type));
+
     public static DesignerSaid NotFoundUntilBuilt(string type) => Of($"{type} is not found until the project is built", nameof(NotFoundUntilBuilt), Text("type", type));
 
     public static DesignerSaid MadeNull(string field) => Of($"{field} was made null", nameof(MadeNull), Text("field", field));
 
     public static DesignerSaid FileUnread(string file, string why) => Of($"{file} could not be read: {why}", nameof(FileUnread), Text("file", file), Text("why", why));
-
-    public static DesignerSaid NoPictureRead(string file, string why) =>
-        Of($"{file} holds no picture Windows Forms reads: {why}", nameof(NoPictureRead), Text("file", file), Text("why", why));
 
     // A statement of the designer code it could not run.
 
@@ -81,62 +82,24 @@ public static class DesignerSays
 
     public static DesignerSaid NoNumber(string value) => Of($"{value} is no number to negate", nameof(NoNumber), Text("value", value));
 
-    // A change of the design that was refused.
-
-    public static DesignerSaid DesignersRefused(string why) => Of($"Windows Forms' designers refused it: {why}", nameof(DesignersRefused), Text("why", why));
-
-    public static DesignerSaid MakesNo(string kind) => Of($"The designer makes no {kind}", nameof(MakesNo), Text("kind", kind));
-
-    public static DesignerSaid NoComponent(string name) => Of($"The form has no component {name}", nameof(NoComponent), Text("name", name));
-
-    public static DesignerSaid NoControl(string name) => Of($"The form has no control {name}", nameof(NoControl), Text("name", name));
-
-    public static DesignerSaid ItemsOneAtATime => Of("Items are added to one component at a time", nameof(ItemsOneAtATime));
-
-    public static DesignerSaid MovedOneAtATime => Of("One item is moved at a time", nameof(MovedOneAtATime));
-
-    public static DesignerSaid ResizedOneAtATime => Of("One component is resized at a time", nameof(ResizedOneAtATime));
-
-    public static DesignerSaid NoItemType => Of("No type of item was named", nameof(NoItemType));
-
-    public static DesignerSaid NoTypeToAdd => Of("No type to add was named", nameof(NoTypeToAdd));
-
-    public static DesignerSaid NoMemberNamed => Of("No property or event was named", nameof(NoMemberNamed));
-
-    public static DesignerSaid NotFound(string type) => Of($"{type} is not found", nameof(NotFound), Text("type", type));
+    // What the designer could not make of a component or its items.
 
     public static DesignerSaid HasNo(string type, string member) => Of($"{type} has no {member}", nameof(HasNo), Text("type", type), Text("member", member));
 
     public static DesignerSaid TakesNoItems(string member) => Of($"{member} takes no items", nameof(TakesNoItems), Text("member", member));
 
-    public static DesignerSaid NoItemOfList(string name) => Of($"{name} is no item of a list", nameof(NoItemOfList), Text("name", name));
-
-    public static DesignerSaid HoldsNoControls(string name) => Of($"{name} holds no controls", nameof(HoldsNoControls), Text("name", name));
-
     public static DesignerSaid NoToolboxItemsHere => Of("Windows Forms' container designer makes no Toolbox items here", nameof(NoToolboxItemsHere));
 
-    public static DesignerSaid NotMade(string type) => Of($"{type} was not made", nameof(NotMade), Text("type", type));
-
-    public static DesignerSaid FormDoesNotMove => Of("The form itself does not move", nameof(FormDoesNotMove));
-
-    public static DesignerSaid NoList(string name) => Of($"{name} is no list", nameof(NoList), Text("name", name));
-
-    public static DesignerSaid NoValueForPart(string name) => Of($"{name} has no value to set a part of", nameof(NoValueForPart), Text("name", name));
-
-    public static DesignerSaid NoParts(string name) => Of($"{name} has no parts", nameof(NoParts), Text("name", name));
-
-    public static DesignerSaid NoPart(string name, string part) => Of($"{name} has no part {part}", nameof(NoPart), Text("name", name), Text("part", part));
-
-    public static DesignerSaid TakesNoValue(string name) => Of($"{name} takes no value", nameof(TakesNoValue), Text("name", name));
-
-    public static DesignerSaid NotAValue(string text, string type, string name, string why) =>
-        Of($"'{text}' is no {type} for {name}: {why}", nameof(NotAValue), Text("text", text), Text("type", type), Text("name", name), Text("why", why));
-
-    public static DesignerSaid NoDefault(string name) => Of($"{name} has no default to put back", nameof(NoDefault), Text("name", name));
-
-    public static DesignerSaid TakesNoPicture(string name) => Of($"{name} takes no picture", nameof(TakesNoPicture), Text("name", name));
-
     public static DesignerSaid NoEvent(string type, string name) => Of($"{type} has no event {name}", nameof(NoEvent), Text("type", type), Text("name", name));
+
+    // Windows Forms writing the form's code.
+
+    public static DesignerSaid NoSerializer(string type) => Of($"Windows Forms has no serializer for {type}", nameof(NoSerializer), Text("type", type));
+
+    public static DesignerSaid CodeUnwritten(string why) => Of($"Windows Forms could not write the form's code: {why}", nameof(CodeUnwritten), Text("why", why));
+
+    public static DesignerSaid NoInitializeWritten => Of("Windows Forms wrote no InitializeComponent", nameof(NoInitializeWritten));
+
 
     public static DesignerSaid NoDelegate(string name) => Of($"{name} is no delegate", nameof(NoDelegate), Text("name", name));
 
@@ -149,14 +112,6 @@ public static class DesignerSays
     public static DesignerSaid FileKept(string file) => Of($"{file} could not be read whole, so the designer writes nothing to it", nameof(FileKept), Text("file", file));
 
     public static DesignerSaid NoProperty(string type, string name) => Of($"{type} has no property {name}", nameof(NoProperty), Text("type", type), Text("name", name));
-
-    // Windows Forms writing the form's code.
-
-    public static DesignerSaid NoSerializer(string type) => Of($"Windows Forms has no serializer for {type}", nameof(NoSerializer), Text("type", type));
-
-    public static DesignerSaid CodeUnwritten(string why) => Of($"Windows Forms could not write the form's code: {why}", nameof(CodeUnwritten), Text("why", why));
-
-    public static DesignerSaid NoInitializeWritten => Of("Windows Forms wrote no InitializeComponent", nameof(NoInitializeWritten));
 
     private static DesignerSaid Of(string english, string key, params DesignerSaidArgument[] arguments) => new(english, key, arguments.Length == 0 ? null : arguments);
 

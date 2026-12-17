@@ -68,6 +68,10 @@
     <value>NuGet</value>
     <comment>A tool window's name on its header, tab and stripe button, in View | Tool Windows and in Find Action. NuGet's packages; NuGet is a name.</comment>
   </data>
+  <data name="UnityPackages" xml:space="preserve">
+    <value>Unity Packages</value>
+    <comment>A tool window's name on its header, tab and stripe button, in View | Tool Windows and in Find Action. A Unity project's packages, its manifest's; Unity is a name.</comment>
+  </data>
   <data name="Terminal" xml:space="preserve">
     <value>Terminal</value>
     <comment>A tool window's name on its header, tab and stripe button, in View | Tool Windows and in Find Action.</comment>

@@ -48,9 +48,19 @@
         <note>Search Everywhere's popup title.</note>
       </trans-unit>
       <trans-unit id="EverythingPlaceholder">
-        <source>A type, member or file</source>
-        <target state="translated" state-qualifier="leveraged-mt">类型、成员或文件</target>
+        <source>A type, member, file or text</source>
+        <target state="translated" state-qualifier="leveraged-mt">类型、成员、文件或文本</target>
         <note>Search Everywhere's search field.</note>
+      </trans-unit>
+      <trans-unit id="TextGroup">
+        <source>Text</source>
+        <target state="translated" state-qualifier="leveraged-mt">文本</target>
+        <note>The heading over Search Everywhere's lines of the folder's files that hold what was typed.</note>
+      </trans-unit>
+      <trans-unit id="ShowAllInFindInFiles">
+        <source>Show All in Find in Files</source>
+        <target state="translated" state-qualifier="leveraged-mt">在“在文件中查找”中显示全部</target>
+        <note>The row after Search Everywhere's lines of text that opens Find in Files on what was typed.</note>
       </trans-unit>
       <trans-unit id="FileStructure">
         <source>File Structure: {file}</source>

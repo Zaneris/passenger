@@ -103,6 +103,9 @@ public static class Handlers
     public const string ValueFlow = "Passenger.Roslyn.Extension.ValueFlow";
     public const string Inspections = "Passenger.Roslyn.Extension.Inspections";
     public const string RunInspection = "Passenger.Roslyn.Extension.RunInspection";
+    public const string UnityNames = "Passenger.Roslyn.Extension.UnityNames";
+    public const string UnityStored = "Passenger.Roslyn.Extension.UnityStored";
+    public const string UnityMember = "Passenger.Roslyn.Extension.UnityMember";
 
     public static readonly IReadOnlyList<string> All =
     [
@@ -113,7 +116,8 @@ public static class Handlers
         MauiExpressionCompletion, MauiExpressionSymbol, MauiXamlChecks, MauiExpressionUses, MauiExpressionHover, XamlCodeCompletion, XamlCodeSymbol, XamlCodeChecks, XamlCodeHover, XamlCodeUses,
         XamlCodeRename, XamlCodeSignatures,
         CompletionCall, RenameSuggestions, StepBindings, EditorConfigKeys, EditorConfigValues, Signposts, CodeClones, ExtractClones, Dependencies, DependencyAt, ClassDiagram, LayerChecks,
-        TestDoublesOffered, CreateFake, FillArguments, ExpressionType, SymbolReference, TypeFits, InspectAt, ValueFlow, Inspections, RunInspection,
+        TestDoublesOffered, CreateFake, FillArguments, ExpressionType, SymbolReference, TypeFits, InspectAt, ValueFlow, Inspections, RunInspection, UnityNames,
+        UnityStored, UnityMember,
     ];
 }
 
@@ -1132,6 +1136,55 @@ public sealed record GodotKindRead(
     [property: JsonPropertyName("node")] string? Node,
     [property: JsonPropertyName("export")] string? Export,
     [property: JsonPropertyName("member")] string? Member);
+
+/// <summary>The strings a C# file of a Unity project names its project's names by (<see cref="Handlers.UnityNames"/>), by its path.</summary>
+public sealed record UnityNamesAsked([property: JsonPropertyName("path")] string Path);
+
+/// <summary>What a Unity project defines outside its code that a script's string may name: a tag or layer (TagManager.asset),
+/// a scene (EditorBuildSettings.asset), an Input Manager axis or button (InputManager.asset), or an Input System action (an
+/// .inputactions asset).</summary>
+public enum UnityNameKind
+{
+    Tag,
+    Layer,
+    Scene,
+    Input,
+    Action,
+}
+
+/// <summary>A string naming one of a Unity project's names: its kind, its value, where its characters are and whether they
+/// are its value as written (no escape, not verbatim), so a fix or completion may write over them.</summary>
+public sealed record UnityNameRead(
+    [property: JsonPropertyName("kind")] UnityNameKind Kind,
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("at")] Place At,
+    [property: JsonPropertyName("end")] Place End,
+    [property: JsonPropertyName("exact")] bool Exact);
+
+public sealed record UnityNamesFound([property: JsonPropertyName("names")] IReadOnlyList<UnityNameRead> Names);
+
+/// <summary>A field or method of the solution's code, by its documentation id and a file declaring it, whose places in a Unity
+/// project's assets are asked for (<see cref="Handlers.UnityStored"/>).</summary>
+public sealed record UnityStoredAsked([property: JsonPropertyName("path")] string Path, [property: JsonPropertyName("id")] string Id);
+
+/// <summary>A type whose objects may store a field or call a method: its whole name (namespace and name), its own name, the
+/// files declaring it, and the property path the field takes from it (<c>speed</c>, <c>stats.hp</c>,
+/// <c>waves.Array.data[].count</c>), or the method's name.</summary>
+public sealed record UnityStore(
+    [property: JsonPropertyName("type")] string Type,
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("files")] IReadOnlyList<string> Files,
+    [property: JsonPropertyName("path")] string Path);
+
+public sealed record UnityStoredFound([property: JsonPropertyName("stores")] IReadOnlyList<UnityStore> Stores);
+
+/// <summary>A member an asset names on the objects of a script (its file, and its class's name there): a field by its
+/// property path (<c>stats.hp</c>), or a <paramref name="Method"/> by its name (<see cref="Handlers.UnityMember"/>).</summary>
+public sealed record UnityMemberAsked(
+    [property: JsonPropertyName("path")] string Path,
+    [property: JsonPropertyName("type")] string Type,
+    [property: JsonPropertyName("member")] string Member,
+    [property: JsonPropertyName("method")] bool Method);
 
 public sealed record GodotKindAdded([property: JsonPropertyName("kind")] GodotStringKind Kind, [property: JsonPropertyName("name")] string Name);
 

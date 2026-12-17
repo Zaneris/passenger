@@ -7,8 +7,9 @@ using Passenger.Text;
 
 namespace Passenger.Languages;
 
-/// <summary>What answers for a language's files beyond the editor: the C# language server (C# and Razor), Passenger's
-/// XAML, an MSBuild evaluation, one of the web languages' servers, Godot's for GDScript, or nothing.</summary>
+/// <summary>What answers for a language's files beyond the editor: the C# language server (C#, Razor and Visual Basic),
+/// Passenger's XAML, an MSBuild evaluation, one of the web languages' servers, Godot's for GDScript, FsAutoComplete for
+/// F#, or nothing.</summary>
 public enum LanguageService
 {
     None,
@@ -22,6 +23,7 @@ public enum LanguageService
     Dockerfile,
     Yaml,
     GDScript,
+    FSharp,
 }
 
 /// <summary>A file name a language claims, matched without regard to case: a name, or one <c>*</c> standing for any run
@@ -124,7 +126,7 @@ public sealed class Language
     private readonly Func<ReadOnlySpan<char>, IReadOnlySet<int>>? blockless;
 
     private Language([IdentifierOf(typeof(LanguageIds))] string id, string name, IReadOnlyList<FilePattern> patterns, string? line = null,
-        (string Start, string End)? block = null, int indent = 4, GrammarFile? grammar = null, Func<TextDocument, IFoldFinder>? folds = null, bool serverFolds = false,
+        (string Start, string End)? block = null, int indent = 4, GrammarFile? grammar = null, Func<TextDocument, IHighlighter>? colours = null, Func<TextDocument, IFoldFinder>? folds = null, bool serverFolds = false,
         LanguageService service = LanguageService.None, MarkupKind markup = MarkupKind.None, bool reindentsPaste = true, bool parsed = false, bool tabs = false,
         bool spacesAlone = false, HashSet<string>? blockWords = null, Func<TextSnapshot, IReadOnlySet<int>>? literals = null,
         Func<TextSnapshot, IReadOnlySet<int>>? continued = null, Func<ReadOnlySpan<char>, IReadOnlySet<int>>? blockless = null)
@@ -136,6 +138,7 @@ public sealed class Language
         BlockComment = block;
         Indent = new IndentOptions(indent, tabs, indent);
         Grammar = grammar;
+        Colours = colours;
         Folds = folds;
         FoldsByServer = serverFolds;
         Service = service;
@@ -182,6 +185,16 @@ public sealed class Language
     public static readonly Language Razor = new(LanguageIds.Razor, "Razor", ["*" + RazorFiles.Component, "*" + RazorFiles.Page], block: ("@*", "*@"),
         grammar: new("text.aspnetcorerazor", "aspnetcorerazor.tmLanguage.json", Tags.Html), serverFolds: true, service: LanguageService.CSharp,
         literals: LiteralLines.Preformatted);
+
+    /// <summary>F#'s code, signature files and scripts, coloured by the Ionide project's grammar and folded as its server
+    /// (<see cref="LanguageService.FSharp"/>) answers.</summary>
+    public static readonly Language FSharp = new("fsharp", "F#", ["*.fs", "*.fsi", "*.fsx"], line: "//", block: ("(*", "*)"),
+        grammar: new("source.fsharp", "fsharp.tmLanguage.json"), serverFolds: true, service: LanguageService.FSharp);
+
+    /// <summary>Visual Basic, answered by the C# language server, which carries Roslyn's Visual Basic: coloured by its grammar
+    /// until the server's colours come, and folded as the server answers (<see cref="ServerFolds"/>).</summary>
+    public static readonly Language VisualBasic = new(LanguageIds.VisualBasic, "Visual Basic", ["*.vb"], line: "'",
+        grammar: new("source.asp.vb.net", "asp-vb-net.tmLanguage.json"), serverFolds: true, service: LanguageService.CSharp);
 
     /// <summary>XAML, MSBuild's files and the rest of XML are one markup to the editor, each named and answered as its own.</summary>
     public static readonly Language Xaml = XmlKind("xaml", "XAML", ["*.axaml", "*.paml", "*.xaml"], LanguageService.Xaml);
@@ -274,6 +287,14 @@ public sealed class Language
     public static readonly Language GodotShader = new("gdshader", "Godot Shader", ["*.gdshader", "*.gdshaderinc"], line: "//", block: ("/*", "*/"),
         grammar: new("source.gdshader", "GDShader.tmLanguage.json"));
 
+    /// <summary>A Unity shader's ShaderLab, its HLSL and CG programs coloured by HLSL's grammar, folded by its blocks and programs.</summary>
+    public static readonly Language ShaderLab = new("shaderlab", "ShaderLab", ["*.shader"], line: "//", block: ("/*", "*/"),
+        grammar: new("source.shaderlab", "shaderlab.tmLanguage.json"), folds: FoldScan.ShaderLab);
+
+    /// <summary>HLSL: Unity's includes, compute and ray tracing shaders, and DirectX's, folded by their braces.</summary>
+    public static readonly Language Hlsl = new("hlsl", "HLSL", ["*.hlsl", "*.hlsli", "*.hlslinc", "*.cginc", "*.compute", "*.raytrace"], line: "//",
+        block: ("/*", "*/"), grammar: new("source.hlsl", "hlsl.tmLanguage.json"), folds: FoldScan.Braces);
+
     public static readonly Language Python = new("python", "Python", ["*.py", "*.pyi", "*.pyw"], line: "#",
         grammar: new("source.python", "MagicPython.tmLanguage.json"),
         blockWords: ["async", "case", "class", "def", "elif", "else", "except", "finally", "for", "if", "match", "try", "while", "with"],
@@ -302,6 +323,13 @@ public sealed class Language
     /// strings, names and comments it shares, and served by no language server.</summary>
     public static readonly Language Cql = new("cql", "CQL", ["*.cql"], line: "--", block: ("/*", "*/"),
         grammar: new("source.sql", "sql.tmLanguage.json"));
+
+    /// <summary>Unity's text-serialized assets (a scene, a prefab, a ScriptableObject's .asset, an animation clip, a controller),
+    /// YAML under Unity's tag, coloured a line at a time by Passenger's own reading (<see cref="UnityAssetColours"/>), as a scene
+    /// may hold many megabytes, and served by no language server.</summary>
+    public static readonly Language UnityAsset = new("unity-yaml", "Unity Asset",
+        [.. Passenger.Workspace.UnityAssetFile.Extensions.Order(StringComparer.Ordinal).Select(extension => new FilePattern("*" + extension))], line: "#", indent: 2,
+        colours: document => new UnityAssetColours(document), spacesAlone: true);
 
     /// <summary>Languages with no grammar here, commented as C's are or as scripts are.</summary>
     public static readonly Language Code = new("code", "Code", ["*.rs", "*.go", "*.java", "*.kt", "*.swift", "*.c", "*.h", "*.cpp"],
@@ -351,6 +379,9 @@ public sealed class Language
     public Func<TextSnapshot, IReadOnlySet<int>>? Continued { get; }
 
     internal GrammarFile? Grammar { get; }
+
+    /// <summary>What colours a file of the language a line at a time in place of a grammar; null for one coloured otherwise.</summary>
+    internal Func<TextDocument, IHighlighter>? Colours { get; }
 
     /// <summary>What finds a file of the language's folds where its colours' parse does not: a scan of its text.</summary>
     internal Func<TextDocument, IFoldFinder>? Folds { get; }

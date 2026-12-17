@@ -16,6 +16,49 @@ public partial class MainWindow
     private AppSettings settings = new();
     private bool keepsSettings;
 
+    /// <summary>The settings of the repository the window's folder is in, put over the person's (<see cref="Follow"/>); null
+    /// with no folder, or one not trusted.</summary>
+    private RepositorySettings? repository;
+
+    /// <summary>Reads of the repository's settings, the last asked alone taken.</summary>
+    private int repositoryReads;
+
+    /// <summary>The repository settings of the window's folder, read anew as it opens and as its trust changes, and let go as
+    /// it is left: those of the folder before let go, and the window's settings put in force again over what this one sets.</summary>
+    private async Task FollowRepositorySettingsAsync()
+    {
+        LetGoOfRepository();
+        int read = repositoryReads;
+        RepositorySettings? next = session.Folder is { } folder
+            ? await RepositorySettings.OpenAsync(folder, writes: keepsWorkspace && State.StateStore.KeepsInFoldersAt(StateFolder)) : null;
+        if (read != repositoryReads || Ended is not null)
+        {
+            next?.Dispose();
+            return;
+        }
+        repository = next;
+        if (next is not null)
+        {
+            next.Changed += (_, _) => Follow(settingsStore.Value);
+        }
+        Follow(settingsStore.Value);
+    }
+
+    /// <summary>The repository's settings let go, their file watched no more, and a read of them under way let go as it lands:
+    /// that watch's handlers would otherwise keep the window for good once it closed.</summary>
+    private void LetGoOfRepository()
+    {
+        repositoryReads++;
+        repository?.Dispose();
+        repository = null;
+    }
+
+    /// <summary>Why an action may not change a setting the repository the window's folder is in sets (a property's name);
+    /// null where it sets none.</summary>
+    private Words? SetByRepository(string property) =>
+        repository is { } set && set.Values.ContainsKey(State.StateFile.Options.PropertyNamingPolicy!.ConvertName(property))
+            ? Refusals.SetByRepository(State.StateFile.Options.PropertyNamingPolicy.ConvertName(property)) : null;
+
     /// <summary>The settings in force.</summary>
     public AppSettings Settings => settings;
 
@@ -30,6 +73,7 @@ public partial class MainWindow
         Activated += (_, _) =>
         {
             settingsStore.LookAgain();
+            repository?.LookAgain();
             SystemMotion.LookAgain();
             SystemContrast.LookAgain();
         };
@@ -42,6 +86,7 @@ public partial class MainWindow
             Themes.FontsChanged -= OnThemeFonts;
             settingsStore.Changed -= OnSettingsChanged;
             settingsStore.PreviewChanged -= OnPreviewChanged;
+            LetGoOfRepository();
             if (!settingsStore.IsKept)
             {
                 settingsStore.Dispose();
@@ -181,6 +226,7 @@ public partial class MainWindow
     /// shortcuts and the rest that is this window's.</summary>
     private void Follow(AppSettings next)
     {
+        next = repository?.Over(next) ?? next;
         AppSettings before = settings;
         settings = next;
         Keymap keymap = keys.Keymap;
@@ -216,7 +262,6 @@ public partial class MainWindow
         assist.CompletionParentheses = next.CompletionParentheses;
         assist.FormatOnType = next.FormatOnType;
         assist.FullDocumentationOnHover = next.FullDocumentationOnHover;
-        assist.MarksFixes = next.MarkFixes;
         assist.XamlFormat = next.XamlFormat;
         assist.GDScriptFormat = (next.GDScriptFormat, next.GDScriptFormatOnSave);
         assist.SqlKeywords = next.SqlKeywords;
@@ -254,6 +299,11 @@ public partial class MainWindow
             OfferAgents();
         }
         WatchUpdates(next.CheckForUpdates);
+        FollowLocalHistory(next.KeepLocalHistory);
+        if (next.KeepRecentSolutions != before.KeepRecentSolutions)
+        {
+            FollowRecentKept();
+        }
         FollowInDiscord();
         session.Debug.JustMyCode = next.JustMyCode;
         session.Debug.CallsASecond = next.RecordedCallsASecond;
@@ -279,8 +329,8 @@ public partial class MainWindow
     /// <summary>Settings (Ctrl+Alt+S, Cmd+, on the Mac), over this window until OK or Cancel.</summary>
     public SettingsDialog ShowSettings()
     {
-        SettingsDialog dialog = new(settings, actions!, (from, to) => settingsStore.Apply(from, to), Mcp.AgentSetup.Here(Folder, settings.TerminalShell), settingsStore.BeginPreview(),
-            session.EditorConfigs, keepsWorkspace ? new TrustAnswers(Store().Trust.Value, ApplyTrust) : null, Questions, Connector);
+        SettingsDialog dialog = new(settingsStore.Value, actions!, (from, to) => settingsStore.Apply(from, to), Mcp.AgentSetup.Here(Folder, settings.TerminalShell), settingsStore.BeginPreview(),
+            session.EditorConfigs, keepsWorkspace ? new TrustAnswers(Store().Trust.Value, ApplyTrust) : null, Questions, Connector, repository, session.Workspace?.Unity);
         IdeErrors.Observe(dialog.ShowDialog(this));
         return dialog;
     }

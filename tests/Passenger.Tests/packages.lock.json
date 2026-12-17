@@ -345,19 +345,6 @@
         "resolved": "1.1.0",
         "contentHash": "J2G1k+u5unBV+aYcwxo94ip16Rkp65pgWFb0R6zwJipzWNMgvqlWeuI7/+R+e8bob66LnSG+llLJ+z8wI94cHg=="
       },
-      "Microsoft.CodeAnalysis.Analyzers": {
-        "type": "Transitive",
-        "resolved": "5.9.0",
-        "contentHash": "jMNOo+uoBGiWbZ6Wx0dqU93r5WD4P5WnIRZdoz67RP5N09OUetHgAbo4L7hihOH1NHdD2TgW5/l+SP4gQukwww=="
-      },
-      "Microsoft.CodeAnalysis.Common": {
-        "type": "Transitive",
-        "resolved": "5.12.0",
-        "contentHash": "0C7o9ys497xp0kZ64sL7C6nY/5WPQlxia28VlezdonBmjxbC6mIovAYs8mBoh/QooxBBZQCo/wMuZnV1kNk9GA==",
-        "dependencies": {
-          "Microsoft.CodeAnalysis.Analyzers": "5.9.0"
-        }
-      },
       "Microsoft.CodeCoverage": {
         "type": "Transitive",
         "resolved": "18.12.0",
@@ -838,7 +825,7 @@
           "HarfBuzzSharp": "[15.0.0.100, )",
           "HarfBuzzSharp.NativeAssets.Linux": "[15.0.0.100, )",
           "ICSharpCode.Decompiler": "[11.3.0.10298, )",
-          "JustyBase.NetezzaDriver": "[1.15.0, )",
+          "JustyBase.NetezzaDriver": "[1.14.0, )",
           "K4os.Compression.LZ4": "[1.3.10, )",
           "Microsoft.Azure.Cosmos": "[3.65.0, )",
           "Microsoft.Bcl.Cryptography": "[11.0.1, )",
@@ -898,7 +885,6 @@
       "passenger.languages": {
         "type": "Project",
         "dependencies": {
-          "Microsoft.CodeAnalysis.CSharp": "[5.12.0, )",
           "Passenger.Editor": "[0.5.7, )",
           "Passenger.Lsp": "[0.5.7, )",
           "Passenger.Text": "[0.5.7, )",
@@ -965,7 +951,6 @@
       "passenger.xaml": {
         "type": "Project",
         "dependencies": {
-          "Microsoft.CodeAnalysis.CSharp": "[5.12.0, )",
           "Passenger.Core": "[0.5.7, )",
           "Passenger.Packages": "[0.5.7, )",
           "Passenger.Text": "[0.5.7, )"
@@ -1215,9 +1200,9 @@
       },
       "JustyBase.NetezzaDriver": {
         "type": "CentralTransitive",
-        "requested": "[1.15.0, )",
-        "resolved": "1.15.0",
-        "contentHash": "bsjjExjTu0OHkG1UIy6XZO0sFIOEtdF6l0DtuGuAl7w2lBU2K2ADUk7DgMyq5Y1DT0Ib8OoLVefzGwYKN5P28w=="
+        "requested": "[1.14.0, )",
+        "resolved": "1.14.0",
+        "contentHash": "kwiwt96b5mrIx0Xew97IcKuWoyWwqyPDO/NXG61A+KceEuOPClBIkVM04DaMel8zuZKuXQEc2Bzv8kZmrQpVdA=="
       },
       "K4os.Compression.LZ4": {
         "type": "CentralTransitive",
@@ -1242,16 +1227,6 @@
         "requested": "[11.0.1, )",
         "resolved": "11.0.1",
         "contentHash": "FC0dFwWQH1P+oaCaHLT0pBYqzkHxEK0O7Ad1faVKx480/BFVw1t3a7q5pmWPVH/DqOsV8F+G+/BViy4oisbTAg=="
-      },
-      "Microsoft.CodeAnalysis.CSharp": {
-        "type": "CentralTransitive",
-        "requested": "[5.12.0, )",
-        "resolved": "5.12.0",
-        "contentHash": "6W6vBcpQFjlxog+KUGNM2fFy+XA2StC1PtnkEkechk68vFy3a28tGjEdnoA7NrxhMdr8a+zh/AmiUtBAmdkQPg==",
-        "dependencies": {
-          "Microsoft.CodeAnalysis.Analyzers": "5.9.0",
-          "Microsoft.CodeAnalysis.Common": "[5.12.0]"
-        }
       },
       "Microsoft.Data.SqlClient": {
         "type": "CentralTransitive",

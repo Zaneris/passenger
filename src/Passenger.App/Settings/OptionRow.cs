@@ -1,6 +1,8 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Layout;
+using Avalonia.VisualTree;
 
 namespace Passenger.App.Settings;
 
@@ -29,22 +31,19 @@ public sealed class OptionRow : Panel
     /// <summary>Between a check box and the label after it.</summary>
     private const double BoxGap = Gaps.Normal;
 
-    private readonly double labelTop;
-
-    /// <param name="labelTop">Where the label stands beside a tall editor, level with its first line; below zero, its first
-    /// line centred on the editor.</param>
     /// <param name="saidOver">Where what the folder's .editorconfig files set over the option is said, for a row they may
     /// set; shown only while it says something.</param>
-    public OptionRow(TextBlock label, Control editor, TextBlock? note, double labelTop, TextBlock? saidOver = null)
+    /// <param name="refusal">Where why Settings refuses its value is said, first under the editor, while it does.</param>
+    public OptionRow(TextBlock label, Control editor, TextBlock? note, TextBlock? saidOver = null, TextBlock? refusal = null)
     {
         Label = label;
         Editor = editor;
         Note = note;
         SaidOver = saidOver;
-        this.labelTop = labelTop;
+        Refusal = refusal;
         Children.Add(label);
         Children.Add(editor);
-        foreach (TextBlock under in ((TextBlock?[])[note, saidOver]).OfType<TextBlock>())
+        foreach (TextBlock under in ((TextBlock?[])[refusal, note, saidOver]).OfType<TextBlock>())
         {
             Children.Add(under);
         }
@@ -55,6 +54,9 @@ public sealed class OptionRow : Panel
     public Control Editor { get; }
 
     public TextBlock? Note { get; }
+
+    /// <summary>Why Settings refuses the option's value, under the editor before its note, while it does.</summary>
+    public TextBlock? Refusal { get; }
 
     /// <summary>What the open folder's .editorconfig files set over the option, under the note.</summary>
     public TextBlock? SaidOver { get; }
@@ -129,8 +131,8 @@ public sealed class OptionRow : Panel
         return finalSize;
     }
 
-    /// <summary>The note and what is said over the option, those shown, one under the other.</summary>
-    private IEnumerable<TextBlock> Under() => ((TextBlock?[])[Note, SaidOver]).OfType<TextBlock>().Where(t => t.IsVisible);
+    /// <summary>Why the value is refused, the note and what is said over the option, those shown, one under the other.</summary>
+    private IEnumerable<TextBlock> Under() => ((TextBlock?[])[Refusal, Note, SaidOver]).OfType<TextBlock>().Where(t => t.IsVisible);
 
     private void MeasureUnder(double room)
     {
@@ -142,31 +144,47 @@ public sealed class OptionRow : Panel
 
     private double UnderWidth() => Under().Select(t => t.DesiredSize.Width).DefaultIfEmpty(0).Max();
 
-    /// <summary>Lays the lines under the editor out from <paramref name="top"/>, each a gap below what is above it.</summary>
+    /// <summary>Lays the lines under the editor out from <paramref name="top"/>, each a gap below what is above it, the first
+    /// at the editor's own place where the editor is hidden (an action's link with nothing to do), at the label's line.</summary>
     private void ArrangeUnder(double left, double top, double room)
     {
+        bool first = !Editor.IsVisible;
         foreach (TextBlock under in Under())
         {
-            top += Gap;
+            top += first ? 0 : Gap;
+            first = false;
             under.Arrange(new Rect(left, top, room, under.DesiredSize.Height));
             top += under.DesiredSize.Height;
         }
     }
 
-    /// <summary>Where the label and the editor beside it stand from the row's top, as measured: the label where the row
-    /// was given beside a tall editor, else its first line centred on the editor, the rest of it running on below.</summary>
+    /// <summary>Where the label and the editor beside it stand from the row's top, as measured: their first lines level
+    /// (<see cref="FirstLine"/>), the rest of each running on below.</summary>
     private (double Label, double Editor) Tops()
     {
-        if (labelTop >= 0)
+        if (!Editor.IsVisible)
         {
-            return (labelTop, 0);
+            return (0, 0);
         }
         double centre = Label.Margin.Top + Label.Padding.Top + (Label.TextLayout.TextLines is [{ } line, ..] ? line.Height : 0) / 2;
-        double middle = Math.Max(centre, Editor.DesiredSize.Height / 2);
-        return (middle - centre, middle - Editor.DesiredSize.Height / 2);
+        double first = FirstLine(Editor);
+        double middle = Math.Max(centre, first);
+        return (middle - centre, middle - first);
     }
 
-    private double Below() => Under().Sum(t => Gap + t.DesiredSize.Height);
+    /// <summary>How far below an editor's top its first line's middle stands, as measured: a column's in the first part of it
+    /// shown, a table's in its titles, a box of several lines' in the first of them, any other editor's halfway down it.</summary>
+    private static double FirstLine(Control editor) => editor.Margin.Top + editor switch
+    {
+        StackPanel { Orientation: Orientation.Vertical } column when column.Children.FirstOrDefault(c => c.IsVisible) is { } first => FirstLine(first),
+        DockPanel table when table.Children.FirstOrDefault(c => c.IsVisible) is { } first && DockPanel.GetDock(first) == Dock.Top => FirstLine(first),
+        Border { Child: { } framed } frame => frame.BorderThickness.Top + frame.Padding.Top + FirstLine(framed),
+        TextBox { AcceptsReturn: true } box when box.FindDescendantOfType<TextPresenter>()?.TextLayout.TextLines is [{ } line, ..] =>
+            box.BorderThickness.Top + box.Padding.Top + line.Height / 2,
+        _ => (editor.DesiredSize.Height - editor.Margin.Top - editor.Margin.Bottom) / 2,
+    };
+
+    private double Below() => Under().Sum(t => Gap + t.DesiredSize.Height) - (Editor.IsVisible || !Under().Any() ? 0 : Gap);
 
     /// <summary>What a note takes of the room beside or under the label: up to where the widest editor ends.</summary>
     private static double NoteRoom(double room) => Math.Min(room, EditorWidth);

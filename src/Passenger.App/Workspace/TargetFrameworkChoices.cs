@@ -6,8 +6,9 @@ namespace Passenger.App.Workspace;
 
 /// <summary>The target framework chosen for each multi-targeted project of the folder, one choice per project: the one its
 /// XAML preview draws the build of, its XAML is read against, and the language server answers for its C# files in. A
-/// project's first framework Passenger runs (no .NET Framework's) is chosen until another is, and a choice is kept with
-/// the folder (<see cref="WorkspaceState.TargetFrameworks"/>) while the window keeps state. A UI-thread object.</summary>
+/// project's first .NET (CoreCLR) framework, which the debugger and its tools take, is chosen until another is, a .NET
+/// Framework one among them, and a choice is kept with the folder (<see cref="WorkspaceState.TargetFrameworks"/>) while the
+/// window keeps state. A UI-thread object.</summary>
 public sealed class TargetFrameworkChoices
 {
     private readonly Dictionary<string, string> chosen = new(PathNames.Comparer);
@@ -16,13 +17,12 @@ public sealed class TargetFrameworkChoices
     /// <summary>A project's choice changed, by its path; null for every project's at once (the folder's kept choices taken).</summary>
     public event EventHandler<string?>? Changed;
 
-    /// <summary>The frameworks a project offers to choose from, as it names them: those of a multi-targeted project Passenger
-    /// runs, in the project's order; none for a project of one framework.</summary>
-    public static IReadOnlyList<string> Offered(ProjectModel project) =>
-        project.TargetFrameworks.Count < 2 ? [] : [.. project.TargetFrameworks.Where(f => !FrameworkNames.IsNetFramework(f))];
+    /// <summary>The frameworks a project offers to choose from, as it names them: a multi-targeted project's, .NET
+    /// Framework's too, in the project's order; none for a project of one framework.</summary>
+    public static IReadOnlyList<string> Offered(ProjectModel project) => project.TargetFrameworks.Count < 2 ? [] : project.TargetFrameworks;
 
-    /// <summary>The framework chosen for a project: the one kept while the project still targets it, else its first offered;
-    /// null for a project of one framework, or none Passenger runs.</summary>
+    /// <summary>The framework chosen for a project: the one kept while the project still targets it, else its first .NET
+    /// (CoreCLR) one, else its first; null for a project of one framework.</summary>
     public string? Of(ProjectModel project)
     {
         IReadOnlyList<string> offered = Offered(project);
@@ -32,7 +32,7 @@ public sealed class TargetFrameworkChoices
         }
         return chosen.TryGetValue(project.Path, out string? named) && offered.FirstOrDefault(f => f.Equals(named, StringComparison.OrdinalIgnoreCase)) is { } still
             ? still
-            : offered[0];
+            : offered.FirstOrDefault(f => !FrameworkNames.IsNetFramework(f)) ?? offered[0];
     }
 
     /// <summary>Chooses a framework for a project, kept with the folder; nothing changes where it was chosen already.</summary>

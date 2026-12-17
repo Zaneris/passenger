@@ -14,7 +14,7 @@ namespace Passenger.App.ToolWindows;
 /// cref="WrappingWords"/>) and are cut below, never drawn over what is beside it. It is the one place such words are made.</summary>
 public sealed class EmptyState : StackPanel
 {
-    private readonly TextBlock words = new WrappingWords { Classes = { StyleClasses.EmptyText } };
+    private readonly WrappingWords words = new() { Classes = { StyleClasses.EmptyText } };
     private readonly StackPanel links = new() { HorizontalAlignment = HorizontalAlignment.Center, IsVisible = false };
     private IReadOnlyList<(string Action, Words Title)> offered = [];
 
@@ -25,6 +25,9 @@ public sealed class EmptyState : StackPanel
         Children.Add(words);
         Children.Add(links);
     }
+
+    /// <summary>The least it stands in with no word of what it says cut: its widest word and the room around it.</summary>
+    public double Least => words.WidestWord() + words.Margin.Left + words.Margin.Right + Margin.Left + Margin.Right;
 
     /// <summary>One saying <paramref name="text"/>.</summary>
     public EmptyState(Words text) : this() => Say(text);

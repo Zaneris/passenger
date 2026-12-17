@@ -1,0 +1,43 @@
+<Project>
+  <!-- FsAutoComplete (Apache-2.0, the Ionide project's), F#'s language server: a .NET tool package at FSharpServerVersion
+       (Directory.Packages.props), one for every system, downloaded rather than referenced and carried beside the app under
+       fsautocomplete/, where WebLanguages starts it on the dotnet the folder's projects take. -->
+  <ItemGroup>
+    <PackageDownload Include="fsautocomplete" Version="[$(FSharpServerVersion)]" />
+  </ItemGroup>
+
+  <!-- The package and the folder in it the server runs from: tools/<the .NET it is built for>/any/, the one holding F#'s
+       compiler, as the package carries a stub for an older .NET beside it that only says which it needs. -->
+  <Target Name="FindFSharpServer">
+    <PropertyGroup>
+      <FSharpServerPackage>$([MSBuild]::EnsureTrailingSlash('$(NuGetPackageRoot)'))fsautocomplete/$(FSharpServerVersion.ToLowerInvariant())/</FSharpServerPackage>
+    </PropertyGroup>
+    <Error Condition="!Exists('$(FSharpServerPackage)')" Text="FsAutoComplete $(FSharpServerVersion) is not at $(FSharpServerPackage); restore first." />
+    <ItemGroup>
+      <FSharpServerEntry Include="$(FSharpServerPackage)tools/*/any/FSharp.Compiler.Service.dll" />
+    </ItemGroup>
+    <Error Condition="'@(FSharpServerEntry->Count())' != '1'"
+           Text="fsautocomplete $(FSharpServerVersion) does not hold exactly one tools/*/any/FSharp.Compiler.Service.dll (it holds '@(FSharpServerEntry)'): the package's layout has changed." />
+    <PropertyGroup>
+      <FSharpServerFolder>@(FSharpServerEntry->'%(RootDir)%(Directory)')</FSharpServerFolder>
+    </PropertyGroup>
+  </Target>
+
+  <!-- For the app's notices of what it carries: the package's folder, with the folder the server runs from. -->
+  <Target Name="GetFSharpServer" DependsOnTargets="FindFSharpServer" Returns="@(FSharpServerForNotices)">
+    <ItemGroup>
+      <FSharpServerForNotices Include="$(FSharpServerPackage)" Folder="$(FSharpServerFolder)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- The server's files become this project's output items under fsautocomplete/, so every project that references this
+       one gets them beside its own binaries: its assemblies and their configuration, never its symbols or the Windows
+       manifest a tool's apphost would take, as dotnet runs its assembly. -->
+  <Target Name="IncludeFSharpServer" BeforeTargets="AssignTargetPaths" DependsOnTargets="FindFSharpServer">
+    <ItemGroup>
+      <FSharpServerFile Include="$(FSharpServerFolder)**/*" Exclude="$(FSharpServerFolder)**/*.pdb;$(FSharpServerFolder)default.win32manifest;$(FSharpServerFolder)DotnetToolSettings.xml" />
+      <None Include="@(FSharpServerFile)" Link="fsautocomplete/%(FSharpServerFile.RecursiveDir)%(FSharpServerFile.Filename)%(FSharpServerFile.Extension)"
+            CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    </ItemGroup>
+  </Target>
+</Project>

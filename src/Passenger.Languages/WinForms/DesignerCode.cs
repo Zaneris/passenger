@@ -64,7 +64,10 @@ public static partial class DesignerCode
                 continue;
             }
             List<FieldDeclarationSyntax> declared = [.. type.Members.OfType<FieldDeclarationSyntax>()];
-            List<DesignerField> fields = [.. declared.SelectMany(f => f.Declaration.Variables.Select(v => new DesignerField(v.Identifier.ValueText, Written(f.Declaration.Type))))];
+            List<DesignerField> fields = [.. declared.SelectMany(f => f.Declaration.Variables.Select(v => new DesignerField(v.Identifier.ValueText, Written(f.Declaration.Type))
+            {
+                Modifiers = f.Modifiers.ToString(),
+            }))];
             HashSet<string> named = [.. fields.Select(f => f.Name)];
             IReadOnlyList<StatementSyntax> statements = method.Body?.Statements ?? [];
             string? section = null;
@@ -273,49 +276,24 @@ public static partial class DesignerCode
             case ExpressionStatementSyntax { Expression: InvocationExpressionSyntax { Expression: var called } invoked } when Path(called) is { } method:
                 return Of(DesignerAct.Call, method, fields, Start(called)) with { Arguments = [.. invoked.ArgumentList.Arguments.Select(a => Value(a.Expression))] };
             case ExpressionStatementSyntax { Expression: InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Expression: var on, Name: var name } } invoked }
-                when Inside(on) is CastExpressionSyntax { Expression: var cast } && Path(Inside(cast)) is { } target:
+                when Inside(on) is CastExpressionSyntax { Type: var via, Expression: var cast } && Path(Inside(cast)) is { } target:
                 // ((ISupportInitialize)(grid)).BeginInit(): the method of an interface the component implements.
                 return Of(DesignerAct.Call, [.. target, name.Identifier.ValueText], fields, Start(Inside(cast))) with
                 {
                     Arguments = [.. invoked.ArgumentList.Arguments.Select(a => Value(a.Expression))],
+                    Via = Written(via),
                 };
         }
-        // A local the code declares (a resource manager, an item) is the designer's own: its name tells it from another, its value what it is.
-        if (statement is LocalDeclarationStatementSyntax { Declaration: { Variables: [var local] } declared })
-        {
-            DesignerValue? made = local.Initializer is { } given ? Value(given.Value) : null;
-            return new DesignerStatement(DesignerAct.Other, local.Identifier.ValueText, null, statement.SpanStart)
+        // A local the code declares (a resource manager) is the designer's own: its name tells it from another, its value what it is.
+        return statement is LocalDeclarationStatementSyntax { Declaration: { Variables: [var local] } declared }
+            ? new DesignerStatement(DesignerAct.Other, local.Identifier.ValueText, null, statement.SpanStart)
             {
-                Value = made is { Kind: DesignerValueKinds.New, Type: null } ? made with { Type = Written(declared.Type) } : made,
-            };
-        }
-        return new DesignerStatement(DesignerAct.Other, string.Empty, null, statement.SpanStart)
-        {
-            Value = Unread(statement) with { Name = statement is ExpressionStatementSyntax { Expression: var acting } ? ActsOn(acting) : null },
-        };
+                Value = local.Initializer is { } made ? Value(made.Value) : new DesignerValue(DesignerValueKinds.Declared) { Type = Written(declared.Type) },
+            }
+            : new DesignerStatement(DesignerAct.Other, string.Empty, null, statement.SpanStart);
     }
 
-    /// <summary>The first name of what an expression acts on, past <c>this.</c>, casts and parentheses (a grid's, for one of
-    /// its columns' width); null for one that starts at no name.</summary>
-    private static string? ActsOn(ExpressionSyntax expression) => Inside(expression) switch
-    {
-        AssignmentExpressionSyntax assigned => ActsOn(assigned.Left),
-        InvocationExpressionSyntax called => ActsOn(called.Expression),
-        ElementAccessExpressionSyntax element => ActsOn(element.Expression),
-        CastExpressionSyntax cast => ActsOn(cast.Expression),
-        MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax, Name: var name } => name.Identifier.ValueText,
-        MemberAccessExpressionSyntax access => ActsOn(access.Expression),
-        IdentifierNameSyntax name => name.Identifier.ValueText,
-        _ => null,
-    };
-
-    /// <summary>Code the designer does not take apart: the names it holds.</summary>
-    private static DesignerValue Unread(SyntaxNode code) => new(DesignerValueKinds.Unread)
-    {
-        Unread = [.. code.DescendantTokens().Where(t => t.IsKind(SyntaxKind.IdentifierToken)).Select(t => t.ValueText).Distinct(StringComparer.Ordinal)],
-    };
-
-    /// <summary>Whether a chain of names starts at <c>this</c>.</summary>
+    /// <summary>Whether a chain of member accesses starts at <c>this</c> (<c>this.button1.Text</c>).</summary>
     private static bool FromThis(ExpressionSyntax expression)
     {
         ExpressionSyntax at = expression;
@@ -368,6 +346,9 @@ public static partial class DesignerCode
                 return new DesignerValue(DesignerValueKinds.Cast) { Type = Written(cast.Type), Arguments = [Value(cast.Expression)] };
             case BinaryExpressionSyntax { RawKind: (int)SyntaxKind.BitwiseOrExpression } ored:
                 return new DesignerValue(DesignerValueKinds.Or) { Arguments = [Value(ored.Left), Value(ored.Right)] };
+            case PrefixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.UnaryMinusExpression, Operand: LiteralExpressionSyntax { Token.Value: uint and 2147483648 } }:
+                // int.MinValue, whose digits alone are a uint's.
+                return new DesignerValue(DesignerValueKinds.Literal) { Type = "int", Text = int.MinValue.ToString(CultureInfo.InvariantCulture) };
             case PrefixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.UnaryMinusExpression } negated:
                 return new DesignerValue(DesignerValueKinds.Negate) { Arguments = [Value(negated.Operand)] };
             case PrefixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.UnaryPlusExpression } plus:
@@ -375,7 +356,7 @@ public static partial class DesignerCode
             case TypeOfExpressionSyntax typed:
                 return new DesignerValue(DesignerValueKinds.TypeOf) { Type = Written(typed.Type) };
         }
-        return Unread(at) with { Text = at.ToString() };
+        return new DesignerValue(DesignerValueKinds.Unread) { Text = at.ToString() };
     }
 
     private static IReadOnlyList<DesignerValue> Values(ArgumentListSyntax? arguments) => [.. (arguments?.Arguments ?? []).Select(a => Value(a.Expression))];

@@ -91,14 +91,8 @@ public sealed class WelcomeView : UserControl
             },
         });
         ListKeys.Search(search, list, OpenChosen);
-        ListMenus.Attach(list, () => list.SelectedItem is not RecentRow chosen ? [] :
-        [
-            ListMenus.Open(WelcomeWords.Open, () => Chosen?.Invoke(this, chosen)),
-            ListMenus.Item(FileManager.Showing, () => RevealRequested?.Invoke(this, chosen), chosen.Missing ? Refusals.RecentGone : null),
-            ListMenus.Item(SharedWords.CopyPath, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Path))),
-            new Separator(),
-            ListMenus.Remove(WelcomeWords.RemoveFromRecent, () => RemoveRequested?.Invoke(this, chosen)),
-        ]);
+        ListMenus.Attach(list, () => list.SelectedItem is not RecentRow chosen ? [] : RecentMenu.Of(chosen, this,
+            () => Chosen?.Invoke(this, chosen), () => RevealRequested?.Invoke(this, chosen), () => RemoveRequested?.Invoke(this, chosen)));
         empty = new EmptyState();
 
         Page page = new() { Classes = { StyleClasses.WelcomePage } };
@@ -213,6 +207,12 @@ public sealed class WelcomeView : UserControl
     /// <summary>The row Enter opens.</summary>
     public RecentRow? Selected => list.SelectedItem as RecentRow;
 
+    /// <summary>What the list says in its place while it shows no row.</summary>
+    public string? Empty => empty.IsVisible ? empty.Text : null;
+
+    /// <summary>The search of the recent ones, greyed while they are not kept.</summary>
+    public TextBox Search => search;
+
     /// <summary>What the screen says of the last one opened, when it could not be.</summary>
     public string? Notice => notice.IsVisible ? notice.Text : null;
 
@@ -226,6 +226,20 @@ public sealed class WelcomeView : UserControl
         all = rows;
         Filter();
     }
+
+    /// <summary>What it says in the list's place while the recent ones are not kept, its search greyed saying so; null while
+    /// they are.</summary>
+    public Words? Unkept
+    {
+        get => unkept;
+        set
+        {
+            unkept = value;
+            ToolButtons.Grey(search, value is null ? null : WelcomeWords.RecentNotKeptTitle);
+        }
+    }
+
+    private Words? unkept;
 
     /// <summary>Says something of the one last opened (it is gone), or nothing.</summary>
     public void Say(Words? text)
@@ -247,7 +261,7 @@ public sealed class WelcomeView : UserControl
         list.ItemsSource = shown;
         int chosen = was is null ? -1 : shown.FindIndex(r => r.Path == was.Path);
         list.SelectedIndex = shown.Count == 0 ? -1 : chosen >= 0 ? chosen : Math.Min(at, shown.Count - 1);
-        empty.Say(all.Count == 0 ? WelcomeWords.NoRecent : SharedWords.NothingMatches);
+        empty.Say(all.Count == 0 ? Unkept ?? WelcomeWords.NoRecent : SharedWords.NothingMatches);
         empty.IsVisible = shown.Count == 0;
         if (focused && list.SelectedIndex >= 0)
         {

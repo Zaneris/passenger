@@ -433,6 +433,14 @@ public sealed class TestController : IAsyncDisposable
             List<TestItem> leftOut = [.. tests.Where(t => IsExplicit(t) && !named.Contains(t) && OptionOf(t) == ExplicitTests.Off)];
             List<TestItem> unexplicit = [.. tests.Where(t => !IsExplicit(t) && OptionOf(t) == ExplicitTests.Only)];
             List<TestItem> asked = leftOut.Count + unexplicit.Count == 0 ? tests : [.. tests.Except([.. leftOut, .. unexplicit], TestItem.ById)];
+            // The debugger takes CoreCLR's test hosts alone: a .NET Framework target's tests run, never debugged.
+            if (debug && asked.FirstOrDefault(t => t.Framework is { } framework && FrameworkNames.IsNetFramework(framework)) is { Framework: { } netFramework } onFramework)
+            {
+                Words said = Counted(Refusals.NetFrameworkUndebugged(Path.GetFileNameWithoutExtension(onFramework.Project), netFramework));
+                Summary = said;
+                Message?.Invoke(this, said);
+                return Came(said);
+            }
             // A GoDotTest game none of whose scenes runs its tests is said before Godot starts, its start read as it stands.
             foreach (string game in tests.Select(t => t.Project).Distinct(StringComparer.Ordinal).Where(p => projects().Any(m => PathNames.Same(m.Path, p) && GoDotTests.Carried(m))))
             {
@@ -946,9 +954,15 @@ public sealed class TestController : IAsyncDisposable
         declaring = [.. declaring.Where(d => Within(d.Project))];
         IReadOnlyList<TestAssembly> assemblies = tests.Count == 0 ? [] : await Assemblies(tests, workspace, cancel);
         List<TestAssembly> built = [];
+        List<UnfoundTests> elsewhere = [];
         foreach (TestAssembly assembly in assemblies)
         {
-            if (File.Exists(assembly.Path))
+            // .NET Framework's test hosts run only on Windows: elsewhere its tests are missed, saying why.
+            if (!OperatingSystem.IsWindows() && FrameworkNames.IsNetFramework(assembly.Framework))
+            {
+                elsewhere.Add(new UnfoundTests(assembly, ProjectWords.NetFrameworkOnWindowsAlone(assembly.Framework)));
+            }
+            else if (File.Exists(assembly.Path))
             {
                 built.Add(assembly);
             }
@@ -985,7 +999,7 @@ public sealed class TestController : IAsyncDisposable
                     notFound.GetValueOrDefault(assembly.Path));
             }
         }
-        unfound = [.. unfound.Where(u => !Within(u.Assembly.Project)), .. built.Select(a => discovered[a.Path].Unfound).OfType<UnfoundTests>()];
+        unfound = [.. unfound.Where(u => !Within(u.Assembly.Project)), .. built.Select(a => discovered[a.Path].Unfound).OfType<UnfoundTests>(), .. elsewhere];
         cancel.ThrowIfCancellationRequested();
         // The tests of projects this run neither built nor looked through stay as last found.
         Dictionary<string, IReadOnlyList<TestSource>> next = scope is null ? new(StringComparer.Ordinal)

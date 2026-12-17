@@ -17,14 +17,27 @@ namespace Passenger.App.CSharp;
 /// it says where it could not run (null once it ran), and the server's actions it stands for (<see cref="CodeActions.ServersOf"/>).</summary>
 internal sealed record OwnRefactoring(string Id, Words Title, Words Keys, Func<Words?> Run, (Func<CodeAction, bool> Actions, bool Made)? Servers);
 
-/// <summary>Code actions and refactorings: Show Fixes and Refactorings (Passenger's own fixes first, then ESLint's and the language
+/// <summary>Code actions and refactorings: Show Context Actions (Passenger's own fixes first, then ESLint's and the language
 /// server's), Generate and Refactor This, the refactorings by their own keys and dialogs, Rename, Reformat Code, Code
 /// Cleanup and Optimize Imports, each change one command that Undo takes back whole.</summary>
 internal sealed partial class CodeActions(AssistContext context, PopupPlacement popups, CodeNavigation navigation)
 {
     private CodeEditor Editor => context.Editor;
 
-    /// <summary>The fixes Passenger offers itself at an offset of a file, which Show Fixes and Refactorings lists before asking the
+    /// <summary>The fixes and refactorings at the caret (those <paramref name="only"/> takes), listed under
+    /// <paramref name="title"/>, the one chosen made as the work of the action <paramref name="id"/>, or
+    /// <paramref name="none"/> said where there are none; in a C# file, Passenger's own <paramref name="refactorings"/>
+    /// first, those the server's own actions make only where it offers them, and none of the server's actions one of them
+    /// stands for.</summary>
+    public async Task ShowFixes(string id, Func<CodeAction, bool>? only = null, Words? title = null, IReadOnlyList<OwnRefactoring>? refactorings = null, Words? none = null)
+    {
+        using (BackgroundWork.Scope())
+        {
+            await ShowFixesCore(only, title ?? AssistWords.FixesAndRefactorings, id, refactorings ?? [], none ?? (only is null ? AssistWords.NoFixesHere : AssistWords.NoRefactoringsHere));
+        }
+    }
+
+    /// <summary>The fixes Passenger offers itself at an offset of a file, which Show Context Actions lists before asking the
     /// language server; none by default.</summary>
     public Func<OpenDocument, int, IReadOnlyList<EditorFix>>? EditorFixes { get; set; }
 
@@ -43,17 +56,19 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         file is null ? [] : [.. EditorFixes?.Invoke(file, offset) ?? [], .. context.Languages.Fixes(file, offset)];
 
     /// <summary>Passenger's own fixes at an offset of a file (<see cref="OwnFixes"/>) once each language's reading of it is
-    /// up to its text: what Show Fixes and Refactorings and an agent's code_actions both list first.</summary>
+    /// up to its text: what Show Context Actions and an agent's code_actions both list first.</summary>
     internal async Task<IReadOnlyList<EditorFix>> OwnFixesAsync(OpenDocument? file, int offset)
     {
         if (file is null)
         {
             return [];
         }
-        return [.. (await OwnOffersAsync(new OffersAsked(file, Selection.At(offset)))).Select(o => (EditorFix)o.Row.Value)];
+        await context.Languages.ReadyAsync(file);
+        IReadOnlyList<EditorFix> own = OwnFixes(file, offset);
+        return EditorFixesAsked is { } asked ? [.. own, .. await asked(file, offset)] : own;
     }
 
-    /// <summary>Some of Passenger's own fixes listed as Show Fixes and Refactorings lists them, under a title, the one chosen made.</summary>
+    /// <summary>Some of Passenger's own fixes listed as Show Context Actions lists them, under a title, the one chosen made.</summary>
     internal void ShowOwnFixes(Words title, OpenDocument document, IReadOnlyList<EditorFix> fixes) =>
         popups.ShowModal(new ChoicePopup(title, [.. fixes.Select(f => new Choice(f.Title, f.Detail, f))]), Editor.Selections.Primary.Caret, title,
             choice => choice?.Value is EditorFix fix ? ApplyOwnFix(document, fix) : Task.CompletedTask);
@@ -165,6 +180,95 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         {
             IdeErrors.Report(error);
         }
+    }
+
+    private async Task ShowFixesCore(Func<CodeAction, bool>? only, Words title, string id, IReadOnlyList<OwnRefactoring> refactorings, Words none)
+    {
+        if (context.XamlCurrent is { } xaml)
+        {
+            await context.Languages.Xaml.FixesAsync(this, xaml, only is null ? OwnFixes(context.Editors.Active, context.Caret) : [], refactor: only is not null);
+            return;
+        }
+        Words what = only is null ? ActionTitles.QuickFix : title;
+        // Passenger's own fixes first, which need no server (a compose file's are its container engine's).
+        if (context.Editors.Active is not { } document)
+        {
+            return;
+        }
+        IReadOnlyList<EditorFix> own = only is null ? await OwnFixesAsync(document, context.Caret) : [];
+        if (context.Editors.Active != document)
+        {
+            return;
+        }
+        Selection primary = Editor.Selections.Primary;
+        IReadOnlyList<LintFix> linted = [];
+        IReadOnlyList<CodeAction> actions = [];
+        List<OwnRefactoring> listed = [];
+        if (context.Ask(own.Count > 0 ? null : what) is { } lsp && context.Current is { } current)
+        {
+            int line = lsp.PositionOf(primary.Caret).Line;
+            List<Diagnostic> here = current.Diagnostics
+                .Where(d => d.Range.Start.Line <= line && line <= d.Range.End.Line)
+                .ToList();
+            bool csharp = current is CSharpDocument { Lsp.IsCSharp: true };
+            Task<IReadOnlyList<EditorFix>> pulls = only is null && csharp ? PullsIntoInterfacesAsync(lsp, document, primary) : NoFixes;
+            // Passenger's own refactorings are C#'s, never a Razor or Visual Basic file's.
+            Task<IReadOnlyList<OwnRefactoring>> fitting = csharp && refactorings.Count > 0 ? FittingAsync(refactorings, lsp, primary.Caret) : Task.FromResult<IReadOnlyList<OwnRefactoring>>([]);
+            LanguageServerFailed? unanswered = null;
+            try
+            {
+                // The linters' fixes for the line first, before the language's own.
+                linted = only is null ? await context.Languages.Web.LintFixes(document, primary.Caret) : [];
+                actions = [.. (await lsp.CodeActionsAsync(primary.Range, here)).Where(a => a.Disabled is null && (only?.Invoke(a) ?? true))];
+            }
+            catch (LanguageServerFailed failed)
+            {
+                unanswered = failed;
+            }
+            own = [.. own, .. await pulls];
+            if (unanswered is not null && own.Count == 0)
+            {
+                await fitting;
+                context.Failed(what, unanswered);
+                return;
+            }
+            listed = [.. (await fitting).Where(r => r.Servers is not ({ } made, true) || actions.Any(made))];
+            // A server's action one of them stands for stays out, the refactoring listed or not.
+            IReadOnlyList<OwnRefactoring> standing = csharp ? refactorings : [];
+            actions = [.. actions.Where(a => !standing.Any(r => r.Servers?.Actions(a) == true))];
+        }
+        else if (own.Count == 0)
+        {
+            return;
+        }
+        if (own.Count == 0 && listed.Count == 0 && actions.Count == 0 && linted.Count == 0)
+        {
+            context.Say(none);
+            return;
+        }
+        // A language server's actions by their own titles, as it writes them.
+        List<Choice> choices = [.. own.Select(f => new Choice(f.Title, f.Detail, f)), .. listed.Select(r => new Choice(r.Title, r.Keys, r)),
+            .. linted.Select(f => new Choice(f.Title, CodeActionKinds.Shown(f.Action.Kind), f)), .. actions.Select(a => new Choice(Words.Verbatim(a.Title), CodeActionKinds.Shown(a.Kind), a))];
+        popups.ShowModal(new ChoicePopup(title, choices), primary.Caret, what, choice =>
+        {
+            switch (choice?.Value)
+            {
+                case EditorFix fix:
+                    return ApplyOwnFix(document, fix);
+                case OwnRefactoring refactoring:
+                    if (refactoring.Run() is { } why)
+                    {
+                        context.Say(why);
+                    }
+                    return Task.CompletedTask;
+                case LintFix fix:
+                    return context.Languages.Web.RunLintFix(document, fix);
+                case CodeAction chosen:
+                    return Carry(document, chosen, primary.Caret, Words.Verbatim(chosen.Title), id, null);
+                default:
+                    return Task.CompletedTask;
+            }
+        });
     }
 
     private static readonly Task<IReadOnlyList<EditorFix>> NoFixes = Task.FromResult<IReadOnlyList<EditorFix>>([]);
@@ -423,7 +527,12 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         }
         RenameBox box = ShowRenameBox(document, text, word);
         box.RenamesFilesChanged += (_, on) => RenameSettings = RenameSettings with { RenameFiles = on };
+        box.KeepsStoredChanged += (_, on) => RenameSettings = RenameSettings with { KeepStoredValues = on };
         IdeErrors.Observe(OfferFileRenamesAsync(box, document, served, text, word.Start));
+        if (context.Languages.CSharp.InUnityProject(document))
+        {
+            IdeErrors.Observe(OfferKeepStoredAsync(box, document, served, text, word.Start));
+        }
         if (document.Language == Languages.Language.CSharp && !served.IsRazor && popups.Modal == box)
         {
             IdeErrors.Observe(OfferRenameSuggestionsAsync(box, document, served, text, word.Start));
@@ -452,6 +561,26 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         catch (LanguageServerFailed)
         {
             // Names may still not come while the box's name is already usable.
+        }
+    }
+
+    /// <summary>Keep the stored values under the old name, offered in Rename's box once the name is a Unity script's field the
+    /// project's assets store, while the box is open on the text it was opened on.</summary>
+    private async Task OfferKeepStoredAsync(RenameBox box, OpenDocument document, LspDocument served, TextSnapshot text, int offset)
+    {
+        CancellationToken open = popups.WhileOpen(box);
+        try
+        {
+            if (await context.Languages.CSharp.UnityStoresAsync(await served.SymbolAtAsync(offset)) && !open.IsCancellationRequested && popups.Modal == box
+                && document.Text.Snapshot == text)
+            {
+                box.OfferKeepStored(RenameSettings.KeepStoredValues);
+                popups.Place(box, offset, above: true);
+            }
+        }
+        catch (LanguageServerFailed)
+        {
+            // The rename asks the same server, and says why it could not.
         }
     }
 
@@ -532,8 +661,10 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
     internal void AskRename(OpenDocument document, int at, string old, Func<Anchor, string, Patience, Task<RefactorOutcome>> rename) =>
         AskRename(document, at, new RenameBox(old), rename);
 
-    /// <summary>Whether a name can be written as a C# identifier: as it is, or after an @ (a keyword's name).</summary>
-    private static bool IsCSharpName(string name) => Microsoft.CodeAnalysis.CSharp.SyntaxFacts.IsValidIdentifier(name.StartsWith('@') ? name[1..] : name);
+    /// <summary>Whether a name can be written as an identifier of the file's language: as it is, or escaped as a keyword's
+    /// name is, after an @ in C#, in brackets in Visual Basic, whose identifiers take the same characters.</summary>
+    private static bool IsIdentifier(OpenDocument document, string name) => Microsoft.CodeAnalysis.CSharp.SyntaxFacts.IsValidIdentifier(
+        document.Language == Languages.Language.VisualBasic ? (name is ['[', .. var inside, ']'] ? inside : name) : name.StartsWith('@') ? name[1..] : name);
 
     /// <summary>A place in an open file a rename starts from, held on its name through what is typed until the server is
     /// asked: what is typed at the name's start goes before it, and at its end or inside after it. Its holder removes it.</summary>
@@ -712,7 +843,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
             ? await TypeRename.NamedAsync(context.Editors, folder, context.Now(document), at.Offset) : null);
         TextSnapshot text = document.Text.Snapshot;
         string old = component?.Type.Type ?? text.GetText(RenamedAt(document, text, at.Offset));
-        if (context.WebOf(document) is null && !IsCSharpName(name))
+        if (context.WebOf(document) is null && !IsIdentifier(document, name))
         {
             return RefactorOutcome.Refused(AssistWords.NotIdentifierKeepsName(Words.Verbatim(name), Words.Verbatim(old)));
         }
@@ -774,6 +905,8 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         {
             return RefactorOutcome.Refused(Refusals.NotApplied(Renaming, unscened));
         }
+        // Its uses in a Unity project's assets: a UnityEvent call's method, a stored field's key, or the field's old name kept.
+        IReadOnlyList<PlacedEdits> inAssets = symbol is not null ? await context.Languages.CSharp.UnityRenameAsync(symbol, own, RenameSettings.KeepStoredValues) : [];
         // What the MVVM Toolkit makes of a field or method, which no rename of its own name reaches: its property or command, its change methods.
         ToolkitFound toolkit = symbol is not null ? await context.Now(document).ToolkitRenamesAsync(at.Offset, own) : ToolkitFound.None;
         if (toolkit.Problem is { } unmade)
@@ -803,6 +936,10 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         {
             edit = TypeRename.With(edit, inScenes);
         }
+        if (inAssets.Count > 0)
+        {
+            edit = TypeRename.With(edit, inAssets);
+        }
         if (toolkit.Uses.Count > 0)
         {
             edit = TypeRename.With(edit, [.. toolkit.Uses.GroupBy(u => u.Path, PathNames.Comparer).Select(file => (file.Key, (IReadOnlyList<LspTextEdit>)[.. file.Select(u =>
@@ -818,7 +955,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         List<(string From, string To)> moves = [.. along.Moves];
         IReadOnlyList<RefactoredFile> edited = await WorkspaceEdits.FilesAsync(context.Editors, edit, asked);
         // A scene's places were read from the project's index, which a save the folder's watcher has yet to tell of leaves behind.
-        if (await context.Languages.CSharp.GodotOutOfDateAsync([.. inScenes, .. scripted], asked, patience) is { } overtaken)
+        if (await context.Languages.CSharp.GodotOutOfDateAsync([.. inScenes, .. scripted, .. inAssets], asked, patience) is { } overtaken)
         {
             return RefactorOutcome.Refused(Refusals.NotApplied(Renaming, overtaken));
         }

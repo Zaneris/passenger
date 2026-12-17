@@ -117,6 +117,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{file} bir metin dosyası değil</target>
         <note>Why something failed, said as a sentence of its own or after a colon. a file Passenger was to change does not read as text; {file} its name.</note>
       </trans-unit>
+      <trans-unit id="EditorConfigSets">
+        <source>{file} sets {key} = {value} for {glob}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file}, {glob} için {key} = {value} ayarlar</target>
+        <note>Under a Settings row, what an .editorconfig sets over the setting: {file} the .editorconfig by its way from the open folder (./.editorconfig), {key} and {value} the key and its value as written, {glob} the section's glob (*.cs); each kept as written in every language.</note>
+      </trans-unit>
+      <trans-unit id="EditorConfigUnsets">
+        <source>{file} unsets {key} for {glob}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file}, {glob} için {key} ayarını kaldırır</target>
+        <note>Under a Settings row, an .editorconfig that takes a key back (its value unset): {file} the .editorconfig by its way from the open folder, {key} the key, {glob} the section's glob; each kept as written in every language.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

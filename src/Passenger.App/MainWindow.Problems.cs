@@ -154,10 +154,13 @@ public partial class MainWindow
         ShowFileProblemCounts();
     }
 
-    /// <summary>Why the server checked nothing in the C# file shown: none runs, or its project's last load failed, which the
-    /// Toolset tab lists; null where it checks it.</summary>
+    /// <summary>Why no server checked anything in the file shown: a C# or Visual Basic file's has none running, or its
+    /// project's last load failed, which the Toolset tab lists; a web language's (F#'s among them) cannot start; null where
+    /// one checks it.</summary>
     private Words? WhyFileUnchecked() =>
-        problemsFile is not { } file || file.Language != Languages.Language.CSharp ? null
+        problemsFile is not { } file ? null
+        : session.Web?.WhyUnchecked(file) is { } web ? web
+        : file.Language != Languages.Language.CSharp && file.Language != Languages.Language.VisualBasic ? null
         : session.CSharp is not { } csharp ? session.WhyNoCSharp
         : file.Path is { } path && session.ProjectOf(path) is { } project && csharp.FailedLoadOf(project.Path) is not null
             ? ToolWindowWords.FileProjectNotLoaded(Path.GetFileNameWithoutExtension(project.Path), ProblemsModel.TitleOf(ProblemsTab.Toolset))
@@ -322,7 +325,7 @@ public partial class MainWindow
     private string? fileCountsUnchecked;
 
     /// <summary>The status bar's counts of the file shown: its errors and warnings, each with its icon while there are
-    /// some, or a green tick with none; a C# file nothing checked (<see cref="WhyFileUnchecked"/>) a hollow mark saying
+    /// some, or a green tick with none; a file nothing checked (<see cref="WhyFileUnchecked"/>) a hollow mark saying
     /// why, as Problems' File tab does; nothing with no file of text shown.</summary>
     private void ShowFileProblemCounts()
     {

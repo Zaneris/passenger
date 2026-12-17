@@ -20,7 +20,9 @@ public sealed class AssemblyTypes
 
     private static readonly FileMemo<AssemblyTypes> OwnCache = new();
 
-    /// <summary>The attributes a XAML dialect reads, by their short names; every other is left unread.</summary>
+    /// <summary>The attributes a XAML dialect reads, and a Windows Forms design of a type none of Windows Forms' own (how its
+    /// properties and events are listed and written, how the Toolbox offers it), by their short names; every other is left
+    /// unread.</summary>
     private static readonly HashSet<string> Wanted = new(StringComparer.Ordinal)
     {
         "XmlnsDefinitionAttribute", "XmlnsPrefixAttribute", "ContentPropertyAttribute", "ContentAttribute", "TemplatePartAttribute",
@@ -28,6 +30,8 @@ public sealed class AssemblyTypes
         "ObsoleteAttribute", "EditorBrowsableAttribute", "ConstructorArgumentAttribute", "TypeConverterAttribute", "AssignBindingAttribute",
         "InheritDataTypeFromItemsAttribute", "TemplateContentAttribute", "DataTypeAttribute", "ControlTemplateAttribute",
         "TrimSurroundingWhitespaceAttribute", "WhitespaceSignificantCollectionAttribute", "UsableDuringInitializationAttribute", "ExtensionMarkerAttribute",
+        "BrowsableAttribute", "CategoryAttribute", "DescriptionAttribute", "DefaultValueAttribute", "DesignerSerializationVisibilityAttribute",
+        "LocalizableAttribute", "DefaultEventAttribute", "DefaultPropertyAttribute", "ToolboxItemAttribute", "DesignTimeVisibleAttribute", "ReadOnlyAttribute",
     };
 
     private readonly PEReader pe;

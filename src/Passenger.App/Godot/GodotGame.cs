@@ -20,7 +20,7 @@ namespace Passenger.App.Godot;
 /// its errors never stop it. A game Godot's editor plays is heard the same way through Passenger's addon in that editor
 /// (<see cref="Relay"/>), the editor keeping its debugger. Events are raised on the UI thread; it ends with its connection,
 /// or once disposed.</summary>
-public sealed class GodotGame : ILiveGame, ILiveTreeValues, IGodotValues, IDisposable
+public sealed class GodotGame : ITunedGame, IMonitoredGame, ILiveTreeValues, IGodotValues, IDisposable
 {
     /// <summary>The flag that gives a game its debugger.</summary>
     public const string RemoteDebug = "--remote-debug";
@@ -275,6 +275,17 @@ public sealed class GodotGame : ILiveGame, ILiveTreeValues, IGodotValues, IDispo
 
     /// <summary>Its performance monitors as it last sent them, or null before.</summary>
     public GodotMonitors? Monitors { get; private set; }
+
+    public Words? MonitorsSaid => Monitors?.Said;
+
+    public IReadOnlyList<Passenger.Profiler.MetricReading> MonitorReadings => Monitors?.Readings() ?? [];
+
+    public (Words Waiting, Words Coming) MonitorsCome => (LiveTreeWords.WaitingForMonitors(Name), Telemetry.TelemetryWords.SentEverySecond(Words.Verbatim(Name)));
+
+    /// <summary>A game sends its monitors once a second, shown or not.</summary>
+    public void ShowMonitors(bool shown)
+    {
+    }
 
     /// <summary>The ids of the custom monitors the game last said it has, whose values end each monitors message.</summary>
     private IReadOnlyList<string> customMonitors = [];

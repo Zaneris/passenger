@@ -17,11 +17,24 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
+  <!-- Roslyn's compiler and workspaces, the server's own as the app and the extension take them (RoslynServer.targets),
+       copied beside the tests, whose process runs on them: what the extension inside the server keeps by a solution's
+       documents, held to each workspace apart. -->
+  <PropertyGroup>
+    <RoslynServerFor>$(NETCoreSdkRuntimeIdentifier)</RoslynServerFor>
+  </PropertyGroup>
+  <Import Project="../../src/Passenger.Lsp/RoslynServer.targets" />
+  <ItemGroup>
+    <RoslynServerAssembly Include="Microsoft.CodeAnalysis;Microsoft.CodeAnalysis.CSharp;Microsoft.CodeAnalysis.Workspaces;Microsoft.CodeAnalysis.CSharp.Workspaces;Humanizer"
+                          Private="true" />
+    <RoslynServerAssembly Include="System.Composition.AttributedModel;System.Composition.Convention;System.Composition.Hosting;System.Composition.Runtime;System.Composition.TypedParts"
+                          Private="true" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit.runner.visualstudio" />
     <PackageReference Include="xunit.v3" />
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" />
     <!-- The JSON-RPC conversations Passenger.Lsp's formatter is held to, played in memory. -->
     <PackageReference Include="StreamJsonRpc" />
     <!-- Reqnroll's argument converter, run in-process as the reference StepConversions is held to. -->
@@ -30,6 +43,8 @@
     <PackageReference Include="JustyBase.NetezzaDriver" />
     <!-- MongoDB's values, as a console's statements are read into (DocumentShell.Parse.cs). -->
     <PackageReference Include="MongoDB.Driver" />
+    <EmbeddedResource Include="../../src/Passenger.FormStandIns/Facts/Text.json.gz" LogicalName="Text.json.gz" />
+    <EmbeddedResource Include="../../src/Passenger.FormStandIns/Facts/WinForms.*.json.gz" LogicalName="%(Filename)%(Extension)" />
     <ProjectReference Include="../../src/Passenger.Core/Passenger.Core.csproj" />
     <ProjectReference Include="../../src/Passenger.Dap/Passenger.Dap.csproj" />
     <ProjectReference Include="../../src/Passenger.Debugger/Passenger.Debugger.csproj" />
@@ -47,12 +62,16 @@
     <Compile Include="../../src/Passenger.Host/UnityAssemblyDefinitions.cs" Link="Host/UnityAssemblyDefinitions.cs" />
     <!-- The project host's kept answers, given again while what each read holds. -->
     <Compile Include="../../src/Passenger.Host/KeptAnswers.cs" Link="Host/KeptAnswers.cs" />
+    <!-- A Visual Basic project's compiler arguments, read back as Vbc wrote them. -->
+    <Compile Include="../../src/Passenger.Host/VisualBasicArguments.cs" Link="Host/VisualBasicArguments.cs" />
     <!-- What a Unity editor's Visual Studio Editor package takes and answers, compiled in since its project is the app's. -->
     <Compile Include="../../src/Passenger.App/Unity/UnityEditorMessages.cs" Link="App/UnityEditorMessages.cs" />
     <!-- How a value typed for a GameObject's property in Play mode is read, as the Live Visual Tree's are, from its text alone. -->
     <Compile Include="../../src/Passenger.App/Unity/UnityValues.cs" Link="App/UnityValues.cs" />
     <!-- Open Worktree's rows, their order and each worktree's last opening, compiled in since their project is the app's. -->
     <Compile Include="../../src/Passenger.App/Vcs/WorktreeRow.cs" Link="App/WorktreeRow.cs" />
+    <!-- How a document in a folder's .passenger writes the paths it holds from the folder's top and reads them back whole. -->
+    <Compile Include="../../src/Passenger.App/State/KeptPaths.cs" Link="App/KeptPaths.cs" />
     <!-- The suppressors Passenger's extension gives a Unity project, held to what they suppress in code compiled in memory. -->
     <ProjectReference Include="../../src/Passenger.Unity.Analyzers/Passenger.Unity.Analyzers.csproj" />
     <!-- Where completion offers Unity's messages in a script and how it writes one, from the extension's own reading. -->
@@ -72,6 +91,8 @@
   <ItemGroup>
     <!-- Which tabs of a row short of room stand whole, as every overflowing row of tabs lays them. -->
     <Compile Include="../../src/Passenger.App/TabsInSight.cs" Link="App/TabsInSight.cs" />
+    <!-- How the dock's places share the frame's room, by their leasts and what each has to show. -->
+    <Compile Include="../../src/Passenger.App/Docking/DockShares.cs" Link="App/DockShares.cs" />
     <!-- How a Linux install for everyone is put in place as root, from what an update's readying found. -->
     <Compile Include="../../src/Passenger.App/Updates/RootInstalls.cs" Link="App/RootInstalls.cs" />
     <Compile Include="../../src/Passenger.App/Database/DatabaseKind.cs" Link="App/DatabaseKind.cs" />
@@ -315,9 +336,11 @@
     <Compile Include="../../src/Passenger.App/Godot/GodotPictures.cs" Link="App/GodotPictures.cs" />
   </ItemGroup>
 
-  <!-- What godot_editor tells an agent of the scene Godot's editor edits, compiled in since its project is the app's. -->
+  <!-- What engine_editor tells an agent of the scene an engine's editor edits, compiled in since its project is the app's. -->
   <ItemGroup>
     <Compile Include="../../src/Passenger.App/Mcp/GodotEditedScenes.cs" Link="App/GodotEditedScenes.cs" />
+    <Compile Include="../../src/Passenger.App/Mcp/EngineEditorAnswer.cs" Link="App/EngineEditorAnswer.cs" />
+    <Compile Include="../../src/Passenger.App/Mcp/UnityEditedScenes.cs" Link="App/UnityEditedScenes.cs" />
   </ItemGroup>
 
   <!-- Files a command writes byte for byte, what its Undo puts back and asks first, compiled in since their project is the
@@ -471,6 +494,8 @@
     <Compile Include="../../src/Passenger.Lsp/Protocol.cs" Link="Lsp/Protocol.cs" />
     <Compile Include="../../src/Passenger.Lsp/EmbeddedText.cs" Link="Lsp/EmbeddedText.cs" />
     <Compile Include="../../src/Passenger.Lsp/ServerLines.cs" Link="Lsp/ServerLines.cs" />
+    <!-- The languages Roslyn's server speaks for Passenger's, by which the build leaves the others out of roslyn/. -->
+    <Compile Include="../../src/Passenger.Lsp/ServerLocales.Speaking.cs" Link="Lsp/ServerLocales.Speaking.cs" />
     <Compile Include="../../src/Passenger.Lsp/Registrations.cs" Link="Lsp/Registrations.cs" />
     <Compile Include="../../src/Passenger.Roslyn.Extension/CompletionPriorities.cs" Link="Lsp/CompletionPriorities.cs" />
     <Compile Include="../../src/Passenger.Roslyn.Extension/CompletionKinds.cs" Link="Lsp/CompletionKinds.cs" />

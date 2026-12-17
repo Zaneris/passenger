@@ -21,6 +21,9 @@ internal sealed class UnityEditorLink() : EditorLink<UnityEditorPeer>(ListingFol
     /// seconds apart (an import, a compilation).</summary>
     public static readonly TimeSpan Answering = TimeSpan.FromSeconds(10);
 
+    /// <summary>How long the editor has to open or save a scene, a minute or more on a large one.</summary>
+    public static readonly TimeSpan Opening = TimeSpan.FromMinutes(2);
+
     /// <summary>How long the editor has to build the project's player, which takes minutes on a large project.</summary>
     public static readonly TimeSpan Building = TimeSpan.FromMinutes(30);
 

@@ -54,8 +54,9 @@ public interface IGodotValues
 /// <summary>The properties pane's editors for Godot values, each fit for its value as its type and hint read
 /// (<see cref="GodotHints"/>): a check box, a slider within a range, a choice of names, a colour's swatch that opens the
 /// colour picker, axes that scrub, and, a running game's alone, a resource's thumbnail that opens the project's resources
-/// and its Properties its own, an array's or a dictionary's words that open its items or entries. A value lands as the
-/// pointer moves, and a game's value changed is noted under its row with what it was, and Keep.</summary>
+/// (a Unity Play mode reference's name, what its type takes) and its Properties its own, an array's or a dictionary's words
+/// that open its items or entries. A value lands as the pointer moves, and a game's value changed is noted under its row
+/// with what it was, and Keep.</summary>
 public sealed class GodotValueCells(IGodotValues values, IGodotTuner tuner) : ILiveValueCells
 {
     public IGodotValues Values => values;
@@ -101,7 +102,7 @@ internal sealed class GodotValueCell : LiveValueCell
         note.Children.Add(mark);
         note.Children.Add(changed);
         note.Children.Add(keep);
-        keep[ShownWords.TipProperty] = GodotWording.KeepTip;
+        keep[ShownWords.TipProperty] = values is Unity.UnityPlayMode ? Unity.UnityWording.KeepTip : GodotWording.KeepTip;
         keep.Click += (_, _) =>
         {
             if (property is { } named && values.TunedOf(element, named.Name) is { Changed: true } tuned)
@@ -128,7 +129,8 @@ internal sealed class GodotValueCell : LiveValueCell
         Words? whyNot = values.WhyNotSet(element, property.Name);
         // A resource's own properties are read and set by its id, however the node holds it.
         bool ownProperties = values is GodotGame && hint is { Editing: GodotEditing.Resource, PathString: false } && property.Value is string { Length: > 0 } or GodotObjectId;
-        if (hint.Editing == GodotEditing.Text || whyNot is not null && !ownProperties || values is not GodotGame && hint.Editing is GodotEditing.Resource or GodotEditing.Items or GodotEditing.Entries)
+        if (hint.Editing == GodotEditing.Text || whyNot is not null && !ownProperties
+            || values is not (GodotGame or Unity.UnityPlayMode) && hint.Editing is GodotEditing.Resource or GodotEditing.Items or GodotEditing.Entries)
         {
             return (false, notes);
         }
@@ -160,8 +162,8 @@ internal sealed class GodotValueCell : LiveValueCell
     /// <summary>The note's words for a value changed: what it was, Keep beside them.</summary>
     private bool Noted(GodotTuned tuned)
     {
-        ShownWords.Set(changed, TextBlock.TextProperty, GodotWording.ChangedFrom(Written(tuned.Original)));
-        changed[ShownWords.TipProperty] = GodotWording.ChangedTip(tuned.Name, Written(tuned.Original), Written(tuned.Value));
+        ShownWords.Set(changed, TextBlock.TextProperty, GodotWording.ChangedFrom(tuned.Writes(tuned.Original)));
+        changed[ShownWords.TipProperty] = GodotWording.ChangedTip(tuned.Label, tuned.Writes(tuned.Original), tuned.Writes(tuned.Value));
         return true;
     }
 
@@ -442,7 +444,8 @@ internal sealed class GodotValueCell : LiveValueCell
         }
         string? path = value as string;
         ShownWords.Set(resource.Value.Name, TextBlock.TextProperty, path is { Length: > 0 } ? Words.Verbatim(Path.GetFileName(path)) : value is null ? GodotWording.None : Words.Verbatim(GodotVariant.Shown(value)));
-        ToolButtons.Grey(resource.Value.Button, whyNot, path is { Length: > 0 } ? GodotWording.ChooseAnother(path) : GodotWording.ChooseOne);
+        ToolButtons.Grey(resource.Value.Button, whyNot, values is Unity.UnityPlayMode ? Unity.UnityWording.ChooseReference(hint.Classes.FirstOrDefault() ?? string.Empty)
+            : path is { Length: > 0 } ? GodotWording.ChooseAnother(path) : GodotWording.ChooseOne);
         resource.Value.Properties.IsVisible = ownProperties;
         resource.Value.Properties[ShownWords.TipProperty] = GodotWording.ResourcePropertiesTip;
         IdeErrors.Observe(ThumbnailAsync(resource.Value.Thumbnail, path));
@@ -475,7 +478,7 @@ internal sealed class GodotValueCell : LiveValueCell
             {
                 if (property is { } shown)
                 {
-                    tuner.ShowPopup(new GodotItemsEditor((GodotGame)values, element, shown, hint, tuner), button);
+                    tuner.ShowPopup(values is Unity.UnityPlayMode play ? play.ItemsEditor(element, shown, hint, tuner) : new GodotItemsEditor((GodotGame)values, element, shown, hint, tuner), button);
                 }
             };
             items = (button, words);
@@ -505,6 +508,11 @@ internal sealed class GodotValueCell : LiveValueCell
     /// sent to the game.</summary>
     private void PickResource(Button from)
     {
+        if (property is { } reference && values is Unity.UnityPlayMode play)
+        {
+            PickReference(play, reference, from);
+            return;
+        }
         if (property is not { } picked || values is not GodotGame game)
         {
             return;
@@ -518,6 +526,42 @@ internal sealed class GodotValueCell : LiveValueCell
             if (chosen is not null)
             {
                 IdeErrors.Observe(SetResourceAsync(at, name, chosen));
+            }
+        };
+        tuner.ShowPopup(list, from);
+    }
+
+    /// <summary>What a Unity reference may name over its button, None first: the one chosen sent to the game.</summary>
+    private void PickReference(Unity.UnityPlayMode play, GodotProperty reference, Button from)
+    {
+        long at = element;
+        string type = hint.Classes.FirstOrDefault() ?? string.Empty;
+        Dictionary<string, (Unity.UnityReference? Reference, string Where)> found = new(StringComparer.Ordinal) { [string.Empty] = (null, string.Empty) };
+        GodotResourcePicker list = new(Unity.UnityWording.ChooseReferenceTitle(type), GodotWording.FilterClasses(type), Unity.UnityWording.LookingForReferences(type),
+            (Unity.UnityWording.NoReferenceToTake(type), Unity.UnityWording.NoReferenceMatches), async () =>
+            {
+                try
+                {
+                    (IReadOnlyList<(Unity.UnityReference Reference, string Where)> items, _, _) = await play.ReferencesAsync(at, reference.Name);
+                    foreach ((Unity.UnityReference item, string where) in items)
+                    {
+                        found[item.Asset is { } asset ? $"asset:{asset}" : $"id:{item.Id}"] = (item, where);
+                    }
+                }
+                catch (LiveAppException failed)
+                {
+                    tuner.Refuse(GodotWording.NotSetBecause(reference.Name, failed.Why));
+                }
+                return [.. found.Keys];
+            },
+            key => found.GetValueOrDefault(key) is ({ } item, string where) ? (Words.Verbatim(item.Shown), where) : (GodotWording.None, string.Empty), null,
+            reference.Value is Unity.UnityReference { Asset: { } current } ? $"asset:{current}" : reference.Value is Unity.UnityReference { Id: { } id } ? $"id:{id}" : string.Empty);
+        list.Chosen += (_, chosen) =>
+        {
+            tuner.ClosePopup();
+            if (chosen is not null)
+            {
+                SendTo(at, reference.Name, found.GetValueOrDefault(chosen).Reference, settles: true);
             }
         };
         tuner.ShowPopup(list, from);

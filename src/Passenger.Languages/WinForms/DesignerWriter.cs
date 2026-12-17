@@ -6,8 +6,8 @@ namespace Passenger.Languages.WinForms;
 /// <summary>A design's change (<see cref="DesignerChange"/>) written into the designer file it was read from, touching nothing
 /// else: each statement made on a line of its own after (or before) the one it is placed by, indented as that one is, a new
 /// component's section under its comment as the designer writes it; a statement taken out with its line, its section's
-/// comment with it once nothing of that section is left; one written again in place; a field declared after the field it is
-/// placed by, or, in a class declaring no component's, past its <c>#endregion</c> after a blank line (else before its
+/// comment with it once nothing of that section is left; one written again in place; a field declared after (or before) the
+/// field it is placed by, or, in a class declaring no component's, past its <c>#endregion</c> after a blank line (else before its
 /// closing brace). Lines break as the file breaks them.</summary>
 public static class DesignerWriter
 {
@@ -46,6 +46,19 @@ public static class DesignerWriter
         }
         made.AddRange(Removed(text, layout, removed));
         return Merged(made);
+    }
+
+    /// <summary>InitializeComponent's body written whole as <paramref name="lines"/> (unindented, a statement's later lines at
+    /// its first's column), each line at its statements' indentation (else one step past the method's brace), an empty line left empty;
+    /// the lines from the one after its opening brace to the one of its closing brace replaced.</summary>
+    public static TextEdit Body(string text, DesignerSource source, IReadOnlyList<string> lines)
+    {
+        DesignerLayout layout = source.Layout;
+        string eol = Eol(text, layout.BodyStart);
+        string indent = layout.Statements.Count > 0 ? TextNavigation.IndentOf(text, layout.Statements[0].Start) : TextNavigation.IndentOf(text, layout.BodyEnd) + "    ";
+        int start = TextNavigation.NextLineStart(text, layout.BodyStart);
+        int end = TextNavigation.LineStart(text, layout.BodyEnd);
+        return new TextEdit(start, end - start, string.Concat(lines.Select(line => (line.Length == 0 ? string.Empty : indent + line) + eol)));
     }
 
     /// <summary>A component renamed from <paramref name="old"/> to <paramref name="name"/> where no rename of its field reaches:
@@ -132,7 +145,7 @@ public static class DesignerWriter
         if (change.At >= 0)
         {
             (int start, int end, _, _) = layout.Fields[change.At];
-            int at = TextNavigation.NextLineStart(text, end);
+            int at = change.Before ? TextNavigation.LineStart(text, start) : TextNavigation.NextLineStart(text, end);
             return (at, at, TextNavigation.IndentOf(text, start) + change.Text + eol);
         }
         if (layout.FieldsEnd < text.Length && text[layout.FieldsEnd] == '}')

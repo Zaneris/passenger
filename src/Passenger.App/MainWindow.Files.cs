@@ -90,29 +90,41 @@ public partial class MainWindow
 
     /// <summary>Makes a file in a folder (folders in its name made too) and opens it; null when it worked, else why not. One
     /// made in a shared project's folder goes into its items file too, and one made in a folder its project keeps empty
-    /// takes the folder's item out (<see cref="KeepFolders"/>), each with the file one command Undo takes back whole.</summary>
-    public Words? CreateFile(string into, string name, string text)
+    /// takes the folder's item out (<see cref="KeepFolders"/>), and a Unity script's .meta (<paramref name="meta"/>) is made
+    /// beside it, each with the file one command Undo takes back whole.</summary>
+    public Words? CreateFile(string into, string name, string text, string? meta = null)
     {
         if (WhyNotMade(into, name, out string path) is { } problem)
         {
             return problem;
         }
-        using CommandHistory.Recording? recording = InShared([path]) || KeepsFolders([], [path], [])
+        string[] made = meta is null ? [path] : [path, path + UnityMeta];
+        using CommandHistory.Recording? recording = meta is not null || InShared([path]) || KeepsFolders([], [path], [])
             ? Editors.Commands.Record(WindowWords.NewFileCommand(Path.GetFileName(path))) : null;
-        recording?.Made(path);
+        foreach (string each in made)
+        {
+            recording?.Made(each);
+        }
         Words? unshared = null;
         try
         {
-            Following([path], () =>
+            Following(made, () =>
             {
                 FileText.SaveNew(path, text);
+                if (meta is not null)
+                {
+                    FileText.SaveNew(path + UnityMeta, meta);
+                }
                 string made = PathNames.Canonical(path);
                 unshared = recording is null ? null : IntoShared([made], recording) ?? KeepFolders([], [made], [], recording);
             });
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            recording?.Unwritten(path);
+            foreach (string each in made)
+            {
+                recording?.Unwritten(each);
+            }
             return NotMade(name, error);
         }
         if (unshared is not null)
@@ -183,7 +195,9 @@ public partial class MainWindow
 
     /// <summary>A file of one of Passenger's own templates (Class/Interface's types, Add's New): of the name given, its
     /// extension added where it was not written, made from the template with the namespace its folder gives, a type's name
-    /// a C# name. Folders before the name ("Shapes/Circle") are made and the file goes in them.</summary>
+    /// a C# name, in the folder its template puts it in (<see cref="Templates.OwnTemplate.FolderIn"/>). Folders before the
+    /// name ("Shapes/Circle") are made and the file goes in them, the status bar saying where that leaves a Unity editor
+    /// script out of an Editor folder.</summary>
     public Words? CreateOwn(string into, string name, Templates.OwnTemplate own)
     {
         string[] parts = name.Trim().Split('/', '\\');
@@ -200,9 +214,32 @@ public partial class MainWindow
         {
             return problem;
         }
+        bool named = parts[..^1].Any(p => p.Length > 0);
         into = Path.Combine([into, .. parts[..^1].Where(p => p.Length > 0)]);
-        return CreateFile(into, bare + own.Extension, own.Text(bare, NamespaceFor(into)));
+        // A script for Unity's editor alone goes in an Editor folder, but where the person named a place of their own.
+        bool apart = own.FolderIn is { } placed && named && !PathNames.Same(placed(into), into);
+        into = own.FolderIn is { } folder && !named ? folder(into) : into;
+        IReadOnlyList<(string Path, string Text)> files = OwnFiles(into, bare, own, own.NamespaceIn is null ? NamespaceFor(into) : string.Empty);
+        Words? refused = CreateFile(into, bare + own.Extension, files[0].Text, files.Count > 1 ? files[1].Text : null);
+        if (refused is null && apart)
+        {
+            status.Text = WindowWords.EditorScriptOutsideEditor(name: bare + own.Extension, folder: UnityScripts.EditorFolder);
+        }
+        return refused;
     }
+
+    /// <summary>The files a template of Passenger's own makes of the name given (without its extension) in a folder, the item
+    /// first, its namespace the folder's (<paramref name="space"/>) or the template's own there, and a Unity script's .meta after
+    /// it (<see cref="CompanionFiles.UnityMade"/>).</summary>
+    public static IReadOnlyList<(string Path, string Text)> OwnFiles(string folder, string name, Templates.OwnTemplate own, string space)
+    {
+        string path = Path.Combine(folder, name + own.Extension);
+        string text = own.Text(name, own.NamespaceIn is { } of ? of(folder) : space);
+        return own.MakesMeta ? [(path, text), (path + UnityMeta, CompanionFiles.UnityMade(Random.Shared))] : [(path, text)];
+    }
+
+    /// <summary>The ending of the companion Unity keeps beside each of its assets.</summary>
+    private const string UnityMeta = ".meta";
 
     /// <summary>The namespace a folder's code takes: its project's evaluated RootNamespace (until it is evaluated, its
     /// name, "Shop.App"), a shared project's as its items file names it, then the folders below, each name a C#
@@ -902,6 +939,7 @@ public partial class MainWindow
         // Now, rather than once the watcher hears of it.
         session.Xaml.FilesChanged([.. texts.Concat(moved).Where(p => p.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)).Distinct(PathNames.Comparer)]);
         session.GodotScenes.FilesChanged(texts);
+        session.UnityAssets.FilesChanged(texts);
         IdeErrors.Observe(XamlWrittenAsync(texts));
     }
 
@@ -919,6 +957,7 @@ public partial class MainWindow
         session.CSharp?.FilesCameOrWent(named);
         session.Xaml.CameOrWent(named);
         session.GodotScenes.CameOrWent(named);
+        session.UnityAssets.CameOrWent(named);
         if (Folder is { } folder)
         {
             session.Index.Apply(folder, named);

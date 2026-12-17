@@ -101,7 +101,8 @@ public sealed class ProfilerCommands
             WhyNot = _ => WhyNotProfile(Session) ?? (Session.Configurations.Chosen is null ? Session.NothingTo("profile")
                 : Session.Configurations.Chosen is { IsMultiple: true } several ? LaunchPlan.SeveralProjects(several.Name)
                 : Session.Configurations.Chosen is { IsScript: true } script ? Refusals.ScriptOnlyRuns(script.Name)
-                : Session.Configurations.Chosen is { UnityEditor: true } unity ? Refusals.UnityEditorProfiled(unity.Name) : null),
+                : Session.Configurations.Chosen is { UnityEditor: true } unity ? Refusals.UnityEditorProfiled(unity.Name)
+                : Session.Configurations.Chosen?.NotDebugged(Session.Projects) ?? Session.Configurations.ChosenWhyNotHere),
             Menus = [new MenuPlace("Run", 0, 2)],
         });
         // Nothing of the folder's running, it offers the programs of the engine's running containers to choose from.
@@ -317,7 +318,7 @@ public sealed class ProfilerCommands
         {
             return left;
         }
-        (LaunchPlan? plan, Words? problem, bool unresolved) = await builds.PrepareAsync(chosen, arguments, work, collects: true);
+        (LaunchPlan? plan, Words? problem, bool unresolved) = await builds.PrepareAsync(chosen, arguments, work, collects: true, debugged: true);
         // A failed build is the Build window's to show, a stop or the folder's end nobody's.
         if (plan is null && !unresolved)
         {

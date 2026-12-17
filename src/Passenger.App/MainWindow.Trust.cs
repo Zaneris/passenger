@@ -86,6 +86,7 @@ public partial class MainWindow
             ShowUncheckedProblems();
             // DB Deck's connections the folder's files name wait for its trust, their rows greyed meanwhile.
             databaseExplorer?.FollowTrust();
+            IdeErrors.Observe(FollowRepositorySettingsAsync());
             UpdateStatus();
         }
         ShowTrust();

@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="es" original="../ShaderLabWords.resx">
+    <body>
+      <trans-unit id="Unknown">
+        <source>ShaderLab has no command {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ShaderLab no tiene ningún comando {name}</target>
+        <note>A mark on a word of a Unity shader (.shader) that is no ShaderLab command; {name} the word as written.</note>
+      </trans-unit>
+      <trans-unit id="Misplaced">
+        <source>{name} goes in {places}, not in {block}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} va en {places}, no en {block}</target>
+        <note>A mark on a ShaderLab command written in a block that does not take it (a Pass in a Shader); {name} the command, {places} the blocks it goes in joined as a choice (SubShader or Pass), {block} the block it is written in. Each is ShaderLab's own word, kept as written.</note>
+      </trans-unit>
+      <trans-unit id="OutsideShader">
+        <source>{name} goes inside the Shader block</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} va dentro del bloque Shader</target>
+        <note>A mark on a ShaderLab command written outside a Unity shader's Shader block; {name} the command, as written.</note>
+      </trans-unit>
+      <trans-unit id="ShaderAtTop">
+        <source>A Shader block goes at the file's top, not inside another block</source>
+        <target state="translated" state-qualifier="leveraged-mt">Un bloque Shader va al principio del archivo, no dentro de otro bloque</target>
+        <note>A mark on a ShaderLab Shader block written inside another block of a Unity shader. Shader is ShaderLab's own word, kept as written.</note>
+      </trans-unit>
+      <trans-unit id="NeverClosed">
+        <source>This {name} block is never closed</source>
+        <target state="translated" state-qualifier="leveraged-mt">Este bloque {name} nunca se cierra</target>
+        <note>A mark on the word opening a block of a Unity shader whose closing brace the file never reaches; {name} the block's word (Pass, SubShader), kept as written.</note>
+      </trans-unit>
+      <trans-unit id="ClosesNothing">
+        <source>This brace closes no block</source>
+        <target state="translated" state-qualifier="leveraged-mt">Esta llave no cierra ningún bloque</target>
+        <note>A mark on a closing brace of a Unity shader that has no block open to close.</note>
+      </trans-unit>
+      <trans-unit id="ProgramNeverEnded">
+        <source>{start} is never ended by {end}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{start} nunca se termina con {end}</target>
+        <note>A mark on the word beginning an HLSL or CG program in a Unity shader that the file never ends; {start} that word (HLSLPROGRAM), {end} the word that would end it (ENDHLSL), both kept as written.</note>
+      </trans-unit>
+      <trans-unit id="StringNeverClosed">
+        <source>This string is never closed</source>
+        <target state="translated" state-qualifier="leveraged-mt">Esta cadena nunca se cierra</target>
+        <note>A mark on a quoted string of a Unity shader whose closing quote its line lacks.</note>
+      </trans-unit>
+      <trans-unit id="CommandWritten">
+        <source>{command} is written {form}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{command} se escribe {form}</target>
+        <note>A mark on a ShaderLab command of a Unity shader written wrongly; {command} the command, {form} how ShaderLab writes it, as code (Name "Pass name").</note>
+      </trans-unit>
+      <trans-unit id="Takes">
+        <source>{command} takes {values}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{command} acepta {values}</target>
+        <note>A mark on a ShaderLab command's value it does not take, or on the command where its value is missing; {command} the command (Cull), {values} the values it takes joined as a choice (Back, Front or Off), each kept as written.</note>
+      </trans-unit>
+      <trans-unit id="PropertyWritten">
+        <source>A property is written {form}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Una propiedad se escribe {form}</target>
+        <note>A mark on a property of a Unity shader's Properties block written wrongly; {form} how a property is written, as code: _Name ("Shown name", Type) = default.</note>
+      </trans-unit>
+      <trans-unit id="PropertyType">
+        <source>ShaderLab has no property type {type}: a property is {types}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ShaderLab no tiene ningún tipo de propiedad {type}: una propiedad es {types}</target>
+        <note>A mark on a property's type in a Unity shader that ShaderLab has none of; {type} the type as written, {types} every type ShaderLab has joined as a choice (Float, Int or Color), each kept as written.</note>
+      </trans-unit>
+      <trans-unit id="DefaultWritten">
+        <source>A {type} property's default is written {form}</source>
+        <target state="translated" state-qualifier="leveraged-mt">El valor predeterminado de una propiedad {type} se escribe {form}</target>
+        <note>A mark on a property's default value in a Unity shader written otherwise than its type takes; {type} the type (Color), {form} how its default is written, as code: (1, 1, 1, 1).</note>
+      </trans-unit>
+      <trans-unit id="TagWritten">
+        <source>A tag is written {form}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Una etiqueta se escribe {form}</target>
+        <note>A mark on what a ShaderLab Tags block of a Unity shader holds that is no tag; {form} how a tag is written, as code: "Key" = "Value".</note>
+      </trans-unit>
+      <trans-unit id="BlockDetail">
+        <source>block</source>
+        <target state="translated" state-qualifier="leveraged-mt">bloque</target>
+        <note>What an item of completion's list is, beside it, in a Unity shader: a ShaderLab block (SubShader, Pass).</note>
+      </trans-unit>
+      <trans-unit id="CommandDetail">
+        <source>command</source>
+        <target state="translated" state-qualifier="leveraged-mt">comando</target>
+        <note>What an item of completion's list is, beside it, in a Unity shader: a ShaderLab command (Cull, ZWrite).</note>
+      </trans-unit>
+      <trans-unit id="ValueDetail">
+        <source>value</source>
+        <target state="translated" state-qualifier="leveraged-mt">valor</target>
+        <note>What an item of completion's list is, beside it, in a Unity shader: a value of the ShaderLab command or tag before it (Back for Cull).</note>
+      </trans-unit>
+      <trans-unit id="PropertyTypeDetail">
+        <source>property type</source>
+        <target state="translated" state-qualifier="leveraged-mt">tipo de propiedad</target>
+        <note>What an item of completion's list is, beside it, in a Unity shader: a type a property of the Properties block is declared as (Float, Color, 2D).</note>
+      </trans-unit>
+      <trans-unit id="TagDetail">
+        <source>tag</source>
+        <target state="translated" state-qualifier="leveraged-mt">etiqueta</target>
+        <note>What an item of completion's list is, beside it, in a Unity shader: a tag of a ShaderLab Tags block (RenderType, Queue).</note>
+      </trans-unit>
+      <trans-unit id="ProgramDetail">
+        <source>program</source>
+        <target state="translated" state-qualifier="leveraged-mt">programa</target>
+        <note>What an item of completion's list is, beside it, in a Unity shader: the word beginning an HLSL or CG program (HLSLPROGRAM).</note>
+      </trans-unit>
+      <trans-unit id="GoesIn">
+        <source>Goes in {places}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Va en {places}</target>
+        <note>On the card beside a ShaderLab command in completion's list, under how it is written: the blocks it goes in, {places} their names joined as a choice (SubShader or Pass), each kept as written.</note>
+      </trans-unit>
+      <trans-unit id="TakesFactors">
+        <source>{command} takes two factors, then two more for alpha after a comma, or Off</source>
+        <target state="translated" state-qualifier="leveraged-mt">{command} acepta dos factores, luego otros dos para alfa tras una coma, o bien Off</target>
+        <note>A mark on a ShaderLab Blend command of a Unity shader written with another count of factors; {command} the command (Blend), kept as written, as are Off and the factors' place.</note>
+      </trans-unit>
+      <trans-unit id="TakesOperations">
+        <source>{command} takes one operation, then one more for alpha after a comma</source>
+        <target state="translated" state-qualifier="leveraged-mt">{command} acepta una operación, luego otra para alfa tras una coma</target>
+        <note>A mark on a ShaderLab BlendOp command of a Unity shader written with another count of operations; {command} the command (BlendOp), kept as written.</note>
+      </trans-unit>
+      <trans-unit id="TakesNumbers">
+        <source>{command} takes two numbers with a comma between them, a factor and units</source>
+        <target state="translated" state-qualifier="leveraged-mt">{command} acepta dos números separados por una coma, un factor y unidades</target>
+        <note>A mark on a ShaderLab Offset command of a Unity shader written with another count of numbers; {command} the command (Offset), kept as written.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

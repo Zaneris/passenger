@@ -64,10 +64,6 @@
     <value>the XAML of an Avalonia, WPF or .NET MAUI project</value>
     <comment>A kind of file with a preview, said after "The preview is for", alone or in a list of the kinds: a XAML file of a project whose framework Passenger previews.</comment>
   </data>
-  <data name="FormsDrawOnWindows" xml:space="preserve">
-    <value>Windows Forms draws only on Windows, where its designer runs</value>
-    <comment>A form's design asked for off Windows, where Windows Forms draws nothing.</comment>
-  </data>
   <data name="PackageOpensOnPersonsScreen" xml:space="preserve">
     <value>it runs as a Windows app package, whose windows Windows opens on the person's screen whoever starts it, and a Passenger nobody sees opens none there: built unpackaged (WindowsPackageType None) it runs on a desktop of its own, where nobody sees it, and a person's Passenger (--mcp-attach) runs it on their screen</value>
     <comment>Run, Debug or Profile of a packaged Windows app (a WinUI app of WindowsPackageType MSIX) asked of a Passenger nobody sees (an agent's): Windows starts a package on the person's desktop.</comment>
@@ -120,13 +116,25 @@
     <value>The designer is still making the last change</value>
     <comment>An edit of a design asked for while the designer makes the last one.</comment>
   </data>
-  <data name="DesignChangedMeanwhile" xml:space="preserve">
-    <value>The form's code changed while the designer worked: make the change again</value>
-    <comment>The form's code changed (or the designer started again) while the designer made an edit, which it then wrote nowhere.</comment>
+  <data name="DesignChangeUnwritten" xml:space="preserve">
+    <value>That change can't be written into the form's code</value>
+    <comment>An edit of a Windows Forms design (a move, a resize, a value, an item added) that Passenger's model of the form makes no code of, so nothing is written.</comment>
+  </data>
+  <data name="NoValueFor" xml:space="preserve">
+    <value>''{text}' is no value for {property}</value>
+    <comment>A value typed for a property of a Windows Forms design that the property's type does not read; {text} what was typed, {property} the property's name.</comment>
+  </data>
+  <data name="NotCopiedOrPasted" xml:space="preserve">
+    <value>Only a control and what it holds is copied, from a form that is not localizable, and pasted into the form, a panel or a tab page of a form in its default font</value>
+    <comment>Cut, Copy or Paste in a Windows Forms design of what the design's model does not copy or paste there (a tray component, a localizable form, a container that lays out what it holds).</comment>
   </data>
   <data name="DesignChangesNothing" xml:space="preserve">
     <value>That changes nothing the form's code says</value>
     <comment>An edit of a design that the form's code says nothing of (a control moved to where it stood).</comment>
+  </data>
+  <data name="AddedInDefaultLanguage" xml:space="preserve">
+    <value>A localizable form takes new components in its default language alone: set its Language to (Default) first</value>
+    <comment>A component added from the Toolbox, pasted or added to a list's items in a localizable form's design while it is designed in another language than its default one, which Windows Forms refuses too; (Default) is how the form's Language row names its default language.</comment>
   </data>
   <data name="PropertyAtDefault" xml:space="preserve">
     <value>The form's code sets nothing of it: it stands at its default</value>
@@ -524,6 +532,14 @@ The databases its files name</value>
   <data name="NoTerminalNeed" xml:space="preserve">
     <value>No program in the {window, select, run {Run} debug {Debug} other {Profiler}} window said it needs a terminal</value>
     <comment>Run or Debug in the Terminal asked for while no program the window's console holds said it needs one.</comment>
+  </data>
+  <data name="NetFrameworkNotDebugged" xml:space="preserve">
+    <value>{name} runs on .NET Framework ({framework}), which Passenger builds, runs and tests but does not debug or profile: its debugger and tools need .NET (CoreCLR)</value>
+    <comment>Debug, Attach, Profile, Hot Reload, recording or an app's inspector asked of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's.</comment>
+  </data>
+  <data name="NetFrameworkNotDebuggedOffWindows" xml:space="preserve">
+    <value>{name} runs on .NET Framework ({framework}), which Passenger compiles here, and runs and tests on Windows, but does not debug or profile: its debugger and tools need .NET (CoreCLR)</value>
+    <comment>As NetFrameworkNotDebugged, on macOS or Linux, where a .NET Framework program compiles but runs on Windows alone: Debug, Profile, Hot Reload or a test's debugging asked of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's.</comment>
   </data>
   <data name="ScriptOnlyRuns" xml:space="preserve">
     <value>{name} runs a package.json script with its package manager, which Run starts: Passenger debugs and profiles .NET programs</value>
@@ -1941,6 +1957,18 @@ The databases its files name</value>
     <value>The folders agents join unasked are the person's to change, by the window's question and in Settings, never an agent's</value>
     <comment>An agent's settings_set of the folders agents join without asking the person.</comment>
   </data>
+  <data name="LocalHistoryIsThePersons" xml:space="preserve">
+    <value>Keep Local History is the person's to change in Settings, never an agent's: turned off, nothing an agent's changes write over is kept to put back</value>
+    <comment>An agent's settings_set of Keep Local History, which decides whether Local History keeps each version of the open folder's files.</comment>
+  </data>
+  <data name="RecentSolutionsAreThePersons" xml:space="preserve">
+    <value>Keep recent solutions is the person's to change in Settings, never an agent's: turned off, the list of what they opened is cleared</value>
+    <comment>An agent's settings_set of Keep recent solutions, which decides whether Passenger keeps the solutions opened lately.</comment>
+  </data>
+  <data name="LocalHistoryOff" xml:space="preserve">
+    <value>Local History is off, so it keeps nothing new: {place} turns it on</value>
+    <comment>Local History's window's banner, Put Label's refusal and an agent's answer while Keep Local History is off. {place} is that row's place in Settings.</comment>
+  </data>
   <data name="UpdateChecksAreThePersons" xml:space="preserve">
     <value>Check for updates is the person's to change in Settings, never an agent's: turned off, Passenger hears of no newer release, a security release included</value>
     <comment>An agent's settings_set of Check for Updates, which decides whether Passenger asks for its newer releases and downloads them.</comment>
@@ -2188,6 +2216,34 @@ The databases its files name</value>
   <data name="GodotAddonOlderAt" xml:space="preserve">
     <value>Passenger's addon in {project} is version {version}, which takes no agent's acts: Install Passenger's Godot Addon… updates it, and Godot's editor takes it as it next opens the project</value>
     <comment>An agent's act in Godot's editor whose addon is older than one that takes it.</comment>
+  </data>
+  <data name="NoEngineProjectFor" xml:space="preserve">
+    <value>The open folder holds no Godot project (project.godot) and no Unity project (ProjectSettings/ProjectVersion.txt beside an Assets folder), whose editors {tool} acts in</value>
+    <comment>An agent's act in a game engine's editor ({tool}) asked of a folder that holds no Godot or Unity project.</comment>
+  </data>
+  <data name="EngineProjectUnnamedFor" xml:space="preserve">
+    <value>The folder holds a Godot project and a Unity project: name the scene by its path, which tells whose editor {tool} acts in</value>
+    <comment>An agent's act in a game engine's editor ({tool}) naming no scene, in a folder holding both a Godot project and a Unity project.</comment>
+  </data>
+  <data name="UnityEditorOfPersonBy" xml:space="preserve">
+    <value>{tool} acts in the person's own Unity Editor, which connects to the Passenger window they use, never to an agent's own: attach to that window (--mcp-attach)</value>
+    <comment>An agent's act in the Unity Editor ({tool}) from its own Passenger, which no editor of the person's reaches.</comment>
+  </data>
+  <data name="NoUnityPackageIn" xml:space="preserve">
+    <value>Passenger's Unity package is not in {project}: {install} puts it there (asking the person), and the Unity Editor connects once it next loads the project's code</value>
+    <comment>An agent's act in the Unity Editor on a project without Passenger's package: {project} the Unity project's name, {install} the menu place of Install Passenger's Unity Package….</comment>
+  </data>
+  <data name="NoUnityEditorConnected" xml:space="preserve">
+    <value>No Unity Editor on {project} is connected: open the project in Unity ({open}), whose Passenger's package connects to this window</value>
+    <comment>An agent's act in the Unity Editor on a project whose editor is not connected: {project} the Unity project's name, {open} the menu place of Open in Unity Editor.</comment>
+  </data>
+  <data name="UnityPackageOlderAt" xml:space="preserve">
+    <value>Passenger's Unity package in {project} is version {version}, which takes no agent's edits: {install} updates it, and the Unity Editor takes it as it next loads the project's code</value>
+    <comment>An agent's act in the Unity Editor whose package is older than one that takes it: {project} the Unity project's name, {version} the package's link version, {install} the menu place of Install Passenger's Unity Package….</comment>
+  </data>
+  <data name="UnityEditorPlaysFor" xml:space="preserve">
+    <value>{tool} acts on the Unity Editor's scenes outside Play mode, and the editor on {project} plays: the app_ tools reach its scenes until it stops</value>
+    <comment>An agent's act in the Unity Editor ({tool}) while it is in Play mode, whose scenes the agent's app_ tools reach then: {project} the Unity project's name.</comment>
   </data>
   <data name="GodotSolutionNamesNone" xml:space="preserve">
     <value>Godot carries a game's C# in an export only where a .sln or .slnx in {folder} names {project}, and none there does: Make Godot's Solution makes one</value>
@@ -2472,5 +2528,81 @@ The databases its files name</value>
   <data name="DiagramDeclarationNotOpened" xml:space="preserve">
     <value>{name}'s declaration could not be opened</value>
     <comment>A refactoring asked in a class diagram, whose type's or member's file could not be opened in the editor to run it there. {name} is the type's or member's name.</comment>
+  </data>
+  <data name="NotTheRepositorys" xml:space="preserve">
+    <value>{setting} is yours alone to set, never a repository's: {why}</value>
+    <comment>A setting ({setting}, as settings.json names it) that a repository's .passenger/settings.json may not set, said where that file sets it and on its row greyed in Settings under This repository; {why} is one of the Persons… reasons.</comment>
+  </data>
+  <data name="PersonsEverywhere" xml:space="preserve">
+    <value>it is in force in every window at once</value>
+    <comment>Why a repository may not set a setting: the look, the language, the keys and the logs are the whole app's, in every window. Follows "… never a repository's:".</comment>
+  </data>
+  <data name="PersonsLayout" xml:space="preserve">
+    <value>it lays out your windows</value>
+    <comment>Why a repository may not set a setting: the tool windows' and menus' arrangement is the person's. Follows "… never a repository's:".</comment>
+  </data>
+  <data name="PersonsSight" xml:space="preserve">
+    <value>it is how you see the code</value>
+    <comment>Why a repository may not set a setting: fonts, hints, folds and what the editor shows are the person's. Follows "… never a repository's:".</comment>
+  </data>
+  <data name="PersonsHands" xml:space="preserve">
+    <value>it is how you type and work</value>
+    <comment>Why a repository may not set a setting: Vim mode, typing help, saving and how things open are the person's. Follows "… never a repository's:".</comment>
+  </data>
+  <data name="PersonsAttention" xml:space="preserve">
+    <value>it asks you, or calls on your attention</value>
+    <comment>Why a repository may not set a setting: questions Passenger asks, sounds and a window coming forward are the person's. Follows "… never a repository's:".</comment>
+  </data>
+  <data name="PersonsReach" xml:space="preserve">
+    <value>it names a program, a server or a host, or reaches the network</value>
+    <comment>Why a repository may not set a setting: what runs on the person's computer and what it sends out are theirs. Follows "… never a repository's:".</comment>
+  </data>
+  <data name="PersonsAgents" xml:space="preserve">
+    <value>it decides what agents may do</value>
+    <comment>Why a repository may not set a setting: what AI agents may do in Passenger is the person's. Follows "… never a repository's:".</comment>
+  </data>
+  <data name="PersonsTrust" xml:space="preserve">
+    <value>it decides whose code runs on your computer</value>
+    <comment>Why a repository may not set the folders trusted. Follows "… never a repository's:".</comment>
+  </data>
+  <data name="PersonsUnasked" xml:space="preserve">
+    <value>it runs the folder's tests unasked</value>
+    <comment>Why a repository may not turn continuous testing on. Follows "… never a repository's:".</comment>
+  </data>
+  <data name="SetByRepository" xml:space="preserve">
+    <value>This repository's .passenger/settings.json sets {setting}: change it there, or in Settings under This repository</value>
+    <comment>An action that changes a setting ({setting}, as settings.json names it) refused while the repository the window's folder is in sets it, so the person's own value would not take effect here.</comment>
+  </data>
+  <data name="NoTeamFilesToMove" xml:space="preserve">
+    <value>No team file Git tracks is left at the folder's top to move into .passenger</value>
+    <comment>Move Team Files into .passenger with nothing to move: passenger-runs.json and passenger-layers.json are in the folder's .passenger, or not tracked by Git at its top.</comment>
+  </data>
+  <data name="NoUnityEditorMakes" xml:space="preserve">
+    <value>New Project makes a Unity project with Unity {version} or later, and none is installed where Unity Hub installs editors or named in {place}</value>
+    <comment>No Unity editor makes a project: {version} the least Unity version (7000.0.0a23), {place} the Settings page that names one; Unity Hub is Unity's installer.</comment>
+  </data>
+  <data name="UnityEditorTooOld" xml:space="preserve">
+    <value>The Unity editor chosen is {found}: New Project makes a Unity project with Unity {version} or later</value>
+    <comment>The Unity editor found is older than New Project takes: {found} its version, {version} the least.</comment>
+  </data>
+  <data name="UnityPlayerOnBackend" xml:space="preserve">
+    <value>Unity {version} builds {platform}'s player with {backends} alone, and Passenger runs and debugs .NET (CoreCLR) players only</value>
+    <comment>Why Export of a Unity project refuses a platform: {version} the Unity editor's version (7000.0.0a23), {platform} the platform as Unity names it (Android), {backends} the scripting backends its player runs on (IL2CPP); CoreCLR and IL2CPP are Unity's names of its backends.</comment>
+  </data>
+  <data name="UnityPlayerNoCoreClr" xml:space="preserve">
+    <value>Unity {version} builds no CoreCLR player for {platform}, and Passenger runs and debugs .NET (CoreCLR) players only</value>
+    <comment>Why Export of a Unity project refuses a platform whose player runs on no CoreCLR in that editor: {version} the Unity editor's version (7000.0.0a23), {platform} the platform as Unity names it (iOS).</comment>
+  </data>
+  <data name="UnityModuleMissing" xml:space="preserve">
+    <value>{platform}'s CoreCLR player needs {module} of Unity {version}, which is not installed: add it to that editor with Unity Hub</value>
+    <comment>Why Export of a Unity project refuses a platform whose build support is not installed: {platform} the platform as Unity names it (Windows), {module} the module's name as Unity Hub lists it (Windows Build Support (CoreCLR)), {version} the editor's version; Unity Hub is Unity's installer.</comment>
+  </data>
+  <data name="UnityBuildSupportUnlisted" xml:space="preserve">
+    <value>Unity {version} has no build support for {platform} installed</value>
+    <comment>Why Export of a Unity project refuses a platform whose build support is not installed, where Unity Hub lists no modules for the editor: {version} the editor's version, {platform} the platform as Unity names it.</comment>
+  </data>
+  <data name="UnityPackageExportsOlder" xml:space="preserve">
+    <value>Passenger's Unity package in {project} is older than the one that exports players: {install} updates it</value>
+    <comment>Why Export of a Unity project did not start: the project's copy of Passenger's package differs from this Passenger's. {project} the Unity project's name, {install} the menu place of Install Passenger's Unity Package….</comment>
   </data>
 </root>

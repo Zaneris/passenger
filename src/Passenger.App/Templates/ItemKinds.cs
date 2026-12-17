@@ -36,27 +36,32 @@ public static class ItemKinds
         template.Languages.Count == 0 || language is not null && template.Languages.Contains(language);
 
     /// <summary>Every template New Item lists for a folder, of a read of dotnet new's (Passenger's own alone given null):
-    /// its project kind's own first, then Passenger's own, then the rest by name.</summary>
+    /// a Unity project's scripts first, then its project kind's own, then Passenger's own, then the rest by name.</summary>
     public static IReadOnlyList<ProjectTemplate> Listed(ItemTarget target, TemplateCatalog? read)
     {
         List<ProjectTemplate> theirs = [.. (read?.Items ?? []).Where(t => Fits(t, target.Language))];
-        return [.. FirstAmong(target, theirs), .. OwnTemplates.All.Where(t => Fits(t, target.Language)),
+        return [.. UnityScripts(target), .. FirstAmong(target, theirs), .. OwnTemplates.All.Where(t => Fits(t, target.Language)),
             .. theirs.Where(t => FirstPlace(target, t) == int.MaxValue).OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)];
     }
 
-    /// <summary>The common kinds Add's New offers a folder, in groups: Passenger's own C# types where the folder's code is
-    /// C#, its text file, then its project kind's own of a read of dotnet new's (none until one is read).</summary>
+    /// <summary>The common kinds Add's New offers a folder, in groups: a Unity project's scripts where it is in one,
+    /// Passenger's own C# types where the folder's code is C#, its text file, then its project kind's own of a read of dotnet
+    /// new's (none until one is read).</summary>
     public static IReadOnlyList<IReadOnlyList<ProjectTemplate>> Common(ItemTarget target, TemplateCatalog? read)
     {
         ProjectTemplate[] own = [.. OwnTemplates.All.Where(t => Fits(t, target.Language))];
         IReadOnlyList<ProjectTemplate>[] groups =
         [
+            UnityScripts(target),
             [.. own.Where(t => t.Own!.DeclaresType)],
             [.. own.Where(t => !t.Own!.DeclaresType)],
             FirstAmong(target, [.. (read?.Items ?? []).Where(t => Fits(t, target.Language))]),
         ];
         return [.. groups.Where(g => g.Count > 0)];
     }
+
+    /// <summary>The scripts of the Unity project a folder is in (<see cref="OwnTemplates.UnityScriptsIn"/>); none outside one.</summary>
+    private static IReadOnlyList<ProjectTemplate> UnityScripts(ItemTarget target) => target.Unity is { } project ? OwnTemplates.UnityScriptsIn(project) : [];
 
     /// <summary>Whether dotnet new is given the folder's namespace for a template: it takes one.</summary>
     public static bool TakesNamespace(TemplateVariant variant) =>
@@ -104,7 +109,7 @@ public static class ItemKinds
                 await BackgroundWork.Run(() => TakeAway(files, folders));
                 return (null, made.Succeeded ? TemplateWords.MadeNothing(template.ShortName, folder) : TemplateWords.NotCreated(name, made.Worded));
             }
-            return (new MadeItem(name, template.Titled, files, folders, null), null);
+            return (new MadeItem(name, template.Titled, files, folders, []), null);
         }
         catch (OperationCanceledException)
         {

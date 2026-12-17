@@ -55,6 +55,52 @@
     <None Include="Web/bunfig.toml" Link="web/passenger/bunfig.toml" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!-- Precompiled (ReadyToRun) in a publish but for these, which only a feature a person turns to loads and no start does:
+       DB Deck's drivers and clouds, the profiler's readers, VSTest's client, Aspire's gRPC, Gherkin and the sounds' decoders.
+       Precompiled, each was about three times its size; compiled as it first runs, a first use is at most a tenth of a second
+       slower (a SQLite file read, Postgres and MongoDB connects, DynamoDB's client, a trace read, a test discovery). The
+       decompiler, half a second to a second and a half slower to decompile its first type, stays precompiled. -->
+  <ItemGroup>
+    <PublishReadyToRunExclude Include="AWSSDK.Core.dll;AWSSDK.DynamoDBv2.dll;AWSSDK.Extensions.Numerics.dll;AWSSDK.RDS.dll;AWSSDK.Redshift.dll;
+                               AWSSDK.RedshiftServerless.dll;AWSSDK.S3.dll;AWSSDK.SecretsManager.dll;AWSSDK.SecurityToken.dll;
+                               AWSSDK.SSO.dll;AWSSDK.SSOOIDC.dll;
+                               Azure.Core.dll;Azure.Storage.Blobs.dll;Azure.Storage.Common.dll;Google.Api.Gax.dll;Google.Api.Gax.Rest.dll;
+                               Google.Apis.Auth.dll;Google.Apis.Core.dll;Google.Apis.dll;Google.Apis.Storage.v1.dll;
+                               Google.Cloud.Storage.V1.dll;Microsoft.Azure.Cosmos.Client.dll;Microsoft.Azure.Cosmos.Core.dll;
+                               Microsoft.Azure.Cosmos.Direct.dll;Microsoft.Azure.Cosmos.Serialization.HybridRow.dll;
+                               Cassandra.dll;DnsClient.dll;K4os.Compression.LZ4.dll;MongoDB.Bson.dll;MongoDB.Driver.dll;RESPite.dll;
+                               SharpCompress.dll;Snappier.dll;StackExchange.Redis.dll;ZstdSharp.dll;
+                               Apache.Arrow.dll;Apache.Arrow.Scalars.dll;BouncyCastle.Cryptography.dll;ClickHouse.Driver.Common.dll;
+                               ClickHouse.Driver.dll;ClickHouse.Driver.Tcp.dll;DuckDB.NET.Bindings.dll;DuckDB.NET.Data.dll;
+                               JustyBase.NetezzaDriver.dll;Microsoft.Bcl.Cryptography.dll;Microsoft.Data.SqlClient.dll;
+                               Microsoft.Data.SqlClient.Extensions.Abstractions.dll;Microsoft.Data.SqlClient.Internal.Logging.dll;
+                               Microsoft.Data.Sqlite.dll;Microsoft.Identity.Client.dll;Microsoft.Identity.Client.Extensions.Msal.dll;
+                               Microsoft.IdentityModel.Abstractions.dll;Microsoft.IdentityModel.JsonWebTokens.dll;
+                               Microsoft.IdentityModel.Logging.dll;Microsoft.IdentityModel.Tokens.dll;
+                               Microsoft.IO.RecyclableMemoryStream.dll;Microsoft.Security.AntiSSRF.dll;Microsoft.SqlServer.Server.dll;
+                               MySqlConnector.dll;NodaTime.dll;Npgsql.dll;Renci.SshNet.dll;Snowflake.Data.dll;
+                               SQLitePCLRaw.batteries_v2.dll;SQLitePCLRaw.core.dll;SQLitePCLRaw.provider.e_sqlite3.dll;
+                               System.ClientModel.dll;System.IdentityModel.Tokens.Jwt.dll;System.IO.Hashing.dll;System.Memory.Data.dll;
+                               TimeZoneConverter.dll;
+                               Microsoft.Diagnostics.FastSerialization.dll;Microsoft.Diagnostics.NETCore.Client.dll;
+                               Microsoft.Diagnostics.Runtime.dll;Microsoft.Diagnostics.Tracing.TraceEvent.dll;
+                               Microsoft.TestPlatform.CommunicationUtilities.dll;Microsoft.TestPlatform.CoreUtilities.dll;
+                               Microsoft.TestPlatform.PlatformAbstractions.dll;Microsoft.TestPlatform.VsTestConsole.TranslationLayer.dll;
+                               Microsoft.VisualStudio.TestPlatform.Common.dll;Microsoft.VisualStudio.TestPlatform.ObjectModel.dll;
+                               Google.Protobuf.dll;Grpc.Core.Api.dll;Grpc.Net.Client.dll;Grpc.Net.Common.dll;
+                               Cucumber.Messages.dll;CucumberExpressions.dll;Gherkin.dll;NLayer.dll;NVorbis.dll" />
+  </ItemGroup>
+
+  <!-- Roslyn's compiler, the server's own (RoslynServer.targets), which the app's process takes from roslyn/: compiled
+       against this machine's server, the same assemblies on every system. -->
+  <PropertyGroup>
+    <RoslynServerFor>$(NETCoreSdkRuntimeIdentifier)</RoslynServerFor>
+  </PropertyGroup>
+  <Import Project="../Passenger.Lsp/RoslynServer.targets" />
+  <ItemGroup>
+    <RoslynServerAssembly Include="Microsoft.CodeAnalysis;Microsoft.CodeAnalysis.CSharp" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Avalonia" />
     <PackageReference Include="Microsoft.Data.Sqlite" />
@@ -147,6 +193,10 @@
          run in it (ChildProcesses.HelperCommand). -->
     <ProjectReference Include="../Passenger.Helper/Passenger.Helper.csproj" ReferenceOutputAssembly="false" Private="false"
                       GlobalPropertiesToRemove="PublishReadyToRun" />
+    <!-- Built first, for a publish's system on its runtime pack, and carried beside the app, never linked: what runs a Windows
+         Forms program where there is no Windows (IncludeFormsHost). -->
+    <ProjectReference Include="../Passenger.FormsHost/Passenger.FormsHost.csproj" ReferenceOutputAssembly="false" Private="false"
+                      GlobalPropertiesToRemove="PublishReadyToRun" />
     <!-- Built first, for a publish's system on its runtime pack, and carried beside the app, never linked: the passenger-ide
          command on Windows (IncludeLauncher). -->
     <ProjectReference Include="../Passenger.Launcher/Passenger.Launcher.csproj" ReferenceOutputAssembly="false" Private="false"
@@ -222,6 +272,11 @@
     <ProjectReference Include="../Passenger.MauiPreview/Passenger.MauiPreview.csproj" ReferenceOutputAssembly="false" Private="false"
                       GlobalPropertiesToRemove="SelfContained;PublishReadyToRun" />
     <Compile Include="../Passenger.MauiPreview/Protocol.cs" Link="Xaml/MauiPreviewProtocol.cs" />
+    <!-- Built first and carried under formstandins/, never linked: Windows Forms' designer where Windows Forms does not run,
+         in its own process on Passenger's runtime (WinForms/FormDesignHost.cs), built for the publish's system or this
+         machine's. -->
+    <ProjectReference Include="../Passenger.FormStandIns/Passenger.FormStandIns.csproj" ReferenceOutputAssembly="false" Private="false"
+                      GlobalPropertiesToRemove="SelfContained;PublishReadyToRun" />
   </ItemGroup>
 
   <!-- TraceEvent's props give a build its Windows natives under x86/, amd64/ and arm64/: msdia140 (the DIA SDK, for
@@ -271,13 +326,16 @@
     <None Include="../../docs/release-notes/**/*.md" Link="release-notes/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
 
-  <Target Name="NoticeInputs" DependsOnTargets="ResolvePackageAssets;ResolveRuntimePackAssets;IncludeDebugAdapter;IncludeProjectHost;IncludeMauiPreview;FindCoverlet">
+  <Target Name="NoticeInputs" DependsOnTargets="ResolvePackageAssets;ResolveRuntimePackAssets;IncludeDebugAdapter;IncludeProjectHost;IncludeMauiPreview;IncludeFormStandIns;IncludeFormsHost;FindCoverlet">
     <MSBuild Projects="../../tools/Passenger.Notices/Passenger.Notices.csproj" Targets="GetTargetPath"
              RemoveProperties="RuntimeIdentifier;SelfContained;PublishReadyToRun" BuildInParallel="$(BuildInParallel)">
       <Output TaskParameter="TargetOutputs" ItemName="NoticesTool" />
     </MSBuild>
     <MSBuild Projects="../Passenger.Lsp/Passenger.Lsp.csproj" Targets="GetRoslynServer" BuildInParallel="$(BuildInParallel)">
       <Output TaskParameter="TargetOutputs" ItemName="NoticesServer" />
+    </MSBuild>
+    <MSBuild Projects="../Passenger.Lsp/Passenger.Lsp.csproj" Targets="GetFSharpServer" BuildInParallel="$(BuildInParallel)">
+      <Output TaskParameter="TargetOutputs" ItemName="NoticesFSharp" />
     </MSBuild>
     <MSBuild Projects="../Passenger.Lsp/Passenger.Lsp.csproj" Targets="GetWebServers" BuildInParallel="$(BuildInParallel)">
       <Output TaskParameter="TargetOutputs" ItemName="NoticesWeb" />
@@ -296,9 +354,12 @@
       <NoticeDebuggerDeps Include="$(DebugAdapterFolder)*.deps.json" />
       <NoticeHostDeps Include="$(ProjectHostFolder)*.deps.json" />
       <NoticeMauiPreviewDeps Include="$(MauiPreviewFolder)*.deps.json" />
+      <NoticeFormStandInsDeps Include="$(FormStandInsFolder)*.deps.json" Condition="'$(FormStandInsFolder)' != ''" />
+      <NoticeFormsDeps Include="@(FormsHostFile)" Condition="$([System.String]::Copy('%(FormsHostFile.Filename)%(FormsHostFile.Extension)').EndsWith('.deps.json'))" />
       <NoticeCoverageDeps Include="$(CoverletCollector)*.deps.json;$(CoverletConsole)*.deps.json" />
       <NoticesServerPackage Include="@(NoticesServer->WithMetadataValue('Kind', 'package'))" />
       <NoticeServerDeps Include="%(NoticesServerPackage.Folder)**/*.deps.json" />
+      <NoticeFSharpDeps Include="%(NoticesFSharp.Folder)*.deps.json" />
       <NoticeWebStamp Include="@(NoticesWeb->'%(Stamp)')" />
       <NoticeText Include="$(NoticesRepository)THIRD_PARTY_NOTICES.md;$(NoticesRepository)LICENSE;$(NoticesRepository)tools/Passenger.Notices/Licenses/*.txt;$(NoticesRepository)src/Passenger.Editor/Fonts/OFL.txt;$(NoticesRepository)src/Passenger.App/Fonts/OFL.txt" />
     </ItemGroup>
@@ -315,11 +376,16 @@
       <NoticeLine Include="@(NoticeDebuggerDeps->'debugger=%(FullPath)')" />
       <NoticeLine Include="@(NoticeHostDeps->'host=%(FullPath)')" />
       <NoticeLine Include="@(NoticeMauiPreviewDeps->'mauipreview=%(FullPath)')" />
+      <NoticeLine Include="@(NoticeFormStandInsDeps->'formstandins=%(FullPath)')" />
+      <NoticeLine Include="@(NoticeFormsDeps->'forms=%(FullPath)')" />
       <NoticeLine Include="coveragePackage=coverlet.collector/$(CoverletVersion);coveragePackage=coverlet.console/$(CoverletVersion)" />
       <NoticeLine Include="@(NoticeCoverageDeps->'coverage=%(FullPath)')" />
       <NoticeLine Include="@(NoticesServerPackage->'server=%(Identity)')" />
       <NoticeLine Include="@(NoticesServerPackage->'serverFolder=%(Folder)')" />
       <NoticeLine Include="@(NoticesServer->WithMetadataValue('Kind', 'leftOut')->'serverLeftOut=%(Identity)')" />
+      <NoticeLine Include="@(NoticesFSharp->'fsharp=%(Identity)')" />
+      <NoticeLine Include="@(NoticesFSharp->'fsharpFolder=%(Folder)')" />
+      <NoticeLine Include="@(NoticesServer->WithMetadataValue('Kind', 'added')->'serverAdded=%(Identity)')" />
       <NoticeLine Include="@(NoticesWeb->'node=%(Identity)node_modules')" />
       <NoticeLine Include="text=JetBrains Mono, the editor's typeface, is under the SIL Open Font License 1.1, as JetBrains Mono gives it|$(NoticesRepository)src/Passenger.Editor/Fonts/OFL.txt" />
       <NoticeLine Include="text=Inter, the window's typeface, is under the SIL Open Font License 1.1, as Inter gives it|$(NoticesRepository)src/Passenger.App/Fonts/OFL.txt" />
@@ -328,7 +394,7 @@
   </Target>
 
   <Target Name="WriteNotices" DependsOnTargets="NoticeInputs"
-          Inputs="$(NoticesArguments);@(NoticesTool);@(NoticeText);@(NoticeDebuggerDeps);@(NoticeHostDeps);@(NoticeMauiPreviewDeps);@(NoticeCoverageDeps);@(NoticeServerDeps);@(NoticeWebStamp)" Outputs="$(NoticesFile)">
+          Inputs="$(NoticesArguments);@(NoticesTool);@(NoticeText);@(NoticeDebuggerDeps);@(NoticeHostDeps);@(NoticeMauiPreviewDeps);@(NoticeFormStandInsDeps);@(NoticeFormsDeps);@(NoticeCoverageDeps);@(NoticeServerDeps);@(NoticeFSharpDeps);@(NoticeWebStamp)" Outputs="$(NoticesFile)">
     <Exec Command="&quot;$(NoticesHost)&quot; &quot;@(NoticesTool)&quot; &quot;$(NoticesArguments)&quot;" />
   </Target>
 
@@ -554,8 +620,30 @@
     </ItemGroup>
   </Target>
 
+  <!-- Windows Forms' designer of stand-ins becomes this project's output under formstandins/ when the app is built or
+       published for a system Windows Forms does not draw on: all its build writes for the system, Skia's and HarfBuzz's
+       natives with it, but what is the same as the app's, which it takes from the app (TakeAppCopies). Windows' tests
+       start it from its own build. -->
+  <Target Name="IncludeFormStandIns" BeforeTargets="AssignTargetPaths"
+          Condition="!(('$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('Windows'))) Or $(RuntimeIdentifier.StartsWith('win-')))">
+    <MSBuild Projects="../Passenger.FormStandIns/Passenger.FormStandIns.csproj" Targets="GetTargetPath"
+             RemoveProperties="SelfContained;PublishReadyToRun" BuildInParallel="$(BuildInParallel)">
+      <Output TaskParameter="TargetOutputs" ItemName="FormStandInsAssembly" />
+    </MSBuild>
+    <PropertyGroup>
+      <FormStandInsFolder>@(FormStandInsAssembly->'%(RootDir)%(Directory)')</FormStandInsFolder>
+    </PropertyGroup>
+    <ItemGroup>
+      <FormStandInsFile Include="$(FormStandInsFolder)**/*" Exclude="$(FormStandInsFolder)*.runtimeconfig.dev.json" />
+      <None Include="@(FormStandInsFile)" Link="formstandins/%(FormStandInsFile.RecursiveDir)%(FormStandInsFile.Filename)%(FormStandInsFile.Extension)"
+            CopyToOutputDirectory="PreserveNewest" Visible="false" TakesAppCopies="true"
+            AppPath="%(FormStandInsFile.RecursiveDir)%(FormStandInsFile.Filename)%(FormStandInsFile.Extension)" />
+    </ItemGroup>
+  </Target>
+
   <!-- MAUI's previewer becomes this project's output under mauipreview/: all its build writes for the system, Avalonia's
-       backend for MAUI, MAUI's controls and Skia's and HarfBuzz's natives with it, as it shares no assembly with the app. -->
+       backend for MAUI, MAUI's controls and Skia's and HarfBuzz's natives with it, but what is the same as the app's, which
+       it takes from the app (TakeAppCopies). -->
   <Target Name="IncludeMauiPreview" BeforeTargets="AssignTargetPaths">
     <MSBuild Projects="../Passenger.MauiPreview/Passenger.MauiPreview.csproj" Targets="GetTargetPath"
              RemoveProperties="SelfContained;PublishReadyToRun" BuildInParallel="$(BuildInParallel)">
@@ -567,7 +655,8 @@
     <ItemGroup>
       <MauiPreviewFile Include="$(MauiPreviewFolder)**/*" Exclude="$(MauiPreviewFolder)*.runtimeconfig.dev.json" />
       <None Include="@(MauiPreviewFile)" Link="mauipreview/%(MauiPreviewFile.RecursiveDir)%(MauiPreviewFile.Filename)%(MauiPreviewFile.Extension)"
-            CopyToOutputDirectory="PreserveNewest" Visible="false" />
+            CopyToOutputDirectory="PreserveNewest" Visible="false" TakesAppCopies="true"
+            AppPath="%(MauiPreviewFile.RecursiveDir)%(MauiPreviewFile.Filename)%(MauiPreviewFile.Extension)" />
     </ItemGroup>
   </Target>
 
@@ -601,6 +690,21 @@
     </ItemGroup>
   </Target>
 
+  <!-- The forms host becomes this project's output beside the app when it is built or published for a system Windows Forms
+       does not draw on: its apphost, assembly, .deps.json and runtimeconfig.json, the Win32 answers and their library, and
+       Windows Forms itself under winforms/. -->
+  <Target Name="IncludeFormsHost" BeforeTargets="AssignTargetPaths"
+          Condition="!(('$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('Windows'))) Or $(RuntimeIdentifier.StartsWith('win-')))">
+    <MSBuild Projects="../Passenger.FormsHost/Passenger.FormsHost.csproj" Targets="GetFormsHost"
+             RemoveProperties="PublishReadyToRun" BuildInParallel="$(BuildInParallel)">
+      <Output TaskParameter="TargetOutputs" ItemName="FormsHostFile" />
+    </MSBuild>
+    <ItemGroup>
+      <None Include="@(FormsHostFile)" Link="%(FormsHostFile.Folder)%(FormsHostFile.Filename)%(FormsHostFile.Extension)"
+            CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    </ItemGroup>
+  </Target>
+
   <!-- The passenger-ide command on Windows becomes this project's output beside the app: its assembly, .deps.json and
        runtimeconfig.json, its apphost alone in bin\, and alone in install\ the one the installer puts in bin\ in its root,
        the folder it puts on the person's Path. -->
@@ -615,8 +719,12 @@
   </Target>
 
   <!-- The debug adapter's output becomes this project's output items under debugger/, so every project that
-       references this one gets it beside its own binaries. -->
+       references this one gets it beside its own binaries: off Windows but what is the same as the app's, which it takes
+       from the app (TakeAppCopies); on Windows whole, as the 32-bit host runs it from debugger/x86/, which holds no app. -->
   <Target Name="IncludeDebugAdapter" BeforeTargets="AssignTargetPaths">
+    <PropertyGroup>
+      <DebuggerTakesAppCopies Condition="'$(CommandFor)' != 'windows'">true</DebuggerTakesAppCopies>
+    </PropertyGroup>
     <MSBuild Projects="../Passenger.DebugAdapter/Passenger.DebugAdapter.csproj" Targets="GetTargetPath"
              RemoveProperties="SelfContained;PublishReadyToRun" BuildInParallel="$(BuildInParallel)">
       <Output TaskParameter="TargetOutputs" ItemName="DebugAdapterAssembly" />
@@ -627,7 +735,8 @@
     <ItemGroup>
       <DebugAdapterFile Include="$(DebugAdapterFolder)**/*" />
       <None Include="@(DebugAdapterFile)" Link="debugger/%(DebugAdapterFile.RecursiveDir)%(DebugAdapterFile.Filename)%(DebugAdapterFile.Extension)"
-            CopyToOutputDirectory="PreserveNewest" Visible="false" />
+            CopyToOutputDirectory="PreserveNewest" Visible="false" TakesAppCopies="$(DebuggerTakesAppCopies)"
+            AppPath="%(DebugAdapterFile.RecursiveDir)%(DebugAdapterFile.Filename)%(DebugAdapterFile.Extension)" />
       <!-- The debug relay a Debug app on an Android device loads, for each of its processors, as tools/debug-relay.sh
            built it (CI builds it on macOS for every system's package): carried whatever system this build runs on.
            An iOS simulator's app (on Apple silicon) and a Mac Catalyst app load their own, of the Mac's processor,
@@ -659,5 +768,38 @@
       <None Include="@(X86AdapterHostFile)" Link="debugger/x86/%(X86AdapterHostFile.Filename)%(X86AdapterHostFile.Extension)"
             CopyToOutputDirectory="PreserveNewest" Visible="false" />
     </ItemGroup>
+  </Target>
+
+  <!-- A helper's file that is the same as the app's, at the same place below the helper's folder as below the app's and
+       with the same bytes (the same assembly built once, a package's file, a native library), is left out of the helper's
+       folder: the helper host gives the helper the app's (AppCopies), as do the previewers' own natives (OwnNatives). The
+       paths are matched first and only those files hashed. Not in a design-time build, which copies nothing. -->
+  <Target Name="TakeAppCopies" BeforeTargets="AssignTargetPaths" Condition="'$(DesignTimeBuild)' != 'true'"
+          DependsOnTargets="ResolveReferences;IncludeFormStandIns;IncludeMauiPreview;IncludeDebugAdapter">
+    <ItemGroup>
+      <_HelperCopy Include="$([System.String]::Copy('%(None.AppPath)').Replace('\', '/'))" Condition="'%(None.TakesAppCopies)' == 'true'"
+                   Key="$([System.String]::Copy('%(None.AppPath)').Replace('\', '/'))" File="%(None.FullPath)" Link="%(None.Link)" />
+      <_AppCopy Include="$([System.String]::Copy('%(ReferenceCopyLocalPaths.DestinationSubDirectory)%(ReferenceCopyLocalPaths.Filename)%(ReferenceCopyLocalPaths.Extension)').Replace('\', '/'))"
+                Key="$([System.String]::Copy('%(ReferenceCopyLocalPaths.DestinationSubDirectory)%(ReferenceCopyLocalPaths.Filename)%(ReferenceCopyLocalPaths.Extension)').Replace('\', '/'))"
+                File="%(ReferenceCopyLocalPaths.FullPath)" />
+      <_HelperCopyOwn Include="@(_HelperCopy)" Exclude="@(_AppCopy)" />
+      <_HelperCopyPlaced Include="@(_HelperCopy)" Exclude="@(_HelperCopyOwn)" />
+      <_AppCopyOwn Include="@(_AppCopy)" Exclude="@(_HelperCopy)" />
+      <_AppCopyPlaced Include="@(_AppCopy)" Exclude="@(_AppCopyOwn)" />
+    </ItemGroup>
+    <GetFileHash Files="@(_HelperCopyPlaced->'%(File)')" Algorithm="SHA256" Condition="'@(_HelperCopyPlaced)' != ''">
+      <Output TaskParameter="Items" ItemName="_HelperCopyHashed" />
+    </GetFileHash>
+    <GetFileHash Files="@(_AppCopyPlaced->'%(File)')" Algorithm="SHA256" Condition="'@(_AppCopyPlaced)' != ''">
+      <Output TaskParameter="Items" ItemName="_AppCopyHashed" />
+    </GetFileHash>
+    <ItemGroup>
+      <_HelperCopyKey Include="@(_HelperCopyHashed->'%(Key)#%(FileHash)')" />
+      <_AppCopyKey Include="@(_AppCopyHashed->'%(Key)#%(FileHash)')" />
+      <_HelperCopyKeyOwn Include="@(_HelperCopyKey)" Exclude="@(_AppCopyKey)" />
+      <_HelperCopyTaken Include="@(_HelperCopyKey)" Exclude="@(_HelperCopyKeyOwn)" />
+      <None Remove="@(_HelperCopyTaken)" MatchOnMetadata="Link" />
+    </ItemGroup>
+    <Message Importance="normal" Text="The helpers take @(_HelperCopyTaken->Count()) files from the app's copies" />
   </Target>
 </Project>

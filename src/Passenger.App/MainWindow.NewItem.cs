@@ -52,7 +52,8 @@ public partial class MainWindow
     }
 
     /// <summary>What a folder takes, as New Item and Add's New read it: its project's language (C# but for an F# or VB
-    /// project's; none outside a project), the namespace its code takes, and the items its project's kind puts first.</summary>
+    /// project's; none outside a project), the namespace its code takes, the items its project's kind puts first, and the Unity
+    /// project whose assets or packages it holds.</summary>
     private ItemTarget ItemTargetOf(string folder)
     {
         string full = PathNames.Canonical(folder);
@@ -63,7 +64,8 @@ public partial class MainWindow
             ".vbproj" => "VB",
             _ => "C#",
         };
-        return new ItemTarget(full, PathNames.Shown(full, Folder), language, NamespaceFor(full), ItemKinds.FirstOf(project));
+        string? unity = session.CompanionsOf(Path.Combine(full, "_")) is { Engine: GameEngine.Unity } engine ? engine.Folder : null;
+        return new ItemTarget(full, PathNames.Shown(full, Folder), language, NamespaceFor(full), ItemKinds.FirstOf(project), unity);
     }
 
     /// <summary>The folder whose SDK's templates are read: the solution's, else the open folder, else the one given.</summary>
@@ -140,18 +142,27 @@ public partial class MainWindow
         List<string> files = [.. made.Files];
         using (CommandHistory.Recording recording = Editors.Commands.RecordWrites(WindowWords.NewItemCommand(made.Template, made.Name)))
         {
-            if (made.Own is { } own)
+            if (made.Own.Count > 0)
             {
-                recording.Made(own.Path);
+                foreach ((string path, _) in made.Own)
+                {
+                    recording.Made(path);
+                }
                 try
                 {
-                    Following([own.Path], () => FileText.SaveNew(own.Path, own.Text));
+                    Following([.. made.Own.Select(o => o.Path)], () =>
+                    {
+                        foreach ((string path, string text) in made.Own)
+                        {
+                            FileText.SaveNew(path, text);
+                        }
+                    });
                 }
                 catch (Exception error) when (error is IOException or UnauthorizedAccessException)
                 {
-                    return Said(await recording.TakenBackAsync(NotMade(Path.GetFileName(own.Path), error)));
+                    return Said(await recording.TakenBackAsync(NotMade(Path.GetFileName(made.Own[0].Path), error)));
                 }
-                files.Add(PathNames.Canonical(own.Path));
+                files.Add(PathNames.Canonical(made.Own[0].Path));
             }
             foreach (string file in made.Files)
             {
@@ -163,7 +174,7 @@ public partial class MainWindow
                 recording.Also(await MadeFolderAsync(folder));
                 files.AddRange(await BackgroundWork.Run(() => Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Select(PathNames.Canonical).Order(StringComparer.Ordinal).ToList()));
             }
-            if (made.Own is null)
+            if (made.Own.Count == 0)
             {
                 CameOrWent([.. made.Files, .. made.Folders]);
             }

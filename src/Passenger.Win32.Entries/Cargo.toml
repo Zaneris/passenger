@@ -1,0 +1,23 @@
+# Passenger's Win32 for native callers: a library exporting each function src/Passenger.Win32 answers, by its own name, as a
+# jump through a table the answers fill. No crates, and nothing of Rust's beyond core.
+[package]
+name = "passenger-win32"
+version = "1.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+# Nothing here can panic; a panic would have to abort, as C calls it.
+[profile.dev]
+panic = "abort"
+
+[profile.release]
+panic = "abort"
+opt-level = 3
+lto = true
+codegen-units = 1
+debug = false
+strip = true

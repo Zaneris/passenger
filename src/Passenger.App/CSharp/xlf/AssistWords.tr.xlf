@@ -1497,6 +1497,11 @@ Yine de {name} olarak yeniden adlandırılsın ve {count, plural, one {bu yer ol
         <target state="translated" state-qualifier="leveraged-mt">Alanlar ve sabitler</target>
         <note>The completion list's filter by kind of member: fields and constants alone.</note>
       </trans-unit>
+      <trans-unit id="FilterAttachedProperties">
+        <source>Attached properties</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ekli özellikler</target>
+        <note>The completion list's filter by kind of member: XAML's attached properties alone (Grid.Row, DockPanel.Dock).</note>
+      </trans-unit>
       <trans-unit id="FilterEvents">
         <source>Events</source>
         <target state="translated" state-qualifier="leveraged-mt">Olaylar</target>
@@ -2886,6 +2891,11 @@ Yine de {name} olarak yeniden adlandırılsın ve {count, plural, one {bu yer ol
         <source>Suggested names</source>
         <target state="translated" state-qualifier="leveraged-mt">Önerilen adlar</target>
         <note>The heading of the names Rename's box suggests.</note>
+      </trans-unit>
+      <trans-unit id="KeepStoredValues">
+        <source>Keep the values scenes and prefabs store under the old name ([FormerlySerializedAs])</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sahnelerin ve prefab’lerin eski adla sakladığı değerleri koru ([FormerlySerializedAs])</target>
+        <note>The check box under Rename's box for a Unity script's field that the project's scenes, prefabs or assets store: checked, the field gets [FormerlySerializedAs("old")] (code, kept as written); cleared, the assets are written anew under the new name.</note>
       </trans-unit>
       <trans-unit id="AlsoRenameFiles">
         <source>Also rename files to reflect this change</source>

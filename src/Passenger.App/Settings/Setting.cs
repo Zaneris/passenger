@@ -70,6 +70,11 @@ public abstract class Setting
     /// refuses, naming the setting; null where it leaves the value be or the new one is allowed.</summary>
     public virtual string? Refused(AppSettings was, AppSettings now) => null;
 
+    /// <summary>Why Settings refuses this setting's value in <paramref name="settings"/>, in the person's words, which its
+    /// row says under its editor (<see cref="OptionRow.Refusal"/>), a value kept so too; null where it takes it. A change
+    /// to such a value is <see cref="Refused"/>.</summary>
+    public virtual Words? RefusalOf(AppSettings settings) => null;
+
     /// <summary>The settings with this one's value as it stands in force where a theme gives it and the person gave none.</summary>
     public virtual AppSettings FilledIn(AppSettings settings) => settings;
 
@@ -81,9 +86,14 @@ public abstract class Setting
     public virtual IReadOnlyList<string> EditorConfigValues => [];
 
     /// <summary>Its name in settings.json, as the agents' settings tool names it: the member <see cref="Other"/> changes.</summary>
-    public string Member => member ??= SettingMembers.Changed(new AppSettings(), Other(new AppSettings()))[0].Split('.')[0];
+    public string Member => member ??= MemberPath.Split('.')[0];
 
     private string? member;
+
+    /// <summary>Where settings.json keeps it, a member of an object after a dot ("xamlFormat.attributeStyle").</summary>
+    public string MemberPath => memberPath ??= SettingMembers.Changed(new AppSettings(), Other(new AppSettings()))[0];
+
+    private string? memberPath;
 }
 
 /// <summary>A setting on or off, edited by a check box.</summary>
@@ -113,7 +123,7 @@ public sealed class ToggleSetting(Func<AppSettings, bool> get, Func<AppSettings,
 /// <paramref name="step"/>, its unit after it where it has one; one that may be left unset (<paramref name="given"/> false)
 /// shows the value in force and stays unset until changed.</summary>
 public sealed class NumberSetting(Func<AppSettings, double> get, Func<AppSettings, double, AppSettings> set, double min, double max, double step,
-    SettingRow? row = null, Words? unit = null, Func<AppSettings, bool>? given = null, Func<AppSettings, string?>? refused = null,
+    SettingRow? row = null, Words? unit = null, Func<AppSettings, bool>? given = null, Func<AppSettings, Words?>? refused = null,
     (Words Words, Func<AppSettings, AppSettings> Unset)? same = null) : Setting(row)
 {
     public override Control Editor(AppSettings now, Action<Func<AppSettings, AppSettings>> change) =>
@@ -167,7 +177,9 @@ public sealed class NumberSetting(Func<AppSettings, double> get, Func<AppSetting
     /// <summary>Why the value the settings come to with it changed is refused (<paramref name="refused"/>, which may weigh it
     /// against another setting's), naming the setting; null where it is left as it was or allowed.</summary>
     public override string? Refused(AppSettings was, AppSettings now) =>
-        refused is not null && get(now) != get(was) && refused(now) is { } why ? $"{Row!.Label.English} ({SettingsDialog.PlaceOfPage(Row.Page)}) {why}" : null;
+        get(now) != get(was) && RefusalOf(now) is { } why ? $"{Row!.Label.English} ({SettingsDialog.PlaceOfPage(Row.Page)}): {why.English}" : null;
+
+    public override Words? RefusalOf(AppSettings settings) => refused?.Invoke(settings);
 }
 
 /// <summary>A size chosen from a drop-down of <paramref name="sizes"/> (1.5 shown as 150%), from the least to the most: the
@@ -205,9 +217,11 @@ public sealed class SizeSetting(Func<AppSettings, double> get, Func<AppSettings,
     public override AppSettings Clamp(AppSettings settings) => set(settings, Math.Clamp(get(settings), sizes[0], sizes[^1]));
 
     public override string? Refused(AppSettings was, AppSettings now) =>
-        belowLeast is not null && get(now) != get(was) && get(now) < sizes[0]
-            ? $"{Row!.Label.English} {Percent(get(now))} ({SettingsDialog.PlaceOfPage(Row.Page)}) {belowLeast.English}"
+        get(now) != get(was) && RefusalOf(now) is { } why
+            ? $"{Row!.Label.English} {Percent(get(now))} ({SettingsDialog.PlaceOfPage(Row.Page)}) {why.English}"
             : null;
+
+    public override Words? RefusalOf(AppSettings settings) => get(settings) < sizes[0] ? belowLeast : null;
 
     public override AppSettings Other(AppSettings settings) => set(settings, get(settings) == sizes[0] ? sizes[^1] : sizes[0]);
 
@@ -367,9 +381,15 @@ public sealed class VimKeysSetting(string property, Func<AppSettings, string> ge
             : set(settings, string.Join(' ', named.Where(Keys.Contains).Distinct(StringComparer.Ordinal)));
 
     public override string? Refused(AppSettings was, AppSettings now) =>
-        get(now) != get(was) && Named(get(now)).FirstOrDefault(k => !Keys.Contains(k)) is { } unknown
+        get(now) != get(was) && Unknown(now) is { } unknown
             ? $"{Row!.Label.English} ({SettingsDialog.PlaceOfPage(Row.Page)}) has no key {unknown}: its keys are {Plural.Listed(Keys)}, a space between each"
             : null;
+
+    public override Words? RefusalOf(AppSettings settings) =>
+        Unknown(settings) is { } unknown ? SettingsWords.VimKeyUnknown(Words.Code(unknown), Plural.Listed([.. Keys.Select(Words.Code)])) : null;
+
+    /// <summary>The first key the settings name that is none of <see cref="Keys"/>; null where each is one.</summary>
+    private string? Unknown(AppSettings settings) => Named(get(settings)).FirstOrDefault(k => !Keys.Contains(k));
 
     public override AppSettings Other(AppSettings settings) => set(settings, Joined(Given(settings), Keys[0], !Given(settings).Contains(Keys[0])));
 
@@ -383,31 +403,54 @@ public sealed class VimKeysSetting(string property, Func<AppSettings, string> ge
 /// <summary>A program to start and its arguments, written as one command line (<see cref="Run.CommandLine"/>), or null for
 /// the one Passenger finds, <paramref name="found"/>'s (or the words saying none is), which an empty box shows once found off the UI thread; a line naming
 /// no program (quotes round nothing) is refused, saying why under the box. Where it is given <paramref name="described"/>, what the line in force
-/// runs (its version, say) is said under the box as it is typed, once found off the UI thread.</summary>
+/// runs (its version, say) is said under the box as it is typed, once found off the UI thread. Where it is given
+/// <paramref name="offered"/>, the box is a drop-down listing the programs this machine has (its shells), found off the UI
+/// thread, a line still typed in it.</summary>
 public sealed class ProgramSetting(Func<AppSettings, string?> get, Func<AppSettings, string?, AppSettings> set, Func<Words> found, SettingRow row,
-    Func<string?, Task<Words>>? described = null) : Setting(row)
+    Func<string?, Task<Words>>? described = null, Func<Task<IReadOnlyList<string>>>? offered = null) : Setting(row)
 {
     /// <summary>Why a line naming no program is refused.</summary>
     private const string NamesNone = "names no program to start: the program's path comes first, its arguments after it";
 
     public override Control Editor(AppSettings now, Action<Func<AppSettings, AppSettings>> change)
     {
-        TextBox line = new() { Text = get(now) ?? string.Empty };
-        TextBlock problem = new WrappingWords { HorizontalAlignment = HorizontalAlignment.Left };
-        problem.Classes.Add(StyleClasses.Error);
+        TextBox? box = offered is null ? new TextBox { Text = get(now) ?? string.Empty } : null;
+        ComboBox? choices = offered is null ? null : new FormDropDown { IsEditable = true, Text = get(now) ?? string.Empty };
+        Control line = (Control?)box ?? choices!;
         TextBlock runs = new WrappingWords { Classes = { StyleClasses.Muted }, HorizontalAlignment = HorizontalAlignment.Left, IsVisible = described is not null };
         int asked = 0;
         IdeErrors.Observe(FoundAsync());
         Said();
-        TypedText.Hear(line, () =>
+        if (box is not null)
         {
-            change(s => set(s, string.IsNullOrWhiteSpace(line.Text) ? null : line.Text.Trim()));
+            TypedText.Hear(box, Typed);
+        }
+        else
+        {
+            IdeErrors.Observe(OfferedAsync());
+            choices!.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == ComboBox.TextProperty)
+                {
+                    Typed();
+                }
+            };
+        }
+        return new StackPanel { Spacing = Gaps.Tight, MaxWidth = OptionRow.EditorWidth, Children = { line, runs } };
+
+        string? Text() => box?.Text ?? choices!.Text;
+
+        void Typed()
+        {
+            change(s => set(s, string.IsNullOrWhiteSpace(Text()) ? null : Text()!.Trim()));
             Said();
-        });
-        return new StackPanel { Spacing = Gaps.Tight, MaxWidth = OptionRow.EditorWidth, Children = { line, problem, runs } };
+        }
 
         // The program an empty line runs, looked for off the window's thread: a search may walk every PATH folder.
-        async Task FoundAsync() => ShownWords.Set(line, TextBox.PlaceholderTextProperty, await BackgroundWork.Run(found));
+        async Task FoundAsync() => ShownWords.Set(line, box is null ? ComboBox.PlaceholderTextProperty : TextBox.PlaceholderTextProperty, await BackgroundWork.Run(found));
+
+        // The programs this machine has, found off the window's thread: a search may start a program (WSL's list).
+        async Task OfferedAsync() => choices!.ItemsSource = await BackgroundWork.Run(() => offered!());
 
         // What the line runs, the last asked winning.
         async Task DescribeAsync(string? typed)
@@ -417,16 +460,17 @@ public sealed class ProgramSetting(Func<AppSettings, string?> get, Func<AppSetti
             if (mine == asked)
             {
                 ShownWords.Set(runs, TextBlock.TextProperty, words);
+                runs.IsVisible = !words.IsEmpty;
             }
         }
 
+        // What a line naming no program runs is nothing: its row says why it is refused instead.
         void Said()
         {
-            problem.IsVisible = Run.CommandLine.NamesNoProgram(line.Text);
-            ShownWords.Set(problem, TextBlock.TextProperty, problem.IsVisible ? SettingsWords.ProgramNamesNone : null);
-            if (described is not null && !problem.IsVisible)
+            runs.IsVisible = described is not null && !Run.CommandLine.NamesNoProgram(Text());
+            if (runs.IsVisible)
             {
-                IdeErrors.Observe(DescribeAsync(string.IsNullOrWhiteSpace(line.Text) ? null : line.Text.Trim()));
+                IdeErrors.Observe(DescribeAsync(string.IsNullOrWhiteSpace(Text()) ? null : Text()!.Trim()));
             }
         }
     }
@@ -435,9 +479,11 @@ public sealed class ProgramSetting(Func<AppSettings, string?> get, Func<AppSetti
 
     public override AppSettings Other(AppSettings settings) => set(settings, get(settings) is null ? "program" : null);
 
-    public override string? Refused(AppSettings was, AppSettings now) => get(now) is { } line && line != get(was) && Run.CommandLine.NamesNoProgram(line)
+    public override string? Refused(AppSettings was, AppSettings now) => get(now) is { } line && line != get(was) && RefusalOf(now) is not null
         ? $"{Row!.Label.English} {line.Trim()} ({SettingsDialog.PlaceOfPage(Row.Page)}) {NamesNone}"
         : null;
+
+    public override Words? RefusalOf(AppSettings settings) => Run.CommandLine.NamesNoProgram(get(settings)) ? SettingsWords.ProgramNamesNone : null;
 }
 
 /// <summary>A text of parts with <paramref name="separator"/> between each (XAML's attribute groups), edited a part to a line
@@ -445,7 +491,7 @@ public sealed class ProgramSetting(Func<AppSettings, string?> get, Func<AppSetti
 /// being cut at its edge; kept with a space after each separator. A text <paramref name="refused"/> says why it will not
 /// do is refused.</summary>
 public sealed class LinesSetting(Func<AppSettings, string> get, Func<AppSettings, string, AppSettings> set, char separator, double height, SettingRow row,
-    Func<AppSettings, string?>? refused = null) : Setting(row)
+    Func<AppSettings, Words?>? refused = null) : Setting(row)
 {
     public override Control Editor(AppSettings now, Action<Func<AppSettings, AppSettings>> change)
     {
@@ -465,7 +511,9 @@ public sealed class LinesSetting(Func<AppSettings, string> get, Func<AppSettings
     /// <summary>Why the text the settings come to with it changed is refused (<paramref name="refused"/>), naming the
     /// setting; null where it is left as it was or allowed.</summary>
     public override string? Refused(AppSettings was, AppSettings now) =>
-        refused is not null && get(now) != get(was) && refused(now) is { } why ? $"{Row!.Label.English} ({SettingsDialog.PlaceOfPage(Row.Page)}) {why}" : null;
+        get(now) != get(was) && RefusalOf(now) is { } why ? $"{Row!.Label.English} ({SettingsDialog.PlaceOfPage(Row.Page)}): {why.English}" : null;
+
+    public override Words? RefusalOf(AppSettings settings) => refused?.Invoke(settings);
 
     private const StringSplitOptions Split = StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries;
 
@@ -552,9 +600,11 @@ public sealed class FontSetting(string property, Func<AppSettings, string?> get,
     public override AppSettings Other(AppSettings settings) => set(settings, get(settings) is null ? fonts.Carried : null);
 
     public override string? Refused(AppSettings was, AppSettings now) =>
-        Trimmed(get(now)) is { } name && !string.Equals(name, Trimmed(get(was)), StringComparison.OrdinalIgnoreCase) && fonts.WhyNot(name) is { } why
+        Trimmed(get(now)) is { } name && !string.Equals(name, Trimmed(get(was)), StringComparison.OrdinalIgnoreCase) && RefusalOf(now) is { } why
             ? $"{Row!.Label.English} {name} ({SettingsDialog.PlaceOfPage(Row.Page)}) {why.English}"
             : null;
+
+    public override Words? RefusalOf(AppSettings settings) => Trimmed(get(settings)) is { } name ? fonts.WhyNot(name) : null;
 
     private static string? Trimmed(string? name) => string.IsNullOrWhiteSpace(name) ? null : name.Trim();
 

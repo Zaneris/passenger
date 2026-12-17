@@ -118,8 +118,24 @@ public partial class MainWindow
         });
         buildRun.BuildFinished += (_, _) => WhileBound(next, () => IdeErrors.Observe(DesignsFollowBuildsAsync()));
         next.ProjectsEvaluated += (_, _) => WhileBound(next, () => IdeErrors.Observe(DesignsFollowBuildsAsync()));
+        next.Xaml.ProjectChanged += (_, project) => WhileBound(next, () => DesignsFollowTypes(next, project));
         Editors.FollowSidePanes();
         FollowDesigners();
+    }
+
+    /// <summary>Where Windows Forms does not run, the designs of a project whose types changed (its C# as typed, a file come or
+    /// gone) are drawn again by them, after a pause as for typing: a base form or control of its own read anew.</summary>
+    private void DesignsFollowTypes(ProjectSession session, Passenger.Xaml.XamlProject project)
+    {
+        if (!FormDesignHost.StandsIn)
+        {
+            return;
+        }
+        foreach (ShownDesign shown in designs.Values.Where(s => ProjectModel.Owning(session.Projects, s.Design.Files.Designer) is { } owning
+            && PathNames.Same(owning.Path, project.Inputs.ProjectPath)))
+        {
+            shown.Typing.Restart();
+        }
     }
 
     /// <summary>A form's layout as an action, checked while it is in force (<see cref="ChooseLayout"/>).</summary>
@@ -193,11 +209,10 @@ public partial class MainWindow
     }
 
     /// <summary>The form layout turned to show what an opening of one of a form's files asks, where it hides it: the design
-    /// and the code shown together stay so, as does any layout off Windows for a file opened whole.</summary>
+    /// and the code shown together stay so.</summary>
     private void ShowFormView(FormFiles files, OpenDocument document, OpenedAs opened)
     {
         PaneView? asked = opened == OpenedAs.AtPlace ? PaneView.Editor
-            : !OperatingSystem.IsWindows() ? null
             : settings.OpenFormsInDesigner && PathNames.Same(document.Path, files.Code) ? PaneView.Preview : PaneView.Editor;
         PaneLayout layout = Editors.LayoutOf(PaneKind.Form);
         if (asked is { } view && layout.View != PaneView.Split && layout.View != view)
@@ -220,8 +235,13 @@ public partial class MainWindow
         FormDesign design = new(files, path => Editors.TextOf(path), () =>
         {
             IReadOnlyList<ProjectModel> projects = session.Projects;
+            Xaml.XamlService xaml = session.Xaml;
             return new FormProject(form => BuiltFor(projects, form), form => GlobalUsingsOf(projects, form),
-                form => ProjectModel.Owning(projects, form.Designer)?.Property(Passenger.Host.CarriedProperties.Nullable) is "enable" or "annotations");
+                form => ProjectModel.Owning(projects, form.Designer)?.Property(Passenger.Host.CarriedProperties.Nullable) is "enable" or "annotations",
+                form => FrameworkNames.Major(ProjectModel.Owning(projects, form.Designer)?.Property(MSBuildNames.TargetFramework)),
+                form => ProjectModel.Owning(projects, form.Designer)?.Evaluated?.HostOptions.GetValueOrDefault(WindowsFormsSwitches.AnchorLayoutV2) is { } on
+                    && bool.TryParse(on, out bool turned) && turned,
+                form => ProjectModel.Owning(projects, form.Designer) is { } owning ? xaml.TypesOfAsync(owning.Path) : Task.FromResult<Passenger.Xaml.XamlProject?>(null));
         });
         FormDesignPane pane = new(design, id => Request(id));
         Debounce typing = new(DesignSettle, design.UpdateAsync);
@@ -503,7 +523,7 @@ public partial class MainWindow
 
     /// <summary>An edit of a design made and written as one command of global Undo, named as the Edit menu names it; said to
     /// a screen reader once made, the component it made or moved chosen; why not in the status bar.</summary>
-    private async Task<DesignEdited> EditDesignAsync(ShownDesign shown, DesignEdit edit)
+    private async Task<DesignEdited> EditDesignAsync(ShownDesign shown, DesignEdit edit, Words? titled = null)
     {
         Words named = edit.Components switch
         {
@@ -513,7 +533,7 @@ public partial class MainWindow
         };
         Words member = Words.Verbatim(edit.Member ?? string.Empty);
         Words type = Words.Verbatim(edit.Type?.Split(',')[0].Split('.')[^1] ?? string.Empty);
-        Words title = edit.Kind switch
+        Words title = titled ?? edit.Kind switch
         {
             DesignEditKinds.Add => FormWords.EditAdd(type),
             DesignEditKinds.Move => edit.Parent is { } into ? FormWords.EditMoveInto(named, into.Length == 0 ? FormWords.TheForm : Words.Verbatim(into)) : FormWords.EditMove(named),
@@ -589,7 +609,8 @@ public partial class MainWindow
     }
 
     /// <summary>The Toolbox lists the items of the design the active group shows, or says why it lists none: a design whose
-    /// designer does not run is said to say why itself, which it does once, in its own place.</summary>
+    /// designer does not run is said to say why itself, which it does once, in its own place; one designed in another
+    /// language than its default one takes no component.</summary>
     private void FollowToolbox()
     {
         if (toolbox is null)
@@ -597,7 +618,9 @@ public partial class MainWindow
             return;
         }
         FormDesign? design = Editors.ActiveGroup.Side is FormDesignPane pane ? pane.Design : null;
-        toolbox.Show(design?.Toolbox ?? [], design is null ? Refusals.NoFormDesign : design.Running ? design.Status : FormWords.DesignSaysWhy);
+        // A design that takes nothing now (designed in another language) offers nothing to add, saying why.
+        toolbox.Show(design is { WhyNotAdded: null } ? design.Toolbox : [],
+            design is null ? Refusals.NoFormDesign : design.WhyNotAdded ?? (design.Running ? design.Status : FormWords.DesignSaysWhy));
     }
 
     /// <summary>The keys a design with the keys takes from the editor's actions: Undo and Redo take back or make again its
@@ -611,9 +634,54 @@ public partial class MainWindow
             case Passenger.Editor.EditorActions.Delete:
                 Request(A.FormDelete);
                 return true;
+            case Passenger.Editor.EditorActions.Copy or Passenger.Editor.EditorActions.Cut:
+                IdeErrors.Observe(CopyDesignAsync(pane, action == Passenger.Editor.EditorActions.Cut));
+                return true;
+            case Passenger.Editor.EditorActions.Paste:
+                IdeErrors.Observe(PasteDesignAsync(pane));
+                return true;
             default:
                 return false;
         }
+    }
+
+    /// <summary>The control chosen in a design copied, with what it holds, to the clipboard as its designer code; a cut takes
+    /// it out after, one command of Undo named as Cut.</summary>
+    private async Task CopyDesignAsync(FormDesignPane pane, bool cut)
+    {
+        if (designs.Values.FirstOrDefault(d => d.Pane == pane) is not { } shown || pane.Chosen is not { } chosen)
+        {
+            Refuse(Refusals.NoComponentChosen);
+            return;
+        }
+        if (chosen.Field.Length == 0)
+        {
+            Refuse(Refusals.FormItselfStays);
+            return;
+        }
+        if (await shown.Design.CopiedAsync(chosen.Field) is not { } copied)
+        {
+            Refuse(Refusals.NotCopiedOrPasted);
+            return;
+        }
+        await ClipboardText.CopyAsync(pane, copied);
+        if (cut)
+        {
+            await EditDesignAsync(shown, new DesignEdit(DesignEditKinds.Delete) { Components = [chosen.Field] }, actions![Passenger.Editor.EditorActions.Cut]?.Title);
+        }
+    }
+
+    /// <summary>The control the clipboard holds the designer code of pasted into the container chosen in a design (the chosen
+    /// control's holder where it holds none), one command of Undo named as Paste.</summary>
+    private async Task PasteDesignAsync(FormDesignPane pane)
+    {
+        if (designs.Values.FirstOrDefault(d => d.Pane == pane) is not { } shown)
+        {
+            return;
+        }
+        string? copied = await ClipboardText.ReadAsync(pane);
+        string holder = pane.Chosen is { Holds: true } chosen ? chosen.Field : pane.Chosen?.Parent ?? string.Empty;
+        await EditDesignAsync(shown, new DesignEdit(DesignEditKinds.Paste) { Text = copied, Parent = holder }, actions![Passenger.Editor.EditorActions.Paste]?.Title);
     }
 
     /// <summary>Undo or Redo asked in a design: the design's file's own step where it is open, else the last command, where

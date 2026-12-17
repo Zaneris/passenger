@@ -21,6 +21,8 @@
     <Compile Include="../Passenger.Core/FrameworkNames.cs" Link="FrameworkNames.cs" />
     <Compile Include="../Passenger.Core/JsonMembers.cs" Link="JsonMembers.cs" />
     <Compile Include="../Passenger.Core/LenientJson.cs" Link="LenientJson.cs" />
+    <!-- What a helper takes from the app beside it in place of a copy of its own. -->
+    <Compile Include="../Passenger.Core/AppCopies.cs" Link="AppCopies.cs" />
     <!-- A helper's own temporary folder, taken as it starts. -->
     <Compile Include="../Passenger.Core/HelperTemporary.cs" Link="HelperTemporary.cs" />
     <Compile Include="../Passenger.Core/OwnEnvironment.cs" Link="OwnEnvironment.cs" />

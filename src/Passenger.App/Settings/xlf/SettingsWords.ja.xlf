@@ -202,6 +202,21 @@
         <target state="translated" state-qualifier="leveraged-mt">キャレットの移動先や終了したものを知らせる短いサウンドです。それぞれ下でオンにします。スクリーン リーダーの実行中は、システムが実行中と示している間 (VoiceOver、ナレーター、NVDA、JAWS、Orca) のみ再生されるため、画面を見ている人には聞こえません。</target>
         <note>Settings row note: SoundCues.</note>
       </trans-unit>
+      <trans-unit id="KeepRecentSolutionsLabel">
+        <source>Keep recent solutions</source>
+        <target state="translated" state-qualifier="leveraged-mt">最近使用したソリューションを保持する</target>
+        <note>Settings row label: KeepRecentSolutions, whether Passenger keeps the folders, solutions and projects opened lately.</note>
+      </trans-unit>
+      <trans-unit id="KeepRecentSolutionsNote">
+        <source>The solutions, projects and folders you open, listed on the Welcome screen, in {menu} and {os, select, windows {in the taskbar's jump list} mac {in the Dock's menu} other {in the desktop's recently used files}}. Off, Passenger clears the list once you apply it, keeps nothing new, and reopens nothing as it starts.</source>
+        <target state="translated" state-qualifier="leveraged-mt">開いたソリューション、プロジェクト、フォルダーを、ようこそ画面、{menu}、{os, select, windows {タスク バーのジャンプ リスト} mac {Dock のメニュー} other {デスクトップの最近使用したファイル}} に表示します。オフにすると、適用した時点で Passenger は一覧を消去し、新しいものを保持せず、起動時に何も開き直しません。</target>
+        <note>Settings row note: KeepRecentSolutions. {menu} is the File menu's Recent Solutions submenu, as the menu names it; {os} says this system's own list of recent files (windows, mac, or other for Linux's desktops), the others left unsaid.</note>
+      </trans-unit>
+      <trans-unit id="RecentSolutionsUnkept">
+        <source>Recent solutions aren't kept, so none are reopened</source>
+        <target state="translated" state-qualifier="leveraged-mt">最近使用したソリューションは保持されないため、開き直されるものはありません</target>
+        <note>Why Reopen projects on startup is greyed: Keep recent solutions is off, so Passenger knows nothing to reopen.</note>
+      </trans-unit>
       <trans-unit id="ReopenProjectsOnStartupLabel">
         <source>Reopen projects on startup</source>
         <target state="translated" state-qualifier="leveraged-mt">起動時にプロジェクトを再度開く</target>
@@ -998,9 +1013,19 @@
         <note>Settings row label: TerminalFontFamily.</note>
       </trans-unit>
       <trans-unit id="TerminalShellLabel">
-        <source>Shell path</source>
-        <target state="translated" state-qualifier="leveraged-mt">シェルのパス</target>
-        <note>Settings row label: TerminalShell.</note>
+        <source>Shell</source>
+        <target state="translated" state-qualifier="leveraged-mt">シェル</target>
+        <note>Settings row label: TerminalShell, the program the terminal starts (its path or name, and its arguments), named for the program as Godot executable and Unity Editor are.</note>
+      </trans-unit>
+      <trans-unit id="TerminalShellNote">
+        <source>The shells this computer has are listed to choose from; any program and its arguments can be typed instead. Empty, the terminal starts the one Passenger finds.</source>
+        <target state="translated" state-qualifier="leveraged-mt">このコンピューターにあるシェルが一覧から選べます。代わりに任意のプログラムと引数を入力することもできます。空の場合、ターミナルは Passenger が見つけたシェルを起動します。</target>
+        <note>Settings row note: TerminalShell, an editable drop-down of the installed shells (/etc/shells on macOS and Linux; PowerShell, cmd and WSL's distributions on Windows).</note>
+      </trans-unit>
+      <trans-unit id="ShellNotThere">
+        <source>There is no {program} on this computer, so the terminal can't start it</source>
+        <target state="translated" state-qualifier="leveraged-mt">このコンピューターに {program} がないため、ターミナルはこれを起動できません</target>
+        <note>Settings | Terminal, under the Shell row: the program its line names is neither at that path nor on the PATH. {program} is the program as written, kept in every language.</note>
       </trans-unit>
       <trans-unit id="BrowserNote">
         <source>The browser a web app's page opens in once it listens, as its launch profile's launchBrowser asks: a program (on macOS an app bundle too) with any arguments to give it before the page's address; a run configuration may name its own. Debug drives it, on a profile of Passenger's own, to debug a Blazor app's WebAssembly components, which takes a Chromium browser. Empty, pages open in the system's default browser, and Debug drives the first of Chrome, Edge, Chromium and Brave found where they install, else on the PATH.</source>
@@ -1147,6 +1172,16 @@
         <target state="translated" state-qualifier="leveraged-mt">ブランチやコミットをチェックアウトするときに、まだコミットしていない変更をどうするかです: 確認する、持ち越す、スタッシュして元のブランチを再度チェックアウトしたときに戻す、またはスタッシュ一覧に残す、のいずれかです。チェックアウトするブランチが同じファイルを変更している場合、git は変更を持ち越せないため確認します。確認の [今後このメッセージを表示しない] でこれが設定されます。エージェントによるチェックアウトでは、スタッシュを求めない限り変更を持ち越します。</target>
         <note>Settings row note: ChangesAtCheckout.</note>
       </trans-unit>
+      <trans-unit id="KeepLocalHistoryLabel">
+        <source>Keep Local History</source>
+        <target state="translated" state-qualifier="leveraged-mt">ローカル履歴を保持する</target>
+        <note>Settings row label: KeepLocalHistory, whether Local History keeps each version of the open folder's files.</note>
+      </trans-unit>
+      <trans-unit id="KeepLocalHistoryNote">
+        <source>Each version of the open folder's files as it is saved, changed by another program, deleted or moved, with labels, for 5 days of activity, shown in {menu}. Off, Local History keeps nothing new, and what it kept is still there to read and put back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">開いているフォルダーのファイルの各バージョンを、保存、別のプログラムによる変更、削除、移動のたびにラベルとともに活動 5 日分保持し、{menu} に表示します。オフにすると、ローカル履歴は新しいものを保持しませんが、保持済みのものは引き続き表示して元に戻せます。</target>
+        <note>Settings row note: KeepLocalHistory. {menu} is the File menu's Local History submenu, as the menu names it.</note>
+      </trans-unit>
       <trans-unit id="SoundCuesNever">
         <source>Play sound cues is Never</source>
         <target state="translated" state-qualifier="leveraged-mt">サウンド キューの再生が [しない] です</target>
@@ -1205,7 +1240,7 @@
       <trans-unit id="NothingToRestore">
         <source>Only a built-in template you changed goes back to how Passenger carries it</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger が同梱するとおりに戻せるのは、変更した組み込みテンプレートのみです</target>
-        <note>Why Live Templates' Restore Default is greyed: the template chosen is your own, or a built-in one as it came.</note>
+        <note>Settings | Live Templates: why the icon button Restore This Template is greyed: the template chosen is the person's own, which has no carried form to go back to, or one of Passenger's own templates as Passenger carries it.</note>
       </trans-unit>
       <trans-unit id="NoShortcutGiven">
         <source>Press the shortcut first</source>
@@ -1551,6 +1586,11 @@
         <source>save saving refused read-only held locked write failed</source>
         <target state="translated" state-qualifier="leveraged-mt">保存 拒否 読み取り専用 ロック 書き込み 失敗</target>
         <note>Settings' search: the words that find the sound cue row “A save refused”, after the words that find every sound cue's row, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="KeepRecentSolutionsWords">
+        <source>recent solutions projects folders list welcome screen jump list dock recently used history privacy remember forget clear</source>
+        <target state="translated" state-qualifier="leveraged-mt">最近使用したソリューション プロジェクト フォルダー 一覧 ようこそ画面 ジャンプ リスト Dock 履歴 プライバシー 保持 消去</target>
+        <note>Settings' search: the words that find the row “Keep recent solutions”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ReopenProjectsOnStartupWords">
         <source>reopen last solution project folder startup start launch welcome screen recent</source>
@@ -1923,9 +1963,9 @@
         <note>Settings' search: the words that find the row “Font family”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="TerminalShellWords">
-        <source>shell zsh bash powershell program</source>
-        <target state="translated" state-qualifier="leveraged-mt">シェル プログラム</target>
-        <note>Settings' search: the words that find the row “Shell path”, apart by spaces; add your language's own words for it.</note>
+        <source>shell zsh bash powershell program path</source>
+        <target state="translated" state-qualifier="leveraged-mt">シェル プログラム パス zsh bash powershell</target>
+        <note>Settings' search: the words that find the row “Shell”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="GodotExecutableWords">
         <source>godot godot4 engine game editor executable path program dotnet mono csharp c# scene environment variable</source>
@@ -1996,6 +2036,11 @@
         <source>checkout check out switch branch revision uncommitted changes local modifications stash shelve discard bring carry keep smart git vcs</source>
         <target state="translated" state-qualifier="leveraged-mt">チェックアウト 切り替え ブランチ リビジョン コミットされていない 変更 ローカル スタッシュ 破棄 持ち越し 保持</target>
         <note>Settings' search: the words that find the row “Uncommitted changes at a checkout”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="KeepLocalHistoryWords">
+        <source>local history versions revisions saves changes revert label backup undo files privacy disk</source>
+        <target state="translated" state-qualifier="leveraged-mt">ローカル履歴 バージョン リビジョン 保存 変更 元に戻す ラベル バックアップ ファイル プライバシー ディスク</target>
+        <note>Settings' search: the words that find the row “Keep Local History”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="FoldFileHeaderWords">
         <source>{pageWords} comments licence license copyright top</source>
@@ -3859,6 +3904,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger と VS Code のテーマ</target>
         <note>Settings | Appearance | Add from File…: the file picker's kind of file (*.json, *.vsix).</note>
       </trans-unit>
+      <trans-unit id="OlderCopyInUse">
+        <source>{name}'s newest copy needs a newer Passenger, so its copy of {date} is in use</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} の最新のコピーには新しい Passenger が必要なため、{date} のコピーを使用しています</target>
+        <note>Settings | Appearance: under the theme or code colour scheme chosen whose source's main branch holds it in a form this Passenger does not read; {date} is the day of the earlier copy from the source's history in its place.</note>
+      </trans-unit>
       <trans-unit id="NotKeptYet">
         <source>{source}, not kept yet</source>
         <target state="translated" state-qualifier="leveraged-mt">{source} (まだ保持されていません)</target>
@@ -3944,10 +3994,65 @@
         <target state="translated" state-qualifier="leveraged-mt">テンプレートの削除</target>
         <note>Settings | Live Templates: the − button's tip.</note>
       </trans-unit>
-      <trans-unit id="RestoreDefault">
-        <source>Restore Default</source>
-        <target state="translated" state-qualifier="leveraged-mt">既定に戻す</target>
-        <note>Settings | Live Templates: the button giving a built-in template its shipped form back.</note>
+      <trans-unit id="RestoreTemplate">
+        <source>Restore This Template</source>
+        <target state="translated" state-qualifier="leveraged-mt">このテンプレートを元に戻す</target>
+        <note>Settings | Live Templates: the icon button giving the chosen built-in template its shipped form back.</note>
+      </trans-unit>
+      <trans-unit id="RepositorySetsNoneHere">
+        <source>This repository sets none of this page's settings</source>
+        <target state="translated" state-qualifier="leveraged-mt">このリポジトリは、このページの設定を何も設定していません</target>
+        <note>Settings, under This repository: why a page's Restore Defaults is greyed: the repository's .passenger/settings.json sets none of the settings its rows show, so there is nothing to take out of it.</note>
+      </trans-unit>
+      <trans-unit id="NothingToApply">
+        <source>Nothing has changed since Settings opened or was last applied</source>
+        <target state="translated" state-qualifier="leveraged-mt">設定を開いてから、または最後に適用してから何も変更されていません</target>
+        <note>Settings: why Apply is greyed: no setting differs from those put in force when the dialog opened or Apply was last chosen.</note>
+      </trans-unit>
+      <trans-unit id="ValueRefusedIn">
+        <source>{place} holds a value Settings refuses; its row says why</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} に設定で受け付けない値があります。理由はその行に表示されています</target>
+        <note>Settings: why OK and Apply are greyed: a row holds a value that can't be put in force. {place} is that row's place in Settings, as Settings | Editor | Font family.</note>
+      </trans-unit>
+      <trans-unit id="RestoreDefaults">
+        <source>Restore Defaults</source>
+        <target state="translated" state-qualifier="leveraged-mt">既定値に戻す</target>
+        <note>Settings: the button at a page's heading putting back every setting of the page (whatever a search shows) as a fresh Passenger has them, until Apply or OK; under This repository it takes them out of the repository's .passenger/settings.json instead. On a narrow page it stands as its icon alone, these words then in its tip.</note>
+      </trans-unit>
+      <trans-unit id="RestoreDefaultsTakesOut">
+        <source>Restore Defaults takes this page's settings out of {file}, so your own are in force here again</source>
+        <target state="translated" state-qualifier="leveraged-mt">[既定値に戻す] は、このページの設定を {file} から取り除き、ここで再びご自身の設定が適用されるようにします</target>
+        <note>Settings, under This repository: the tip of a page's Restore Defaults while it can act: it removes the page's settings from the repository's settings file. {file} is that file by its way from the open folder (./.passenger/settings.json), kept as written in every language.</note>
+      </trans-unit>
+      <trans-unit id="TemplatesAsCarried">
+        <source>Passenger's own templates are as it carries them</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 独自のテンプレートは、同梱されたときのままです</target>
+        <note>Settings | Live Templates: why the page's Restore Defaults is greyed: it brings back only Passenger's own templates, and none of them is changed; the person's own templates stay through it.</note>
+      </trans-unit>
+      <trans-unit id="RepositoryTemplatesAsCarried">
+        <source>Only Passenger's own templates come back, and this repository changes none of them</source>
+        <target state="translated" state-qualifier="leveraged-mt">戻るのは Passenger 独自のテンプレートだけで、このリポジトリはそのどれも変更していません</target>
+        <note>Settings | Live Templates, under This repository: why the page's Restore Defaults is greyed: the repository's .passenger/settings.json changes none of Passenger's own templates; templates the repository adds of its own stay through a restore.</note>
+      </trans-unit>
+      <trans-unit id="ComplexityYellowAboveRed">
+        <source>Yellow begins at {yellow, number}, above where red begins at {red, number}, so no score would be yellow</source>
+        <target state="translated" state-qualifier="leveraged-mt">黄色は {yellow, number} から始まり、赤が始まる値 ({red, number}) より上なので、黄色になるスコアがありません</target>
+        <note>Settings | Editor | Analysis and Hints, under the Cognitive complexity rows: why Settings refuses their values: the score from which a function's complexity shows yellow is above the one from which it shows red.</note>
+      </trans-unit>
+      <trans-unit id="SymbolServerNotHttps">
+        <source>{address} is no HTTPS address: symbols are downloaded only over HTTPS, or over http from this computer</source>
+        <target state="translated" state-qualifier="leveraged-mt">{address} は HTTPS アドレスではありません: シンボルは HTTPS か、このコンピューター上の http からのみダウンロードされます</target>
+        <note>Settings | Build, Run and Debug | Debugger, under Symbol servers: why Settings refuses the list: an address in it is neither HTTPS nor on this computer. {address} is the address as written, kept in every language.</note>
+      </trans-unit>
+      <trans-unit id="VimKeyUnknown">
+        <source>There is no key {key} here: the keys are {keys}, a space between each</source>
+        <target state="translated" state-qualifier="leveraged-mt">ここに {key} キーはありません: キーは {keys} で、それぞれをスペースで区切ります</target>
+        <note>Settings | Editor | Typing, under Vim mode's Ctrl keys: why Settings refuses the value kept in settings.json: it names a key that is none of those listed. {key} and {keys} are Vim's names of keys (&lt;C-r&gt;), kept as written in every language.</note>
+      </trans-unit>
+      <trans-unit id="NothingToRestoreHere">
+        <source>Every setting on this page is at its default</source>
+        <target state="translated" state-qualifier="leveraged-mt">このページの設定はすべて既定値です</target>
+        <note>Settings: why a page's Restore Defaults is greyed: none of the settings its rows show differs from a fresh Passenger's.</note>
       </trans-unit>
       <trans-unit id="Reformat">
         <source>Reformat</source>
@@ -4143,6 +4248,96 @@
         <source>When a trusted folder with .NET projects opens, Passenger looks for the AI agents installed on this computer, by their commands and their own settings files, and offers once to connect those that aren't. It reads those files alone and sends nothing anywhere. Off, Passenger doesn't look, and this page lists no agents.</source>
         <target state="translated" state-qualifier="leveraged-mt">.NET プロジェクトを含む信頼済みフォルダーを開くと、Passenger はこのコンピューターにインストールされている AI エージェントを、そのコマンドとエージェント自身の設定ファイルから検索し、未接続のものの接続を一度だけ提案します。読み取るのはそれらのファイルのみで、どこにも何も送信しません。オフの場合、Passenger は検索せず、このページにエージェントは表示されません。</target>
         <note>Settings row note: OfferAgents.</note>
+      </trans-unit>
+      <trans-unit id="ScopeYou">
+        <source>You</source>
+        <target state="translated" state-qualifier="leveraged-mt">あなた</target>
+        <note>Settings' choice of whose settings its pages show and change: the person's own, in force in every folder where the repository sets none.</note>
+      </trans-unit>
+      <trans-unit id="ScopeRepository">
+        <source>This repository</source>
+        <target state="translated" state-qualifier="leveraged-mt">このリポジトリ</target>
+        <note>Settings' choice of whose settings its pages show and change: those of the repository the window's folder is in, kept in its .passenger/settings.json over the person's own.</note>
+      </trans-unit>
+      <trans-unit id="UnityPage">
+        <source>Unity</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity</target>
+        <note>A Settings page's name, Unity's own.</note>
+      </trans-unit>
+      <trans-unit id="UnityPageAbout">
+        <source>The Unity editor New Project makes Unity projects with, and Passenger's package for the editor in the open project</source>
+        <target state="translated" state-qualifier="leveraged-mt">新しいプロジェクトが Unity プロジェクトを作成する Unity エディターと、開いているプロジェクトのエディター用 Passenger パッケージ</target>
+        <note>What the Unity page is for, said first on it.</note>
+      </trans-unit>
+      <trans-unit id="UnityEditorLabel">
+        <source>Unity editor</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity エディター</target>
+        <note>A Settings row's label: the Unity editor's executable.</note>
+      </trans-unit>
+      <trans-unit id="UnityEditorWords">
+        <source>Unity editor executable path Hub version New Project</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity エディター 実行可能ファイル パス Hub バージョン 新しいプロジェクト editor executable path New Project</target>
+        <note>Words a search of Settings finds the Unity editor's row by.</note>
+      </trans-unit>
+      <trans-unit id="UnityEditorNote">
+        <source>Empty for the newest Unity {version} or later installed where Unity Hub installs editors. A project you open runs on the editor of the version it was last opened with.</source>
+        <target state="translated" state-qualifier="leveraged-mt">空の場合は、Unity Hub がエディターをインストールする場所にある最新の Unity {version} 以降を使います。開いたプロジェクトは、最後に開いたときのバージョンのエディターで実行されます。</target>
+        <note>Under the Unity editor's row; {version} the least Unity version.</note>
+      </trans-unit>
+      <trans-unit id="UnityEditorChosen">
+        <source>Unity {version}, at {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {version} ({path})</target>
+        <note>Under the Unity editor's row: the editor New Project uses.</note>
+      </trans-unit>
+      <trans-unit id="UnityEditorsInstalled">
+        <source>installed: {editors}</source>
+        <target state="translated" state-qualifier="leveraged-mt">インストール済み: {editors}</target>
+        <note>Under the Unity editor's row, after the editor used: every editor Unity Hub installed, each version with its folder.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackageLabel">
+        <source>Passenger's package</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger のパッケージ</target>
+        <note>A Settings row's label: Passenger's package for the Unity editor.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackageWords">
+        <source>Unity package Passenger External Script Editor installed version</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity パッケージ Passenger External Script Editor インストール済み バージョン package installed</target>
+        <note>Words a search of Settings finds the Unity package's row by.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackageNoProject">
+        <source>Passenger carries its package {version}, which it installs in a Unity project open in its window</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger はパッケージ {version} を同梱しており、ウィンドウで開いている Unity プロジェクトにインストールします</target>
+        <note>The Unity package's row's note where the window has no Unity project open.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackageInstalled">
+        <source>{project} has Passenger's package {version}, as Passenger carries it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} には Passenger が同梱するとおりの Passenger のパッケージ {version} があります</target>
+        <note>The Unity package's row's note where the open project has the package Passenger carries.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackageOlder">
+        <source>{project} has an earlier Passenger's package, which installing brings to {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} には以前の Passenger のパッケージがあり、インストールで {version} になります</target>
+        <note>The Unity package's row's note where the open project has an earlier package, under the action's link that installs it.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackageMissing">
+        <source>{project} has no Passenger's package; installing it brings {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} には Passenger のパッケージがありません。インストールすると {version} が入ります</target>
+        <note>The Unity package's row's note where the open project has none, under the action's link that installs it.</note>
+      </trans-unit>
+      <trans-unit id="RepositorySets">
+        <source>{file} sets {setting} = {value}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} で {setting} = {value} が設定されています</target>
+        <note>Under a Settings row, what the repository's own settings set over the setting: {file} its settings file by its way from the open folder (./.passenger/settings.json), {setting} the setting's name in that file, {value} its value as JSON writes it; each kept as written in every language.</note>
+      </trans-unit>
+      <trans-unit id="AndMoreSet">
+        <source>{count, plural, one {and # more} other {and # more}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {ほか # 件}}</target>
+        <note>Under a Settings row, after the first lines saying what .editorconfig files set over the setting: how many more lines there are.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackageNewer">
+        <source>{project} has Passenger's package {newer}, later than the {version} this Passenger carries, which leaves it as it is</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} には、この Passenger が同梱する {version} より新しい Passenger のパッケージ {newer} があり、そのままにします</target>
+        <note>The Unity package's row's note where the open project has a later package than Passenger carries.</note>
       </trans-unit>
     </body>
   </file>

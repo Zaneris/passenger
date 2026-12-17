@@ -8,6 +8,7 @@ using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
+using System.Windows.Forms.Design;
 using Passenger.Core;
 
 namespace Passenger.WinFormsDesigner;
@@ -33,8 +34,7 @@ internal static class Toolbox
     /// <summary>Every item, Windows Forms' first; <paramref name="designed"/> (the class on the surface) is left out.</summary>
     public static List<ToolboxEntry> Listed(Assembly? project, Type designed)
     {
-        Assembly forms = typeof(Form).Assembly;
-        Dictionary<string, Type> framework = forms.GetExportedTypes().Where(Offered).ToDictionary(t => t.Name, StringComparer.Ordinal);
+        Dictionary<string, Type> framework = OwnKinds().Where(Placed).ToDictionary(t => t.Name, StringComparer.Ordinal);
         List<ToolboxEntry> listed = [];
         foreach ((DesignerSaid group, string[] names) in Groups)
         {
@@ -63,6 +63,16 @@ internal static class Toolbox
         }
         return listed;
     }
+
+    /// <summary>Windows Forms' own kinds a design may hold, as a Toolbox item would make them (<see cref="Offered"/>): those
+    /// its Toolbox lists and the bases and parts it lists none of.</summary>
+    public static IEnumerable<Type> OwnKinds() => typeof(Form).Assembly.GetExportedTypes().Where(Offered);
+
+    /// <summary>Whether Windows Forms means one of its own kinds to be placed from the Toolbox: it describes it itself (its
+    /// <c>[SRDescription]</c>, the Toolbox's tip), as it does every control and component it offers a person; a base (Control,
+    /// UserControl) and a part another control places (a DataGridView's editing controls, a ToolStripContainer's panels)
+    /// describe none of their own.</summary>
+    private static bool Placed(Type type) => type.IsDefined(typeof(DescriptionAttribute), inherit: false);
 
     /// <summary>The project's assembly and those it references that build on Windows Forms and are none of .NET's own.</summary>
     private static IEnumerable<Assembly> Builds(Assembly? project)
@@ -105,8 +115,47 @@ internal static class Toolbox
         Description = TypeDescriptor.GetAttributes(type)[typeof(DescriptionAttribute)] is DescriptionAttribute { Description: { Length: > 0 } said } ? said : null,
     };
 
+    /// <summary>A new one of a type made by a container's designer as a drop or a pick of the Toolbox makes it, its Toolbox
+    /// item making it and its designer setting it up: placed at a point of the screen where <paramref name="placed"/>, else
+    /// where the container's designer puts one, sized as its designer sizes one, its tab index and order set.</summary>
+    public static IComponent[] Made(ParentControlDesigner designer, Type type, Point at, bool placed)
+    {
+        MethodInfo create = typeof(ParentControlDesigner).GetMethod("CreateToolCore", BindingFlags.NonPublic | BindingFlags.Instance)
+            ?? throw new DesignerException(DesignerSays.NoToolboxItemsHere);
+        return create.Invoke(designer, [ItemOf(type), at.X, at.Y, 0, 0, placed, false]) as IComponent[] ?? [];
+    }
+
+    /// <summary>An item of a type made and added to a component's collection (a strip's items, a menu item's, a list's
+    /// columns, a tab control's pages), as its collection editor makes one: through the host, its designer setting it up.</summary>
+    public static IComponent ItemAdded(IDesignerHost host, Control root, IComponent owner, string collection, Type type)
+    {
+        PropertyDescriptor property = TypeDescriptor.GetProperties(owner)[collection] ?? throw new DesignerException(DesignerSays.HasNo(owner.GetType().Name, collection));
+        if (property.GetValue(owner) is not IList items)
+        {
+            throw new DesignerException(DesignerSays.TakesNoItems(collection));
+        }
+        IComponent made = host.CreateComponent(type);
+        if (made is ToolStripItem item)
+        {
+            // A strip item's designer sets itself up for the strip's own Type Here, which no surface here shows: it is named instead.
+            if (item is not ToolStripSeparator && string.IsNullOrEmpty(item.Text))
+            {
+                TypeDescriptor.GetProperties(item)["Text"]?.SetValue(item, Components.NameOf(item, root));
+            }
+        }
+        else
+        {
+            (host.GetDesigner(made) as IComponentInitializer)?.InitializeNewComponent(new Hashtable());
+        }
+        IComponentChangeService? changes = host.GetService(typeof(IComponentChangeService)) as IComponentChangeService;
+        changes?.OnComponentChanging(owner, property);
+        items.Add(made);
+        changes?.OnComponentChanged(owner, property, null, null);
+        return made;
+    }
+
     /// <summary>A type's <c>[ToolboxBitmap]</c> as a PNG; none where it gives none.</summary>
-    private static byte[]? Picture(Type type)
+    internal static byte[]? Picture(Type type)
     {
         try
         {
@@ -114,12 +163,10 @@ internal static class Toolbox
             {
                 return null;
             }
-            using (image)
-            {
-                using MemoryStream png = new();
-                image.Save(png, ImageFormat.Png);
-                return png.ToArray();
-            }
+            // The attribute's own image, which Windows Forms 8 keeps for its later asks, is left to it: disposed, those fail.
+            using MemoryStream png = new();
+            image.Save(png, ImageFormat.Png);
+            return png.ToArray();
         }
         catch (Exception unread) when (unread is ArgumentException or ExternalException or IOException or InvalidOperationException)
         {

@@ -245,6 +245,7 @@ public partial class MainWindow
             session.Xaml.LocalizationChanged();
         }
         PackageSourcesChanged(changes);
+        UnityManifestsChanged(changes);
         RestoresWritten(changes);
         session.Tests.Finder.FolderChanged(changes);
         session.Xaml.CameOrWent(changes.ComeOrGone, every: changes.Lost);
@@ -253,6 +254,8 @@ public partial class MainWindow
         IdeErrors.Observe(XamlWrittenAsync(changes.Paths));
         session.GodotScenes.CameOrWent(changes.ComeOrGone, every: changes.Lost);
         session.GodotScenes.FilesChanged(changes.Paths);
+        session.UnityAssets.CameOrWent(changes.ComeOrGone, every: changes.Lost);
+        session.UnityAssets.FilesChanged(changes.Paths);
         session.MSBuild.FilesChanged(changes.Paths, changes.Structure);
         session.MSBuild.Restored(changes.Restored);
         session.Web?.FilesChanged(changes.Paths);

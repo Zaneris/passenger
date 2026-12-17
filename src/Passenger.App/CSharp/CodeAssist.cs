@@ -4,7 +4,6 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Passenger.App.Editors;
 using Passenger.App.MSBuild;
-using Passenger.App.Settings;
 using Passenger.App.Web;
 using Passenger.App.Workspace;
 using Passenger.App.Xaml;
@@ -19,7 +18,7 @@ using Passenger.Xaml.Features;
 namespace Passenger.App.CSharp;
 
 /// <summary>A fix Passenger offers itself at a place in a file, beside the language server's (a running app's failed binding's
-/// nearest member, a compose file's undefined name): what Show Fixes and Refactorings lists, a quieter detail, and the text it puts
+/// nearest member, a compose file's undefined name): what Show Context Actions lists, a quieter detail, and the text it puts
 /// in place of a range.</summary>
 public sealed record EditorFix(Words Title, Words Detail, TextRange Range, string Text)
 {
@@ -86,7 +85,6 @@ public sealed class CodeAssist
     private readonly CodeCompletion completion;
     private readonly CodeNavigation navigation;
     private readonly CodeActions actions;
-    private readonly FixMarks fixMarks;
 
     public CodeAssist(EditorArea editors, Canvas layer, Func<CSharpService?> service, Func<Words> whyNoCSharp)
     {
@@ -107,8 +105,8 @@ public sealed class CodeAssist
             new GitAttributesAssist(context, completion), new GitIgnoreAssist(context, completion), new MSBuildAssist(context, popups, completion), xaml,
             new ComposeAssist(context, popups, completion, navigation, actions), new SettingsAssist(context, completion, navigation),
             new CssClassAssist(context, popups, completion, navigation, actions), gdscript, new AppHostAssist(context, popups, completion, navigation, actions), new WebAssist(context, popups, completion, parameterInfo, actions),
-            new GodotShaderAssist(context, completion, navigation, csharp), new GodotAssist(context, popups, completion, navigation, actions, csharp),
-            new GherkinAssist(context, popups, completion, navigation, actions), new SqlAssist(context, completion), csharp);
+            new GodotShaderAssist(context, completion, navigation, csharp), new ShaderLabAssist(context, completion), new GodotAssist(context, popups, completion, navigation, actions, csharp),
+            new GherkinAssist(context, popups, completion, navigation, actions), new UnityAssetAssist(context, navigation), new SqlAssist(context, completion), csharp);
         // Every editor a split makes is wired the same; what it asks is answered for the active one, which it is.
         editors.ForEachEditor(editor =>
         {
@@ -187,46 +185,11 @@ public sealed class CodeAssist
                 }
             };
         });
-        fixMarks = new FixMarks(context, actions);
-        completion.Opened += (_, _) => fixMarks.Completing(open: true);
-        completion.Closed += (_, _) => fixMarks.Completing(open: false);
-        quickInfo.Actions = actions;
         editors.ActiveChanged += (_, _) =>
         {
             CloseAll();
             popups.FollowLayer();
-            fixMarks.Switched();
         };
-    }
-
-    /// <summary>Where the mark beside the caret's line shows, of the lines Show Fixes and Refactorings lists something at, as
-    /// Settings leaves it.</summary>
-    public FixesMarked MarksFixes
-    {
-        get => fixMarks.Shown;
-        set => fixMarks.Shown = value;
-    }
-
-    /// <summary>The mark of fixes while it stands in the active editor: its button, its line (from zero) and whether it is lit.</summary>
-    public (Control Mark, int Line, bool Lit)? FixMark => fixMarks.Standing;
-
-    /// <summary>What is offered at the caret may be more now, as its server started or loaded its projects.</summary>
-    public void RefreshFixes() => fixMarks.Refresh();
-
-    /// <summary>An action asked for where the code shows it, for the window to run: the mark of fixes clicked, a problem's card's
-    /// list.</summary>
-    public event EventHandler<string>? ActionRequested
-    {
-        add
-        {
-            fixMarks.Requested += value;
-            quickInfo.Requested += value;
-        }
-        remove
-        {
-            fixMarks.Requested -= value;
-            quickInfo.Requested -= value;
-        }
     }
 
     /// <summary>A diff's side that is an open file's own text answers the pointer resting on it as the file's editor does,
@@ -714,6 +677,13 @@ public sealed class CodeAssist
         set => context.GodotScenes = value;
     }
 
+    /// <summary>The text-serialized assets of the window's Unity project, for a script or asset shown.</summary>
+    public Func<Unity.UnityAssetIndex?>? UnityAssets
+    {
+        get => context.UnityAssets;
+        set => context.UnityAssets = value;
+    }
+
     /// <summary>The project of a game engine keeping companions beside its files that a path is of (<see cref="Passenger.Workspace.CompanionFiles"/>).</summary>
     public Func<string, Passenger.Workspace.CompanionProject?> CompanionsOf
     {
@@ -819,7 +789,7 @@ public sealed class CodeAssist
         set => context.Languages.Http.Folder = value;
     }
 
-    /// <summary>The fixes Passenger offers itself at an offset of a file, which Show Fixes and Refactorings lists before asking the
+    /// <summary>The fixes Passenger offers itself at an offset of a file, which Show Context Actions lists before asking the
     /// language server; none by default.</summary>
     public Func<OpenDocument, int, IReadOnlyList<EditorFix>>? EditorFixes
     {
@@ -947,7 +917,7 @@ public sealed class CodeAssist
         context.Work = registry.Work;
         WebAssist web = context.Languages.Web;
         Code(AppActions.Complete, ActionTitles.Complete, context => IdeErrors.Observe(completion.Start(null)), new("Code/Code Completion", 0, 0), xaml: true, msbuild: true,
-            godot: true, shader: true, writes: true, config: true);
+            godot: true, shader: true, writes: true, config: true, shaderLab: true);
         Code(AppActions.SmartTypeCompletion, ActionTitles.SmartTypeCompletion, _ => IdeErrors.Observe(context.Current?.Lsp is { } lsp ? completion.FittingAsync(lsp) : Task.CompletedTask),
             new("Code/Code Completion", 0, 1), writes: true, csharp: true);
         Code(AppActions.CompleteStatement, ActionTitles.CompleteStatement, _ => completion.CompleteStatement(), new("Code/Code Completion", 1, 0), server: false, syntax: true, writes: true);
@@ -974,7 +944,6 @@ public sealed class CodeAssist
             WhyNot = context => (actions.OwnFixes(context.File, context.Editor.Selections.Primary.Caret).Count > 0 ? null : WhyNot(context, server: true, xaml: true))
                 ?? context.ReadOnlyWhy,
             Menus = [new("Code", 0, 1)],
-            Words = ["context actions", "quick actions", "quick fix", "light bulb", "lightbulb", "code actions"],
         });
         // Generate: the server's actions that write code for the type (constructors, equality, members, overrides).
         Code(AppActions.Generate, ActionTitles.Generate, context => IdeErrors.Observe(actions.ShowFixes(AppActions.Generate, a => RoslynNames.Generate.Any(w => ServerTitles.Begins(a.Title, w)), ActionTitles.Generate.TrimmedEnd('…'),
@@ -1035,7 +1004,7 @@ public sealed class CodeAssist
             Menus = [new("Refactor", 4, 1)],
         });
         Code(AppActions.GoToDeclaration, ActionTitles.GoToDeclaration, context => IdeErrors.Observe(navigation.GoToDefinition(Caret)), new("Navigate", 2, 0), xaml: true, msbuild: true, http: true,
-            godot: true, shader: true, gherkin: true, link: true, config: true);
+            godot: true, shader: true, gherkin: true, link: true, config: true, unity: true);
         Code(AppActions.DerivedSymbols, ActionTitles.DerivedSymbols, context => IdeErrors.Observe(navigation.GoToDerivedSymbols(Caret)), new("Navigate", 2, 1));
         Code(AppActions.GoToImplementation, ActionTitles.GoToImplementation, context => IdeErrors.Observe(navigation.GoToImplementation(Caret)), new("Navigate", 2, 2));
         Code(AppActions.GoToTypeDeclaration, ActionTitles.GoToTypeDeclaration, context => IdeErrors.Observe(navigation.GoToTypeDeclaration(Caret)), new("Navigate", 2, 3));
@@ -1061,8 +1030,9 @@ public sealed class CodeAssist
         // One that edits the file shown (writes) greys on a read-only one, a file the language server serves too.
         void Code(string id, Words title, Action<ActionContext> run, MenuPlace menu, bool server = true, bool syntax = false, bool xaml = false, bool markup = false, bool msbuild = false,
             bool http = false, bool godot = false, bool shader = false, bool gdscript = false, bool gherkin = false, bool writes = false, bool link = false, bool config = false,
-            bool csharp = false, bool refactors = false) =>
-            registry.Add(CodeAction(id, title, run, menu, server, syntax, xaml, markup, msbuild, http, godot, shader, gdscript, gherkin, writes, link, config, csharp, refactors));
+            bool csharp = false, bool refactors = false, bool unity = false, bool shaderLab = false) =>
+            registry.Add(CodeAction(id, title, run, menu, server, syntax, xaml, markup, msbuild, http, godot, shader, gdscript, gherkin, writes, link, config, csharp, refactors, unity,
+                shaderLab));
 
         // A refactoring of both GDScript's reading and C#'s server (csharp: of C#'s alone among the server's languages), else a web server's.
         void Refactoring(string id, Words title, GDScriptRefactoring script, Func<Task> inCSharp, MenuPlace menu, bool csharp = false) =>
@@ -1092,13 +1062,14 @@ public sealed class CodeAssist
         // One of C#'s own refactorings (csharp) works in a C# file alone, or a GDScript where it has a GDScript path; a server's (refactors) where it has some.
         IdeAction CodeAction(string id, Words title, Action<ActionContext> run, MenuPlace menu, bool server = true, bool syntax = false, bool xaml = false, bool markup = false,
             bool msbuild = false, bool http = false, bool godot = false, bool shader = false, bool gdscript = false, bool gherkin = false, bool writes = false, bool link = false,
-            bool config = false, bool csharp = false, bool refactors = false) =>
+            bool config = false, bool csharp = false, bool refactors = false, bool unity = false, bool shaderLab = false) =>
             new(id, title, ActionGroups.Code, run)
             {
-                // .http requests, Godot scenes' paths, shaders' names, features' steps and an .editorconfig's keys are read with no language server.
-                WhyNot = action => (http && this.context.Languages.Http.IsHttpFile(action.File) || godot && IsGodotScene(action.File)
+                // .http requests, Godot scenes' paths, Unity assets' references, shaders' names, ShaderLab's commands, features' steps and an .editorconfig's keys are read with no language server.
+                WhyNot = action => (http && this.context.Languages.Http.IsHttpFile(action.File) || godot && IsGodotScene(action.File) || unity && IsUnityAsset(action.File)
                     || config && action.File is { } own && IsConfigFile(own)
                     || shader && action.File is { } file && GodotFileKinds.IsShader(file.Path)
+                    || shaderLab && action.File?.Language == Passenger.Languages.Language.ShaderLab
                     || gherkin && action.File is { } feature && Passenger.App.Bdd.FeatureChecks.IsFeature(feature.Path) ? null
                     : gdscript && CodeActions.IsGDScript(action.File) ? action.ReadOnlyWhy
                     : WhyNot(action, server, syntax, xaml, markup, msbuild) is { } why && !(link && action.File is not null && action.Editor.LinkOn(action.Editor.Selections.Primary.Caret) is not null) ? why
@@ -1175,6 +1146,10 @@ public sealed class CodeAssist
     private bool IsGodotScene(OpenDocument? file) =>
         file is not null && GodotFileKinds.IsText(file.Path) && context.GodotOf(file.Path) is not null;
 
+    /// <summary>Whether a file is a text-serialized asset of a Unity project, which Passenger reads itself.</summary>
+    private bool IsUnityAsset(OpenDocument? file) =>
+        file is not null && Passenger.Workspace.UnityAssetFile.IsAsset(file.Path) && context.UnityOf(file.Path) is not null;
+
     /// <summary>Why an action of a XAML file's alone cannot run: no file, a file not XAML of a project Passenger reads, or
     /// one that cannot be edited.</summary>
     private Words? WhyNotXaml(ActionContext action) =>
@@ -1202,7 +1177,7 @@ public sealed class CodeAssist
 
     internal Task<IReadOnlyList<EditorFix>> OwnFixesAsync(OpenDocument? file, int offset) => actions.OwnFixesAsync(file, offset);
 
-    /// <summary>The titles of Passenger's own fixes Show Fixes and Refactorings lists first at an offset of a file, in its order.</summary>
+    /// <summary>The titles of Passenger's own fixes Show Context Actions lists first at an offset of a file, in its order.</summary>
     public async Task<IReadOnlyList<string>> OwnFixTitlesAsync(OpenDocument file, int offset) => [.. (await actions.OwnFixesAsync(file, offset)).Select(f => f.Title.English)];
 
     /// <summary>A fix's changes to files made as one command, once the files not open it wrote have landed

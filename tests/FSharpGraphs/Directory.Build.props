@@ -1,0 +1,15 @@
+<Project>
+  <!-- The packages the F# tests' folders take that no other restore brings, downloaded with the solution's restore so the
+       package cache holds them: Fantomas, the dotnet tool a folder's tool manifest names, which F#'s language server lays
+       out F# with (FSharpTests), found there, never on nuget.org. Restored, never built nor run, under none of the repo's
+       rules, which are for Passenger's code. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Library</OutputType>
+    <IsPackable>false</IsPackable>
+    <UseArtifactsOutput>true</UseArtifactsOutput>
+    <ArtifactsPath>$(MSBuildThisFileDirectory)../../artifacts</ArtifactsPath>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <RestoreLockedMode Condition="'$(CI)' == 'true'">true</RestoreLockedMode>
+  </PropertyGroup>
+</Project>

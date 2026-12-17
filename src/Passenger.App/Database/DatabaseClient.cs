@@ -86,7 +86,7 @@ internal static partial class DatabaseClient
             DatabaseKind.DuckDb => DuckDb(whole),
             DatabaseKind.ClickHouse => new ClickHouse.Driver.ADO.ClickHouseConnection(whole),
             DatabaseKind.Snowflake => new Snowflake.Data.Client.SnowflakeDbConnection { ConnectionString = whole },
-            DatabaseKind.Netezza => transfers!.Connection(whole, through),
+            DatabaseKind.Netezza => new NzConnection(NetezzaConnections.Of(whole, through)),
             _ => throw new UnreachableException($"Unknown database provider {source.Kind}"),
         };
         if (accessToken is not null && connection is SqlConnection sql)

@@ -138,9 +138,9 @@
         <note>What a new Terminal tab shows when its shell could not start; {why} is the system's words or Passenger's.</note>
       </trans-unit>
       <trans-unit id="ShellPathNamesNone">
-        <source>the Shell path in {place} names no program to start</source>
-        <target state="translated" state-qualifier="leveraged-mt">{place} のシェルのパスが、起動するプログラムを指定していない</target>
-        <note>Why a Terminal tab's shell could not start, a clause: Settings' Shell path is set but empty; {place} is where it is in Settings (Settings | Tools | Terminal).</note>
+        <source>{place} names no program to start</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} で起動するプログラムが指定されていない</target>
+        <note>Why a Terminal tab's shell could not start, a clause: Settings' Shell row is set but names no program; {place} is that row's place in Settings (Settings | Terminal | Shell).</note>
       </trans-unit>
       <trans-unit id="NoSyntaxSource">
         <source>Open a C# file to see its syntax tree.</source>

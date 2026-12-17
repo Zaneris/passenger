@@ -62,6 +62,16 @@
         <target state="translated" state-qualifier="leveraged-mt">प्रोजेक्ट बिल्ड होने तक {type} नहीं मिलता: Form के रूप में बनाया गया</target>
         <note>A note on a Windows Forms design whose base type is the project's own and not built yet; {type} that type.</note>
       </trans-unit>
+      <trans-unit id="BaseUnreadOffWindows">
+        <source>Off Windows the design doesn't read the types of the project or its packages yet: {type} is drawn as a Form</source>
+        <target state="translated" state-qualifier="leveraged-mt">Windows के बाहर डिज़ाइन अभी प्रोजेक्ट या उसके पैकेजों के टाइप नहीं पढ़ता: {type} को Form के रूप में बनाया गया है</target>
+        <note>A note on a Windows Forms design drawn off Windows, whose base type is the project's own or a package's, which that design does not read yet; {type} that type.</note>
+      </trans-unit>
+      <trans-unit id="TypeUnreadOffWindows">
+        <source>Off Windows the design doesn't read the types of the project or its packages yet: {type} is drawn as a plain control</source>
+        <target state="translated" state-qualifier="leveraged-mt">Windows के बाहर डिज़ाइन अभी प्रोजेक्ट या उसके पैकेजों के टाइप नहीं पढ़ता: {type} को साधारण कंट्रोल के रूप में बनाया गया है</target>
+        <note>A note on a Windows Forms design drawn off Windows, holding a control of the project's own type or a package's, which that design does not read yet; {type} that type.</note>
+      </trans-unit>
       <trans-unit id="NotFoundUntilBuilt">
         <source>{type} is not found until the project is built</source>
         <target state="translated" state-qualifier="leveraged-mt">प्रोजेक्ट बिल्ड होने तक {type} नहीं मिलता</target>
@@ -76,11 +86,6 @@
         <source>{file} could not be read: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} पढ़ी नहीं जा सकी: {why}</target>
         <note>A note or refusal of a Windows Forms design: a file (the form's .resx, a picture) could not be read; {file} its name, {why} the system's words.</note>
-      </trans-unit>
-      <trans-unit id="NoPictureRead">
-        <source>{file} holds no picture Windows Forms reads: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} में ऐसी कोई तस्वीर नहीं जिसे Windows Forms पढ़ता हो: {why}</target>
-        <note>Why a picture chosen for a Windows Forms design was refused; {file} the file's name, {why} the system's words.</note>
       </trans-unit>
       <trans-unit id="HooksOnlyOwnMethod">
         <source>The designer hooks only a method of the class to {name}</source>
@@ -152,6 +157,46 @@
         <target state="translated" state-qualifier="leveraged-mt">{value} ऐसी संख्या नहीं जिसे ऋणात्मक किया जा सके</target>
         <note>A note on a Windows Forms design: a minus sign before something that is no number; {value} what it is.</note>
       </trans-unit>
+      <trans-unit id="HasNo">
+        <source>{type} has no {member}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} में {member} नहीं है</target>
+        <note>Why a Windows Forms design's change or statement was refused: a type lacks a property; {type} the type, {member} the property.</note>
+      </trans-unit>
+      <trans-unit id="TakesNoItems">
+        <source>{member} takes no items</source>
+        <target state="translated" state-qualifier="leveraged-mt">{member} आइटम नहीं लेता</target>
+        <note>Why an item was not added to a Windows Forms design: the property holds no list of items; {member} the property.</note>
+      </trans-unit>
+      <trans-unit id="NoToolboxItemsHere">
+        <source>Windows Forms' container designer makes no Toolbox items here</source>
+        <target state="translated" state-qualifier="leveraged-mt">Windows Forms का कंटेनर डिज़ाइनर यहाँ टूलबॉक्स आइटम नहीं बनाता</target>
+        <note>Why a Toolbox item was not added to a Windows Forms design: the container's designer refused it.</note>
+      </trans-unit>
+      <trans-unit id="NoEvent">
+        <source>{type} has no event {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} में कोई इवेंट {name} नहीं है</target>
+        <note>Why a Windows Forms design's statement or change was refused: a type lacks an event; {type} the type, {name} the event.</note>
+      </trans-unit>
+      <trans-unit id="NoSerializer">
+        <source>Windows Forms has no serializer for {type}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Windows Forms के पास {type} के लिए कोई सीरियलाइज़र नहीं है</target>
+        <note>Why a change of a Windows Forms design wrote no code: Windows Forms writes no code for the form's type; {type} the type.</note>
+      </trans-unit>
+      <trans-unit id="CodeUnwritten">
+        <source>Windows Forms could not write the form's code: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Windows Forms फ़ॉर्म का कोड नहीं लिख सका: {why}</target>
+        <note>Why a change of a Windows Forms design wrote no code; {why} what Windows Forms said.</note>
+      </trans-unit>
+      <trans-unit id="NoInitializeWritten">
+        <source>Windows Forms wrote no InitializeComponent</source>
+        <target state="translated" state-qualifier="leveraged-mt">Windows Forms ने कोई InitializeComponent नहीं लिखा</target>
+        <note>Why a change of a Windows Forms design wrote no code: Windows Forms wrote no InitializeComponent method (code's name, kept as written).</note>
+      </trans-unit>
+      <trans-unit id="NoPictureRead">
+        <source>{file} holds no picture Windows Forms reads: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} में ऐसी कोई तस्वीर नहीं जिसे Windows Forms पढ़ता हो: {why}</target>
+        <note>Why a picture chosen for a Windows Forms design was refused; {file} the file's name, {why} the system's words.</note>
+      </trans-unit>
       <trans-unit id="DesignersRefused">
         <source>Windows Forms' designers refused it: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">Windows Forms के डिज़ाइनरों ने इसे अस्वीकार किया: {why}</target>
@@ -207,16 +252,6 @@
         <target state="translated" state-qualifier="leveraged-mt">{type} नहीं मिला</target>
         <note>Why an item was not added to a Windows Forms design: its type is not found; {type} the type's name.</note>
       </trans-unit>
-      <trans-unit id="HasNo">
-        <source>{type} has no {member}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{type} में {member} नहीं है</target>
-        <note>Why a Windows Forms design's change or statement was refused: a type lacks a property; {type} the type, {member} the property.</note>
-      </trans-unit>
-      <trans-unit id="TakesNoItems">
-        <source>{member} takes no items</source>
-        <target state="translated" state-qualifier="leveraged-mt">{member} आइटम नहीं लेता</target>
-        <note>Why an item was not added to a Windows Forms design: the property holds no list of items; {member} the property.</note>
-      </trans-unit>
       <trans-unit id="NoItemOfList">
         <source>{name} is no item of a list</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} किसी सूची का आइटम नहीं है</target>
@@ -226,11 +261,6 @@
         <source>{name} holds no controls</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} में कोई कंट्रोल नहीं रहता</target>
         <note>Why a Toolbox item was not added into a component of a Windows Forms design: the component holds none; {name} its field or the form's name.</note>
-      </trans-unit>
-      <trans-unit id="NoToolboxItemsHere">
-        <source>Windows Forms' container designer makes no Toolbox items here</source>
-        <target state="translated" state-qualifier="leveraged-mt">Windows Forms का कंटेनर डिज़ाइनर यहाँ टूलबॉक्स आइटम नहीं बनाता</target>
-        <note>Why a Toolbox item was not added to a Windows Forms design: the container's designer refused it.</note>
       </trans-unit>
       <trans-unit id="NotMade">
         <source>{type} was not made</source>
@@ -282,11 +312,6 @@
         <target state="translated" state-qualifier="leveraged-mt">{name} कोई तस्वीर नहीं लेता</target>
         <note>Why a picture was not given to a property of a Windows Forms design: the property is no picture's; {name} the property.</note>
       </trans-unit>
-      <trans-unit id="NoEvent">
-        <source>{type} has no event {name}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{type} में कोई इवेंट {name} नहीं है</target>
-        <note>Why a Windows Forms design's statement or change was refused: a type lacks an event; {type} the type, {name} the event.</note>
-      </trans-unit>
       <trans-unit id="NoDelegate">
         <source>{name} is no delegate</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} डेलिगेट नहीं है</target>
@@ -311,21 +336,6 @@
         <source>{type} has no property {name}</source>
         <target state="translated" state-qualifier="leveraged-mt">{type} में कोई प्रॉपर्टी {name} नहीं है</target>
         <note>Why a change of a Windows Forms design was refused: a type lacks a property; {type} the type, {name} the property.</note>
-      </trans-unit>
-      <trans-unit id="NoSerializer">
-        <source>Windows Forms has no serializer for {type}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Windows Forms के पास {type} के लिए कोई सीरियलाइज़र नहीं है</target>
-        <note>Why a change of a Windows Forms design wrote no code: Windows Forms writes no code for the form's type; {type} the type.</note>
-      </trans-unit>
-      <trans-unit id="CodeUnwritten">
-        <source>Windows Forms could not write the form's code: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Windows Forms फ़ॉर्म का कोड नहीं लिख सका: {why}</target>
-        <note>Why a change of a Windows Forms design wrote no code; {why} what Windows Forms said.</note>
-      </trans-unit>
-      <trans-unit id="NoInitializeWritten">
-        <source>Windows Forms wrote no InitializeComponent</source>
-        <target state="translated" state-qualifier="leveraged-mt">Windows Forms ने कोई InitializeComponent नहीं लिखा</target>
-        <note>Why a change of a Windows Forms design wrote no code: Windows Forms wrote no InitializeComponent method (code's name, kept as written).</note>
       </trans-unit>
     </body>
   </file>

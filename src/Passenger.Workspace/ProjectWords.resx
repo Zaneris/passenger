@@ -12,6 +12,10 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="NetFrameworkOnWindowsAlone" xml:space="preserve">
+    <value>.NET Framework ({framework}) runs only on Windows</value>
+    <comment>Why a project's program or tests cannot run here, off Windows: its target framework ({framework}, as net48) is .NET Framework's, after its name and "cannot run here:".</comment>
+  </data>
   <data name="RunsOnlyOnWindows" xml:space="preserve">
     <value>{desktop, select, wpf {WPF runs} forms {Windows Forms runs} other {WPF and Windows Forms run}} only on Windows</value>
     <comment>Why a project's program cannot run here: the Windows desktop UI it uses (wpf: WPF, forms: Windows Forms, other: both), after its name and "cannot run here:".</comment>

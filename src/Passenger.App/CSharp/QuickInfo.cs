@@ -88,12 +88,6 @@ internal sealed class QuickInfo
     /// instead of the symbol's description; in a debugged app's .axaml file, a binding's.</summary>
     public Func<int, CancellationToken, Task<DebuggerHover?>>? DebuggerValue { get; set; }
 
-    /// <summary>What the code actions offer at a problem the card says, its fixes then shown under its words; none without.</summary>
-    internal CodeActions? Actions { get; set; }
-
-    /// <summary>A problem's whole list of fixes and refactorings asked for at its place: the action that opens it.</summary>
-    public event EventHandler<string>? Requested;
-
     /// <summary>What the gutter says beside a line (from zero) of the file shown, a line of words each (a breakpoint's
     /// state); null where it says nothing.</summary>
     public Func<int, IReadOnlyList<string>?>? GutterWords { get; set; }
@@ -265,11 +259,8 @@ internal sealed class QuickInfo
         ForgetValues();
         hoverCard.Clear();
         side = over;
-        bool problem = false;
-        Task<Offers?>? offered = null;
         foreach (Marker marker in (over?.Editor ?? Editor).MarkersAt(offset))
         {
-            problem = true;
             hoverCard.AddText(marker.Shown, marker.Kind);
         }
         DebuggerHover? debuggerValue = over is null && DebuggerValue is { } value ? await value(offset, cancel.Token) : null;
@@ -298,10 +289,7 @@ internal sealed class QuickInfo
                     }
                     hoverCard.Whole = byKey || (shown.Language == Languages.Language.CSharp && WholeOnHover);
                     TextSnapshot snapshot = shown.Text.Snapshot;
-                    Task described = context.Languages.HoverAsync(hoverCard, shown, offset, cancel.Token);
-                    // Asked beside the description, so the card mostly shows with its fixes.
-                    offered = problem && over is null && !Editor.IsReadOnly ? OfferedAsync(offset, cancel.Token) : null;
-                    await described;
+                    await context.Languages.HoverAsync(hoverCard, shown, offset, cancel.Token);
                     cancel.Token.ThrowIfCancellationRequested();
                     if (hoverCard.HasHoverContent)
                     {
@@ -315,39 +303,15 @@ internal sealed class QuickInfo
             }
             catch (OperationCanceledException)
             {
-                LetGo(offered);
                 return;
             }
         }
-        Offers? offers = null;
-        if (offered is not null)
-        {
-            // Most answers come with the description, so the card shows whole; one that takes longer is made room for.
-            await Task.WhenAny(offered, Task.Delay(FixesPatience, cancel.Token));
-            if (cancel.IsCancellationRequested)
-            {
-                LetGo(offered);
-                return;
-            }
-            if (offered.IsCompleted)
-            {
-                offers = await offered;
-                offered = null;
-            }
-        }
-        Offer? fix = FixOf(offers);
-        hoverCard.Coming = offered is not null || fix is not null ? InfoCard.FixesHeight : 0;
         if ((hoverCard.IsEmpty && values is null) || completing())
         {
-            LetGo(offered);
             hoverCard.IsVisible = false;
             return;
         }
         Place(offset, point, values, debuggerValue, over);
-        if (fix is not null)
-        {
-            popups.Grow(hoverCard, read: false, atHead => OfferFix(fix, offset, atHead));
-        }
         if (byKey && over is null)
         {
             TextSnapshot text = Editor.Document.Snapshot;
@@ -356,66 +320,6 @@ internal sealed class QuickInfo
         if (byKey)
         {
             Said();
-        }
-        if (offered is null || FixOf(await offered) is not { } late || cancel.IsCancellationRequested || !hoverCard.IsVisible)
-        {
-            return;
-        }
-        popups.Grow(hoverCard, read: true, atHead => OfferFix(late, offset, atHead));
-        if (byKey)
-        {
-            popups.Tell(late.Row.Text.Shown, Urgency.Polite, late);
-        }
-
-        // Dropped with the question it was asked beside.
-        static void LetGo(Task<Offers?>? offered)
-        {
-            if (offered is not null)
-            {
-                IdeErrors.Observe(offered);
-            }
-        }
-    }
-
-    /// <summary>How long a problem's card waits, its words ready, for what fixes it, before it shows without.</summary>
-    private static readonly TimeSpan FixesPatience = TimeSpan.FromMilliseconds(100);
-
-    /// <summary>The first of what is offered that fixes a problem; null for none.</summary>
-    private static Offer? FixOf(Offers? offers) => offers?.Listed.FirstOrDefault(o => o.Fixes);
-
-    /// <summary>What is offered at an offset of the file shown, as Show Fixes and Refactorings lists it but for the line's
-    /// other problems; null where nothing could be asked.</summary>
-    private async Task<Offers?> OfferedAsync(int offset, CancellationToken cancel)
-    {
-        if (Actions is not { } actions || context.Editors.Active is not { OfNoFile: false } file)
-        {
-            return null;
-        }
-        LanguageServer.NobodyWaits();
-        return await actions.OffersAsync(new OffersAsked(file, Selection.At(offset)) { Quietly = true, AtPlace = true, Cancel = cancel });
-    }
-
-    /// <summary>A problem's fixes in its card: the first by its own title, made where it is clicked, then the whole list,
-    /// opened at the problem.</summary>
-    private void OfferFix(Offer first, int offset, bool atHead)
-    {
-        hoverCard.OfferFixes(first.Row.Text, () =>
-        {
-            Hide();
-            IdeErrors.Observe(MakeAsync(first));
-        }, () =>
-        {
-            Hide();
-            Editor.Selections = SelectionSet.Single(offset);
-            Requested?.Invoke(this, AppActions.QuickFix);
-        }, atHead);
-
-        static async Task MakeAsync(Offer fix)
-        {
-            using (BackgroundWork.Scope())
-            {
-                await fix.Make();
-            }
         }
     }
 

@@ -18,10 +18,14 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
     private Working? running;
     private StateDocument<DatabaseState>? kept;
 
+    /// <summary>Where what ran, the values given consoles' parameters and the host keys trusted are kept, apart from
+    /// <see cref="kept"/> where the folder keeps its connections in its .passenger; <see cref="kept"/> itself elsewhere.</summary>
+    private StateDocument<DatabaseState>? apart;
+
     /// <summary>The history and parameters of a window keeping no state, for its session alone.</summary>
     private DatabaseState unkept = new();
 
-    private DatabaseState State => kept?.Value ?? unkept;
+    private DatabaseState State => kept is null ? unkept : apart is null || apart == kept ? kept.Value : DatabaseState.Joined(kept.Value, apart.Value);
 
     private void SetState(DatabaseState state)
     {
@@ -29,9 +33,15 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
         {
             unkept = state;
         }
-        else
+        else if (apart is null || apart == kept)
         {
             kept.Set(state);
+        }
+        else
+        {
+            (DatabaseState shared, DatabaseState aside) = state.Split();
+            kept.Set(shared);
+            apart.Set(apart.Value with { History = aside.History, Parameters = aside.Parameters, HostKeys = aside.HostKeys });
         }
     }
     private CancellationTokenSource lifetime = new();
@@ -211,6 +221,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
         lifetime = new CancellationTokenSource();
         session = next;
         kept = null;
+        apart = null;
         unkept = new DatabaseState();
         made.Clear();
         found = [];
@@ -230,17 +241,20 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>Takes in the connections kept for the folder; their secrets stay in the system's store until one is opened.</summary>
-    public void Keep(StateDocument<DatabaseState> state)
+    /// <summary>Takes in the connections kept for the folder, with what ran on them and the host keys trusted for them kept
+    /// apart (<paramref name="aside"/>, the same document where they are kept together); their secrets stay in the system's
+    /// store until one is opened.</summary>
+    public void Keep(StateDocument<DatabaseState> state, StateDocument<DatabaseState> aside)
     {
         UiThread.Check();
         kept = state;
+        apart = aside;
         if (session?.Folder is not { } folder)
         {
             return;
         }
         made.Clear();
-        made.AddRange(state.Value.Connections.Select(connection => new DatabaseSource(connection.Name, connection.Kind, folder)
+        made.AddRange(State.Connections.Select(connection => new DatabaseSource(connection.Name, connection.Kind, folder)
         {
             Id = connection.Id,
             ConnectionString = connection.ConnectionString,
@@ -249,11 +263,11 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
             Tunnel = connection.Tunnel,
             SignIn = connection.SignIn,
         }));
-        foreach ((string path, Guid id) in state.Value.Consoles)
+        foreach ((string path, Guid id) in State.Consoles)
         {
             consoles.TryAdd(path, new SqlConsole(path) { Connection = id });
         }
-        foreach (string path in state.Value.ManualCommit)
+        foreach (string path in State.ManualCommit)
         {
             if (!consoles.TryGetValue(path, out SqlConsole? console))
             {

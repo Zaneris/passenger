@@ -66,13 +66,16 @@ public sealed record ProjectTemplate(string Name, IReadOnlyList<string> ShortNam
     /// <summary>Whether it is Passenger's own Godot 4 game, whose files the IDE writes itself (<see cref="OwnTemplates.GodotGame"/>).</summary>
     public bool GodotGame { get; init; }
 
+    /// <summary>Whether it is Passenger's own Unity project, which the person's Unity editor makes (<see cref="OwnTemplates.UnityProject"/>).</summary>
+    public bool UnityProject { get; init; }
+
     /// <summary>Whether it is a project template of Passenger's own whose files the IDE writes in dotnet new's place, the rest of
     /// a creation as dotnet new's (<see cref="OwnTemplates.WinUIApp"/>).</summary>
     public bool OwnProject { get; init; }
 
     /// <summary>Whether Passenger makes it rather than dotnet new, so no list of dotnet new's has it: an item template of
-    /// its own, its Godot game or a project template of its own.</summary>
-    public bool PassengersOwn => Own is not null || GodotGame || OwnProject;
+    /// its own, its Godot game, its Unity project or a project template of its own.</summary>
+    public bool PassengersOwn => Own is not null || GodotGame || UnityProject || OwnProject;
 
     /// <summary>Whether it makes what it makes by the name given: false for one whose name has no default (.gitignore).</summary>
     public bool TakesName { get; init; } = true;
@@ -153,9 +156,24 @@ public sealed record TemplateOption(string Name, string Option, string Label, Wo
     /// another (Blazor's Include sample pages, the command line's --empty): that one's name and whether it is the opposite;
     /// null where the command line takes the option itself.</summary>
     public (string Option, bool Opposite)? Through { get; init; }
+
+    /// <summary>Its label in the language in force, for an option of Passenger's own templates; null for a template's
+    /// own, named in every language as its template names it (<see cref="Label"/>).</summary>
+    public Words? Worded { get; init; }
+
+    /// <summary>Its label as shown: worded where Passenger's own template words it, else as its template names it.</summary>
+    public Words Shown => Worded ?? Words.Verbatim(Label);
 }
 
-public sealed record TemplateChoice(string Value, string Label, string? Description);
+public sealed record TemplateChoice(string Value, string Label, string? Description)
+{
+    /// <summary>Its label in the language in force, for a choice Passenger's own template makes; null for one named in
+    /// every language as its template or the program it comes from names it (<see cref="Label"/>).</summary>
+    public Words? Worded { get; init; }
+
+    /// <summary>Its label as shown: worded where Passenger's own template words it, else as named.</summary>
+    public Words Shown => Worded ?? Words.Verbatim(Label);
+}
 
 /// <summary>Reads the templates from what <c>dotnet new</c> itself keeps: <c>dotnet new list</c> brings its cache of the
 /// installed templates up to date, and the cache (templatecache.json, per SDK under DOTNET_CLI_HOME or the home folder)

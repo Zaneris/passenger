@@ -7,18 +7,28 @@ namespace Passenger.App;
 /// and what reading it came to, with the bytes read where it reads.</summary>
 public sealed record ListedTheme(ThemeSource Source, string Path, bool Code, ThemeRead<ThemeFile> Read, byte[]? Bytes)
 {
+    /// <summary>The copy of its source's history it was read from, where the main branch's is one this Passenger refuses;
+    /// null for the main branch's own.</summary>
+    public ThemeCopy? Copy { get; init; }
+
     /// <summary>Its name as settings keep it, where it reads.</summary>
     public SourcedTheme? Named => Read.Read is { } file ? new SourcedTheme(Source.Name, file.Name) : null;
 }
 
 /// <summary>What reading a source came to: what it lists, or why it could not be read (its index refused or out of reach),
 /// and what its index passed over.</summary>
-public sealed record SourceRead(ThemeSource Source, Words? Refused, IReadOnlyList<ListedTheme> Listed, IReadOnlyList<Words> Problems);
+public sealed record SourceRead(ThemeSource Source, Words? Refused, IReadOnlyList<ListedTheme> Listed, IReadOnlyList<Words> Problems)
+{
+    /// <summary>The files it lists that this Passenger refuses and whose earlier copies could not be looked for in the
+    /// source's history, said once for all of them with one reason (no git here, or why git could not read it).</summary>
+    public IReadOnlyList<Words> HeldBack { get; init; } = [];
+}
 
 /// <summary>Reads a theme source: its index, then every file it lists, each through <see cref="ThemeFiles"/> and held to the
 /// most a file may be before it is read whole, from a folder or over <see cref="OutboundHttp"/> (a GitHub repository's raw
-/// files at its default branch, or an address's), never a clone. Asked only when a person looks at a source's themes, picks
-/// one or asks for a refresh. Called on any thread.</summary>
+/// files at its default branch, or an address's); one this Passenger refuses, alone, taken from the newest older copy in
+/// the source's git history it reads (<see cref="ThemeHistory"/>), the one read that clones. Asked only when a person looks
+/// at a source's themes, picks one or asks for a refresh. Called on any thread.</summary>
 public static class ThemeSourceReads
 {
     /// <summary>How long a source's host is waited for, for each file.</summary>
@@ -41,12 +51,12 @@ public static class ThemeSourceReads
         {
             return new SourceRead(source, error.Why, [], []);
         }
-        (byte[]? bytes, Words? why) = await BytesAsync(reached, ThemeFiles.IndexFile, ThemeFiles.MostBytes, cancel);
-        if (bytes is null)
+        ThemeHistory history = new(source);
+        (ThemeRead<ThemeIndex>? index, Words? why) = await IndexAsync(source, reached, history, cancel);
+        if (index is null)
         {
             return new SourceRead(source, why, [], []);
         }
-        ThemeRead<ThemeIndex> index = ThemeFiles.ReadIndex(ThemeWords.FileOf(source.Shown, ThemeFiles.IndexFile), bytes);
         if (index.Read is not { } listed)
         {
             return new SourceRead(source, index.Refused, [], index.Problems);
@@ -58,25 +68,57 @@ public static class ThemeSourceReads
                 await turns.WaitAsync(cancel);
                 try
                 {
-                    return await FileAsync(source, reached, entry.p, entry.Item2, kinds, cancel);
+                    return await FileAsync(source, reached, entry.p, entry.Item2, kinds, history, cancel);
                 }
                 finally
                 {
                     turns.Release();
                 }
             }));
-        return new SourceRead(source, null, read, index.Problems);
+        // Files held back for one reason are said once, their own refusals each the same.
+        IReadOnlyDictionary<string, Words?> held = history.HeldBack;
+        return new SourceRead(source, null, [.. read.Select(l => held.ContainsKey(l.Path) ? l with { Read = l.Read with { Refused = null } } : l)], index.Problems)
+        {
+            HeldBack = [.. read.Where(l => held.ContainsKey(l.Path)).GroupBy(l => held[l.Path]?.English).Select(files => held[files.First().Path] is { } unread
+                ? ThemeWords.FilesHistoryUnread(files.Count(), source.Shown, unread)
+                : ThemeWords.FilesNeedGit(files.Count(), source.Shown))],
+        };
     }
 
-    /// <summary>One file a source lists, as <see cref="ReadAsync"/> reads it.</summary>
+    /// <summary>A source's index, one this Passenger refuses taken from its history as a file it lists is; null with why
+    /// where it could not be read.</summary>
+    public static async Task<(ThemeRead<ThemeIndex>? Index, Words? Why)> IndexAsync(ThemeSource source, ThemeSource reached, ThemeHistory history, CancellationToken cancel)
+    {
+        (byte[]? bytes, Words? why) = await BytesAsync(reached, ThemeFiles.IndexFile, ThemeFiles.MostBytes, cancel);
+        if (bytes is null)
+        {
+            return (null, why);
+        }
+        Words named = ThemeWords.FileOf(source.Shown, ThemeFiles.IndexFile);
+        ThemeRead<ThemeIndex> index = ThemeFiles.ReadIndex(named, bytes);
+        if (index.Refused is not { } refused)
+        {
+            return (index, null);
+        }
+        ThemeRead<ThemeIndex> older = (await history.OlderAsync(ThemeFiles.IndexFile, refused, earlier => ThemeFiles.ReadIndex(named, earlier), cancel)).Read;
+        return (history.HeldBack.TryGetValue(ThemeFiles.IndexFile, out Words? unread)
+            ? older with { Refused = unread is null ? ThemeWords.IndexNeedsGit : ThemeWords.IndexHistoryUnread(unread) } : older, null);
+    }
+
+    /// <summary>One file a source lists, as <see cref="ReadAsync"/> reads it, one refused looked for in its history.</summary>
     public static async Task<ListedTheme> FileAsync(ThemeSource source, ThemeSource reached, string path, bool code,
-        IReadOnlyDictionary<string, ThemeTokenKind> kinds, CancellationToken cancel)
+        IReadOnlyDictionary<string, ThemeTokenKind> kinds, ThemeHistory history, CancellationToken cancel)
     {
         (byte[]? bytes, Words? why) = await BytesAsync(reached, path, ThemeFiles.MostBytes, cancel);
         Words named = ThemeWords.FileOf(source.Shown, path);
-        ThemeRead<ThemeFile> read = bytes is null ? new ThemeRead<ThemeFile>(null, why, [])
-            : code ? ThemeFiles.ReadCodeColours(named, bytes, kinds) : ThemeFiles.ReadTheme(named, bytes, kinds);
-        return new ListedTheme(source, path, code, read, read.Read is null ? null : bytes);
+        ThemeRead<ThemeFile> Read(byte[] given) => code ? ThemeFiles.ReadCodeColours(named, given, kinds) : ThemeFiles.ReadTheme(named, given, kinds);
+        ThemeRead<ThemeFile> read = bytes is null ? new ThemeRead<ThemeFile>(null, why, []) : Read(bytes);
+        ThemeCopy? copy = null;
+        if (bytes is not null && read.Refused is { } refused)
+        {
+            (read, bytes, copy) = await history.OlderAsync(path, refused, Read, cancel);
+        }
+        return new ListedTheme(source, path, code, read, read.Read is null ? null : bytes) { Copy = copy };
     }
 
     /// <summary>A file of a source by its path there, at most <paramref name="most"/> bytes (a theme file's, or later an
@@ -136,10 +178,14 @@ public static class ThemeSourceReads
         {
             return ([], null);
         }
-        (Dictionary<string, byte[]> images, Words? why) = await ThemeImages.ReadAsync(theme, image => BytesAsync(reached, ThemeImages.Beside(listed.Path, image), ThemeFiles.MostImageBytes, cancel));
+        // An older copy's files beside it as they stood with it.
+        Task<(byte[]? Bytes, Words? Why)> Beside(string file, long most) => listed.Copy is { } copy
+            ? copy.BytesAsync(ThemeImages.Beside(listed.Path, file), most, cancel)
+            : BytesAsync(reached, ThemeImages.Beside(listed.Path, file), most, cancel);
+        (Dictionary<string, byte[]> images, Words? why) = await ThemeImages.ReadAsync(theme, image => Beside(image, ThemeFiles.MostImageBytes));
         // A VS Code theme or file icon theme named as a file beside the theme's comes with it, as its pictures do.
-        (Dictionary<string, byte[]> beside, Words? unread) = await VsCodeBases.BesideAsync(theme, file => BytesAsync(reached, ThemeImages.Beside(listed.Path, file), ThemeFiles.MostBytes, cancel));
-        (Dictionary<string, byte[]> icons, Words? undrawn) = await VsCodeIconSets.BesideAsync(theme, file => BytesAsync(reached, ThemeImages.Beside(listed.Path, file), ThemeFiles.MostBytes, cancel));
+        (Dictionary<string, byte[]> beside, Words? unread) = await VsCodeBases.BesideAsync(theme, file => Beside(file, ThemeFiles.MostBytes));
+        (Dictionary<string, byte[]> icons, Words? undrawn) = await VsCodeIconSets.BesideAsync(theme, file => Beside(file, ThemeFiles.MostBytes));
         foreach ((string path, byte[] bytes) in beside.Concat(icons))
         {
             images[path] = bytes;

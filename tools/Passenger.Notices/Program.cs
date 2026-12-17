@@ -85,6 +85,12 @@ public sealed class Inputs
     /// <summary>MAUI's previewer's .deps.json files.</summary>
     public List<string> MauiPreviewDeps { get; } = [];
 
+    /// <summary>Windows Forms' designer of stand-ins' .deps.json files.</summary>
+    public List<string> FormStandInsDeps { get; } = [];
+
+    /// <summary>The forms host's .deps.json files, which name Windows Forms' own packages.</summary>
+    public List<string> FormsDeps { get; } = [];
+
     /// <summary>Coverlet's packages carried under coverage/, as Id/Version, and their .deps.json files, which name what they
     /// carry of others' (whose nuspecs they do not carry).</summary>
     public List<string> CoveragePackages { get; } = [];
@@ -98,6 +104,14 @@ public sealed class Inputs
 
     /// <summary>The packages the server's .deps.json names whose assemblies Passenger leaves out of roslyn/.</summary>
     public HashSet<string> ServerLeftOut { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>FsAutoComplete's package folder, and the folder its server is in.</summary>
+    public string? FSharp { get; private set; }
+
+    public string? FSharpFolder { get; private set; }
+
+    /// <summary>The packages whose assemblies Passenger carries in roslyn/ beside the server's own, as Id/Version.</summary>
+    public List<string> ServerAdded { get; } = [];
 
     /// <summary>The node_modules folders of the npm packages carried under web/ (the web language servers).</summary>
     public List<string> NodeModules { get; } = [];
@@ -154,6 +168,12 @@ public sealed class Inputs
                 case "mauipreview":
                     inputs.MauiPreviewDeps.Add(value);
                     break;
+                case "formstandins":
+                    inputs.FormStandInsDeps.Add(value);
+                    break;
+                case "forms":
+                    inputs.FormsDeps.Add(value);
+                    break;
                 case "coveragePackage":
                     inputs.CoveragePackages.Add(value);
                     break;
@@ -168,6 +188,15 @@ public sealed class Inputs
                     break;
                 case "serverLeftOut":
                     inputs.ServerLeftOut.Add(value);
+                    break;
+                case "fsharp":
+                    inputs.FSharp = value;
+                    break;
+                case "fsharpFolder":
+                    inputs.FSharpFolder = value;
+                    break;
+                case "serverAdded":
+                    inputs.ServerAdded.Add(value);
                     break;
                 case "node":
                     inputs.NodeModules.Add(value);
@@ -194,8 +223,11 @@ public static class Place
     public const string Debugger = "debugger/";
     public const string Host = "host/";
     public const string MauiPreview = "mauipreview/";
+    public const string FormStandIns = "formstandins/";
+    public const string Forms = "winforms/";
     public const string Coverage = "coverage/";
     public const string Server = "roslyn/";
+    public const string FSharp = "fsautocomplete/";
     public const string Web = "web/";
     public const string Tools = "the container tools";
 }
@@ -208,10 +240,10 @@ public sealed class Entry(string id, string version)
 
     public string Version => version;
 
-    /// <summary>The app first, then debugger/, host/, mauipreview/, coverage/ and roslyn/.</summary>
+    /// <summary>The app first, then debugger/, host/, mauipreview/, formstandins/, winforms/, coverage/, roslyn/, fsautocomplete/ and web/.</summary>
     public SortedSet<string> Places { get; } = new(Comparer<string>.Create((a, b) => Order(a).CompareTo(Order(b))));
 
-    private static int Order(string place) => Array.IndexOf([Place.App, Place.Debugger, Place.Host, Place.MauiPreview, Place.Coverage, Place.Server, Place.Web, Place.Tools], place);
+    private static int Order(string place) => Array.IndexOf([Place.App, Place.Debugger, Place.Host, Place.MauiPreview, Place.FormStandIns, Place.Forms, Place.Coverage, Place.Server, Place.FSharp, Place.Web, Place.Tools], place);
 
     public string Copyright { get; set; } = "";
 
@@ -266,6 +298,20 @@ public static partial class NoticesFile
                 Restored(id, version, path, Place.MauiPreview);
             }
         }
+        foreach (string deps in inputs.FormStandInsDeps)
+        {
+            foreach ((string id, string version, string? path) in Dependencies(deps))
+            {
+                Restored(id, version, path, Place.FormStandIns);
+            }
+        }
+        foreach (string deps in inputs.FormsDeps)
+        {
+            foreach ((string id, string version, string? path) in Dependencies(deps))
+            {
+                Restored(id, version, path, Place.Forms);
+            }
+        }
         foreach (string package in inputs.CoveragePackages)
         {
             string[] parts = package.Split('/');
@@ -287,6 +333,17 @@ public static partial class NoticesFile
             Package(Path.GetFullPath(server), Place.Server);
             Inside(Place.Server, Directory.EnumerateFiles(inputs.ServerFolder ?? server, "*.deps.json", SearchOption.AllDirectories).Order(StringComparer.Ordinal),
                 Table(inputs.Notices, Place.Server, problems), "Roslyn's server", inputs.ServerLeftOut);
+        }
+        if (inputs.FSharp is { } fsharp)
+        {
+            Package(Path.GetFullPath(fsharp), Place.FSharp);
+            Inside(Place.FSharp, Directory.EnumerateFiles(inputs.FSharpFolder ?? fsharp, "*.deps.json").Order(StringComparer.Ordinal),
+                Table(inputs.Notices, Place.FSharp, problems), "FsAutoComplete");
+        }
+        foreach (string package in inputs.ServerAdded)
+        {
+            string[] parts = package.Split('/');
+            Restored(parts[0], parts[1], null, Place.Server);
         }
         foreach (string modules in inputs.NodeModules)
         {
@@ -330,10 +387,11 @@ public static partial class NoticesFile
             named below, each part under its own licence:
 
             1. Packages: each with where Passenger carries it (the app; its debugger, under debugger/; its project host,
-               under host/; its .NET MAUI previewer, under mauipreview/; Coverlet, which measures a test run's coverage,
-               under coverage/; Roslyn's language server, under roslyn/; the
-               npm packages of the JavaScript, TypeScript, HTML, CSS and JSON language servers, under web/), the
-               copyright its package states, and the full text of its licence.
+               under host/; its .NET MAUI previewer, under mauipreview/; its Windows Forms designer of stand-ins, under
+               formstandins/; Windows Forms itself, for its designer off Windows, under winforms/; Coverlet, which measures
+               a test run's coverage, under coverage/; Roslyn's language server, under roslyn/; FsAutoComplete, F#'s language server, under
+               fsautocomplete/; the npm packages of the JavaScript, TypeScript, HTML, CSS and JSON language servers,
+               under web/), the copyright its package states, and the full text of its licence.
             2. The notices the packages carry of their own.
             3. Source and assets Passenger copied from other projects, and the licences of its typefaces.
 

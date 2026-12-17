@@ -18,13 +18,32 @@ namespace Passenger.WinFormsDesigner;
 /// <summary>A form or user control made from its designer code on Windows Forms' own design surface: its base type the root,
 /// each component made through the surface's designer host (so it is in design mode, as its designer has it), and each
 /// statement of InitializeComponent run in order against them (properties through their descriptors, so the designers'
-/// shadowing holds; calls by reflection; hooks through the event binding service); then edited where asked (<see
-/// cref="Editing"/>) and drawn, a form under a title bar like the system's, with each component's box. A statement that
-/// fails is noted by its place and the rest made. The surface lives in a window never shown.</summary>
+/// shadowing holds; calls by reflection; hooks through the event binding service); then drawn, a form under a title bar like
+/// the system's, with each component's box, or laid out alone for a trial. A statement that fails is noted by its place and
+/// the rest made. What it writes of the form is the judge of the design's model, and what it makes on a blank form is data
+/// the model reads; it edits no form itself. The surface lives in a window never shown.</summary>
 internal sealed class Designer(Assembly? project) : IDisposable
 {
     private DesignSurface? surface;
     private Form? holder;
+
+    /// <summary>The surface's types and resources as its code was run, which what it makes is written with.</summary>
+    private (Types Types, FormResources Resources)? ran;
+
+    /// <summary>The class a blank form the Toolbox's kinds are made on is drawn as.</summary>
+    private const string Blank = "Blank";
+
+    /// <summary>A blank form of a base type (its full name) drawn in a qualified file, on which the Toolbox's kinds are made.</summary>
+    public static Designer BlankOf(string based)
+    {
+        Designer blank = new(null);
+        blank.Draw(new FormDesignRequest { Sequence = 0, Class = Blank, Base = based, Qualified = true });
+        return blank;
+    }
+
+    /// <summary>The surface's host and root as its code made them; none where it made none.</summary>
+    public (IDesignerHost Host, Control Root)? Designed =>
+        surface?.GetService(typeof(IDesignerHost)) is IDesignerHost { RootComponent: Control root } host ? (host, root) : null;
 
     public FormDesignReply Draw(FormDesignRequest request)
     {
@@ -32,7 +51,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
         {
             return Drawn(request);
         }
-        catch (DesignerException refused) when (request.Edit is not null)
+        catch (DesignerException refused)
         {
             return new FormDesignReply { Kind = PreviewKinds.Error, Sequence = request.Sequence, Message = refused.Said };
         }
@@ -44,162 +63,390 @@ internal sealed class Designer(Assembly? project) : IDisposable
         List<DesignNote> notes = [];
         string name = request.Class[(request.Class.LastIndexOfAny(['.', '+']) + 1)..];
         int dot = request.Class.LastIndexOf('.');
-        Types types = new(dot > 0 ? request.Class[..dot] : null, request.Usings, request.Scope, project);
+        Types types = new(dot > 0 ? request.Class[..dot] : null, request.Usings, project);
         Type based = request.Base is { } written ? types.Find(written) ?? Missing(written, notes) : typeof(Form);
         if (!typeof(Control).IsAssignableFrom(based))
         {
             return new FormDesignReply { Kind = PreviewKinds.Nothing, Sequence = request.Sequence, Message = DesignerSays.NoSurface(name, based.Name) };
         }
+        if (request.Running)
+        {
+            return Ran(request, based, types, notes);
+        }
         surface = new DesignSurface();
         IServiceContainer services = (IServiceContainer)surface.GetService(typeof(IServiceContainer))!;
-        services.AddService(typeof(INameCreationService), new Names(Taken(request, based)));
+        services.AddService(typeof(INameCreationService), new Names());
         Events events = new(surface);
         services.AddService(typeof(IEventBindingService), events);
         Resolution resolution = new(types);
         FormResources resources = new(request, resolution);
         services.AddService(typeof(IResourceService), resources);
         services.AddService(typeof(ITypeResolutionService), resolution);
-        surface.BeginLoad(new Loading(based, loading => Localized(loading, request, resources)));
-        if (!surface.IsLoaded || surface.GetService(typeof(IDesignerHost)) is not IDesignerHost host || host.RootComponent is not Control root)
+        ran = (types, resources);
+        Dictionary<string, object> made = new(StringComparer.Ordinal);
+        Members? loadedMembers = null;
+        // Run as the surface loads, as Windows Forms' own loader does, so the form's ResumeLayout scales it as its app's does.
+        surface.BeginLoad(new Loading(based, loading =>
+        {
+            Localized(loading, request, resources);
+            if (loading.RootComponent is Control loaded)
+            {
+                loaded.Site!.Name = name;
+                loadedMembers = new(loading);
+                (loading.GetService(typeof(IExtenderProviderService)) as IExtenderProviderService)?.AddExtenderProvider(loadedMembers);
+                Run(request, loaded, made, types, values => new Surface(loading, values, events, resources), loading.Container, notes);
+            }
+        }));
+        if (!surface.IsLoaded || surface.GetService(typeof(IDesignerHost)) is not IDesignerHost host || host.RootComponent is not Control root || loadedMembers is not { } members)
         {
             string why = string.Join("; ", surface.LoadErrors?.Cast<object>().Select(e => e is Exception error ? error.Message : e.ToString()) ?? []);
             return new FormDesignReply { Kind = PreviewKinds.Error, Sequence = request.Sequence, Message = DesignerSays.DidNotLoad(based.Name, why) };
         }
-        root.Site!.Name = name;
-        Dictionary<string, object> made = new(StringComparer.Ordinal);
-        Func<string, object?> named = field => field == "this" ? root : made.GetValueOrDefault(field) ?? (field == "components" ? host.Container : null);
-        Values values = new(types, named);
-        Statements statements = new(root, made, values, named, new Surface(host, values, events, resources));
-        HashSet<string> locals = [.. request.Statements.Where(s => s is { Act: DesignerAct.Other, Target.Length: > 0 } && !Manager(s, types)).Select(s => s.Target)];
-        List<int> drawn = [.. Enumerable.Range(0, request.Statements.Count).Where(i => request.Statements[i].Names().Any(locals.Contains))];
-        void Each(IEnumerable<int> places, Action<DesignerStatement> run)
+        // What each component is as a member of the class: its field's access, or a local of InitializeComponent.
+        foreach (DesignerField declared in request.Fields)
         {
-            foreach (int i in places)
+            if (made.GetValueOrDefault(declared.Name) is IComponent fielded)
             {
-                try
-                {
-                    run(request.Statements[i]);
-                }
-                catch (Exception failed) when (failed is DesignerException or TargetInvocationException or ArgumentException or InvalidOperationException
-                    or NotSupportedException or MissingMethodException or FormatException or InvalidCastException or OverflowException or NullReferenceException)
-                {
-                    notes.Add(new DesignNote(DesignerException.Of(failed is TargetInvocationException { InnerException: { } inner } ? inner : failed), i));
-                }
+                members.SetModifiers(fielded, Members.Of(declared.Modifiers));
             }
         }
-        Each(Enumerable.Range(0, request.Statements.Count).Except(drawn), statement =>
+        foreach (DesignerStatement local in request.Statements.Where(s => s is { Act: DesignerAct.Other, Target.Length: > 0 }))
         {
-            if (!Renames(statement, named))
+            if (made.GetValueOrDefault(local.Target) is IComponent unfielded)
             {
-                statements.Run(statement);
+                members.SetGenerateMember(unfielded, false);
             }
-        });
-        HashSet<int> unread = [.. drawn, .. notes.Select(n => n.Statement).OfType<int>()];
+        }
         Components.Reveal(request.Inspect is { } shownField ? Components.Find(host, root, shownField) : null);
         Show(root);
-        CodeText text = new(request.Qualified, types);
-        // As the file says it, before the layout gives a docked control its place.
-        Serialized? said = request.Edit is null ? null : Serialized.Of(host, text, resources);
-        LaidOut(root);
-        Application.DoEvents();
+        LaidOutAsMade(root);
         Placed(resources, host, root, notes);
         int bar = Bar(root);
         Point origin = root.PointToScreen(Point.Empty);
         origin.Offset(0, -bar);
-        IReadOnlyList<DesignerChange>? changes = null;
-        List<DesignResourceChange>? resourceChanges = null;
-        List<DesignResourceFile>? resourcesMade = null;
-        List<string>? picked = null;
-        string? handler = null;
-        if (request.Edit is { } edit)
-        {
-            Editing.Styled(host, root);
-            Serialized before = Serialized.Of(host, text, resources);
-            (picked, handler) = Editing.Apply(edit, host, root, origin, bar, types, events, request.Nullable);
-            Application.DoEvents();
-            Editing.Styled(host, root);
-            Serialized after = Serialized.Of(host, text, resources);
-            (IReadOnlyList<DesignerChange> lines, DesignerSaid? refused) = DesignChanges.Of(request, unread, said!.Code, before.Code, after.Code);
-            changes = refused is null ? lines : throw new DesignerException(refused);
-            List<DesignResourceChange> kept = Editing.ResourceChanges(before, after);
-            if (kept.Select(c => c.Culture).Distinct(StringComparer.OrdinalIgnoreCase).FirstOrDefault(resources.Misread) is { } misread)
-            {
-                throw new DesignerException(DesignerSays.FileKept(resources.FileOf(misread)));
-            }
-            // A culture's .resx the form has none of yet is made whole; the rest are changed an element at a time.
-            resourcesMade = [.. after.Resources.Where(r => kept.Any(c => c.Culture == r.Key) && (r.Key.Length == 0 ? request.Resources is null : !request.Cultures.ContainsKey(r.Key)))
-                .Select(r => new DesignResourceFile(r.Key, r.Value))];
-            resourceChanges = [.. kept.Where(c => !resourcesMade.Any(m => m.Culture == c.Culture))];
-            origin = root.PointToScreen(Point.Empty);
-            origin.Offset(0, -bar);
-        }
-        // What the code makes of its locals (items, nodes, cell styles) is drawn, never written: it is made once the edit is.
-        Each(drawn, statement => Local(statement, made, values, statements));
-        Application.DoEvents();
-        (byte[] png, List<DesignedBox> boxes) = Drawn(host, root, bar, origin);
+        // A type as the form's code names it: CodeDOM's full name in a qualified file.
+        Func<Type, string> spell = request.Qualified ? t => (t.FullName ?? t.Name).Replace('+', '.') : types.Spelled;
+        // The judge of the design's model: the code Windows Forms' own serializers write of the form as drawn.
+        (List<string> Lines, List<string> Fields, List<DesignResourceFile> Resources)? asked = request.Written ? Written(host, new CodeText(request.Qualified, types), resources) : null;
         IComponent? inspected = request.Inspect is { } field ? Components.Find(host, root, field) : null;
+        if (request.Trial)
+        {
+            LaidOut(root);
+            return new FormDesignReply
+            {
+                Kind = PreviewKinds.Frame, Sequence = request.Sequence, Components = Components.Boxes(host, root, origin, bar), Scale = ScaleOf(root, request), Notes = notes,
+                Making = request.Making is { } kind && types.Named(kind) is { } making ? Made(request, making)
+                    : request.MakingItem is { } item && Components.Find(host, root, item.Owner) is { } owner && types.Named(item.Type) is { } itemType
+                        ? ItemMade(request, owner.GetType(), item.Collection, itemType) : null,
+                Localized = request.Localizing is { } kinds ? Localized(request, kinds) : null,
+                Properties = inspected is null ? null : Inspecting.Properties(inspected, host, member => Written(request, resources, request.Inspect!, member), spell),
+                Events = inspected is null ? null : Inspecting.Events(inspected, events, spell, types.Spelled, request.Nullable),
+            };
+        }
+        (byte[] png, List<DesignedBox> boxes) = Drawn(host, root, bar, origin);
         return new FormDesignReply
         {
             Kind = PreviewKinds.Frame,
             Sequence = request.Sequence,
             Png = png,
             Components = boxes,
+            Scale = ScaleOf(root, request),
             Notes = notes,
-            Changes = changes,
-            ResourceChanges = resourceChanges,
-            ResourcesMade = resourcesMade,
-            Chosen = picked,
-            Handler = handler,
             Toolbox = request.Toolbox ? Toolbox.Listed(project, based) : null,
-            Properties = inspected is null ? null : Inspecting.Properties(inspected, host, member => Written(request, resources, request.Inspect!, member)),
-            Events = inspected is null ? null : Inspecting.Events(inspected, events),
+            Properties = inspected is null ? null : Inspecting.Properties(inspected, host, member => Written(request, resources, request.Inspect!, member), spell),
+            Events = inspected is null ? null : Inspecting.Events(inspected, events, spell, types.Spelled, request.Nullable),
+            Written = asked?.Lines,
+            WrittenFields = asked?.Fields,
+            WrittenResources = asked?.Resources,
         };
     }
 
-    /// <summary>Whether a statement gives a component another Name than its field's, as a refactoring that renamed the field
-    /// alone leaves one: setting it on the surface would rename the component, so it is passed over, as Windows Forms' own
-    /// designers do while they load a form, and the field's name stands.</summary>
-    private static bool Renames(DesignerStatement statement, Func<string, object?> named) =>
-        statement is { Act: DesignerAct.Assign, Member: "Name", Value: { Kind: DesignerValueKinds.Literal, Text: { } name } }
-            && named(statement.Target.Length == 0 ? "this" : statement.Target) is IComponent { Site: { } site } && site.Name != name;
-
-    /// <summary>Whether a statement makes the form's resource manager, which the surface's own stands in for.</summary>
-    private static bool Manager(DesignerStatement statement, Types types) =>
-        statement.Value is { Kind: DesignerValueKinds.New, Type: { } written } && types.Find(written) is { } type && typeof(ResourceManager).IsAssignableFrom(type);
-
-    /// <summary>A statement of the code's locals run: one made under its name, or what is made with one.</summary>
-    private static void Local(DesignerStatement statement, Dictionary<string, object> made, Values values, Statements statements)
+    /// <summary>A form's code run in order against it where it runs (<paramref name="placeOf"/>, given the values it reads), each
+    /// name it writes the form's, a component's or the class's container, a statement that fails noted by its place and the
+    /// rest run.</summary>
+    private static void Run(FormDesignRequest request, Control root, Dictionary<string, object> made, Types types, Func<Values, IStatementPlace> placeOf,
+        IContainer container, List<DesignNote> notes)
     {
-        if (statement is { Act: DesignerAct.Other, Target.Length: > 0, Value: { } value })
-        {
-            made[statement.Target] = values.Of(value) ?? throw new DesignerException(DesignerSays.MadeNull(statement.Target));
-            return;
-        }
-        statements.Run(statement);
-    }
-
-    /// <summary>The names a new component may not take: those the class's code declares, read or not, those only the project's
-    /// last build knows (another file's part of the class; a component's field there may be one deleted since), and its
-    /// base's that it sees.</summary>
-    private HashSet<string> Taken(FormDesignRequest request, Type based)
-    {
-        const BindingFlags Own = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
-        IEnumerable<MemberInfo> inherited = based.GetMembers(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.FlattenHierarchy)
-            .Where(m => m is not (FieldInfo { IsPrivate: true } or MethodBase { IsPrivate: true }));
-        return [.. request.Names, .. request.Fields.Select(f => f.Name), .. request.Statements.Select(s => s.Target), .. inherited.Select(m => m.Name),
-            .. project?.GetType(request.Class, throwOnError: false)?.GetMembers(Own).Where(m => m is not FieldInfo field || !Component(field)).Select(m => m.Name) ?? []];
-
-        static bool Component(FieldInfo field)
+        Func<string, object?> named = field => field == "this" ? root : made.GetValueOrDefault(field) ?? (field == "components" ? container : null);
+        Values values = new(types, named);
+        Statements statements = new(root, made, values, named, placeOf(values));
+        for (int i = 0; i < request.Statements.Count; i++)
         {
             try
             {
-                return typeof(IComponent).IsAssignableFrom(field.FieldType);
+                statements.Run(request.Statements[i]);
             }
-            catch (Exception missing) when (missing is FileNotFoundException or FileLoadException or TypeLoadException or BadImageFormatException)
+            catch (Exception failed) when (failed is DesignerException or TargetInvocationException or ArgumentException or InvalidOperationException
+                or NotSupportedException or MissingMethodException or FormatException or InvalidCastException or OverflowException or NullReferenceException)
             {
-                return true;
+                notes.Add(new DesignNote(DesignerException.Of(failed is TargetInvocationException { InnerException: { } inner } ? inner : failed), i));
             }
         }
+    }
+
+    /// <summary>How much a form was scaled as it loaded: its scale dimensions now (its font's or the screen's) over those its
+    /// code writes; none for a form its code scales by neither, or at the scale it is drawn at.</summary>
+    private static float[]? ScaleOf(Control root, FormDesignRequest request)
+    {
+        if (root is not ContainerControl { AutoScaleMode: AutoScaleMode.Font or AutoScaleMode.Dpi } scaled
+            || request.Statements.LastOrDefault(s => s is { Act: DesignerAct.Assign, Member: "AutoScaleDimensions" } && s.Target.Length == 0)?.Value
+                is not { Kind: DesignerValueKinds.New, Arguments: [{ Text: { } across }, { Text: { } down }] }
+            || !float.TryParse(across.TrimEnd('F', 'f'), NumberStyles.Float, CultureInfo.InvariantCulture, out float writtenWidth)
+            || !float.TryParse(down.TrimEnd('F', 'f'), NumberStyles.Float, CultureInfo.InvariantCulture, out float writtenHeight) || writtenWidth == 0 || writtenHeight == 0)
+        {
+            return null;
+        }
+        SizeF now = scaled.CurrentAutoScaleDimensions;
+        return now.Width == writtenWidth && now.Height == writtenHeight ? null : [now.Width / writtenWidth, now.Height / writtenHeight];
+    }
+
+    /// <summary>The form as its app lays it out at 96 DPI, the judge of the design's layout: its base type made outside any
+    /// design surface (a user control in a form), its code run as InitializeComponent runs it, then shown off every screen as
+    /// an app shows it and each control's bounds read once it has loaded; the root's client area its box's.</summary>
+    private static FormDesignReply Ran(FormDesignRequest request, Type based, Types types, List<DesignNote> notes)
+    {
+        Control root = (Control)Activator.CreateInstance(based)!;
+        using Form shown = root as Form ?? new Form();
+        using Container components = new();
+        if (root != shown)
+        {
+            shown.Controls.Add(root);
+        }
+        Dictionary<string, object> made = new(StringComparer.Ordinal);
+        Run(request, root, made, types, values => new Running(values, new FormResources(request, new Resolution(types))), components, notes);
+        shown.StartPosition = FormStartPosition.Manual;
+        shown.Location = new Point(-32000, -32000);
+        shown.ShowInTaskbar = false;
+        shown.Show();
+        Application.DoEvents();
+        List<DesignedBox> boxes = [new DesignedBox(string.Empty, based.Name, null, 0, 0, root.Width, root.Height, true) { ClientWidth = root.ClientSize.Width, ClientHeight = root.ClientSize.Height }];
+        foreach ((string field, object component) in made)
+        {
+            if (component is Control { Parent: { } parent } control)
+            {
+                string holder = parent == root ? string.Empty : made.FirstOrDefault(m => m.Value == parent).Key ?? string.Empty;
+                boxes.Add(new DesignedBox(field, control.GetType().Name, holder, control.Left, control.Top, control.Width, control.Height, control.Controls.Count > 0)
+                {
+                    Control = true,
+                    Laid = new DesignBounds(control.Left, control.Top, control.Width, control.Height),
+                });
+            }
+        }
+        shown.Close();
+        return new FormDesignReply { Kind = PreviewKinds.Frame, Sequence = request.Sequence, Components = boxes, Notes = notes };
+    }
+
+    /// <summary>A running app as designer code runs in it: a component made as the code makes it, a handler left unhooked (the
+    /// form's own methods are code the judge does not run), the resource manager the one over the form's .resx.</summary>
+    private sealed class Running(Values values, FormResources resources) : IStatementPlace
+    {
+        public object Made(Type type, string field, DesignerValue made) => values.Of(made) ?? throw new DesignerException(DesignerSays.MadeNull(field));
+
+        public void Hook(object on, EventDescriptor raised, string handler)
+        {
+        }
+
+        public object Resources() => resources.Manager();
+    }
+
+    /// <summary>A new one of a kind as the Toolbox makes it, made on a blank form of a surface of its own (<see cref="Made(Type)"/>):
+    /// data the design's model makes a kind it does not know from.</summary>
+    private ToolboxMaking? Made(FormDesignRequest request, Type type)
+    {
+        using Designer blank = new(project);
+        blank.Draw(new FormDesignRequest { Sequence = request.Sequence, Class = Blank, Usings = request.Usings, Qualified = true });
+        return blank.Made(type);
+    }
+
+    /// <summary>A new one of a kind as the Toolbox makes it on this blank form, written as Windows Forms' serializers write the
+    /// form then (types whole), with what the form's .resx keeps of it but its tray place; none where its item or its designer
+    /// makes none.</summary>
+    internal ToolboxMaking? Made(Type type)
+    {
+        if (surface?.GetService(typeof(IDesignerHost)) is not IDesignerHost host || host.RootComponent is not Control root || host.GetDesigner(root) is not ParentControlDesigner designer
+            || ran is not var (types, resources))
+        {
+            return null;
+        }
+        try
+        {
+            if (Toolbox.Made(designer, type, Point.Empty, placed: false).Length == 0)
+            {
+                return null;
+            }
+            Application.DoEvents();
+            (List<string> lines, List<string> fields, List<DesignResourceFile> files) = Written(host, new CodeText(qualified: true, types), resources);
+            return new ToolboxMaking(lines, fields)
+            {
+                Resources = [.. FormResources.Elements(files.FirstOrDefault(f => f.Culture.Length == 0)?.Text)
+                    .Where(e => !e.Key.Name.EndsWith(".TrayLocation", StringComparison.Ordinal)).Select(e => new DesignResourceChange(e.Key.Kind, e.Key.Name, e.Value))],
+            };
+        }
+        catch (Exception unmade) when (unmade is DesignerException or TargetInvocationException or ArgumentException or InvalidOperationException or NotSupportedException
+            or System.Runtime.InteropServices.ExternalException)
+        {
+            StandardOutput.Log.WriteLine($"The Toolbox made no {type.Name} on a blank form: {(unmade is TargetInvocationException { InnerException: { } inner } ? inner : unmade).Message}");
+            return null;
+        }
+    }
+
+    /// <summary>A new item of a collection as its editor makes one, made on a blank form of a surface of its own holding a new
+    /// one of the collection's owner's type (<see cref="ItemMade(Type, string, Type)"/>): data the design's model makes an item
+    /// it does not know from.</summary>
+    private ToolboxMaking? ItemMade(FormDesignRequest request, Type owner, string collection, Type type)
+    {
+        using Designer blank = new(project);
+        blank.Draw(new FormDesignRequest { Sequence = request.Sequence, Class = Blank, Usings = request.Usings, Qualified = true });
+        return blank.ItemMade(owner, collection, type);
+    }
+
+    /// <summary>A new item of a type added as its collection's editor adds one to a new one of its owner's type on this blank
+    /// form, made as the Toolbox makes one, written as Windows Forms' serializers write the form then (types whole), with what
+    /// the form's .resx keeps of it, its own tray place but no other's; none where either is not made.</summary>
+    internal ToolboxMaking? ItemMade(Type owner, string collection, Type type)
+    {
+        if (surface?.GetService(typeof(IDesignerHost)) is not IDesignerHost host || host.RootComponent is not Control root || host.GetDesigner(root) is not ParentControlDesigner designer
+            || ran is not var (types, resources))
+        {
+            return null;
+        }
+        try
+        {
+            if (Toolbox.Made(designer, owner, Point.Empty, placed: false) is not [var held, ..])
+            {
+                return null;
+            }
+            string item = Components.NameOf(Toolbox.ItemAdded(host, root, held, collection, type), root);
+            Application.DoEvents();
+            (List<string> lines, List<string> fields, List<DesignResourceFile> files) = Written(host, new CodeText(qualified: true, types), resources);
+            return new ToolboxMaking(lines, fields)
+            {
+                Resources = [.. FormResources.Elements(files.FirstOrDefault(f => f.Culture.Length == 0)?.Text)
+                    .Where(e => !e.Key.Name.EndsWith(".TrayLocation", StringComparison.Ordinal) || e.Key.Name == $"{item}.TrayLocation")
+                    .Select(e => new DesignResourceChange(e.Key.Kind, e.Key.Name, e.Value))],
+            };
+        }
+        catch (Exception unmade) when (unmade is DesignerException or TargetInvocationException or ArgumentException or InvalidOperationException or NotSupportedException
+            or System.Runtime.InteropServices.ExternalException)
+        {
+            StandardOutput.Log.WriteLine($"No {type.Name} was added to a new {owner.Name}'s {collection} on a blank form: {(unmade is TargetInvocationException { InnerException: { } inner } ? inner : unmade).Message}");
+            return null;
+        }
+    }
+
+    /// <summary>What a localizable form's .resx keeps of each kind asked and of the form's base, read on a blank form of that
+    /// base, of a surface of its own, in the form's namespace (<see cref="Localized(IReadOnlyList{string}, bool)"/>): data the
+    /// design's model writes a localizable form by.</summary>
+    private List<LocalizedKind> Localized(FormDesignRequest request, IReadOnlyList<string> kinds)
+    {
+        int dot = request.Class.LastIndexOf('.');
+        using Designer blank = new(project);
+        blank.Draw(new FormDesignRequest
+        {
+            Sequence = request.Sequence, Class = dot > 0 ? $"{request.Class[..dot]}.{Blank}" : Blank, Base = request.Base, Usings = request.Usings, Qualified = request.Qualified,
+        });
+        try
+        {
+            return blank.Localized(kinds, request.Qualified);
+        }
+        catch (Exception unwritten) when (unwritten is DesignerException or TargetInvocationException or ArgumentException or InvalidOperationException or NotSupportedException)
+        {
+            StandardOutput.Log.WriteLine($"A blank form was not written localizable: {(unwritten is TargetInvocationException { InnerException: { } inner } ? inner : unwritten).Message}");
+            return [];
+        }
+    }
+
+    /// <summary>A new one of each kind made on this blank form (a control in it), the form written by Windows Forms' serializers
+    /// as it is and again made localizable: each kind's type as that .resx names it, its localizable properties as listed (their
+    /// types as a .resx writes them), those the .resx keeps where the plain code sets none (<see cref="LocalizedProperty.Always"/>),
+    /// and the localizable properties it gives the form. A kind no type is found of is left out.</summary>
+    internal List<LocalizedKind> Localized(IReadOnlyList<string> kinds, bool qualified)
+    {
+        if (surface?.GetService(typeof(IDesignerHost)) is not IDesignerHost host || host.RootComponent is not Control root || ran is not var (types, resources))
+        {
+            return [];
+        }
+        List<(string Kind, IComponent Component)> made = [(string.Empty, root)];
+        foreach (string kind in kinds.Where(k => k.Length > 0).Distinct(StringComparer.Ordinal))
+        {
+            if (types.Find(kind) is not { IsAbstract: false } type || !typeof(IComponent).IsAssignableFrom(type) || typeof(Form).IsAssignableFrom(type))
+            {
+                continue;
+            }
+            try
+            {
+                IComponent component = host.CreateComponent(type);
+                if (component is Control control)
+                {
+                    root.Controls.Add(control);
+                }
+                made.Add((kind, component));
+            }
+            catch (Exception unmade) when (unmade is TargetInvocationException or ArgumentException or InvalidOperationException or NotSupportedException or MissingMethodException)
+            {
+                StandardOutput.Log.WriteLine($"No {type.Name} was made on a blank form: {(unmade is TargetInvocationException { InnerException: { } inner } ? inner : unmade).Message}");
+            }
+        }
+        Application.DoEvents();
+        CodeText text = new(qualified, types);
+        Serialized plain = Serialized.Of(host, text, resources);
+        TypeDescriptor.GetProperties(root)["Localizable"]?.SetValue(root, true);
+        Dictionary<string, string> kept = FormResources.Values(Serialized.Of(host, text, resources).Resources.GetValueOrDefault(string.Empty));
+        Func<Type, string> spell = qualified ? t => (t.FullName ?? t.Name).Replace('+', '.') : types.Spelled;
+        List<LocalizedKind> localized = [];
+        foreach ((string kind, IComponent component) in made)
+        {
+            string name = component == root ? string.Empty : component.Site?.Name ?? string.Empty;
+            string key = component == root ? "$this" : name;
+            HashSet<string> set = [.. plain.Lines.Select(l => l.Key).OfType<string>().Where(k => k.StartsWith($"set {name}.", StringComparison.Ordinal))
+                .Select(k => k[$"set {name}.".Length..].Split('.')[0])];
+            List<LocalizedProperty> properties = [.. TypeDescriptor.GetProperties(component).Cast<PropertyDescriptor>()
+                .Where(p => Localizable(p) && p.Attributes[typeof(ExtenderProvidedPropertyAttribute)] is not ExtenderProvidedPropertyAttribute { Provider: not null })
+                .OrderBy(p => p.Name, StringComparer.Ordinal)
+                .Select(p => Localizing(component, p, host, spell) with { Always = set.Contains(p.Name) ? null : kept.GetValueOrDefault($"{key}.{p.Name}") })];
+            // What a provider gives the others, as the form's own properties list it.
+            List<LocalizedProperty> gives = component is IExtenderProvider ? [.. TypeDescriptor.GetProperties(root).Cast<PropertyDescriptor>()
+                .Where(p => Localizable(p) && p.Attributes[typeof(ExtenderProvidedPropertyAttribute)] is ExtenderProvidedPropertyAttribute { Provider: var giver } && giver == component)
+                .Select(p => Localizing(root, p, host, spell))] : [];
+            localized.Add(new LocalizedKind(kind, kept.GetValueOrDefault($">>{key}.Type") ?? component.GetType().AssemblyQualifiedName ?? component.GetType().FullName!)
+            {
+                Control = component is Control && component != root,
+                Properties = properties,
+                Gives = gives,
+            });
+        }
+        return localized;
+    }
+
+    /// <summary>Whether a localizable form's resource serializers write a property: localizable, and written by its code.</summary>
+    private static bool Localizable(PropertyDescriptor property) =>
+        property.Attributes[typeof(LocalizableAttribute)] is LocalizableAttribute { IsLocalizable: true } && !property.DesignTimeOnly && !property.IsReadOnly
+        && property.SerializationVisibility == DesignerSerializationVisibility.Visible;
+
+    /// <summary>A localizable property as listed, with the type a .resx writes its value as (none for a string).</summary>
+    private static LocalizedProperty Localizing(IComponent component, PropertyDescriptor property, IDesignerHost host, Func<Type, string> spell)
+    {
+        Type type = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
+        return new LocalizedProperty(Inspecting.Described(component, property, host, spell)) { Resx = type == typeof(string) ? null : FormResources.Framework(type) };
+    }
+
+    /// <summary>The surface's InitializeComponent as Windows Forms' serializers write it, a section's comment over its first
+    /// statement, its components' fields, the container's left out, and the .resx files they write with it.</summary>
+    private static (List<string> Lines, List<string> Fields, List<DesignResourceFile> Resources) Written(IDesignerHost host, CodeText text, FormResources resources)
+    {
+        Serialized serialized = Serialized.Of(host, text, resources);
+        List<string> lines = [];
+        string? section = null;
+        foreach (SerializedLine line in serialized.Lines)
+        {
+            if (line.Section is { } heading && heading != section)
+            {
+                lines.AddRange(["// ", $"// {heading}", "// "]);
+            }
+            section = line.Section;
+            lines.AddRange(line.Text.Split('\n'));
+        }
+        return (lines, [.. serialized.Fields.Where(f => f.Name != "components").Select(f => f.Text)], [.. serialized.Resources.Select(r => new DesignResourceFile(r.Key, r.Value))]);
     }
 
     /// <summary>Whether the code the request was read from sets a component's member (its dotted name, a part of it set or
@@ -209,6 +456,32 @@ internal sealed class Designer(Assembly? project) : IDisposable
         request.Statements.Any(s => s is { Act: DesignerAct.Assign or DesignerAct.Call, Member: { } written } && s.Target == field
             && (written == member || written.StartsWith(member + ".", StringComparison.Ordinal)))
         || resources.Holds($"{(field.Length == 0 ? "$this" : field)}.{member}");
+
+    /// <summary>A control's layout and every one's it holds performed, from the outside in, as a design surface lays out what
+    /// an edit changes: code loaded with its layout suspended places a docked control only where its own values say.</summary>
+    private static void LaidOut(Control holder)
+    {
+        holder.PerformLayout();
+        foreach (Control held in holder.Controls)
+        {
+            LaidOut(held);
+        }
+    }
+
+    /// <summary>Each holder of a control whose window, made, resizes it (a combo box; a multi-line text box lower than a line of
+    /// its font, for a moment) laid out, as a running app lays it out then; a design surface makes those before its code runs.</summary>
+    private static void LaidOutAsMade(Control holder)
+    {
+        if (holder.Controls.Cast<Control>().Any(c => c is ComboBox || (c is TextBoxBase { Multiline: true } box && box.Height < box.PreferredHeight + 2
+            && !box.Anchor.HasFlag(AnchorStyles.Top | AnchorStyles.Bottom))))
+        {
+            holder.PerformLayout();
+        }
+        foreach (Control held in holder.Controls)
+        {
+            LaidOutAsMade(held);
+        }
+    }
 
     /// <summary>How tall a form's title bar is drawn over its client area: none for a form without one or another control.</summary>
     private static int Bar(Control root) => root is Form { FormBorderStyle: not FormBorderStyle.None } ? SystemInformation.CaptionHeight : 0;
@@ -262,19 +535,18 @@ internal sealed class Designer(Assembly? project) : IDisposable
         }
     }
 
-    /// <summary>What only the designer reads of the form's .resx put back: each tray component's place in the tray, and
-    /// whether the form is localizable.</summary>
+    /// <summary>What only the designer reads of the form's .resx put back: each tray component's place in the tray, and each
+    /// design-time property kept there (whether the form is localizable, a control locked).</summary>
     private static void Placed(FormResources resources, IDesignerHost host, Control root, List<DesignNote> notes)
     {
         foreach ((string name, object? value) in resources.Metadata())
         {
-            if (name.EndsWith(".TrayLocation", StringComparison.Ordinal) && value is Point place && Components.Find(host, root, name[..^".TrayLocation".Length]) is { } held)
+            int dot = name.LastIndexOf('.');
+            IComponent? held = dot <= 0 ? null : name[..dot] == "$this" ? root : Components.Find(host, root, name[..dot]);
+            if (held is not null && TypeDescriptor.GetProperties(held)[name[(dot + 1)..]] is { } kept && (kept.DesignTimeOnly || kept.Name == "TrayLocation")
+                && value is not null && kept.PropertyType.IsInstanceOfType(value))
             {
-                TypeDescriptor.GetProperties(held)["TrayLocation"]?.SetValue(held, place);
-            }
-            else if (name == "$this.Localizable" && value is true)
-            {
-                TypeDescriptor.GetProperties(root)["Localizable"]?.SetValue(root, true);
+                kept.SetValue(held, value);
             }
         }
         if (resources.Unread is { } why)
@@ -305,6 +577,25 @@ internal sealed class Designer(Assembly? project) : IDisposable
         public void Hook(object on, EventDescriptor raised, string handler) => ((IEventBindingService)events).GetEventProperty(raised).SetValue(on, handler);
 
         public object Resources() => resources.Manager();
+
+        /// <summary>Where Windows Forms' second anchor layout is on, the distances of each anchored control a holder holds taken as
+        /// its layout resumes, as a running app takes them: a design surface takes them as the control is added, before its own
+        /// size and the form's scale, and keeps them. Moved and back with every layout held, so nothing is laid out meanwhile.</summary>
+        public void Called(object on, string method)
+        {
+            if (method != nameof(Control.ResumeLayout) || on is not Control holder || !AppContext.TryGetSwitch(WindowsFormsSwitches.AnchorLayoutV2, out bool second) || !second)
+            {
+                return;
+            }
+            holder.SuspendLayout();
+            foreach (Control anchored in holder.Controls.Cast<Control>().Where(c => c.Dock == DockStyle.None && c.Anchor != (AnchorStyles.Top | AnchorStyles.Left)))
+            {
+                Point at = anchored.Location;
+                anchored.Location = at with { X = at.X + 1 };
+                anchored.Location = at;
+            }
+            holder.ResumeLayout(false);
+        }
     }
 
     /// <summary>The surface's view in a window of its own that is never shown, off every screen, every control's window made
@@ -326,18 +617,6 @@ internal sealed class Designer(Assembly? project) : IDisposable
         view.CreateControl();
         root.CreateControl();
         Application.DoEvents();
-    }
-
-    /// <summary>A control and what it holds laid out, as a running form lays each out as it first shows: the code's
-    /// ResumeLayout(false) leaves a docked control unplaced and a table without its cells until then, and an edit would be
-    /// the first to lay them out, and be taken to have moved them.</summary>
-    private static void LaidOut(Control control)
-    {
-        control.PerformLayout();
-        foreach (Control inside in control.Controls)
-        {
-            LaidOut(inside);
-        }
     }
 
     /// <summary>The root drawn (a form's title bar over its client area) as a PNG, and each component's box in it, parents first,
@@ -375,6 +654,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
 
     private void Close()
     {
+        ran = null;
         holder?.Dispose();
         holder = null;
         surface?.Dispose();
@@ -430,15 +710,15 @@ internal sealed class Designer(Assembly? project) : IDisposable
     }
 
     /// <summary>Names for what the surface makes unnamed, as the designer names a new component: its type's, camel cased, and
-    /// the first number free, in the surface and among the names the class already uses (<paramref name="taken"/>).</summary>
-    private sealed class Names(HashSet<string> taken) : INameCreationService
+    /// the first number free.</summary>
+    private sealed class Names : INameCreationService
     {
         public string CreateName(IContainer? container, Type dataType)
         {
             string stem = char.ToLowerInvariant(dataType.Name[0]) + dataType.Name[1..];
             for (int number = 1; ; number++)
             {
-                if (container?.Components[stem + number] is null && !taken.Contains(stem + number))
+                if (container?.Components[stem + number] is null)
                 {
                     return stem + number;
                 }

@@ -7,6 +7,16 @@
          global.json's SDK. A build that starts Visual Studio Telemetry's session even with telemetry off (from
          5.12.0-1.26475.2 until one carries dotnet/roslyn#86130) is carried with it cut off (tools/Passenger.RoslynPatch). -->
     <RoslynServerVersion>5.13.0-1.26514.10</RoslynServerVersion>
+    <!-- Roslyn's Visual Basic (its compiler, workspaces and features), which the server's package leaves out, downloaded and
+         carried beside the server (RoslynServer.targets): nuget.org has no build of it at the server's version, so the
+         newest release there, whose assemblies tools/Passenger.RoslynPatch checks against the server's at each build. -->
+    <RoslynVisualBasicVersion>5.12.0</RoslynVisualBasicVersion>
+    <!-- FsAutoComplete, F#'s language server, a .NET tool package downloaded rather than referenced and carried under
+         fsautocomplete/ (FSharpServer.targets), so its version is a property: the newest. -->
+    <FSharpServerVersion>0.88.0</FSharpServerVersion>
+    <!-- Fantomas, the F# formatter a folder's tool manifest names, which F#'s server lays out F# with: downloaded for the
+         tests' package cache (tests/FSharpGraphs), never carried. -->
+    <FantomasVersion>8.1.3</FantomasVersion>
     <!-- Avalonia's dotnet new templates at the Avalonia version below, downloaded for the tests' local feed so no test
          reaches nuget.org for them. -->
     <AvaloniaTemplatesVersion>12.2.1</AvaloniaTemplatesVersion>
@@ -119,6 +129,21 @@
     <XunitAppAnalyzersVersion>2.4.0</XunitAppAnalyzersVersion>
     <XunitAppAccessControlVersion>6.0.1</XunitAppAccessControlVersion>
     <TestingPlatformTwoVersion>2.5.3</TestingPlatformTwoVersion>
+    <!-- What a .NET Framework (net48) program, library and test projects of xunit v2 and NUnit 4 beside VSTest's SDK resolve
+         that no other restore brings, for NetFrameworkTests (tests/UnitTestGraphs/NetFramework): .NET Framework's reference
+         assemblies at the version the SDK implies, the object model xunit's adapter names there, and the BCL packages
+         NUnit's adapter and the Testing Platform take on .NET Framework. -->
+    <NetFrameworkReferenceAssembliesVersion>1.0.3</NetFrameworkReferenceAssembliesVersion>
+    <NetFrameworkTestObjectModelVersion>17.13.0</NetFrameworkTestObjectModelVersion>
+    <NetFrameworkBuffersVersion>4.5.1</NetFrameworkBuffersVersion>
+    <NetFrameworkImmutableVersion>1.5.0</NetFrameworkImmutableVersion>
+    <NetFrameworkDiagnosticSourceVersion>6.0.0</NetFrameworkDiagnosticSourceVersion>
+    <NetFrameworkMemoryVersion>4.5.4</NetFrameworkMemoryVersion>
+    <NetFrameworkVectorsVersion>4.5.0</NetFrameworkVectorsVersion>
+    <NetFrameworkMetadataVersion>1.6.0</NetFrameworkMetadataVersion>
+    <NetFrameworkUnsafeVersion>6.0.0</NetFrameworkUnsafeVersion>
+    <NetFrameworkTaskExtensionsVersion>4.5.4</NetFrameworkTaskExtensionsVersion>
+    <NetFrameworkValueTupleVersion>4.5.0</NetFrameworkValueTupleVersion>
     <!-- Reqnroll on xunit v3 for the BDD tests' Reqnroll projects (tests/UnitTestGraphs/Reqnroll), with what it depends on
          that the tests' own xunit v3, VSTest adapter and test SDK do not bring, at the versions its restore resolves. -->
     <ReqnrollVersion>3.3.4</ReqnrollVersion>
@@ -163,12 +188,10 @@
     <PackageVersion Include="Microsoft.Maui.Graphics.Skia" Version="$(MauiVersion)" />
     <PackageVersion Include="Google.Protobuf" Version="3.37.0" />
     <PackageVersion Include="Grpc.Net.Client" Version="2.85.0" />
-    <!-- Also what Passenger's analyzers are compiled against (src/Passenger.Analyzers), so never past the compiler of
-         global.json's SDK, nor of Roslyn's server at RoslynServerVersion, which load them. -->
+    <!-- The debugger's, at its expression compiler's version (below), and what Passenger's analyzers are compiled against
+         (src/Passenger.Analyzers), so never past the compiler of global.json's SDK, nor of Roslyn's server at
+         RoslynServerVersion, which load them. The app's own reading of C# is the server's (RoslynServer.targets). -->
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
-    <!-- The unit tests' workspaces, at the compiler's version above: what the extension inside Roslyn's server keeps by a
-         solution's documents, held to each workspace apart. -->
-    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.12.0" />
     <PackageVersion Include="ModelContextProtocol.Core" Version="2.4.1" />
     <!-- The NuGet window's package sources, read by NuGet's own code, so they match the CLI's. -->
     <PackageVersion Include="NuGet.Configuration" Version="8.0.1" />
@@ -287,7 +310,7 @@
     <PackageVersion Include="CassandraCSharpDriver" Version="3.23.0" />
     <!-- IBM Netezza Performance Server's pure managed .NET driver (no ODBC or native client): the newest stable, as
          JustyBase carries it. -->
-    <PackageVersion Include="JustyBase.NetezzaDriver" Version="1.15.0" />
+    <PackageVersion Include="JustyBase.NetezzaDriver" Version="1.14.0" />
     <PackageVersion Include="K4os.Compression.LZ4" Version="1.3.10" />
     <!-- A database connection's SSH tunnel through a bastion. -->
     <PackageVersion Include="SSH.NET" Version="2026.0.1" />

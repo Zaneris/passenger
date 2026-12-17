@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text.Json.Nodes;
 using Unity.Scripting.LifecycleManagement;
 using UnityEditor;
@@ -15,8 +16,8 @@ namespace Passenger.Unity
     /// GameObjects in the hierarchy's order, carried flat with how many children each holds (scene), each by its entity id,
     /// its components' types and whether it is active in the hierarchy; one GameObject looked at closely, its components'
     /// serialized properties as the Inspector shows them and its project script's file (object), each Passenger sets with how
-    /// to set it; one set through its SerializedObject, one step of Unity's Undo (set). A change of the hierarchy in Play mode
-    /// is told (hierarchy), at most twice a second.</summary>
+    /// to set it; one set through its SerializedObject, one step of Unity's Undo, with where Keep writes it (set). A change of
+    /// the hierarchy in Play mode is told (hierarchy), at most twice a second.</summary>
     [NoAutoStaticsCleanup]
     public static partial class PassengerScenes
     {
@@ -39,6 +40,7 @@ namespace Passenger.Unity
             PassengerLink.Handle("scene", _ => Scenes());
             PassengerLink.Handle("object", asked => Details(asked["id"]?.GetValue<string>()));
             PassengerLink.Handle("set", Set);
+            PassengerLink.Handle("references", References);
             EditorApplication.hierarchyChanged += HierarchyChanged;
             EditorApplication.update += TellChanged;
         }
@@ -189,8 +191,8 @@ namespace Passenger.Unity
                     if (property.propertyPath != "m_Script")
                     {
                         JsonObject shown = Property(property.displayName, owner, property.type, Shown(property));
-                        properties.Add(KindOf(property) is string kind
-                            ? Settable(shown, at, property.propertyPath, kind, property.propertyType == SerializedPropertyType.Enum ? property.enumDisplayNames : null, Held(property))
+                        properties.Add(KindOf(property) is string kind && Held(property) is JsonNode held
+                            ? Settable(shown, at, property.propertyPath, kind, ChoicesOf(property), held, ElementKindOf(property))
                             : shown);
                     }
                 }
@@ -204,21 +206,45 @@ namespace Passenger.Unity
                 ? node
                 : throw new PassengerRefused("That GameObject is gone: read the scene again");
 
-        /// <summary>The kind of value Passenger sets a serialized property to from text, or null for one it does not set
-        /// (a reference, a list, a rotation, a struct of its own).</summary>
-        private static string KindOf(SerializedProperty property) => property.isArray && property.propertyType != SerializedPropertyType.String ? null
+        /// <summary>The kind of value Passenger sets a serialized property to, or null for one it does not set (a struct of its
+        /// own, a list of those or of references): a value of one of Unity's kinds, a rotation (set as Euler angles), a
+        /// reference, or a list of values of one kind (Array).</summary>
+        private static string KindOf(SerializedProperty property) => property.isArray && property.propertyType != SerializedPropertyType.String
+            ? ElementKindOf(property) is string ? "Array" : null
             : property.propertyType switch
             {
                 SerializedPropertyType.Integer or SerializedPropertyType.Boolean or SerializedPropertyType.Float or SerializedPropertyType.String
                     or SerializedPropertyType.Vector2 or SerializedPropertyType.Vector3 or SerializedPropertyType.Vector4
-                    or SerializedPropertyType.Vector2Int or SerializedPropertyType.Vector3Int or SerializedPropertyType.Color => property.propertyType.ToString(),
+                    or SerializedPropertyType.Vector2Int or SerializedPropertyType.Vector3Int or SerializedPropertyType.Color
+                    or SerializedPropertyType.Quaternion or SerializedPropertyType.ObjectReference => property.propertyType.ToString(),
                 SerializedPropertyType.Enum when property.enumDisplayNames.Length > 0 => property.propertyType.ToString(),
                 _ => null,
             };
 
+        /// <summary>The kind of a list's items, by the type Unity serializes them as, where Passenger sets them; null for any other.</summary>
+        private static string ElementKindOf(SerializedProperty property) => !property.isArray || property.propertyType == SerializedPropertyType.String ? null
+            : property.arrayElementType switch
+            {
+                "int" or "uint" or "short" or "ushort" or "long" or "ulong" or "sbyte" or "byte" => "Integer",
+                "float" or "double" => "Float",
+                "bool" => "Boolean",
+                "string" => "String",
+                "Vector2" or "Vector3" or "Vector4" or "Vector2Int" or "Vector3Int" or "Color" => property.arrayElementType,
+                _ => null,
+            };
+
+        /// <summary>The names a property is chosen among: an enum's, or the type a reference takes.</summary>
+        private static string[] ChoicesOf(SerializedProperty property) => property.propertyType switch
+        {
+            SerializedPropertyType.Enum when !property.isArray => property.enumDisplayNames,
+            SerializedPropertyType.ObjectReference => new[] { ReferencedType(property) },
+            _ => null,
+        };
+
         /// <summary>A property shown with how Passenger sets it: its component's place on the GameObject (-1 for the
-        /// GameObject's own), its path there, its kind, the names it is chosen among, and the value it holds, whole.</summary>
-        private static JsonObject Settable(JsonObject shown, int component, string path, string kind, string[] choices, JsonNode held)
+        /// GameObject's own), its path there, its kind, the names it is chosen among, the value it holds, whole, and a list's
+        /// items' kind.</summary>
+        private static JsonObject Settable(JsonObject shown, int component, string path, string kind, string[] choices, JsonNode held, string element = null)
         {
             shown["component"] = component;
             shown["path"] = path;
@@ -228,6 +254,10 @@ namespace Passenger.Unity
             {
                 shown["choices"] = new JsonArray(Array.ConvertAll(choices, c => (JsonNode)JsonValue.Create(c ?? string.Empty)));
             }
+            if (element != null)
+            {
+                shown["element"] = element;
+            }
             return shown;
         }
 
@@ -235,9 +265,15 @@ namespace Passenger.Unity
         private static (EntityId Target, string Path)? dragged;
 
         /// <summary>A property's value whole, as Passenger's typed editors take it: a bool, a whole number, a number, text, an
-        /// enum's place, a vector's or color's numbers.</summary>
-        private static JsonNode Held(SerializedProperty property) => property.propertyType switch
+        /// enum's place, a vector's or color's numbers, a rotation's Euler angles as the Inspector shows them, a reference
+        /// (<see cref="ReferenceOf(UnityEngine.Object)"/>, an empty object for none), or a list's items each so; null for a
+        /// list longer than <see cref="MostItems"/>.</summary>
+        private static JsonNode Held(SerializedProperty property) => property.isArray && property.propertyType != SerializedPropertyType.String
+            ? property.arraySize <= MostItems ? new JsonArray(Enumerable.Range(0, property.arraySize).Select(at => Held(property.GetArrayElementAtIndex(at))).ToArray()) : null
+            : property.propertyType switch
         {
+            SerializedPropertyType.Quaternion => Numbers(EulerOf(property)),
+            SerializedPropertyType.ObjectReference => ReferenceOf(property.objectReferenceValue) ?? new JsonObject(),
             SerializedPropertyType.Boolean => JsonValue.Create(property.boolValue),
             SerializedPropertyType.Integer => JsonValue.Create(property.longValue),
             SerializedPropertyType.Float => JsonValue.Create(property.doubleValue),
@@ -254,19 +290,67 @@ namespace Passenger.Unity
 
         private static JsonArray Numbers(params float[] numbers) => new JsonArray(Array.ConvertAll(numbers, n => (JsonNode)JsonValue.Create((double)n)));
 
+        private static JsonArray Numbers(Vector3 vector) => Numbers(vector.x, vector.y, vector.z);
+
+        /// <summary>How many items of a list Passenger sets, past any list a person edits item by item.</summary>
+        private const int MostItems = 500;
+
+        /// <summary>How many items a list's text shows, past which it says how many it holds.</summary>
+        private const int ShownItems = 16;
+
         /// <summary>A property set to the value Passenger read from what the person typed or moved, through its SerializedObject,
-        /// which records it as one step of Unity's Undo, a drag's values one step with the value it settles at: what it holds now.</summary>
+        /// which records it as one step of Unity's Undo, a drag's values one step with the value it settles at: what it holds
+        /// now, and where Keep writes it outside Play mode (<see cref="PassengerKeeping.Of"/>).</summary>
         private static JsonObject Set(JsonObject asked)
+        {
+            (UnityEngine.Object target, SerializedObject serialized, SerializedProperty property) = Asked(asked);
+            using SerializedObject held = serialized;
+            string path = property.propertyPath;
+            Put(property, asked["value"]);
+            (EntityId Target, string Path) setting = (target.GetEntityId(), path);
+            if (dragged is not { } was || was.Target != setting.Target || was.Path != setting.Path)
+            {
+                Undo.IncrementCurrentGroup();
+            }
+            dragged = asked["settles"]?.GetValue<bool>() == false ? setting : null;
+            serialized.ApplyModifiedProperties();
+            Undo.SetCurrentGroupName($"Set {property.displayName}");
+            return new JsonObject { ["value"] = Shown(property), ["keep"] = PassengerKeeping.Of(target) };
+        }
+
+        /// <summary>The property a request names (its GameObject's entity id, its component's place there, -1 for the
+        /// GameObject's own, and its path) with its object and the SerializedObject holding it, which the caller disposes;
+        /// refused where any of them is gone.</summary>
+        private static (UnityEngine.Object Target, SerializedObject Serialized, SerializedProperty Property) Asked(JsonObject asked)
         {
             GameObject node = Find(asked["id"]?.GetValue<string>());
             int at = asked["component"]?.GetValue<int>() ?? -1;
             Component[] components = node.GetComponents<Component>();
             UnityEngine.Object target = at < 0 ? node : at < components.Length && components[at] != null ? components[at]
                 : throw new PassengerRefused("That component is gone: read the GameObject again");
-            using SerializedObject serialized = new SerializedObject(target);
+            SerializedObject serialized = new SerializedObject(target);
             string path = asked["path"]?.GetValue<string>() ?? string.Empty;
-            SerializedProperty property = serialized.FindProperty(path) ?? throw new PassengerRefused($"{target.GetType().Name} has no {path} now: read the GameObject again");
-            JsonNode value = asked["value"];
+            if (serialized.FindProperty(path) is SerializedProperty property)
+            {
+                return (target, serialized, property);
+            }
+            serialized.Dispose();
+            throw new PassengerRefused($"{target.GetType().Name} has no {path} now: read the GameObject again");
+        }
+
+        /// <summary>A property given the value Passenger sends for its kind, as <see cref="Held"/> reads it, unapplied.</summary>
+        internal static void Put(SerializedProperty property, JsonNode value)
+        {
+            if (property.isArray && property.propertyType != SerializedPropertyType.String)
+            {
+                JsonArray items = value as JsonArray ?? throw new PassengerRefused($"{property.displayName} takes a list of items");
+                property.arraySize = items.Count;
+                for (int at = 0; at < items.Count; at++)
+                {
+                    Put(property.GetArrayElementAtIndex(at), items[at]);
+                }
+                return;
+            }
             JsonArray numbers = value as JsonArray;
             float Part(int index) => numbers != null && index < numbers.Count ? numbers[index].GetValue<float>() : 0;
             int Whole(int index) => numbers != null && index < numbers.Count ? numbers[index].GetValue<int>() : 0;
@@ -305,30 +389,43 @@ namespace Passenger.Unity
                 case SerializedPropertyType.Color:
                     property.colorValue = new Color(Part(0), Part(1), Part(2), Part(3));
                     break;
+                case SerializedPropertyType.Quaternion when numbers?.Count == 4:
+                    property.quaternionValue = new Quaternion(Part(0), Part(1), Part(2), Part(3));
+                    break;
+                case SerializedPropertyType.Quaternion:
+                    Vector3 euler = new Vector3(Part(0), Part(1), Part(2));
+                    property.quaternionValue = Quaternion.Euler(euler);
+                    // A transform's Inspector shows the angles it was given, which it keeps beside the rotation.
+                    if (property.propertyPath == "m_LocalRotation" && property.serializedObject.FindProperty("m_LocalEulerAnglesHint") is SerializedProperty hint)
+                    {
+                        hint.vector3Value = euler;
+                    }
+                    break;
+                case SerializedPropertyType.ObjectReference:
+                    UnityEngine.Object referenced = Referenced(value);
+                    property.objectReferenceValue = referenced;
+                    if (property.objectReferenceValue != referenced)
+                    {
+                        throw new PassengerRefused($"{property.displayName} takes a {ReferencedType(property)}, which {referenced.name} ({referenced.GetType().Name}) is not");
+                    }
+                    break;
                 default:
                     throw new PassengerRefused($"{property.displayName} is a {property.type}, which Passenger does not set");
             }
-            (EntityId Target, string Path) setting = (target.GetEntityId(), path);
-            if (dragged is not { } was || was.Target != setting.Target || was.Path != setting.Path)
-            {
-                Undo.IncrementCurrentGroup();
-            }
-            dragged = asked["settles"]?.GetValue<bool>() == false ? setting : null;
-            serialized.ApplyModifiedProperties();
-            Undo.SetCurrentGroupName($"Set {property.displayName}");
-            return new JsonObject { ["value"] = Shown(property) };
         }
 
         private static JsonObject Property(string name, string owner, string type, string value) =>
             new JsonObject { ["name"] = name, ["owner"] = owner, ["type"] = type, ["value"] = value };
 
-        /// <summary>A serialized property's value as text: a list by its length, an enum by its name, an object by its name and
-        /// type, any other value as it writes itself.</summary>
+        /// <summary>A serialized property's value as text: a short list of values Passenger sets by its items, any other list by
+        /// its length, an enum by its name, an object by its name and type, any other value as it writes itself.</summary>
         private static string Shown(SerializedProperty property)
         {
             if (property.isArray && property.propertyType != SerializedPropertyType.String)
             {
-                return property.arraySize == 1 ? "1 item" : $"{property.arraySize.ToString(CultureInfo.InvariantCulture)} items";
+                return ElementKindOf(property) is string && property.arraySize <= ShownItems
+                    ? $"[{string.Join(", ", Enumerable.Range(0, property.arraySize).Select(at => Shown(property.GetArrayElementAtIndex(at))))}]"
+                    : property.arraySize == 1 ? "1 item" : $"{property.arraySize.ToString(CultureInfo.InvariantCulture)} items";
             }
             if (property.propertyType == SerializedPropertyType.Enum)
             {
@@ -340,6 +437,10 @@ namespace Passenger.Unity
             {
                 UnityEngine.Object referenced = property.objectReferenceValue;
                 return referenced == null ? "None" : $"{referenced.name} ({referenced.GetType().Name})";
+            }
+            if (property.propertyType == SerializedPropertyType.Quaternion)
+            {
+                return EulerOf(property).ToString();
             }
             try
             {

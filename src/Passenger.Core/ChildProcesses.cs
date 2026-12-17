@@ -191,17 +191,26 @@ public static partial class ChildProcesses
     /// <summary>The helper host carried beside the app (src/Passenger.Helper), by its name.</summary>
     public const string HelperHost = "passenger-helper";
 
+    /// <summary>What runs a Windows Forms program where there is no Windows, carried beside the app (src/Passenger.FormsHost).</summary>
+    public const string FormsHost = "passenger-forms";
+
     /// <summary>One of Passenger's own helper programs (an assembly the app carries: Roslyn's server, the project host, the
     /// debug adapter) with these arguments, never on the person's dotnet: by the helper host's apphost beside the app, on
     /// its runtime, else the muxer of the runtime this build runs on, with the .NET command line's environment; or by the
     /// self-contained host in <paramref name="host"/> on its own (the debugger's x86 one). A
     /// <see cref="FileNotFoundException"/> when the host is missing.</summary>
-    public static ProcessStartInfo HelperCommand(string assembly, IEnumerable<string> arguments, string? folder = null, string? host = null)
+    public static ProcessStartInfo HelperCommand(string assembly, IEnumerable<string> arguments, string? folder = null, string? host = null) => Through(HelperHost, assembly, arguments, folder, host);
+
+    /// <summary>A Windows Forms program of Passenger's own (its designer) started where there is no Windows, as
+    /// <see cref="HelperCommand"/> starts a helper, through the forms host beside the app.</summary>
+    public static ProcessStartInfo FormsCommand(string assembly, IEnumerable<string> arguments, string? folder = null) => Through(FormsHost, assembly, arguments, folder, host: null);
+
+    private static ProcessStartInfo Through(string name, string assembly, IEnumerable<string> arguments, string? folder, string? host)
     {
         string runtime = Path.TrimEndingDirectorySeparator(RuntimeEnvironment.GetRuntimeDirectory());
         string beside = host ?? AppContext.BaseDirectory;
-        string helper = Path.Combine(beside, HelperHost + ".dll");
-        string program = Path.Combine(beside, HelperHost + (OperatingSystem.IsWindows() ? ".exe" : string.Empty));
+        string helper = Path.Combine(beside, name + ".dll");
+        string program = Path.Combine(beside, name + (OperatingSystem.IsWindows() ? ".exe" : string.Empty));
         string muxer = Path.GetFullPath(Path.Combine(runtime, "..", "..", "..", OperatingSystem.IsWindows() ? "dotnet.exe" : "dotnet"));
         List<string> words = [];
         // A runtime with no muxer of its own (one found through DOTNET_ROOT) is found again by the apphost, as the app's was.

@@ -28,8 +28,8 @@ public sealed record PreviewsState : IStateDocument<PreviewsState>
     /// <summary>A form's layout, null for none chosen yet (<see cref="FormLayoutOrDefault"/>).</summary>
     public PaneLayout? FormLayout { get; init; }
 
-    /// <summary>The form's layout chosen, else its design alone where Windows Forms draws and its code alone elsewhere.</summary>
-    public PaneLayout FormLayoutOrDefault => FormLayout ?? new PaneLayout(OperatingSystem.IsWindows() ? PaneView.Preview : PaneView.Editor);
+    /// <summary>The form's layout chosen, else its design alone.</summary>
+    public PaneLayout FormLayoutOrDefault => FormLayout ?? new PaneLayout(PaneView.Preview);
 
     public PaneLayout SvgLayout { get; init; }
 

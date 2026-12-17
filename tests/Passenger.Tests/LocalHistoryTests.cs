@@ -59,6 +59,7 @@ public sealed class LocalHistoryTests : IDisposable
         Flow.StepApart<LocalHistoryTests>("revert across a conversion brings back the versions text in its own encoding", t => t.Revert_across_a_conversion_brings_back_the_versions_text_in_its_own_encoding());
         Flow.StepApart<LocalHistoryTests>("revert of a file open as its bytes to a version from when it was text writes that version", t => t.Revert_of_a_file_open_as_its_bytes_to_a_version_from_when_it_was_text_writes_that_version());
         Flow.StepApart<LocalHistoryTests>("put label puts a label among the versions that shows the file as it was then", t => t.Put_label_puts_a_label_among_the_versions_that_shows_the_file_as_it_was_then());
+        Flow.StepApart<LocalHistoryTests>("with local history off nothing new is kept and the window and an agent are told while what was kept stays", t => t.With_local_history_off_nothing_new_is_kept_and_the_window_and_an_agent_are_told_while_what_was_kept_stays());
         Flow.StepApart<LocalHistoryTests>("a revert of a text makes no row again and one bringing back a file only its own", t => t.A_revert_of_a_text_makes_no_row_again_and_one_bringing_back_a_file_only_its_own());
     }
 
@@ -259,6 +260,43 @@ public sealed class LocalHistoryTests : IDisposable
         Assert.True(history.Rows[1].IsLabel, "The label is listed as a change, not a label");
         history.Select(history.Rows[1]);
         Ui.Landed(() => history.Diff?.Left.Document.Snapshot.ToString() == Saved1, "the file as it was when the label was put");
+        window.Close();
+    }
+
+    /// <summary>With Keep Local History off a save keeps no version and Put Label greys, the Local History window saying so
+    /// over what it kept, which it still lists; an agent's label is refused and its look at the history says why, a revert
+    /// still putting a version back; turned on again, the next save is kept (#3059).</summary>
+    private void With_local_history_off_nothing_new_is_kept_and_the_window_and_an_agent_are_told_while_what_was_kept_stays()
+    {
+        Write("Shop.cs", Original);
+        MainWindow window = Open("Shop.cs");
+        Save(window, 2, 4, "long ");
+        HistoryTab history = ShowFromFileMenu(window, "Show History");
+        Ui.Landed(() => history.Rows.Count == 1, "the first save");
+        window.ApplySettings(window.Settings with { KeepLocalHistory = false });
+        Ui.Settle();
+        Save(window, 6, 8, "count++; ");
+        Ui.Settle();
+        Assert.True(history.Rows.Count == 1, $"With Local History off a save was kept: {string.Join(", ", history.Rows.Select(r => r.Title.English))}");
+        Assert.Equal(MainWindow.LocalHistoryOff.Shown, window.LocalHistoryWindow.Off);
+        Assert.Equal(MainWindow.LocalHistoryOff.Shown, window.Actions.WhyNot(AppActions.PutLabel, window.Actions.Context())?.Shown);
+
+        Passenger.App.Mcp.PassengerTools tools = new(window);
+        Passenger.App.Mcp.LocalHistoryInfo seen = Ui.Await(tools.LocalHistoryOf("Shop.cs"), "an agent's look at the history");
+        Assert.True(seen.Off == MainWindow.LocalHistoryOff.English && seen.Rows.Count == 1, $"An agent's look at the history says off {seen.Off}, with {seen.Rows.Count} change sets");
+        Task<string> label = tools.LocalHistoryLabel("Before cleanup");
+        Ui.WaitFor(() => label.IsCompleted, "an agent's label to be answered");
+        Assert.Contains(MainWindow.LocalHistoryOff.English, label.Exception?.GetBaseException().Message ?? $"the label was put: {label.Status}", StringComparison.Ordinal);
+        string reverted = Ui.Await(tools.LocalHistoryRevert("Shop.cs", seen.Rows[0].Set), "an agent's revert");
+        Assert.True(window.EditorArea.CodeEditor.Document.Snapshot.ToString() == Original && reverted.Contains(MainWindow.LocalHistoryOff.English, StringComparison.Ordinal),
+            $"An agent's revert with Local History off answered \"{reverted}\" and left the file as\n{window.EditorArea.CodeEditor.Document.Snapshot}");
+
+        window.ApplySettings(window.Settings with { KeepLocalHistory = true });
+        Ui.Settle();
+        Assert.Null(window.LocalHistoryWindow.Off);
+        Save(window, 6, 8, "count++; ");
+        // The revert made while off was kept by no one, so it comes as a change made elsewhere before the save.
+        Ui.Landed(() => history.Rows.Count > 1 && history.Rows[0].Title.English == "Change", "the save made with Local History on again");
         window.Close();
     }
 

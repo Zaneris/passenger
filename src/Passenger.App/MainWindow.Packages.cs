@@ -76,20 +76,29 @@ public partial class MainWindow
             {
                 return;
             }
+            if (outcome.Manifest is not null && outcome.Done)
+            {
+                IdeErrors.Observe(UnityManifestChangedAsync(next, outcome));
+                return;
+            }
             SayChanged(outcome);
             if (outcome.Refused is null)
             {
                 // dotnet add package wrote the project, its lock file, and Directory.Packages.props under central management.
                 FollowWritten(outcome.Written);
-                ReloadSolution();
+                if (outcome.Manifest is null)
+                {
+                    ReloadSolution();
+                }
             }
         };
         next.Packages.ConfigsWritten += (_, configs) => WhileBound(next, () => FollowWritten(configs));
         nuget?.Bind(next.Packages);
+        unityPackages?.Bind(next.Packages);
     }
 
     /// <summary>How a package change ended, in the status bar in place of its stage: one that failed with what became of
-    /// its files, a click opening the NuGet window.</summary>
+    /// its files, a click opening the NuGet window, or the Unity Packages window for a Unity project's.</summary>
     private void SayChanged(PackageOutcome outcome)
     {
         if (outcome.Done)
@@ -103,7 +112,7 @@ public partial class MainWindow
         else
         {
             Say(outcome.Left is { } left ? PackagesWords.ChangeFailedLeftLog(outcome.Name, left) : PackagesWords.ChangeFailedLog(outcome.Name),
-                StatusPlace.Window(Dock, ToolWindowIds.NuGet));
+                StatusPlace.Window(Dock, outcome.Manifest is null ? ToolWindowIds.NuGet : ToolWindowIds.UnityPackages));
         }
     }
 

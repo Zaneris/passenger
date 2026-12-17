@@ -1,0 +1,59 @@
+using System.Globalization;
+using System.Text;
+
+namespace Win32Asks;
+
+/// <summary>Asks one area's questions and writes what it was told to a file: Win32Asks AREA FILE, or every area into a folder,
+/// each in AREA.txt.</summary>
+internal static class Program
+{
+    private static readonly Dictionary<string, Action> Areas = new(StringComparer.Ordinal)
+    {
+        ["windows"] = Windows.Ask,
+        ["controls"] = Controls.Ask,
+        ["theme"] = Theme.Ask,
+        ["drawing"] = Drawing.Ask,
+        ["metrics"] = Metrics.Ask,
+    };
+
+    private static readonly StringBuilder Written = new();
+
+    [STAThread]
+    private static int Main(string[] args)
+    {
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
+        ApplicationConfiguration.Initialize();
+        Application.ThreadException += (_, thrown) => Console.Error.WriteLine(thrown.Exception);
+        if (args[0] == "pictures")
+        {
+            string only = args.Length > 2 ? args[2] : string.Empty;
+            if (only is "" or "theme")
+            {
+                Theme.Pictures(args[1]);
+            }
+            if (only is "" or "drawn")
+            {
+                Drawing.Pictures(args[1]);
+            }
+            Controls.Pictures(args[1], only);
+            return 0;
+        }
+        foreach (string area in args[0] == "all" ? [.. Areas.Keys] : (string[])[args[0]])
+        {
+            Written.Clear();
+            try
+            {
+                Areas[area]();
+            }
+            catch (Exception e)
+            {
+                Tell("failed", e);
+            }
+            File.WriteAllText(args[0] == "all" ? Path.Combine(args[1], area + ".txt") : args[1], Written.ToString());
+        }
+        return 0;
+    }
+
+    /// <summary>One question and its answer.</summary>
+    public static void Tell(string asked, object? told) => Written.Append(asked).Append(" = ").Append(Convert.ToString(told, CultureInfo.InvariantCulture)).Append('\n');
+}

@@ -120,6 +120,10 @@ public sealed partial class BuildRunController
             {
                 return LaunchWords.CannotStartPart(chosen.Name, configuration.Name, LaunchWords.GameStartsApart);
             }
+            if (debug && part.Action == ProjectLaunchAction.Start && NotDebugged(plan, configuration.Name) is { } notDebugged)
+            {
+                return LaunchWords.CannotStartPart(chosen.Name, configuration.Name, notDebugged);
+            }
             // What a start does before such a program runs is its own configuration's, never a part's plain start.
             if ((plan.Device is not null ? LaunchWords.DeviceAppStartsApart
                 : plan.MacCatalyst is not null ? LaunchWords.CatalystAppStartsApart
@@ -339,7 +343,8 @@ public sealed partial class BuildRunController
             }
         }
 
-        bool Reloaded(PartStart start, bool on) => on && start.Configuration!.NamesNoOtherProgram(session.Projects) && start.Plan is { Functions: false };
+        bool Reloaded(PartStart start, bool on) => on && start.Configuration!.NamesNoOtherProgram(session.Projects) && start.Plan is { Functions: false } plan
+            && NotDebugged(plan, start.Name) is null;
     }
 
     /// <summary>The place of the last part a build's edits follow, a .NET project's, which takes the edits themselves.</summary>
@@ -556,7 +561,7 @@ public sealed partial class BuildRunController
             else if (part.Project is { } configuration)
             {
                 BuiltEdits? edits = null;
-                bool hotReload = parts.Settings().HotReload && configuration.NamesNoOtherProgram(session.Projects);
+                bool hotReload = parts.Settings().HotReload && configuration.NamesNoOtherProgram(session.Projects) && configuration.NotDebugged(session.Projects) is null;
                 (LaunchPlan? plan, Words? problem, _) = await PrepareAsync(configuration, null, work, reading: hotReload ? () =>
                 {
                     edits?.Dispose();

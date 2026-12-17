@@ -193,6 +193,7 @@ public sealed class ProjectSession : IAsyncDisposable
         Frameworks.Changed += (_, project) => FollowFramework(project);
         BuildChoices.Changed += (_, _) => FollowBuildChoice();
         GodotScenes = new Godot.GodotSceneIndex { Texts = setup.Editors.Texts, Files = () => (Index.Root, Index.Files), FilesWhole = () => Index.IsWhole, GameOf = GodotOf };
+        UnityAssets = new Unity.UnityAssetIndex { Texts = setup.Editors.Texts };
         // Where a GoDotTest game's tests start: read from its scenes and the C# their nodes run.
         Tests.GoDotStartOf = project => UiThread.InvokeAsync(async () => Godot.GodotScripts.ProjectOf(project) is { } folder
             ? await GoDotStartAsync(await GodotScenes.ScenesAsync(folder), await GoDotChosenAsync(project),
@@ -218,6 +219,13 @@ public sealed class ProjectSession : IAsyncDisposable
             Web?.StylesheetsChanged();
         };
         GodotScenes.Changed += (_, _) => CSharp?.GodotScenesChanged();
+        UnityAssets.SettingsChanged += (_, _) =>
+        {
+            CSharp?.UnitySettingsChanged();
+            UnityChecks.Changed();
+        };
+        UnityEditors.EditorsChanged += (_, _) => UnityChecks.Changed();
+        WorkspaceChanged += (_, _) => UnityChecks.Changed();
         GodotApis = new Godot.GodotEngineApis(() => setup.Settings().GodotExecutable, () => setup.GodotEnvironment);
         GodotShaderChecker = new Godot.GodotShaderChecker(GodotApis);
         GodotShaders = new Godot.GodotShaderMarks(GodotScenes, GodotOf, GodotShaderChecker);
@@ -286,6 +294,7 @@ public sealed class ProjectSession : IAsyncDisposable
             SaveFirst = setup.Editors.SaveAllLandedAsync,
             Commands = setup.Editors.Commands,
             History = () => LocalHistory,
+            UnityProject = () => Workspace?.Unity,
         };
         EfProjects = new Migrations.EfProjects(Packages.RestoredSince);
         EfProjects.Landed += (_, _) => FollowHolds(projects: true);
@@ -392,6 +401,7 @@ public sealed class ProjectSession : IAsyncDisposable
             ahead = ahead,
             Trusted = trusted,
         };
+        session.LocalHistory.KeepsNew = setup.Settings().KeepLocalHistory;
         // Where the log's timing of the language server's start (CSharpService) begins.
         IdeErrors.Write($"Opened {folder}{(withSolution is { } read && read.OpenedAs != folder ? $" with {Path.GetFileName(read.OpenedAs)}" : string.Empty)}"
             + (trusted ? string.Empty : ", not trusted: none of its code runs"));
@@ -436,6 +446,7 @@ public sealed class ProjectSession : IAsyncDisposable
         {
             DockerHub = setup.DockerHub, GodotEnvironment = setup.GodotEnvironment ?? new Dictionary<string, string>(), Stylesheets = session.Stylesheets,
             GodotHeadlessAtOpen = setup.GodotHeadlessAtOpen,
+            FSharpState = Passenger.App.State.StateStore.CacheIn(setup.StateFolder, "fsautocomplete", FileNames.Hash(folder, 12)),
         };
         // A compose file's check reads what each .NET service's project reads, once the language server has loaded it.
         session.Web.Checks.Code = () => new Containers.ComposeCode(session.Projects, session.CSharp is { IsReady: true } csharp ? csharp.Session : null);
@@ -1069,7 +1080,7 @@ public sealed class ProjectSession : IAsyncDisposable
         if (projects)
         {
             projectsHold = FolderHolding.Of(Projects, Workspace?.GodotGames ?? [], Configurations.SingleFileAppHosts.Count > 0, holdsRequests,
-                EfProjects.ReachedByRestore);
+                EfProjects.ReachedByRestore) | (Workspace?.Unity is null ? FolderHolds.None : FolderHolds.UnityProject);
         }
         FolderHolds now = projectsHold | (LiveSource is not null || Inspecting.Count > 0 ? FolderHolds.InspectedApp : FolderHolds.None);
         if (now != Holds)
@@ -1716,6 +1727,9 @@ public sealed class ProjectSession : IAsyncDisposable
     /// <summary>The scenes and resources of the folder's Godot projects, read once each is asked about and followed.</summary>
     public Godot.GodotSceneIndex GodotScenes { get; }
 
+    /// <summary>The text-serialized assets of the folder's Unity project, read as asked and followed through the folder's watcher.</summary>
+    public Unity.UnityAssetIndex UnityAssets { get; }
+
     /// <summary>The run settings file a GoDotTest game's project names (RunSettingsFilePath, as MSBuild evaluates it) and
     /// the test scene it names (<see cref="Testing.GoDotTests.SceneParameter"/>); nulls for none.</summary>
     private async Task<(string? Settings, string? Scene)> GoDotChosenAsync(string project)
@@ -1822,6 +1836,14 @@ public sealed class ProjectSession : IAsyncDisposable
     /// <summary>The open .feature files read and their steps matched to their project's bindings.</summary>
     internal Bdd.FeatureChecks Features => field ??= new Bdd.FeatureChecks(this);
 
+    /// <summary>The open Unity shaders read as ShaderLab, their mistakes marked (<see cref="Unity.ShaderLabChecks"/>).</summary>
+    internal Unity.ShaderLabChecks ShaderLab { get; } = new();
+
+    /// <summary>The open Unity assets' references into actions assets checked through the linked Unity Editor (<see cref="Unity.UnityAssetChecks"/>).</summary>
+    internal Unity.UnityAssetChecks UnityChecks => field ??= new Unity.UnityAssetChecks(
+        path => CompanionsOf(path) is { Engine: Passenger.Workspace.GameEngine.Unity } unity ? (UnityAssets, unity.Folder) : null,
+        folder => UnityEditors.Editors.FirstOrDefault(e => PathNames.Same(e.Project, folder)));
+
     /// <summary>For a test: the next check of an AppHost of another language holds once it has read its Aspire secrets,
     /// until let go.</summary>
     public CheckHold HoldNextAppHostCheck() => AppHostChecks.HoldNextCheck();
@@ -1850,15 +1872,19 @@ public sealed class ProjectSession : IAsyncDisposable
     public Web.WebLanguages? Web { get; private set; }
 
     /// <summary>Where an open file's outline comes from, which File Structure, the Structure window and an agent's outline
-    /// read: a Markdown file's headings, a XAML file's elements and a GDScript's members as Passenger reads them, else the C#
-    /// server's document, else its web language's, else a Godot project's scene as Passenger reads it; null while none has it.</summary>
+    /// read: a Markdown file's headings, a XAML file's elements, a GDScript's members and a Unity shader's blocks as Passenger reads them, else the C#
+    /// server's document, else its web language's, else a Godot project's scene or a Unity project's asset as Passenger reads
+    /// it; null while none has it.</summary>
     public Passenger.App.Navigation.FileOutline? OutlineOf(OpenDocument document) =>
         document.Language == Languages.Language.Markdown ? new Editors.MarkdownOutline(document.Text)
         : document.Language == Languages.Language.Xaml ? new Xaml.XamlOutline(document.Text)
         : document.Language == Languages.Language.Gherkin ? new Editors.FeatureOutline(document.Text, () => FeatureProjectFolder(document.Path))
         : Godot.GodotScriptTypes.IsScript(document.Path) ? new Godot.GDScriptOutline(document.Text)
+        : document.Language == Languages.Language.ShaderLab ? new Unity.ShaderLabOutline(document.Text)
         : (CSharp?.For(document)?.Lsp ?? Web?.For(document)?.Lsp) is { } lsp ? Passenger.App.Navigation.FileOutline.Served(lsp)
         : Passenger.Workspace.GodotFileKinds.IsText(document.Path) && GodotOf(document.Path) is { } folder ? new Godot.GodotSceneOutline.Source(GodotScenes, folder)
+        : Passenger.Workspace.UnityAssetFile.IsAsset(document.Path) && CompanionsOf(document.Path) is { Engine: Passenger.Workspace.GameEngine.Unity } unity
+            ? new Unity.UnityAssetOutline.Source(UnityAssets, unity.Folder)
         : null;
 
     /// <summary>The folder of the project a .feature file belongs to, whose configuration says the language it is read in;
@@ -2117,7 +2143,7 @@ public sealed class ProjectSession : IAsyncDisposable
         Debug.Breakpoints.Restore(kept.Breakpoints.Value);
         Bookmarks.Restore(kept.Bookmarks.Value);
         EndpointGrants.Keep(kept.Endpoints);
-        OpenApiNames.Keep(kept.Endpoints);
+        OpenApiNames.Keep(kept.EndpointDocuments);
         Publishing.Keep(kept.Publish);
         CommitMessages.Keep(kept.Commit);
         FindScope = kept.Find.Value;
@@ -2132,7 +2158,7 @@ public sealed class ProjectSession : IAsyncDisposable
         MigrationFolders.Keep(kept.Workspace);
         Targets.Keep(kept.Workspace);
         BuildChoices.Keep(kept.Workspace);
-        Configurations.Keep(kept.RunConfigurations, Projects);
+        Configurations.Keep(kept.RunConfigurations, kept.RunSecrets, Projects);
         Folds.Restore(workspace.Folds);
         foreach (string file in workspace.RecentFiles.Where(File.Exists).Reverse())
         {
@@ -2185,7 +2211,7 @@ public sealed class ProjectSession : IAsyncDisposable
         {
             checks.Add(Passenger.App.MSBuild.MSBuildDocument.Checker);
         }
-        foreach (string? check in (string?[])[GodotMarks.CheckOf(document), GodotShaders.CheckOf(document), GodotScriptTypes.CheckOf(document), FileChecks.CheckOf(document), Features.CheckOf(document),
+        foreach (string? check in (string?[])[GodotMarks.CheckOf(document), GodotShaders.CheckOf(document), GodotScriptTypes.CheckOf(document), FileChecks.CheckOf(document), Features.CheckOf(document), ShaderLab.CheckOf(document), UnityChecks.CheckOf(document),
             AppHostChecks.CheckOf(document)])
         {
             if (check is not null)
@@ -2268,6 +2294,8 @@ public sealed class ProjectSession : IAsyncDisposable
         yield return (MSBuild.Attach, MSBuild.Detach);
         yield return (FileChecks.Attach, FileChecks.Detach);
         yield return (Features.Attach, Features.Detach);
+        yield return (ShaderLab.Attach, ShaderLab.Detach);
+        yield return (UnityChecks.Attach, UnityChecks.Detach);
         yield return (AppHostChecks.Attach, AppHostChecks.Detach);
     }
 
@@ -2472,6 +2500,7 @@ public sealed class ProjectSession : IAsyncDisposable
                 GodotOf = BuiltGodotOf,
                 GodotProjects = folder => WorkspaceModel.BuildingGodot(Projects, folder),
                 GodotScenes = GodotScenes,
+                UnityOf = path => CompanionsOf(path) is { Engine: Passenger.Workspace.GameEngine.Unity } unity ? (UnityAssets, unity.Folder) : null,
                 GodotIde = GodotIde,
                 GodotCodeRead = GodotMarks.Changed,
                 Stylesheets = Stylesheets,
@@ -2658,6 +2687,8 @@ public sealed class ProjectSession : IAsyncDisposable
         MSBuild.Dispose();
         FileChecks.Dispose();
         Features.Dispose();
+        ShaderLab.Dispose();
+        UnityChecks.Dispose();
         AppHostChecks.Dispose();
         return parts;
     }

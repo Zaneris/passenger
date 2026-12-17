@@ -1,0 +1,96 @@
+using System.Buffers.Binary;
+using SkiaSharp;
+
+namespace Passenger.Win32;
+
+/// <summary>An icon or a cursor: its picture, and the point of it that points.</summary>
+internal sealed class GdiIcon(SKBitmap picture, int x = -1, int y = -1)
+{
+    private const int HeaderSize = 40, DirectorySize = 6, EntrySize = 16, EntryPoint = 4, EntryLength = 8, EntryOffset = 12, CursorKind = 2;
+
+    public SKBitmap Picture { get; } = picture;
+
+    /// <summary>The point that points: an icon's is its middle.</summary>
+    public Point Spot { get; } = new(x < 0 ? picture.Width / 2 : x, y < 0 ? picture.Height / 2 : y);
+
+    public bool IsIcon => Spot.X == Picture.Width / 2 && Spot.Y == Picture.Height / 2;
+
+    public static SKBitmap Blank(int width, int height)
+    {
+        SKBitmap blank = new(width, height, SKColorType.Bgra8888, SKAlphaType.Premul);
+        blank.Erase(SKColors.Transparent);
+        return blank;
+    }
+
+    /// <summary>A .cur's or .ico's first picture, as its directory says where it lies; null where it is neither.</summary>
+    public static GdiIcon? FromFile(ReadOnlySpan<byte> file)
+    {
+        if (file.Length < DirectorySize + EntrySize || BinaryPrimitives.ReadUInt16LittleEndian(file) != 0 || BinaryPrimitives.ReadUInt16LittleEndian(file[4..]) == 0)
+        {
+            return null;
+        }
+        ReadOnlySpan<byte> entry = file.Slice(DirectorySize, EntrySize);
+        uint offset = BinaryPrimitives.ReadUInt32LittleEndian(entry[EntryOffset..]);
+        uint length = BinaryPrimitives.ReadUInt32LittleEndian(entry[EntryLength..]);
+        if (offset > file.Length || length > file.Length - offset || FromBits(file.Slice((int)offset, (int)length)) is not { } picture)
+        {
+            return null;
+        }
+        return BinaryPrimitives.ReadUInt16LittleEndian(file[2..]) == CursorKind
+            ? new GdiIcon(picture, BinaryPrimitives.ReadUInt16LittleEndian(entry[EntryPoint..]), BinaryPrimitives.ReadUInt16LittleEndian(entry[(EntryPoint + 2)..])) : new GdiIcon(picture);
+    }
+
+    /// <summary>A picture as an icon's file holds one: a PNG, or a bitmap whose rows are followed by a mask's.</summary>
+    public static SKBitmap? FromBits(ReadOnlySpan<byte> bits)
+    {
+        ReadOnlySpan<byte> png = [0x89, 0x50, 0x4E, 0x47];
+        if (bits.StartsWith(png))
+        {
+            return SKBitmap.Decode(bits);
+        }
+        if (bits.Length < HeaderSize || BinaryPrimitives.ReadUInt32LittleEndian(bits) != HeaderSize)
+        {
+            return null;
+        }
+        const int WidthAt = 4, HeightAt = 8, DepthAt = 14, ColorsAt = 32, Palettes = 8;
+        (int width, int height, int depth) = (BinaryPrimitives.ReadInt32LittleEndian(bits[WidthAt..]), BinaryPrimitives.ReadInt32LittleEndian(bits[HeightAt..]) / 2, BinaryPrimitives.ReadUInt16LittleEndian(bits[DepthAt..]));
+        int colors = BinaryPrimitives.ReadInt32LittleEndian(bits[ColorsAt..]);
+        int palette = depth > Palettes ? 0 : colors == 0 ? 1 << depth : colors;
+        (int stride, int maskStride) = (Dib.StrideOf(width, depth), Dib.StrideOf(width, 1));
+        int pixels = HeaderSize + (palette * sizeof(uint));
+        int mask = pixels + (stride * height);
+        if (width <= 0 || height <= 0 || mask > bits.Length)
+        {
+            return null;
+        }
+        bool hasMask = mask + (maskStride * height) <= bits.Length;
+        SKBitmap made = Blank(width, height);
+        for (int y = 0; y < height; y++)
+        {
+            ReadOnlySpan<byte> row = bits.Slice(pixels + ((height - 1 - y) * stride), stride);
+            for (int x = 0; x < width; x++)
+            {
+                uint color = depth switch
+                {
+                    32 => BinaryPrimitives.ReadUInt32LittleEndian(row[(x * 4)..]),
+                    24 => 0xFF000000u | row[x * 3] | ((uint)row[(x * 3) + 1] << 8) | ((uint)row[(x * 3) + 2] << 16),
+                    _ => 0xFF000000u | BinaryPrimitives.ReadUInt32LittleEndian(bits[(HeaderSize + (4 * ((row[x * depth / 8] >> (8 - depth - (x * depth % 8))) & ((1 << depth) - 1))))..]),
+                };
+                bool hidden = depth != 32 && hasMask && (bits[mask + ((height - 1 - y) * maskStride) + (x / 8)] & (0x80 >> (x % 8))) != 0;
+                made.SetPixel(x, y, hidden ? SKColors.Transparent : new SKColor(color));
+            }
+        }
+        return made;
+    }
+
+    /// <summary>The same icon at another size, or a copy of it at its own.</summary>
+    public GdiIcon At(int width, int height) => (width, height) == (Picture.Width, Picture.Height) || width <= 0 || height <= 0
+        ? new GdiIcon(Picture.Copy(), Spot.X, Spot.Y)
+        : new GdiIcon(Picture.Resize(new SKImageInfo(width, height), new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear)), Spot.X * width / Picture.Width, Spot.Y * height / Picture.Height);
+
+    public void Draw(DeviceContext context, SKRect at)
+    {
+        using SKImage image = SKImage.FromBitmap(Picture);
+        context.Draw(canvas => canvas.DrawImage(image, at, new SKSamplingOptions(SKFilterMode.Linear)));
+    }
+}

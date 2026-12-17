@@ -85,9 +85,10 @@ public sealed record BuildRunParts(
     /// (<see cref="RunConfiguration.PlaysInEditor"/>), under the debugger where asked: null once it plays, else why not.</summary>
     public Func<RunConfiguration, bool, CancellationToken, Task<Words?>>? InEditor { get; init; }
 
-    /// <summary>Builds a Unity project's player for this machine through the project's editor, into the output given, what
-    /// the editor says as it builds written to the console given: the player built, or why not (<see cref="LaunchPlan.Unity"/>).</summary>
-    public Func<string, string, ConsoleSink, CancellationToken, Task<(UnityPlayerBuilt? Built, Words? Problem)>>? UnityPlayer { get; init; }
+    /// <summary>Builds a Unity project's player through the project's editor as asked (this machine's for a start, any
+    /// platform's for an export), what the editor says as it builds written to the console given: the player built, or why
+    /// not (<see cref="LaunchPlan.Unity"/>, <see cref="BuildRunController.ExportUnityAsync"/>).</summary>
+    public Func<string, UnityPlayerAsk, ConsoleSink, CancellationToken, Task<(UnityPlayerBuilt? Built, Words? Problem)>>? UnityPlayer { get; init; }
 
     /// <summary>Stop's end of what the engines' editors play because Passenger asked them to.</summary>
     public Func<Task>? StopInEditor { get; init; }
@@ -1052,7 +1053,7 @@ public sealed partial class BuildRunController
     /// runs could not be worked out), which a start shows where it shows its own state. Where the start <paramref name="collects"/> (Run's, Debug's, Profile's) and its configuration
     /// collects its logs and traces, its dashboard comes up as its project builds (<see cref="RunDashboard.CollectAsync"/>), ended with the program.</summary>
     public async Task<(LaunchPlan? Plan, Words? Problem, bool Unresolved)> PrepareAsync(RunConfiguration chosen, string? arguments, Working work, bool build = true,
-        Action? reading = null, bool collects = false)
+        Action? reading = null, bool collects = false, bool debugged = false)
     {
         (LaunchPlan? plan, Words? problem) = await ResolvePlanAsync(chosen, arguments, work.Stopping);
         if (Checkpoint(work, chosen.Name) is { } stopped)
@@ -1062,6 +1063,11 @@ public sealed partial class BuildRunController
         if (plan is null)
         {
             return (null, problem, true);
+        }
+        // The one gate of every start under the debugger or its tools, whatever greyed the action that asked for it.
+        if (debugged && NotDebugged(plan, chosen.Name) is { } refused)
+        {
+            return (null, refused, false);
         }
         (SimulatorAhead? ahead, Words? unahead) = build ? await SimulatorAheadAsync(plan, work) : (null, null);
         if (unahead is not null)
@@ -1368,12 +1374,12 @@ public sealed partial class BuildRunController
     /// uses the terminal; under dotnet watch as Settings' Hot Reload says, or as <paramref name="hotReload"/> does (an agent's
     /// run, whose headless IDE keeps the default settings). Null once it runs (<see cref="RunEnd"/> is its end), else why it
     /// could not (a program Profile started has the Run console, say), which the status bar says too.</summary>
-    public async Task<Words?> RunAsync(string? arguments = null, bool? hotReload = null, CancellationToken cancellation = default, string? scene = null)
+    public async Task<Words?> RunAsync(string? arguments = null, bool? hotReload = null, CancellationToken cancellation = default, string? scene = null) =>
+        session.Configurations.Chosen is { } chosen ? await RunAsync(chosen, arguments, hotReload, cancellation, scene) : Said(session.NothingTo("run"));
+
+    /// <summary>Run of a configuration, the chosen one's or another's (an exported Unity player's own), as Run starts it.</summary>
+    private async Task<Words?> RunAsync(RunConfiguration chosen, string? arguments, bool? hotReload, CancellationToken cancellation, string? scene)
     {
-        if (session.Configurations.Chosen is not { } chosen)
-        {
-            return Said(session.NothingTo("run"));
-        }
         if (chosen.IsMultiple)
         {
             return await StartProjectsAsync(chosen, debug: false, hotReload, cancellation);
@@ -1456,7 +1462,8 @@ public sealed partial class BuildRunController
             // dotnet watch builds the project itself, and runs it again after an edit it cannot apply.
             bool functions = chosen.RunsFunctions(session.Projects);
             // A Unity player takes no edits as it runs: the Unity Editor reloads the project's code itself.
-            bool wanted = (hotReload ?? parts.Settings().HotReload) && chosen.NamesNoOtherProgram(session.Projects) && !functions && !chosen.UnityPlayer;
+            bool wanted = (hotReload ?? parts.Settings().HotReload) && chosen.NamesNoOtherProgram(session.Projects) && !functions && !chosen.UnityPlayer
+                && chosen.NotDebugged(session.Projects) is null;
             bool godot = chosen.RunsGodot(session.Projects);
             // An app on a device, or a Mac Catalyst app, takes its edits through Passenger's relay in it, which holds its start until the debugger attaches.
             bool elsewhere = RunsOnDevice(chosen) || RunsOnMacCatalyst(chosen);
@@ -2794,13 +2801,19 @@ public sealed partial class BuildRunController
     /// <summary>Whether Hot Reload reaches the program a configuration runs: one program, the folder's own (not a script's,
     /// nor Godot's editor, which loads its builds itself, nor a Functions app's, which func runs).</summary>
     public bool ReachesHotReload(RunConfiguration chosen) =>
-        !chosen.IsScript && !chosen.GodotEditor && chosen.NamesNoOtherProgram(session.Projects) && !chosen.RunsFunctions(session.Projects);
+        !chosen.IsScript && !chosen.GodotEditor && chosen.NamesNoOtherProgram(session.Projects) && !chosen.RunsFunctions(session.Projects)
+        && chosen.NotDebugged(session.Projects) is null;
 
     /// <summary>Resolves and builds the chosen configuration, then launches its plan under the debugger, with these arguments
     /// in place of its own if given; the Debug window opens on its Console until the program stops somewhere. Null once its
     /// session is open, or what stopped it (a failed build, no configuration, the adapter's refusal).</summary>
     public Task<Words?> DebugAsync(string? arguments = null, CancellationToken cancellation = default) =>
         session.Configurations.Chosen is { } chosen ? DebugAsync(chosen, arguments, cancellation) : Task.FromResult<Words?>(session.NothingTo("debug"));
+
+    /// <summary>Why the debugger and its tools take no start of a plan: its program runs on .NET Framework, which Passenger
+    /// runs but never debugs (<see cref="RunConfiguration.NotDebugged"/>); null where they can.</summary>
+    internal static Words? NotDebugged(LaunchPlan plan, string name) =>
+        plan.RunsOn is { } framework && FrameworkNames.IsNetFramework(framework) ? Refusals.NetFrameworkUndebugged(name, framework) : null;
 
     /// <summary>Each configuration Debug launched, by its name, and the arguments it was given, which a restart for Hot
     /// Reload launches again.</summary>
@@ -2856,7 +2869,7 @@ public sealed partial class BuildRunController
                 {
                     edits?.Dispose();
                     edits = session.Debug.Building(session.Debug.HotReloadOn());
-                });
+                }, debugged: true);
                 if (plan is null)
                 {
                     return problem;
@@ -2926,7 +2939,7 @@ public sealed partial class BuildRunController
             {
                 edits?.Dispose();
                 edits = session.Debug.Building(session.Debug.HotReloadOn());
-            }, collects: true);
+            }, collects: true, debugged: true);
             if (plan is null)
             {
                 return problem;
@@ -3000,7 +3013,7 @@ public sealed partial class BuildRunController
         {
             IReadOnlyList<(ToolWindows.DebugTab Tab, int Copy)> running = session.Debug.CopiesOf(chosen.Name);
             int next = running.Max(c => c.Copy) + 1;
-            (LaunchPlan? plan, Words? problem, _) = await PrepareAsync(chosen, null, work, build: false);
+            (LaunchPlan? plan, Words? problem, _) = await PrepareAsync(chosen, null, work, build: false, debugged: true);
             if (plan is null)
             {
                 return problem;

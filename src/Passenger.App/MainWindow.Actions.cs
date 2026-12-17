@@ -385,10 +385,11 @@ public partial class MainWindow
         });
         actions.Add(new IdeAction(A.ToggleSolutionAnalysis, ActionTitles.ToggleSolutionAnalysis, ActionGroups.Ide, _ => ToggleSolutionAnalysis())
         {
-            WhyNot = _ => session.CSharp is null ? session.WhyNoCSharp : null,
+            WhyNot = _ => SetByRepository(nameof(Passenger.App.Settings.AppSettings.SolutionWideAnalysis)) ?? (session.CSharp is null ? session.WhyNoCSharp : null),
             IsChecked = _ => settings.SolutionWideAnalysis,
             Menus = [new MenuPlace("Code", 4, 0)],
         });
+        Add(A.MoveTeamFilesIn, ActionTitles.MoveTeamFilesIn, ActionGroups.Ide, _ => MoveTeamFilesIn(), _ => teamFilesLeft.Count == 0 ? Refusals.NoTeamFilesToMove : null);
         Add(A.RestartCSharpServer, ActionTitles.RestartCSharpServer, ActionGroups.Ide, _ => RestartCSharpServer(),
             _ => session.CSharp is null ? session.WhyNoCSharp : null, ("Code", 4, 1), words: ["Roslyn"]);
     }
@@ -550,8 +551,10 @@ public partial class MainWindow
         Add(A.RebuildSelected, ActionTitles.RebuildSelected, ActionGroups.Build, _ => Build(BuildKind.Rebuild, SelectedProjects()), NoneSelected, ("Build", 1, 1), works: A.Build);
         Add(A.CleanSelected, ActionTitles.CleanSelected, ActionGroups.Build, _ => Build(BuildKind.Clean, SelectedProjects()), NoneSelected, ("Build", 1, 2), works: A.Build);
 
-        Add(A.RunProgram, ActionTitles.RunProgram, ActionGroups.Run, _ => RunSelected(), _ => Unconfigured("run"), ("Run", 0, 0));
-        Add(A.Debug, ActionTitles.Debug, ActionGroups.Run, _ => DebugSelected(), _ => Untrusted() ?? (Configuration is { IsScript: true } script ? Refusals.ScriptOnlyRuns(script.Name) : Unconfigured("debug")),
+        // Run, Debug and Profile grey as their start refuses one that cannot launch here, the debugger's tools first with their own.
+        Add(A.RunProgram, ActionTitles.RunProgram, ActionGroups.Run, _ => RunSelected(), _ => Unconfigured("run") ?? session.Configurations.ChosenWhyNotHere, ("Run", 0, 0));
+        Add(A.Debug, ActionTitles.Debug, ActionGroups.Run, _ => DebugSelected(), _ => Untrusted() ?? (Configuration is { IsScript: true } script ? Refusals.ScriptOnlyRuns(script.Name)
+            : Unconfigured("debug") ?? Configuration?.NotDebugged(session.Projects) ?? session.Configurations.ChosenWhyNotHere),
             ("Run", 0, 1));
         Add(A.RunCurrentScene, ActionTitles.RunCurrentScene, ActionGroups.Run, _ => IdeErrors.Observe(buildRun.RunCurrentSceneAsync()), _ => Untrusted() ?? buildRun.WhyNotRunScene(), ("Run", 0, 3));
         Add(A.RunAnotherCopy, ActionTitles.RunAnotherCopy, ActionGroups.Run, _ => IdeErrors.Observe(buildRun.RunAnotherCopyAsync()),

@@ -183,6 +183,12 @@ public static class AppActions
     // Passenger's own package written into the folder's Unity project, which links its editor to the window: no key of Rider's.
     public const string UnityPackage = "app.unity.package";
 
+    // The Unity Packages window over the folder's Unity project's manifest, listed again and every update it lists made:
+    // no keys of Rider's.
+    public const string ShowUnityPackages = "app.unity.showPackages";
+    public const string UnityPackagesRefresh = "app.unity.packages.refresh";
+    public const string UnityPackagesUpdateAll = "app.unity.packages.updateAll";
+
     // C# script templates for Godot's Attach Script dialog written in the project's style: no key of Rider's.
     public const string GodotScriptTemplates = "app.godot.scriptTemplates";
 
@@ -531,6 +537,9 @@ public static class AppActions
     public const string ShowFind = "app.showFind";
     public const string ToggleSolutionAnalysis = "app.toggleSolutionAnalysis";
 
+    // Passenger's own: the team files an earlier Passenger kept at a folder's top, which Git tracks, moved into its .passenger; no keys.
+    public const string MoveTeamFilesIn = "app.moveTeamFilesIn";
+
     // The C# language server started again in place of the one running, or of one left stopped for ending too often: no
     // key of Rider's.
     public const string RestartCSharpServer = "app.restartCSharpServer";
@@ -598,6 +607,7 @@ public static class AppActions
     public const string CompletionExtensionMethods = "app.code.completion.extensionMethods";
     public const string CompletionFields = "app.code.completion.fields";
     public const string CompletionEvents = "app.code.completion.events";
+    public const string CompletionAttachedProperties = "app.code.completion.attachedProperties";
 
     // Rider's SurroundWith (its Visual Studio keymaps clear its own keys and give theirs to SurroundWithLiveTemplate, which
     // it is here), EditorCompleteStatement, OptimizeImports (named Optimize Imports in C# too; its id says usings, which
@@ -1371,7 +1381,7 @@ public static class AppActions
     private static readonly (string Filter, string Key)[] CompletionFilterKeys =
     [
         (CompletionProperties, "alt P"), (CompletionMethods, "alt M"), (CompletionExtensionMethods, "alt X"), (CompletionFields, "alt F"),
-        (CompletionEvents, "alt E"),
+        (CompletionEvents, "alt E"), (CompletionAttachedProperties, "alt A"),
     ];
 
     private static Keymap Base(KeymapPreset preset)

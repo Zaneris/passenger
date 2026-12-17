@@ -1,0 +1,257 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="ja" original="../UnityPackagesWords.resx">
+    <body>
+      <trans-unit id="UnityRegistry">
+        <source>Unity Registry</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity レジストリ</target>
+        <note>Unity's own registry as the Unity Packages window names it among the registries a project's packages come from; Unity is a name.</note>
+      </trans-unit>
+      <trans-unit id="AllRegistries">
+        <source>All Registries</source>
+        <target state="translated" state-qualifier="leveraged-mt">すべてのレジストリ</target>
+        <note>The Unity Packages window's registry choice that searches every registry the project's manifest names.</note>
+      </trans-unit>
+      <trans-unit id="RegistriesSearched">
+        <source>Registries searched</source>
+        <target state="translated" state-qualifier="leveraged-mt">検索するレジストリ</target>
+        <note>The accessible name of the Unity Packages window's choice of the registries a search asks.</note>
+      </trans-unit>
+      <trans-unit id="RegistriesSearchedTip">
+        <source>The registries the search asks: every one the project's manifest names, or one of them</source>
+        <target state="translated" state-qualifier="leveraged-mt">検索で照会するレジストリ: プロジェクトのマニフェストが指定するすべて、またはそのうちの 1 つ</target>
+        <note>The tip of the Unity Packages window's choice of registries.</note>
+      </trans-unit>
+      <trans-unit id="SearchPackages">
+        <source>Search Unity packages</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity パッケージの検索</target>
+        <note>The Unity Packages window's search field: its placeholder.</note>
+      </trans-unit>
+      <trans-unit id="Searching">
+        <source>Searching {registries}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{registries} を検索しています…</target>
+        <note>The Unity Packages window's status while it asks registries; {registries} names them.</note>
+      </trans-unit>
+      <trans-unit id="NothingFound">
+        <source>No package on the registries matches the search</source>
+        <target state="translated" state-qualifier="leveraged-mt">レジストリに検索に一致するパッケージはありません</target>
+        <note>The Unity Packages window's list and status where no registry found a package.</note>
+      </trans-unit>
+      <trans-unit id="NoSearch">
+        <source>{registry} offers no search: type a package's whole name to find it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{registry} には検索がありません: パッケージを見つけるには、その完全な名前を入力してください</target>
+        <note>Why a registry found nothing: it answers neither of the npm protocol's searches; {registry} its name or address.</note>
+      </trans-unit>
+      <trans-unit id="NotWebAddress">
+        <source>{registry} is no web address</source>
+        <target state="translated" state-qualifier="leveraged-mt">{registry} は Web アドレスではありません</target>
+        <note>Why a registry the Unity project's manifest names is not asked: its address is not http or https.</note>
+      </trans-unit>
+      <trans-unit id="PackageDocument">
+        <source>{package}'s document</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} のドキュメント</target>
+        <note>What an answer too large to read is: a package's document from its Unity registry; {package} its name.</note>
+      </trans-unit>
+      <trans-unit id="SearchAnswer">
+        <source>{registry}'s search</source>
+        <target state="translated" state-qualifier="leveraged-mt">{registry} の検索</target>
+        <note>What an answer too large to read is: a Unity registry's search; {registry} its address.</note>
+      </trans-unit>
+      <trans-unit id="NotInRegistry">
+        <source>There is no package {package} in {registry}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{registry} にパッケージ {package} はありません</target>
+        <note>Why a package's versions are unknown: its registry answers that it has no such package.</note>
+      </trans-unit>
+      <trans-unit id="UnreadAnswer">
+        <source>{registry} answered with no package's document</source>
+        <target state="translated" state-qualifier="leveraged-mt">{registry} はパッケージのドキュメントで応答しませんでした</target>
+        <note>Why a package's versions are unknown: its registry's answer does not read as a package's document.</note>
+      </trans-unit>
+      <trans-unit id="NoManifest">
+        <source>{file} is missing</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} がありません</target>
+        <note>Why a Unity project's packages are not listed or changed: its package manifest is missing; {file} its path.</note>
+      </trans-unit>
+      <trans-unit id="ManifestUnwritten">
+        <source>Packages/manifest.json could not be written: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Packages/manifest.json を書き込めませんでした: {why}</target>
+        <note>Why a Unity package change failed: the manifest could not be written; Packages/manifest.json is a path, kept as written.</note>
+      </trans-unit>
+      <trans-unit id="PassengerWrites">
+        <source>Passenger writes the lines of {packages} in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger は {packages} の行を {file} に書き込みます</target>
+        <note>The Unity Packages window's log: the manifest lines Passenger writes for a change; {packages} the packages, {file} the manifest.</note>
+      </trans-unit>
+      <trans-unit id="UpdateAllTip">
+        <source>Update the {count, plural, one {# package} other {# packages}} listed, one change of the manifest</source>
+        <target state="translated" state-qualifier="leveraged-mt">一覧の{count, plural, other {# 個のパッケージ}}を、マニフェストの 1 回の変更で更新します</target>
+        <note>The tip of the Unity Packages window's Update All.</note>
+      </trans-unit>
+      <trans-unit id="UpdatingAll">
+        <source>Updating {count, plural, one {# Unity package} other {# Unity packages}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {# 個の Unity パッケージ}}を更新しています</target>
+        <note>The work's stage while Update All writes the Unity manifest.</note>
+      </trans-unit>
+      <trans-unit id="UpdateAllNamed">
+        <source>Update {count, plural, one {# Unity package} other {# Unity packages}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {# 個の Unity パッケージ}}の更新</target>
+        <note>Update All's change as Undo and Local History name it.</note>
+      </trans-unit>
+      <trans-unit id="Adding">
+        <source>Adding {package} {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} {version} を追加しています</target>
+        <note>The work's stage while a Unity package is added to the manifest.</note>
+      </trans-unit>
+      <trans-unit id="Moving">
+        <source>Moving {package} to {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} を {version} に変更しています</target>
+        <note>The work's stage while a Unity package's version is changed in the manifest.</note>
+      </trans-unit>
+      <trans-unit id="Removing">
+        <source>Removing {package}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} を削除しています</target>
+        <note>The work's stage while a Unity package's line is taken out of the manifest.</note>
+      </trans-unit>
+      <trans-unit id="AddNamed">
+        <source>Add Unity package {package} {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity パッケージ {package} {version} の追加</target>
+        <note>A Unity package added, as Undo and Local History name the change.</note>
+      </trans-unit>
+      <trans-unit id="MoveNamed">
+        <source>Move Unity package {package} to {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity パッケージ {package} の {version} への変更</target>
+        <note>A Unity package's version changed, as Undo and Local History name the change.</note>
+      </trans-unit>
+      <trans-unit id="RemoveNamed">
+        <source>Remove Unity package {package}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity パッケージ {package} の削除</target>
+        <note>A Unity package taken out of the manifest, as Undo and Local History name the change.</note>
+      </trans-unit>
+      <trans-unit id="AddPackage">
+        <source>Add</source>
+        <target state="translated" state-qualifier="leveraged-mt">追加</target>
+        <note>The button that adds the chosen Unity package to the project's manifest at the chosen version.</note>
+      </trans-unit>
+      <trans-unit id="BroughtInBy">
+        <source>Brought in by {packages}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{packages} によって取り込まれています</target>
+        <note>The chosen Unity package's details: the packages that depend on it, where the manifest names none of it.</note>
+      </trans-unit>
+      <trans-unit id="DependsOn">
+        <source>Depends on {packages}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{packages} に依存しています</target>
+        <note>The chosen Unity package's details: the packages it depends on, each with its version.</note>
+      </trans-unit>
+      <trans-unit id="FromRegistry">
+        <source>From {registry}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{registry} から</target>
+        <note>The chosen Unity package's details: the registry it comes from.</note>
+      </trans-unit>
+      <trans-unit id="FromEditor">
+        <source>Built into the Unity editor</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity エディターに組み込み</target>
+        <note>The chosen Unity package's details: one that comes with the editor itself.</note>
+      </trans-unit>
+      <trans-unit id="Embedded">
+        <source>Embedded in {folder}, the project's own</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} に埋め込み (プロジェクト独自)</target>
+        <note>The chosen Unity package's details: one whose folder lies in the project's Packages folder; {folder} that folder.</note>
+      </trans-unit>
+      <trans-unit id="FromFolder">
+        <source>From the folder {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">フォルダー {path} から</target>
+        <note>The chosen Unity package's details: one the manifest takes from a folder; {path} as the manifest writes it.</note>
+      </trans-unit>
+      <trans-unit id="FromTarball">
+        <source>From the tarball {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">tarball {path} から</target>
+        <note>The chosen Unity package's details: one the manifest takes from a tarball; {path} as the manifest writes it.</note>
+      </trans-unit>
+      <trans-unit id="FromGit">
+        <source>From the Git repository {address}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Git リポジトリ {address} から</target>
+        <note>The chosen Unity package's details: one the manifest takes from a Git repository; {address} as the manifest writes it.</note>
+      </trans-unit>
+      <trans-unit id="NeedsEditor">
+        <source>{version} needs Unity {least} or newer; the project's editor is {editor}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{version} には Unity {least} 以降が必要です。プロジェクトのエディターは {editor} です</target>
+        <note>Why the chosen version of a Unity package is not added: it needs a newer editor than the project's.</note>
+      </trans-unit>
+      <trans-unit id="BuiltinTag">
+        <source>built-in</source>
+        <target state="translated" state-qualifier="leveraged-mt">組み込み</target>
+        <note>A Unity package row's tag: it comes with the editor.</note>
+      </trans-unit>
+      <trans-unit id="EmbeddedTag">
+        <source>embedded</source>
+        <target state="translated" state-qualifier="leveraged-mt">埋め込み</target>
+        <note>A Unity package row's tag: its folder lies in the project's Packages folder.</note>
+      </trans-unit>
+      <trans-unit id="LocalTag">
+        <source>local</source>
+        <target state="translated" state-qualifier="leveraged-mt">ローカル</target>
+        <note>A Unity package row's tag: the manifest takes it from a folder or tarball.</note>
+      </trans-unit>
+      <trans-unit id="GitTag">
+        <source>Git</source>
+        <target state="translated" state-qualifier="leveraged-mt">Git</target>
+        <note>A Unity package row's tag: the manifest takes it from a Git repository; Git is a name.</note>
+      </trans-unit>
+      <trans-unit id="TakenAtRefresh">
+        <source>Unity takes the change as its editor next refreshes</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity は、エディターの次回の更新時に変更を取り込みます</target>
+        <note>What a Unity package change came to where no Unity editor is linked to the window.</note>
+      </trans-unit>
+      <trans-unit id="Resolved">
+        <source>The Unity editor resolved the packages</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity エディターがパッケージを解決しました</target>
+        <note>What a Unity package change came to once the linked Unity editor resolved the manifest.</note>
+      </trans-unit>
+      <trans-unit id="ResolveRefused">
+        <source>The Unity editor did not resolve the packages: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity エディターはパッケージを解決しませんでした: {why}</target>
+        <note>What a Unity package change came to where the linked Unity editor refused to resolve; {why} its words.</note>
+      </trans-unit>
+      <trans-unit id="RegistryUnanswered">
+        <source>{registry} did not answer: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{registry} から応答がありませんでした: {why}</target>
+        <note>Why a Unity registry found nothing or gave no versions: no answer came; {registry} its name as the registry choice shows it, {why} what kept the answer from coming.</note>
+      </trans-unit>
+      <trans-unit id="UnresolvedTag">
+        <source>unresolved</source>
+        <target state="translated" state-qualifier="leveraged-mt">未解決</target>
+        <note>A Unity package row's tag: the manifest asks for it, or for another version of it, and Unity has yet to resolve the manifest again.</note>
+      </trans-unit>
+      <trans-unit id="AskedResolved">
+        <source>The manifest asks for {asked}; Unity keeps {resolved} until its editor next resolves the packages</source>
+        <target state="translated" state-qualifier="leveraged-mt">マニフェストは {asked} を指定しています。エディターが次にパッケージを解決するまで、Unity は {resolved} のままです</target>
+        <note>A Unity package's details and its row's tip, where the manifest asks for a version Unity has yet to resolve; {asked} what it asks for, {resolved} what the lock file says Unity resolved.</note>
+      </trans-unit>
+      <trans-unit id="AskedUnresolved">
+        <source>The manifest asks for {asked}; Unity fetches it as its editor next resolves the packages</source>
+        <target state="translated" state-qualifier="leveraged-mt">マニフェストは {asked} を指定しています。エディターが次にパッケージを解決するときに、Unity が取得します</target>
+        <note>A Unity package's details and its row's tip, where the manifest names a package Unity has not resolved yet; {asked} the version, address or path the manifest gives.</note>
+      </trans-unit>
+      <trans-unit id="InstalledAt">
+        <source>{version} installed</source>
+        <target state="translated" state-qualifier="leveraged-mt">{version} がインストール済み</target>
+        <note>A Unity package's details: the version the project has of it, which its version choice may move.</note>
+      </trans-unit>
+      <trans-unit id="ResolvedAbove">
+        <source>{asked} asked for, {resolved} resolved, as another package needs</source>
+        <target state="translated" state-qualifier="leveraged-mt">{asked} を指定、別のパッケージが必要とするため {resolved} に解決</target>
+        <note>A Unity package's details where Unity resolved a newer version than the manifest asks for, another package depending on it; {asked} and {resolved} versions.</note>
+      </trans-unit>
+      <trans-unit id="UnresolvedCount">
+        <source>{count, plural, one {# change} other {# changes}} for Unity to resolve</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity が解決する変更 {count, plural, other {# 件}}</target>
+        <note>The Unity Packages window's status beside its packages' count: how many manifest changes Unity has yet to resolve (packages added, moved or taken out).</note>
+      </trans-unit>
+      <trans-unit id="HeldBackCount">
+        <source>{count, number, integer} held back</source>
+        <target state="translated" state-qualifier="leveraged-mt">保留 {count, number, integer} 個</target>
+        <note>The Unity Packages window's Updates status beside how many updates are available: how many of the packages listed have a newer version that needs a newer editor.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

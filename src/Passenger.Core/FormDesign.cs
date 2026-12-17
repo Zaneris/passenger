@@ -34,6 +34,10 @@ public sealed record DesignerStatement(DesignerAct Act, string Target, string? M
     /// <summary>The component whose section comment it stands under (the last one above it); none before the first.</summary>
     public string? Section { get; init; }
 
+    /// <summary>The interface a call is made through, as written (<c>System.ComponentModel.ISupportInitialize</c>); none for a
+    /// call on the component itself.</summary>
+    public string? Via { get; init; }
+
     /// <summary>The names it starts at: the component it acts on, the local it makes, what its values read, and every name in
     /// code the reader doesn't take apart.</summary>
     public IEnumerable<string> Names() =>
@@ -97,15 +101,22 @@ public static class DesignerValueKinds
 
     /// <summary>An expression the designer does not write (a lambda, an initializer), its text kept to say so.</summary>
     public const string Unread = "unread";
+
+    /// <summary>What a local declared with no value yet holds (<c>Label label1;</c>, a component of no field the code makes
+    /// later): none, of the type it is declared of.</summary>
+    public const string Declared = "declared";
 }
 
-/// <summary>A field of the class: its name and its type as written.</summary>
-public sealed record DesignerField(string Name, string Type);
+/// <summary>A field of the class: its name and its type as written, with its modifiers as written (<c>private</c>).</summary>
+public sealed record DesignerField(string Name, string Type)
+{
+    public string Modifiers { get; init; } = "private";
+}
 
 /// <summary>A form or user control to draw: its class's full name, the type it derives from as written, the namespaces its
 /// names are read in (its file's usings, its project's global ones, its own namespace's), its fields and its
-/// InitializeComponent's statements; and a change to make of it (<see cref="Edit"/>), answered as the code it changes, written
-/// as the file writes its code (<see cref="Qualified"/>), and whether to list the Toolbox's items with the frame.</summary>
+/// InitializeComponent's statements, how the file writes its code (<see cref="Qualified"/>), and whether to list the Toolbox's
+/// items with the frame.</summary>
 public sealed record FormDesignRequest
 {
     public required int Sequence { get; init; }
@@ -126,15 +137,13 @@ public sealed record FormDesignRequest
 
     public IReadOnlyList<DesignerStatement> Statements { get; init; } = [];
 
-    public DesignEdit? Edit { get; init; }
-
     /// <summary>The file writes its code as .NET Framework's designer did (<c>this.</c>, full type names, CodeDOM's
     /// parentheses), rather than as .NET's does (short names in the file's scope, method groups).</summary>
     public bool Qualified { get; init; }
 
     public bool Toolbox { get; init; }
 
-    /// <summary>The component whose properties and events to list with the frame (the root's empty); none for none.</summary>
+    /// <summary>The component whose properties and events to list with the frame or the trial (the root's empty); none for none.</summary>
     public string? Inspect { get; init; }
 
     /// <summary>The project's code annotates nullability, which a handler written for an event follows.</summary>
@@ -145,12 +154,98 @@ public sealed record FormDesignRequest
 
     public string? Resources { get; init; }
 
+    /// <summary>The language Passenger speaks, by its culture's name, in which the stand-ins name the cultures a form may be
+    /// designed in; none for the machine's own.</summary>
+    public string? Spoken { get; init; }
+
     /// <summary>The texts of the form's .resx for other cultures beside it (MainForm.fr.resx), by culture name.</summary>
     public IReadOnlyDictionary<string, string> Cultures { get; init; } = new Dictionary<string, string>();
 
     /// <summary>The language a localizable form is designed in, as its Language property shows it; none for its default.</summary>
     public string? Language { get; init; }
+
+    /// <summary>Whether to answer with the code Windows Forms' own serializers write of the form as drawn
+    /// (<see cref="FormDesignReply.Written"/>).</summary>
+    public bool Written { get; init; }
+
+    /// <summary>A form an edit would make, laid out as a design surface lays out an edit, every holder's layout performed, for
+    /// the bounds it measures (each component's box), and drawn nowhere.</summary>
+    public bool Trial { get; init; }
+
+    /// <summary>With a trial, a Toolbox kind (its type's name with its assembly's) to say how a new one is made
+    /// (<see cref="FormDesignReply.Making"/>); none for none.</summary>
+    public string? Making { get; init; }
+
+    /// <summary>With a trial, kinds of component as the form's code names them, to say what a localizable form's .resx keeps
+    /// of each and of the form's base (<see cref="FormDesignReply.Localized"/>); none for none.</summary>
+    public IReadOnlyList<string>? Localizing { get; init; }
+
+    /// <summary>With a trial, an item of a type for a component's collection, to say how its collection's editor makes one
+    /// (<see cref="FormDesignReply.Making"/>); none for none.</summary>
+    public DesignItem? MakingItem { get; init; }
+
+    /// <summary>The form laid out as its app lays it out at 96 DPI rather than on a design surface, for its controls' bounds
+    /// alone (<see cref="FormDesignReply.Components"/>): the judge of the design's layout, which Windows Forms alone answers.</summary>
+    public bool Running { get; init; }
+
+    /// <summary>The project turns on Windows Forms' second anchor layout (the runtime option System.Windows.Forms.AnchorLayoutV2),
+    /// by which the stand-ins lay out its anchored controls; Windows Forms' own reads it from the build's runtime configuration.</summary>
+    public bool AnchorLayoutV2 { get; init; }
+
+    /// <summary>The types the form's code names that are none of Windows Forms' own (its base's, its components', the
+    /// project's own and its packages'), and with a Toolbox ask those the project and its packages offer, as their code and
+    /// assemblies declare them; none where Windows Forms runs and loads them itself.</summary>
+    public IReadOnlyList<DesignedType> Types { get; init; } = [];
 }
+
+/// <summary>A type none of Windows Forms' own, as its code or assembly declares it, for a design drawn where Windows Forms
+/// does not run to load it: its full name, its bases nearest first, down to and past Windows Forms' own, the assembly it is
+/// of (its Toolbox group's), whether the Toolbox offers it, and what it declares itself.</summary>
+public sealed record DesignedType(string Type, IReadOnlyList<string> Bases, string Assembly)
+{
+    /// <summary>A component made by a constructor of no arguments, neither abstract nor generic, its attributes leaving it
+    /// to be placed: what the Toolbox lists of its project and packages.</summary>
+    public bool Offered { get; init; }
+
+    /// <summary>The names the form's code writes it by (<c>OrderList</c> for <c>Shop.Controls.OrderList</c>), as it resolves them.</summary>
+    public IReadOnlyList<string> Written { get; init; } = [];
+
+    public IReadOnlyList<DesignedAttribute> Attributes { get; init; } = [];
+
+    /// <summary>Its own public instance properties and events, its bases' left to them.</summary>
+    public IReadOnlyList<DesignedMember> Members { get; init; } = [];
+}
+
+/// <summary>A type's own property (its type's full name, whether code can set it) or event (its handler's type, its
+/// parameters and what it returns).</summary>
+public sealed record DesignedMember(string Name, string Type, bool Event)
+{
+    public bool CanWrite { get; init; }
+
+    /// <summary>A property's value on a fresh one as the grid writes it: its <c>[DefaultValue]</c>, else its type's default
+    /// (an enum's member of none, a number's 0); empty where neither is known.</summary>
+    public string Default { get; init; } = string.Empty;
+
+    /// <summary>The members of a property's enum, in the order it declares them; none for another type.</summary>
+    public IReadOnlyList<string>? Choices { get; init; }
+
+    public IReadOnlyList<DesignedAttribute> Attributes { get; init; } = [];
+
+    public IReadOnlyList<ParameterFacts> Parameters { get; init; } = [];
+
+    public string Returns { get; init; } = "void";
+}
+
+/// <summary>A parameter of a handler: its type's full name, its name, and whether a nullable-annotated file marks it so.</summary>
+public sealed record ParameterFacts(string Type, string Name, bool Nullable);
+
+/// <summary>An attribute a type or member declares, by its short name (<c>Browsable</c>), its arguments in order, each as
+/// the invariant text of its value (an enum's as its number, a type's as its full name).</summary>
+public sealed record DesignedAttribute(string Name, IReadOnlyList<string?> Arguments);
+
+/// <summary>An item of a type (its full name with its assembly's) for a component's collection (its property's name), the
+/// component named by its field.</summary>
+public sealed record DesignItem(string Owner, string Collection, string Type);
 
 /// <summary>A change to a design, as a gesture or a key makes it (<see cref="DesignEditKinds"/>): the components it is made to
 /// (their fields, the root's empty), the type to add (its full name with its assembly's), the component to add into or move
@@ -216,6 +311,9 @@ public static class DesignEditKinds
 
     /// <summary>A picture's property (an Image, an Icon) given the picture in the file at the edit's text.</summary>
     public const string Picture = "picture";
+
+    /// <summary>Components copied as their designer code (the edit's text) added into the container named.</summary>
+    public const string Paste = "paste";
 }
 
 /// <summary>A property of the component inspected, as Windows Forms' property grid shows it: its name, category and type,
@@ -223,6 +321,10 @@ public static class DesignEditKinds
 /// offers to choose from (only those where <see cref="Exclusive"/>), and what it is for.</summary>
 public sealed record DesignProperty(string Name, string Category, string Type, string Text)
 {
+    /// <summary>What a place or a size is drawn at where that is not what its code gives it (<see cref="Text"/>): its form's
+    /// scale or its holder's layout changed it; none where they are alike.</summary>
+    public string? Drawn { get; init; }
+
     public bool Set { get; init; }
 
     public bool ReadOnly { get; init; }
@@ -238,6 +340,10 @@ public sealed record DesignProperty(string Name, string Category, string Type, s
 
     /// <summary>The name it is shown by where that is not its own: an extender's, "ToolTip on toolTip1".</summary>
     public string? Shown { get; init; }
+
+    /// <summary>The component that gives it, by its name, for an extender's (a tool tip's ToolTip on a control); none for the
+    /// component's own.</summary>
+    public string? Provider { get; init; }
 
     /// <summary>A colour's value, alpha first, for its swatch; none for a value of another type.</summary>
     public uint? Argb { get; init; }
@@ -258,6 +364,27 @@ public sealed record DesignProperty(string Name, string Category, string Type, s
 
     /// <summary>A picture (an Image, an Icon), given from a file and kept in the form's .resx.</summary>
     public bool Picture { get; init; }
+
+    /// <summary>Its value's parts are set in place, each written at its own path (a button's FlatAppearance.BorderSize), as
+    /// Windows Forms writes a value it serializes by its content, rather than made again whole.</summary>
+    public bool Content { get; init; }
+
+    /// <summary>Its type as the form's code names it (<c>AnchorStyles</c>, or <c>System.Windows.Forms.AnchorStyles</c> in a
+    /// qualified file), from which the design's model writes a value of it.</summary>
+    public string? TypeWritten { get; init; }
+
+    /// <summary>The value its type declares the default, as its type converter writes it; none where it declares none.</summary>
+    public string? Default { get; init; }
+
+    /// <summary>Its type is an enum, whose values are its members by name (<see cref="Choices"/>, or <see cref="Flags"/> ored).</summary>
+    public bool Enum { get; init; }
+
+    /// <summary>It is the design's alone (Localizable, Locked), which the form's code never sets.</summary>
+    public bool DesignOnly { get; init; }
+
+    /// <summary>For a design's own property, the type its value is kept as in the form's .resx's metadata, its full name with
+    /// its assembly's as the .resx names it; none for any other.</summary>
+    public string? Kept { get; init; }
 }
 
 /// <summary>An event of the component inspected: its name and category, the handler hooked to it (none where none is), and
@@ -267,6 +394,15 @@ public sealed record DesignEvent(string Name, string Category)
     public string? Handler { get; init; }
 
     public string? Description { get; init; }
+
+    /// <summary>Its delegate's type as the form's code names it, which a qualified file makes a handler of.</summary>
+    public string? Delegate { get; init; }
+
+    /// <summary>A handler's return type and parameters as the form's code declares them (<c>void</c>,
+    /// <c>object? sender, EventArgs e</c>).</summary>
+    public string? Returns { get; init; }
+
+    public string? Parameters { get; init; }
 }
 
 /// <summary>A line of designer code a change writes, by the request's statements: a statement made after the one at
@@ -280,7 +416,8 @@ public sealed record DesignerChange(string Kind, int At)
 
     public string? Header { get; init; }
 
-    /// <summary>A statement made before the one at <c>At</c> (the first of its section the file writes) rather than after it.</summary>
+    /// <summary>A statement made before the one at <c>At</c> (the first of its section the file writes), or a field declared
+    /// before the field at <c>At</c>, rather than after it.</summary>
     public bool Before { get; init; }
 }
 
@@ -306,6 +443,42 @@ public sealed record ToolboxEntry(string Name, string Type, DesignerSaid Group)
     public byte[]? Png { get; init; }
 
     public string? Description { get; init; }
+
+}
+
+/// <summary>A new component of a kind as the Toolbox makes one, as data: the code Windows Forms' own serializers write of a
+/// blank form in its default font once the kind's Toolbox item has made one on it, with whatever its designer made with it
+/// (a navigator's items, a container's own parts), InitializeComponent's lines (types written whole) and the fields, and
+/// what the form's .resx then keeps of it (a picture), its tray place aside; or, for an item of a collection, of a blank form
+/// holding a new component of the collection's owner's type with one item added as its collection's editor adds it, the
+/// item's tray place kept where it has one.</summary>
+public sealed record ToolboxMaking(IReadOnlyList<string> Lines, IReadOnlyList<string> Fields)
+{
+    public IReadOnlyList<DesignResourceChange> Resources { get; init; } = [];
+}
+
+/// <summary>A kind of component as a localizable form's .resx keeps one, as data: the kind as the form's code names it (empty
+/// for the form's base), its type as the .resx names it (<c>&gt;&gt;button1.Type</c>), whether it is a control (whose holder
+/// and place among the holder's controls the .resx keeps too), its localizable properties, and the localizable properties
+/// it gives other components (a tool tip's ToolTip).</summary>
+public sealed record LocalizedKind(string Kind, string Type)
+{
+    public bool Control { get; init; }
+
+    public IReadOnlyList<LocalizedProperty> Properties { get; init; } = [];
+
+    public IReadOnlyList<LocalizedProperty> Gives { get; init; } = [];
+}
+
+/// <summary>A localizable property as listed (<see cref="DesignProperty"/>, its value read and written as its type converter
+/// writes it in the invariant culture), the type a .resx writes its value as, its full name with its assembly's (none for a
+/// string, written as text), and the value the .resx keeps of it where the code sets none (a control's Enabled; none for one
+/// kept only once set).</summary>
+public sealed record LocalizedProperty(DesignProperty Property)
+{
+    public string? Resx { get; init; }
+
+    public string? Always { get; init; }
 }
 
 /// <summary>What a statement of designer code is to the designer, whoever reads it: the same key for the same act on the
@@ -336,8 +509,7 @@ public static class DesignerKeys
 
 /// <summary>The designer's answer to the newest request it read: the form as a PNG at 96 DPI with its title bar (a form's) and
 /// each component's box in it (<see cref="DesignedBox"/>), what it could not make of statements (<see cref="DesignNote"/>),
-/// an edit's code and what to choose after it, the Toolbox's items and a component's properties and events where asked; or
-/// why it drew nothing.</summary>
+/// the Toolbox's items and a component's properties and events where asked; or why it drew nothing.</summary>
 public sealed record FormDesignReply
 {
     public required string Kind { get; init; }
@@ -348,33 +520,38 @@ public sealed record FormDesignReply
 
     public IReadOnlyList<DesignedBox>? Components { get; init; }
 
+    /// <summary>How much the form was scaled as it loaded, across and down, as its app scales it (its AutoScaleFactor): what an
+    /// edit made on its drawing is divided by to be written in its code's units; none where it was not scaled.</summary>
+    public float[]? Scale { get; init; }
+
     public IReadOnlyList<DesignNote>? Notes { get; init; }
 
     public DesignerSaid? Message { get; init; }
 
-    /// <summary>An edit's code (<see cref="DesignerChange"/>), none where it changed nothing the code says.</summary>
-    public IReadOnlyList<DesignerChange>? Changes { get; init; }
-
-    /// <summary>An edit's components to choose once it is made: those it made or moved, the holder of those it took out.</summary>
-    public IReadOnlyList<string>? Chosen { get; init; }
-
     public IReadOnlyList<ToolboxEntry>? Toolbox { get; init; }
+
+    /// <summary>How a new one of the kind a trial asked of is made (<see cref="FormDesignRequest.Making"/>), or a new item of a
+    /// collection (<see cref="FormDesignRequest.MakingItem"/>); none where its Toolbox item or its collection made none.</summary>
+    public ToolboxMaking? Making { get; init; }
+
+    /// <summary>What a localizable form's .resx keeps of each kind a trial asked of and of the form's base
+    /// (<see cref="FormDesignRequest.Localizing"/>), a kind its code names no type of left out.</summary>
+    public IReadOnlyList<LocalizedKind>? Localized { get; init; }
 
     /// <summary>The inspected component's properties and events (<see cref="FormDesignRequest.Inspect"/>).</summary>
     public IReadOnlyList<DesignProperty>? Properties { get; init; }
 
     public IReadOnlyList<DesignEvent>? Events { get; init; }
 
-    /// <summary>A hook's handler as the form's code is to declare it (<c>private void Count_Click(object? sender, EventArgs e)</c>),
-    /// its name the last before its parameters.</summary>
-    public string? Handler { get; init; }
+    /// <summary>InitializeComponent's body as Windows Forms' own serializers write the form as drawn, its lines unindented and
+    /// in the file's style, each component's statements under its section's comment; where asked (<see cref="FormDesignRequest.Written"/>).</summary>
+    public IReadOnlyList<string>? Written { get; init; }
 
-    /// <summary>What an edit changed in the form's .resx (<see cref="DesignResourceChange"/>), where the request gave one.</summary>
-    public IReadOnlyList<DesignResourceChange>? ResourceChanges { get; init; }
+    /// <summary>The components' fields as those serializers declare them, the container's left out.</summary>
+    public IReadOnlyList<string>? WrittenFields { get; init; }
 
-    /// <summary>The .resx files an edit makes where the form had none (its own, a culture's), whole, as Windows Forms'
-    /// resource writer writes them.</summary>
-    public IReadOnlyList<DesignResourceFile>? ResourcesMade { get; init; }
+    /// <summary>The .resx files those serializers write of the form as drawn, whole, by culture (the form's own empty).</summary>
+    public IReadOnlyList<DesignResourceFile>? WrittenResources { get; init; }
 }
 
 /// <summary>A .resx of a form for a culture (empty for its own, the neutral one) and its text.</summary>
@@ -410,7 +587,48 @@ public sealed record DesignedBox(string Field, string Type, string? Parent, doub
 
     /// <summary>The lines its designer snaps others to and it to others (<see cref="DesignSnap"/>); none for one drawn nowhere.</summary>
     public IReadOnlyList<DesignSnap>? Snaps { get; init; }
+
+    /// <summary>Where its client area starts in the frame, from which what it holds is placed (a form's under its title bar,
+    /// a bordered panel's inside its border); its box's corner where the drawing says none.</summary>
+    public double? ClientX { get; init; }
+
+    public double? ClientY { get; init; }
+
+    /// <summary>Its client area's size, what it holds is placed within; none where the drawing says none.</summary>
+    public double? ClientWidth { get; init; }
+
+    public double? ClientHeight { get; init; }
+
+    /// <summary>Its place in its holder and its size as Windows Forms lays it out, drawn or not (a tab page not chosen, a
+    /// menu's items), as the code is to write them; none for what has no bounds of its own (a list's column, the tray's).</summary>
+    public DesignBounds? Laid { get; init; }
+
+    /// <summary>Its place in the component tray, as the form's .resx keeps it (a strip's, and that of each component drawn
+    /// nowhere), its size none; none for one not in the tray.</summary>
+    public DesignBounds? Tray { get; init; }
+
+    /// <summary>What Windows Forms' scaling changes of a control besides its bounds, as laid out; none for what is no control.</summary>
+    public DesignScaling? Scaling { get; init; }
 }
+
+/// <summary>A control's values Windows Forms scales with its font, or its holder's: its margin and padding (left, top, right,
+/// bottom), its least and most sizes (width, height), and a container's scale dimensions now (its font's, or the screen's).</summary>
+public sealed record DesignScaling(IReadOnlyList<int> Margin, IReadOnlyList<int> Padding, IReadOnlyList<int> Least, IReadOnlyList<int> Most)
+{
+    /// <summary>The width and height it scales by (its AutoScaleDimensions as they are now); none for no container.</summary>
+    public IReadOnlyList<float>? Dimensions { get; init; }
+
+    /// <summary>How much its window adds round its client area, across and down, which scaling leaves as it is.</summary>
+    public IReadOnlyList<int>? Border { get; init; }
+
+    /// <summary>It keeps its width, or its height, as its form scales (an AutoSize text box its height).</summary>
+    public bool FixedWidth { get; init; }
+
+    public bool FixedHeight { get; init; }
+}
+
+/// <summary>A place and a size in whole pixels: a control's in its holder's client area, a strip's item's in its strip.</summary>
+public sealed record DesignBounds(int X, int Y, int Width, int Height);
 
 /// <summary>A line a control's designer snaps by, as Windows Forms' designers give it: its kind (an edge, Left, Right, Top or
 /// Bottom; its text's Baseline; a margin's or a padding's Vertical or Horizontal), where it lies in the frame (across for a

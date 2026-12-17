@@ -44,7 +44,7 @@ public sealed partial class SettingsDialog
     {
         ThemeExplorer = new ThemeExplorer(() => Working, Change, () => ThemePicker.Refill());
         ThemeExplorer.Under(ThemePicker.Box, ThemePicker.AddFile);
-        Add(Appearance, SettingsWords.VsCodeThemesLabel, ThemeExplorer, SettingsWords.VsCodeThemesWords, SettingsWords.VsCodeThemesNote);
+        Add(Appearance, SettingsWords.VsCodeThemesLabel, ThemeExplorer, SettingsWords.VsCodeThemesWords, SettingsWords.VsCodeThemesNote, property: nameof(AppSettings.Look));
 
         void List() => ThemeSources.Set([(ThemeSource.Repository.Shown.Shown, Refusals.ThemesRepositoryAlways)], Working.ThemeSources);
         ThemeSources.Changed += (_, _) =>
@@ -77,7 +77,12 @@ public sealed partial class SettingsDialog
                 ThemeSourceWords,
             },
         };
-        Add(Appearance, SettingsWords.ThemeSourcesLabel, sources, SettingsWords.ThemeSourcesWords, SettingsWords.ThemeSourcesNote);
+        Add(Appearance, SettingsWords.ThemeSourcesLabel, sources, SettingsWords.ThemeSourcesWords, SettingsWords.ThemeSourcesNote, property: nameof(AppSettings.ThemeSources),
+            again: () =>
+            {
+                List();
+                Sources();
+            });
 
         // Sources read again in the lists, as one is added or removed.
         void Sources()

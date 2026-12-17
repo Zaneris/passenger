@@ -97,8 +97,23 @@ public sealed partial class SettingsDialog
             [.. shortcuts.Where(MouseShortcut.IsMouse).Select(MouseShortcut.Parse)], keepDefaults: false, out List<Words> taken);
         next[action] = shortcuts;
         Working = Working.WithOwnShortcuts(next);
+        FollowAnswers();
         ShowShortcuts();
         Say(taken);
+    }
+
+    /// <summary>The keymap chosen and the shortcuts the person set over each keymap, which the page's Restore Defaults puts
+    /// back.</summary>
+    private static readonly IReadOnlyList<IReadOnlyList<string>> KeymapMembers =
+        [.. ((string[])[nameof(AppSettings.Keymap), nameof(AppSettings.Shortcuts), nameof(AppSettings.VSCodeShortcuts), nameof(AppSettings.IntelliJShortcuts),
+            nameof(AppSettings.EmacsShortcuts)]).Select(p => SettingMembers.PathOf(MemberOf(p)))];
+
+    /// <summary>The keymap's drop-down and every action's shortcuts as the settings now stand.</summary>
+    private void ShowKeymapAgain()
+    {
+        KeymapChoice.SelectedIndex = Array.IndexOf(KeymapChoices, Working.Keymap);
+        Say([]);
+        ShowShortcuts();
     }
 
     /// <summary>Reset Shortcuts: an action's shortcuts back as the keymap has them, each taken back from an action the
@@ -108,6 +123,7 @@ public sealed partial class SettingsDialog
         Dictionary<string, string[]> next = Taken(Current, action, Defaults.ShortcutsFor(action), Defaults.MouseShortcutsFor(action), keepDefaults: true, out List<Words> taken);
         next.Remove(action);
         Working = Working.WithOwnShortcuts(next);
+        FollowAnswers();
         ShowShortcuts();
         Say(taken);
     }
@@ -256,6 +272,8 @@ public sealed partial class SettingsDialog
     private void AddKeymapHeader()
     {
         keymapTable.Children.AddRange([keymapTitles, keymapList]);
+        Owned(keymapTable, NotTheRepositorys(nameof(AppSettings.Shortcuts), null));
+        Owned(KeymapChoice, NotTheRepositorys(nameof(AppSettings.Keymap), null));
         KeymapChoice.ItemsSource = KeymapChoices.Select(DefaultKeymaps.NameOf).ToArray();
         KeymapChoice.SelectedIndex = Array.IndexOf(KeymapChoices, Working.Keymap);
         KeymapChoice.HorizontalAlignment = HorizontalAlignment.Left;

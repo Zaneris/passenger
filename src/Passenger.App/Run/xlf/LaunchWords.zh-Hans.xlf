@@ -3682,6 +3682,71 @@
         <target state="translated" state-qualifier="leveraged-mt">无：按 Compose 的设置</target>
         <note>The first choice of a Compose service's project drop-down (Edit Configurations' services table): no project of the solution, the service run as its Compose file says.</note>
       </trans-unit>
+      <trans-unit id="ExportWithUnity">
+        <source>Export {name} with Unity</source>
+        <target state="translated" state-qualifier="leveraged-mt">使用 Unity 导出 {name}</target>
+        <note>The Unity Export dialog's heading: {name} the Unity project's name.</note>
+      </trans-unit>
+      <trans-unit id="ScenesLabel">
+        <source>Scenes</source>
+        <target state="translated" state-qualifier="leveraged-mt">场景</target>
+        <note>The Unity Export dialog's label of the scenes the player is built of, in their order.</note>
+      </trans-unit>
+      <trans-unit id="DevelopmentBuild">
+        <source>Development build</source>
+        <target state="translated" state-qualifier="leveraged-mt">开发版本</target>
+        <note>The Unity Export dialog's check box for a development build, as Unity's Build Profiles call it: a player with its debugging on.</note>
+      </trans-unit>
+      <trans-unit id="RunsElsewhere">
+        <source>{platform}'s player runs on another system</source>
+        <target state="translated" state-qualifier="leveraged-mt">{platform} 的播放器在另一个系统上运行</target>
+        <note>Why the Unity Export dialog's Run once built is greyed: {platform} the platform chosen, as Unity names it (Windows).</note>
+      </trans-unit>
+      <trans-unit id="ChooseScene">
+        <source>Choose a scene to build</source>
+        <target state="translated" state-qualifier="leveraged-mt">选择要生成的场景</target>
+        <note>Why the Unity Export dialog's Export is greyed: no scene is checked.</note>
+      </trans-unit>
+      <trans-unit id="ReadingUnityPlatforms">
+        <source>Reading the platforms Unity builds…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在读取 Unity 生成的平台…</target>
+        <note>The Unity Export dialog while it reads the editor's build support.</note>
+      </trans-unit>
+      <trans-unit id="UnityBuildsPlayer">
+        <source>Unity {version} builds {platform}'s player on .NET (CoreCLR)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {version} 在 .NET (CoreCLR) 上生成 {platform} 的播放器</target>
+        <note>The Unity Export dialog's note under its platform: {version} the editor's version, {platform} the platform chosen, as Unity names it.</note>
+      </trans-unit>
+      <trans-unit id="GiveExportFolder">
+        <source>Give the folder to export to</source>
+        <target state="translated" state-qualifier="leveraged-mt">指定要导出到的文件夹</target>
+        <note>Why the Unity Export dialog's Export is greyed: its output folder is empty.</note>
+      </trans-unit>
+      <trans-unit id="OnceBuiltLabel">
+        <source>Once built</source>
+        <target state="translated" state-qualifier="leveraged-mt">生成后</target>
+        <note>The Unity Export dialog's label of what starts once the player is built: nothing, Run or Debug.</note>
+      </trans-unit>
+      <trans-unit id="OnceNothing">
+        <source>Nothing</source>
+        <target state="translated" state-qualifier="leveraged-mt">不执行任何操作</target>
+        <note>The Unity Export dialog's choice of starting nothing once the player is built.</note>
+      </trans-unit>
+      <trans-unit id="OnceRun">
+        <source>Run</source>
+        <target state="translated" state-qualifier="leveraged-mt">运行</target>
+        <note>The Unity Export dialog's choice of running the player once it is built, as the project's Unity Player configuration runs it.</note>
+      </trans-unit>
+      <trans-unit id="OnceDebug">
+        <source>Debug</source>
+        <target state="translated" state-qualifier="leveraged-mt">调试</target>
+        <note>The Unity Export dialog's choice of debugging the player once it is built, as the project's Unity Player configuration debugs it.</note>
+      </trans-unit>
+      <trans-unit id="DebugNeedsDevelopment">
+        <source>Debug takes a development build: check Development build</source>
+        <target state="translated" state-qualifier="leveraged-mt">调试需要开发版本: 请勾选开发版本</target>
+        <note>Why the Unity Export dialog's Export is greyed: Debug is chosen once built and Development build is not checked; Development build is the check box's words.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

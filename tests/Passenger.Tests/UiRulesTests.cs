@@ -1084,7 +1084,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     /// <summary>The popups made apart from the searches hold to the popups' rules as the searches do (HoldsToPopupRules):
     /// Rename's box, a list of fixes, a change's lines, the colour picker, and Godot's resource picker, items form and keep
     /// preview, Read as Text's view, each at a width of the scale with the frame's room, a list sized by what it holds at the
-    /// narrowest width that holds it.</summary>
+    /// narrowest width that holds it, and no taller than the rows it holds (the resource picker listing none here).</summary>
     private void Every_popup_made_apart_from_the_searches_takes_a_width_of_the_scale_and_the_frames_room()
     {
         MainWindow window = Open(1400, 900);
@@ -1122,6 +1122,12 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             HoldsToPopupRules(what, frame);
             Assert.True(width is null || Math.Abs(frame.Bounds.Width - width.Value) < 0.5,
                 $"{what} is {frame.Bounds.Width:0.#} px wide, where the narrowest of the popups' widths holding it is {width}");
+            foreach (ListBox list in frame.GetVisualDescendants().OfType<ListBox>().Where(l => l.IsEffectivelyVisible))
+            {
+                double rows = list.GetVisualDescendants().OfType<ListBoxItem>().Count(r => r.IsEffectivelyVisible) * ListRow.Height
+                    + list.Padding.Top + list.Padding.Bottom + list.BorderThickness.Top + list.BorderThickness.Bottom;
+                Assert.True(list.Bounds.Height <= rows + 1, $"A list of {what} is {list.Bounds.Height:0.#} px tall for {rows:0.#} px of rows, where a popup's list is as tall as what it holds");
+            }
             window.Popups.Close();
             Ui.Settle();
         }
@@ -4037,6 +4043,31 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             Assert.True(icon.Foreground is ISolidColorBrush ink && own.Contains(ink.Color),
                 $"An icon on the title bar ({where}) is drawn {(icon.Foreground as ISolidColorBrush)?.Color}, not in the title bar's own colours");
         }
+        // A greyed widget (its words quieter, or itself disabled) in the bar's quieter words, which WCAG's rule holds on the bar.
+        Color quieter = Brush(window, TokenKeys.TitleBar_TextMuted);
+        TextBlock configuration = Named<TextBlock>(window, "RunConfigName");
+        Button branch = Named<Button>(window, "BranchButton");
+        configuration.Classes.Set(StyleClasses.Muted, true);
+        branch.IsEnabled = false;
+        try
+        {
+            Ui.Settle();
+            foreach (TextBlock greyed in (TextBlock[])[configuration, Named<TextBlock>(window, "BranchName")])
+            {
+                Assert.True(greyed.Foreground is ISolidColorBrush ink && ink.Color == quieter,
+                    $"The greyed '{greyed.Text}' on the title bar is drawn {(greyed.Foreground as ISolidColorBrush)?.Color}, not in its quieter words {quieter}, so it may not read on the bar");
+            }
+            // Its icon and chevron dim as a disabled tool's icon on the bar does (Stop, with nothing running).
+            double dimmed = Named<Button>(window, "StopButton").GetVisualDescendants().OfType<PathIcon>().First().Opacity;
+            Assert.True(dimmed < 1 && branch.GetVisualDescendants().OfType<PathIcon>().All(i => i.Opacity == dimmed),
+                $"The disabled branch widget's icons stand at {string.Join(", ", branch.GetVisualDescendants().OfType<PathIcon>().Select(i => i.Opacity))}, not dimmed to {dimmed} as a disabled tool's, so it reads as one that acts");
+        }
+        finally
+        {
+            configuration.Classes.Set(StyleClasses.Muted, false);
+            branch.IsEnabled = true;
+            Ui.Settle();
+        }
         Assert.True(Step(frame, panel) >= MinimumStep && Step(panel, editor) >= MinimumStep && Step(frame, editor) >= MinimumStep,
             $"The frame ({frame}), the tool windows ({panel}) and the editor ({editor}) are {Step(frame, panel):0.#}, {Step(panel, editor):0.#} and "
             + $"{Step(frame, editor):0.#} apart in lightness, where each must be at least {MinimumStep} apart for a person to tell the areas apart without a rule");
@@ -5160,8 +5191,8 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             + $"SettingsDialog.PlaceOfPage and the dialog's constant for it, one of {string.Join(", ", pages)}:\n{string.Join("\n", found)}");
     }
 
-    /// <summary>Settings' pages lay their rows out one way, in one dialog: no editor or note holds a width of its own, and
-    /// every page ends the same room above the footer's bar.</summary>
+    /// <summary>Settings' pages lay their rows out one way, in one dialog: no editor or note holds a width of its own, a label
+    /// stands level with its editor's first line, and every page ends the same room above the footer's bar.</summary>
     [AvaloniaFact]
     public void Settings_rows_narrow_by_the_rows_most_and_every_page_ends_the_same_room_above_the_footer()
     {
@@ -5172,6 +5203,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             SettingsDialog shown = settings = window.ShowSettings();
             Ui.Settle();
             Flow.Step("No settings editor or note is given a width of its own, each narrowing by the row's most", () => No_settings_editor_or_note_holds_a_width_of_its_own(window, shown));
+            Flow.Step("Every row's label stands level with its editor's first line", () => Every_settings_label_stands_level_with_its_editors_first_line(shown));
             Flow.Step("Every page of Settings scrolled to its end keeps the same room above the footer", () => Every_settings_page_ends_the_same_room_above_the_footer(shown));
         }
         finally
@@ -5180,6 +5212,42 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             Ui.Settle();
             window.Close();
         }
+    }
+
+    /// <summary>Every row's label beside its editor stands its first line level with the editor's, whatever the editor is:
+    /// the first words it draws (a field's, a box's of several lines, a table's titles, a column's first choice), or its
+    /// middle where it draws none (a lone check box).</summary>
+    private static void Every_settings_label_stands_level_with_its_editors_first_line(SettingsDialog settings)
+    {
+        int beside = 0;
+        List<string> off = [];
+        foreach (string page in settings.Pages.ToList())
+        {
+            settings.Page = page;
+            Ui.Settle();
+            foreach (OptionRow row in settings.GetVisualDescendants().OfType<OptionRow>().Where(r => r is { IsStacked: false, Editor.IsVisible: true }))
+            {
+                beside++;
+                double label = Lines(row.Label, row).First();
+                double editor = row.Editor.GetSelfAndVisualDescendants().OfType<Control>().Where(c => c.IsEffectivelyVisible && c.Bounds.Height > 0).SelectMany(c => Lines(c, row))
+                    .DefaultIfEmpty(Ui.Centre(row.Editor, row).Y).Min();
+                if (Math.Abs(label - editor) > 1)
+                {
+                    off.Add($"{page}, {row.Label.Text}: its label's first line at {label:0.#}, the first of its {row.Editor.GetType().Name} at {editor:0.#}");
+                }
+            }
+        }
+        Assert.True(beside >= 100, $"Only {beside} rows of Settings stand beside their editors: the search no longer reads them");
+        Assert.True(off.Count == 0, $"These rows of Settings stand their label off their editor's first line, which OptionRow.FirstLine finds for every "
+            + $"row: teach it the editor's shape:\n{string.Join("\n", off)}");
+
+        // The middle of the first line a control draws of words of its own, none for one that draws no words.
+        static IEnumerable<double> Lines(Control control, OptionRow row) => control switch
+        {
+            TextBlock { TextLayout.TextLines: [{ Length: > 0 } line, ..] } words => [words.TranslatePoint(new Point(0, words.Padding.Top + line.Height / 2), row)!.Value.Y],
+            TextPresenter { TextLayout.TextLines: [{ } line, ..] } typed => [typed.TranslatePoint(new Point(0, line.Height / 2), row)!.Value.Y],
+            _ => [],
+        };
     }
 
     /// <summary>Every page of Settings, scrolled to its end, keeps the one room between its last row and the footer's bar
@@ -5686,6 +5754,45 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.Contains(measured, f => f.Path.EndsWith("/ToolWindows/CodeMetricsView.cs", StringComparison.Ordinal));
     }
 
+    /// <summary>Every kind of code symbol a language server names takes a lettered badge of its kind (an F# or Visual Basic
+    /// module its own, a namespace a server names a module, written with modifiers or none, a namespace's), as do a scene's
+    /// GameObject or node and a component, each its own, so no row of Structure, the breadcrumbs or Go to Symbol stands
+    /// behind a blank dot or the wrong letter: a kind that falls to the blank badge fails here, naming it.</summary>
+    [Fact]
+    public void Every_kind_of_code_symbol_takes_a_badge_of_its_kind()
+    {
+        Passenger.Lsp.SymbolKind[] data = [Passenger.Lsp.SymbolKind.File, Passenger.Lsp.SymbolKind.Package, Passenger.Lsp.SymbolKind.String, Passenger.Lsp.SymbolKind.Number,
+            Passenger.Lsp.SymbolKind.Boolean, Passenger.Lsp.SymbolKind.Array, Passenger.Lsp.SymbolKind.Object, Passenger.Lsp.SymbolKind.Key, Passenger.Lsp.SymbolKind.Null];
+        string[] blank = [.. Enum.GetValues<Passenger.Lsp.SymbolKind>().Where(k => !data.Contains(k) && KindBadges.Of(k) == BadgeKind.Other).Select(k => k.ToString())];
+        Assert.True(blank.Length == 0, $"{blank.Length} kinds of code symbol show the blank badge, where each reads as its kind: give each its badge in KindBadges:\n{string.Join("\n", blank)}");
+        (string Letter, string Brush) node = Passenger.App.Navigation.SymbolPopup.Badge(Passenger.App.Navigation.SymbolRow.NodeKind);
+        (string Letter, string Brush) component = Passenger.App.Navigation.SymbolPopup.Badge(Passenger.App.Navigation.SymbolRow.ComponentKind);
+        Assert.True(node.Letter != component.Letter && node.Brush != component.Brush,
+            "A scene's GameObject and a component it holds show one badge, its letter or its colour, so Structure cannot tell them apart at a glance");
+        // TypeScript's server and F#'s name a namespace a module: its declaration's keyword says which it is.
+        string[] declared = ["namespace Shapes {}", "export namespace Round {}", "declare namespace Ambient {}", "namespace rec Shop", "declare module \"shop\" {}", "module Pricing ="];
+        string[] names = ["Shapes", "Round", "Ambient", "Shop", "\"shop\"", "Pricing"];
+        Passenger.Text.TextSnapshot written = Passenger.Text.TextSnapshot.From(string.Join('\n', declared));
+        Passenger.Lsp.DocumentSymbol[] symbols = [.. names.Select((name, line) => new Passenger.Lsp.DocumentSymbol(name, null, Passenger.Lsp.SymbolKind.Module,
+            new(new(line, 0), new(line, declared[line].Length)), new(new(line, declared[line].IndexOf(name, StringComparison.Ordinal)), new(line, declared[line].IndexOf(name, StringComparison.Ordinal) + name.Length))))];
+        Passenger.Lsp.SymbolKind[] read = [.. Passenger.App.ToolWindows.StructureView.OutlineOf(symbols, "shapes.ts", Passenger.Lsp.ServerLines.Of(written), cancel: TestContext.Current.CancellationToken).Rows.Select(r => r.Kind)];
+        Assert.Equal([Passenger.Lsp.SymbolKind.Namespace, Passenger.Lsp.SymbolKind.Namespace, Passenger.Lsp.SymbolKind.Namespace, Passenger.Lsp.SymbolKind.Namespace,
+            Passenger.Lsp.SymbolKind.Module, Passenger.Lsp.SymbolKind.Module], read);
+    }
+
+    /// <summary>Passenger's own templates (a Unity project, a WinUI app) word their options and the choices they make in the
+    /// language in force, as a template's own are named as it names them, so New Project shows no English of Passenger's
+    /// under another language: an option or choice of theirs left unworded fails here, naming it.</summary>
+    [Fact]
+    public void Passenger_own_templates_word_their_options_and_choices()
+    {
+        Passenger.App.Templates.TemplateVariant[] variants = [.. Passenger.App.Templates.OwnTemplates.UnityProject([]).Variants,
+            .. Passenger.App.Templates.OwnTemplates.WinUIApp(["net11.0-windows10.0.19041.0"], null).Variants];
+        string[] unworded = [.. variants.SelectMany(v => v.Options).SelectMany(o => (IEnumerable<string>)[.. o.Worded is null ? [o.Label] : Array.Empty<string>(),
+            .. o.Choices.Where(c => c.Worded is null).Select(c => $"{o.Label}: {c.Label}")])];
+        Assert.True(unworded.Length == 0, $"{unworded.Length} options or choices of Passenger's own templates show their English in every language: give each its Worded:\n{string.Join("\n", unworded)}");
+    }
+
     /// <summary>Every list of code symbols marks each with its kind's badge one way (SymbolBadge shown by KindBadges, or the
     /// symbol popups' own row Structure lists by), so a type reads as a type in Coverage, Code Metrics, the dependency map
     /// and Hierarchy as it does in Structure and Go to Symbol: such a list without it fails here, naming the list.</summary>
@@ -6062,6 +6169,22 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             + $"make each an EmptyState:\n{string.Join("\n", found)}");
         Assert.Matches(byHand, "        placeholder = new TextBlock { Classes = { StyleClasses.EmptyText } };");
         Assert.Matches(byHand, "                <TextBlock Name=\"Hint\" Classes=\"emptyText\" Text=\"Nothing open\" />");
+    }
+
+    /// <summary>A view telling its side the height it keeps and the most it has to show (IWantsHeight) reads them as it would
+    /// stand whole, measured at an infinite height: read from what its place cut, a want shrinks with its place, which then
+    /// never grows back. A view so telling that measures nothing whole fails here, naming its file.</summary>
+    [Fact]
+    public void Every_view_telling_its_side_a_height_reads_it_whole()
+    {
+        Regex tells = new(@"\bclass\s+\w+\s*:[^{]*\bIWantsHeight\b");
+        Regex whole = new(@"\.Measure\(new Size\([^;]*double\.PositiveInfinity\)\)");
+        string[] views = [.. UiFiles().Where(f => tells.IsMatch(f.Text)).Select(f => f.Path)];
+        string[] found = [.. UiFiles().Where(f => tells.IsMatch(f.Text) && !whole.IsMatch(f.Text)).Select(f => f.Path)];
+        Assert.True(views.Length >= 3 && found.Length == 0, $"{found.Length} of the {views.Length} views telling their side a height read it from what their "
+            + $"place cut, so a short side shrinks them for good: measure what each tells at double.PositiveInfinity first:\n{string.Join("\n", found)}");
+        Assert.Matches(tells, "public sealed class PropertiesView : Panel, Docking.IWantsWidth, Docking.IWantsHeight");
+        Assert.Matches(whole, "        heading.Measure(new Size(availableSize.Width, double.PositiveInfinity));");
     }
 
     /// <summary>Words to read and copy are SelectableWords, laid out whole at the width they measured at every display

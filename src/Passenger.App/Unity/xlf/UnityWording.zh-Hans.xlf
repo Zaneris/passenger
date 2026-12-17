@@ -257,6 +257,116 @@
         <target state="translated" state-qualifier="leveraged-mt">选择元素：{game} 在该处没有绘制任何 GameObject</target>
         <note>The Live Visual Tree window: a click in a Unity Editor's Game view picked nothing; {game} its run configuration's name.</note>
       </trans-unit>
+      <trans-unit id="PrefabInstance">
+        <source>prefab instance</source>
+        <target state="translated" state-qualifier="leveraged-mt">预制件实例</target>
+        <note>A Unity scene's or prefab's outline (Structure): what a row is, an instance of the prefab the row is named after.</note>
+      </trans-unit>
+      <trans-unit id="NoTag">
+        <source>No tag {name} is defined in the project's Tags and Layers</source>
+        <target state="translated" state-qualifier="leveraged-mt">项目的标签和图层中未定义标签 {name}</target>
+        <note>A warning on a Unity script's string given to CompareTag or set as a tag: {name} is no tag Unity's Tags and Layers settings (ProjectSettings/TagManager.asset) define, nor one of Unity's own.</note>
+      </trans-unit>
+      <trans-unit id="NoLayer">
+        <source>No layer {name} is defined in the project's Tags and Layers</source>
+        <target state="translated" state-qualifier="leveraged-mt">项目的标签和图层中未定义图层 {name}</target>
+        <note>A warning on a Unity script's string given to LayerMask.NameToLayer or GetMask: {name} is no layer the project's Tags and Layers settings name.</note>
+      </trans-unit>
+      <trans-unit id="NoScene">
+        <source>No scene {name} is in the build's scene list</source>
+        <target state="translated" state-qualifier="leveraged-mt">生成的场景列表中没有场景 {name}</target>
+        <note>A warning on a Unity script's string given to SceneManager.LoadScene: {name} is no scene of the build's scene list (ProjectSettings/EditorBuildSettings.asset), so Unity cannot load it.</note>
+      </trans-unit>
+      <trans-unit id="NoInput">
+        <source>No axis or button {name} is defined in the Input Manager</source>
+        <target state="translated" state-qualifier="leveraged-mt">Input Manager 中未定义轴或按钮 {name}</target>
+        <note>A warning on a Unity script's string given to Input.GetButton or GetAxis: {name} is no axis of the Input Manager's settings (ProjectSettings/InputManager.asset).</note>
+      </trans-unit>
+      <trans-unit id="NoAction">
+        <source>No action {name} is defined in the project's input actions</source>
+        <target state="translated" state-qualifier="leveraged-mt">项目的输入操作中未定义操作 {name}</target>
+        <note>A warning on a Unity script's string given to FindAction: {name} is no action of the Input System's actions assets (.inputactions) of the project.</note>
+      </trans-unit>
+      <trans-unit id="NoActionReferenced">
+        <source>This reference names no action of {actions}, as the Unity Editor imported it</source>
+        <target state="translated" state-qualifier="leveraged-mt">此引用未指向 Unity 编辑器所导入的 {actions} 中的任何操作</target>
+        <note>A warning on a Unity scene's or prefab's reference to an Input System action (an InputActionReference a script's field holds): the project's linked Unity Editor lists no action of {actions}, the actions asset's file name (Controls.inputactions), under the id the reference names, so the action was removed or the asset made anew.</note>
+      </trans-unit>
+      <trans-unit id="KeepTip">
+        <source>Keep this value in its scene: the Unity Editor writes it there once Play mode stops</source>
+        <target state="translated" state-qualifier="leveraged-mt">在其场景中保留此值：播放模式停止后，Unity 编辑器会将其写入场景</target>
+        <note>A Unity Play mode value's editor in the Live Visual Tree's properties: the tip of a changed value's Keep link.</note>
+      </trans-unit>
+      <trans-unit id="MadeAtRunTime">
+        <source>its GameObject was made as the game ran, so no scene holds it: set it where the code or prefab that makes it does</source>
+        <target state="translated" state-qualifier="leveraged-mt">其 GameObject 是在游戏运行时创建的，因此没有场景包含它：请在创建它的代码或预制件中设置</target>
+        <note>Keeping values set in a Unity Editor's Play mode: why a value is not kept, after "{value} is not kept:"; the GameObject was made by the game's code (a prefab instantiated or a GameObject made) rather than loaded from a scene.</note>
+      </trans-unit>
+      <trans-unit id="GoneFromScene">
+        <source>its GameObject is no longer in its scene</source>
+        <target state="translated" state-qualifier="leveraged-mt">其 GameObject 已不在其场景中</target>
+        <note>Keeping values set in a Unity Editor's Play mode: why a value is not kept, after "{value} is not kept:"; the GameObject was deleted or its scene closed since.</note>
+      </trans-unit>
+      <trans-unit id="KeptUnsaved">
+        <source>{scene} holds other changes not saved, so the values kept there are unsaved too: save it in the Unity Editor</source>
+        <target state="translated" state-qualifier="leveraged-mt">{scene} 包含其他未保存的更改，因此在其中保留的值也未保存：请在 Unity 编辑器中保存该场景</target>
+        <note>Keeping values set in a Unity Editor's Play mode: the values are set in the scene, which held the person's own unsaved changes, so Passenger left it unsaved; {scene} is the scene's file name (Main.unity).</note>
+      </trans-unit>
+      <trans-unit id="KeepThroughUnity">
+        <source>{playing, select, true {Once Play mode stops, the Unity Editor} other {The Unity Editor}} {count, plural, one {writes it to its scene as one step of its Undo, and saves the scene} other {writes each to its scene as one step of its Undo, and saves each scene}} unless it holds other changes not saved</source>
+        <target state="translated" state-qualifier="leveraged-mt">{playing, select, true {播放模式停止后，Unity 编辑器会} other {Unity 编辑器会}}{count, plural, other {将每个值写入其场景，作为其撤消中的一步，}}并在场景没有其他未保存更改时保存它</target>
+        <note>Keeping values set in a Unity Editor's Play mode: under the preview of what Keep writes; {playing} is true while the editor still plays, {count} how many values it keeps.</note>
+      </trans-unit>
+      <trans-unit id="KeepsAsPlayStops">
+        <source>{count, plural, one {# value is} other {# values are}} kept in {scenes} once Play mode stops</source>
+        <target state="translated" state-qualifier="leveraged-mt">播放模式停止后，将在 {scenes} 中保留 {count, plural, other {# 个值}}</target>
+        <note>Keeping values set in a Unity Editor's Play mode: the status bar's words once Keep was asked while the editor plays; {scenes} lists the scenes' file names (Main.unity).</note>
+      </trans-unit>
+      <trans-unit id="ChooseReference">
+        <source>Choose what it names: a {type} of the scenes the editor plays, or of the project's assets</source>
+        <target state="translated" state-qualifier="leveraged-mt">选择其引用的对象：编辑器正在播放的场景或项目资源中的 {type}</target>
+        <note>A Unity Play mode reference's editor in the Live Visual Tree's properties: the tip of its button; {type} is the type the reference takes (GameObject, Material, a script's class).</note>
+      </trans-unit>
+      <trans-unit id="ChooseReferenceTitle">
+        <source>Choose a {type}</source>
+        <target state="translated" state-qualifier="leveraged-mt">选择 {type}</target>
+        <note>The list of what a Unity Play mode reference may name: its title; {type} is the type the reference takes (GameObject, Material, a script's class).</note>
+      </trans-unit>
+      <trans-unit id="LookingForReferences">
+        <source>Looking for each {type} of the scenes and the project…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在查找场景和项目中的每个 {type}…</target>
+        <note>The list of what a Unity Play mode reference may name, while the Unity Editor lists them; {type} is the type the reference takes.</note>
+      </trans-unit>
+      <trans-unit id="NoReferenceToTake">
+        <source>Neither the scenes the editor plays nor the project hold a {type}</source>
+        <target state="translated" state-qualifier="leveraged-mt">编辑器正在播放的场景和项目中都没有 {type}</target>
+        <note>The list of what a Unity Play mode reference may name, where nothing but None is of its type; {type} is the type the reference takes.</note>
+      </trans-unit>
+      <trans-unit id="NoReferenceMatches">
+        <source>No name or place listed has those letters</source>
+        <target state="translated" state-qualifier="leveraged-mt">列出的名称或位置都不包含这些字母</target>
+        <note>The list of what a Unity Play mode reference may name: nothing listed matches the letters typed in its filter.</note>
+      </trans-unit>
+      <trans-unit id="NamesMadeAtRunTime">
+        <source>it names {object}, which the game made as it ran, so no scene holds it</source>
+        <target state="translated" state-qualifier="leveraged-mt">它引用的 {object} 是游戏运行时创建的，因此没有场景包含它</target>
+        <note>Keeping values set in a Unity Editor's Play mode: why a reference's value is not kept, after "{value} is not kept:"; {object} is the object it names, with its type (Enemy (GameObject)).</note>
+      </trans-unit>
+      <trans-unit id="Monitors">
+        <source>{fps, number, integer} FPS · {time} ms main thread · {allocated} allocated a frame · {used} used · {draws, plural, one {# draw call} other {# draw calls}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{fps, number, integer} FPS · 主线程 {time} ms · 每帧分配 {allocated} · 已用 {used} · {draws, plural, other {# 次绘制调用}}</target>
+        <note>A Unity Editor Play mode's counters in a line, in the Live Visual Tree: frames a second, the main thread's time in the last frame in milliseconds, what the GC allocated in that frame, the memory Unity uses, and that frame's draw calls.</note>
+      </trans-unit>
+      <trans-unit id="WaitingForCounters">
+        <source>Waiting for {game}'s counters, which Passenger reads from Unity's profiler every second while they show</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在等待 {game} 的计数器，显示期间 Passenger 每秒从 Unity 分析器读取它们</target>
+        <note>The Live Visual Tree window: the charts of a Unity Editor Play mode's counters before the first are read; {game} is its run configuration's name.</note>
+      </trans-unit>
+      <trans-unit id="CountersRead">
+        <source>{game}: read from Unity's profiler every second</source>
+        <target state="translated" state-qualifier="leveraged-mt">{game}：每秒从 Unity 分析器读取</target>
+        <note>The Live Visual Tree window: over the charts of a Unity Editor Play mode's counters once they come; {game} is its run configuration's name.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

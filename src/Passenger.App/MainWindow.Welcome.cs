@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
+using Passenger.App.Settings;
 using Passenger.App.Welcome;
 using Passenger.Core;
 using Passenger.Workspace;
@@ -81,6 +82,7 @@ public partial class MainWindow
         made.Chosen += (_, row) => OpenRecent(row.Path);
         made.RemoveRequested += (_, row) => ForgetRecent(row.Path);
         made.RevealRequested += (_, row) => ShowInFileManager(row.Path);
+        made.Unkept = RecentUnkept;
         made.Show(RecentSolutions);
         made.Say(welcomeSays);
         GreyNewSolution(made);
@@ -183,8 +185,26 @@ public partial class MainWindow
     }
 
     /// <summary>The project widget: New Solution, Open Solution, Open Folder, Open File and Clone Repository, then with
-    /// another window open the Open Solutions (this one checked), then the Recent Solutions to open.</summary>
+    /// another window open the Open Solutions (this one checked), then the Recent Solutions to open, each with the recent
+    /// list's menu (<see cref="RecentMenu"/>) at a right-click or the menu key, and Delete taking it off.</summary>
     public ContextMenu ShowProjectMenu()
+    {
+        ContextMenu menu = new();
+        menu.ItemsSource = ProjectMenuItems(menu);
+        menu.AddHandler(KeyDownEvent, (_, e) =>
+        {
+            if (ListKeys.Removes(e) && e.Source is MenuItem { Tag: RecentRow row })
+            {
+                e.Handled = true;
+                ForgetRecentIn(menu, row);
+            }
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        Open(menu, ProjectButton);
+        return menu;
+    }
+
+    /// <summary>The project widget's items, as it opens and again once one of its recent ones is taken off.</summary>
+    private List<Control> ProjectMenuItems(ContextMenu menu)
     {
         ActionContext context = actions!.Context();
         List<Control> items = [.. ((string[])[AppActions.NewSolution, AppActions.OpenSolution, AppActions.OpenFolder, AppActions.OpenFile, AppActions.CloneRepository])
@@ -196,25 +216,94 @@ public partial class MainWindow
             items.Add(ToolWindows.ListMenus.Heading(WindowWords.OpenSolutions));
             items.AddRange(windows.Select(FlyoutListed));
         }
-        IReadOnlyList<(string Title, Action Open)> recent = RecentMenu();
-        if (recent.Count > 0)
+        IReadOnlyList<RecentRow> recent = RecentListed();
+        if (RecentListedOnce is { } once)
+        {
+            // As File, Recent Solutions says it while they aren't kept: greyed, its tip where they are kept again.
+            items.Add(new Separator());
+            items.Add(ToolWindows.ListMenus.Item(WelcomeWords.RecentNotKeptTitle, () => { }, once));
+        }
+        else if (recent.Count > 0)
         {
             items.Add(new Separator());
             if (windows.Count > 1)
             {
                 items.Add(ToolWindows.ListMenus.Heading(MainMenu.RecentSolutions));
             }
-            items.AddRange(recent.Select(r => ToolWindows.ListMenus.Item(r.Title, r.Open)));
+            items.AddRange(recent.Select(row => RecentItem(menu, row)));
         }
-        ContextMenu menu = new() { ItemsSource = items };
-        Open(menu, ProjectButton);
-        return menu;
+        return items;
+    }
+
+    /// <summary>A recent one in the project widget, one gone from disk looking as the Welcome screen's list shows it (its
+    /// name muted, said Missing): a click opens it; its menu is the recent list's, the item staying chosen under it, its acts
+    /// closing the widget's but Remove, which takes it off the widget as from every list.</summary>
+    private MenuItem RecentItem(ContextMenu menu, RecentRow row)
+    {
+        MenuItem item = ToolWindows.ListMenus.Item(Words.Verbatim(RecentTitle(row)), () => OpenRecent(row.Path));
+        if (row.Missing)
+        {
+            MenuChoice.Detailed(item, Words.Verbatim(RecentTitle(row)), WelcomeWords.Missing, gone: true);
+        }
+        item.Tag = row;
+        ContextMenu own = new()
+        {
+            ItemsSource = RecentMenu.Of(row, this,
+                () => Closed(() => OpenRecent(row.Path)), () => Closed(() => ShowInFileManager(row.Path)), () => ForgetRecentIn(menu, row)),
+        };
+        // Chosen while its menu is open, whatever the pointer leaving it for the menu would make of it.
+        own.Opened += (_, _) => item.IsSelected = true;
+        item.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == MenuItem.IsSelectedProperty && e.NewValue is false && own.IsOpen)
+            {
+                item.IsSelected = true;
+            }
+        };
+        item.ContextMenu = own;
+        return item;
+
+        void Closed(Action act)
+        {
+            menu.Close();
+            act();
+        }
+    }
+
+    /// <summary>A recent one taken off the list for good from the project widget, which lists the rest at once.</summary>
+    private void ForgetRecentIn(ContextMenu menu, RecentRow row)
+    {
+        ForgetRecent(row.Path);
+        menu.ItemsSource = ProjectMenuItems(menu);
     }
 
     /// <summary>The recent folders, solutions and projects, the newest first, each marked when it is gone from disk; none in
     /// a window that keeps no state.</summary>
     public IReadOnlyList<RecentRow> RecentSolutions =>
-        keepsWorkspace ? [.. state!.Recent.Value.Newest().Select(recent => RecentRow.Of(recent.Path, recent.Entry))] : [];
+        KeepsRecent ? [.. state!.Recent.Value.Newest().Select(recent => RecentRow.Of(recent.Path, recent.Entry))] : [];
+
+    /// <summary>Whether the window keeps the recent list: one that keeps state, while Keep recent solutions is on.</summary>
+    private bool KeepsRecent => keepsWorkspace && settings.KeepRecentSolutions;
+
+    /// <summary>What the Welcome screen says in the list's place while Keep recent solutions is off; null while it is on.</summary>
+    private Words? RecentUnkept => RecentListedOnce is { } once ? Words.Joined("\n", WelcomeWords.RecentNotKeptTitle, once) : null;
+
+    /// <summary>Where the recent list would be kept again, as the Welcome page and File | Recent Solutions say it while Keep
+    /// recent solutions is off; null while it is on.</summary>
+    private Words? RecentListedOnce => keepsWorkspace && !settings.KeepRecentSolutions
+        ? WelcomeWords.RecentListedOnce(SettingsDialog.PlaceOf(SettingsDialog.GeneralPage, SettingsWords.KeepRecentSolutionsLabel))
+        : null;
+
+    /// <summary>The recent list cleared while Keep recent solutions is off, as it is turned off and at a start that finds one
+    /// kept (another Passenger's on the same state, or a hand edit), then shown, the system's lists following.</summary>
+    private void FollowRecentKept()
+    {
+        if (keepsWorkspace && !settings.KeepRecentSolutions && state!.Recent.Value.Solutions.Count > 0)
+        {
+            state.Recent.Set(new RecentSolutionsState());
+        }
+        ShowRecent();
+    }
 
     /// <summary>Opens a recent folder, solution or project, as the Welcome screen and File, Recent Solutions do: null once it
     /// is open, else why not (it is gone), which the status bar and the Welcome screen say.</summary>
@@ -234,7 +323,7 @@ public partial class MainWindow
     /// <summary>Takes a folder, solution or project off the recent ones for good.</summary>
     public void ForgetRecent(string path)
     {
-        if (keepsWorkspace)
+        if (KeepsRecent)
         {
             state!.Recent.Set(state.Recent.Value.Without(path));
             SayOnWelcome(null);
@@ -247,7 +336,7 @@ public partial class MainWindow
     /// <paramref name="asked"/> for (<see cref="AskedAt"/>).</summary>
     private void Remember(DateTimeOffset asked)
     {
-        if (!keepsWorkspace || session.Workspace is not { } workspace)
+        if (!KeepsRecent || session.Workspace is not { } workspace)
         {
             return;
         }
@@ -268,6 +357,7 @@ public partial class MainWindow
     /// (<see cref="RecentShortcuts"/>), which only a Passenger a person sees sets.</summary>
     private void ShowRecent()
     {
+        welcome?.Unkept = RecentUnkept;
         welcome?.Show(RecentSolutions);
         if (keepsWorkspace)
         {
@@ -281,7 +371,7 @@ public partial class MainWindow
     /// <summary>The recent folders, solutions and projects as the system's lists outside the window give them, the newest
     /// first, those gone from disk left out, each with its path; none in a window that keeps no state.</summary>
     public IEnumerable<(string Path, RecentShortcut Shortcut)> Shortcuts =>
-        keepsWorkspace
+        KeepsRecent
             ? RecentShortcut.Recent(state!.Recent.Value.Newest().Select(r => (r.Path, r.Entry.Name)), path => Directory.Exists(path) || File.Exists(path))
             : [];
 
@@ -289,7 +379,7 @@ public partial class MainWindow
     /// leaving that list to the change under way.</summary>
     internal void ForgetRemoved(IReadOnlyList<string> paths)
     {
-        if (!keepsWorkspace)
+        if (!KeepsRecent)
         {
             return;
         }
@@ -302,7 +392,7 @@ public partial class MainWindow
     /// and so in front. One gone from disk is left on the Welcome screen, marked, with why.</summary>
     private void ReopenLast()
     {
-        if (!settings.ReopenProjectsOnStartup || !keepsWorkspace)
+        if (!settings.ReopenProjectsOnStartup || !KeepsRecent)
         {
             return;
         }
@@ -351,9 +441,11 @@ public partial class MainWindow
         return lastFolder is not null && Directory.Exists(lastFolder) ? lastFolder : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     }
 
-    /// <summary>File, Recent Solutions: each but those open in a window, newest first, by name and where it is.</summary>
-    private IReadOnlyList<(string Title, Action Open)> RecentMenu() =>
+    /// <summary>File, Recent Solutions and the project widget's: each but those open in a window, newest first.</summary>
+    private IReadOnlyList<RecentRow> RecentListed() =>
         [.. RecentSolutions.Where(r => !PassengerApp.Windows.Append(this).Distinct().Any(w => w.Folder is { } open
-                && (PathNames.Same(r.Path, open) || PathNames.Same(r.Path, w.WorkspaceModel?.OpenedAs ?? string.Empty))))
-            .Select(r => ($"{r.Name} – {r.Shown}", (Action)(() => OpenRecent(r.Path))))];
+                && (PathNames.Same(r.Path, open) || PathNames.Same(r.Path, w.WorkspaceModel?.OpenedAs ?? string.Empty))))];
+
+    /// <summary>A recent one as a menu lists it: by name and where it is.</summary>
+    private static string RecentTitle(RecentRow row) => $"{row.Name} – {row.Shown}";
 }

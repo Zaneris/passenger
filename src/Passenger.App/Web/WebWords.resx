@@ -500,4 +500,20 @@
     <value>Stopped finding the uses of {name}</value>
     <comment>Find Usages or Rename of a CSS class or id ended by Stop: {name} is the class or id with its . or #.</comment>
   </data>
+  <data name="FolderNotTrusted" xml:space="preserve">
+    <value>folder not trusted</value>
+    <comment>The status bar's few words where F#'s language server waits for the folder to be trusted, as it loads the folder's projects, which runs their code.</comment>
+  </data>
+  <data name="NoDotnet" xml:space="preserve">
+    <value>no .NET</value>
+    <comment>The status bar's few words where F#'s language server has no .NET to run on.</comment>
+  </data>
+  <data name="NeedsDotnet" xml:space="preserve">
+    <value>needs .NET {major}</value>
+    <comment>The status bar's few words where F#'s language server needs a later .NET than the folder's; {major} is its major version (10).</comment>
+  </data>
+  <data name="FSharpNeedsDotnet" xml:space="preserve">
+    <value>its language server, FsAutoComplete, runs on .NET {major} or later, which the folder's .NET ({root}) lacks</value>
+    <comment>Why an F# file has its colors only, after its language (F# has its colors only: …); {major} is a major version (10), {root} the .NET installation's folder.</comment>
+  </data>
 </root>

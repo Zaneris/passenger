@@ -34,8 +34,9 @@ internal static class WpfApp
     /// off Windows its folder says EnableWindowsTargeting unless it is to be as dotnet new makes it.</summary>
     public static Task CreateAsync(string folder, string name, bool asMade = false) => Make("wpf", folder, name, asMade);
 
-    /// <summary>A Windows Forms app as dotnet new winforms makes it, without restoring it, on the same reference pack.</summary>
-    public static Task CreateWindowsFormsAsync(string folder, string name) => Make("winforms", folder, name, asMade: true);
+    /// <summary>A Windows Forms app as dotnet new winforms makes it, in C# or the language named (VB), without restoring it,
+    /// on the same reference pack.</summary>
+    public static Task CreateWindowsFormsAsync(string folder, string name, string? language = null) => Make("winforms", folder, name, asMade: true, language);
 
     /// <summary>The project file of a WPF app of tests/Debuggees (WpfTreeApp), which has none of its own, written into its
     /// folder: a Windows app for the test project's own target, restoring from the run's local feed alone; with
@@ -72,11 +73,11 @@ internal static class WpfApp
         return pinned;
     }
 
-    private static async Task Make(string template, string folder, string name, bool asMade)
+    private static async Task Make(string template, string folder, string name, bool asMade, string? language = null)
     {
         string pinned = Pinned();
         ChildResult made = await Run(["new", template, "--output", folder, "--name", name, "--framework", Framework, "--no-restore", "--no-update-check",
-            "--debug:custom-hive", Hive.Value]);
+            "--debug:custom-hive", Hive.Value, .. language is null ? [] : new[] { "--language", language }]);
         Assert.True(made.Succeeded, $"dotnet new {template} did not make the test's app (exit code {made.ExitCode}):\n{made.Output}{made.Error}");
         AddToFeed(pinned);
         AvaloniaApp.UseFeed(folder);

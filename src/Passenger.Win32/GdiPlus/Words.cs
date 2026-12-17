@@ -1,0 +1,284 @@
+using SkiaSharp;
+
+namespace Passenger.Win32;
+
+/// <summary>Text as GDI+ lays it out in a rectangle (DrawString, MeasureString): its lines wrapped, trimmed and placed as its
+/// format asks. Unless the format is typographic, a sixth of its em is kept clear at each side, an eighth below, and its
+/// letters stand a little further apart.</summary>
+internal sealed class Words
+{
+    private const float Margin = 1 / 6f, Below = 1 / 8f, Apart = 1.03f;
+
+    /// <summary>What a width may pass its room by before it breaks.</summary>
+    private const float Slack = 0.01f;
+
+    private const string Ellipsis = "…";
+
+    private readonly Face shaped;
+    private readonly SKFont font;
+    private readonly Metrics? metrics;
+    private readonly GpFormat format;
+    private readonly RectF area;
+    private readonly int style;
+    private readonly float margin;
+    private readonly float ascent;
+    private readonly float spacing;
+    private readonly float below;
+    private readonly float apart;
+    private readonly List<Line> lines = [];
+
+    /// <summary>A line's text as drawn, how wide it is, and where in the whole text it begins.</summary>
+    private readonly record struct Line(string Text, float Width, int Start);
+
+    public Words(GpFont given, string text, RectF area, GpFormat format, float dpi)
+    {
+        this.format = format;
+        this.area = area;
+        style = given.Style;
+        float em = given.Pixels(dpi);
+        font = Face.FontOf(Typefaces.Of(given.Family.Name, given.IsBold ? 700 : 400, given.IsItalic), em, given.IsBold, given.IsItalic);
+        metrics = Metrics.Of(given.Family.Name, given.IsBold, given.IsItalic);
+        shaped = Face.Of(given.Family.Name, -Math.Max(1, (int)MathF.Round(em)), given.IsBold ? 700 : 400, given.IsItalic);
+        DesignMetrics design = given.Family.Metrics(given.Style);
+        (ascent, spacing) = (em * design.Ascent / design.Em, em * design.LineSpacing / design.Em);
+        (margin, below, apart) = format.IsTypographic ? (0, 0, 1) : (em * Margin, em * Below, Apart);
+        float room = area.Width <= 0 ? float.MaxValue : area.Width - (2 * margin);
+        int start = 0;
+        foreach (string each in text.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n'))
+        {
+            Add(format.Hotkey == 0 ? each : WithoutMarks(each), start, room, wraps: !format.Has(GpFormat.NoWrap) && room < float.MaxValue);
+            start += each.Length + 1;
+        }
+        Fitted = text.Length;
+        if (area.Height > 0)
+        {
+            Fitted = Shorten(text, room);
+        }
+    }
+
+    /// <summary>Leaves the lines that begin in the height there is, or that fit it whole where the format asks, the last cut where its
+    /// trimming says so for those after it; how many characters are in them.</summary>
+    private int Shorten(string text, float room)
+    {
+        const float Hair = 0.01f;
+        int most = Math.Max(1, (int)(format.Has(GpFormat.LineLimit) ? MathF.Floor((area.Height / spacing) + Hair) : MathF.Ceiling((area.Height / spacing) - Hair)));
+        if (lines.Count <= most)
+        {
+            return text.Length;
+        }
+        int next = lines[most].Start;
+        Line last = lines[most - 1];
+        if (format.Trimming >= GpFormat.EllipsisCharacter && room < float.MaxValue)
+        {
+            string cut = Trimmed(text[last.Start..].Split('\n')[0], room);
+            lines[most - 1] = new Line(cut, Width(cut), last.Start);
+        }
+        lines.RemoveRange(most, lines.Count - most);
+        return next;
+    }
+
+    public int Fitted { get; }
+
+    public int Count => lines.Count;
+
+    private static string WithoutMarks(string text)
+    {
+        const char Kept = '\u0001';
+        return text.Replace("&&", Kept.ToString(), StringComparison.Ordinal).Replace("&", string.Empty, StringComparison.Ordinal).Replace(Kept, '&');
+    }
+
+    /// <summary>How wide a line's text is, the spaces it ends with left out unless the format counts them.</summary>
+    private float Width(string text)
+    {
+        (string last, float at) = Pieces(format.Has(GpFormat.MeasureTrailingSpaces) ? text : text.TrimEnd(' ')).Last();
+        return at + Plain(last);
+    }
+
+    private float Plain(string text) => (Shaped.Needs(text) ? Shaped.Of(text, shaped).Width : metrics is null ? font.MeasureText(text) : text.Sum(Advance)) * apart;
+
+    /// <summary>A character's width in pixels, as Windows has it where it was asked of the face.</summary>
+    private float Advance(char character) => metrics?.WidthOf(character) is int width ? width * font.Size / metrics.Design.Em : font.MeasureText(character.ToString());
+
+    /// <summary>Where each of a text's characters stands on its line.</summary>
+    private SKPoint[] Places(string text, SKPoint from)
+    {
+        if (metrics is null)
+        {
+            return font.GetGlyphPositions(text, from);
+        }
+        SKPoint[] places = new SKPoint[text.Length];
+        for (int i = 0; i < text.Length; i++)
+        {
+            places[i] = from;
+            from.X += Advance(text[i]);
+        }
+        return places;
+    }
+
+    /// <summary>A line's text between its tabs, each piece with where it stands: at the next of the format's stops, or of those four
+    /// ems apart, which a typographic format has none of.</summary>
+    private IEnumerable<(string Text, float At)> Pieces(string text)
+    {
+        const int Apart = 4;
+        float at = 0;
+        string[] pieces = text.Split('\t');
+        yield return (pieces[0], at);
+        for (int i = 1; i < pieces.Length; i++)
+        {
+            at += Plain(pieces[i - 1]);
+            float every = font.Size * Apart;
+            float stop = format.FirstTab;
+            foreach (float tab in format.Tabs)
+            {
+                stop = stop <= at ? stop + tab : stop;
+            }
+            at = stop > at ? stop : format.IsTypographic || format.Tabs.Length > 0 ? at : (MathF.Floor(at / every) + 1) * every;
+            yield return (pieces[i], at);
+        }
+    }
+
+    private void Add(string text, int start, float room, bool wraps)
+    {
+        if (!wraps)
+        {
+            string shown = room < float.MaxValue && format.Trimming >= GpFormat.EllipsisCharacter && Width(text) > room + Slack ? Trimmed(text, room) : text;
+            lines.Add(new Line(shown, Width(shown), start));
+            return;
+        }
+        int from = 0;
+        do
+        {
+            int end = from;
+            int space = -1;
+            while (end < text.Length && Width(text[from..(end + 1)]) <= room + Slack)
+            {
+                space = text[end] == ' ' ? end : space;
+                end++;
+            }
+            if (end >= text.Length)
+            {
+                lines.Add(new Line(text[from..], Width(text[from..]), start + from));
+                return;
+            }
+            int cut = text[end] == ' ' ? end : space >= 0 ? space : Math.Max(end, from + 1);
+            lines.Add(new Line(text[from..cut], Width(text[from..cut]), start + from));
+            from = cut < text.Length && text[cut] == ' ' ? cut + 1 : cut;
+        }
+        while (from < text.Length);
+    }
+
+    private string Trimmed(string text, float room)
+    {
+        int length = text.Length;
+        while (length > 0 && Width(string.Concat(text.AsSpan(0, length), Ellipsis)) > room + Slack)
+        {
+            length--;
+        }
+        int word = format.Trimming == GpFormat.EllipsisWord ? text.LastIndexOf(' ', Math.Max(0, length - 1)) : -1;
+        return string.Concat(text.AsSpan(0, word > 0 ? word : length), Ellipsis);
+    }
+
+    private float Height => (lines.Count * spacing) + below;
+
+    private float Top => Placed(format.LineAlign, area.Y, area.Height, Height);
+
+    private float LeftOf(float width) => Placed(format.Align, area.X, area.Width, width + (2 * margin)) + margin;
+
+    /// <summary>Where a length begins in a room: at its near side, its middle or its far one; at a point where there is no room.</summary>
+    private static float Placed(int align, float from, float room, float length) => align switch
+    {
+        GpFormat.Center => from + (((room > 0 ? room : 0) - length) / 2),
+        GpFormat.Far => from + (room > 0 ? room : 0) - length,
+        _ => from,
+    };
+
+    public RectF Bounds
+    {
+        get
+        {
+            float width = lines.Count == 0 ? 0 : lines.Max(line => line.Width) + (2 * margin);
+            width = area.Width > 0 ? Math.Min(width, area.Width) : width;
+            return new RectF(Placed(format.Align, area.X, area.Width, width), Top, width, area.Height > 0 ? Math.Min(Height, area.Height) : Height);
+        }
+    }
+
+    /// <summary>Where characters of the text lie: a rectangle for each line some of them are on.</summary>
+    public IEnumerable<SKRect> Places(int first, int count)
+    {
+        float y = Top;
+        foreach (Line line in lines)
+        {
+            int from = Math.Clamp(first - line.Start, 0, line.Text.Length);
+            int to = Math.Clamp(first + count - line.Start, 0, line.Text.Length);
+            if (to > from)
+            {
+                float left = LeftOf(line.Width);
+                yield return new SKRect(left + Width(line.Text[..from]), y, left + Width(line.Text[..to]), y + spacing);
+            }
+            y += spacing;
+        }
+    }
+
+    public void Draw(GpGraphics graphics, SKPaint paint)
+    {
+        bool turned = graphics.Matrix.SkewX != 0 || graphics.Matrix.SkewY != 0;
+        SKFontEdging edging = EdgingOf(graphics, turned);
+        font.Edging = edging;
+        paint.IsAntialias = true;
+        graphics.DrawAs(paint, canvas =>
+        {
+            if (area.Width > 0 && area.Height > 0 && !format.Has(GpFormat.NoClip))
+            {
+                canvas.ClipRect(area);
+            }
+            float y = Top + ascent;
+            foreach (Line line in lines)
+            {
+                float left = LeftOf(line.Width);
+                float baseline = turned ? y : MathF.Round(y);
+                foreach ((string piece, float at) in Pieces(line.Text))
+                {
+                    if (Shaped.Needs(piece))
+                    {
+                        Shaped.Of(piece, shaped).Draw(canvas, left + at, baseline, paint, edging);
+                    }
+                    else
+                    {
+                        Glyphs.Draw(canvas, font, font.GetGlyphs(piece), Places(piece, new SKPoint(left + at, baseline)), paint);
+                    }
+                }
+                Rule(GpFont.UnderlineStyle, baseline + 1);
+                Rule(GpFont.StrikeoutStyle, baseline - MathF.Round(ascent / 3));
+                y += spacing;
+
+                void Rule(int asked, float at)
+                {
+                    if ((style & asked) != 0)
+                    {
+                        canvas.DrawRect(new SKRect(left, at, left + line.Width, at + 1), paint);
+                    }
+                }
+            }
+        }, nudged: false);
+    }
+
+    /// <summary>TextRenderingHint: one bit a pixel, or the edges smoothed, in subpixels only upright and on what is shown.</summary>
+    private static SKFontEdging EdgingOf(GpGraphics graphics, bool turned)
+    {
+        const int SystemDefault = 0, OneBitFitted = 1, OneBit = 2, ClearType = 5;
+        bool subpixels = graphics.State.TextHint is SystemDefault or ClearType && graphics.Surface.IsOpaque && !turned;
+        return graphics.State.TextHint is OneBitFitted or OneBit ? SKFontEdging.Alias : subpixels ? SKFontEdging.SubpixelAntialias : SKFontEdging.Antialias;
+    }
+
+    /// <summary>Its letters' outlines added to a path.</summary>
+    public void Outline(GpPath path)
+    {
+        float y = Top + ascent;
+        foreach (Line line in lines)
+        {
+            using SKPath outline = font.GetTextPath(line.Text, new SKPoint(LeftOf(line.Width), y));
+            path.Add(outline);
+            y += spacing;
+        }
+    }
+}

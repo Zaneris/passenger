@@ -202,6 +202,21 @@
         <target state="translated" state-qualifier="leveraged-mt">ਕਰਸਰ ਜਿਸ ਚੀਜ਼ 'ਤੇ ਆਉਂਦਾ ਹੈ ਅਤੇ ਜੋ ਖਤਮ ਹੁੰਦਾ ਹੈ, ਉਸ ਲਈ ਛੋਟੀਆਂ ਧੁਨੀਆਂ, ਹਰ ਇੱਕ ਹੇਠਾਂ ਚਾਲੂ ਕੀਤੀ ਜਾਂਦੀ ਹੈ। ਸਕ੍ਰੀਨ ਰੀਡਰ ਚੱਲਣ 'ਤੇ, ਇਹ ਉਦੋਂ ਹੀ ਵੱਜਦੀਆਂ ਹਨ ਜਦੋਂ ਸਿਸਟਮ ਕਹਿੰਦਾ ਹੈ ਕਿ ਕੋਈ ਚੱਲ ਰਿਹਾ ਹੈ (VoiceOver, Narrator, NVDA, JAWS ਜਾਂ Orca), ਇਸ ਲਈ ਸਕ੍ਰੀਨ ਵੇਖਣ ਵਾਲੇ ਵਿਅਕਤੀ ਨੂੰ ਕੋਈ ਨਹੀਂ ਸੁਣਦੀ।</target>
         <note>Settings row note: SoundCues.</note>
       </trans-unit>
+      <trans-unit id="KeepRecentSolutionsLabel">
+        <source>Keep recent solutions</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਹਾਲੀਆ ਸੋਲਿਊਸ਼ਨ ਯਾਦ ਰੱਖੋ</target>
+        <note>Settings row label: KeepRecentSolutions, whether Passenger keeps the folders, solutions and projects opened lately.</note>
+      </trans-unit>
+      <trans-unit id="KeepRecentSolutionsNote">
+        <source>The solutions, projects and folders you open, listed on the Welcome screen, in {menu} and {os, select, windows {in the taskbar's jump list} mac {in the Dock's menu} other {in the desktop's recently used files}}. Off, Passenger clears the list once you apply it, keeps nothing new, and reopens nothing as it starts.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਤੁਸੀਂ ਜੋ ਸੋਲਿਊਸ਼ਨ, ਪ੍ਰੋਜੈਕਟ ਅਤੇ ਫੋਲਡਰ ਖੋਲ੍ਹਦੇ ਹੋ, ਉਹ ਜੀ ਆਇਆਂ ਨੂੰ ਸਕ੍ਰੀਨ ’ਤੇ, {menu} ਵਿੱਚ ਅਤੇ {os, select, windows {ਟਾਸਕਬਾਰ ਦੀ ਜੰਪ ਲਿਸਟ ਵਿੱਚ} mac {Dock ਦੇ ਮੀਨੂ ਵਿੱਚ} other {ਡੈਸਕਟਾਪ ਦੀਆਂ ਹਾਲ ਹੀ ਵਿੱਚ ਵਰਤੀਆਂ ਫਾਈਲਾਂ ਵਿੱਚ}} ਦਿਖਦੇ ਹਨ। ਬੰਦ ਹੋਣ ’ਤੇ Passenger ਲਾਗੂ ਕਰਦਿਆਂ ਹੀ ਸੂਚੀ ਖਾਲੀ ਕਰ ਦਿੰਦਾ ਹੈ, ਕੁਝ ਨਵਾਂ ਯਾਦ ਨਹੀਂ ਰੱਖਦਾ, ਅਤੇ ਸ਼ੁਰੂ ਹੁੰਦੇ ਸਮੇਂ ਕੁਝ ਵੀ ਦੁਬਾਰਾ ਨਹੀਂ ਖੋਲ੍ਹਦਾ।</target>
+        <note>Settings row note: KeepRecentSolutions. {menu} is the File menu's Recent Solutions submenu, as the menu names it; {os} says this system's own list of recent files (windows, mac, or other for Linux's desktops), the others left unsaid.</note>
+      </trans-unit>
+      <trans-unit id="RecentSolutionsUnkept">
+        <source>Recent solutions aren't kept, so none are reopened</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਹਾਲੀਆ ਸੋਲਿਊਸ਼ਨ ਯਾਦ ਨਹੀਂ ਰੱਖੇ ਜਾਂਦੇ, ਇਸ ਲਈ ਕੋਈ ਦੁਬਾਰਾ ਨਹੀਂ ਖੁੱਲ੍ਹਦਾ</target>
+        <note>Why Reopen projects on startup is greyed: Keep recent solutions is off, so Passenger knows nothing to reopen.</note>
+      </trans-unit>
       <trans-unit id="ReopenProjectsOnStartupLabel">
         <source>Reopen projects on startup</source>
         <target state="translated" state-qualifier="leveraged-mt">ਸ਼ੁਰੂ ਹੋਣ 'ਤੇ ਪ੍ਰੋਜੈਕਟ ਦੁਬਾਰਾ ਖੋਲ੍ਹੋ</target>
@@ -998,9 +1013,19 @@
         <note>Settings row label: TerminalFontFamily.</note>
       </trans-unit>
       <trans-unit id="TerminalShellLabel">
-        <source>Shell path</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਸ਼ੈੱਲ ਪਾਥ</target>
-        <note>Settings row label: TerminalShell.</note>
+        <source>Shell</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸ਼ੈੱਲ</target>
+        <note>Settings row label: TerminalShell, the program the terminal starts (its path or name, and its arguments), named for the program as Godot executable and Unity Editor are.</note>
+      </trans-unit>
+      <trans-unit id="TerminalShellNote">
+        <source>The shells this computer has are listed to choose from; any program and its arguments can be typed instead. Empty, the terminal starts the one Passenger finds.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਕੰਪਿਊਟਰ ਦੇ ਸ਼ੈੱਲ ਚੁਣਨ ਲਈ ਸੂਚੀਬੱਧ ਹਨ; ਇਨ੍ਹਾਂ ਦੀ ਥਾਂ ਕੋਈ ਵੀ ਪ੍ਰੋਗਰਾਮ ਅਤੇ ਉਸਦੇ ਆਰਗੂਮੈਂਟ ਟਾਈਪ ਕੀਤੇ ਜਾ ਸਕਦੇ ਹਨ। ਖਾਲੀ ਹੋਣ ’ਤੇ ਟਰਮੀਨਲ ਉਹ ਸ਼ੈੱਲ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ ਜੋ Passenger ਲੱਭਦਾ ਹੈ।</target>
+        <note>Settings row note: TerminalShell, an editable drop-down of the installed shells (/etc/shells on macOS and Linux; PowerShell, cmd and WSL's distributions on Windows).</note>
+      </trans-unit>
+      <trans-unit id="ShellNotThere">
+        <source>There is no {program} on this computer, so the terminal can't start it</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਕੰਪਿਊਟਰ ’ਤੇ ਕੋਈ {program} ਨਹੀਂ ਹੈ, ਇਸ ਲਈ ਟਰਮੀਨਲ ਇਸਨੂੰ ਸ਼ੁਰੂ ਨਹੀਂ ਕਰ ਸਕਦਾ</target>
+        <note>Settings | Terminal, under the Shell row: the program its line names is neither at that path nor on the PATH. {program} is the program as written, kept in every language.</note>
       </trans-unit>
       <trans-unit id="BrowserNote">
         <source>The browser a web app's page opens in once it listens, as its launch profile's launchBrowser asks: a program (on macOS an app bundle too) with any arguments to give it before the page's address; a run configuration may name its own. Debug drives it, on a profile of Passenger's own, to debug a Blazor app's WebAssembly components, which takes a Chromium browser. Empty, pages open in the system's default browser, and Debug drives the first of Chrome, Edge, Chromium and Brave found where they install, else on the PATH.</source>
@@ -1147,6 +1172,16 @@
         <target state="translated" state-qualifier="leveraged-mt">ਕਿਸੇ ਬ੍ਰਾਂਚ ਜਾਂ ਕਮਿਟ ਨੂੰ ਚੈੱਕਆਊਟ ਕਰਨਾ ਅਜੇ ਤੱਕ ਕਮਿਟ ਨਾ ਕੀਤੀਆਂ ਤਬਦੀਲੀਆਂ ਨਾਲ ਕੀ ਕਰਦਾ ਹੈ: ਤੁਹਾਨੂੰ ਪੁੱਛਿਆ ਜਾਂਦਾ ਹੈ, ਜਾਂ ਉਹ ਨਾਲ ਲਿਆਂਦੀਆਂ ਜਾਂਦੀਆਂ ਹਨ, ਜਾਂ ਸਟੈਸ਼ ਕੀਤੀਆਂ ਜਾਂਦੀਆਂ ਹਨ, ਫਿਰ ਜਿਸ ਬ੍ਰਾਂਚ 'ਤੇ ਉਹ ਛੱਡੀਆਂ ਗਈਆਂ ਸਨ ਉਸ ਨੂੰ ਦੁਬਾਰਾ ਚੈੱਕਆਊਟ ਕਰਨ 'ਤੇ ਅਨਸਟੈਸ਼ ਕੀਤੀਆਂ ਜਾਂਦੀਆਂ ਹਨ, ਜਾਂ ਸਟੈਸ਼ ਸੂਚੀ ਵਿੱਚ ਛੱਡੀਆਂ ਜਾਂਦੀਆਂ ਹਨ। ਜਿੱਥੇ ਚੈੱਕਆਊਟ ਕੀਤੀ ਬ੍ਰਾਂਚ ਕੋਈ ਅਜਿਹੀ ਫ਼ਾਈਲ ਬਦਲਦੀ ਹੈ ਜਿਸ ਨੂੰ ਉਹ ਵੀ ਬਦਲਦੀਆਂ ਹਨ, ਉੱਥੇ git ਉਨ੍ਹਾਂ ਨੂੰ ਨਹੀਂ ਲਿਆ ਸਕਦਾ, ਅਤੇ ਤੁਹਾਨੂੰ ਪੁੱਛਿਆ ਜਾਂਦਾ ਹੈ। ਸਵਾਲ ਦਾ “ਦੁਬਾਰਾ ਨਾ ਪੁੱਛੋ” ਇਸ ਨੂੰ ਸੈੱਟ ਕਰਦਾ ਹੈ। ਏਜੰਟ ਦਾ ਚੈੱਕਆਊਟ ਉਨ੍ਹਾਂ ਨੂੰ ਨਾਲ ਲਿਆਉਂਦਾ ਹੈ ਜਦੋਂ ਤੱਕ ਉਹ ਸਟੈਸ਼ ਨਾ ਮੰਗੇ।</target>
         <note>Settings row note: ChangesAtCheckout.</note>
       </trans-unit>
+      <trans-unit id="KeepLocalHistoryLabel">
+        <source>Keep Local History</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਥਾਨਕ ਇਤਿਹਾਸ ਰੱਖੋ</target>
+        <note>Settings row label: KeepLocalHistory, whether Local History keeps each version of the open folder's files.</note>
+      </trans-unit>
+      <trans-unit id="KeepLocalHistoryNote">
+        <source>Each version of the open folder's files as it is saved, changed by another program, deleted or moved, with labels, for 5 days of activity, shown in {menu}. Off, Local History keeps nothing new, and what it kept is still there to read and put back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਖੁੱਲ੍ਹੇ ਫੋਲਡਰ ਦੀਆਂ ਫਾਈਲਾਂ ਦਾ ਹਰ ਸੰਸਕਰਣ, ਜਦੋਂ ਉਹ ਸੇਵ ਹੁੰਦਾ ਹੈ, ਕਿਸੇ ਹੋਰ ਪ੍ਰੋਗਰਾਮ ਨਾਲ ਬਦਲਿਆ ਜਾਂਦਾ ਹੈ, ਮਿਟਾਇਆ ਜਾਂ ਮੂਵ ਕੀਤਾ ਜਾਂਦਾ ਹੈ, ਲੇਬਲਾਂ ਸਮੇਤ, 5 ਦਿਨਾਂ ਦੀ ਗਤੀਵਿਧੀ ਤੱਕ, {menu} ਵਿੱਚ ਦਿਖਾਇਆ ਜਾਂਦਾ ਹੈ। ਬੰਦ ਹੋਣ ’ਤੇ ਸਥਾਨਕ ਇਤਿਹਾਸ ਕੁਝ ਨਵਾਂ ਨਹੀਂ ਰੱਖਦਾ, ਅਤੇ ਜੋ ਉਸਨੇ ਰੱਖਿਆ ਹੈ ਉਹ ਪੜ੍ਹਨ ਅਤੇ ਵਾਪਸ ਲਿਆਉਣ ਲਈ ਬਣਿਆ ਰਹਿੰਦਾ ਹੈ।</target>
+        <note>Settings row note: KeepLocalHistory. {menu} is the File menu's Local History submenu, as the menu names it.</note>
+      </trans-unit>
       <trans-unit id="SoundCuesNever">
         <source>Play sound cues is Never</source>
         <target state="translated" state-qualifier="leveraged-mt">ਧੁਨੀ ਸੰਕੇਤ ਚਲਾਓ “ਕਦੇ ਨਹੀਂ” 'ਤੇ ਹੈ</target>
@@ -1205,7 +1240,7 @@
       <trans-unit id="NothingToRestore">
         <source>Only a built-in template you changed goes back to how Passenger carries it</source>
         <target state="translated" state-qualifier="leveraged-mt">ਸਿਰਫ਼ ਤੁਹਾਡੇ ਵੱਲੋਂ ਬਦਲਿਆ ਬਿਲਟ-ਇਨ ਟੈਂਪਲੇਟ ਉਸੇ ਤਰ੍ਹਾਂ ਵਾਪਸ ਜਾਂਦਾ ਹੈ ਜਿਵੇਂ Passenger ਉਸ ਨੂੰ ਦਿੰਦਾ ਹੈ</target>
-        <note>Why Live Templates' Restore Default is greyed: the template chosen is your own, or a built-in one as it came.</note>
+        <note>Settings | Live Templates: why the icon button Restore This Template is greyed: the template chosen is the person's own, which has no carried form to go back to, or one of Passenger's own templates as Passenger carries it.</note>
       </trans-unit>
       <trans-unit id="NoShortcutGiven">
         <source>Press the shortcut first</source>
@@ -1551,6 +1586,11 @@
         <source>save saving refused read-only held locked write failed</source>
         <target state="translated" state-qualifier="leveraged-mt">ਸੰਭਾਲੋ ਸੰਭਾਲਣਾ ਅਸਵੀਕਾਰ ਸਿਰਫ਼-ਪੜ੍ਹਨਯੋਗ ਲੌਕ ਲਿਖਣਾ ਫੇਲ੍ਹ</target>
         <note>Settings' search: the words that find the sound cue row “A save refused”, after the words that find every sound cue's row, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="KeepRecentSolutionsWords">
+        <source>recent solutions projects folders list welcome screen jump list dock recently used history privacy remember forget clear</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਹਾਲੀਆ ਸੋਲਿਊਸ਼ਨ ਪ੍ਰੋਜੈਕਟ ਫੋਲਡਰ ਸੂਚੀ ਜੀ ਆਇਆਂ ਨੂੰ ਸਕ੍ਰੀਨ ਜੰਪ ਲਿਸਟ ਡੌਕ ਇਤਿਹਾਸ ਨਿੱਜਤਾ ਯਾਦ ਭੁੱਲੋ ਖਾਲੀ</target>
+        <note>Settings' search: the words that find the row “Keep recent solutions”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ReopenProjectsOnStartupWords">
         <source>reopen last solution project folder startup start launch welcome screen recent</source>
@@ -1923,9 +1963,9 @@
         <note>Settings' search: the words that find the row “Font family”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="TerminalShellWords">
-        <source>shell zsh bash powershell program</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਸ਼ੈੱਲ ਪ੍ਰੋਗਰਾਮ</target>
-        <note>Settings' search: the words that find the row “Shell path”, apart by spaces; add your language's own words for it.</note>
+        <source>shell zsh bash powershell program path</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸ਼ੈੱਲ ਪ੍ਰੋਗਰਾਮ ਪਾਥ zsh bash powershell</target>
+        <note>Settings' search: the words that find the row “Shell”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="GodotExecutableWords">
         <source>godot godot4 engine game editor executable path program dotnet mono csharp c# scene environment variable</source>
@@ -1996,6 +2036,11 @@
         <source>checkout check out switch branch revision uncommitted changes local modifications stash shelve discard bring carry keep smart git vcs</source>
         <target state="translated" state-qualifier="leveraged-mt">ਚੈੱਕਆਊਟ ਬ੍ਰਾਂਚ ਬਦਲੋ ਰਿਵੀਜ਼ਨ ਬਿਨਾਂ ਕਮਿਟ ਤਬਦੀਲੀਆਂ ਸਟੈਸ਼ ਨਾਲ ਲਿਆਓ ਰੱਖੋ</target>
         <note>Settings' search: the words that find the row “Uncommitted changes at a checkout”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="KeepLocalHistoryWords">
+        <source>local history versions revisions saves changes revert label backup undo files privacy disk</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਥਾਨਕ ਇਤਿਹਾਸ ਸੰਸਕਰਣ ਬਦਲਾਅ ਸੇਵ ਵਾਪਸ ਲੇਬਲ ਬੈਕਅੱਪ ਅਣਕੀਤਾ ਫਾਈਲਾਂ ਨਿੱਜਤਾ ਡਿਸਕ</target>
+        <note>Settings' search: the words that find the row “Keep Local History”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="FoldFileHeaderWords">
         <source>{pageWords} comments licence license copyright top</source>
@@ -3859,6 +3904,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger ਅਤੇ VS Code ਥੀਮਾਂ</target>
         <note>Settings | Appearance | Add from File…: the file picker's kind of file (*.json, *.vsix).</note>
       </trans-unit>
+      <trans-unit id="OlderCopyInUse">
+        <source>{name}'s newest copy needs a newer Passenger, so its copy of {date} is in use</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ਦੀ ਸਭ ਤੋਂ ਨਵੀਂ ਕਾਪੀ ਨੂੰ ਨਵੇਂ Passenger ਦੀ ਲੋੜ ਹੈ, ਇਸ ਲਈ ਇਸਦੀ {date} ਦੀ ਕਾਪੀ ਵਰਤੀ ਜਾ ਰਹੀ ਹੈ</target>
+        <note>Settings | Appearance: under the theme or code colour scheme chosen whose source's main branch holds it in a form this Passenger does not read; {date} is the day of the earlier copy from the source's history in its place.</note>
+      </trans-unit>
       <trans-unit id="NotKeptYet">
         <source>{source}, not kept yet</source>
         <target state="translated" state-qualifier="leveraged-mt">{source}, ਅਜੇ ਤੱਕ ਨਹੀਂ ਰੱਖਿਆ</target>
@@ -3944,10 +3994,65 @@
         <target state="translated" state-qualifier="leveraged-mt">ਟੈਮਪਲੇਟ ਮਿਟਾਓ</target>
         <note>Settings | Live Templates: the − button's tip.</note>
       </trans-unit>
-      <trans-unit id="RestoreDefault">
-        <source>Restore Default</source>
+      <trans-unit id="RestoreTemplate">
+        <source>Restore This Template</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਟੈਂਪਲੇਟ ਬਹਾਲ ਕਰੋ</target>
+        <note>Settings | Live Templates: the icon button giving the chosen built-in template its shipped form back.</note>
+      </trans-unit>
+      <trans-unit id="RepositorySetsNoneHere">
+        <source>This repository sets none of this page's settings</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਰਿਪੋਜ਼ਟਰੀ ਇਸ ਪੰਨੇ ਦੀ ਕੋਈ ਸੈਟਿੰਗ ਸੈੱਟ ਨਹੀਂ ਕਰਦੀ</target>
+        <note>Settings, under This repository: why a page's Restore Defaults is greyed: the repository's .passenger/settings.json sets none of the settings its rows show, so there is nothing to take out of it.</note>
+      </trans-unit>
+      <trans-unit id="NothingToApply">
+        <source>Nothing has changed since Settings opened or was last applied</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸੈਟਿੰਗਾਂ ਖੁੱਲ੍ਹਣ ਜਾਂ ਪਿਛਲੀ ਵਾਰ ਲਾਗੂ ਕਰਨ ਤੋਂ ਬਾਅਦ ਕੁਝ ਨਹੀਂ ਬਦਲਿਆ</target>
+        <note>Settings: why Apply is greyed: no setting differs from those put in force when the dialog opened or Apply was last chosen.</note>
+      </trans-unit>
+      <trans-unit id="ValueRefusedIn">
+        <source>{place} holds a value Settings refuses; its row says why</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} ਵਿੱਚ ਅਜਿਹਾ ਮੁੱਲ ਹੈ ਜਿਸਨੂੰ ਸੈਟਿੰਗਾਂ ਨਾਮਨਜ਼ੂਰ ਕਰਦੀਆਂ ਹਨ; ਉਸਦੀ ਕਤਾਰ ਦੱਸਦੀ ਹੈ ਕਿਉਂ</target>
+        <note>Settings: why OK and Apply are greyed: a row holds a value that can't be put in force. {place} is that row's place in Settings, as Settings | Editor | Font family.</note>
+      </trans-unit>
+      <trans-unit id="RestoreDefaults">
+        <source>Restore Defaults</source>
         <target state="translated" state-qualifier="leveraged-mt">ਡਿਫਾਲਟ ਬਹਾਲ ਕਰੋ</target>
-        <note>Settings | Live Templates: the button giving a built-in template its shipped form back.</note>
+        <note>Settings: the button at a page's heading putting back every setting of the page (whatever a search shows) as a fresh Passenger has them, until Apply or OK; under This repository it takes them out of the repository's .passenger/settings.json instead. On a narrow page it stands as its icon alone, these words then in its tip.</note>
+      </trans-unit>
+      <trans-unit id="RestoreDefaultsTakesOut">
+        <source>Restore Defaults takes this page's settings out of {file}, so your own are in force here again</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਡਿਫਾਲਟ ਬਹਾਲ ਕਰੋ ਇਸ ਪੰਨੇ ਦੀਆਂ ਸੈਟਿੰਗਾਂ {file} ਵਿੱਚੋਂ ਕੱਢ ਦਿੰਦਾ ਹੈ, ਤਾਂ ਜੋ ਇੱਥੇ ਫਿਰ ਤੋਂ ਤੁਹਾਡੀਆਂ ਆਪਣੀਆਂ ਸੈਟਿੰਗਾਂ ਲਾਗੂ ਹੋਣ</target>
+        <note>Settings, under This repository: the tip of a page's Restore Defaults while it can act: it removes the page's settings from the repository's settings file. {file} is that file by its way from the open folder (./.passenger/settings.json), kept as written in every language.</note>
+      </trans-unit>
+      <trans-unit id="TemplatesAsCarried">
+        <source>Passenger's own templates are as it carries them</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger ਦੇ ਆਪਣੇ ਟੈਮਪਲੇਟ ਉਸੇ ਤਰ੍ਹਾਂ ਹਨ ਜਿਵੇਂ ਉਹ ਉਨ੍ਹਾਂ ਨੂੰ ਨਾਲ ਲਿਆਉਂਦਾ ਹੈ</target>
+        <note>Settings | Live Templates: why the page's Restore Defaults is greyed: it brings back only Passenger's own templates, and none of them is changed; the person's own templates stay through it.</note>
+      </trans-unit>
+      <trans-unit id="RepositoryTemplatesAsCarried">
+        <source>Only Passenger's own templates come back, and this repository changes none of them</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਿਰਫ਼ Passenger ਦੇ ਆਪਣੇ ਟੈਮਪਲੇਟ ਵਾਪਸ ਆਉਂਦੇ ਹਨ, ਅਤੇ ਇਹ ਰਿਪੋਜ਼ਟਰੀ ਉਨ੍ਹਾਂ ਵਿੱਚੋਂ ਕਿਸੇ ਨੂੰ ਨਹੀਂ ਬਦਲਦੀ</target>
+        <note>Settings | Live Templates, under This repository: why the page's Restore Defaults is greyed: the repository's .passenger/settings.json changes none of Passenger's own templates; templates the repository adds of its own stay through a restore.</note>
+      </trans-unit>
+      <trans-unit id="ComplexityYellowAboveRed">
+        <source>Yellow begins at {yellow, number}, above where red begins at {red, number}, so no score would be yellow</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪੀਲਾ {yellow, number} ਤੋਂ ਸ਼ੁਰੂ ਹੁੰਦਾ ਹੈ, ਜੋ ਲਾਲ ਦੀ ਸ਼ੁਰੂਆਤ ({red, number}) ਤੋਂ ਉੱਪਰ ਹੈ, ਇਸ ਲਈ ਕੋਈ ਵੀ ਸਕੋਰ ਪੀਲਾ ਨਹੀਂ ਹੋਵੇਗਾ</target>
+        <note>Settings | Editor | Analysis and Hints, under the Cognitive complexity rows: why Settings refuses their values: the score from which a function's complexity shows yellow is above the one from which it shows red.</note>
+      </trans-unit>
+      <trans-unit id="SymbolServerNotHttps">
+        <source>{address} is no HTTPS address: symbols are downloaded only over HTTPS, or over http from this computer</source>
+        <target state="translated" state-qualifier="leveraged-mt">{address} ਕੋਈ HTTPS ਪਤਾ ਨਹੀਂ ਹੈ: ਸਿੰਬਲ ਸਿਰਫ਼ HTTPS ਰਾਹੀਂ, ਜਾਂ ਇਸ ਕੰਪਿਊਟਰ ਤੋਂ http ਰਾਹੀਂ ਡਾਊਨਲੋਡ ਹੁੰਦੇ ਹਨ</target>
+        <note>Settings | Build, Run and Debug | Debugger, under Symbol servers: why Settings refuses the list: an address in it is neither HTTPS nor on this computer. {address} is the address as written, kept in every language.</note>
+      </trans-unit>
+      <trans-unit id="VimKeyUnknown">
+        <source>There is no key {key} here: the keys are {keys}, a space between each</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇੱਥੇ ਕੋਈ {key} ਕੁੰਜੀ ਨਹੀਂ ਹੈ: ਕੁੰਜੀਆਂ {keys} ਹਨ, ਹਰੇਕ ਦੇ ਵਿਚਕਾਰ ਇੱਕ ਸਪੇਸ</target>
+        <note>Settings | Editor | Typing, under Vim mode's Ctrl keys: why Settings refuses the value kept in settings.json: it names a key that is none of those listed. {key} and {keys} are Vim's names of keys (&lt;C-r&gt;), kept as written in every language.</note>
+      </trans-unit>
+      <trans-unit id="NothingToRestoreHere">
+        <source>Every setting on this page is at its default</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਪੰਨੇ ਦੀ ਹਰ ਸੈਟਿੰਗ ਆਪਣੇ ਡਿਫਾਲਟ ’ਤੇ ਹੈ</target>
+        <note>Settings: why a page's Restore Defaults is greyed: none of the settings its rows show differs from a fresh Passenger's.</note>
       </trans-unit>
       <trans-unit id="Reformat">
         <source>Reformat</source>
@@ -4143,6 +4248,96 @@
         <source>When a trusted folder with .NET projects opens, Passenger looks for the AI agents installed on this computer, by their commands and their own settings files, and offers once to connect those that aren't. It reads those files alone and sends nothing anywhere. Off, Passenger doesn't look, and this page lists no agents.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਜਦੋਂ .NET ਪ੍ਰੋਜੈਕਟਾਂ ਵਾਲਾ ਕੋਈ ਭਰੋਸੇਯੋਗ ਫੋਲਡਰ ਖੁੱਲ੍ਹਦਾ ਹੈ, ਤਾਂ Passenger ਇਸ ਕੰਪਿਊਟਰ 'ਤੇ ਇੰਸਟਾਲ ਕੀਤੇ AI ਏਜੰਟਾਂ ਨੂੰ ਉਨ੍ਹਾਂ ਦੀਆਂ ਕਮਾਂਡਾਂ ਅਤੇ ਉਨ੍ਹਾਂ ਦੀਆਂ ਆਪਣੀਆਂ ਸੈਟਿੰਗਾਂ ਫਾਈਲਾਂ ਤੋਂ ਲੱਭਦਾ ਹੈ, ਅਤੇ ਜੋ ਕਨੈਕਟ ਨਹੀਂ ਹਨ ਉਨ੍ਹਾਂ ਨੂੰ ਕਨੈਕਟ ਕਰਨ ਦੀ ਪੇਸ਼ਕਸ਼ ਇੱਕ ਵਾਰ ਕਰਦਾ ਹੈ। ਇਹ ਸਿਰਫ਼ ਉਹੀ ਫਾਈਲਾਂ ਪੜ੍ਹਦਾ ਹੈ ਅਤੇ ਕਿਤੇ ਕੁਝ ਨਹੀਂ ਭੇਜਦਾ। ਬੰਦ ਹੋਣ 'ਤੇ, Passenger ਨਹੀਂ ਲੱਭਦਾ, ਅਤੇ ਇਹ ਪੰਨਾ ਕੋਈ ਏਜੰਟ ਨਹੀਂ ਦਿਖਾਉਂਦਾ।</target>
         <note>Settings row note: OfferAgents.</note>
+      </trans-unit>
+      <trans-unit id="ScopeYou">
+        <source>You</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਤੁਸੀਂ</target>
+        <note>Settings' choice of whose settings its pages show and change: the person's own, in force in every folder where the repository sets none.</note>
+      </trans-unit>
+      <trans-unit id="ScopeRepository">
+        <source>This repository</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਰਿਪੋਜ਼ਟਰੀ</target>
+        <note>Settings' choice of whose settings its pages show and change: those of the repository the window's folder is in, kept in its .passenger/settings.json over the person's own.</note>
+      </trans-unit>
+      <trans-unit id="UnityPage">
+        <source>Unity</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity</target>
+        <note>A Settings page's name, Unity's own.</note>
+      </trans-unit>
+      <trans-unit id="UnityPageAbout">
+        <source>The Unity editor New Project makes Unity projects with, and Passenger's package for the editor in the open project</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਉਹ Unity ਐਡੀਟਰ ਜਿਸ ਨਾਲ ਨਵਾਂ ਪ੍ਰੋਜੈਕਟ Unity ਪ੍ਰੋਜੈਕਟ ਬਣਾਉਂਦਾ ਹੈ, ਅਤੇ ਖੁੱਲ੍ਹੇ ਪ੍ਰੋਜੈਕਟ ਵਿੱਚ ਐਡੀਟਰ ਲਈ Passenger ਦਾ ਪੈਕੇਜ</target>
+        <note>What the Unity page is for, said first on it.</note>
+      </trans-unit>
+      <trans-unit id="UnityEditorLabel">
+        <source>Unity editor</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity ਐਡੀਟਰ</target>
+        <note>A Settings row's label: the Unity editor's executable.</note>
+      </trans-unit>
+      <trans-unit id="UnityEditorWords">
+        <source>Unity editor executable path Hub version New Project</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity ਐਡੀਟਰ ਐਗਜ਼ੀਕਿਊਟੇਬਲ ਪਾਥ Hub ਵਰਜਨ ਨਵਾਂ ਪ੍ਰੋਜੈਕਟ editor executable path New Project</target>
+        <note>Words a search of Settings finds the Unity editor's row by.</note>
+      </trans-unit>
+      <trans-unit id="UnityEditorNote">
+        <source>Empty for the newest Unity {version} or later installed where Unity Hub installs editors. A project you open runs on the editor of the version it was last opened with.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਖਾਲੀ ਛੱਡਣ 'ਤੇ, Unity Hub ਜਿੱਥੇ ਐਡੀਟਰ ਇੰਸਟਾਲ ਕਰਦਾ ਹੈ ਉੱਥੇ ਦਾ ਸਭ ਤੋਂ ਨਵਾਂ Unity {version} ਜਾਂ ਬਾਅਦ ਵਾਲਾ। ਤੁਹਾਡਾ ਖੋਲ੍ਹਿਆ ਪ੍ਰੋਜੈਕਟ ਉਸ ਵਰਜਨ ਦੇ ਐਡੀਟਰ 'ਤੇ ਚੱਲਦਾ ਹੈ ਜਿਸ ਨਾਲ ਉਹ ਪਿਛਲੀ ਵਾਰ ਖੋਲ੍ਹਿਆ ਗਿਆ ਸੀ।</target>
+        <note>Under the Unity editor's row; {version} the least Unity version.</note>
+      </trans-unit>
+      <trans-unit id="UnityEditorChosen">
+        <source>Unity {version}, at {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {version}, {path} 'ਤੇ</target>
+        <note>Under the Unity editor's row: the editor New Project uses.</note>
+      </trans-unit>
+      <trans-unit id="UnityEditorsInstalled">
+        <source>installed: {editors}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇੰਸਟਾਲ ਹਨ: {editors}</target>
+        <note>Under the Unity editor's row, after the editor used: every editor Unity Hub installed, each version with its folder.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackageLabel">
+        <source>Passenger's package</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger ਦਾ ਪੈਕੇਜ</target>
+        <note>A Settings row's label: Passenger's package for the Unity editor.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackageWords">
+        <source>Unity package Passenger External Script Editor installed version</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity ਪੈਕੇਜ Passenger External Script Editor ਇੰਸਟਾਲ ਵਰਜਨ package installed</target>
+        <note>Words a search of Settings finds the Unity package's row by.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackageNoProject">
+        <source>Passenger carries its package {version}, which it installs in a Unity project open in its window</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger ਆਪਣਾ ਪੈਕੇਜ {version} ਨਾਲ ਲਿਆਉਂਦਾ ਹੈ, ਜਿਸ ਨੂੰ ਉਹ ਆਪਣੀ ਵਿੰਡੋ ਵਿੱਚ ਖੁੱਲ੍ਹੇ Unity ਪ੍ਰੋਜੈਕਟ ਵਿੱਚ ਇੰਸਟਾਲ ਕਰਦਾ ਹੈ</target>
+        <note>The Unity package's row's note where the window has no Unity project open.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackageInstalled">
+        <source>{project} has Passenger's package {version}, as Passenger carries it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} ਵਿੱਚ Passenger ਦਾ ਪੈਕੇਜ {version} ਹੈ, ਜਿਵੇਂ Passenger ਨਾਲ ਲਿਆਉਂਦਾ ਹੈ</target>
+        <note>The Unity package's row's note where the open project has the package Passenger carries.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackageOlder">
+        <source>{project} has an earlier Passenger's package, which installing brings to {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} ਵਿੱਚ Passenger ਦਾ ਪਹਿਲਾਂ ਵਾਲਾ ਪੈਕੇਜ ਹੈ, ਜਿਸ ਨੂੰ ਇੰਸਟਾਲ ਕਰਨਾ {version} 'ਤੇ ਲਿਆਉਂਦਾ ਹੈ</target>
+        <note>The Unity package's row's note where the open project has an earlier package, under the action's link that installs it.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackageMissing">
+        <source>{project} has no Passenger's package; installing it brings {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} ਵਿੱਚ Passenger ਦਾ ਪੈਕੇਜ ਨਹੀਂ ਹੈ; ਇਸ ਨੂੰ ਇੰਸਟਾਲ ਕਰਨ ਨਾਲ {version} ਆਉਂਦਾ ਹੈ</target>
+        <note>The Unity package's row's note where the open project has none, under the action's link that installs it.</note>
+      </trans-unit>
+      <trans-unit id="RepositorySets">
+        <source>{file} sets {setting} = {value}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} {setting} = {value} ਸੈੱਟ ਕਰਦਾ ਹੈ</target>
+        <note>Under a Settings row, what the repository's own settings set over the setting: {file} its settings file by its way from the open folder (./.passenger/settings.json), {setting} the setting's name in that file, {value} its value as JSON writes it; each kept as written in every language.</note>
+      </trans-unit>
+      <trans-unit id="AndMoreSet">
+        <source>{count, plural, one {and # more} other {and # more}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {ਅਤੇ # ਹੋਰ} other {ਅਤੇ # ਹੋਰ}}</target>
+        <note>Under a Settings row, after the first lines saying what .editorconfig files set over the setting: how many more lines there are.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackageNewer">
+        <source>{project} has Passenger's package {newer}, later than the {version} this Passenger carries, which leaves it as it is</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} ਵਿੱਚ Passenger ਦਾ ਪੈਕੇਜ {newer} ਹੈ, ਜੋ ਇਸ Passenger ਨਾਲ ਆਏ {version} ਤੋਂ ਨਵਾਂ ਹੈ, ਇਸ ਲਈ ਉਸ ਨੂੰ ਉਵੇਂ ਹੀ ਛੱਡਿਆ ਜਾਂਦਾ ਹੈ</target>
+        <note>The Unity package's row's note where the open project has a later package than Passenger carries.</note>
       </trans-unit>
     </body>
   </file>

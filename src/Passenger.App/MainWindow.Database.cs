@@ -856,7 +856,7 @@ public partial class MainWindow
         {
             return;
         }
-        string consoles = Path.Combine(State.ProjectState.FolderOf(StateFolder, folder), "consoles");
+        string consoles = Path.Combine(session.State?.Place ?? State.ProjectState.FolderOf(StateFolder, folder), Passenger.App.Database.DatabaseState.ConsolesFolder);
         string path = controller.ConsolePathOf(source, consoles, SqlConsole.ExtensionOf(source.Kind));
         if (!File.Exists(path))
         {

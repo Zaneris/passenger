@@ -31,11 +31,12 @@ public static class TestMarks
         _ => TestMarkShape.Triangle,
     };
 
-    /// <summary>The run icon from a column's left edge, in its last result's colour; a dot while it runs.</summary>
-    public static void Draw(GutterFrame frame, TestMarkKind kind, double left, double top)
+    /// <summary>The run icon from a column's left edge, in its last result's colour, muted where it is <paramref name="greyed"/>
+    /// (nothing it runs can launch here); a dot while it runs.</summary>
+    public static void Draw(GutterFrame frame, TestMarkKind kind, double left, double top, bool greyed = false)
     {
         DrawingContext context = frame.Context;
-        IBrush brush = frame.Brush(kind switch
+        IBrush brush = frame.Brush(greyed ? TokenKeys.TextMuted : kind switch
         {
             TestMarkKind.Passed => TokenKeys.Test_Passed,
             TestMarkKind.Failed => TokenKeys.Test_Failed,

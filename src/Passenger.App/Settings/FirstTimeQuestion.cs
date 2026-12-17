@@ -5,9 +5,9 @@ using Passenger.Core;
 
 namespace Passenger.App.Settings;
 
-/// <summary>Where a first-time question's answer stands: for the repository a folder is in (keyed by its top, as
-/// <see cref="Passenger.Core.WorkspaceTrust.FolderToTrust"/> finds it, a folder in none its own), or for the whole of
-/// Passenger's state.</summary>
+/// <summary>Where a first-time question's answer stands: for the repository a folder is in (keyed by the top of the
+/// innermost work tree holding it, as its .passenger is, <see cref="State.PassengerFolder.TopOf"/>, a folder in none its
+/// own), or for the whole of Passenger's state.</summary>
 public enum QuestionScope
 {
     Repository,

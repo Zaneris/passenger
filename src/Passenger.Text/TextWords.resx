@@ -104,4 +104,12 @@
     <value>{file} is not a text file</value>
     <comment>Why something failed, said as a sentence of its own or after a colon. a file Passenger was to change does not read as text; {file} its name.</comment>
   </data>
+  <data name="EditorConfigSets" xml:space="preserve">
+    <value>{file} sets {key} = {value} for {glob}</value>
+    <comment>Under a Settings row, what an .editorconfig sets over the setting: {file} the .editorconfig by its way from the open folder (./.editorconfig), {key} and {value} the key and its value as written, {glob} the section's glob (*.cs); each kept as written in every language.</comment>
+  </data>
+  <data name="EditorConfigUnsets" xml:space="preserve">
+    <value>{file} unsets {key} for {glob}</value>
+    <comment>Under a Settings row, an .editorconfig that takes a key back (its value unset): {file} the .editorconfig by its way from the open folder, {key} the key, {glob} the section's glob; each kept as written in every language.</comment>
+  </data>
 </root>

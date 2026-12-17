@@ -67,6 +67,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{why}, alla riga {line}</target>
         <note>Why a state file did not read, with the line where its text stopped reading: {why} the JSON reader's own words, {line} the line.</note>
       </trans-unit>
+      <trans-unit id="NotTheFiles">
+        <source>Passed over in {file}: {refused}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ignorato in {file}: {refused}</target>
+        <note>The status bar where a repository's .passenger/settings.json ({file}) sets a setting only the person sets; {refused} says each, as "theme is yours alone to set, never a repository's: …".</note>
+      </trans-unit>
+      <trans-unit id="TeamFilesTracked">
+        <source>{files} {count, plural, one {stays} other {stay}} at the folder's top while Git tracks {count, plural, one {it} other {them}}: {action} moves {count, plural, one {it} other {them}} into .passenger</source>
+        <target state="translated" state-qualifier="leveraged-mt">{files} {count, plural, one {resta nella radice della cartella finché Git lo traccia: {action} lo sposta in .passenger} other {restano nella radice della cartella finché Git li traccia: {action} li sposta in .passenger}}</target>
+        <note>The status bar as a folder opens whose team files ({files}, listed; {count} of them) an earlier Passenger kept at its top and Git tracks, so Passenger leaves them there; {action} is Move Team Files into .passenger, which the status bar offers.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

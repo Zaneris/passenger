@@ -496,12 +496,17 @@ public sealed partial class PassengerTools
     [McpServerTool(Name = McpTools.NugetSearch, Title = "Search NuGet", ReadOnly = true), Description(
         "Packages a query finds on the feeds of the folder's nuget.config files (every enabled one, or feed), each with its " +
         "newest version, downloads, the feeds that have it, and of that version and those the projects have, each vulnerable " +
-        "or deprecated one with why. A feed that does not answer fails the search only when none does.")]
+        "or deprecated one with why. A feed that does not answer fails the search only when none does. In a Unity project, " +
+        "the registries its Packages/manifest.json names instead (feed, one by name), Unity's own finding a whole name alone.")]
     public Task<IReadOnlyList<PackageFound>> NuGetSearch(string query, bool prerelease = false,
         [Description("A feed's name, as the NuGet window lists it")] string? feed = null,
         CancellationToken cancel = default) => OnUi<IReadOnlyList<PackageFound>>(cancel, async () =>
     {
         FolderPackages packages = Session.Packages;
+        if (await packages.UnityListedAsync() is { } unity)
+        {
+            return await UnitySearchAsync(unity, query, prerelease, feed, cancel);
+        }
         IReadOnlyList<PackageSummary> found = await (await packages.FeedAsync(feed)).SearchAsync(query, prerelease, cancel);
         Dictionary<string, Dictionary<string, IReadOnlyList<InstalledVersion>>> installed = await packages.InstalledAsync();
         Dictionary<string, string> names = packages.Projects.ToDictionary(p => p.Path, p => p.Name, PathNames.Comparer);
@@ -594,10 +599,15 @@ public sealed partial class PassengerTools
         "and as nuget_search says them whether that version is vulnerable, with the version that fixes it, or deprecated. " +
         "Moving one of EF Core's packages moves the project's others with it (with); another maker's provider it leaves behind " +
         "stays as it is, said with the version that fits. With framework, a reference in that framework alone, as fixing a " +
-        "vulnerable version it gets through other packages does, the others' references as they were.")]
+        "vulnerable version it gets through other packages does, the others' references as they were. In a Unity project, the " +
+        "package's line of Packages/manifest.json (a version, file: path or Git address), which Unity resolves; project is ignored.")]
     public Task<PackageChange> NuGetInstall(string project, string id, string? version = null, bool remove = false,
         [Description("A framework the project builds for, or several separated by ;")] string? framework = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
+        if (await Session.Packages.UnityListedAsync() is { } unity)
+        {
+            return await UnitySetAsync(unity, id, version, remove, cancel);
+        }
         ProjectModel chosen = Project(project);
         string[] frameworks = framework?.Split([';', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) ?? [];
         if (remove && frameworks.Length > 0)
@@ -630,6 +640,50 @@ public sealed partial class PassengerTools
             : throw new RefusedException(weighed.Said ?? Refusals.SolutionClosed);
         return await WarnedAsync(done, feeds, offered, cancel);
     });
+
+    /// <summary>nuget_search in a Unity project: what the registries its manifest names find, or the one named.</summary>
+    private async Task<IReadOnlyList<PackageFound>> UnitySearchAsync(UnityListing unity, string query, bool prerelease, string? feed, CancellationToken cancel)
+    {
+        if (unity.Problem is { } unread)
+        {
+            throw new RefusedException(unread);
+        }
+        IReadOnlyList<(Core.Words Name, string Url)> registries = feed is null ? unity.Registries
+            : [.. unity.Registries.Where(r => r.Name.English.Equals(feed, StringComparison.OrdinalIgnoreCase) || UnityRegistries.Same(r.Url, feed))];
+        if (registries.Count == 0)
+        {
+            throw new ArgumentException($"The Unity project's manifest names no registry {feed}; it names {string.Join(", ", unity.Registries.Select(r => r.Name.English))}");
+        }
+        (IReadOnlyList<(UnityRegistryPackage Package, string Registry)> found, IReadOnlyList<Words> problems) =
+            await Session.Packages.UnitySearchAsync(unity, registries, query, prerelease, cancel);
+        if (found.Count == 0 && problems.Count > 0)
+        {
+            throw new RefusedException(problems.Aggregate(Clauses.Then));
+        }
+        return [.. found.Select(f => new PackageFound(f.Package.Name, f.Package.Version, f.Package.Description, string.Empty, 0,
+            [unity.NameOf(f.Registry).English]))];
+    }
+
+    /// <summary>nuget_install in a Unity project: the package's manifest line set, at the newest version its registry has
+    /// that the project's editor takes where none is given, or taken out.</summary>
+    private async Task<PackageChange> UnitySetAsync(UnityListing unity, string id, string? version, bool remove, CancellationToken cancel)
+    {
+        if (unity.Problem is { } unread)
+        {
+            throw new RefusedException(unread);
+        }
+        string? given = remove ? null : version;
+        if (!remove && given is null)
+        {
+            AgentCall.Say($"Finding {id} on {unity.Manifest.RegistryOf(id)}");
+            (UnityPackageDocument? document, Words? why) = await Session.Packages.UnityDocumentAsync(unity, id, cancel);
+            given = document?.NewestFor(unity.Editor, prerelease: false)
+                ?? throw new RefusedException(why ?? UnityPackagesWords.NotInRegistry(Core.Words.Verbatim(id), unity.NameOf(unity.Manifest.RegistryOf(id))));
+            AgentCall.Say(null);
+        }
+        AgentCall.Follow(window.Actions.Work, FolderPackages.Changing);
+        return new PackageChange(id, given, Path.GetFileName(unity.Project), Changed(await Session.Packages.UnitySetAsync(unity, id, given)));
+    }
 
     /// <summary>A package put in, with what nuget_search says of its version: its gravest known advisory and the least
     /// version above it that none affects, why its owner deprecated it, and the feeds that could not say.</summary>
@@ -707,7 +761,7 @@ public sealed partial class PassengerTools
         + "without seconds the profile lasts until the program ends, when there is no heap to read: give seconds with memory";
 
     [McpServerTool(Name = McpTools.Profile, Title = "Profile a configuration", Destructive = true), Description(
-        "Profiles a configuration from its start, as Profile does, until it ends or for seconds (then the snapshot; it runs on " +
+        "Profiles a configuration from its start until it ends or for seconds (then the snapshot; it runs on " +
         "until stop). Returns its length, the hot spots by own time (the folder's with source, path:line), the busiest " +
         "thread's hot path, the async operations and what each awaited, and for an Avalonia app its frames: the UI thread's " +
         "median and longest, measure, arrange, render and compositor totals, the layout table by control type with the " +

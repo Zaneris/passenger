@@ -1,0 +1,178 @@
+using System.Globalization;
+using SkiaSharp;
+
+namespace Passenger.Win32;
+
+/// <summary>A date's or a time's box: its value in the form its style or its holder asks, its check box, and its arrow or its
+/// two.</summary>
+internal sealed unsafe class DateBox(Window window) : SystemControl(window)
+{
+    /// <summary>Its styles (DTS_).</summary>
+    private const uint UpDown = 0x1, ShowsNone = 0x2, LongDate = 0x4, TimeOfDay = 0x9, FormMask = 0xC;
+
+    private const uint Edging = 0xFF8D8D8D, Arrows = 0xFF606060;
+
+    private const int Pad = 2, CheckSize = 13, CheckRoom = 15, CalendarRoom = 33, ArrowRoom = 17, SpinWidth = 17;
+
+    /// <summary>DTM_GETSYSTEMTIME's and DTM_SETSYSTEMTIME's word of a date, and of none (GDT_).</summary>
+    private const int HasDate = 0, None = 1;
+
+    private DateTime value = DateTime.Now;
+    private bool isSet = true;
+    private string? form;
+
+    private static DateTimeFormatInfo Names => CultureInfo.CurrentCulture.DateTimeFormat;
+
+    /// <summary>Its form, a narrow space a culture puts in it an ordinary one, as Windows has it.</summary>
+    private string Pattern => (form ?? ((Window.Style & (FormMask | UpDown)) == TimeOfDay ? Names.LongTimePattern : Window.Has(LongDate) ? Names.LongDatePattern : Names.ShortDatePattern)).Replace('\u202F', ' ');
+
+    private string Text => In(Pattern, value);
+
+    private static string In(string form, DateTime time) => time.ToString(form.Length == 1 ? "%" + form : form, CultureInfo.CurrentCulture);
+
+    /// <summary>Its value's parts, each as wide as the widest of its kind, so one typed over another moves nothing; and whether a
+    /// part is a value's or what stands between them.</summary>
+    private List<(string Text, int Width, uint Stands)> Fields()
+    {
+        List<(string, int, uint)> fields = [];
+        string pattern = Pattern;
+        for (int i = 0; i < pattern.Length;)
+        {
+            char mark = pattern[i];
+            int end = i + 1;
+            if (mark is '\'' or '"')
+            {
+                end = pattern.IndexOf(mark, end) is > 0 and int closed ? closed + 1 : pattern.Length;
+                Add(pattern[(i + 1)..Math.Max(i + 1, end - 1)], null);
+            }
+            else
+            {
+                while (end < pattern.Length && pattern[end] == mark && char.IsAsciiLetter(mark))
+                {
+                    end++;
+                }
+                string form = pattern[i..end];
+                Add(char.IsAsciiLetter(mark) ? In(form, value) : form, char.IsAsciiLetter(mark) ? form : null);
+            }
+            i = end;
+        }
+        return fields;
+
+        // A number stands at its field's end, a name in its middle.
+        void Add(string text, string? form) => fields.Add((text, form is null ? Wide(text) : Widest(form).Append(text).Max(Wide), form?.Length <= 2 && form[0] != 't' ? TextFormat.Right : form is { Length: > 2 } ? TextFormat.Center : 0));
+
+        int Wide(string text) => Face.Width(text, kerned: true);
+    }
+
+    /// <summary>The values a part may have that are the widest: each day's or month's name, else the widest digits.</summary>
+    private static IEnumerable<string> Widest(string form) => form switch
+    {
+        "dddd" or "ddd" => Enumerable.Range(0, 7).Select(day => In(form, new DateTime(2024, 1, 1 + day))), "MMMM" or "MMM" => Enumerable.Range(1, 12).Select(month => In(form, new DateTime(2024, month, 1))),
+        "t" or "tt" => [Names.AMDesignator, Names.PMDesignator], _ => [new string('0', form.Length == 1 ? 2 : form.Length)],
+    };
+
+    protected override nint? Answer(uint message, nint w, nint l)
+    {
+        switch (message)
+        {
+            case Common.DateGetTime:
+                if (Window.Has(ShowsNone) && !isSet)
+                {
+                    return None;
+                }
+                MonthView.Write(value, (ushort*)l);
+                return HasDate;
+            case Common.DateSetTime:
+                isSet = w != None;
+                value = isSet ? MonthView.Read((ushort*)l) : value;
+                Repaint();
+                return 1;
+            case Common.DateSetFormat:
+                form = l == 0 ? null : Net(new string((char*)l));
+                Repaint();
+                return 1;
+            case Common.DateSetRange or Common.DateSetMonthColor or Common.DateSetMonthFont:
+                return 1;
+            case Common.DateGetMonth or Common.DateCloseMonth:
+                return 0;
+            case Wm.NcCalcSize or Wm.NcPaint:
+                // It draws its own edge, whatever its style asks.
+                return 0;
+            default:
+                return null;
+        }
+    }
+
+    /// <summary>A picture of a date as Windows writes one, in the marks .NET reads: they are the same but for what stands in
+    /// quotes.</summary>
+    private static string Net(string picture) => picture.Replace("''", "\\'", StringComparison.Ordinal);
+
+    protected override void Draw(DeviceContext context)
+    {
+        SKColor ground = SystemColors.Of(Window.IsEnabled ? SystemColor.Window : SystemColor.ButtonFace);
+        GdiBrush behind = Ground(context, Wm.ColorStatic, SystemColor.ButtonFace);
+        context.Fill(Client, behind);
+        context.Draw(canvas => Shapes.Rounded(canvas, Client, 1.5f, (uint)ground, Edging, Edging));
+        int left = Pad;
+        if (Window.Has(ShowsNone))
+        {
+            const int CheckPart = 3, Checked = 5, Unchecked = 1, CheckLeft = 5;
+            int y = (Client.Height - CheckSize) / 2;
+            context.Draw(canvas => PartDrawing.Draw(canvas, "BUTTON", CheckPart, isSet ? Checked : Unchecked, SKRect.Create(CheckLeft, y, CheckSize, CheckSize)));
+            left += CheckRoom + CheckLeft;
+        }
+        int right = DrawEnd(context, left);
+        bool lit = Window.IsEnabled && isSet;
+        context.ClipTo(new Rect(left, 0, right, Client.Height));
+        foreach ((string text, int width, uint stands) in Fields())
+        {
+            Write(context, text, new Rect(left, 0, left + width, Client.Height), TextFormat.SingleLine | TextFormat.VerticalCenter | stands | TextFormat.NoPrefix | TextFormat.NoClip, SystemColors.Of(lit ? SystemColor.WindowText : SystemColor.GrayText));
+            left += width;
+        }
+    }
+
+    /// <summary>Its arrow, or its calendar's picture with one where there is room for it beside its words, or its two; where they begin.</summary>
+    private int DrawEnd(DeviceContext context, int left)
+    {
+        uint color = Window.IsEnabled ? Arrows : 0xFFBFBFBF;
+        if (Window.Has(UpDown))
+        {
+            int x = Client.Width - SpinWidth - 2;
+            int half = (Client.Height - 5) / 2;
+            context.Draw(canvas =>
+            {
+                Shapes.Box(canvas, new SKRect(x, 2, x + SpinWidth, Client.Height - 2), (uint)SystemColors.Of(SystemColor.ButtonFace));
+                PartDrawing.Draw(canvas, "SPIN", 1, 1, new SKRect(x, 2, x + SpinWidth, 2 + half));
+                PartDrawing.Draw(canvas, "SPIN", 2, 1, new SKRect(x, 3 + half, x + SpinWidth, 3 + (2 * half)));
+            });
+            return x;
+        }
+        if (left + Fields().Sum(field => field.Width) + CalendarRoom > Client.Width)
+        {
+            context.Draw(canvas => Shapes.Chevron(canvas, new SKRect(0, 0, Client.Width - 1, Client.Height), color, 1.1f));
+            return Client.Width - ArrowRoom;
+        }
+        context.Draw(canvas => DrawCalendar(canvas, Client.Width - CalendarRoom + 6, ((Client.Height - CheckSize) / 2)));
+        return Client.Width - CalendarRoom;
+    }
+
+    private static void DrawCalendar(SKCanvas canvas, int x, int y)
+    {
+        const uint Paper = 0xFFF3F5FA, PaperEdge = 0xFF776B68, Lines = 0xFFBBBEC3, Blue = 0xFF4D6185, Shade = 0xFFE4E4E4;
+        const int Wide = 11, High = 12, Days = 7, Weeks = 5, Apart = 2, ArrowAt = 13, ArrowDown = 4, ArrowWide = 7;
+        Shapes.Box(canvas, SKRect.Create(x + 1, y + High, Wide, 1), Shade);
+        Shapes.Box(canvas, SKRect.Create(x, y, Wide, High), Paper, PaperEdge);
+        for (int i = 0; i < Weeks; i++)
+        {
+            Shapes.Box(canvas, SKRect.Create(x + Apart, y + 1 + (i * Apart), Days, 1), Lines);
+        }
+        for (int i = 0; i < Days / 2; i++)
+        {
+            Shapes.Box(canvas, SKRect.Create(x + Apart + 1 + (i * Apart), y + Apart + 1, 1, Weeks), Lines);
+        }
+        for (int i = 0; i * 2 < ArrowWide; i++)
+        {
+            Shapes.Box(canvas, SKRect.Create(x + ArrowAt + i, y + ArrowDown + i, ArrowWide - (2 * i), 1), Blue);
+        }
+    }
+}

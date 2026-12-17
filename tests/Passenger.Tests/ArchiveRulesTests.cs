@@ -20,6 +20,7 @@ public sealed class ArchiveRulesTests
         ("src/Passenger.Core/ZipEntries.cs", "the held way for a zip's entries"),
         ("src/Passenger.Core/PortablePdbs.cs", "inflates an embedded text into the length its blob says, at most MostEmbedded, and opens a module's "
             + "embedded PDB only once what it says it unpacks to is checked against MostEmbeddedPdb, framework-free for the extension and the WPF inspector"),
+        ("src/Passenger.Workspace/UnityNewProjects.cs", "reads a Unity editor's template archive unpacked through Streams.Unpacking, held to MostUnpacked, its package.json to MostManifest"),
         ("src/Passenger.Workspace/GodotBinaryResource.cs", "decodes a resource's blocks into a buffer of the length its header says, at most MostStream"),
         ("src/Passenger.App/Endpoints/EndpointClient.cs", "reads at most MostRead of what HttpClient unpacks"),
         ("src/Passenger.App/Containers/ContainerFilesPane.cs", "reads the tar docker cp writes, packed by nothing, its entry held to Largest"),
@@ -27,6 +28,8 @@ public sealed class ArchiveRulesTests
         ("src/Passenger.App/Workspace/ProjectBuilds.cs", "unpacks its own kept builds, which it alone writes"),
         ("src/Passenger.Profiler/HeapWire.cs", "unpacks what Passenger's own dump tool packed"),
         ("src/Passenger.App/Updates/ReleaseAssets.cs", "unpacks Passenger's release files once checked by the SHA-256 their build or the release's SHA256SUMS gives"),
+        ("src/Passenger.Win32/Carried.cs", "unpacks what its own assembly carries"),
+        ("src/Passenger.FormStandIns/CarriedFacts.cs", "unpacks what its own assembly carries"),
         ("src/Passenger.App/Updates/LinuxUpdater.cs", "unpacks Passenger's release once checked by the release's SHA256SUMS"),
     ];
 

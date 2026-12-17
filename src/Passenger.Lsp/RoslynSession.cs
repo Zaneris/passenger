@@ -794,7 +794,8 @@ public sealed class LspDocument : IDisposable
         Uri = uri;
         Text = text;
         IsRazor = languageId is null && RazorFiles.Is(uri);
-        LanguageId = languageId ?? (IsRazor ? LanguageIds.Razor : LanguageIds.CSharp);
+        IsVisualBasic = languageId is null && uri.EndsWith(".vb", StringComparison.OrdinalIgnoreCase);
+        LanguageId = languageId ?? (IsRazor ? LanguageIds.Razor : IsVisualBasic ? LanguageIds.VisualBasic : LanguageIds.CSharp);
         closed = !opened;
         if (opened)
         {
@@ -936,6 +937,18 @@ public sealed class LspDocument : IDisposable
     /// legend (<see cref="LanguageServer.RazorLegend"/>) and its diagnostics are Razor's one source.</summary>
     public bool IsRazor { get; }
 
+    /// <summary>A Visual Basic file, which the server answers with Roslyn's Visual Basic carried beside it, asked only as the
+    /// protocol asks: Passenger's extension answers C# alone (<see cref="Extended"/>).</summary>
+    public bool IsVisualBasic { get; }
+
+    /// <summary>A C# file, of the server's documents the one language Passenger's own C# help (its refactorings, its
+    /// extension's readings of the code) answers for.</summary>
+    public bool IsCSharp => LanguageId == LanguageIds.CSharp;
+
+    /// <summary>Whether Passenger's extension answers the document's completion, cards, colours, call hierarchy and usings
+    /// tidied (<see cref="TidyUsingsAsync"/>): a C# file's, once it is up.</summary>
+    public bool Extended => Server.ExtensionProblem is null && IsCSharp;
+
     /// <summary>Whether the document is a library's code the server holds apart from the solution
     /// (<see cref="MetadataAsSource.ReadsDocument"/>): nothing found in it is the person's to put right, so none of its
     /// diagnostics is asked for (<see cref="DiagnosticsAsync(DiagnosticPull, CancellationToken)"/>).</summary>
@@ -994,7 +1007,7 @@ public sealed class LspDocument : IDisposable
 
     /// <summary>How completion is asked for: of a C# file, through Passenger's extension once it is up, whose list says how
     /// well each item fits where it is asked for; else as the protocol asks it.</summary>
-    public string CompletionMethod => Server.ExtensionProblem is null && !IsRazor ? ExtensionMethods.Completion : LspMethods.Completion;
+    public string CompletionMethod => Extended ? ExtensionMethods.Completion : LspMethods.Completion;
 
     /// <summary>An item's details (<see cref="ResolveMethod"/>).</summary>
     public Task<CompletionItem?> ResolveAsync(CompletionItem item, CancellationToken cancel = default) =>
@@ -1028,7 +1041,7 @@ public sealed class LspDocument : IDisposable
     public string SignatureHelpMethod => CodedCards ? ExtensionMethods.SignatureHelp : LspMethods.SignatureHelp;
 
     /// <summary>Whether the cards' answers come through Passenger's extension, with their code in parts: a C# file's, once it is up.</summary>
-    private bool CodedCards => Server.ExtensionProblem is null && !IsRazor;
+    private bool CodedCards => Extended;
 
     /// <summary>Where the symbol at an offset is declared. Like every answer that grows with the solution or the file, read
     /// on the thread pool before the caller resumes (<see cref="Read"/>). In a library's code, where the server answers
@@ -1251,9 +1264,6 @@ public sealed class LspDocument : IDisposable
     public async Task<IReadOnlyList<Roslyn.Extension.AliasFound>> ParameterAliasesAsync(int offset, CancellationToken cancel = default) =>
         (await ExtensionAsync<Roslyn.Extension.AliasesFound>(Roslyn.Extension.Handlers.ParameterAliases, new Roslyn.Extension.Caret(PlaceOf(offset)), cancel).ConfigureAwait(false)).Aliases;
 
-    /// <summary>Whether the document's server has Passenger's extension to ask (<see cref="ExtensionAsync{T}"/>).</summary>
-    public bool Extended => Server.ExtensionProblem is null;
-
     /// <summary>The document's usings tidied by the extension (<see cref="Roslyn.Extension.Handlers.TidyUsings"/>): those
     /// nothing needs removed and the rest sorted, as the edits that make both.</summary>
     public Task<Roslyn.Extension.UsingsTidied> TidyUsingsAsync(CancellationToken cancel = default) =>
@@ -1446,16 +1456,16 @@ public sealed class LspDocument : IDisposable
     /// <summary>How a C# file's colours are asked for, the whole file's: through Passenger's extension once it is up, which
     /// leaves a name the server could not bind to the colour its syntax gives it and colours a file in no project; else as
     /// the protocol asks them.</summary>
-    public string ColoursMethod => Server.ExtensionProblem is null && !IsRazor ? ExtensionMethods.Colours : LspMethods.SemanticTokensFull;
+    public string ColoursMethod => Extended ? ExtensionMethods.Colours : LspMethods.SemanticTokensFull;
 
     /// <summary>How a range's colours are asked for, as <see cref="ColoursMethod"/>.</summary>
-    public string RangeColoursMethod => Server.ExtensionProblem is null && !IsRazor ? ExtensionMethods.RangeColours : LspMethods.SemanticTokensRange;
+    public string RangeColoursMethod => Extended ? ExtensionMethods.RangeColours : LspMethods.SemanticTokensRange;
 
     /// <summary>The symbol at an offset as a call hierarchy's root, if it is one that calls or is called: from a use of a
     /// member declared in another file and at a record's positional parameter too where Passenger's extension answers
     /// (<see cref="ExtensionMethods.CallHierarchy"/>), as the server's own makes an item only for what the file declares.</summary>
     public async Task<HierarchyItem?> PrepareCallHierarchyAsync(int offset, CancellationToken cancel = default) =>
-        Server.ExtensionProblem is null && !IsRazor
+        Extended
             ? (await Server.RequestAsync<List<HierarchyItem>>(ExtensionMethods.CallHierarchy, new TextDocumentPositionParams(Identifier, PositionOf(offset)), cancel))?.FirstOrDefault()
             : await PrepareCallHierarchyAsync(Server, Identifier, PositionOf(offset), cancel);
 
@@ -1528,9 +1538,9 @@ public sealed class LspDocument : IDisposable
     private string? ProjectWideOf => Server.DiagnosticSources.Contains(ProjectWideSource) ? ProjectWideSource
         : Server.DiagnosticSources.Contains(ServerProjectWideSource) ? ServerProjectWideSource : null;
 
-    /// <summary>Whether the server has a source of the document's diagnostics that answers from its whole project's
+    /// <summary>Whether the server has a source of a C# document's diagnostics that answers from its whole project's
     /// analysis (<see cref="DiagnosticPull.ProjectWide"/>).</summary>
-    public bool PullsProjectWide => !IsRazor && session is RoslynSession && ProjectWideOf is not null;
+    public bool PullsProjectWide => IsCSharp && session is RoslynSession && ProjectWideOf is not null;
 
     /// <summary>Every diagnostic the server has for the document, pulled from each source it
     /// registered (a Razor file's from Razor's one, with its HTML's from the HTML server), and the version they are for;
@@ -1581,7 +1591,7 @@ public sealed class LspDocument : IDisposable
         // Counted before the pull is sent, so a change sent while it runs leaves the answer stale.
         long changes = Server.Changes;
         List<Diagnostic> all = [];
-        string? wide = ProjectWideOf;
+        string? wide = PullsProjectWide ? ProjectWideOf : null;
         IReadOnlyList<string?> sources = IsRazor || session is not RoslynSession ? (part == DiagnosticPull.ProjectWide ? [] : [null])
             : [.. Server.DiagnosticSources.Where(s => (s is not (ProjectWideSource or ServerProjectWideSource) || s == wide)
                 && (part == DiagnosticPull.All || (s == wide) == (part == DiagnosticPull.ProjectWide)))];

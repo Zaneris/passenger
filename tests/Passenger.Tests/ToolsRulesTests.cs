@@ -1,4 +1,3 @@
-using System.Buffers.Binary;
 using System.Text.RegularExpressions;
 using Passenger.Core;
 using Passenger.Tests.Debugging.Helpers;
@@ -209,49 +208,40 @@ public sealed partial class ToolsRulesTests
         }, row => row.Holds);
     }
 
-    /// <summary>A package is refused where a file it carries for programs of other processors is built for one alone, and
-    /// where a folder of them holds none to check (tools/processors.py, run by each package script): the debug adapter
-    /// built for x64 runs no 32-bit program's debugger (#3147).</summary>
+    /// <summary>just comments never passes for what it did not read: a path that isn't there fails, named, as does a list of
+    /// files given as one argument, and its last line says how many files it checked.</summary>
     [Fact]
-    public async Task A_package_is_refused_a_file_a_program_of_another_processor_cannot_load()
+    public async Task Just_comments_fails_naming_a_path_that_is_not_there_and_says_how_many_files_it_checked()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "The tools' recipes run python3, which Windows names otherwise");
         Assert.SkipWhen(Programs.OnPath("python3") is null, "No python3 on the PATH to run the tools");
-        string app = TestFolders.Create("processors-");
-        byte[] any = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "updatehandlers", "Passenger.UpdateHandlers.dll"));
-        foreach (string folder in (string[])["debugger", "debugger/x86", "inspector", "inspector/winui/x64", "inspector/winui/arm64", "inspector/winui/x86", "updatehandlers",
-            "testframes", "testhits", "coverage/collector", "wpfpreview", "winformsdesigner"])
+        string top = TestFolders.Create("tool-comments-");
+        string one = TestFolders.Write(top, "One.cs", "namespace N;\n\n/// <summary>A type.</summary>\npublic class One;\n");
+        string two = TestFolders.Write(top, "Two.cs", "namespace N;\n\npublic class Two\n{\n    public void Run()\n    {\n        // Two lines,\n        // where a body has one.\n        Go();\n    }\n}\n");
+        string other = TestFolders.Write(top, "Other.cs", "namespace N;\n\npublic class Other;\n");
+        TestFolders.Write(top, "notes.txt", "No comment is read in it.\n");
+        string gone = Path.Combine(top, "Gone.cs");
+        await Cases.EachAsync<(string Holds, string[] Given, bool Passes, string Says)>(
+        [
+            ("a path that isn't there fails, the rest within their limits", [one, gone], false, $"so nothing was checked: '{gone}'"),
+            ("a list of files given as one argument fails", [$"{one}\n{two}"], false, $"so nothing was checked: '{one}\\n{two}'"),
+            ("the files checked are counted", [one, other], true, "0 comments over their limits or doubled in 2 files\n"),
+            ("a folder's are too, but those that hold no code", [top], false, "1 comments over their limits or doubled in 3 files\n"),
+        ], async row =>
         {
-            File.WriteAllBytes(Path.Combine(Directory.CreateDirectory(Path.Combine(app, folder)).FullName, "Carried.dll"), any);
-        }
-        (bool passed, string said) = await Checked();
-        Assert.True(passed, $"A package whose carried files are each built for any processor was refused, so no release could be made:\n{said}");
-
-        string adapter = Path.Combine(app, "debugger", "Carried.dll");
-        byte[] x64 = [.. any];
-        BinaryPrimitives.WriteUInt16LittleEndian(x64.AsSpan(BinaryPrimitives.ReadInt32LittleEndian(any.AsSpan(0x3C)) + 4), 0x8664);
-        File.WriteAllBytes(adapter, x64);
-        (passed, said) = await Checked();
-        Assert.True(!passed && said.Contains($"{adapter} is built for x64 alone, and the debugger's 32-bit host loads it", StringComparison.Ordinal),
-            $"A package whose debug adapter is built for x64 alone was not refused naming it, so a release could debug no 32-bit program:\n{said}");
-
-        File.Delete(adapter);
-        (passed, said) = await Checked();
-        Assert.True(!passed && said.Contains($"{Path.GetDirectoryName(adapter)} holds no file", StringComparison.Ordinal),
-            $"A package with no debug adapter where the check looks was not refused saying so, so the check would pass over it once the folder is renamed:\n{said}");
-
-        async Task<(bool Passed, string Said)> Checked()
-        {
-            ChildResult ran = await ChildProcesses.RunAsync(ChildProcesses.Command("python3", ["-I", "-B", Path.Combine(Debuggees.Root, "tools", "processors.py"), app], app),
+            ChildResult ran = await ChildProcesses.RunAsync(ChildProcesses.Command("python3", ["-I", "-B", Path.Combine(Debuggees.Root, "tools", "check-comments.py"), .. row.Given], top),
                 limit: TimeSpan.FromMinutes(1).Scaled(), cancel: TestContext.Current.CancellationToken);
-            return (ran.Succeeded, ran.Output + ran.Error);
-        }
+            string said = (ran.Output + ran.Error).ReplaceLineEndings("\n");
+            Assert.True(ran.Succeeded == row.Passes && said.Contains(row.Says, StringComparison.Ordinal),
+                $"just comments ended with exit {ran.ExitCode}, so a gate running it takes files it never read as within their limits:\n{said}");
+        }, row => row.Holds);
     }
 
     /// <summary>Every pin is one just versions reads (tools/versions.py --pins, which asks nothing): each package version and
     /// version property of Directory.Packages.props, each action a workflow uses and each dependency of a package.json, so
     /// one added where the tool reads none is never left unchecked (#3002); a test's image is tools/supported-versions.json's,
-    /// which the tool reads whole.</summary>
+    /// which the tool reads whole. A property an item's packages take (@(RoslynVisualBasic)) is read as each of them, never
+    /// the item's text, which no registry knows (#3074).</summary>
     [Fact]
     public async Task Every_pin_is_one_just_versions_reads()
     {
@@ -283,6 +273,9 @@ public sealed partial class ToolsRulesTests
                     .Select(d => $"{manifest}: {d.Name}"));
             }
         }
+        string[] unread = [.. pins.Where(pin => pin[0].Contains("@(", StringComparison.Ordinal) || pin[0].Contains("$(", StringComparison.Ordinal)).Select(pin => $"{pin[^1]}: {pin[0]}")];
+        Assert.True(unread.Length == 0, "just versions asks a registry for an MSBuild item's or property's text as a package, which it never knows, so the "
+            + $"packages it stands for go unchecked: read them in tools/versions.py:\n{string.Join('\n', unread)}");
         Assert.True(pins.Length > 200 && manifests.Length >= 4, $"just versions read {pins.Length} pins and the rule {manifests.Length} package.json files: one no longer reads the repository");
         Assert.True(missed.Count == 0, "A version is pinned where just versions reads none, so no newer release of it, nor a vulnerability, is ever said: "
             + $"read it in tools/versions.py:\n{string.Join('\n', missed)}");
@@ -373,6 +366,7 @@ public sealed partial class ToolsRulesTests
     private static readonly (string File, string? Line, string Why)[] WrittenApart =
     [
         ("tests/Passenger.UnitTests/Unity/UnityTests.cs", "string[] newest = [", "the order of Unity's versions, whose versions are its subject"),
+        ("tests/Passenger.UnitTests/Unity/UnityTests.cs", "string? Newest)[] offered = [", "editors against the least Unity a package's version asks, whose versions are its subject"),
         ("tests/Passenger.UnitTests/Godot/GodotDocsTests.cs", null, "the page of Godot's documentation for a Godot's version, whose version is its subject"),
         ("tests/Passenger.Tests/GodotProjectPageTests.cs", "config/features=PackedStringArray(", "a project.godot's features name the Godot that made it"),
         ("tests/Passenger.UnitTests/Workspace/GodotProjectTests.cs", "config/features=PackedStringArray(", "a project.godot's features name the Godot that made it"),

@@ -31,8 +31,6 @@ public sealed record FindChoices(SearchScope Start, IReadOnlyList<ProjectModel> 
 /// (<see cref="Replacing"/>).</summary>
 public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
 {
-    private static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(250);
-
     /// <summary>The scopes for a solution, with the letter of each one's Alt key.</summary>
     private static readonly (SearchScopeKind Kind, Words Name, Key Key)[] Kinds =
     [
@@ -218,7 +216,7 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
             Classes = { StyleClasses.Popup },
             Child = new StackPanel { Children = { top, results, previewFrame } },
         };
-        typing = new Debounce(Pause, () => searching = Refresh());
+        typing = new Debounce(Editors.TypingPauses.TextSearch, () => searching = Refresh());
         TypedText.Hear(query, Retype);
         foreach (ToggleButton option in new[] { matchCase, words, regex })
         {

@@ -14,8 +14,8 @@ public static class LayersFile
     /// <summary>The format a Passenger writes and reads; a later one is refused, saying so.</summary>
     public const int Format = 1;
 
-    /// <summary>The file of a folder's rules.</summary>
-    public static string PathIn(string folder) => Path.Combine(folder, LayerRules.FileName);
+    /// <summary>The file of a folder's rules, in its .passenger or at its top (<see cref="State.TeamFiles"/>).</summary>
+    public static string PathIn(string folder) => State.TeamFiles.Of(folder, LayerRules.FileName);
 
     /// <summary>A folder's rules as its file's text says them; none, saying why, for a file that cannot be read as rules.</summary>
     public static (LayerRules? Rules, Words? Problem) Read(string folder, string text)

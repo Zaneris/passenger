@@ -157,6 +157,16 @@ public sealed class LocalHistory
     /// <summary>The open folder whose files it keeps.</summary>
     public string Folder { get; }
 
+    /// <summary>Whether it keeps what happens from now on (Settings' Keep Local History): off, it keeps nothing new, a label
+    /// included, and what it kept is read and put back as ever.</summary>
+    public bool KeepsNew
+    {
+        get => keepsNew;
+        set => keepsNew = value;
+    }
+
+    private volatile bool keepsNew = true;
+
     /// <summary>Where it is kept.</summary>
     public string Root { get; }
 
@@ -338,7 +348,7 @@ public sealed class LocalHistory
     /// elsewhere has something to compare with; one changed since the history last saw it is an external change.</summary>
     public void Looked(string path, byte[] bytes)
     {
-        if (Keeps(path))
+        if (Records(path))
         {
             DateTimeOffset time = Keeping.Clock();
             Enqueue(() => RecordLook(path, bytes, time));
@@ -352,7 +362,7 @@ public sealed class LocalHistory
     /// files, one deleted takes what the history knew under it, and a file gone whose content another just made has is a move.</summary>
     public void Noticed(IReadOnlyCollection<string> paths, IReadOnlyCollection<string> came)
     {
-        List<string> kept = [.. paths.Where(Keeps)];
+        List<string> kept = [.. paths.Where(Records)];
         if (kept.Count == 0)
         {
             return;
@@ -427,7 +437,7 @@ public sealed class LocalHistory
     /// <summary>Reads what a delete is about to take, off the UI thread: the file, or every text file under the folder.</summary>
     public Task<HistoryDeletion?> CaptureAsync(string path)
     {
-        if (!Keeps(path))
+        if (!Records(path))
         {
             return Task.FromResult<HistoryDeletion?>(null);
         }
@@ -453,7 +463,7 @@ public sealed class LocalHistory
     {
         List<(string Path, byte[] Bytes)> read = await BackgroundWork.Run(() =>
         {
-            List<string> kept = [.. paths.Select(PathNames.Canonical).Where(Keeps).Distinct(PathNames.Comparer)];
+            List<string> kept = [.. paths.Select(PathNames.Canonical).Where(Records).Distinct(PathNames.Comparer)];
             HashSet<string> unseen;
             lock (gate)
             {
@@ -480,12 +490,16 @@ public sealed class LocalHistory
     public HistoryDeletion Retaken(HistoryDeletion taken, IReadOnlyCollection<string> saved) => taken with
     {
         Files = [.. taken.Files.Where(f => !saved.Contains(f.Path, PathNames.Comparer)),
-            .. saved.Where(Keeps).Select(file => (file, ReadKept(file))).Where(f => f.Item2 is not null).Select(f => (f.file, f.Item2!))],
+            .. saved.Where(Records).Select(file => (file, ReadKept(file))).Where(f => f.Item2 is not null).Select(f => (f.file, f.Item2!))],
     };
 
     /// <summary>A delete made here went through: what it took is kept, deleted.</summary>
     public void Deleted(HistoryDeletion deletion)
     {
+        if (!keepsNew)
+        {
+            return;
+        }
         (long set, string? name) = Named();
         DateTimeOffset time = Keeping.Clock();
         Enqueue(() => RecordDeletion(deletion, set, name, time));
@@ -494,7 +508,7 @@ public sealed class LocalHistory
     /// <summary>A file or folder moved here (a rename in the Explorer, a code fix): its history follows it.</summary>
     public void Moved(string from, string to)
     {
-        if (!Keeps(from) && !Keeps(to))
+        if (!Records(from) && !Records(to))
         {
             return;
         }
@@ -507,6 +521,10 @@ public sealed class LocalHistory
     /// Passed).</summary>
     public void Label(string name, bool system = false)
     {
+        if (!keepsNew)
+        {
+            return;
+        }
         long set = NewSet();
         DateTimeOffset time = Keeping.Clock();
         Enqueue(() => Append([new HistoryEvent(set, time, HistoryKind.Label, null, null, null, null, name, system)]));
@@ -568,6 +586,9 @@ public sealed class LocalHistory
         PathNames.IsUnder(path, Folder) && !PathNames.Within(path, stateFolder) && !FolderWalk.IsMomentary(path) && !PathNames.IsSystemFile(Path.GetFileName(path.AsSpan()))
         && !IgnoredFolders.AnyIn(Folder, PathNames.Below(path, Folder));
 
+    /// <summary>Whether what happens to a path is kept now: one the history keeps, while it keeps anything new.</summary>
+    private bool Records(string path) => keepsNew && Keeps(path);
+
     /// <summary>The set and name a save is kept under: the activity under way, else a set of its own.</summary>
     private (long Set, string? Name) Named()
     {
@@ -611,7 +632,7 @@ public sealed class LocalHistory
         try
         {
             string full = PathNames.Canonical(path);
-            if (!Keeps(full))
+            if (!Records(full))
             {
                 return;
             }

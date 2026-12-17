@@ -58,8 +58,8 @@ public static partial class McpHost
     internal static string Instructions(bool attached) => attached ? AttachedInstructions : OwnInstructions;
 
     private static readonly string SharedInstructions =
-        "Passenger is a C# IDE (with XAML, MSBuild files and the web languages). These tools act on its open workspace as its user would. " +
-        "Lines and columns count from 1; relative paths are the open folder's; a file outside it, but in a project a trusted solution or AppHost names beside it, is read only where definition and usages lead (a package's file, generated or decompiled code) and never changed. Parameters several tools share: configuration, a run " +
+        "Passenger is a C# IDE (with Visual Basic, F#, XAML, MSBuild files and the web languages). These tools act on its open workspace as its user would. " +
+        "Lines and columns count from 1; relative paths are the open folder's; a file outside it, but in a project a trusted solution or AppHost names beside it, is read only where definition and usages lead (a package's file, generated or decompiled code) and never changed. A true or false parameter is false where left out. Parameters several tools share: configuration, a run " +
         "configuration (the chosen one by default); arguments, a command line in place of its own; waitSeconds, how long a call " +
         "waits for the program to stop or end, or to be up: its UI shown (an AppHost's, its resources), its host listening, or " +
         "its app started on a device; session, a debugged program as debug_state's sessions name it (by " +
@@ -87,9 +87,9 @@ public static partial class McpHost
         "Change code across the solution as the IDE's refactorings do rather than file by file: rename a symbol everywhere, and refactor for " +
         "Change Signature (every call updated), Move, Safe Delete, Extract Interface, Pull Members Up, Push Members Down, Introduce Field or " +
         "Parameter, Encapsulate Field, Optimize Imports and Code Cleanup; refactor with describe true answers what its dialog offers and the " +
-        "options to send back, changing nothing. Each change is one step of the IDE's Undo.\n\n" +
+        "options to send back, changing nothing. Each change a tool makes to files is one step of the IDE's Undo, the files saved.\n\n" +
         "build, run, tests_list and tests_run build (and publish), run and test. To debug: breakpoint_set, then debug_start (or debug_attach), debug_step, " +
-        "debug_evaluate, debug_state and debug_continue, each waiting for the program to stop and saying where, with the locals " +
+        "debug_evaluate, debug_state and debug_continue, each waiting for the program to stop or end and saying where, with the locals " +
         "where it stopped. An Avalonia 12 app, a WPF, WinUI or Windows Forms one on Windows, or a MAUI one on Android, an iOS " +
         "simulator or Mac Catalyst, that run or debug_start starts is looked at and used as a person tests it: app_tree, " +
         "app_screenshot, app_click, app_type, app_key, app_scroll, app_binding_errors. A Godot game the same, Passenger its remote debugger: its " +
@@ -153,14 +153,18 @@ public static partial class McpHost
     internal static McpServerToolCreateOptions ToolCreateOptions() => new() { SerializerOptions = AnswerJson };
 
     /// <summary>A tool as every connection and <c>--mcp-attach</c> list it: its schema without what says nothing (an
-    /// optional parameter's null default and null type), and its title once, where the SDK writes it again in its
-    /// annotations.</summary>
+    /// optional parameter's null default and null type, a flag's false default, which the instructions say once), its
+    /// title once, where the SDK writes it again in its annotations, and no annotations where none says anything.</summary>
     internal static McpServerTool Lean(McpServerTool tool)
     {
         Tool shown = tool.ProtocolTool;
         if (shown.Annotations is { } annotations && annotations.Title == shown.Title)
         {
             annotations.Title = null;
+        }
+        if (shown.Annotations is { Title: null, ReadOnlyHint: null, DestructiveHint: null, IdempotentHint: null, OpenWorldHint: null })
+        {
+            shown.Annotations = null;
         }
         if (JsonNode.Parse(shown.InputSchema.GetRawText()) is JsonObject schema)
         {
@@ -184,14 +188,15 @@ public static partial class McpHost
             {
                 return;
             }
-            if (part.TryGetPropertyValue("default", out JsonNode? given) && given is null)
-            {
-                part.Remove("default");
-            }
             if (part["type"] is JsonArray { Count: 2 } types && types.Select(t => t?.GetValue<string>()).ToList() is { } named
                 && named.Contains("null") && named.Single(t => t != "null") is { } type)
             {
                 part["type"] = type;
+            }
+            if (part.TryGetPropertyValue("default", out JsonNode? given)
+                && (given is null || part["type"] is JsonValue { } kind && kind.GetValue<string>() == "boolean" && given.GetValueKind() == JsonValueKind.False))
+            {
+                part.Remove("default");
             }
             foreach (JsonNode? child in part.Select(p => p.Value).ToList())
             {

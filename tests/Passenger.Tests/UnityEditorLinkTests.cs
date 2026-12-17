@@ -99,10 +99,15 @@ public sealed class UnityEditorLinkTests
                 $"The Unity project offers [{string.Join(", ", window.Session.BuildChoices.Offered.Select(o => o.Key))}] to build as, where Unity compiles its code");
             Assert.Equal(Refusals.UnityCompiles.Shown, window.Actions.WhyNot(AppActions.ChooseBuildConfiguration, window.Actions.Context())?.Shown);
             Assert.Null(Ui.Await(new App.Mcp.PassengerTools(window).GetWorkspace(), "the agent's workspace").BuildConfiguration);
+            // Settings' Unity page offers the install as the action's link while the project lacks the package.
+            Assert.True(UnityPackageRow(window, row => row.Editor.IsVisible), "Settings' Unity page offered no link to install Passenger's package the project lacks");
             Assert.Null(window.Actions.Run(AppActions.UnityPackage)?.Shown);
             string package = UnityPackage.FolderIn(project);
             Ui.WaitFor(() => UnityPackageFiles.Carried.All(f => File.Exists(Path.Combine(package, f.Name))),
                 () => $"Install Passenger's Unity Package to write every file it carries into {package}: {Ui.Said(window)}");
+            // With the package in, no link: the row's note stands at its label's line, as a row's first line does.
+            Assert.True(UnityPackageRow(window, row => !row.Editor.IsVisible && row.Note is { } note && Math.Abs(note.Bounds.Top - row.Label.Bounds.Top) < 1),
+                "Settings' Unity page, the package in, kept its link or stood its note below its label's line");
             Assert.Contains("PassengerCodeEditor", File.ReadAllText(Path.Combine(package, "Editor", "PassengerCodeEditor.cs")), StringComparison.Ordinal);
 
             Ui.WaitFor(() => UnityEditorStandIn.ListingOf(project) is not null, () => $"the window to list itself for the Unity project's editors: {Ui.Said(window)}");
@@ -295,6 +300,31 @@ public sealed class UnityEditorLinkTests
     }
 
     private static string Output(MainWindow window) => window.BottomPanel.Run.Document.Snapshot.ToString();
+
+    /// <summary>Whether Settings' Unity page, opened on the window, comes to show Passenger's package row as <paramref name="holds"/>
+    /// says once the row has read the project; the dialog closed again.</summary>
+    private static bool UnityPackageRow(MainWindow window, Func<App.Settings.OptionRow, bool> holds)
+    {
+        App.Settings.SettingsDialog settings = window.ShowSettings();
+        settings.Page = App.Settings.SettingsDialog.UnityPage;
+        Ui.Settle();
+        bool Holds() => Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(settings).OfType<App.Settings.OptionRow>()
+            .FirstOrDefault(r => r.Label.Text == App.Settings.SettingsWords.UnityPackageLabel.Shown) is { } row && holds(row);
+        try
+        {
+            Ui.WaitFor(Holds, "Settings' Unity page to read the project's package");
+            return true;
+        }
+        catch (TimeoutException)
+        {
+            return false;
+        }
+        finally
+        {
+            settings.Close();
+            Ui.Settle();
+        }
+    }
 
     /// <summary>The controls of a kind the Live Visual Tree's properties show now.</summary>
     private static List<T> Shown<T>(MainWindow window) where T : Avalonia.Controls.Control =>

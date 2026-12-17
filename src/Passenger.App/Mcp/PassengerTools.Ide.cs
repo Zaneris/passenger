@@ -37,7 +37,7 @@ public sealed partial class PassengerTools
         await Until(() => !Session.Index.IsWalking, IndexLimit, cancel);
         EditorConfigLines said = await Session.EditorConfigs.ReadAsync();
         Dictionary<string, IReadOnlyList<string>> over = Declared.All.Where(s => s.Row?.Over is not null).GroupBy(s => s.Member)
-            .Select(g => (g.Key, Lines: g.SelectMany(s => said.Of(s.Row!.Over!)).Distinct(StringComparer.Ordinal).ToArray()))
+            .Select(g => (g.Key, Lines: g.SelectMany(s => said.Of(s.Row!.Over!)).Select(w => w.English).Distinct(StringComparer.Ordinal).ToArray()))
             .Where(g => g.Lines.Length > 0).ToDictionary(g => g.Key, g => (IReadOnlyList<string>)g.Lines, StringComparer.Ordinal);
         JsonObject own = SettingsNode(window.Settings);
         JsonObject values = SettingsNode(Declared.InForce(window.Settings));
@@ -234,7 +234,7 @@ public sealed partial class PassengerTools
     // Find in Files
 
     [McpServerTool(Name = McpTools.FindInFiles, Title = "Find in Files", ReadOnly = true), Description(
-        "Every match of text in the folder's files, as Find in Files finds them: an open file as the editor has it, every " +
+        "Every match of text in the folder's files: an open file as the editor has it, every " +
         "other text file on disk (binary and very large files left out, and build output, dependencies and version control " +
         "unless the directory scope is inside one), each with its line's text, at most limit (1000; capped says so); stopped names the files a regex ran too long in. scope: solution (the default; project or directory given alone takes its own), project (project, a .shproj too), " +
         "directory (directory, its subdirectories unless recursive is false), openFiles, currentFile or recentlyViewed. mask: " +
@@ -264,8 +264,8 @@ public sealed partial class PassengerTools
     });
 
     [McpServerTool(Name = McpTools.ReplaceInFiles, Title = "Replace in Files", Destructive = true), Description(
-        "Replaces every match find_in_files finds (its text, options, scope and mask) with replacement, as Replace All does, as " +
-        "one Undo step: an open file's saved; a closed one's in its own encoding (UTF-8 where that cannot hold the " +
+        "Replaces every match find_in_files finds (its text, options, scope and mask) with replacement, as Replace All does, " +
+        "a closed file written in its own encoding (UTF-8 where that cannot hold the " +
         "replacement, as the answer says). A regex's replacement takes its groups ($1, ${name}) and \\n, \\t, \\\\ for a line break, a tab, a backslash; " +
         "every line break is written as the file's own. Returns how many matches in " +
         "which files, and each file left as it was with why.")]
@@ -326,8 +326,8 @@ public sealed partial class PassengerTools
 
     [McpServerTool(Name = McpTools.Edit, Title = "Edit a file", Destructive = true), Description(
         "Replaces text in one file as the editor does: oldText exactly as the file has it (case, spaces and indentation; lines " +
-        "joined by \\n), found once (every time with all), becomes newText (empty deletes it), as one Undo step, kept by Local " +
-        "History, and saved. Returns where it changed and those lines as they are now, numbered as editor_text's. Text not " +
+        "joined by \\n), found once (every time with all), becomes newText (empty deletes it), kept by Local " +
+        "History. Returns where it changed and those lines as they are now, numbered as editor_text's. Text not " +
         "there, or there more than once without all, changes nothing and says so. A new file is written on disk; a symbol's " +
         "every use, renamed.")]
     public Task<string> Edit(
@@ -511,13 +511,15 @@ public sealed partial class PassengerTools
         {
             throw new InvalidOperationException($"No file or folder is at {Relative(full)}, and Local History holds no change of one there");
         }
+        string? off = history.KeepsNew ? null : MainWindow.LocalHistoryOff.English;
         if (set is not long chosen)
         {
             List<HistoryRowInfo> newest = [.. rows.Take(MostHistoryRows).Select(Row)];
-            int kept = AgentAnswers.Fitting(newest, Size, Room(new LocalHistoryInfo(Relative(full), [])));
+            int kept = AgentAnswers.Fitting(newest, Size, Room(new LocalHistoryInfo(Relative(full), []) { Off = off }));
             return new LocalHistoryInfo(Relative(full), [.. newest.Take(kept)])
             {
                 More = kept == rows.Count ? null : AgentAnswers.More(rows.Count - kept, "change set", "local_history of a file or folder within lists its own"),
+                Off = off,
             };
         }
         HistoryRow row = rows.FirstOrDefault(r => r.Set == chosen)
@@ -570,7 +572,7 @@ public sealed partial class PassengerTools
 
     [McpServerTool(Name = McpTools.LocalHistoryRevert, Title = "Revert to a Local History version", Destructive = true), Description(
         "Puts a file or folder back as it was before Local History's change set set, as Revert Selected and Later Changes " +
-        "does: an open file's text as one Undo step, saved; a closed one's bytes; a file that did not exist then deleted. The " +
+        "does: an open file's text, a closed one's bytes; a file that did not exist then deleted. The " +
         "revert is kept in the history too.")]
     public Task<string> LocalHistoryRevert(string path, long set, CancellationToken cancel = default) =>
         OnUi(cancel, async () =>
@@ -582,11 +584,12 @@ public sealed partial class PassengerTools
         {
             throw new RefusedException(problem);
         }
-        return string.Create(CultureInfo.InvariantCulture, $"{Relative(full)} is as it was before change set {set}");
+        string reverted = string.Create(CultureInfo.InvariantCulture, $"{Relative(full)} is as it was before change set {set}");
+        return history.KeepsNew ? reverted : $"{reverted}. {MainWindow.LocalHistoryOff.English}, the revert too";
     });
 
     [McpServerTool(Name = McpTools.LocalHistoryLabel, Title = "Put a Local History label", Destructive = false), Description(
-        "Puts a label across the folder's Local History now, as Put Label does: a point local_history lists by its name, to go " +
+        "Puts a label across the folder's Local History now: a point local_history lists by its name, to go " +
         "back to with local_history_revert.")]
     public Task<string> LocalHistoryLabel(string name, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
@@ -595,6 +598,10 @@ public sealed partial class PassengerTools
         if (label.Length == 0)
         {
             throw new ArgumentException("A label needs a name");
+        }
+        if (!history.KeepsNew)
+        {
+            throw new RefusedException(MainWindow.LocalHistoryOff);
         }
         history.Label(label);
         // Looked at every 50 ms: Local History's queue, drained off the UI thread, raises nothing as it empties.
@@ -618,10 +625,10 @@ public sealed partial class PassengerTools
     // Problems and the Build window
 
     /// <summary>What the Problems window lists beyond a file's diagnostics, as diagnostics with no path or a folder's answers
-    /// it: within the folder, of the severity and project asked, each list's severest first, by file and place, held to
-    /// <see cref="AgentAnswers.MostFindings"/> in all, saying what it left out; with C#, once the language server answers
-    /// for the projects as they stand (<see cref="SettledServer"/>), refused as that refuses, and the solution's analysed
-    /// as of every change the server was told before (<see cref="CSharp.CSharpService.AnalysedSince"/>).</summary>
+    /// it: within the folder, of the severity and project asked, severest first, by file and place, held to <see
+    /// cref="AgentAnswers.MostFindings"/>, saying what it left out; with C#, once the server answers for the projects as they
+    /// stand (<see cref="SettledServer"/>) and the solution is analysed as of every change it was told before (<see
+    /// cref="CSharp.CSharpService.AnalysedSince"/>) within one wait, past which it says what is not (<see cref="Unanalysed"/>).</summary>
     private Task<ProblemsInfo> Problems(string? within, string? severity, string? project, CancellationToken cancel) => OnUi(cancel, async () =>
     {
         global::Passenger.Workspace.ProjectModel? named = project is null ? null : Project(project);
@@ -632,15 +639,23 @@ public sealed partial class PassengerTools
             await SettledServer(cancel);
             without = WentWithout(await UntakenAsync(cancel) ?? [])?.English;
         }
+        string? unanalysed = null;
         if (Session.CSharp is { SolutionWide: true } wide)
         {
+            long began = System.Diagnostics.Stopwatch.GetTimestamp();
+            Deadline until = Deadline.In(ServerLimit);
             // Looked at every 50 ms: the analysis's pulls and the open files' own, whose problems it lists, raise nothing as they land.
             await Until(() => Session.CSharp is not ({ IsAnalysing: true } or { PullsFiles: true }), ServerLimit, cancel);
             // Every change the server was told before now analysed, where its word that the solution moved comes seconds later.
-            if (wide.Session?.Server.Changes is long told && !wide.AnalysedSince(told))
+            long? told = wide.Session?.Server.Changes;
+            if (told is long at && !wide.AnalysedSince(at))
             {
-                wide.AskAgainSince(told);
-                await When(() => Session.CSharp != wide || wide.AnalysedSince(told), ServerLimit, cancel, On(h => wide.PullAnalysed += h, h => wide.PullAnalysed -= h));
+                wide.AskAgainSince(at);
+                await When(() => Session.CSharp != wide || wide.AnalysedSince(at), until.Left, cancel, On(h => wide.PullAnalysed += h, h => wide.PullAnalysed -= h));
+            }
+            if (Session.CSharp == wide && told is long since && (wide.IsAnalysing || !wide.AnalysedSince(since)))
+            {
+                unanalysed = Unanalysed(wide.UnanalysedSince(since), System.Diagnostics.Stopwatch.GetElapsedTime(began));
             }
         }
         // Toolset lists the analyzer projects built older than their sources as last looked at.
@@ -664,7 +679,8 @@ public sealed partial class PassengerTools
         int leftOut = left.Sum();
         string? more = leftOut == 0 ? null : AgentAnswers.More(leftOut, "finding",
             $"{LeftOut(left)}; diagnostics with severity, project or a folder's path lists fewer at once, with a file's path that file's own");
-        return new ProblemsInfo(kept[0], kept[1], solution is null ? null : kept[2]) { More = more is null ? without : without is null ? more : $"{more}. {without}" };
+        string[] said = [.. new[] { more, without, unanalysed }.OfType<string>()];
+        return new ProblemsInfo(kept[0], kept[1], solution is null ? null : kept[2]) { More = said.Length == 0 ? null : string.Join(". ", said) };
 
         // A problem of no file names its project as the Solution view shows it, or as a build does, by its file's name.
         bool Within(string? path, string? owner) =>
@@ -679,6 +695,31 @@ public sealed partial class PassengerTools
         Finding Found(Problem p) => new(p.Severity switch { ProblemSeverity.Error => "error", ProblemSeverity.Warning => "warning", _ => "info" }, p.Code, p.Message,
             p.Path is { } at ? Relative(at) : p.Project, p.Position.Line + 1, p.Position.Column + 1);
     });
+
+    /// <summary>What solution-wide analysis had yet to analyse as diagnostics' wait for it ran out, so the solution list is what
+    /// it had found so far: the projects it has not analysed, those it analysed only before the latest changes (<see
+    /// cref="CSharp.CSharpService.UnanalysedSince"/>), and how to ask again.</summary>
+    private static string Unanalysed(IReadOnlyList<(global::Passenger.Workspace.ProjectModel Project, bool Earlier)> left, TimeSpan waited)
+    {
+        string[] none = [.. left.Where(p => !p.Earlier).Select(p => p.Project.Name)];
+        string[] earlier = [.. left.Where(p => p.Earlier).Select(p => p.Project.Name)];
+        List<string> lacks = [];
+        if (none.Length > 0)
+        {
+            lacks.Add($"nothing yet of {Named(none)}, which it has not analyzed");
+        }
+        if (earlier.Length > 0)
+        {
+            lacks.Add($"{Named(earlier)}'s findings as of before the latest changes");
+        }
+        string held = lacks.Count == 0 ? "which may lack what the latest changes made" : string.Join(", and ", lacks);
+        return $"Solution-wide analysis was still under way after a wait of {Durations.Said(waited)}: solution lists what it has found so far, {held}; "
+            + "diagnostics asked again waits for the rest";
+
+        // The first ten by name, and how many more.
+        static string Named(string[] names) => names.Length > 10
+            ? $"{string.Join(", ", names.Take(10))} and {Plural.Of(names.Length - 10, "more project")}" : Plural.Listed(names);
+    }
 }
 
 /// <summary>The settings as an agent reads them: whether they are the person's, and each setting.</summary>
@@ -720,6 +761,9 @@ public sealed record LocalHistoryInfo(string Path, IReadOnlyList<HistoryRowInfo>
 
     /// <summary>How many more change sets, files before the set, or lines of its text were left out, and how to read them.</summary>
     public string? More { get; init; }
+
+    /// <summary>Why Local History keeps nothing new, while it is off: what it lists is what it kept before.</summary>
+    public string? Off { get; init; }
 }
 
 /// <summary>A change set of Local History as its window lists it.</summary>
@@ -734,6 +778,7 @@ public sealed record HistoryRowInfo(long Set, string Time, string Title, bool La
 public sealed record ProblemsInfo(IReadOnlyList<Finding> Toolset, IReadOnlyList<Finding> Build, IReadOnlyList<Finding>? Solution)
 {
     /// <summary>How many findings past those listed were left out, of which severities, and how to read them; then the C#
-    /// files and projects the language server had not taken in or loaded again yet, which the lists went without.</summary>
+    /// files and projects the language server had not taken in or loaded again yet, which the lists went without; then the
+    /// projects solution-wide analysis had yet to analyse when the wait for it ran out.</summary>
     public string? More { get; init; }
 }

@@ -36,10 +36,10 @@ public static class McpTools
     public const string Diagnostics = "diagnostics";
     public const string Edit = "edit";
     public const string EditorText = "editor_text";
+    public const string EngineEditor = "engine_editor";
     public const string FindInFiles = "find_in_files";
     public const string FindSymbol = "find_symbol";
     public const string Format = "format";
-    public const string GodotEditor = "godot_editor";
     public const string Hierarchy = "hierarchy";
     public const string HotReload = "hot_reload";
     public const string IdeAction = "ide_action";
@@ -126,9 +126,10 @@ public static class McpTools
         tools.SelectMany(tool => tool.Actions.Select(action => (Action: action, tool.Tool))).ToDictionary(c => c.Action, c => c.Tool, StringComparer.Ordinal);
 
     /// <summary>The tools a window whose folder is not trusted refuses, each with why: those that run the open folder's code
-    /// (build it, run, debug, test or profile its programs, restore its packages, apply Hot Reload to them, or type any
-    /// command in a shell there, <see cref="Refusals.Untrusted"/>), and nuget_search, which asks the feeds the folder's
-    /// nuget.config names (<see cref="Refusals.UntrustedFeeds"/>).</summary>
+    /// (build it, run, debug, test or profile its programs, restore its packages, apply Hot Reload to them, type any
+    /// command in a shell there, or act in Godot's editor or the Unity Editor, which run the project's own scripts as a
+    /// scene changes, <see cref="Refusals.Untrusted"/>), and nuget_search, which asks the feeds the folder's nuget.config
+    /// names (<see cref="Refusals.UntrustedFeeds"/>).</summary>
     public static IReadOnlyDictionary<string, string> Untrusted { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         [Build] = Refusals.Untrusted.English,
@@ -139,6 +140,7 @@ public static class McpTools
         [HotReload] = Refusals.Untrusted.English,
         [NugetInstall] = Refusals.Untrusted.English,
         [TerminalRun] = Refusals.Untrusted.English,
+        [EngineEditor] = Refusals.Untrusted.English,
         [NugetSearch] = Refusals.UntrustedFeeds.English,
     };
 }

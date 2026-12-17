@@ -392,6 +392,11 @@
         <target state="translated" state-qualifier="leveraged-mt">O Unity terminou com o código de saída {code, number} antes de dizer que compilou o player: as mensagens dele estão acima na janela Build</target>
         <note>Why a Unity player was not built where the batch-mode editor ended without building it: {code} its exit code.</note>
       </trans-unit>
+      <trans-unit id="ExportingUnity">
+        <source>{development, select, true {Building {platform}'s development player…} other {Building {platform}'s player…}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{development, select, true {Compilando o player de desenvolvimento de {platform}…} other {Compilando o player de {platform}…}}</target>
+        <note>Exporting a Unity project's player: {platform} the platform as Unity names it (macOS); development true for a development build, a player with its debugging on.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

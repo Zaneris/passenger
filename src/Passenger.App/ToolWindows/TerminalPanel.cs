@@ -249,7 +249,7 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
     {
         if (shell is { } given && string.IsNullOrWhiteSpace(given.App))
         {
-            throw new RefusedException(ToolWindowWords.ShellPathNamesNone(SettingsDialog.PlaceOf(SettingsDialog.TerminalPage)));
+            throw new RefusedException(ToolWindowWords.ShellPathNamesNone(SettingsDialog.PlaceOf(SettingsDialog.TerminalPage, SettingsWords.TerminalShellLabel)));
         }
         (FirstOnPath? first, string zsh) = await BackgroundWork.Run(() =>
         {

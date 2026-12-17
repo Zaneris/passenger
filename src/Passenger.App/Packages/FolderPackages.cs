@@ -537,12 +537,18 @@ public sealed partial class FolderPackages
     /// and those <paramref name="reaching"/> finds once saved) recorded <paramref name="within"/> the caller's command, else
     /// as its own named <paramref name="name"/>, its <paramref name="own"/> writes (null, else why not) made before its command.
     /// One that fails puts back what it wrote but a file saved meanwhile, then, unless stopped, runs <paramref name="again"/>.</summary>
-    private async Task<PackageOutcome> ChangeAsync(Words stage, Words name, ProjectModel project, CommandHistory.Recording? within, Func<Task<bool>> change,
-        Func<Task<bool>>? again = null, Func<Task<Words?>>? own = null, Func<Task<IEnumerable<string>>>? reaching = null)
+    private Task<PackageOutcome> ChangeAsync(Words stage, Words name, ProjectModel project, CommandHistory.Recording? within, Func<Task<bool>> change,
+        Func<Task<bool>>? again = null, Func<Task<Words?>>? own = null, Func<Task<IEnumerable<string>>>? reaching = null) =>
+        ChangeAsync(stage, name, PackageFiles(project), project.Path, within, change, again, own, reaching);
+
+    /// <summary>A package change of <paramref name="changes"/> (<see cref="ChangeAsync(Words, Words, ProjectModel, CommandHistory.Recording?, Func{Task{bool}}, Func{Task{bool}}?, Func{Task{Words?}}?, Func{Task{IEnumerable{string}}}?)"/>),
+    /// a project's by its path, or none for a Unity project's <paramref name="manifest"/>, which its outcome names.</summary>
+    private async Task<PackageOutcome> ChangeAsync(Words stage, Words name, IReadOnlyList<string> changes, string? project, CommandHistory.Recording? within,
+        Func<Task<bool>> change, Func<Task<bool>>? again, Func<Task<Words?>>? own, Func<Task<IEnumerable<string>>>? reaching, string? manifest = null)
     {
         if (IsBusy && (within is null || !ReferenceEquals(within, bulkRecording)))
         {
-            return new PackageOutcome(false, [], []) { Name = name, Refused = Work?.Of(Changing) is { } under ? ActionWork.Busy(under) : PackagesWords.AlreadyUnderWay(changing ?? Words.Verbatim(string.Empty)) };
+            return new PackageOutcome(false, [], []) { Name = name, Manifest = manifest, Refused = Work?.Of(Changing) is { } under ? ActionWork.Busy(under) : PackagesWords.AlreadyUnderWay(changing ?? Words.Verbatim(string.Empty)) };
         }
         IsBusy = true;
         changing = stage;
@@ -552,7 +558,7 @@ public sealed partial class FolderPackages
         List<Words> said = [];
         EventHandler<Words> heard = (_, line) => said.Add(line);
         manager.Line += heard;
-        IReadOnlyList<string> files = PackageFiles(project);
+        IReadOnlyList<string> files = changes;
         CommandHistory.Recording? recorded = null;
         try
         {
@@ -639,9 +645,9 @@ public sealed partial class FolderPackages
                         Line?.Invoke(this, PackagesWords.SavedMeanwhile(PackageOutcome.Named(meanwhile)));
                     }
                     outcome = new(done, done ? written : [.. Unlike(files, before).Select(i => files[i])], said) { Name = name, Written = written, Meanwhile = meanwhile };
-                    if (bulkRecording is not null && done)
+                    if (bulkRecording is not null && done && project is not null)
                     {
-                        bulkStale.Remove(project.Path);
+                        bulkStale.Remove(project);
                     }
                     if (bulkRecording is { } bulk)
                     {
@@ -676,6 +682,7 @@ public sealed partial class FolderPackages
             {
                 bulkLastChange = outcome;
             }
+            outcome = outcome with { Manifest = manifest };
             Changed?.Invoke(this, outcome);
             if (within is not null && ReferenceEquals(within, bulkRecording))
             {

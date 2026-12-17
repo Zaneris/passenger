@@ -1795,7 +1795,7 @@ public sealed partial class VcsTests : IDisposable
         Assert.Equal(
             [
                 $"Adds the remote backup, which this repository fetches from and pushes to at {backup}.",
-                "Fetches its branches now: they come under Remote | backup in the Git log's branches, and nothing of yours changes.",
+                $"Fetches its branches now: they come under {PlacePath.Of("Remote", "backup").English} in the Git log's branches, and nothing of yours changes.",
             ], adding.WhatItDoes);
         Assert.Equal($"git remote add backup {backup}\ngit fetch backup", adding.GitWords);
         Ui.Click(adding.SaveButton);

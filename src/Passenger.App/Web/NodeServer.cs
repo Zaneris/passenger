@@ -6,9 +6,9 @@ using Passenger.Lsp;
 namespace Passenger.App.Web;
 
 /// <summary>One language server on the web servers' runtime for the folder open (Node.js, Bun or Deno; or, <see cref="Elsewhere"/>,
-/// one that runs on none: GDScript's, in Godot's editor), from its start to its end: started on the runtime found, a carried
-/// one once its packages are unpacked (<see cref="Unpacked"/>), unless it cannot run there (none, one too old for its
-/// package or lacking what it needs, the server missing from the app's folder or not unpacked),
+/// one that runs on none: GDScript's, in Godot's editor, and F#'s, on .NET), from its start to its end: started on the runtime
+/// found, a carried one once its packages are unpacked (<see cref="Unpacked"/>), unless it cannot run there (none, one too
+/// old for its package or lacking what it needs, the server missing from the app's folder or not unpacked),
 /// which <see cref="Unavailable"/> hears; its log heard; its end (during its start too) or hang told to <see cref="Lost"/> while it is the one kept. A UI-thread object: what the server says from its threads crosses through
 /// <see cref="UiThread"/>.</summary>
 internal sealed class NodeServer
@@ -55,8 +55,8 @@ internal sealed class NodeServer
     public Func<NodeRuntime, Words?>? Refused { get; init; }
 
     /// <summary>How a server that runs on no Node.js starts, in place of <see cref="Command"/>: made on the UI thread as its
-    /// start begins, then run off it to the server connected and initialized; a <see cref="Godot.GodotScripts.Unavailable"/>
-    /// says why it cannot.</summary>
+    /// start begins, then run off it to the server connected and initialized; a <see cref="ServerUnavailable"/> says why
+    /// it cannot.</summary>
     public Func<Func<CancellationToken, Task<LanguageSession>>>? Elsewhere { get; init; }
 
     /// <summary>Why this build cannot run it (a script missing from the app's folder), null when it can.</summary>
@@ -140,7 +140,7 @@ internal sealed class NodeServer
                 {
                     own = await BackgroundWork.Run(() => starting(cancelled), cancelled);
                 }
-                catch (Godot.GodotScripts.Unavailable unavailable)
+                catch (ServerUnavailable unavailable)
                 {
                     Fail(unavailable.Why, unavailable.Label);
                     return null;
@@ -375,4 +375,13 @@ internal sealed class NodeServer
         Session = null;
         return ending is null ? Task.CompletedTask : BackgroundWork.Unheld(() => ending.DisposeAsync().AsTask());
     }
+}
+
+/// <summary>Why a server that runs on no Node.js cannot start (<see cref="NodeServer.Elsewhere"/>), as its files' banners say it,
+/// with the status bar's few words: no project.godot above a GDScript, no Godot to run its editor, a folder not trusted.</summary>
+public sealed class ServerUnavailable(Words problem, Words label) : Exception(problem.English), IWordedFailure
+{
+    public Words Why { get; } = problem;
+
+    public Words Label { get; } = label;
 }

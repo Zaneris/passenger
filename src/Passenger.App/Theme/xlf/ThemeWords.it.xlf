@@ -972,6 +972,41 @@
         <target state="translated" state-qualifier="leveraged-mt">{file}: {tag} in descriptions non è il tag di una lingua ("de", "pt-BR", "zh-Hans"), quindi è stato ignorato</target>
         <note>A problem a theme file has, passed over: a key of its descriptions, the theme's words in other languages, is no language's tag. {file} names the file, {tag} is the key as written. Keep descriptions as written: it is the file's member.</note>
       </trans-unit>
+      <trans-unit id="HistoryVariableOther">
+        <source>{variable} takes a full path to a git repository or an https or file address git fetches from, not ''{named}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">{variable} accetta un percorso completo a un repository git o un indirizzo https o file da cui git recupera, non «{named}»</target>
+        <note>Why Passenger's themes repository's history could not be read: the environment variable standing in for where git fetches it ({variable}) names no repository ({named}).</note>
+      </trans-unit>
+      <trans-unit id="NoEarlierCopy">
+        <source>{refused}, and no earlier copy of it in its source's history is one this Passenger reads</source>
+        <target state="translated" state-qualifier="leveraged-mt">{refused}, e nessuna copia precedente nella cronologia della sua fonte è leggibile da questo Passenger</target>
+        <note>Why a theme source's file is refused: {refused} says why this Passenger refuses the copy its source's main branch holds (FileRefused), and none of the copies its git history holds reads either.</note>
+      </trans-unit>
+      <trans-unit id="IndexNeedsGit">
+        <source>its index needs a newer Passenger, and without git this one cannot look for an earlier copy in its history</source>
+        <target state="translated" state-qualifier="leveraged-mt">il suo indice richiede un Passenger più recente, e senza git questo non può cercare una copia precedente nella sua cronologia</target>
+        <note>Why a theme source could not be read on a machine without git, said after its name (SourceUnread): its index is in a form this Passenger does not read, and git would let it read the source's history for an earlier copy it reads. Keep git as written: it is the program's name.</note>
+      </trans-unit>
+      <trans-unit id="FilesNeedGit">
+        <source>{count, plural, one {# file in {source} needs} other {# files in {source} need}} a newer Passenger, and without git this one cannot look for earlier copies in its history</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# file di {source} richiede} many {# di file di {source} richiedono} other {# file di {source} richiedono}} un Passenger più recente, e senza git questo non può cercare copie precedenti nella sua cronologia</target>
+        <note>Said once for a theme source on a machine without git, in place of each file's refusal: {count} of the files it lists are in a form this Passenger does not read, and git would let it read the source's history for earlier copies it reads. Keep git as written: it is the program's name.</note>
+      </trans-unit>
+      <trans-unit id="FilesHistoryUnread">
+        <source>{count, plural, one {# file in {source} needs} other {# files in {source} need}} a newer Passenger, and its history could not be read for earlier copies ({why})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# file di {source} richiede} many {# di file di {source} richiedono} other {# file di {source} richiedono}} un Passenger più recente, e non è stato possibile leggere la sua cronologia per cercare copie precedenti ({why})</target>
+        <note>Said once for a theme source whose git history could not be fetched or read, in place of each file's refusal: {count} of the files it lists are in a form this Passenger does not read. {source} names the source, whose history it is; {why} is git's own words, one line.</note>
+      </trans-unit>
+      <trans-unit id="IndexHistoryUnread">
+        <source>its index needs a newer Passenger, and its history could not be read for an earlier copy ({why})</source>
+        <target state="translated" state-qualifier="leveraged-mt">il suo indice richiede un Passenger più recente, e non è stato possibile leggere la sua cronologia per cercare una copia precedente ({why})</target>
+        <note>Why a theme source could not be read, said after its name (SourceUnread): its index is in a form this Passenger does not read, and its git history could not be fetched or read for an earlier copy; {why} is git's own words, one line.</note>
+      </trans-unit>
+      <trans-unit id="CopyLacks">
+        <source>{source} held no {path} at its copy of {date}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{source} non conteneva {path} nella sua copia del {date}</target>
+        <note>Why a file beside a theme taken from an earlier copy in its source's history (a picture) could not be read: {source} names the source, {path} the file, {date} the day of the copy.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

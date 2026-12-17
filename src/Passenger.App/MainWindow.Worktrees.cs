@@ -42,6 +42,7 @@ public partial class MainWindow
         {
             return;
         }
+        await CarryIntoWorktreeAsync(PathNames.Canonical(choice.Plan.Folder));
         if (choice.Open)
         {
             OpenWorktree(choice.Plan.Folder, newWindow: true);
@@ -50,6 +51,32 @@ public partial class MainWindow
         {
             TrustAsRepository(PathNames.Canonical(choice.Plan.Folder), vcs.Repository?.CommonDir);
         }
+    }
+
+    /// <summary>What configures the work in this window's folder carried into the same folder of a worktree just made, where
+    /// the folder keeps its documents in its .passenger (<see cref="State.PassengerFolder.CarryOver"/>), before any window opens
+    /// it; written first.</summary>
+    private async Task CarryIntoWorktreeAsync(string worktree)
+    {
+        if (session.State is not { Top: { } top } kept || session.Folder is not { } folder || PathNames.Relative(folder, top) is not { } below)
+        {
+            return;
+        }
+        kept.Flush();
+        string opened = below == "." ? worktree : Path.GetFullPath(Path.Join(worktree, below));
+        string root = StateFolder;
+        await BackgroundWork.Run(() =>
+        {
+            try
+            {
+                State.PassengerFolder.CarryOver(kept.Place, State.PassengerFolder.DocumentsOf(opened, worktree), worktree,
+                    Path.Join(kept.Folder, State.ProjectState.RunSecretsFile), Path.Join(State.ProjectState.FolderOf(root, opened), State.ProjectState.RunSecretsFile));
+            }
+            catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
+            {
+                IdeErrors.Write($"State: what configures the work in {folder} was not carried into the worktree {worktree} ({refused.Message})");
+            }
+        });
     }
 
     /// <summary>Open Worktree…: the repository's worktrees to choose from, each by what it has checked out with its folder's

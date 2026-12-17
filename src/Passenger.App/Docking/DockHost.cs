@@ -81,10 +81,6 @@ public sealed class DockHost : Grid
     /// <summary>The theme's default layout, over <see cref="firstPlaces"/>; null for Passenger's own.</summary>
     private ThemeLayout? themed;
 
-    /// <summary>Whether that default is the chosen theme's, as last told (<see cref="UseDefault"/>); until it is, all a window
-    /// is given is the person's own.</summary>
-    private bool settled = true;
-
     /// <summary>The sizes the areas were last given, fitted to the frame: a definition no longer its size was dragged.</summary>
     private (double Left, double Right, double Bottom) given;
 
@@ -167,6 +163,13 @@ public sealed class DockHost : Grid
                 Remember();
                 Fit();
             };
+            pane.HeightsChanged += (_, _) =>
+            {
+                Remember();
+                Fit();
+                SplitSide(leftArea);
+                SplitSide(rightArea);
+            };
             (Grid area, int slot) = Area(anchor);
             if (area == bottomArea)
             {
@@ -178,21 +181,13 @@ public sealed class DockHost : Grid
             }
             area.Children.Add(pane);
         }
-        foreach ((Grid side, ToolAnchor top, ToolAnchor under) in ((Grid, ToolAnchor, ToolAnchor)[])[(leftArea, ToolAnchor.LeftTop, ToolAnchor.LeftBottom), (rightArea, ToolAnchor.RightTop, ToolAnchor.RightBottom)])
+        foreach (Grid side in (Grid[])[leftArea, rightArea])
         {
             HairlineDivider halves = new(GridResizeDirection.Rows) { [Grid.RowProperty] = 1 };
-            double? from = null;
-            halves.Splitter.DragStarted += (_, _) => from = panes[top].Bounds.Height;
-            halves.Splitter.DragCompleted += (_, _) => DraggedHalves(panes[top], panes[under], from);
+            halves.Splitter.DragCompleted += (_, _) => SplitSide(side);
             side.Children.Add(halves);
-            // A half asked of the side is measured against the side's height.
-            side.SizeChanged += (_, _) =>
-            {
-                if (panes[top].Window?.Half is not null || panes[under].Window?.Half is not null)
-                {
-                    Split(side, panes[top], panes[under], rows: true);
-                }
-            };
+            // Its halves are shared by its height.
+            side.SizeChanged += (_, _) => SplitSide(side);
         }
         bottomArea.Children.Add(new HairlineDivider(GridResizeDirection.Columns) { [Grid.ColumnProperty] = 1 });
         peekPane = new ToolPane(this) { Peeking = true };
@@ -220,7 +215,7 @@ public sealed class DockHost : Grid
             {
                 gripFrom = null;
                 e.Pointer.Capture(null);
-                Tell();
+                LayoutChanged?.Invoke(this, EventArgs.Empty);
             }
         };
         Place(peekFrame, 0, 1, rowSpan: 3, columnSpan: 5);
@@ -364,7 +359,7 @@ public sealed class DockHost : Grid
             window.IsShown = false;
             PassActive(window);
             Layout();
-            Tell();
+            LayoutChanged?.Invoke(this, EventArgs.Empty);
         }
     }
 
@@ -456,32 +451,6 @@ public sealed class DockHost : Grid
     /// <summary>A window was moved, shown, hidden or resized: the layout to keep has changed.</summary>
     public event EventHandler? LayoutChanged;
 
-    /// <summary>Tells that the layout changed, and marks each window opened, hidden, closed or put back on its stripe since it
-    /// was last told as the person's own (<see cref="ToolWindow.OpenedByHand"/>, <see cref="ToolWindow.ClosedByHand"/>) where
-    /// it is no longer as the default has it, so no later default opens or closes it again.</summary>
-    private void Tell()
-    {
-        DockLayout? over = null;
-        foreach (ToolWindow window in windows)
-        {
-            (bool shown, bool closed) = (window.IsShown && window != peeked, window.IsClosed);
-            if (window.Told is var told && told == (shown, closed))
-            {
-                continue;
-            }
-            DockedWindow standard = (over ??= Default()).Windows[window.Id];
-            window.OpenedByHand = told.Shown == shown ? window.OpenedByHand : !settled || shown != standard.Shown;
-            window.ClosedByHand = told.Closed == closed ? window.ClosedByHand : !settled || closed != standard.Closed;
-            window.Told = (shown, closed);
-        }
-        LayoutChanged?.Invoke(this, EventArgs.Empty);
-    }
-
-    /// <summary>Marks a window just moved, or given another View Mode, as put there by hand
-    /// (<see cref="ToolWindow.PlacedByHand"/>), but where the default puts it there itself.</summary>
-    private void Placed(ToolWindow window) =>
-        window.PlacedByHand = !settled || Default().Windows[window.Id] is var standard && (window.Anchor, window.Order, window.Mode) != (standard.Anchor, standard.Order, standard.Mode);
-
     /// <summary>A floating or windowed tool window's own window opened, before it shows: what the IDE puts in each of its
     /// windows (its keys, its popups) goes into it.</summary>
     public event EventHandler<Window>? WindowOpened;
@@ -509,8 +478,8 @@ public sealed class DockHost : Grid
         {
             if (e.PropertyName == nameof(ToolWindow.Half))
             {
-                Split(leftArea, panes[ToolAnchor.LeftTop], panes[ToolAnchor.LeftBottom], rows: true);
-                Split(rightArea, panes[ToolAnchor.RightTop], panes[ToolAnchor.RightBottom], rows: true);
+                SplitSide(leftArea);
+                SplitSide(rightArea);
             }
         };
         if (window.InEditorAtFirst)
@@ -527,21 +496,17 @@ public sealed class DockHost : Grid
         {
             Show(window.Id);
         }
-        foreach (ToolWindow added in windows)
-        {
-            // Opened as it starts, by no one's hand.
-            (added.PlacedByHand, added.OpenedByHand, added.ClosedByHand) = (null, null, null);
-        }
     }
 
     /// <summary>Restore Default Layout: every window back in its default place (<see cref="Default"/>), docked (or among the
     /// editors where it starts there), open only if the default opens it, and the areas at their default sizes, halves
-    /// shared alike.</summary>
+    /// shared by what they show, every drag between them forgotten, each window's own kept ones too.</summary>
     public void RestoreDefault()
     {
-        foreach (Grid area in (Grid[])[leftArea, rightArea])
+        halvedBy.Clear();
+        foreach (ToolWindow window in windows)
         {
-            area.RowDefinitions[0].Height = area.RowDefinitions[2].Height = new GridLength(1, GridUnitType.Star);
+            window.ForgetHalves();
         }
         bottomArea.ColumnDefinitions[0].Width = bottomArea.ColumnDefinitions[2].Width = new GridLength(1, GridUnitType.Star);
         Apply(Default());
@@ -588,46 +553,26 @@ public sealed class DockHost : Grid
         }
         return new DockLayout
         {
-            Windows = places.ToDictionary(p => p.Key, p => p.Value with { PlacedByHand = false, OpenedByHand = false, ClosedByHand = false }),
+            Windows = places,
             LeftWidth = themed?.LeftWidth ?? DefaultLeft,
             RightWidth = themed?.RightWidth ?? DefaultRight,
             BottomHeight = themed?.BottomHeight ?? DefaultBottom,
         };
     }
 
-    /// <summary>Takes a theme's layout as the default (null for Passenger's own), a change the layout kept follows window by
-    /// window (<see cref="Follow"/>). While the chosen theme is not there to say its own (<paramref name="known"/>), the
-    /// default stands as it was.</summary>
-    public void UseDefault(ThemeLayout? layout, bool known)
+    /// <summary>Takes a theme's layout as the default (null for Passenger's own), window by window, a change the layout
+    /// kept follows: a window still in the place and the mode the default before gave it goes where the new one puts it,
+    /// and one still open or hidden as that default said opens as the new one says; an area still at that default's size
+    /// takes the new one's, but a window serving nothing in the folder keeps its place. What the person arranged stays as
+    /// they left it, and where nothing was, the whole of the new default is laid as Restore Default Layout lays it.</summary>
+    public void UseDefault(ThemeLayout? layout)
     {
-        settled = known;
-        if (!known)
+        if (ReferenceEquals(layout, themed))
         {
             return;
         }
-        if (!ReferenceEquals(layout, themed))
-        {
-            Follow(layout);
-        }
-        // An earlier version kept no word of what was put by hand: what stands elsewhere than this default has it was.
-        DockLayout over = Default();
-        foreach (ToolWindow window in windows)
-        {
-            DockedWindow standard = over.Windows[window.Id];
-            window.PlacedByHand ??= (window.Anchor, window.Mode) != (standard.Anchor, standard.Mode);
-            window.OpenedByHand ??= window.Told.Shown != standard.Shown;
-            window.ClosedByHand ??= window.Told.Closed != standard.Closed;
-        }
-    }
-
-    /// <summary>Lays another default under what the person arranged, which stays as they left it: a window no one moved goes
-    /// where it puts it, one no one opened or hid opens as it says, and an area still at the size the default before gave it
-    /// takes its size; one serving nothing in the folder keeps its place. Where they arranged nothing it is laid whole, as
-    /// Restore Default Layout lays it.</summary>
-    private void Follow(ThemeLayout? layout)
-    {
         DockLayout before = Default();
-        bool unarranged = Stands(before) && windows.All(w => w.PlacedByHand != true && w.OpenedByHand != true && w.ClosedByHand != true);
+        bool unarranged = Stands(before);
         themed = layout;
         if (unarranged)
         {
@@ -637,39 +582,35 @@ public sealed class DockHost : Grid
         DockLayout now = Capture();
         DockLayout after = Default();
         Dictionary<string, DockedWindow> placed = new(now.Windows);
+        HashSet<string> ownOpen = [];
         // Only the windows serving the folder take the new default; the others keep their places for when they serve.
         foreach (ToolWindow window in Served)
         {
             DockedWindow standing = now.Windows[window.Id];
+            DockedWindow was = before.Windows[window.Id];
             DockedWindow next = after.Windows[window.Id];
+            bool unmoved = (standing.Anchor, standing.Mode) == (was.Anchor, was.Mode);
+            bool ownShown = standing.Shown != was.Shown;
+            if (ownShown && standing.Shown)
+            {
+                ownOpen.Add(window.Id);
+            }
             // Closed as the default before closed it, it closes or opens as the new one says, unless it shows.
-            bool closed = window.ClosedByHand == false && !standing.Shown ? next.Closed : standing.Closed;
+            bool closed = standing.Closed == was.Closed && !standing.Shown ? next.Closed : standing.Closed;
             placed[window.Id] = standing with
             {
-                Anchor = window.PlacedByHand == false ? next.Anchor : standing.Anchor,
-                Mode = window.PlacedByHand == false ? next.Mode : standing.Mode,
+                Anchor = unmoved ? next.Anchor : standing.Anchor,
+                Order = unmoved ? next.Order : standing.Order,
+                Mode = unmoved ? next.Mode : standing.Mode,
                 Closed = closed,
-                Shown = !closed && (window.OpenedByHand == false ? next.Shown : standing.Shown),
+                Shown = !closed && (ownShown ? standing.Shown : next.Shown),
             };
-        }
-        foreach (IGrouping<ToolAnchor, ToolWindow> place in windows.GroupBy(w => placed[w.Id].Anchor))
-        {
-            // Those that follow stand as the new default has them; each that stays goes back in among them where it stood.
-            List<ToolWindow> there = [.. place.Where(Follows).OrderBy(w => after.Windows[w.Id].Order)];
-            foreach (ToolWindow stays in place.Where(w => !Follows(w)).OrderBy(w => w.Order))
-            {
-                there.Insert(Math.Min(stays.Order, there.Count), stays);
-            }
-            for (int i = 0; i < there.Count; i++)
-            {
-                placed[there[i].Id] = placed[there[i].Id] with { Order = i };
-            }
         }
         // A place the new default and the person both open a window in shows the person's.
         foreach (IGrouping<ToolAnchor, string> place in placed.Where(p => p.Value is { Shown: true, Mode: ToolMode.Docked } && Find(p.Key) is not null)
             .GroupBy(p => p.Value.Anchor, p => p.Key).Where(g => g.Count() > 1).ToList())
         {
-            string kept = place.FirstOrDefault(id => this[id] is { OpenedByHand: not false, Unserved: null }) ?? place.OrderBy(id => Find(id)!.Unserved is null ? 0 : 1).ThenBy(id => placed[id].Order).First();
+            string kept = place.FirstOrDefault(ownOpen.Contains) ?? place.OrderBy(id => Find(id)!.Unserved is null ? 0 : 1).ThenBy(id => placed[id].Order).First();
             foreach (string other in place.Where(id => id != kept))
             {
                 placed[other] = placed[other] with { Shown = false };
@@ -687,8 +628,6 @@ public sealed class DockHost : Grid
                 wideNow.BottomHeight == WideOf(before).BottomHeight ? WideOf(after).BottomHeight : wideNow.BottomHeight) : null,
         });
         LayoutChanged?.Invoke(this, EventArgs.Empty);
-
-        static bool Follows(ToolWindow window) => window is { PlacedByHand: false, Unserved: null };
     }
 
     /// <summary>A layout's sizes in the wide layout: its own, else those it keeps for the other.</summary>
@@ -769,7 +708,7 @@ public sealed class DockHost : Grid
             ShowBehind(id);
             return;
         }
-        Tell();
+        LayoutChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Whether a window other than one is docked open in a place.</summary>
@@ -822,7 +761,7 @@ public sealed class DockHost : Grid
             Float(window, forward);
         }
         Layout();
-        Tell();
+        LayoutChanged?.Invoke(this, EventArgs.Empty);
         if (forward && window.TakesKeysAsShown && !AgentAsks.Inputting)
         {
             // A view just put in its place joins the window as the window is laid out.
@@ -898,7 +837,7 @@ public sealed class DockHost : Grid
         PeekAt(window);
         Active = window;
         Layout();
-        Tell();
+        LayoutChanged?.Invoke(this, EventArgs.Empty);
         if (!AgentAsks.Inputting)
         {
             UpdateLayout();
@@ -1042,7 +981,7 @@ public sealed class DockHost : Grid
         }
         window.IsClosed = !on;
         Layout();
-        Tell();
+        LayoutChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>The checklist a stripe opened of its windows at a place, while it is open.</summary>
@@ -1078,7 +1017,7 @@ public sealed class DockHost : Grid
             TakeOutOfItsOwnPlace(window);
             PassActive(window);
             Layout();
-            Tell();
+            LayoutChanged?.Invoke(this, EventArgs.Empty);
         }
     }
 
@@ -1106,7 +1045,6 @@ public sealed class DockHost : Grid
             Hide(window.Id);
         }
         window.Mode = mode;
-        Placed(window);
         if (beside is not null)
         {
             beside.IsShown = true;
@@ -1117,7 +1055,7 @@ public sealed class DockHost : Grid
         }
         else
         {
-            Tell();
+            LayoutChanged?.Invoke(this, EventArgs.Empty);
         }
     }
 
@@ -1288,7 +1226,7 @@ public sealed class DockHost : Grid
         window.IsShown = false;
         PassActive(window);
         Layout();
-        Tell();
+        LayoutChanged?.Invoke(this, EventArgs.Empty);
     }
 
     public void Toggle([IdentifierOf(typeof(ToolWindowIds))] string id)
@@ -1342,7 +1280,6 @@ public sealed class DockHost : Grid
             there[i].Order = i;
         }
         Renumber();
-        Placed(window);
         sights[anchor].Bring(window);
         window.IsShown = false;
         if (beside is not null)
@@ -1356,7 +1293,7 @@ public sealed class DockHost : Grid
         else
         {
             Layout();
-            Tell();
+            LayoutChanged?.Invoke(this, EventArgs.Empty);
         }
     }
 
@@ -1374,9 +1311,6 @@ public sealed class DockHost : Grid
             Mode = w.Mode,
             Closed = w.IsClosed,
             Offered = w.Offered,
-            PlacedByHand = w.PlacedByHand,
-            OpenedByHand = w.OpenedByHand,
-            ClosedByHand = w.ClosedByHand,
             Bounds = (floats.TryGetValue(w, out FloatWindow? open) ? open.Placement : w.WindowBounds) is { } at ? [at.X, at.Y, at.Width, at.Height] : null,
         });
         foreach ((string id, DockedWindow other) in others)
@@ -1415,7 +1349,6 @@ public sealed class DockHost : Grid
                 window.Mode = placed.Mode;
                 window.IsClosed = placed.Closed && !placed.Shown;
                 window.Offered = placed.Offered;
-                (window.PlacedByHand, window.OpenedByHand, window.ClosedByHand) = (placed.PlacedByHand, placed.OpenedByHand, placed.ClosedByHand);
                 window.WindowBounds = placed.Bounds is [int x, int y, int width, int height] ? new PixelRect(x, y, width, height) : null;
             }
         }
@@ -1426,10 +1359,6 @@ public sealed class DockHost : Grid
             {
                 extra.IsShown = false;
             }
-        }
-        foreach (ToolWindow window in windows)
-        {
-            window.Told = (window.IsShown, window.IsClosed);
         }
         Renumber();
         (double Left, double Right, double Bottom) was = wide ? apart!.Value : (leftWidth, rightWidth, bottomHeight);
@@ -1500,9 +1429,9 @@ public sealed class DockHost : Grid
         // After the places, so a window docked from over the editors has left them.
         peekPane.Show(peeked);
         peekPane.Closes = closesOffStripe;
-        Split(leftArea, panes[ToolAnchor.LeftTop], panes[ToolAnchor.LeftBottom], rows: true);
-        Split(rightArea, panes[ToolAnchor.RightTop], panes[ToolAnchor.RightBottom], rows: true);
-        Split(bottomArea, panes[ToolAnchor.BottomLeft], panes[ToolAnchor.BottomRight], rows: false);
+        SplitSide(leftArea);
+        SplitSide(rightArea);
+        SplitAcross(bottomArea, panes[ToolAnchor.BottomLeft], panes[ToolAnchor.BottomRight]);
         leftStripe.Fill(OnStripes);
         rightStripe.Fill(OnStripes);
         FillEdges();
@@ -1768,11 +1697,11 @@ public sealed class DockHost : Grid
         }
     }
 
-    /// <summary>Gives the open areas their sizes, fitted to the frame as it is: on one smaller than they were kept on (a
-    /// laptop's, after a monitor's), the sides shrink alike, and the bottom, until the editor keeps its share, or what it
-    /// shows needs (<see cref="EditorsNeed"/>) where the sides can give it that, neither side below its least (all within the
-    /// frame, <see cref="Within"/>); a splitter stops there too, and, wide, at the room the bottom area's headers take at
-    /// their least. Maximised, a window may take all of the frame but its edge.</summary>
+    /// <summary>Gives the open areas their sizes, fitted to the frame: on one smaller than they were kept on, the sides shrink
+    /// alike, and the bottom, until the editor keeps its share, or what it shows needs (<see cref="EditorsNeed"/>) where the
+    /// sides can give it that, neither side below its least (<see cref="DockShares.Within"/>), the bottom shorter still, down
+    /// to its own least, until each side holds its halves' (<see cref="SideLeast"/>); a splitter stops there too, and, wide,
+    /// at the room the bottom area's headers take at their least. Maximised, a window may take all but the frame's edge.</summary>
     private void Fit()
     {
         bool leftOpen = panes[ToolAnchor.LeftTop].Window is not null || panes[ToolAnchor.LeftBottom].Window is not null;
@@ -1790,7 +1719,7 @@ public sealed class DockHost : Grid
         double leastRight = rightOpen ? Math.Max(Least(ToolAnchor.RightTop), Least(ToolAnchor.RightBottom)) : 0;
         if (across > 0)
         {
-            (leastLeft, leastRight) = Within(across - between, (leastLeft, Math.Max(HeaderLeast(ToolAnchor.LeftTop), HeaderLeast(ToolAnchor.LeftBottom))),
+            (leastLeft, leastRight) = DockShares.Within(across - between, (leastLeft, Math.Max(HeaderLeast(ToolAnchor.LeftTop), HeaderLeast(ToolAnchor.LeftBottom))),
                 (leastRight, Math.Max(HeaderLeast(ToolAnchor.RightTop), HeaderLeast(ToolAnchor.RightBottom))));
             between = Math.Max(0, Math.Min(between, across - leastLeft - leastRight));
         }
@@ -1813,9 +1742,13 @@ public sealed class DockHost : Grid
                 (left, right) = (Math.Max(leastLeft, left - (leastRight - right)), leastRight);
             }
         }
+        // Under the sides, the bottom area gives way to their leasts down to its own, as the editors' share gives way to theirs.
+        double sides = maximized is null && !wide ? Math.Max(SideLeast(ToolAnchor.LeftTop, ToolAnchor.LeftBottom), SideLeast(ToolAnchor.RightTop, ToolAnchor.RightBottom)) : 0;
+        double bottomLeast = bottomOpen ? Math.Max(LeastHigh(ToolAnchor.BottomLeft), LeastHigh(ToolAnchor.BottomRight)) : 0;
         if (down > 0)
         {
             bottom = Math.Min(bottom, down * (1 - share));
+            bottom = Math.Max(Math.Min(bottom, down - sides), Math.Min(bottom, bottomLeast));
         }
         // Whole units, the editors taking what the sides leave, so the grid's rounding of each never adds up past the frame.
         (left, right) = (Math.Floor(left), Math.Floor(right));
@@ -1828,7 +1761,7 @@ public sealed class DockHost : Grid
         ColumnDefinitions[5].MinWidth = Math.Min(leastRight, right);
         bottomArea.ColumnDefinitions[0].MinWidth = Least(ToolAnchor.BottomLeft);
         bottomArea.ColumnDefinitions[2].MinWidth = Least(ToolAnchor.BottomRight);
-        RowDefinitions[0].MinHeight = down * share;
+        RowDefinitions[0].MinHeight = Math.Max(down * share, Math.Min(sides, down - bottom));
         RowDefinitions[1].Height = new GridLength(bottomOpen ? 1 : 0);
         RowDefinitions[2].Height = new GridLength(bottom);
         // A closed area's divider, over the editor's edge, would drag an empty area open.
@@ -1899,81 +1832,96 @@ public sealed class DockHost : Grid
     /// <summary>The least a place may be while it shows a window, however short the frame: what its header holds at its least.</summary>
     private double HeaderLeast(ToolAnchor anchor) => panes[anchor] is { Window: not null } pane ? pane.HeaderLeast : 0;
 
-    /// <summary>The sides' leasts within the room the editors' share leaves them: where both don't fit, what each view wants
-    /// beyond its header's least gives way alike, down to its header's, which the editors' share gives way to in turn.</summary>
-    private static (double Left, double Right) Within(double room, (double Least, double Header) left, (double Least, double Header) right)
-    {
-        double over = left.Least + right.Least - room;
-        double wanted = left.Least - left.Header + (right.Least - right.Header);
-        if (over <= 0 || wanted <= 0)
-        {
-            return (left.Least, right.Least);
-        }
-        double kept = Math.Max(0, 1 - (over / wanted));
-        return (left.Header + ((left.Least - left.Header) * kept), right.Header + ((right.Least - right.Header) * kept));
-    }
+    /// <summary>The least height a place may be while it shows a window (<see cref="ToolPane.LeastHeight"/>).</summary>
+    private double LeastHigh(ToolAnchor anchor) => panes[anchor] is { Window: not null } pane ? pane.LeastHeight : 0;
 
-    /// <summary>A side's two halves: both shown share it as a window in one asks (<see cref="ToolWindow.Half"/>), else as the
-    /// person last split it while both were; one shown fills it.</summary>
-    private static void Split(Grid area, ToolPane first, ToolPane second, bool rows)
+    /// <summary>The bottom area's two places, side by side: both shown share it as the person last split it while both
+    /// were; one shown fills it.</summary>
+    private static void SplitAcross(Grid area, ToolPane first, ToolPane second)
     {
         bool a = first.Window is not null;
         bool b = second.Window is not null;
-        GridLength firstHalf = rows ? area.RowDefinitions[0].Height : area.ColumnDefinitions[0].Width;
-        GridLength secondHalf = rows ? area.RowDefinitions[2].Height : area.ColumnDefinitions[2].Width;
-        bool kept = a && b && firstHalf is { IsStar: true, Value: > 0 } && secondHalf is { IsStar: true, Value: > 0 };
-        GridLength Star(bool on, GridLength was) => kept ? was : on ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
-        if (rows && a && b && (Asked(first, area) ?? Mirrored(Asked(second, area))) is (GridLength top, GridLength under))
-        {
-            if (firstHalf != top || secondHalf != under)
-            {
-                area.RowDefinitions[0].Height = top;
-                area.RowDefinitions[2].Height = under;
-            }
-            area.Children.OfType<HairlineDivider>().Single().IsVisible = true;
-            return;
-        }
-        if (rows)
-        {
-            area.RowDefinitions[0].Height = Star(a, firstHalf);
-            area.RowDefinitions[1].Height = new GridLength(a && b ? 1 : 0);
-            area.RowDefinitions[2].Height = Star(b, secondHalf);
-        }
-        else
-        {
-            area.ColumnDefinitions[0].Width = Star(a, firstHalf);
-            area.ColumnDefinitions[1].Width = new GridLength(a && b ? 1 : 0);
-            area.ColumnDefinitions[2].Width = Star(b, secondHalf);
-        }
+        ColumnDefinitions columns = area.ColumnDefinitions;
+        bool kept = a && b && columns[0].Width is { IsStar: true, Value: > 0 } && columns[2].Width is { IsStar: true, Value: > 0 };
+        columns[0].Width = kept ? columns[0].Width : new GridLength(a ? 1 : 0, GridUnitType.Star);
+        columns[1].Width = new GridLength(a && b ? 1 : 0);
+        columns[2].Width = kept ? columns[2].Width : new GridLength(b ? 1 : 0, GridUnitType.Star);
         area.Children.OfType<HairlineDivider>().Single().IsVisible = a && b;
     }
 
-    /// <summary>The split a half's window asks of its side, its half's and the other's (<see cref="ToolWindow.Half"/>): a
-    /// height it needs, with what its place takes round its view, while under half the side, else half each; a share as
-    /// asked; null for none.</summary>
-    private static (GridLength, GridLength)? Asked(ToolPane pane, Grid area) => pane.Window?.Half switch
-    {
-        { IsStar: true, Value: > 0 and < 1 } share => (new GridLength(share.Value, GridUnitType.Star), new GridLength(1 - share.Value, GridUnitType.Star)),
-        { IsAbsolute: true, Value: > 0 } needs when needs.Value + pane.Around < area.Bounds.Height / 2 => (new GridLength(needs.Value + pane.Around), GridLength.Star),
-        { IsAbsolute: true } => (GridLength.Star, GridLength.Star),
-        _ => null,
-    };
+    /// <summary>The split the person dragged between a side's halves, the share of the side the upper one took, for the two
+    /// windows it was dragged between: it stands while both stand there, and goes once either leaves.</summary>
+    private readonly Dictionary<Grid, (ToolWindow Top, ToolWindow Under, double Share)> halvedBy = [];
 
-    private static (GridLength, GridLength)? Mirrored((GridLength First, GridLength Second)? asked) => asked is { } halves ? (halves.Second, halves.First) : null;
+    /// <summary>The height each side's upper half was last given, which a drag of its divider changes.</summary>
+    private readonly Dictionary<Grid, double> givenTop = [];
 
-    /// <summary>The person dragged the split between a side's halves: each half's window hears its share; a press that moved
-    /// nothing tells nothing.</summary>
-    private static void DraggedHalves(ToolPane first, ToolPane second, double? from)
+    /// <summary>A side's two halves, one over the other: one shown fills it; both shown share it as the person dragged it
+    /// for them (a window's own kept share first, <see cref="ToolWindow.Half"/>), else by what each view needs, each held at
+    /// its least (<see cref="DockShares.Halves"/>, <see cref="ToolPane.LeastHeight"/>). A drag of its divider stops at either
+    /// least, and each window hears the share it was left at.</summary>
+    private void SplitSide(Grid side)
     {
-        double whole = first.Bounds.Height + second.Bounds.Height;
-        if (from is not double began || whole <= 0 || Math.Abs(first.Bounds.Height - began) < 1)
+        (ToolPane top, ToolPane under) = side == leftArea ? (panes[ToolAnchor.LeftTop], panes[ToolAnchor.LeftBottom]) : (panes[ToolAnchor.RightTop], panes[ToolAnchor.RightBottom]);
+        RowDefinitions rows = side.RowDefinitions;
+        HairlineDivider divider = side.Children.OfType<HairlineDivider>().Single();
+        double room = side.Bounds.Height - 1;
+        if (top.Window is not { } upper || under.Window is not { } lower)
         {
+            halvedBy.Remove(side);
+            givenTop.Remove(side);
+            Rows(rows, (top.Window is null ? 0 : 1, GridUnitType.Star, 0), (under.Window is null ? 0 : 1, GridUnitType.Star, 0), 0);
+            divider.IsVisible = false;
             return;
         }
-        double share = first.Bounds.Height / whole;
-        first.Window?.DraggedHalf(share);
-        second.Window?.DraggedHalf(1 - share);
+        divider.IsVisible = true;
+        if (halvedBy.TryGetValue(side, out (ToolWindow Top, ToolWindow Under, double Share) was) && (was.Top, was.Under) != (upper, lower))
+        {
+            halvedBy.Remove(side);
+        }
+        // A divider the person moved, by a drag or its keys, no longer stands at the height it was given.
+        if (room > 0 && givenTop.TryGetValue(side, out double given) && rows[0].Height is { IsAbsolute: true } now && Math.Abs(now.Value - given) > 0.5)
+        {
+            double share = Math.Clamp(now.Value / room, 0, 1);
+            halvedBy[side] = (upper, lower, share);
+            givenTop[side] = now.Value;
+            upper.DraggedHalf(share);
+            lower.DraggedHalf(1 - share);
+        }
+        if (room <= 0)
+        {
+            // Before the first layout there is no side: its halves are shared once there is.
+            givenTop.Remove(side);
+            Rows(rows, (1, GridUnitType.Star, 0), (1, GridUnitType.Star, 0), 1);
+            return;
+        }
+        double? asked = upper.Half ?? (1 - lower.Half) ?? (halvedBy.TryGetValue(side, out (ToolWindow Top, ToolWindow Under, double Share) kept) ? kept.Share : null);
+        (double high, double leastTop, double leastUnder) = DockShares.Halves(room, Place(top), Place(under), asked);
+        Rows(rows, (high, GridUnitType.Pixel, leastTop), (1, GridUnitType.Star, leastUnder), 1);
+        givenTop[side] = high;
+
+        static void Rows(RowDefinitions rows, (double Size, GridUnitType Unit, double Least) first, (double Size, GridUnitType Unit, double Least) second, double between)
+        {
+            rows[0].Height = new GridLength(first.Size, first.Unit);
+            rows[0].MinHeight = first.Least;
+            rows[1].Height = new GridLength(between);
+            rows[2].Height = new GridLength(second.Size, second.Unit);
+            rows[2].MinHeight = second.Least;
+        }
     }
+
+    /// <summary>What a side's place holds, as its halves are shared by.</summary>
+    private static DockShares.Place Place(ToolPane pane) => new(pane.LeastHeight, pane.HeaderHigh, pane.MostHeight, pane.MostWhole);
+
+    /// <summary>The least a side needs for what its halves show: both their leasts and the divider between them, or the one
+    /// shown's.</summary>
+    private double SideLeast(ToolAnchor top, ToolAnchor under) => (panes[top].Window, panes[under].Window) switch
+    {
+        (not null, not null) => panes[top].LeastHeight + panes[under].LeastHeight + 1,
+        (not null, null) => panes[top].LeastHeight,
+        (null, not null) => panes[under].LeastHeight,
+        _ => 0,
+    };
 
     /// <summary>Keeps the size the person dragged an area to (its definition no longer the size it was given), kept
     /// while the area is closed. While a window is maximised, the sizes kept are the ones it gives back.</summary>
@@ -2028,7 +1976,7 @@ public sealed class DockHost : Grid
         divider.Splitter.DragCompleted += (_, _) =>
         {
             Remember();
-            Tell();
+            LayoutChanged?.Invoke(this, EventArgs.Empty);
         };
         return divider;
     }

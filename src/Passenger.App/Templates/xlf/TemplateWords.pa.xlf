@@ -717,6 +717,21 @@
         <target state="translated" state-qualifier="leveraged-mt">{stage}…</target>
         <note>Under New Project's template list while a workload installs: the stage it is at.</note>
       </trans-unit>
+      <trans-unit id="WinUIPackagingLabel">
+        <source>Packaging</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪੈਕੇਜਿੰਗ</target>
+        <note>The label of the Packaging option of Passenger's own WinUI App template in New Project: how Windows runs the app.</note>
+      </trans-unit>
+      <trans-unit id="WinUIPackaged">
+        <source>Packaged (MSIX)</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪੈਕੇਜ ਕੀਤਾ (MSIX)</target>
+        <note>A choice of the Packaging option of Passenger's own WinUI App template: the app registered from its build as a development MSIX package; MSIX is the format's name.</note>
+      </trans-unit>
+      <trans-unit id="WinUIUnpackaged">
+        <source>Unpackaged</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਬਿਨਾਂ ਪੈਕੇਜ</target>
+        <note>A choice of the Packaging option of Passenger's own WinUI App template: the app run as a plain program.</note>
+      </trans-unit>
       <trans-unit id="WinUIPackagingDescription">
         <source>How Windows runs the app</source>
         <target state="translated" state-qualifier="leveraged-mt">Windows ਐਪ ਨੂੰ ਕਿਵੇਂ ਚਲਾਉਂਦਾ ਹੈ</target>
@@ -726,6 +741,71 @@
         <source>Configure for HTTPS</source>
         <target state="translated" state-qualifier="leveraged-mt">HTTPS ਲਈ ਕੌਂਫਿਗਰ ਕਰੋ</target>
         <note>New Project's option of a web template whose host file names its HTTPS switch (disableHttpsSymbol) but gives it no name of its own: on, the project is made to serve HTTPS.</note>
+      </trans-unit>
+      <trans-unit id="UnityScriptDescription">
+        <source>{kind, select, MonoBehaviour {A MonoBehaviour, a component a GameObject runs} ScriptableObject {A ScriptableObject, data the project keeps as an asset} Editor {A custom Editor: the Inspector of the type the script's name gives without Editor} other {An EditorWindow, a window of the Unity editor's own opened from its Window menu}}, with its .meta, as Unity's own template writes it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, MonoBehaviour {ਇੱਕ MonoBehaviour, ਇੱਕ ਕੰਪੋਨੈਂਟ ਜਿਸ ਨੂੰ GameObject ਚਲਾਉਂਦਾ ਹੈ} ScriptableObject {ਇੱਕ ScriptableObject, ਡਾਟਾ ਜਿਸ ਨੂੰ ਪ੍ਰੋਜੈਕਟ ਐਸੈੱਟ ਵਜੋਂ ਰੱਖਦਾ ਹੈ} Editor {ਇੱਕ ਕਸਟਮ Editor: ਉਸ ਟਾਈਪ ਦਾ Inspector ਜੋ ਸਕ੍ਰਿਪਟ ਦਾ ਨਾਮ Editor ਤੋਂ ਬਿਨਾਂ ਦਿੰਦਾ ਹੈ} other {ਇੱਕ EditorWindow, Unity ਐਡੀਟਰ ਦੀ ਆਪਣੀ ਇੱਕ ਵਿੰਡੋ ਜੋ ਉਸ ਦੇ Window ਮੀਨੂ ਤੋਂ ਖੁੱਲ੍ਹਦੀ ਹੈ}}, ਉਸ ਦੀ .meta ਦੇ ਨਾਲ, ਜਿਵੇਂ Unity ਦਾ ਆਪਣਾ ਟੈਂਪਲੇਟ ਇਸ ਨੂੰ ਲਿਖਦਾ ਹੈ</target>
+        <note>A Unity script template's description in New Item; MonoBehaviour, ScriptableObject, Editor, EditorWindow, GameObject and Inspector are Unity's own names, kept as written.</note>
+      </trans-unit>
+      <trans-unit id="UnityScriptName">
+        <source>{kind, select, MonoBehaviour {MonoBehaviour Script} ScriptableObject {ScriptableObject Script} Editor {Custom Editor Script} other {Editor Window Script}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, MonoBehaviour {MonoBehaviour ਸਕ੍ਰਿਪਟ} ScriptableObject {ScriptableObject ਸਕ੍ਰਿਪਟ} Editor {ਕਸਟਮ Editor ਸਕ੍ਰਿਪਟ} other {ਐਡੀਟਰ ਵਿੰਡੋ ਸਕ੍ਰਿਪਟ}}</target>
+        <note>The name of a Unity script template, a title: in New Item's list and Add | New's menu; MonoBehaviour and ScriptableObject are Unity's own class names, kept as written.</note>
+      </trans-unit>
+      <trans-unit id="UnityTemplateLabel">
+        <source>Template</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਟੈਂਪਲੇਟ</target>
+        <note>The label of a Unity project's Template option in New Project: which of the Unity editor's own templates the project starts from.</note>
+      </trans-unit>
+      <trans-unit id="UnityEmptyTemplate">
+        <source>Empty</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਖਾਲੀ</target>
+        <note>The choice of a Unity project's Template option in New Project that starts from no template.</note>
+      </trans-unit>
+      <trans-unit id="UnityTemplateDescription">
+        <source>The Unity editor's own template the project starts from, if any</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity ਐਡੀਟਰ ਦਾ ਆਪਣਾ ਟੈਂਪਲੇਟ ਜਿਸ ਤੋਂ ਪ੍ਰੋਜੈਕਟ ਸ਼ੁਰੂ ਹੁੰਦਾ ਹੈ, ਜੇ ਕੋਈ ਹੋਵੇ</target>
+        <note>A Unity project's Template option in New Project, which offers the editor's templates and the choice of none.</note>
+      </trans-unit>
+      <trans-unit id="UnityProjectDescription">
+        <source>A Unity 7 project your Unity editor makes, with nothing shown, from one of its own templates, with Passenger's package for the editor and Unity's compilation through MSBuild</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇੱਕ Unity 7 ਪ੍ਰੋਜੈਕਟ ਜਿਸ ਨੂੰ ਤੁਹਾਡਾ Unity ਐਡੀਟਰ ਕੁਝ ਵੀ ਦਿਖਾਏ ਬਿਨਾਂ ਆਪਣੇ ਕਿਸੇ ਟੈਂਪਲੇਟ ਤੋਂ ਬਣਾਉਂਦਾ ਹੈ, ਐਡੀਟਰ ਲਈ Passenger ਦੇ ਪੈਕੇਜ ਅਤੇ MSBuild ਰਾਹੀਂ Unity ਦੀ ਕੰਪਾਈਲੇਸ਼ਨ ਦੇ ਨਾਲ</target>
+        <note>Passenger's own Unity project template's description in New Project.</note>
+      </trans-unit>
+      <trans-unit id="UnityFoundVersion">
+        <source>the Unity editor found</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਮਿਲਿਆ Unity ਐਡੀਟਰ</target>
+        <note>Stands for the Unity editor's version while it is still looked for.</note>
+      </trans-unit>
+      <trans-unit id="UnityMakesEmpty">
+        <source>Unity {editor} makes {name}, an empty project, with Passenger's package in its Packages</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {editor} {name} ਬਣਾਉਂਦਾ ਹੈ, ਇੱਕ ਖਾਲੀ ਪ੍ਰੋਜੈਕਟ, ਜਿਸ ਦੇ Packages ਵਿੱਚ Passenger ਦਾ ਪੈਕੇਜ ਹੈ</target>
+        <note>The line saying what Create does for a Unity project of no template; {editor} the editor's version, {name} the project's.</note>
+      </trans-unit>
+      <trans-unit id="UnityMakesFrom">
+        <source>Unity {editor} makes {name} from {template}, with Passenger's package in its Packages</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {editor} {template} ਤੋਂ {name} ਬਣਾਉਂਦਾ ਹੈ, ਜਿਸ ਦੇ Packages ਵਿੱਚ Passenger ਦਾ ਪੈਕੇਜ ਹੈ</target>
+        <note>The line saying what Create does for a Unity project; {editor} the editor's version, {template} the template's archive.</note>
+      </trans-unit>
+      <trans-unit id="WritingUnityPackage">
+        <source>Writing Passenger's package into {name}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger ਦਾ ਪੈਕੇਜ {name} ਵਿੱਚ ਲਿਖਿਆ ਜਾ ਰਿਹਾ ਹੈ…</target>
+        <note>Create's stage of a Unity project, once the editor made it.</note>
+      </trans-unit>
+      <trans-unit id="UnityMaking">
+        <source>Unity {editor} is making {name} with nothing shown: a template's packages come from Unity's registry first…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {editor} ਕੁਝ ਵੀ ਦਿਖਾਏ ਬਿਨਾਂ {name} ਬਣਾ ਰਿਹਾ ਹੈ: ਟੈਂਪਲੇਟ ਦੇ ਪੈਕੇਜ ਪਹਿਲਾਂ Unity ਦੀ ਰਜਿਸਟਰੀ ਤੋਂ ਆਉਂਦੇ ਹਨ…</target>
+        <note>Create's stage of a Unity project while the editor makes it; {editor} its version.</note>
+      </trans-unit>
+      <trans-unit id="UnityNotMade">
+        <source>Unity made no project {name}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity ਨੇ ਕੋਈ ਪ੍ਰੋਜੈਕਟ {name} ਨਹੀਂ ਬਣਾਇਆ: {why}</target>
+        <note>Why Create made no Unity project; {why} is Unity's own words.</note>
+      </trans-unit>
+      <trans-unit id="UnityTakingPackage">
+        <source>Unity {editor} is opening {name} with nothing shown, to take in Passenger's package…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {editor} Passenger ਦਾ ਪੈਕੇਜ ਲੈਣ ਲਈ ਕੁਝ ਵੀ ਦਿਖਾਏ ਬਿਨਾਂ {name} ਖੋਲ੍ਹ ਰਿਹਾ ਹੈ…</target>
+        <note>Create's stage of a Unity project once Passenger's package is written into it; {editor} the editor's version.</note>
       </trans-unit>
     </body>
   </file>

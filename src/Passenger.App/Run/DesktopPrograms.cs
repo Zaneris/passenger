@@ -187,9 +187,14 @@ public static class DesktopPrograms
 
     /// <summary>Whether Passenger's inspector looks into the app a project builds, by what it and the projects it references
     /// say: an Avalonia or WPF app of this computer's desktop (<see cref="TakesXaml"/>), a Windows Forms app
-    /// (<see cref="TakesForms"/>), a WinUI app or a .NET MAUI app.</summary>
+    /// (<see cref="TakesForms"/>), a WinUI app or a .NET MAUI app; never one on .NET Framework, whose program no inspector of
+    /// Passenger's reaches.</summary>
     public static bool Inspected(ProjectModel project, IReadOnlyList<ProjectModel> projects)
     {
+        if (project.NetFrameworkOf() is not null)
+        {
+            return false;
+        }
         IReadOnlyList<ProjectModel> reached = project.WithReferenced(projects);
         Words? app = OfProjectAndReferences(project, reached);
         return UsesXaml(project, reached, app) || UsesForms(reached) || app == Maui || app == LaunchWords.WinUIApp;

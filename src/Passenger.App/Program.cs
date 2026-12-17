@@ -38,6 +38,7 @@ internal static class Program
     private static int Start(string[] args)
     {
         StartedAt = Stopwatch.GetTimestamp();
+        Lsp.RoslynServerFolder.LendCompiler();
         // Windows writes a program of no console in its ANSI code page, which lacks most of Passenger's languages: UTF-8.
         if (OperatingSystem.IsWindows())
         {
@@ -95,10 +96,12 @@ internal static class Program
             _ = Database.AzureSignIn.StandIn;
             _ = Database.CloudHosts.Localhost;
             _ = OpenVsx.Registry;
+            _ = Packages.UnityRegistries.StandIn;
             _ = Mobile.AndroidLicences.Repository;
             _ = SymbolKey.StandIns;
             _ = Discord.DiscordIpc.Default;
             _ = ThemeSource.Repository.Reached;
+            _ = ThemeSource.Repository.HistoryAddress;
             _ = Containers.BuildKitChecks.ByDefault;
             _ = SystemMotion.Named;
             _ = SystemLanguages.Named;

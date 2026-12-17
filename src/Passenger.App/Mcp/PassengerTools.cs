@@ -446,13 +446,17 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             {
                 // No marks from no check would read as a file found clean.
                 throw new InvalidOperationException($"No check of Passenger's reads {LanguageOf(marked)} files such as {Path.GetFileName(marked.Path)}: diagnostics answers C#, "
-                    + "Razor, a C# project's XAML, MSBuild files, JSON, YAML, HTML, CSS, SCSS, Less, JavaScript, TypeScript, Dockerfiles and compose files, "
+                    + "Visual Basic, Razor, F#, a C# project's XAML, MSBuild files, JSON, YAML, HTML, CSS, SCSS, Less, JavaScript, TypeScript, Dockerfiles and compose files, "
                     + "Godot's scenes, shaders and scripts, and .editorconfig, .slnx and .http files");
             }
             string? unmatched = Bdd.FeatureChecks.IsFeature(marked.Path) ? await FeatureMatchedAsync(marked, cancel) : null;
             if (Session.Xaml.For(marked) is { } xaml)
             {
                 await XamlCheckedAsync(xaml, cancel);
+            }
+            if (Session.Web is { } own && own.For(marked) is { Kind: WebServerKind.FSharp } && own.RunningServerOf(marked) is { } fsharp && Session.ProjectOf(marked.Path) is { } project)
+            {
+                await ProjectLoadedAsync(fsharp, project, marked, cancel);
             }
             TimeSpan waited = await Checked(marked, cancel);
             List<Finding> missing = [];
@@ -554,6 +558,26 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
     }
 
+    /// <summary>Waits, up to <see cref="ServerLimit"/>, while a server that loads its own projects (F#'s) still loads the one
+    /// a file is compiled in, checking none of its files before: refused at once, saying why, where it could not load it,
+    /// and past the wait where it still loads it.</summary>
+    private static async Task ProjectLoadedAsync(LanguageServer server, ProjectModel project, OpenDocument file, CancellationToken cancel)
+    {
+        await When(() => server.ProjectLoadOf(project.Path) is not { State: ServerProjectState.Loading }, ServerLimit, cancel,
+            On(h => server.ProjectLoadsChanged += h, h => server.ProjectLoadsChanged -= h));
+        string name = Path.GetFileName(file.Path);
+        switch (server.ProjectLoadOf(project.Path))
+        {
+            case { State: ServerProjectState.Failed, Why: var why }:
+                throw new InvalidOperationException($"The {LanguageOf(file)} language server could not load {project.Name}"
+                    + (string.IsNullOrWhiteSpace(why) ? string.Empty : $" ({why.TrimEnd('.')})") + $", so it checks none of its files, {name} among them: "
+                    + "diagnostics answers for them once the project file reads and the server loads it again");
+            case { State: ServerProjectState.Loading }:
+                throw new TimeoutException($"The {LanguageOf(file)} language server was still loading {project.Name} after {Durations.Said(ServerLimit)}, "
+                    + $"so it has checked none of its files, {name} among them, yet: ask again in a moment");
+        }
+    }
+
     /// <summary>Waits, within <see cref="MarkersLimit"/>, for a file's own checks of its text as it stands (<see
     /// cref="OpenDocument.IsChecking"/>), which its markers and the fixes for them answer from, until the turn it comes back in
     /// finds none under way: a check begun as the last one ended is waited for too, and its caller reads them in that turn.
@@ -598,7 +622,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     });
 
     [McpServerTool(Name = McpTools.Definition, Title = "Go to definition", ReadOnly = true), Description(
-        "Where the symbol at a position is declared, as Go to Declaration goes: a library's C# symbol in the read-only code the " +
+        "Where the symbol at a position is declared: a library's C# symbol in the read-only code the " +
         "language server writes (its sources, else decompiled), where usages work too. Beyond the language servers': from XAML, " +
         "the C# or XAML declaring a type, property, event, resource or element, a theme's XAML by Source Link; package.json's dependencies and npm " +
         "run scripts; a compose file's build (Dockerfile, project), names, variables (.env) and env_files; Aspire's AddProject, " +
@@ -633,7 +657,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     });
 
     [McpServerTool(Name = McpTools.Usages, Title = "Find usages", ReadOnly = true), Description(
-        "Every place the symbol at a position is used, its declaration included, as Find Usages finds them (a C# symbol's in " +
+        "Every place the symbol at a position is used, its declaration included (a C# symbol's in " +
         "XAML too), by file, each as line:column and its line's text, after the C# symbol the place took; in XAML, an " +
         "element's name in its file, code-behind and C# expressions, a resource's key across the project, or a C# type or " +
         "member as from its declaration; a CSS class or id, in pages and scripts; a Reqnroll step's or its definition's, every step bound. JSON " +
@@ -683,6 +707,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                 script.Web.AskServer?.Invoke();
                 throw new InvalidOperationException($"No member or local of a script is at {place} as Passenger reads the project's scripts, and no Godot server serves "
                     + $"{Path.GetFileName(script.Document.Path)} yet to be asked: one is starting for it");
+            case ShaderLabServed:
+                throw Lacks(served, "Find Usages", ShaderLabHas);
             case ShaderServed shader:
                 return await window.Assist.Languages.Shaders.UsesAsync(shader.Document, offset) is (_, { } shaderUses)
                     ? ByFile(inside, from, null, await Places(shaderUses, cancel))
@@ -717,7 +743,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         // A step definition's steps, which no language server knows, beside its C# uses.
         IReadOnlyList<LspLocation> steps = served.Document.Language == Languages.Language.CSharp
             && await window.Assist.Languages.Gherkin.AgentUsesAsync(served.Document, offset) is (_, { } bound) ? bound : [];
-        found = [.. found, .. await window.Assist.Languages.Xaml.CodeUsesAsync(named, served.Document.Path), .. DocumentUris.Besides(godot, found), .. steps];
+        // A Unity script's uses its project's scenes, prefabs and assets store, by its .meta's guid, as Find Usages lists them.
+        IReadOnlyList<LspLocation> assets = component is null ? await window.Assist.Languages.CSharp.UnityUsesAsync(served.Document, server.Lsp, offset) : [];
+        found = [.. found, .. await window.Assist.Languages.Xaml.CodeUsesAsync(named, served.Document.Path), .. DocumentUris.Besides(godot, found), .. steps, .. assets];
         // Answered now, saying which files that could use it the server has yet to take in.
         IReadOnlyList<(string Path, string Project)> untaken = server.Web is null && Session.CSharp is { } csharp ? await csharp.UntakenAsync(served.Document, offset, cancel) : [];
         // A project whose scripts no scene reaches lists none of its scenes, and says why.
@@ -988,7 +1016,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     }
 
     [McpServerTool(Name = McpTools.Rename, Title = "Rename a symbol", Destructive = true), Description(
-        "Renames the symbol at a position everywhere it is used, and saves the files: a C# symbol's XAML too " +
+        "Renames the symbol at a position everywhere it is used: a C# symbol's XAML too " +
         "(bindings, x:DataType, x:Static, handlers, tags; from any of them as from its declaration) and the MVVM Toolkit's " +
         "property or command made of it, a type's files named " +
         "after it (Foo.cs, Foo.axaml) unless renameFiles is false, and always its XAML's x:Class and " +
@@ -1083,6 +1111,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                 throw Lacks(served, "Rename", MSBuildHas);
             case ShaderServed:
                 throw Lacks(served, "Rename", ShaderHas);
+            case ShaderLabServed:
+                throw Lacks(served, "Rename", ShaderLabHas);
             case ConfigServed:
                 throw Lacks(served, "Rename", ConfigHas);
             case FeatureServed feature:
@@ -1214,6 +1244,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                 throw new InvalidOperationException(SceneFixesHere);
             case ShaderServed:
                 throw Lacks(served, "fixes or refactorings", ShaderHas);
+            case ShaderLabServed:
+                throw Lacks(served, "fixes or refactorings", ShaderLabHas);
             case ConfigServed:
                 throw Lacks(served, "fixes or refactorings", ConfigHas);
             case FeatureServed feature:
@@ -1237,8 +1269,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     });
 
     [McpServerTool(Name = McpTools.ApplyCodeAction, Title = "Apply a fix or refactoring", Destructive = true), Description(
-        "Applies the action titled as code_actions lists it there, as Show Fixes and Refactorings does, choice naming one of its choices, and " +
-        "saves the files. name is XAML's Extract Resource or Extract Style's new key or style (else their dialog's), which " +
+        "Applies the action titled as code_actions lists it there, choice naming one of its choices. name is XAML's Extract Resource or Extract Style's new key or style (else their dialog's), which " +
         "replace every use of the value, or an Aspire parameter's Set… value.")]
     public Task<string> ApplyCodeAction(string path, int line, int column, string title, int? endLine = null, int? endColumn = null,
         string? choice = null,
@@ -1276,6 +1307,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                 throw new InvalidOperationException(SceneFixesHere);
             case ShaderServed:
                 throw Lacks(served, "fixes or refactorings", ShaderHas);
+            case ShaderLabServed:
+                throw Lacks(served, "fixes or refactorings", ShaderLabHas);
             case ConfigServed:
                 throw Lacks(served, "fixes or refactorings", ConfigHas);
             case FeatureServed feature:
@@ -1436,7 +1469,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     }
 
     [McpServerTool(Name = McpTools.Format, Title = "Reformat a file", Destructive = true), Description(
-        "Reformats a file as Reformat Code does, and saves it: XAML and XML (project files, NuGet.config, .resx) by its .editorconfig, " +
+        "Reformats a file: XAML and XML (project files, NuGet.config, .resx) by its .editorconfig, " +
         "GDScript by Godot's style guide, a .feature file by its gherkin_* editorconfig keys, a web " +
         "language by the formatter its folder names (Oxfmt, Biome) or its Prettier where it formats it, else the language server.")]
     public Task<string> Format(string path, CancellationToken cancel = default) => OnUi(cancel, async () =>
@@ -1454,7 +1487,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         else
         {
             Served file = await Serve(path, cancel);
-            ServerServed served = file as ServerServed ?? throw Lacks(file, "Reformat Code", file switch { GodotServed => GodotHas, ShaderServed => ShaderHas, ConfigServed => ConfigHas, _ => MSBuildHas });
+            ServerServed served = file as ServerServed ?? throw Lacks(file, "Reformat Code", file switch { GodotServed => GodotHas, ShaderServed => ShaderHas, ShaderLabServed => ShaderLabHas, ConfigServed => ConfigHas, _ => MSBuildHas });
             (document, lsp) = (served.Document, served.Lsp);
         }
         CSharp.CodeActions.Reformatted done = await window.Assist.Actions.ReformatAsync(document, null, () => lsp)
@@ -1522,10 +1555,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         IReadOnlyList<SymbolInformation> found = await session.SymbolsAsync(query);
         // Each target framework finds a symbol again; the server's order is not by match, so as Go to Symbol ranks, the name itself first, a generator's too, which no limit cuts.
         string? root = Session.Folder;
-        List<SymbolInformation> matching = [.. GoToRank.Ordered(WorkspaceSymbols.Kept(found)
+        List<SymbolInformation> matching = [.. Navigation.GoToOrigins.Ordered(WorkspaceSymbols.Kept(found)
             .Where(s => kind is null || SymbolKinds.Name(s.Kind).Equals(kind, StringComparison.OrdinalIgnoreCase))
-            .DistinctBy(s => (s.Name, s.Kind, s.Location.Uri, s.Location.Range.Start.Line, s.Location.Range.Start.Character)), s => GoToRank.OfName(query, s.Name, Navigation.GoToOrigins.Of(s, root)))
-            .ThenBy(s => SymbolKinds.Name(s.Kind) is "class" or "interface" or "struct" or "enum" ? 0 : 1)];
+            .DistinctBy(s => (s.Name, s.Kind, s.Location.Uri, s.Location.Range.Start.Line, s.Location.Range.Start.Character)), query, root).Select(s => s.Symbol)];
         List<SymbolInformation> kept = [.. matching.Take(Math.Max(0, limit - indexers.Count))];
         if (indexers.Count == 0 && kept.Count == 0 && FailedLoads() is { Count: > 0 } failed)
         {
@@ -1739,6 +1771,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             case ShaderServed shader:
                 return CSharp.GodotShaderAssist.Outline(shader.Document.Text.Snapshot.ToString()) is { Count: > 0 } declared
                     ? string.Join('\n', declared.Select(d => string.Create(CultureInfo.InvariantCulture, $"{d.Written} ({d.Kind}, line {d.Line})"))) : "Nothing is declared in this file";
+            case ShaderLabServed shader:
+                Outline<Navigation.SymbolRow> blocks = await BackgroundWork.Run(() => Unity.ShaderLabOutline.Of(shader.Document.Text.Snapshot, shader.Document.Path), cancel);
+                return blocks.Rows.Count == 0 ? "The file has no Shader block" : SymbolLines(blocks);
             case FeatureServed feature:
                 Outline<Navigation.SymbolRow> parts = await new Editors.FeatureOutline(feature.Document.Text, () => Session.FeatureProjectFolder(feature.Document.Path))
                     .ReadAsync(feature.Document.Path, null, cancel);
@@ -1816,8 +1851,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     [McpServerTool(Name = McpTools.Build, Title = "Build", Destructive = true), Description(
         "Builds the solution (or the folder's project); with publish (a project), publishes it with profile, else its last " +
         "(DefaultContainer: its container image, into the engine; an AppHost through its publishers, to its last folder or aspire-output); " +
-        "with preset, exports the Godot project's game through that export_presets.cfg preset (with debug, a debug export; to exportPath, from " +
-        "the project's folder, in place of its export_path), Godot's output in run's. " +
+        "with preset, exports the Godot project's game through that export_presets.cfg preset, or the Unity project's CoreCLR player for that " +
+        "platform (macOS, Windows, Linux…) of its build's scenes (with debug, a debug or development build; to exportPath, from the project's " +
+        "folder, in place of the preset's export_path or Builds/<platform>), Godot's output in run's, Unity's in build's. " +
         "Returns whether it succeeded, how it ended, its errors and warnings, the folder or image published to, and MSBuild's last " +
         "lines when it failed (output of build has them all).")]
     public Task<BuildResult> Build(string? publish = null, string? profile = null, string? preset = null, bool debug = false, string? exportPath = null,
@@ -1825,7 +1861,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     {
         if ((debug || exportPath is not null) && preset is null)
         {
-            throw new ArgumentException($"{(debug ? "debug" : "exportPath")} is a Godot export's: give preset, the export_presets.cfg preset it exports through");
+            throw new ArgumentException($"{(debug ? "debug" : "exportPath")} is an export's: give preset, the export_presets.cfg preset or the Unity platform it exports");
         }
         if (publish is null && profile is not null)
         {
@@ -1835,18 +1871,25 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             throw new ArgumentException($"{preset} is a Godot export preset: omit publish, a .NET project's");
         }
-        string? game = preset is null ? null : window.GodotExportFolder() ?? throw new RefusedException(Refusals.NoGodotProject);
+        string? game = preset is null ? null : window.GodotExportFolder();
+        string? unity = preset is null || game is not null ? null : window.UnityExportFolder() ?? throw new RefusedException(Refusals.NoGodotProject);
+        global::Passenger.Workspace.UnityPlatform? platform = unity is null ? null : global::Passenger.Workspace.UnityPlatforms.Named(preset!)
+            ?? throw new ArgumentException($"{preset} is no platform Unity builds a player for: give one of {string.Join(", ", global::Passenger.Workspace.UnityPlatforms.All.Select(p => p.Name))}");
         // An export the agent places is written where it may change files.
-        string? exported = game is null || exportPath is null ? null : Resolve(global::Passenger.Workspace.GodotResPaths.Globalized(game, exportPath), changes: true);
+        string? exported = exportPath is null ? null
+            : game is not null ? Resolve(global::Passenger.Workspace.GodotResPaths.Globalized(game, exportPath), changes: true)
+            : unity is not null ? Resolve(Path.GetFullPath(exportPath, unity), changes: true)
+            : null;
         ProjectModel? published = publish is null ? null : Project(publish);
         // A build is refused as Build greys in the window: a GDScript game's or Unity's folder, one building, one untrusted.
-        if (published is null && game is null && window.Actions.WhyNot(AppActions.Build, Beside ? window.Actions.Context().ForAgent() : window.Actions.Context()) is { } refused)
+        if (published is null && game is null && unity is null && window.Actions.WhyNot(AppActions.Build, Beside ? window.Actions.Context().ForAgent() : window.Actions.Context()) is { } refused)
         {
             throw new RefusedException(refused);
         }
-        AgentCall.Follow(window.Actions.Work, published is null && game is null ? AppActions.Build : AppActions.Publish);
+        AgentCall.Follow(window.Actions.Work, published is null && game is null && unity is null ? AppActions.Build : AppActions.Publish);
         // The build, publish or export goes on without an agent that gives up on it, shown in the Build or Run window.
         BuildOutcome built = await (game is not null ? Builds.ExportGodotAsync(new GodotExportRequest(game, preset!, debug, exported))
+            : unity is not null ? Builds.ExportUnityAsync(new UnityExportRequest(unity, platform!, null, debug, exported ?? global::Passenger.Workspace.UnityPlatforms.DefaultFolder(unity, platform!)))
             : published is null ? Builds.BuildAsync(CancellationToken.None)
             : Builds.PublishAsync(new PublishRequest(published.Path, profile ?? Session.Publishing.ProfileOf(published.Path)))).WaitAsync(cancel);
         // So the code tools the agent calls next know what it built.
@@ -1864,7 +1907,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     });
 
     [McpServerTool(Name = McpTools.Run, Title = "Run a configuration", Destructive = true), Description(
-        "Runs a configuration as Run does, built first when it says so, and waits for it to end or be up. Returns its output so " +
+        "Runs a configuration, built first when it says so, and waits for it to end or be up. Returns its output so " +
         "far and its exit code once it has one; a run refused (one running, a failed build with its errors) is an error. A " +
         "terminal configuration runs in a Terminal tab (terminal_run types into it); a container configuration answers once its " +
         "services are up, with each one's state.")]
@@ -2191,9 +2234,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
     }
 
-    [McpServerTool(Name = McpTools.Stop, Title = "Stop", Destructive = false), Description("Stops whatever runs or is debugged, as Stop All does, a " +
+    [McpServerTool(Name = McpTools.Stop, Title = "Stop", Destructive = false), Description("Stops whatever runs or is debugged, a " +
         "container run's containers taken down; with session or resource, that one alone. With detach, lets go of the program " +
-        "the debugger attached to instead, as Detach does: its breakpoints are taken out and it runs on.")]
+        "the debugger attached to instead: its breakpoints are taken out and it runs on.")]
     public Task<string> Stop(string? session = null, string? resource = null, bool detach = false, CancellationToken cancel = default) => detach
         ? resource is null ? DebugDetach(session, cancel) : throw new ModelContextProtocol.McpException("Detach lets go of a debugged program: name its session, not a resource")
         : OnUi(cancel, async () =>
@@ -2872,8 +2915,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     }
 
     [McpServerTool(Name = McpTools.DebugStart, Title = "Debug a configuration", Destructive = true), Description(
-        "Builds and launches a configuration under the debugger, as Debug does, and waits for a stop, its end or it to be up. " +
-        "Returns where it is. It records the calls of the program's own code from its start (debug_step back) unless record " +
+        "Builds and launches a configuration under the debugger. It records the calls of the program's own code from its start (debug_step back) unless record " +
         "is false or Settings turns recording off (record true records then too).")]
     public Task<DebugSnapshot> DebugStart(
         string? configuration = null,
@@ -3225,9 +3267,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     });
 
     [McpServerTool(Name = McpTools.DebugAttach, Title = "Attach to a running program", Destructive = true), Description(
-        "Attaches the debugger to a running .NET program, as Attach to Process does: processId, or program when one has that " +
-        "name, in container when it runs in one (debug_state of processes lists them), or resource. Waits for a stop or its end and " +
-        "returns where it is; stop with detach lets it go on, stop ends it.")]
+        "Attaches the debugger to a running .NET program: processId, or program when one has that " +
+        "name, in container when it runs in one (debug_state of processes lists them), or resource; stop with detach lets it " +
+        "go on, stop ends it.")]
     public Task<DebugSnapshot> DebugAttach(int? processId = null, string? program = null,
         string? container = null, int waitSeconds = 10, string? resource = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
@@ -3244,6 +3286,12 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         List<DotnetProcess> named = processId is int id and not 0 ? [.. running.Where(p => p.Id == id)]
             : program is { Length: > 0 } name ? [.. running.Where(p => p.Program.Equals(name, StringComparison.OrdinalIgnoreCase) || p.Name.Equals(name, StringComparison.OrdinalIgnoreCase))]
             : throw new ArgumentException("Name the program to attach to by its processId, or by its program's name");
+        // The Run window's program on .NET Framework is none the debugger attaches to: it says why in the window's words.
+        if (named.Count == 0 && processId is int ran && Session.Runner.ProcessId == ran && Session.RunPlan is { } plan
+            && Passenger.App.Run.BuildRunController.NotDebugged(plan, plan.Name) is { } notDebugged)
+        {
+            throw new RefusedException(notDebugged);
+        }
         DotnetProcess chosen = named switch
         {
             [{ } only] => only,
@@ -3295,7 +3343,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     };
 
     [McpServerTool(Name = McpTools.DebugContinue, Title = "Resume", Destructive = false), Description(
-        "Resumes the program and waits for it to stop again or end; with path and line, runs to that line as Run to Cursor " +
+        "Resumes the program; with path and line, runs to that line as Run to Cursor " +
         "does, stopping sooner at a breakpoint. A debugged test run that ends answers its tally and failures too (tests).")]
     public Task<DebugSnapshot> DebugContinue(int waitSeconds = 30, string? session = null, string? path = null, int? line = null, CancellationToken cancel = default) =>
         (path, line) switch
@@ -3307,7 +3355,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         };
 
     [McpServerTool(Name = McpTools.DebugStep, Title = "Step", Destructive = false), Description(
-        "Steps (kind) over, into or out of the current line and waits for it to stop. back and forward step through the calls " +
+        "Steps (kind) over, into or out of the current line. back and forward step through the calls " +
         "recorded before the stop on the shown method's own lines (a call it made, its start, the line that called it), their " +
         "frames and values as they were, forward from the newest to the live stop; over, into and out from there go forward, " +
         "into the call at the line, out to its caller's; moment, from debug_state of timeline, goes to one.")]
@@ -3436,7 +3484,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     });
 
     [McpServerTool(Name = McpTools.DebugSetNextStatement, Title = "Set Next Statement", Destructive = false), Description(
-        "Moves where the paused program goes on to another line of its method, as Set Next Statement does, skipping or " +
+        "Moves where the paused program goes on to another line of its method, skipping or " +
         "repeating the lines between; nothing runs. Returns the new stop.")]
     public Task<DebugSnapshot> DebugSetNextStatement(string path, int line, string? session = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
@@ -4273,17 +4321,18 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
     }
 
-    /// <summary>The server's actions at a place or over a selection, as Show Fixes and Refactorings lists them there.</summary>
+    /// <summary>The server's actions at a place or over a selection, asked with the diagnostics on the place's line.</summary>
     private async Task<IReadOnlyList<CodeAction>> Actions(ServerServed served, int line, int column, int? endLine, int? endColumn)
     {
         OpenDocument document = served.Document;
         int offset = Offset(document, line, column);
         int end = endLine is { } last ? Offset(document, last, endColumn ?? 1) : offset;
         await MarkedNowAsync(served.Web is null ? Session.CSharp?.For(document) : null);
-        CSharp.IServerDocument? share = served.Web ?? (CSharp.IServerDocument?)Session.CSharp?.For(document);
-        IReadOnlyList<Diagnostic> marked = share?.DiagnosticsIn(document.Text.Snapshot.LineAround(offset)) ?? [];
-        return [.. (await CSharp.CodeActions.ServedAsync(served.Lsp, marked, TextRange.FromBounds(Math.Min(offset, end), Math.Max(offset, end)), offset, beyond: true, CancellationToken.None))
-            .Select(a => a.Action)];
+        IReadOnlyList<Diagnostic> marked = served.Web?.Diagnostics ?? Session.CSharp?.For(document)?.Diagnostics ?? [];
+        int at = served.Lsp.PositionOf(offset).Line;
+        IReadOnlyList<Diagnostic> here = [.. marked.Where(d => d.Range.Start.Line <= at && at <= d.Range.End.Line)];
+        IReadOnlyList<CodeAction> actions = await served.Lsp.CodeActionsAsync(TextRange.FromBounds(Math.Min(offset, end), Math.Max(offset, end)), here);
+        return [.. actions.Where(a => a.Disabled is null)];
     }
 
     /// <summary>The language server, once it has loaded the workspace and taken in what was written on disk since it was
@@ -4453,7 +4502,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         // The server is never given another language's file, so waiting for it to load one would wait out the limit.
         if (document.Language.Service != Languages.LanguageService.CSharp)
         {
-            throw new InvalidOperationException($"This is the C# language server's, which answers for C# and Razor files, not {LanguageOf(document)} ones such as {Path.GetFileName(document.Path)}");
+            throw new InvalidOperationException($"This is the C# language server's, which answers for C#, Visual Basic and Razor files, not {LanguageOf(document)} ones such as {Path.GetFileName(document.Path)}");
         }
         if (document.Syntax is { } syntax && (await syntax.CurrentAsync()).DeepAt is not null)
         {

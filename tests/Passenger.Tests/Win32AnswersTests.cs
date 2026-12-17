@@ -1,0 +1,112 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+using Passenger.Core;
+using Passenger.Tests.Debugging.Helpers;
+using SkiaSharp;
+
+namespace Passenger.Tests;
+
+/// <summary>The answers Windows Forms runs on where there is no Windows (src/Passenger.Win32) held to what Windows told of the
+/// same questions: tests/Win32Asks asks them of either, and Told/ keeps what Windows said and the pictures it drew. Where the
+/// answers are told otherwise, Told/Differs.txt says so and why.</summary>
+[Collection(Beside.Name)]
+public sealed partial class Win32AnswersTests
+{
+    private const string OnlyElsewhere = "Windows Forms runs on Passenger's answers only where there is no Windows";
+
+    private static string Told(string name) => Path.Combine(Debuggees.Root, "tests", "Win32Asks", "Told", name);
+
+    private static string Asks => Path.Combine(Debuggees.Root, "artifacts", "bin", "Win32Asks", Path.GetFileName(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory)), "Win32Asks.dll");
+
+    /// <summary>An area's differences allowed: the start of each question told otherwise.</summary>
+    private static List<string> Allowed(string area) =>
+        [.. File.ReadLines(Told("Differs.txt")).Where(line => !line.StartsWith('#')).Select(line => line.Split(" | ")).Where(parts => parts[0] == area).Select(parts => parts[1])];
+
+    /// <summary>Asks the questions over the answers, as the designer runs; what the program said.</summary>
+    private static async Task AskAsync(params string[] arguments)
+    {
+        ChildResult result = await ChildProcesses.RunAsync(ChildProcesses.FormsCommand(Asks, arguments), cancel: TestContext.Current.CancellationToken);
+        Assert.True(result.ExitCode == 0 && result.Error.Length == 0, $"Win32Asks {string.Join(' ', arguments)} ended with {result.ExitCode}: {result.Error}{result.Output}");
+    }
+
+    private static void HoldToList(string area, List<(string Question, string Why)> differing)
+    {
+        List<string> allowed = Allowed(area);
+        List<string> unexpected = [.. differing.Where(each => !allowed.Any(start => each.Question.StartsWith(start, StringComparison.Ordinal))).Select(each => $"{each.Question}\n{each.Why}")];
+        Assert.True(unexpected.Count == 0, $"{unexpected.Count} answers are no longer Windows' ({area}):\n{string.Join('\n', unexpected.Take(20))}");
+        string[] stale = [.. allowed.Where(start => !differing.Any(each => each.Question.StartsWith(start, StringComparison.Ordinal)))];
+        Assert.True(stale.Length == 0, $"Told/Differs.txt lists what is Windows' answer now ({area}): {string.Join(", ", stale)}");
+    }
+
+    /// <summary>Windows' functions, controls, theme and drawing answered as Windows does: numbers with a fraction to within a
+    /// third of a pixel or two in a hundred, as two drawings of a curve differ.</summary>
+    [Theory]
+    [InlineData("windows")]
+    [InlineData("controls")]
+    [InlineData("theme")]
+    [InlineData("drawing")]
+    public async Task The_answers_windows_forms_runs_on_are_windows_own(string area)
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), OnlyElsewhere);
+        string told = Path.Combine(TestFolders.Create("win32-asks-"), area + ".txt");
+        await AskAsync(area, told);
+        Dictionary<string, string> here = Read(told);
+        HoldToList(area, [.. Read(Told(area + ".txt")).Where(asked => !here.TryGetValue(asked.Key, out string? answer) || !Same(asked.Value, answer))
+            .Select(asked => (asked.Key, $"  Windows: {asked.Value}\n  here:    {here.GetValueOrDefault(asked.Key, "(not answered)")}"))]);
+    }
+
+    private static Dictionary<string, string> Read(string file) =>
+        File.ReadLines(file).Where(line => line.Contains(" = ", StringComparison.Ordinal)).Select(line => line.Split(" = ", 2)).GroupBy(parts => parts[0]).ToDictionary(group => group.Key, group => group.Last()[1]);
+
+    private static bool Same(string told, string answer)
+    {
+        const double Near = 0.35, Part = 0.02;
+        return told == answer || (Number().Replace(told, "#") == Number().Replace(answer, "#") && Number().Matches(told).Zip(Number().Matches(answer)).All(pair => IsNear(pair.First.Value, pair.Second.Value)));
+
+        static bool IsNear(string a, string b)
+        {
+            (double one, double two) = (double.Parse(a, CultureInfo.InvariantCulture), double.Parse(b, CultureInfo.InvariantCulture));
+            return one == two || ((a + b).Contains('.', StringComparison.Ordinal) && Math.Abs(one - two) <= Math.Max(Near, Math.Abs(one) * Part));
+        }
+    }
+
+    [GeneratedRegex(@"-?\d+(\.\d+)?", RegexOptions.CultureInvariant)]
+    private static partial Regex Number();
+
+    /// <summary>The system's controls and GDI+'s shapes look as they do on Windows 11: no more of a picture's pixels than its letters'
+    /// edges are lighter or darker by a quarter.</summary>
+    [Fact]
+    public async Task The_systems_controls_and_drawings_look_as_they_do_on_windows()
+    {
+        const double Most = 0.04;
+        Assert.SkipWhen(OperatingSystem.IsWindows(), OnlyElsewhere);
+        string folder = TestFolders.Create("win32-pictures-");
+        await AskAsync("pictures", folder);
+        List<(string, string)> differing = [];
+        foreach (string told in Directory.EnumerateFiles(Told("pictures"), "*.png").Order(StringComparer.Ordinal))
+        {
+            string name = Path.GetFileNameWithoutExtension(told);
+            double share = Differing(told, Path.Combine(folder, name + ".png"));
+            if (share > Most)
+            {
+                differing.Add((name, $"  {share:P1} of its pixels differ"));
+            }
+        }
+        HoldToList("pictures", differing);
+    }
+
+    /// <summary>The share of a picture's pixels that differ in light by more than a quarter; all where it is of another size or none.</summary>
+    private static double Differing(string told, string drawn)
+    {
+        const int Quarter = 60;
+        using SKBitmap windows = SKBitmap.Decode(told);
+        using SKBitmap? here = File.Exists(drawn) ? SKBitmap.Decode(drawn) : null;
+        if (here is null || here.Width != windows.Width || here.Height != windows.Height)
+        {
+            return 1;
+        }
+        return windows.Pixels.Zip(here.Pixels).Count(pair => Math.Abs(Light(pair.First) - Light(pair.Second)) > Quarter) / (double)windows.Pixels.Length;
+
+        static int Light(SKColor color) => ((color.Red * 299) + (color.Green * 587) + (color.Blue * 114)) / 1000;
+    }
+}

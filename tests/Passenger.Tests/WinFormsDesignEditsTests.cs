@@ -258,7 +258,7 @@ public sealed class WinFormsDesignEditsTests : IDisposable
         file = Path.Combine(folder, "Form1.Designer.cs");
         resources = Path.Combine(folder, "Form1.resx");
         design = new FormDesign(new FormFiles(code, file, RandomDesigns.Class), path => texts.TryGetValue(path, out string? text) ? TextSnapshot.From(text) : null,
-            () => new FormProject(_ => null, _ => FormDesign.ImplicitUsings, _ => false));
+            () => new FormProject(_ => null, _ => FormDesign.ImplicitUsings, _ => false, _ => 8, _ => false, _ => Task.FromResult<Passenger.Xaml.XamlProject?>(null)));
     }
 
     public void Dispose()

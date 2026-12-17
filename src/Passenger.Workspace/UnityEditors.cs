@@ -1,3 +1,5 @@
+using Passenger.Core;
+
 namespace Passenger.Workspace;
 
 /// <summary>A Unity editor installed as Unity Hub lays one out: its version, the folder named for it, and its executable.</summary>
@@ -24,6 +26,26 @@ public static class UnityEditors
     public static string ExecutableIn(string version) =>
         OperatingSystem.IsMacOS() ? Path.Combine(version, "Unity.app", "Contents", "MacOS", "Unity")
             : Path.Combine(version, "Editor", OperatingSystem.IsWindows() ? "Unity.exe" : "Unity");
+
+    /// <summary>The editor whose executable a person named: its version the name of the folder an installation lays it out
+    /// in (Unity.app's on macOS, Editor's elsewhere) where that is a Unity version, else empty; null where no file is there.</summary>
+    public static UnityEditor? At(string executable)
+    {
+        if (!File.Exists(executable))
+        {
+            return null;
+        }
+        string? inside = OperatingSystem.IsMacOS() ? MacBundles.Of(executable) : Path.GetDirectoryName(executable);
+        string? folder = inside is null ? null : Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(inside));
+        string version = folder is not null && Parse(Path.GetFileName(folder)) is not null ? Path.GetFileName(folder) : string.Empty;
+        return new UnityEditor(version, folder ?? Path.GetDirectoryName(executable)!, executable);
+    }
+
+    /// <summary>An editor's Resources, where it keeps its script and project templates: Unity.app's Contents on macOS, the Editor
+    /// folder's Data elsewhere.</summary>
+    public static string ResourcesOf(UnityEditor editor) => OperatingSystem.IsMacOS()
+        ? Path.Combine(MacBundles.Of(editor.Executable) ?? Path.Combine(editor.Folder, "Unity.app"), "Contents", "Resources")
+        : Path.Combine(Path.GetDirectoryName(editor.Executable)!, "Data", "Resources");
 
     /// <summary>Each editor installed, newest version first (<see cref="Newer"/>); it reads the disk, so off the window's thread.</summary>
     public static IReadOnlyList<UnityEditor> Installed() =>

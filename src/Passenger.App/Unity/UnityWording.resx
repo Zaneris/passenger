@@ -216,4 +216,92 @@
     <value>Select Element: {game} draws no GameObject there</value>
     <comment>The Live Visual Tree window: a click in a Unity Editor's Game view picked nothing; {game} its run configuration's name.</comment>
   </data>
+  <data name="PrefabInstance" xml:space="preserve">
+    <value>prefab instance</value>
+    <comment>A Unity scene's or prefab's outline (Structure): what a row is, an instance of the prefab the row is named after.</comment>
+  </data>
+  <data name="NoTag" xml:space="preserve">
+    <value>No tag {name} is defined in the project's Tags and Layers</value>
+    <comment>A warning on a Unity script's string given to CompareTag or set as a tag: {name} is no tag Unity's Tags and Layers settings (ProjectSettings/TagManager.asset) define, nor one of Unity's own.</comment>
+  </data>
+  <data name="NoLayer" xml:space="preserve">
+    <value>No layer {name} is defined in the project's Tags and Layers</value>
+    <comment>A warning on a Unity script's string given to LayerMask.NameToLayer or GetMask: {name} is no layer the project's Tags and Layers settings name.</comment>
+  </data>
+  <data name="NoScene" xml:space="preserve">
+    <value>No scene {name} is in the build's scene list</value>
+    <comment>A warning on a Unity script's string given to SceneManager.LoadScene: {name} is no scene of the build's scene list (ProjectSettings/EditorBuildSettings.asset), so Unity cannot load it.</comment>
+  </data>
+  <data name="NoInput" xml:space="preserve">
+    <value>No axis or button {name} is defined in the Input Manager</value>
+    <comment>A warning on a Unity script's string given to Input.GetButton or GetAxis: {name} is no axis of the Input Manager's settings (ProjectSettings/InputManager.asset).</comment>
+  </data>
+  <data name="NoAction" xml:space="preserve">
+    <value>No action {name} is defined in the project's input actions</value>
+    <comment>A warning on a Unity script's string given to FindAction: {name} is no action of the Input System's actions assets (.inputactions) of the project.</comment>
+  </data>
+  <data name="NoActionReferenced" xml:space="preserve">
+    <value>This reference names no action of {actions}, as the Unity Editor imported it</value>
+    <comment>A warning on a Unity scene's or prefab's reference to an Input System action (an InputActionReference a script's field holds): the project's linked Unity Editor lists no action of {actions}, the actions asset's file name (Controls.inputactions), under the id the reference names, so the action was removed or the asset made anew.</comment>
+  </data>
+  <data name="KeepTip" xml:space="preserve">
+    <value>Keep this value in its scene: the Unity Editor writes it there once Play mode stops</value>
+    <comment>A Unity Play mode value's editor in the Live Visual Tree's properties: the tip of a changed value's Keep link.</comment>
+  </data>
+  <data name="MadeAtRunTime" xml:space="preserve">
+    <value>its GameObject was made as the game ran, so no scene holds it: set it where the code or prefab that makes it does</value>
+    <comment>Keeping values set in a Unity Editor's Play mode: why a value is not kept, after "{value} is not kept:"; the GameObject was made by the game's code (a prefab instantiated or a GameObject made) rather than loaded from a scene.</comment>
+  </data>
+  <data name="GoneFromScene" xml:space="preserve">
+    <value>its GameObject is no longer in its scene</value>
+    <comment>Keeping values set in a Unity Editor's Play mode: why a value is not kept, after "{value} is not kept:"; the GameObject was deleted or its scene closed since.</comment>
+  </data>
+  <data name="KeptUnsaved" xml:space="preserve">
+    <value>{scene} holds other changes not saved, so the values kept there are unsaved too: save it in the Unity Editor</value>
+    <comment>Keeping values set in a Unity Editor's Play mode: the values are set in the scene, which held the person's own unsaved changes, so Passenger left it unsaved; {scene} is the scene's file name (Main.unity).</comment>
+  </data>
+  <data name="KeepThroughUnity" xml:space="preserve">
+    <value>{playing, select, true {Once Play mode stops, the Unity Editor} other {The Unity Editor}} {count, plural, one {writes it to its scene as one step of its Undo, and saves the scene} other {writes each to its scene as one step of its Undo, and saves each scene}} unless it holds other changes not saved</value>
+    <comment>Keeping values set in a Unity Editor's Play mode: under the preview of what Keep writes; {playing} is true while the editor still plays, {count} how many values it keeps.</comment>
+  </data>
+  <data name="KeepsAsPlayStops" xml:space="preserve">
+    <value>{count, plural, one {# value is} other {# values are}} kept in {scenes} once Play mode stops</value>
+    <comment>Keeping values set in a Unity Editor's Play mode: the status bar's words once Keep was asked while the editor plays; {scenes} lists the scenes' file names (Main.unity).</comment>
+  </data>
+  <data name="ChooseReference" xml:space="preserve">
+    <value>Choose what it names: a {type} of the scenes the editor plays, or of the project's assets</value>
+    <comment>A Unity Play mode reference's editor in the Live Visual Tree's properties: the tip of its button; {type} is the type the reference takes (GameObject, Material, a script's class).</comment>
+  </data>
+  <data name="ChooseReferenceTitle" xml:space="preserve">
+    <value>Choose a {type}</value>
+    <comment>The list of what a Unity Play mode reference may name: its title; {type} is the type the reference takes (GameObject, Material, a script's class).</comment>
+  </data>
+  <data name="LookingForReferences" xml:space="preserve">
+    <value>Looking for each {type} of the scenes and the project…</value>
+    <comment>The list of what a Unity Play mode reference may name, while the Unity Editor lists them; {type} is the type the reference takes.</comment>
+  </data>
+  <data name="NoReferenceToTake" xml:space="preserve">
+    <value>Neither the scenes the editor plays nor the project hold a {type}</value>
+    <comment>The list of what a Unity Play mode reference may name, where nothing but None is of its type; {type} is the type the reference takes.</comment>
+  </data>
+  <data name="NoReferenceMatches" xml:space="preserve">
+    <value>No name or place listed has those letters</value>
+    <comment>The list of what a Unity Play mode reference may name: nothing listed matches the letters typed in its filter.</comment>
+  </data>
+  <data name="NamesMadeAtRunTime" xml:space="preserve">
+    <value>it names {object}, which the game made as it ran, so no scene holds it</value>
+    <comment>Keeping values set in a Unity Editor's Play mode: why a reference's value is not kept, after "{value} is not kept:"; {object} is the object it names, with its type (Enemy (GameObject)).</comment>
+  </data>
+  <data name="Monitors" xml:space="preserve">
+    <value>{fps, number, integer} FPS · {time} ms main thread · {allocated} allocated a frame · {used} used · {draws, plural, one {# draw call} other {# draw calls}}</value>
+    <comment>A Unity Editor Play mode's counters in a line, in the Live Visual Tree: frames a second, the main thread's time in the last frame in milliseconds, what the GC allocated in that frame, the memory Unity uses, and that frame's draw calls.</comment>
+  </data>
+  <data name="WaitingForCounters" xml:space="preserve">
+    <value>Waiting for {game}'s counters, which Passenger reads from Unity's profiler every second while they show</value>
+    <comment>The Live Visual Tree window: the charts of a Unity Editor Play mode's counters before the first are read; {game} is its run configuration's name.</comment>
+  </data>
+  <data name="CountersRead" xml:space="preserve">
+    <value>{game}: read from Unity's profiler every second</value>
+    <comment>The Live Visual Tree window: over the charts of a Unity Editor Play mode's counters once they come; {game} is its run configuration's name.</comment>
+  </data>
 </root>

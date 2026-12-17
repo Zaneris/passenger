@@ -20,6 +20,10 @@ public sealed record PackageOutcome(bool Done, IReadOnlyList<string> Changed, IR
     /// <summary>The files of a change that failed that were saved while it ran, which it left as saved rather than put back.</summary>
     public IReadOnlyList<string> Meanwhile { get; init; } = [];
 
+    /// <summary>The Unity project manifest a change of a Unity project's packages wrote, which Unity resolves; null for a
+    /// change of a .NET project's.</summary>
+    public string? Manifest { get; init; }
+
     /// <summary>Under central package management, the packages whose central versions Passenger's own writes moved, those
     /// sharing a property set among them; null without it.</summary>
     public IReadOnlyCollection<string>? Moved { get; init; }

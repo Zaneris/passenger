@@ -67,11 +67,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Avalonia, WPF ਜਾਂ .NET MAUI ਪ੍ਰੋਜੈਕਟ ਦੇ XAML</target>
         <note>A kind of file with a preview, said after "The preview is for", alone or in a list of the kinds: a XAML file of a project whose framework Passenger previews.</note>
       </trans-unit>
-      <trans-unit id="FormsDrawOnWindows">
-        <source>Windows Forms draws only on Windows, where its designer runs</source>
-        <target state="translated" state-qualifier="leveraged-mt">Windows Forms ਸਿਰਫ਼ Windows 'ਤੇ ਡਰਾਅ ਹੁੰਦਾ ਹੈ, ਜਿੱਥੇ ਇਸ ਦਾ ਡਿਜ਼ਾਈਨਰ ਚੱਲਦਾ ਹੈ</target>
-        <note>A form's design asked for off Windows, where Windows Forms draws nothing.</note>
-      </trans-unit>
       <trans-unit id="PackageOpensOnPersonsScreen">
         <source>it runs as a Windows app package, whose windows Windows opens on the person's screen whoever starts it, and a Passenger nobody sees opens none there: built unpackaged (WindowsPackageType None) it runs on a desktop of its own, where nobody sees it, and a person's Passenger (--mcp-attach) runs it on their screen</source>
         <target state="translated" state-qualifier="leveraged-mt">ਇਹ Windows ਐਪ ਪੈਕੇਜ ਵਜੋਂ ਚੱਲਦਾ ਹੈ, ਜਿਸ ਦੀਆਂ ਵਿੰਡੋਆਂ Windows ਵਿਅਕਤੀ ਦੀ ਸਕ੍ਰੀਨ 'ਤੇ ਖੋਲ੍ਹਦਾ ਹੈ ਭਾਵੇਂ ਇਸ ਨੂੰ ਕੋਈ ਵੀ ਸ਼ੁਰੂ ਕਰੇ, ਅਤੇ ਕੋਈ ਨਾ ਦੇਖਣ ਵਾਲਾ Passenger ਉੱਥੇ ਕੁਝ ਨਹੀਂ ਖੋਲ੍ਹਦਾ: ਬਿਨਾਂ ਪੈਕੇਜ ਦੇ ਬਿਲਡ (WindowsPackageType None) ਹੋਣ 'ਤੇ ਇਹ ਆਪਣੇ ਵੱਖਰੇ ਡੈਸਕਟਾਪ 'ਤੇ ਚੱਲਦਾ ਹੈ, ਜਿੱਥੇ ਇਸ ਨੂੰ ਕੋਈ ਨਹੀਂ ਦੇਖਦਾ, ਅਤੇ ਵਿਅਕਤੀ ਦਾ Passenger (--mcp-attach) ਇਸ ਨੂੰ ਉਨ੍ਹਾਂ ਦੀ ਸਕ੍ਰੀਨ 'ਤੇ ਚਲਾਉਂਦਾ ਹੈ</target>
@@ -137,15 +132,30 @@
         <target state="translated" state-qualifier="leveraged-mt">ਡਿਜ਼ਾਈਨਰ ਅਜੇ ਪਿਛਲੀ ਤਬਦੀਲੀ ਕਰ ਰਿਹਾ ਹੈ</target>
         <note>An edit of a design asked for while the designer makes the last one.</note>
       </trans-unit>
-      <trans-unit id="DesignChangedMeanwhile">
-        <source>The form's code changed while the designer worked: make the change again</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਡਿਜ਼ਾਈਨਰ ਦੇ ਕੰਮ ਕਰਦੇ ਸਮੇਂ ਫ਼ਾਰਮ ਦਾ ਕੋਡ ਬਦਲ ਗਿਆ: ਤਬਦੀਲੀ ਦੁਬਾਰਾ ਕਰੋ</target>
-        <note>The form's code changed (or the designer started again) while the designer made an edit, which it then wrote nowhere.</note>
+      <trans-unit id="DesignChangeUnwritten">
+        <source>That change can't be written into the form's code</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਤਬਦੀਲੀ ਫ਼ਾਰਮ ਦੇ ਕੋਡ ਵਿੱਚ ਨਹੀਂ ਲਿਖੀ ਜਾ ਸਕਦੀ</target>
+        <note>An edit of a Windows Forms design (a move, a resize, a value, an item added) that Passenger's model of the form makes no code of, so nothing is written.</note>
+      </trans-unit>
+      <trans-unit id="NoValueFor">
+        <source>''{text}' is no value for {property}</source>
+        <target state="translated" state-qualifier="leveraged-mt">''{text}'' {property} ਲਈ ਕੋਈ ਮੁੱਲ ਨਹੀਂ ਹੈ</target>
+        <note>A value typed for a property of a Windows Forms design that the property's type does not read; {text} what was typed, {property} the property's name.</note>
+      </trans-unit>
+      <trans-unit id="NotCopiedOrPasted">
+        <source>Only a control and what it holds is copied, from a form that is not localizable, and pasted into the form, a panel or a tab page of a form in its default font</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਿਰਫ਼ ਕੋਈ ਕੰਟਰੋਲ ਅਤੇ ਉਸ ਵਿੱਚ ਰੱਖੀਆਂ ਚੀਜ਼ਾਂ ਕਾਪੀ ਹੁੰਦੀਆਂ ਹਨ, ਅਜਿਹੇ ਫ਼ਾਰਮ ਤੋਂ ਜੋ ਲੋਕਲਾਈਜ਼ ਕਰਨਯੋਗ ਨਹੀਂ ਹੈ, ਅਤੇ ਡਿਫ਼ਾਲਟ ਫ਼ੌਂਟ ਵਾਲੇ ਫ਼ਾਰਮ ਵਿੱਚ, ਕਿਸੇ ਪੈਨਲ ਵਿੱਚ ਜਾਂ ਕਿਸੇ ਟੈਬ ਪੇਜ ਵਿੱਚ ਪੇਸਟ ਹੁੰਦੀਆਂ ਹਨ</target>
+        <note>Cut, Copy or Paste in a Windows Forms design of what the design's model does not copy or paste there (a tray component, a localizable form, a container that lays out what it holds).</note>
       </trans-unit>
       <trans-unit id="DesignChangesNothing">
         <source>That changes nothing the form's code says</source>
         <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਨਾਲ ਫ਼ਾਰਮ ਦੇ ਕੋਡ ਵਿੱਚ ਕੁਝ ਨਹੀਂ ਬਦਲਦਾ</target>
         <note>An edit of a design that the form's code says nothing of (a control moved to where it stood).</note>
+      </trans-unit>
+      <trans-unit id="AddedInDefaultLanguage">
+        <source>A localizable form takes new components in its default language alone: set its Language to (Default) first</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਲੋਕਲਾਈਜ਼ ਕਰਨਯੋਗ ਫ਼ਾਰਮ ਵਿੱਚ ਨਵੇਂ ਕੰਪੋਨੈਂਟ ਸਿਰਫ਼ ਉਸ ਦੀ ਡਿਫ਼ਾਲਟ ਭਾਸ਼ਾ ਵਿੱਚ ਜੁੜਦੇ ਹਨ: ਪਹਿਲਾਂ ਉਸ ਦੀ Language ਨੂੰ (Default) ਉੱਤੇ ਸੈੱਟ ਕਰੋ</target>
+        <note>A component added from the Toolbox, pasted or added to a list's items in a localizable form's design while it is designed in another language than its default one, which Windows Forms refuses too; (Default) is how the form's Language row names its default language.</note>
       </trans-unit>
       <trans-unit id="PropertyAtDefault">
         <source>The form's code sets nothing of it: it stands at its default</source>
@@ -651,6 +661,16 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <source>No program in the {window, select, run {Run} debug {Debug} other {Profiler}} window said it needs a terminal</source>
         <target state="translated" state-qualifier="leveraged-mt">{window, select, run {ਰਨ} debug {ਡੀਬੱਗ} other {ਪ੍ਰੋਫਾਈਲਰ}} ਵਿੰਡੋ ਦੇ ਕਿਸੇ ਪ੍ਰੋਗਰਾਮ ਨੇ ਨਹੀਂ ਕਿਹਾ ਕਿ ਉਸ ਨੂੰ ਟਰਮੀਨਲ ਚਾਹੀਦਾ ਹੈ</target>
         <note>Run or Debug in the Terminal asked for while no program the window's console holds said it needs one.</note>
+      </trans-unit>
+      <trans-unit id="NetFrameworkNotDebugged">
+        <source>{name} runs on .NET Framework ({framework}), which Passenger builds, runs and tests but does not debug or profile: its debugger and tools need .NET (CoreCLR)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} .NET Framework ({framework}) 'ਤੇ ਚੱਲਦਾ ਹੈ, ਜਿਸ ਨੂੰ Passenger ਬਿਲਡ, ਰਨ ਅਤੇ ਟੈਸਟ ਕਰਦਾ ਹੈ ਪਰ ਡੀਬੱਗ ਜਾਂ ਪ੍ਰੋਫਾਈਲ ਨਹੀਂ ਕਰਦਾ: ਇਸ ਦੇ ਡੀਬੱਗਰ ਅਤੇ ਟੂਲਾਂ ਨੂੰ .NET (CoreCLR) ਚਾਹੀਦਾ ਹੈ</target>
+        <note>Debug, Attach, Profile, Hot Reload, recording or an app's inspector asked of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's.</note>
+      </trans-unit>
+      <trans-unit id="NetFrameworkNotDebuggedOffWindows">
+        <source>{name} runs on .NET Framework ({framework}), which Passenger compiles here, and runs and tests on Windows, but does not debug or profile: its debugger and tools need .NET (CoreCLR)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} .NET Framework ({framework}) 'ਤੇ ਚੱਲਦਾ ਹੈ, ਜਿਸ ਨੂੰ Passenger ਇੱਥੇ ਕੰਪਾਇਲ ਕਰਦਾ ਹੈ ਅਤੇ Windows 'ਤੇ ਰਨ ਅਤੇ ਟੈਸਟ ਕਰਦਾ ਹੈ ਪਰ ਡੀਬੱਗ ਜਾਂ ਪ੍ਰੋਫਾਈਲ ਨਹੀਂ ਕਰਦਾ: ਇਸ ਦੇ ਡੀਬੱਗਰ ਅਤੇ ਟੂਲਾਂ ਨੂੰ .NET (CoreCLR) ਚਾਹੀਦਾ ਹੈ</target>
+        <note>As NetFrameworkNotDebugged, on macOS or Linux, where a .NET Framework program compiles but runs on Windows alone: Debug, Profile, Hot Reload or a test's debugging asked of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's.</note>
       </trans-unit>
       <trans-unit id="ScriptOnlyRuns">
         <source>{name} runs a package.json script with its package manager, which Run starts: Passenger debugs and profiles .NET programs</source>
@@ -2422,6 +2442,21 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <target state="translated" state-qualifier="leveraged-mt">ਜਿਨ੍ਹਾਂ ਫੋਲਡਰਾਂ ਵਿੱਚ ਏਜੰਟ ਬਿਨਾਂ ਪੁੱਛੇ ਜੁੜਦੇ ਹਨ, ਉਨ੍ਹਾਂ ਨੂੰ ਬਦਲਣਾ ਵਿਅਕਤੀ ਦਾ ਕੰਮ ਹੈ, ਵਿੰਡੋ ਦੇ ਸਵਾਲ ਨਾਲ ਅਤੇ ਸੈਟਿੰਗਾਂ ਵਿੱਚ, ਕਿਸੇ ਏਜੰਟ ਦਾ ਕਦੇ ਨਹੀਂ</target>
         <note>An agent's settings_set of the folders agents join without asking the person.</note>
       </trans-unit>
+      <trans-unit id="LocalHistoryIsThePersons">
+        <source>Keep Local History is the person's to change in Settings, never an agent's: turned off, nothing an agent's changes write over is kept to put back</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਥਾਨਕ ਇਤਿਹਾਸ ਰੱਖੋ ਨੂੰ ਵਿਅਕਤੀ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਬਦਲਦਾ ਹੈ, ਕਦੇ ਕੋਈ ਏਜੰਟ ਨਹੀਂ: ਬੰਦ ਹੋਣ ’ਤੇ ਏਜੰਟ ਦੇ ਬਦਲਾਅ ਜਿਸ ਨੂੰ ਓਵਰਰਾਈਟ ਕਰਦੇ ਹਨ, ਉਸ ਵਿੱਚੋਂ ਕੁਝ ਵੀ ਵਾਪਸ ਲਿਆਉਣ ਲਈ ਨਹੀਂ ਰੱਖਿਆ ਜਾਂਦਾ</target>
+        <note>An agent's settings_set of Keep Local History, which decides whether Local History keeps each version of the open folder's files.</note>
+      </trans-unit>
+      <trans-unit id="RecentSolutionsAreThePersons">
+        <source>Keep recent solutions is the person's to change in Settings, never an agent's: turned off, the list of what they opened is cleared</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਹਾਲੀਆ ਸੋਲਿਊਸ਼ਨ ਯਾਦ ਰੱਖੋ ਨੂੰ ਵਿਅਕਤੀ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਬਦਲਦਾ ਹੈ, ਕਦੇ ਕੋਈ ਏਜੰਟ ਨਹੀਂ: ਬੰਦ ਹੋਣ ’ਤੇ ਉਸਨੇ ਜੋ ਖੋਲ੍ਹਿਆ ਉਸਦੀ ਸੂਚੀ ਖਾਲੀ ਹੋ ਜਾਂਦੀ ਹੈ</target>
+        <note>An agent's settings_set of Keep recent solutions, which decides whether Passenger keeps the solutions opened lately.</note>
+      </trans-unit>
+      <trans-unit id="LocalHistoryOff">
+        <source>Local History is off, so it keeps nothing new: {place} turns it on</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਥਾਨਕ ਇਤਿਹਾਸ ਬੰਦ ਹੈ, ਇਸ ਲਈ ਉਹ ਕੁਝ ਨਵਾਂ ਨਹੀਂ ਰੱਖਦਾ: {place} ਉਸਨੂੰ ਚਾਲੂ ਕਰਦਾ ਹੈ</target>
+        <note>Local History's window's banner, Put Label's refusal and an agent's answer while Keep Local History is off. {place} is that row's place in Settings.</note>
+      </trans-unit>
       <trans-unit id="UpdateChecksAreThePersons">
         <source>Check for updates is the person's to change in Settings, never an agent's: turned off, Passenger hears of no newer release, a security release included</source>
         <target state="translated" state-qualifier="leveraged-mt">“ਅੱਪਡੇਟਾਂ ਦੀ ਜਾਂਚ ਕਰੋ” ਨੂੰ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਬਦਲਣਾ ਵਿਅਕਤੀ ਦਾ ਕੰਮ ਹੈ, ਕਿਸੇ ਏਜੰਟ ਦਾ ਕਦੇ ਨਹੀਂ: ਬੰਦ ਹੋਣ 'ਤੇ Passenger ਨੂੰ ਕਿਸੇ ਨਵੀਂ ਰਿਲੀਜ਼ ਦਾ ਪਤਾ ਨਹੀਂ ਲੱਗਦਾ, ਸੁਰੱਖਿਆ ਰਿਲੀਜ਼ ਦਾ ਵੀ ਨਹੀਂ</target>
@@ -2731,6 +2766,41 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <source>Passenger's addon in {project} is version {version}, which takes no agent's acts: Install Passenger's Godot Addon… updates it, and Godot's editor takes it as it next opens the project</source>
         <target state="translated" state-qualifier="leveraged-mt">{project} ਵਿੱਚ Passenger ਦਾ ਐਡਆਨ ਵਰਜ਼ਨ {version} ਹੈ, ਜੋ ਏਜੰਟ ਦੇ ਕੰਮ ਨਹੀਂ ਲੈਂਦਾ: Passenger ਦਾ Godot ਐਡਆਨ ਇੰਸਟਾਲ ਕਰੋ… ਇਸ ਨੂੰ ਅੱਪਡੇਟ ਕਰਦਾ ਹੈ, ਅਤੇ Godot ਦਾ ਐਡੀਟਰ ਅਗਲੀ ਵਾਰ ਪ੍ਰੋਜੈਕਟ ਖੋਲ੍ਹਣ 'ਤੇ ਇਸ ਨੂੰ ਲੈਂਦਾ ਹੈ</target>
         <note>An agent's act in Godot's editor whose addon is older than one that takes it.</note>
+      </trans-unit>
+      <trans-unit id="NoEngineProjectFor">
+        <source>The open folder holds no Godot project (project.godot) and no Unity project (ProjectSettings/ProjectVersion.txt beside an Assets folder), whose editors {tool} acts in</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਖੁੱਲ੍ਹੇ ਫੋਲਡਰ ਵਿੱਚ ਨਾ ਕੋਈ Godot ਪ੍ਰੋਜੈਕਟ (project.godot) ਹੈ, ਨਾ ਕੋਈ Unity ਪ੍ਰੋਜੈਕਟ (ਕਿਸੇ Assets ਫੋਲਡਰ ਦੇ ਨਾਲ ProjectSettings/ProjectVersion.txt), ਜਿਨ੍ਹਾਂ ਦੇ ਐਡੀਟਰ ਵਿੱਚ {tool} ਕੰਮ ਕਰਦਾ ਹੈ</target>
+        <note>An agent's act in a game engine's editor ({tool}) asked of a folder that holds no Godot or Unity project.</note>
+      </trans-unit>
+      <trans-unit id="EngineProjectUnnamedFor">
+        <source>The folder holds a Godot project and a Unity project: name the scene by its path, which tells whose editor {tool} acts in</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਫੋਲਡਰ ਵਿੱਚ ਇੱਕ Godot ਪ੍ਰੋਜੈਕਟ ਅਤੇ ਇੱਕ Unity ਪ੍ਰੋਜੈਕਟ ਹੈ: ਸੀਨ ਦਾ ਨਾਂ ਉਸ ਦੇ ਪਾਥ ਨਾਲ ਦਿਓ, ਜੋ ਦੱਸਦਾ ਹੈ ਕਿ {tool} ਕਿਸ ਦੇ ਐਡੀਟਰ ਵਿੱਚ ਕੰਮ ਕਰੇ</target>
+        <note>An agent's act in a game engine's editor ({tool}) naming no scene, in a folder holding both a Godot project and a Unity project.</note>
+      </trans-unit>
+      <trans-unit id="UnityEditorOfPersonBy">
+        <source>{tool} acts in the person's own Unity Editor, which connects to the Passenger window they use, never to an agent's own: attach to that window (--mcp-attach)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{tool} ਵਿਅਕਤੀ ਦੇ ਆਪਣੇ Unity ਐਡੀਟਰ ਵਿੱਚ ਕੰਮ ਕਰਦਾ ਹੈ, ਜੋ ਉਨ੍ਹਾਂ ਦੀ ਵਰਤੀ ਜਾ ਰਹੀ Passenger ਵਿੰਡੋ ਨਾਲ ਜੁੜਦਾ ਹੈ, ਕਿਸੇ ਏਜੰਟ ਦੀ ਆਪਣੀ ਨਾਲ ਕਦੇ ਨਹੀਂ: ਉਸ ਵਿੰਡੋ ਨਾਲ ਜੁੜੋ (--mcp-attach)</target>
+        <note>An agent's act in the Unity Editor ({tool}) from its own Passenger, which no editor of the person's reaches.</note>
+      </trans-unit>
+      <trans-unit id="NoUnityPackageIn">
+        <source>Passenger's Unity package is not in {project}: {install} puts it there (asking the person), and the Unity Editor connects once it next loads the project's code</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger ਦਾ Unity ਪੈਕੇਜ {project} ਵਿੱਚ ਨਹੀਂ ਹੈ: {install} ਇਸ ਨੂੰ ਉੱਥੇ ਰੱਖਦਾ ਹੈ (ਵਿਅਕਤੀ ਨੂੰ ਪੁੱਛ ਕੇ), ਅਤੇ Unity ਐਡੀਟਰ ਅਗਲੀ ਵਾਰ ਪ੍ਰੋਜੈਕਟ ਦਾ ਕੋਡ ਲੋਡ ਕਰਦੇ ਸਮੇਂ ਜੁੜਦਾ ਹੈ</target>
+        <note>An agent's act in the Unity Editor on a project without Passenger's package: {project} the Unity project's name, {install} the menu place of Install Passenger's Unity Package….</note>
+      </trans-unit>
+      <trans-unit id="NoUnityEditorConnected">
+        <source>No Unity Editor on {project} is connected: open the project in Unity ({open}), whose Passenger's package connects to this window</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 'ਤੇ ਕੋਈ Unity ਐਡੀਟਰ ਜੁੜਿਆ ਨਹੀਂ ਹੈ: ਪ੍ਰੋਜੈਕਟ ਨੂੰ Unity ਵਿੱਚ ਖੋਲ੍ਹੋ ({open}), ਜਿਸ ਦਾ Passenger ਪੈਕੇਜ ਇਸ ਵਿੰਡੋ ਨਾਲ ਜੁੜਦਾ ਹੈ</target>
+        <note>An agent's act in the Unity Editor on a project whose editor is not connected: {project} the Unity project's name, {open} the menu place of Open in Unity Editor.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackageOlderAt">
+        <source>Passenger's Unity package in {project} is version {version}, which takes no agent's edits: {install} updates it, and the Unity Editor takes it as it next loads the project's code</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} ਵਿੱਚ Passenger ਦਾ Unity ਪੈਕੇਜ ਵਰਜ਼ਨ {version} ਹੈ, ਜੋ ਏਜੰਟ ਦੀਆਂ ਤਬਦੀਲੀਆਂ ਨਹੀਂ ਲੈਂਦਾ: {install} ਇਸ ਨੂੰ ਅੱਪਡੇਟ ਕਰਦਾ ਹੈ, ਅਤੇ Unity ਐਡੀਟਰ ਅਗਲੀ ਵਾਰ ਪ੍ਰੋਜੈਕਟ ਦਾ ਕੋਡ ਲੋਡ ਕਰਨ 'ਤੇ ਇਸ ਨੂੰ ਲੈਂਦਾ ਹੈ</target>
+        <note>An agent's act in the Unity Editor whose package is older than one that takes it: {project} the Unity project's name, {version} the package's link version, {install} the menu place of Install Passenger's Unity Package….</note>
+      </trans-unit>
+      <trans-unit id="UnityEditorPlaysFor">
+        <source>{tool} acts on the Unity Editor's scenes outside Play mode, and the editor on {project} plays: the app_ tools reach its scenes until it stops</source>
+        <target state="translated" state-qualifier="leveraged-mt">{tool} Play ਮੋਡ ਤੋਂ ਬਾਹਰ Unity ਐਡੀਟਰ ਦੇ ਸੀਨਾਂ 'ਤੇ ਕੰਮ ਕਰਦਾ ਹੈ, ਅਤੇ {project} 'ਤੇ ਐਡੀਟਰ ਪਲੇ ਕਰ ਰਿਹਾ ਹੈ: ਰੁਕਣ ਤੱਕ app_ ਟੂਲ ਉਸ ਦੇ ਸੀਨਾਂ ਤੱਕ ਪਹੁੰਚਦੇ ਹਨ</target>
+        <note>An agent's act in the Unity Editor ({tool}) while it is in Play mode, whose scenes the agent's app_ tools reach then: {project} the Unity project's name.</note>
       </trans-unit>
       <trans-unit id="GodotSolutionNamesNone">
         <source>Godot carries a game's C# in an export only where a .sln or .slnx in {folder} names {project}, and none there does: Make Godot's Solution makes one</source>
@@ -3086,6 +3156,101 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <source>{name}'s declaration could not be opened</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} ਦਾ ਡਿਕਲੇਰੇਸ਼ਨ ਨਹੀਂ ਖੋਲ੍ਹਿਆ ਜਾ ਸਕਿਆ</target>
         <note>A refactoring asked in a class diagram, whose type's or member's file could not be opened in the editor to run it there. {name} is the type's or member's name.</note>
+      </trans-unit>
+      <trans-unit id="NotTheRepositorys">
+        <source>{setting} is yours alone to set, never a repository's: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{setting} ਸਿਰਫ਼ ਤੁਸੀਂ ਸੈੱਟ ਕਰਦੇ ਹੋ, ਕਦੇ ਕੋਈ ਰਿਪੋਜ਼ਟਰੀ ਨਹੀਂ: {why}</target>
+        <note>A setting ({setting}, as settings.json names it) that a repository's .passenger/settings.json may not set, said where that file sets it and on its row greyed in Settings under This repository; {why} is one of the Persons… reasons.</note>
+      </trans-unit>
+      <trans-unit id="PersonsEverywhere">
+        <source>it is in force in every window at once</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਇੱਕੋ ਵੇਲੇ ਹਰ ਵਿੰਡੋ ਵਿੱਚ ਲਾਗੂ ਹੁੰਦੀ ਹੈ</target>
+        <note>Why a repository may not set a setting: the look, the language, the keys and the logs are the whole app's, in every window. Follows "… never a repository's:".</note>
+      </trans-unit>
+      <trans-unit id="PersonsLayout">
+        <source>it lays out your windows</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਤੁਹਾਡੀਆਂ ਵਿੰਡੋਆਂ ਦੀ ਤਰਤੀਬ ਤੈਅ ਕਰਦੀ ਹੈ</target>
+        <note>Why a repository may not set a setting: the tool windows' and menus' arrangement is the person's. Follows "… never a repository's:".</note>
+      </trans-unit>
+      <trans-unit id="PersonsSight">
+        <source>it is how you see the code</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਤੈਅ ਕਰਦੀ ਹੈ ਕਿ ਤੁਸੀਂ ਕੋਡ ਕਿਵੇਂ ਦੇਖਦੇ ਹੋ</target>
+        <note>Why a repository may not set a setting: fonts, hints, folds and what the editor shows are the person's. Follows "… never a repository's:".</note>
+      </trans-unit>
+      <trans-unit id="PersonsHands">
+        <source>it is how you type and work</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਤੈਅ ਕਰਦੀ ਹੈ ਕਿ ਤੁਸੀਂ ਕਿਵੇਂ ਟਾਈਪ ਅਤੇ ਕੰਮ ਕਰਦੇ ਹੋ</target>
+        <note>Why a repository may not set a setting: Vim mode, typing help, saving and how things open are the person's. Follows "… never a repository's:".</note>
+      </trans-unit>
+      <trans-unit id="PersonsAttention">
+        <source>it asks you, or calls on your attention</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਤੁਹਾਨੂੰ ਪੁੱਛਦੀ ਹੈ, ਜਾਂ ਤੁਹਾਡਾ ਧਿਆਨ ਮੰਗਦੀ ਹੈ</target>
+        <note>Why a repository may not set a setting: questions Passenger asks, sounds and a window coming forward are the person's. Follows "… never a repository's:".</note>
+      </trans-unit>
+      <trans-unit id="PersonsReach">
+        <source>it names a program, a server or a host, or reaches the network</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਕਿਸੇ ਪ੍ਰੋਗਰਾਮ, ਸਰਵਰ ਜਾਂ ਹੋਸਟ ਦਾ ਨਾਂ ਦਿੰਦੀ ਹੈ, ਜਾਂ ਨੈੱਟਵਰਕ ਤੱਕ ਪਹੁੰਚਦੀ ਹੈ</target>
+        <note>Why a repository may not set a setting: what runs on the person's computer and what it sends out are theirs. Follows "… never a repository's:".</note>
+      </trans-unit>
+      <trans-unit id="PersonsAgents">
+        <source>it decides what agents may do</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਤੈਅ ਕਰਦੀ ਹੈ ਕਿ ਏਜੰਟ ਕੀ ਕਰ ਸਕਦੇ ਹਨ</target>
+        <note>Why a repository may not set a setting: what AI agents may do in Passenger is the person's. Follows "… never a repository's:".</note>
+      </trans-unit>
+      <trans-unit id="PersonsTrust">
+        <source>it decides whose code runs on your computer</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਤੈਅ ਕਰਦੀ ਹੈ ਕਿ ਤੁਹਾਡੇ ਕੰਪਿਊਟਰ 'ਤੇ ਕਿਸ ਦਾ ਕੋਡ ਚੱਲਦਾ ਹੈ</target>
+        <note>Why a repository may not set the folders trusted. Follows "… never a repository's:".</note>
+      </trans-unit>
+      <trans-unit id="PersonsUnasked">
+        <source>it runs the folder's tests unasked</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਬਿਨਾਂ ਪੁੱਛੇ ਫੋਲਡਰ ਦੇ ਟੈਸਟ ਚਲਾਉਂਦੀ ਹੈ</target>
+        <note>Why a repository may not turn continuous testing on. Follows "… never a repository's:".</note>
+      </trans-unit>
+      <trans-unit id="SetByRepository">
+        <source>This repository's .passenger/settings.json sets {setting}: change it there, or in Settings under This repository</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਰਿਪੋਜ਼ਟਰੀ ਦੀ .passenger/settings.json {setting} ਸੈੱਟ ਕਰਦੀ ਹੈ: ਇਸ ਨੂੰ ਉੱਥੇ ਬਦਲੋ, ਜਾਂ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਇਹ ਰਿਪੋਜ਼ਟਰੀ ਹੇਠ</target>
+        <note>An action that changes a setting ({setting}, as settings.json names it) refused while the repository the window's folder is in sets it, so the person's own value would not take effect here.</note>
+      </trans-unit>
+      <trans-unit id="NoTeamFilesToMove">
+        <source>No team file Git tracks is left at the folder's top to move into .passenger</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਫੋਲਡਰ ਦੇ ਸਿਖਰ 'ਤੇ Git ਵੱਲੋਂ ਟ੍ਰੈਕ ਕੀਤੀ ਕੋਈ ਟੀਮ ਫਾਈਲ .passenger ਵਿੱਚ ਲੈ ਜਾਣ ਲਈ ਨਹੀਂ ਬਚੀ</target>
+        <note>Move Team Files into .passenger with nothing to move: passenger-runs.json and passenger-layers.json are in the folder's .passenger, or not tracked by Git at its top.</note>
+      </trans-unit>
+      <trans-unit id="NoUnityEditorMakes">
+        <source>New Project makes a Unity project with Unity {version} or later, and none is installed where Unity Hub installs editors or named in {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਨਵਾਂ ਪ੍ਰੋਜੈਕਟ Unity {version} ਜਾਂ ਬਾਅਦ ਵਾਲੇ ਨਾਲ Unity ਪ੍ਰੋਜੈਕਟ ਬਣਾਉਂਦਾ ਹੈ, ਅਤੇ ਅਜਿਹਾ ਕੋਈ ਨਾ ਉੱਥੇ ਇੰਸਟਾਲ ਹੈ ਜਿੱਥੇ Unity Hub ਐਡੀਟਰ ਇੰਸਟਾਲ ਕਰਦਾ ਹੈ, ਨਾ {place} ਵਿੱਚ ਦੱਸਿਆ ਗਿਆ ਹੈ</target>
+        <note>No Unity editor makes a project: {version} the least Unity version (7000.0.0a23), {place} the Settings page that names one; Unity Hub is Unity's installer.</note>
+      </trans-unit>
+      <trans-unit id="UnityEditorTooOld">
+        <source>The Unity editor chosen is {found}: New Project makes a Unity project with Unity {version} or later</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਚੁਣਿਆ ਗਿਆ Unity ਐਡੀਟਰ {found} ਹੈ: ਨਵਾਂ ਪ੍ਰੋਜੈਕਟ Unity {version} ਜਾਂ ਬਾਅਦ ਵਾਲੇ ਨਾਲ Unity ਪ੍ਰੋਜੈਕਟ ਬਣਾਉਂਦਾ ਹੈ</target>
+        <note>The Unity editor found is older than New Project takes: {found} its version, {version} the least.</note>
+      </trans-unit>
+      <trans-unit id="UnityPlayerOnBackend">
+        <source>Unity {version} builds {platform}'s player with {backends} alone, and Passenger runs and debugs .NET (CoreCLR) players only</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {version} {platform} ਦਾ ਪਲੇਅਰ ਸਿਰਫ਼ {backends} ਨਾਲ ਬਿਲਡ ਕਰਦਾ ਹੈ, ਅਤੇ Passenger ਸਿਰਫ਼ .NET (CoreCLR) ਪਲੇਅਰ ਚਲਾਉਂਦਾ ਅਤੇ ਡੀਬੱਗ ਕਰਦਾ ਹੈ</target>
+        <note>Why Export of a Unity project refuses a platform: {version} the Unity editor's version (7000.0.0a23), {platform} the platform as Unity names it (Android), {backends} the scripting backends its player runs on (IL2CPP); CoreCLR and IL2CPP are Unity's names of its backends.</note>
+      </trans-unit>
+      <trans-unit id="UnityPlayerNoCoreClr">
+        <source>Unity {version} builds no CoreCLR player for {platform}, and Passenger runs and debugs .NET (CoreCLR) players only</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {version} {platform} ਲਈ ਕੋਈ CoreCLR ਪਲੇਅਰ ਬਿਲਡ ਨਹੀਂ ਕਰਦਾ, ਅਤੇ Passenger ਸਿਰਫ਼ .NET (CoreCLR) ਪਲੇਅਰ ਚਲਾਉਂਦਾ ਅਤੇ ਡੀਬੱਗ ਕਰਦਾ ਹੈ</target>
+        <note>Why Export of a Unity project refuses a platform whose player runs on no CoreCLR in that editor: {version} the Unity editor's version (7000.0.0a23), {platform} the platform as Unity names it (iOS).</note>
+      </trans-unit>
+      <trans-unit id="UnityModuleMissing">
+        <source>{platform}'s CoreCLR player needs {module} of Unity {version}, which is not installed: add it to that editor with Unity Hub</source>
+        <target state="translated" state-qualifier="leveraged-mt">{platform} ਦੇ CoreCLR ਪਲੇਅਰ ਨੂੰ Unity {version} ਦਾ {module} ਚਾਹੀਦਾ ਹੈ, ਜੋ ਇੰਸਟਾਲ ਨਹੀਂ ਹੈ: ਇਸਨੂੰ Unity Hub ਨਾਲ ਉਸ ਐਡੀਟਰ ਵਿੱਚ ਜੋੜੋ</target>
+        <note>Why Export of a Unity project refuses a platform whose build support is not installed: {platform} the platform as Unity names it (Windows), {module} the module's name as Unity Hub lists it (Windows Build Support (CoreCLR)), {version} the editor's version; Unity Hub is Unity's installer.</note>
+      </trans-unit>
+      <trans-unit id="UnityBuildSupportUnlisted">
+        <source>Unity {version} has no build support for {platform} installed</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {version} ਵਿੱਚ {platform} ਲਈ ਕੋਈ ਬਿਲਡ ਸਹਾਇਤਾ ਇੰਸਟਾਲ ਨਹੀਂ ਹੈ</target>
+        <note>Why Export of a Unity project refuses a platform whose build support is not installed, where Unity Hub lists no modules for the editor: {version} the editor's version, {platform} the platform as Unity names it.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackageExportsOlder">
+        <source>Passenger's Unity package in {project} is older than the one that exports players: {install} updates it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} ਵਿੱਚ Passenger ਦਾ Unity ਪੈਕੇਜ ਪਲੇਅਰ ਐਕਸਪੋਰਟ ਕਰਨ ਵਾਲੇ ਪੈਕੇਜ ਤੋਂ ਪੁਰਾਣਾ ਹੈ: {install} ਇਸਨੂੰ ਅੱਪਡੇਟ ਕਰਦਾ ਹੈ</target>
+        <note>Why Export of a Unity project did not start: the project's copy of Passenger's package differs from this Passenger's. {project} the Unity project's name, {install} the menu place of Install Passenger's Unity Package….</note>
       </trans-unit>
     </body>
   </file>

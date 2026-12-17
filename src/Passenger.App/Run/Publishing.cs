@@ -487,13 +487,15 @@ public static class PubXml
 }
 
 /// <summary>A folder's publishing as it keeps it: the profile each project last published with, by the project's path, the
-/// folder each AppHost last published to, and the project published last, which Publish Again publishes when the one in
-/// context has none.</summary>
+/// folder each AppHost last published to, the export each Unity project's dialog closed with last, and the project
+/// published last, which Publish Again publishes when the one in context has none.</summary>
 public sealed record PublishState : IStateDocument<PublishState>
 {
     public Dictionary<string, string> Profiles { get; init; } = [];
 
     public Dictionary<string, string> Outputs { get; init; } = [];
+
+    public Dictionary<string, UnityExportKept> Unity { get; init; } = [];
 
     public string? Last { get; init; }
 
@@ -503,8 +505,14 @@ public sealed record PublishState : IStateDocument<PublishState>
     {
         Profiles = (Profiles ?? []).Where(p => p.Key is { Length: > 0 } && p.Value is { Length: > 0 }).ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal),
         Outputs = (Outputs ?? []).Where(p => p.Key is { Length: > 0 } && p.Value is { Length: > 0 }).ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal),
+        Unity = (Unity ?? []).Where(p => p.Key is { Length: > 0 } && p.Value is { Platform.Length: > 0, Folder.Length: > 0 })
+            .ToDictionary(p => p.Key, p => p.Value with { Scenes = [.. (p.Value.Scenes ?? []).Where(s => s is { Length: > 0 })] }, StringComparer.Ordinal),
     };
 }
+
+/// <summary>A Unity project's export as its folder keeps it: the platform by its name, the scenes chosen in their order,
+/// whether it was a development build, the folder it went to, and what started once it was built.</summary>
+public sealed record UnityExportKept(string Platform, IReadOnlyList<string> Scenes, bool Development, string Folder, UnityAfterExport Then);
 
 /// <summary>The session's memory of what each project last published with, kept with the folder when its window keeps
 /// state (<see cref="PublishState"/>). A UI-thread object.</summary>
@@ -512,6 +520,7 @@ public sealed class PublishMemory
 {
     private readonly Dictionary<string, string> profiles = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> outputs = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, UnityExportKept> unity = new(StringComparer.Ordinal);
     private StateDocument<PublishState>? kept;
 
     /// <summary>The project published last, or null.</summary>
@@ -529,7 +538,31 @@ public sealed class PublishMemory
         {
             outputs[project] = folder;
         }
+        foreach ((string project, UnityExportKept export) in state.Value.Unity)
+        {
+            unity[project] = export;
+        }
         Last = state.Value.Last ?? Last;
+    }
+
+    /// <summary>The export a Unity project's dialog closed with last, which it opens on; null for none, or one of a platform
+    /// this Passenger knows no more.</summary>
+    public UnityExportRequest? UnityExportOf(string project) =>
+        unity.GetValueOrDefault(project) is { } export && UnityPlatforms.Named(export.Platform) is { } platform
+            ? new UnityExportRequest(project, platform, export.Scenes, export.Development, export.Folder, export.Then)
+            : null;
+
+    /// <summary>A Unity project's export asked for: what its dialog opens on from now on, kept with the folder.</summary>
+    public void ExportedUnity(UnityExportRequest request)
+    {
+        UiThread.Check();
+        UnityExportKept export = new(request.Platform.Name, request.Scenes ?? [], request.Development, request.Folder, request.Then);
+        unity[request.Project] = export;
+        if (kept is not null)
+        {
+            PublishState now = kept.Value;
+            kept.Set(now with { Unity = new Dictionary<string, UnityExportKept>(now.Unity, StringComparer.Ordinal) { [request.Project] = export } });
+        }
     }
 
     /// <summary>The profile a project last published with, or null.</summary>

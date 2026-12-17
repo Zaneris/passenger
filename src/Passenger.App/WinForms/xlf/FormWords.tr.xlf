@@ -3,9 +3,9 @@
   <file datatype="xml" source-language="en" target-language="tr" original="../FormWords.resx">
     <body>
       <trans-unit id="DesignerMissing">
-        <source>Windows Forms' designer is missing from Passenger's folder (winformsdesigner/)</source>
-        <target state="translated" state-qualifier="leveraged-mt">Windows Forms’un tasarımcısı Passenger’ın klasöründe eksik (winformsdesigner/)</target>
-        <note>A form's design where Passenger's copy lacks the designer.</note>
+        <source>Windows Forms' designer is missing from Passenger's folder ({folder})</source>
+        <target state="translated" state-qualifier="leveraged-mt">Windows Forms’un tasarımcısı Passenger’ın klasöründe eksik ({folder})</target>
+        <note>A form's design asked for where Passenger's folder lacks its designer; folder is the designer's folder in it, as written (winformsdesigner/ or formstandins/).</note>
       </trans-unit>
       <trans-unit id="CouldNotStart">
         <source>The designer could not start: {why}</source>
@@ -56,6 +56,16 @@
         <source>Live. {count, plural, one {# statement} other {# statements}} not drawn</source>
         <target state="translated" state-qualifier="leveraged-mt">Canlı. {count, plural, one {# deyim} other {# deyim}} çizilmedi</target>
         <note>A form's design while its designer draws it but for some of its statements.</note>
+      </trans-unit>
+      <trans-unit id="LiveOutlined">
+        <source>Live, drawn as outlines</source>
+        <target state="translated" state-qualifier="leveraged-mt">Canlı, ana hatlar olarak çizildi</target>
+        <note>A form's design drawn where Windows Forms does not run, each control an outline of its box with its name.</note>
+      </trans-unit>
+      <trans-unit id="LiveOutlinedNotDrawn">
+        <source>Live, drawn as outlines. {count, plural, one {# statement} other {# statements}} not drawn</source>
+        <target state="translated" state-qualifier="leveraged-mt">Canlı, ana hatlar olarak çizildi. {count, plural, one {# deyim} other {# deyim}} çizilmedi</target>
+        <note>A form's design drawn where Windows Forms does not run, each control an outline of its box, with statements of its code it could not draw; count is how many.</note>
       </trans-unit>
       <trans-unit id="DidNotLoad">
         <source>The form did not load</source>
@@ -288,6 +298,11 @@
         <source>{component}, {type}, at {x}, {y}, {width} by {height}</source>
         <target state="translated" state-qualifier="leveraged-mt">{component}, {type}, {x}, {y} konumunda, {width} × {height}</target>
         <note>A component chosen on a form's design as a screen reader is told of it: its field, its type and its box in units.</note>
+      </trans-unit>
+      <trans-unit id="DrawnAt">
+        <source>Drawn: {value}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Çizilen: {value}</target>
+        <note>Beside a place or a size in the Properties window, which lists what the form's code writes: what it is drawn at where that is another, {value} its numbers (76, 24), as the form is scaled or its holder lays it out.</note>
       </trans-unit>
       <trans-unit id="ToolboxTip">
         <source>{name}: {description}</source>

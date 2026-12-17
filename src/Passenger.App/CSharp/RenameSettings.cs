@@ -12,6 +12,10 @@ public sealed record RenameSettings : IStateDocument<RenameSettings>
 
     public bool RenameType { get; init; } = true;
 
+    /// <summary>Whether a Unity field's rename keeps the values its project's assets store under its old name, with
+    /// <c>[FormerlySerializedAs]</c>, as Unity's documentation has a serialized field renamed, rather than writing the assets anew.</summary>
+    public bool KeepStoredValues { get; init; } = true;
+
     public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned];
 
     public RenameSettings Clamped() => this;

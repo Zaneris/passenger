@@ -5,6 +5,7 @@ using System.ComponentModel.Design.Serialization;
 using System.Globalization;
 using System.IO;
 using System.Resources;
+using System.Xml.Linq;
 using Passenger.Core;
 
 namespace Passenger.WinFormsDesigner;
@@ -47,6 +48,36 @@ internal sealed class FormResources(FormDesignRequest request, ITypeResolutionSe
     /// <summary>The form's resource manager as its code makes it, over the .resx files as they stand, in the form's language.</summary>
     public ComponentResourceManager Manager() => new FormResourceManager(this);
 
+    /// <summary>A .resx's values, metadata and assembly aliases, by kind and name, as their elements' text, its lines broken
+    /// with '\n', as written under the root.</summary>
+    public static Dictionary<(string Kind, string Name), string> Elements(string? resx)
+    {
+        Dictionary<(string Kind, string Name), string> elements = [];
+        foreach (XElement element in resx is null ? [] : XDocument.Parse(resx, LoadOptions.PreserveWhitespace).Root?.Elements() ?? [])
+        {
+            string kind = element.Name.LocalName;
+            if (kind is "data" or "metadata" or "assembly" && element.Attribute(kind == "assembly" ? "alias" : "name")?.Value is { } name)
+            {
+                elements[(kind, name)] = element.ToString(SaveOptions.DisableFormatting).ReplaceLineEndings("\n");
+            }
+        }
+        return elements;
+    }
+
+    /// <summary>A .resx's values' texts as written, by name.</summary>
+    public static Dictionary<string, string> Values(string? resx)
+    {
+        Dictionary<string, string> values = new(StringComparer.Ordinal);
+        foreach (XElement element in resx is null ? [] : XDocument.Parse(resx).Root?.Elements("data") ?? [])
+        {
+            if (element.Attribute("name")?.Value is { } name)
+            {
+                values[name] = element.Element("value")?.Value ?? string.Empty;
+            }
+        }
+        return values;
+    }
+
     /// <summary>A culture's resources, the form's own for the invariant culture; none for a culture it has no .resx of.</summary>
     public ResourceSet? SetOf(CultureInfo culture)
     {
@@ -78,30 +109,6 @@ internal sealed class FormResources(FormDesignRequest request, ITypeResolutionSe
             {
                 return false;
             }
-        }
-    }
-
-    /// <summary>A culture's .resx by its file's name.</summary>
-    public string FileOf(string culture) => Path.GetFileName(culture.Length == 0 ? request.ResourcesPath : Path.ChangeExtension(request.ResourcesPath, $".{culture}.resx")) ?? string.Empty;
-
-    /// <summary>Whether a culture has a .resx that can't be read whole, so that writing a value of it could lose another's.</summary>
-    public bool Misread(string culture)
-    {
-        if (TextOf(culture) is null)
-        {
-            return false;
-        }
-        try
-        {
-            using ResXResourceReader reader = Reader(culture);
-            // The reader reads the whole file at its first entry asked.
-            reader.GetEnumerator();
-            return false;
-        }
-        catch (Exception unread) when (unread is ArgumentException or System.Xml.XmlException or InvalidOperationException or TypeLoadException or FormatException
-            or NotSupportedException or System.Reflection.TargetInvocationException)
-        {
-            return true;
         }
     }
 
@@ -145,7 +152,7 @@ internal sealed class FormResources(FormDesignRequest request, ITypeResolutionSe
     /// <summary>A type's name as a .resx names it, the SDK's designer's way: a framework type by the .NET Framework assembly it
     /// was first in (System.Drawing, not System.Drawing.Common or .Primitives), which every .NET reads by its forwards, so the
     /// file reads the same whatever .NET it is built for.</summary>
-    private static string Framework(Type? type)
+    public static string Framework(Type? type)
     {
         if (type is null)
         {

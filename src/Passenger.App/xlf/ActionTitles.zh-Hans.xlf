@@ -2597,6 +2597,16 @@
         <target state="translated" state-qualifier="leveraged-mt">更新所选 NuGet 包</target>
         <note>The title of the action app.nuget.updateSelected, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="UnityPackagesRefresh">
+        <source>Refresh Unity Packages</source>
+        <target state="translated" state-qualifier="leveraged-mt">刷新 Unity 包</target>
+        <note>The title of the action app.unity.packages.refresh, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackagesUpdateAll">
+        <source>Update All Unity Packages</source>
+        <target state="translated" state-qualifier="leveraged-mt">更新所有 Unity 包</target>
+        <note>The title of the action app.unity.packages.updateAll, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
       <trans-unit id="LiveTreeRefresh">
         <source>Refresh Live Visual Tree</source>
         <target state="translated" state-qualifier="leveraged-mt">刷新实时可视化树</target>
@@ -2896,6 +2906,11 @@
         <source>Open Diagram as Text</source>
         <target state="translated" state-qualifier="leveraged-mt">以文本形式打开图</target>
         <note>The title of the action app.dependencyMap.diagramText: the class diagram's .cd file opened in the editor as its XML.</note>
+      </trans-unit>
+      <trans-unit id="MoveTeamFilesIn">
+        <source>Move Team Files into .passenger</source>
+        <target state="translated" state-qualifier="leveraged-mt">将团队文件移入 .passenger</target>
+        <note>The title of the action app.moveTeamFilesIn, as Find Action and its tips show it: moves passenger-runs.json and passenger-layers.json, which Git tracks at the folder's top, into the folder's .passenger.</note>
       </trans-unit>
     </body>
   </file>

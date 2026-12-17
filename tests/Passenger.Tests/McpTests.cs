@@ -1988,7 +1988,7 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
             || codeNote.GetString()!.Contains("installed famil", StringComparison.Ordinal) && codeNote.GetString()!.Contains("settings_set takes any by its name", StringComparison.Ordinal),
             $"settings said of the installed code fonts it left out: {listed.GetRawText()}");
         CallToolResult refused = await Result(client, McpTools.SettingsSet, new() { ["changes"] = new Dictionary<string, object> { ["editorFontFamily"] = "Passenger Missing Font" } });
-        Assert.True(refused.IsError == true && Text(refused).Contains("Font family Passenger Missing Font (Settings | Editor) is not a font installed on this computer", StringComparison.Ordinal),
+        Assert.True(refused.IsError == true && Text(refused).Contains($"Font family Passenger Missing Font ({PlacePath.Of("Settings", "Editor").English}) is not a font installed on this computer", StringComparison.Ordinal),
             $"settings_set of a font family not installed answered: {Text(refused)}");
         string font = fonts[0];
         JsonElement changed = Assert.Single((await Call(client, McpTools.SettingsSet, new() { ["changes"] = new Dictionary<string, object> { ["editorFontFamily"] = font } })).EnumerateArray());
@@ -2001,7 +2001,7 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
             || windowNote.GetString()!.Contains("installed famil", StringComparison.Ordinal),
             $"settings said of the installed families it left out: {window.GetRawText()}");
         CallToolResult missing = await Result(client, McpTools.SettingsSet, new() { ["changes"] = new Dictionary<string, object> { ["windowFontFamily"] = "Passenger Missing Font" } });
-        Assert.True(missing.IsError == true && Text(missing).Contains("Font family Passenger Missing Font (Settings | Appearance) is not a font installed on this computer", StringComparison.Ordinal),
+        Assert.True(missing.IsError == true && Text(missing).Contains($"Font family Passenger Missing Font ({PlacePath.Of("Settings", "Appearance").English}) is not a font installed on this computer", StringComparison.Ordinal),
             $"settings_set of a window font not installed answered: {Text(missing)}");
         JsonElement system = Assert.Single((await Call(client, McpTools.SettingsSet, new() { ["changes"] = new Dictionary<string, object> { ["windowFontFamily"] = WindowFontNames.SystemUi } })).EnumerateArray());
         Assert.Equal(WindowFontNames.SystemUi, system.GetProperty("after").GetString());
@@ -2012,7 +2012,7 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
         Assert.True(vimKeys.GetProperty("note").GetString()!.Contains("<C-v> (Vim mode: Visual block mode; keymap: ", StringComparison.Ordinal),
             $"settings said nothing of what each Ctrl key does on either side: {vimKeys.GetRawText()}");
         CallToolResult noKey = await Result(client, McpTools.SettingsSet, new() { ["changes"] = new Dictionary<string, object> { ["vimKeysToKeymap"] = "<C-v> <C-x>" } });
-        Assert.True(noKey.IsError == true && Text(noKey).Contains("Vim mode's Ctrl keys (Settings | Editor | Typing) has no key <C-x>", StringComparison.Ordinal),
+        Assert.True(noKey.IsError == true && Text(noKey).Contains($"Vim mode's Ctrl keys ({PlacePath.Of("Settings", "Editor", "Typing").English}) has no key <C-x>", StringComparison.Ordinal),
             $"settings_set of a Ctrl key Vim mode does not give answered: {Text(noKey)}");
         JsonElement given = Assert.Single((await Call(client, McpTools.SettingsSet, new() { ["changes"] = new Dictionary<string, object> { ["vimKeysToKeymap"] = "<C-o> <C-v>" } })).EnumerateArray());
         Assert.True((given.GetProperty("before").GetString(), given.GetProperty("after").GetString()) == ("", "<C-o> <C-v>")
@@ -2025,7 +2025,7 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
             && language.GetProperty("note").GetString()!.Contains("null follows the system's languages", StringComparison.Ordinal),
             $"settings listed the window's language, which Settings chooses from a list, as: {language.GetRawText()}");
         CallToolResult noLanguage = await Result(client, McpTools.SettingsSet, new() { ["changes"] = new Dictionary<string, object> { ["displayLanguage"] = "xx" } });
-        Assert.True(noLanguage.IsError == true && Text(noLanguage).Contains($"Language (Settings | General) has no language xx: its languages are {Plural.Listed([.. LanguageSetting.Values.OfType<string>()])}", StringComparison.Ordinal),
+        Assert.True(noLanguage.IsError == true && Text(noLanguage).Contains($"Language ({PlacePath.Of("Settings", "General").English}) has no language xx: its languages are {Plural.Listed([.. LanguageSetting.Values.OfType<string>()])}", StringComparison.Ordinal),
             $"settings_set of a language Passenger does not carry answered: {Text(noLanguage)}");
 
         foreach (string name in (string[])["Slat", "Cubicle"])

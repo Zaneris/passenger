@@ -2088,6 +2088,14 @@
     <value>Update Selected NuGet Packages</value>
     <comment>The title of the action app.nuget.updateSelected, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="UnityPackagesRefresh" xml:space="preserve">
+    <value>Refresh Unity Packages</value>
+    <comment>The title of the action app.unity.packages.refresh, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="UnityPackagesUpdateAll" xml:space="preserve">
+    <value>Update All Unity Packages</value>
+    <comment>The title of the action app.unity.packages.updateAll, as the menus, Find Action and its tips show it.</comment>
+  </data>
   <data name="LiveTreeRefresh" xml:space="preserve">
     <value>Refresh Live Visual Tree</value>
     <comment>The title of the action app.liveTree.refresh, as the menus, Find Action and its tips show it.</comment>
@@ -2327,5 +2335,9 @@
   <data name="DiagramText" xml:space="preserve">
     <value>Open Diagram as Text</value>
     <comment>The title of the action app.dependencyMap.diagramText: the class diagram's .cd file opened in the editor as its XML.</comment>
+  </data>
+  <data name="MoveTeamFilesIn" xml:space="preserve">
+    <value>Move Team Files into .passenger</value>
+    <comment>The title of the action app.moveTeamFilesIn, as Find Action and its tips show it: moves passenger-runs.json and passenger-layers.json, which Git tracks at the folder's top, into the folder's .passenger.</comment>
   </data>
 </root>

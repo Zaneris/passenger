@@ -27,7 +27,7 @@ public sealed record ProjectModelCache : IStateDocument<ProjectModelCache>
     public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned, ForgetWindowsTargeted, ForgetAll, ForgetUncarried, ForgetUnpublishable, ForgetAll,
         ForgetUnrestored, ForgetUndefined, ForgetUnversioned, ForgetUnserved, ForgetUncentral, ForgetGodotless,
         ForgetUnfoldered, ForgetUnbundled, ForgetGodotFoldered, ForgetUnconfigured, ForgetUndeclared, ForgetFunctionless, ForgetUnshared,
-        ForgetMauiless, ForgetUnassembled, ForgetUnanalyzed];
+        ForgetMauiless, ForgetUnassembled, ForgetUnanalyzed, ForgetWindowsTargeted];
 
     /// <summary>The evaluations of projects referencing others, kept before they carried which of those their compiler loads
     /// as analyzers and generators, whose builds older than their sources the projects using them say, are evaluated again.</summary>
@@ -107,7 +107,8 @@ public sealed record ProjectModelCache : IStateDocument<ProjectModelCache>
     private static void ForgetUncarried(JsonObject document) => document.Remove("projects");
 
     /// <summary>The evaluations of projects that target Windows, kept before they said which frameworks they reference
-    /// (whether one runs only on Windows), are evaluated again.</summary>
+    /// (whether one runs only on Windows), and again before they carried the options they give their runtime (a Windows
+    /// Forms layout's), are evaluated again.</summary>
     private static void ForgetWindowsTargeted(JsonObject document) => Forget(document, kept => kept["targetFrameworks"] is JsonArray frameworks
         && frameworks.Any(f => Text(f) is { } framework && FrameworkNames.PlatformOf(framework) == FrameworkNames.Windows));
 

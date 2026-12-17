@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Passenger.App.CSharp;
@@ -35,6 +36,10 @@ public sealed record SymbolRow(string Name, Words? Detail, Words? Where, SymbolK
     /// Everything's files.</summary>
     public bool OpensWhole { get; init; }
 
+    /// <summary>The line of a file a text search matched, its matches on it, which going to it selects the first of:
+    /// Search Everywhere's Text group (<see cref="TextKind"/>).</summary>
+    public Workspace.SearchLine? Matched { get; init; }
+
     /// <summary>A file, not a symbol: shown with its file icon (Go to Everything's files, a scene's script).</summary>
     public const SymbolKind FileKind = default;
 
@@ -50,6 +55,16 @@ public sealed record SymbolRow(string Name, Words? Detail, Words? Where, SymbolK
 
     /// <summary>An object element of a XAML file, a kind of Passenger's own as <see cref="NodeKind"/> is.</summary>
     public const SymbolKind ElementKind = (SymbolKind)104;
+
+    /// <summary>A line of text a search matched (<see cref="Matched"/>), a kind of Passenger's own as <see cref="NodeKind"/> is.</summary>
+    public const SymbolKind TextKind = (SymbolKind)105;
+
+    /// <summary>The heading over a group of rows, never chosen: its words its <see cref="Detail"/>, what it counts its
+    /// <see cref="Where"/>.</summary>
+    public const SymbolKind GroupKind = (SymbolKind)106;
+
+    /// <summary>The row carrying a query on to Find in Files: its words its <see cref="Detail"/>, its keys its <see cref="Where"/>.</summary>
+    public const SymbolKind FindAllKind = (SymbolKind)107;
 
     /// <summary>A kind in words: its name first, as a screen reader says it after a row's name, then the shorter words a
     /// person types for it in an outline's search (<c>ctor</c>, <c>prop</c>), Passenger's own kinds by what they are.</summary>
@@ -78,7 +93,8 @@ public sealed record SymbolRow(string Name, Words? Detail, Words? Where, SymbolK
 /// <summary>A query over symbols, answered as it is typed (a moment after the last key, the previous answer given
 /// up): Go to Symbol, Go to Everything, File Structure and Recent Files, whose switch (Show edited only) asks again as it
 /// turns. Up and Down move, Enter goes, Escape leaves. A search the language server cannot answer fails with a
-/// <see cref="LanguageServerFailed"/>, whose message the popup shows.</summary>
+/// <see cref="LanguageServerFailed"/>, whose message the popup shows. Search Everywhere's text matched joins its rows as
+/// it lands, under its heading (<see cref="TextGroup"/>), the keymap's Find in Files keys carrying the query on there.</summary>
 public sealed class SymbolPopup : SearchPopup<SymbolRow>
 {
     private static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(120);
@@ -86,21 +102,32 @@ public sealed class SymbolPopup : SearchPopup<SymbolRow>
     private readonly Func<string, CancellationToken, Task<IReadOnlyList<SymbolRow>>> search;
     private readonly Debounce typing;
     private readonly Func<Words>? nothingYet;
+    private readonly TextGroup? text;
     private CancellationTokenSource? asking;
+
+    /// <summary>The query the search's rows answer, and the rows, which the text matched joins once it answers the same.</summary>
+    private (string For, IReadOnlyList<SymbolRow> Rows)? searched;
 
     /// <param name="initial">Which of the first rows to choose before anything is typed (the caret's member), given here so
     /// a search that answers at once chooses it too.</param>
-    /// <param name="width">How wide it is, a step of the popups' scale: wide for the files and places of a solution, less for
-    /// a file's own few (a navigation bar's list).</param>
+    /// <param name="width">How wide it is, a step of the popups' scale: wide for a solution's places, less for a file's own.</param>
     /// <param name="nothingYet">What it says with nothing typed and nothing to list (Recent Files with no other file), else Nothing matches.</param>
+    /// <param name="text">The folder's text searched for the query too, its lines after the rows (Search Everywhere's).</param>
     public SymbolPopup(Words title, Words placeholder, Func<string, CancellationToken, Task<IReadOnlyList<SymbolRow>>> search, string? initialQuery = null,
-        (Words Label, bool Checked)? option = null, Func<IReadOnlyList<SymbolRow>, int>? initial = null, double width = PopupFrame.Wide, Func<Words>? nothingYet = null)
+        (Words Label, bool Checked)? option = null, Func<IReadOnlyList<SymbolRow>, int>? initial = null, double width = PopupFrame.Wide, Func<Words>? nothingYet = null,
+        TextGroup? text = null)
         : base(title, placeholder, width, initialQuery, option)
     {
         this.search = search;
         this.nothingYet = nothingYet;
+        this.text = text;
         Initial = initial;
         typing = new Debounce(Pause, Refresh);
+        if (text is not null)
+        {
+            text.Landed += (_, _) => Join();
+            text.Follow(() => Query);
+        }
         IdeErrors.Observe(Refresh());
     }
 
@@ -113,7 +140,32 @@ public sealed class SymbolPopup : SearchPopup<SymbolRow>
     /// <summary>Which of the first rows to choose (the caret's member), before anything is typed.</summary>
     public Func<IReadOnlyList<SymbolRow>, int>? Initial { get; }
 
-    protected override void QueryChanged() => typing.Restart();
+    protected override void QueryChanged()
+    {
+        typing.Restart();
+        text?.Retyped();
+    }
+
+    protected override bool IsHeading(SymbolRow row) => row.Kind == SymbolRow.GroupKind;
+
+    /// <summary>The keymap's Find in Files keys, which carry the query on there while the popup searches the text too.</summary>
+    protected override bool OwnsKey(KeyEventArgs e) => text is not null && AppActions.Presses(AppActions.FindInFiles, e);
+
+    protected override bool TakesKey(KeyEventArgs e)
+    {
+        if (!OwnsKey(e))
+        {
+            return false;
+        }
+        Answer(text!.OnToFindInFiles);
+        return true;
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        text?.Stop();
+    }
 
     protected override void OptionTurned()
     {
@@ -121,7 +173,7 @@ public sealed class SymbolPopup : SearchPopup<SymbolRow>
         IdeErrors.Observe(Refresh());
     }
 
-    protected override Control Row() => ReusedRow();
+    protected override Control Row() => text is null ? ReusedRow() : GroupedRow(text.Ligatures);
 
     private async Task Refresh()
     {
@@ -136,7 +188,8 @@ public sealed class SymbolPopup : SearchPopup<SymbolRow>
             {
                 return;
             }
-            Show(found, Query.Trim().Length == 0 && nothingYet is { } yet ? yet() : SharedWords.NothingMatches, Initial is { } initial && Query.Length == 0 ? initial(found) : 0);
+            searched = (Query, found);
+            Show(Joined(found), Nothing, Initial is { } initial && Query.Length == 0 ? initial(found) : 0);
             IsSettled = true;
         }
         catch (OperationCanceledException)
@@ -153,9 +206,92 @@ public sealed class SymbolPopup : SearchPopup<SymbolRow>
         }
     }
 
+    /// <summary>What it says where nothing is listed.</summary>
+    private Words Nothing => Query.Trim().Length == 0 && nothingYet is { } yet ? yet() : SharedWords.NothingMatches;
+
+    /// <summary>The search's rows, and after them the text matched for the same query.</summary>
+    private IReadOnlyList<SymbolRow> Joined(IReadOnlyList<SymbolRow> found) =>
+        text?.Found is { } matched && matched.For == Query.Trim() && matched.Rows.Count > 0 ? [.. found, .. matched.Rows] : found;
+
+    /// <summary>The text matched joins the rows listed for the query it answers, the row chosen staying chosen; until the
+    /// search's rows for it are in, they take it in as they land.</summary>
+    private void Join()
+    {
+        if (searched is not { } shown || shown.For != Query)
+        {
+            return;
+        }
+        int chosen = 0;
+        for (int i = 0; Selected is { } row && i < Rows.Count; i++)
+        {
+            chosen = ReferenceEquals(Rows[i], row) ? i : chosen;
+        }
+        Show(Joined(shown.Rows), Nothing, chosen);
+    }
+
+    /// <summary>A row of a list that holds the text matched too: a symbol's or a file's as every symbol list draws it, a line
+    /// matched (its file's icon, its code with each match bold, where it is: <see cref="MarkedCode"/>, <see cref="FilePlace"/>),
+    /// the group's heading with what it found at its end, or the row on to Find in Files with its keys.</summary>
+    private static Control GroupedRow(bool ligatures)
+    {
+        (ShrinkingRow symbol, Action<SymbolRow> showSymbol) = Made();
+        RowIcon icon = new() { Margin = new Thickness(0, 0, Gaps.Small, 0), VerticalAlignment = VerticalAlignment.Center };
+        MarkedCode code = new(ligatures);
+        // Where the line is stays whole, its code giving way.
+        TextBlock place = ListRow.DetailText();
+        ShrinkingRow.SetKeepsWidth(place, true);
+        ShrinkingRow line = new() { Height = ListRow.Height, Children = { icon, code.Words, place } };
+        TextBlock heading = ListRow.Heading();
+        TextBlock found = ListRow.DetailText();
+        found.Margin = new Thickness(found.Margin.Left, heading.Margin.Top, found.Margin.Right, heading.Margin.Bottom);
+        ShrinkingRow headed = new() { Children = { heading, found } };
+        RowIcon onward = new() { Margin = new Thickness(0, 0, Gaps.Small, 0), VerticalAlignment = VerticalAlignment.Center, DataKey = IconKeys.Search };
+        TextBlock all = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        // Its keys stay whole, a shortcut cut short naming none.
+        TextBlock keys = ListRow.DetailText();
+        ShrinkingRow.SetKeepsWidth(keys, true);
+        ShrinkingRow more = new() { Height = ListRow.Height, Children = { onward, all, keys } };
+        Panel row = new() { Children = { symbol, line, headed, more } };
+        return row.Showing<SymbolRow>(shown =>
+        {
+            symbol.IsVisible = shown.Kind is not (SymbolRow.TextKind or SymbolRow.GroupKind or SymbolRow.FindAllKind);
+            line.IsVisible = shown.Kind == SymbolRow.TextKind;
+            headed.IsVisible = shown.Kind == SymbolRow.GroupKind;
+            more.IsVisible = shown.Kind == SymbolRow.FindAllKind;
+            switch (shown)
+            {
+                case { Kind: SymbolRow.TextKind, Matched: { } matched }:
+                    icon.DataKey = Explorer.FileIcons.FileKey(shown.Path);
+                    icon.ForegroundKey = Explorer.FileIcons.FileBrushKey(shown.Path);
+                    code.Show(matched.LineText, matched.Places);
+                    ShownWords.Set(place, TextBlock.TextProperty, shown.Where);
+                    ShownWords.Set(line, ToolTip.TipProperty, Words.Verbatim(shown.Path));
+                    break;
+                case { Kind: SymbolRow.GroupKind }:
+                    ShownWords.Set(heading, TextBlock.TextProperty, shown.Detail);
+                    ShownWords.Set(found, TextBlock.TextProperty, shown.Where);
+                    break;
+                case { Kind: SymbolRow.FindAllKind }:
+                    ShownWords.Set(all, TextBlock.TextProperty, shown.Detail);
+                    ShownWords.Set(keys, TextBlock.TextProperty, shown.Where);
+                    break;
+                default:
+                    showSymbol(shown);
+                    break;
+            }
+        });
+    }
+
     /// <summary>A symbol's row as every symbol list draws it, made once for a list's container and showing each symbol it
     /// is handed: its badge (a file's icon for a file), its name and type, where it is.</summary>
     public static Control ReusedRow()
+    {
+        (ShrinkingRow row, Action<SymbolRow> show) = Made();
+        return row.Showing(show);
+    }
+
+    /// <summary>A symbol's row (<see cref="ReusedRow"/>) and how it shows a symbol it is handed.</summary>
+    private static (ShrinkingRow Row, Action<SymbolRow> Show) Made()
     {
         RowIcon icon = new() { Margin = new Thickness(0, 0, Gaps.Small, 0), VerticalAlignment = VerticalAlignment.Center };
         SymbolBadge badge = SymbolBadge.Of();
@@ -173,7 +309,7 @@ public sealed class SymbolPopup : SearchPopup<SymbolRow>
         // The detail is cut short where the row is narrower than its words, never drawn under where it is.
         DockPanel named = new() { ClipToBounds = true, Children = { name, detail } };
         ShrinkingRow row = new() { Height = ListRow.Height, Children = { icon, badge.Badge, named, where } };
-        return row.Showing<SymbolRow>(symbol =>
+        return (row, symbol =>
         {
             bool file = symbol.Kind == SymbolRow.FileKind;
             icon.IsVisible = file;
@@ -199,11 +335,12 @@ public sealed class SymbolPopup : SearchPopup<SymbolRow>
         return badge.Badge;
     }
 
-    /// <summary>The letter and colour of a symbol of each kind (the protocol's SymbolKind), a Godot node's and a Markdown
-    /// heading's their own, as every badge has them (<see cref="KindBadges"/>).</summary>
+    /// <summary>The letter and colour of a symbol of each kind (the protocol's SymbolKind), a scene's node, a component and
+    /// a Markdown heading their own, as every badge has them (<see cref="KindBadges"/>).</summary>
     public static (string Letter, string Brush) Badge(SymbolKind kind) => KindBadges.Of(kind switch
     {
-        SymbolRow.NodeKind or SymbolRow.ComponentKind or SymbolRow.ElementKind => BadgeKind.Node,
+        SymbolRow.NodeKind or SymbolRow.ElementKind => BadgeKind.Node,
+        SymbolRow.ComponentKind => BadgeKind.Component,
         SymbolRow.HeadingKind => BadgeKind.Heading,
         _ => KindBadges.Of(kind),
     });

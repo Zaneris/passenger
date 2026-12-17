@@ -172,6 +172,18 @@
     <value>Short sounds for what the caret comes to and for what ends, each turned on below. While a screen reader runs, they play only while the system says one does (VoiceOver, Narrator, NVDA, JAWS or Orca), so a person who sees the screen hears none.</value>
     <comment>Settings row note: SoundCues.</comment>
   </data>
+  <data name="KeepRecentSolutionsLabel" xml:space="preserve">
+    <value>Keep recent solutions</value>
+    <comment>Settings row label: KeepRecentSolutions, whether Passenger keeps the folders, solutions and projects opened lately.</comment>
+  </data>
+  <data name="KeepRecentSolutionsNote" xml:space="preserve">
+    <value>The solutions, projects and folders you open, listed on the Welcome screen, in {menu} and {os, select, windows {in the taskbar's jump list} mac {in the Dock's menu} other {in the desktop's recently used files}}. Off, Passenger clears the list once you apply it, keeps nothing new, and reopens nothing as it starts.</value>
+    <comment>Settings row note: KeepRecentSolutions. {menu} is the File menu's Recent Solutions submenu, as the menu names it; {os} says this system's own list of recent files (windows, mac, or other for Linux's desktops), the others left unsaid.</comment>
+  </data>
+  <data name="RecentSolutionsUnkept" xml:space="preserve">
+    <value>Recent solutions aren't kept, so none are reopened</value>
+    <comment>Why Reopen projects on startup is greyed: Keep recent solutions is off, so Passenger knows nothing to reopen.</comment>
+  </data>
   <data name="ReopenProjectsOnStartupLabel" xml:space="preserve">
     <value>Reopen projects on startup</value>
     <comment>Settings row label: ReopenProjectsOnStartup.</comment>
@@ -809,8 +821,16 @@
     <comment>Settings row label: TerminalFontFamily.</comment>
   </data>
   <data name="TerminalShellLabel" xml:space="preserve">
-    <value>Shell path</value>
-    <comment>Settings row label: TerminalShell.</comment>
+    <value>Shell</value>
+    <comment>Settings row label: TerminalShell, the program the terminal starts (its path or name, and its arguments), named for the program as Godot executable and Unity Editor are.</comment>
+  </data>
+  <data name="TerminalShellNote" xml:space="preserve">
+    <value>The shells this computer has are listed to choose from; any program and its arguments can be typed instead. Empty, the terminal starts the one Passenger finds.</value>
+    <comment>Settings row note: TerminalShell, an editable drop-down of the installed shells (/etc/shells on macOS and Linux; PowerShell, cmd and WSL's distributions on Windows).</comment>
+  </data>
+  <data name="ShellNotThere" xml:space="preserve">
+    <value>There is no {program} on this computer, so the terminal can't start it</value>
+    <comment>Settings | Terminal, under the Shell row: the program its line names is neither at that path nor on the PATH. {program} is the program as written, kept in every language.</comment>
   </data>
   <data name="BrowserNote" xml:space="preserve">
     <value>The browser a web app's page opens in once it listens, as its launch profile's launchBrowser asks: a program (on macOS an app bundle too) with any arguments to give it before the page's address; a run configuration may name its own. Debug drives it, on a profile of Passenger's own, to debug a Blazor app's WebAssembly components, which takes a Chromium browser. Empty, pages open in the system's default browser, and Debug drives the first of Chrome, Edge, Chromium and Brave found where they install, else on the PATH.</value>
@@ -928,6 +948,14 @@
     <value>What checking out a branch or a commit does with changes not yet committed: you are asked, or they are brought along, or stashed, then unstashed as the branch they were left on is checked out again, or left in the stash list. Where the branch checked out changes a file they change too, git cannot bring them, and you are asked. The question's Don't ask again sets this. An agent's checkout brings them unless it asks for a stash.</value>
     <comment>Settings row note: ChangesAtCheckout.</comment>
   </data>
+  <data name="KeepLocalHistoryLabel" xml:space="preserve">
+    <value>Keep Local History</value>
+    <comment>Settings row label: KeepLocalHistory, whether Local History keeps each version of the open folder's files.</comment>
+  </data>
+  <data name="KeepLocalHistoryNote" xml:space="preserve">
+    <value>Each version of the open folder's files as it is saved, changed by another program, deleted or moved, with labels, for 5 days of activity, shown in {menu}. Off, Local History keeps nothing new, and what it kept is still there to read and put back.</value>
+    <comment>Settings row note: KeepLocalHistory. {menu} is the File menu's Local History submenu, as the menu names it.</comment>
+  </data>
   <data name="SoundCuesNever" xml:space="preserve">
     <value>Play sound cues is Never</value>
     <comment>Why a sound cue's row is greyed: the cues play never.</comment>
@@ -974,7 +1002,7 @@
   </data>
   <data name="NothingToRestore" xml:space="preserve">
     <value>Only a built-in template you changed goes back to how Passenger carries it</value>
-    <comment>Why Live Templates' Restore Default is greyed: the template chosen is your own, or a built-in one as it came.</comment>
+    <comment>Settings | Live Templates: why the icon button Restore This Template is greyed: the template chosen is the person's own, which has no carried form to go back to, or one of Passenger's own templates as Passenger carries it.</comment>
   </data>
   <data name="NoShortcutGiven" xml:space="preserve">
     <value>Press the shortcut first</value>
@@ -1251,6 +1279,10 @@
   <data name="SoundOnSaveRefusedWords" xml:space="preserve">
     <value>save saving refused read-only held locked write failed</value>
     <comment>Settings' search: the words that find the sound cue row “A save refused”, after the words that find every sound cue's row, apart by spaces; add your language's own words for it.</comment>
+  </data>
+  <data name="KeepRecentSolutionsWords" xml:space="preserve">
+    <value>recent solutions projects folders list welcome screen jump list dock recently used history privacy remember forget clear</value>
+    <comment>Settings' search: the words that find the row “Keep recent solutions”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="ReopenProjectsOnStartupWords" xml:space="preserve">
     <value>reopen last solution project folder startup start launch welcome screen recent</value>
@@ -1549,8 +1581,8 @@
     <comment>Settings' search: the words that find the row “Font family”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="TerminalShellWords" xml:space="preserve">
-    <value>shell zsh bash powershell program</value>
-    <comment>Settings' search: the words that find the row “Shell path”, apart by spaces; add your language's own words for it.</comment>
+    <value>shell zsh bash powershell program path</value>
+    <comment>Settings' search: the words that find the row “Shell”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="GodotExecutableWords" xml:space="preserve">
     <value>godot godot4 engine game editor executable path program dotnet mono csharp c# scene environment variable</value>
@@ -1607,6 +1639,10 @@
   <data name="ChangesAtCheckoutWords" xml:space="preserve">
     <value>checkout check out switch branch revision uncommitted changes local modifications stash shelve discard bring carry keep smart git vcs</value>
     <comment>Settings' search: the words that find the row “Uncommitted changes at a checkout”, apart by spaces; add your language's own words for it.</comment>
+  </data>
+  <data name="KeepLocalHistoryWords" xml:space="preserve">
+    <value>local history versions revisions saves changes revert label backup undo files privacy disk</value>
+    <comment>Settings' search: the words that find the row “Keep Local History”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="FoldFileHeaderWords" xml:space="preserve">
     <value>{pageWords} comments licence license copyright top</value>
@@ -3097,6 +3133,10 @@
     <value>Passenger and VS Code themes</value>
     <comment>Settings | Appearance | Add from File…: the file picker's kind of file (*.json, *.vsix).</comment>
   </data>
+  <data name="OlderCopyInUse" xml:space="preserve">
+    <value>{name}'s newest copy needs a newer Passenger, so its copy of {date} is in use</value>
+    <comment>Settings | Appearance: under the theme or code colour scheme chosen whose source's main branch holds it in a form this Passenger does not read; {date} is the day of the earlier copy from the source's history in its place.</comment>
+  </data>
   <data name="NotKeptYet" xml:space="preserve">
     <value>{source}, not kept yet</value>
     <comment>Settings | Appearance: under a theme chosen whose source is not yet read, naming the source.</comment>
@@ -3165,9 +3205,53 @@
     <value>Delete Template</value>
     <comment>Settings | Live Templates: the − button's tip.</comment>
   </data>
-  <data name="RestoreDefault" xml:space="preserve">
-    <value>Restore Default</value>
-    <comment>Settings | Live Templates: the button giving a built-in template its shipped form back.</comment>
+  <data name="RestoreTemplate" xml:space="preserve">
+    <value>Restore This Template</value>
+    <comment>Settings | Live Templates: the icon button giving the chosen built-in template its shipped form back.</comment>
+  </data>
+  <data name="RepositorySetsNoneHere" xml:space="preserve">
+    <value>This repository sets none of this page's settings</value>
+    <comment>Settings, under This repository: why a page's Restore Defaults is greyed: the repository's .passenger/settings.json sets none of the settings its rows show, so there is nothing to take out of it.</comment>
+  </data>
+  <data name="NothingToApply" xml:space="preserve">
+    <value>Nothing has changed since Settings opened or was last applied</value>
+    <comment>Settings: why Apply is greyed: no setting differs from those put in force when the dialog opened or Apply was last chosen.</comment>
+  </data>
+  <data name="ValueRefusedIn" xml:space="preserve">
+    <value>{place} holds a value Settings refuses; its row says why</value>
+    <comment>Settings: why OK and Apply are greyed: a row holds a value that can't be put in force. {place} is that row's place in Settings, as Settings | Editor | Font family.</comment>
+  </data>
+  <data name="RestoreDefaults" xml:space="preserve">
+    <value>Restore Defaults</value>
+    <comment>Settings: the button at a page's heading putting back every setting of the page (whatever a search shows) as a fresh Passenger has them, until Apply or OK; under This repository it takes them out of the repository's .passenger/settings.json instead. On a narrow page it stands as its icon alone, these words then in its tip.</comment>
+  </data>
+  <data name="RestoreDefaultsTakesOut" xml:space="preserve">
+    <value>Restore Defaults takes this page's settings out of {file}, so your own are in force here again</value>
+    <comment>Settings, under This repository: the tip of a page's Restore Defaults while it can act: it removes the page's settings from the repository's settings file. {file} is that file by its way from the open folder (./.passenger/settings.json), kept as written in every language.</comment>
+  </data>
+  <data name="TemplatesAsCarried" xml:space="preserve">
+    <value>Passenger's own templates are as it carries them</value>
+    <comment>Settings | Live Templates: why the page's Restore Defaults is greyed: it brings back only Passenger's own templates, and none of them is changed; the person's own templates stay through it.</comment>
+  </data>
+  <data name="RepositoryTemplatesAsCarried" xml:space="preserve">
+    <value>Only Passenger's own templates come back, and this repository changes none of them</value>
+    <comment>Settings | Live Templates, under This repository: why the page's Restore Defaults is greyed: the repository's .passenger/settings.json changes none of Passenger's own templates; templates the repository adds of its own stay through a restore.</comment>
+  </data>
+  <data name="ComplexityYellowAboveRed" xml:space="preserve">
+    <value>Yellow begins at {yellow, number}, above where red begins at {red, number}, so no score would be yellow</value>
+    <comment>Settings | Editor | Analysis and Hints, under the Cognitive complexity rows: why Settings refuses their values: the score from which a function's complexity shows yellow is above the one from which it shows red.</comment>
+  </data>
+  <data name="SymbolServerNotHttps" xml:space="preserve">
+    <value>{address} is no HTTPS address: symbols are downloaded only over HTTPS, or over http from this computer</value>
+    <comment>Settings | Build, Run and Debug | Debugger, under Symbol servers: why Settings refuses the list: an address in it is neither HTTPS nor on this computer. {address} is the address as written, kept in every language.</comment>
+  </data>
+  <data name="VimKeyUnknown" xml:space="preserve">
+    <value>There is no key {key} here: the keys are {keys}, a space between each</value>
+    <comment>Settings | Editor | Typing, under Vim mode's Ctrl keys: why Settings refuses the value kept in settings.json: it names a key that is none of those listed. {key} and {keys} are Vim's names of keys (&lt;C-r&gt;), kept as written in every language.</comment>
+  </data>
+  <data name="NothingToRestoreHere" xml:space="preserve">
+    <value>Every setting on this page is at its default</value>
+    <comment>Settings: why a page's Restore Defaults is greyed: none of the settings its rows show differs from a fresh Passenger's.</comment>
   </data>
   <data name="Reformat" xml:space="preserve">
     <value>Reformat</value>
@@ -3324,5 +3408,77 @@
   <data name="OfferAgentsNote" xml:space="preserve">
     <value>When a trusted folder with .NET projects opens, Passenger looks for the AI agents installed on this computer, by their commands and their own settings files, and offers once to connect those that aren't. It reads those files alone and sends nothing anywhere. Off, Passenger doesn't look, and this page lists no agents.</value>
     <comment>Settings row note: OfferAgents.</comment>
+  </data>
+  <data name="ScopeYou" xml:space="preserve">
+    <value>You</value>
+    <comment>Settings' choice of whose settings its pages show and change: the person's own, in force in every folder where the repository sets none.</comment>
+  </data>
+  <data name="ScopeRepository" xml:space="preserve">
+    <value>This repository</value>
+    <comment>Settings' choice of whose settings its pages show and change: those of the repository the window's folder is in, kept in its .passenger/settings.json over the person's own.</comment>
+  </data>
+  <data name="UnityPage" xml:space="preserve">
+    <value>Unity</value>
+    <comment>A Settings page's name, Unity's own.</comment>
+  </data>
+  <data name="UnityPageAbout" xml:space="preserve">
+    <value>The Unity editor New Project makes Unity projects with, and Passenger's package for the editor in the open project</value>
+    <comment>What the Unity page is for, said first on it.</comment>
+  </data>
+  <data name="UnityEditorLabel" xml:space="preserve">
+    <value>Unity editor</value>
+    <comment>A Settings row's label: the Unity editor's executable.</comment>
+  </data>
+  <data name="UnityEditorWords" xml:space="preserve">
+    <value>Unity editor executable path Hub version New Project</value>
+    <comment>Words a search of Settings finds the Unity editor's row by.</comment>
+  </data>
+  <data name="UnityEditorNote" xml:space="preserve">
+    <value>Empty for the newest Unity {version} or later installed where Unity Hub installs editors. A project you open runs on the editor of the version it was last opened with.</value>
+    <comment>Under the Unity editor's row; {version} the least Unity version.</comment>
+  </data>
+  <data name="UnityEditorChosen" xml:space="preserve">
+    <value>Unity {version}, at {path}</value>
+    <comment>Under the Unity editor's row: the editor New Project uses.</comment>
+  </data>
+  <data name="UnityEditorsInstalled" xml:space="preserve">
+    <value>installed: {editors}</value>
+    <comment>Under the Unity editor's row, after the editor used: every editor Unity Hub installed, each version with its folder.</comment>
+  </data>
+  <data name="UnityPackageLabel" xml:space="preserve">
+    <value>Passenger's package</value>
+    <comment>A Settings row's label: Passenger's package for the Unity editor.</comment>
+  </data>
+  <data name="UnityPackageWords" xml:space="preserve">
+    <value>Unity package Passenger External Script Editor installed version</value>
+    <comment>Words a search of Settings finds the Unity package's row by.</comment>
+  </data>
+  <data name="UnityPackageNoProject" xml:space="preserve">
+    <value>Passenger carries its package {version}, which it installs in a Unity project open in its window</value>
+    <comment>The Unity package's row's note where the window has no Unity project open.</comment>
+  </data>
+  <data name="UnityPackageInstalled" xml:space="preserve">
+    <value>{project} has Passenger's package {version}, as Passenger carries it</value>
+    <comment>The Unity package's row's note where the open project has the package Passenger carries.</comment>
+  </data>
+  <data name="UnityPackageOlder" xml:space="preserve">
+    <value>{project} has an earlier Passenger's package, which installing brings to {version}</value>
+    <comment>The Unity package's row's note where the open project has an earlier package, under the action's link that installs it.</comment>
+  </data>
+  <data name="UnityPackageMissing" xml:space="preserve">
+    <value>{project} has no Passenger's package; installing it brings {version}</value>
+    <comment>The Unity package's row's note where the open project has none, under the action's link that installs it.</comment>
+  </data>
+  <data name="RepositorySets" xml:space="preserve">
+    <value>{file} sets {setting} = {value}</value>
+    <comment>Under a Settings row, what the repository's own settings set over the setting: {file} its settings file by its way from the open folder (./.passenger/settings.json), {setting} the setting's name in that file, {value} its value as JSON writes it; each kept as written in every language.</comment>
+  </data>
+  <data name="AndMoreSet" xml:space="preserve">
+    <value>{count, plural, one {and # more} other {and # more}}</value>
+    <comment>Under a Settings row, after the first lines saying what .editorconfig files set over the setting: how many more lines there are.</comment>
+  </data>
+  <data name="UnityPackageNewer" xml:space="preserve">
+    <value>{project} has Passenger's package {newer}, later than the {version} this Passenger carries, which leaves it as it is</value>
+    <comment>The Unity package's row's note where the open project has a later package than Passenger carries.</comment>
   </data>
 </root>

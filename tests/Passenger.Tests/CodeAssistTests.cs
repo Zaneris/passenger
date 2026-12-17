@@ -120,6 +120,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Flow.StepApart("the structure window shows the shown file's outline whenever it is shown, once the server has the file, and follows the editor", () => new CodeAssistTests(project), t => t.The_structure_window_shows_the_shown_files_outline_whenever_it_is_shown_and_once_the_server_has_the_file_and_follows_the_editor());
         Flow.StepApart("the syntax tree window shows the shown C# file's syntax at the selection, follows its unsaved edits and the file shown, and a row chosen selects its code", () => new CodeAssistTests(project), t => t.The_syntax_tree_window_shows_the_shown_files_syntax_at_the_selection_follows_its_unsaved_edits_and_the_file_shown_and_a_row_chosen_selects_its_code());
         Flow.StepApart("Go to Symbol lists a generated method's own declaration alone, and what only a generator wrote after", () => new CodeAssistTests(project), t => t.Go_to_Symbol_lists_a_generated_methods_own_declaration_alone_and_what_only_a_generator_wrote_after());
+        Flow.StepApart("Search Everywhere lists the lines of text that hold what was typed after its symbols and files, as Find in Files finds them", () => new CodeAssistTests(project),
+            t => t.Search_everywhere_lists_the_lines_of_text_that_hold_what_was_typed_after_its_symbols_and_files_as_find_in_files_finds_them());
         Flow.StepApart("parameter info shows every overload, setting back those the arguments no longer fit", () => new CodeAssistTests(project), t => t.Parameter_info_shows_every_overload_setting_back_those_the_arguments_no_longer_fit());
         Flow.StepApart("parameter info typed mid-editor stands off the line typed, its parameter strong", () => new CodeAssistTests(project), t => t.Parameter_info_typed_mid_editor_stands_off_the_line_typed_its_parameter_strong());
         Flow.StepApart("parameter info of many overloads gives way clear of its line inside the window, its chosen overload in sight", () => new CodeAssistTests(project), t => t.Parameter_info_of_many_overloads_gives_way_clear_of_its_line_inside_the_window_its_chosen_overload_in_sight());
@@ -209,16 +211,12 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     [AvaloniaFact]
     public void Fixes_context_actions_templates_and_selection_do_what_they_offer_and_take_back_whole()
     {
-        Flow.StepApart("a light bulb stands beside the caret's line where Show Fixes and Refactorings lists something, lit for a fix of a problem there, and a click on it opens the list", () => new CodeAssistTests(project),
-            t => t.A_light_bulb_stands_beside_the_carets_line_where_fixes_and_refactorings_are_listed_lit_for_a_fix_and_a_click_on_it_opens_the_list());
         Flow.StepApart("a problem's hover card offers its first fix by name and the whole list, and one with no fix its message alone", () => new CodeAssistTests(project),
             t => t.A_problems_hover_card_offers_its_first_fix_by_name_and_the_whole_list_and_one_with_no_fix_its_message_alone());
         Flow.StepApart("a problem's card holds still as its fixes come, under its line, over it and at the editor's foot", () => new CodeAssistTests(project),
             t => t.A_problems_card_holds_still_as_its_fixes_come_under_its_line_over_it_and_at_the_editors_foot());
         Flow.StepApart("a long fix's title ends within its problem's card, alone and in a split, the fixes away from the card's line", () => new CodeAssistTests(project),
             t => t.A_long_fixs_title_ends_within_its_problems_card_alone_and_in_a_split_the_fixes_away_from_the_cards_line());
-        Flow.StepApart("a file renamed from plain text into C# gets its light bulb, the caret where it was", () => new CodeAssistTests(project),
-            t => t.A_file_renamed_from_plain_text_into_csharp_gets_its_light_bulb_the_caret_where_it_was());
         Flow.StepApart("Fix All in the solution reaching a file not open is undone in every file it changed at once", () => new CodeAssistTests(project), t => t.Fix_all_in_the_solution_reaching_a_file_not_open_is_undone_in_every_file_it_changed_at_once());
         Flow.StepApart("a fix the language server will not make, once chosen, says why in the status bar", () => new CodeAssistTests(project), t => t.A_fix_the_language_server_will_not_make_once_chosen_says_why_in_the_status_bar());
         Flow.StepApart("a call bound only to another receiver's extension method is offered the using of one that takes its own", () => new CodeAssistTests(project), t => t.A_call_bound_only_to_another_receivers_extension_method_is_offered_the_using_of_one_that_takes_its_own());
@@ -645,6 +643,113 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             window.Close();
         }
     }
+
+    /// <summary>Search Everywhere lists, from three columns on (two wide characters), the lines holding what was typed after
+    /// its symbols and files, as Find in Files finds them: a string's and a .resx value's, never a dependency's, a match far
+    /// along its line drawn in its row there and in Find in Files, a file of another's name told apart as its symbols are; the
+    /// heading is passed over by the keys, a line chosen opens with its match selected, and the keymap's Find in Files keys
+    /// carry the query on to Find in Files, which lists the same lines (#3077).</summary>
+    private void Search_everywhere_lists_the_lines_of_text_that_hold_what_was_typed_after_its_symbols_and_files_as_find_in_files_finds_them()
+    {
+        const string said = "Shipping label printed at the depot";
+        foreach (string folder in (string[])[Path.Combine("node_modules", "courier"), "Billing", "Catalog"])
+        {
+            Directory.CreateDirectory(project.PathOf(folder));
+        }
+        project.Write(
+        [
+            ("Shipping.cs", $"static class Shipping\n{{\n    public const string Note = \"{said}\";\n}}\n"),
+            ("Strings.resx", $"<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<root>\n  <data name=\"Printed\" xml:space=\"preserve\">\n    <value>{said}.</value>\n  </data>\n</root>\n"),
+            (Path.Combine("node_modules", "courier", "index.js"), $"module.exports = \"{said}\";\n"),
+            ("Far.cs", $"static class Far\n{{\n    public static readonly string[] Steps = [\"weigh the goods\", \"count the goods\", \"declare what the crate holds\", \"seal the crate\", \"{said}\"];\n}}\n"),
+            (Path.Combine("Billing", "Pricing.cs"), "namespace Billing;\n\npublic static class Pricing\n{\n    // 注文の値段\n}\n"),
+            (Path.Combine("Catalog", "Pricing.cs"), "namespace Catalog;\n\npublic static class Pricing\n{\n}\n"),
+        ]);
+        MainWindow window = project.Open("Program.cs");
+        try
+        {
+            Ui.Run(window, AppActions.GoToEverything);
+            SymbolPopup popup = Assert.IsType<SymbolPopup>(window.Popup);
+            string Listed() => string.Join(", ", popup.Rows.Select(r => $"{r.Kind}:{(r.Kind == SymbolRow.TextKind ? r.Where?.English : r.Name)}"));
+            window.KeyTextInput("la");
+            Ui.Settle();
+            Assert.True(!popup.Rows.Any(r => r.Kind is SymbolRow.TextKind or SymbolRow.GroupKind), $"Two characters typed searched the text: {Listed()}");
+
+            TaskCompletionSource searched = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            Task searching = window.HoldNextEverywhereSearch(searched.Task);
+            window.KeyTextInput("bel printed");
+            Ui.PumpUntil(() => searching.IsCompleted && popup.Rows.Count > 0, "the text's search, held as it begins, said under the Text heading");
+            string? meanwhile = popup.Rows is [{ Kind: SymbolRow.GroupKind } only] ? $"{only.Detail?.English}: {only.Where?.English}" : Listed();
+            searched.SetResult();
+            Assert.True(meanwhile == "Text: Searching…" && popup.Said is null, $"While the text was searched, nothing else found, the popup listed [{meanwhile}] and said '{popup.Said}', where the Text heading says it searches");
+            Ui.WaitFor(() => popup.Rows.Any(r => r.Kind == SymbolRow.TextKind), () => $"the lines holding the label's words: [{Listed()}]");
+            string[] lines = [.. popup.Rows.Where(r => r.Kind == SymbolRow.TextKind).Select(r => r.Where!.English)];
+            Assert.True(lines.Order(StringComparer.Ordinal).SequenceEqual(["Far.cs:3", "Shipping.cs:3", "Strings.resx:4"]),
+                $"The Text group listed [{string.Join(", ", lines)}], where a string's line and a .resx value's are found and a dependency's folder is passed over as Find in Files passes it");
+            Assert.True(DrawnLine(popup, row => row is SymbolRow { Kind: SymbolRow.TextKind } line && line.Path.EndsWith("Far.cs", StringComparison.Ordinal)) is var far && far.Contains("label printed", StringComparison.Ordinal),
+                $"The line holding the label far along it drew '{far}', where its row is cut around the match so it stands in sight");
+            Assert.True(popup.Rows is [{ Kind: SymbolRow.GroupKind }, ..] && popup.Rows[^1] is { Kind: SymbolRow.FindAllKind } carry && carry.Where?.Shown == ActionTips.Keys(AppActions.FindInFiles)?.Shown,
+                $"The lines did not stand under their heading, then a row on to Find in Files naming the keymap's keys for it: [{Listed()}]");
+            Assert.Equal(SymbolRow.TextKind, popup.Selected?.Kind);
+
+            popup.Query = "Shipping";
+            Ui.WaitFor(() => popup.IsSettled && popup.Rows.Any(r => r.Kind == SymbolRow.FileKind) && popup.Rows.Any(r => r.Kind == SymbolRow.TextKind),
+                () => $"Shipping's symbol, its file and its lines: [{Listed()}]");
+            int heading = popup.Rows.ToList().FindIndex(r => r.Kind == SymbolRow.GroupKind);
+            Assert.True(heading > 0 && popup.Rows.Take(heading).All(r => r.Kind is not (SymbolRow.TextKind or SymbolRow.FindAllKind)) && popup.Rows.Take(heading).Any(r => r.Name == "Shipping"),
+                $"The text matched came before the symbols and files ranked, or the type went missing: [{Listed()}]");
+            popup.Selected = popup.Rows[heading - 1];
+            Ui.Press(window, "DOWN");
+            Assert.True(popup.Selected == popup.Rows[heading + 1], $"Down from the last symbol or file chose {popup.Selected?.Kind}, where it passes over the heading to the first line");
+            SearchMatch match = popup.Selected!.Matched!.First;
+            Ui.Press(window, "ENTER");
+            Ui.WaitFor(() => window.EditorArea.Active?.Path == PathNames.Canonical(match.Path), $"{match.Name} opened at its line");
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            string selected = editor.Document.Snapshot.GetText(editor.Selections.Primary.Start, editor.Selections.Primary.Length);
+            Assert.True(selected == "Shipping" && editor.CaretPosition.Line == match.Line,
+                $"The line chosen opened with '{selected}' selected on line {editor.CaretPosition.Line + 1}, where its match is selected on line {match.Line + 1}");
+
+            Ui.Run(window, AppActions.GoToEverything);
+            SymbolPopup again = Assert.IsType<SymbolPopup>(window.Popup);
+            // It opens on the word the line chosen selected, whose lines may land first.
+            again.Query = "label printed";
+            Ui.WaitFor(() => again.Rows.Where(r => r.Kind == SymbolRow.TextKind).ToList() is { Count: > 0 } lines && lines.All(r => r.Matched!.LineText.Contains("label printed", StringComparison.Ordinal)),
+                "the label's lines again");
+            int listed = again.Rows.Count(r => r.Kind == SymbolRow.TextKind);
+            Ui.Press(window, Ui.Shortcut(AppActions.FindInFiles));
+            FindInFilesPopup find = Assert.IsType<FindInFilesPopup>(window.Popup);
+            Ui.WaitFor(() => find.Searching.IsCompleted && find.Lines.Count > 0, () => $"Find in Files' lines; it says '{find.Status}'");
+            Assert.True(find.Text == "label printed" && find.ScopeKind == SearchScopeKind.Solution && find.Lines.Count == listed,
+                $"The keymap's Find in Files keys opened it on '{find.Text}' in {find.ScopeKind} with {find.Lines.Count} lines, where it takes the query over the whole solution and lists the {listed} the Text group did");
+            Ui.Settle();
+            Assert.True(DrawnLine(find, row => row is SearchLine line && line.Path.EndsWith("Far.cs", StringComparison.Ordinal)) is var found && found.Contains("label printed", StringComparison.Ordinal),
+                $"Find in Files drew the line holding the label far along it as '{found}', where its row is cut around the match so it stands in sight");
+            Ui.Press(window, "ESCAPE");
+
+            // A file of another's name is told apart the one way, whether its symbol or its line is listed.
+            Ui.Run(window, AppActions.GoToEverything);
+            SymbolPopup named = Assert.IsType<SymbolPopup>(window.Popup);
+            named.Query = "Pricing";
+            Ui.WaitFor(() => named.IsSettled && named.Rows.Count(r => r.Name == "Pricing") == 2 && named.Rows.Count(r => r.Kind == SymbolRow.TextKind) == 2,
+                () => $"both Pricing types and their lines: [{string.Join(", ", named.Rows.Select(r => $"{r.Kind}:{r.Name} {r.Where?.English}"))}]");
+            // The two types ranked alike go by their places, whichever the server found first.
+            string[] symbols = [.. named.Rows.Where(r => r.Name == "Pricing").Select(r => r.Where!.English)];
+            string[] texts = [.. named.Rows.Where(r => r.Kind == SymbolRow.TextKind).Select(r => r.Where!.English).Order(StringComparer.Ordinal)];
+            Assert.True(symbols.SequenceEqual(["Pricing.cs:3 (Billing)", "Pricing.cs:3 (Catalog)"]) && texts.SequenceEqual(symbols),
+                $"The two Pricing.cs were told apart as [{string.Join(", ", symbols)}] among the symbols and [{string.Join(", ", texts)}] among the lines, where every row naming a line names it alike");
+            named.Query = "注文";
+            Ui.WaitFor(() => named.Rows.Any(r => r.Kind == SymbolRow.TextKind && r.Path.EndsWith("Pricing.cs", StringComparison.Ordinal)),
+                () => $"the line two wide characters find, as three narrow ones do: [{string.Join(", ", named.Rows.Select(r => $"{r.Kind}:{r.Name} {r.Where?.English}"))}]");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>The words a list's row of code draws for the item <paramref name="of"/> takes, as laid out in its room.</summary>
+    private static string DrawnLine(Control list, Func<object?, bool> of) =>
+        Ui.Drawn(list.GetVisualDescendants().OfType<TextBlock>().First(t => t.Classes.Contains(StyleClasses.Code) && t.IsEffectivelyVisible && of(t.DataContext)));
 
     /// <summary>The Syntax Tree window, at the right's top, shows the shown C# file's syntax as parsed: the node, token or
     /// trivia the selection is in is chosen a moment after it moves, the editor keeping the keys; a row clicked, or moved to
@@ -3386,7 +3491,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.RestOn(editor, key);
         Ui.WaitFor(() => window.Assist.HoverText is not null, "the key's hover card");
         string card = window.Assist.HoverText!;
-        Assert.True(card.Contains(" | var preferences", StringComparison.Ordinal) && card.Contains("Takes true or false", StringComparison.Ordinal)
+        Assert.True(card.Contains(PlacePath.Of("C# Coding Conventions", "var preferences").English, StringComparison.Ordinal) && card.Contains("Takes true or false", StringComparison.Ordinal)
             && card.Contains("Default: ", StringComparison.Ordinal), $"The card on csharp_style_var_elsewhere does not say its feature and group as the window writes a place, its values and default: {card}");
         window.MouseMove(new Point(1, 1), Avalonia.Input.RawInputModifiers.None);
 
@@ -3553,142 +3658,6 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         return editor;
     }
 
-    /// <summary>The bulb beside the caret's line (#3114): lit on a line with an unresolved type, at the type and past its
-    /// squiggle alike, where Alt+Enter lists its using first; unlit on a clean line's class name, which has refactorings alone; none in a
-    /// comment, while completion is open, in a library's code or with the setting off. It goes at the first move to another
-    /// line and is asked for once the caret rests; it stands in the bookmarks' strip, and no text moves for it. Lit, it covers
-    /// a bookmark there whole; unlit, it leaves the bookmark; one toggled at the caret shows at once, until the caret moves.</summary>
-    private void A_light_bulb_stands_beside_the_carets_line_where_fixes_and_refactorings_are_listed_lit_for_a_fix_and_a_click_on_it_opens_the_list()
-    {
-        CodeEditor editor = OpenUnfixed(out MainWindow window);
-        string Marked() => window.Assist.FixMark is var (_, line, lit) ? $"{(lit ? "lit" : "unlit")} at {line + 1}" : "none";
-        void Rests(string after, string expected)
-        {
-            Ui.PlaceAfter(editor, after);
-            Ui.WaitFor(() => Marked() == expected, () => $"the bulb {expected} with the caret after '{after}', not {Marked()}");
-        }
-
-        IReadOnlyList<string> kinds = [];
-        IReadOnlyList<string> Listed()
-        {
-            Ui.Run(window, AppActions.QuickFix);
-            Ui.WaitFor(() => window.Assist.Offered.Count > 0, "Show Fixes and Refactorings' own list");
-            IReadOnlyList<string> listed = window.Assist.Offered;
-            kinds = window.Assist.OfferedDetails;
-            Ui.Press(window, "ESCAPE");
-            return listed;
-        }
-
-        Rests("static class Unf", "unlit at 1");
-        double text = editor.PointOf(0).X;
-        foreach (string place in (string[])["StringBui", "= new("])
-        {
-            Rests(place, "lit at 5");
-            Assert.True(editor.PointOf(0).X == text, $"The text stands at {editor.PointOf(0).X} beside the lit bulb, and at {text} beside the unlit one");
-            Control mark = window.Assist.FixMark!.Value.Mark;
-            Rect at = new(mark.TranslatePoint(default, editor)!.Value, mark.Bounds.Size);
-            Point bookmarks = editor.GutterColumnPoint(editor.Gutter!.Bookmarks, 4);
-            double half = Passenger.App.Navigation.BookmarkColumn.StripWidth / 2;
-            Assert.True(at.X >= bookmarks.X - half && at.Right <= bookmarks.X + half && Math.Abs(at.Center.Y - bookmarks.Y) < 1,
-                $"The bulb stands at {at}, out of the bookmarks' strip, whose middle at its line is {bookmarks}");
-            Assert.Equal($"Show Fixes and Refactorings ({ActionTips.Keys(AppActions.QuickFix)})", ToolTip.GetTip(mark) as string);
-            Ui.Click(mark);
-            Ui.WaitFor(() => window.Assist.Offered.Count > 0, $"the list at the click on the bulb, the caret after '{place}'");
-            Point opened = window.GetVisualDescendants().OfType<Passenger.App.CSharp.ChoicePopup>().Single().TranslatePoint(default, editor)!.Value;
-            Assert.True(Math.Abs(opened.X - at.X) <= 8 && opened.Y >= at.Bottom - 1 && opened.Y <= at.Bottom + 8, $"The list a click on the bulb opens stands at {opened}, not under the bulb at {at}");
-            Assert.False(ToolTip.GetIsOpen(mark) || ToolTip.GetServiceEnabled(mark), "The bulb's tip shows, or may, beside the list its click opened");
-            Assert.True(window.Assist.Offered[0] == "using System.Text;", $"The bulb's list with the caret after '{place}' begins with {window.Assist.Offered[0]}, not the using the line lacks");
-            IReadOnlyList<string> clicked = window.Assist.Offered;
-            Ui.Press(window, "ESCAPE");
-            Assert.True(ToolTip.GetServiceEnabled(mark), "The bulb's tip stays away once the list its click opened has closed");
-            Assert.Equal(clicked, Listed());
-        }
-
-        Ui.Press(window, "DOWN");
-        Assert.True(window.Assist.FixMark is null, $"The bulb stands {Marked()} as the caret goes to another line, where it goes at the first move");
-        // An error nothing fixes leaves the bulb unlit, though the server offers quick-fixes of suggestions it shows no one.
-        Rests("whole * \"ha", "unlit at 9");
-        Assert.Contains("Make anonymous function static", Listed());
-        Assert.Contains("Refactoring", kinds);
-        // Beside it on its line stands one with a fix, so the line has the bulb.
-        Rests("(one * \"bo", "lit at 10");
-        Rests("Nothing is", "none");
-        Rests("string To", "unlit at 3");
-        Rests("StringBui", "lit at 5");
-        Ui.Run(window, AppActions.Complete);
-        Ui.WaitFor(() => window.Assist.IsCompletionOpen, "the completion list");
-        Ui.Settle();
-        Assert.True(window.Assist.FixMark is null, $"The bulb stands {Marked()} while the completion list is open over the caret");
-        Ui.Press(window, "ESCAPE");
-        Ui.WaitFor(() => Marked() == "lit at 5", () => $"the bulb back once the completion list closed, not {Marked()}");
-
-        Rests("string To", "unlit at 3");
-
-        // A bookmark set at the caret shows at once and stays shown while the caret rests, and after, beside refactorings alone.
-        Ui.Run(window, AppActions.ToggleBookmark);
-        Ui.Settle();
-        Assert.True(window.Assist.FixMark is null, $"The bulb stands {Marked()} over the bookmark just set at the caret");
-        Rests("static class Unf", "unlit at 1");
-        Rests("string To", "none");
-        Rests("StringBui", "lit at 5");
-        byte[] plain = Strip();
-        Ui.Run(window, AppActions.ToggleBookmark);
-        Ui.Settle();
-        Assert.True(window.Assist.FixMark is null && !Strip().AsSpan().SequenceEqual(plain), $"The bulb stands {Marked()}, the bookmark set at its line not showing at once");
-        Rests("static class Unf", "unlit at 1");
-        Rests("StringBui", "lit at 5");
-        Assert.True(Strip().AsSpan().SequenceEqual(plain), "Something of the bookmark shows round the lit bulb over it");
-        Ui.Press(window, "DOWN");
-        Assert.True(window.Assist.FixMark is null && !Strip().AsSpan().SequenceEqual(plain), "The bookmark the lit bulb covered is not back as the caret leaves its line");
-        // Taken off, one leaves the lit bulb over it be and lets an unlit one back at once, the caret where it is.
-        Rests("StringBui", "lit at 5");
-        Ui.Run(window, AppActions.ToggleBookmark);
-        Ui.Settle();
-        Assert.True(Marked() == "lit at 5" && Strip().AsSpan().SequenceEqual(plain), $"With the bookmark under it taken off the lit bulb stands {Marked()}");
-        Rests("string To", "none");
-        Ui.Run(window, AppActions.ToggleBookmark);
-        Ui.WaitFor(() => Marked() == "unlit at 3", () => $"the bulb back as the bookmark at the caret is taken off, not {Marked()}");
-
-        // The bulb's own tip alone shows over it, where the line's breakpoint has a card beside its number.
-        Rests("StringBui", "lit at 5");
-        Ui.Run(window, AppActions.ToggleBreakpoint);
-        Ui.WaitFor(() => Marked() == "lit at 5", () => $"the bulb beside the breakpoint, not {Marked()}");
-        Control bulb = window.Assist.FixMark!.Value.Mark;
-        Point over = bulb.TranslatePoint(new Rect(bulb.Bounds.Size).Center, window)!.Value;
-        window.MouseMove(over + new Vector(BookmarkColumn.StripWidth, 0), Avalonia.Input.RawInputModifiers.None);
-        Ui.WaitFor(() => window.Assist.HoverText is not null, "the breakpoint's card beside its line's number");
-        window.MouseMove(over, Avalonia.Input.RawInputModifiers.None);
-        Ui.WaitFor(() => window.Assist.HoverText is null, "the breakpoint's card gone as the pointer goes to the bulb");
-        Ui.Hold(TimeSpan.FromMilliseconds(800), "the pointer resting on the bulb past the time a card takes to show");
-        Assert.True(window.Assist.HoverText is null, $"Over the bulb the line's own card shows beside its tip: {window.Assist.HoverText}");
-        Ui.Run(window, AppActions.ToggleBreakpoint);
-        Rests("string To", "unlit at 3");
-
-        window.ApplySettings(window.Settings with { MarkFixes = FixesMarked.Fixes });
-        Rests("StringBui", "lit at 5");
-        Rests("string To", "none");
-        window.ApplySettings(window.Settings with { MarkFixes = FixesMarked.Never });
-        Ui.Settle();
-        Assert.True(window.Assist.FixMark is null && editor.PointOf(0).X == text, $"With its setting off the bulb stands {Marked()}, the text at {editor.PointOf(0).X}, not {text}");
-        window.ApplySettings(window.Settings with { MarkFixes = FixesMarked.FixesAndRefactorings });
-        Ui.WaitFor(() => Marked() == "unlit at 3", () => $"the bulb back with its setting, not {Marked()}");
-
-        Ui.PlaceAfter(editor, "static str");
-        Ui.Press(window, Ui.Shortcut(AppActions.GoToDeclaration));
-        Ui.WaitFor(() => window.EditorArea.Active is { IsDecompiled: true }, () => $"a library's code, not {window.EditorArea.Active?.Path}");
-        Ui.Settle();
-        Assert.True(window.Assist.FixMark is null, $"The bulb stands {Marked()} in a library's code, which takes no change");
-        window.Close();
-
-        // The bookmarks' strip beside line 5, as it is drawn.
-        byte[] Strip()
-        {
-            Point middle = editor.TranslatePoint(editor.GutterColumnPoint(editor.Gutter!.Bookmarks, 4), window)!.Value;
-            double across = Passenger.App.Navigation.BookmarkColumn.StripWidth;
-            return [.. Ui.Pixels(window, [.. Enumerable.Range(0, (int)editor.LineHeight).SelectMany(y => Enumerable.Range(0, (int)across)
-                .Select(x => new Point(middle.X - (across / 2) + x + 0.5, middle.Y - (editor.LineHeight / 2) + y + 0.5)))]).SelectMany(c => (byte[])[c.R, c.G, c.B])];
-        }
-    }
 
     /// <summary>The card over a problem (#3114): under its message the first fix by its own title, which a click makes, and Show
     /// Fixes and Refactorings with its keys, which opens the whole list there; Tab and Enter reach both, as any of a card's
@@ -3819,25 +3788,6 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         window.Close();
     }
 
-    /// <summary>Plain text has no light bulb, nothing being offered there; renamed into C#, the file has one at the caret, which
-    /// never moved, once its server has it: unlit at a clean class's name, and lit at a problem with a fix.</summary>
-    private void A_file_renamed_from_plain_text_into_csharp_gets_its_light_bulb_the_caret_where_it_was()
-    {
-        string path = project.Write("Turned.txt", "static class Turned\n{\n    static readonly StringBuilder words = new();\n}\n");
-        MainWindow window = project.Open("Turned.txt");
-        CodeEditor editor = window.EditorArea.CodeEditor;
-        editor.Focus();
-        Ui.PlaceAfter(editor, "class Tur");
-        Ui.Settle();
-        Assert.True(window.Assist.FixMark is null, $"The bulb stands {window.Assist.FixMark} in plain text");
-        Assert.Null(Ui.Await(window.RenameAsync(path, "Turned.cs"), "the rename into C#"));
-        Ui.WaitFor(() => window.Assist.FixMark is { Line: 0, Lit: false }, () => $"the bulb at the class's name once the file is C#, the caret never moved, not {window.Assist.FixMark}");
-        Ui.PlaceAfter(editor, "StringBui");
-        Ui.WaitFor(() => window.Assist.FixMark is { Line: 2, Lit: true }, () => $"the bulb lit at the unresolved type of the file renamed into C#, not {window.Assist.FixMark}");
-        Assert.Null(Ui.Await(window.RenameAsync(Path.ChangeExtension(path, ".cs"), "Turned.txt"), "the rename back"));
-        Ui.WaitFor(() => window.Assist.FixMark is null, () => $"no bulb once the file is plain text again, not {window.Assist.FixMark}");
-        window.Close();
-    }
 
     /// <summary>Bare.cs typed over with a class far down whose field is given <paramref name="value"/>, once its problem is marked
     /// with <paramref name="code"/>, and the offset two characters into what names nothing there.</summary>

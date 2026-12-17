@@ -88,6 +88,9 @@ public partial class MainWindow : IdeWindow
         navigator = new Navigation.Navigator(new Navigation.NavigatorParts(Editors, () => session, popups, status, (path, opened) => OpenFile(path, opened), Editors.TextOf)
         {
             Declare = () => Request(AppActions.GoToDeclaration),
+            SearchText = SearchEverywhereAsync,
+            FindInFiles = text => ShowFindInFiles(replace: false, EverywhereScope, text),
+            Ligatures = () => settings.Ligatures,
         });
         // One keymap for the whole window, seen before any control: editor actions go to the editor with the focus.
         windowKeys = new IdeKeys(this, keys, popups, OnEscape, OnKey, OnTypingRefused, RunThere, OnActivity, OnLeft);
@@ -95,7 +98,7 @@ public partial class MainWindow : IdeWindow
         foreach (Action add in (Action[])
         [
             AddActions, AddTitleBar, AddWelcome, AddChords, AddToolWindows, AddToolTabs, ShowActionWork, AddVcs, AddTerminal, AddSettings,
-            AddActiveEditor, AddFolding, AddClipboard, AddCompilationSymbols, AddPackages, AddProfiler, AddLiveTree, AddBreadcrumbs, AddBookmarks,
+            AddActiveEditor, AddFolding, AddClipboard, AddCompilationSymbols, AddPackages, AddUnityPackages, AddProfiler, AddLiveTree, AddBreadcrumbs, AddBookmarks,
             AddGamePane, AddEndpoints, AddGodotEditor, AddGodotProject, AddGodotExport, AddUnity, AddUnityPackage, AddDotnet, AddPassengerCommand, AddTrust, AddRoutes, AddSteps,
             AddStepLibrary, AddCoverage, AddContinuousTesting, AddRequestMarks, AddRequests, AddMigrations, AddDatabase, AddContainers, AddRunMarks,
             AddRunHere, AddPlaces, AddSwitcher, AddHierarchy, AddSyntaxTree, AddClones, AddCodeMetrics, AddDependencyMap, AddIlViewer, AddTestDoubles,
@@ -267,6 +270,7 @@ public partial class MainWindow : IdeWindow
             GodotShaders = () => session.GodotShaders,
             GodotScriptTypes = () => session.GodotScriptTypes,
             CompanionsOf = path => session.CompanionsOf(path),
+            UnityAssets = () => session.UnityAssets,
             Stylesheets = () => session.Stylesheets,
             Projects = () => session.Workspace?.Projects ?? [],
         };
@@ -318,7 +322,6 @@ public partial class MainWindow : IdeWindow
         assist.DebuggerValue = async (offset, cancel) => Editors.Active is { } shown && Debugging.XamlBreakpoints.Compiled(shown.Path)
             ? bindingValues!.HoverAt(shown, offset)
             : await session.Debug.HoverAt(offset, cancel);
-        assist.ActionRequested += (_, action) => Request(action);
         assist.GutterWords = line => Editors.Active is { } beside ? GutterWordsOf(beside, line) : null;
         AddSignposts();
         assist.AnnotationCard = (annotation, card) => Editors.Active is { } annotated
@@ -1009,7 +1012,7 @@ public partial class MainWindow : IdeWindow
         assist.RenameSettingsChanged += (_, _) => state?.Refactorings.Set(assist.RenameSettings);
         keepsWorkspace = true;
         RestoreWorkspace();
-        ShowRecent();
+        FollowRecentKept();
     }
 
     /// <summary>A window nobody sees, on a state of its own (<see cref="State.StateStore.NamedApart"/>), keeps there the
@@ -1103,6 +1106,36 @@ public partial class MainWindow : IdeWindow
         return documents;
     }
 
+    /// <summary>The documents of the folder being opened, held as <see cref="Hold"/> holds them once the person's kept trust is
+    /// in, those it keeps in its .passenger taken from there (<see cref="State.StateStore.HoldAsync"/>), and read off the
+    /// window's thread; let go at once where a later open began meanwhile.</summary>
+    private async Task HoldReadAsync(string folder, int open)
+    {
+        await TakeKeptTrustAsync();
+        if (open != opens)
+        {
+            return;
+        }
+        State.ProjectState documents;
+        if (heldFolder is { } now && now.Folder == folder)
+        {
+            documents = now.Documents;
+        }
+        else
+        {
+            State.StateStore store = Store();
+            LetGoFolder();
+            documents = await store.HoldAsync(folder);
+            if (open != opens || heldFolder is not null)
+            {
+                store.LetGo(folder);
+                return;
+            }
+            heldFolder = (folder, documents);
+        }
+        await documents.ReadAsync();
+    }
+
     /// <summary>The window's hold on its folder's documents let go: written, and dropped once no window holds them.</summary>
     private void LetGoFolder()
     {
@@ -1118,7 +1151,10 @@ public partial class MainWindow : IdeWindow
     /// kept went.</summary>
     private void SayStateNews()
     {
-        if (State.StateFile.TakeUnsaid(StateFolder) is { Count: > 0 } said)
+        List<(Words Said, string Kept)> said = [.. State.StateFile.TakeUnsaid(StateFolder),
+            .. repository is { } set ? State.StateFile.TakeUnsaid(Path.GetDirectoryName(set.File)!)
+                : heldFolder is { Documents.InFolder: true } held ? State.StateFile.TakeUnsaid(held.Documents.Place) : []];
+        if (said.Count > 0)
         {
             Say(said.Skip(1).Aggregate(said[0].Said, (all, next) => Clauses.Then(all, next.Said)), SetAsidePlace(said[0].Kept));
         }
@@ -1197,7 +1233,7 @@ public partial class MainWindow : IdeWindow
             branches.Favorites = branchFavorites;
         }
         session.Keep(opening);
-        database?.Keep(opening.Database);
+        database?.Keep(opening.Database, opening.DatabaseApart);
         WorkspaceState kept = opening.Workspace.Value;
         if (kept.UnloadedProjects.Count > 0)
         {
@@ -1523,7 +1559,8 @@ public partial class MainWindow : IdeWindow
     }
 
     /// <summary>The file's language, with the language server's state beside it while it is not ready, or the work it
-    /// reports under way (its projects loading, and how far) whenever there is some.</summary>
+    /// reports under way (its projects loading, and how far) whenever there is some; a file no server can check says its
+    /// language alone, the status bar's hollow mark saying why (<see cref="WhyFileUnchecked"/>).</summary>
     private string LanguageLabel()
     {
         if (Editors.Active?.DatabaseTab is not null) { return ToolWindowTitles.Database.Shown; }
@@ -1531,6 +1568,10 @@ public partial class MainWindow : IdeWindow
         string language = Editors.ActiveFile is { } file ? file.Language.Name : string.Empty;
         if (Editors.ActiveFile is { } active && Web.WebLanguages.LanguageOf(active.Path) is not null)
         {
+            if (session.Web?.CannotStart(active) == true)
+            {
+                return language;
+            }
             // A web file's server, not C#'s, is what it waits on; one named as its language is said once (TypeScript's TypeScript).
             return (session.Web?.StateOf(active) ?? session.Web?.DetailOf(active)) is { Length: > 0 } said
                 ? said.StartsWith(language + " ", StringComparison.Ordinal) ? said : WindowWords.LanguageSaying(language, said).Shown

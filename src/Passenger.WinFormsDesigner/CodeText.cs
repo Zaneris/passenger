@@ -15,7 +15,8 @@ namespace Passenger.WinFormsDesigner;
 /// together left out, flags ored without parentheses, a handler by its method's name.</summary>
 internal sealed class CodeText(bool qualified, Types types)
 {
-    private static readonly CodeGeneratorOptions Options = new() { BracingStyle = "C", IndentString = "    ", BlankLinesBetweenMembers = false };
+    /// <summary>CodeDOM's options as the designer writes a statement: its later lines (an array's items, flags broken) at its own column.</summary>
+    private static readonly CodeGeneratorOptions Options = new() { BracingStyle = "C", IndentString = string.Empty, BlankLinesBetweenMembers = false };
 
     /// <summary>The types a number's cast to is left out for: C# converts the number itself where it fits.</summary>
     private static readonly HashSet<string> Numbers = ["System.Byte", "System.SByte", "System.Int16", "System.UInt16", "System.Int32", "System.UInt32", "System.Int64",
@@ -31,8 +32,8 @@ internal sealed class CodeText(bool qualified, Types types)
         ? Generated(writer => provider.GenerateCodeFromMember(field, writer, Options))
         : $"{Access(field.Attributes)} {Type(field.Type)} {field.Name};";
 
-    /// <summary>A statement as CodeDOM writes it, whatever the file's style, which tells two statements' code apart exactly.</summary>
-    public string Exact(CodeStatement statement) => Generated(writer => provider.GenerateCodeFromStatement(statement, writer, Options));
+    /// <summary>A statement as CodeDOM writes it, whatever the file's style: one the file's own style has no way of its own for.</summary>
+    private string Exact(CodeStatement statement) => Generated(writer => provider.GenerateCodeFromStatement(statement, writer, Options));
 
     private static string Generated(Action<TextWriter> generate)
     {

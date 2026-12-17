@@ -717,6 +717,21 @@
         <target state="translated" state-qualifier="leveraged-mt">{stage}…</target>
         <note>Under New Project's template list while a workload installs: the stage it is at.</note>
       </trans-unit>
+      <trans-unit id="WinUIPackagingLabel">
+        <source>Packaging</source>
+        <target state="translated" state-qualifier="leveraged-mt">Paketierung</target>
+        <note>The label of the Packaging option of Passenger's own WinUI App template in New Project: how Windows runs the app.</note>
+      </trans-unit>
+      <trans-unit id="WinUIPackaged">
+        <source>Packaged (MSIX)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Gepackt (MSIX)</target>
+        <note>A choice of the Packaging option of Passenger's own WinUI App template: the app registered from its build as a development MSIX package; MSIX is the format's name.</note>
+      </trans-unit>
+      <trans-unit id="WinUIUnpackaged">
+        <source>Unpackaged</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nicht gepackt</target>
+        <note>A choice of the Packaging option of Passenger's own WinUI App template: the app run as a plain program.</note>
+      </trans-unit>
       <trans-unit id="WinUIPackagingDescription">
         <source>How Windows runs the app</source>
         <target state="translated" state-qualifier="leveraged-mt">Wie Windows die App ausführt</target>
@@ -726,6 +741,71 @@
         <source>Configure for HTTPS</source>
         <target state="translated" state-qualifier="leveraged-mt">Für HTTPS konfigurieren</target>
         <note>New Project's option of a web template whose host file names its HTTPS switch (disableHttpsSymbol) but gives it no name of its own: on, the project is made to serve HTTPS.</note>
+      </trans-unit>
+      <trans-unit id="UnityScriptDescription">
+        <source>{kind, select, MonoBehaviour {A MonoBehaviour, a component a GameObject runs} ScriptableObject {A ScriptableObject, data the project keeps as an asset} Editor {A custom Editor: the Inspector of the type the script's name gives without Editor} other {An EditorWindow, a window of the Unity editor's own opened from its Window menu}}, with its .meta, as Unity's own template writes it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, MonoBehaviour {Ein MonoBehaviour, eine Komponente, die ein GameObject ausführt} ScriptableObject {Ein ScriptableObject, Daten, die das Projekt als Asset hält} Editor {Ein eigener Editor: der Inspector des Typs, den der Name des Skripts ohne Editor nennt} other {Ein EditorWindow, ein Fenster des Unity-Editors selbst, geöffnet über dessen Menü Window}}, mit seiner .meta, wie Unitys eigene Vorlage es schreibt</target>
+        <note>A Unity script template's description in New Item; MonoBehaviour, ScriptableObject, Editor, EditorWindow, GameObject and Inspector are Unity's own names, kept as written.</note>
+      </trans-unit>
+      <trans-unit id="UnityScriptName">
+        <source>{kind, select, MonoBehaviour {MonoBehaviour Script} ScriptableObject {ScriptableObject Script} Editor {Custom Editor Script} other {Editor Window Script}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, MonoBehaviour {MonoBehaviour-Skript} ScriptableObject {ScriptableObject-Skript} Editor {Skript für eigenen Editor} other {Skript für Editorfenster}}</target>
+        <note>The name of a Unity script template, a title: in New Item's list and Add | New's menu; MonoBehaviour and ScriptableObject are Unity's own class names, kept as written.</note>
+      </trans-unit>
+      <trans-unit id="UnityTemplateLabel">
+        <source>Template</source>
+        <target state="translated" state-qualifier="leveraged-mt">Vorlage</target>
+        <note>The label of a Unity project's Template option in New Project: which of the Unity editor's own templates the project starts from.</note>
+      </trans-unit>
+      <trans-unit id="UnityEmptyTemplate">
+        <source>Empty</source>
+        <target state="translated" state-qualifier="leveraged-mt">Leer</target>
+        <note>The choice of a Unity project's Template option in New Project that starts from no template.</note>
+      </trans-unit>
+      <trans-unit id="UnityTemplateDescription">
+        <source>The Unity editor's own template the project starts from, if any</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die eigene Vorlage des Unity-Editors, mit der das Projekt beginnt, falls eine</target>
+        <note>A Unity project's Template option in New Project, which offers the editor's templates and the choice of none.</note>
+      </trans-unit>
+      <trans-unit id="UnityProjectDescription">
+        <source>A Unity 7 project your Unity editor makes, with nothing shown, from one of its own templates, with Passenger's package for the editor and Unity's compilation through MSBuild</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ein Unity 7-Projekt, das dein Unity-Editor ohne Anzeige aus einer seiner eigenen Vorlagen erstellt, mit dem Paket von Passenger für den Editor und Unitys Kompilierung über MSBuild</target>
+        <note>Passenger's own Unity project template's description in New Project.</note>
+      </trans-unit>
+      <trans-unit id="UnityFoundVersion">
+        <source>the Unity editor found</source>
+        <target state="translated" state-qualifier="leveraged-mt">der gefundene Unity-Editor</target>
+        <note>Stands for the Unity editor's version while it is still looked for.</note>
+      </trans-unit>
+      <trans-unit id="UnityMakesEmpty">
+        <source>Unity {editor} makes {name}, an empty project, with Passenger's package in its Packages</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {editor} erstellt {name}, ein leeres Projekt, mit dem Paket von Passenger in seinem Packages</target>
+        <note>The line saying what Create does for a Unity project of no template; {editor} the editor's version, {name} the project's.</note>
+      </trans-unit>
+      <trans-unit id="UnityMakesFrom">
+        <source>Unity {editor} makes {name} from {template}, with Passenger's package in its Packages</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {editor} erstellt {name} aus {template}, mit dem Paket von Passenger in seinem Packages</target>
+        <note>The line saying what Create does for a Unity project; {editor} the editor's version, {template} the template's archive.</note>
+      </trans-unit>
+      <trans-unit id="WritingUnityPackage">
+        <source>Writing Passenger's package into {name}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Das Paket von Passenger wird in {name} geschrieben…</target>
+        <note>Create's stage of a Unity project, once the editor made it.</note>
+      </trans-unit>
+      <trans-unit id="UnityMaking">
+        <source>Unity {editor} is making {name} with nothing shown: a template's packages come from Unity's registry first…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {editor} erstellt {name} ohne Anzeige: Die Pakete einer Vorlage kommen zuerst aus Unitys Registry…</target>
+        <note>Create's stage of a Unity project while the editor makes it; {editor} its version.</note>
+      </trans-unit>
+      <trans-unit id="UnityNotMade">
+        <source>Unity made no project {name}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity hat kein Projekt {name} erstellt: {why}</target>
+        <note>Why Create made no Unity project; {why} is Unity's own words.</note>
+      </trans-unit>
+      <trans-unit id="UnityTakingPackage">
+        <source>Unity {editor} is opening {name} with nothing shown, to take in Passenger's package…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {editor} öffnet {name} ohne Anzeige, um das Paket von Passenger aufzunehmen…</target>
+        <note>Create's stage of a Unity project once Passenger's package is written into it; {editor} the editor's version.</note>
       </trans-unit>
     </body>
   </file>

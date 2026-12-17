@@ -74,11 +74,20 @@ public static class TypingPauses
     /// <summary>Before the dependency map asks its open levels again after the code changed.</summary>
     public static TimeSpan DependencyMap => Of(TimeSpan.FromMilliseconds(600));
 
+    /// <summary>Before a Unity shader's ShaderLab is checked again.</summary>
+    public static TimeSpan ShaderLab => Of(TimeSpan.FromMilliseconds(400));
+
+    /// <summary>Before a Unity scene's or prefab's references into an actions asset are checked again.</summary>
+    public static TimeSpan UnityAsset => Of(TimeSpan.FromMilliseconds(600));
+
     /// <summary>Before a SQL console is checked against its connection's schema again.</summary>
     public static TimeSpan SqlChecks => Of(TimeSpan.FromMilliseconds(400));
 
     /// <summary>Before a file's change bars are worked out again.</summary>
     public static TimeSpan ChangeBars => Of(TimeSpan.FromMilliseconds(120));
+
+    /// <summary>Before Find in Files, or Search Everywhere's Text group, searches the folder's files for what was typed.</summary>
+    public static TimeSpan TextSearch => Of(TimeSpan.FromMilliseconds(250));
 
     private static TimeSpan Of(TimeSpan own) => EnvironmentValues.Milliseconds(Variable, own);
 }

@@ -61,11 +61,12 @@ public partial class MainWindow
     /// <summary>Asks as <see cref="Confirm"/> does, with what it applies to under the question (Rollback's files), one only
     /// the person answers saying why (<see cref="ConfirmDialog.PersonsAlone"/>). In an agent's own IDE nobody is there to
     /// ask: an action the agent ran (<see cref="ActionWork.Hear"/>) is its asking, so what that action asks is agreed to,
-    /// but for what only the person answers.</summary>
+    /// but for what only the person answers. The question is owned by the window in front (<see cref="Frontmost"/>), so one
+    /// asked from a dialog (Settings' install link) holds that dialog until answered.</summary>
     private Task<bool> ConfirmAsync(Words title, Words text, Words yes, Control? detail, Words? personsAlone = null) =>
         confirm is { } answer ? answer(title.Shown, text.Shown, yes.Shown)
         : AgentsOwn && ActionWork.Heard is not null && personsAlone is null ? Task.FromResult(true)
-        : new ConfirmDialog(title, text, yes, detail: detail) { PersonsAlone = personsAlone }.ShowDialog<bool>(this);
+        : new ConfirmDialog(title, text, yes, detail: detail) { PersonsAlone = personsAlone }.ShowDialog<bool>(Frontmost);
 
     /// <summary>Asks the person for a value a fix sets (an AppHost parameter's), as <see cref="Confirm"/> asks, with a box for
     /// it under the question, its characters masked for a secret; null when they cancel or give none.</summary>
@@ -74,7 +75,7 @@ public partial class MainWindow
         TextBox box = new() { Name = "AskedValue", PasswordChar = secret ? '•' : default, RevealPassword = false };
         ConfirmDialog dialog = new(title, text, WindowWords.SetAnswer, detail: box);
         dialog.Opened += (_, _) => box.Focus();
-        return await dialog.ShowDialog<bool>(this) && box.Text is { Length: > 0 } value ? value : null;
+        return await dialog.ShowDialog<bool>(Frontmost) && box.Text is { Length: > 0 } value ? value : null;
     }
 
     private void AddVcs()

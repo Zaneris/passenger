@@ -87,8 +87,8 @@ public static class FrameworkNames
     /// other framework or none.</summary>
     public static int? Major(string? framework) => VersionOf(framework)?.Major;
 
-    /// <summary>Whether a target framework is .NET Framework's (net48, net472, <c>.NETFramework,Version=v4.8</c>), which
-    /// Passenger never runs: it runs CoreCLR's alone.</summary>
+    /// <summary>Whether a target framework is .NET Framework's (net48, net472, <c>.NETFramework,Version=v4.8</c>), whose
+    /// programs Passenger runs and tests on Windows but never debugs: its debugger and tools are CoreCLR's alone.</summary>
     public static bool IsNetFramework(string framework) =>
         framework.StartsWith(NetFramework, StringComparison.OrdinalIgnoreCase)
         || (framework.Length > Net.Length && framework.StartsWith(Net, StringComparison.OrdinalIgnoreCase) && framework[Net.Length..].All(char.IsAsciiDigit));

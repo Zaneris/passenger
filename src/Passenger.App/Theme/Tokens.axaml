@@ -114,13 +114,15 @@
             <SolidColorBrush x:Key="Passenger.Menu.SelectedText" Color="#FFFFFF" read:Text="Menu.Selected" />
             <SolidColorBrush x:Key="Passenger.Menu.SelectedKeys" Color="#FFFFFF" read:Text="Menu.Selected" />
 
-            <!-- The title bar, the toolbar on it: the icon's ground, blue into teal, with its own words, icons, hover,
-                 press, rule, run, debug, stop and Hot Reload, focus ring, and the project's initials on the icon's amber dot. -->
+            <!-- The title bar, the toolbar on it: the icon's ground, blue into teal, with its own words, quieter words (a
+                 greyed widget's), icons, hover, press, rule, run, debug, stop and Hot Reload, focus ring, and the project's
+                 initials on the icon's amber dot. -->
             <LinearGradientBrush x:Key="Passenger.TitleBar" StartPoint="0%,0%" EndPoint="100%,0%">
                 <GradientStop Offset="0" Color="#1B3270" />
                 <GradientStop Offset="1" Color="#0E4552" />
             </LinearGradientBrush>
             <SolidColorBrush x:Key="Passenger.TitleBar.Text" Color="#F2F6FF" read:Text="TitleBar TitleBar.Hover/TitleBar TitleBar.Pressed/TitleBar" />
+            <SolidColorBrush x:Key="Passenger.TitleBar.TextMuted" Color="#D5E2FE" read:Text="TitleBar TitleBar.Hover/TitleBar TitleBar.Pressed/TitleBar" />
             <SolidColorBrush x:Key="Passenger.TitleBar.Icon" Color="#D6E2FF" read:Mark="TitleBar" />
             <SolidColorBrush x:Key="Passenger.TitleBar.Hover" Color="#26FFFFFF" />
             <SolidColorBrush x:Key="Passenger.TitleBar.Pressed" Color="#33FFFFFF" />
@@ -408,6 +410,7 @@
                 <GradientStop Offset="1" Color="#0E7F86" />
             </LinearGradientBrush>
             <SolidColorBrush x:Key="Passenger.TitleBar.Text" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="Passenger.TitleBar.TextMuted" Color="#F7FAFF" />
             <SolidColorBrush x:Key="Passenger.TitleBar.Icon" Color="#FFFFFF" />
             <SolidColorBrush x:Key="Passenger.TitleBar.Hover" Color="#2E06143A" />
             <SolidColorBrush x:Key="Passenger.TitleBar.Pressed" Color="#4D06143A" />

@@ -82,6 +82,7 @@ public sealed partial class LiveTreeController
         parts.Dock.Add(window);
         window.PropertyChanged += OnWindowChanged;
         window.HalfDragged += (_, share) => KeepSplit(share);
+        window.HalvesForgotten += (_, _) => ForgetSplits();
         parts.Actions.Add(new IdeAction(AppActions.SelectElement, ActionTitles.SelectElement, ActionGroups.Debug, context => IdeErrors.Observe(PickAsync(!picking)))
         {
             WhyNot = _ => WhyNotPick(),
@@ -121,11 +122,9 @@ public sealed partial class LiveTreeController
     }
 
     /// <summary>What the window asks of its side's split while a source is followed: the share the person dragged for its
-    /// kind, else, for a short tree, the height its rows need; nothing while none is followed, the split then the person's.</summary>
-    private void FollowHalf() => window.Half = app is null ? null
-        : splits.SplitOf(app) is double share ? new GridLength(share, GridUnitType.Star)
-        : view is { Needs: > 0 } shown ? new GridLength(shown.Needs)
-        : null;
+    /// kind; else nothing, the side then shared by what the tree and the window beside it show (<see cref="LiveTreeView"/>'s
+    /// heights).</summary>
+    private void FollowHalf() => window.Half = splits.SplitOf(app);
 
     /// <summary>A split the person dragged, kept for the kind of source shown; for none, it stands only until one is.</summary>
     private void KeepSplit(double share)
@@ -135,6 +134,14 @@ public sealed partial class LiveTreeController
             return;
         }
         splits = splits.WithSplit(app, share);
+        keepSplits?.Invoke(splits);
+        FollowHalf();
+    }
+
+    /// <summary>Every split kept, for every kind of source, forgotten as Restore Default Layout forgets the person's drags.</summary>
+    private void ForgetSplits()
+    {
+        splits = new LiveTreeState();
         keepSplits?.Invoke(splits);
         FollowHalf();
     }
@@ -192,7 +199,6 @@ public sealed partial class LiveTreeController
                 parts.Refuse(why);
             }
         };
-        made.NeedsChanged += (_, _) => FollowHalf();
         made.ShowAside(unkept);
         made.ShowTree(tree);
         if (chosen is long id && tree is not null)
@@ -202,10 +208,10 @@ public sealed partial class LiveTreeController
         made.ShowStatus(status.Message, status.Line);
         made.ShowBanner(banner);
         made.ShowMonitors(monitorsShown, MonitorsComing);
-        made.ShowCharts(charting && app is Godot.GodotGame ? monitorCharts : null);
-        made.ChartsRequested += (_, _) =>
+        made.ShowCharts(charting && app is IMonitoredGame ? monitorCharts : null);
+        made.ChartsRequested += (_, show) =>
         {
-            charting = !charting;
+            charting = show;
             FollowCharts();
         };
         made.SelectElement.IsChecked = picking;
@@ -246,7 +252,7 @@ public sealed partial class LiveTreeController
     }
 
     /// <summary>Whether a game followed is still to send its first monitors, which come a second after it connects.</summary>
-    private bool MonitorsComing => monitorsShown is null && app is Godot.GodotGame { State: LiveAppState.Waiting or LiveAppState.Connected };
+    private bool MonitorsComing => monitorsShown is null && app is IMonitoredGame { State: LiveAppState.Waiting or LiveAppState.Connected };
 
     private void ShowBanner(Words? text)
     {
@@ -588,9 +594,13 @@ public sealed partial class LiveTreeController
             looped.LoopChanged -= OnLoopChanged;
             looped.ElementPicked -= OnGamePicked;
         }
-        if (app is Godot.GodotGame was)
+        if (app is IMonitoredGame monitored)
         {
-            was.MonitorsChanged -= OnMonitors;
+            monitored.MonitorsChanged -= OnMonitors;
+            monitored.ShowMonitors(false);
+        }
+        if (app is Godot.ITunedGame was)
+        {
             was.Tuning.Changed -= OnTuning;
             OfferUnkept(was);
             WatchLeft(was);
@@ -608,7 +618,7 @@ public sealed partial class LiveTreeController
         {
             parts.LetGoOfProperties(detailsView);
         }
-        ShowMonitors(MonitorsOf(next as Godot.GodotGame));
+        ShowMonitors(MonitorsOf(next as IMonitoredGame));
         FollowCharts();
         Choose(null);
         treeAsks++;
@@ -632,10 +642,13 @@ public sealed partial class LiveTreeController
             looping.LoopChanged += OnLoopChanged;
             looping.ElementPicked += OnGamePicked;
         }
-        if (next is Godot.GodotGame game)
+        if (next is IMonitoredGame game)
         {
             game.MonitorsChanged += OnMonitors;
-            game.Tuning.Changed += OnTuning;
+        }
+        if (next is Godot.ITunedGame keeping)
+        {
+            keeping.Tuning.Changed += OnTuning;
         }
         ShowState();
         if (next is { State: LiveAppState.Connected })
@@ -692,23 +705,28 @@ public sealed partial class LiveTreeController
     private Telemetry.MetricsPane? monitorCharts;
 
     /// <summary>The game's monitors charted while the person asked for them and the window shows them, its connected game's
-    /// fed each second its monitors come; else let go, nothing kept.</summary>
+    /// fed each second its monitors come; else let go, nothing kept. A game's counters read only while they show are read
+    /// while the window shows.</summary>
     private void FollowCharts()
     {
-        if (charting && window.IsShown && app is Godot.GodotGame { State: LiveAppState.Connected } game)
+        if (app is IMonitoredGame monitored)
         {
-            if (monitorCharts?.Feeding != game.Name)
+            monitored.ShowMonitors(window.IsShown && monitored.State == LiveAppState.Connected);
+        }
+        if (charting && window.IsShown && app is IMonitoredGame { State: LiveAppState.Connected } game)
+        {
+            if (monitorCharts?.Feeding != game.Name && game is Godot.GodotGame godot)
             {
-                IdeErrors.Observe(game.NameMonitorsAsync());
+                IdeErrors.Observe(godot.NameMonitorsAsync());
             }
             monitorCharts ??= new Telemetry.MetricsPane();
-            monitorCharts.ShowFed(game.Name, LiveTreeWords.WaitingForMonitors(game.Name));
+            monitorCharts.ShowFed(game.Name, game.MonitorsCome.Waiting, game.MonitorsCome.Coming);
         }
         else
         {
             monitorCharts?.Stop();
         }
-        view?.ShowCharts(charting && app is Godot.GodotGame ? monitorCharts : null);
+        view?.ShowCharts(charting && app is IMonitoredGame ? monitorCharts : null);
     }
 
     /// <summary>A game's monitors came, once a second: its status line says them, its charts take them while shown, and
@@ -716,14 +734,17 @@ public sealed partial class LiveTreeController
     /// Refresh; nothing is asked while it is hidden or the game paused.</summary>
     private void OnMonitors(object? sender, EventArgs e)
     {
-        if (sender == app && app is Godot.GodotGame { State: LiveAppState.Connected } game)
+        if (sender == app && app is IMonitoredGame { State: LiveAppState.Connected } monitored)
         {
-            ShowMonitors(MonitorsOf(game));
-            if (charting && window.IsShown && game.Monitors is { } monitors)
+            ShowMonitors(MonitorsOf(monitored));
+            if (charting && window.IsShown && monitored.MonitorReadings is { Count: > 0 } readings)
             {
                 FollowCharts();
-                monitorCharts?.Feed(monitors.Readings());
+                monitorCharts?.Feed(readings);
             }
+        }
+        if (sender == app && app is Godot.GodotGame { State: LiveAppState.Connected } game)
+        {
             ShowSources();
             if (window.IsShown && !Paused && !following)
             {
@@ -756,14 +777,14 @@ public sealed partial class LiveTreeController
 
     /// <summary>A game's line under the buttons: its frames run once counted (held at one while its loop is paused), then its
     /// monitors; null for none.</summary>
-    private static Words? MonitorsOf(Godot.GodotGame? game)
+    private static Words? MonitorsOf(IMonitoredGame? game)
     {
-        if (game is null || (game.Monitors is null && game.Frame is null))
+        if (game is null || (game.MonitorsSaid is null && game.Frame is null))
         {
             return null;
         }
         Words? frame = game.Frame is long count ? LiveTreeWords.Frame(game.LoopHeld ? "true" : "false", count) : game.LoopHeld ? LiveTreeWords.Paused : null;
-        return (frame, game.Monitors?.Said) switch
+        return (frame, game.MonitorsSaid) switch
         {
             ({ } at, { } monitors) => LiveTreeWords.FrameAndMonitors(at, monitors),
             ({ } at, null) => at,
@@ -778,9 +799,9 @@ public sealed partial class LiveTreeController
         if (sender == app && app is ILiveGame game)
         {
             view?.ShowGame(true, game.LoopHeld, LoopRuns(game), game is Godot.GodotGame);
-            if (game is Godot.GodotGame godot)
+            if (game is IMonitoredGame monitored)
             {
-                ShowMonitors(MonitorsOf(godot));
+                ShowMonitors(MonitorsOf(monitored));
             }
         }
     }
@@ -943,7 +964,8 @@ public sealed partial class LiveTreeController
             return;
         }
         ShowState();
-        if (app is Godot.GodotGame { State: LiveAppState.Ended } ended)
+        FollowCharts();
+        if (app is Godot.ITunedGame { State: LiveAppState.Ended } ended)
         {
             OfferUnkept(ended);
         }

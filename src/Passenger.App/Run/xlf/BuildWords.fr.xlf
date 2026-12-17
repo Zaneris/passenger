@@ -392,6 +392,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Unity s’est terminé avec le code de sortie {code, number} avant d’annoncer qu’il avait généré le player : ses messages figurent plus haut dans la fenêtre Génération</target>
         <note>Why a Unity player was not built where the batch-mode editor ended without building it: {code} its exit code.</note>
       </trans-unit>
+      <trans-unit id="ExportingUnity">
+        <source>{development, select, true {Building {platform}'s development player…} other {Building {platform}'s player…}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{development, select, true {Génération du player de développement de {platform}…} other {Génération du player de {platform}…}}</target>
+        <note>Exporting a Unity project's player: {platform} the platform as Unity names it (macOS); development true for a development build, a player with its debugging on.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

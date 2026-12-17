@@ -59,6 +59,9 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
     private static readonly TimeSpan[] Again = [.. new[] { 250, 500, 1000, 2000, 4000, 8000 }.Select(ms => TimeSpan.FromMilliseconds(ms))];
 
     private readonly string? formerly;
+
+    /// <summary>How the file keeps the paths the value holds: from the folder's top in a folder's .passenger, whole elsewhere.</summary>
+    private readonly KeptPaths? paths;
     private readonly object writing;
     private readonly object gate = new();
     private T? value;
@@ -88,11 +91,12 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
     private bool landsAtEnd;
 
     /// <summary>A document at a path; <paramref name="formerly"/> is the file an older build kept the same value in, read
-    /// while this one does not exist yet and left where it is.</summary>
-    internal StateDocument(string path, string? formerly = null)
+    /// while this one does not exist yet and left where it is; <paramref name="paths"/>, how the file keeps paths.</summary>
+    internal StateDocument(string path, string? formerly = null, KeptPaths? paths = null)
     {
         Path = path;
         this.formerly = formerly;
+        this.paths = paths;
         writing = StateFile.Lock(path);
         landing = left => Write(heldFor: left);
     }
@@ -130,7 +134,7 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
     /// <summary>The value the file at a path keeps, read and clamped now on any thread by a reader that writes nothing where
     /// the file is (a state another Passenger keeps): held by the file's lock only where one was made, for the read alone,
     /// and a file that does not read left where it is, said in the log alone. Null where none is kept.</summary>
-    public static T? KeptUnwritten(string path)
+    public static T? KeptUnwritten(string path, KeptPaths? paths = null)
     {
         if (!File.Exists(path))
         {
@@ -138,7 +142,7 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
         }
         try
         {
-            return ReadHeld(path, makesLock: false).Clamped();
+            return ReadHeld(path, paths, makesLock: false).Clamped();
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException || StateFile.DoesNotRead(error))
         {
@@ -210,7 +214,7 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
             T read;
             try
             {
-                read = ReadHeld(Path).Clamped();
+                read = ReadHeld(Path, paths).Clamped();
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
@@ -340,7 +344,7 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
     {
         try
         {
-            return file == Path ? ReadHeld(file) : StateFile.Read<T>(file, Upgraded(File.ReadAllText(file)).Document);
+            return file == Path ? ReadHeld(file, paths) : StateFile.Read<T>(file, Upgraded(File.ReadAllText(file), null).Document);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
@@ -355,15 +359,16 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
         }
     }
 
-    /// <summary>Read a current snapshot straight from UTF-8. Upgrades, other encodings and values needing
-    /// recovery go through the ordinary reader, from the same bytes taken under the file lock.</summary>
-    private static T ReadHeld(string path, bool makesLock = true)
+    /// <summary>Read a current snapshot straight from UTF-8. Upgrades, other encodings, values needing recovery and a file
+    /// keeping its paths from a folder's top (<paramref name="paths"/>) go through the ordinary reader, from the same bytes
+    /// taken under the file lock.</summary>
+    private static T ReadHeld(string path, KeptPaths? paths, bool makesLock = true)
     {
         string? report = makesLock ? path : null;
-        if (!T.IsSnapshot)
+        if (!T.IsSnapshot || paths is not null)
         {
             string text = StateFile.ReadHeld(path, File.ReadAllText, makesLock);
-            return StateFile.Read<T>(report, Upgraded(text).Document);
+            return StateFile.Read<T>(report, Upgraded(text, paths).Document);
         }
 
         byte[] bytes = StateFile.ReadHeld(path, File.ReadAllBytes, makesLock);
@@ -373,7 +378,7 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
         }
 
         using StreamReader reader = new(new MemoryStream(bytes));
-        return StateFile.Read<T>(report, Upgraded(reader.ReadToEnd()).Document);
+        return StateFile.Read<T>(report, Upgraded(reader.ReadToEnd(), null).Document);
     }
 
     private void WriteAfter(TimeSpan wait) => IdeErrors.Observe(Task.Delay(wait).ContinueWith(_ => Write(), TaskScheduler.Default));
@@ -432,7 +437,8 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
                     return true;
                 }
                 JsonObject merged = StateFile.Merged(disk.Document, Math.Max(disk.Version, T.Upgrades.Count), before, mine, T.Sets);
-                StateFile.Replace(Path, merged, Wrote is { } told && Holds(merged, mine) ? told : null);
+                Action<FileStamp>? placing = Wrote is { } told && Holds(merged, mine) ? told : null;
+                StateFile.Replace(Path, paths?.ToDisk(merged) ?? merged, placing);
                 known = change;
                 Landed();
                 if (tries > 0)
@@ -541,7 +547,7 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
         string text = File.ReadAllText(Path);
         try
         {
-            return Upgraded(text);
+            return Upgraded(text, paths);
         }
         catch (Exception error) when (StateFile.DoesNotRead(error))
         {
@@ -554,9 +560,10 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
         }
     }
 
-    /// <summary>A file's text as a document of this build's version and names, with the version it was written at.</summary>
+    /// <summary>A file's text as a document of this build's version and names, its paths whole (<paramref name="paths"/>),
+    /// with the version it was written at.</summary>
     [VerbatimWords("a state file read wrongly, set aside as .bad and named in the log")]
-    private static (JsonObject Document, int Version) Upgraded(string text)
+    private static (JsonObject Document, int Version) Upgraded(string text, KeptPaths? paths)
     {
         if (JsonNode.Parse(text, documentOptions: LenientJson.Document) is not JsonObject document)
         {
@@ -573,7 +580,7 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
             T.Upgrades[step](document);
         }
         T.Renamed(document);
-        return (document, version);
+        return (paths?.FromDisk(document) ?? document, version);
     }
 }
 
@@ -864,6 +871,31 @@ internal static class StateFile
                 return;
             }
             LastSaid[file] = (said, last.Unread);
+        }
+        if (said is not null)
+        {
+            Log($"{file}: {said.English}");
+            Tell(file, said, file);
+        }
+    }
+
+    /// <summary>What was last said of each file's members a reader passed over as not its to set, by its path, under
+    /// <see cref="Unsaid"/>: each said once, and again only once it changed.</summary>
+    private static readonly Dictionary<string, Words?> RefusedSaid = new(StringComparer.Ordinal);
+
+    /// <summary>A file's members a reader passed over as not the file's to set (a repository's setting only the person
+    /// sets), each in its refusal's words, logged and said when they differ from those said last.</summary>
+    public static void Refused(string file, IReadOnlyList<Words> refused)
+    {
+        Words? said = refused.Count == 0 ? null
+            : StateWords.NotTheFiles(file: Words.Verbatim(Path.GetFileName(file)), refused: refused.Skip(1).Aggregate(refused[0], Clauses.Then));
+        lock (Unsaid)
+        {
+            if (RefusedSaid.GetValueOrDefault(file) == said)
+            {
+                return;
+            }
+            RefusedSaid[file] = said;
         }
         if (said is not null)
         {

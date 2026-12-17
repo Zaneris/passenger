@@ -18,6 +18,16 @@ public readonly record struct LongWait(string Asked, string Conversation, bool T
 /// conversation stood; <see cref="Over"/> once it answers its check again, <see cref="Asked"/> then saying after how long.</summary>
 public readonly record struct BusySpell(string Asked, string Working, string Conversation, bool Over);
 
+/// <summary>How a server that loads its own projects said one's load stands, and why it failed where it did, in its words.</summary>
+public sealed record ServerProjectLoad(ServerProjectState State, string? Why);
+
+public enum ServerProjectState
+{
+    Loading,
+    Loaded,
+    Failed,
+}
+
 /// <summary>A language server process and the JSON-RPC connection to it over its standard input and
 /// output, or over TCP on a loopback port (Godot's, in its editor: one Passenger started, or the person's own). Requests and notifications go out typed, and each failure of the server's comes back as a
 /// <see cref="LanguageServerFailed"/>, the connection's own exceptions never past this class; what the server asks of
@@ -225,6 +235,24 @@ public sealed class LanguageServer : IAsyncDisposable
     /// <summary>The folder the server said it works on as it was initialized, where that is another than the one it was
     /// started for (<see cref="LspMethods.GodotChangeWorkspace"/>: a Godot editor open on another project); else null.</summary>
     public string? OtherFolder { get; private set; }
+
+    /// <summary>Each project a server that loads its own projects said it loads (F#'s, <see cref="LspMethods.FSharpNotifyWorkspace"/>),
+    /// by its file, as it last said: still loading, loaded, or failed with why.</summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, ServerProjectLoad> projectLoads = new(PathNames.Comparer);
+
+    /// <summary>How the server last said a project's load stands (<see cref="projectLoads"/>); null where it has said nothing
+    /// of the project. Any thread.</summary>
+    public ServerProjectLoad? ProjectLoadOf(string project) => projectLoads.GetValueOrDefault(project);
+
+    /// <summary>The server said a project's load moved on (<see cref="ProjectLoadOf"/>); raised on any thread.</summary>
+    public event EventHandler? ProjectLoadsChanged;
+
+    /// <summary>A project's load as the server said it, from its file on.</summary>
+    private void ProjectLoadSaid(string project, ServerProjectLoad load)
+    {
+        projectLoads[PathNames.Canonical(project)] = load;
+        ProjectLoadsChanged?.Invoke(this, EventArgs.Empty);
+    }
 
     /// <summary>A message the server logged (<c>window/logMessage</c>), every one of which is in its own log too; raised on
     /// any thread.</summary>
@@ -1752,6 +1780,30 @@ public sealed class LanguageServer : IAsyncDisposable
             if (Owner is { } owner && JsonMembers.Text(said, "path") is { } path)
             {
                 owner.OtherFolder = path;
+            }
+        }
+
+        /// <summary>F#'s word of a project's load, its content JSON written as text: a project loading, loaded, or one it
+        /// could not load with why; anything else it says of its workspace passed over.</summary>
+        [JsonRpcMethod(LspMethods.FSharpNotifyWorkspace)]
+        public void FSharpNotifyWorkspace(JsonElement said)
+        {
+            if (Owner is not { } owner || JsonMembers.ObjectIn(JsonMembers.Text(said, "content") ?? string.Empty) is not { } content)
+            {
+                return;
+            }
+            JsonElement? data = JsonMembers.Object(content, "Data");
+            switch (JsonMembers.Text(content, "Kind"))
+            {
+                case "projectLoading" when JsonMembers.Text(data, "Project") is { } project:
+                    owner.ProjectLoadSaid(project, new ServerProjectLoad(ServerProjectState.Loading, null));
+                    break;
+                case "project" when JsonMembers.Text(data, "Project") is { } project:
+                    owner.ProjectLoadSaid(project, new ServerProjectLoad(ServerProjectState.Loaded, null));
+                    break;
+                case "error" when JsonMembers.Text(JsonMembers.Object(data, "AdditionalData"), "Project") is { } project:
+                    owner.ProjectLoadSaid(project, new ServerProjectLoad(ServerProjectState.Failed, JsonMembers.Text(data, "Message")));
+                    break;
             }
         }
 

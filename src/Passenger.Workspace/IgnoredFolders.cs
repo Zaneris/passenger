@@ -41,8 +41,12 @@ public static class IgnoredFolders
     /// <summary>The person's own Trash at the top of a drive on Linux but their home's; null on every other system.</summary>
     public static readonly string? OwnTrash = OperatingSystem.IsLinux() ? string.Create(CultureInfo.InvariantCulture, $".Trash-{Libc.EffectiveUserId()}") : null;
 
+    /// <summary>The folder of a folder's own Passenger state and its repository's settings, at its work tree's top, passed
+    /// over as other IDEs' folders are.</summary>
+    public const string PassengerState = ".passenger";
+
     /// <summary>The names passed over as written, beside a project's build output and dependencies.</summary>
-    private static readonly HashSet<string> Written = [".git", ".hg", ".svn", "artifacts", ".vs", ".idea", "TestResults", GodotCache, GdUnit4Runner,
+    private static readonly HashSet<string> Written = [".git", ".hg", ".svn", "artifacts", ".vs", ".idea", PassengerState, "TestResults", GodotCache, GdUnit4Runner,
         .. OwnTrash is null ? Array.Empty<string>() : [SharedTrash, OwnTrash]];
 
     /// <summary><see cref="Written"/> asked of a name inside a path, which takes no string of it.</summary>

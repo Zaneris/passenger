@@ -1,4 +1,3 @@
-using System.Globalization;
 using Passenger.Core;
 using Passenger.Languages;
 using Passenger.Vcs;
@@ -142,8 +141,16 @@ public static class Declared
     public static readonly LanguageSetting DisplayLanguage = new(s => s.DisplayLanguage, (s, v) => s with { DisplayLanguage = v },
         new(D.GeneralPage, SettingsWords.Language, SettingsWords.LanguageWords, SettingsWords.LanguageNote(OperatingSystem.IsMacOS() ? "mac" : "other")));
 
+    public static readonly ToggleSetting KeepRecentSolutions = new(s => s.KeepRecentSolutions, (s, v) => s with { KeepRecentSolutions = v },
+        new(D.GeneralPage, SettingsWords.KeepRecentSolutionsLabel, SettingsWords.KeepRecentSolutionsWords,
+            SettingsWords.KeepRecentSolutionsNote(menu: MainMenu.PlaceOf("File", MenuTitles.RecentSolutions),
+                os: OperatingSystem.IsWindows() ? "windows" : OperatingSystem.IsMacOS() ? "mac" : "other")));
+
     public static readonly ToggleSetting ReopenProjectsOnStartup = new(s => s.ReopenProjectsOnStartup, (s, v) => s with { ReopenProjectsOnStartup = v },
-        new(D.GeneralPage, SettingsWords.ReopenProjectsOnStartupLabel, SettingsWords.ReopenProjectsOnStartupWords));
+        new(D.GeneralPage, SettingsWords.ReopenProjectsOnStartupLabel, SettingsWords.ReopenProjectsOnStartupWords)
+        {
+            When = new(s => s.KeepRecentSolutions, SettingsWords.RecentSolutionsUnkept),
+        });
 
     public static readonly ChoiceSetting<OpenProjectIn> OpenProjectIn = new(s => s.OpenProjectIn, (s, v) => s with { OpenProjectIn = v }, D.OpenProjectChoices);
 
@@ -296,8 +303,8 @@ public static class Declared
         { When = ComplexityShown }, refused: YellowAboveRed);
 
     /// <summary>Why complexity's yellow cannot begin where it does: above where red begins, which leaves no score yellow.</summary>
-    private static string? YellowAboveRed(AppSettings s) => s.SignpostComplexityYellowFrom > s.SignpostComplexityRedFrom
-        ? string.Create(CultureInfo.InvariantCulture, $"would have yellow from {s.SignpostComplexityYellowFrom}, above red from {s.SignpostComplexityRedFrom}")
+    private static Words? YellowAboveRed(AppSettings s) => s.SignpostComplexityYellowFrom > s.SignpostComplexityRedFrom
+        ? SettingsWords.ComplexityYellowAboveRed(s.SignpostComplexityYellowFrom, s.SignpostComplexityRedFrom)
         : null;
 
     public static readonly ToggleSetting FoldFileHeader = new(s => s.FoldFileHeader, (s, v) => s with { FoldFileHeader = v },
@@ -527,7 +534,14 @@ public static class Declared
             SettingsWords.FilledFolderIconsNote) { When = new(s => s.PlainFolderIcons, SettingsWords.PlainFolderIconsOff) });
 
     public static readonly ProgramSetting TerminalShell = new(s => s.TerminalShell, (s, v) => s with { TerminalShell = v },
-        () => Passenger.Terminal.TerminalSession.DefaultShell().App, new(D.TerminalPage, SettingsWords.TerminalShellLabel, SettingsWords.TerminalShellWords));
+        () => Passenger.Terminal.TerminalSession.DefaultShell().App, new(D.TerminalPage, SettingsWords.TerminalShellLabel, SettingsWords.TerminalShellWords,
+            SettingsWords.TerminalShellNote), ShellDescribedAsync, offered: () => Passenger.Terminal.InstalledShells.FindAsync());
+
+    /// <summary>What a shell's line starts, said under its row as Godot's and Unity's rows say theirs: that its program is not
+    /// there where it is not, else nothing; found off the window's thread, as a name is looked for on the PATH.</summary>
+    private static Task<Words> ShellDescribedAsync(string? line) => BackgroundWork.Run(() =>
+        line is not null && Run.CommandLine.Split(line) is [var program, ..] && (Path.IsPathRooted(program) ? !File.Exists(program) : Programs.Command(program) is null)
+            ? SettingsWords.ShellNotThere(Words.Verbatim(program)) : Words.Verbatim(string.Empty));
 
     public static readonly FontSetting TerminalFontFamily = new(nameof(AppSettings.TerminalFontFamily), s => s.TerminalFontFamily, (s, v) => s with { TerminalFontFamily = v },
         SettingsWords.SameAsEditor, FontChoices.Code, new(D.TerminalPage, SettingsWords.TerminalFontFamilyLabel, SettingsWords.TerminalFontFamilyWords));
@@ -564,6 +578,11 @@ public static class Declared
         new(D.VersionControlPage, SettingsWords.ChangesAtCheckoutLabel,
             SettingsWords.ChangesAtCheckoutWords,
             SettingsWords.ChangesAtCheckoutNote));
+
+    public static readonly ToggleSetting KeepLocalHistory = new(s => s.KeepLocalHistory, (s, v) => s with { KeepLocalHistory = v },
+        new(D.VersionControlPage, SettingsWords.KeepLocalHistoryLabel, SettingsWords.KeepLocalHistoryWords,
+            SettingsWords.KeepLocalHistoryNote(MainMenu.PlaceOf("File", MenuTitles.LocalHistory))));
+
 
     public static readonly ChoiceSetting<BuildResultsMode> ShowBuildResults = new(s => s.ShowBuildResults, (s, v) => s with { ShowBuildResults = v },
         Named<BuildResultsMode>(D.BuildResultsChoices),
@@ -627,10 +646,10 @@ public static class Declared
         }, refused: UnreachedSymbolServer);
 
     /// <summary>Why a symbol server listed will not do: one that is neither HTTPS nor http on this machine.</summary>
-    private static string? UnreachedSymbolServer(AppSettings s) =>
+    private static Words? UnreachedSymbolServer(AppSettings s) =>
         s.SymbolServerAddresses.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
             .FirstOrDefault(a => SymbolKey.Server(a) is null) is { } insecure
-            ? $"lists {insecure}, which is no HTTPS address" : null;
+            ? SettingsWords.SymbolServerNotHttps(Words.Code(insecure)) : null;
 
     public static readonly ToggleSetting ShowElapsedAtStops = new(s => s.ShowElapsedAtStops, (s, v) => s with { ShowElapsedAtStops = v },
         new(D.DebuggerPage, SettingsWords.ShowElapsedAtStopsLabel,
@@ -705,6 +724,11 @@ public static class Declared
     public static readonly ToggleSetting GodotSelectionFollows = new(s => s.GodotSelectionFollows, (s, v) => s with { GodotSelectionFollows = v },
         new(D.GodotPage, SettingsWords.GodotSelectionFollowsLabel, SettingsWords.GodotSelectionFollowsWords,
             SettingsWords.GodotSelectionFollowsNote));
+
+    public static readonly ProgramSetting UnityEditor = new(s => s.UnityEditor, (s, v) => s with { UnityEditor = v },
+        () => Unity.UnityEditorChoice.Found(null) is { } found ? Words.Verbatim(found.Executable) : SettingsWords.NotFound,
+        new(D.UnityPage, SettingsWords.UnityEditorLabel, SettingsWords.UnityEditorWords, SettingsWords.UnityEditorNote(SupportedVersions.Unity.Least)),
+        Unity.UnityEditorChoice.DescribedAsync);
 
     public static readonly ChoiceSetting<RuntimeChoice> WebRuntime = new(s => s.WebRuntime, (s, v) => s with { WebRuntime = v },
         [(RuntimeChoice.FromLockfile, SettingsWords.WebRuntimeFromLockfileChoice), (RuntimeChoice.Node, SettingsWords.WebRuntimeNodeChoice), (RuntimeChoice.Bun, SettingsWords.WebRuntimeBunChoice), (RuntimeChoice.Deno, SettingsWords.WebRuntimeDenoChoice)],

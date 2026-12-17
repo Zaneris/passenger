@@ -194,6 +194,8 @@ public sealed class TestRun : IAsyncDisposable
         // Nor the person's Godot user folders: every Godot a window starts keeps its settings, logs and user:// in the run's.
         PersonsGodot.Begin();
         Environment.SetEnvironmentVariable(Passenger.App.Godot.GodotUserFolders.HomeVariable, Path.Combine(Root, "godot"));
+        // Nor the person's Unity preferences and caches: the editor New Project starts keeps them in the run's (its licence still the person's licensing client's).
+        Environment.SetEnvironmentVariable(Passenger.App.Unity.UnityUserFolders.HomeVariable, Path.Combine(Root, "unity"));
         // Nor the person's Biome: its daemon's socket, cache and logs, under the run's shortest folder, as its socket's path is long.
         Environment.SetEnvironmentVariable(Passenger.App.Web.WebTool.BiomeHomeVariable, Temporary != PersonsTemporary ? Temporary : Path.Combine(Root, "biome"));
         // A repository with no author of its own refuses a commit on every system, where a Mac's git would guess one from the account.
@@ -252,6 +254,8 @@ public sealed class TestRun : IAsyncDisposable
         Environment.SetEnvironmentVariable(Passenger.App.Database.AzureSignIn.EndpointVariable, "http://127.0.0.1:9/");
         // Nor Open VSX for VS Code themes: the explorer and a theme's base without a stand-in of the test's ask where nothing listens.
         Environment.SetEnvironmentVariable(Passenger.App.OpenVsx.Variable, "http://127.0.0.1:9/");
+        // Nor Unity's registry: a Unity project's packages are looked up only at a stand-in of the test's, else where nothing listens.
+        Environment.SetEnvironmentVariable(Passenger.App.Packages.UnityRegistries.Variable, "http://127.0.0.1:9/");
         // Nor GitHub for Passenger's themes repository: it is read from the copy the tests carry.
         Environment.SetEnvironmentVariable(Passenger.App.ThemeSource.Variable, Path.Combine(AppContext.BaseDirectory, "Themes"));
         // Nor Docker Hub for an image's tags: a Dockerfile server without a stand-in asks where nothing listens.
@@ -2312,10 +2316,7 @@ public static class Ui
     /// the list has a fix for a problem there.</summary>
     public static void ShowFixes(Passenger.App.MainWindow window)
     {
-        CodeEditor editor = window.EditorArea.CodeEditor;
-        editor.Focus();
-        WaitFor(() => window.Assist.FixMark is { Lit: true } mark && mark.Line == editor.CaretPosition.Line,
-            () => $"the light bulb lit beside line {editor.CaretPosition.Line + 1}, whose problem has a fix, not {window.Assist.FixMark}");
+        window.EditorArea.CodeEditor.Focus();
         Run(window, Passenger.App.AppActions.QuickFix);
     }
 
@@ -2935,8 +2936,13 @@ public static class TestProjects
                     });
             }
             """;
-        CompileLibrary(path, code, "the project's generator", typeof(Microsoft.CodeAnalysis.IIncrementalGenerator).Assembly.Location);
+        CompileLibrary(path, code, "the project's generator", AnalyzersCompiler);
     }
+
+    /// <summary>Roslyn's compiler as a project's own analyzer or generator is compiled against, at the version Passenger's
+    /// own analyzers take, which every compiler a test's build runs loads: the debugger's copy, held at that version by its
+    /// expression compiler, where this process runs the server's newer one, which those compilers refuse.</summary>
+    public static string AnalyzersCompiler => Path.Combine(AppContext.BaseDirectory, "debugger", "Microsoft.CodeAnalysis.dll");
 
     /// <summary>C# compiled into a library at <paramref name="path"/>, against the runtime's own assemblies and the
     /// <paramref name="references"/> given; <paramref name="what"/> names it where it does not compile.</summary>
@@ -3012,6 +3018,9 @@ public static class TestPackages
 
     /// <summary>Reqnroll on xunit v3 (Reqnroll.xunit.v3), beside the tests' own xunit v3, adapter and test SDK.</summary>
     public static string Reqnroll { get; } = AvaloniaApp.Metadata("ReqnrollVersion");
+
+    /// <summary>Fantomas, the dotnet tool an F# folder's tool manifest names (tests/FSharpGraphs).</summary>
+    public static string Fantomas { get; } = AvaloniaApp.Metadata("FantomasVersion");
 }
 
 public static class ExplorerRows

@@ -44,6 +44,9 @@ internal sealed class ToolPane : DockPanel
     /// so (<see cref="ShowTabs"/>).</summary>
     private readonly Border tabStrip;
     private readonly FittingTabs tabRow;
+
+    /// <summary>The band of the frame under the tabs, parting them from the window below, shown with them.</summary>
+    private readonly Border band = new() { Classes = { StyleClasses.ToolFootBand }, [DockProperty] = Dock.Bottom };
     private readonly Dictionary<ToolWindow, Border> tabs = [];
 
     /// <summary>At the tabs' end, shown while some have no room: a menu of them.</summary>
@@ -196,8 +199,6 @@ internal sealed class ToolPane : DockPanel
                 : new TwoPlaces(beside.Row, tabRow, down: false) { SecondAtEnd = false },
         };
         tabStrip.Styles.Add(TurnedOver(tabStrip));
-        // A band of the frame under the tabs parts them from the window below.
-        Border band = new() { Classes = { StyleClasses.ToolFootBand }, [DockProperty] = Dock.Bottom };
         band.Bind(IsVisibleProperty, tabStrip.GetObservable(IsVisibleProperty));
         Children.Add(band);
         // A right click on a tab opens its window's Options; beside the tabs it lists the side's closed windows.
@@ -249,9 +250,14 @@ internal sealed class ToolPane : DockPanel
     /// has been laid out.</summary>
     public double HeaderLeast => headerRow.LeastWidth + header.Padding.Left + header.Padding.Right;
 
-    /// <summary>The least its place may be: its header's (<see cref="HeaderLeast"/>) and its view's own where it wants one
-    /// (<see cref="IWantsWidth"/>), the view's kept only where the frame has the room (<see cref="DockHost"/>).</summary>
-    public double LeastWidth => Math.Max(HeaderLeast, body.Content is IWantsWidth view ? view.WidthWanted : 0);
+    /// <summary>The least its header holds with its title whole, Options at its least: known once it has been laid out.</summary>
+    public double HeaderWhole => headerRow.LeastFirstWhole + header.Padding.Left + header.Padding.Right;
+
+    /// <summary>The least its place may be: its header's (<see cref="HeaderLeast"/>); for a view that wants a width of its
+    /// own (<see cref="IWantsWidth"/>), that width with the header's title whole (<see cref="HeaderWhole"/>), kept only where
+    /// the frame has the room (<see cref="DockHost"/>). In whole units, as the dock gives its places, so a least a screen of
+    /// two pixels a point measures to a half is never given less.</summary>
+    public double LeastWidth => Math.Ceiling(body.Content is IWantsWidth view ? Math.Max(HeaderWhole, view.WidthWanted) : HeaderLeast);
 
     /// <summary>Its <see cref="LeastWidth"/> as it was last told.</summary>
     private double toldLeast;
@@ -260,22 +266,56 @@ internal sealed class ToolPane : DockPanel
     /// its place is held to it.</summary>
     public event EventHandler? LeastChanged;
 
+    /// <summary>What it takes above and below its window's view (its header, and its tabs where they show), however short
+    /// its place: known once it has been laid out.</summary>
+    public double HeaderHigh { get; private set; }
+
+    /// <summary>The least height its place may be: its header's (<see cref="HeaderHigh"/>) and what its view keeps in reach
+    /// where it says (<see cref="IWantsHeight"/>), held where the side has the room (<see cref="DockHost"/>).</summary>
+    public double LeastHeight => HeaderHigh + (body.Content is IWantsHeight view ? view.HeightLeast : 0);
+
+    /// <summary>The most height its place has anything to show in, its header with what its view says it shows
+    /// (<see cref="IWantsHeight"/>); infinity where the view says nothing, showing all it is given.</summary>
+    public double MostHeight => body.Content is IWantsHeight { HeightWanted: var wanted } && double.IsFinite(wanted) ? HeaderHigh + wanted : double.PositiveInfinity;
+
+    /// <summary>Whether what its view shows past its least comes whole or not at all (<see cref="IWantsHeight.WantedWhole"/>).</summary>
+    public bool MostWhole => body.Content is IWantsHeight { WantedWhole: true };
+
+    /// <summary>Its <see cref="LeastHeight"/>, <see cref="MostHeight"/> and <see cref="MostWhole"/> as they were last told.</summary>
+    private (double Least, double Most, bool Whole) toldHeights;
+
+    /// <summary>Its <see cref="LeastHeight"/> or <see cref="MostHeight"/> changed as it was laid out, told once that layout
+    /// is done, so its side shares its height again.</summary>
+    public event EventHandler? HeightsChanged;
+
     protected override Size MeasureOverride(Size availableSize)
     {
+        // Measured whole first, as a short place's own measure cuts what it reads of them.
+        double around = 0;
+        foreach (Control part in (Control[])[header, tabStrip, band])
+        {
+            part.Measure(new Size(availableSize.Width, double.PositiveInfinity));
+            around += part.IsVisible ? part.DesiredSize.Height : 0;
+        }
+        HeaderHigh = around;
         Size measured = base.MeasureOverride(availableSize);
         if (Math.Abs(LeastWidth - toldLeast) > 0.5)
         {
             toldLeast = LeastWidth;
             UiThread.Post(() => LeastChanged?.Invoke(this, EventArgs.Empty));
         }
+        if (Math.Abs(LeastHeight - toldHeights.Least) > 0.5 || !Alike(MostHeight, toldHeights.Most) || MostWhole != toldHeights.Whole)
+        {
+            toldHeights = (LeastHeight, MostHeight, MostWhole);
+            UiThread.Post(() => HeightsChanged?.Invoke(this, EventArgs.Empty));
+        }
         return measured;
+
+        static bool Alike(double one, double other) => one == other || Math.Abs(one - other) <= 0.5;
     }
 
-    /// <summary>Its view wants another width: measured again, its <see cref="LeastWidth"/> is told.</summary>
-    private void OnWidthWanted(object? sender, EventArgs e) => InvalidateMeasure();
-
-    /// <summary>What it takes above and below its window's view (its header, its tabs), as last laid out.</summary>
-    public double Around => body.Content is Control shown && shown.Bounds.Height > 0 ? Math.Max(0, Bounds.Height - shown.Bounds.Height) : 0;
+    /// <summary>Its view wants another width or height: measured again, its <see cref="LeastWidth"/> and heights are told.</summary>
+    private void OnWanted(object? sender, EventArgs e) => InvalidateMeasure();
 
     public ToolWindow? Window { get; private set; }
 
@@ -349,7 +389,11 @@ internal sealed class ToolPane : DockPanel
         }
         if (body.Content is IWantsWidth was)
         {
-            was.WidthWantedChanged -= OnWidthWanted;
+            was.WidthWantedChanged -= OnWanted;
+        }
+        if (body.Content is IWantsHeight wasHigh)
+        {
+            wasHigh.HeightWantedChanged -= OnWanted;
         }
         Window = window;
         body.Content = null;
@@ -365,7 +409,11 @@ internal sealed class ToolPane : DockPanel
             body.Content = window.Content;
             if (window.Content is IWantsWidth wants)
             {
-                wants.WidthWantedChanged += OnWidthWanted;
+                wants.WidthWantedChanged += OnWanted;
+            }
+            if (window.Content is IWantsHeight wantsHigh)
+            {
+                wantsHigh.HeightWantedChanged += OnWanted;
             }
             ShownWords.Set(title, TextBlock.TextProperty, window.Title);
             if (window.HeaderTools?.Parent is ContentControl holder)
@@ -482,8 +530,9 @@ internal sealed class ToolPane : DockPanel
 }
 
 /// <summary>A tool window's view that would stand no narrower than a width of its own (the Properties window's widest
-/// name): its place keeps that width where the frame has the room beside the editors and the other side, and lays the view
-/// out narrower where it has not, never past the window's edge (<see cref="ToolPane.LeastWidth"/>).</summary>
+/// name), nor than its header with the window's title whole: its place keeps that width where the frame has the room beside
+/// the editors and the other side, and lays the view out narrower where it has not, never past the window's edge (<see
+/// cref="ToolPane.LeastWidth"/>).</summary>
 public interface IWantsWidth
 {
     /// <summary>The width it would stand no narrower than; 0 for none.</summary>
@@ -491,4 +540,23 @@ public interface IWantsWidth
 
     /// <summary>It wants another width now.</summary>
     event EventHandler? WidthWantedChanged;
+}
+
+/// <summary>A tool window's view whose height has bounds of its own while it shares its side with another, one over the
+/// other: the least it keeps in reach (its bars and a few rows of what it shows), and the most it has anything to show in
+/// (an empty state's words, a short tree's rows), past which the other place takes the room (<see cref="ToolPane.LeastHeight"/>,
+/// <see cref="ToolPane.MostHeight"/>). Each is read as the view would stand whole, never as its place cut it.</summary>
+public interface IWantsHeight
+{
+    /// <summary>The height it keeps in reach however short its side; 0 for none.</summary>
+    double HeightLeast { get; }
+
+    /// <summary>The height it has anything to show in; infinity where it shows all it is given.</summary>
+    double HeightWanted { get; }
+
+    /// <summary>Whether what it shows past its least comes whole or not at all (words a cut would halve), never in part.</summary>
+    bool WantedWhole { get; }
+
+    /// <summary>It wants another least or most now.</summary>
+    event EventHandler? HeightWantedChanged;
 }

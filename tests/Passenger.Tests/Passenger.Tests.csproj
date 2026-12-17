@@ -25,6 +25,16 @@
     <ProjectReference Include="../../src/Passenger.Lsp/Passenger.Lsp.csproj" />
   </ItemGroup>
 
+  <!-- Roslyn's compiler, the server's own as the app's is (RoslynServer.targets), copied beside the tests, whose process
+       runs on it. -->
+  <PropertyGroup>
+    <RoslynServerFor>$(NETCoreSdkRuntimeIdentifier)</RoslynServerFor>
+  </PropertyGroup>
+  <Import Project="../../src/Passenger.Lsp/RoslynServer.targets" />
+  <ItemGroup>
+    <RoslynServerAssembly Include="Microsoft.CodeAnalysis;Microsoft.CodeAnalysis.CSharp" Private="true" />
+  </ItemGroup>
+
   <ItemGroup>
     <Using Include="Xunit" />
     <Using Include="Passenger.TestTables" />
@@ -69,6 +79,7 @@
     <AssemblyMetadata Include="ReactiveUiGeneratorsVersion" Value="$(ReactiveUiGeneratorsVersion)" />
     <AssemblyMetadata Include="AspireTemplatesVersion" Value="$(AspireTemplatesVersion)" />
     <AssemblyMetadata Include="Aspire13Version" Value="$(Aspire13Version)" />
+    <AssemblyMetadata Include="FantomasVersion" Value="$(FantomasVersion)" />
   </ItemGroup>
 
   <!-- Velopack's version, at which a restore of its vpk tool (dotnet tool restore, as just package-win runs it) puts its
@@ -150,6 +161,11 @@
     <AssemblyMetadata Include="GdUnit4ApiVersion" Value="$(GdUnit4ApiVersion)" />
     <AssemblyMetadata Include="GdUnit4AdapterVersion" Value="$(GdUnit4AdapterVersion)" />
     <AssemblyMetadata Include="GoDotTestVersion" Value="$(GoDotTestVersion)" />
+  </ItemGroup>
+
+  <!-- What asks Windows and Passenger's answers the same questions (Win32AnswersTests): built first, never linked. -->
+  <ItemGroup>
+    <ProjectReference Include="../Win32Asks/Win32Asks.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
   </ItemGroup>
 
   <!-- VSTest's SDK and xunit's adapter at the versions this project restores, for the VSTest project TestFramesTests make

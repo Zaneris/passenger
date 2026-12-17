@@ -166,9 +166,9 @@ public partial class MainWindow
         // The session with no folder ends too, with what it ran; its open files stay, the new session's.
         Task none = session.LeaveAsync();
         ending = ending.IsCompleted ? none : Task.WhenAll(ending, none);
-        // The folder's documents read off the window's thread meanwhile, so its restore takes them in with no read.
-        Task reading = keepsWorkspace ? Task.WhenAll(Hold(opening).ReadAsync(), TakeKeptTrustAsync()) : Task.CompletedTask;
         int open = ++opens;
+        // The folder's documents read off the window's thread meanwhile, so its restore takes them in with no read.
+        Task reading = keepsWorkspace ? HoldReadAsync(opening, open) : Task.CompletedTask;
         openAsked = AskedAt();
         if (ending.IsCompleted && reading.IsCompleted)
         {
@@ -231,6 +231,7 @@ public partial class MainWindow
         Bottom.Build.Clear();
         Bottom.Debug.Clear();
         Bind(opened);
+        IdeErrors.Observe(FollowRepositorySettingsAsync());
         // In the view the folder keeps from the start, so its rows are made once.
         explorerView = kept?.Workspace.Value.ExplorerView ?? Passenger.App.Explorer.ExplorerViewKind.Solution;
         Explorer.Load(opened.Workspace!, explorerView, kept?.Workspace.Value.ExplorerRows ?? []);
@@ -240,6 +241,7 @@ public partial class MainWindow
         // Hidden while the folder is open; made again as it shows (Welcome).
         welcome = null;
         RestoreWorkspace();
+        IdeErrors.Observe(TeamFilesInAsync(folder));
         ShowWorkspaceName();
         UpdateStatus();
         ShowUnreadSolution();
@@ -282,6 +284,7 @@ public partial class MainWindow
         ending = leaving.LeaveAsync(("the terminal", terminals));
         LetGoFolder();
         Bind(ProjectSession.None(Setup()));
+        IdeErrors.Observe(FollowRepositorySettingsAsync());
         localHistoryView?.CloseAll();
         Explorer.Unload();
     }
@@ -394,6 +397,7 @@ public partial class MainWindow
             web.StateChanged += (_, _) => WhileBound(next, () =>
             {
                 status.ShowLanguage(LanguageLabel());
+                ShowUncheckedProblems();
                 structure?.FollowServer();
                 Editors.OutlinesMayHaveCome();
             });
@@ -627,14 +631,7 @@ public partial class MainWindow
             }
             service.ProjectsLoaded += (_, _) => dependencyMap?.CodeMoved();
             service.StateChanged += (_, _) => status.ShowLanguage(LanguageLabel());
-            service.StateChanged += (_, _) =>
-            {
-                usages.Refresh();
-                assist.RefreshFixes();
-            };
-            // A file opened, or renamed into C#, is offered nothing until the server has it, and its project has taken it in.
-            service.Connected += (_, _) => assist.RefreshFixes();
-            service.ProjectsLoaded += (_, _) => assist.RefreshFixes();
+            service.StateChanged += (_, _) => usages.Refresh();
             service.StateChanged += (_, _) => OutlineWhenUnseen();
             service.StateChanged += (_, _) => structure?.FollowServer();
             service.StateChanged += (_, _) => Editors.OutlinesMayHaveCome();

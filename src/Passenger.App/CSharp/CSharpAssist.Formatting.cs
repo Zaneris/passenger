@@ -57,7 +57,7 @@ internal sealed partial class CSharpAssist
 
     /// <summary>The C# file shown where its language server may format it as it is typed; null for any other.</summary>
     private LspDocument? Formatting() =>
-        context.Editors.Active is { IsReadOnly: false } && context.Current is CSharpDocument { Lsp: { IsRazor: false } lsp } ? lsp : null;
+        context.Editors.Active is { IsReadOnly: false } && context.Current is CSharpDocument { Lsp: { IsCSharp: true } lsp } ? lsp : null;
 
     /// <summary>The statement a ';' just typed ends, or the block a '}' closes, formatted as the server lays it out; a doc
     /// comment's '///' written out as the server writes it.</summary>

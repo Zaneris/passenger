@@ -1,5 +1,6 @@
 using Passenger.App.Editors;
 using Passenger.App.History;
+using Passenger.App.Settings;
 using Passenger.App.Vcs;
 using Passenger.App.Workspace;
 using Passenger.Core;
@@ -33,12 +34,25 @@ public partial class MainWindow
     /// <summary>The Local History tool window, built as it is first shown or asked for.</summary>
     public LocalHistoryView LocalHistoryWindow => localHistoryView ?? (LocalHistoryView)Dock[ToolWindowIds.LocalHistory].Content;
 
+    /// <summary>Why Local History keeps nothing new while Keep Local History is off, naming the row that turns it on: the
+    /// Local History window's banner, Put Label's refusal and an agent's answer.</summary>
+    public static Words LocalHistoryOff =>
+        Refusals.LocalHistoryOff(SettingsDialog.PlaceOf(SettingsDialog.VersionControlPage, SettingsWords.KeepLocalHistoryLabel));
+
+    /// <summary>Local History keeping, or not, what happens from now on, as Keep Local History says, its window saying so.</summary>
+    private void FollowLocalHistory(bool keeps)
+    {
+        session.LocalHistory?.KeepsNew = keeps;
+        localHistoryView?.SayOff(keeps ? null : LocalHistoryOff);
+    }
+
     private void AddLocalHistory()
     {
         Dock.Add(new Docking.ToolWindow(ToolWindowIds.LocalHistory, ToolWindowTitles.LocalHistory, IconKeys.History, () =>
         {
             localHistoryView = new LocalHistoryView();
             localHistoryView.ActionRequested += (_, action) => Request(action);
+            localHistoryView.SayOff(settings.KeepLocalHistory ? null : LocalHistoryOff);
             return localHistoryView;
         }, Docking.ToolAnchor.BottomLeft)
         {
@@ -65,7 +79,7 @@ public partial class MainWindow
         });
         actions.Add(new IdeAction(AppActions.PutLabel, ActionTitles.PutLabel, ActionGroups.LocalHistory, _ => ShowPutLabel())
         {
-            WhyNot = NeedsFolder,
+            WhyNot = context => NeedsFolder(context) ?? (settings.KeepLocalHistory ? null : LocalHistoryOff),
             Menus = [new MenuPlace(LocalHistoryMenu, 1, 2)],
         });
         Editors.Opened += (_, document) => LookAt(document);
@@ -173,6 +187,11 @@ public partial class MainWindow
         if (session.LocalHistory is not { } history)
         {
             Refuse(Refusals.NoFolder);
+            return null;
+        }
+        if (!history.KeepsNew)
+        {
+            Refuse(LocalHistoryOff);
             return null;
         }
         NamePopup popup = new(History.HistoryWords.PutLabelTitle, string.Empty, name =>

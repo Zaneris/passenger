@@ -2956,4 +2956,56 @@
     <value>None: as Compose says</value>
     <comment>The first choice of a Compose service's project drop-down (Edit Configurations' services table): no project of the solution, the service run as its Compose file says.</comment>
   </data>
+  <data name="ExportWithUnity" xml:space="preserve">
+    <value>Export {name} with Unity</value>
+    <comment>The Unity Export dialog's heading: {name} the Unity project's name.</comment>
+  </data>
+  <data name="ScenesLabel" xml:space="preserve">
+    <value>Scenes</value>
+    <comment>The Unity Export dialog's label of the scenes the player is built of, in their order.</comment>
+  </data>
+  <data name="DevelopmentBuild" xml:space="preserve">
+    <value>Development build</value>
+    <comment>The Unity Export dialog's check box for a development build, as Unity's Build Profiles call it: a player with its debugging on.</comment>
+  </data>
+  <data name="RunsElsewhere" xml:space="preserve">
+    <value>{platform}'s player runs on another system</value>
+    <comment>Why the Unity Export dialog's Run once built is greyed: {platform} the platform chosen, as Unity names it (Windows).</comment>
+  </data>
+  <data name="ChooseScene" xml:space="preserve">
+    <value>Choose a scene to build</value>
+    <comment>Why the Unity Export dialog's Export is greyed: no scene is checked.</comment>
+  </data>
+  <data name="ReadingUnityPlatforms" xml:space="preserve">
+    <value>Reading the platforms Unity builds…</value>
+    <comment>The Unity Export dialog while it reads the editor's build support.</comment>
+  </data>
+  <data name="UnityBuildsPlayer" xml:space="preserve">
+    <value>Unity {version} builds {platform}'s player on .NET (CoreCLR)</value>
+    <comment>The Unity Export dialog's note under its platform: {version} the editor's version, {platform} the platform chosen, as Unity names it.</comment>
+  </data>
+  <data name="GiveExportFolder" xml:space="preserve">
+    <value>Give the folder to export to</value>
+    <comment>Why the Unity Export dialog's Export is greyed: its output folder is empty.</comment>
+  </data>
+  <data name="OnceBuiltLabel" xml:space="preserve">
+    <value>Once built</value>
+    <comment>The Unity Export dialog's label of what starts once the player is built: nothing, Run or Debug.</comment>
+  </data>
+  <data name="OnceNothing" xml:space="preserve">
+    <value>Nothing</value>
+    <comment>The Unity Export dialog's choice of starting nothing once the player is built.</comment>
+  </data>
+  <data name="OnceRun" xml:space="preserve">
+    <value>Run</value>
+    <comment>The Unity Export dialog's choice of running the player once it is built, as the project's Unity Player configuration runs it.</comment>
+  </data>
+  <data name="OnceDebug" xml:space="preserve">
+    <value>Debug</value>
+    <comment>The Unity Export dialog's choice of debugging the player once it is built, as the project's Unity Player configuration debugs it.</comment>
+  </data>
+  <data name="DebugNeedsDevelopment" xml:space="preserve">
+    <value>Debug takes a development build: check Development build</value>
+    <comment>Why the Unity Export dialog's Export is greyed: Debug is chosen once built and Development build is not checked; Development build is the check box's words.</comment>
+  </data>
 </root>

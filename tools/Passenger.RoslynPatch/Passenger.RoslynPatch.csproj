@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Writes Roslyn's server's Microsoft.CodeAnalysis.LanguageServer.dll again without Visual Studio Telemetry's session:
-       a tool of the build (src/Passenger.Lsp/Passenger.Lsp.csproj runs it), never part of the app. -->
+  <!-- Writes Roslyn's server's Microsoft.CodeAnalysis.LanguageServer.dll again without Visual Studio Telemetry's session,
+       and names the server's languages none of Passenger's has it speak: a tool of the build (src/Passenger.Lsp/Passenger.Lsp.csproj
+       runs it), never part of the app. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <RootNamespace>Passenger.RoslynPatch</RootNamespace>
@@ -8,5 +9,14 @@
 
   <ItemGroup>
     <PackageReference Include="Mono.Cecil" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The rule by which a server is started in a language, ServerLocales', and what it reads a culture by. -->
+    <Compile Include="../../src/Passenger.Lsp/ServerLocales.Speaking.cs" Link="ServerLocales.Speaking.cs" />
+    <Compile Include="../../src/Passenger.Core/UiLanguage.cs" Link="UiLanguage.cs" />
+    <Compile Include="../../src/Passenger.Core/CarriedLanguages.cs" Link="CarriedLanguages.cs" />
+    <Compile Include="../../src/Passenger.Core/LikelyScripts.cs" Link="LikelyScripts.cs" />
+    <Compile Include="../../src/Passenger.Core/LikelyScripts.Cldr.cs" Link="LikelyScripts.Cldr.cs" />
   </ItemGroup>
 </Project>

@@ -233,13 +233,63 @@ public sealed class StateStore
     public StateDocument<Agents.AgentOffersState> AgentOffers { get; }
 
     /// <summary>A folder's own documents, held for a window that has the folder open or is opening it until it lets them go
-    /// (<see cref="LetGo"/>); every window holding the folder shares them.</summary>
-    public ProjectState Hold(string folder)
+    /// (<see cref="LetGo"/>); every window holding the folder shares them. Those held now are kept where they were held, those
+    /// held anew all in the state folder (<see cref="HoldAsync"/> takes the folder's .passenger).</summary>
+    public ProjectState Hold(string folder) => Hold(folder, null);
+
+    /// <summary>A folder's own documents held as <see cref="Hold"/> holds them, those the person arranged in the folder's
+    /// .passenger where the store keeps them there and the folder is trusted: made, with an earlier Passenger's documents
+    /// moved in, off the window's thread first (<see cref="PassengerFolder.Placed"/>).</summary>
+    public async Task<ProjectState> HoldAsync(string folder)
     {
         UiThread.Check();
-        ProjectState documents = projects.TryGetValue(folder, out (ProjectState Documents, int Holds) held) ? held.Documents : new ProjectState(Root, folder);
+        if (projects.ContainsKey(folder) || !KeepsInFoldersAt(Root) || !WorkspaceTrust.Trusts(folder))
+        {
+            return Hold(folder);
+        }
+        string root = Root;
+        PassengerPlace? place = await BackgroundWork.Run(() => PassengerFolder.Placed(root, folder));
+        return Hold(folder, place);
+    }
+
+    private ProjectState Hold(string folder, PassengerPlace? place)
+    {
+        UiThread.Check();
+        ProjectState documents = projects.TryGetValue(folder, out (ProjectState Documents, int Holds) held) ? held.Documents
+            : new ProjectState(Root, folder, place?.Documents, place?.Top);
         projects[folder] = (documents, held.Holds + 1);
         return documents;
+    }
+
+    /// <summary>The state folders taken as the person's own by a test (<see cref="TakeAsPersons"/>), canonical.</summary>
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, int> TakenAsPersons = new(PathNames.Comparer);
+
+    /// <summary>Whether the store at a folder keeps a folder's own documents in the folder's .passenger: the person's own
+    /// (<see cref="IsPersons"/>), never one an agent's, a test's or a launched Passenger's own state names, which keeps them
+    /// beside the rest. On any thread.</summary>
+    public static bool KeepsInFoldersAt(string root) => IsPersons(root) || TakenAsPersons.ContainsKey(PathNames.Canonical(Path.GetFullPath(root)));
+
+    /// <summary>A test's stand-in: the state folder <paramref name="root"/> taken as the person's own while the hold lasts,
+    /// so the windows keeping state there keep each folder's documents in its .passenger.</summary>
+    public static IDisposable TakeAsPersons(string root)
+    {
+        string taken = PathNames.Canonical(Path.GetFullPath(root));
+        TakenAsPersons.AddOrUpdate(taken, 1, (_, holds) => holds + 1);
+        return new PersonsHold(taken);
+    }
+
+    /// <summary>A state folder's hold as the person's own, let go once.</summary>
+    private sealed class PersonsHold(string taken) : IDisposable
+    {
+        private int ended;
+
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref ended, 1) == 0 && TakenAsPersons.AddOrUpdate(taken, 0, (_, holds) => holds - 1) <= 0)
+            {
+                TakenAsPersons.TryRemove(taken, out _);
+            }
+        }
     }
 
     /// <summary>A window's hold on a folder's documents let go: the last one writes what is waiting and drops them, so a
@@ -285,44 +335,85 @@ public sealed class StateStore
     }
 }
 
-/// <summary>A folder's documents: what its window had open, its breakpoints, bookmarks, run configurations,
-/// Find in Files' scope, the Unit Tests window's grouping and outcomes and its tests' last results, which tests run which
-/// lines and the first-time questions answered for the repository it is the top of, the Git log's favourite branches, whether its Godot games start muted, what its .http requests may take from the
-/// person's computer, the publish profile each project last published with, and its projects as MSBuild last evaluated and
-/// built them at design time. No layout: every folder opens on the person's one (<see cref="StateStore.Layout"/>), and the
-/// layout.json an earlier Passenger kept here is passed over.</summary>
+/// <summary>A folder's documents. Those the person arranged or chose, in its .passenger where the folder keeps them there
+/// (<see cref="Place"/>, <see cref="PassengerFolder"/>), else beside the rest: what its window had open, its breakpoints,
+/// bookmarks and run configurations, Find in Files' scope, the Unit Tests window's view, the first-time questions answered
+/// for the repository it is the top of, the Git log's favourite branches, the Commit window's state, whether its Godot games
+/// start muted, the OpenAPI documents its endpoints name, the publish profile each project last published with and DB Deck's
+/// connections and consoles. In the state folder always (<see cref="Folder"/>): what a program measured or made (its projects as MSBuild
+/// last evaluated and built them, its tests' last results and which tests run which lines), what is the person's consent
+/// (what its .http requests may take from the person's computer, the host keys trusted for DB Deck's tunnels) and what ran
+/// on DB Deck's connections, with the values given its consoles' parameters. No layout: every folder opens on the person's one
+/// (<see cref="StateStore.Layout"/>), and the layout.json an earlier Passenger kept here is passed over.</summary>
 public sealed class ProjectState
 {
     /// <summary>The files of <see cref="ProjectModels"/>, <see cref="ProjectBuilds"/> and <see cref="Workspace"/>.</summary>
-    private const string ModelsFile = "projectModels.json", BuildsFile = "projectBuilds.json", WorkspaceFile = "workspace.json";
+    private const string ModelsFile = "projectModels.json", BuildsFile = "projectBuilds.json";
+
+    /// <summary>The file of <see cref="RunSecrets"/>, beside the state folder's place's other documents.</summary>
+    public const string RunSecretsFile = "runSecrets.json";
+
+    /// <summary>The file of <see cref="Workspace"/>, which an older Passenger kept beside the state folder's place too.</summary>
+    public const string WorkspaceFile = "workspace.json";
+
+    /// <summary>The files of the documents kept where <see cref="Place"/> is, by their names, as the move in of an earlier
+    /// Passenger's copies them (<see cref="PassengerFolder"/>).</summary>
+    public const string BreakpointsFile = "breakpoints.json", BookmarksFile = "bookmarks.json", RunConfigurationsFile = "runConfigurations.json",
+        FindFile = "find.json", UnitTestsFile = "unitTests.json", FirstTimeAnswersFile = "firstTimeAnswers.json", GitBranchesFile = "gitBranches.json",
+        CommitFile = "commit.json", GodotFile = "godot.json", EndpointsFile = "endpoints.json", DatabaseFile = "database.json", PublishFile = "publish.json";
+
+    /// <summary>Every file kept where <see cref="Place"/> is.</summary>
+    public static IReadOnlyList<string> PlacedFiles { get; } = [WorkspaceFile, BreakpointsFile, BookmarksFile, RunConfigurationsFile, FindFile, UnitTestsFile,
+        FirstTimeAnswersFile, GitBranchesFile, CommitFile, GodotFile, EndpointsFile, DatabaseFile, PublishFile];
 
     private readonly KeptDocuments documents;
+    private readonly KeptDocuments? placed;
 
-    internal ProjectState(string root, string folder)
+    /// <summary>A folder's documents, those it keeps in its .passenger at <paramref name="place"/> (null for none, all in the
+    /// state folder at <paramref name="root"/>), their paths written from <paramref name="top"/>.</summary>
+    internal ProjectState(string root, string folder, string? place = null, string? top = null)
     {
         Folder = FolderOf(root, folder);
+        Place = place ?? Folder;
+        Top = place is null ? null : top ?? folder;
         documents = new(Folder);
+        placed = place is null ? null : new(place, new KeptPaths(top ?? folder));
+        KeptDocuments arranged = placed ?? documents;
         ProjectModels = documents.Of<ProjectModelCache>(ModelsFile);
         ProjectBuilds = documents.Of<ProjectBuildCache>(BuildsFile);
-        Workspace = documents.Of<WorkspaceState>(WorkspaceFile, formerly: Folder + ".json");
-        Breakpoints = documents.Of<BreakpointsState>("breakpoints.json");
-        Bookmarks = documents.Of<BookmarksState>("bookmarks.json");
-        RunConfigurations = documents.Of<RunConfigurationsState>("runConfigurations.json");
-        Find = documents.Of<FindScopeState>("find.json");
-        UnitTests = documents.Of<Testing.UnitTestsState>("unitTests.json");
+        Workspace = arranged.Of<WorkspaceState>(WorkspaceFile, formerly: placed is null ? Folder + ".json" : null);
+        Breakpoints = arranged.Of<BreakpointsState>(BreakpointsFile);
+        Bookmarks = arranged.Of<BookmarksState>(BookmarksFile);
+        RunConfigurations = arranged.Of<RunConfigurationsState>(RunConfigurationsFile);
+        RunSecrets = placed is null ? null : documents.Of<RunSecretsState>(RunSecretsFile);
+        Find = arranged.Of<FindScopeState>(FindFile);
+        UnitTests = arranged.Of<Testing.UnitTestsState>(UnitTestsFile);
         UnitTestResults = documents.Of<Testing.TestResultsState>("unitTestResults.json");
         TestReach = documents.Of<Testing.TestReachState>("testReach.json");
-        FirstTimeAnswers = documents.Of<Settings.FirstTimeAnswersState>("firstTimeAnswers.json");
-        GitBranches = documents.Of<ToolWindows.GitBranchesState>("gitBranches.json");
-        Commit = documents.Of<Vcs.CommitState>("commit.json");
-        Godot = documents.Of<Passenger.App.Godot.GodotState>("godot.json");
-        Endpoints = documents.Of<Passenger.App.Endpoints.EndpointsState>("endpoints.json");
-        Database = documents.Of<Passenger.App.Database.DatabaseState>("database.json");
-        Publish = documents.Of<Run.PublishState>("publish.json");
+        FirstTimeAnswers = arranged.Of<Settings.FirstTimeAnswersState>(FirstTimeAnswersFile);
+        GitBranches = arranged.Of<ToolWindows.GitBranchesState>(GitBranchesFile);
+        Commit = arranged.Of<Vcs.CommitState>(CommitFile);
+        Godot = arranged.Of<Passenger.App.Godot.GodotState>(GodotFile);
+        Endpoints = documents.Of<Passenger.App.Endpoints.EndpointsState>(EndpointsFile);
+        EndpointDocuments = placed?.Of<Passenger.App.Endpoints.EndpointsState>(EndpointsFile) ?? Endpoints;
+        Database = arranged.Of<Passenger.App.Database.DatabaseState>(DatabaseFile);
+        DatabaseApart = placed is null ? Database : documents.Of<Passenger.App.Database.DatabaseState>(DatabaseFile);
+        Publish = arranged.Of<Run.PublishState>(PublishFile);
     }
 
-    /// <summary>The folder the documents are in.</summary>
+    /// <summary>The folder's place in the state folder, <c>workspaces/&lt;name&gt;-&lt;hash&gt;</c>.</summary>
     public string Folder { get; }
+
+    /// <summary>Where the documents the person arranged or chose are: the folder's in its .passenger, else
+    /// <see cref="Folder"/>.</summary>
+    public string Place { get; }
+
+    /// <summary>Whether the folder keeps its documents in its .passenger.</summary>
+    public bool InFolder => placed is not null;
+
+    /// <summary>The top the folder's .passenger is at, whose paths its documents are written from; null where it keeps them
+    /// in the state folder.</summary>
+    public string? Top { get; }
 
     /// <summary>Where a store keeps an open folder's own things, <c>workspaces/&lt;name&gt;-&lt;hash&gt;</c>: its
     /// documents, and the profiler's snapshots of its programs, which a window keeps whether or not it keeps state.</summary>
@@ -348,9 +439,12 @@ public sealed class ProjectState
 
     /// <summary>The build configuration the store at <paramref name="root"/> keeps chosen for the folder
     /// (<see cref="WorkspaceState.Build"/>), null where it keeps none: read on any thread with nothing there written, for the
-    /// opening begun ahead of a window, which the window's own document holds once it opens the folder.</summary>
+    /// opening begun ahead of a window, which the window's own document holds once it opens the folder; from the folder's
+    /// .passenger where a window on that store would read it there (<see cref="PassengerFolder.KeptIn"/>).</summary>
     public static KeptBuildChoice? ChoiceOf(string root, string folder) =>
-        StateDocument<WorkspaceState>.KeptUnwritten(Path.Combine(FolderOf(root, folder), WorkspaceFile))?.Build;
+        (PassengerFolder.KeptIn(root, folder) is { } kept
+            ? StateDocument<WorkspaceState>.KeptUnwritten(Path.Combine(kept.Documents, WorkspaceFile), new KeptPaths(kept.Top))
+            : StateDocument<WorkspaceState>.KeptUnwritten(Path.Combine(FolderOf(root, folder), WorkspaceFile)))?.Build;
 
     /// <summary>The editors' splits, tabs and carets, the recent files and the projects unloaded.</summary>
     public StateDocument<WorkspaceState> Workspace { get; }
@@ -361,6 +455,10 @@ public sealed class ProjectState
 
     /// <summary>The person's own run configurations and the one chosen.</summary>
     public StateDocument<RunConfigurationsState> RunConfigurations { get; }
+
+    /// <summary>The secret values of the run configurations' variables, kept in the state folder apart from them where they are
+    /// kept in the folder's .passenger; null where they are kept whole.</summary>
+    public StateDocument<RunSecretsState>? RunSecrets { get; }
 
     /// <summary>Find in Files' scope: the one chosen last, and the project, directory and named scope it showed.</summary>
     public StateDocument<FindScopeState> Find { get; }
@@ -387,10 +485,21 @@ public sealed class ProjectState
     /// <summary>Whether its Godot games' audio is muted as their debugging starts.</summary>
     public StateDocument<Passenger.App.Godot.GodotState> Godot { get; }
 
-    /// <summary>The environment variables and files outside the folder its .http requests may send, each to one host.</summary>
+    /// <summary>The environment variables and files outside the folder its .http requests may send, each to one host: the
+    /// person's consent, kept in the state folder alone.</summary>
     public StateDocument<Passenger.App.Endpoints.EndpointsState> Endpoints { get; }
 
+    /// <summary>The OpenAPI documents named for its web projects, kept with the documents the person arranged; the same
+    /// document as <see cref="Endpoints"/> where the folder keeps them in the state folder.</summary>
+    public StateDocument<Passenger.App.Endpoints.EndpointsState> EndpointDocuments { get; }
+
+    /// <summary>DB Deck's connections made by hand, its consoles, marks and diagrams.</summary>
     public StateDocument<Passenger.App.Database.DatabaseState> Database { get; }
+
+    /// <summary>What ran on the connections, the values given the consoles' parameters and the host keys trusted for their
+    /// tunnels: the person's trust and data, kept in the state folder apart from <see cref="Database"/> where that is kept in
+    /// the folder's .passenger, and the same document elsewhere.</summary>
+    public StateDocument<Passenger.App.Database.DatabaseState> DatabaseApart { get; }
 
     /// <summary>The publish profile each project last published with, which Publish Again publishes it with.</summary>
     public StateDocument<Run.PublishState> Publish { get; }
@@ -404,23 +513,27 @@ public sealed class ProjectState
     /// <summary>Reads, off the UI thread and at once, the documents a folder's open restores, so the restore takes them in
     /// with no read of its own. Done at once for those read already.</summary>
     public Task ReadAsync() => Task.WhenAll(Workspace.ValueAsync(), Breakpoints.ValueAsync(), Bookmarks.ValueAsync(),
-        RunConfigurations.ValueAsync(), Find.ValueAsync(), UnitTests.ValueAsync(), UnitTestResults.ValueAsync(), TestReach.ValueAsync(), GitBranches.ValueAsync(), Commit.ValueAsync(),
-        Godot.ValueAsync(), Endpoints.ValueAsync(), Database.ValueAsync(), Publish.ValueAsync());
+        RunConfigurations.ValueAsync(), (Task?)RunSecrets?.ValueAsync() ?? Task.CompletedTask, Find.ValueAsync(), UnitTests.ValueAsync(), UnitTestResults.ValueAsync(), TestReach.ValueAsync(), GitBranches.ValueAsync(), Commit.ValueAsync(),
+        Godot.ValueAsync(), Endpoints.ValueAsync(), EndpointDocuments.ValueAsync(), Database.ValueAsync(), DatabaseApart.ValueAsync(), Publish.ValueAsync());
 
     /// <summary>Writes every change still waiting, now.</summary>
-    public void Flush() => documents.Flush();
+    public void Flush()
+    {
+        documents.Flush();
+        placed?.Flush();
+    }
 }
 
 /// <summary>The documents a store keeps in one folder, each made at its file there and written with the rest by
 /// <see cref="Flush"/>, in the order made.</summary>
-internal sealed class KeptDocuments(string folder)
+internal sealed class KeptDocuments(string folder, KeptPaths? paths = null)
 {
     private readonly List<Action> flushes = [];
 
     /// <summary>The document kept in the folder's file of that name (once in <paramref name="formerly"/>).</summary>
     public StateDocument<T> Of<T>(string file, string? formerly = null) where T : class, IStateDocument<T>, new()
     {
-        StateDocument<T> made = new(Path.Combine(folder, file), formerly);
+        StateDocument<T> made = new(Path.Combine(folder, file), formerly, paths);
         flushes.Add(made.Flush);
         return made;
     }

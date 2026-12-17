@@ -612,6 +612,26 @@
         <target state="translated" state-qualifier="leveraged-mt">Suche nach den Verwendungen von {name} angehalten</target>
         <note>Find Usages or Rename of a CSS class or id ended by Stop: {name} is the class or id with its . or #.</note>
       </trans-unit>
+      <trans-unit id="FolderNotTrusted">
+        <source>folder not trusted</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ordner nicht vertrauenswürdig</target>
+        <note>The status bar's few words where F#'s language server waits for the folder to be trusted, as it loads the folder's projects, which runs their code.</note>
+      </trans-unit>
+      <trans-unit id="NoDotnet">
+        <source>no .NET</source>
+        <target state="translated" state-qualifier="leveraged-mt">kein .NET</target>
+        <note>The status bar's few words where F#'s language server has no .NET to run on.</note>
+      </trans-unit>
+      <trans-unit id="NeedsDotnet">
+        <source>needs .NET {major}</source>
+        <target state="translated" state-qualifier="leveraged-mt">braucht .NET {major}</target>
+        <note>The status bar's few words where F#'s language server needs a later .NET than the folder's; {major} is its major version (10).</note>
+      </trans-unit>
+      <trans-unit id="FSharpNeedsDotnet">
+        <source>its language server, FsAutoComplete, runs on .NET {major} or later, which the folder's .NET ({root}) lacks</source>
+        <target state="translated" state-qualifier="leveraged-mt">sein Sprachserver, FsAutoComplete, läuft auf .NET {major} oder neuer, das dem .NET des Ordners ({root}) fehlt</target>
+        <note>Why an F# file has its colors only, after its language (F# has its colors only: …); {major} is a major version (10), {root} the .NET installation's folder.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

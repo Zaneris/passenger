@@ -292,12 +292,15 @@ internal sealed partial class XamlAssist : LanguageAssist
             }
             xamlOffered.Clear();
             List<CompletionItem> items = [];
+            // Each attribute's kind, which the list's filters narrow by as a member list's after its dot.
+            Dictionary<CompletionItem, MemberKinds> kinds = [];
             foreach (XamlItem offered in list?.Items ?? [])
             {
                 // Beside an expression's code, the markup extensions its name may still become come first.
                 CompletionItem item = new() { Label = offered.Label, Kind = KindOf(offered.Kind), Detail = offered.Detail?.Shown, SortText = code is null ? null : "!" + offered.Label };
                 xamlOffered[item] = offered;
                 items.Add(item);
+                kinds[item] = MemberKindOf(offered.Kind);
             }
             foreach ((CompletionItem item, XamlItem offered) in code?.Items ?? [])
             {
@@ -309,6 +312,7 @@ internal sealed partial class XamlAssist : LanguageAssist
             {
                 Own = this,
                 WordCharacters = list?.WordCharacters ?? string.Empty,
+                KindOf = item => kinds.GetValueOrDefault(item),
             });
         }
         catch (OperationCanceledException)
@@ -799,11 +803,6 @@ internal sealed partial class XamlAssist : LanguageAssist
     internal bool MayUseCodeOf(OpenDocument document) => document.Language == Languages.Language.CSharp && context.Xaml?.Invoke() is { } xaml
         && context.CSharp is { } csharp && xaml.MayHoldXaml(csharp.ProjectsUsing(document.Path));
 
-    /// <summary>Whether XAML may use what a C# file declares (<see cref="MayUseCodeOf"/>), its projects' folders walked for
-    /// XAML first where not yet known.</summary>
-    internal async Task<bool> HoldsXamlUsingAsync(OpenDocument document) =>
-        MayUseCodeOf(document) && await context.Xaml!.Invoke()!.HoldsXamlAsync(context.CSharp!.ProjectsUsing(document.Path));
-
     /// <summary>Where XAML uses the C# symbol at an offset of a C# file (<see cref="CodeUsesAsync(Roslyn.Extension.NamedSymbol?, string, Action{Words}?)"/>);
     /// none for any other file.</summary>
     internal async Task<IReadOnlyList<LspLocation>> CodeUsesAsync(OpenDocument document, LspDocument lsp, int offset, Action<Words>? reading = null) =>
@@ -1174,13 +1173,11 @@ internal sealed partial class XamlAssist : LanguageAssist
 
     private static readonly JsonElement NoEdit = JsonSerializer.SerializeToElement(new { });
 
-    /// <summary>What is offered at a place in XAML: a failed binding's fixes (<paramref name="own"/>, the running app's word)
-    /// first, then those of the problems on the caret's line, nearest first, the file checked as it stands, then the
-    /// refactorings there; for Refactor This, Rename where a name is, then those.</summary>
-    internal async Task<Offers?> OffersAsync(CodeActions actions, XamlDocument xaml, OffersAsked asked, IReadOnlyList<Offer> own)
+    /// <summary>Show Context Actions in XAML: the fixes of the problems on the caret's line, the file checked as it stands,
+    /// then the refactorings there; Refactor This (<paramref name="refactor"/>): Rename where a name is, then those.</summary>
+    public async Task FixesAsync(CodeActions actions, XamlDocument xaml, IReadOnlyList<EditorFix> own, bool refactor = false)
     {
-        int caret = asked.At.Caret;
-        bool refactor = asked.Only is not null;
+        int caret = Editor.Selections.Primary.Caret;
         List<XamlFix> fixes = [];
         List<Choice> refactorings = [];
         // A file whose project could not be read still has the running app's fixes.
@@ -1191,9 +1188,7 @@ internal sealed partial class XamlAssist : LanguageAssist
                 IReadOnlyList<XamlDiagnostic> found = await BackgroundWork.Run(() => XamlDiagnostics.Of(file));
                 TextSnapshot text = TextSnapshot.From(file.Text);
                 int line = text.GetLineFromOffset(Math.Min(caret, text.Length));
-                fixes.AddRange(found.Where(d => text.GetLineFromOffset(Math.Min(d.Range.Start, text.Length)) == line)
-                    .Select(d => (d.Fixes, Away: Math.Max(0, Math.Max(d.Range.Start - caret, caret - d.Range.End)))).Where(d => d.Away == 0 || !asked.AtPlace)
-                    .OrderBy(d => d.Away).SelectMany(d => d.Fixes));
+                fixes.AddRange(found.Where(d => text.GetLineFromOffset(Math.Min(d.Range.Start, text.Length)) == line).SelectMany(d => d.Fixes));
             }
             else if (await BackgroundWork.Run(() => XamlNavigation.At(file, caret)) is { Named: { } named })
             {
@@ -1201,26 +1196,33 @@ internal sealed partial class XamlAssist : LanguageAssist
             }
             refactorings.AddRange(await BackgroundWork.Run(() => CodeActions.XamlRefactoringsAt(file, caret)));
         }
-        if (asked.Cancel.IsCancellationRequested)
+        if (fixes.Count == 0 && own.Count == 0 && refactorings.Count == 0)
         {
-            return null;
+            context.Say(refactor ? AssistWords.NoRefactoringsHere : AssistWords.NoXamlFixesHere);
+            return;
         }
-        OpenDocument document = asked.File;
-        return new Offers(refactor ? ActionTitles.RefactorThis.TrimmedEnd('…') : AssistWords.FixesAndRefactorings,
-            [.. own,
-            .. fixes.Select(f => new Offer(new Choice(f.Worded, f.Detail ?? Words.Verbatim(Path.GetFileName(f.Path)), f), true, () => ApplyFixAsync(actions, f))),
-            .. refactorings.Select(r => new Offer(r, false, () => Refactored((CodeActions.XamlRefactoring)r.Value)))],
-            refactor ? AssistWords.NoRefactoringsHere : AssistWords.NoXamlFixesHere);
-
-        Task Refactored(CodeActions.XamlRefactoring refactoring)
+        // A failed binding's fixes (the running app's word) come first, then the file's own problems', then the refactorings.
+        List<Choice> choices = [.. own.Select(f => new Choice(f.Title, f.Detail, f)), .. fixes.Select(f => new Choice(f.Worded, f.Detail ?? Words.Verbatim(Path.GetFileName(f.Path)), f)),
+            .. refactorings];
+        OpenDocument? document = context.Editors.Active;
+        popups.ShowModal(new ChoicePopup(refactor ? ActionTitles.RefactorThis.TrimmedEnd('…') : AssistWords.FixesAndRefactorings, choices), caret,
+            refactor ? ActionTitles.RefactorThis.TrimmedEnd('…') : ActionTitles.QuickFix, choice =>
         {
-            if (context.Editors.Active == document)
+            if (choice?.Value is XamlFix fix)
+            {
+                return ApplyFixAsync(actions, fix);
+            }
+            else if (choice?.Value is EditorFix chosen && document is not null)
+            {
+                return actions.ApplyOwnFix(document, chosen);
+            }
+            else if (choice?.Value is CodeActions.XamlRefactoring refactoring && context.Editors.Active == document)
             {
                 // Not awaited: its dialog waits for the person, which no screenshot or test should wait out.
                 IdeErrors.Observe(actions.RunXamlRefactoring(refactoring));
             }
             return Task.CompletedTask;
-        }
+        });
     }
 
     /// <summary>A XAML fix made against its files' texts as they are now (open, or on disk), the files it makes made, as one
@@ -1429,6 +1431,16 @@ internal sealed partial class XamlAssist : LanguageAssist
                 Range = TextRange.FromBounds(f.Entry!.NameStart, f.Entry.NameEnd),
             })];
     }
+
+    /// <summary>The kind of member a XAML item names, which completion's filters narrow by: a property, an attached property or
+    /// an event; none for anything else (an element, a value).</summary>
+    private static MemberKinds MemberKindOf(XamlItemKind kind) => kind switch
+    {
+        XamlItemKind.Property => MemberKinds.Properties,
+        XamlItemKind.AttachedProperty => MemberKinds.AttachedProperties,
+        XamlItemKind.Event => MemberKinds.Events,
+        _ => MemberKinds.None,
+    };
 
     /// <summary>The protocol's kind for a XAML item, which gives its badge its letter and colour.</summary>
     private static CompletionItemKind KindOf(XamlItemKind kind) => kind switch

@@ -1,0 +1,405 @@
+using System.Text.Json.Nodes;
+using Avalonia.Headless.XUnit;
+using Passenger.App;
+using Passenger.App.Debugging;
+using Passenger.App.Run;
+using Passenger.App.Settings;
+using Passenger.App.State;
+using Passenger.Core;
+using Passenger.Editor;
+using Passenger.Text;
+
+namespace Passenger.Tests;
+
+/// <summary>A folder's .passenger, as a window on the person's own state keeps it: made at the top of the work tree holding
+/// the folder with a .gitignore that keeps it out of Git, the folder's documents there with their paths written from the
+/// top, an earlier Passenger's moved in once with nothing deleted and the secrets left in the state folder, a folder opened
+/// below the top kept under folders/; and none read or made for a folder not trusted, nor for one whose .passenger is a file,
+/// nor by a window on a state apart.</summary>
+public sealed class PassengerFolderTests : IDisposable
+{
+    private readonly string folder = PathNames.Canonical(TestFolders.Create("passenger-folder-"));
+    private readonly string settings = TestFolders.Create("passenger-folder-state-");
+    private readonly IDisposable persons;
+
+    public PassengerFolderTests()
+    {
+        persons = StateStore.TakeAsPersons(settings);
+        File.WriteAllText(Path.Combine(folder, "One.cs"), "class One\n{\n    void M()\n    {\n        int x = 1;\n    }\n}\n");
+    }
+
+    public void Dispose()
+    {
+        persons.Dispose();
+        TestFolders.Delete(folder);
+        TestFolders.Delete(settings);
+    }
+
+    private string Kept => Path.Combine(folder, PassengerFolder.Name);
+
+    private string StatePlace => ProjectState.FolderOf(settings, folder);
+
+    [AvaloniaFact]
+    public void A_folders_documents_live_in_its_passenger_folder_once_trusted_and_an_earlier_Passengers_move_in_once()
+    {
+        Flow.StepApart<PassengerFolderTests>("a repositorys documents are kept in its passenger folder from its top which git leaves out and come back", t => t.A_repositorys_documents_are_kept_in_its_passenger_folder_from_its_top_which_git_leaves_out_and_come_back());
+        Flow.StepApart<PassengerFolderTests>("an earlier Passengers documents move in once with their paths from the top and their secrets left in the state folder", t => t.An_earlier_Passengers_documents_move_in_once_with_their_paths_from_the_top_and_their_secrets_left_in_the_state_folder());
+        Flow.StepApart<PassengerFolderTests>("a folder opened below the top keeps its documents under folders in the tops passenger folder", t => t.A_folder_opened_below_the_top_keeps_its_documents_under_folders_in_the_tops_passenger_folder());
+        Flow.StepApart<PassengerFolderTests>("an untrusted folders passenger folder is read for nothing and its documents stay in the state folder", t => t.An_untrusted_folders_passenger_folder_is_read_for_nothing_and_its_documents_stay_in_the_state_folder());
+        Flow.StepApart<PassengerFolderTests>("a folder whose passenger is a file and a window on a state apart keep the documents in the state folder", t => t.A_folder_whose_passenger_is_a_file_and_a_window_on_a_state_apart_keep_the_documents_in_the_state_folder());
+        Flow.StepApart<PassengerFolderTests>("a worktree made from the window has its own passenger folder with what configures the work carried over and no editors", t => t.A_worktree_made_from_the_window_has_its_own_passenger_folder_with_what_configures_the_work_carried_over_and_no_editors());
+        Flow.StepApart<PassengerFolderTests>("every setting is one a repository may set or the persons alone with why", t => t.Every_setting_is_one_a_repository_may_set_or_the_persons_alone_with_why());
+        Flow.StepApart<PassengerFolderTests>("a team file git does not track moves in as the folder opens and one it tracks only by the persons move", t => t.A_team_file_git_does_not_track_moves_in_as_the_folder_opens_and_one_it_tracks_only_by_the_persons_move());
+        Flow.StepApart<PassengerFolderTests>("a repositorys settings say over the persons where it may set them and settings shows and changes them under this repository", t => t.A_repositorys_settings_say_over_the_persons_where_it_may_set_them_and_settings_shows_and_changes_them_under_this_repository());
+    }
+
+    private void A_team_file_git_does_not_track_moves_in_as_the_folder_opens_and_one_it_tracks_only_by_the_persons_move()
+    {
+        File.WriteAllText(Path.Combine(folder, Passenger.Workspace.RunsFile.FileName), "{ \"passengerRuns\": 1, \"runs\": [ { \"name\": \"Web\", \"parts\": [ { \"command\": \"echo hi\" } ] } ] }\n");
+        TestGit.Init(folder);
+        string layers = Passenger.Roslyn.Extension.LayerRules.FileName;
+        File.WriteAllText(Path.Combine(folder, layers), "{ \"passengerLayers\": 1, \"layers\": [ { \"name\": \"App\", \"folders\": [\"src/**\"] } ] }\n");
+        MainWindow window = Keeping(folder);
+        try
+        {
+            Ui.WaitFor(() => File.Exists(Path.Combine(Kept, layers)), "the layer rules, which Git does not track, moved into the .passenger");
+            Assert.False(File.Exists(Path.Combine(folder, layers)), "The layer rules moved in were left at the folder's top too");
+            string runs = Path.Combine(folder, Passenger.Workspace.RunsFile.FileName);
+            Assert.True(File.Exists(runs) && !File.Exists(Path.Combine(Kept, Passenger.Workspace.RunsFile.FileName)),
+                "The runs Git tracks were moved by Passenger alone, which would delete them from everyone's checkout");
+            Ui.WaitFor(() => window.Status?.Contains(ActionTitles.MoveTeamFilesIn.English, StringComparison.Ordinal) == true,
+                () => $"the move of the runs Git tracks offered, the status bar saying {window.Status}");
+            Assert.Contains(window.Session.Configurations.FileRuns, r => r.Name == "Web");
+            window.Perform(AppActions.MoveTeamFilesIn);
+            Ui.Settle();
+            Assert.True(!File.Exists(runs) && File.Exists(Path.Combine(Kept, Passenger.Workspace.RunsFile.FileName)), "Move Team Files into .passenger left the runs where they were");
+            Assert.Contains(window.Session.Configurations.FileRuns, r => r.Name == "Web");
+            Assert.True(window.Actions.WhyNot(AppActions.MoveTeamFilesIn, window.Actions.Context()) is not null, "Move Team Files into .passenger was offered with nothing left to move");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private void Every_setting_is_one_a_repository_may_set_or_the_persons_alone_with_why()
+    {
+        string[] settings = [.. typeof(AppSettings).GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance).Select(p => p.Name)];
+        string[] unclassified = [.. settings.Where(s => AppSettings.ByRepository.Contains(s) == AppSettings.NotByRepository.ContainsKey(s))];
+        Assert.True(unclassified.Length == 0,
+            $"These settings are neither ones a repository may set nor the person's alone, or are both, so a repository's .passenger/settings.json takes them unjudged: {string.Join(", ", unclassified)}");
+        Assert.True(AppSettings.ByRepository.Concat(AppSettings.NotByRepository.Keys).All(settings.Contains), "A setting classified for repositories is no setting");
+    }
+
+    private void A_repositorys_settings_say_over_the_persons_where_it_may_set_them_and_settings_shows_and_changes_them_under_this_repository()
+    {
+        TestGit.Init(folder);
+        TestFolders.Write(Kept, RepositorySettings.FileName, new JsonObject { ["version"] = 1, ["reformatOnSave"] = true, ["solutionWideAnalysis"] = false, ["theme"] = "Dark" }.ToJsonString());
+        MainWindow window = Keeping(folder);
+        try
+        {
+            Assert.True(window.Settings is { ReformatOnSave: true, SolutionWideAnalysis: false, Theme: ThemeChoice.System },
+                $"The repository's settings came in as reformat on save {window.Settings.ReformatOnSave}, analysis {window.Settings.SolutionWideAnalysis}, theme {window.Settings.Theme}");
+            Ui.WaitFor(() => window.Status?.Contains("theme is yours alone to set", StringComparison.Ordinal) == true,
+                () => $"the theme the repository sets passed over and said, the status bar saying {window.Status}");
+            Assert.True(window.Actions.WhyNot(AppActions.ToggleSolutionAnalysis, window.Actions.Context())?.English.Contains("sets solutionWideAnalysis", StringComparison.Ordinal) == true,
+                "Turning solution-wide analysis on and off was offered while the repository sets it, so the toggle would do nothing");
+
+            SettingsDialog dialog = window.ShowSettings();
+            dialog.Page = SettingsDialog.SavingPage;
+            Ui.Settle();
+            Assert.Equal("./.passenger/settings.json sets reformatOnSave = true", dialog.SaidOver("Reformat on save"));
+            Assert.True(dialog.Scopes.IsVisible, "Settings offered no choice of the repository's settings in a trusted folder of the person's own");
+            dialog.Scope = SettingsScope.Repository;
+            Ui.Settle();
+            dialog.Page = SettingsDialog.EditorPage;
+            Ui.Settle();
+            Assert.True(dialog.WhyGreyed("Show line numbers")?.English.Contains("it is how you see the code", StringComparison.Ordinal) == true,
+                $"Show line numbers was not greyed under This repository, saying why: {dialog.WhyGreyed("Show line numbers")?.English}");
+            dialog.Change(s => s with { OptimizeImportsOnSave = true, ShowLineNumbers = false });
+            dialog.Ok();
+            string file = Path.Combine(Kept, RepositorySettings.FileName);
+            // A state file is written half a second after its change, which no settling waits for.
+            Ui.WaitFor(() => Ui.Shared(file).Contains("optimizeImportsOnSave", StringComparison.Ordinal), () => $"This repository's change written, the file holding\n{Ui.Shared(file)}");
+            string written = Ui.Shared(file);
+            Assert.True(written.Contains("\"optimizeImportsOnSave\": true", StringComparison.Ordinal) && !written.Contains("showLineNumbers", StringComparison.Ordinal),
+                $"This repository's change was written as\n{written}");
+            Assert.True(window.Settings is { OptimizeImportsOnSave: true, ShowLineNumbers: true }, "The window did not follow the repository's change, or took one only the person sets");
+
+            // Restore Defaults under This repository takes the page's keys out of the file, its rows saying so before Apply (#3061).
+            dialog = window.ShowSettings();
+            dialog.Scope = SettingsScope.Repository;
+            dialog.Page = SettingsDialog.SavingPage;
+            Ui.Settle();
+            Assert.True(dialog.RestoreDefaultsButton.IsEffectivelyEnabled, "Restore Defaults is greyed under This repository while the repository sets the Saving page's keys");
+            string takesOut = SettingsWords.RestoreDefaultsTakesOut("./.passenger/settings.json").Shown;
+            Assert.True(Ui.WordsOf(dialog.RestoreDefaultsButton, Avalonia.Controls.ToolTip.TipProperty) == takesOut,
+                $"Restore Defaults' tip under This repository says \"{Ui.WordsOf(dialog.RestoreDefaultsButton, Avalonia.Controls.ToolTip.TipProperty)}\", not what it takes out of the repository's file");
+            Ui.Click(dialog.RestoreDefaultsButton);
+            Assert.True(dialog.SaidOver("Reformat on save") is null && !dialog.RestoreDefaultsButton.IsEffectivelyEnabled
+                && Ui.WordsOf(dialog.RestoreDefaultsButton, Avalonia.Controls.ToolTip.TipProperty)?.EndsWith(SettingsWords.RepositorySetsNoneHere.Shown, StringComparison.Ordinal) == true,
+                $"Once restored, Reformat on save's row still says \"{dialog.SaidOver("Reformat on save")}\", or Restore Defaults stays lit, before Apply");
+            dialog.Ok();
+            Ui.WaitFor(() => !Ui.Shared(file).Contains("reformatOnSave", StringComparison.Ordinal), () => $"the Saving page's keys taken out of the file, which holds\n{Ui.Shared(file)}");
+            written = Ui.Shared(file);
+            Assert.True(!written.Contains("optimizeImportsOnSave", StringComparison.Ordinal) && written.Contains("solutionWideAnalysis", StringComparison.Ordinal),
+                $"Restore Defaults under This repository left the file as\n{written}\nwhere the Saving page's keys were to go and another page's stay");
+
+            // A template the repository adds stays through Restore Defaults, which says it brings back Passenger's own alone.
+            dialog = window.ShowSettings();
+            dialog.Scope = SettingsScope.Repository;
+            dialog.Page = SettingsDialog.LiveTemplatesPage;
+            Ui.Settle();
+            LiveTemplatesPane templates = dialog.Templates;
+            Ui.Click(templates.NewButton);
+            templates.ShortcutBox.Text = "team";
+            templates.TextBox.Text = "Team();";
+            Ui.Settle();
+            string tip = Ui.WordsOf(dialog.RestoreDefaultsButton, Avalonia.Controls.ToolTip.TipProperty) ?? string.Empty;
+            Assert.True(!dialog.RestoreDefaultsButton.IsEffectivelyEnabled && tip.EndsWith(SettingsWords.RepositoryTemplatesAsCarried.Shown, StringComparison.Ordinal),
+                $"With a template of the repository's own, Live Templates' Restore Defaults is {(dialog.RestoreDefaultsButton.IsEffectivelyEnabled ? "lit" : "greyed")} saying \"{tip}\", "
+                + "where it brings back Passenger's own templates alone, none of them changed");
+            Ui.Press(dialog, "ESCAPE");
+
+            // The folder closed, the repository's settings go with it: nothing on the Welcome screen is refused for what its file sets.
+            Assert.Null(window.CloseSolution());
+            Ui.Settle();
+            Assert.True(window.Actions.WhyNot(AppActions.ToggleSolutionAnalysis, window.Actions.Context())?.English.Contains("sets solutionWideAnalysis", StringComparison.Ordinal) != true,
+                "Once its folder was closed, toggling solution-wide analysis was still refused for the repository's settings, which stayed in force with no folder open");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private void A_repositorys_documents_are_kept_in_its_passenger_folder_from_its_top_which_git_leaves_out_and_come_back()
+    {
+        TestGit.Init(folder);
+        MainWindow first = Keeping(folder);
+        first.OpenFile(Path.Combine(folder, "One.cs"));
+        Ui.Settle();
+        first.EditorArea.CodeEditor.GoTo(new TextPosition(4, 8));
+        Ui.Run(first, AppActions.ToggleBreakpoint);
+        first.Close();
+
+        Assert.True(File.ReadAllText(Path.Combine(Kept, PassengerFolder.Ignore)) == PassengerFolder.Ignored,
+            $"The .passenger folder's .gitignore holds {File.ReadAllText(Path.Combine(Kept, PassengerFolder.Ignore))}, so Git would list what it keeps");
+        string breakpoints = File.ReadAllText(Path.Combine(Kept, ProjectState.BreakpointsFile));
+        Assert.True(breakpoints.Contains("\"./One.cs\"", StringComparison.Ordinal) && !breakpoints.Contains(folder, StringComparison.Ordinal),
+            $"The breakpoint was kept as\n{breakpoints}\nnot from the folder's top, so moving the folder would lose it");
+        Assert.True(File.Exists(Path.Combine(Kept, ProjectState.WorkspaceFile)), "The window's editors were not kept in the folder's .passenger");
+        Assert.False(File.Exists(Path.Combine(StatePlace, ProjectState.WorkspaceFile)), "The window's editors were kept in the state folder too");
+        string status = TestGit.Run(folder, "status", "--porcelain", "--untracked-files=all");
+        Assert.True(!status.Contains(PassengerFolder.Name, StringComparison.Ordinal), $"git status lists the .passenger folder:\n{status}");
+
+        MainWindow second = Keeping(folder);
+        LineBreakpoint kept = Assert.Single(second.Debugger.Breakpoints.All);
+        Assert.True((kept.Path, kept.Line) == (Path.Combine(folder, "One.cs"), 4), $"The breakpoint came back at {kept.Path}:{kept.Line}");
+        Assert.True(second.EditorArea.Documents.Any(d => d.Path == Path.Combine(folder, "One.cs")), "One.cs, open as the folder was left, did not open again");
+        second.Close();
+    }
+
+    private void An_earlier_Passengers_documents_move_in_once_with_their_paths_from_the_top_and_their_secrets_left_in_the_state_folder()
+    {
+        string one = Path.Combine(folder, "One.cs");
+        TestFolders.Write(StatePlace, ProjectState.BreakpointsFile, new JsonObject
+        {
+            ["version"] = 1,
+            ["breakpoints"] = new JsonArray(new JsonObject { ["path"] = one, ["line"] = 4, ["condition"] = "x > 0" }),
+        }.ToJsonString());
+        TestFolders.Write(StatePlace, ProjectState.RunConfigurationsFile, new JsonObject
+        {
+            ["version"] = 3,
+            ["configurations"] = new JsonArray(new JsonObject
+            {
+                ["name"] = "Shop", ["kind"] = "Project", ["project"] = "Shop/Shop.csproj",
+                ["environment"] = new JsonObject { ["DB_PASSWORD"] = "hunter2", ["GREETING"] = "Hey" },
+            }),
+            ["selected"] = "Shop",
+        }.ToJsonString());
+        TestFolders.Write(StatePlace, ProjectState.EndpointsFile, new JsonObject { ["version"] = 1, ["allowed"] = new JsonArray("localhost:5000 env API_TOKEN") }.ToJsonString());
+        string console = TestFolders.Write(Path.Combine(StatePlace, Passenger.App.Database.DatabaseState.ConsolesFolder), "Shop.sql", "SELECT 1;\n");
+        TestFolders.Write(StatePlace, ProjectState.DatabaseFile, new JsonObject
+        {
+            ["version"] = 1,
+            ["connections"] = new JsonArray(new JsonObject
+            {
+                ["id"] = "6f1c2d3e-0000-4000-8000-000000000001", ["name"] = "Shop", ["kind"] = "Postgres", ["connectionString"] = "Host=db;Database=shop",
+                ["tunnel"] = new JsonObject
+                {
+                    ["host"] = "bastion", ["port"] = 22, ["user"] = "ada",
+                    ["hostKeys"] = new JsonArray(new JsonObject { ["host"] = "bastion", ["port"] = 22, ["fingerprint"] = "SHA256:trusted-once" }),
+                },
+            }),
+            ["consoles"] = new JsonObject { [console] = "6f1c2d3e-0000-4000-8000-000000000001" },
+            ["history"] = new JsonObject { ["Shop"] = new JsonArray(new JsonObject { ["statement"] = "SELECT secret FROM users", ["at"] = "2026-12-12T10:00:00Z", ["outcome"] = "1 row" }) },
+        }.ToJsonString());
+
+        MainWindow window = Keeping(folder);
+        LineBreakpoint moved = Assert.Single(window.Debugger.Breakpoints.All);
+        Assert.Equal((one, 4, "x > 0"), (moved.Path, moved.Line, moved.Condition));
+        RunConfiguration shop = Assert.Single(window.Session.Configurations.Own);
+        Assert.True(shop.Environment.GetValueOrDefault("DB_PASSWORD") == "hunter2",
+            $"The configuration's secret variable came back as '{shop.Environment.GetValueOrDefault("DB_PASSWORD")}', not as it was kept");
+        window.Close();
+
+        string breakpoints = File.ReadAllText(Path.Combine(Kept, ProjectState.BreakpointsFile));
+        Assert.True(breakpoints.Contains("\"./One.cs\"", StringComparison.Ordinal), $"The breakpoint moved in as\n{breakpoints}\nnot from the folder's top");
+        string configurations = File.ReadAllText(Path.Combine(Kept, ProjectState.RunConfigurationsFile));
+        Assert.True(!configurations.Contains("hunter2", StringComparison.Ordinal) && configurations.Contains("Hey", StringComparison.Ordinal),
+            $"The run configurations moved in as\n{configurations}\nso a team sharing the folder would share the person's password, or lose the rest");
+        Assert.True(File.ReadAllText(Path.Combine(StatePlace, ProjectState.RunSecretsFile)).Contains("hunter2", StringComparison.Ordinal),
+            "The configuration's secret value was not kept in the state folder");
+        Assert.False(File.Exists(Path.Combine(Kept, ProjectState.EndpointsFile)) && File.ReadAllText(Path.Combine(Kept, ProjectState.EndpointsFile)).Contains("API_TOKEN", StringComparison.Ordinal),
+            "What the folder's requests may send moved into its .passenger, where any program writing the folder could grant itself more");
+        string database = File.ReadAllText(Path.Combine(Kept, ProjectState.DatabaseFile));
+        Assert.True(database.Contains("bastion", StringComparison.Ordinal) && !database.Contains("trusted-once", StringComparison.Ordinal) && !database.Contains("SELECT secret", StringComparison.Ordinal),
+            $"DB Deck's connections moved in as\n{database}\nwith the host keys the person trusted or what ran, which stay in the state folder");
+        Assert.True(File.Exists(Path.Combine(Kept, Passenger.App.Database.DatabaseState.ConsolesFolder, "Shop.sql")) && database.Contains("./.passenger/consoles/Shop.sql", StringComparison.Ordinal),
+            $"DB Deck's console did not move in with its connection:\n{database}");
+        Assert.True(File.ReadAllText(Path.Combine(StatePlace, ProjectState.DatabaseFile)).Contains("trusted-once", StringComparison.Ordinal),
+            "The host key the person trusted left the state folder");
+        Assert.True(File.Exists(Path.Combine(StatePlace, PassengerFolder.MovedFile)), "The state folder's place was not marked moved");
+        Assert.True(File.Exists(Path.Combine(StatePlace, ProjectState.BreakpointsFile)), "The earlier Passenger's breakpoints were deleted, so it would open on none");
+
+        File.Delete(Path.Combine(Kept, ProjectState.BreakpointsFile));
+        MainWindow again = Keeping(folder);
+        Assert.True(!again.Debugger.Breakpoints.All.Any(), "The earlier Passenger's breakpoints moved in a second time");
+        again.Close();
+    }
+
+    private void A_folder_opened_below_the_top_keeps_its_documents_under_folders_in_the_tops_passenger_folder()
+    {
+        string src = Path.Combine(folder, "src");
+        Directory.CreateDirectory(src);
+        File.Move(Path.Combine(folder, "One.cs"), Path.Combine(src, "One.cs"));
+        TestGit.Init(folder);
+        MainWindow window = Keeping(src);
+        window.OpenFile(Path.Combine(src, "One.cs"));
+        Ui.Settle();
+        window.Close();
+        string workspace = Path.Combine(Kept, PassengerFolder.Below, "src", ProjectState.WorkspaceFile);
+        Assert.True(File.Exists(workspace), $"src's editors were not kept in the top's .passenger under folders/src: {string.Join(", ", Directory.GetFileSystemEntries(folder, "*", SearchOption.AllDirectories))}");
+        Assert.True(File.ReadAllText(workspace).Contains("\"./src/One.cs\"", StringComparison.Ordinal), $"src's editors were kept as\n{File.ReadAllText(workspace)}");
+        Assert.False(Directory.Exists(Path.Combine(src, PassengerFolder.Name)), "A .passenger was made in src, below the repository's top");
+    }
+
+    private void An_untrusted_folders_passenger_folder_is_read_for_nothing_and_its_documents_stay_in_the_state_folder()
+    {
+        TestFolders.Write(Kept, ProjectState.BreakpointsFile, new JsonObject
+        {
+            ["version"] = 1,
+            ["breakpoints"] = new JsonArray(new JsonObject { ["path"] = "./One.cs", ["line"] = 4 }),
+        }.ToJsonString());
+        TestFolders.Write(Kept, RepositorySettings.FileName, new JsonObject { ["version"] = 1, ["reformatOnSave"] = true }.ToJsonString());
+        using IDisposable asked = WorkspaceTrust.Ask(folder);
+        MainWindow window = Keeping(folder);
+        Assert.True(!window.Debugger.Breakpoints.All.Any(), "An untrusted folder's .passenger was read: its breakpoint was set");
+        Assert.False(window.Settings.ReformatOnSave, "An untrusted folder's repository settings were put in force");
+        window.OpenFile(Path.Combine(folder, "One.cs"));
+        Ui.Settle();
+        window.Close();
+        Assert.False(File.Exists(Path.Combine(Kept, ProjectState.WorkspaceFile)), "A window wrote into an untrusted folder's .passenger");
+        Assert.True(File.Exists(Path.Combine(StatePlace, ProjectState.WorkspaceFile)), "An untrusted folder's editors were not kept in the state folder");
+    }
+
+    private void A_folder_whose_passenger_is_a_file_and_a_window_on_a_state_apart_keep_the_documents_in_the_state_folder()
+    {
+        File.WriteAllText(Kept, "another program's\n");
+        MainWindow window = Keeping(folder);
+        window.OpenFile(Path.Combine(folder, "One.cs"));
+        Ui.Settle();
+        window.Close();
+        Assert.True(File.ReadAllText(Kept) == "another program's\n", "Another program's .passenger file was changed");
+        Assert.True(File.Exists(Path.Combine(StatePlace, ProjectState.WorkspaceFile)), "The folder's editors were not kept in the state folder beside a .passenger file");
+
+        string other = PathNames.Canonical(TestFolders.Create("passenger-folder-apart-"));
+        string apart = TestFolders.Create("passenger-folder-apart-state-");
+        try
+        {
+            File.WriteAllText(Path.Combine(other, "Two.cs"), "class Two\n{\n}\n");
+            MainWindow own = new() { Width = 1200, Height = 800, StateFolder = apart };
+            own.Show();
+            own.KeepLayout();
+            own.OpenFolder(other);
+            Ui.Settle();
+            own.OpenFile(Path.Combine(other, "Two.cs"));
+            Ui.Settle();
+            own.Close();
+            Assert.False(Directory.Exists(Path.Combine(other, PassengerFolder.Name)), "A window on a state apart made the folder's .passenger");
+            Assert.True(File.Exists(Path.Combine(ProjectState.FolderOf(apart, other), ProjectState.WorkspaceFile)), "A window on a state apart kept nothing in its state");
+        }
+        finally
+        {
+            TestFolders.Delete(other);
+            TestFolders.Delete(apart);
+        }
+    }
+
+    private void A_worktree_made_from_the_window_has_its_own_passenger_folder_with_what_configures_the_work_carried_over_and_no_editors()
+    {
+        TestGit.Init(folder);
+        TestGit.Run(folder, "branch", "feature");
+        TestFolders.Write(Kept, ProjectState.RunConfigurationsFile, new JsonObject
+        {
+            ["version"] = 3,
+            ["configurations"] = new JsonArray(new JsonObject
+            {
+                ["name"] = "Shop", ["kind"] = "Project", ["project"] = "Shop/Shop.csproj",
+                ["environment"] = new JsonObject { ["DB_PASSWORD"] = string.Empty, ["GREETING"] = "Hey" },
+            }),
+        }.ToJsonString());
+        TestFolders.Write(StatePlace, ProjectState.RunSecretsFile, new JsonObject
+        {
+            ["version"] = 1,
+            ["values"] = new JsonObject { ["configuration:Shop"] = new JsonObject { ["DB_PASSWORD"] = "hunter2" } },
+        }.ToJsonString());
+        TestFolders.Write(Kept, ProjectState.WorkspaceFile, new JsonObject
+        {
+            ["version"] = 1,
+            ["unloadedProjects"] = new JsonArray("./Lib/Lib.csproj"),
+            ["recentFiles"] = new JsonArray("./One.cs"),
+        }.ToJsonString());
+        string beside = Passenger.Vcs.Worktrees.Beside(folder, "feature");
+        MainWindow window = Keeping(folder);
+        try
+        {
+            window.Perform(AppActions.ShowGit);
+            Passenger.App.ToolWindows.BranchesPanel panel = window.GitBranches;
+            Avalonia.Controls.ListBox rows = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(panel).OfType<Avalonia.Controls.ListBox>().First(l => ReferenceEquals(l.ItemsSource, panel.Rows));
+            Ui.Landed(() => panel.Select("feature"), "feature in the branches panel");
+            Ui.ChooseFromMenu(rows, "New Worktree from 'feature'…");
+            Ui.WaitFor(() => window.WorktreeWindow is { IsVisible: true }, "the New Worktree dialog");
+            Ui.Click(window.WorktreeWindow!.CreateButton);
+            Ui.Landed(() => window.WorktreeWindow is null && PassengerApp.Windows.Any(w => w.Folder is { } shown && PathNames.Same(shown, beside)), "the worktree's own window");
+            MainWindow other = PassengerApp.Windows.Single(w => w.Folder is { } shown && PathNames.Same(shown, beside));
+            RunConfiguration shop = Assert.Single(other.Session.Configurations.Own);
+            Assert.True(shop.Environment.GetValueOrDefault("DB_PASSWORD") == "hunter2", $"The worktree's configuration came with its secret as '{shop.Environment.GetValueOrDefault("DB_PASSWORD")}'");
+            Assert.True(other.Session.Unloaded.Contains(Path.Combine(beside, "Lib", "Lib.csproj")), "The project unloaded in the window was loaded in the worktree");
+            string kept = Path.Combine(beside, PassengerFolder.Name);
+            Assert.False(File.ReadAllText(Path.Combine(kept, ProjectState.WorkspaceFile)).Contains("One.cs", StringComparison.Ordinal),
+                "The worktree's .passenger took the other checkout's recent files, which record where the person was there");
+            Assert.True(File.ReadAllText(Path.Combine(kept, PassengerFolder.Ignore)) == PassengerFolder.Ignored, "The worktree's .passenger was made without its .gitignore");
+            Assert.False(File.ReadAllText(Path.Combine(kept, ProjectState.RunConfigurationsFile)).Contains("hunter2", StringComparison.Ordinal),
+                "The secret value was carried into the worktree's .passenger");
+            other.Close();
+        }
+        finally
+        {
+            window.Close();
+            TestFolders.Delete(beside);
+        }
+    }
+
+    /// <summary>The window a person uses on their own state: one that keeps its layout and folders.</summary>
+    private MainWindow Keeping(string open)
+    {
+        MainWindow window = new() { Width = 1200, Height = 800, StateFolder = settings };
+        window.Show();
+        window.KeepLayout();
+        window.OpenFolder(open);
+        Ui.Settle();
+        return window;
+    }
+}

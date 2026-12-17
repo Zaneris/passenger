@@ -113,6 +113,53 @@ public sealed class GodotValueCellsTests
         OpenWindows.CloseAll();
         Flow.Step(nameof(A_removal_the_game_refuses_leaves_the_rows_and_what_waits_behind_it_acts_on_the_row_it_asked_for),
             A_removal_the_game_refuses_leaves_the_rows_and_what_waits_behind_it_acts_on_the_row_it_asked_for);
+        OpenWindows.CloseAll();
+        Flow.Step(nameof(An_item_moved_up_sends_the_list_with_it_and_the_one_above_swapped), An_item_moved_up_sends_the_list_with_it_and_the_one_above_swapped);
+        OpenWindows.CloseAll();
+        Flow.Step(nameof(A_move_pressed_as_the_change_before_it_lands_moves_the_item_as_changed), A_move_pressed_as_the_change_before_it_lands_moves_the_item_as_changed);
+    }
+
+    /// <summary>An item's arrow clicked, or Move Line Up pressed in its field, as the change before lands: the rows show what
+    /// the game holds in the same controls, so the press is not lost, and the field goes with its item, keeping the keys.</summary>
+    private void A_move_pressed_as_the_change_before_it_lands_moves_the_item_as_changed()
+    {
+        Sends sends = new();
+        GodotItemsEditor form = Form(IntArray(1, 2, 3), Ints, sends, new Tuner());
+        Window window = (Window)TopLevel.GetTopLevel(form)!;
+        TextBox third = form.Fields[2];
+        Type(third, "7");
+        Button up = form.GetVisualDescendants().OfType<Button>().Where(b => Equals(ToolTip.GetTip(b), App.Settings.SettingsWords.MoveUp.Shown)).ElementAt(2);
+        Ui.ClickAcross(up, sends.Land);
+        Ui.WaitFor(() => sends.Waiting == 1, () => $"the arrow pressed as the change landed to move the item changed ({sends.Sent.Count} sent)");
+        Assert.Equal([1L, 7L, 2L], Assert.IsType<GodotArray>(sends.Sent[^1]));
+        sends.Land();
+        Ui.WaitFor(() => form.Fields.Select(f => f.Text).SequenceEqual(["1", "7", "2"]), () => $"the rows to show the item moved ({string.Join(", ", form.Fields.Select(f => f.Text))})");
+        Assert.True(form.Fields[1] == third, "The item's field was made again as it moved, so the keys in it would be lost");
+
+        Type(third, "9");
+        sends.Land();
+        Ui.Press(window, Ui.Shortcut(Passenger.Editor.EditorActions.MoveLineUp));
+        Ui.WaitFor(() => sends.Waiting == 1, () => $"Move Line Up pressed as the change landed to move the item changed ({sends.Sent.Count} sent)");
+        Assert.Equal([9L, 1L, 2L], Assert.IsType<GodotArray>(sends.Sent[^1]));
+        sends.Land();
+        Ui.WaitFor(() => form.Fields.Select(f => f.Text).SequenceEqual(["9", "1", "2"]), () => $"the rows to show the item moved ({string.Join(", ", form.Fields.Select(f => f.Text))})");
+        Assert.True(form.Fields[0] == third && third.IsFocused, "The field moved with its item did not keep the keys");
+    }
+
+    private void An_item_moved_up_sends_the_list_with_it_and_the_one_above_swapped()
+    {
+        Sends sends = new();
+        GodotItemsEditor form = Form(IntArray(1, 2, 3), Ints, sends, new Tuner());
+        Button[] ups = [.. form.GetVisualDescendants().OfType<Button>().Where(b => Equals(ToolTip.GetTip(b), App.Settings.SettingsWords.MoveUp.Shown))];
+        Button[] downs = [.. form.GetVisualDescendants().OfType<Button>().Where(b => Equals(ToolTip.GetTip(b), App.Settings.SettingsWords.MoveDown.Shown))];
+        Assert.True(ups.Length == 3 && !ups[0].IsEnabled && downs.Length == 3 && !downs[2].IsEnabled,
+            $"The first item can be moved up, or the last down, or not each has its arrows ({ups.Length} up, {downs.Length} down)");
+
+        Ui.Click(ups[2]);
+        Ui.WaitFor(() => sends.Waiting == 1, () => $"the list to be sent with the last item moved up ({sends.Sent.Count} sent)");
+        Assert.Equal([1L, 3L, 2L], Assert.IsType<GodotArray>(sends.Sent[0]));
+        sends.Land();
+        Ui.WaitFor(() => form.Fields.Count == 3 && form.Fields[1].Text == "3", () => $"the rows to show the item moved ({string.Join(", ", form.Fields.Select(f => f.Text))})");
     }
 
     private void What_is_typed_in_a_field_not_yet_left_goes_ahead_of_another_rows_Remove_and_is_not_lost()

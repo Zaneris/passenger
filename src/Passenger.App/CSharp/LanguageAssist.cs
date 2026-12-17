@@ -150,14 +150,14 @@ internal abstract class LanguageAssist
 /// <summary>The languages' own answers, asked in one order by every command: an address written in a comment or a string, an .http file's routes, an
 /// .editorconfig's keys, a .gitattributes' attributes, a .gitignore's paths, an MSBuild file's,
 /// XAML's, a compose file's, a settings file's configuration, a page's stylesheets' classes, a GDScript's own reading
-/// while Godot's server has not started, an AppHost of another language's resource names, a web language's, a Godot shader's, a Godot scene's, a .feature file's (and a C# step
-/// definition's steps), a SQL file's, then C#'s, Razor's and any file left; the first that answers is the command's.</summary>
+/// while Godot's server has not started, an AppHost of another language's resource names, a web language's, a Godot shader's, a Unity shader's, a Godot scene's, a .feature file's (and a C# step
+/// definition's steps), a Unity asset's, a SQL file's, then C#'s, Razor's and any file left; the first that answers is the command's.</summary>
 internal sealed class LanguageAssists(LinkAssist links, HttpAssist http, EditorConfigAssist editorConfig, GitAttributesAssist gitAttributes, GitIgnoreAssist gitIgnore, MSBuildAssist msbuild, XamlAssist xaml, ComposeAssist compose, SettingsAssist settings,
-    CssClassAssist classes, GDScriptAssist gdscript, AppHostAssist appHosts, WebAssist web, GodotShaderAssist shaders, GodotAssist godot, GherkinAssist gherkin, SqlAssist sql,
+    CssClassAssist classes, GDScriptAssist gdscript, AppHostAssist appHosts, WebAssist web, GodotShaderAssist shaders, ShaderLabAssist shaderLab, GodotAssist godot, GherkinAssist gherkin, UnityAssetAssist unity, SqlAssist sql,
     CSharpAssist csharp)
 {
     private readonly IReadOnlyList<LanguageAssist> ladder = [links, http, editorConfig, gitAttributes, gitIgnore, msbuild, xaml, compose, settings, classes, gdscript, appHosts, web, shaders,
-        godot, gherkin, sql, csharp];
+        shaderLab, godot, gherkin, unity, sql, csharp];
 
     public AppHostAssist AppHosts => appHosts;
 
@@ -186,20 +186,17 @@ internal sealed class LanguageAssists(LinkAssist links, HttpAssist http, EditorC
     public XamlAssist Xaml => xaml;
 
     /// <summary>Where Passenger finds the C# symbol at an offset of a C# file used beside the places its server found
-    /// (<paramref name="served"/>): where XAML names it, and a Godot game's scenes and other names for it, less those the
-    /// server found too (a Godot member's uses by its other names hold those of the generated one). <paramref name="reading"/>
-    /// is told as a project's XAML is read, by work a person waits on.</summary>
+    /// (<paramref name="served"/>): where XAML names it, a Godot game's scenes and other names for it, less those the
+    /// server found too (a Godot member's uses by its other names hold those of the generated one), and a Unity project's
+    /// assets. <paramref name="reading"/> is told as a project's XAML is read, by work a person waits on.</summary>
     public async Task<IReadOnlyList<LspLocation>> UsedBesideServerAsync(OpenDocument document, LspDocument lsp, int offset, IReadOnlyList<LspLocation> served,
         Action<Words>? reading = null) =>
-        [.. await xaml.CodeUsesAsync(document, lsp, offset, reading), .. DocumentUris.Besides(await csharp.GodotUsesAsync(document, lsp, offset), served)];
+        [.. await xaml.CodeUsesAsync(document, lsp, offset, reading), .. DocumentUris.Besides(await csharp.GodotUsesAsync(document, lsp, offset), served),
+            .. await csharp.UnityUsesAsync(document, lsp, offset)];
 
     /// <summary>Whether a C# file's symbols may be used where its server can't see (<see cref="UsedBesideServerAsync"/>): in
-    /// XAML a project using it may hold, or in a Godot game.</summary>
-    public bool MayBeUsedBesideServer(OpenDocument document) => xaml.MayUseCodeOf(document) || csharp.InGodotGame(document);
-
-    /// <summary><see cref="MayBeUsedBesideServer"/> once the folders of the projects using the file are walked, where none was
-    /// yet, so no file of projects holding no XAML is.</summary>
-    public async Task<bool> IsUsedBesideServerAsync(OpenDocument document) => csharp.InGodotGame(document) || await xaml.HoldsXamlUsingAsync(document);
+    /// XAML a project using it may hold, in a Godot game, or in a Unity project's assets.</summary>
+    public bool MayBeUsedBesideServer(OpenDocument document) => xaml.MayUseCodeOf(document) || csharp.InGodotGame(document) || csharp.InUnityProject(document);
 
     public ComposeAssist Compose => compose;
 

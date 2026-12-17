@@ -257,6 +257,116 @@
         <target state="translated" state-qualifier="leveraged-mt">Selecionar Elemento: {game} não desenha nenhum GameObject ali</target>
         <note>The Live Visual Tree window: a click in a Unity Editor's Game view picked nothing; {game} its run configuration's name.</note>
       </trans-unit>
+      <trans-unit id="PrefabInstance">
+        <source>prefab instance</source>
+        <target state="translated" state-qualifier="leveraged-mt">instância de prefab</target>
+        <note>A Unity scene's or prefab's outline (Structure): what a row is, an instance of the prefab the row is named after.</note>
+      </trans-unit>
+      <trans-unit id="NoTag">
+        <source>No tag {name} is defined in the project's Tags and Layers</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nenhuma tag {name} está definida em Tags e camadas do projeto</target>
+        <note>A warning on a Unity script's string given to CompareTag or set as a tag: {name} is no tag Unity's Tags and Layers settings (ProjectSettings/TagManager.asset) define, nor one of Unity's own.</note>
+      </trans-unit>
+      <trans-unit id="NoLayer">
+        <source>No layer {name} is defined in the project's Tags and Layers</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nenhuma camada {name} está definida em Tags e camadas do projeto</target>
+        <note>A warning on a Unity script's string given to LayerMask.NameToLayer or GetMask: {name} is no layer the project's Tags and Layers settings name.</note>
+      </trans-unit>
+      <trans-unit id="NoScene">
+        <source>No scene {name} is in the build's scene list</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nenhuma cena {name} está na lista de cenas da build</target>
+        <note>A warning on a Unity script's string given to SceneManager.LoadScene: {name} is no scene of the build's scene list (ProjectSettings/EditorBuildSettings.asset), so Unity cannot load it.</note>
+      </trans-unit>
+      <trans-unit id="NoInput">
+        <source>No axis or button {name} is defined in the Input Manager</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nenhum eixo ou botão {name} está definido no Input Manager</target>
+        <note>A warning on a Unity script's string given to Input.GetButton or GetAxis: {name} is no axis of the Input Manager's settings (ProjectSettings/InputManager.asset).</note>
+      </trans-unit>
+      <trans-unit id="NoAction">
+        <source>No action {name} is defined in the project's input actions</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nenhuma ação {name} está definida nas ações de entrada do projeto</target>
+        <note>A warning on a Unity script's string given to FindAction: {name} is no action of the Input System's actions assets (.inputactions) of the project.</note>
+      </trans-unit>
+      <trans-unit id="NoActionReferenced">
+        <source>This reference names no action of {actions}, as the Unity Editor imported it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Esta referência não nomeia nenhuma ação de {actions}, como o editor do Unity o importou</target>
+        <note>A warning on a Unity scene's or prefab's reference to an Input System action (an InputActionReference a script's field holds): the project's linked Unity Editor lists no action of {actions}, the actions asset's file name (Controls.inputactions), under the id the reference names, so the action was removed or the asset made anew.</note>
+      </trans-unit>
+      <trans-unit id="KeepTip">
+        <source>Keep this value in its scene: the Unity Editor writes it there once Play mode stops</source>
+        <target state="translated" state-qualifier="leveraged-mt">Manter este valor na cena dele: o editor do Unity o grava ali quando o modo Play termina</target>
+        <note>A Unity Play mode value's editor in the Live Visual Tree's properties: the tip of a changed value's Keep link.</note>
+      </trans-unit>
+      <trans-unit id="MadeAtRunTime">
+        <source>its GameObject was made as the game ran, so no scene holds it: set it where the code or prefab that makes it does</source>
+        <target state="translated" state-qualifier="leveraged-mt">o GameObject dele foi criado enquanto o jogo rodava, então nenhuma cena o contém: defina-o onde o código ou o prefab que o cria faz isso</target>
+        <note>Keeping values set in a Unity Editor's Play mode: why a value is not kept, after "{value} is not kept:"; the GameObject was made by the game's code (a prefab instantiated or a GameObject made) rather than loaded from a scene.</note>
+      </trans-unit>
+      <trans-unit id="GoneFromScene">
+        <source>its GameObject is no longer in its scene</source>
+        <target state="translated" state-qualifier="leveraged-mt">o GameObject dele não está mais na cena dele</target>
+        <note>Keeping values set in a Unity Editor's Play mode: why a value is not kept, after "{value} is not kept:"; the GameObject was deleted or its scene closed since.</note>
+      </trans-unit>
+      <trans-unit id="KeptUnsaved">
+        <source>{scene} holds other changes not saved, so the values kept there are unsaved too: save it in the Unity Editor</source>
+        <target state="translated" state-qualifier="leveraged-mt">{scene} tem outras alterações não salvas, então os valores mantidos ali também não foram salvos: salve a cena no editor do Unity</target>
+        <note>Keeping values set in a Unity Editor's Play mode: the values are set in the scene, which held the person's own unsaved changes, so Passenger left it unsaved; {scene} is the scene's file name (Main.unity).</note>
+      </trans-unit>
+      <trans-unit id="KeepThroughUnity">
+        <source>{playing, select, true {Once Play mode stops, the Unity Editor} other {The Unity Editor}} {count, plural, one {writes it to its scene as one step of its Undo, and saves the scene} other {writes each to its scene as one step of its Undo, and saves each scene}} unless it holds other changes not saved</source>
+        <target state="translated" state-qualifier="leveraged-mt">{playing, select, true {Quando o modo Play termina, o editor do Unity} other {O editor do Unity}} {count, plural, one {o grava na cena dele como uma etapa do Desfazer dele, e salva a cena} many {grava cada um na cena dele como uma etapa do Desfazer dele, e salva cada cena} other {grava cada um na cena dele como uma etapa do Desfazer dele, e salva cada cena}}, a menos que ela tenha outras alterações não salvas</target>
+        <note>Keeping values set in a Unity Editor's Play mode: under the preview of what Keep writes; {playing} is true while the editor still plays, {count} how many values it keeps.</note>
+      </trans-unit>
+      <trans-unit id="KeepsAsPlayStops">
+        <source>{count, plural, one {# value is} other {# values are}} kept in {scenes} once Play mode stops</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# valor será mantido} many {# de valores serão mantidos} other {# valores serão mantidos}} em {scenes} quando o modo Play terminar</target>
+        <note>Keeping values set in a Unity Editor's Play mode: the status bar's words once Keep was asked while the editor plays; {scenes} lists the scenes' file names (Main.unity).</note>
+      </trans-unit>
+      <trans-unit id="ChooseReference">
+        <source>Choose what it names: a {type} of the scenes the editor plays, or of the project's assets</source>
+        <target state="translated" state-qualifier="leveraged-mt">Escolher o que ela referencia: um {type} das cenas que o editor executa, ou dos assets do projeto</target>
+        <note>A Unity Play mode reference's editor in the Live Visual Tree's properties: the tip of its button; {type} is the type the reference takes (GameObject, Material, a script's class).</note>
+      </trans-unit>
+      <trans-unit id="ChooseReferenceTitle">
+        <source>Choose a {type}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Escolher um {type}</target>
+        <note>The list of what a Unity Play mode reference may name: its title; {type} is the type the reference takes (GameObject, Material, a script's class).</note>
+      </trans-unit>
+      <trans-unit id="LookingForReferences">
+        <source>Looking for each {type} of the scenes and the project…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Procurando cada {type} das cenas e do projeto…</target>
+        <note>The list of what a Unity Play mode reference may name, while the Unity Editor lists them; {type} is the type the reference takes.</note>
+      </trans-unit>
+      <trans-unit id="NoReferenceToTake">
+        <source>Neither the scenes the editor plays nor the project hold a {type}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nem as cenas que o editor executa nem o projeto têm um {type}</target>
+        <note>The list of what a Unity Play mode reference may name, where nothing but None is of its type; {type} is the type the reference takes.</note>
+      </trans-unit>
+      <trans-unit id="NoReferenceMatches">
+        <source>No name or place listed has those letters</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nenhum nome ou local listado tem essas letras</target>
+        <note>The list of what a Unity Play mode reference may name: nothing listed matches the letters typed in its filter.</note>
+      </trans-unit>
+      <trans-unit id="NamesMadeAtRunTime">
+        <source>it names {object}, which the game made as it ran, so no scene holds it</source>
+        <target state="translated" state-qualifier="leveraged-mt">ela referencia {object}, que o jogo criou enquanto rodava, então nenhuma cena o contém</target>
+        <note>Keeping values set in a Unity Editor's Play mode: why a reference's value is not kept, after "{value} is not kept:"; {object} is the object it names, with its type (Enemy (GameObject)).</note>
+      </trans-unit>
+      <trans-unit id="Monitors">
+        <source>{fps, number, integer} FPS · {time} ms main thread · {allocated} allocated a frame · {used} used · {draws, plural, one {# draw call} other {# draw calls}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{fps, number, integer} FPS · {time} ms de thread principal · {allocated} alocados por quadro · {used} em uso · {draws, plural, one {# draw call} many {# de draw calls} other {# draw calls}}</target>
+        <note>A Unity Editor Play mode's counters in a line, in the Live Visual Tree: frames a second, the main thread's time in the last frame in milliseconds, what the GC allocated in that frame, the memory Unity uses, and that frame's draw calls.</note>
+      </trans-unit>
+      <trans-unit id="WaitingForCounters">
+        <source>Waiting for {game}'s counters, which Passenger reads from Unity's profiler every second while they show</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aguardando os contadores de {game}, que o Passenger lê do profiler do Unity a cada segundo enquanto são exibidos</target>
+        <note>The Live Visual Tree window: the charts of a Unity Editor Play mode's counters before the first are read; {game} is its run configuration's name.</note>
+      </trans-unit>
+      <trans-unit id="CountersRead">
+        <source>{game}: read from Unity's profiler every second</source>
+        <target state="translated" state-qualifier="leveraged-mt">{game}: lidos do profiler do Unity a cada segundo</target>
+        <note>The Live Visual Tree window: over the charts of a Unity Editor Play mode's counters once they come; {game} is its run configuration's name.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

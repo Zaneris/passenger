@@ -71,7 +71,7 @@ partial class MainForm
         Counter.AutoSize = true;
         Counter.Location = new Point(124, 43);
         Counter.Name = "Counter";
-        Counter.Size = new Size(94, 15);
+        Counter.Size = new Size(86, 15);
         Counter.TabIndex = 2;
         Counter.Text = "Not clicked yet";
         // 
@@ -105,14 +105,13 @@ partial class MainForm
         Inside.AutoSize = true;
         Inside.Location = new Point(3, 10);
         Inside.Name = "Inside";
-        Inside.Size = new Size(120, 15);
+        Inside.Size = new Size(95, 15);
         Inside.TabIndex = 0;
         Inside.Text = "Bold as its panel";
         // 
         // List
         // 
         List.FormattingEnabled = true;
-        List.ItemHeight = 15;
         List.Location = new Point(12, 168);
         List.Name = "List";
         List.Size = new Size(200, 94);

@@ -60,6 +60,14 @@
     <value>{type} is not found until the project is built: drawn as a Form</value>
     <comment>A note on a Windows Forms design whose base type is the project's own and not built yet; {type} that type.</comment>
   </data>
+  <data name="BaseUnreadOffWindows" xml:space="preserve">
+    <value>Off Windows the design doesn't read the types of the project or its packages yet: {type} is drawn as a Form</value>
+    <comment>A note on a Windows Forms design drawn off Windows, whose base type is the project's own or a package's, which that design does not read yet; {type} that type.</comment>
+  </data>
+  <data name="TypeUnreadOffWindows" xml:space="preserve">
+    <value>Off Windows the design doesn't read the types of the project or its packages yet: {type} is drawn as a plain control</value>
+    <comment>A note on a Windows Forms design drawn off Windows, holding a control of the project's own type or a package's, which that design does not read yet; {type} that type.</comment>
+  </data>
   <data name="NotFoundUntilBuilt" xml:space="preserve">
     <value>{type} is not found until the project is built</value>
     <comment>Why a Windows Forms design could not make a type of the project's that is not built yet; {type} the type as the code names it.</comment>
@@ -71,10 +79,6 @@
   <data name="FileUnread" xml:space="preserve">
     <value>{file} could not be read: {why}</value>
     <comment>A note or refusal of a Windows Forms design: a file (the form's .resx, a picture) could not be read; {file} its name, {why} the system's words.</comment>
-  </data>
-  <data name="NoPictureRead" xml:space="preserve">
-    <value>{file} holds no picture Windows Forms reads: {why}</value>
-    <comment>Why a picture chosen for a Windows Forms design was refused; {file} the file's name, {why} the system's words.</comment>
   </data>
   <data name="HooksOnlyOwnMethod" xml:space="preserve">
     <value>The designer hooks only a method of the class to {name}</value>
@@ -132,6 +136,38 @@
     <value>{value} is no number to negate</value>
     <comment>A note on a Windows Forms design: a minus sign before something that is no number; {value} what it is.</comment>
   </data>
+  <data name="HasNo" xml:space="preserve">
+    <value>{type} has no {member}</value>
+    <comment>Why a Windows Forms design's change or statement was refused: a type lacks a property; {type} the type, {member} the property.</comment>
+  </data>
+  <data name="TakesNoItems" xml:space="preserve">
+    <value>{member} takes no items</value>
+    <comment>Why an item was not added to a Windows Forms design: the property holds no list of items; {member} the property.</comment>
+  </data>
+  <data name="NoToolboxItemsHere" xml:space="preserve">
+    <value>Windows Forms' container designer makes no Toolbox items here</value>
+    <comment>Why a Toolbox item was not added to a Windows Forms design: the container's designer refused it.</comment>
+  </data>
+  <data name="NoEvent" xml:space="preserve">
+    <value>{type} has no event {name}</value>
+    <comment>Why a Windows Forms design's statement or change was refused: a type lacks an event; {type} the type, {name} the event.</comment>
+  </data>
+  <data name="NoSerializer" xml:space="preserve">
+    <value>Windows Forms has no serializer for {type}</value>
+    <comment>Why a change of a Windows Forms design wrote no code: Windows Forms writes no code for the form's type; {type} the type.</comment>
+  </data>
+  <data name="CodeUnwritten" xml:space="preserve">
+    <value>Windows Forms could not write the form's code: {why}</value>
+    <comment>Why a change of a Windows Forms design wrote no code; {why} what Windows Forms said.</comment>
+  </data>
+  <data name="NoInitializeWritten" xml:space="preserve">
+    <value>Windows Forms wrote no InitializeComponent</value>
+    <comment>Why a change of a Windows Forms design wrote no code: Windows Forms wrote no InitializeComponent method (code's name, kept as written).</comment>
+  </data>
+  <data name="NoPictureRead" xml:space="preserve">
+    <value>{file} holds no picture Windows Forms reads: {why}</value>
+    <comment>Why a picture chosen for a Windows Forms design was refused; {file} the file's name, {why} the system's words.</comment>
+  </data>
   <data name="DesignersRefused" xml:space="preserve">
     <value>Windows Forms' designers refused it: {why}</value>
     <comment>Why a change of a Windows Forms design was refused; {why} what Windows Forms said.</comment>
@@ -176,14 +212,6 @@
     <value>{type} is not found</value>
     <comment>Why an item was not added to a Windows Forms design: its type is not found; {type} the type's name.</comment>
   </data>
-  <data name="HasNo" xml:space="preserve">
-    <value>{type} has no {member}</value>
-    <comment>Why a Windows Forms design's change or statement was refused: a type lacks a property; {type} the type, {member} the property.</comment>
-  </data>
-  <data name="TakesNoItems" xml:space="preserve">
-    <value>{member} takes no items</value>
-    <comment>Why an item was not added to a Windows Forms design: the property holds no list of items; {member} the property.</comment>
-  </data>
   <data name="NoItemOfList" xml:space="preserve">
     <value>{name} is no item of a list</value>
     <comment>Why an item of a Windows Forms design was not moved up or down: it is in no list; {name} its field.</comment>
@@ -191,10 +219,6 @@
   <data name="HoldsNoControls" xml:space="preserve">
     <value>{name} holds no controls</value>
     <comment>Why a Toolbox item was not added into a component of a Windows Forms design: the component holds none; {name} its field or the form's name.</comment>
-  </data>
-  <data name="NoToolboxItemsHere" xml:space="preserve">
-    <value>Windows Forms' container designer makes no Toolbox items here</value>
-    <comment>Why a Toolbox item was not added to a Windows Forms design: the container's designer refused it.</comment>
   </data>
   <data name="NotMade" xml:space="preserve">
     <value>{type} was not made</value>
@@ -236,10 +260,6 @@
     <value>{name} takes no picture</value>
     <comment>Why a picture was not given to a property of a Windows Forms design: the property is no picture's; {name} the property.</comment>
   </data>
-  <data name="NoEvent" xml:space="preserve">
-    <value>{type} has no event {name}</value>
-    <comment>Why a Windows Forms design's statement or change was refused: a type lacks an event; {type} the type, {name} the event.</comment>
-  </data>
   <data name="NoDelegate" xml:space="preserve">
     <value>{name} is no delegate</value>
     <comment>Why a handler was not written for an event of a Windows Forms design: its handler's type is no delegate; {name} the type.</comment>
@@ -259,17 +279,5 @@
   <data name="NoProperty" xml:space="preserve">
     <value>{type} has no property {name}</value>
     <comment>Why a change of a Windows Forms design was refused: a type lacks a property; {type} the type, {name} the property.</comment>
-  </data>
-  <data name="NoSerializer" xml:space="preserve">
-    <value>Windows Forms has no serializer for {type}</value>
-    <comment>Why a change of a Windows Forms design wrote no code: Windows Forms writes no code for the form's type; {type} the type.</comment>
-  </data>
-  <data name="CodeUnwritten" xml:space="preserve">
-    <value>Windows Forms could not write the form's code: {why}</value>
-    <comment>Why a change of a Windows Forms design wrote no code; {why} what Windows Forms said.</comment>
-  </data>
-  <data name="NoInitializeWritten" xml:space="preserve">
-    <value>Windows Forms wrote no InitializeComponent</value>
-    <comment>Why a change of a Windows Forms design wrote no code: Windows Forms wrote no InitializeComponent method (code's name, kept as written).</comment>
   </data>
 </root>

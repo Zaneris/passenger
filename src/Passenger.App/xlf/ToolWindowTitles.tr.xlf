@@ -72,6 +72,11 @@
         <target state="translated" state-qualifier="leveraged-mt">NuGet</target>
         <note>A tool window's name on its header, tab and stripe button, in View | Tool Windows and in Find Action. NuGet's packages; NuGet is a name.</note>
       </trans-unit>
+      <trans-unit id="UnityPackages">
+        <source>Unity Packages</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity Paketleri</target>
+        <note>A tool window's name on its header, tab and stripe button, in View | Tool Windows and in Find Action. A Unity project's packages, its manifest's; Unity is a name.</note>
+      </trans-unit>
       <trans-unit id="Terminal">
         <source>Terminal</source>
         <target state="translated" state-qualifier="leveraged-mt">Terminal</target>

@@ -1,0 +1,123 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Passenger's forms host (passenger-forms): what runs a Windows Forms program (Passenger's Windows Forms designer) where
+       there is no Windows, on the runtime Passenger runs on. Beside it, under winforms/, are Microsoft's own Windows Forms
+       assemblies (Microsoft.WindowsDesktop.App's, MIT, from its Windows runtime package) as tools/Passenger.WinFormsPatch
+       writes them, whose calls of Windows go to Passenger.Win32's answers through the native library
+       src/Passenger.Win32.Entries. Built for Windows it is the program alone, as nothing there runs it. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>passenger-forms</AssemblyName>
+    <RootNamespace>Passenger.FormsHost</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <SelfContained Condition="'$(RuntimeIdentifier)' != ''">true</SelfContained>
+    <FormsRuntime>$(RuntimeIdentifier)</FormsRuntime>
+    <FormsRuntime Condition="'$(FormsRuntime)' == ''">$(NETCoreSdkRuntimeIdentifier)</FormsRuntime>
+    <FormsPackageId>Microsoft.WindowsDesktop.App.Runtime.win-arm64</FormsPackageId>
+    <FormsRuntimePackageId>Microsoft.NETCore.App.Runtime.win-arm64</FormsRuntimePackageId>
+    <FormsTriple Condition="'$(FormsRuntime)' == 'osx-arm64'">aarch64-apple-darwin</FormsTriple>
+    <FormsTriple Condition="'$(FormsRuntime)' == 'osx-x64'">x86_64-apple-darwin</FormsTriple>
+    <FormsTriple Condition="'$(FormsRuntime)' == 'linux-arm64'">aarch64-unknown-linux-gnu</FormsTriple>
+    <FormsTriple Condition="'$(FormsRuntime)' == 'linux-x64'">x86_64-unknown-linux-gnu</FormsTriple>
+    <FormsLibrary Condition="$(FormsRuntime.StartsWith('osx'))">libpassenger_win32.dylib</FormsLibrary>
+    <FormsLibrary Condition="$(FormsRuntime.StartsWith('linux'))">libpassenger_win32.so</FormsLibrary>
+    <FormsEntries>$([MSBuild]::EnsureTrailingSlash('$(ArtifactsPath)'))obj/Passenger.Win32.Entries/entries.rs</FormsEntries>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Passenger.Win32/Passenger.Win32.csproj" />
+    <ProjectReference Include="../../tools/Passenger.WinFormsPatch/Passenger.WinFormsPatch.csproj" ReferenceOutputAssembly="false" Private="false"
+                      GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishReadyToRun" />
+  </ItemGroup>
+
+  <!-- Windows Forms of the same release as the runtime it runs on, each package with its content's hash, as nuget.org's copy
+       has it: no lock file holds a package a project only downloads, so HoldForms does, and a new release of .NET's gives new
+       ones. The package for either processor has the same assemblies once they are IL alone. -->
+  <ItemGroup Condition="'$(FormsTriple)' != ''">
+    <FormsPack Include="$(FormsPackageId)" Version="[$(BundledNETCoreAppPackageVersion)]" ContentHash="82eMFpZ1TPC80uVdKkGDUtjTi9E6Cw6TWbUSKGPhDUh1HHjwmBi/ceybNjBgq2jMnXhEMS8DMLRYIHMelU25kA==" />
+    <FormsPack Include="$(FormsRuntimePackageId)" Version="[$(BundledNETCoreAppPackageVersion)]" ContentHash="Pci2S0JSteHXsaK/wUfnE8J+oUaaxrz0an49yo1synsR0bSPONh5hapV+j+vHERFus00K9Y1GZ7tO5BAWCzIKw==" />
+    <RustCrate Include="../Passenger.Win32.Entries/" Triple="$(FormsTriple)" File="$(FormsLibrary)" Environment="PASSENGER_WIN32_ENTRIES=$(FormsEntries)" Sources="$(FormsEntries)" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(FormsTriple)' != ''">
+    <!-- What a Windows Forms app has beside it on Windows but for WPF's; and the two .NET has another build of on Windows: its
+         system colors, and its registry. -->
+    <FormsAssembly Include="Accessibility;Microsoft.VisualBasic;Microsoft.VisualBasic.Forms;Microsoft.Win32.SystemEvents;System.CodeDom;System.Configuration.ConfigurationManager;System.Design;System.Diagnostics.EventLog" />
+    <FormsAssembly Include="System.Drawing;System.Drawing.Common;System.Drawing.Design;System.Formats.Nrbf;System.Private.Windows.Core;System.Private.Windows.GdiPlus;System.Resources.Extensions" />
+    <FormsAssembly Include="System.Security.Cryptography.ProtectedData;System.Security.Permissions;System.Windows.Extensions;System.Windows.Forms;System.Windows.Forms.Design;System.Windows.Forms.Design.Editors;System.Windows.Forms.Primitives" />
+    <FormsRuntimeAssembly Include="Microsoft.Win32.Registry;System.Drawing.Primitives" />
+  </ItemGroup>
+
+  <Import Project="../Cargo.targets" />
+
+  <!-- A self-contained build downloads the runtime packages of every system already, one of these among them. -->
+  <Target Name="DownloadForms" Condition="'$(FormsTriple)' != ''" AfterTargets="ProcessFrameworkReferences">
+    <ItemGroup>
+      <FormsDownload Include="@(FormsPack)" Exclude="@(PackageDownload)" />
+      <PackageDownload Include="@(FormsDownload)" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="FindFormsParts" Condition="'$(FormsTriple)' != ''" DependsOnTargets="ResolveReferences">
+    <MSBuild Projects="../../tools/Passenger.WinFormsPatch/Passenger.WinFormsPatch.csproj" Targets="GetTargetPath"
+             RemoveProperties="RuntimeIdentifier;SelfContained;PublishReadyToRun" BuildInParallel="$(BuildInParallel)">
+      <Output TaskParameter="TargetOutputs" ItemName="FormsPatchTool" />
+    </MSBuild>
+    <PropertyGroup>
+      <FormsPatchHost>$(DOTNET_HOST_PATH)</FormsPatchHost>
+      <FormsPatchHost Condition="'$(FormsPatchHost)' == ''">dotnet</FormsPatchHost>
+      <FormsPackage>$([MSBuild]::EnsureTrailingSlash('$(NuGetPackageRoot)'))$(FormsPackageId.ToLowerInvariant())/$(BundledNETCoreAppPackageVersion)/runtimes/win-arm64/lib/net11.0/</FormsPackage>
+      <FormsRuntimePackage>$([MSBuild]::EnsureTrailingSlash('$(NuGetPackageRoot)'))$(FormsRuntimePackageId.ToLowerInvariant())/$(BundledNETCoreAppPackageVersion)/runtimes/win-arm64/lib/net11.0/</FormsRuntimePackage>
+      <FormsFolder>$(IntermediateOutputPath)winforms/</FormsFolder>
+      <FormsAnswers>@(ReferencePath->WithMetadataValue('Filename', 'Passenger.Win32')->'%(FullPath)')</FormsAnswers>
+    </PropertyGroup>
+    <ItemGroup>
+      <FormsSource Include="@(FormsAssembly->'$(FormsPackage)%(Identity).dll');@(FormsRuntimeAssembly->'$(FormsRuntimePackage)%(Identity).dll')" />
+      <FormsWritten Include="@(FormsSource->'$(FormsFolder)%(Filename).dll')" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="HoldForms" DependsOnTargets="FindFormsParts" Condition="'$(FormsTriple)' != ''">
+    <ItemGroup>
+      <FormsPackHeld Include="@(FormsPack)">
+        <Told>$([MSBuild]::EnsureTrailingSlash('$(NuGetPackageRoot)'))$([System.String]::Copy('%(FormsPack.Identity)').ToLowerInvariant())/$(BundledNETCoreAppPackageVersion)/.nupkg.metadata</Told>
+      </FormsPackHeld>
+    </ItemGroup>
+    <Error Condition="!$([System.IO.File]::ReadAllText('%(FormsPackHeld.Told)').Contains('&quot;%(FormsPackHeld.ContentHash)&quot;'))"
+           Text="%(FormsPackHeld.Identity) $(BundledNETCoreAppPackageVersion) is not the package its FormsPack names: the contentHash in %(FormsPackHeld.Told) is another. Where the SDK moved, check the package's signature (dotnet nuget verify) and write its hash in Passenger.FormsHost.csproj" />
+  </Target>
+
+  <Target Name="WriteForms" DependsOnTargets="HoldForms" Condition="'$(FormsTriple)' != ''" Inputs="@(FormsSource);@(FormsPatchTool)" Outputs="@(FormsWritten)">
+    <Exec Command="&quot;$(FormsPatchHost)&quot; &quot;@(FormsPatchTool)&quot; assemblies &quot;$(FormsFolder)&quot; @(FormsSource->'&quot;%(Identity)&quot;', ' ')" />
+    <Touch Files="@(FormsWritten)" />
+  </Target>
+
+  <!-- The functions answered, by their names, which the crate exports: each held first to what Windows Forms hands it. -->
+  <Target Name="WriteEntries" DependsOnTargets="WriteForms" Condition="'$(FormsTriple)' != ''">
+    <Exec Command="&quot;$(FormsPatchHost)&quot; &quot;@(FormsPatchTool)&quot; entries &quot;$(FormsAnswers)&quot; &quot;$(FormsEntries)&quot; @(FormsWritten->'&quot;%(Identity)&quot;', ' ')" />
+  </Target>
+
+  <Target Name="CarryForms" DependsOnTargets="WriteForms;WriteEntries;PlanRustCrates;BuildRustCrates" Condition="'$(FormsTriple)' != ''" BeforeTargets="AssignTargetPaths">
+    <Message Importance="high" Condition="'$(Cargo)' == ''" Text="No Win32 entries built for $(FormsRuntime): no cargo found (CARGO_HOME, ~/.cargo, the PATH), so this build shows no Windows Forms design" />
+    <ItemGroup>
+      <None Include="@(FormsWritten)" Link="winforms/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+      <FormsBuilt Include="@(RustCrate->'%(Built)')" />
+      <None Include="@(FormsBuilt)" Condition="Exists('%(FormsBuilt.FullPath)')" Link="$(FormsLibrary)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    </ItemGroup>
+  </Target>
+
+  <!-- What Passenger carries of it, below the app's folder: the host as it is started, the answers and their library, and
+       Windows Forms. Skia and HarfBuzz, which the answers draw with, are the app's own beside it. -->
+  <Target Name="GetFormsHost" DependsOnTargets="GetTargetPath;FindFormsParts" Returns="@(FormsHostFile)">
+    <ItemGroup>
+      <FormsHostFile Include="$(TargetDir)$(TargetName).dll;$(TargetDir)$(TargetName).deps.json;$(TargetDir)$(TargetName).runtimeconfig.json;$(TargetDir)$(TargetName)$(_NativeExecutableExtension)" />
+      <FormsHostFile Include="$(TargetDir)Passenger.Win32.dll" />
+      <FormsHostFile Include="$(TargetDir)$(FormsLibrary)" Condition="Exists('$(TargetDir)$(FormsLibrary)')" />
+      <FormsHostFile Include="@(FormsWritten->'$(TargetDir)winforms/%(Filename)%(Extension)')" Folder="winforms/" />
+    </ItemGroup>
+  </Target>
+
+  <!-- The host's .deps.json, with those assemblies among the runtime's. -->
+  <Target Name="WriteFormsDependencies" AfterTargets="GenerateBuildDependencyFile" DependsOnTargets="FindFormsParts" Condition="'$(FormsTriple)' != '' And '$(GenerateDependencyFile)' == 'true'">
+    <Exec Command="&quot;$(FormsPatchHost)&quot; &quot;@(FormsPatchTool)&quot; dependencies &quot;$(ProjectDepsFilePath)&quot; winforms $(FormsPackageId)/$(BundledNETCoreAppPackageVersion) @(FormsAssembly->'%(Identity).dll', ' ') $(FormsRuntimePackageId)/$(BundledNETCoreAppPackageVersion) @(FormsRuntimeAssembly->'%(Identity).dll', ' ')" />
+  </Target>
+</Project>

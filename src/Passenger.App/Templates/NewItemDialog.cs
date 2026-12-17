@@ -10,13 +10,14 @@ using Passenger.Editor;
 namespace Passenger.App.Templates;
 
 /// <summary>Where New Item makes what it makes: the folder, as the window shows it, its project's language (C#, F#, VB;
-/// null outside a project), the namespace the folder's code takes, and the short names of the items the project's kind
-/// puts first.</summary>
-public sealed record ItemTarget(string Folder, string Shown, string? Language, string Namespace, IReadOnlyList<string> First);
+/// null outside a project), the namespace the folder's code takes, the short names of the items the project's kind puts
+/// first, and the Unity project it is in, whose scripts New Item offers first (null for none).</summary>
+public sealed record ItemTarget(string Folder, string Shown, string? Language, string Namespace, IReadOnlyList<string> First, string? Unity = null);
 
 /// <summary>What New Item made, by the name given and its template's name as shown (<see cref="ProjectTemplate.Titled"/>): the
-/// files dotnet new wrote and the folders it made whole, or a file of Passenger's own templates to write, with its text.</summary>
-public sealed record MadeItem(string Name, Words Template, IReadOnlyList<string> Files, IReadOnlyList<string> Folders, (string Path, string Text)? Own);
+/// files dotnet new wrote and the folders it made whole, or the files of Passenger's own templates to write with their texts,
+/// the item first (a Unity script's .meta after it).</summary>
+public sealed record MadeItem(string Name, Words Template, IReadOnlyList<string> Files, IReadOnlyList<string> Folders, IReadOnlyList<(string Path, string Text)> Own);
 
 /// <summary>The New Item dialog: the item templates for the folder's project's language and those of none, dotnet new's
 /// beside Passenger's own (<see cref="OwnTemplates"/>), down the left under a search, the project's kind's own first; on
@@ -197,7 +198,7 @@ public sealed class NewItemDialog : IdeWindow
         if (template.Own is { } own)
         {
             name = own.Bare(name);
-            Made = new MadeItem(name, template.Titled, [], [], (Path.Combine(target.Folder, name + own.Extension), own.Text(name, Namespace)));
+            Made = new MadeItem(name, template.Titled, [], [], MainWindow.OwnFiles(OwnFolder(own), name, own, Namespace));
             Close(Made);
             return;
         }
@@ -258,12 +259,15 @@ public sealed class NewItemDialog : IdeWindow
         {
             return TemplateWords.NotNamespace(Namespace);
         }
-        if (template.Own is { } own && Path.Exists(Path.Combine(target.Folder, own.Bare(ItemName) + own.Extension)))
+        if (template.Own is { } own && Path.Exists(Path.Combine(OwnFolder(own), own.Bare(ItemName) + own.Extension)))
         {
             return TemplateWords.AlreadyThere(own.Bare(ItemName) + own.Extension);
         }
         return options.WhyNot();
     }
+
+    /// <summary>The folder a template of Passenger's own puts its file in for the folder (<see cref="OwnTemplate.FolderIn"/>).</summary>
+    private string OwnFolder(OwnTemplate own) => own.FolderIn?.Invoke(target.Folder) ?? target.Folder;
 
     /// <summary>dotnet new's arguments (<see cref="ItemKinds.Arguments"/>): where it goes only in what Create runs, not in the
     /// line the dialog shows; the namespace where it takes one; the options changed.</summary>
@@ -344,7 +348,7 @@ public sealed class NewItemDialog : IdeWindow
         ShownWords.Set(heading, TextBlock.TextProperty, chosen.Titled);
         ShownWords.Set(description, TextBlock.TextProperty, variant.Description);
         nameRow.IsVisible = chosen.TakesName;
-        spaceRow.IsVisible = chosen.Own?.DeclaresType ?? ItemKinds.TakesNamespace(variant);
+        spaceRow.IsVisible = chosen.Own is { } own ? own.DeclaresType && own.NamespaceIn is null : ItemKinds.TakesNamespace(variant);
         if (chosen.TakesName && (ItemName.Length == 0 || ItemName == nameGiven))
         {
             nameGiven = Free(chosen.DefaultName);
