@@ -20,6 +20,7 @@ using Avalonia.Themes.Fluent;
 using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Settings;
+using Passenger.Core;
 using Passenger.Editor;
 using Syntax = Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -3924,6 +3925,54 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Ui.Settle();
     }
 
+    /// <summary>A field of one line is one height whatever it says: empty under its placeholder, with a letter typed and with
+    /// words of the language typed, in every language Passenger carries, a tool window's filter, a dialog's search, a
+    /// form's field and a table's cell alike, so nothing under one moves as a person types (#3110).</summary>
+    [AvaloniaFact]
+    public void A_field_of_one_line_is_as_high_empty_as_filled_in_every_language()
+    {
+        List<string> grown = [];
+        try
+        {
+            foreach (string tag in (string[])["en", .. LanguageSetting.Carried.Select(c => c.Name)])
+            {
+                UiLanguage.Put(UiLanguage.Of(tag, LanguageSetting.Carried)!);
+                Words filter = Passenger.App.ToolWindows.ToolWindowWords.FilterProblems;
+                string said = filter.Shown;
+                (string Kind, TextBox Field)[] fields =
+                [
+                    ("a tool window's filter", SearchBox.Finding(filter)),
+                    ("a dialog's search", SearchBox.Of(filter)),
+                    ("a popup's search", SearchBox.InPopup(filter, filter)),
+                    ("a form's field", new TextBox { PlaceholderText = said }),
+                    ("a table's cell", new TextBox { PlaceholderText = said, Classes = { StyleClasses.Cell } }),
+                ];
+                StackPanel page = new() { Width = 400 };
+                page.Children.AddRange(fields.Select(f => f.Field));
+                Window window = new() { Width = 500, Height = 400, Content = page };
+                window.Show();
+                Ui.Settle();
+                double[] empty = [.. fields.Select(f => f.Field.Bounds.Height)];
+                foreach (string typed in (string[])["a", said])
+                {
+                    foreach ((_, TextBox field) in fields)
+                    {
+                        field.Text = typed;
+                    }
+                    Ui.Settle();
+                    grown.AddRange(fields.Zip(empty).Where(f => Math.Abs(f.First.Field.Bounds.Height - f.Second) > 0.01 || Math.Abs(f.Second - 28) > 0.01)
+                        .Select(f => $"{tag}: {f.First.Kind} is {f.Second:0.##} high empty and {f.First.Field.Bounds.Height:0.##} with '{typed}' typed"));
+                }
+                window.Close();
+            }
+        }
+        finally
+        {
+            UiLanguage.Put(UiLanguage.English);
+        }
+        Assert.True(grown.Count == 0, $"{grown.Count} fields change height as a person types, moving what stands under them:\n{string.Join("\n", grown)}");
+    }
+
     /// <summary>Every control Tab reaches in Settings, on every page, shows it has the keys: the ring round it, or its edge
     /// in the accent as a field's (a text box, a drop-down, a number box), so a person moving by the keys sees where
     /// they are.</summary>
@@ -4256,15 +4305,17 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                 }
                 Color[] under = Colours(pair.Under, variant);
                 Color[] grounds = Colours(pair.Ground, variant);
-                double worst = (from f in Colours(pair.Fore, variant) from g in grounds from u in under select Ratio(f, Over(g, u))).Min();
+                double worst = pair.Apart
+                    ? (from f in Colours(pair.Fore, variant) from g in grounds from u in under select Step(Over(f, Over(g, u)), Over(g, u))).Min()
+                    : (from f in Colours(pair.Fore, variant) from g in grounds from u in under select Ratio(f, Over(g, u))).Min();
                 double least = pair.Least == 4.5 ? words : pair.Least;
                 if (worst < least)
                 {
-                    below.Add($"{variant}: {pair.Fore} on {pair.Ground} is {worst:0.00}:1, under {least}:1");
+                    below.Add(pair.Apart ? $"{variant}: {pair.Fore} on {pair.Ground} is {worst:0.0} apart in lightness, under {least}" : $"{variant}: {pair.Fore} on {pair.Ground} is {worst:0.00}:1, under {least}:1");
                 }
             }
         }
-        Assert.True(below.Count == 0, $"In {look}, {below.Count} pairs fall below WCAG {(words > 4.5 ? "AAA" : "AA")}, so what they draw is hard to read or to find (text {words}:1, icons, focus rings, the caret and a field's edge 3:1):\n" + string.Join("\n", below));
+        Assert.True(below.Count == 0, $"In {look}, {below.Count} pairs fall below WCAG {(words > 4.5 ? "AAA" : "AA")}, so what they draw is hard to read or to find (text {words}:1, icons, focus rings, the caret and a field's edge 3:1, a tag's ground {MinimumStep} steps of lightness from its row's):\n" + string.Join("\n", below));
     }
 
     /// <summary>Every colour Tokens.axaml gives says on Dark's what it is read on, is a ground another is read on, or says
@@ -4281,10 +4332,10 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         foreach ((string key, XElement colour) in dark)
         {
             XAttribute[] said = [.. colour.Attributes().Where(a => a.Name.Namespace == ReadNamespace)];
-            wrong.AddRange(said.Where(a => a.Name.LocalName is not ("Text" or "Mark" or "Edge" or "None")).Select(a => $"{key} says read:{a.Name.LocalName}, which no rule reads"));
+            wrong.AddRange(said.Where(a => a.Name.LocalName is not ("Text" or "Mark" or "Edge" or "Apart" or "None")).Select(a => $"{key} says read:{a.Name.LocalName}, which no rule reads"));
             if (said.Length == 0 && !grounds.Contains(key))
             {
-                wrong.Add($"{key} says neither what it is read on (read:Text, read:Mark, read:Edge) nor why it needs nothing (read:None), and nothing is read on it");
+                wrong.Add($"{key} says neither what it is read on (read:Text, read:Mark, read:Edge, read:Apart) nor why it needs nothing (read:None), and nothing is read on it");
             }
         }
         wrong.AddRange(grounds.Where(g => !keys.Contains(g)).Order(StringComparer.Ordinal).Select(g => $"{g} is named as a ground but is no colour Tokens.axaml gives"));
@@ -4292,17 +4343,21 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.True(wrong.Count == 0, $"{wrong.Count} colours are held to no contrast, or to one that cannot be read, so they may be unreadable unseen:\n" + string.Join("\n", wrong));
     }
 
-    /// <summary>Every colour a list's row draws its words or icons in is declared read on the chosen row's ground, so the WCAG
-    /// rule holds it there in every look: each a row's code names (its theme key, a key made of a prefix, a style class's
-    /// colour as Shell.axaml gives it) and the words' and icons' own (Text, Icon), but a colour it draws on a ground of its
-    /// own it names too (a tag's, a kind's badge) and that ground. One read on no chosen row fails here, naming the rows.</summary>
+    /// <summary>Every colour a list's row draws its words or icons in is declared read on the chosen row's ground and the
+    /// hovered one's, so the WCAG rule holds it there in every look: each a row's code names (its theme key, a key made of a
+    /// prefix, a style class's colour as Shell.axaml gives it) and the words' and icons' own (Text, Icon), but a colour it
+    /// draws on a ground of its own it names too (a tag's, a kind's badge); and that ground, where nothing is drawn on it
+    /// alone, is declared apart from both rows' grounds (read:Apart). One undeclared fails here, naming the rows.</summary>
     [Fact]
-    public void Every_colour_a_lists_row_draws_is_read_on_the_chosen_rows_ground_too()
+    public void Every_colour_a_lists_row_draws_is_read_on_the_chosen_and_hovered_rows_grounds_too()
     {
         CancellationToken token = TestContext.Current.CancellationToken;
         List<(string Path, Microsoft.CodeAnalysis.SyntaxNode Root)> files = UiSyntax(token);
         Dictionary<Microsoft.CodeAnalysis.SyntaxTree, string> pathOf = files.ToDictionary(f => f.Root.SyntaxTree, f => f.Path);
-        Dictionary<string, string[]> readOn = ReadOnPairs.Where(p => !p.Edge).GroupBy(p => p.Fore).ToDictionary(g => g.Key, g => g.Select(p => p.Ground).Distinct().ToArray());
+        Dictionary<string, string[]> readOn = ReadOnPairs.Where(p => !p.Edge && !p.Apart).GroupBy(p => p.Fore).ToDictionary(g => g.Key, g => g.Select(p => p.Ground).Distinct().ToArray());
+        Dictionary<string, string[]> apart = ReadOnPairs.Where(p => p.Apart).GroupBy(p => p.Fore).ToDictionary(g => g.Key, g => g.Select(p => p.Ground).Distinct().ToArray());
+        string[] rowGrounds = [TokenKeys.RowSelected, TokenKeys.Hover];
+        string[] areas = readOn[TokenKeys.Text];
         string[] colours = [.. SourceColours(TokensSource(), "Dark").Select(c => c.Key)];
         // Each style class's colours, of a style naming the control's own classes alone.
         Dictionary<string, HashSet<string>> classColours = [];
@@ -4362,7 +4417,10 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             seen.UnionWith(drawn);
             // A ground of the row's own: a colour another it draws is read on.
             HashSet<string> grounds = [.. drawn.Where(g => drawn.Any(d => readOn.GetValueOrDefault(d)?.Contains(g) == true))];
-            foreach (string colour in drawn.Where(c => readOn.TryGetValue(c, out string[]? on) && !on.Contains(TokenKeys.RowSelected) && !grounds.Contains(c) && !on.Any(grounds.Contains)))
+            IEnumerable<string> unread = drawn.Where(c => readOn.TryGetValue(c, out string[]? on) && !rowGrounds.All(on.Contains) && !grounds.Contains(c) && !on.Any(grounds.Contains));
+            // A ground of the row's own read on nothing itself and no area's, the words' (a tag's), set apart from the chosen and hovered rows' grounds.
+            IEnumerable<string> unapart = grounds.Where(g => !readOn.ContainsKey(g) && !areas.Contains(g) && !rowGrounds.All(apart.GetValueOrDefault(g, []).Contains));
+            foreach (string colour in unread.Concat(unapart))
             {
                 if (!undeclared.TryGetValue(colour, out SortedSet<string>? drawing))
                 {
@@ -4371,8 +4429,8 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                 drawing.Add($"{pathOf[row.SyntaxTree]}:{row.GetLocation().GetLineSpan().StartLinePosition.Line + 1}");
             }
         }
-        Assert.True(undeclared.Count == 0, $"{undeclared.Count} colours a list's row draws are read on no chosen row, so a chosen row may draw them unreadably: declare "
-            + "each read on RowSelected in Tokens.axaml and work it out against the chosen row in tools/themes.py and ThemePalettes:\n"
+        Assert.True(undeclared.Count == 0, $"{undeclared.Count} colours a list's row draws are read on no chosen or hovered row, so such a row may draw them unreadably or lose a tag's ground: declare "
+            + "each read on RowSelected and Hover in Tokens.axaml (a tag's ground read:Apart) and work it out against those rows in tools/themes.py and ThemePalettes:\n"
             + string.Join("\n", undeclared.Select(u => $"{u.Key}, drawn by the rows at {string.Join(", ", u.Value.Take(3))}{(u.Value.Count > 3 ? $" and {u.Value.Count - 3} more" : "")}")));
         Assert.True(rows.Count > 80 && seen.IsSupersetOf([TokenKeys.Syntax_Constant, TokenKeys.Test_Failed, TokenKeys.FileIcon_Red, TokenKeys.Link]),
             $"Only {rows.Count} rows were read, drawing {string.Join(", ", seen.Order(StringComparer.Ordinal))}: the search no longer reads what a row draws");
@@ -8143,14 +8201,14 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     private static readonly XNamespace XamlNamespace = "http://schemas.microsoft.com/winfx/2006/xaml";
 
     /// <summary>What each colour is read on, as Tokens.axaml declares it on its Dark dictionary's colours: read:Text at WCAG
-    /// AA's 4.5:1, read:Mark (an icon, a focus ring, the caret) and read:Edge (a control's edge) at 3:1, a ground laid over
-    /// another named <c>Ground/Under</c> and otherwise over Panel. The fourth to sixth braces, which a theme may give, are
-    /// read as the first is.</summary>
+    /// AA's 4.5:1, read:Mark (an icon, a focus ring, the caret) and read:Edge (a control's edge) at 3:1, read:Apart (a tag's
+    /// ground) <see cref="MinimumStep"/> apart in lightness, a ground laid over another named <c>Ground/Under</c> and
+    /// otherwise over Panel. The fourth to sixth braces, which a theme may give, are read as the first is.</summary>
     private static readonly ReadOn[] ReadOnPairs = DeclaredReadOn();
 
-    /// <summary>A colour, the ground it is read on and what that ground is laid over, the least contrast asked, and whether
-    /// it is a control's edge.</summary>
-    private sealed record ReadOn(string Fore, string Ground, string Under, double Least, bool Edge);
+    /// <summary>A colour, the ground it is read on and what that ground is laid over, the least contrast asked (or step of
+    /// lightness), and whether it is a control's edge or a ground of its own set apart.</summary>
+    private sealed record ReadOn(string Fore, string Ground, string Under, double Least, bool Edge, bool Apart = false);
 
     /// <summary>Tokens.axaml as written, its colours' declarations being attributes the compiler passes over.</summary>
     private static XDocument TokensSource() =>
@@ -8169,12 +8227,12 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         List<ReadOn> pairs = [];
         foreach ((string key, XElement colour) in SourceColours(TokensSource(), "Dark"))
         {
-            foreach ((string kind, double least) in (ReadOnlySpan<(string, double)>)[("Text", 4.5), ("Mark", 3), ("Edge", 3)])
+            foreach ((string kind, double least) in (ReadOnlySpan<(string, double)>)[("Text", 4.5), ("Mark", 3), ("Edge", 3), ("Apart", MinimumStep)])
             {
                 foreach (string ground in ((string?)colour.Attribute(ReadNamespace + kind) ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries))
                 {
                     string[] laid = ground.Split('/');
-                    pairs.Add(new ReadOn(key, "Passenger." + laid[0], "Passenger." + (laid.Length > 1 ? laid[1] : "Panel"), least, kind == "Edge"));
+                    pairs.Add(new ReadOn(key, "Passenger." + laid[0], "Passenger." + (laid.Length > 1 ? laid[1] : "Panel"), least, kind == "Edge", kind == "Apart"));
                 }
             }
         }

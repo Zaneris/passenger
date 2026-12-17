@@ -69,6 +69,8 @@ public class SelectableWords : SelectableTextBlock
             if (stepped != value)
             {
                 stepped = value;
+                // The ring stands outside the words it surrounds, at a line's start, its end and the first line's top past them all.
+                ClipToBounds = value is null;
                 InvalidateVisual();
             }
         }

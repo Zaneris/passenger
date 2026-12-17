@@ -79,12 +79,13 @@ internal sealed partial class GherkinAssist
                 ? [new TextEdit(start, binding.ExpressionLength, CSharpLiterals.Written(renamed, written))] : [];
         })];
         int skipped = 0;
-        foreach ((string path, FeatureAnalysis analysis) in await bdd.FeaturesAsync(bdd.ProjectsSeeing(binding).DistinctBy(p => p.Project)))
+        foreach ((string path, FeatureAnalysis analysis) in await bdd.FeaturesAsync(bdd.ProjectsSeeing(binding)))
         {
             List<TextEdit> edits = [];
-            foreach ((FeatureStep step, StepMatch match) in analysis.Matches)
+            HashSet<int> seen = [];
+            foreach ((FeatureStep step, StepMatch match) in analysis.Readings.SelectMany(r => r.Matches))
             {
-                if (match.Bindings.FirstOrDefault(b => b.Binding.SameAs(binding)) is not { } bound)
+                if (match.Bindings.FirstOrDefault(b => b.Binding.SameAs(binding)) is not { } bound || !seen.Add(step.Line))
                 {
                     continue;
                 }

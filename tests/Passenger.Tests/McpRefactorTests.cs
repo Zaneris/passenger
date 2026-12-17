@@ -107,6 +107,7 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
         await Flow.StepApartAsync("an agents code action renaming a class takes its file along and one renaming a file in letter case renames it", () => new McpRefactorTests(restored), t => t.An_agents_code_action_renaming_a_class_takes_its_file_along_and_one_renaming_a_file_in_letter_case_renames_it());
         await Flow.StepApartAsync("an agent refactoring right after git changed and deleted files finds it acting on the files as they are", () => new McpRefactorTests(restored), t => t.An_agent_refactoring_right_after_git_changed_and_deleted_files_finds_it_acting_on_the_files_as_they_are());
         await Flow.StepApartAsync("an agent extracting an interface has it declare every type parameter its constraints name", () => new McpRefactorTests(restored), t => t.An_agent_extracting_an_interface_has_it_declare_every_type_parameter_its_constraints_name());
+        await Flow.StepApartAsync("an agent's refactoring that makes a file in a project that names its files gives it its item", () => new McpRefactorTests(restored), t => t.An_agents_refactoring_that_makes_a_file_in_a_project_that_names_its_files_gives_it_its_item());
         await Flow.StepApartAsync("an agent extracts an indexer into an interface and is told a name with a space is no identifier", () => new McpRefactorTests(restored), t => t.An_agent_extracts_an_indexer_into_an_interface_and_is_told_a_name_with_a_space_is_no_identifier());
         await Flow.StepApartAsync("an agent that writes a new class and its caller and at once renames it or asks its usages has the caller counted", () => new McpRefactorTests(restored), t => t.An_agent_that_writes_a_new_class_and_its_caller_and_at_once_renames_it_or_asks_its_usages_has_the_caller_counted());
         await Flow.StepApartAsync("usages answer at once without a file another project has yet to load and a rename waits for it", () => new McpRefactorTests(restored), t => t.Usages_answer_at_once_without_a_file_another_project_has_yet_to_load_and_a_rename_waits_for_it());
@@ -957,6 +958,25 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
         Assert.Equal("namespace Shop;\n\npublic interface IHolder<T, U> where T : U\n{\n    T Keep(T value);\n}\n", File.ReadAllText(PathOf("IHolder.cs")).ReplaceLineEndings("\n"));
         Assert.Equal(Holder.Replace("Holder<T, U, V> where", "Holder<T, U, V> : IHolder<T, U> where", StringComparison.Ordinal), File.ReadAllText(PathOf("Holder.cs")));
         await Compiles(client, "the interface was extracted");
+    }
+
+    /// <summary>Extract Interface and Move in a project that names its files one by one give the file each makes its item, so
+    /// the project builds with the interface and the type in it (#3154).</summary>
+    private async Task An_agents_refactoring_that_makes_a_file_in_a_project_that_names_its_files_gives_it_its_item()
+    {
+        await TakeFolderAsync();
+        string project = Assert.Single(Directory.GetFiles(Folder, "*.csproj"));
+        string names = string.Concat(Directory.GetFiles(Folder, "*.cs").Select(Path.GetFileName).Concat(["Order.cs", "Shapes.cs", "Calc.cs"]).Distinct().Order(StringComparer.Ordinal).Select(n => $"    <Compile Include=\"{n}\" />\n"));
+        string listing = File.ReadAllText(project).Replace("</Project>", $"  <PropertyGroup>\n    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>\n  </PropertyGroup>\n\n  <ItemGroup>\n{names}  </ItemGroup>\n</Project>", StringComparison.Ordinal);
+        File.WriteAllText(project, listing);
+        Shop(("Order.cs", Order), ("Shapes.cs", Shapes), ("Calc.cs", Calc));
+        await using McpClient client = await Start(["--mcp", Folder]);
+
+        await Call(client, McpTools.Refactor, Place("extract_interface", "Order.cs", Order, "class Ord", new { members = new[] { "Total" } }));
+        await Call(client, McpTools.Refactor, Place("move", "Shapes.cs", Shapes, "class Circ", new { file = "Circle.cs" }));
+        string last = names[names.LastIndexOf("    <", StringComparison.Ordinal)..];
+        Assert.Equal(listing.Replace(last, last + "    <Compile Include=\"IOrder.cs\" />\n    <Compile Include=\"Circle.cs\" />\n", StringComparison.Ordinal), File.ReadAllText(project));
+        await Compiles(client, "an interface and a type went to files of their own");
     }
 
     /// <summary>Extract Interface offers a class's indexer among its members and declares it in the interface, the project

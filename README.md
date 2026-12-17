@@ -210,6 +210,10 @@ Passenger, reach no file outside your open folder. Browse a schema, write SQL wi
 edit rows in a grid and submit them in one transaction, read explain plans, compare schemas, draw a diagram, and reach a
 database through SSL or an SSH tunnel. The website's [DB Deck page](https://passenger-ide.net/databases) has the rest.
 
+For Azure SQL, choose SQL Server and, under Cloud sign-in, Microsoft Entra ID. Connect and Test Connection open your
+browser when you need to sign in, in the tenant your server belongs to, and go on by themselves once you have. Your
+sign-in is kept in your system's credential store, never in a file.
+
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="site/images/db-deck-light.webp">
   <img src="site/images/db-deck-dark.webp" alt="DB Deck in Passenger: the API's SQLite database, found from the connection string in its appsettings.json, open in the tree on the right with its Plants and Waterings tables, and the Plants table's rows in a grid among the editor's tabs, with the grid's tools to add, delete, filter and submit">

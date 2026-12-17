@@ -167,10 +167,10 @@ public static class GodotShaderCheck
     }
 
     /// <summary>Every error of the code, the first as Godot gives it, then each Godot would give once the statements of
-    /// those before were taken out: a condition or a local's initializer first, so the rest is still read, else the
-    /// statement whole, else what holds it. What a taken-out declaration would make wrong after it (a use of its name, a function left
-    /// with no return, a <c>switch</c> left with no <c>case</c>, labels of another type than its condition taken out) is left unsaid, and
-    /// all past where a compile ran out of stack. With the last compile, whose shader is the one read furthest.</summary>
+    /// those before were taken out: a condition or a local's initializer first, so the rest is still read, else the statement
+    /// whole, else what holds it. What a taken-out declaration would make wrong after it (a use of its name, a function left with
+    /// no return, a <c>switch</c> with no <c>case</c>, a struct with no member, labels of another type than its condition taken
+    /// out) is left unsaid, and all past where a compile ran out of stack. With the last compile, whose shader is read furthest.</summary>
     private static (GodotShaderLanguage Language, List<GodotShaderLanguage.CompileError> Errors) Compiled(string code, GodotShaderLanguage.ShaderCompileInfo info)
     {
         List<GodotShaderLanguage.CompileError> errors = [];
@@ -179,6 +179,8 @@ public static class GodotShaderCheck
         HashSet<string> gone = new(StringComparer.Ordinal);
         HashSet<(GodotShaderStatements.Span, int)> softened = [];
         HashSet<GodotShaderStatements.Span> blanked = [];
+        // Structs a member was taken out of, which may be left empty by it.
+        HashSet<GodotShaderStatements.Span> emptied = [];
         bool returnGone = false;
         bool caseGone = false;
         bool switchKept = false;
@@ -200,7 +202,8 @@ public static class GodotShaderCheck
             bool follows = Quoted(error.Message).Any(gone.Contains)
                 || returnGone && error.Message.StartsWith("Expected at least one 'return' statement", StringComparison.Ordinal)
                 || caseGone && error.Message.StartsWith("Expected a 'case'", StringComparison.Ordinal)
-                || switchKept && error.Message is "Expected an integer constant." or "Expected an unsigned integer constant.";
+                || switchKept && error.Message is "Expected an integer constant." or "Expected an unsigned integer constant."
+                || error.Message == "Empty structs are not allowed." && emptied.Any(s => s.Start <= error.Offset && error.Offset < s.End);
             if (!follows && !errors.Any(e => e.Message == error.Message && e.Offset == error.Offset))
             {
                 errors.Add(error);
@@ -235,6 +238,10 @@ public static class GodotShaderCheck
             gone.UnionWith(GodotShaderStatements.NamesDeclared(text));
             returnGone |= text.Contains("return", StringComparison.Ordinal);
             caseGone |= text.Contains("case", StringComparison.Ordinal) || text.Contains("default", StringComparison.Ordinal);
+            if (GodotShaderStatements.Around(spans, span) is { } holder && code.AsSpan(holder.Start).TrimStart().StartsWith("struct", StringComparison.Ordinal))
+            {
+                emptied.Add(holder);
+            }
             blanked.Add(span);
             code = GodotShaderStatements.Blanked(code, span);
         }

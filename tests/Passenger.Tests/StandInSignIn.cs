@@ -25,6 +25,9 @@ public sealed class StandInSignIn : IDisposable
     private readonly List<byte> read = [];
     private readonly Task accepting;
 
+    /// <summary>Whether a SQL Server asks a login for a Microsoft Entra ID token, as Azure's does.</summary>
+    public bool AsksForToken { get; init; }
+
     /// <summary>Listens, with SSL where <paramref name="chain"/> gives its certificate, then those that signed it.</summary>
     public StandInSignIn(DatabaseKind kind, params X509Certificate2[] chain)
     {
@@ -213,6 +216,11 @@ public sealed class StandInSignIn : IDisposable
             within.Ended = true;
         }
         Keep(read, await TdsAsync(stream));
+        if (AsksForToken)
+        {
+            await TdsAsync(stream, StandInSqlEntra.FedAuthInfo(StandInSqlEntra.Tenant, StandInSqlEntra.AzureSql));
+            Keep(read, await TdsAsync(stream));
+        }
         await TdsAsync(stream, [0xaa, 36, 0, .. BitConverter.GetBytes(18456), 1, 14, 11, 0, .. Encoding.Unicode.GetBytes("turned away"), 0, 0, 1, 0, 0, 0, 0xfd, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
     }
 

@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
-using System.Text;
 using Passenger.Core;
+using Passenger.Text;
 
 namespace Passenger.App.Updates;
 
@@ -21,7 +21,7 @@ public static partial class Releases
     {
         using MemoryStream text = new();
         await DownloadAsync(file, text, TextLimit, progress: null, cancel).ConfigureAwait(false);
-        return Encoding.UTF8.GetString(text.GetBuffer(), 0, (int)text.Length);
+        return FileText.Decoded(text.GetBuffer().AsSpan(0, (int)text.Length));
     }
 
     /// <summary>Downloads a release's file to a path, reporting the percent done, and gives its SHA-256 in lowercase hex. The

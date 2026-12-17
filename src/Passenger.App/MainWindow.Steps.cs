@@ -73,13 +73,19 @@ public partial class MainWindow
     /// <summary>Files changed on disk: C# code, a project file or a Reqnroll configuration makes the bindings due.</summary>
     private void StepFilesChanged(FolderChanges changes)
     {
+        bool configuration = changes.Paths.Any(p => Path.GetFileName(p) is ReqnrollConfig.ReqnrollFile or ReqnrollConfig.SpecFlowFile);
         if (changes.Projects || changes.Lost)
         {
             session.Steps.Forget();
         }
-        else if (changes.Paths.Any(p => PathNames.HasExtension(p, [".cs"]) || Path.GetFileName(p) is ReqnrollConfig.ReqnrollFile or ReqnrollConfig.SpecFlowFile))
+        else if (configuration || changes.Paths.Any(p => PathNames.HasExtension(p, [".cs"])))
         {
             session.Steps.Stale();
+        }
+        // The feature language also changes when no language server can read bindings.
+        if (changes.Lost || configuration)
+        {
+            session.Steps.FeaturesChanged();
         }
         StepLibraryFilesChanged(changes);
         WantSteps();

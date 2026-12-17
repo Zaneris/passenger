@@ -132,7 +132,7 @@ public sealed class IconPicture : StreamGeometry
         uint colour = ink.ToUInt32() | 0xFF000000;
         if (!drawn.TryGetValue(colour, out SvgPicture? picture))
         {
-            string text = System.Text.Encoding.UTF8.GetString(svg).Replace("currentColor", $"#{colour & 0xFFFFFF:X6}", StringComparison.OrdinalIgnoreCase);
+            string text = Passenger.Text.FileText.Decoded(svg).Replace("currentColor", $"#{colour & 0xFFFFFF:X6}", StringComparison.OrdinalIgnoreCase);
             (picture, Passenger.Core.Words? problem) = SvgPicture.Read(text, null);
             if (problem is not null)
             {

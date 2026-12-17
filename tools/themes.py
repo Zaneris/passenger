@@ -128,6 +128,22 @@ def wash(ink, alpha):
     return f"#{alpha:02X}{ink.lstrip('#')}"
 
 
+def apart(ground, grounds, dark):
+    """A ground of its own (a tag's) moved toward the words in lightness until it stands APART in CIELAB's L* from each of
+    the grounds it is drawn on."""
+    colour = ground
+    step = 0.006 if dark else -0.006
+    for _ in range(200):
+        if min(abs(cielab_l(colour) - cielab_l(g)) for g in grounds) >= APART:
+            return colour
+        colour = shift(colour, step)
+    raise ValueError(f"{ground} cannot stand {APART} apart from {grounds}")
+
+
+# How far apart in L* a ground of its own is written from those it stands on, past the tests' least step of 2.
+APART = 2.5
+
+
 def legible(fore, grounds, least, dark):
     """The colour moved away from its grounds in lightness until it reads on each at `least`:1."""
     colour = fore
@@ -480,7 +496,10 @@ def variant(theme, p, dark):
     accent_pressed = shift(accent_hover, lightness(accent_hover) - lightness(accent))
     button_hover, button_pressed = over(hover, button), over(selected, button)
     row = mix(panel, accent, 0.24 if dark else 0.16)
-    text_grounds = [panel, frame, field, popup, lst, over(hover, panel), over(hover, frame), over(selected, panel), row,
+    hovered = over(hover, panel)
+    # What a list's row draws reads on its ground, chosen and under the pointer too.
+    rows = [panel, row, hovered]
+    text_grounds = [panel, frame, field, popup, lst, hovered, over(hover, frame), over(selected, panel), row,
                     editor, button]
     glance = p["glance"]
 
@@ -518,11 +537,11 @@ def variant(theme, p, dark):
     t["Passenger.TextMuted"] = legible(muted, text_grounds, T, dark)
     t["Passenger.TextDisabled"] = mix(panel, text, 0.36)
     t["Passenger.DisabledBorder"] = t["Passenger.Separator"]
-    marks = [panel, frame, popup, editor]
+    marks = [panel, frame, popup, editor, hovered]
     t["Passenger.Icon"] = legible(mix(text, muted, 0.5), marks + [past, row], M, dark)
     link = legible(hue("blue"), marks + [past, row], T, dark)
     t["Passenger.Link"] = link
-    t["Passenger.LinkHover"] = legible(shift(link, 0.06 if dark else -0.06), [panel, row], T, dark)
+    t["Passenger.LinkHover"] = legible(shift(link, 0.06 if dark else -0.06), rows, T, dark)
     t["Passenger.AccentText"] = accent_text
     t["Passenger.BadgeText"] = field if dark else "#FFFFFF"
     t["Passenger.Error"] = legible(hue("red"), marks + [row], T, dark)
@@ -584,7 +603,7 @@ def variant(theme, p, dark):
     # The mark beside every choice, read on the page, on each chosen ground beside it and on the editor's (a timeline's).
     t["Passenger.ChosenMark"] = legible(accent, [panel, frame, popup, lst, over(hover, panel), row, over(selected, panel),
                                                  over(selected, frame), over(selected, popup), tab, stripe, editor], M, dark)
-    t["Passenger.Modified"] = legible(glance, [frame, panel, row], M, dark)
+    t["Passenger.Modified"] = legible(glance, rows + [frame], M, dark)
 
     t["Passenger.Welcome.Tile"] = tile
     t["Passenger.Welcome.TileBorder"] = mix(tile, text, 0.5) if strong else mix(tile, text, 0.1) if theme["shape"] in ("pill", "square") else tile
@@ -599,30 +618,29 @@ def variant(theme, p, dark):
     else:
         t["Passenger.Welcome.Badge"] = accent
 
-    t["Passenger.Run"] = legible(hue("green"), [panel, frame, row], M, dark)
+    t["Passenger.Run"] = legible(hue("green"), rows + [frame], M, dark)
     t["Passenger.HotReload"] = legible(hue("orange"), [panel, frame], M, dark)
     t["Passenger.Debug"] = legible(hue("purple"), [panel, frame], M, dark)
     t["Passenger.Test.Passed"] = t["Passenger.Run"]
-    t["Passenger.Test.Failed"] = legible(hue("red"), [panel, row], M, dark)
-    t["Passenger.Test.Skipped"] = legible(mix(muted, panel, 0.15), [panel, row], M, dark)
-    t["Passenger.Test.Running"] = legible(hue("blue"), [panel, row], M, dark)
-    t["Passenger.Test.NotRun"] = legible(t["Passenger.CheckBorder"], [panel, row], M, dark)
+    t["Passenger.Test.Failed"] = legible(hue("red"), rows, M, dark)
+    t["Passenger.Test.Skipped"] = legible(mix(muted, panel, 0.15), rows, M, dark)
+    t["Passenger.Test.Running"] = legible(hue("blue"), rows, M, dark)
+    t["Passenger.Test.NotRun"] = legible(t["Passenger.CheckBorder"], rows, M, dark)
 
     t["Passenger.Vcs.Added"] = legible(hue("green"), [editor], M, dark)
     t["Passenger.Vcs.Modified"] = legible(hue("blue"), [editor], M, dark)
     t["Passenger.Vcs.Deleted"] = legible(mix(muted, panel, 0.15), [editor], M, dark)
     t["Passenger.Vcs.Conflict"] = legible(hue("red"), [editor], M, dark)
-    files = [panel, row]
-    t["Passenger.Vcs.File.Modified"] = legible(hue("blue"), files, T, dark)
-    t["Passenger.Vcs.File.Added"] = legible(hue("green"), files, T, dark)
-    t["Passenger.Vcs.File.Deleted"] = legible(mix(muted, panel, 0.25), files, T, dark)
-    t["Passenger.Vcs.File.Unversioned"] = legible(hue("orange"), files, T, dark)
-    t["Passenger.Vcs.File.Conflicted"] = legible(hue("red"), files, T, dark)
+    t["Passenger.Vcs.File.Modified"] = legible(hue("blue"), rows, T, dark)
+    t["Passenger.Vcs.File.Added"] = legible(hue("green"), rows, T, dark)
+    t["Passenger.Vcs.File.Deleted"] = legible(mix(muted, panel, 0.25), rows, T, dark)
+    t["Passenger.Vcs.File.Unversioned"] = legible(hue("orange"), rows, T, dark)
+    t["Passenger.Vcs.File.Conflicted"] = legible(hue("red"), rows, T, dark)
     for i, name in enumerate(["blue", "green", "yellow", "purple", "red", "cyan"]):
         t[f"Passenger.Graph.{i}"] = legible(hue(name), [panel], round(M - 0.9, 2), dark)
-    t["Passenger.Vcs.Ref"] = mix(panel, text, 0.1)
+    t["Passenger.Vcs.Ref"] = apart(mix(panel, text, 0.1), rows + [lst], dark)
     t["Passenger.Vcs.RefText"] = legible(mix(text, muted, 0.5), [t["Passenger.Vcs.Ref"]], T, dark)
-    t["Passenger.Vcs.Favorite"] = legible(hue("yellow"), [panel, row], M, dark)
+    t["Passenger.Vcs.Favorite"] = legible(hue("yellow"), rows, M, dark)
     t["Passenger.Vcs.Signature.Good"] = t["Passenger.Run"]
     t["Passenger.Vcs.Signature.Unverified"] = t["Passenger.Test.Skipped"]
     t["Passenger.Vcs.Signature.Bad"] = t["Passenger.Test.Failed"]
@@ -647,10 +665,10 @@ def variant(theme, p, dark):
     t["Passenger.Terminal.Ansi8"] = mix(editor, text, 0.42)
     t["Passenger.Terminal.Ansi15"] = shift(text, 0.08) if dark else mix(editor, text, 0.32)
 
-    t["Passenger.File.Folder"] = legible(mix(text, muted, 0.6), [panel, row], M, dark)
-    t["Passenger.File.SolutionFolder"] = legible(hue("purple"), [panel, row], M, dark)
+    t["Passenger.File.Folder"] = legible(mix(text, muted, 0.6), rows, M, dark)
+    t["Passenger.File.SolutionFolder"] = legible(hue("purple"), rows, M, dark)
     t["Passenger.File.Plain"] = t["Passenger.File.Folder"]
-    t.update(file_icons(hue, text, muted, [panel, row], dark, M))
+    t.update(file_icons(hue, text, muted, rows, dark, M))
 
     t["Passenger.Editor.Background"] = editor
     t["Passenger.Editor.Gutter"] = editor
@@ -676,7 +694,7 @@ def variant(theme, p, dark):
                                             badge != "#FFFFFF")
     t["Passenger.Editor.Info"] = legible(muted, [editor], M, dark)
     t["Passenger.Editor.Fine"] = legible(hue("green"), [editor], M, dark)
-    t["Passenger.Editor.Breakpoint"] = legible(hue("red"), [editor, panel, row], M, dark)
+    t["Passenger.Editor.Breakpoint"] = legible(hue("red"), rows + [editor], M, dark)
     t["Passenger.Editor.BreakpointLine"] = mix(editor, hue("red"), 0.12)
     t["Passenger.Editor.BreakpointMuted"] = t["Passenger.Icon"]
     t["Passenger.Editor.Tracepoint"] = legible(hue("yellow"), [editor, popup], M, dark)
@@ -684,7 +702,7 @@ def variant(theme, p, dark):
     t["Passenger.Editor.ExecutionPoint"] = legible(glance, [editor], M, dark)
     t["Passenger.Editor.ExceptionBack"] = mix(editor, hue("red"), 0.18)
     t["Passenger.Editor.InlineValue"] = legible(muted, [editor, execution], T, dark)
-    t["Passenger.Debug.Changed"] = legible(hue("orange"), [panel, popup, editor, execution, row], T, dark)
+    t["Passenger.Debug.Changed"] = legible(hue("orange"), rows + [popup, editor, execution], T, dark)
     hint_back = mix(editor, text, 0.06)
     t["Passenger.Editor.InlayHint"] = legible(muted, [hint_back], T, dark)
     t["Passenger.Editor.InlayHintBack"] = hint_back
@@ -735,7 +753,7 @@ def variant(theme, p, dark):
         "Quote": hue("comment"), "LinkDestination": hue("blue"),
     }
     for kind in SYNTAX_KINDS:
-        t[f"Passenger.Syntax.{kind}"] = legible(syntax[kind], code_grounds + ([row] if kind in ROW_KINDS else []), T, dark)
+        t[f"Passenger.Syntax.{kind}"] = legible(syntax[kind], code_grounds + ([row, hovered] if kind in ROW_KINDS else []), T, dark)
     for kind in PLAIN_KINDS:
         role = roles.get(kind.lower())
         t[f"Passenger.Syntax.{kind}"] = legible(hue(role), code_grounds, T, dark) if role else t["Passenger.Editor.Text"]
@@ -763,8 +781,8 @@ def solid(t, key):
 
 def declared_pairs():
     """What each colour is read on, as Tokens.axaml declares it on its Dark dictionary's colours (read:Text at 4.5:1,
-    read:Mark and read:Edge at 3:1, a ground laid over another named Ground/Under, else over Panel), the fourth to sixth
-    braces read as the first is: the pairs UiRulesTests holds every theme to."""
+    read:Mark and read:Edge at 3:1, read:Apart two steps of L* apart, a ground laid over another named Ground/Under, else
+    over Panel), the fourth to sixth braces read as the first is: the pairs UiRulesTests holds every theme to."""
     import xml.etree.ElementTree as ElementTree
     x, read = "{http://schemas.microsoft.com/winfx/2006/xaml}", "{urn:passenger:contrast}"
     root = ElementTree.parse(os.path.join(THEME, "Tokens.axaml")).getroot()
@@ -772,10 +790,10 @@ def declared_pairs():
     pairs = []
     for colour in dark:
         key = colour.get(x + "Key", "")[len("Passenger."):]
-        for kind, least in (("Text", 4.5), ("Mark", 3), ("Edge", 3)):
+        for kind, least in (("Text", 4.5), ("Mark", 3), ("Edge", 3), ("Apart", 2)):
             for ground in (colour.get(read + kind) or "").split():
                 laid, _, under = ground.partition("/")
-                pairs.append((key, laid, under or "Panel", least))
+                pairs.append((key, laid, under or "Panel", least, kind == "Apart"))
     braces = [p for p in pairs if p[0] == "Syntax.Brace1"]
     return pairs + [(f"Syntax.Brace{level}",) + p[1:] for level in (4, 5, 6) for p in braces]
 
@@ -785,16 +803,16 @@ PAIRS = declared_pairs()
 
 def check(name, which, t, words):
     """UiRulesTests' WCAG pairs, so a palette that cannot meet them fails here rather than in the tests: words held to
-    `words`:1 (4.5, or AAA's 7 in a theme of high contrast), marks and edges to 3:1."""
+    `words`:1 (4.5, or AAA's 7 in a theme of high contrast), marks and edges to 3:1, a tag's ground two steps of L* apart."""
     below = []
-    for fore, ground, under, least in PAIRS:
+    for fore, ground, under, least, set_apart in PAIRS:
         if "Passenger." + fore not in t:
             continue
         least = max(least, words) if least == 4.5 else least
-        worst = min(ratio(f, over(g, u)) for f in solid(t, "Passenger." + fore) for g in solid(t, "Passenger." + ground)
-                    for u in solid(t, "Passenger." + under))
+        laid = [over(g, u) for g in solid(t, "Passenger." + ground) for u in solid(t, "Passenger." + under)]
+        worst = min(abs(cielab_l(over(f, g)) - cielab_l(g)) if set_apart else ratio(f, g) for f in solid(t, "Passenger." + fore) for g in laid)
         if worst < least:
-            below.append(f"{name} {which}: {fore} on {ground} is {worst:.2f}:1, under {least}:1")
+            below.append(f"{name} {which}: {fore} on {ground} is {worst:.2f}{' apart' if set_apart else ':1'}, under {least}")
     if below:
         raise SystemExit("\n".join(below))
 

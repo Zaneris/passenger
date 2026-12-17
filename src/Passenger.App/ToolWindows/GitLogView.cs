@@ -41,7 +41,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
     /// <summary>The names of seven characters or so a ref's label keeps whole at its least.</summary>
     private static readonly string[] ShortRefs = ["develop", "release", "master"];
 
-    // Include both margins. A full date and time need the same room even while the log shows only today.
+    // Include both margins. The date column's until a row has measured it (dateColumn).
     private const double DateColumnWidth = 136;
     private const double NarrowAuthorWidth = 120;
     private const double WideAuthorWidth = 168;
@@ -59,8 +59,19 @@ public sealed class GitLogView : DockPanel, IOwnKeys
     /// they are listed, as a row first shows in the window.</summary>
     private Dictionary<int, double>? rowNeeds;
 
-    /// <summary>The least a ref's label narrows to: <see cref="ShortRefs"/> whole, as the label draws them.</summary>
-    private double? labelLeast;
+    /// <summary>What a ref's label keeps of a longer name's end at its least, in digits: an issue's number, half of it where
+    /// the author column takes the room.</summary>
+    private const string EndKept = "0000";
+
+    private const string EndKeptBesideAuthor = "00";
+
+    /// <summary>The least each ref's label the rows show narrows to (<see cref="LeastOf"/>), beside the author column and
+    /// without it, by its name, measured as a label draws.</summary>
+    private readonly Dictionary<string, (double BesideAuthor, double Alone)> labelLeasts = new(StringComparer.Ordinal);
+
+    /// <summary>The date column's width, its margins in it: a full date and time as the rows' words write one, measured once
+    /// as a row first shows, so it takes that room even while the log shows only today.</summary>
+    private double? dateColumn;
     private const double RowHeight = ListRow.Height;
 
     private VcsController vcs;
@@ -569,7 +580,8 @@ public sealed class GitLogView : DockPanel, IOwnKeys
             rows = Layout(matches, onlyListed: true);
         }
         keptLanes = Math.Clamp(rows.Count == 0 ? 1 : rows.Max(r => r.Width), 1, MinimumLanes);
-        (authorColumn, rowNeeds, labelLeast) = (null, null, null);
+        (authorColumn, rowNeeds, dateColumn) = (null, null, null);
+        labelLeasts.Clear();
         MeasureSections();
         list.ItemsSource = rows;
         if (chosen is not null && rows.FirstOrDefault(r => r.Commit.Hash == chosen) is { } again)
@@ -666,8 +678,10 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         ShrinkingRow.SetLeast(subject, SubjectLeast);
         ShrinkingRow.SetReadable(subject, SubjectReadable);
 
-        Border label = Tags.Of(null, TokenKeys.Vcs_RefText, TokenKeys.Vcs_Ref);
-        Tags.WordsOf(label).TextTrimming = TextTrimming.CharacterEllipsis;
+        RefWords named = new();
+        Border label = Tags.Around(named, TokenKeys.Vcs_RefText, TokenKeys.Vcs_Ref);
+        RefLabel said = default;
+        RowIcon kind = Tags.Mark(label, IconKeys.Remote, TokenKeys.Vcs_RefText);
         Border more = Tags.Of(null, TokenKeys.Vcs_RefText, TokenKeys.Vcs_Ref);
         ShrinkingRow.SetKeepsWidth(more, true);
         ShrinkingRow tags = new()
@@ -681,6 +695,9 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         ShrinkingRow.SetAtEnd(tags, true);
         ShrinkingRow.SetKeepsWidth(tags, true);
         ShrinkingRow.SetGoesWhole(tags, true);
+        // A name cut short of its room leaves the rest to the subject.
+        ShrinkingRow.SetHandsBack(label, true);
+        ShrinkingRow.SetHandsBack(tags, true);
 
         // Sized once per read, never from the pane, so scrolling a long name out of view leaves the columns in place.
         TextBlock author = Muted();
@@ -697,9 +714,8 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         };
         line.SizeChanged += (_, e) =>
         {
-            double width = e.NewSize.Width;
-            authorSlot.IsVisible = AuthorFits(width);
-            graph.Fit(width);
+            Fit();
+            graph.Fit(e.NewSize.Width);
         };
         EventHandler landed = (_, _) => Mark();
         // A row is styled only in the window, its words' face and a tag's padding with it: what it measures waits for that.
@@ -714,17 +730,19 @@ public sealed class GitLogView : DockPanel, IOwnKeys
                 Math.Max(keptLanes, row.Width),
                 sectionWidths.GetValueOrDefault(row.Commit.Hash, row.Width));
             graph.Fit(line.Bounds.Width);
-            Fit();
 
             IReadOnlyList<string> refs = Ranked(row.Commit.Refs);
             tags.IsVisible = refs.Count > 0;
             if (tags.IsVisible)
             {
-                Tags.WordsOf(label).Text = refs[0];
+                said = Labelled(refs[0]);
+                (named.Text, named.Drawn) = (said.Name, (said.Words, said.Shorter));
+                (kind.IsVisible, kind.DataKey) = (said.Mark is not null, said.Mark);
                 more.IsVisible = refs.Count > 1;
                 ShownWords.Set(Tags.WordsOf(more), TextBlock.TextProperty, more.IsVisible ? Others(refs.Count - 1) : null);
                 ShownWords.Set(tags, ToolTip.TipProperty, Words.Verbatim(string.Join("\n", refs)));
             }
+            Fit();
 
             // Under another name then: the path the commit had the file at.
             string? moved = FileChangeOf(row.Commit) is { } change && change.Path != Scope!.Path && vcs.Repository is { } repository ? repository.Relative(change.Path) : null;
@@ -745,12 +763,17 @@ public sealed class GitLogView : DockPanel, IOwnKeys
             if (line.IsAttachedToVisualTree())
             {
                 authorColumn ??= AuthorColumn(author);
-                labelLeast ??= LabelLeast(label);
-                rowNeeds ??= RowNeeds(words, label, more, tags, labelLeast.Value);
+                dateColumn ??= DateColumn(date);
+                rowNeeds ??= RowNeeds(words, label, more, tags);
             }
             authorSlot.MaxWidth = authorColumn ?? NarrowAuthorWidth;
-            ShrinkingRow.SetLeast(label, labelLeast ?? 0);
+            dateSlot.MaxWidth = dateColumn ?? DateColumnWidth;
             authorSlot.IsVisible = AuthorFits(line.Bounds.Width);
+            if (line.IsAttachedToVisualTree() && said.Name is not null)
+            {
+                (double besideAuthor, double alone) = LeastOf(said, label);
+                ShrinkingRow.SetLeast(label, authorSlot.IsVisible ? besideAuthor : alone);
+            }
         }
 
         // The shown commit's signature where it has been read, else asked for; a commit unsigned has none.
@@ -786,6 +809,19 @@ public sealed class GitLogView : DockPanel, IOwnKeys
     private double AuthorColumn(TextBlock like) =>
         Math.Clamp(Math.Ceiling(Widest(like, rows.Select(r => r.Commit.Author))) + like.Margin.Left + like.Margin.Right, NarrowAuthorWidth, WideAuthorWidth);
 
+    /// <summary>The date column's width, as <paramref name="like"/> draws words: the widest of the ways a row's date is
+    /// written (today's, yesterday's, a full date and time), each with its digits all of the widest digit, its margins in it.</summary>
+    private static double DateColumn(TextBlock like)
+    {
+        DateTimeOffset now = DateTimeOffset.Now;
+        string[] forms = [.. ((DateTimeOffset[])[now, now.AddDays(-1), FullMoment]).Select(moment => Moments.Words(moment, MomentParts.Recent).Shown)];
+        return Math.Ceiling(Widest(like, forms.SelectMany(form => "0123456789".Select(digit => string.Concat(form.Select(c => char.IsAsciiDigit(c) ? digit : c))))))
+            + like.Margin.Left + like.Margin.Right;
+    }
+
+    /// <summary>A moment written as a full date and time, in whatever year.</summary>
+    private static readonly DateTimeOffset FullMoment = new(2000, 10, 28, 20, 58, 0, TimeSpan.Zero);
+
     /// <summary>The widest of <paramref name="texts"/> as <paramref name="like"/> draws words.</summary>
     private static double Widest(TextBlock like, IEnumerable<string> texts)
     {
@@ -802,15 +838,50 @@ public sealed class GitLogView : DockPanel, IOwnKeys
     /// <summary>The room a tag takes beyond its words: its padding and border.</summary>
     private static double ChromeOf(Border tag) => tag.Padding.Left + tag.Padding.Right + tag.BorderThickness.Left + tag.BorderThickness.Right;
 
-    /// <summary>The least a ref's label narrows to, as <paramref name="label"/> draws: <see cref="ShortRefs"/> whole.</summary>
-    private static double LabelLeast(Border label) => Math.Ceiling(Widest(Tags.WordsOf(label), ShortRefs)) + ChromeOf(label);
+    /// <summary>The least a ref's label narrows to, as <paramref name="label"/> draws it. Alone: a name of
+    /// <see cref="ShortRefs"/>' width whole, after its remote's start where it is named with one; of a longer one, what is
+    /// before its cut, the cut and its end (<see cref="EndKept"/>). Beside the author column: what a remote's branch takes
+    /// cut to its initial and its last two, or its name where that is less, so one width decides where the column shows.</summary>
+    private (double BesideAuthor, double Alone) LeastOf(RefLabel said, Border label)
+    {
+        if (labelLeasts.TryGetValue(said.Name, out (double, double) known))
+        {
+            return known;
+        }
+        TextBlock words = Tags.WordsOf(label);
+        double around = ChromeOf(label) + (said.Mark is null ? 0 : Tags.MarkRoom);
+        (string shorter, int kept) = said.Shorter ?? (said.Words, 0);
+        double least = Taken(ShortRefs) + ChromeOf(label);
+        double whole = Taken([shorter]) + around;
+        double alone = Taken([shorter[kept..]]) + ChromeOf(label) <= least ? whole : Cut(EndKept);
+        double beside = Math.Max(Taken(["o/\u2026" + EndKeptBesideAuthor]) + ChromeOf(label) + Tags.MarkRoom, Math.Min(whole, Cut(EndBesideAuthor(shorter[..kept]))));
+        return labelLeasts[said.Name] = (Math.Max(least, beside), Math.Max(least, alone));
+
+        double Cut(string end) => Taken([shorter[..kept] + "\u2026" + end]) + around;
+        double Taken(IEnumerable<string> texts) => Math.Ceiling(Widest(words, texts));
+    }
+
+    /// <summary>What a name cut after <paramref name="start"/> keeps of its end beside the author column
+    /// (<see cref="EndKeptBesideAuthor"/>): less by the letters past an initial its remote's start takes, down to one, where
+    /// the names after that start which a "+N" leaves the least room still end apart.</summary>
+    private string EndBesideAuthor(string start)
+    {
+        int kept = Math.Max(1, EndKeptBesideAuthor.Length - Math.Max(0, start.Length - "o/".Length));
+        if (kept == EndKeptBesideAuthor.Length)
+        {
+            return EndKeptBesideAuthor;
+        }
+        string[] names = [.. rows.Where(r => r.Commit.Refs.Count > 1).Select(r => Labelled(Ranked(r.Commit.Refs)[0]).Shorter).OfType<(string Words, int Kept)>()
+            .Where(shorter => shorter.Words[..shorter.Kept] == start).Select(shorter => shorter.Words[shorter.Kept..]).Distinct(StringComparer.Ordinal)];
+        return names.DistinctBy(name => name[^kept..], StringComparer.Ordinal).Count() == names.Length ? EndKeptBesideAuthor[..kept] : EndKeptBesideAuthor;
+    }
 
     /// <summary>What the rows listed need beside the author and date columns, by the lanes each row's graph keeps: the most
     /// any row of those lanes needs for its subject, up to <see cref="SubjectReadable"/>, and its ref's label, at most
-    /// <paramref name="least"/>, with its "+N" and their margin: where the author shows, a longer label (a remote's branch,
-    /// mostly) stands at its least, its whole name in its tip. A subject is measured only on a row with a ref; any other is
+    /// its least there (<see cref="LeastOf"/>), with its "+N" and their margin: where the author shows, a longer label (a
+    /// remote's branch, mostly) stands at its least, its whole name in its tip. A subject is measured only on a row with a ref; any other is
     /// taken to need all of <see cref="SubjectReadable"/>.</summary>
-    private Dictionary<int, double> RowNeeds(TextBlock subject, Border label, Border more, ShrinkingRow tags, double least)
+    private Dictionary<int, double> RowNeeds(TextBlock subject, Border label, Border more, ShrinkingRow tags)
     {
         TextBlock words = Tags.WordsOf(label);
         Dictionary<int, double> needs = [];
@@ -819,7 +890,8 @@ public sealed class GitLogView : DockPanel, IOwnKeys
             double need = SubjectReadable;
             if (row.Commit.Refs.Count > 0)
             {
-                double whole = Math.Min(least, Math.Ceiling(Widest(words, [Ranked(row.Commit.Refs)[0]])) + ChromeOf(label));
+                RefLabel said = Labelled(Ranked(row.Commit.Refs)[0]);
+                double whole = Math.Min(LeastOf(said, label).BesideAuthor, Math.Ceiling(Widest(words, [said.Words])) + ChromeOf(label) + (said.Mark is null ? 0 : Tags.MarkRoom));
                 if (row.Commit.Refs.Count > 1)
                 {
                     whole += tags.Spacing + Math.Ceiling(Widest(words, [Others(row.Commit.Refs.Count - 1).Shown])) + ChromeOf(more);
@@ -840,13 +912,44 @@ public sealed class GitLogView : DockPanel, IOwnKeys
     /// then local branches, tags and remotes' branches, each in git's order.</summary>
     private IReadOnlyList<string> Ranked(IReadOnlyList<string> refs) => refs.Count < 2 ? refs : [.. refs.OrderBy(RankOf)];
 
+    /// <summary>What git writes before a tag among a commit's refs.</summary>
+    private const string TagMark = "tag: ";
+
     private int RankOf(string name) =>
         name == "HEAD" || name == vcs.Branch ? 0
-        : name.StartsWith("tag: ", StringComparison.Ordinal) ? 2
-        : Branches?.Branches.FirstOrDefault(b => b.Name == name)?.Kind is { } kind ? kind == RefKind.Remote ? 3 : 1
-        // A remote's HEAD, which the branches panel lists under no name, is the remote's.
-        : Branches?.Remotes.Any(r => name.StartsWith(r + "/", StringComparison.Ordinal)) == true ? 3
+        : name.StartsWith(TagMark, StringComparison.Ordinal) ? 2
+        : RemoteOf(name) is not null ? 3
         : 1;
+
+    /// <summary>The remote a ref is a branch of, as the branches panel lists it, else (a remote's HEAD, which it lists under
+    /// no name) by a remote's name before it; null for a ref of none.</summary>
+    private string? RemoteOf(string name) =>
+        Branches?.Branches.FirstOrDefault(b => b.Name == name) is { } branch
+            ? branch.Kind == RefKind.Remote && VcsController.RemoteOf(branch, Branches.Remotes) is { Length: > 0 } remote ? remote : null
+            : Branches?.Remotes.Where(r => name.StartsWith(r + "/", StringComparison.Ordinal)).MaxBy(r => r.Length);
+
+    /// <summary>A ref by the name git gives it, what its label draws (<see cref="RefWords.Drawn"/>) and the icon marking a
+    /// remote's branch or a tag, as the branches panel marks it; null for a local branch.</summary>
+    private readonly record struct RefLabel(string Name, string Words, (string Words, int Kept)? Shorter, string? Mark);
+
+    /// <summary>A ref's label: a tag's name and a remote's branch's own, its remote's in the label's tip; where the
+    /// repository has more than one remote, by its whole name, so two remotes' branches of one name never read alike.</summary>
+    private RefLabel Labelled(string name)
+    {
+        if (RemoteOf(name) is not { } remote)
+        {
+            return name.StartsWith(TagMark, StringComparison.Ordinal) ? new(name, name[TagMark.Length..], null, IconKeys.Label) : new(name, name, null, null);
+        }
+        string branch = name[(remote.Length + 1)..];
+        return Branches!.Remotes is { Count: > 1 } remotes && StartOf(remote, remotes) + "/" is { } start
+            ? new(name, name, (start + branch, start.Length), IconKeys.Remote)
+            : new(name, branch, null, IconKeys.Remote);
+    }
+
+    /// <summary>A remote's initial, or as much of its start as no other remote's name begins with.</summary>
+    private static string StartOf(string remote, IReadOnlyList<string> remotes) =>
+        Enumerable.Range(1, remote.Length).Select(count => TextCuts.First(remote, count))
+            .First(start => start == remote || !remotes.Any(other => other != remote && other.StartsWith(start, StringComparison.Ordinal)));
 
     /// <summary>Whether the author column shows, on every row alike as it hangs on the row's width alone: only where every
     /// row listed holds its own graph (at most half the row, as <see cref="Graph.Fit"/> narrows it), its subject up to
@@ -858,7 +961,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         {
             return true;
         }
-        double columns = (authorColumn ?? NarrowAuthorWidth) + DateColumnWidth;
+        double columns = (authorColumn ?? NarrowAuthorWidth) + (dateColumn ?? DateColumnWidth);
         foreach ((int lanes, double need) in rowNeeds)
         {
             if (width < Math.Min(width / 2, Graph.WidthOf(lanes)) + need + columns)

@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
-using System.Text;
 using Passenger.App.Settings;
 using Passenger.Core;
+using Passenger.Text;
 using Passenger.Workspace;
 
 namespace Passenger.App.Web;
@@ -101,7 +101,7 @@ public sealed class RemoteStylesheets(Func<bool> download)
             }
         }
         refused.TryRemove(link, out _);
-        return new Fetched(path, Encoding.UTF8.GetString(bytes), null);
+        return new Fetched(path, FileText.Decoded(bytes), null);
     }
 
     private static Fetched NotWhatItSays(Uri address) => new(null, null, WebWords.BytesNotIntegrity(address.ToString()));

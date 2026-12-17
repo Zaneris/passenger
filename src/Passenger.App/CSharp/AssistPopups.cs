@@ -61,7 +61,7 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
     public InfoCard(Words called, Action<Uri> browse)
     {
         Called = called;
-        documentationPage = new MarkdownPage(link => Follow(link, browse)) { SymbolLinks = () => OpenDeclaration is not null };
+        documentationPage = new MarkdownPage(link => Follow(link, browse)) { SymbolLinks = () => OpenDeclaration is not null, WrapsAtEverySpace = true };
         Classes.Add(StyleClasses.Popup);
         Padding = PopupFrame.CardInset;
         MaxWidth = PopupFrame.Medium;
@@ -264,7 +264,7 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
         (SelectableWords words, WordsLink link) = ((SelectableWords, WordsLink))next;
         stepped = (words, link);
         words.Stepped = link;
-        words.BringIntoView(words.BoundsOf(link));
+        words.BringIntoView(words.BoundsOf(link).Inflate(FocusRing.RingWidth));
         LinkStepped?.Invoke(this, words.TextOf(link));
         return true;
     }
