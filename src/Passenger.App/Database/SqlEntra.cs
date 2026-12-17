@@ -29,10 +29,12 @@ internal static class SqlEntra
         string tenant = signIn.Tenant;
         // Why no token was got, which SqlClient gives only inside an error in its own words.
         Exception? failed = null;
+        // What stops this opening stops no token asked for later, as SqlClient connects the session again.
+        CancellationToken opening = cancel;
         connection.AccessTokenCallback = async (login, ended) =>
         {
             tenant = TenantOf(login.Authority) ?? signIn.Tenant;
-            using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(cancel, ended);
+            using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(opening, ended);
             try
             {
                 AuthenticationResult signed = await AzureSignIn.SilentAsync(signIn.Account, tenant, AzureSignIn.AzureSql, stop.Token);
@@ -40,7 +42,7 @@ internal static class SqlEntra
             }
             catch (OperationCanceledException stopped)
             {
-                failed = cancel.IsCancellationRequested ? stopped : new TimeoutException();
+                failed = opening.IsCancellationRequested ? stopped : new TimeoutException();
                 throw;
             }
             catch (IOException refused)
@@ -49,22 +51,29 @@ internal static class SqlEntra
                 throw;
             }
         };
-        for (bool asked = false; ; asked = true)
+        try
         {
-            failed = null;
-            try
+            for (bool asked = false; ; asked = true)
             {
-                await connection.OpenAsync(cancel);
-                return;
+                failed = null;
+                try
+                {
+                    await connection.OpenAsync(cancel);
+                    return;
+                }
+                catch (SqlException) when (failed is AzureSignInNeededException && AzureSignIn.MayAsk && !asked)
+                {
+                    await AzureSignIn.AskedAsync(signIn.Account, tenant, AzureSignIn.AzureSql, cancel);
+                }
+                catch (SqlException) when (failed is not null)
+                {
+                    ExceptionDispatchInfo.Throw(failed);
+                }
             }
-            catch (SqlException) when (failed is AzureSignInNeededException && AzureSignIn.MayAsk && !asked)
-            {
-                await AzureSignIn.AskedAsync(signIn.Account, tenant, AzureSignIn.AzureSql, cancel);
-            }
-            catch (SqlException) when (failed is not null)
-            {
-                ExceptionDispatchInfo.Throw(failed);
-            }
+        }
+        finally
+        {
+            opening = CancellationToken.None;
         }
     }
 
