@@ -171,13 +171,15 @@ public sealed class PackageSourceSet
     public bool Allows(string feed, string id) =>
         mapping?.IsEnabled != true || mapping.GetConfiguredPackageSources(id).Contains(feed, StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>The configured patterns that lose their last feed or move to remaining feeds after a deletion.</summary>
+    /// <summary>The configured patterns that lose their last feed or move to remaining feeds after a deletion, read from
+    /// the files as they stand now: one nested too deeply since is a <see cref="NuGetConfigurationException"/>.</summary>
     public (IReadOnlyList<string> Lost, IReadOnlyList<(string Pattern, IReadOnlyList<string> Feeds)> Reassigned) PatternsLosingFeed(string path, string name)
     {
         if (!Mapped)
         {
             return ([], []);
         }
+        NuGetSettings.RefuseTooDeep(Files.Select(file => file.Path));
 
         // NuGet's own reading of the file as it would be, with the feeds' names alone: no address or credential is copied.
         XElement root = XDocument.Load(path).Root!;
