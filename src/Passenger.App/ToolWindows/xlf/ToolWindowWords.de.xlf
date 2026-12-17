@@ -2351,12 +2351,12 @@ Halte {key} gedrückt, um mehrere Filter auszuwählen</target>
       </trans-unit>
       <trans-unit id="BringsVulnerableFixed">
         <source>Brings in {dependency} {version}, which has a known vulnerability, fixed in {fix}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bringt {dependency} {version} ein, das ein bekanntes Sicherheitsrisiko hat, behoben in {fix}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Bringt {dependency} {version} ein (bekanntes Sicherheitsrisiko, behoben in {fix})</target>
         <note>The tip and the warning of a referenced package: the package it brings in, the vulnerable version resolved, and the version that fixes it.</note>
       </trans-unit>
       <trans-unit id="BringsVulnerable">
         <source>Brings in {dependency} {version}, which has a known vulnerability.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bringt {dependency} {version} ein, das ein bekanntes Sicherheitsrisiko hat.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Bringt {dependency} {version} ein (bekanntes Sicherheitsrisiko).</target>
         <note>The tip and the warning of a referenced package where the version that fixes the package it brings in is not named yet.</note>
       </trans-unit>
       <trans-unit id="FixReferences">

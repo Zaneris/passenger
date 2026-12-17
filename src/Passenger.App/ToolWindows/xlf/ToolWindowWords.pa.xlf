@@ -2351,12 +2351,12 @@ Hold {key} to select multiple filters</source>
       </trans-unit>
       <trans-unit id="BringsVulnerableFixed">
         <source>Brings in {dependency} {version}, which has a known vulnerability, fixed in {fix}</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਜਾਣੀ ਕਮਜ਼ੋਰੀ ਵਾਲਾ {dependency} {version} ਲਿਆਉਂਦਾ ਹੈ, {fix} ਵਿੱਚ ਠੀਕ ਕੀਤਾ</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਜਾਣੀ ਕਮਜ਼ੋਰੀ: {dependency} {version}, ਠੀਕ: {fix}।</target>
         <note>The tip and the warning of a referenced package: the package it brings in, the vulnerable version resolved, and the version that fixes it.</note>
       </trans-unit>
       <trans-unit id="BringsVulnerable">
         <source>Brings in {dependency} {version}, which has a known vulnerability.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਜਾਣੀ ਕਮਜ਼ੋਰੀ ਵਾਲਾ {dependency} {version} ਲਿਆਉਂਦਾ ਹੈ।</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਜਾਣੀ ਕਮਜ਼ੋਰੀ: {dependency} {version}।</target>
         <note>The tip and the warning of a referenced package where the version that fixes the package it brings in is not named yet.</note>
       </trans-unit>
       <trans-unit id="FixReferences">
@@ -2381,22 +2381,22 @@ Hold {key} to select multiple filters</source>
       </trans-unit>
       <trans-unit id="FixBrought">
         <source>References {dependency} {version}, in place of the vulnerable {versions} brought in by {by}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{by} ਵੱਲੋਂ ਲਿਆਂਦੇ ਕਮਜ਼ੋਰ {versions} ਦੀ ਬਜਾਏ {dependency} {version} ਦਾ ਸੰਦਰਭ ਦਿੰਦਾ ਹੈ</target>
+        <target state="translated" state-qualifier="leveraged-mt">{dependency} {version} ਦਾ ਸੰਦਰਭ, {versions} ਦੀ ਬਜਾਏ (ਜਾਣੀ ਕਮਜ਼ੋਰੀ, {by} ਵੱਲੋਂ)</target>
         <note>The tip of a project's Fix on the package that brings a vulnerable one in: the dependency and version it references, in place of what, brought in by what.</note>
       </trans-unit>
       <trans-unit id="FixBroughtFor">
         <source>References {dependency} {version} for {frameworks}, in place of the vulnerable {versions} brought in by {by}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{by} ਵੱਲੋਂ ਲਿਆਂਦੇ ਕਮਜ਼ੋਰ {versions} ਦੀ ਬਜਾਏ {frameworks} ਲਈ {dependency} {version} ਦਾ ਸੰਦਰਭ ਦਿੰਦਾ ਹੈ</target>
+        <target state="translated" state-qualifier="leveraged-mt">{frameworks} ਲਈ {dependency} {version} ਦਾ ਸੰਦਰਭ, {versions} ਦੀ ਬਜਾਏ (ਜਾਣੀ ਕਮਜ਼ੋਰੀ, {by} ਵੱਲੋਂ)</target>
         <note>The tip of a project's Fix on the package that brings a vulnerable one in, for some frameworks: the dependency and version referenced, in place of what, brought in by what.</note>
       </trans-unit>
       <trans-unit id="FixBroughtCentral">
         <source>References the central version of {dependency}, {version} where that is lower, in place of the vulnerable {versions} brought in by {by}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{by} ਵੱਲੋਂ ਲਿਆਂਦੇ ਕਮਜ਼ੋਰ {versions} ਦੀ ਬਜਾਏ {dependency} ਦੇ ਕੇਂਦਰੀ ਵਰਜ਼ਨ ਦਾ ਸੰਦਰਭ ਦਿੰਦਾ ਹੈ, ਜਿੱਥੇ ਉਹ ਘੱਟ ਹੈ ਉੱਥੇ {version}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{dependency} ਦੇ ਕੇਂਦਰੀ ਵਰਜ਼ਨ ਦਾ ਸੰਦਰਭ, ਜਿੱਥੇ ਉਹ ਘੱਟ ਹੈ ਉੱਥੇ {version}, {versions} ਦੀ ਬਜਾਏ (ਜਾਣੀ ਕਮਜ਼ੋਰੀ, {by} ਵੱਲੋਂ)</target>
         <note>The tip of a project's Fix on the package that brings a vulnerable one in, under central package management: the dependency and version referenced, in place of what, brought in by what.</note>
       </trans-unit>
       <trans-unit id="FixBroughtCentralFor">
         <source>References the central version of {dependency}, {version} where that is lower, for {frameworks}, in place of the vulnerable {versions} brought in by {by}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{by} ਵੱਲੋਂ ਲਿਆਂਦੇ ਕਮਜ਼ੋਰ {versions} ਦੀ ਬਜਾਏ {frameworks} ਲਈ {dependency} ਦੇ ਕੇਂਦਰੀ ਵਰਜ਼ਨ ਦਾ ਸੰਦਰਭ ਦਿੰਦਾ ਹੈ, ਜਿੱਥੇ ਉਹ ਘੱਟ ਹੈ ਉੱਥੇ {version}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{frameworks} ਲਈ {dependency} ਦੇ ਕੇਂਦਰੀ ਵਰਜ਼ਨ ਦਾ ਸੰਦਰਭ, ਜਿੱਥੇ ਉਹ ਘੱਟ ਹੈ ਉੱਥੇ {version}, {versions} ਦੀ ਬਜਾਏ (ਜਾਣੀ ਕਮਜ਼ੋਰੀ, {by} ਵੱਲੋਂ)</target>
         <note>The tip of a project's Fix on the package that brings a vulnerable one in, under central package management, for some frameworks.</note>
       </trans-unit>
       <trans-unit id="FixLine">

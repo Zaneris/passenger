@@ -2351,7 +2351,7 @@ Mantenha {key} pressionada para selecionar vários filtros</target>
       </trans-unit>
       <trans-unit id="BringsVulnerableFixed">
         <source>Brings in {dependency} {version}, which has a known vulnerability, fixed in {fix}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Traz {dependency} {version}, que tem uma vulnerabilidade conhecida, corrigido em {fix}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Traz {dependency} {version}, que tem uma vulnerabilidade conhecida, corrigida em {fix}</target>
         <note>The tip and the warning of a referenced package: the package it brings in, the vulnerable version resolved, and the version that fixes it.</note>
       </trans-unit>
       <trans-unit id="BringsVulnerable">
