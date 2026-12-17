@@ -27,7 +27,9 @@ public class GodotShaderLanguageTests
             A_project_s_warning_settings_are_taken_as_Godot_s_editor_takes_them),
         (nameof(A_varying_or_fragment_only_built_in_in_a_constant_is_said_as_Godot_says_it),
             A_varying_or_fragment_only_built_in_in_a_constant_is_said_as_Godot_says_it),
-        (nameof(A_shader_edited_at_seeded_places_is_checked_to_its_end), A_shader_edited_at_seeded_places_is_checked_to_its_end));
+        (nameof(A_shader_edited_at_seeded_places_is_checked_to_its_end), A_shader_edited_at_seeded_places_is_checked_to_its_end),
+        (nameof(A_struct_whose_only_member_fails_is_said_once_as_Godot_says_it_and_one_written_empty_still_is),
+            A_struct_whose_only_member_fails_is_said_once_as_Godot_says_it_and_one_written_empty_still_is));
 
     /// <summary>A shader nested too deeply or chained too long has a note where reading stopped and ends
     /// nothing.</summary>
@@ -230,6 +232,16 @@ public class GodotShaderLanguageTests
 
     /// <summary>A shader nested far past the stack its parse has left is no error of the shader's: reading stops there, said
     /// as a note, where a stack that ran out would end the IDE with it.</summary>
+    /// <summary>A struct whose only member fails is said at the member alone, as Godot 4.7.2 stops there: the member taken
+    /// out to read on leaves the struct empty, which is no error of the person's. A struct written empty is still said.</summary>
+    private void A_struct_whose_only_member_fails_is_said_once_as_Godot_says_it_and_one_written_empty_still_is()
+    {
+        const string Failing = "shader_type spatial;\nconst int k = 0;\nstruct S { float f[k]; };\n";
+        Assert.Equal([new GodotShaderMessage(true, string.Empty, 3, "Expected a positive integer constant.")], Check(Failing).Messages);
+        Assert.Equal([new GodotShaderMessage(true, string.Empty, 3, "Expected a positive integer constant."), new GodotShaderMessage(true, string.Empty, 5, "Empty structs are not allowed.")],
+            Check(Failing + "struct E {\n};\n").Messages);
+    }
+
     private void A_shader_nested_too_deeply_has_a_note_and_no_error() => Cases.Each<(string Start, string Open, string Inside, string Close)>(
     [
         ("float a = ", "(", "1.0", ")"),
