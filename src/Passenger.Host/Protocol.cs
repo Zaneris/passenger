@@ -286,9 +286,16 @@ public static class CarriedProperties
     /// beside it, which a project read as Unity writes may not import yet.</summary>
     public const string UnityPlatformInclude = "UnityPlatformInclude";
 
+    /// <summary>Whether the SDK's wildcards take the files of the project's folder, as they do unless it says false: one that
+    /// does names its files itself.</summary>
+    public const string EnableDefaultItems = "EnableDefaultItems";
+
+    /// <summary><see cref="EnableDefaultItems"/> for the code it compiles alone.</summary>
+    public const string EnableDefaultCompileItems = "EnableDefaultCompileItems";
+
     public static readonly IReadOnlyList<string> Names =
     [
-        EnableSdkContainerSupport, ContainerRepository, ContainerImageName, ContainerBaseImage, DockerfileFile, DockerfileContext,
+        EnableDefaultItems, EnableDefaultCompileItems, EnableSdkContainerSupport, ContainerRepository, ContainerImageName, ContainerBaseImage, DockerfileFile, DockerfileContext,
         DockerfileFastModeStage, ContainerDevelopmentMode, DockerDefaultTargetOS, UserSecretsId, IsPublishable, ProjectAssetsFile,
         NuGetPackageRoot, NuGetPackageFolders, TargetPath, NuGetLockFilePath, RootNamespace, PublishProfileRootFolder, ManagePackageVersionsCentrally,
         DirectoryPackagesPropsPath, GodotProjectDir, GodotProjectDirBase64, UsingGodotNETSdk, StaticWebAssetBasePath, PackageId, AspireHostingSDKVersion,

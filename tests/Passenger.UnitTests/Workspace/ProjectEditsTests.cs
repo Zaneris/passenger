@@ -441,7 +441,12 @@ public sealed class ProjectEditsTests : IDisposable
 
         Assert.True(ExistingItems.ListsOneByOne(listing, Listing, MSBuildNames.Compile), "A copy into a project naming each of its C# files would build without it");
         Assert.False(ExistingItems.ListsOneByOne(listing, Listing, MSBuildNames.None), "A copy the project's wildcard takes is given an item too, so it is in the project twice");
-        Assert.False(ExistingItems.ListsOneByOne(ProjectModel.Unevaluated(app), Listing, MSBuildNames.Compile), "An SDK's project not yet evaluated is taken to list its files one by one");
+        Assert.True(ExistingItems.ListsOneByOne(ProjectModel.Unevaluated(app), Listing, MSBuildNames.Compile), "A project turning its SDK's wildcard for code off, holding no file yet, is taken to have it");
+        Assert.False(ExistingItems.ListsOneByOne(ProjectModel.Unevaluated(app), "<Project Sdk=\"Microsoft.NET.Sdk\" />", MSBuildNames.Compile), "An SDK's project not yet evaluated is taken to list its files one by one");
+        Assert.Equal([new AddedItem(MSBuildNames.Compile, At("Main.cs")), new AddedItem(MSBuildNames.Compile, At("Main.Designer.cs"), DependentUpon: "Main.cs")],
+            ExistingItems.Needed(listing, Listing, [At("Main.cs"), At("Main.Designer.cs"), At("Program.cs"), At("notes.md")], new Dictionary<string, string> { [At("Main.Designer.cs")] = At("Main.cs") }));
+        Assert.True(ExistingItems.Needed(ProjectModel.Unevaluated(app), Listing.Replace("Program.cs", "Code\\**\\*.cs", StringComparison.Ordinal), [At("Code/New.cs"), At("New.cs")], new Dictionary<string, string>())
+            is [{ Path: var apart }] && apart == At("New.cs"), "A file the project's own wildcard takes is named too, or one it does not is left out");
         Assert.True(ExistingItems.ListsOneByOne(ProjectModel.Unevaluated(app), "<Project ToolsVersion=\"15.0\">\n</Project>\n", MSBuildNames.Compile),
             "A project of no SDK, whose files are only those it names, is taken to have wildcards");
         Assert.Equal(["AvaloniaXaml", MSBuildNames.Compile, MSBuildNames.None, MSBuildNames.EmbeddedResource],

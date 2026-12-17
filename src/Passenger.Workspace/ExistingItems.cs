@@ -7,14 +7,14 @@ namespace Passenger.Workspace;
 
 /// <summary>An item written into a project's or a shared project's items file: its type, its file, where it shows in the
 /// project (its Link) for a file from outside the project's folder, whether the project's wildcards take it once nothing
-/// removes it, so a lone Remove naming it going is all it needs, and the file of its folder it depends on (its
-/// DependentUpon), as Visual Studio writes a code-behind's.</summary>
+/// removes it, so a lone Remove naming it going is all it needs, and the name of the file beside it that it goes with, where
+/// it has one (a designer's code under its form).</summary>
 public sealed record AddedItem([IdentifierOf(typeof(MSBuildNames))] [property: IdentifierOf(typeof(MSBuildNames))] string Type, string Path, string? Link = null,
     bool Wildcarded = false, string? DependentUpon = null);
 
-/// <summary>What Add Existing Item asks of a project before it writes one: the item type the project gives a file of a kind
-/// in its own folder, whether it takes files of a type there only by items naming them one by one, and whether it holds a
-/// file already, as its evaluation tells and, where it has none, its own text.</summary>
+/// <summary>What a file put in a project asks of it, one made there or Add Existing Item's: the item type the project gives
+/// a file of a kind in its own folder, whether it takes files of a type there only by items naming them one by one, and
+/// whether it holds a file already, as its evaluation tells and, where it has none, its own text.</summary>
 public static class ExistingItems
 {
     /// <summary>The item type the project's own files of a kind are, most of them (<c>Compile</c> for C#, <c>AvaloniaXaml</c>
@@ -26,18 +26,44 @@ public static class ExistingItems
             .GroupBy(i => i.Type, StringComparer.OrdinalIgnoreCase).MaxBy(g => g.Count())?.Key ?? SharedProjects.TypeOf(file);
     }
 
-    /// <summary>Whether a project takes a file of a type in its folder only by an item naming it: every file of that type its
-    /// evaluation holds there is one its own text names, no wildcard's; with none held, whether its text uses no SDK, whose
-    /// wildcards would take it.</summary>
+    /// <summary>Whether a project takes a file of a type in its folder only as its own text says, by an item naming it or a
+    /// wildcard of its own: it uses no SDK, whose wildcards would take it, or turns them off for that type, or every file of
+    /// the type its evaluation holds there is one its text takes.</summary>
     public static bool ListsOneByOne(ProjectModel project, string text, [IdentifierOf(typeof(MSBuildNames))] string type)
     {
-        List<EvaluatedItem> held = [.. Own(project).Where(i => i.Type.Equals(type, StringComparison.OrdinalIgnoreCase))];
-        if (held.Count == 0)
+        if (!UsesSdk(text) || Off(CarriedProperties.EnableDefaultItems) || Off($"EnableDefault{type}Items"))
         {
-            return !UsesSdk(text);
+            return true;
         }
-        List<EvaluatedItem> named = [.. SharedProjects.ItemsIn(text, project.Path, _ => []).Where(i => i.Type.Equals(type, StringComparison.OrdinalIgnoreCase))];
-        return held.All(h => named.Any(n => PathNames.Same(n.Path, h.Path)));
+        List<string> held = [.. Own(project).Where(OfType).Select(i => i.Path)];
+        HashSet<string> taken = held.Count == 0 ? [] : new(SharedProjects.ItemsIn(text, project.Path, folder => held.Where(h => PathNames.IsUnder(h, folder))).Where(OfType).Select(i => i.Path), PathNames.Comparer);
+        return held.Count > 0 && held.All(taken.Contains);
+
+        bool OfType(EvaluatedItem item) => item.Type.Equals(type, StringComparison.OrdinalIgnoreCase);
+
+        // As evaluated, else as its own text sets it, an evaluation kept from before not carrying it.
+        bool Off(string property) => string.Equals(project.Property(property) ?? ProjectEdits.PropertyIn(text, property), "false", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>The items files made in a project's folder need to be in it, each of its kind's type and under the file it
+    /// goes with (<paramref name="parents"/>, by its path): none for one its text or its SDK's wildcards take.</summary>
+    public static IReadOnlyList<AddedItem> Needed(ProjectModel project, string text, IReadOnlyCollection<string> files, IReadOnlyDictionary<string, string> parents)
+    {
+        Dictionary<string, bool> lists = new(StringComparer.OrdinalIgnoreCase);
+        List<AddedItem> needed = [];
+        foreach (string file in files)
+        {
+            string type = TypeOf(project, file);
+            if (!lists.TryGetValue(type, out bool listed))
+            {
+                lists[type] = listed = ListsOneByOne(project, text, type);
+            }
+            if (listed && !SharedProjects.Takes(text, project.Path, file, type))
+            {
+                needed.Add(new AddedItem(type, file, DependentUpon: parents.TryGetValue(file, out string? parent) ? System.IO.Path.GetFileName(parent) : null));
+            }
+        }
+        return needed;
     }
 
     /// <summary>Whether a project holds a file already: an item its evaluation has, else, unevaluated, one its own text names
