@@ -93,8 +93,8 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>A file a preview's link names, opened in the editor; one not there said in the status bar, and a share's or
-    /// a device's never asked of the disk.</summary>
+    /// <summary>A file a preview's link names, opened in the editor; a folder of the open folder shown in the Explorer, opened
+    /// and chosen; one not there said in the status bar, and a share's or a device's never asked of the disk.</summary>
     private void OpenLinkedFile(string path)
     {
         if (!FoundPaths.Askable(path))
@@ -105,9 +105,21 @@ public partial class MainWindow
         {
             OpenFile(path);
         }
-        else
+        else if (!(Folder is { } open && PathNames.IsUnder(path, open) && Directory.Exists(path) && RevealFolder(PathNames.Canonical(path))))
         {
             status.Text = WindowWords.PreviewLinkMissing(PathNames.Shown(path, Folder));
         }
+    }
+
+    /// <summary>A folder shown in the Explorer, its row chosen and opened; false where neither of its views shows it.</summary>
+    private bool RevealFolder(string folder)
+    {
+        ShowToolWindow(ToolWindowIds.Explorer);
+        if (!Explorer.Locate(folder) || Explorer.Selected is not { } node)
+        {
+            return false;
+        }
+        Explorer.Tree.Expand(node);
+        return true;
     }
 }

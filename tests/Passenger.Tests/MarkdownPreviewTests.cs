@@ -43,7 +43,7 @@ public sealed class MarkdownPreviewTests
         StringBuilder readme = new("""
             # Shop
 
-            A shop with **strong words**, *emphasis* and `code spans`. See the [website](https://example.com/shop), the [guide](docs/guide.md) or [the prices](#prices).
+            A shop with **strong words**, *emphasis* and `code spans`. See the [website](https://example.com/shop), the [guide](docs/guide.md), [the docs](docs), [the old docs](old) or [the prices](#prices).
 
             ![the inside picture](images/inside.png)
 
@@ -238,6 +238,14 @@ public sealed class MarkdownPreviewTests
         Control[] made = [.. preview.Blocks.Where(b => !before.Contains(b))];
         Assert.True(made.Length == 1 && before.All(preview.Blocks.Contains),
             $"A heading typed made {made.Length} blocks' controls and kept {before.Count(preview.Blocks.Contains)} of {before.Length}, not one and all");
+
+        string docs = PathNames.Canonical(Path.Combine(folder, "docs"));
+        Ui.Click(said, said.PointOf(new Uri("docs", UriKind.Relative)));
+        Ui.WaitFor(() => window.ExplorerView.Selected is { IsExpanded: true, Path: { } chosen } && PathNames.Same(chosen, docs),
+            "the docs folder's link to show that folder chosen and opened in the Explorer");
+        Ui.Click(said, said.PointOf(new Uri("old", UriKind.Relative)));
+        Assert.True(window.Status?.Contains("old", StringComparison.Ordinal) == true,
+            $"The link to a folder that is not there said '{window.Status}', not that it is missing");
 
         Ui.Click(said, said.PointOf(new Uri("docs/guide.md", UriKind.Relative)));
         Assert.True(PathNames.Same(window.EditorArea.Active?.Path ?? "", PathNames.Canonical(Path.Combine(folder, "docs", "guide.md"))),
