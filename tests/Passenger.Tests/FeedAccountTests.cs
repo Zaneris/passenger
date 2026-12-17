@@ -21,6 +21,7 @@ public sealed class FeedAccountTests : IDisposable
         ("credentials go only by the ways their nuget.config gives them for", Credentials_go_only_by_the_ways_they_are_given_for),
         ("the person's own account signs in from a trusted folder alone", The_persons_account_signs_in_from_a_trusted_folder_alone),
         ("a host a feed sends a request on to is never signed in to", A_host_a_feed_sends_a_request_on_to_is_never_signed_in_to),
+        ("a host a feed's answers name is sent nothing of the feed's, though it sends the request back to the feed", A_host_a_feeds_answers_name_is_sent_nothing_of_the_feeds),
         ("a feed that takes a password alone is never offered the account", A_feed_that_takes_a_password_alone_is_never_offered_the_account));
 
     private async Task A_configured_user_signs_in_as_the_account_it_names()
@@ -82,6 +83,21 @@ public sealed class FeedAccountTests : IDisposable
             Assert.Contains(elsewhere.Index.Authority, refused.Message, StringComparison.Ordinal);
         }
         Assert.True(elsewhere.Asked > 0 && elsewhere.Sent.Count == 0, $"The host the feed sent its requests on to was asked {elsewhere.Asked} times and sent {string.Join(" | ", elsewhere.Sent)}");
+    }
+
+    private async Task A_host_a_feeds_answers_name_is_sent_nothing_of_the_feeds()
+    {
+        await using AccountFeed feed = new(["Basic realm=\"feed\"", "NTLM"], "alice");
+        await using AccountFeed elsewhere = new(["NTLM"], user: null) { SendsOnTo = feed.Index };
+        foreach (FeedCredentials? given in new[] { new FeedCredentials("alice", "secret"), null })
+        {
+            Task<HttpResponseMessage> asking = Client(feed, given).GetAsync(elsewhere.Index, TestContext.Current.CancellationToken);
+            await asking.Ended();
+            Assert.True(elsewhere.Asked > 0 && elsewhere.Sent.Count == 0, $"The host the feed's answers named was asked {elsewhere.Asked} times and sent {string.Join(" | ", elsewhere.Sent)}");
+            string came = asking.IsCompletedSuccessfully ? "the feed's answer" : asking.Exception?.InnerException?.Message ?? "nothing";
+            Assert.True(asking.Exception?.InnerException is FeedUnanswered && came.Contains(elsewhere.Index.Authority, StringComparison.Ordinal),
+                $"A request to a host the feed's answers named, which sent it back to the feed, came to {came}, not to a refusal naming {elsewhere.Index.Authority}");
+        }
     }
 
     private async Task A_feed_that_takes_a_password_alone_is_never_offered_the_account()

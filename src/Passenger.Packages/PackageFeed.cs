@@ -409,13 +409,13 @@ public sealed class FeedClient
             return response;
         }
         string[] ways = Ways(response);
-        // The address that asked: the feed's, or one it sent the request on to.
-        Uri asking = response.RequestMessage?.RequestUri ?? url;
+        // The address off the feed's host: the one asked for, wherever it sent the request on to, or one the feed sent it on to.
+        Uri? elsewhere = !own ? url : response.RequestMessage?.RequestUri is { } sentOn && !OfFeed(sentOn) ? sentOn : null;
         response.Dispose();
         // A URL off the feed's host comes from the feed's own answers, which may name any host: never one to give credentials.
-        if (!OfFeed(asking))
+        if (elsewhere is not null)
         {
-            throw new FeedUnanswered(NuGetWords.CredentialsElsewhere(Words.Verbatim(asking.Authority), Words.Verbatim(Name), Words.Verbatim(Index.Authority)),
+            throw new FeedUnanswered(NuGetWords.CredentialsElsewhere(Words.Verbatim(elsewhere.Authority), Words.Verbatim(Name), Words.Verbatim(Index.Authority)),
                 HttpStatusCode.Unauthorized);
         }
         FeedCredentials? retry = Volatile.Read(ref credentials);
