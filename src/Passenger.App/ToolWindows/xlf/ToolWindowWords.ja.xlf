@@ -1400,11 +1400,6 @@
         <target state="translated" state-qualifier="leveraged-mt">{changes}と{news}</target>
         <note>What a stash holds, as Pop names it: the changes to some files and the new files.</note>
       </trans-unit>
-      <trans-unit id="NamesAndMore">
-        <source>{first}, {second} and {more, plural, one {# more} other {# more}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{first}、{second} ほか {more, plural, other {# 個}}</target>
-        <note>Files named, the first two and how many more.</note>
-      </trans-unit>
       <trans-unit id="StashedOn">
         <source>on {branch}, {when}</source>
         <target state="translated" state-qualifier="leveraged-mt">{branch} 上、{when}</target>
@@ -2819,15 +2814,15 @@ Hold {key} to select multiple filters</source>
         <target state="translated" state-qualifier="leveraged-mt">フィード {feed} を削除しますか?</target>
         <note>The question asked before a feed is deleted.</note>
       </trans-unit>
-      <trans-unit id="DeleteFeedLostPatterns">
-        <source>Packages matching {patterns} will have no feed to restore from.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{patterns} に一致するパッケージは、復元元のフィードがなくなります。</target>
-        <note>Shown before removing a NuGet feed: the package ID patterns that will have no feed, as a list, past three the first two and how many more.</note>
+      <trans-unit id="PackagesWithNoFeed">
+        <source>Packages left with no feed</source>
+        <target state="translated" state-qualifier="leveraged-mt">フィードがなくなるパッケージ</target>
+        <note>A row's label in the question asked before a feed is deleted: the package ID patterns left with no feed to restore from follow it.</note>
       </trans-unit>
-      <trans-unit id="DeleteFeedReassignedPattern">
-        <source>Packages matching {pattern} may now restore from {feeds}.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{pattern} に一致するパッケージは、今後 {feeds} から復元される可能性があります。</target>
-        <note>Shown before removing a NuGet feed: {pattern} the package ID patterns the other feeds take, as a list, past three the first two and how many more; {feeds} those feeds' names, as a list.</note>
+      <trans-unit id="PackagesNowFrom">
+        <source>Packages now from {feeds}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{feeds} から復元されるパッケージ</target>
+        <note>A row's label in the question asked before a feed is deleted: the package ID patterns that restore from other feeds once it is gone follow it; {feeds} those feeds' names, as a list.</note>
       </trans-unit>
       <trans-unit id="ChangeNotWritten">
         <source>The change could not be written: {why}</source>

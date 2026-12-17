@@ -360,9 +360,8 @@ public sealed class StashesView : DockPanel
     {
         string[] changed = [.. files.Where(f => f.File!.Kind is not ChangeKind.Unversioned).Select(f => f.File!.Name)];
         string[] added = [.. files.Where(f => f.File!.Kind is ChangeKind.Unversioned).Select(f => f.File!.Name)];
-        static Words Named(string[] names) => names.Length <= 3 ? Plural.Listed(Words.Names(names)) : ToolWindowWords.NamesAndMore(names[0], names[1], names.Length - 2);
-        Words? changes = changed.Length == 0 ? null : ToolWindowWords.ChangesTo(Named(changed));
-        Words? news = added.Length == 0 ? null : ToolWindowWords.NewFiles(added.Length, Named(added));
+        Words? changes = changed.Length == 0 ? null : ToolWindowWords.ChangesTo(FewNames.Of(changed));
+        Words? news = added.Length == 0 ? null : ToolWindowWords.NewFiles(added.Length, FewNames.Of(added));
         return changes is not null && news is not null ? ToolWindowWords.ChangesAndNew(changes, news) : changes ?? news ?? ToolWindowWords.NothingHeld;
     }
 

@@ -251,27 +251,32 @@ public sealed class NuGetSourcesView : Panel
             ShowWriteProblem(failed);
             return;
         }
-        StackPanel warning = new() { Spacing = Gaps.Small };
+        StackPanel moved = new() { Spacing = Gaps.Tight };
+        FormRows.Scope(moved);
         if (affected.Lost.Count > 0)
         {
-            warning.Children.Add(DialogFooter.Paragraph(ToolWindowWords.DeleteFeedLostPatterns(Patterns(affected.Lost))));
+            moved.Children.Add(Row(ToolWindowWords.PackagesWithNoFeed, affected.Lost));
         }
         foreach (IGrouping<string, (string Pattern, IReadOnlyList<string> Feeds)> taken in affected.Reassigned.GroupBy(r => string.Join('\n', r.Feeds), StringComparer.Ordinal))
         {
-            warning.Children.Add(DialogFooter.Paragraph(ToolWindowWords.DeleteFeedReassignedPattern(
-                Patterns([.. taken.Select(r => r.Pattern)]), Plural.Listed(Words.Names(taken.First().Feeds)))));
+            moved.Children.Add(Row(ToolWindowWords.PackagesNowFrom(Plural.Listed(Words.Names(taken.First().Feeds))), [.. taken.Select(r => r.Pattern)]));
         }
         ConfirmDialog confirm = new(ToolWindowWords.DeletingFeed, ToolWindowWords.DeleteFeedQuestion(feed.Name), ToolWindowWords.DeleteFeed,
-            detail: warning.Children.Count == 0 ? null : warning);
+            detail: moved.Children.Count == 0 ? null : moved);
         if (await confirm.ShowDialog<bool>(window))
         {
             await WriteAsync([file.Path], () => NuGetConfigEditor.Remove(file.Path, feed.Name), ToolWindowWords.DeleteFeed);
         }
     }
 
-    /// <summary>Package patterns as a sentence lists them, past three the first two and how many more.</summary>
-    private static Words Patterns(IReadOnlyList<string> patterns) =>
-        patterns.Count <= 3 ? Plural.Listed(Words.Names(patterns)) : WindowWords.TwoAndMore(patterns[0], patterns[1], patterns.Count - 2);
+    /// <summary>A row of the delete question: what becomes of some packages, and the patterns naming them, the label at
+    /// their first line where they wrap.</summary>
+    private static Grid Row(Words label, IReadOnlyList<string> patterns)
+    {
+        Grid row = FormRows.Of(label, DialogFooter.Paragraph(FewNames.Of(patterns)), out TextBlock name);
+        name.VerticalAlignment = VerticalAlignment.Top;
+        return row;
+    }
 
     private async Task<FeedEdit?> AskAsync(FeedDialog dialog) =>
         TopLevel.GetTopLevel(this) is Window window && await dialog.ShowDialog<bool>(window) ? dialog.Result : null;

@@ -100,13 +100,16 @@ public sealed class PackageSourcesTests : NuGetFeedsFolder
         Ui.Landed(() => nuget.ShowsSources && nuget.Sources.Files.Count > 0, "the Sources tab");
 
         ConfirmDialog confirm = AskToDelete();
-        // Past three patterns the question names the first two and how many more.
-        string lost = ToolWindowWords.DeleteFeedLostPatterns(WindowWords.TwoAndMore("Passenger.Sample", "Passenger.Tools", 2)).Shown;
-        string taken = ToolWindowWords.DeleteFeedReassignedPattern(Plural.Listed(Words.Names(["Passenger.Shared.Example", "Passenger.Shared.Other"])),
-            Plural.Listed(Words.Names(["private"]))).Shown;
-        Assert.True(Descendants<TextBlock>(confirm).Count(text => text.Text == lost || text.Text == taken) == 2,
-            $"Deleting the feed did not say first which patterns lose it ({lost}) and which the inherited feed takes ({taken}):\n"
-            + string.Join("\n", Descendants<TextBlock>(confirm).Select(text => text.Text)));
+        // Each a row, its label before its patterns: past three, the first two and how many more.
+        string[] said = [.. Descendants<TextBlock>(confirm).Select(text => text.Text ?? string.Empty)];
+        (string Label, string Patterns)[] rows =
+        [
+            (ToolWindowWords.PackagesWithNoFeed.Shown, WindowWords.TwoAndMore("Passenger.Sample", "Passenger.Tools", 2).Shown),
+            (ToolWindowWords.PackagesNowFrom(Plural.Listed(Words.Names(["private"]))).Shown, Plural.Listed(Words.Names(["Passenger.Shared.Example", "Passenger.Shared.Other"])).Shown),
+        ];
+        Assert.True(rows.All(row => Array.IndexOf(said, row.Label) is >= 0 and var at && at + 1 < said.Length && said[at + 1] == row.Patterns),
+            $"Deleting the feed did not say first which patterns lose it and which the inherited feed takes ({string.Join("; ", rows.Select(row => $"{row.Label}: {row.Patterns}"))}):\n"
+            + string.Join("\n", said));
         Assert.Equal(original, File.ReadAllText(childConfig));
         Ui.ClickButton(confirm, "Cancel");
         Assert.Equal(original, File.ReadAllText(childConfig));

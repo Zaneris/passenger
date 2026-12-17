@@ -1128,10 +1128,6 @@
     <value>{changes} and {news}</value>
     <comment>What a stash holds, as Pop names it: the changes to some files and the new files.</comment>
   </data>
-  <data name="NamesAndMore" xml:space="preserve">
-    <value>{first}, {second} and {more, plural, one {# more} other {# more}}</value>
-    <comment>Files named, the first two and how many more.</comment>
-  </data>
   <data name="StashedOn" xml:space="preserve">
     <value>on {branch}, {when}</value>
     <comment>After a stash's message: the branch it was made on and when.</comment>
@@ -2262,13 +2258,13 @@ Hold {key} to select multiple filters</value>
     <value>Are you sure you want to delete feed {feed}?</value>
     <comment>The question asked before a feed is deleted.</comment>
   </data>
-  <data name="DeleteFeedLostPatterns" xml:space="preserve">
-    <value>Packages matching {patterns} will have no feed to restore from.</value>
-    <comment>Shown before removing a NuGet feed: the package ID patterns that will have no feed, as a list, past three the first two and how many more.</comment>
+  <data name="PackagesWithNoFeed" xml:space="preserve">
+    <value>Packages left with no feed</value>
+    <comment>A row's label in the question asked before a feed is deleted: the package ID patterns left with no feed to restore from follow it.</comment>
   </data>
-  <data name="DeleteFeedReassignedPattern" xml:space="preserve">
-    <value>Packages matching {pattern} may now restore from {feeds}.</value>
-    <comment>Shown before removing a NuGet feed: {pattern} the package ID patterns the other feeds take, as a list, past three the first two and how many more; {feeds} those feeds' names, as a list.</comment>
+  <data name="PackagesNowFrom" xml:space="preserve">
+    <value>Packages now from {feeds}</value>
+    <comment>A row's label in the question asked before a feed is deleted: the package ID patterns that restore from other feeds once it is gone follow it; {feeds} those feeds' names, as a list.</comment>
   </data>
   <data name="ChangeNotWritten" xml:space="preserve">
     <value>The change could not be written: {why}</value>
