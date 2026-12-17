@@ -9,7 +9,8 @@ namespace Passenger.App;
 /// <summary>Add Existing Item on a project or a folder of one: the files the person picks in the system's panel come into
 /// the project there, those already in the folder where they are, the rest copied in or linked from where they are by one
 /// answer for them all, a project listing its files one by one given an item for each, as one command Undo takes back
-/// whole. A solution folder lists what is picked (<see cref="AddExistingItemsAsync(string)"/>).</summary>
+/// whole. A solution folder lists what is picked (<see cref="AddExistingItemsAsync(string)"/>). A file the Explorer makes in
+/// such a project (New Item, Add's New, a copy pasted or dropped) is given its item alike (<see cref="IntoListing"/>).</summary>
 public partial class MainWindow
 {
     /// <summary>Add Existing Item on the row it was asked of: a solution folder lists the files picked, a project or a folder
@@ -108,16 +109,8 @@ public partial class MainWindow
             {
                 said.Add(copied);
             }
-            // A copy is new to the project: it needs an item only where the project lists its files one by one.
-            foreach (string copy in copies)
-            {
-                string type = ExistingItems.TypeOf(project, copy);
-                if (ExistingItems.ListsOneByOne(project, text, type))
-                {
-                    items.Add(new AddedItem(type, copy));
-                }
-                added.Add(copy);
-            }
+            // A copy is new to the project: the copy itself gave it an item where the project lists its files one by one.
+            added.AddRange(copies);
         }
         else if (outside.Count > 0)
         {
@@ -158,6 +151,75 @@ public partial class MainWindow
             string type = ExistingItems.TypeOf(project, file);
             items.Add(new AddedItem(type, file, link, Wildcarded: link is null && !ExistingItems.ListsOneByOne(project, text, type)));
             added.Add(file);
+        }
+    }
+
+    /// <summary>Whether any of these files lies in a project that takes files of its type only by an item naming each
+    /// (<see cref="ExistingItems.ListsOneByOne"/>) and names it nowhere yet.</summary>
+    private bool InListing(IReadOnlyCollection<string> made) => Listing(made).Any();
+
+    /// <summary>Files made in projects that take files of their type only by an item naming each written into them, as Add
+    /// Existing Item writes a copy's, as part of the command recording them: null once written, else why not.</summary>
+    private Words? IntoListing(IReadOnlyCollection<string> made, CommandHistory.Recording recording)
+    {
+        foreach ((string project, IReadOnlyList<AddedItem> items) in Listing(made))
+        {
+            try
+            {
+                recording.Watch(project);
+                if (SaveBeforeWriting([project]) is { } unsaved)
+                {
+                    return WindowWords.FilesNotFollowed(Path.GetFileName(project), unsaved);
+                }
+                if (ProjectEdits.AddItems(project, items) is { } refused)
+                {
+                    return WindowWords.FilesNotFollowed(Path.GetFileName(project), refused);
+                }
+                // Open, it takes the text now, inside the command, so the command's undo takes it back too.
+                FollowWritten([project]);
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                return WindowWords.FilesNotFollowed(Path.GetFileName(project), RefusedException.Of(error));
+            }
+        }
+        return null;
+    }
+
+    /// <summary>The items files made need, by the project whose folder holds them: one for each a project taking its type
+    /// only by items naming each does not hold yet, a shared project's and a file-based program's aside; a file nested by
+    /// name under another made beside it depending on that one, as Visual Studio's templates write a code-behind's.</summary>
+    private IEnumerable<(string Project, IReadOnlyList<AddedItem> Items)> Listing(IReadOnlyCollection<string> made)
+    {
+        foreach (IGrouping<string, (string File, ProjectModel Project)> owned in made.Select(f => (File: f, Project: ProjectOf(f)))
+            .Where(o => o.Project is { IsProgram: false } && SharedItemsOf(o.File) is null).Select(o => (o.File, Project: o.Project!))
+            .GroupBy(o => o.Project.Path, PathNames.Comparer))
+        {
+            ProjectModel project = owned.First().Project;
+            string text = Editors.TextOf(project.Path)?.ToString() ?? string.Empty;
+            List<AddedItem> items = [];
+            // Asked once a type: each asking reads every item the project holds and names.
+            Dictionary<string, bool> listsOneByOne = new(StringComparer.OrdinalIgnoreCase);
+            foreach (IGrouping<string, string> beside in owned.Select(o => o.File).GroupBy(f => Path.GetDirectoryName(f)!, PathNames.Comparer))
+            {
+                IReadOnlyDictionary<string, string> parents = FileNesting.Parents([.. beside], new Dictionary<string, string>(), byName: true);
+                foreach (string file in beside)
+                {
+                    string type = ExistingItems.TypeOf(project, file);
+                    if (!listsOneByOne.TryGetValue(type, out bool listed))
+                    {
+                        listsOneByOne[type] = listed = ExistingItems.ListsOneByOne(project, text, type);
+                    }
+                    if (listed && !ExistingItems.Holds(project, text, file))
+                    {
+                        items.Add(new AddedItem(type, file, DependentUpon: parents.TryGetValue(file, out string? parent) ? Path.GetFileName(parent) : null));
+                    }
+                }
+            }
+            if (items.Count > 0)
+            {
+                yield return (project.Path, items);
+            }
         }
     }
 }

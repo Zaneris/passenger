@@ -450,9 +450,10 @@ public sealed class ProjectEditsTests : IDisposable
         Assert.True(ExistingItems.Holds(listing, Listing, Path.Combine(root, "Shared", "Linked.cs")), "A file the project links already is linked again");
 
         Assert.Null(ProjectEdits.AddItems(app, [new(MSBuildNames.Compile, At("Util.cs")), new(MSBuildNames.Compile, Path.Combine(root, "Shared", "Odd;100%.cs"), Path.Combine("Models", "Odd;100%.cs")),
-            new(MSBuildNames.Compile, At("Program.cs"))]));
+            new(MSBuildNames.Compile, At("Program.cs")), new(MSBuildNames.Compile, At("Form;1.Designer.cs"), DependentUpon: "Form;1.cs")]));
         Assert.Equal(Listing.Replace("<Compile Include=\"Program.cs\" />", "<Compile Include=\"Program.cs\" />\n    <Compile Include=\"Util.cs\" />\n"
-            + "    <Compile Include=\"..\\Shared\\Odd%3B100%25.cs\" Link=\"Models\\Odd%3B100%25.cs\" />", StringComparison.Ordinal), File.ReadAllText(app));
+            + "    <Compile Include=\"..\\Shared\\Odd%3B100%25.cs\" Link=\"Models\\Odd%3B100%25.cs\" />\n"
+            + "    <Compile Include=\"Form%3B1.Designer.cs\" DependentUpon=\"Form%3B1.cs\" />", StringComparison.Ordinal), File.ReadAllText(app));
 
         const string Leaving = "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <ItemGroup>\n    <Compile Remove=\"Draft.cs\" />\n  </ItemGroup>\n</Project>\n";
         Write("Lib/Lib.csproj", Leaving);

@@ -153,7 +153,7 @@ public static class SharedProjects
         string folder = Path.GetDirectoryName(file)!;
         bool imported = IsItemsFile(file);
         bool forward = Forward(xml);
-        foreach ((string type, string path, string? link, bool wildcarded) in items)
+        foreach ((string type, string path, string? link, bool wildcarded, string? dependentUpon) in items)
         {
             bool unremoved = false;
             while (ItemsIn(xml.Root).FirstOrDefault(e => Is(e, type) && ProjectItems.Unconditioned(e) && e.Attribute("Include") is null
@@ -168,7 +168,8 @@ public static class SharedProjects
                 continue;
             }
             string linked = link is null ? string.Empty : $" {MSBuildNames.Link}=\"{XmlEntities.Encode(ItemPaths.Named(Separated(link, forward)), '"')}\"";
-            string element = $"<{type} Include=\"{XmlEntities.Encode(Written(folder, path, forward, imported), '"')}\"{linked} />";
+            string depending = dependentUpon is null ? string.Empty : $" {MSBuildNames.DependentUpon}=\"{XmlEntities.Encode(ItemPaths.Named(dependentUpon), '"')}\"";
+            string element = $"<{type} Include=\"{XmlEntities.Encode(Written(folder, path, forward, imported), '"')}\"{linked}{depending} />";
             List<XElement> seen = [.. ItemsIn(xml.Root).Where(e => (e.Attribute("Include") ?? e.Attribute("Remove")) is not null && ProjectItems.Unconditioned(e))];
             if ((seen.LastOrDefault(e => Is(e, type)) ?? (imported ? seen.LastOrDefault() : null)) is { } after)
             {

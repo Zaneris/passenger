@@ -89,7 +89,8 @@ public partial class MainWindow
     }
 
     /// <summary>Makes a file in a folder (folders in its name made too) and opens it; null when it worked, else why not. One
-    /// made in a shared project's folder goes into its items file too, and one made in a folder its project keeps empty
+    /// made in a shared project's folder goes into its items file too, one in a project listing its files one by one into
+    /// the project's (<see cref="IntoListing"/>), and one made in a folder its project keeps empty
     /// takes the folder's item out (<see cref="KeepFolders"/>), each with the file one command Undo takes back whole.</summary>
     public Words? CreateFile(string into, string name, string text)
     {
@@ -97,7 +98,7 @@ public partial class MainWindow
         {
             return problem;
         }
-        using CommandHistory.Recording? recording = InShared([path]) || KeepsFolders([], [path], [])
+        using CommandHistory.Recording? recording = InShared([path]) || InListing([path]) || KeepsFolders([], [path], [])
             ? Editors.Commands.Record(WindowWords.NewFileCommand(Path.GetFileName(path))) : null;
         recording?.Made(path);
         Words? unshared = null;
@@ -107,7 +108,7 @@ public partial class MainWindow
             {
                 FileText.SaveNew(path, text);
                 string made = PathNames.Canonical(path);
-                unshared = recording is null ? null : IntoShared([made], recording) ?? KeepFolders([], [made], [], recording);
+                unshared = recording is null ? null : IntoShared([made], recording) ?? IntoListing([made], recording) ?? KeepFolders([], [made], [], recording);
             });
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)

@@ -6,10 +6,11 @@ using Passenger.Host;
 namespace Passenger.Workspace;
 
 /// <summary>An item written into a project's or a shared project's items file: its type, its file, where it shows in the
-/// project (its Link) for a file from outside the project's folder, and whether the project's wildcards take it once nothing
-/// removes it, so a lone Remove naming it going is all it needs.</summary>
+/// project (its Link) for a file from outside the project's folder, whether the project's wildcards take it once nothing
+/// removes it, so a lone Remove naming it going is all it needs, and the file of its folder it depends on (its
+/// DependentUpon), as Visual Studio writes a code-behind's.</summary>
 public sealed record AddedItem([IdentifierOf(typeof(MSBuildNames))] [property: IdentifierOf(typeof(MSBuildNames))] string Type, string Path, string? Link = null,
-    bool Wildcarded = false);
+    bool Wildcarded = false, string? DependentUpon = null);
 
 /// <summary>What Add Existing Item asks of a project before it writes one: the item type the project gives a file of a kind
 /// in its own folder, whether it takes files of a type there only by items naming them one by one, and whether it holds a
