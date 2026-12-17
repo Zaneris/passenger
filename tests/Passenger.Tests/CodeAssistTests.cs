@@ -413,6 +413,14 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         string plain = Hover("cache.Reset()", "Reset");
         Assert.True(plain.StartsWith("void Cache.Reset()", StringComparison.Ordinal) && !plain.Contains("[CachePolicy", StringComparison.Ordinal),
             $"A method's hover shows an attribute its caller could not name, a private one of its class:\n{plain}");
+
+        string library = Hover("JsonSerializer.Deserialize<int>", "Deserialize");
+        int signature = library.IndexOf("JsonSerializer.Deserialize<", StringComparison.Ordinal);
+        int warning = library.IndexOf("[RequiresUnreferencedCode(", StringComparison.Ordinal);
+        Assert.True(signature >= 0 && !library.StartsWith('[') && !library.Contains("[Nullable", StringComparison.Ordinal),
+            $"A library method's hover begins with attributes the compiler wrote for itself, ahead of its signature:\n{library}");
+        Assert.True(warning > signature && library.LastIndexOf("[RequiresUnreferencedCode(", StringComparison.Ordinal) == warning,
+            $"A library method's trimming warning is not said once after its signature:\n{library}");
         window.Close();
 
         string Hover(string usage, string name)
@@ -5935,6 +5943,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                         _ = cache.Pair((1, 2));
                         cache.Extend(3);
                         cache.Reset();
+                        _ = System.Text.Json.JsonSerializer.Deserialize<int>("1");
                     }
                 }
                 """);

@@ -12,11 +12,33 @@ namespace Passenger.Roslyn.Extension;
 /// <summary>A C# card's signature with the attributes declared on the symbol it shows, written as C# writes them, their
 /// literals coloured as code's: the symbol's own each on a line above it, a parameter's before that parameter. An attribute
 /// whose type, or a type an argument of it names, is out of reach where the card is asked (a library's own, a compiler's
-/// state machine) is left out, as no code there could write it.</summary>
+/// state machine) is left out, as no code there could write it, and so is one the compiler writes for itself (nullability's,
+/// a state machine's, an extension's). A trimming or AOT warning is said once, after the documentation, never ahead of the
+/// signature.</summary>
 internal static class HoverAttributes
 {
     private static readonly TaggedText LineBreak = new(TextTags.LineBreak, Environment.NewLine);
     private static readonly TaggedText Space = new(TextTags.Space, " ");
+
+    /// <summary>The section a trimming or AOT warning is said in, after the card's documentation.</summary>
+    private const string WarningsKind = "PassengerTrimmingWarnings";
+
+    /// <summary>The attributes of System.Runtime.CompilerServices the compiler writes for itself, which no code writes.</summary>
+    private static readonly HashSet<string> CompilerWritten = new(StringComparer.Ordinal)
+    {
+        "NullableAttribute", "NullableContextAttribute", "NullablePublicOnlyAttribute", "NativeIntegerAttribute",
+        "IsReadOnlyAttribute", "IsByRefLikeAttribute", "IsUnmanagedAttribute", "TupleElementNamesAttribute", "DynamicAttribute",
+        "ExtensionAttribute", "CompilerGeneratedAttribute", "AsyncStateMachineAttribute", "IteratorStateMachineAttribute",
+        "AsyncIteratorStateMachineAttribute", "RefSafetyRulesAttribute", "ScopedRefAttribute", "ParamCollectionAttribute",
+        "RequiresLocationAttribute", "CompilerFeatureRequiredAttribute", "RequiredMemberAttribute", "EmbeddedAttribute",
+        "ExtensionMarkerAttribute",
+    };
+
+    /// <summary>The attributes of System.Diagnostics.CodeAnalysis that warn a caller of trimming or AOT.</summary>
+    private static readonly HashSet<string> Warnings = new(StringComparer.Ordinal)
+    {
+        "RequiresUnreferencedCodeAttribute", "RequiresDynamicCodeAttribute", "RequiresAssemblyFilesAttribute",
+    };
     private static readonly SymbolDisplayFormat AttributeType = new(
         typeQualificationStyle: SymbolDisplayTypeQualificationStyle.NameAndContainingTypes,
         genericsOptions: SymbolDisplayGenericsOptions.IncludeTypeParameters,
@@ -51,13 +73,16 @@ internal static class HoverAttributes
         {
             declaration = type;
         }
-        ImmutableArray<AttributeData> attributes = Reachable(declaration.GetAttributes());
+        ImmutableArray<AttributeData> reached = Reachable(declaration.GetAttributes());
+        ImmutableArray<AttributeData> warnings = [.. reached.Where(a => In(a, "System.Diagnostics.CodeAnalysis", Warnings))
+            .DistinctBy(a => a.AttributeClass!.Name)];
+        ImmutableArray<AttributeData> attributes = [.. reached.Where(a => !In(a, "System.Diagnostics.CodeAnalysis", Warnings))];
         ImmutableArray<IParameterSymbol> parameters = ((symbol as INamedTypeSymbol)?.DelegateInvokeMethod ?? symbol).GetParameters();
         ImmutableArray<TaggedText> parts = section.TaggedParts;
         int copied = block + 1;
         int[] starts = parameters.Any(p => !Reachable(p.GetAttributes()).IsEmpty)
             ? ParameterStarts(parts, copied, parameters, symbol is IPropertySymbol { IsIndexer: true } ? "[" : "(") : [];
-        if (attributes.IsEmpty && starts.Length == 0)
+        if (attributes.IsEmpty && starts.Length == 0 && warnings.IsEmpty)
         {
             return quickInfo.Sections;
         }
@@ -74,10 +99,21 @@ internal static class HoverAttributes
             copied = start;
         }
         tags.AddRange(parts.AsSpan()[copied..]);
-        return quickInfo.Sections.Replace(section, QuickInfoSection.Create(section.Kind, tags.ToImmutable()));
+        ImmutableArray<QuickInfoSection> sections = quickInfo.Sections.Replace(section, QuickInfoSection.Create(section.Kind, tags.ToImmutable()));
+        if (warnings.IsEmpty)
+        {
+            return sections;
+        }
+        ImmutableArray<TaggedText>.Builder said = ImmutableArray.CreateBuilder<TaggedText>();
+        said.Add(new TaggedText(TextTags.CodeBlockStart, string.Empty));
+        AddAttributes(said, generator, warnings, LineBreak, cancel);
+        said.RemoveAt(said.Count - 1);
+        said.Add(new TaggedText(TextTags.CodeBlockEnd, string.Empty));
+        return sections.Add(QuickInfoSection.Create(WarningsKind, said.ToImmutable()));
 
         ImmutableArray<AttributeData> Reachable(ImmutableArray<AttributeData> all) => [.. all.Where(attribute =>
             attribute.AttributeClass is { } attributeClass && model.IsAccessible(position, attributeClass)
+            && !In(attribute, "System.Runtime.CompilerServices", CompilerWritten)
             && attribute.ConstructorArguments.Concat(attribute.NamedArguments.Select(argument => argument.Value)).All(Named))];
 
         bool Named(TypedConstant value) => value.Kind switch
@@ -87,6 +123,10 @@ internal static class HoverAttributes
             _ => true,
         };
     }
+
+    /// <summary>Whether an attribute's type is one of <paramref name="names"/> in <paramref name="space"/>.</summary>
+    private static bool In(AttributeData attribute, string space, HashSet<string> names) =>
+        attribute.AttributeClass is { } type && names.Contains(type.Name) && type.ContainingNamespace?.ToDisplayString() == space;
 
     /// <summary>Where each parameter begins among the signature's parts, found by its name in the outermost list opened
     /// by <paramref name="opening"/> (a tuple's names and an optional parameter's brackets lie inside it); none where they
