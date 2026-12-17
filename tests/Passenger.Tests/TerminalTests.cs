@@ -1944,9 +1944,9 @@ public sealed class TerminalTests
 
     /// <summary>A path naming another machine in a program's output (a share's by either slash, a device's, one under an
     /// automount root), as a stack frame, a compiler's message, a Godot error's place or a file address writes it, is no
-    /// link and never asked of the disk as the terminal or the Run window shows it, so showing a line reaches no other
-    /// machine; a frame in the folder's file links it once the disk, asked off the window's thread, has answered. A
-    /// relative path printed while the shell says it is on another machine is no link until this machine's speaks.</summary>
+    /// link and never asked of the disk as the terminal or the Run window shows it; a frame in the folder's file links once
+    /// the disk, asked off the window's thread, has answered. A relative path printed while the shell says it is on another
+    /// machine is no link until this machine's shell marks a prompt as its own, which one elsewhere marking its own never does.</summary>
     private void A_path_naming_another_machine_in_the_terminal_or_a_console_is_never_asked_of_the_disk()
     {
         InFolder(folder =>
@@ -1954,7 +1954,7 @@ public sealed class TerminalTests
             Directory.CreateDirectory(Path.Combine(folder, "src"));
             string program = Path.Combine(folder, "src", "Program.cs");
             File.WriteAllText(program, "first\nsecond\n");
-            (MainWindow window, TerminalSession shell) = Open(folder);
+            (MainWindow window, TerminalSession shell) = OperatingSystem.IsWindows() ? Open(folder) : Open(folder, "/bin/bash", "--noprofile", "--norc");
             TerminalView view = window.TerminalPanel.View;
             RunCase(window, "found-paths");
             long line = WaitForLine(shell, FoundPathLines[^1], "the frame in the folder's file");
@@ -1974,14 +1974,15 @@ public sealed class TerminalTests
 
             window.TerminalPanel.FocusView();
             Ui.Settle();
-            RunCase(window, "elsewhere", Environment.MachineName);
+            RunCase(window, "elsewhere");
             long far = WaitForLine(shell, "far src/Program.cs:2", "the line a shell on another machine printed");
             Assert.True(Over(far) is null && shell.Screen.IsElsewhere,
-                "A relative path printed while the shell says it is on another machine links this machine's file of that name, which a click would open");
+                "A relative path printed while the shell says it is on another machine, marking its prompt as its own, links this machine's file of that name, which a click would open");
             Ui.Press(window, "ENTER");
-            long near = WaitForLine(shell, "near src/Program.cs:2", "the line printed once this machine's shell said where it is");
+            long near = WaitForLine(shell, "near src/Program.cs:2", "the line the shell on another machine printed last");
             WaitForPromptBelow(window, shell, "near src/Program.cs:2");
-            Assert.True(Over(near) is not null && !shell.Screen.IsElsewhere, "Back on this machine, as its shell said, a relative path to the folder's file is no link");
+            Assert.True(Over(near) is not null && !shell.Screen.IsElsewhere,
+                "Back at this machine's prompt, its shell's own mark on it, a relative path to the folder's file is still no link, as if on the other machine");
 
             Ui.Run(window, AppActions.ShowRun);
             OutputView run = window.BottomPanel.Run;

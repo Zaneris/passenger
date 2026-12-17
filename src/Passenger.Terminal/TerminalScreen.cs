@@ -102,6 +102,18 @@ public sealed class TerminalScreen
     /// <summary>Whether the shell marks a command's run (OSC 133's C), so a prompt's command ran only where it says so.</summary>
     public bool MarksRuns { get; private set; }
 
+    /// <summary>The mark this machine's shell writes with each prompt (<see cref="ShellMarks"/>), which no shell elsewhere
+    /// writes; null where it was given none.</summary>
+    public string? OwnMark { get; set; }
+
+    /// <summary>Whether this machine's shell has marked a prompt as its own (<see cref="OwnMark"/>), so it marks its return
+    /// from whatever ran in front of it.</summary>
+    public bool MarksOwnPrompts { get; private set; }
+
+    /// <summary>Whether this machine's shell waits at a prompt it marked as its own, nothing entered or run there yet: no
+    /// program of its own, nor one on another machine, is in front of it.</summary>
+    public bool AtOwnPrompt => Command is { Own: true, Entered: false, Ran: false };
+
     /// <summary>The line the cursor stood on as Enter last went to the program on the main screen, typed, pasted or run;
     /// null before any, or once a reflow numbered the lines again.</summary>
     public long? EnteredAt { get; private set; }
@@ -161,10 +173,14 @@ public sealed class TerminalScreen
     public string Title { get; private set; } = string.Empty;
 
     /// <summary>The folder the shell said it is in (OSC 7), or null; null too while it is another machine's.</summary>
-    public string? WorkingDirectory { get; private set; }
+    public string? WorkingDirectory => IsElsewhere ? null : folder;
+
+    /// <summary>The folder a shell of this machine last said it is in.</summary>
+    private string? folder;
 
     /// <summary>Whether the shell last said it is in another machine's folder (an ssh session's), so the paths printed are
-    /// that machine's, until a shell of this machine says where it is again.</summary>
+    /// that machine's, until a shell of this machine says where it is again or this machine's shell marks its prompt as its
+    /// own (<see cref="OwnMark"/>), back in front.</summary>
     public bool IsElsewhere { get; private set; }
 
     /// <summary>What the last OSC 7 said, as it said it.</summary>
@@ -1406,10 +1422,13 @@ public sealed class TerminalScreen
         else if (code is "7" && !value.SequenceEqual(place))
         {
             place = value.ToString();
-            if (Uri.TryCreate(place, UriKind.Absolute, out Uri? folder) && folder.IsFile)
+            if (Uri.TryCreate(place, UriKind.Absolute, out Uri? said) && said.IsFile)
             {
-                IsElsewhere = !IsThisMachine(folder.Host);
-                WorkingDirectory = IsElsewhere ? null : Uri.UnescapeDataString(folder.AbsolutePath);
+                IsElsewhere = !IsThisMachine(said.Host);
+                if (!IsElsewhere)
+                {
+                    folder = Uri.UnescapeDataString(said.AbsolutePath);
+                }
             }
         }
     }
@@ -1432,7 +1451,8 @@ public sealed class TerminalScreen
 
     /// <summary>A shell's mark (OSC 133): A a prompt begins at the cursor's line, C its command runs, D it ended with the
     /// status after it (0 where none is given). A second A on a prompt's line before its command ran is the same prompt, and
-    /// a second D for one command, or one for a command never marked as run, is passed over.</summary>
+    /// a second D for one command, or one for a command never marked as run, is passed over. An A carrying this machine's
+    /// shell's own mark ends another machine's folder, after which the next OSC 7 is read whatever it says.</summary>
     private void Mark(char kind, ReadOnlySpan<char> rest)
     {
         long line = ScreenTop + CursorRow;
@@ -1442,7 +1462,18 @@ public sealed class TerminalScreen
                 if (Command is not { Ran: false, Status: null } same || same.Prompt != line)
                 {
                     CommandBefore = Command;
-                    Command = new ShellCommand(line);
+                    same = new ShellCommand(line);
+                    Command = same;
+                }
+                if (ShellMarks.IsOwn(rest, OwnMark))
+                {
+                    same.Own = true;
+                    MarksOwnPrompts = true;
+                    if (IsElsewhere)
+                    {
+                        IsElsewhere = false;
+                        place = null;
+                    }
                 }
                 break;
             case 'C':
@@ -1769,11 +1800,14 @@ public sealed class TerminalScreen
     }
 }
 
-/// <summary>A command as the shell marks it (OSC 133): the line its prompt began on, whether the shell said it ran, whether
-/// Enter went to the shell at it, and how it ended once it did.</summary>
+/// <summary>A command as the shell marks it (OSC 133): the line its prompt began on, whose prompt it is, whether the shell
+/// said it ran, whether Enter went to the shell at it, and how it ended once it did.</summary>
 public sealed class ShellCommand(long prompt)
 {
     public long Prompt { get; } = prompt;
+
+    /// <summary>Whether its prompt is this machine's shell's, by the mark only that shell writes (<see cref="ShellMarks"/>).</summary>
+    public bool Own { get; internal set; }
 
     public bool Ran { get; internal set; }
 

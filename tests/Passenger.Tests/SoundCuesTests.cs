@@ -150,9 +150,9 @@ public sealed class SoundCuesTests : IDisposable
     }
 
     /// <summary>Each shell here, set up to mark its commands: a command that fails plays its cue once (where the shell tells a
-    /// command ran: not bash before 4.4, nor cmd), one that passes and an empty line none, and Read as Text reads the last
-    /// command and its output from its prompt's mark. zsh's and bash's startup files of the test's own turn nounset on, which
-    /// Passenger's hooks then run under.</summary>
+    /// command ran: not bash before 4.4, nor cmd), one that passes and an empty line none, Read as Text reads the last
+    /// command and its output from its prompt's mark, and each prompt carries the shell's own mark. zsh's and bash's startup
+    /// files of the test's own turn nounset on, which Passenger's hooks then run under.</summary>
     private void A_command_failing_in_a_shell_plays_its_cue_once_and_Read_as_Text_reads_the_last_command_by_its_marks(string kind)
     {
         (string? program, string[] arguments) = kind switch
@@ -171,6 +171,7 @@ public sealed class SoundCuesTests : IDisposable
         {
             window.ApplySettings(window.Settings with { SoundCues = SoundCuesPlayed.Always });
             Ui.WaitFor(() => shell.Screen.Command is not null, () => $"{kind}'s first prompt marked; the terminal shows:\n{shell.Screen.ScreenText()}");
+            Assert.True(shell.Screen.Command is { Own: true }, $"{kind}'s first prompt lacks its shell's own mark, so after ssh there a relative path stays no link");
             LineEditorReading(window, shell, answered);
             bool tells = kind is not "cmd";
             if (kind == "bash")
@@ -197,6 +198,7 @@ public sealed class SoundCuesTests : IDisposable
             Run(window, shell, string.Empty, answered);
             Run(window, shell, "echo second", answered);
             Assert.True(Failed(window) == (tells ? 1 : 0), $"An empty line and a command passing in {kind} played the failure's cue again");
+            Assert.True(shell.Screen.AtOwnPrompt, $"{kind}'s prompt after a command lacks its shell's own mark, so after ssh there a relative path stays no link");
 
             PlainTextView view = ReadAsTextTests.Opened(window, window, $"{kind}'s terminal");
             string[] lines = view.Text.Split('\n');

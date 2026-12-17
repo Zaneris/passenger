@@ -1,28 +1,60 @@
+using System.Security.Cryptography;
 using Passenger.Core;
 
 namespace Passenger.Terminal;
 
 /// <summary>Shell integration's marks (OSC 133) for each shell Passenger's terminal starts, set up through the shell's own
-/// startup after the person's: A as each prompt begins, C as a command runs, D with its exit status as it ends, which the
-/// screen reads (<see cref="TerminalScreen.Command"/>). zsh through Passenger's .zshenv (<see cref="FirstOnPath.ZshEnv"/>),
-/// its hooks put first at the first prompt; bash through PROMPT_COMMAND, its runs through PS0 from bash 4.4; fish through
-/// its events after its configuration (-C); PowerShell by wrapping the prompt its profile left (-NoExit -Command), a run
-/// told by its history; cmd through PROMPT, which marks prompts alone. A shell given a command of its own to run is left
-/// as it is.</summary>
+/// startup after the person's: A as each prompt begins, carrying the shell's own mark (<see cref="IsOwn"/>), C as a command
+/// runs, D with its exit status as it ends, which the screen reads (<see cref="TerminalScreen.Command"/>). zsh through
+/// Passenger's .zshenv (<see cref="FirstOnPath.ZshEnv"/>), its hooks put first at the first prompt; bash through
+/// PROMPT_COMMAND, its runs through PS0 from bash 4.4; fish through its events after its configuration (-C); PowerShell by
+/// wrapping the prompt its profile left (-NoExit -Command), a run told by its history; cmd through PROMPT, which marks
+/// prompts alone. A shell given a command of its own to run is left as it is.</summary>
 public static class ShellMarks
 {
     /// <summary>What sets bash's marks up at its first prompt, after its startup files.</summary>
     [IdentifierHome]
     public const string BashVariable = "PASSENGER_SHELL_MARKS";
 
+    /// <summary>What gives zsh its own mark, which Passenger's .zshenv takes out of the environment.</summary>
+    [IdentifierHome]
+    public const string OwnVariable = "PASSENGER_OWN_MARK";
+
+    /// <summary>The option of a prompt's mark that carries the shell's own (OSC 133's application id).</summary>
+    private const string OwnOption = "aid=";
+
+    /// <summary>A mark of its own for a shell Passenger starts, which it writes with each prompt and nothing on another
+    /// machine knows: what tells this machine's prompt from one a shell elsewhere (an ssh session's) draws, whatever marks
+    /// that shell writes.</summary>
+    public static string NewOwn() => RandomNumberGenerator.GetHexString(32, lowercase: true);
+
+    /// <summary>Whether a prompt's mark, what follows OSC 133's A, carries the shell's own (<see cref="NewOwn"/>) among its
+    /// options; never where the shell was given none.</summary>
+    public static bool IsOwn(ReadOnlySpan<char> options, string? own)
+    {
+        if (string.IsNullOrEmpty(own))
+        {
+            return false;
+        }
+        foreach (Range part in options.Split(';'))
+        {
+            ReadOnlySpan<char> option = options[part];
+            if (option.StartsWith(OwnOption, StringComparison.Ordinal) && option[OwnOption.Length..].SequenceEqual(own))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /// <summary>bash's marks, run once at the first prompt: the status taken first at every prompt, before anything else
     /// in PROMPT_COMMAND changes it, then given back to what follows there (through &amp;&amp;, so an ERR trap runs no second
-    /// time); PS0 saying a command runs where bash has it (4.4 on).</summary>
-    private static readonly string BashMarks = $$"""
-        {{BashTakeOut(BashVariable)}}__passenger_marks() { printf '\033]133;D;%s\007\033]133;A\007' "$1"; return "$1"; }
+    /// time); PS0 saying a command runs where bash has it (4.4 on); each prompt carrying the shell's own mark.</summary>
+    private static string BashMarks(string own) => $$"""
+        {{BashTakeOut(BashVariable)}}__passenger_marks() { printf '\033]133;D;%s\007\033]133;A;{{OwnOption}}{{own}}\007' "$1"; return "$1"; }
         PROMPT_COMMAND='__passenger_marks "$?" && :'"${PROMPT_COMMAND:+;$PROMPT_COMMAND}"
         if [ "${BASH_VERSINFO[0]}" -gt 4 ] || { [ "${BASH_VERSINFO[0]}" -eq 4 ] && [ "${BASH_VERSINFO[1]}" -ge 4 ]; }; then PS0='\e]133;C\a'"${PS0-}"; fi
-        printf '\033]133;A\007'
+        printf '\033]133;A;{{OwnOption}}{{own}}\007'
         unset {{BashVariable}}
 
         """;
@@ -48,14 +80,17 @@ public static class ShellMarks
 
         """;
 
-    /// <summary>zsh's hooks, defined in Passenger's .zshenv: the status taken by the first of the precmd functions. Every
-    /// array is read with a default, as the person's startup files may have turned nounset on.</summary>
-    internal const string ZshHooks = """
+    /// <summary>zsh's hooks, defined in Passenger's .zshenv: the status taken by the first of the precmd functions, each
+    /// prompt carrying the shell's own mark, taken out of the environment. Every array is read with a default, as the
+    /// person's startup files may have turned nounset on.</summary>
+    internal const string ZshHooks = $$"""
+        __passenger_own=${{{OwnVariable}}-}
+        unset {{OwnVariable}}
         __passenger_marks_precmd() {
         __passenger_status=$?
         [ -n "${__passenger_ran-}" ] && printf '\033]133;D;%s\007' "$__passenger_status"
         __passenger_ran=
-        printf '\033]133;A\007'
+        printf '\033]133;A%s\007' "${__passenger_own:+;{{OwnOption}}$__passenger_own}"
         }
         __passenger_marks_preexec() {
         __passenger_ran=1
@@ -73,47 +108,50 @@ public static class ShellMarks
 
         """;
 
-    private const string FishMarks =
-        "function __passenger_marks_prompt --on-event fish_prompt; printf '\\e]133;A\\a'; end; "
+    private static string FishMarks(string own) =>
+        $"function __passenger_marks_prompt --on-event fish_prompt; printf '\\e]133;A;{OwnOption}{own}\\a'; end; "
         + "function __passenger_marks_preexec --on-event fish_preexec; printf '\\e]133;C\\a'; end; "
         + "function __passenger_marks_postexec --on-event fish_postexec; printf '\\e]133;D;%s\\a' $status; end";
 
     /// <summary>PowerShell's prompt wrapped: a command line its history gained since the last prompt ran, failed where $?
-    /// said so (its exit code, else 1); $? and $LASTEXITCODE given back to the prompt it wraps.</summary>
-    internal const string PowerShellMarks =
+    /// said so (its exit code, else 1); $? and $LASTEXITCODE given back to the prompt it wraps; the prompt's mark the shell's
+    /// own.</summary>
+    internal static string PowerShellMarks(string own) =>
         "$global:__PassengerPrompt = $function:prompt; $global:__PassengerSeen = (Get-History -Count 1).Id; "
         + "function global:prompt { $ok = $?; $code = $global:LASTEXITCODE; $esc = [char]27; $bel = [char]7; "
         + "$last = (Get-History -Count 1).Id; $marks = ''; "
         + "if ($last -ne $global:__PassengerSeen) { $global:__PassengerSeen = $last; $s = if ($ok) { 0 } elseif ($code) { $code } else { 1 }; "
         + "$marks = $esc + ']133;C' + $bel + $esc + ']133;D;' + $s + $bel }; "
         + "$global:LASTEXITCODE = $code; if (-not $ok) { Write-Error 'failed' -ErrorAction Ignore }; "
-        + "$marks + $esc + ']133;A' + $bel + (& $global:__PassengerPrompt) }";
+        + $"$marks + $esc + ']133;A;{OwnOption}{own}' + $bel + (& $global:__PassengerPrompt) }}";
 
     /// <summary>cmd's prompt mark, before its prompt.</summary>
-    private const string CmdMark = "$E]133;A$E\\";
+    private static string CmdMark(string own) => $"$E]133;A;{OwnOption}{own}$E\\";
 
     /// <summary>The program and arguments a shell starts with, and its environment, set up to mark its commands where Passenger
-    /// knows how (<paramref name="zshStartup"/> the folder of Passenger's .zshenv); as given for any other program.</summary>
+    /// knows how (<paramref name="zshStartup"/> the folder of Passenger's .zshenv), its prompts with its own mark
+    /// (<paramref name="own"/>, <see cref="NewOwn"/>); as given for any other program.</summary>
     public static (string App, string[] Arguments) Give(string app, string[] arguments, IDictionary<string, string> environment,
-        IReadOnlyDictionary<string, string> inherited, string zshStartup)
+        IReadOnlyDictionary<string, string> inherited, string zshStartup, string own)
     {
         switch (ShellKinds.Of(app))
         {
             case ShellKind.Zsh when !OperatingSystem.IsWindows() && !Runs(arguments, "-c", "-f", "--no-rcs"):
+                environment[OwnVariable] = own;
                 ZshStartup(environment, inherited, zshStartup);
                 return (app, arguments);
             case ShellKind.Bash when !Runs(arguments, "-c"):
                 string? prompt = environment.TryGetValue("PROMPT_COMMAND", out string? set) ? set : inherited.GetValueOrDefault("PROMPT_COMMAND");
                 environment["PROMPT_COMMAND"] = BashFirst(BashVariable, prompt);
-                environment[BashVariable] = BashMarks + (string.IsNullOrEmpty(prompt) ? BashUnexported : BashExported);
+                environment[BashVariable] = BashMarks(own) + (string.IsNullOrEmpty(prompt) ? BashUnexported : BashExported);
                 return (app, arguments);
             case ShellKind.Fish when !Runs(arguments, "-c", "--command"):
-                return (app, [.. arguments, "-C", FishMarks]);
+                return (app, [.. arguments, "-C", FishMarks(own)]);
             case ShellKind.PowerShell:
-                return (app, PowerShellArguments(arguments));
+                return (app, PowerShellArguments(arguments, own));
             case ShellKind.Cmd when !Runs(arguments, "/c", "/k"):
-                string own = environment.TryGetValue("PROMPT", out string? given) ? given : inherited.GetValueOrDefault("PROMPT") ?? "$P$G";
-                environment["PROMPT"] = CmdMark + own;
+                string kept = environment.TryGetValue("PROMPT", out string? given) ? given : inherited.GetValueOrDefault("PROMPT") ?? "$P$G";
+                environment["PROMPT"] = CmdMark(own) + kept;
                 return (app, arguments);
             default:
                 return (app, arguments);
@@ -138,16 +176,16 @@ public static class ShellMarks
     /// <summary>PowerShell's arguments with its marks set up after its profile: added to the command Passenger's own
     /// arguments run (<see cref="TerminalSession.DefaultShell"/>), else as a command of their own; none where the person's
     /// run a command or a file.</summary>
-    private static string[] PowerShellArguments(string[] arguments)
+    private static string[] PowerShellArguments(string[] arguments, string own)
     {
         int command = Array.FindIndex(arguments, a => a.Equals("-Command", StringComparison.OrdinalIgnoreCase));
         if (command == arguments.Length - 2 && arguments.Any(a => a.Equals("-NoExit", StringComparison.OrdinalIgnoreCase)))
         {
-            return [.. arguments[..^1], $"{arguments[^1]}; {PowerShellMarks}"];
+            return [.. arguments[..^1], $"{arguments[^1]}; {PowerShellMarks(own)}"];
         }
         return command >= 0 || Runs(arguments, "-c", "-File", "-f", "-EncodedCommand", "-e", "-ec", "-CommandWithArgs", "-cwa")
             ? arguments
-            : [.. arguments, "-NoExit", "-Command", PowerShellMarks];
+            : [.. arguments, "-NoExit", "-Command", PowerShellMarks(own)];
     }
 
     /// <summary>Whether the arguments name any of these options, which run a command or a file in place of the shell's

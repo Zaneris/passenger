@@ -38,7 +38,8 @@ public class TerminalScreenTests
     [Fact]
     public void A_folder_the_shell_says_is_this_machines_only_where_its_host_is_this_machine() => Cases.All(
         ("Another machines folder gives none until this machines shell says where it is", Another_machines_folder_gives_none_until_this_machines_shell_says_where_it_is),
-        ("No host localhost and this machines name are this machine in any case with or without its domain", No_host_localhost_and_this_machines_name_are_this_machine_in_any_case_with_or_without_its_domain));
+        ("No host localhost and this machines name are this machine in any case with or without its domain", No_host_localhost_and_this_machines_name_are_this_machine_in_any_case_with_or_without_its_domain),
+        ("This machines own prompt ends another machines folder and no other prompt does", This_machines_own_prompt_ends_another_machines_folder_and_no_other_prompt_does));
 
     private void Another_machines_folder_gives_none_until_this_machines_shell_says_where_it_is()
     {
@@ -50,6 +51,29 @@ public class TerminalScreenTests
             $"After ssh the server's folder was taken as this machine's '{screen.WorkingDirectory}': a path it prints could open a file here");
         screen.Feed("\e]7;file:///tmp/shop\a");
         Assert.True(screen.WorkingDirectory is not null && !screen.IsElsewhere, $"Back on this machine its folder was '{screen.WorkingDirectory}', elsewhere {screen.IsElsewhere}");
+    }
+
+    private void This_machines_own_prompt_ends_another_machines_folder_and_no_other_prompt_does()
+    {
+        string own = ShellMarks.NewOwn();
+        TerminalScreen screen = new(40, 5) { OwnMark = own };
+        screen.Feed("\e]7;file://localhost/tmp/shop\a\e]7;file://far-server.example.com/home/me/shop\a");
+        foreach (string other in (string[])["\e]133;A\a", "\e]133;A;aid=4242\a", $"\e]133;A;{own}\a", $"\e]133;A;aid={own}0\a"])
+        {
+            screen.Feed("\r\n" + other);
+            Assert.True(screen.IsElsewhere && screen.WorkingDirectory is null && !screen.AtOwnPrompt,
+                $"A prompt marked {other[2..^1]} by a shell on another machine was taken for this machine's, so a path printed there could open a file here");
+        }
+        screen.Feed($"\r\n\e]133;A;cl=m;aid={own}\a");
+        Assert.True(!screen.IsElsewhere && screen.WorkingDirectory == "/tmp/shop" && screen.AtOwnPrompt,
+            $"Back at this machine's prompt, its own mark on it, the folder was '{screen.WorkingDirectory}', elsewhere {screen.IsElsewhere}: relative paths stay no links");
+        screen.Entered();
+        Assert.False(screen.AtOwnPrompt, "A line entered at this machine's prompt left it taken as waiting there, so ssh run from it would go unasked");
+        screen.Feed("\e]7;file://far-server.example.com/home/me/shop\a");
+        Assert.True(screen.IsElsewhere, "Another machine's folder said again as before was passed over once this machine's prompt had ended it");
+        TerminalScreen unmarked = new(40, 5);
+        unmarked.Feed("\e]7;file://far-server.example.com/home/me/shop\a\e]133;A;aid=\a");
+        Assert.True(unmarked.IsElsewhere, "A prompt marked with an empty mark ended another machine's folder in a terminal whose shell was given no mark");
     }
 
     private void No_host_localhost_and_this_machines_name_are_this_machine_in_any_case_with_or_without_its_domain()

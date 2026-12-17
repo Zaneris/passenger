@@ -51,13 +51,17 @@ public partial class MainWindow
     /// <summary>What the terminal's lines link, found as they are drawn; none until the Terminal window is first made.</summary>
     public ConsoleLinks? TerminalLinks { get; private set; }
 
-    /// <summary>The terminal's links: web addresses and stack frames as the consoles find them, and any path to a file,
-    /// a relative one under the folder the shell said it is in, then the open folder's, each asked of the disk off the
-    /// window's thread. While a program in front of the shell runs a shell on another machine (ssh, docker exec, <see
-    /// cref="DotnetProcesses.ElsewhereInFront"/>), a relative path is that machine's, so none is a link until a shell of this
-    /// machine is back in front; the system is asked as the terminal draws, at most once a second, and again each second
-    /// while the other machine's shell runs. A line's links are given as the view takes them once for each time they are
-    /// found, so a frame drawing the line again makes nothing.</summary>
+    /// <summary>How often at most the system is asked whether a program in front of the terminal's shell runs a shell on
+    /// another machine (<see cref="DotnetProcesses.ElsewhereInFront"/>): as the terminal draws, but never at a prompt this
+    /// machine's shell marks as its own (<see cref="Terminal.TerminalScreen.AtOwnPrompt"/>), where nothing runs in front of
+    /// it; and each second while one runs in front of a shell marking none, whose return may draw nothing.</summary>
+    private static readonly TimeSpan FrontAskedEvery = TimeSpan.FromSeconds(1);
+
+    /// <summary>The terminal's links: web addresses and stack frames as the consoles find them, and any path to a file, a
+    /// relative one under the folder the shell said it is in, then the open folder's, each asked of the disk off the window's
+    /// thread; no relative one while the shell says it is in another machine's folder (OSC 7) or runs a shell on another
+    /// machine in front of it, until this machine's shell is back (<see cref="FrontAskedEvery"/>). A line's links are given
+    /// as the view takes them once for each time they are found, so a frame drawing the line again makes nothing.</summary>
     private void AddTerminalLinks(ToolWindows.TerminalPanel terminal)
     {
         ConsoleLinks links = new() { FilePaths = true };
@@ -65,23 +69,30 @@ public partial class MainWindow
         System.Runtime.CompilerServices.ConditionalWeakTable<FoundLink[], (int Start, int Length, object Target, bool Hidden)[]> given = [];
         string? shellFolder = null;
         bool elsewhere = false;
+        // The shell the system last told of, and whether a program in front of it ran a shell on another machine.
+        int toldOf = 0;
         bool inFront = false;
         bool asking = false;
         long asked = 0;
-        links.Folders = () => elsewhere || inFront ? [] : session.ConsoleFolders(shellFolder);
+        links.Folders = () => elsewhere ? [] : session.ConsoleFolders(shellFolder);
         // Drawn again in a frame of its own: a change of the shell's folder forgets what was found while a frame is drawn.
         links.Changed += (_, _) => UiThread.Post(terminal.View.InvalidateVisual);
         terminal.View.Links = text =>
         {
-            string? at = terminal.Active?.Screen.WorkingDirectory;
-            bool away = terminal.Active?.Screen.IsElsewhere == true;
+            Terminal.TerminalSession? active = terminal.Active;
+            bool atPrompt = active?.Screen.AtOwnPrompt == true;
+            if (!atPrompt)
+            {
+                AskElsewhere();
+            }
+            string? at = active?.Screen.WorkingDirectory;
+            bool away = active is not null && (active.Screen.IsElsewhere || !atPrompt && inFront && toldOf == active.ProcessId);
             if (at != shellFolder || away != elsewhere)
             {
                 shellFolder = at;
                 elsewhere = away;
                 links.Forget();
             }
-            AskElsewhere();
             FoundLink[] found = links.In(text);
             if (found.Length == 0)
             {
@@ -103,12 +114,12 @@ public partial class MainWindow
 
         void AskElsewhere()
         {
-            if (asking || Environment.TickCount64 - asked < 1000 || terminal.Active?.ProcessId is not int shell)
+            if (asking || System.Diagnostics.Stopwatch.GetElapsedTime(asked) < FrontAskedEvery || terminal.Active?.ProcessId is not int shell)
             {
                 return;
             }
             asking = true;
-            asked = Environment.TickCount64;
+            asked = System.Diagnostics.Stopwatch.GetTimestamp();
             IdeErrors.Observe(AskAsync(shell));
         }
 
@@ -123,16 +134,15 @@ public partial class MainWindow
             {
                 asking = false;
             }
-            if (now != inFront)
+            if (now != inFront || shell != toldOf)
             {
+                toldOf = shell;
                 inFront = now;
-                links.Forget();
                 terminal.View.InvalidateVisual();
             }
-            if (inFront)
+            if (inFront && terminal.Active is { Screen.MarksOwnPrompts: false } unmarked && unmarked.ProcessId == shell)
             {
-                // The shell back in front may draw nothing more, so its return is looked for until it comes.
-                await Task.Delay(1000);
+                await Task.Delay(FrontAskedEvery);
                 AskElsewhere();
             }
         }
