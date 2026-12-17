@@ -213,6 +213,20 @@ public static class Declared
     public static readonly ToggleSetting ShowWhitespaces = new(s => s.ShowWhitespaces, (s, v) => s with { ShowWhitespaces = v },
         new(D.EditorPage, SettingsWords.ShowWhitespacesLabel, SettingsWords.ShowWhitespacesWords));
 
+    public static readonly ChoiceSetting<Editor.GuideStyle> IndentGuides = new(s => s.IndentGuides, (s, v) => s with { IndentGuides = v },
+        [(Editor.GuideStyle.Off, SettingsWords.GuidesOff), (Editor.GuideStyle.Plain, SettingsWords.GuidesPlain),
+            (Editor.GuideStyle.Levels, SettingsWords.GuidesLevels)],
+        new(D.EditorPage, SettingsWords.IndentGuidesLabel, SettingsWords.IndentGuidesWords));
+
+    public static readonly ToggleSetting ShowRuler = new(s => s.ShowRuler, (s, v) => s with { ShowRuler = v },
+        new(D.EditorPage, SettingsWords.ShowRulerLabel, SettingsWords.ShowRulerWords));
+
+    public static readonly NumberSetting RulerColumn = new(s => s.RulerColumn, (s, v) => s with { RulerColumn = (int)v }, 0, 10000, 1,
+        new(D.EditorPage, SettingsWords.RulerColumnLabel, SettingsWords.RulerColumnWords, SettingsWords.RulerColumnNote)
+        {
+            Over = new(["max_line_length"]),
+        });
+
     public static readonly ToggleSetting RainbowBraces = new(s => s.RainbowBraces, (s, v) => s with { RainbowBraces = v },
         new(D.EditorPage, SettingsWords.RainbowBracesLabel, SettingsWords.RainbowBracesWords));
 

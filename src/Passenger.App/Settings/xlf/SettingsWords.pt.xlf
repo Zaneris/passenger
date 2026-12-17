@@ -4309,6 +4309,56 @@
         <target state="translated" state-qualifier="leveraged-mt">{project} tem o pacote {newer} do Passenger, posterior ao {version} que este Passenger traz, que o deixa como está</target>
         <note>The Unity package's row's note where the open project has a later package than Passenger carries.</note>
       </trans-unit>
+      <trans-unit id="GuidesOff">
+        <source>Off</source>
+        <target state="new">Off</target>
+        <note>Editor settings for vertical guides. GuidesOff.</note>
+      </trans-unit>
+      <trans-unit id="GuidesPlain">
+        <source>One color</source>
+        <target state="new">One color</target>
+        <note>Editor settings for vertical guides. GuidesPlain.</note>
+      </trans-unit>
+      <trans-unit id="GuidesLevels">
+        <source>Color by level</source>
+        <target state="new">Color by level</target>
+        <note>Editor settings for vertical guides. GuidesLevels.</note>
+      </trans-unit>
+      <trans-unit id="IndentGuidesLabel">
+        <source>Indentation guides</source>
+        <target state="new">Indentation guides</target>
+        <note>Editor settings for vertical guides. IndentGuidesLabel.</note>
+      </trans-unit>
+      <trans-unit id="IndentGuidesWords">
+        <source>indent nesting block vertical lines rainbow</source>
+        <target state="new">indent nesting block vertical lines rainbow</target>
+        <note>Editor settings for vertical guides. IndentGuidesWords.</note>
+      </trans-unit>
+      <trans-unit id="ShowRulerLabel">
+        <source>Show line length guide</source>
+        <target state="new">Show line length guide</target>
+        <note>Editor settings for vertical guides. ShowRulerLabel.</note>
+      </trans-unit>
+      <trans-unit id="ShowRulerWords">
+        <source>ruler right margin maximum column</source>
+        <target state="new">ruler right margin maximum column</target>
+        <note>Editor settings for vertical guides. ShowRulerWords.</note>
+      </trans-unit>
+      <trans-unit id="RulerColumnLabel">
+        <source>Default line length</source>
+        <target state="new">Default line length</target>
+        <note>Editor settings for vertical guides. RulerColumnLabel.</note>
+      </trans-unit>
+      <trans-unit id="RulerColumnWords">
+        <source>ruler column max_line_length</source>
+        <target state="new">ruler column max_line_length</target>
+        <note>Editor settings for vertical guides. RulerColumnWords.</note>
+      </trans-unit>
+      <trans-unit id="RulerColumnNote">
+        <source>Use 0 for no default. A file’s .editorconfig takes precedence, including off.</source>
+        <target state="new">Use 0 for no default. A file’s .editorconfig takes precedence, including off.</target>
+        <note>Editor settings for vertical guides. RulerColumnNote.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>
