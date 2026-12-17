@@ -142,22 +142,58 @@ public sealed class ContainerEngine
     public static bool IsWslc(string? cli) =>
         cli is not null && string.Equals(Path.GetFileNameWithoutExtension(cli), Wslc, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>The CLI, found once: the PATH as the login shell has it, then Docker Desktop's, OrbStack's and Rancher
-    /// Desktop's own folders; null with none. It may wait for the login shell's environment, so never on the UI thread.</summary>
+    /// <summary>The CLI last found (<see cref="Look"/>), looked for at the first ask; null with none. It may wait for the
+    /// login shell's environment, so never first on the UI thread.</summary>
     public string? Cli
     {
         get
         {
             lock (gate)
             {
-                if (!looked)
+                if (looked)
                 {
-                    found = given ?? (search ? Find() : null);
-                    looked = true;
+                    return found;
                 }
-                return found;
             }
+            return Look();
         }
+    }
+
+    /// <summary>The CLI as it stands now, found as a terminal opened now finds it: the PATH as the login shell has it, then
+    /// Docker Desktop's, OrbStack's and Rancher Desktop's own folders; null with none. One removed since, or installed since
+    /// where there was none or before the one taken, is taken from here on, its state asked anew and the events followed
+    /// started again through it. Every ask of the engine's state looks; never on the UI thread.</summary>
+    public string? Look()
+    {
+        if (given is not null || !search)
+        {
+            return given;
+        }
+        EngineCli looking;
+        lock (gate)
+        {
+            looking = chosen;
+        }
+        string? now = Find(looking);
+        Process? ending = null;
+        lock (gate)
+        {
+            if (chosen != looking)
+            {
+                // Another was chosen meanwhile: the next ask looks for that one.
+                return now;
+            }
+            if (looked && found != now)
+            {
+                (ending, events, last) = (events, null, null);
+            }
+            (looked, found) = (true, now);
+        }
+        if (ending is not null)
+        {
+            ChildProcesses.Kill(ending);
+        }
+        return now;
     }
 
     /// <summary>An engine held to the CLI this one has found, which a later choice of another (<see cref="Choose"/>) leaves as
@@ -191,7 +227,7 @@ public sealed class ContainerEngine
         }
     }
 
-    private string? Find() => chosen switch
+    private static string? Find(EngineCli chosen) => chosen switch
     {
         EngineCli.Wslc => WslcCommand(),
         EngineCli.Docker => DockerCommand(),
@@ -475,7 +511,7 @@ public sealed class ContainerEngine
 
     private async Task<EngineState> ReadStateAsync()
     {
-        if (Cli is not { } cli)
+        if (Look() is not { } cli)
         {
             return new EngineState(EngineStatus.NoCli, null, chosen switch
             {

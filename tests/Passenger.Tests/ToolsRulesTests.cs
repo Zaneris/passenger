@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Text.RegularExpressions;
 using Passenger.Core;
 using Passenger.Tests.Debugging.Helpers;
@@ -206,6 +207,45 @@ public sealed partial class ToolsRulesTests
             Assert.True(File.ReadAllText(kept) == "{}\n" && Directory.EnumerateFileSystemEntries(outside).Count() == 1,
                 $"tools/{row.Tool} wrote through {link} into {outside}, outside the folder it was given:\n{said}");
         }, row => row.Holds);
+    }
+
+    /// <summary>A package is refused where a file it carries for programs of other processors is built for one alone, and
+    /// where a folder of them holds none to check (tools/processors.py, run by each package script): the debug adapter
+    /// built for x64 runs no 32-bit program's debugger (#3147).</summary>
+    [Fact]
+    public async Task A_package_is_refused_a_file_a_program_of_another_processor_cannot_load()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "The tools' recipes run python3, which Windows names otherwise");
+        Assert.SkipWhen(Programs.OnPath("python3") is null, "No python3 on the PATH to run the tools");
+        string app = TestFolders.Create("processors-");
+        byte[] any = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "updatehandlers", "Passenger.UpdateHandlers.dll"));
+        foreach (string folder in (string[])["debugger", "debugger/x86", "inspector", "inspector/winui/x64", "inspector/winui/arm64", "inspector/winui/x86", "updatehandlers",
+            "testframes", "testhits", "coverage/collector", "wpfpreview", "winformsdesigner"])
+        {
+            File.WriteAllBytes(Path.Combine(Directory.CreateDirectory(Path.Combine(app, folder)).FullName, "Carried.dll"), any);
+        }
+        (bool passed, string said) = await Checked();
+        Assert.True(passed, $"A package whose carried files are each built for any processor was refused, so no release could be made:\n{said}");
+
+        string adapter = Path.Combine(app, "debugger", "Carried.dll");
+        byte[] x64 = [.. any];
+        BinaryPrimitives.WriteUInt16LittleEndian(x64.AsSpan(BinaryPrimitives.ReadInt32LittleEndian(any.AsSpan(0x3C)) + 4), 0x8664);
+        File.WriteAllBytes(adapter, x64);
+        (passed, said) = await Checked();
+        Assert.True(!passed && said.Contains($"{adapter} is built for x64 alone, and the debugger's 32-bit host loads it", StringComparison.Ordinal),
+            $"A package whose debug adapter is built for x64 alone was not refused naming it, so a release could debug no 32-bit program:\n{said}");
+
+        File.Delete(adapter);
+        (passed, said) = await Checked();
+        Assert.True(!passed && said.Contains($"{Path.GetDirectoryName(adapter)} holds no file", StringComparison.Ordinal),
+            $"A package with no debug adapter where the check looks was not refused saying so, so the check would pass over it once the folder is renamed:\n{said}");
+
+        async Task<(bool Passed, string Said)> Checked()
+        {
+            ChildResult ran = await ChildProcesses.RunAsync(ChildProcesses.Command("python3", ["-I", "-B", Path.Combine(Debuggees.Root, "tools", "processors.py"), app], app),
+                limit: TimeSpan.FromMinutes(1).Scaled(), cancel: TestContext.Current.CancellationToken);
+            return (ran.Succeeded, ran.Output + ran.Error);
+        }
     }
 
     /// <summary>Every pin is one just versions reads (tools/versions.py --pins, which asks nothing): each package version and

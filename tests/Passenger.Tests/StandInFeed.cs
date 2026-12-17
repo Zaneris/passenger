@@ -69,6 +69,10 @@ public sealed class StandInFeed : IDisposable, IAsyncDisposable
     public void Add(string id, string version, IReadOnlyDictionary<string, string>? files) =>
         (packages.TryGetValue(id, out Dictionary<string, byte[]>? versions) ? versions : packages[id] = [])[version] = Package(id, version, files);
 
+    /// <summary>A package served with a library in it, for .NET 11, the file at <paramref name="library"/>.</summary>
+    public void Add(string id, string version, string library) =>
+        (packages.TryGetValue(id, out Dictionary<string, byte[]>? versions) ? versions : packages[id] = [])[version] = Package(id, version, library: library);
+
     /// <summary>A package that depends on others, each at least at its version, as a restore takes them in with it.</summary>
     public void Add(string id, string version, params (string Id, string Version)[] dependencies) =>
         (packages.TryGetValue(id, out Dictionary<string, byte[]>? versions) ? versions : packages[id] = [])[version] = Package(id, version, null, dependencies);
@@ -126,8 +130,10 @@ public sealed class StandInFeed : IDisposable, IAsyncDisposable
     public ValueTask DisposeAsync() => http.DisposeAsync();
 
     /// <summary>A package with nothing in it but its manifest, an empty lib folder, so any framework takes it, and the
-    /// <paramref name="files"/> given (an MSBuild SDK's Sdk/Sdk.props), each by its path in the package and its text.</summary>
-    public static byte[] Package(string id, string version, IReadOnlyDictionary<string, string>? files = null, IReadOnlyList<(string Id, string Version)>? dependencies = null)
+    /// <paramref name="files"/> given (an MSBuild SDK's Sdk/Sdk.props), each by its path in the package and its text, or the
+    /// file at <paramref name="library"/> as its library for .NET 11.</summary>
+    public static byte[] Package(string id, string version, IReadOnlyDictionary<string, string>? files = null, IReadOnlyList<(string Id, string Version)>? dependencies = null,
+        string? library = null)
     {
         string depends = dependencies is { Count: > 0 }
             ? $"<dependencies><group>{string.Concat(dependencies.Select(d => $"<dependency id=\"{d.Id}\" version=\"{d.Version}\" />"))}</group></dependencies>"
@@ -151,6 +157,10 @@ public sealed class StandInFeed : IDisposable, IAsyncDisposable
                     """);
             }
             zip.CreateEntry("lib/netstandard2.0/_._");
+            if (library is not null)
+            {
+                zip.CreateEntryFromFile(library, $"lib/net11.0/{Path.GetFileName(library)}");
+            }
             foreach ((string path, string text) in files ?? new Dictionary<string, string>())
             {
                 using StreamWriter file = new(zip.CreateEntry(path).Open());

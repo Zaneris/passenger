@@ -24,6 +24,10 @@ public sealed record ProjectLoadProblem(string Project, ProblemSeverity Severity
     /// met an error: an error met loading, not restoring.</summary>
     public bool FailedLoad => Severity == ProblemSeverity.Error && !Restoring;
 
+    /// <summary>Whether it is a package the project's last restore brought that is in no package folder any more, met by a load
+    /// no restore is to follow: one that ran has not brought it again.</summary>
+    public bool PackagesGone { get; init; }
+
     /// <summary>What it says in each reader's language where Passenger said it (a restore that failed, a folder MSBuild
     /// cannot write), the server's or MSBuild's words inside; <see cref="Message"/> is then its English. Null for the
     /// server's own words.</summary>
@@ -89,6 +93,11 @@ internal enum LoadReportKind
     /// <summary>A project loaded with neither.</summary>
     Loaded,
 
+    /// <summary>A project loaded without its packages, gone from the package folders since its last restore: the server
+    /// restores it once the batch has ended and loads it again, which says what it then loads with; until then it counts as
+    /// loading still.</summary>
+    ToRestore,
+
     /// <summary>The server finished loading (or reloading) every project it was loading.</summary>
     BatchEnded,
 
@@ -129,15 +138,21 @@ internal sealed partial record LoadReport(LoadReportKind Kind, ProjectLoadProble
                 message = message[..^given.Length].TrimEnd();
             }
             message = Spaces().Replace(message, " ");
-            bool lastRestore = message.StartsWith(ProjectDiagnostic.LastRestoreFailed, StringComparison.Ordinal);
-            (string? code, int line, int column, string? file, string said) = ProjectDiagnostic.Read(lastRestore ? message[ProjectDiagnostic.LastRestoreFailed.Length..] : message);
-            if (lastRestore)
+            if (message.StartsWith(ProjectDiagnostic.ToRestore, StringComparison.Ordinal))
             {
-                // An error of the project's last restore, which the server was given as a warning so it loads and restores it.
+                return new LoadReport(LoadReportKind.ToRestore, null, PathNames.Canonical(given));
+            }
+            bool lastRestore = message.StartsWith(ProjectDiagnostic.LastRestoreFailed, StringComparison.Ordinal);
+            bool gone = message.StartsWith(ProjectDiagnostic.PackagesGone, StringComparison.Ordinal);
+            (string? code, int line, int column, string? file, string said) = ProjectDiagnostic.Read(lastRestore ? message[ProjectDiagnostic.LastRestoreFailed.Length..]
+                : gone ? message[ProjectDiagnostic.PackagesGone.Length..] : message);
+            if (lastRestore || gone)
+            {
+                // An error of the project's last restore, or a package it left gone, given the server as a warning so it loads the project.
                 Words failed = AssistWords.LastRestoreFailed(Words.Verbatim(said));
                 return new LoadReport(LoadReportKind.Problem, new ProjectLoadProblem(PathNames.Canonical(given), ProblemSeverity.Error, failed.English)
                 {
-                    Restoring = true, Worded = failed, Code = code, Line = line, Column = column, File = file, Told = said,
+                    Restoring = true, PackagesGone = gone, Worded = failed, Code = code, Line = line, Column = column, File = file, Told = said,
                 }, null);
             }
             ProblemSeverity severity = problem.Groups["kind"].Value == "Error" ? ProblemSeverity.Error : ProblemSeverity.Warning;

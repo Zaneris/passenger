@@ -97,8 +97,7 @@ public partial class App : Application
                 AgentsAllowed = Program.Options.ListenForAgents, SelfUpdate = updater, UpdatesElsewhere = elsewhere, SaysLastCrash = true,
             };
             // The person's windows open on the layout and settings they left; headless ones keep the defaults.
-            window.KeepLayout();
-            window.KeepSettings();
+            window.KeepState();
             // A theme named on the command line is the run's, over the one kept.
             Program.ApplyTheme(this, Program.Options);
             // A new state's first start asks the theme and dark or light before anything else, from the first frame.

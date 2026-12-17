@@ -47,7 +47,7 @@ public static class PageBrowsers
             return null;
         }
         string whole = line.Trim();
-        if (File.Exists(whole) || IsBundle(whole))
+        if (FileLinks.LeadsToFile(whole) || IsBundle(whole))
         {
             return (whole, []);
         }
@@ -72,7 +72,7 @@ public static class PageBrowsers
             return (null, false, LaunchWords.BrowserNamesNoProgram(browser.Where));
         }
         bool bundle = IsBundle(program);
-        if (!bundle && !File.Exists(program))
+        if (!bundle && !FileLinks.LeadsToFile(program))
         {
             return (null, false, LaunchWords.BrowserNotThere(browser.Where, browser.Line));
         }

@@ -37,6 +37,11 @@ public sealed class DocumentChangedEventArgs(TextSnapshot before, TextSnapshot a
     public ChangeReason Reason { get; } = reason;
 }
 
+/// <summary>A change of a text held to one thread (<see cref="TextDocument.HoldToThread"/>) asked on another, refused before
+/// anything of it was made: thrown where it was asked, so its stack names who asked. A kind of its own, which no catch of
+/// a failure the asker expects takes for one.</summary>
+public sealed class OffThreadChangeException() : Exception("An open text was left as it was: the change came on another thread than the window's");
+
 /// <summary>A document's text, its history, its line ending and its anchors. Every change goes through
 /// <see cref="Edit"/>, <see cref="Undo"/> or <see cref="Redo"/>, carries the anchors, and raises <see cref="ChangedFirst"/>
 /// then <see cref="Changed"/> once per step, telling each handler apart: one that throws is reported as the IDE's error
@@ -63,6 +68,9 @@ public sealed class TextDocument
     private readonly ChangeHandlers changed = new();
     private TextSnapshot saved;
     private bool mergeBroken = true;
+
+    /// <summary>The one thread that may change the text (<see cref="HoldToThread"/>), by its managed id; 0 while any may.</summary>
+    private int thread;
     private long kept;
     private long lastId;
 
@@ -81,7 +89,7 @@ public sealed class TextDocument
     }
 
     /// <summary>Raised on the thread that made the change, before the change returns: a document an editor shows is
-    /// changed on the UI thread alone.</summary>
+    /// changed on the UI thread alone (<see cref="HoldToThread"/>).</summary>
     public event EventHandler<DocumentChangedEventArgs>? Changed
     {
         add => changed.Add(value);
@@ -110,6 +118,20 @@ public sealed class TextDocument
     /// <summary>Whether the text refuses every change while it is set: an edit, an undo or redo, or a console's own each
     /// leaves it as it is. Its owner (a file shown read-only) lifts it only for what the text must take.</summary>
     public bool IsReadOnly { get; set; }
+
+    /// <summary>Holds the text to the calling thread from now on, the window's, as what shows it there does: a change asked
+    /// on another throws <see cref="OffThreadChangeException"/>, the text left as it was.</summary>
+    public void HoldToThread() => thread = Environment.CurrentManagedThreadId;
+
+    /// <summary>Refuses what another thread asks of a text held to one.</summary>
+    [StackTraceHidden]
+    private void Held()
+    {
+        if (thread != 0 && thread != Environment.CurrentManagedThreadId)
+        {
+            throw new OffThreadChangeException();
+        }
+    }
 
     /// <summary>The text as last loaded or saved: what the file on disk holds, unless something else changed it.</summary>
     public TextSnapshot Saved => saved;
@@ -165,6 +187,7 @@ public sealed class TextDocument
     /// <see cref="IsReadOnly"/>.</summary>
     public void Edit(IReadOnlyList<TextEdit> edits, SelectionSet selectionsBefore, SelectionSet selectionsAfter, EditKind kind = EditKind.Other)
     {
+        Held();
         if (IsReadOnly)
         {
             return;
@@ -206,6 +229,7 @@ public sealed class TextDocument
     /// as it joins any step; none while <see cref="IsReadOnly"/>.</summary>
     public void Unchanged(SelectionSet selectionsBefore, SelectionSet selectionsAfter, EditKind kind = EditKind.Other)
     {
+        Held();
         if (IsReadOnly)
         {
             return;
@@ -220,6 +244,7 @@ public sealed class TextDocument
     /// once Redo has made the edits again.</summary>
     public void Perform(IReadOnlyList<TextEdit> edits, SelectionSet selectionsBefore, SelectionSet selectionsAfter, Action undone, Action redone)
     {
+        Held();
         if (IsReadOnly)
         {
             return;
@@ -244,6 +269,7 @@ public sealed class TextDocument
     /// one edit per changed stretch of lines, so carets, breakpoints and folds outside them stay where they were.</summary>
     public void SetText(string text, SelectionSet selectionsBefore)
     {
+        Held();
         IReadOnlyList<TextEdit> edits = LineDiff.Edits(Snapshot.ToString(), text);
         BreakUndoGroup();
         Edit(edits, selectionsBefore, TextEditing.MapThrough(selectionsBefore, edits).Clamp(text.Length));
@@ -254,6 +280,7 @@ public sealed class TextDocument
     /// what a program printed, and keeping it would hold every line twice.</summary>
     public void Append(string text)
     {
+        Held();
         if (text.Length == 0 || IsReadOnly)
         {
             return;
@@ -268,6 +295,7 @@ public sealed class TextDocument
     /// before the line a person is typing): any history no longer lines up with the text, so it goes.</summary>
     public void Rewrite(int start, int length, string text)
     {
+        Held();
         if ((length == 0 && text.Length == 0) || IsReadOnly)
         {
             return;
@@ -281,6 +309,7 @@ public sealed class TextDocument
     /// <summary>Empties the document with no undo step (a console cleared), forgetting its history.</summary>
     public void Clear()
     {
+        Held();
         if (IsReadOnly)
         {
             return;
@@ -306,6 +335,7 @@ public sealed class TextDocument
     /// are, or one runs something as it is undone (<see cref="Perform"/>).</summary>
     public void JoinUndoSince(long place)
     {
+        Held();
         int first = undo.Count;
         while (first > 0 && undo[first - 1].Id > place)
         {
@@ -335,6 +365,7 @@ public sealed class TextDocument
     /// was nothing to undo or the text is read-only.</summary>
     public SelectionSet? Undo()
     {
+        Held();
         if (undo.Count == 0 || IsReadOnly)
         {
             return null;
@@ -357,6 +388,7 @@ public sealed class TextDocument
 
     public SelectionSet? Redo()
     {
+        Held();
         if (redo.Count == 0 || IsReadOnly)
         {
             return null;

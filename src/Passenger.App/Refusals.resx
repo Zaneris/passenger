@@ -457,6 +457,10 @@ The databases its files name</value>
     <value>No .NET is installed: files open and edit, and Git and the terminal work, but projects need the .NET SDK to load, build, run and test</value>
     <comment>No dotnet at all, runtime or SDK, was found.</comment>
   </data>
+  <data name="SdkNotFoundShellUnread" xml:space="preserve">
+    <value>No .NET SDK was found, and your shell's settings couldn't be read. Quit Passenger and start it from a terminal to use them.</value>
+    <comment>No .NET SDK was found where Passenger, started from the desktop, could not read the environment the person's login shell sets up, which may say where one is. Started from a terminal, Passenger has the terminal's; one already running keeps its own, so it is quit first.</comment>
+  </data>
   <data name="AgentChangesPathAt" xml:space="preserve">
     <value>An agent never changes the person's shell PATH: ask the person, who does it with the banner over Passenger's window, or {place}</value>
     <comment>An agent's Add .NET to the Shell's PATH: the person's shell is theirs to change; {place} is where that action is in the menus (Tools | Add .NET to the Shell's PATH).</comment>

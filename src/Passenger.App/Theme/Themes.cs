@@ -119,8 +119,13 @@ public static class Themes
         UseVariant(app, chosenVariant);
     }
 
-    /// <summary>The default layout the theme in force gives, or null for Passenger's own.</summary>
+    /// <summary>The default layout the theme chosen gives, or null for Passenger's own; while that theme is not there
+    /// (<see cref="LaysChosen"/>), the one before it.</summary>
     public static ThemeLayout? Layout { get; private set; }
+
+    /// <summary>Whether the theme chosen is there to be worn, rather than being fetched or refused, its colours Passenger's
+    /// own meanwhile.</summary>
+    public static bool LaysChosen => Look is null || read.ContainsKey((false, Look));
 
     /// <summary>The theme in force gave another default layout.</summary>
     public static event EventHandler? LayoutChanged;
@@ -154,7 +159,7 @@ public static class Themes
     /// it names again.</summary>
     public static void Wear(Application app, ThemeFile? theme, ThemeFile? scheme)
     {
-        Lay(app, theme, scheme, _ => null, _ => null, theme);
+        Lay(app, theme, scheme, _ => null, _ => null, theme, theme?.Layout);
         applied = false;
     }
 
@@ -249,7 +254,7 @@ public static class Themes
         Func<string, byte[]?> images = theme?.BuiltInBase is { } carried ? image => own(image) ?? BuiltInThemes.Image(false, carried, image) : own;
         // High contrast changes the colours alone: the chosen theme's layout and fonts stand.
         ThemeFile? arranged = InHighContrast ? Look is { } chosen ? Kept(false, chosen) ?? Fetched(false, chosen) : null : theme;
-        Lay(app, theme, scheme, images, BesideOf(wanted, theme), arranged);
+        Lay(app, theme, scheme, images, BesideOf(wanted, theme), arranged, LaysChosen ? arranged?.Layout : Layout);
         Say();
     }
 
@@ -368,8 +373,9 @@ public static class Themes
         SaidChanged?.Invoke(null, EventArgs.Empty);
     }
 
-    /// <param name="arranged">The theme whose layout and fonts stand: the one laid, or under high contrast the one chosen.</param>
-    private static void Lay(Application app, ThemeFile? theme, ThemeFile? scheme, Func<string, byte[]?> images, Func<string, byte[]?> beside, ThemeFile? arranged)
+    /// <param name="arranged">The theme whose fonts stand: the one laid, or under high contrast the one chosen.</param>
+    /// <param name="layout">The default layout that stands.</param>
+    private static void Lay(Application app, ThemeFile? theme, ThemeFile? scheme, Func<string, byte[]?> images, Func<string, byte[]?> beside, ThemeFile? arranged, ThemeLayout? layout)
     {
         // Made before those in force go; the scheme after the theme, so it wins; the theme's icons with them.
         ResourceDictionary[] next = [.. ((ThemeFile?[])[theme, scheme]).OfType<ThemeFile>().Select(ThemeResources.Dictionary),
@@ -407,9 +413,9 @@ public static class Themes
             Fonts = fonts;
             FontsChanged?.Invoke(null, EventArgs.Empty);
         }
-        if (!ReferenceEquals(arranged?.Layout, Layout))
+        if (!ReferenceEquals(layout, Layout))
         {
-            Layout = arranged?.Layout;
+            Layout = layout;
             LayoutChanged?.Invoke(null, EventArgs.Empty);
         }
     }

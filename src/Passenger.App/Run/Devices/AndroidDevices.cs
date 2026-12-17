@@ -59,11 +59,11 @@ public static class AndroidDevices
         MSBuildQuestion question = new([MSBuildNames.GetAndroidDependencies]) { Properties = [MSBuildNames.AdbToolPath, MSBuildNames.AndroidSdkDirectory] };
         WorkloadAsking asking = new(await WorkloadAnswers.ToolsAsync(Path.GetDirectoryName(project)!), project, Anew: false);
         string? adb = AdbIn(await WorkloadAnswers.AskAsync(asking, project, framework, globals, question, cancel));
-        if (adb is not null && !File.Exists(adb))
+        if (adb is not null && !Programs.Runs(adb))
         {
             adb = AdbIn(await WorkloadAnswers.AskAsync(asking with { Anew = true }, project, framework, globals, question, cancel));
         }
-        return File.Exists(adb) ? adb : null;
+        return adb is not null && Programs.Runs(adb) ? adb : null;
 
         static string? AdbIn(MSBuildAnswer resolved) =>
             (resolved.Property(MSBuildNames.AdbToolPath) is { Length: > 0 } named ? named
@@ -77,7 +77,7 @@ public static class AndroidDevices
     /// there (the workload named none) starts nothing, and the target says what it lacks.</summary>
     private static async Task ServeAsync(string adb, CancellationToken cancel)
     {
-        if (!File.Exists(adb))
+        if (!Programs.Runs(adb))
         {
             return;
         }

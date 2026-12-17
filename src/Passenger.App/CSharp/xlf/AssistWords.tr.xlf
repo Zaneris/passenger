@@ -3721,6 +3721,11 @@ Satır sonlarındaki artışları açıp kapatmak için tıklayın</target>
         <target state="translated" state-qualifier="leveraged-mt">Son geri yükleme başarısız oldu: {said}</target>
         <note>A project load problem: the project's last restore failed, and its load read the error again from what the restore wrote; {said} what NuGet said of it, in its words. A restore of the project as it stands may clear it.</note>
       </trans-unit>
+      <trans-unit id="RestoringPackagesGone">
+        <source>Restoring the missing packages of {project}{more, plural, =0 {} one { and # more project} other { and # more projects}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project}{more, plural, =0 {} other { ve # proje daha}} için eksik paketler geri yükleniyor</target>
+        <note>The status bar as a folder opens whose projects' packages are gone from NuGet's package folder since they were last restored, while the C# language server restores them: {project} is the first such project, {more} how many others.</note>
+      </trans-unit>
       <trans-unit id="RestoreEndedUnsaid">
         <source>dotnet restore ended with an error; the C# language server's log has what it said</source>
         <target state="translated" state-qualifier="leveraged-mt">dotnet restore bir hatayla sona erdi; C# dil sunucusunun günlüğünde ne dediği var</target>

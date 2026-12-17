@@ -567,6 +567,11 @@ Git 構成が指定するプログラム
         <target state="translated" state-qualifier="leveraged-mt">.NET がインストールされていません: ファイルの表示と編集、Git、ターミナルは使えますが、プロジェクトの読み込み、ビルド、実行、テストには .NET SDK が必要です</target>
         <note>No dotnet at all, runtime or SDK, was found.</note>
       </trans-unit>
+      <trans-unit id="SdkNotFoundShellUnread">
+        <source>No .NET SDK was found, and your shell's settings couldn't be read. Quit Passenger and start it from a terminal to use them.</source>
+        <target state="translated" state-qualifier="leveraged-mt">.NET SDK が見つからず、シェルの設定も読み取れませんでした。設定を使うには、Passenger を終了してターミナルから起動してください。</target>
+        <note>No .NET SDK was found where Passenger, started from the desktop, could not read the environment the person's login shell sets up, which may say where one is. Started from a terminal, Passenger has the terminal's; one already running keeps its own, so it is quit first.</note>
+      </trans-unit>
       <trans-unit id="AgentChangesPathAt">
         <source>An agent never changes the person's shell PATH: ask the person, who does it with the banner over Passenger's window, or {place}</source>
         <target state="translated" state-qualifier="leveraged-mt">エージェントはユーザーのシェルの PATH を変更しません: Passenger のウィンドウの上のバナー、または {place} からユーザーに行ってもらってください</target>

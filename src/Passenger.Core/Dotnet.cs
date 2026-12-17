@@ -229,7 +229,7 @@ public static partial class Dotnet
             return found;
         }
         return paths.SelectMany(path => path == GlobalJsonSdk.HostPath ? found
-            : Path.Join(asked.Place(path), HostName) is { } host && File.Exists(host) ? [new DotnetFound(host, DotnetPlace.GlobalJson)] : []);
+            : Path.Join(asked.Place(path), HostName) is { } host && Programs.Runs(host) ? [new DotnetFound(host, DotnetPlace.GlobalJson)] : []);
     }
 
     /// <summary>Every dotnet there is, in the order <see cref="Find()"/> takes them, the installers' places under
@@ -237,22 +237,22 @@ public static partial class Dotnet
     internal static IEnumerable<DotnetFound> Candidates(string home)
     {
         string name = HostName;
-        if (Chosen is { } own && File.Exists(Path.Combine(own, name)))
+        if (Chosen is { } own && Programs.Runs(Path.Combine(own, name)))
         {
             yield return new DotnetFound(Path.Combine(own, name), DotnetPlace.Installed);
         }
         ShellEnvironment.Ready();
         // Translated, this process loads MSBuild only from an x64 SDK: one installed beside the system's own comes first.
-        if (Translated && PlacesStandIn is null && TranslatedPlaces(name).FirstOrDefault(File.Exists) is { } x64)
+        if (Translated && PlacesStandIn is null && TranslatedPlaces(name).FirstOrDefault(Programs.Runs) is { } x64)
         {
             yield return new DotnetFound(x64, DotnetPlace.Translated);
         }
         string fromRuntime = Path.GetFullPath(Path.Combine(RuntimeEnvironment.GetRuntimeDirectory(), "..", "..", "..", name));
-        if (PlacesStandIn is null && File.Exists(fromRuntime))
+        if (PlacesStandIn is null && Programs.Runs(fromRuntime))
         {
             yield return new DotnetFound(fromRuntime, DotnetPlace.Runtime);
         }
-        if (Environment.GetEnvironmentVariable(RuntimeVariables.Root) is { Length: > 0 } root && File.Exists(Path.Combine(root, name)))
+        if (Environment.GetEnvironmentVariable(RuntimeVariables.Root) is { Length: > 0 } root && Programs.Runs(Path.Combine(root, name)))
         {
             yield return new DotnetFound(Path.Combine(root, name), DotnetPlace.Root);
         }
@@ -260,7 +260,7 @@ public static partial class Dotnet
         {
             yield return new DotnetFound(onPath, DotnetPlace.Path);
         }
-        foreach (string installed in (PlacesStandIn ?? Installed(name, home)).Where(File.Exists))
+        foreach (string installed in (PlacesStandIn ?? Installed(name, home)).Where(Programs.Runs))
         {
             yield return new DotnetFound(installed, DotnetPlace.Installed);
         }

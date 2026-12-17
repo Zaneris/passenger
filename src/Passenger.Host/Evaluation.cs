@@ -406,8 +406,8 @@ internal static class Evaluation
 
     /// <summary>What would change a project's evaluation by coming or going, stamped (most as not there): each
     /// Directory.Build.props, .targets, Directory.Packages.props and global.json looked for from the project's folder up,
-    /// as far as the first it finds, and the props and targets a restore writes for the project to import. Without an
-    /// evaluation (one that failed), by their default names and place.</summary>
+    /// as far as the first it finds, and the props and targets a restore writes for the project to import, with the packages'
+    /// own those import. Without an evaluation (one that failed), by their default names and place.</summary>
     internal static IEnumerable<Stamp> LookedFor(string path, Project? evaluated)
     {
         string folder = Path.GetDirectoryName(path)!;
@@ -428,9 +428,23 @@ internal static class Evaluation
             ? written
             : Path.Combine(folder, "obj");
         string file = evaluated?.GetPropertyValue("MSBuildProjectFile") is { Length: > 0 } projectFile ? projectFile : Path.GetFileName(path);
-        yield return Stamps.File(Path.Combine(restored, file + ".nuget.g.props"));
-        yield return Stamps.File(Path.Combine(restored, file + ".nuget.g.targets"));
+        foreach (string kind in (string[])[".nuget.g.props", ".nuget.g.targets"])
+        {
+            string generated = Path.Combine(restored, file + kind);
+            yield return Stamps.File(generated);
+            foreach (string gone in Gone(generated, evaluated))
+            {
+                yield return Stamps.Presence(gone, there: false);
+            }
+        }
     }
+
+    /// <summary>The packages' build files that the props or targets a restore <paramref name="generated"/> import and that are
+    /// not there, their packages gone from the package folders: a restore brings them again with the generated file as it was.</summary>
+    private static IEnumerable<string> Gone(string generated, Project? evaluated) =>
+        (evaluated?.Imports.FirstOrDefault(i => PathNames.Same(i.ImportedProject.FullPath, generated)).ImportedProject?.Imports ?? [])
+            .Select(import => evaluated!.ExpandString(import.Project))
+            .Where(path => Path.IsPathFullyQualified(path) && !File.Exists(path));
 
     /// <summary>The .editorconfig and .globalconfig files the evaluations looked for from the folder of each source up, each
     /// stamped by whether it found one there, whose EditorConfigFiles the compiler and the language server are given: one

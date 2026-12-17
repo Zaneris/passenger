@@ -175,14 +175,14 @@ public static class PassengerApp
         window.StartBeside();
         // Cascaded from the one it is opened from, yet never past the edge of that one's screen.
         window.FitToScreen(keepPlace: true);
+        if (like.KeepsSettings)
+        {
+            window.KeepSettings();
+        }
         if (like.KeepsLayout)
         {
             window.KeepLayout();
             window.KeepPlacement();
-        }
-        if (like.KeepsSettings)
-        {
-            window.KeepSettings();
         }
         window.Show();
         if (like.SharesActivity)
