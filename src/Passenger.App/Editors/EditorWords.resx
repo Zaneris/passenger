@@ -326,6 +326,18 @@ Follows the file chosen in the Commit window; pin the tab or edit in it to keep 
     <value>SVG preview</value>
     <comment>An SVG file's preview's name for a screen reader.</comment>
   </data>
+  <data name="MermaidUnread" xml:space="preserve">
+    <value>The Mermaid diagram does not read ({line, number}:{column, number}): {why}</value>
+    <comment>Why a Mermaid diagram in Markdown preview shows its code instead; {line} and {column} are 1-based, {why} is the parser's words.</comment>
+  </data>
+  <data name="MermaidUndrawn" xml:space="preserve">
+    <value>The Mermaid diagram could not be drawn: {why}</value>
+    <comment>Why a Mermaid diagram in Markdown preview shows its code instead; {why} is the renderer's words.</comment>
+  </data>
+  <data name="MermaidDiagramName" xml:space="preserve">
+    <value>Mermaid diagram</value>
+    <comment>A Mermaid diagram's name in Markdown preview, for a screen reader.</comment>
+  </data>
   <data name="NavigationBar" xml:space="preserve">
     <value>Navigation bar</value>
     <comment>What a screen reader and Next Region call the bar over an editor naming where its caret is in the file's outline.</comment>

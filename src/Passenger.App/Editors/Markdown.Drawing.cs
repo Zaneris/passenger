@@ -40,6 +40,7 @@ internal static partial class Markdown
         Division division => DivisionOf(division, page, depth),
         Details details => DetailsOf(details, page, depth),
         Listing listing => List(listing, page, depth),
+        Code code when page.RenderDiagram is { } render && Mermaid.IsMermaid(code.Info) => new MarkdownDiagram(code.Text, render),
         Code code => ColouredCode.Of(code.Text, ColouredCode.LanguageOf(code.Info)),
         Quote quote => QuoteOf(quote, page, depth),
         Table table => TableOf(table, page),

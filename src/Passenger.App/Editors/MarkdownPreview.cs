@@ -37,6 +37,9 @@ public sealed class MarkdownPreview : ScrollViewer
     /// <summary>Each picture's decode by its file, kept while the preview is shown and let go as it goes.</summary>
     private Dictionary<string, Task<AssetPreview?>> pictures = new(PathNames.Comparer);
 
+    /// <summary>Each Mermaid diagram's render by its source and theme, kept while the preview is shown.</summary>
+    private Dictionary<(string Source, MermaidTheme Theme), Task<MermaidRender>> diagrams = [];
+
     protected override Type StyleKeyOverride => typeof(ScrollViewer);
 
     internal MarkdownPreview(CodeEditor editor, EditorArea area)
@@ -46,7 +49,7 @@ public sealed class MarkdownPreview : ScrollViewer
         Classes.Add(StyleClasses.MarkdownPreview);
         Focusable = true;
         HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled;
-        links = new MarkdownPage(Follow) { LocalLinks = true, ImageFile = ImageFile, Load = LoadAsync };
+        links = new MarkdownPage(Follow) { LocalLinks = true, ImageFile = ImageFile, Load = LoadAsync, RenderDiagram = RenderDiagramAsync };
         typing = new Debounce(TypingPauses.Previews, RenderAsync);
         editor.ScrollChanged += (_, _) => OnEditorScrolled();
         // Before the preview scrolls for them, so the move they make is the preview's own.
@@ -62,6 +65,9 @@ public sealed class MarkdownPreview : ScrollViewer
 
     /// <summary>How many of the file's lines its last read of the text read again, for a test of what a typing pause costs.</summary>
     public int LinesRead { get; private set; }
+
+    /// <summary>How many Mermaid diagrams were rendered, for a test of what editing other text costs.</summary>
+    public int DiagramsRendered { get; private set; }
 
     /// <summary>Typing's pause held open until let go (<see cref="Debounce.HoldOpen"/>): for a test of what keys typed within
     /// the pause draw, however slow its machine is between them.</summary>
@@ -221,6 +227,7 @@ public sealed class MarkdownPreview : ScrollViewer
     {
         Dictionary<string, Task<AssetPreview?>> drawn = pictures;
         pictures = new(PathNames.Comparer);
+        diagrams = [];
         foreach (Task<AssetPreview?> picture in drawn.Values)
         {
             if (picture.IsCompletedSuccessfully)
@@ -572,5 +579,21 @@ public sealed class MarkdownPreview : ScrollViewer
             return null;
         }
         return picture?.Bitmap;
+    }
+
+    private Task<MermaidRender> RenderDiagramAsync(string source, MermaidTheme theme)
+    {
+        (string Source, MermaidTheme Theme) key = (source, theme);
+        if (!diagrams.TryGetValue(key, out Task<MermaidRender>? rendering))
+        {
+            if (diagrams.Count >= 64)
+            {
+                diagrams.Clear();
+            }
+            DiagramsRendered++;
+            rendering = BackgroundWork.Run(() => Mermaid.Render(source, theme));
+            diagrams[key] = rendering;
+        }
+        return rendering;
     }
 }
