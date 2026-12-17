@@ -932,7 +932,7 @@ public sealed partial class GodotShaderLanguage
                           // Register call.
                             if (callsInfo.ContainsKey(name))
                             {
-                                callsInfo[currentFunction].Calls.Add(callsInfo[name]);
+                                CallsOf(currentFunction).Calls.Add(callsInfo[name]);
                             }
 
                             bool isBuiltin = false;
@@ -944,7 +944,7 @@ public sealed partial class GodotShaderLanguage
                                     if (E.Value.StageFunctions.ContainsKey(name))
                                     {
                                         // Register usage of the restricted stage function.
-                                        callsInfo[currentFunction].UsesRestrictedItems.Add((name, new CallItem(CallItemType.Builtin, GetTkPos())));
+                                        CallsOf(currentFunction).UsesRestrictedItems.Add((name, new CallItem(CallItemType.Builtin, GetTkPos())));
                                         isBuiltin = true;
                                         break;
                                     }
@@ -965,7 +965,7 @@ public sealed partial class GodotShaderLanguage
                                             return null;
                                         }
                                         // Register usage of the restricted function.
-                                        callsInfo[currentFunction].UsesRestrictedItems.Add((name, new CallItem(CallItemType.Builtin, GetTkPos())));
+                                        CallsOf(currentFunction).UsesRestrictedItems.Add((name, new CallItem(CallItemType.Builtin, GetTkPos())));
                                         isBuiltin = true;
                                         break;
                                     }
@@ -974,7 +974,7 @@ public sealed partial class GodotShaderLanguage
                             }
 
                             // Recursively checks for the restricted function call.
-                            if (isSupportedFragOnlyFuncs && currentFunction == "vertex" && stages.ContainsKey(currentFunction) && !ValidateRestrictedFunc(name, callsInfo[currentFunction], isBuiltin))
+                            if (isSupportedFragOnlyFuncs && currentFunction == "vertex" && stages.ContainsKey(currentFunction) && !ValidateRestrictedFunc(name, CallsOf(currentFunction), isBuiltin))
                             {
                                 return null;
                             }
@@ -1356,7 +1356,7 @@ public sealed partial class GodotShaderLanguage
                             SetTkPos(prevPos);
 
                             Varying variable = shader.Varyings[identifier];
-                            callsInfo[currentFunction].UsesRestrictedItems.Add((identifier, new CallItem(CallItemType.Varying, prevPos)));
+                            CallsOf(currentFunction).UsesRestrictedItems.Add((identifier, new CallItem(CallItemType.Varying, prevPos)));
 
                             string error = "";
                             if (IsTokenOperatorAssign(nextToken.Type))

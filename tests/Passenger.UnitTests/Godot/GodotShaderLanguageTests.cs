@@ -24,7 +24,10 @@ public class GodotShaderLanguageTests
         (nameof(A_shader_is_read_as_the_Godot_found_reads_it_4_7_and_4_8_each_its_own_way),
             A_shader_is_read_as_the_Godot_found_reads_it_4_7_and_4_8_each_its_own_way),
         (nameof(A_project_s_warning_settings_are_taken_as_Godot_s_editor_takes_them),
-            A_project_s_warning_settings_are_taken_as_Godot_s_editor_takes_them));
+            A_project_s_warning_settings_are_taken_as_Godot_s_editor_takes_them),
+        (nameof(A_varying_or_fragment_only_built_in_in_a_constant_is_said_as_Godot_says_it),
+            A_varying_or_fragment_only_built_in_in_a_constant_is_said_as_Godot_says_it),
+        (nameof(A_shader_edited_at_seeded_places_is_checked_to_its_end), A_shader_edited_at_seeded_places_is_checked_to_its_end));
 
     /// <summary>A shader nested too deeply or chained too long has a note where reading stopped and ends
     /// nothing.</summary>
@@ -278,6 +281,47 @@ public class GodotShaderLanguageTests
     private void A_shader_ending_at_a_condition_is_checked_with_its_errors_said(string end)
     {
         Assert.Contains(Check($"shader_type spatial;\n\nvoid fragment() {{\n\t{end}").Messages, m => m.Error);
+    }
+
+    private void A_varying_or_fragment_only_built_in_in_a_constant_is_said_as_Godot_says_it() => Cases.Each<(string Line, string? Error)>(
+    [
+        ("uniform float u[v];", "Expected a positive integer constant."),
+        ("uniform float u : hint_range(0.0, v);", "Expected a valid numeric expression after ','."),
+        ("const float c = dFdx(1.0);", null),
+    ], A_varying_or_fragment_only_built_in_in_a_constant_is_said_as_Godot_says_it);
+
+    // Outside a function there's no function to note the use under: Godot's map makes an entry as it's asked, and its
+    // compiler goes on to judge the constant, where a dictionary that throws would end the check.
+    private void A_varying_or_fragment_only_built_in_in_a_constant_is_said_as_Godot_says_it((string Line, string? Error) shader)
+    {
+        IReadOnlyList<GodotShaderMessage> said = Check($"shader_type spatial;\nvarying float v;\n{shader.Line}\n").Messages;
+        Assert.Equal(shader.Error is null ? [] : [(3, shader.Error)], said.Where(m => m.Error).Select(m => (m.Line, m.Text)));
+    }
+
+    /// <summary>A shader that holds most of what the check notes per function (varyings, fragment-only built-ins, discard,
+    /// calls), edited at seeded places with what a half-typed line holds, ends its check every time, as Godot's compiler
+    /// does.</summary>
+    private void A_shader_edited_at_seeded_places_is_checked_to_its_end()
+    {
+        string text = "shader_type spatial;\nvarying float v;\nvarying flat int n;\nuniform float u[2];\nuniform float r : hint_range(0.0, 1.0);\n"
+            + "const float c = 1.0;\nstruct S { float f; };\n\nfloat g(float x) {\n\treturn x * c + v;\n}\n\n"
+            + "void vertex() {\n\tv = g(VERTEX.x);\n\tn = 1;\n}\n\nvoid fragment() {\n\tfloat d = dFdx(v) + u[n];\n\tif (d > r) {\n\t\tdiscard;\n\t}\n"
+            + "\tS s = S(d);\n\tALBEDO = vec3(s.f);\n}\n";
+        string[] inserts = ["v", "n", "dFdx(1.0)", "[v]", "discard;", "g(", ")", "(", "[", "]", ";", "{", "}", ",", "=", " v ", "\n", "const ", "uniform ",
+            "varying ", "float ", "VERTEX", "FRAGCOORD", ": hint_range(0.0, v)"];
+        Random random = new(3163);
+        for (int round = 0; round < 2000; round++)
+        {
+            string edited = text;
+            for (int edits = random.Next(1, 4); edits > 0; edits--)
+            {
+                int at = random.Next(edited.Length + 1);
+                edited = random.Next(3) == 0 && at < edited.Length ? edited.Remove(at, Math.Min(random.Next(1, 6), edited.Length - at))
+                    : edited.Insert(at, inserts[random.Next(inserts.Length)]);
+            }
+            Exception? thrown = Record.Exception(() => Check(edited));
+            Assert.True(thrown is null, $"The check ended in {thrown?.GetType().Name} on:\n{edited}");
+        }
     }
 
     private static GodotShaderChecked Check(string code, GodotShaderCheckOptions options) =>
