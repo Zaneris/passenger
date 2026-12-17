@@ -159,13 +159,31 @@ public sealed class MigrationsTests
             Assert.Contains("CREATE TABLE \"Products\"", sql, StringComparison.Ordinal);
             Assert.Contains("\"Price\"", sql, StringComparison.Ordinal);
 
+            // An applied migration is rolled back and removed in one step, once the person agrees to what rolling back costs (#3186).
+            Tool(window, AppActions.UpdateDatabase);
+            Ui.WaitFor(() => Rows(window) is [(_, true), (_, true)], $"AddPrice applied again ({window.Status})", Slow);
+            runs.Ran("Updating the database to AddPrice again", "database update");
             Tool(window, AppActions.RemoveLastMigration);
-            ChoiceDialog remove = Asked<ChoiceDialog>(window, "Remove Last's question");
-            Assert.Contains("AddPrice", string.Join(' ', remove.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text)), StringComparison.Ordinal);
-            Ui.ClickButton(remove, "Remove");
+            ChoiceDialog remove = DialogButtonsTests.Check(Asked<ChoiceDialog>(window, "Remove Last's question for an applied migration"));
+            string question = string.Join(' ', remove.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text));
+            Assert.True(question.Contains(MigrationsWords.RemoveAppliedQuestion.Shown, StringComparison.Ordinal) && question.Contains("AddPrice", StringComparison.Ordinal),
+                $"Remove Last's question for an applied migration does not say it is applied and which: {question}");
+            Ui.ClickButton(remove, MigrationsWords.RollBackAndRemove.Shown);
             // Not settled: the build and model check after it are for Problems, which this does not read.
-            Ui.PumpUntil(() => Rows(window) is [("Initial", true)], $"AddPrice removed and the list read again ({window.Status})", Slow);
+            Ui.PumpUntil(() => Rows(window) is [("Initial", true)] && window.Migrations.Busy is null, $"AddPrice rolled back, removed and the list read again ({window.Status})", Slow);
             Assert.Empty(Directory.GetFiles(Path.Combine(folder, "Migrations"), "*_AddPrice*.cs"));
+
+            // A roll back that fails removes nothing: Initial's Down made to fail, its files and the list stay as they were.
+            string initial = Directory.GetFiles(Path.Combine(folder, "Migrations"), "*_Initial.cs").Single();
+            string down = File.ReadAllText(initial);
+            string failing = System.Text.RegularExpressions.Regex.Replace(down, @"(void Down\(MigrationBuilder migrationBuilder\)\s*\{)", "$1 migrationBuilder.Sql(\"THIS IS NOT SQL\");");
+            Assert.NotEqual(down, failing);
+            File.WriteAllText(initial, failing);
+            Tool(window, AppActions.RemoveLastMigration);
+            Ui.ClickButton(Asked<ChoiceDialog>(window, "Remove Last's question for Initial"), MigrationsWords.RollBackAndRemove.Shown);
+            Ui.PumpUntil(() => window.Migrations.Busy is null && window.Migrations.Failure is not null, $"the roll back of Initial to fail ({window.Status})", Slow);
+            Assert.True(Rows(window) is [("Initial", true)] && Directory.GetFiles(Path.Combine(folder, "Migrations"), "*_Initial.cs").Length == 1,
+                $"A roll back that failed left [{string.Join(", ", Rows(window))}] and Initial's files {(File.Exists(initial) ? "there" : "gone")}");
         }
         finally
         {

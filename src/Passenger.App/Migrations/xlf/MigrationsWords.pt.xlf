@@ -313,9 +313,9 @@
         <note>A fix's button and a question's answer: writes the script again without idempotence.</note>
       </trans-unit>
       <trans-unit id="AppliedAlready">
-        <source>{migration} is applied to the database: update the database to the migration before it first</source>
-        <target state="translated" state-qualifier="leveraged-mt">{migration} está aplicada ao banco de dados: atualize primeiro o banco de dados para a migração anterior a ela</target>
-        <note>A gap: removing a migration the database has applied.</note>
+        <source>{migration} is applied to the database: roll it back first, by updating the database to the migration before it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{migration} está aplicada ao banco de dados: reverta-a primeiro, atualizando o banco de dados para a migração anterior a ela</target>
+        <note>A gap: removing a migration the database has applied, and how to roll it back.</note>
       </trans-unit>
       <trans-unit id="ToolsUnrestored">
         <source>The folder's local tools are not restored</source>
@@ -486,6 +486,26 @@
         <source>{target, select, none {Updating the database to before the first migration runs the Down method of {names} against it, which can lose the data they hold.} other {Updating the database to {migration} runs the Down method of {names} against it, which can lose the data they hold.}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{target, select, none {Atualizar o banco de dados para antes da primeira migração executa o método Down de {names} nele, o que pode perder os dados que elas guardam.} other {Atualizar o banco de dados para {migration} executa o método Down de {names} nele, o que pode perder os dados que elas guardam.}}</target>
         <note>The question asked before an update rolls migrations back ({names}, theirs): to before the first migration (none), or to the migration named.</note>
+      </trans-unit>
+      <trans-unit id="RemoveAppliedQuestion">
+        <source>This migration is applied to the database. Rolling it back can lose the data it holds.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Esta migração está aplicada ao banco de dados. Revertê-la pode perder os dados que ela guarda.</target>
+        <note>Remove Last Migration's question where the database has the migration: it is rolled back first, then removed; the migration, its context, the database and the environment follow as rows.</note>
+      </trans-unit>
+      <trans-unit id="RollBackAndRemove">
+        <source>Roll Back and Remove</source>
+        <target state="translated" state-qualifier="leveraged-mt">Reverter e remover</target>
+        <note>The answer to Remove Last Migration's question for a migration the database has: it is rolled back, then removed.</note>
+      </trans-unit>
+      <trans-unit id="MigrationLabel">
+        <source>Migration</source>
+        <target state="translated" state-qualifier="leveraged-mt">Migração</target>
+        <note>A row's label in a question about one migration: its name.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseLabel">
+        <source>Database</source>
+        <target state="translated" state-qualifier="leveraged-mt">Banco de dados</target>
+        <note>A row's label in a question about one migration: where the database is, as a running compose project or AppHost gives it.</note>
       </trans-unit>
       <trans-unit id="RollBack">
         <source>Roll Back</source>
