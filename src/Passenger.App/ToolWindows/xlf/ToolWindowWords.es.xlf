@@ -2824,6 +2824,11 @@ Mantenga presionada {key} para seleccionar varios filtros</target>
         <target state="new">Packages matching {patterns} will have no feed to restore from.</target>
         <note>Shown before removing a NuGet feed. The argument is a list of package ID patterns.</note>
       </trans-unit>
+      <trans-unit id="DeleteFeedReassignedPattern">
+        <source>Packages matching {pattern} may now restore from {feeds}.</source>
+        <target state="new">Packages matching {pattern} may now restore from {feeds}.</target>
+        <note>Shown before removing a NuGet feed. The arguments are a package ID pattern and the names of its remaining feeds.</note>
+      </trans-unit>
       <trans-unit id="ChangeNotWritten">
         <source>The change could not be written: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">No se pudo escribir el cambio: {why}</target>

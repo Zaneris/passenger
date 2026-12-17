@@ -171,12 +171,12 @@ public sealed class PackageSourceSet
     public bool Allows(string feed, string id) =>
         mapping?.IsEnabled != true || mapping.GetConfiguredPackageSources(id).Contains(feed, StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>The configured patterns that would lose their last eligible feed after a deletion.</summary>
-    public IReadOnlyList<string> PatternsLosingFeed(string path, string name)
+    /// <summary>The configured patterns that lose their last feed or move to remaining feeds after a deletion.</summary>
+    public (IReadOnlyList<string> Lost, IReadOnlyList<(string Pattern, IReadOnlyList<string> Feeds)> Reassigned) PatternsLosingFeed(string path, string name)
     {
         if (!Mapped)
         {
-            return [];
+            return ([], []);
         }
 
         // Let NuGet apply the same precedence and clear elements to the proposed file. The preview only needs feed
@@ -209,10 +209,25 @@ public sealed class PackageSourceSet
                 .Where(feed => feed.IsEnabled).Select(feed => feed.Name)];
             string[] enabled = [.. Enabled.Select(feed => feed.Name)];
             // A trailing * stands for the pattern's own range, so a narrower pattern cannot mask a lost prefix.
-            return [.. MappingPatterns.SelectMany(entry => entry.Patterns).Distinct(StringComparer.OrdinalIgnoreCase)
-                .Where(pattern => enabled.Any(feed => Allows(feed, pattern))
-                    && !remaining.Any(feed => !after.IsEnabled
-                        || after.GetConfiguredPackageSources(pattern).Contains(feed, StringComparer.OrdinalIgnoreCase)))];
+            List<string> lost = [];
+            List<(string Pattern, IReadOnlyList<string> Feeds)> reassigned = [];
+            foreach (string pattern in MappingPatterns.SelectMany(entry => entry.Patterns).Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                string[] before = [.. enabled.Where(feed => Allows(feed, pattern))];
+                string[] next = [.. remaining.Where(feed => !after.IsEnabled
+                    || after.GetConfiguredPackageSources(pattern).Contains(feed, StringComparer.OrdinalIgnoreCase))];
+                if (before.Length > 0 && next.Length == 0)
+                {
+                    lost.Add(pattern);
+                }
+                else if (before.Contains(name, StringComparer.OrdinalIgnoreCase) && next.Length > 0
+                    && (!next.Contains(name, StringComparer.OrdinalIgnoreCase)
+                        || next.Any(feed => !before.Contains(feed, StringComparer.OrdinalIgnoreCase))))
+                {
+                    reassigned.Add((pattern, next));
+                }
+            }
+            return (lost, reassigned);
         }
         finally
         {

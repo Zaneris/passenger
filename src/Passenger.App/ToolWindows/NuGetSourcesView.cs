@@ -240,7 +240,7 @@ public sealed class NuGetSourcesView : Panel
         {
             return;
         }
-        IReadOnlyList<string> affected;
+        (IReadOnlyList<string> Lost, IReadOnlyList<(string Pattern, IReadOnlyList<string> Feeds)> Reassigned) affected;
         try
         {
             PackageSourceSet loaded = sources;
@@ -251,9 +251,19 @@ public sealed class NuGetSourcesView : Panel
             ShowWriteProblem(failed);
             return;
         }
-        Control? warning = affected.Count == 0 ? null : DialogFooter.Paragraph(
-            ToolWindowWords.DeleteFeedLostPatterns(Words.Verbatim(string.Join(", ", affected))));
-        ConfirmDialog confirm = new(ToolWindowWords.DeletingFeed, ToolWindowWords.DeleteFeedQuestion(feed.Name), ToolWindowWords.DeleteFeed, detail: warning);
+        StackPanel warning = new() { Spacing = Gaps.Small };
+        if (affected.Lost.Count > 0)
+        {
+            warning.Children.Add(DialogFooter.Paragraph(
+                ToolWindowWords.DeleteFeedLostPatterns(Words.Verbatim(string.Join(", ", affected.Lost)))));
+        }
+        foreach ((string pattern, IReadOnlyList<string> feeds) in affected.Reassigned)
+        {
+            warning.Children.Add(DialogFooter.Paragraph(ToolWindowWords.DeleteFeedReassignedPattern(
+                Words.Verbatim(pattern), Words.Verbatim(string.Join(", ", feeds)))));
+        }
+        ConfirmDialog confirm = new(ToolWindowWords.DeletingFeed, ToolWindowWords.DeleteFeedQuestion(feed.Name), ToolWindowWords.DeleteFeed,
+            detail: warning.Children.Count == 0 ? null : warning);
         if (await confirm.ShowDialog<bool>(window))
         {
             await WriteAsync([file.Path], () => NuGetConfigEditor.Remove(file.Path, feed.Name), ToolWindowWords.DeleteFeed);

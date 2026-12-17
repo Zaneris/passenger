@@ -11,22 +11,22 @@ using Passenger.Packages;
 
 namespace Passenger.Tests;
 
-/// <summary>The NuGet window takes its feeds from the folder's nuget.config: a folder of packages and a private v3 feed on
-/// a loopback port that asks for the credentials the file gives. Sources lists them, adds a feed leaving the rest of the
-/// file as it was, and disables one, which leaves the chooser and search; the chooser searches All Feeds or one; an
-/// install restores with the credentials, which nothing logs. The run's NuGet home stands in for the person's, so their
-/// nuget.config is never read or written.</summary>
-public sealed class PackageSourcesTests : NuGetFeedsFolder
+/// <summary>Deleting a feed previews mapping changes and allows the config to be restored by Undo.</summary>
+public sealed class PackageSourceRemovalTests
 {
     [AvaloniaFact]
     public void Deleting_a_feed_removes_its_mapping_and_undo_restores_the_config()
     {
-        string inherited = File.ReadAllText(config).Replace("</configuration>", """
+        string folder = TestFolders.Create("source-removal-");
+        string config = Path.Combine(folder, "nuget.config");
+        string inherited = """
+            <configuration>
+            <packageSources><clear /><add key="private" value="../fictional-feed" /></packageSources>
             <packageSourceMapping>
               <packageSource key="private"><package pattern="Passenger.Shared.*" /></packageSource>
             </packageSourceMapping>
             </configuration>
-            """, StringComparison.Ordinal);
+            """;
         File.WriteAllText(config, inherited);
         string child = Directory.CreateDirectory(Path.Combine(folder, "child")).FullName;
         string childConfig = Path.Combine(child, "nuget.config");
@@ -45,10 +45,13 @@ public sealed class PackageSourcesTests : NuGetFeedsFolder
         MainWindow window = Ui.OpenFolder(child, languageServer: false);
         window.Perform(AppActions.ShowNuGet);
         NuGetView nuget = window.NuGet;
-        ShowSources(nuget);
+        ToggleButton tab = ((Passenger.App.ToolWindows.ToolTabs.Strip<string>)nuget.Tabs)["Sources"];
+        Ui.Click(tab, settle: false);
+        Ui.Landed(() => nuget.ShowsSources && nuget.Sources.Files.Count > 0, "the Sources tab");
 
         ConfirmDialog confirm = AskToDelete();
         Assert.Contains(Descendants<TextBlock>(confirm), text => text.Text == "Packages matching Passenger.Sample will have no feed to restore from.");
+        Assert.Contains(Descendants<TextBlock>(confirm), text => text.Text == "Packages matching Passenger.Shared.Example may now restore from private.");
         Assert.Equal(original, File.ReadAllText(childConfig));
         Ui.ClickButton(confirm, "Cancel");
         Assert.Equal(original, File.ReadAllText(childConfig));
@@ -63,17 +66,23 @@ public sealed class PackageSourcesTests : NuGetFeedsFolder
         MigrationsTests.UndoFromExplorer(window, childConfig);
         Ui.Landed(() => File.ReadAllText(childConfig) == original, "the original config restored by Undo");
         window.Close();
+        TestFolders.Delete(folder);
 
         ConfirmDialog AskToDelete()
         {
-            Button delete = FeedRow(nuget, "local").Children.OfType<Button>()
+            Button delete = nuget.Sources.GetVisualDescendants().OfType<Grid>().Single(g => g.Tag as string == "local").Children.OfType<Button>()
                 .Single(button => Equals(ToolTip.GetTip(button), "Delete Feed"));
             Ui.Click(delete, settle: false);
             Ui.Landed(() => window.OwnedWindows.OfType<ConfirmDialog>().Any(), "the delete feed question");
             return Assert.Single(window.OwnedWindows.OfType<ConfirmDialog>());
         }
     }
+    private static IEnumerable<T> Descendants<T>(Visual parent) => parent.GetVisualDescendants().OfType<T>();
+}
 
+/// <summary>The NuGet window reads and edits a folder's feeds and uses their credentials only for their own host.</summary>
+public sealed class PackageSourcesTests : NuGetFeedsFolder
+{
     /// <summary>The folder's feeds are listed, searched one or all, disabled and enabled, and a new one written into
     /// its nuget.config; a feed added to a nuget.config open in a tab outside the folder shows there; a feed's search
     /// on another host that asks for credentials is refused and never sent them; installing from the private feed
