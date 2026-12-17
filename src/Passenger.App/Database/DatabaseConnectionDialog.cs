@@ -346,8 +346,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
         // Where a sign-in goes is the person's alone to choose, to keep it or to try it.
         async Task EndAsync(DatabaseSource source, bool testOnly)
         {
-            bool chosen = !SignInServers.Chooses(initial, source) && SignInServers.Belongs(source);
-            if (source.SignIn is not null && !chosen && AgentAsks.PersonsAlone(Refusals.SignInServerByThePerson))
+            if (SignInServers.Chooses(initial, source) && AgentAsks.PersonsAlone(Refusals.SignInServerByThePerson))
             {
                 Say(Refusals.SignInServerByThePerson);
             }
@@ -361,7 +360,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
             }
         }
 
-        // Test Connection's check: the connection opened as the form gives it, its sign-in sent to the server the form names.
+        // Test Connection's check: the connection opened as the form gives it, its sign-in sent only where keeping it would send it.
         async Task TryAsync(DatabaseSource source)
         {
             if (whyNotOpened?.Invoke(source) is { } waits)
@@ -390,7 +389,8 @@ public sealed class DatabaseConnectionDialog : IdeWindow
                         browse(page);
                     }, code => SayEntra(DatabaseWords.EnterEntraCode(code), code), cancel));
                 checking = await BackgroundWork.Run(() => DatabaseController.AsGiven(source), stop.Token);
-                SignInServers.Keep(checking.SettingsAccount, checking.SignIn is null ? null : SignInServers.Of(checking));
+                SignInServers.Keep(checking.SettingsAccount, source.SignIn is null ? null
+                    : SignInServers.Chooses(initial, source) ? SignInServers.TakenFor(initial, source) : SignInServers.ChosenFor(source));
                 await BackgroundWork.Run(() => DatabaseClient.CheckAsync(checking, stop.Token), stop.Token);
                 stop.Token.ThrowIfCancellationRequested();
                 Progress(DatabaseWords.ConnectedTo(source.Named));

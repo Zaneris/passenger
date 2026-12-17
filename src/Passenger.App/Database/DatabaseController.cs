@@ -145,9 +145,8 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
         }
     }
 
-    /// <summary>Takes where a connection's sign-in goes as it is kept anew, where the person changed it or its server: to a server
-    /// they typed, the cloud's own, or the one they agreed to for a sign-in of that cloud before. One a file names waits for
-    /// them to agree, as one an agent gave does.</summary>
+    /// <summary>Takes where a connection's sign-in goes as it is kept anew, where the person changed it or its server
+    /// (<see cref="SignInServers.TakenFor"/>); one an agent gave waits for the person to agree.</summary>
     private void ChooseServer(DatabaseSource? original, DatabaseSource given)
     {
         if (given.SignIn is null)
@@ -156,8 +155,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
         }
         else if (!ByAgent() && SignInServers.Chooses(original, given))
         {
-            bool agreed = original?.SignIn is { } had && SignInServers.CloudOf(had) == SignInServers.CloudOf(given.SignIn) && SignInServers.Belongs(given);
-            KeepServer(given, given.Found is null || SignInServers.IsClouds(given) || agreed ? SignInServers.Of(given) : SignInServer.Nobodys);
+            KeepServer(given, SignInServers.TakenFor(original, given));
         }
         else if (original?.SignIn != given.SignIn)
         {
