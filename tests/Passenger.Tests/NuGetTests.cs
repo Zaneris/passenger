@@ -294,6 +294,21 @@ public sealed class NuGetTests : IDisposable
         });
     }
 
+    [AvaloniaFact]
+    public void A_referenced_package_is_marked_when_it_brings_in_a_vulnerable_one_and_the_fix_stays_one_action_away()
+    {
+        Flow.StepApart<NuGetTests>("a referenced package is marked for the vulnerable package it brings in on both tabs and its fix references that package", t =>
+        {
+            t.A_referenced_package_is_marked_for_the_vulnerable_package_it_brings_in_on_both_tabs_and_its_fix_references_that_package();
+            OpenWindows.CloseAll();
+        });
+        Flow.StepApart<NuGetTests>("a shared dependency is marked on each parent and a fix stays in the framework and project that get it", t =>
+        {
+            t.A_shared_dependency_is_marked_on_each_parent_and_a_fix_stays_in_the_framework_and_project_that_get_it();
+            OpenWindows.CloseAll();
+        });
+    }
+
     private void Updates_checks_on_entry_filters_locally_and_selects_the_latest_version()
     {
         const string Other = "Passenger.Current";
@@ -1598,9 +1613,15 @@ public sealed class NuGetTests : IDisposable
         NuGetView nuget = window.NuGet;
         Ui.Click(nuget.Tabs.GetLogicalDescendants().OfType<ToggleButton>().Single(b => Equals(b.Content, "Updates")));
         Ui.WaitFor(() => nuget.Status == "1 vulnerable transitive version to fix", () => $"the Updates tab's check: {nuget.Status}");
-        PackageRow row = Assert.Single(nuget.Rows);
+        PackageRow row = nuget.Rows.Single(r => r.Id == Id);
         Assert.True(row is { Id: Id, Version: "1.0.0", MovesTo: "1.0.1", IsVulnerable: true } && row.Fixes.Single().Value.Frameworks.SequenceEqual([TestProjects.Framework]),
             $"Updates lists {row.Id} {row.Version} → {row.MovesTo} ({(row.IsVulnerable ? "marked" : "unmarked")}), not {TestProjects.Framework}'s 1.0.0 brought in, fixed by 1.0.1 there");
+        PackageRow charts = nuget.Rows.Single(r => r.Id == Charts);
+        Assert.True(charts is { Version: "1.0.0", MovesTo: null, UpdateVersion: null },
+            $"Updates shows {Charts} {charts.Version} → {charts.MovesTo ?? "none"} (update {charts.UpdateVersion ?? "none"}), inventing a newer {Charts}");
+        Assert.True(WarningTip(nuget, Charts) is { } chartsTip && chartsTip.Contains(Id, StringComparison.Ordinal) && chartsTip.Contains("1.0.1", StringComparison.Ordinal),
+            $"{Charts}'s warning tells \"{WarningTip(nuget, Charts)}\", not that it brings in {Id}, fixed in 1.0.1");
+        ChoosePackage(nuget, row);
         Assert.Equal("1.0.1", nuget.ChosenVersion);
         Border? fixing = Tag(Ui.Row(nuget.PackageList, row), "vulnerability fix");
         Assert.True(nuget.Kinds == PackageKinds.Referenced && fixing is { IsVisible: true } && ToolTip.GetTip(fixing) is string told
@@ -1637,10 +1658,14 @@ public sealed class NuGetTests : IDisposable
         MainWindow window = Open();
         NuGetView nuget = window.NuGet;
         Ui.Click(nuget.Tabs.GetLogicalDescendants().OfType<ToggleButton>().Single(b => Equals(b.Content, "Updates")));
-        Ui.WaitFor(() => nuget.Status.StartsWith("1 vulnerable transitive version to fix", StringComparison.Ordinal), () => $"the Updates tab's check: {nuget.Status}");
-        Assert.True(nuget.Kinds == PackageKinds.Referenced && nuget.Rows.Count == 0 && nuget.Status == "1 vulnerable transitive version to fix; 0 of 1 shown: referenced",
-            $"Listing referenced packages alone, the Updates tab lists [{string.Join(", ", nuget.Rows.Select(r => r.Id))}] saying \"{nuget.Status}\", "
-            + $"not leaving out {Id}, which only {Charts} brings in, and saying the filter left it out");
+        Ui.WaitFor(() => nuget.Status.StartsWith("1 vulnerable transitive version to fix", StringComparison.Ordinal) && nuget.Rows.Any(r => r.Id == Charts),
+            () => $"the Updates tab's check: [{string.Join(", ", nuget.Rows.Select(r => r.Id))}] {nuget.Status}");
+        PackageRow charts = nuget.Rows.Single(r => r.Id == Charts);
+        Assert.True(nuget.Kinds == PackageKinds.Referenced && !nuget.Rows.Any(r => r.Id == Id) && charts is { Version: "1.0.0", MovesTo: null, UpdateVersion: null }
+            && WarningTip(nuget, Charts) is { } tip && tip.Contains(Id, StringComparison.Ordinal) && tip.Contains("1.0.1", StringComparison.Ordinal)
+            && nuget.Status.Contains("referenced", StringComparison.Ordinal),
+            $"Listing referenced packages alone, the Updates tab lists [{string.Join("; ", nuget.Rows.Select(r => $"{r.Id} {r.Version} → {r.MovesTo ?? "none"}: {WarningTip(nuget, r.Id) ?? "no warning"}"))}] "
+            + $"saying \"{nuget.Status}\", not {Charts} 1.0.0 marked for {Id} fixed in 1.0.1, with {Id} itself left out");
 
         nuget.Kinds = PackageKinds.WithTransitive;
         PackageRow row = Assert.Single(nuget.Rows);
@@ -1650,6 +1675,208 @@ public sealed class NuGetTests : IDisposable
             + $"not the vulnerable {Id} 1.0.0 {Charts} brings in, tagged as fixed by 1.0.1");
         window.Close();
     }
+
+    private void A_referenced_package_is_marked_for_the_vulnerable_package_it_brings_in_on_both_tabs_and_its_fix_references_that_package()
+    {
+        const string Parent = "Microsoft.Extensions.Configuration.Json";
+        const string Child = "System.Text.Json";
+        const string Safe = "Passenger.Safe";
+        const string Fixed = "8.0.4";
+        const string VulnerableAt = "8.0.0";
+        feed.Add(Child, VulnerableAt);
+        feed.Add(Child, Fixed);
+        feed.Advise(Child, 1, "https://github.com/advisories/GHSA-pass-json", "[8.0.0, 8.0.4)");
+        feed.Add(Parent, VulnerableAt, (Child, VulnerableAt));
+        feed.Add(Safe, "1.0.0");
+        string libFile = Project("Lib", Restorable, $"  <ItemGroup>\n    <PackageReference Include=\"{Parent}\" Version=\"{VulnerableAt}\" />\n    <PackageReference Include=\"{Safe}\" Version=\"1.0.0\" />\n  </ItemGroup>\n");
+        File.WriteAllText(libFile, File.ReadAllText(libFile).Replace("<TargetFramework>", "<RestoreEnablePackagePruning>false</RestoreEnablePackagePruning>\n    <TargetFramework>", StringComparison.Ordinal));
+        string appFile = Project("App", Restorable, $"  <ItemGroup>\n    <PackageReference Include=\"{Safe}\" Version=\"1.0.0\" />\n  </ItemGroup>\n");
+        string libBefore = File.ReadAllText(libFile);
+        string appBefore = File.ReadAllText(appFile);
+        Restore.Run(Passenger.Core.PathNames.Canonical(libFile));
+        Restore.Run(Passenger.Core.PathNames.Canonical(appFile));
+        MainWindow window = Open();
+        NuGetView nuget = window.NuGet;
+        Ui.WaitFor(() => WarningTip(nuget, Parent) is { } tip && tip.Contains(Child, StringComparison.Ordinal) && tip.Contains(Fixed, StringComparison.Ordinal)
+            && BroughtSaid(nuget) is { } said && said.Contains(Child, StringComparison.Ordinal) && said.Contains(Fixed, StringComparison.Ordinal),
+            () => $"{Parent}'s mark under Referenced: [{string.Join("; ", nuget.Rows.Select(r => $"{r.Id}: {WarningTip(nuget, r.Id) ?? "no warning"}"))}] details \"{BroughtSaid(nuget)}\" {nuget.Status}");
+        string parentTip = WarningTip(nuget, Parent)!;
+        Assert.True(parentTip.Contains(Child, StringComparison.Ordinal) && parentTip.Contains(VulnerableAt, StringComparison.Ordinal) && parentTip.Contains(Fixed, StringComparison.Ordinal),
+            $"{Parent}'s warning tells \"{parentTip}\", not that it brings in {Child} {VulnerableAt}, fixed in {Fixed}");
+        Assert.True(BroughtSaid(nuget) is { } said && said.Contains(Child, StringComparison.Ordinal) && said.Contains(Fixed, StringComparison.Ordinal),
+            $"The warning on {Parent} says \"{BroughtSaid(nuget)}\", not that {Child} is affected and fixed in {Fixed}");
+        Assert.DoesNotContain(nuget.Rows, r => r.Id.Equals(Child, StringComparison.OrdinalIgnoreCase));
+        Assert.Null(WarningTip(nuget, Safe));
+        Assert.Equal(libBefore, File.ReadAllText(libFile));
+        Assert.Equal(appBefore, File.ReadAllText(appFile));
+        ChoosePackage(nuget, Parent);
+        Ui.WaitFor(() => Action(nuget, "Lib", "Fix") is { IsEnabled: true },
+            () => $"Lib's line to offer Fix for {Child}: [{string.Join(", ", Labels(nuget, "Lib"))}] {nuget.Status}");
+        Assert.Null(Action(nuget, "App", "Fix"));
+        Button fix = Action(nuget, "Lib", "Fix")!;
+        string fixTold = ToolTip.GetTip(fix) as string ?? string.Empty;
+        Assert.True(fixTold.Contains(Child, StringComparison.Ordinal) && fixTold.Contains(Fixed, StringComparison.Ordinal),
+            $"Lib's Fix tells \"{fixTold}\", not that it references {Child} {Fixed}");
+        Assert.Equal(libBefore, File.ReadAllText(libFile));
+
+        int asked = FlatIndexAsks(Child);
+        ShowTab(nuget, "Updates");
+        Ui.WaitFor(() => nuget.ShowsUpdates && WarningTip(nuget, Parent) is { } tip && tip.Contains(Child, StringComparison.Ordinal) && tip.Contains(Fixed, StringComparison.Ordinal),
+            () => $"Updates under Referenced to mark {Parent}: [{string.Join("; ", nuget.Rows.Select(r => $"{r.Id} {r.Version} → {r.MovesTo ?? "none"}: {WarningTip(nuget, r.Id) ?? "no warning"}"))}] {nuget.Status}");
+        PackageRow parent = nuget.Rows.Single(r => r.Id == Parent);
+        Assert.True(parent.MovesTo is null && parent.UpdateVersion is null && parent.Version == VulnerableAt,
+            $"Updates shows {Parent} {parent.Version} → {parent.MovesTo ?? "none"} (update {parent.UpdateVersion ?? "none"}), inventing a newer {Parent} where it has none");
+        Assert.DoesNotContain(nuget.Rows, r => r.Id.Equals(Child, StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(asked, FlatIndexAsks(Child));
+        ChoosePackage(nuget, Parent);
+        Ui.WaitFor(() => Action(nuget, "Lib", "Fix") is { IsEnabled: true },
+            () => $"Updates' Lib line to offer Fix: [{string.Join(", ", Labels(nuget, "Lib"))}]");
+        Assert.Null(Action(nuget, "App", "Fix"));
+        Ui.Click(Action(nuget, "Lib", "Fix")!, settle: false);
+        Ui.Landed(() => !nuget.IsBusy && File.ReadAllText(libFile).Contains($"Include=\"{Child}\"", StringComparison.Ordinal),
+            $"the fix of {Child}: {nuget.Status}\n{nuget.Log}");
+        string written = File.ReadAllText(libFile);
+        Assert.True(written.Contains($"<PackageReference Include=\"{Parent}\" Version=\"{VulnerableAt}\" />", StringComparison.Ordinal)
+            && written.Contains($"<PackageReference Include=\"{Child}\" Version=\"{Fixed}\" />", StringComparison.Ordinal)
+            && written.Contains($"<PackageReference Include=\"{Safe}\" Version=\"1.0.0\" />", StringComparison.Ordinal),
+            $"The fix rewrote {Parent} or left out {Child} {Fixed}:\n{written}\n{nuget.Log}");
+        Assert.Equal(appBefore, File.ReadAllText(appFile));
+        Assert.Equal(Fixed, Assets("Lib").Of(null, Child));
+        ShowTab(nuget, "Packages");
+        Ui.WaitFor(() => nuget.Rows.Any(r => r.Id == Parent) && WarningTip(nuget, Parent) is null,
+            () => $"{Parent}'s mark once {Child} is referenced at {Fixed}: \"{WarningTip(nuget, Parent)}\" {nuget.Status}");
+        window.Close();
+    }
+
+    private void A_shared_dependency_is_marked_on_each_parent_and_a_fix_stays_in_the_framework_and_project_that_get_it()
+    {
+        const string Left = "Passenger.Left";
+        const string Right = "Passenger.Right";
+        const string Shared = "Passenger.Shared";
+        const string DoomedParent = "Passenger.DoomedParent";
+        const string Doomed = "Passenger.Doomed";
+        const string Charts = "Passenger.Charts";
+        const string Safe = "Passenger.Safe";
+        feed.Add(Shared, "1.0.0");
+        feed.Add(Shared, "1.0.1");
+        feed.Advise(Shared, 2, "https://github.com/advisories/GHSA-pass-shared", "[1.0.0, 1.0.1)");
+        feed.Add(Left, "1.0.0", (Shared, "1.0.0"));
+        feed.Add(Right, "1.0.0", (Shared, "1.0.0"));
+        feed.Add(Doomed, "1.0.0");
+        feed.Advise(Doomed, 1, "https://github.com/advisories/GHSA-pass-doomed", "[0.0.0, 2.0.0)");
+        feed.Add(DoomedParent, "1.0.0", (Doomed, "1.0.0"));
+        feed.Add(Charts, "1.0.0", (Id, "1.0.0"));
+        feed.Add(Safe, "1.0.0");
+        string libFile = Project("Lib", $"{TestProjects.Framework};{Restorable}",
+            "  <ItemGroup>\n"
+            + $"    <PackageReference Include=\"{Left}\" Version=\"1.0.0\" />\n"
+            + $"    <PackageReference Include=\"{Right}\" Version=\"1.0.0\" />\n"
+            + $"    <PackageReference Include=\"{DoomedParent}\" Version=\"1.0.0\" />\n"
+            + "  </ItemGroup>\n"
+            + $"  <ItemGroup Condition=\"'$(TargetFramework)' == '{TestProjects.Framework}'\">\n"
+            + $"    <PackageReference Include=\"{Charts}\" Version=\"1.0.0\" />\n"
+            + "  </ItemGroup>\n"
+            + $"  <ItemGroup Condition=\"'$(TargetFramework)' == '{Restorable}'\">\n"
+            + $"    <PackageReference Include=\"{Safe}\" Version=\"1.0.0\" />\n"
+            + "  </ItemGroup>\n");
+        string apiFile = Project("Api", Restorable, $"  <ItemGroup>\n    <PackageReference Include=\"{Id}\" Version=\"1.0.0\" />\n  </ItemGroup>\n");
+        string apiBefore = File.ReadAllText(apiFile);
+        Restore.Run(Passenger.Core.PathNames.Canonical(libFile));
+        Restore.Run(Passenger.Core.PathNames.Canonical(apiFile));
+        MainWindow window = Open();
+        NuGetView nuget = window.NuGet;
+        Ui.WaitFor(() => WarningTip(nuget, Left) is { } left && left.Contains(Shared, StringComparison.Ordinal) && left.Contains("1.0.1", StringComparison.Ordinal)
+            && WarningTip(nuget, Right) is { } right && right.Contains(Shared, StringComparison.Ordinal) && right.Contains("1.0.1", StringComparison.Ordinal),
+            () => $"the parents of {Shared}: {WarningTip(nuget, Left) ?? "Left unmarked"}; {WarningTip(nuget, Right) ?? "Right unmarked"}; {nuget.Status}");
+        Assert.Null(WarningTip(nuget, Safe));
+        Assert.DoesNotContain(nuget.Rows, r => r.Id.Equals(Shared, StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(nuget.Rows, r => r.Id.Equals(Doomed, StringComparison.OrdinalIgnoreCase));
+        PackageRow direct = nuget.Rows.Single(r => r.Id == Id);
+        string? directTip = WarningTip(nuget, Id);
+        Assert.True(direct.IsInstalled && directTip is not null && directTip.Contains("Known security vulnerability", StringComparison.Ordinal) && directTip.Contains(Advisory, StringComparison.Ordinal),
+            $"{Id}, referenced by Api, is {(direct.IsInstalled ? "listed" : "missing")} with \"{directTip}\", not its own vulnerability warning");
+
+        ChoosePackage(nuget, DoomedParent);
+        Ui.WaitFor(() => WarningTip(nuget, DoomedParent) is { } tip && tip.Contains(Doomed, StringComparison.Ordinal) && tip.Contains("No version without a known vulnerability is offered", StringComparison.Ordinal),
+            () => $"{DoomedParent}'s mark where nothing fixes {Doomed}: \"{WarningTip(nuget, DoomedParent)}\"");
+        Assert.Null(Action(nuget, "Lib", "Fix"));
+        string doomedBefore = File.ReadAllText(libFile);
+
+        ChoosePackage(nuget, Charts);
+        Ui.WaitFor(() => WarningTip(nuget, Charts) is { } tip && tip.Contains(Id, StringComparison.Ordinal) && tip.Contains("1.0.1", StringComparison.Ordinal)
+            && Action(nuget, "Lib", "Fix") is { IsEnabled: true },
+            () => $"{Charts}'s mark and Lib's Fix: \"{WarningTip(nuget, Charts)}\" [{string.Join(", ", Labels(nuget, "Lib"))}]");
+        string chartsFix = ToolTip.GetTip(Action(nuget, "Lib", "Fix")!) as string ?? string.Empty;
+        Assert.True(chartsFix.Contains(Id, StringComparison.Ordinal) && chartsFix.Contains("1.0.1", StringComparison.Ordinal) && chartsFix.Contains(TestProjects.Framework, StringComparison.Ordinal),
+            $"Lib's Fix on {Charts} tells \"{chartsFix}\", not a reference of {Id} 1.0.1 for {TestProjects.Framework}");
+        Assert.Null(Action(nuget, "Api", "Fix"));
+        Assert.Equal(doomedBefore, File.ReadAllText(libFile));
+        Ui.Click(Action(nuget, "Lib", "Fix")!, settle: false);
+        Ui.Landed(() => !nuget.IsBusy && File.ReadAllText(libFile).Contains($"Include=\"{Id}\"", StringComparison.Ordinal),
+            $"the fix of {Id} from {Charts}: {nuget.Status}\n{nuget.Log}");
+        string charted = File.ReadAllText(libFile);
+        Assert.True(charted.Contains($"  <ItemGroup Condition=\"'$(TargetFramework)' == '{TestProjects.Framework}'\">\n    <PackageReference Include=\"{Charts}\" Version=\"1.0.0\" />\n    <PackageReference Include=\"{Id}\" Version=\"1.0.1\" />\n  </ItemGroup>\n", StringComparison.Ordinal)
+            && charted.Contains($"  <ItemGroup Condition=\"'$(TargetFramework)' == '{Restorable}'\">\n    <PackageReference Include=\"{Safe}\" Version=\"1.0.0\" />\n  </ItemGroup>\n", StringComparison.Ordinal)
+            && charted.Contains($"<PackageReference Include=\"{Left}\" Version=\"1.0.0\" />", StringComparison.Ordinal)
+            && charted.Contains($"<PackageReference Include=\"{Right}\" Version=\"1.0.0\" />", StringComparison.Ordinal),
+            $"The fix from {Charts} did not reference {Id} 1.0.1 for {TestProjects.Framework} alone:\n{charted}\n{nuget.Log}");
+        Assert.Equal(apiBefore, File.ReadAllText(apiFile));
+        Assert.Equal("1.0.1", Assets("Lib").Of(TestProjects.Framework, Id));
+        Assert.Null(Assets("Lib").Of(Restorable, Id));
+        Assert.Equal("1.0.0", Assets("Api").Of(null, Id));
+
+        ShowTab(nuget, "Packages");
+        Ui.WaitFor(() => WarningTip(nuget, Left) is { } left && left.Contains(Shared, StringComparison.Ordinal) && WarningTip(nuget, Right) is { } right && right.Contains(Shared, StringComparison.Ordinal),
+            () => $"the parents of {Shared} after {Charts} was fixed: {WarningTip(nuget, Left) ?? "Left unmarked"}; {WarningTip(nuget, Right) ?? "Right unmarked"}");
+        ChoosePackage(nuget, Left);
+        Ui.WaitFor(() => Action(nuget, "Lib", "Fix") is { IsEnabled: true },
+            () => $"Lib's Fix for {Shared}: [{string.Join(", ", Labels(nuget, "Lib"))}]");
+        string leftFix = ToolTip.GetTip(Action(nuget, "Lib", "Fix")!) as string ?? string.Empty;
+        Assert.True(leftFix.Contains(Shared, StringComparison.Ordinal) && leftFix.Contains("1.0.1", StringComparison.Ordinal),
+            $"Lib's Fix on {Left} tells \"{leftFix}\", not a reference of {Shared} 1.0.1");
+        Ui.Click(Action(nuget, "Lib", "Fix")!, settle: false);
+        Ui.Landed(() => !nuget.IsBusy && File.ReadAllText(libFile).Contains($"Include=\"{Shared}\"", StringComparison.Ordinal),
+            $"the fix of {Shared}: {nuget.Status}\n{nuget.Log}");
+        string shared = File.ReadAllText(libFile);
+        Assert.True(shared.Contains($"<PackageReference Include=\"{Shared}\" Version=\"1.0.1\" />", StringComparison.Ordinal)
+            && shared.Contains($"<PackageReference Include=\"{Left}\" Version=\"1.0.0\" />", StringComparison.Ordinal)
+            && shared.Contains($"<PackageReference Include=\"{Right}\" Version=\"1.0.0\" />", StringComparison.Ordinal),
+            $"The fix from {Left} moved {Left} or {Right}, or left out {Shared} 1.0.1:\n{shared}\n{nuget.Log}");
+        Ui.WaitFor(() => WarningTip(nuget, Left) is null && WarningTip(nuget, Right) is null,
+            () => $"the parents once {Shared} is referenced: {Left} \"{WarningTip(nuget, Left)}\", {Right} \"{WarningTip(nuget, Right)}\"");
+
+        ShowTab(nuget, "Updates");
+        Ui.WaitFor(() => nuget.ShowsUpdates && !nuget.Status.StartsWith("Checking", StringComparison.Ordinal), () => $"the Updates tab's check: {nuget.Status}");
+        nuget.Kinds = PackageKinds.TransitiveOnly;
+        Ui.Settle();
+        Assert.Contains(nuget.Rows, r => r.Id == Doomed && r.IsTransitive);
+        Assert.DoesNotContain(nuget.Rows, r => r.Id == DoomedParent);
+        Assert.DoesNotContain(nuget.Rows, r => r.Id == Left);
+        window.Close();
+    }
+
+    private static string? WarningTip(NuGetView nuget, string id)
+    {
+        PackageRow? row = nuget.Rows.FirstOrDefault(r => r.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
+        if (row is null)
+        {
+            return null;
+        }
+        Control line = Ui.Row(nuget.PackageList, row);
+        RowIcon? warning = line.GetLogicalDescendants().OfType<RowIcon>().FirstOrDefault(icon => icon.IsVisible && icon.DataKey == IconKeys.Problems);
+        return warning is null ? null : ToolTip.GetTip(warning) as string;
+    }
+
+    private static string? BroughtSaid(NuGetView nuget)
+    {
+        Border? box = nuget.GetLogicalDescendants().OfType<Border>().FirstOrDefault(border => border.Name == "BroughtVulnerability" && border.IsVisible);
+        return box?.GetLogicalDescendants().OfType<TextBlock>().Select(block => block.Text).FirstOrDefault(text => !string.IsNullOrEmpty(text));
+    }
+
+    private int FlatIndexAsks(string id) => feed.Requests.Count(request => request.Path.Equals($"/flat/{id.ToLowerInvariant()}/index.json", StringComparison.Ordinal));
+
+    private static void ShowTab(NuGetView nuget, string name) =>
+        Ui.Click(nuget.Tabs.GetLogicalDescendants().OfType<ToggleButton>().Single(button => Equals(button.Content, name)));
 
     /// <summary>What a project of the folder's last restore resolved, read from its project.assets.json.</summary>
     private Passenger.Packages.RestoredVersions Assets(string project)
@@ -1671,7 +1898,7 @@ public sealed class NuGetTests : IDisposable
         Directory.CreateDirectory(Path.Combine(folder, name));
         string path = Path.Combine(folder, name, $"{Path.GetFileName(name)}.csproj");
         string property = frameworks.Contains(';', StringComparison.Ordinal) ? "TargetFrameworks" : "TargetFramework";
-        File.WriteAllText(path, $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <{property}>{frameworks}</{property}>\n  </PropertyGroup>\n{items}</Project>\n");
+        File.WriteAllText(path, $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <EnableTargetingPackDownload>false</EnableTargetingPackDownload>\n    <{property}>{frameworks}</{property}>\n  </PropertyGroup>\n{items}</Project>\n");
         return path;
     }
 
