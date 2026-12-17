@@ -258,7 +258,7 @@ public partial class MainWindow
 
     /// <summary>Why no container can be set up here, asked off the window's thread: no container engine's command.</summary>
     private Task<Words?> ContainersWhyNot() =>
-        BackgroundWork.Run(() => Engine.Cli is null ? WindowWords.NoDockerCommand : null);
+        BackgroundWork.Run(() => Engine.Look() is null ? WindowWords.NoDockerCommand : null);
 
     /// <summary>The new solution with its project in it, opened as the workspace and built, ready to run: by the window
     /// it opens in once its session there has begun, since Open may first ask where, open it in another window, or

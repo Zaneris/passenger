@@ -55,7 +55,7 @@ public partial class MainWindow
                 }
                 catch (FileNotFoundException)
                 {
-                    return Refusals.NoDotnet;
+                    return Refusals.DotnetNotFound;
                 }
                 if (!ran.Succeeded)
                 {

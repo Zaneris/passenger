@@ -7,6 +7,7 @@ using Avalonia.Media;
 using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Settings;
+using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Text;
 
@@ -141,6 +142,9 @@ public sealed class ThemeBackgroundTests : IDisposable
             least = Least(least, (keyed, GC.GetAllocatedBytesForCurrentThread() - before));
             Ui.Settle();
         }
+        // Work a key leaves waiting here is what the next keys are measured with, and what every settle after one waits out.
+        window.KeyTextInput("z");
+        Assert.True(BackgroundWork.Pending == 0, $"A key in {Path.GetFileName(file)}, plain text nothing is asked of, left {BackgroundWork.Pending} pieces of work waiting");
         Assert.True(backdrops.Sum(b => b.Draws) == drawn, $"A key in {Path.GetFileName(file)} drew the picture again, where nothing of it changed");
         return least;
     }

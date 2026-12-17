@@ -29,7 +29,7 @@ public sealed class AgentStatesTests : IDisposable
     }
 
     /// <summary>A Passenger that is there to run, and the setup Settings › Agents gives for it.</summary>
-    private AgentSetup Setup(string? folder = null) => new(Write(Path.Combine(home, "apps", "Passenger"), string.Empty), folder, ShellKind.Posix);
+    private AgentSetup Setup(string? folder = null) => new(StandInProgram.Write(Path.Combine(home, "apps", "Passenger")), folder, ShellKind.Posix);
 
     [Fact]
     public void Each_agents_files_lie_where_its_maker_says_on_each_system() => Cases.Each(new (AgentSystem System, string Id, string[] Variable, string[] Expected)[]

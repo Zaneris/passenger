@@ -121,7 +121,7 @@ public static class EfTools
         string tools = Path.Combine(home, ".dotnet", "tools");
         string program = Path.Combine(tools, OperatingSystem.IsWindows() ? $"{Id}.exe" : Id);
         string store = Path.Combine(tools, ".store", Id);
-        if (!File.Exists(program) || !Directory.Exists(store))
+        if (!Programs.Runs(program) || !Directory.Exists(store))
         {
             return null;
         }

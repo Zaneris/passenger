@@ -372,16 +372,21 @@ internal sealed partial class CodeActions
     }
 
     /// <summary>Places in the scripts as a person reads them: each script's path and line, and what is there, a few at most.</summary>
-    private static IReadOnlyList<Words> Shown(IReadOnlyList<GDScriptRead> scripts, IReadOnlyList<GDScriptPlace> places)
-    {
-        List<Words> shown = [.. places.Take(8).Select(p => GDScriptWords.PlaceIn(Words.Verbatim(scripts.FirstOrDefault(s => s.Script == p.Script) is { } read
+    private static IReadOnlyList<Words> Shown(IReadOnlyList<GDScriptRead> scripts, IReadOnlyList<GDScriptPlace> places) =>
+        Few(places, p => GDScriptWords.PlaceIn(Words.Verbatim(scripts.FirstOrDefault(s => s.Script == p.Script) is { } read
             ? string.Create(CultureInfo.InvariantCulture, $"{p.Script.Replace(GodotResPaths.Scheme, string.Empty, StringComparison.Ordinal)}:{read.Text.AsSpan(0, Math.Min(p.Start, read.Text.Length)).Count('\n') + 1}")
-            : p.Script), p.What))];
-        if (places.Count > 8)
+            : p.Script), p.What));
+
+    /// <summary>The first of the places a rename leaves, as a question or the status bar lists them, and how many more there are.</summary>
+    internal static IReadOnlyList<Words> Few<T>(IReadOnlyList<T> places, Func<T, Words> shown)
+    {
+        const int Most = 8;
+        List<Words> few = [.. places.Take(Most).Select(shown)];
+        if (places.Count > Most)
         {
-            shown.Add(AssistWords.AndMorePlaces(places.Count - 8));
+            few.Add(AssistWords.AndMorePlaces(places.Count - Most));
         }
-        return shown;
+        return few;
     }
 
     /// <summary>What a member's script's document answers beside the scripts, asked of the script declaring it, lent where

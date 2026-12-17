@@ -415,6 +415,18 @@
       "line": "10.0"
     },
     {
+      "pin": "nuget:Aspire.ProjectTemplates (New Project)",
+      "why": "17.0.2 was published hours before 0.5.7, a release of security fixes alone, after its runs began: it moves right after 0.5.7, with the packages its templates write",
+      "reasoned": "2026-12-16",
+      "line": "17.0.1"
+    },
+    {
+      "pin": "nuget:Aspire.Hosting.AppHost (AspireTemplatesVersion)",
+      "why": "goes with Aspire.ProjectTemplates, at its version, right after 0.5.7",
+      "reasoned": "2026-12-16",
+      "line": "17.0.1"
+    },
+    {
       "pin": "nuget:Microsoft.AspNetCore.OpenApi",
       "why": "what Aspire 17.0.1's templates write, which the tests' Aspire folders restore",
       "reasoned": "2026-12-12",

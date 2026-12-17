@@ -55,6 +55,7 @@ public sealed class IdeErrorsTests : IDisposable
         Flow.StepApart<IdeErrorsTests>("an error in what replace all set going is shown and logged as it happens not once its task is collected", t => t.An_error_in_what_replace_all_set_going_is_shown_and_logged_as_it_happens_not_once_its_task_is_collected());
         Flow.StepApart<IdeErrorsTests>("an error in what the Git menus Abort Merge set going is shown and logged as it happens and the merge stays", t => t.An_error_in_what_the_Git_menus_Abort_Merge_set_going_is_shown_and_logged_as_it_happens_and_the_merge_stays());
         Flow.StepApart<IdeErrorsTests>("an error in the question a file changed here and on disk asks is shown and logged as it happens and the disk keeps its text", t => t.An_error_in_the_question_a_file_changed_here_and_on_disk_asks_is_shown_and_logged_as_it_happens_and_the_disk_keeps_its_text());
+        Flow.StepApart<IdeErrorsTests>("a change of an open files text asked off the windows thread is refused and its error names who asked", t => t.A_change_of_an_open_files_text_asked_off_the_windows_thread_is_refused_and_its_error_names_who_asked());
         Flow.StepApart<IdeErrorsTests>("IDE Internal Errors is resized from its corner its details taking the height it gains", t => t.Ide_internal_errors_is_resized_from_its_corner_its_details_taking_the_height_it_gains());
         Flow.StepApart<IdeErrorsTests>("Report in IDE Internal Errors and Helps Report a Problem open GitHubs new issue page filled in with nothing private and a long stack cut", t => t.Report_in_IDE_Internal_Errors_and_Helps_Report_a_Problem_open_GitHubs_new_issue_page_filled_in_with_nothing_private_and_a_long_stack_cut());
     }
@@ -382,6 +383,38 @@ public sealed class IdeErrorsTests : IDisposable
         IdeErrors.Clear();
         window.Close();
     }
+
+    /// <summary>A change of an open file's text, in its editor or in a tab behind, or of a console's, asked off the window's
+    /// thread changes nothing, and the error shown names what asked, not only the editor it would have drawn wrongly
+    /// (#3150).</summary>
+    private void A_change_of_an_open_files_text_asked_off_the_windows_thread_is_refused_and_its_error_names_who_asked()
+    {
+        File.WriteAllText(Path.Combine(folder, "Behind.cs"), "class One { }\n");
+        File.WriteAllText(Path.Combine(folder, "Shown.cs"), "class One { }\n");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        window.OpenFile("Behind.cs");
+        window.OpenFile("Shown.cs");
+        Ui.Settle();
+        foreach (Passenger.App.Workspace.OpenDocument document in window.EditorArea.Documents)
+        {
+            IdeErrors.Clear();
+            IdeErrors.Observe(Waiting.Apart(() => AskedOffTheThread(document.Text)));
+            Ui.WaitFor(() => IdeErrors.Errors.Count > 0, $"the change of {document.Name} asked on another thread to be refused");
+            IdeError refused = Assert.Single(IdeErrors.Errors);
+            Assert.True(refused.Kind == nameof(Passenger.Text.OffThreadChangeException) && refused.Details.Contains($"{nameof(IdeErrorsTests)}.{nameof(AskedOffTheThread)}", StringComparison.Ordinal),
+                $"The error of a change of {document.Name} asked on another thread does not name what asked, so a report of it cannot be followed:\n{refused.Details}");
+            Assert.Equal("class One { }\n", document.Text.Snapshot.ToString());
+        }
+        Exception? console = Ui.Await(Waiting.Apart(() => Record.Exception(() => window.BottomPanel.Run.Document.Append("from another thread\n"))), "a console's text asked to change on another thread");
+        Assert.IsType<Passenger.Text.OffThreadChangeException>(console);
+        // Refused on purpose: the check that fails a test over a caught error is not to see it.
+        IdeErrors.Clear();
+        window.Close();
+    }
+
+    /// <summary>A line put at a text's start, as a caller off the window's thread would.</summary>
+    private static void AskedOffTheThread(Passenger.Text.TextDocument text) =>
+        text.Edit([new Passenger.Text.TextEdit(0, 0, "// off the thread\n")], Passenger.Text.SelectionSet.Single(0), Passenger.Text.SelectionSet.Single(0));
 
     private void An_error_in_what_the_Git_menus_Abort_Merge_set_going_is_shown_and_logged_as_it_happens_and_the_merge_stays()
     {

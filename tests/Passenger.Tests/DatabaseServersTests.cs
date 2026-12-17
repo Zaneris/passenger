@@ -53,7 +53,7 @@ public sealed class DatabaseServersTests
     private const string CosmosImage = SupportedVersions.Images.Databases.Cosmos;
 
     /// <summary>The key every Cosmos DB emulator signs in with, as its documentation gives it.</summary>
-    private const string CosmosKey = "C2y6yDjf5/R+ob0N8A7Cgv30VRDJIWEHLM+4QDU5DE2nQ9nDuVTqobD4b8mGGyPMbIZnqyMsEcaGQy67XIw/Jw==";
+    internal const string CosmosKey = "C2y6yDjf5/R+ob0N8A7Cgv30VRDJIWEHLM+4QDU5DE2nQ9nDuVTqobD4b8mGGyPMbIZnqyMsEcaGQy67XIw/Jw==";
 
     /// <summary>Redis's server, and Valkey's, which takes its commands, each pinned.</summary>
     private const string RedisImage = SupportedVersions.Images.Databases.Redis;
@@ -1133,9 +1133,9 @@ public sealed class DatabaseServersTests
         Docker.Run("start", name);
     }
 
-    /// <summary>Writes an authority's certificate (ca.crt), a server's for "db" alone that it signed with its key (server.crt,
+    /// <summary>Writes an authority's certificate (ca.crt), a server's for <paramref name="host"/> alone that it signed with its key (server.crt,
     /// server.key), and a client's for the user "certified" with its key encrypted (client.crt, client.key), into a folder.</summary>
-    private static void Certify(string folder)
+    internal static void Certify(string folder, string host = "db")
     {
         DateTimeOffset now = DateTimeOffset.UtcNow;
         using RSA authorityKey = RSA.Create(2048);
@@ -1144,9 +1144,9 @@ public sealed class DatabaseServersTests
         authorityAsk.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.KeyCertSign | X509KeyUsageFlags.CrlSign, true));
         using X509Certificate2 authority = authorityAsk.CreateSelfSigned(now.AddDays(-1), now.AddDays(30));
         using RSA serverKey = RSA.Create(2048);
-        CertificateRequest serverAsk = new("CN=db", serverKey, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        CertificateRequest serverAsk = new($"CN={host}", serverKey, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         SubjectAlternativeNameBuilder names = new();
-        names.AddDnsName("db");
+        names.AddDnsName(host);
         serverAsk.CertificateExtensions.Add(names.Build());
         serverAsk.CertificateExtensions.Add(new X509BasicConstraintsExtension(false, false, 0, false));
         serverAsk.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.DigitalSignature | X509KeyUsageFlags.KeyEncipherment, true));
@@ -1669,7 +1669,7 @@ public sealed class DatabaseServersTests
     }
 
     /// <summary>Whether the emulator takes connections, the shop's orders put back as the test begins with them once it does.</summary>
-    private static async Task<bool> CosmosMadeAsync(string endpoint)
+    internal static async Task<bool> CosmosMadeAsync(string endpoint)
     {
         try
         {
@@ -2383,7 +2383,7 @@ public sealed class DatabaseServersTests
             Assert.DoesNotContain("MinPoolSize", keptState, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("ConnectionIdleTimeout", keptState, StringComparison.OrdinalIgnoreCase);
 
-            // A console's query, completion of the table's columns, its plan from the notice its driver sends, and an agent's read.
+            // A console's query, completion of the table's columns, its plan from the notice its driver sends, an agent's query refused and its look at the table.
             window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Warehouse"));
             Assert.True(window.Perform(AppActions.DatabaseConsole), "Open Query Console did not run");
             Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console is not null, "the console with its results under it");
@@ -2404,12 +2404,11 @@ public sealed class DatabaseServersTests
             Ui.WaitFor(() => console.Plan is not null || (!console.Running && console.Said.English.Length > 0), () => console.Said.English, TimeSpan.FromMinutes(1));
             Assert.True(console.Plan is not null && SqlPlans.Each(console.Plan).Any(s => s.Operation.English.Contains("Scan", StringComparison.Ordinal)),
                 $"Netezza's plan read as {console.Plan}: {console.Said.English}");
-            object read = Ui.Await(new Passenger.App.Mcp.PassengerTools(window).Database(connection: "Warehouse", sql: $"SELECT CUSTOMER FROM {table} WHERE ID = 2"),
-                "an agent's read of a fixture row", TimeSpan.FromMinutes(1));
-            Assert.Equal("bob", Assert.Single(Assert.IsType<Passenger.App.Mcp.DatabaseQueryResult[]>(read)).Sets[0].Rows[0][0]);
-            object keptRead = Ui.Await(new Passenger.App.Mcp.PassengerTools(window).Database(connection: "Kept", sql: $"SELECT CUSTOMER FROM {table} WHERE ID = 3"),
-                "an agent's read through the kept connection", TimeSpan.FromMinutes(1));
-            Assert.Equal("ann", Assert.Single(Assert.IsType<Passenger.App.Mcp.DatabaseQueryResult[]>(keptRead)).Sets[0].Rows[0][0]);
+            Task<object> read = new Passenger.App.Mcp.PassengerTools(window).Database(connection: "Warehouse", sql: $"SELECT CUSTOMER FROM {table} WHERE ID = 2");
+            Ui.WaitFor(() => read.IsCompleted, "an agent's query to be refused");
+            Assert.Equal(Passenger.App.Mcp.HeldReads.WhyNot(DatabaseKind.Netezza), read.Exception?.InnerException?.Message);
+            object described = Ui.Await(new Passenger.App.Mcp.PassengerTools(window).Database(connection: "Kept", table: table), "an agent's look at the table through the kept connection", TimeSpan.FromMinutes(1));
+            Assert.Contains(Assert.IsType<Passenger.App.Mcp.DatabaseTableInfo>(described).Columns, c => c.Name == "CUSTOMER");
 
             // A read-only mark refuses a change, and the view's DDL is its definition.
             window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Warehouse"));
@@ -2499,7 +2498,9 @@ public sealed class DatabaseServersTests
                     Field<TextBox>("DatabaseAwsSecret").Text = secret;
                     Field<TextBox>("DatabaseAwsCluster").Text = cluster;
                     Ui.ClickButton(dialog, "Save and Connect");
-                    Ui.WaitFor(() => !dialog.IsVisible, () => Field<TextBlock>("DatabaseConnectionError").Text ?? "the settings kept");
+                    Ui.WaitFor(() => !dialog.IsVisible && window.OwnedWindows.OfType<ConfirmDialog>().Any(d => d.IsVisible),
+                        () => Field<TextBlock>("DatabaseConnectionError").Text ?? "the question whether the sign-in goes to the file's server, none of AWS's own");
+                    Ui.ClickButton(window.OwnedWindows.OfType<ConfirmDialog>().Single(d => d.IsVisible), "Send Sign-In");
                 }
                 SignIn("Iam", 1, "process");
                 Ui.WaitFor(() => !window.Database.Busy, () => window.Database.Said.English);

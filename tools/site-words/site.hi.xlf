@@ -1592,9 +1592,9 @@
         <target state="translated" state-qualifier="leveraged-mt">क्या यह रोज़ के काम के लिए तैयार है?</target>
         <note>index: summary 2</note>
       </trans-unit>
-      <trans-unit id="9c43a811562b">
-        <source>Passenger is young (0.5.6), and its own development runs through it every day: the coding agents that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass on all three. Each release's notes say what it does and its known limits, so you can judge for your own projects.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger अभी नया है (0.5.6), और उसका अपना विकास हर दिन उसी में होता है: उसका ज़्यादातर कोड लिखने वाले कोडिंग एजेंट उसके MCP सर्वर से काम करते हैं। उसके टेस्ट पूरे IDE को चलाते हैं, असली कुंजियों और क्लिक वाली विंडो के साथ, macOS, Windows और Linux पर, और कोई रिलीज़ तभी आता है जब उसके मुख्य टेस्ट तीनों पर पास हों। हर रिलीज़ के नोट्स बताते हैं कि वह क्या करता है और उसकी ज्ञात सीमाएँ क्या हैं, ताकि आप अपने प्रोजेक्ट के लिए ख़ुद फ़ैसला कर सकें।</target>
+      <trans-unit id="38e1462b5ab4">
+        <source>Passenger is young (0.5.7), and its own development runs through it every day: the coding agents that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass on all three. Each release's notes say what it does and its known limits, so you can judge for your own projects.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger अभी नया है (0.5.7), और उसका अपना विकास हर दिन उसी में होता है: उसका ज़्यादातर कोड लिखने वाले कोडिंग एजेंट उसके MCP सर्वर से काम करते हैं। उसके टेस्ट पूरे IDE को चलाते हैं, असली कुंजियों और क्लिक वाली विंडो के साथ, macOS, Windows और Linux पर, और कोई रिलीज़ तभी आता है जब उसके मुख्य टेस्ट तीनों पर पास हों। हर रिलीज़ के नोट्स बताते हैं कि वह क्या करता है और उसकी ज्ञात सीमाएँ क्या हैं, ताकि आप अपने प्रोजेक्ट के लिए ख़ुद फ़ैसला कर सकें।</target>
         <note>index: p 121</note>
       </trans-unit>
       <trans-unit id="6707ed22cdf8">
@@ -2117,9 +2117,9 @@
         <target state="translated" state-qualifier="leveraged-mt">अभी नहीं है</target>
         <note>accessibility: h2 5</note>
       </trans-unit>
-      <trans-unit id="52ecee9c4efc">
-        <source>What a screen reader user still meets in 0.5.6. If something else stands in your way, please &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;open an issue&lt;/a&gt; naming your system and screen reader.</source>
-        <target state="translated" state-qualifier="leveraged-mt">0.5.6 में स्क्रीन रीडर यूज़र को अभी क्या झेलना पड़ता है। अगर कुछ और आपकी राह में आता है, तो कृपया अपने सिस्टम और स्क्रीन रीडर के नाम के साथ &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;इश्यू खोलें&lt;/a&gt;।</target>
+      <trans-unit id="d5c835619f40">
+        <source>What a screen reader user still meets in 0.5.7. If something else stands in your way, please &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;open an issue&lt;/a&gt; naming your system and screen reader.</source>
+        <target state="translated" state-qualifier="leveraged-mt">0.5.7 में स्क्रीन रीडर यूज़र को अभी क्या झेलना पड़ता है। अगर कुछ और आपकी राह में आता है, तो कृपया अपने सिस्टम और स्क्रीन रीडर के नाम के साथ &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;इश्यू खोलें&lt;/a&gt;।</target>
         <note>accessibility: p 13</note>
       </trans-unit>
       <trans-unit id="89ef1e8ad1a8">
@@ -2842,10 +2842,10 @@
         <target state="translated" state-qualifier="leveraged-mt">DB डेक, Passenger के डेटाबेस टूल हैं: अपने इस्तेमाल वाले डेटाबेस से जुड़ें, क्लाउड वाले भी, उनके स्कीमा ब्राउज़ करें, लाइव डेटाबेस से कंप्लीशन के साथ SQL लिखें, और उनका डेटा पढ़ें और एडिट करें, बिना दूसरे टूल या दूसरे लाइसेंस के। यह उन कनेक्शन को ढूँढ लेता है जो आपका ऐप पहले से इस्तेमाल करता है। मुफ़्त और ओपन सोर्स, Windows, macOS और Linux पर।</target>
         <note>databases: p 2</note>
       </trans-unit>
-      <trans-unit id="22892f3fc09e">
-        <source>What's new in 0.5.6</source>
-        <target state="translated" state-qualifier="leveraged-mt">0.5.6 में नया क्या है</target>
-        <note>databases: a 9 (and 1 more page)</note>
+      <trans-unit id="e8aa16093e8f">
+        <source>What's new in 0.5.7</source>
+        <target state="translated" state-qualifier="leveraged-mt">0.5.7 में नया क्या है</target>
+        <note>databases: a 9</note>
       </trans-unit>
       <trans-unit id="1d2353ad4e50">
         <source>DB Deck in Passenger: the API's SQLite database, found from the connection string in its appsettings.json, open in the tree on the right with its Plants and Waterings tables, and the Plants table's rows in a grid among the editor's tabs, with the grid's tools to add, delete, filter and submit</source>
@@ -2962,9 +2962,9 @@
         <target state="translated" state-qualifier="leveraged-mt">प्रोडक्शन, सुरक्षित</target>
         <note>databases: h3 10</note>
       </trans-unit>
-      <trans-unit id="da4dea023a62">
-        <source>Mark a connection read-only, or production, which asks before any statement that changes data. SQL Server's reads are held read-only by the server too, where it can.</source>
-        <target state="translated" state-qualifier="leveraged-mt">किसी कनेक्शन को सिर्फ़-पढ़ने वाला, या प्रोडक्शन चिह्नित करें, जो डेटा बदलने वाले किसी भी स्टेटमेंट से पहले पूछता है। SQL Server की रीड को जहाँ हो सके सर्वर भी सिर्फ़-पढ़ने वाला रखता है।</target>
+      <trans-unit id="fb7b836262f3">
+        <source>Mark a connection read-only, or production, which asks before any statement that changes data.</source>
+        <target state="translated" state-qualifier="leveraged-mt">किसी कनेक्शन को सिर्फ़-पढ़ने वाला, या प्रोडक्शन चिह्नित करें, जो डेटा बदलने वाले किसी भी स्टेटमेंट से पहले पूछता है।</target>
         <note>databases: p 13</note>
       </trans-unit>
       <trans-unit id="15da7e4fbd5d">
@@ -2982,9 +2982,9 @@
         <target state="translated" state-qualifier="leveraged-mt">आपका एजेंट, सिर्फ़ पढ़ने के लिए</target>
         <note>databases: h3 12</note>
       </trans-unit>
-      <trans-unit id="63df7d306644">
-        <source>Through Passenger's &lt;a href="/agents"&gt;MCP server&lt;/a&gt;, a coding agent lists the connections, reads a schema and runs a query, and is refused any statement that would change data, and any connection an agent wrote into your files until you've connected it yourself.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger के &lt;a href="/agents"&gt;MCP सर्वर&lt;/a&gt; के ज़रिए कोडिंग एजेंट कनेक्शन की सूची देखता है, स्कीमा पढ़ता है और क्वेरी चलाता है, और डेटा बदलने वाला हर स्टेटमेंट उसके लिए मना है, और वह कनेक्शन भी जिसे किसी एजेंट ने आपकी फ़ाइलों में लिखा हो, जब तक आप उसे ख़ुद कनेक्ट न कर लें।</target>
+      <trans-unit id="98967f5fe70a">
+        <source>Through Passenger's &lt;a href="/agents"&gt;MCP server&lt;/a&gt;, a coding agent lists the connections, reads a schema and runs a query, and is refused any statement that would change data, and any connection an agent wrote into your files until you've connected it yourself. For now it can't query IBM Netezza, Snowflake or Amazon Redshift.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger के &lt;a href="/agents"&gt;MCP सर्वर&lt;/a&gt; के ज़रिए कोडिंग एजेंट कनेक्शन की सूची देखता है, स्कीमा पढ़ता है और क्वेरी चलाता है, और डेटा बदलने वाला हर स्टेटमेंट उसके लिए मना है, और वह कनेक्शन भी जिसे किसी एजेंट ने आपकी फ़ाइलों में लिखा हो, जब तक आप उसे ख़ुद कनेक्ट न कर लें। फ़िलहाल वह IBM Netezza, Snowflake या Amazon Redshift पर क्वेरी नहीं चला सकता।</target>
         <note>databases: p 15</note>
       </trans-unit>
       <trans-unit id="06141bd6cfbd">
@@ -3366,6 +3366,11 @@
         <source>A Windows Forms designer drawn by Windows Forms itself, XAML previewed as you type for Avalonia, WPF and .NET MAUI, WinUI's XAML checked against its code, and the running app's controls in a live tree, with Hot Reload taking each edit. Free and open source, on Windows, macOS and Linux.</source>
         <target state="translated" state-qualifier="leveraged-mt">ख़ुद Windows Forms द्वारा बनाया Windows Forms डिज़ाइनर, Avalonia, WPF और .NET MAUI के लिए टाइप करते-करते XAML पूर्वावलोकन, अपने कोड के सामने जाँचा WinUI का XAML, और लाइव ट्री में चलते ऐप के कंट्रोल, हर एडिट Hot Reload लेता है। मुफ़्त और ओपन सोर्स, Windows, macOS और Linux पर।</target>
         <note>designers: p 2</note>
+      </trans-unit>
+      <trans-unit id="22892f3fc09e">
+        <source>What's new in 0.5.6</source>
+        <target state="translated" state-qualifier="leveraged-mt">0.5.6 में नया क्या है</target>
+        <note>designers: a 8</note>
       </trans-unit>
       <trans-unit id="6b6816ccee01">
         <source>Windows Forms, designed as it draws</source>

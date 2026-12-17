@@ -110,9 +110,9 @@ public static class GpgPrograms
     {
         if (named is not null)
         {
-            return Path.IsPathRooted(named) ? (File.Exists(named) ? named : null) : Programs.Command(named);
+            return Path.IsPathRooted(named) ? (Programs.Runs(named) ? named : null) : Programs.Command(named);
         }
-        return Programs.Command(program) ?? (OperatingSystem.IsWindows() && Programs.Command("git") is { } git ? Bundled(git, $"{program}.exe", File.Exists) : null);
+        return Programs.Command(program) ?? (OperatingSystem.IsWindows() && Programs.Command("git") is { } git ? Bundled(git, $"{program}.exe", Programs.Runs) : null);
     }
 
     /// <summary>Git for Windows' own copy of a program, from its git.exe (in cmd\, bin\ or mingw64\bin\ under its top

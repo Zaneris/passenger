@@ -26,8 +26,9 @@ public enum SqlTransaction
 public static class SqlText
 {
     /// <summary>A word (upper-cased), a symbol or a number outside strings and comments, with where it stands and its brackets'
-    /// depth; or a quoted name, its words as written inside its quotes (<see cref="Quoted"/>).</summary>
-    public readonly record struct Token(string Word, int Start, int End, int Depth, bool Quoted = false);
+    /// depth; or a quoted name, its words as written inside its quotes (<see cref="Quoted"/>). One after a string, which is no
+    /// token, says so (<see cref="AfterText"/>).</summary>
+    public readonly record struct Token(string Word, int Start, int End, int Depth, bool Quoted = false, bool AfterText = false);
 
     /// <summary>The words and symbols of <paramref name="sql"/>, upper-cased, outside its strings, quoted names and comments;
     /// those inside MySQL's executable comments (<see cref="ExecutableOpener"/>) its own, as MySQL runs them.</summary>
@@ -36,6 +37,7 @@ public static class SqlText
         List<Token> tokens = [];
         int depth = 0;
         bool executable = false;
+        bool text = false;
         for (int i = 0; i < sql.Length;)
         {
             char c = sql[i];
@@ -61,7 +63,12 @@ public static class SqlText
                 if (QuotesName(c, kind) && past - i >= 2)
                 {
                     char close = c == '[' ? ']' : c;
-                    tokens.Add(new Token(sql[(i + 1)..(past - 1)].Replace($"{close}{close}", close.ToString(), StringComparison.Ordinal), i, past, depth, Quoted: true));
+                    tokens.Add(new Token(sql[(i + 1)..(past - 1)].Replace($"{close}{close}", close.ToString(), StringComparison.Ordinal), i, past, depth, Quoted: true, AfterText: text));
+                    text = false;
+                }
+                else
+                {
+                    text |= c is not ('-' or '/' or '#');
                 }
                 i = past;
                 continue;
@@ -78,7 +85,8 @@ public static class SqlText
                     i++;
                 }
             }
-            tokens.Add(new Token(sql[start..i].ToUpperInvariant(), start, i, depth));
+            tokens.Add(new Token(sql[start..i].ToUpperInvariant(), start, i, depth, AfterText: text));
+            text = false;
             if (c == ')')
             {
                 depth = Math.Max(0, depth - 1);
@@ -168,8 +176,8 @@ public static class SqlText
         }
         char c = sql[at];
         char next = at + 1 < sql.Length ? sql[at + 1] : '\0';
-        // MySQL's -- begins a comment only before white space or a control character: 10--1 is 10 - -1.
-        bool dashes = c == '-' && next == '-' && (kind != DatabaseKind.MySql || at + 2 >= sql.Length || char.IsWhiteSpace(sql[at + 2]) || char.IsControl(sql[at + 2]));
+        // MySQL's -- begins a comment only before white space or a control character of ASCII's: 10--1 is 10 - -1.
+        bool dashes = c == '-' && next == '-' && (kind != DatabaseKind.MySql || at + 2 >= sql.Length || sql[at + 2] is <= ' ' or '\x7F');
         if (dashes || c == '#' && kind is DatabaseKind.MySql or DatabaseKind.ClickHouse || c == '/' && next == '/' && kind is DatabaseKind.Snowflake or DatabaseKind.Cassandra)
         {
             int end = sql.IndexOfAny(['\r', '\n'], at);
@@ -206,7 +214,7 @@ public static class SqlText
             return end < 0 ? sql.Length : end + tag.Length;
         }
         bool escapes = kind is DatabaseKind.MySql or DatabaseKind.ClickHouse or DatabaseKind.Snowflake or DatabaseKind.CosmosDb || DatabaseKinds.SpeaksPostgres(kind) && at > 0 && sql[at - 1] is 'E' or 'e'
-            && (at < 2 || !char.IsLetterOrDigit(sql[at - 2]));
+            && (at < 2 || !SqlNames.Continues(sql[at - 2]));
         return c switch
         {
             '\'' => Quoted(sql, at, '\'', escapes),
@@ -494,12 +502,12 @@ public static class SqlText
         return (start == 0 || sql[start - 1] is '\n' or '\r') && (end == sql.Length || sql[end] is '\n' or '\r');
     }
 
-    /// <summary>What a run (a statement, or SQL Server's batch) does to its database: the most any of its statements does, a
-    /// statement of a kind not known taken as changing data. A word that begins a statement counts wherever one stands
-    /// (a data-modifying CTE, a batch's statements without semicolons), but not as a name: after a dot or AS, before a comma,
-    /// FROM or an operator. EXPLAIN reads unless it ANALYZEs, which runs what it explains; a PRAGMA reads only where its
-    /// engine's pragma of that name reads; a call of a function doing more than reading counts as what it does.</summary>
-    public static SqlEffect EffectOf(string run, DatabaseKind kind)
+    /// <summary>What a run (a statement, or SQL Server's batch) does to its database: the most any of its statements does, one of
+    /// a kind not known taken as changing data. A word that begins a statement counts wherever one stands (a data-modifying CTE),
+    /// but not as a name: after a dot or AS, before a comma, FROM or an operator. EXPLAIN reads unless it ANALYZEs, a PRAGMA where
+    /// its engine's of that name reads, and a call counts as what its function does. SQL Server's batch is read by its own rule
+    /// (<see cref="BatchEffect"/>), and a run not surely read as its server reads it (<see cref="ReadSurely"/>) changes data.</summary>
+    public static SqlEffect EffectOf(string run, DatabaseKind kind, bool usual = false)
     {
         // Cosmos DB's SQL only reads; MongoDB's shell and Redis's commands say what each does; PartiQL and CQL read as SQL.
         if (!DatabaseKinds.QueriesAsSql(kind))
@@ -507,7 +515,7 @@ public static class SqlText
             return kind switch { DatabaseKind.CosmosDb => SqlEffect.Reads, DatabaseKind.Redis => RedisCommands.EffectOf(run), _ => DocumentShell.EffectOf(run) };
         }
         List<Token> tokens = Tokens(run, kind);
-        SqlEffect effect = SqlEffect.Reads;
+        SqlEffect effect = ReadSurely(run, kind, usual) ? SqlEffect.Reads : SqlEffect.ChangesData;
         int first = 0;
         int blocks = 0;
         bool routine = false;
@@ -569,6 +577,124 @@ public static class SqlText
         };
     }
 
+    /// <summary>Whether a run's quotes, comments and numbers are surely read here as its server reads them, so that none hides a
+    /// statement: each quote and comment closed, no comment in another or ended by a lone '\r', nothing run by some versions only,
+    /// no letters run onto a number in SQL Server's, and no backslash before a string's quote where a mode says whether it escapes
+    /// (PostgreSQL's, MySQL's, Netezza's), unless the session is known to be in the <paramref name="usual"/> one.</summary>
+    public static bool ReadSurely(string run, DatabaseKind kind, bool usual = false)
+    {
+        bool modes = !usual && (DatabaseKinds.SpeaksPostgres(kind) || kind is DatabaseKind.MySql or DatabaseKind.Netezza);
+        for (int i = 0; i < run.Length;)
+        {
+            if (run[i] == '\0' || ExecutableOpener(run, i, kind) is not null)
+            {
+                return false;
+            }
+            if (Skipped(run, i, kind) is not { } past)
+            {
+                i++;
+                continue;
+            }
+            ReadOnlySpan<char> whole = run.AsSpan(i, past - i);
+            char opens = whole[0];
+            if (opens is '/' && whole[1] == '*' ? whole.Length < 4 || !whole.EndsWith("*/") || whole[2..].Contains("/*", StringComparison.Ordinal)
+                : opens is '-' or '/' or '#' ? whole.Contains('\0') || past < run.Length && run[past] == '\r' && (past + 1 >= run.Length || run[past + 1] != '\n')
+                : opens is '$' ? whole.Length < 4 || whole[^1] != '$' || whole.Contains('\0')
+                : whole.Length < 2 || whole[^1] != (opens == '[' ? ']' : opens) || whole.Contains('\0') || modes && BackslashBefore(whole, opens)
+                    // PostgreSQL's name written by its characters' codes, and a number running into an E string.
+                    || DatabaseKinds.SpeaksPostgres(kind) && i > 1 && (opens == '"' && run[i - 1] == '&' && run[i - 2] is 'u' or 'U'
+                        || opens == '\'' && run[i - 1] is 'E' or 'e' && char.IsAsciiDigit(run[i - 2])))
+            {
+                return false;
+            }
+            i = past;
+        }
+        if (kind != DatabaseKind.SqlServer)
+        {
+            return true;
+        }
+        List<Token> tokens = Tokens(run, kind);
+        return !Enumerable.Range(0, tokens.Count).Any(t => RunsOn(tokens, t));
+
+        // Whether a quote in it, its last too, follows an odd run of backslashes.
+        static bool BackslashBefore(ReadOnlySpan<char> whole, char quote)
+        {
+            int slashes = 0;
+            foreach (char c in whole[1..])
+            {
+                if (c == quote && slashes % 2 == 1)
+                {
+                    return true;
+                }
+                slashes = c == '\\' ? slashes + 1 : 0;
+            }
+            return false;
+        }
+    }
+
+    /// <summary>SQL Server's reserved words that begin a statement or change something, by what each does, which no query
+    /// holds outside quotes: reserved, none can be a name there, and a batch's statements need nothing between them. INTO,
+    /// FETCH, USE, MERGE and BEGIN do so but where <see cref="Acts"/> says.</summary>
+    private static readonly Dictionary<string, SqlEffect> BatchWords = new (SqlEffect Effect, string Words)[]
+    {
+        (SqlEffect.Session, "SET USE DECLARE PRINT IF WHILE BREAK CONTINUE GOTO RETURN RAISERROR WAITFOR OPEN CLOSE FETCH DEALLOCATE LINENO REVERT SETUSER"),
+        (SqlEffect.Transaction, "BEGIN COMMIT ROLLBACK SAVE TRAN TRANSACTION DISTRIBUTED"),
+        (SqlEffect.ChangesData, "INSERT UPDATE DELETE MERGE EXEC EXECUTE BULK LOAD READTEXT WRITETEXT UPDATETEXT OPENROWSET OPENQUERY OPENDATASOURCE PROC PROCEDURE"),
+        (SqlEffect.ChangesSchema, "CREATE ALTER DROP TRUNCATE ADD GRANT REVOKE DENY BACKUP RESTORE DBCC KILL SHUTDOWN CHECKPOINT RECONFIGURE DISK DUMP TRIGGER INTO STATISTICS"),
+    }.SelectMany(row => row.Words.Split(' ').Select(word => (Word: word, row.Effect))).ToDictionary(row => row.Word, row => row.Effect);
+
+    /// <summary>What the statements of a SQL Server batch from token <paramref name="first"/> to <paramref name="end"/> do, which
+    /// its server holds to nothing: a read only where it begins as a query and no word standing in it begins anything else
+    /// (<see cref="Acts"/>). A batch may begin with a procedure's name, which runs it.</summary>
+    private static SqlEffect BatchEffect(List<Token> tokens, int first, int end)
+    {
+        Token lead = tokens[first];
+        SqlEffect effect = lead is { Quoted: false, Word: "SELECT" or "WITH" or "(" } ? SqlEffect.Reads : !lead.Quoted ? Acts(tokens, first, end) ?? SqlEffect.ChangesData : SqlEffect.ChangesData;
+        for (int t = first + 1; t < end; t++)
+        {
+            effect = (SqlEffect)Math.Max((int)effect, (int)(Acts(tokens, t, end) ?? TakesFromSequence(tokens, t, end) ?? SqlEffect.Reads));
+        }
+        return effect;
+    }
+
+    /// <summary>What the word at token <paramref name="t"/> of a SQL Server batch does (<see cref="BatchWords"/>), null for one
+    /// that does nothing: a join's MERGE, a page's FETCH NEXT, a hint's USE, an INSERT's INTO.</summary>
+    private static SqlEffect? Acts(List<Token> tokens, int t, int end)
+    {
+        Token token = tokens[t];
+        string next = t + 1 < end && !tokens[t + 1].Quoted ? tokens[t + 1].Word : string.Empty;
+        return token.Quoted ? null : token.Word switch
+        {
+            "FETCH" when next is "NEXT" or "FIRST" => null,
+            "USE" when next is "HINT" or "PLAN" => null,
+            "MERGE" when next is "JOIN" or "UNION" => null,
+            "BEGIN" when next is not ("TRAN" or "TRANSACTION" or "DISTRIBUTED") => SqlEffect.Session,
+            "INTO" when t > 0 && tokens[t - 1] is { Quoted: false, Word: "INSERT" or "MERGE" } => null,
+            string word => BatchWords.TryGetValue(word, out SqlEffect effect) ? effect : null,
+        };
+    }
+
+    /// <summary>Whether the word at <paramref name="t"/> stands on a number with nothing between, a decimal point's too, and is
+    /// neither its exponent nor its hexadecimal digits: SQL Server ends the number where it can, so the rest may be any word
+    /// (1eDELETE is 1e, then DELETE).</summary>
+    private static bool RunsOn(List<Token> tokens, int t)
+    {
+        Token token = tokens[t];
+        if (token.Quoted || !SqlNames.Starts(token.Word[0]))
+        {
+            return false;
+        }
+        int on = t - 1;
+        if (on > 0 && tokens[on] is { Quoted: false, Word: "." } && tokens[on].End == tokens[t].Start && tokens[on - 1].End == tokens[on].Start)
+        {
+            on--;
+        }
+        bool exponent = token.Word[0] == 'E' && token.Word.AsSpan(1).IndexOfAnyExceptInRange('0', '9') < 0;
+        bool hexadecimal = token.Word[0] == 'X' && token.Word.AsSpan(1).IndexOfAnyExcept("0123456789ABCDEF") < 0;
+        return !exponent && !hexadecimal && on >= 0 && !tokens[on].Quoted && char.IsAsciiDigit(tokens[on].Word[0])
+            && tokens[on].End == (on == t - 1 ? token.Start : tokens[on + 1].Start);
+    }
+
     private static readonly HashSet<string> ReadingWords = ["(", "SELECT", "WITH", "VALUES", "TABLE", "SHOW", "DESCRIBE", "DESC", "EXPLAIN", "HELP"];
 
     /// <summary>DuckDB's own reads: SUMMARIZE, a query written from its FROM, PIVOT and UNPIVOT.</summary>
@@ -597,11 +723,31 @@ public static class SqlText
     /// <summary>DuckDB's pragmas that read what their argument names, written as a call: table_info('orders').</summary>
     private static readonly HashSet<string> DuckDbAskingPragmas = ["TABLE_INFO", "SHOW", "STORAGE_INFO", "METADATA_INFO"];
 
-    /// <summary>The functions a statement may call that do more than read, by the engine running them in Passenger's own
-    /// process, and what each does: DuckDB's that set its logging, profiling or parser, checkpoint, write its log, run SQL
+    /// <summary>PostgreSQL's functions that do what no read-only transaction holds away: end other sessions, read and write the
+    /// server's files, run SQL elsewhere, move its log, its slots and its statistics, and lock or notify.</summary>
+    private static readonly Dictionary<string, SqlEffect> PostgresDoing = new[]
+    {
+        "DBLINK", "DBLINK_EXEC", "DBLINK_SEND_QUERY", "DBLINK_CONNECT", "DBLINK_CONNECT_U", "DBLINK_OPEN", "LO_IMPORT", "LO_EXPORT", "LO_CREAT", "LO_CREATE", "LO_UNLINK",
+        "LO_PUT", "LO_FROM_BYTEA", "LOWRITE", "LO_TRUNCATE", "PG_FILE_WRITE", "PG_FILE_RENAME", "PG_FILE_UNLINK", "PG_FILE_SYNC", "PG_LOGICAL_EMIT_MESSAGE",
+        "PG_LOGICAL_SLOT_GET_CHANGES", "PG_LOGICAL_SLOT_GET_BINARY_CHANGES", "PG_NOTIFY", "PG_TERMINATE_BACKEND", "PG_CANCEL_BACKEND", "PG_RELOAD_CONF", "PG_ROTATE_LOGFILE",
+        "PG_SWITCH_WAL", "PG_CREATE_RESTORE_POINT", "PG_PROMOTE", "PG_BACKUP_START", "PG_BACKUP_STOP", "PG_WAL_REPLAY_PAUSE", "PG_WAL_REPLAY_RESUME",
+        "PG_CREATE_PHYSICAL_REPLICATION_SLOT", "PG_CREATE_LOGICAL_REPLICATION_SLOT", "PG_COPY_PHYSICAL_REPLICATION_SLOT", "PG_COPY_LOGICAL_REPLICATION_SLOT",
+        "PG_DROP_REPLICATION_SLOT", "PG_REPLICATION_SLOT_ADVANCE", "PG_REPLICATION_ORIGIN_CREATE", "PG_REPLICATION_ORIGIN_DROP", "PG_REPLICATION_ORIGIN_ADVANCE",
+        "PG_STAT_RESET", "PG_STAT_RESET_SHARED", "PG_STAT_RESET_SLRU", "PG_STAT_RESET_SINGLE_TABLE_COUNTERS", "PG_STAT_RESET_SINGLE_FUNCTION_COUNTERS",
+        "PG_STAT_RESET_REPLICATION_SLOT", "PG_STAT_RESET_SUBSCRIPTION_STATS", "PG_STAT_RESET_BACKEND_STATS", "PG_STAT_STATEMENTS_RESET", "PG_LOG_BACKEND_MEMORY_CONTEXTS",
+        "PG_LOG_STANDBY_SNAPSHOT", "PG_SYNC_REPLICATION_SLOTS", "PG_ADVISORY_LOCK", "PG_ADVISORY_LOCK_SHARED", "PG_TRY_ADVISORY_LOCK", "PG_TRY_ADVISORY_LOCK_SHARED",
+        "PG_RESTORE_RELATION_STATS", "PG_RESTORE_ATTRIBUTE_STATS", "PG_CLEAR_RELATION_STATS", "PG_CLEAR_ATTRIBUTE_STATS", "BRIN_SUMMARIZE_NEW_VALUES",
+        "BRIN_SUMMARIZE_RANGE", "BRIN_DESUMMARIZE_RANGE", "GIN_CLEAN_PENDING_LIST", "PG_READ_FILE", "PG_READ_BINARY_FILE", "PG_LS_DIR", "PG_STAT_FILE",
+    }.ToDictionary(name => name, _ => SqlEffect.ChangesData).Append(new("SET_CONFIG", SqlEffect.Session)).ToDictionary();
+
+    /// <summary>The functions a statement may call that do more than read, by engine, and what each does: PostgreSQL's
+    /// (<see cref="PostgresDoing"/>); MySQL's that read the server's files, lock or run its programs; DuckDB's that set its logging, profiling or parser, checkpoint, write its log, run SQL
     /// or plans the statement does not show, or read memory by its address; SQLite's that load code or read and write files.</summary>
     private static readonly Dictionary<DatabaseKind, Dictionary<string, SqlEffect>> DoingFunctions = new()
     {
+        [DatabaseKind.Postgres] = PostgresDoing,
+        [DatabaseKind.Redshift] = PostgresDoing,
+        [DatabaseKind.MySql] = new() { ["LOAD_FILE"] = SqlEffect.ChangesData, ["GET_LOCK"] = SqlEffect.Session, ["SYS_EXEC"] = SqlEffect.ChangesData, ["SYS_EVAL"] = SqlEffect.ChangesData },
         [DatabaseKind.DuckDb] = new()
         {
             ["ENABLE_LOGGING"] = SqlEffect.ChangesSchema, ["DISABLE_LOGGING"] = SqlEffect.ChangesSchema, ["ENABLE_PROFILING"] = SqlEffect.ChangesSchema,
@@ -643,6 +789,10 @@ public static class SqlText
     /// the statements and calls standing inside it.</summary>
     private static SqlEffect StatementEffect(List<Token> tokens, int first, int end, DatabaseKind kind)
     {
+        if (kind == DatabaseKind.SqlServer)
+        {
+            return BatchEffect(tokens, first, end);
+        }
         Token lead = tokens[first];
         string word = lead.Quoted ? string.Empty : lead.Word;
         string next = first + 1 < end ? tokens[first + 1].Word : string.Empty;
@@ -671,9 +821,6 @@ public static class SqlText
                 return PragmaEffect(tokens, first, end, kind);
             case "SET" when next is "GLOBAL" or "PERSIST" or "PERSIST_ONLY":
                 return SqlEffect.ChangesSchema;
-            case "BEGIN" when kind == DatabaseKind.SqlServer && next is not ("TRAN" or "TRANSACTION" or "DISTRIBUTED"):
-                own = SqlEffect.Session;
-                break;
             default:
                 own = ReadingWords.Contains(word) || kind == DatabaseKind.DuckDb && DuckDbReadingWords.Contains(word) ? SqlEffect.Reads
                     : SessionWords.Contains(word) ? SqlEffect.Session
@@ -682,12 +829,17 @@ public static class SqlText
         }
         for (int t = first + 1; t < end; t++)
         {
-            SqlEffect? inside = StartsStatement(tokens, t, end) ? SchemaWords.Contains(tokens[t].Word) ? SqlEffect.ChangesSchema : SqlEffect.ChangesData
+            SqlEffect? inside = Flows(tokens, t, end, kind) ? SqlEffect.ChangesData : StartsStatement(tokens, t, end, kind) ? SchemaWords.Contains(tokens[t].Word) ? SqlEffect.ChangesSchema : SqlEffect.ChangesData
                 : SelectsInto(tokens, t, end) ?? TakesFromSequence(tokens, t, end) ?? Calls(tokens, t, end, kind);
             own = (SqlEffect)Math.Max((int)own, (int)(inside ?? own));
         }
         return own;
     }
+
+    /// <summary>Whether Snowflake's ->> stands at token <paramref name="t"/>, which runs a statement of any kind after the one
+    /// before it.</summary>
+    private static bool Flows(List<Token> tokens, int t, int end, DatabaseKind kind) =>
+        kind == DatabaseKind.Snowflake && t + 2 < end && tokens[t] is { Quoted: false, Word: "-" } && tokens[t + 1].Word == ">" && tokens[t + 2].Word == ">";
 
     /// <summary>What a PRAGMA does, by its name (past its schema's) and the engine's: one given nothing reads where it reads
     /// what it names, one written as a call where it reads what its argument names; any other, one given a value with =
@@ -708,9 +860,11 @@ public static class SqlText
     }
 
     /// <summary>What a call at token <paramref name="t"/> of a function doing more than reading does (<see cref="DoingFunctions"/>),
-    /// whatever schema names it; null for any other word.</summary>
+    /// whatever schema names it; Snowflake's SYSTEM$ functions, which cancel, resume and end things, each among them; null for
+    /// any other word.</summary>
     private static SqlEffect? Calls(List<Token> tokens, int t, int end, DatabaseKind kind) =>
-        t + 1 < end && tokens[t + 1].Word == "(" && DoingFunctions.TryGetValue(kind, out Dictionary<string, SqlEffect>? doing)
+        t + 1 < end && tokens[t + 1].Word == "(" && kind == DatabaseKind.Snowflake && tokens[t].Word.StartsWith("SYSTEM$", StringComparison.OrdinalIgnoreCase) ? SqlEffect.ChangesData
+        : t + 1 < end && tokens[t + 1].Word == "(" && DoingFunctions.TryGetValue(kind, out Dictionary<string, SqlEffect>? doing)
             && doing.TryGetValue(tokens[t].Quoted ? tokens[t].Word.ToUpperInvariant() : tokens[t].Word, out SqlEffect effect) ? effect : null;
 
     /// <summary>Whether the words at token <paramref name="t"/> take a sequence's next value or set it (NEXT VALUE FOR, nextval(…),
@@ -733,28 +887,60 @@ public static class SqlText
     }
 
     /// <summary>What a SELECT's INTO at token <paramref name="t"/> makes: a table (SQL Server's and PostgreSQL's), or a file on
-    /// the server (MySQL's OUTFILE); null for an INSERT's INTO or one into a variable.</summary>
+    /// the server (MySQL's OUTFILE); data changed where the word before may be an INSERT's (INSERT IGNORE INTO), or a column's
+    /// name; null for one into a variable.</summary>
     private static SqlEffect? SelectsInto(List<Token> tokens, int t, int end)
     {
-        if (tokens[t] is not { Word: "INTO", Quoted: false } || tokens[t - 1].Word is "INSERT" or "MERGE" or "REPLACE" or "UPSERT" or "IGNORE")
+        if (tokens[t] is not { Word: "INTO", Quoted: false })
         {
             return null;
+        }
+        if (tokens[t - 1] is { Quoted: false, Word: "INSERT" or "MERGE" or "REPLACE" or "UPSERT" or "IGNORE" })
+        {
+            return SqlEffect.ChangesData;
         }
         string target = t + 1 < end ? tokens[t + 1].Word : string.Empty;
         return target is "@" or ":" ? null : target is "OUTFILE" or "DUMPFILE" ? SqlEffect.ChangesData : SqlEffect.ChangesSchema;
     }
 
-    /// <summary>Whether a word changing data or schema inside a statement begins one of its own rather than names something:
-    /// not after a dot, AS or a row lock's FOR, and followed by a name (a call's bracket only for EXEC and CALL).</summary>
-    private static bool StartsStatement(List<Token> tokens, int t, int end)
+    /// <summary>The words changing data or schema that an engine reserves, which unquoted name nothing there.</summary>
+    private static readonly Dictionary<DatabaseKind, HashSet<string>> ReservedActs = new()
+    {
+        [DatabaseKind.MySql] = ["INSERT", "UPDATE", "DELETE", "REPLACE", "LOAD", "ALTER", "CREATE", "DROP", "GRANT", "REVOKE", "RENAME", "KILL", "PURGE", "OPTIMIZE", "LOCK", "UNLOCK"],
+        [DatabaseKind.Snowflake] = ["INSERT", "UPDATE", "DELETE", "ALTER", "CREATE", "DROP", "GRANT", "REVOKE"],
+        [DatabaseKind.Cassandra] = ["INSERT", "UPDATE", "DELETE", "ALTER", "CREATE", "DROP", "GRANT", "REVOKE", "TRUNCATE"],
+    };
+
+    /// <summary>Whether a word changing data or schema inside a statement begins one of its own rather than names something. CALL
+    /// always does but as a column after its table's dot, as does one its engine reserves (<see cref="ReservedActs"/>) but a
+    /// row lock's UPDATE or LOCK and MySQL's functions INSERT() and REPLACE(); any other where no AS, comma or row lock's words
+    /// stand just before it, and a name follows (a bracket only EXEC's).</summary>
+    private static bool StartsStatement(List<Token> tokens, int t, int end, DatabaseKind kind)
     {
         Token token = tokens[t];
         if (token.Quoted || !DataWords.Contains(token.Word) && !SchemaWords.Contains(token.Word))
         {
             return false;
         }
-        string before = tokens[t - 1].Quoted ? string.Empty : tokens[t - 1].Word;
-        if (before is "." or "AS" or "FOR" or "ON" or "KEY" or "," || t + 1 >= end)
+        string before = tokens[t - 1].Quoted || token.AfterText ? string.Empty : tokens[t - 1].Word;
+        string next = t + 1 < end && !tokens[t + 1].Quoted ? tokens[t + 1].Word : string.Empty;
+        if (before == ".")
+        {
+            return false;
+        }
+        if (token.Word == "CALL")
+        {
+            return true;
+        }
+        if (token.Word == "UPDATE" && before is "FOR" or "KEY" || token.Word == "LOCK" && next == "IN")
+        {
+            return false;
+        }
+        if (ReservedActs.TryGetValue(kind, out HashSet<string>? reserved) && reserved.Contains(token.Word))
+        {
+            return !(kind == DatabaseKind.MySql && token.Word is "INSERT" or "REPLACE" && next == "(");
+        }
+        if (before is "AS" or "," && token.Word is not ("EXEC" or "EXECUTE") || t + 1 >= end)
         {
             return false;
         }

@@ -7,6 +7,26 @@
         <target state="translated" state-qualifier="leveraged-mt">{path} wurde nicht gefunden</target>
         <note>Why something failed, said in place of .NET's own message, as a sentence of its own or after a colon: a file it needed is not there; {path} the file's path.</note>
       </trans-unit>
+      <trans-unit id="LinkLeadsNowhere">
+        <source>{path} is a link to {target}, which is not there</source>
+        <target state="translated" state-qualifier="leveraged-mt">{path} ist ein symbolischer Link auf das nicht vorhandene Ziel {target}</target>
+        <note>Why a program could not be started, after a colon or as a sentence of its own: the file it was to be started from is a link that leads nowhere, as an uninstaller leaves one; {path} the link's path, {target} the path it leads to.</note>
+      </trans-unit>
+      <trans-unit id="FolderToWorkInGone">
+        <source>{path} was not started, as the folder it was to work in, {folder}, is not there</source>
+        <target state="translated" state-qualifier="leveraged-mt">{path} wurde nicht gestartet, da der Ordner, in dem es arbeiten sollte, {folder}, nicht vorhanden ist</target>
+        <note>Why a program could not be started, after a colon or as a sentence of its own; {path} the program's path, {folder} the folder's.</note>
+      </trans-unit>
+      <trans-unit id="MayNotRun">
+        <source>The system does not let you run {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Das System lässt dich {path} nicht ausführen</target>
+        <note>Why a program could not be started, after a colon or as a sentence of its own: the file is there, but this user has no right to run it; {path} the program's path.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotRun">
+        <source>The system could not run {path}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Das System konnte {path} nicht ausführen: {why}</target>
+        <note>Why a program could not be started, after a colon or as a sentence of its own; {path} the program's path, {why} the system's own reason, as it writes it.</note>
+      </trans-unit>
       <trans-unit id="FolderOnTheWayNotFound">
         <source>A folder on the way to {path} does not exist</source>
         <target state="translated" state-qualifier="leveraged-mt">Ein Ordner auf dem Weg zu {path} ist nicht vorhanden</target>

@@ -29,7 +29,7 @@ public sealed class AgentPlansTests : IDisposable
         return path;
     }
 
-    private AgentSetup Setup(string? folder = null) => new(Write(Path.Combine(home, "apps", "Passenger"), string.Empty), folder, ShellKind.Posix);
+    private AgentSetup Setup(string? folder = null) => new(StandInProgram.Write(Path.Combine(home, "apps", "Passenger")), folder, ShellKind.Posix);
 
     /// <summary>The plan that connects an agent for every folder, as found on the machine now.</summary>
     private (AgentPlan? Plan, Words? Refused) Connect(string id, AgentMachine machine, AgentSetup setup, AgentScope scope = AgentScope.Everywhere, string? folder = null,

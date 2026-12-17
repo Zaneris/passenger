@@ -117,6 +117,64 @@ public sealed class SqlTextTests
             ("MySQL's executable comment runs: INTO OUTFILE in one writes a file", DatabaseKind.MySql, "SELECT 1 /*! INTO OUTFILE '/tmp/demo.txt' */ FROM DUAL",
                 SqlEffect.ChangesData),
         }, row => Assert.Equal(row.Effect, SqlText.EffectOf(row.Sql, row.Kind)), row => row.Holds);
+        // Each engine's queries as they are commonly written, which read; and what is none, however it stands in its text.
+        Cases.Each(new (DatabaseKind Kind, string[] Reads, string[] Not)[]
+        {
+            (DatabaseKind.SqlServer,
+                ["SELECT TOP (5) WITH TIES id, [update], \"delete\" FROM dbo.orders o WITH (NOLOCK) WHERE o.name LIKE N'DROP%' ORDER BY id DESC OFFSET 5 ROWS FETCH NEXT 10 ROWS ONLY",
+                    "WITH a AS (SELECT 1 AS x) SELECT * FROM a INNER MERGE JOIN b ON a.x = b.x OPTION (MERGE JOIN, USE HINT('FORCE_LEGACY_CARDINALITY_ESTIMATION'), RECOMPILE)",
+                    "SELECT comment, security, refresh, 1e5, 1.5E-3, 0x1F, $5, CASE WHEN a = 1 THEN 2 ELSE 3 END FROM t -- DELETE\r\nWHERE 1 = 1 /* DROP */",
+                    "SELECT * FROM orders FOR SYSTEM_TIME FROM '2020' TO '2021' FOR JSON PATH", "(SELECT 1) UNION ALL (SELECT 2)"],
+                ["SELECT 1 COMMIT SET NOCOUNT ON DELETE FROM dbo.t", "SELECT 1 a, 2 b DELETE t", "SELECT 1 AS a UPDATE t SET a = 1", "SELECT 1eDELETE FROM t", "SELECT 1.eDELETE FROM t",
+                    "SELECT 1.DELETE FROM t", "SELECT 0xINSERT INTO t VALUES (1)", "SELECT 1\u200bDELETE\u200bt", "SELECT id ignore INTO copied FROM t", "SELECT 1 ROLLBACK", "SELECT 1 BEGIN TRAN",
+                    "SELECT 1abc", "SELECT 1 EXEC sp_who", "sp_who", "[sp_who]", "dbo.clean", "EXEC ('DELETE FROM t') AT other", "SELECT 1 EXECUTE AS USER = 'dbo'", "SELECT 1 SET IDENTITY_INSERT t ON",
+                    "SELECT * FROM OPENROWSET('SQLNCLI', 'x', 'DELETE FROM t')", "SELECT * FROM OPENQUERY(other, 'DELETE FROM t')", "SELECT * FROM OPENDATASOURCE('a', 'b').c.d.e",
+                    "SELECT 1 DBCC FREEPROCCACHE", "SELECT 1 KILL 51", "SELECT 1 MERGE t USING s ON 1 = 1 WHEN MATCHED THEN DELETE;", "SELECT 1 DISABLE TRIGGER ALL ON t", "SELECT 1 WAITFOR DELAY '1:00'"]),
+            (DatabaseKind.MySql,
+                ["SELECT 'it''s' || \"a\" FROM `update` # DELETE\nWHERE a = 1 -- DROP", "SHOW FULL TABLES", "DESCRIBE orders", "EXPLAIN FORMAT=JSON SELECT 1", "SELECT /*+ MAX_EXECUTION_TIME(5) */ 10--1",
+                    "SELECT INSERT(a, 1, 1, 'x'), REPLACE(a, 'b', 'c'), t.update FROM t FOR UPDATE", "SELECT a FROM t LOCK IN SHARE MODE"],
+                ["SELECT 1 -- \r ' \n ; COMMIT; DELETE FROM t -- '", "SELECT 1 AS \"\\\"; COMMIT; DELETE FROM t; -- \"", "SELECT '\\'; COMMIT; DELETE FROM t; -- '", "SELECT /*! 1 */ 2",
+                    "SELECT 1 /*M! INTO OUTFILE '/x' */", "SELECT 1 /* /* */ ' */ ; DELETE FROM t -- '", "SELECT 1 INTO OUTFILE '/x'",
+                    "SELECT 1 -- \r ' \n INTO OUTFILE '/x' -- '", "SELECT 1 -- \r ' \n ; SET GLOBAL max_connections = 1 -- '", "CALL clean()", "SELECT a AS CALL FROM t", "SELECT a AS delete FROM t", "SELECT 1, UPDATE t SET a = 1", "SET GLOBAL max_connections = 1", "SELECT 'open", "SELECT LOAD_FILE('/etc/passwd')"]),
+            (DatabaseKind.ClickHouse, ["SELECT count() FROM orders", "SHOW TABLES"],
+                ["INSERT INTO FUNCTION file('x.csv') SELECT 1", "/* a */ INSERT INTO FUNCTION url('http://x') SELECT 1", "KILL QUERY WHERE 1 = 1", "SELECT 1 AS 'x' KILL QUERY WHERE 1 = 1"]),
+            (DatabaseKind.Postgres,
+                ["SELECT 'C:\\files', $$it's; DELETE$$ FROM t WHERE a ->> 'update' = 'x' /* DROP */", "SHOW server_version", "TABLE t", "EXPLAIN DELETE FROM t"],
+                ["SELECT '\\', ' ; COMMIT; DELETE FROM t; --'", "SELECT pg_terminate_backend(1)", "SELECT \"pg_terminate_backend\"(1)", "SELECT U&\"pg\\005fterminate_backend\"(1)",
+                    "SELECT * FROM dblink('x', 'DELETE FROM t') AS a(b int)", "SELECT set_config('transaction_read_only', 'off', true)", "CALL clean()", "SELECT id ignore INTO copied FROM t",
+                    "SELECT pg_catalog.lo_export(1, '/x')", "SELECT pg_catalog.\"lo_export\" /* ( */ (1, '/x')", "SELECT pg_reload_conf\n-- a\n()", "SELECT dblink_exec('x', 'DELETE FROM t')",
+                    "SELECT pg_read_file('/etc/passwd')", "SELECT a AS call FROM t", "SELECT call, a FROM t", "SELECT a, CALL clean()", "COPY t TO PROGRAM 'x'", "COPY (SELECT 1) TO '/x'", "COPY t FROM '/x'", "/* a */ COPY t TO PROGRAM 'x'", "DO $$ BEGIN DELETE FROM t; END $$"]),
+            (DatabaseKind.Snowflake, ["SELECT 'it\\'s' -- DROP\nFROM t", "SHOW TABLES", "DESCRIBE TABLE t"],
+                ["SELECT SYSTEM$CANCEL_QUERY('a')", "SHOW TABLES ->> UNDROP TABLE t", "WITH p AS PROCEDURE () RETURNS INT AS 'x' CALL p()", "WITH p AS PROCEDURE () RETURNS INT AS $$x$$ /* a */ CALL p()", "EXECUTE IMMEDIATE 'DELETE FROM t'", "PUT file:///x @~"]),
+            (DatabaseKind.Redshift, ["SELECT a FROM t LIMIT 5", "SELECT comment, a AS delete, t.update, t.call, \"call\" FROM t"], ["SELECT '\\', ' ; DELETE FROM t; --'", "UNLOAD ('SELECT 1') TO 's3://x'", "CALL clean()"]),
+            (DatabaseKind.Cassandra, ["SELECT * FROM orders // DROP\nWHERE id = 1"], ["BEGIN BATCH DELETE FROM t WHERE a = 1; APPLY BATCH", "SELECT 1 /* /* */ ' */ ; DELETE FROM t -- '"]),
+            (DatabaseKind.DynamoDb, ["SELECT * FROM \"orders\" WHERE id = '1'"], ["INSERT INTO \"orders\" VALUE {'id': '1'}", "DELETE FROM \"orders\" WHERE id = '1'"]),
+            (DatabaseKind.MongoDb,
+                ["db.orders.find({ name: /\"drop\"/, 'op': 'deleteMany' }).sort({ a: 1 }).limit(5)", "show collections", "db.runCommand({ ping: 1 })",
+                    "db.orders.aggregate([{ $lookup: { from: 'a', pipeline: [{ $match: {} }], as: 'b' } }, { $facet: { c: [{ $count: 'n' }] } }])"],
+                ["db.c.aggregate([{ $match: { a: /\"/ } }, { $out: \"users\" }])", "db.c.aggregate([{ $match: { a: /'/ } }, { $merge: { into: 'users' } }])", "db.c.aggregate([{ '\\u0024out': 'users' }])",
+                    "db.c.aggregate([{ $unionWith: { coll: 'a', pipeline: [{ $out: 'b' }] } }])", "db.c.aggregate([{ $facet: { a: [{ $newStage: 1 }] } }])", "db.c.aggregate([{ $match: {}, $out: 'b' }])",
+                    "db.c.find({ $where: 'sleep(1)' })", "db.c.aggregate([{ $project: { a: { $function: { body: 'x', args: [], lang: 'js' } } } }])", "db.runCommand({ drop: 'c' })",
+                    "db.runCommand({ count: 'c', query: { $where: 'x' } })", "db['c'].deleteMany({})", "db.getCollection('c').drop()", "db.c.find(/x/).deleteMany({})"]),
+        }, row =>
+        {
+            Assert.Equal([], row.Reads.Where(read => !SqlText.Runs(read, row.Kind).All(run => SqlText.EffectOf(run, row.Kind) == SqlEffect.Reads)));
+            Assert.Equal([], row.Not.Where(act => SqlText.Runs(act, row.Kind).All(run => SqlText.EffectOf(run, row.Kind) == SqlEffect.Reads)));
+        }, row => $"{row.Kind}'s reads, and what is none");
+        // A backslash before a quote, where the session's mode says what it is: surely read only once the mode is known.
+        Cases.Each(new (DatabaseKind Kind, string Sql, bool Alone, bool Usual)[]
+        {
+            (DatabaseKind.MySql, "SELECT 'it\\'s' FROM t", false, true),
+            (DatabaseKind.MySql, "SELECT '\\'; COMMIT; DELETE FROM t; -- '", false, true),
+            (DatabaseKind.MySql, "SELECT '\\\\'; DELETE FROM t", false, false),
+            (DatabaseKind.Postgres, "SELECT 'C:\\' FROM t", false, true),
+            (DatabaseKind.Postgres, "SELECT E'it\\'s' FROM t", false, true),
+            (DatabaseKind.Postgres, "SELECT a_E'\\'; DELETE FROM t; --'", false, false),
+            (DatabaseKind.Postgres, "SELECT 1E'\\'; DELETE FROM t; --'", false, false),
+            (DatabaseKind.Postgres, "SELECT 1 -- \r ' \n ; DELETE FROM t; --'", false, false),
+        }, row => Assert.Equal((row.Alone, row.Usual), (Reads(row.Kind, row.Sql, false), Reads(row.Kind, row.Sql, true))), row => row.Sql);
+
+        static bool Reads(DatabaseKind kind, string sql, bool usual) => SqlText.Runs(sql, kind).All(run => SqlText.EffectOf(run, kind, usual) == SqlEffect.Reads);
         // Every kind of statement each engine running in Passenger's own process has, an agent's query taking the reads alone.
         Cases.Each(new (DatabaseKind Kind, SqlEffect Effect, string[] Statements)[]
         {

@@ -907,7 +907,7 @@ public sealed partial class BuildRunController
         }
         ShowProblems();
         session.Xaml.Built(session.Problems);
-        session.CSharp?.Built();
+        session.CSharp?.Built(outcome.Succeeded);
         parts.Say(outcome.Message, Place(outcome));
         if (ShowsBuildResults(outcome))
         {

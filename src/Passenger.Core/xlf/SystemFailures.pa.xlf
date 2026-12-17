@@ -7,6 +7,26 @@
         <target state="translated" state-qualifier="leveraged-mt">{path} ਨਹੀਂ ਮਿਲਿਆ</target>
         <note>Why something failed, said in place of .NET's own message, as a sentence of its own or after a colon: a file it needed is not there; {path} the file's path.</note>
       </trans-unit>
+      <trans-unit id="LinkLeadsNowhere">
+        <source>{path} is a link to {target}, which is not there</source>
+        <target state="translated" state-qualifier="leveraged-mt">{path}, {target} ਦਾ ਇੱਕ ਸਿੰਬੋਲਿਕ ਲਿੰਕ ਹੈ, ਜੋ ਮੌਜੂਦ ਨਹੀਂ ਹੈ</target>
+        <note>Why a program could not be started, after a colon or as a sentence of its own: the file it was to be started from is a link that leads nowhere, as an uninstaller leaves one; {path} the link's path, {target} the path it leads to.</note>
+      </trans-unit>
+      <trans-unit id="FolderToWorkInGone">
+        <source>{path} was not started, as the folder it was to work in, {folder}, is not there</source>
+        <target state="translated" state-qualifier="leveraged-mt">{path} ਸ਼ੁਰੂ ਨਹੀਂ ਕੀਤਾ ਗਿਆ, ਕਿਉਂਕਿ ਜਿਸ ਫੋਲਡਰ ਵਿੱਚ ਇਸ ਨੇ ਕੰਮ ਕਰਨਾ ਸੀ, {folder}, ਉਹ ਮੌਜੂਦ ਨਹੀਂ ਹੈ</target>
+        <note>Why a program could not be started, after a colon or as a sentence of its own; {path} the program's path, {folder} the folder's.</note>
+      </trans-unit>
+      <trans-unit id="MayNotRun">
+        <source>The system does not let you run {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਿਸਟਮ ਤੁਹਾਨੂੰ {path} ਚਲਾਉਣ ਨਹੀਂ ਦਿੰਦਾ</target>
+        <note>Why a program could not be started, after a colon or as a sentence of its own: the file is there, but this user has no right to run it; {path} the program's path.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotRun">
+        <source>The system could not run {path}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਿਸਟਮ {path} ਨੂੰ ਨਹੀਂ ਚਲਾ ਸਕਿਆ: {why}</target>
+        <note>Why a program could not be started, after a colon or as a sentence of its own; {path} the program's path, {why} the system's own reason, as it writes it.</note>
+      </trans-unit>
       <trans-unit id="FolderOnTheWayNotFound">
         <source>A folder on the way to {path} does not exist</source>
         <target state="translated" state-qualifier="leveraged-mt">{path} ਤੱਕ ਦੇ ਰਸਤੇ ਦਾ ਇੱਕ ਫੋਲਡਰ ਮੌਜੂਦ ਨਹੀਂ ਹੈ</target>

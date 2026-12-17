@@ -3,7 +3,7 @@
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <!-- The version, until a vX.Y.Z tag on the commit names it. -->
-    <Version>0.5.6</Version>
+    <Version>0.5.7</Version>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
@@ -32,6 +32,10 @@
     <EnableRuntimePackDownload Condition="'$(RuntimeIdentifier)' == ''">false</EnableRuntimePackDownload>
     <EnableAppHostPackDownload Condition="'$(RuntimeIdentifier)' == ''">false</EnableAppHostPackDownload>
     <DisableTransitiveFrameworkReferenceDownloads>true</DisableTransitiveFrameworkReferenceDownloads>
+    <!-- Every assembly is code for any processor, whatever system a build is for, where the SDK would mark it for that
+         system's alone: the 32-bit host loads a 64-bit Passenger's debug adapter, and a program's process of either kind
+         Passenger's hooks and inspectors. A publish's ReadyToRun gives the app's own assemblies their processor. -->
+    <PlatformTarget>AnyCPU</PlatformTarget>
   </PropertyGroup>
 
   <!-- Each project's words through src/Words.targets, which Directory.Build.targets imports for the projects this file

@@ -567,6 +567,11 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">未安装 .NET：可以打开和编辑文件，Git 和终端也可正常使用，但项目需要 .NET SDK 才能加载、生成、运行和测试</target>
         <note>No dotnet at all, runtime or SDK, was found.</note>
       </trans-unit>
+      <trans-unit id="SdkNotFoundShellUnread">
+        <source>No .NET SDK was found, and your shell's settings couldn't be read. Quit Passenger and start it from a terminal to use them.</source>
+        <target state="translated" state-qualifier="leveraged-mt">未找到 .NET SDK，也无法读取 shell 的设置。要使用这些设置，请退出 Passenger，然后从终端启动它。</target>
+        <note>No .NET SDK was found where Passenger, started from the desktop, could not read the environment the person's login shell sets up, which may say where one is. Started from a terminal, Passenger has the terminal's; one already running keeps its own, so it is quit first.</note>
+      </trans-unit>
       <trans-unit id="AgentChangesPathAt">
         <source>An agent never changes the person's shell PATH: ask the person, who does it with the banner over Passenger's window, or {place}</source>
         <target state="translated" state-qualifier="leveraged-mt">智能体从不更改用户的 Shell PATH：请让用户通过 Passenger 窗口上方的横幅或“{place}”来更改</target>
@@ -987,6 +992,11 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">SQLite 只在打开的文件夹内附加和写入数据库，且须在该文件夹受信任之后，并且不改变其写入位置</target>
         <note>A statement in DB Deck, the databases' tool window, refused because SQLite, which runs inside Passenger, would attach or write a database outside the open folder (or any while the folder is not trusted), or move where it writes its temporary files.</note>
       </trans-unit>
+      <trans-unit id="ServerAskedFile">
+        <source>{database} asked to read or write a file on this machine, which Passenger lets no server do: {import} and {export} move rows from and to a file</source>
+        <target state="translated" state-qualifier="leveraged-mt">{database} 要求读取或写入本机上的文件，而 Passenger 不允许任何服务器这样做：请使用“{import}”和“{export}”在文件与数据库之间移动行</target>
+        <note>A statement in DB Deck, the databases' tool window, stopped because the database's server asked Passenger to send it a file of this machine or to write one here, as a statement of some databases does (IBM Netezza's external tables, MySQL's LOAD DATA LOCAL). {database} the kind of database, as IBM Netezza; {import} and {export} the actions Import Data and Export Data, as their menu items are named.</note>
+      </trans-unit>
       <trans-unit id="DuckDbHeldWider">
         <source>{database} is open in another window, reaching files of another folder: close its consoles and tables there first</source>
         <target state="translated" state-qualifier="leveraged-mt">{database} 已在另一个窗口中打开，可访问另一个文件夹的文件：请先在那里关闭它的控制台和表</target>
@@ -1113,29 +1123,29 @@ Godot 的无界面编辑器
         <note>Microsoft Entra ID's sign-in failed, or Azure refused what was asked of it.</note>
       </trans-unit>
       <trans-unit id="ServerNotEncrypted">
-        <source>{host} takes no encrypted connection, the only one a cloud sign-in is sent over: turn SSL on at the server</source>
-        <target state="translated" state-qualifier="leveraged-mt">{host} 不接受加密连接，而云登录信息仅通过加密连接发送：请在服务器上启用 SSL</target>
+        <source>{host} takes no encrypted connection, so your sign-in wasn't sent: turn on SSL at the server</source>
+        <target state="translated" state-qualifier="leveraged-mt">{host} 不接受加密连接，因此未发送你的登录信息：请在服务器上启用 SSL</target>
         <note>A connection that signs in through a cloud (AWS, Microsoft Entra ID), its server taking no SSL: {host} is the server's host.</note>
       </trans-unit>
       <trans-unit id="ServerNotVerified">
-        <source>{host}'s certificate could not be verified, so the sign-in was not sent to it: give the file that verifies it under SSL in the connection's settings, or check that the host is the one you mean</source>
-        <target state="translated" state-qualifier="leveraged-mt">无法验证 {host} 的证书，因此未向其发送登录信息：请在连接设置的 SSL 中提供用于验证的文件，或确认这是你要连接的主机</target>
+        <source>{host}'s certificate couldn't be verified, so your sign-in wasn't sent: check the host, or give its certificate file under SSL in the connection's settings</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法验证 {host} 的证书，因此未发送你的登录信息：请检查主机，或在连接设置的 SSL 中提供其证书文件</target>
         <note>A connection that signs in through a cloud (AWS, Microsoft Entra ID), its server's certificate not verified: {host} is the server's host.</note>
       </trans-unit>
       <trans-unit id="SignInForAnotherServer">
-        <source>{connection} now names {server}, and its sign-in was chosen for {chosen}, so nothing was sent: connect it in DB Deck yourself and agree to send the sign-in to {server}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{connection} 现在指向 {server}，而其登录信息是为 {chosen} 选择的，因此未发送任何内容：请亲自在“数据库工作台”中连接它，并同意将登录信息发送到 {server}</target>
-        <note>A database connection refused, its cloud sign-in (AWS, Microsoft Entra ID) chosen for another server than the connection names now: {connection} is its name, {server} the host and port it names now, {chosen} those the sign-in was chosen for. Also what an AI agent is told, "you" being the person.</note>
+        <source>{connection} now points to {server}, not {chosen}, so its sign-in wasn't sent: confirm the server in DB Deck yourself</source>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} 现在指向 {server}，而不是 {chosen}，因此未发送其登录信息：请亲自在“数据库工作台”中确认该服务器</target>
+        <note>A database connection refused, its cloud sign-in (AWS, Microsoft Entra ID) chosen for another server than the connection names now: {connection} is its name, {server} the host and port it names now, {chosen} those the sign-in was chosen for. Also what an AI agent is told, "yourself" being the person.</note>
       </trans-unit>
       <trans-unit id="SignInForNoServer">
-        <source>{connection} has a sign-in chosen for no server yet, so nothing was sent to {server}: connect it in DB Deck yourself and agree to send the sign-in there</source>
-        <target state="translated" state-qualifier="leveraged-mt">{connection} 的登录信息尚未为任何服务器选择，因此未向 {server} 发送任何内容：请亲自在“数据库工作台”中连接它，并同意将登录信息发送到该服务器</target>
-        <note>A database connection refused, its cloud sign-in (AWS, Microsoft Entra ID) not yet chosen for any server: {connection} is its name, {server} the host and port it names. Also what an AI agent is told, "you" being the person.</note>
+        <source>{connection}'s sign-in wasn't sent to {server}: confirm the server in DB Deck yourself</source>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} 的登录信息未发送到 {server}：请亲自在“数据库工作台”中确认该服务器</target>
+        <note>A database connection refused, its cloud sign-in (AWS, Microsoft Entra ID) not yet chosen for any server: {connection} is its name, {server} the host and port it names. Also what an AI agent is told, "yourself" being the person.</note>
       </trans-unit>
       <trans-unit id="SignInServerByThePerson">
-        <source>Only the person chooses which server a sign-in is sent to: no agent's input reaches the question</source>
-        <target state="translated" state-qualifier="leveraged-mt">只有用户才能选择将登录信息发送到哪台服务器：智能体的输入无法到达该问题</target>
-        <note>Why only the person answers whether a connection's cloud sign-in goes to the server it names.</note>
+        <source>Only the person chooses which server a sign-in goes to, never an agent</source>
+        <target state="translated" state-qualifier="leveraged-mt">只有用户才能选择登录信息发送到哪台服务器，智能体永远不能</target>
+        <note>Why an AI agent's input cannot answer whether a connection's cloud sign-in goes to the server it names.</note>
       </trans-unit>
       <trans-unit id="AwsSignInNotApproved">
         <source>AWS profile {profile}'s sign-in was not approved in the browser before its code ran out</source>

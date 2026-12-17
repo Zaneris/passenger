@@ -214,18 +214,12 @@ public static class DatabaseSsl
     public static bool Unverified(DatabaseKind kind, string connection, CloudSignInKind signIn) =>
         HostOf(kind, connection) == CloudHost.Rds && Of(kind, ForSignIn(kind, connection, signIn)).Choice < SslChoice.VerifyAuthority;
 
-    /// <summary>The SSL a connection is made with once signed in to so, and what that says of the sign-in's way, for the
-    /// person choosing it; null where the sign-in holds it to none.</summary>
-    public static (SslChoice Choice, Words Said)? HeldTo(DatabaseKind kind, string connection, CloudSignInKind signIn)
-    {
-        if (!Holds(HostOf(kind, connection), signIn))
-        {
-            return null;
-        }
-        SslChoice choice = Of(kind, ForSignIn(kind, connection, signIn)).Choice;
-        return (choice, Unverified(kind, connection, signIn) ? DatabaseWords.ServerUnverified
-            : choice == SslChoice.VerifyHost || choice == SslChoice.VerifyAuthority && kind == DatabaseKind.SqlServer ? DatabaseWords.SignInSentVerified : DatabaseWords.SignInSentEncrypted);
-    }
+    /// <summary>The SSL a connection is made with once signed in to so; null where the sign-in holds it to none.</summary>
+    public static SslChoice? HeldTo(DatabaseKind kind, string connection, CloudSignInKind signIn) =>
+        Holds(HostOf(kind, connection), signIn) ? Of(kind, ForSignIn(kind, connection, signIn)).Choice : null;
+
+    /// <summary>Whether a choice verifies a server's certificate and its host name both, as SQL Server's driver always does the name.</summary>
+    public static bool Verifies(DatabaseKind kind, SslChoice choice) => choice == SslChoice.VerifyHost || choice == SslChoice.VerifyAuthority && kind == DatabaseKind.SqlServer;
 
     /// <summary>Why a server a sign-in is held to SSL with was not given it, by its driver's failure, and what to do; null where
     /// the failure is another.</summary>
@@ -237,11 +231,15 @@ public static class DatabaseSsl
             MySqlException => failed.Message.Contains("does not support SSL", StringComparison.Ordinal),
             _ => failed.Message.Contains("No SSL enabled connection", StringComparison.Ordinal),
         };
-        // A handshake that failed for another cause carries it within.
         return plain ? Refusals.ServerNotEncrypted(host)
-            : failed.InnerException is AuthenticationException { InnerException: null } || failed is SqlException { Number: var number } && Unproven(number) ? Refusals.ServerNotVerified(host)
+            : failed.InnerException is AuthenticationException handshake && OfCertificate(handshake) || failed is SqlException { Number: var number } && Unproven(number) ? Refusals.ServerNotVerified(host)
             : null;
     }
+
+    /// <summary>Whether a handshake failed for the server's certificate, by the runtime's own words (in English alone) for it or
+    /// for a cause within it, rather than for another reason.</summary>
+    private static bool OfCertificate(Exception? failure) =>
+        failure is not null && (failure.Message.Contains("certificate", StringComparison.OrdinalIgnoreCase) || OfCertificate(failure.InnerException));
 
     /// <summary>Whether a failure's number is Windows' SSL's for a certificate it did not verify: of an authority it does not
     /// know, for another host, past its time, or any its certificate checks give.</summary>

@@ -99,7 +99,15 @@ public sealed class CloudSignInSslTests
                     "The certificate's file is asked for nowhere");
                 SslChoice shown = (SslChoice)Field<ComboBox>(dialog, "DatabaseSsl").SelectedIndex;
                 Assert.True(shown >= SslChoice.Required, $"The dialog says SSL is {shown} for a sign-in that goes over SSL alone");
-                bool unverified = Ui.WordsOf(Field<TextBlock>(dialog, "DatabaseSslSaid")) == DatabaseWords.ServerUnverified.English;
+                Words now = Words.Verbatim($"{host}:{server.Port.ToString(CultureInfo.InvariantCulture)}");
+                Assert.Equal((row.Cloud switch
+                {
+                    // SQL Server's driver verifies any server but one the person trusts as it is.
+                    "" => DatabaseWords.SignInSentElsewhere(row.Kind == DatabaseKind.SqlServer && row.Ssl != SslChoice.Required ? DatabaseWords.SignInSentVerified(now) : DatabaseWords.SignInSentEncrypted(now),
+                        row.SignIn == CloudSignInKind.AzureEntra ? "Azure" : "AWS"),
+                    "rds" when !row.Authority => DatabaseWords.SignInSentUnverified(DatabaseWords.SignInSentEncrypted(now)),
+                    _ => DatabaseWords.SignInSentVerified(now),
+                }).English, Ui.WordsOf(Field<TextBlock>(dialog, "DatabaseSignInSaid")));
                 Ui.ClickButton(dialog, "Connect");
                 Ui.WaitFor(() => !dialog.IsVisible && !window.Database.Busy, () => window.Database.Said.English);
                 string secret = row.SignIn switch
@@ -114,7 +122,6 @@ public sealed class CloudSignInSslTests
                 {
                     Assert.Equal((row.Server == Serves.NoSsl ? Refusals.ServerNotEncrypted(host) : Refusals.ServerNotVerified(host)).English, window.Database.Said.English);
                 }
-                Assert.Equal(row.Cloud == "rds" && !row.Authority, unverified);
             });
 
             // A secret's password for the person's own server is an ordinary password, sent as its connection says.
@@ -122,6 +129,8 @@ public sealed class CloudSignInSslTests
             Environment.SetEnvironmentVariable(CloudHosts.Variable, null);
             DatabaseConnectionDialog ordinary = Ask(window, DatabaseKind.Postgres, CloudSignInKind.AwsSecret, "Own", "127.0.0.1", own.Port);
             Assert.Equal(0, Field<ComboBox>(ordinary, "DatabaseSsl").SelectedIndex);
+            Words there = Words.Verbatim($"127.0.0.1:{own.Port.ToString(CultureInfo.InvariantCulture)}");
+            Assert.Equal(DatabaseWords.SignInSentElsewhere(DatabaseWords.SignInSentTo(there), "AWS").English, Ui.WordsOf(Field<TextBlock>(ordinary, "DatabaseSignInSaid")));
             Ui.ClickButton(ordinary, "Connect");
             Ui.WaitFor(() => !ordinary.IsVisible && !window.Database.Busy, () => window.Database.Said.English);
             Assert.True(own.Given(Secret), window.Database.Said.English);
@@ -130,11 +139,12 @@ public sealed class CloudSignInSslTests
             DatabaseConnectionDialog changed = Ask(window, DatabaseKind.Postgres, CloudSignInKind.AzureEntra, "Changed", "127.0.0.1", own.Port);
             Field<ComboBox>(changed, "DatabaseSsl").SelectedIndex = (int)SslChoice.Off;
             Ui.Settle();
-            Assert.Equal(DatabaseWords.SignInSentEncrypted.English, Ui.WordsOf(Field<TextBlock>(changed, "DatabaseSslSaid")));
+            Assert.Equal(DatabaseWords.SignInSentElsewhere(DatabaseWords.SignInSentEncrypted(there), "Azure").English, Ui.WordsOf(Field<TextBlock>(changed, "DatabaseSignInSaid")));
             Field<TextBox>(changed, "DatabaseHost").Text = "shop.postgres.database.azure.com";
             Ui.Settle();
             Assert.Equal((int)SslChoice.VerifyHost, Field<ComboBox>(changed, "DatabaseSsl").SelectedIndex);
-            Assert.Equal(DatabaseWords.SignInSentVerified.English, Ui.WordsOf(Field<TextBlock>(changed, "DatabaseSslSaid")));
+            Assert.Equal(DatabaseWords.SignInSentVerified(Words.Verbatim($"shop.postgres.database.azure.com:{own.Port.ToString(CultureInfo.InvariantCulture)}")).English,
+                Ui.WordsOf(Field<TextBlock>(changed, "DatabaseSignInSaid")));
             Field<ComboBox>(changed, "DatabaseSignIn").SelectedIndex = 0;
             Ui.Settle();
             Assert.Equal((int)SslChoice.Off, Field<ComboBox>(changed, "DatabaseSsl").SelectedIndex);

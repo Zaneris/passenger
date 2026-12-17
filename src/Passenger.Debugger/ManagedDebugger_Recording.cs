@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
+using System.Runtime.InteropServices;
 using Passenger.Core;
 using Passenger.Dap;
 using Passenger.Debugger.Interop;
@@ -110,14 +111,23 @@ public partial class ManagedDebugger
         }
     }
 
+    /// <summary>Whether the program is a 32-bit one, as the adapter debugging it then is: no recorder is built for those.</summary>
+    private static bool Runs32Bit => RuntimeInformation.ProcessArchitecture == Architecture.X86;
+
     /// <summary>Loads the recorder into a program about to start with <paramref name="environment"/>, where recording is on
-    /// before it starts: the variables that load it added, its region made; nothing where this adapter carries no recorder
-    /// (<see cref="CarriedRecorder"/>), which the Timeline says, the program loads a profiler of its own, or no region can
-    /// be made.</summary>
+    /// before it starts: the variables that load it added, its region made; nothing where the program is a 32-bit one or this
+    /// adapter carries no recorder (<see cref="CarriedRecorder"/>), which the Timeline says, the program loads a profiler of
+    /// its own, or no region can be made.</summary>
     public void RecordFromStart(Dictionary<string, string> environment)
     {
         if (!_records)
         {
+            return;
+        }
+        if (Runs32Bit)
+        {
+            _logger?.Invoke("The recorder carried is for 64-bit programs, so this 32-bit one records nothing");
+            _unrecorded = DebuggerWords.RecorderNot32Bit;
             return;
         }
         if (CarriedRecorder is not { } library)
@@ -188,7 +198,7 @@ public partial class ManagedDebugger
         if (_recorder is { } region && (region.State & RecorderLayout.States.Loaded) == 0)
         {
             _logger?.Invoke("The program's runtime did not load the recorder, so the program records nothing");
-            _unrecorded = DebuggerWords.RecorderNotLoaded;
+            _unrecorded = Runs32Bit ? DebuggerWords.RecorderNot32Bit : DebuggerWords.RecorderNotLoaded;
             LetGoOfRecorder();
         }
     }

@@ -1275,6 +1275,54 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
 仍要重命名为 {name}，并保持其原样吗？</target>
         <note>The question asked before a GDScript rename that cannot see some uses: {old} is the name, {name} the new one, {places} the places (a line each), {count} how many.</note>
       </trans-unit>
+      <trans-unit id="RenameLeaves">
+        <source>{count, plural, one {This place may use {old} too, and stays as it is} other {These places may use {old} too, and stay as they are}}:
+
+{places}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {以下位置}}也可能使用了 {old}，将保持原样：
+
+{places}</target>
+        <note>A paragraph of the question asked before a CSS class or id is renamed where some places are left: {old} is the name with its . or #, {places} the places (a line each: a file's name and line, and the code there), {count} how many.</note>
+      </trans-unit>
+      <trans-unit id="RenameMerges">
+        <source>{count, plural, one {This place uses {name} already} other {These places use {name} already}}, so {old} would merge into it:
+
+{places}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {以下位置}}已在使用 {name}，因此 {old} 将与之合并：
+
+{places}</target>
+        <note>A paragraph of the question asked before a CSS class or id is renamed to a name the same pages use already, the two then one: {old} is the name with its . or #, {name} the new one with its . or #, {places} the places (a line each: a file's name and line, and the code there), {count} how many.</note>
+      </trans-unit>
+      <trans-unit id="RenameItAnyway">
+        <source>Rename it to {name} anyway?</source>
+        <target state="translated" state-qualifier="leveraged-mt">仍要重命名为 {name} 吗？</target>
+        <note>The last line of the question asked before a CSS class or id is renamed where some places are left or the new name is used already: {name} is the new name.</note>
+      </trans-unit>
+      <trans-unit id="UsedAlready">
+        <source>{name} is used already: {places}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 已在使用：{places}</target>
+        <note>Why a CSS class or id was not renamed to a name the same pages use already, as a clause: {name} is the new name with its . or #, {places} each a file's name and line, and the code there.</note>
+      </trans-unit>
+      <trans-unit id="MayUseToo">
+        <source>{count, plural, one {# place} other {# places}} may use it too: {places}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {另有 # 处位置}}可能也使用了它：{places}</target>
+        <note>A note under Find Usages' list of a CSS class or id, and why its Rename asks first: places that may name it, as one put together from parts; {places} each a file's name and line, and the code there.</note>
+      </trans-unit>
+      <trans-unit id="RenamedLeavingThese">
+        <source>{renamed}, leaving {places}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{renamed}，以下位置保持原样：{places}</target>
+        <note>Said once a CSS class or id is renamed: {renamed} is what was done (Renamed in 3 files), {places} the places left as they are, each a file's name and line, and the code there.</note>
+      </trans-unit>
+      <trans-unit id="CodeAtPlace">
+        <source>{place} {code}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} {code}</target>
+        <note>A place in a list, and the code there: {place} is the file's name and line (site.scss:4), {code} the code (&amp;-title).</note>
+      </trans-unit>
+      <trans-unit id="NotStyleName">
+        <source>''{name}'' can''t name a class or an id, so {old} keeps its name</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{name}”不能用作类名或 ID，因此 {old} 保留原名</target>
+        <note>Why a CSS class or id was not renamed: {name} is the name given, {old} the one it has, with its . or #.</note>
+      </trans-unit>
       <trans-unit id="RenameAnyway">
         <source>Rename Anyway</source>
         <target state="translated" state-qualifier="leveraged-mt">仍然重命名</target>
@@ -3720,6 +3768,11 @@ Click to toggle the increments at the ends of lines</source>
         <source>Last restore failed: {said}</source>
         <target state="translated" state-qualifier="leveraged-mt">上次还原失败：{said}</target>
         <note>A project load problem: the project's last restore failed, and its load read the error again from what the restore wrote; {said} what NuGet said of it, in its words. A restore of the project as it stands may clear it.</note>
+      </trans-unit>
+      <trans-unit id="RestoringPackagesGone">
+        <source>Restoring the missing packages of {project}{more, plural, =0 {} one { and # more project} other { and # more projects}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在还原 {project}{more, plural, =0 {} other { 和另外 # 个项目}}缺少的包</target>
+        <note>The status bar as a folder opens whose projects' packages are gone from NuGet's package folder since they were last restored, while the C# language server restores them: {project} is the first such project, {more} how many others.</note>
       </trans-unit>
       <trans-unit id="RestoreEndedUnsaid">
         <source>dotnet restore ended with an error; the C# language server's log has what it said</source>
