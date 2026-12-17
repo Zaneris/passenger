@@ -2346,7 +2346,7 @@ Mantenga presionada {key} para seleccionar varios filtros</target>
       </trans-unit>
       <trans-unit id="BringsVulnerableFixed">
         <source>Brings in {dependency} {version}, which has a known vulnerability, fixed in {fix}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Incorpora {dependency} {version}, que tiene una vulnerabilidad conocida, corregido en {fix}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Incorpora {dependency} {version}, que tiene una vulnerabilidad conocida, corregida en {fix}</target>
         <note>The tip and the warning of a referenced package: the package it brings in, the vulnerable version resolved, and the version that fixes it.</note>
       </trans-unit>
       <trans-unit id="BringsVulnerable">
@@ -2376,22 +2376,22 @@ Mantenga presionada {key} para seleccionar varios filtros</target>
       </trans-unit>
       <trans-unit id="FixBrought">
         <source>References {dependency} {version}, in place of the vulnerable {versions} brought in by {by}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hace referencia a {dependency} {version}, en lugar de las vulnerables {versions} incorporadas por {by}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hace referencia a {dependency} {version}, en lugar de {versions} (vulnerabilidad conocida; incorporado por {by})</target>
         <note>The tip of a project's Fix on the package that brings a vulnerable one in: the dependency and version it references, in place of what, brought in by what.</note>
       </trans-unit>
       <trans-unit id="FixBroughtFor">
         <source>References {dependency} {version} for {frameworks}, in place of the vulnerable {versions} brought in by {by}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hace referencia a {dependency} {version} para {frameworks}, en lugar de las vulnerables {versions} incorporadas por {by}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hace referencia a {dependency} {version} para {frameworks}, en lugar de {versions} (vulnerabilidad conocida; incorporado por {by})</target>
         <note>The tip of a project's Fix on the package that brings a vulnerable one in, for some frameworks: the dependency and version referenced, in place of what, brought in by what.</note>
       </trans-unit>
       <trans-unit id="FixBroughtCentral">
         <source>References the central version of {dependency}, {version} where that is lower, in place of the vulnerable {versions} brought in by {by}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hace referencia a la versión central de {dependency}, {version} donde esta sea menor, en lugar de las vulnerables {versions} incorporadas por {by}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hace referencia a la versión central de {dependency}, {version} donde esta sea menor, en lugar de {versions} (vulnerabilidad conocida; incorporado por {by})</target>
         <note>The tip of a project's Fix on the package that brings a vulnerable one in, under central package management: the dependency and version referenced, in place of what, brought in by what.</note>
       </trans-unit>
       <trans-unit id="FixBroughtCentralFor">
         <source>References the central version of {dependency}, {version} where that is lower, for {frameworks}, in place of the vulnerable {versions} brought in by {by}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hace referencia a la versión central de {dependency}, {version} donde esta sea menor, para {frameworks}, en lugar de las vulnerables {versions} incorporadas por {by}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hace referencia a la versión central de {dependency}, {version} donde esta sea menor, para {frameworks}, en lugar de {versions} (vulnerabilidad conocida; incorporado por {by})</target>
         <note>The tip of a project's Fix on the package that brings a vulnerable one in, under central package management, for some frameworks.</note>
       </trans-unit>
       <trans-unit id="FixLine">

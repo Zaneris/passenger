@@ -1646,9 +1646,10 @@ public sealed class NuGetTests : IDisposable
         window.Close();
     }
 
-    /// <summary>A vulnerable version a project gets only through another package, which no project references, is a
-    /// transitive package: the Updates tab's referenced packages leave its fix out whatever it is vulnerable to, and
-    /// listing transitive packages too shows it, tagged as a vulnerability fix (#3051).</summary>
+    /// <summary>A package a project references that brings in a vulnerable version no project references is listed on
+    /// the Updates tab's referenced packages, at the version it has, with a warning naming that dependency and the
+    /// version that fixes it. The dependency stays out of that list, and listing transitive packages too shows it,
+    /// tagged as a vulnerability fix.</summary>
     private void The_updates_tab_lists_a_fix_of_a_package_no_project_references_only_with_transitive_packages()
     {
         const string Charts = "Passenger.Charts";
