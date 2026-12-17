@@ -207,6 +207,16 @@
         <target state="translated" state-qualifier="leveraged-mt">शुरू होने पर प्रोजेक्ट फिर से खोलें</target>
         <note>Settings row label: ReopenProjectsOnStartup.</note>
       </trans-unit>
+      <trans-unit id="ShowReadmeOnOpenLabel">
+        <source>Show README when opening a folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">फ़ोल्डर खोलते समय README दिखाएँ</target>
+        <note>Settings row label: ShowReadmeOnOpen.</note>
+      </trans-unit>
+      <trans-unit id="ShowReadmeOnOpenNote">
+        <source>When a folder or solution opens with no kept tabs, show its top README in the preview until you close it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">जब कोई फ़ोल्डर या सॉल्यूशन बिना सहेजे गए टैब के खुलता है, तो उसका शीर्ष README प्रीव्यू में दिखाएँ जब तक आप उसे बंद न कर दें।</target>
+        <note>Settings row note: ShowReadmeOnOpen.</note>
+      </trans-unit>
       <trans-unit id="ConfirmBeforeClosingLabel">
         <source>Confirm before closing</source>
         <target state="translated" state-qualifier="leveraged-mt">बंद करने से पहले पुष्टि करें</target>
@@ -1556,6 +1566,11 @@
         <source>reopen last solution project folder startup start launch welcome screen recent</source>
         <target state="translated" state-qualifier="leveraged-mt">फिर से खोलें पिछला सॉल्यूशन प्रोजेक्ट फ़ोल्डर शुरुआत स्टार्टअप स्वागत हाल</target>
         <note>Settings' search: the words that find the row “Reopen projects on startup”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="ShowReadmeOnOpenWords">
+        <source>readme markdown preview open folder solution startup empty</source>
+        <target state="translated" state-qualifier="leveraged-mt">readme markdown प्रीव्यू खोलें फ़ोल्डर सॉल्यूशन स्टार्टअप खाली</target>
+        <note>Settings' search: the words that find the row “Show README when opening a folder”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ConfirmBeforeClosingWords">
         <source>confirm ask prompt question before closing close quit exit window are you sure accidental</source>

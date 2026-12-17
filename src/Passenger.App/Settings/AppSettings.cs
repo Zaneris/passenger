@@ -354,6 +354,10 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// opened last, rather than the Welcome screen.</summary>
     public bool ReopenProjectsOnStartup { get; init; } = true;
 
+    /// <summary>"Show README when opening a folder": a folder or solution opened with no kept tabs opens its top
+    /// README in the Markdown preview until closed.</summary>
+    public bool ShowReadmeOnOpen { get; init; } = true;
+
     /// <summary>"Open project in": where a solution or folder opened from a window that has one goes, a window of its
     /// own, that window's place, or asked each time (Open Solution's This Window and New Window).</summary>
     public OpenProjectIn OpenProjectIn { get; init; } = OpenProjectIn.Ask;

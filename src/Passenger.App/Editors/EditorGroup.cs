@@ -221,7 +221,9 @@ public sealed class EditorGroup : DockPanel
 
     /// <summary>How the file shown stands with its pane: its kind's layout, or its editor alone while another group holds
     /// the pane; null while the group shows a file with none.</summary>
-    internal PaneView? ShownView => ShownKind is { } kind ? PaneElsewhere ? PaneView.Editor : area.LayoutOf(kind).View : null;
+    internal PaneView? ShownView => active?.Document is { } shown && ShownKind is { } kind
+        ? PaneElsewhere ? PaneView.Editor : area.LayoutOf(shown, kind).View
+        : null;
 
     /// <summary>A layout's action and title for the kind of file shown: a form's code and design, else a file's editor and
     /// preview.</summary>
@@ -348,7 +350,7 @@ public sealed class EditorGroup : DockPanel
     {
         OpenDocument? document = active?.Document is { } shown && InEditor(shown) ? shown : null;
         PaneKind? kind = document is null ? null : area.KindOf(document);
-        PaneLayout layout = kind is { } of ? area.LayoutOf(of) : default;
+        PaneLayout layout = kind is { } of ? area.LayoutOf(document!, of) : default;
         Database.SqlConsole? console = document is not null && Database.SqlConsole.Speaks(document.Language) ? area.ConsoleOf?.Invoke(document) : null;
         Control? pane = kind is null || layout.View == PaneView.Editor ? null : kind switch
         {
@@ -375,7 +377,7 @@ public sealed class EditorGroup : DockPanel
         {
             page.EditorShown();
         }
-        if (area.LayoutOf(PaneKind.Markdown).View == PaneView.Editor)
+        if (pane != markdown && area.LayoutOf(PaneKind.Markdown).View == PaneView.Editor)
         {
             markdown?.Forget();
         }

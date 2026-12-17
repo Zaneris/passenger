@@ -176,6 +176,14 @@
     <value>Reopen projects on startup</value>
     <comment>Settings row label: ReopenProjectsOnStartup.</comment>
   </data>
+  <data name="ShowReadmeOnOpenLabel" xml:space="preserve">
+    <value>Show README when opening a folder</value>
+    <comment>Settings row label: ShowReadmeOnOpen.</comment>
+  </data>
+  <data name="ShowReadmeOnOpenNote" xml:space="preserve">
+    <value>When a folder or solution opens with no kept tabs, show its top README in the preview until you close it.</value>
+    <comment>Settings row note: ShowReadmeOnOpen.</comment>
+  </data>
   <data name="ConfirmBeforeClosingLabel" xml:space="preserve">
     <value>Confirm before closing</value>
     <comment>Settings row label: ConfirmBeforeClosing.</comment>
@@ -1255,6 +1263,10 @@
   <data name="ReopenProjectsOnStartupWords" xml:space="preserve">
     <value>reopen last solution project folder startup start launch welcome screen recent</value>
     <comment>Settings' search: the words that find the row “Reopen projects on startup”, apart by spaces; add your language's own words for it.</comment>
+  </data>
+  <data name="ShowReadmeOnOpenWords" xml:space="preserve">
+    <value>readme markdown preview open folder solution startup empty</value>
+    <comment>Settings' search: the words that find the row “Show README when opening a folder”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="ConfirmBeforeClosingWords" xml:space="preserve">
     <value>confirm ask prompt question before closing close quit exit window are you sure accidental</value>
