@@ -1,8 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
 using Avalonia.Controls;
-using Avalonia.Layout;
-using Avalonia.Media;
 using Passenger.App.Database;
 using Passenger.App.Workspace;
 using Passenger.Core;
@@ -611,26 +609,14 @@ public partial class MainWindow
     private Task<bool> AskSignInServerAsync(DatabaseSource source, SignInServer? was)
     {
         Words asked = was is null ? DatabaseWords.SignInServerFirst(source.Named) : DatabaseWords.SignInServerAsked(source.Named);
-        StackPanel servers = new() { Spacing = Gaps.Tight };
-        FormRows.Scope(servers);
-        servers.Children.Add(Server(was is null ? DatabaseWords.ServerLabel : DatabaseWords.SignInServerNew, SignInServers.Of(source), now: true));
-        if (was is not null)
-        {
-            servers.Children.Add(Server(DatabaseWords.SignInServerChosen, was, now: false));
-        }
+        // Each server whole, as its name's end says whose it is: the one it would go to strong, the one chosen before muted.
+        AskedRow now = new(was is null ? DatabaseWords.ServerLabel : DatabaseWords.SignInServerNew, SignInServers.Of(source).Shown, StyleClasses.Strong);
+        StackPanel servers = FormRows.Asked(was is null ? [now] : [now, new(DatabaseWords.SignInServerChosen, was.Shown, StyleClasses.Muted)]);
         return new ConfirmDialog(was is null ? DatabaseWords.SignInServerTitleFirst : DatabaseWords.SignInServerTitle,
             SignInServers.IsClouds(source) ? asked : DatabaseWords.SignInServerNotClouds(asked, SignInServers.CloudOf(source.SignIn!)), DatabaseWords.SendSignIn, detail: servers)
         {
             EnterAgrees = false, PersonsAlone = Refusals.SignInServerByThePerson,
         }.ShowDialog<bool>(this);
-
-        // A server whole, wrapping where it is long, as its name's end says whose it is.
-        static Grid Server(Words label, SignInServer server, bool now)
-        {
-            Grid row = FormRows.Of(label, new SelectableWords { Classes = { now ? StyleClasses.Strong : StyleClasses.Muted }, [ShownWords.TextProperty] = server.Shown, TextWrapping = TextWrapping.Wrap }, out TextBlock name);
-            name.VerticalAlignment = VerticalAlignment.Top;
-            return row;
-        }
     }
 
     private async Task EditDatabaseConnectionAsync(DatabaseSource? original)

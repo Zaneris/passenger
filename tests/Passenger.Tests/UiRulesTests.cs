@@ -7918,6 +7918,44 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             + $"and their labels drift from every other form's: make each row with FormRows.Of, its form marked by FormRows.Scope:\n{string.Join("\n", found)}");
     }
 
+    /// <summary>A label row of words to read, not a field (a question's servers, a migration's database), is FormRows.Read,
+    /// and a question's rows of them FormRows.Asked, so each wraps whole with its label at its first line, one spacing apart,
+    /// heard as the label then the words: FormRows.Of handed words (a TextBlock, SelectableWords, WrappingWords or a
+    /// paragraph made there), or FormRows.Read in a method that asks a question (makes a ConfirmDialog or ChoiceDialog),
+    /// fails here, naming its line (#3245).</summary>
+    [Fact]
+    public void Every_questions_rows_of_words_are_FormRows_Asked()
+    {
+        string[] words = ["TextBlock", "SelectableWords", "WrappingWords", "SelectableTextBlock"];
+        string[] questions = ["ConfirmDialog", "ChoiceDialog"];
+        List<string> found = [];
+        int rows = 0;
+        foreach ((string path, Microsoft.CodeAnalysis.SyntaxNode root) in UiSyntax(TestContext.Current.CancellationToken).Where(f => !f.Path.EndsWith("/FormRows.cs", StringComparison.Ordinal)))
+        {
+            foreach (Syntax.InvocationExpressionSyntax call in root.DescendantNodes().OfType<Syntax.InvocationExpressionSyntax>())
+            {
+                if (call.Expression is not Syntax.MemberAccessExpressionSyntax { Expression: Syntax.IdentifierNameSyntax { Identifier.ValueText: "FormRows" }, Name.Identifier.ValueText: var made })
+                {
+                    continue;
+                }
+                rows += made is "Read" or "Asked" ? 1 : 0;
+                Microsoft.CodeAnalysis.SyntaxNode? field = call.ArgumentList.Arguments.ElementAtOrDefault(1)?.Expression;
+                bool ofWords = made == "Of" && (field is Syntax.ObjectCreationExpressionSyntax { Type: var type } && words.Contains(type.ToString())
+                    || field is Syntax.InvocationExpressionSyntax { Expression: Syntax.MemberAccessExpressionSyntax { Expression: Syntax.IdentifierNameSyntax { Identifier.ValueText: "DialogFooter" }, Name.Identifier.ValueText: "Paragraph" } });
+                Microsoft.CodeAnalysis.SyntaxNode? method = call.Ancestors().FirstOrDefault(a => a is Syntax.BaseMethodDeclarationSyntax or Syntax.LocalFunctionStatementSyntax or Syntax.PropertyDeclarationSyntax);
+                bool inQuestion = made == "Read" && method is not null && method.DescendantNodes().OfType<Syntax.ObjectCreationExpressionSyntax>()
+                    .Any(n => questions.Contains(n.Type.ToString()));
+                if (ofWords || inQuestion)
+                {
+                    found.Add($"{path}:{call.GetLocation().GetLineSpan().StartLinePosition.Line + 1}: {call.ToString().Split('\n')[0]}");
+                }
+            }
+        }
+        Assert.True(rows >= 2, $"Only {rows} rows of words to read were found: the search no longer reads them");
+        Assert.True(found.Count == 0, $"{found.Count} label rows of words to read are made otherwise than FormRows.Read, or a question's otherwise than FormRows.Asked, "
+            + $"so their words cut at the dialog's edge or their labels stand and space apart as no other question's do:\n{string.Join("\n", found)}");
+    }
+
     /// <summary>A form's label is its words alone, with no colon after them, as every Settings row's and run configuration's
     /// is: a label ending in a colon handed to a form's row (FormRows.Of, a dialog's Row) fails here, naming its line, as
     /// DialogButtonsTests.Check fails one a dialog shows.</summary>

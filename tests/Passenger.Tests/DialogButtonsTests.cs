@@ -208,6 +208,15 @@ public sealed class DialogButtonsTests : IDisposable
                     $"In {title}, the label '{label.Text}' stands beside or over a {field.GetType().Name} it does not name for a screen reader: make the row with FormRows.Of");
             }
         }
+        // A question's rows of what it is about (FormRows.Asked): each label at its words' first line, the words wrapping whole.
+        foreach (Grid row in dialog is ConfirmDialog or ChoiceDialog ? dialog.GetVisualDescendants().OfType<Grid>().Where(g => g.IsEffectivelyVisible) : [])
+        {
+            if (row.Children is [TextBlock name, TextBlock words] && ReferenceEquals(Avalonia.Automation.AutomationProperties.GetLabeledBy(words), name))
+            {
+                Assert.True(name.VerticalAlignment == Avalonia.Layout.VerticalAlignment.Top && words.TextWrapping == TextWrapping.Wrap && row.Parent is StackPanel { Spacing: FormRows.AskedBetween },
+                    $"In {title}, the row '{name.Text}' of '{words.Text}' is laid out as no other question's: make the question's rows with FormRows.Asked");
+            }
+        }
         foreach (Control field in dialog.GetVisualDescendants().OfType<Control>().Where(c => c.IsEffectivelyVisible && c is TextBox or ComboBox or NumericUpDown))
         {
             Assert.False(Avalonia.Automation.AutomationProperties.GetLabeledBy(field) is TextBlock { Text: { } words } && words.TrimEnd().EndsWith(':'),
