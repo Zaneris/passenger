@@ -213,6 +213,15 @@ public static class Declared
     public static readonly ToggleSetting ShowWhitespaces = new(s => s.ShowWhitespaces, (s, v) => s with { ShowWhitespaces = v },
         new(D.EditorPage, SettingsWords.ShowWhitespacesLabel, SettingsWords.ShowWhitespacesWords));
 
+    public static readonly ToggleSetting StickyLines = new(s => s.StickyLines, (s, v) => s with { StickyLines = v },
+        new(D.EditorPage, SettingsWords.StickyLinesLabel, SettingsWords.StickyLinesWords));
+
+    public static readonly NumberSetting StickyLineCount = new(s => s.StickyLineCount, (s, v) => s with { StickyLineCount = (int)v }, 1, 5, 1,
+        new(D.EditorPage, SettingsWords.StickyLineCountLabel, SettingsWords.StickyLineCountWords)
+        {
+            When = new(s => s.StickyLines, SettingsWords.StickyLinesOff),
+        });
+
     public static readonly ChoiceSetting<Editor.GuideStyle> IndentGuides = new(s => s.IndentGuides, (s, v) => s with { IndentGuides = v },
         [(Editor.GuideStyle.Off, SettingsWords.GuidesOff), (Editor.GuideStyle.Plain, SettingsWords.GuidesPlain),
             (Editor.GuideStyle.Levels, SettingsWords.GuidesLevels)],

@@ -20,7 +20,7 @@ public sealed class CodeBlocks
     internal const int PrefixLength = 256;
 
     private readonly List<CodeBlock> blocks = [];
-    private readonly List<int> stack = [];
+    private readonly List<(int Index, string? Terminator)> stack = [];
     private readonly List<int> widths = [];
     private int first;
 
@@ -28,6 +28,23 @@ public sealed class CodeBlocks
         or "dotenv" or "properties" or "ini" or "csv" or "tsv" or "log" or "diff" or "patch" or "git-commit" or "image" or "font");
 
     public IReadOnlyList<CodeBlock> Blocks => blocks;
+
+    /// <summary>The nearest enclosing headers, returned in reading order. An opening still on screen
+    /// stays in the document alone. The caller supplies the room available in the view.</summary>
+    public int Headers(int line, Span<int> destination)
+    {
+        int count = 0;
+        for (int i = blocks.Count - 1; i >= 0 && count < destination.Length; i--)
+        {
+            CodeBlock block = blocks[i];
+            if (block.Opening < line && line <= block.Last)
+            {
+                destination[count++] = block.Opening;
+            }
+        }
+        destination[..count].Reverse();
+        return count;
+    }
 
     public int Width(int line) => widths[line - first];
 
@@ -47,8 +64,16 @@ public sealed class CodeBlocks
         int visibleStart = text.GetLineStart(start);
         int fold = Sorted.FirstAtOrAfter(folds, static f => f.Start, text.GetLineStart(from));
         // Include enclosing declarations that started above the local window.
-        for (int i = Math.Max(0, fold - 128); i < fold; i++)
+        for (int i = 0; i < fold; i++)
         {
+            if (folds is FoldList list)
+            {
+                i = list.NextReaching(i, visibleStart);
+                if (i >= fold)
+                {
+                    break;
+                }
+            }
             FoldRegion region = folds[i];
             if (Structural(region) && region.End >= visibleStart && region.End <= text.Length && language != "markdown")
             {
@@ -75,7 +100,7 @@ public sealed class CodeBlocks
             {
                 widths.Add(code.IsEmpty && span.Length == part.Length ? int.MaxValue : width);
             }
-            while (stack.Count > 0 && blocks[stack[^1]].Last < line)
+            while (stack.Count > 0 && blocks[stack[^1].Index].Last < line)
             {
                 stack.RemoveAt(stack.Count - 1);
             }
@@ -121,9 +146,24 @@ public sealed class CodeBlocks
                 continue;
             }
 
+            code = code.TrimEnd();
             while (stack.Count > 0)
             {
-                CodeBlock top = blocks[stack[^1]];
+                if (stack[^1].Terminator is { } terminator)
+                {
+                    // An unfinished shell branch cannot reach past the function that contains it.
+                    if (language == "shellscript" && code.SequenceEqual("}"))
+                    {
+                        CloseOne(line);
+                        continue;
+                    }
+                    if (code.TrimEnd(';').Equals(terminator, StringComparison.OrdinalIgnoreCase))
+                    {
+                        CloseOne(line);
+                    }
+                    break;
+                }
+                CodeBlock top = blocks[stack[^1].Index];
                 if (top.Last != int.MaxValue || top.Column < width || (yaml && top.Column == width && code.StartsWith("- ")))
                 {
                     break;
@@ -143,15 +183,32 @@ public sealed class CodeBlocks
                     last = Math.Max(last, text.GetLineFromOffset(region.End));
                 }
             }
-            code = code.TrimEnd();
+            string? closing = language switch
+            {
+                "sql" when code.Equals("BEGIN", StringComparison.OrdinalIgnoreCase) => "END",
+                "shellscript" when code.SequenceEqual("do") || code.EndsWith("; do") => "done",
+                "shellscript" when code.SequenceEqual("then") || code.EndsWith("; then") => "fi",
+                "vb" when code.StartsWith("If ", StringComparison.OrdinalIgnoreCase) &&
+                    code.EndsWith(" Then", StringComparison.OrdinalIgnoreCase) => "End If",
+                _ => null,
+            };
             bool opens = language == "gherkin" ? code.StartsWith("Feature:") || code.StartsWith("Rule:") ||
                 code.StartsWith("Scenario:") || code.StartsWith("Scenario Outline:") || code.StartsWith("Examples:")
                 : (braces || markup) ? code[^1] is '{' or '[' || (markup && code[0] == '<' && !code.StartsWith("</") && !code.EndsWith("/>"))
                 : language is "python" or "gdscript" ? code[^1] == ':'
                 : !code.EndsWith(",") && !code.EndsWith("(") && !code.StartsWith(".");
-            if ((opens || last > line) && (stack.Count == 0 || blocks[stack[^1]].Column < width))
+            if ((opens || last > line) && (stack.Count == 0 || blocks[stack[^1].Index].Column < width || closing is not null))
             {
-                Add(line, last > line ? last : int.MaxValue, width);
+                int header = line;
+                if (line > 0 && code.SequenceEqual("{"))
+                {
+                    LineSpan previous = text.GetLine(line - 1);
+                    if (previous.Length > 0 && Indent(text, previous, tab) == width)
+                    {
+                        header--;
+                    }
+                }
+                Add(header, last > line ? last : int.MaxValue, width, last > line ? null : closing);
             }
         }
         Close(end + 1);
@@ -176,9 +233,9 @@ public sealed class CodeBlocks
         return column;
     }
 
-    private void Add(int opening, int last, int column)
+    private void Add(int opening, int last, int column, string? terminator = null)
     {
-        stack.Add(blocks.Count);
+        stack.Add((blocks.Count, terminator));
         blocks.Add(new(opening, last, column, stack.Count - 1));
     }
 
@@ -192,7 +249,7 @@ public sealed class CodeBlocks
 
     private void CloseOne(int line)
     {
-        int index = stack[^1];
+        int index = stack[^1].Index;
         stack.RemoveAt(stack.Count - 1);
         CodeBlock block = blocks[index];
         if (block.Last == int.MaxValue)

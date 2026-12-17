@@ -167,6 +167,22 @@ public sealed class FoldList : IReadOnlyList<FoldRegion>
         return Count;
     }
 
+    /// <summary>Skip whole runs whose furthest end falls short of the viewport. An enclosing class
+    /// may start thousands of sibling methods before the first row on screen.</summary>
+    internal int NextReaching(int index, int offset)
+    {
+        while (index < Count)
+        {
+            Run run = runs[index / RunLength];
+            if (run.Highest + run.Shift >= offset)
+            {
+                return index;
+            }
+            index = ((index / RunLength) + 1) * RunLength;
+        }
+        return Count;
+    }
+
     public IEnumerator<FoldRegion> GetEnumerator()
     {
         foreach (Run run in runs)

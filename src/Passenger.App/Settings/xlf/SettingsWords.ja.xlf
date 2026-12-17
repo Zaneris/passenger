@@ -4359,6 +4359,31 @@
         <target state="translated" state-qualifier="leveraged-mt">既定値を指定しない場合は 0 にします。off を含め、ファイルの .editorconfig 設定が優先されます。</target>
         <note>Editor settings for vertical guides. RulerColumnNote.</note>
       </trans-unit>
+      <trans-unit id="StickyLinesLabel">
+        <source>Keep scope headers visible while scrolling</source>
+        <target state="translated" state-qualifier="leveraged-mt">スクロール中もブロックの先頭行を表示</target>
+        <note>Editor settings for sticky lines. StickyLinesLabel.</note>
+      </trans-unit>
+      <trans-unit id="StickyLinesWords">
+        <source>sticky lines scroll pin enclosing blocks</source>
+        <target state="translated" state-qualifier="leveraged-mt">固定行 スクロール ブロック</target>
+        <note>Editor settings for sticky lines. StickyLinesWords.</note>
+      </trans-unit>
+      <trans-unit id="StickyLineCountLabel">
+        <source>Maximum sticky lines</source>
+        <target state="translated" state-qualifier="leveraged-mt">固定する行の最大数</target>
+        <note>Editor settings for sticky lines. StickyLineCountLabel.</note>
+      </trans-unit>
+      <trans-unit id="StickyLineCountWords">
+        <source>sticky scroll limit pinned headers</source>
+        <target state="translated" state-qualifier="leveraged-mt">上限 固定 見出し</target>
+        <note>Editor settings for sticky lines. StickyLineCountWords.</note>
+      </trans-unit>
+      <trans-unit id="StickyLinesOff">
+        <source>Sticky lines are off.</source>
+        <target state="translated" state-qualifier="leveraged-mt">行の固定はオフです。</target>
+        <note>Editor settings for sticky lines. StickyLinesOff.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

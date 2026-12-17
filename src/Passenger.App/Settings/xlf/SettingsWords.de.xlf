@@ -4359,6 +4359,31 @@
         <target state="translated" state-qualifier="leveraged-mt">0 bedeutet keine Vorgabe. Die .editorconfig der Datei hat Vorrang, auch bei off.</target>
         <note>Editor settings for vertical guides. RulerColumnNote.</note>
       </trans-unit>
+      <trans-unit id="StickyLinesLabel">
+        <source>Keep scope headers visible while scrolling</source>
+        <target state="translated" state-qualifier="leveraged-mt">Blockköpfe beim Scrollen sichtbar halten</target>
+        <note>Editor settings for sticky lines. StickyLinesLabel.</note>
+      </trans-unit>
+      <trans-unit id="StickyLinesWords">
+        <source>sticky lines scroll pin enclosing blocks</source>
+        <target state="translated" state-qualifier="leveraged-mt">angeheftete Zeilen scrollen Blöcke</target>
+        <note>Editor settings for sticky lines. StickyLinesWords.</note>
+      </trans-unit>
+      <trans-unit id="StickyLineCountLabel">
+        <source>Maximum sticky lines</source>
+        <target state="translated" state-qualifier="leveraged-mt">Maximale Anzahl angehefteter Zeilen</target>
+        <note>Editor settings for sticky lines. StickyLineCountLabel.</note>
+      </trans-unit>
+      <trans-unit id="StickyLineCountWords">
+        <source>sticky scroll limit pinned headers</source>
+        <target state="translated" state-qualifier="leveraged-mt">Grenze angeheftete Kopfzeilen</target>
+        <note>Editor settings for sticky lines. StickyLineCountWords.</note>
+      </trans-unit>
+      <trans-unit id="StickyLinesOff">
+        <source>Sticky lines are off.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Angeheftete Zeilen sind deaktiviert.</target>
+        <note>Editor settings for sticky lines. StickyLinesOff.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

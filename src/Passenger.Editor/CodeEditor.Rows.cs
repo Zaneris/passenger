@@ -138,6 +138,11 @@ public sealed partial class CodeEditor
             }
             return;
         }
+        if (sticky is not null && (rowsStale || gutter != drawnWith.Gutter || metrics != drawnWith.Metrics ||
+            palette != drawnWith.Palette || ShowLineNumbers != drawnWith.Numbers))
+        {
+            sticky.Text = null;
+        }
         rowsStale = false;
         rowsChanged = false;
         overlayStale = false;
@@ -456,6 +461,10 @@ public sealed partial class CodeEditor
         }
         TextSnapshot before = change.Before;
         (int first, int last, int shift, int lines) = Reach(change);
+        if (sticky is { Count: > 0 } pinned && pinned.Text == before && first > pinned.HeaderEnd)
+        {
+            pinned.Text = change.After;
+        }
         FollowGuideEdit(change);
         FollowAboveSlots(change, first, last, lines);
         foreach (RowSlot slot in slots)

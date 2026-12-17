@@ -3497,4 +3497,24 @@
     <value>Use 0 for no default. A file’s .editorconfig takes precedence, including off.</value>
     <comment>Editor settings for vertical guides. RulerColumnNote.</comment>
   </data>
+  <data name="StickyLinesLabel" xml:space="preserve">
+    <value>Keep scope headers visible while scrolling</value>
+    <comment>Editor settings for sticky lines. StickyLinesLabel.</comment>
+  </data>
+  <data name="StickyLinesWords" xml:space="preserve">
+    <value>sticky lines scroll pin enclosing blocks</value>
+    <comment>Editor settings for sticky lines. StickyLinesWords.</comment>
+  </data>
+  <data name="StickyLineCountLabel" xml:space="preserve">
+    <value>Maximum sticky lines</value>
+    <comment>Editor settings for sticky lines. StickyLineCountLabel.</comment>
+  </data>
+  <data name="StickyLineCountWords" xml:space="preserve">
+    <value>sticky scroll limit pinned headers</value>
+    <comment>Editor settings for sticky lines. StickyLineCountWords.</comment>
+  </data>
+  <data name="StickyLinesOff" xml:space="preserve">
+    <value>Sticky lines are off.</value>
+    <comment>Editor settings for sticky lines. StickyLinesOff.</comment>
+  </data>
 </root>

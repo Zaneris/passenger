@@ -4359,6 +4359,31 @@
         <target state="translated" state-qualifier="leveraged-mt">डिफ़ॉल्ट मान न रखने के लिए 0 डालें। फ़ाइल की .editorconfig सेटिंग को प्राथमिकता मिलती है, भले ही उसका मान off हो।</target>
         <note>Editor settings for vertical guides. RulerColumnNote.</note>
       </trans-unit>
+      <trans-unit id="StickyLinesLabel">
+        <source>Keep scope headers visible while scrolling</source>
+        <target state="translated" state-qualifier="leveraged-mt">स्क्रॉल करते समय ब्लॉक के शीर्षक दिखाते रहें</target>
+        <note>Editor settings for sticky lines. StickyLinesLabel.</note>
+      </trans-unit>
+      <trans-unit id="StickyLinesWords">
+        <source>sticky lines scroll pin enclosing blocks</source>
+        <target state="translated" state-qualifier="leveraged-mt">स्थिर पंक्तियाँ स्क्रॉल ब्लॉक</target>
+        <note>Editor settings for sticky lines. StickyLinesWords.</note>
+      </trans-unit>
+      <trans-unit id="StickyLineCountLabel">
+        <source>Maximum sticky lines</source>
+        <target state="translated" state-qualifier="leveraged-mt">स्थिर पंक्तियों की अधिकतम संख्या</target>
+        <note>Editor settings for sticky lines. StickyLineCountLabel.</note>
+      </trans-unit>
+      <trans-unit id="StickyLineCountWords">
+        <source>sticky scroll limit pinned headers</source>
+        <target state="translated" state-qualifier="leveraged-mt">सीमा स्थिर शीर्षक</target>
+        <note>Editor settings for sticky lines. StickyLineCountWords.</note>
+      </trans-unit>
+      <trans-unit id="StickyLinesOff">
+        <source>Sticky lines are off.</source>
+        <target state="translated" state-qualifier="leveraged-mt">स्थिर पंक्तियाँ बंद हैं।</target>
+        <note>Editor settings for sticky lines. StickyLinesOff.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

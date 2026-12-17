@@ -179,7 +179,8 @@ public sealed partial class CodeEditor
             guideLayer.Redraw();
         }
         (int Part, int Block) next = (-1, -1);
-        if (guideLanguage is { } language && guideStyle != GuideStyle.Off && rowsShown.Count > 0 && text == document.Snapshot)
+        CodeBlocks? scopes = null;
+        if (guideLanguage is { } language && (guideStyle != GuideStyle.Off || stickyLimit > 0) && rowsShown.Count > 0 && text == document.Snapshot)
         {
             int tab = Math.Max(1, Indent.TabWidth);
             GuidePage page = shownGuides;
@@ -190,6 +191,7 @@ public sealed partial class CodeEditor
             }
             else
             {
+                scopes = page.Parts[0].Blocks;
                 int caret = CaretPosition.Line;
                 for (int p = 0; p < page.Count; p++)
                 {
@@ -210,6 +212,7 @@ public sealed partial class CodeEditor
                 }
             }
         }
+        RefreshSticky(text, scopes);
         if (redraw || next != highlighted)
         {
             highlighted = next;

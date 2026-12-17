@@ -23,6 +23,33 @@ namespace Passenger.Tests;
 [SameOnEverySystem]
 public sealed class ActiveEditorTests : ActiveEditorFolders
 {
+    [AvaloniaFact]
+    public void Sticky_lines_jump_to_the_nearest_scopes_even_with_guides_off()
+    {
+        string code = "class Store:\n    def run(self):\n        if self.ready:\n" +
+            string.Concat(Enumerable.Repeat("            self.work()\n", 120));
+        MainWindow window = Open("store.py", code);
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        editor.SetGuides(GuideStyle.Off, 0);
+        editor.StickyLineLimit = 2;
+        double height = editor.LineHeight;
+        Vector away = new(0, 40 * height);
+        editor.ScrollTo(away);
+        Ui.Settle();
+        Click(window, editor, new Point(100, height / 2));
+        Assert.Equal(new TextPosition(1, 4), editor.CaretPosition);
+        editor.ScrollTo(away);
+        Ui.Settle();
+        Click(window, editor, new Point(100, height * 1.5));
+        Assert.Equal(new TextPosition(2, 8), editor.CaretPosition);
+        editor.StickyLineLimit = 0;
+        editor.ScrollTo(away);
+        Ui.Settle();
+        Click(window, editor, new Point(100, height / 2));
+        Assert.Equal(40, editor.CaretPosition.Line);
+        window.Close();
+    }
+
     /// <summary>Soft wrap: a Markdown file opens wrapped at the editor's width numbered by its first row, Down and Up
     /// go by rows and End and Home by IntelliJ's rules, a click on a wrapped row puts the caret on the character
     /// clicked, a narrower window wraps again keeping the line at the top, and folds and a breakpoint stay on their
