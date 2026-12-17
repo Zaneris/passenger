@@ -17,6 +17,8 @@ public readonly record struct CodeBlock(int Opening, int Last, int Column, int D
 /// scratch space across frames. Even a jump into unparsed text reads only a bounded prefix of nearby lines.</summary>
 public sealed class CodeBlocks
 {
+    internal const int PrefixLength = 256;
+
     private readonly List<CodeBlock> blocks = [];
     private readonly List<int> stack = [];
     private readonly List<int> widths = [];
@@ -55,7 +57,7 @@ public sealed class CodeBlocks
             }
         }
 
-        Span<char> buffer = stackalloc char[256];
+        Span<char> buffer = stackalloc char[PrefixLength];
         bool fenced = false;
         string? until = null;
         bool yaml = language is "yaml" or "unity-yaml";
@@ -159,7 +161,7 @@ public sealed class CodeBlocks
 
     private static int Indent(TextSnapshot text, LineSpan line, int tab)
     {
-        Span<char> prefix = stackalloc char[Math.Min(256, line.Length)];
+        Span<char> prefix = stackalloc char[Math.Min(PrefixLength, line.Length)];
         text.CopyTo(line.Start, prefix);
         return Columns(prefix[..(prefix.Length - prefix.TrimStart(" \t").Length)], tab);
     }
