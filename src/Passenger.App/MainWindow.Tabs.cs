@@ -135,18 +135,25 @@ public partial class MainWindow
 
     /// <summary>The theme's default layout as the dock's default, once every tool window is added: what the window opens on
     /// where no layout is kept, and what Restore Default Layout goes back to; and the arrangement it gives where the person
-    /// set none.</summary>
+    /// set none. Told again as a theme being fetched comes, whose layout may be none.</summary>
     private void FollowThemeLayout()
     {
         EventHandler follow = (_, _) =>
         {
-            Dock.UseDefault(Themes.Layout);
+            UseThemeLayout();
             FollowArrangement(settingsStore.Effective);
         };
         follow(null, EventArgs.Empty);
         Themes.LayoutChanged += follow;
-        Closed += (_, _) => Themes.LayoutChanged -= follow;
+        Themes.SaidChanged += follow;
+        Closed += (_, _) =>
+        {
+            Themes.LayoutChanged -= follow;
+            Themes.SaidChanged -= follow;
+        };
     }
+
+    private void UseThemeLayout() => Dock.UseDefault(Themes.Layout, Themes.LaysChosen);
 
     /// <summary>The window's arrangement in force, the person's where they set it, else the theme's: where the editor's tabs
     /// stand, how the tool windows are named and whether one closed leaves its stripe; and the person's own, when the side
