@@ -61,15 +61,18 @@ public partial class MainWindow
         TerminalLinks = links;
         System.Runtime.CompilerServices.ConditionalWeakTable<FoundLink[], (int Start, int Length, object Target, bool Hidden)[]> given = [];
         string? shellFolder = null;
-        links.Folders = () => session.ConsoleFolders(shellFolder);
+        bool elsewhere = false;
+        links.Folders = () => elsewhere ? [] : session.ConsoleFolders(shellFolder);
         // Drawn again in a frame of its own: a change of the shell's folder forgets what was found while a frame is drawn.
         links.Changed += (_, _) => UiThread.Post(terminal.View.InvalidateVisual);
         terminal.View.Links = text =>
         {
             string? at = terminal.Active?.Screen.WorkingDirectory;
-            if (at != shellFolder)
+            bool away = terminal.Active?.Screen.IsElsewhere == true;
+            if (at != shellFolder || away != elsewhere)
             {
                 shellFolder = at;
+                elsewhere = away;
                 links.Forget();
             }
             FoundLink[] found = links.In(text);

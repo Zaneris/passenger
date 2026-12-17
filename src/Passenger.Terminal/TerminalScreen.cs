@@ -160,8 +160,12 @@ public sealed class TerminalScreen
     /// <summary>The window title the program set (OSC 0 or 2).</summary>
     public string Title { get; private set; } = string.Empty;
 
-    /// <summary>The folder the shell said it is in (OSC 7), or null.</summary>
+    /// <summary>The folder the shell said it is in (OSC 7), or null; null too while it is another machine's.</summary>
     public string? WorkingDirectory { get; private set; }
+
+    /// <summary>Whether the shell last said it is in another machine's folder (an ssh session's), so the paths printed are
+    /// that machine's, until a shell of this machine says where it is again.</summary>
+    public bool IsElsewhere { get; private set; }
 
     /// <summary>What the last OSC 7 said, as it said it.</summary>
     private string? place;
@@ -1404,10 +1408,27 @@ public sealed class TerminalScreen
             place = value.ToString();
             if (Uri.TryCreate(place, UriKind.Absolute, out Uri? folder) && folder.IsFile)
             {
-                WorkingDirectory = Uri.UnescapeDataString(folder.AbsolutePath);
+                IsElsewhere = !IsThisMachine(folder.Host);
+                WorkingDirectory = IsElsewhere ? null : Uri.UnescapeDataString(folder.AbsolutePath);
             }
         }
     }
+
+    /// <summary>Whether a file address's host is this machine: none, localhost, or this machine's name, in any letter case
+    /// and with or without its domain.</summary>
+    public static bool IsThisMachine(string host)
+    {
+        if (host.Length == 0 || host.Equals("localhost", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+        string name = FirstLabel(host);
+        return name.Equals(FirstLabel(Environment.MachineName), StringComparison.OrdinalIgnoreCase)
+            || name.Equals(FirstLabel(System.Net.Dns.GetHostName()), StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>A host's name without its domain.</summary>
+    private static string FirstLabel(string host) => host.IndexOf('.') is var dot and > 0 ? host[..dot] : host;
 
     /// <summary>A shell's mark (OSC 133): A a prompt begins at the cursor's line, C its command runs, D it ended with the
     /// status after it (0 where none is given). A second A on a prompt's line before its command ran is the same prompt, and

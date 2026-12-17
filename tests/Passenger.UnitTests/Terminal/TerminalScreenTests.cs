@@ -36,6 +36,33 @@ public class TerminalScreenTests
     }
 
     [Fact]
+    public void A_folder_the_shell_says_is_this_machines_only_where_its_host_is_this_machine() => Cases.All(
+        ("Another machines folder gives none until this machines shell says where it is", Another_machines_folder_gives_none_until_this_machines_shell_says_where_it_is),
+        ("No host localhost and this machines name are this machine in any case with or without its domain", No_host_localhost_and_this_machines_name_are_this_machine_in_any_case_with_or_without_its_domain));
+
+    private void Another_machines_folder_gives_none_until_this_machines_shell_says_where_it_is()
+    {
+        TerminalScreen screen = new(40, 5);
+        screen.Feed("\e]7;file://localhost/tmp/shop\a");
+        Assert.True(screen.WorkingDirectory is not null && !screen.IsElsewhere, $"This machine's folder was taken as '{screen.WorkingDirectory}', elsewhere {screen.IsElsewhere}");
+        screen.Feed("\e]7;file://far-server.example.com/home/me/shop\a");
+        Assert.True(screen.WorkingDirectory is null && screen.IsElsewhere,
+            $"After ssh the server's folder was taken as this machine's '{screen.WorkingDirectory}': a path it prints could open a file here");
+        screen.Feed("\e]7;file:///tmp/shop\a");
+        Assert.True(screen.WorkingDirectory is not null && !screen.IsElsewhere, $"Back on this machine its folder was '{screen.WorkingDirectory}', elsewhere {screen.IsElsewhere}");
+    }
+
+    private void No_host_localhost_and_this_machines_name_are_this_machine_in_any_case_with_or_without_its_domain()
+    {
+        string machine = Environment.MachineName;
+        foreach (string host in (string[])["", "LocalHost", machine.ToUpperInvariant(), machine.ToLowerInvariant(), machine + ".example.com"])
+        {
+            Assert.True(TerminalScreen.IsThisMachine(host), $"'{host}' was taken for another machine, so this machine's shell gives no folder");
+        }
+        Assert.False(TerminalScreen.IsThisMachine("far-server-" + machine), "Another machine's host was taken for this one");
+    }
+
+    [Fact]
     public void A_sequences_parameters_are_capped_at_32_and_a_million_leave_nothing_held() => Cases.All(
         ("A sequence keeps its first 32 parameters and drops the rest", A_sequence_keeps_its_first_32_parameters_and_drops_the_rest),
         ("A sequence of a million parameters is capped and leaves nothing held", A_sequence_of_a_million_parameters_is_capped_and_leaves_nothing_held));
