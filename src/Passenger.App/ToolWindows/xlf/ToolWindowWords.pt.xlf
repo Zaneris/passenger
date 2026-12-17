@@ -2269,6 +2269,11 @@ Mantenha {key} pressionada para selecionar vários filtros</target>
         <target state="translated" state-qualifier="leveraged-mt">Corrigir</target>
         <note>A project's button referencing a version of the package that fixes the vulnerable one others bring in.</note>
       </trans-unit>
+      <trans-unit id="FixDependency">
+        <source>Fix {dependency}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Corrigir {dependency}</target>
+        <note>A project's Fix when the package brings in more than one vulnerable dependency: which one this button references.</note>
+      </trans-unit>
       <trans-unit id="InstallPackage">
         <source>Install</source>
         <target state="translated" state-qualifier="leveraged-mt">Instalar</target>
@@ -2344,6 +2349,16 @@ Mantenha {key} pressionada para selecionar vários filtros</target>
         <target state="translated" state-qualifier="leveraged-mt">Vulnerabilidade de segurança conhecida: gravidade {severity} ({address})</target>
         <note>The tip of a package's warning: the gravest advisory's severity and address.</note>
       </trans-unit>
+      <trans-unit id="BringsVulnerableFixed">
+        <source>Brings in {dependency} {version}, which has a known vulnerability, fixed in {fix}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Traz {dependency} {version}, que tem uma vulnerabilidade conhecida, corrigido em {fix}</target>
+        <note>The tip and the warning of a referenced package: the package it brings in, the vulnerable version resolved, and the version that fixes it.</note>
+      </trans-unit>
+      <trans-unit id="BringsVulnerable">
+        <source>Brings in {dependency} {version}, which has a known vulnerability.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Traz {dependency} {version}, que tem uma vulnerabilidade conhecida.</target>
+        <note>The tip and the warning of a referenced package where the version that fixes the package it brings in is not named yet.</note>
+      </trans-unit>
       <trans-unit id="FixReferences">
         <source>References {version}, in place of the vulnerable {versions} brought in by {by}</source>
         <target state="translated" state-qualifier="leveraged-mt">Referencia {version}, no lugar das versões vulneráveis {versions} trazidas por {by}</target>
@@ -2363,6 +2378,26 @@ Mantenha {key} pressionada para selecionar vários filtros</target>
         <source>References its central version, {version} where that is lower, for {frameworks}, in place of the vulnerable {versions} brought in by {by}</source>
         <target state="translated" state-qualifier="leveraged-mt">Referencia sua versão central, ou {version} onde ela for inferior, para {frameworks}, no lugar das versões vulneráveis {versions} trazidas por {by}</target>
         <note>The tip of a project's Fix under central package management, for some frameworks: the version referenced, in place of what, brought in by what.</note>
+      </trans-unit>
+      <trans-unit id="FixBrought">
+        <source>References {dependency} {version}, in place of the vulnerable {versions} brought in by {by}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Referencia {dependency} {version}, no lugar das versões vulneráveis {versions} trazidas por {by}</target>
+        <note>The tip of a project's Fix on the package that brings a vulnerable one in: the dependency and version it references, in place of what, brought in by what.</note>
+      </trans-unit>
+      <trans-unit id="FixBroughtFor">
+        <source>References {dependency} {version} for {frameworks}, in place of the vulnerable {versions} brought in by {by}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Referencia {dependency} {version} para {frameworks}, no lugar das versões vulneráveis {versions} trazidas por {by}</target>
+        <note>The tip of a project's Fix on the package that brings a vulnerable one in, for some frameworks: the dependency and version referenced, in place of what, brought in by what.</note>
+      </trans-unit>
+      <trans-unit id="FixBroughtCentral">
+        <source>References the central version of {dependency}, {version} where that is lower, in place of the vulnerable {versions} brought in by {by}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Referencia a versão central de {dependency}, ou {version} onde ela for inferior, no lugar das versões vulneráveis {versions} trazidas por {by}</target>
+        <note>The tip of a project's Fix on the package that brings a vulnerable one in, under central package management: the dependency and version referenced, in place of what, brought in by what.</note>
+      </trans-unit>
+      <trans-unit id="FixBroughtCentralFor">
+        <source>References the central version of {dependency}, {version} where that is lower, for {frameworks}, in place of the vulnerable {versions} brought in by {by}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Referencia a versão central de {dependency}, ou {version} onde ela for inferior, para {frameworks}, no lugar das versões vulneráveis {versions} trazidas por {by}</target>
+        <note>The tip of a project's Fix on the package that brings a vulnerable one in, under central package management, for some frameworks.</note>
       </trans-unit>
       <trans-unit id="FixLine">
         <source>{project}: references {version}, in place of the vulnerable {versions} brought in by {by}</source>

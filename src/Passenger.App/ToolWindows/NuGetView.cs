@@ -66,6 +66,10 @@ public sealed record PackageRow(string Id, string Version, string Description, s
     /// the fixed version in the frameworks that get one.</summary>
     public IReadOnlyDictionary<string, TransitiveFix> Fixes { get; init; } = new Dictionary<string, TransitiveFix>();
 
+    /// <summary>Vulnerable packages this one brings in, as the audit and the restore say, each once per version and fix.
+    /// Empty where it brings none, or that is not known yet. A fix of one is not a newer version of this package.</summary>
+    public IReadOnlyList<BroughtVulnerability> Brings { get; init; } = [];
+
     /// <summary>The version the Updates tab moves it to: its references' newest, else the newest of its fixes.</summary>
     public string? MovesTo => UpdateVersion ?? Fixes.Values.Select(f => f.Version).Max(VersionOrder.Instance);
 
@@ -494,6 +498,7 @@ public sealed partial class NuGetView : DockPanel
     /// while it is still enabled, and lists again.</summary>
     public async Task ReloadSourcesAsync(bool list = true)
     {
+        ForgetOffered();
         // Held to the list shown next, so a screenshot waits for it rather than for the sources alone.
         using IDisposable held = BackgroundWork.Scope();
         // Sources read with no folder open are never current, so listing then would read them again without end.
@@ -570,12 +575,39 @@ public sealed partial class NuGetView : DockPanel
             {
                 return;
             }
-            Task<VulnerabilityData>? auditing = found.Any(r => r.IsInstalled || r.IsTransitive) ? model.Audit() : null;
-            VulnerabilityData? audited = auditing is { IsCompletedSuccessfully: true } ? auditing.Result : null;
-            found = Marked(found, audited ?? VulnerabilityData.None);
             if (Query.Trim().Length == 0)
             {
-                Tell(Counted(found, audited));
+                broughtUses = transitive;
+                broughtInstalled = installed;
+            }
+            else
+            {
+                broughtUses = null;
+                broughtInstalled = null;
+            }
+            Task<VulnerabilityData>? auditing = found.Any(r => r.IsInstalled || r.IsTransitive) ? model.Audit() : null;
+            VulnerabilityData? audited = auditing is { IsCompletedSuccessfully: true } ? auditing.Result : null;
+            List<Words> problems = [];
+            if (audited is not null)
+            {
+                found = await MarkBroughtAsync(found, audited, problems, cancel.Token);
+            }
+            else
+            {
+                found = Marked(found, VulnerabilityData.None);
+            }
+            if (cancel.IsCancellationRequested)
+            {
+                return;
+            }
+            if (Query.Trim().Length == 0)
+            {
+                Words said = Counted(found, audited);
+                if (problems.Count > 0)
+                {
+                    said = Clauses.Then(said, ToolWindowWords.CheckIncomplete(problems.Distinct().Aggregate(Clauses.Then)));
+                }
+                Tell(said);
             }
             noneAnswered = unanswered;
             List(found, chosen);
@@ -649,10 +681,29 @@ public sealed partial class NuGetView : DockPanel
         {
             return;
         }
-        List(Marked(all, known), Selected?.Id);
+        List<Words> problems = [];
+        IReadOnlyList<PackageRow> marked;
+        try
+        {
+            marked = await MarkBroughtAsync(all, known, problems, cancel.Token);
+        }
+        catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+        {
+            return;
+        }
+        if (cancel.IsCancellationRequested || asking != cancel)
+        {
+            return;
+        }
+        List(marked, Selected?.Id);
         if (Query.Trim().Length == 0)
         {
-            Tell(Counted(all, known));
+            Words said = Counted(all, known);
+            if (problems.Count > 0)
+            {
+                said = Clauses.Then(said, ToolWindowWords.CheckIncomplete(problems.Distinct().Aggregate(Clauses.Then)));
+            }
+            Tell(said);
         }
     }
 
@@ -798,8 +849,9 @@ public sealed partial class NuGetView : DockPanel
     /// together).</summary>
     public Func<ProjectModel, string, string, Passenger.App.Editors.CommandHistory.Recording?, CancellationToken, Task<bool>>? BeforeInstall { get; set; }
 
-    /// <summary>Fixes the vulnerable versions a project gets of the chosen package only through others (Fix): a reference at
-    /// the fixed version in the frameworks that get them alone; refused, saying why, while the audit's feeds are still asked.</summary>
+    /// <summary>References the package a vulnerable version a project gets only through others is fixed by (Fix), in the
+    /// frameworks that get it: the chosen package where that is the one, else the dependency its warning names. Refused,
+    /// saying why, while the audit is still read. Only this click changes the project.</summary>
     public async Task<bool> FixAsync(ProjectModel project, TransitiveFix fix)
     {
         if (model.IsAuditing)
@@ -870,6 +922,7 @@ public sealed partial class NuGetView : DockPanel
         showing?.Cancel();
         CancellationTokenSource cancel = showing = new();
         details.Children.Clear();
+        broughtIn = null;
         lineActions.Clear();
         everywhere = null;
         versions = [];
@@ -965,6 +1018,8 @@ public sealed partial class NuGetView : DockPanel
             details.Children.Add(from);
         }
         details.Children.Add(vulnerabilities);
+        broughtIn = new StackPanel { Spacing = Gaps.Normal };
+        details.Children.Add(broughtIn);
         details.Children.Add(deprecated);
         StackPanel projects = new() { Name = "projects", Spacing = Gaps.Tight, Margin = new Thickness(0, Gaps.Normal, 0, 0) };
         // Its lines' buttons share their columns' widths (Slot).
@@ -1215,7 +1270,7 @@ public sealed partial class NuGetView : DockPanel
         panel.Children.Add(projectsHeader);
         IReadOnlyList<(ProjectModel Project, IReadOnlyList<InstalledVersion> At, IReadOnlyList<TransitiveUse> Brought)> listed = ProjectsListed(row, out int all);
         ShownWords.Set(projectCount, TextBlock.TextProperty, listed.Count == all ? null : ToolWindowWords.ProjectsShown(listed.Count, all));
-        List<(ProjectLabel Name, TextBlock Version, Panel Mark, Button? Fix, Button? Move, Button? Remove, List<Control> Tags)> lines = [];
+        List<(ProjectLabel Name, TextBlock Version, Panel Mark, Control? Fix, Button? Move, Button? Remove, List<Control> Tags)> lines = [];
         foreach ((ProjectModel project, IReadOnlyList<InstalledVersion> at, IReadOnlyList<TransitiveUse> brought) in listed)
         {
             bool has = at.Count > 0;
@@ -1254,9 +1309,19 @@ public sealed partial class NuGetView : DockPanel
             name.Show(project);
             ToolFlow.SetFills(name, new ToolLayout.Fills(100, 220));
             // Beside the mark: the one click from a vulnerable version brought in to a reference of the project's own that fixes it.
-            Button? fixing = TransitiveFix.Of(row.Id, brought, at, project.TargetFrameworks, Known, versions) is { } fix
-                ? Action(ToolWindowWords.FixPackage, putsIn: true, () => FixAsync(project, fix), FixTip(fix, central: CentralPackages.PropsOf(project) is not null))
-                : null;
+            bool central = CentralPackages.PropsOf(project) is not null;
+            List<Button> fixing = [];
+            if (TransitiveFix.Of(row.Id, brought, at, project.TargetFrameworks, Known, versions) is { } fix)
+            {
+                fixing.Add(Action(ToolWindowWords.FixPackage, putsIn: true, () => FixAsync(project, fix), FixTip(fix, central)));
+            }
+            fixing.AddRange(BroughtButtons(row, project, ownFix: fixing.Count > 0));
+            Control? fixSlot = fixing.Count switch
+            {
+                0 => null,
+                1 => fixing[0],
+                _ => FixStack(fixing),
+            };
             Button? moving = null;
             Button? removing = null;
             if (!has)
@@ -1292,13 +1357,14 @@ public sealed partial class NuGetView : DockPanel
                 ShownWords.Set(tag, ToolTip.TipProperty, DeprecationTip(deprecated.Version, deprecated.Said));
                 tags.Add(tag);
             }
-            lines.Add((name, version, mark, fixing, moving, removing, tags));
+            lines.Add((name, version, mark, fixSlot, moving, removing, tags));
         }
+        ShowBrought(row);
         // Each kind of button in a column of its own (Slot), a kind no line has taking no room, the tags after them.
         bool fixes = lines.Any(l => l.Fix is not null);
         bool moves = lines.Any(l => l.Move is not null);
         bool removes = lines.Any(l => l.Remove is not null);
-        foreach ((ProjectLabel name, TextBlock version, Panel mark, Button? fix, Button? move, Button? remove, List<Control> tags) in lines)
+        foreach ((ProjectLabel name, TextBlock version, Panel mark, Control? fix, Button? move, Button? remove, List<Control> tags) in lines)
         {
             ToolFlow line = new() { Spacing = Gaps.Normal, Children = { name, version, mark } };
             if (fixes)
@@ -1324,15 +1390,26 @@ public sealed partial class NuGetView : DockPanel
 
     /// <summary>A project line's place for one kind of button, as wide as that kind's widest on the chosen package's lines
     /// (their shared size group), empty where the line has none of it.</summary>
-    private static Grid Slot(string column, Button? button)
+    private static Grid Slot(string column, Control? child)
     {
         Grid slot = new() { ColumnDefinitions = { new ColumnDefinition(GridLength.Auto) { SharedSizeGroup = column } }, VerticalAlignment = VerticalAlignment.Center };
-        if (button is not null)
+        if (child is not null)
         {
-            button.HorizontalAlignment = HorizontalAlignment.Left;
-            slot.Children.Add(button);
+            child.HorizontalAlignment = HorizontalAlignment.Left;
+            slot.Children.Add(child);
         }
         return slot;
+    }
+
+    /// <summary>Several Fix buttons of one project, side by side, where the package brings in more than one dependency.</summary>
+    private static StackPanel FixStack(IReadOnlyList<Button> buttons)
+    {
+        StackPanel stack = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Tight };
+        foreach (Button button in buttons)
+        {
+            stack.Children.Add(button);
+        }
+        return stack;
     }
 
     /// <summary>What a project's button for the chosen version says: Update or Downgrade, a downgrade naming the frameworks
@@ -1410,9 +1487,8 @@ public sealed partial class NuGetView : DockPanel
             ShownWords.Set(fix, ToolTip.TipProperty, row.Fixes.Count > 0 ? FixWords(row) : null);
             ShownWords.Set(line, ToolTip.TipProperty, row.IsTransitive ? ToolWindowWords.BroughtInBy(Words.Verbatim(BroughtBy(row.Transitive.Values.SelectMany(v => v))))
                 : row.Description.Length > 0 ? Words.Verbatim(row.Description) : null);
-            warning.IsVisible = row.IsVulnerable;
-            ShownWords.Set(warning, ToolTip.TipProperty, row.IsVulnerable
-                ? ToolWindowWords.VulnerabilityTip(Severity(row.Advisories[0].Severity), Words.Verbatim(row.Advisories[0].Address)) : null);
+            warning.IsVisible = row.IsVulnerable || row.Brings.Count > 0;
+            ShownWords.Set(warning, ToolTip.TipProperty, RowWarning(row));
         });
     }
 
