@@ -204,6 +204,13 @@ public sealed class ProjectSession : IAsyncDisposable
             Files = () => (Index.Root, Index.Files),
             Projects = () => Projects,
             Remote = new Web.RemoteStylesheets(() => setup.Settings().DownloadStylesheets),
+            Settled = async cancel =>
+            {
+                await opensOn.Ended().WaitAsync(cancel);
+                await WorkspaceRead.WaitAsync(cancel);
+                await Models.Idle.WaitAsync(cancel);
+                await Index.LandedAsync(cancel);
+            },
         };
         Stylesheets.Changed += (_, _) =>
         {

@@ -412,11 +412,18 @@ public sealed class WebLanguagesTests : IClassFixture<BlazorShop>
     }
 
     /// <summary>A stylesheet's class and an SCSS and a Less variable are renamed by the name the rename box shows, without
-    /// its '.', '$' or '@', and keep it where declared and used: the rule stays a class's, the variable a variable.</summary>
+    /// its '.', '$' or '@', and keep it where declared and used: the rule stays a class's, the variable a variable. The class
+    /// stands in a stylesheet no page links, so the components writing it are asked about first.</summary>
     private void A_stylesheets_class_and_variables_renamed_by_the_name_shown_keep_their_dot_and_sigil()
     {
         SkipWithoutNode();
         MainWindow window = app.Open("wwwroot/css/site.css", languageServer: false);
+        List<string> asked = [];
+        window.Confirm = (_, text, _) =>
+        {
+            asked.Add(text);
+            return Task.FromResult(true);
+        };
         foreach ((string file, string at, string shown, string name, string[] renamed) in (IEnumerable<(string, string, string, string, string[])>)[
             ("wwwroot/css/site.css", ".btn-pri", "btn-primary", "btn-main", [".btn-main {"]),
             ("wwwroot/css/theme.scss", "solid $acc", "accent", "brand", ["$brand: #1b6ec2;", "solid $brand;", "darken($brand, 10%)"]),
@@ -433,6 +440,7 @@ public sealed class WebLanguagesTests : IClassFixture<BlazorShop>
             Ui.WaitFor(() => renamed.All(r => editor.Document.Snapshot.ToString().Contains(r, StringComparison.Ordinal)),
                 () => $"{shown} renamed to {name} keeping what goes before it in {file}; the status bar said: {window.Status}\n{editor.Document.Snapshot}");
         }
+        Assert.Contains("Tally.razor:7 btn-primary", Assert.Single(asked), StringComparison.Ordinal);
         window.Close();
     }
 

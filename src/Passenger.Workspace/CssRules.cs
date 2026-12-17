@@ -9,11 +9,11 @@ namespace Passenger.Workspace;
 public readonly record struct CssClassRule(string Name, int At, int RuleStart, int BodyStart, int BodyEnd, bool Deep = false);
 
 /// <summary>What a stylesheet gives the markup that links it: every class its rules' selectors name, a rule nested in an
-/// at-rule (<c>@media</c>, <c>@supports</c>, <c>@layer</c>) or in another rule included, and the stylesheets its
-/// <c>@import</c>s name.</summary>
-public sealed record CssSheet(string Text, IReadOnlyList<CssClassRule> Rules, IReadOnlyList<string> Imports)
+/// at-rule (<c>@media</c>, <c>@supports</c>, <c>@layer</c>) or in another rule included, the stylesheets its
+/// <c>@import</c>s name, and each place it names a class or an id, or puts one's name together.</summary>
+public sealed record CssSheet(string Text, IReadOnlyList<CssClassRule> Rules, IReadOnlyList<string> Imports, StyleNaming Naming)
 {
-    public static CssSheet Empty { get; } = new(string.Empty, [], []);
+    public static CssSheet Empty { get; } = new(string.Empty, [], [], StyleNaming.None);
 
     /// <summary>Each class it names, with the rules that name it in the order written.</summary>
     public ILookup<string, CssClassRule> Classes => classes ??= Rules.ToLookup(r => r.Name, StringComparer.Ordinal);
@@ -66,108 +66,32 @@ public sealed record CssSheet(string Text, IReadOnlyList<CssClassRule> Rules, IR
 
 /// <summary>Reads a stylesheet's rules without a CSS engine: comments, strings and an unquoted <c>url(…)</c> passed over, a
 /// selector read from the end of the rule, at-rule or declaration before it to its '{', its classes the names after each
-/// '.' outside an attribute selector's brackets, escapes read as CSS reads them (<c>.md\:flex</c> is <c>md:flex</c>); a
-/// keyframe's steps and a custom property's block are passed over. Pure, and as quick as one pass over the text.</summary>
-public static class CssRules
+/// '.' and an attribute selector's (<c>[class~="name"]</c>), <c>@scope</c>'s own selectors' too, escapes read as CSS reads
+/// them (<c>.md\:flex</c> is <c>md:flex</c>); a keyframe's steps and a custom property's block are passed over. SCSS's and
+/// Less's line comments, interpolation, <c>@extend</c> and mixin calls are read as theirs. Pure, and one pass over
+/// the text whatever it holds (<see cref="Reader"/>).</summary>
+public static partial class CssRules
 {
     /// <summary>At-rules whose block holds rules, as <c>@media</c>'s does; any other's block is passed over.</summary>
     private static readonly HashSet<string> Grouping = new(StringComparer.OrdinalIgnoreCase) { "media", "supports", "layer", "container", "document", "scope", "starting-style" };
 
-    public static CssSheet Read(string css)
+    /// <summary>At-rules whose block holds none, in SCSS and Less, where a mixin's, a condition's or a loop's does.</summary>
+    private static readonly HashSet<string> Holding = new(StringComparer.OrdinalIgnoreCase)
     {
-        List<CssClassRule> rules = [];
-        List<string> imports = [];
-        int i = 0;
-        int depth = 0;
-        int start = 0;
-        // The blocks open that hold rules, a rule's own too, and whether what each holds is past a ::deep: deeper, a block is no rule's.
-        Stack<bool> ruling = new();
-        while (i < css.Length)
-        {
-            char c = css[i];
-            if (c == '/' && i + 1 < css.Length && css[i + 1] == '*')
-            {
-                int end = css.IndexOf("*/", i + 2, StringComparison.Ordinal);
-                bool leading = css.AsSpan(start, i - start).IsWhiteSpace();
-                i = end < 0 ? css.Length : end + 2;
-                // A comment before a rule is no part of its selector.
-                if (leading)
-                {
-                    start = i;
-                }
-                continue;
-            }
-            if (c is '"' or '\'')
-            {
-                i = StringEnd(css, i);
-                continue;
-            }
-            if (c == '\\')
-            {
-                i += 2;
-                continue;
-            }
-            if (c == '(' && UnquotedUrl(css, i))
-            {
-                int end = css.IndexOf(')', i);
-                i = end < 0 ? css.Length : end + 1;
-                continue;
-            }
-            if (c == '{')
-            {
-                if (depth == ruling.Count)
-                {
-                    ReadOnlySpan<char> head = css.AsSpan(start, i - start).TrimStart();
-                    bool within = ruling.TryPeek(out bool past) && past;
-                    if (head.Length > 0 && head[0] == '@')
-                    {
-                        if (Grouping.Contains(AtName(head[1..])))
-                        {
-                            ruling.Push(within);
-                        }
-                    }
-                    else if (!CustomProperty(head))
-                    {
-                        ruling.Push(Selector(css, start, i, i + 1, BlockEnd(css, i + 1), within, rules));
-                    }
-                }
-                depth++;
-                i++;
-                start = i;
-                continue;
-            }
-            if (c == '}')
-            {
-                if (depth > 0)
-                {
-                    depth--;
-                }
-                if (depth < ruling.Count)
-                {
-                    ruling.Pop();
-                }
-                i++;
-                start = i;
-                continue;
-            }
-            if (c == ';' && depth == ruling.Count)
-            {
-                if (depth == 0 && Import(css.AsSpan(start, i - start)) is { } imported)
-                {
-                    imports.Add(imported);
-                }
-                i++;
-                start = i;
-                continue;
-            }
-            i++;
-        }
-        // The text's end closes a statement as its ';' does.
-        if (depth == 0 && Import(css.AsSpan(start)) is { } last)
-        {
-            imports.Add(last);
-        }
-        return new CssSheet(css, rules, imports);
+        "font-face", "keyframes", "-webkit-keyframes", "-moz-keyframes", "-o-keyframes", "page", "property", "counter-style", "font-feature-values", "font-palette-values", "view-transition", "function",
+    };
+
+    /// <summary>At-rules whose own words are selectors: CSS's, SCSS's, and CSS nesting's first form.</summary>
+    private static readonly HashSet<string> Selecting = new(StringComparer.OrdinalIgnoreCase) { "scope", "at-root", "nest" };
+
+    public static CssSheet Read(string css, StyleSyntax syntax = StyleSyntax.Css, StyleReading? reading = null) => new Reader(css, syntax, reading ?? new StyleReading()).Read();
+
+    /// <summary>What a selector alone names, as a script gives one.</summary>
+    public static StyleNaming Selected(string selector, StyleReading? reading = null)
+    {
+        Reader reader = new(selector, StyleSyntax.Css, reading ?? new StyleReading());
+        reader.Selector(0, selector.Length, new Block(false, []), null);
+        return reader.Naming;
     }
 
     /// <summary>Whether the '(' at a place opens a <c>url(…)</c> without quotes, whose text is an address, not CSS.</summary>
@@ -236,64 +160,14 @@ public static class CssRules
         }
     }
 
-    /// <summary>The classes a selector from <paramref name="start"/> to its '{' names, each once per rule, those of a rule
-    /// nested past a ::deep (<paramref name="within"/>) all deep; whether what its block holds is past one.</summary>
-    private static bool Selector(string css, int start, int brace, int bodyStart, int bodyEnd, bool within, List<CssClassRule> rules)
+    /// <summary>The end of the characters of a name from a place, escapes passed over whole.</summary>
+    private static int Run(string css, int at, int limit)
     {
-        int ruleStart = start;
-        while (ruleStart < brace && char.IsWhiteSpace(css[ruleStart]))
+        while (at < limit && (char.IsAsciiLetterOrDigit(css[at]) || css[at] is '-' or '_' or '\\' || css[at] > 0x7F))
         {
-            ruleStart++;
+            at += css[at] == '\\' ? 2 : 1;
         }
-        HashSet<string>? named = null;
-        int bracket = 0;
-        // Past a ::deep in this selector of the list: each ',' begins another.
-        bool deep = within;
-        bool holdsDeep = within;
-        for (int i = ruleStart; i < brace; i++)
-        {
-            char c = css[i];
-            if (c == ',' && bracket == 0)
-            {
-                deep = within;
-            }
-            else if (c == ':' && bracket == 0 && css.AsSpan(i, brace - i).StartsWith("::deep", StringComparison.OrdinalIgnoreCase))
-            {
-                deep = true;
-                holdsDeep = true;
-                i += 5;
-            }
-            else if (c is '"' or '\'')
-            {
-                i = StringEnd(css, i) - 1;
-            }
-            else if (c == '/' && i + 1 < brace && css[i + 1] == '*')
-            {
-                int end = css.IndexOf("*/", i + 2, brace - i - 2, StringComparison.Ordinal);
-                i = end < 0 ? brace : end + 1;
-            }
-            else if (c == '[')
-            {
-                bracket++;
-            }
-            else if (c == ']' && bracket > 0)
-            {
-                bracket--;
-            }
-            else if (c == '\\')
-            {
-                i++;
-            }
-            else if (c == '.' && bracket == 0 && Name(css, i + 1, brace) is ({ Length: > 0 } name, int end))
-            {
-                if ((named ??= new HashSet<string>(StringComparer.Ordinal)).Add(name))
-                {
-                    rules.Add(new CssClassRule(name, i + 1, ruleStart, bodyStart, bodyEnd, deep));
-                }
-                i = end - 1;
-            }
-        }
-        return holdsDeep;
+        return Math.Min(at, limit);
     }
 
     /// <summary>A CSS identifier from <paramref name="at"/>, its escapes read, and where it ends; empty for none (a number's
@@ -341,51 +215,6 @@ public static class CssRules
         int code = int.Parse(css.AsSpan(at, i - at), System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture);
         read.Append(code is > 0 and <= 0x10FFFF and not (>= 0xD800 and <= 0xDFFF) ? char.ConvertFromUtf32(code) : "�");
         return i < limit && css[i] == ' ' ? i + 1 : i;
-    }
-
-    /// <summary>Where a block whose '{' is just before <paramref name="from"/> ends: at its '}' (not past it), or the text's end.</summary>
-    private static int BlockEnd(string css, int from)
-    {
-        int depth = 1;
-        int i = from;
-        while (i < css.Length)
-        {
-            char c = css[i];
-            if (c is '"' or '\'')
-            {
-                i = StringEnd(css, i);
-                continue;
-            }
-            if (c == '/' && i + 1 < css.Length && css[i + 1] == '*')
-            {
-                int end = css.IndexOf("*/", i + 2, StringComparison.Ordinal);
-                i = end < 0 ? css.Length : end + 2;
-                continue;
-            }
-            if (c == '{')
-            {
-                depth++;
-            }
-            else if (c == '}' && --depth == 0)
-            {
-                return i;
-            }
-            i++;
-        }
-        return css.Length;
-    }
-
-    /// <summary>Where a quoted string that opens at <paramref name="at"/> ends: past its closing quote, or at the end of its
-    /// line where it has none.</summary>
-    private static int StringEnd(string css, int at)
-    {
-        char quote = css[at];
-        int i = at + 1;
-        while (i < css.Length && css[i] != quote && css[i] != '\n')
-        {
-            i += css[i] == '\\' ? 2 : 1;
-        }
-        return Math.Min(i + 1, css.Length);
     }
 
     private static string AtName(ReadOnlySpan<char> head)
