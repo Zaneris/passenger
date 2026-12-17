@@ -60,6 +60,10 @@ public sealed record WorkspaceState : IStateDocument<WorkspaceState>
     /// <summary>Where the programs Attach to Process lists run, as the person last chose; null for anywhere.</summary>
     public Debugging.AttachScope? AttachScope { get; init; }
 
+    /// <summary>Whether the person closed the folder's top README tab, so opening the folder again with no tabs does
+    /// not open it again.</summary>
+    public bool ReadmeClosed { get; init; }
+
     public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned];
 
     /// <summary>A tab or a path without its file is left out, and a window without editors; the editors bring the rest (a

@@ -145,6 +145,9 @@ public static class Declared
     public static readonly ToggleSetting ReopenProjectsOnStartup = new(s => s.ReopenProjectsOnStartup, (s, v) => s with { ReopenProjectsOnStartup = v },
         new(D.GeneralPage, SettingsWords.ReopenProjectsOnStartupLabel, SettingsWords.ReopenProjectsOnStartupWords));
 
+    public static readonly ToggleSetting ShowReadmeOnOpen = new(s => s.ShowReadmeOnOpen, (s, v) => s with { ShowReadmeOnOpen = v },
+        new(D.GeneralPage, SettingsWords.ShowReadmeOnOpenLabel, SettingsWords.ShowReadmeOnOpenWords, SettingsWords.ShowReadmeOnOpenNote));
+
     public static readonly ChoiceSetting<OpenProjectIn> OpenProjectIn = new(s => s.OpenProjectIn, (s, v) => s with { OpenProjectIn = v }, D.OpenProjectChoices);
 
     public static readonly ChoiceSetting<ConfirmClosing> ConfirmBeforeClosing = new(s => s.ConfirmBeforeClosing, (s, v) => s with { ConfirmBeforeClosing = v },
