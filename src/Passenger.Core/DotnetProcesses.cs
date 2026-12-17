@@ -654,6 +654,105 @@ public static partial class DotnetProcesses
         return ProcStat.Of(shell) is { TerminalGroup: > 0 } stat ? stat.TerminalGroup == stat.Group : null;
     }
 
+    /// <summary>Whether a program in front of a terminal's shell runs a shell on another machine (<see cref="RemoteShells.Runs"/>),
+    /// so what is printed names that machine's files: on macOS and Linux any process of the terminal's foreground process group
+    /// but the shell's own (an ssh a script started is in the script's group); on Windows, whose consoles have no such group,
+    /// any program the shell started or those started in turn. Null where the system will not say (the process gone, no
+    /// terminal). Off the UI thread: each process is a call into the system.</summary>
+    public static unsafe bool? ElsewhereInFront(int shell)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return NamesUnderWindows(shell).Any(name => RemoteShells.Runs([name]));
+        }
+        int front;
+        int own;
+        if (OperatingSystem.IsMacOS())
+        {
+            byte* info = stackalloc byte[BsdInfoSize];
+            if (ProcPidInfo(shell, ProcPidTbsdInfo, 0, info, BsdInfoSize) != BsdInfoSize)
+            {
+                return null;
+            }
+            front = (int)*(uint*)(info + BsdTerminalGroupOffset);
+            own = (int)*(uint*)(info + BsdGroupOffset);
+        }
+        else if (ProcStat.Of(shell) is { } stat)
+        {
+            front = stat.TerminalGroup;
+            own = stat.Group;
+        }
+        else
+        {
+            return null;
+        }
+        return front <= 0 ? null : front != own && InGroup(front).Any(id => RemoteShells.Runs(ArgumentsOf(id)));
+    }
+
+    /// <summary>A process's arguments as it started, its program first: KERN_PROCARGS2's on macOS, /proc's on Linux; none
+    /// where they cannot be read (gone, another user's).</summary>
+    private static IReadOnlyList<string> ArgumentsOf(int id)
+    {
+        if (OperatingSystem.IsMacOS())
+        {
+            return MacStarted(id).Arguments;
+        }
+        try
+        {
+            return File.ReadAllText(string.Create(CultureInfo.InvariantCulture, $"/proc/{id}/cmdline")).Split('\0', StringSplitOptions.RemoveEmptyEntries);
+        }
+        catch (Exception gone) when (gone is IOException or UnauthorizedAccessException)
+        {
+            return [];
+        }
+    }
+
+    /// <summary>The names of the programs a Windows process started, and of those they started in turn, a few deep: every
+    /// process listed once, its parent asked once.</summary>
+    private static List<string> NamesUnderWindows(int ancestor)
+    {
+        List<(int Id, int? Parent, string Name)> all = [];
+        foreach (System.Diagnostics.Process process in System.Diagnostics.Process.GetProcesses())
+        {
+            using (process)
+            {
+                if (process.Id != ancestor && NameOf(process) is { } name)
+                {
+                    all.Add((process.Id, ParentOf(process.Id), name));
+                }
+            }
+        }
+        List<string> names = [];
+        HashSet<int> reached = [ancestor];
+        for (int depth = 0; depth < 4; depth++)
+        {
+            List<(int Id, int? Parent, string Name)> next = [.. all.Where(p => p.Parent is int parent && reached.Contains(parent) && !reached.Contains(p.Id))];
+            if (next.Count == 0)
+            {
+                break;
+            }
+            foreach ((int id, _, string name) in next)
+            {
+                reached.Add(id);
+                names.Add(name);
+            }
+        }
+        return names;
+
+        // One that ended since it was listed has no name to give.
+        static string? NameOf(System.Diagnostics.Process process)
+        {
+            try
+            {
+                return process.ProcessName;
+            }
+            catch (InvalidOperationException)
+            {
+                return null;
+            }
+        }
+    }
+
     /// <summary>How many parents up from a process its ancestor is, or null when it is none of its nearest few.</summary>
     private static int? Depth(int id, int ancestor)
     {
