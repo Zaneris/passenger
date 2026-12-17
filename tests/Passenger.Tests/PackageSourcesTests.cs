@@ -40,6 +40,11 @@ public sealed class PackageSourcesTests : NuGetFeedsFolder
             t.A_feeds_search_on_another_host_that_asks_for_credentials_is_refused_and_never_sent_the_feeds_credentials();
             OpenWindows.CloseAll();
         });
+        Flow.StepApart<PackageSourcesTests>("a package's icon is asked only of a feed that listed it, a private feed's with its credentials, a folder feed's read from its package", t =>
+        {
+            t.A_packages_icon_is_asked_only_of_a_feed_that_listed_it_a_private_feeds_with_its_credentials_a_folder_feeds_read_from_its_package();
+            OpenWindows.CloseAll();
+        });
         Flow.StepApart<PackageSourcesTests>("installing from the private feed restores with its credentials which nothing logs", t =>
         {
             t.Installing_from_the_private_feed_restores_with_its_credentials_which_nothing_logs();
@@ -221,6 +226,38 @@ public sealed class PackageSourcesTests : NuGetFeedsFolder
         Assert.True(feed.Requests.Any(r => r.Path == "/v3/index.json" && r.Authorized), "The private feed's own service index was not read with its credentials");
         Assert.True(elsewhere.Requests.Count > 0 && elsewhere.Requests.All(r => r.Authorization is null),
             $"The other host was sent [{string.Join(", ", elsewhere.Requests.Select(r => r.Authorization ?? "nothing"))}] for the private feed's search");
+        window.Close();
+    }
+
+    /// <summary>A package icon from its feeds. A v3 feed is asked at the version's <c>icon</c> path in its flat container, with
+    /// the feed's credentials. A folder feed returns the file the package manifest names. Only a feed that listed the package
+    /// is asked. A file past the icon size limit is not an icon.</summary>
+    private void A_packages_icon_is_asked_only_of_a_feed_that_listed_it_a_private_feeds_with_its_credentials_a_folder_feeds_read_from_its_package()
+    {
+        byte[] ofPrivate = TestPictures.Png(32, 32, 200, 30, 120);
+        byte[] ofSample = TestPictures.Png(32, 32, 20, 140, 220);
+        feed.Add("Passenger.Private", "3.1.0", ofPrivate);
+        feed.Add("Passenger.Private", "3.0.0", new byte[PackageIconFiles.Most + 1]);
+        File.WriteAllBytes(Path.Combine(folder, "feed", "Passenger.Sample.1.1.0.nupkg"), StandInFeed.Package("Passenger.Sample", "1.1.0", icon: ofSample));
+        MainWindow window = Open();
+        FeedSet feeds = window.NuGet.Feed as FeedSet ?? throw new Xunit.Sdk.XunitException($"The NuGet window searches {window.NuGet.Feed.Name}, not the folder's feeds together");
+        byte[]? Icon(string id, string version, string listedBy) =>
+            Ui.Await(feeds.IconAsync(id, version, [listedBy], CancellationToken.None), $"the icon of {id} {version} from {listedBy}");
+        (string Path, bool Authorized)[] Asked() => [.. feed.Requests.Where(r => r.Path.EndsWith("/icon", StringComparison.Ordinal)).Select(r => (r.Path, r.Authorized))];
+
+        Assert.Equal(ofPrivate, Icon("Passenger.Private", "3.1.0", "private"));
+        Assert.Equal([("/flat/passenger.private/3.1.0/icon", true)], Asked());
+
+        // The folder packages are read locally. The private feed receives no request.
+        int requests = feed.Requests.Count;
+        Assert.Equal(ofSample, Icon("Passenger.Sample", "1.1.0", "local"));
+        Assert.Null(Icon("Passenger.Sample", "1.0.0", "local"));
+        Assert.Null(Icon("Passenger.Private", "3.1.0", "local"));
+        Assert.Equal(requests, feed.Requests.Count);
+
+        Assert.Null(Icon("Passenger.Private", "3.0.0", "private"));
+        Assert.Null(Icon("Passenger.Private", "9.9.9", "private"));
+        Assert.Equal(3, Asked().Length);
         window.Close();
     }
 

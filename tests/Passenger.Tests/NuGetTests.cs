@@ -97,6 +97,16 @@ public sealed class NuGetTests : IDisposable
             t.The_package_list_sorts_and_filters_and_lists_transitive_packages_with_what_brings_them_in();
             OpenWindows.CloseAll();
         });
+        Flow.StepApart<NuGetTests>("a package's own icon is drawn from the cache when installed else from its feed and the generic icon stays otherwise", t =>
+        {
+            t.A_packages_own_icon_is_drawn_from_the_cache_when_installed_else_from_its_feed_and_the_generic_icon_stays_otherwise();
+            OpenWindows.CloseAll();
+        });
+        Flow.StepApart<NuGetTests>("scrolling packages that draw their own icons allocates no more than packages with none", t =>
+        {
+            t.Scrolling_packages_that_draw_their_own_icons_allocates_no_more_than_packages_with_none();
+            OpenWindows.CloseAll();
+        });
         Flow.StepApart<NuGetTests>("a package under the explorer's dependencies opens to the packages it brings as its restore resolved them", t =>
         {
             t.A_package_under_the_explorers_dependencies_opens_to_the_packages_it_brings_as_its_restore_resolved_them();
@@ -500,6 +510,149 @@ public sealed class NuGetTests : IDisposable
         Assert.Equal([Charts, Other], nuget.Rows.Select(r => r.Id));
         Assert.False(nuget.Filters.Button.IsChecked == true, "Clear Filters left the Sort and Filter button pressed");
         window.Close();
+    }
+
+    /// <summary>A package icon in the Packages list, the Updates list, and the details. An installed package is read from the
+    /// package cache and sends no request. A found package is asked once of the feed that listed it, at its <c>icon</c> path in
+    /// the flat container, and the list is shown before the feed answers. No icon, a non-picture, or an oversized picture is
+    /// drawn as the generic icon.</summary>
+    private void A_packages_own_icon_is_drawn_from_the_cache_when_installed_else_from_its_feed_and_the_generic_icon_stays_otherwise()
+    {
+        const string Installed = "Passenger.Pictured";
+        const string Found = "Passenger.Pictured.Found";
+        const string Plain = "Passenger.Pictured.Plain";
+        const string Broken = "Passenger.Pictured.Broken";
+        const string Vast = "Passenger.Pictured.Vast";
+        const string Fifth = "Passenger.Pictured.Fifth";
+        Avalonia.Media.Color ofInstalled = Avalonia.Media.Color.FromRgb(200, 30, 120);
+        Avalonia.Media.Color ofFound = Avalonia.Media.Color.FromRgb(20, 140, 220);
+        Avalonia.Media.Color ofVast = Avalonia.Media.Color.FromRgb(240, 200, 10);
+        feed.Add(Installed, "1.0.0", TestPictures.Png(64, 64, ofInstalled.R, ofInstalled.G, ofInstalled.B));
+        feed.Add(Installed, "1.1.0", TestPictures.Png(64, 64, ofInstalled.R, ofInstalled.G, ofInstalled.B));
+        feed.Add(Found, "1.0.0", TestPictures.Png(64, 64, ofFound.R, ofFound.G, ofFound.B));
+        feed.Add(Plain, "1.0.0");
+        // A PNG's signature, then nothing a decoder can read.
+        feed.Add(Broken, "1.0.0", [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, .. "no picture"u8]);
+        feed.Add(Vast, "1.0.0", TestPictures.Png(4096, 8, ofVast.R, ofVast.G, ofVast.B));
+        feed.Add(Fifth, "1.0.0", TestPictures.Png(64, 64, ofFound.R, ofFound.G, ofFound.B));
+        string project = Project("Lib", Restorable, $"<ItemGroup><PackageReference Include=\"{Installed}\" Version=\"1.0.0\" /></ItemGroup>");
+        static bool IsIcon(string path) => path.EndsWith("/icon", StringComparison.Ordinal);
+
+        // The package is not restored, so the cache has no icon. The list is read again after the restore.
+        MainWindow window = Open();
+        NuGetView nuget = window.NuGet;
+        Assert.Equal([Installed], nuget.Rows.Select(r => r.Id));
+        Assert.True(IconOf(window, nuget, Installed) != ofInstalled, $"{Installed} is not restored, yet its row draws its own icon");
+        Restore.Run(Passenger.Core.PathNames.Canonical(project));
+        Assert.True(File.Exists(Path.Combine(folder, "packages", "passenger.pictured", "1.0.0", "icon.png")), "The restore left no icon in the folder's package cache");
+        Task restored = nuget.RefreshAsync();
+        Ui.Landed(() => restored.IsCompleted, $"the packages listed again after the restore: {nuget.Status}");
+        Ui.WaitFor(() => IconOf(window, nuget, Installed) == ofInstalled,
+            () => $"the installed {Installed}'s row to draw its own icon from the package cache: its icon's centre is {IconOf(window, nuget, Installed)}, the icon {ofInstalled}");
+        ChoosePackage(nuget, Installed);
+        Control detailed = nuget.GetVisualDescendants().OfType<Control>().FirstOrDefault(c => c.Name == "PackageIcon")
+            ?? throw new Xunit.Sdk.XunitException($"The details of {Installed} show no icon of the package");
+        Ui.WaitFor(() => Ui.Pixel(window, Ui.Centre(detailed, window)) == ofInstalled, $"the details of {Installed} to draw its own icon");
+        Ui.Click(nuget.Tabs.GetLogicalDescendants().OfType<ToggleButton>().SingleOrDefault(b => Equals(b.Content, "Updates"))
+            ?? throw new Xunit.Sdk.XunitException("NuGet has no Updates tab"));
+        Assert.Equal([Installed], nuget.Rows.Select(r => r.Id));
+        Ui.WaitFor(() => IconOf(window, nuget, Installed) == ofInstalled, $"the Updates tab's row of {Installed} to draw its own icon");
+        Assert.DoesNotContain(feed.Requests, r => IsIcon(r.Path));
+
+        // The list is shown while the feed still holds every icon.
+        Ui.Click(nuget.Tabs.GetLogicalDescendants().OfType<ToggleButton>().Single(b => Equals(b.Content, "Packages")));
+        TaskCompletionSource answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        feed.HoldIcons(answer.Task);
+        nuget.Query = "pictured";
+        Task searched = nuget.RefreshAsync();
+        try
+        {
+            Ui.PumpUntil(() => searched.IsCompleted && feed.Requests.Count(r => IsIcon(r.Path)) >= PackageIcons.AtOnce,
+                $"the search to list its packages and ask the feed for {PackageIcons.AtOnce} icons: {nuget.Status}, asked [{string.Join(", ", feed.Requests.Where(r => IsIcon(r.Path)).Select(r => r.Path))}]");
+            Assert.Equal([Installed, Broken, Fifth, Found, Plain, Vast], nuget.Rows.Select(r => r.Id).Order(StringComparer.Ordinal));
+            Assert.NotEqual(ofFound, IconOf(window, nuget, Found));
+        }
+        finally
+        {
+            answer.SetResult();
+        }
+        Ui.WaitFor(() => IconOf(window, nuget, Found) == ofFound,
+            () => $"the found {Found}'s row to draw the icon its feed gave: its icon's centre is {IconOf(window, nuget, Found)}, the icon {ofFound}");
+        Assert.Equal(ofInstalled, IconOf(window, nuget, Installed));
+
+        // The installed package is chosen after the rows are drawn again, so no compared row is chosen or under the pointer.
+        Ui.Settle();
+        ChoosePackage(nuget, Installed);
+        Avalonia.Media.Color generic = IconOf(window, nuget, Plain);
+        Assert.True(generic != ofInstalled && generic != ofFound, $"{Plain}, which has no icon, draws a package's icon: {generic}");
+        Assert.True(IconOf(window, nuget, Broken) == generic, $"{Broken}'s icon is no picture, yet its row draws {IconOf(window, nuget, Broken)} where the generic icon is {generic}");
+        Assert.True(IconOf(window, nuget, Vast) == generic, $"{Vast}'s picture is 4096 wide, yet its row draws {IconOf(window, nuget, Vast)} where the generic icon is {generic}");
+
+        // Each icon is asked once from the feed's flat container. The installed package is not asked, and a new list asks for nothing more.
+        string[] asked = [.. feed.Requests.Select(r => r.Path).Where(IsIcon).Order(StringComparer.Ordinal)];
+        Assert.Equal(["/flat/passenger.pictured.broken/1.0.0/icon", "/flat/passenger.pictured.fifth/1.0.0/icon", "/flat/passenger.pictured.found/1.0.0/icon",
+            "/flat/passenger.pictured.plain/1.0.0/icon", "/flat/passenger.pictured.vast/1.0.0/icon"], asked);
+        Assert.True(feed.MostIconsHeldAtOnce == PackageIcons.AtOnce, $"Five listed packages asked the feed for {feed.MostIconsHeldAtOnce} icons at once, where {PackageIcons.AtOnce} are the most");
+        Task again = nuget.RefreshAsync();
+        Ui.Landed(() => again.IsCompleted && nuget.Rows.Count == 6, $"the search made again: {nuget.Status}");
+        Ui.WaitFor(() => IconOf(window, nuget, Found) == ofFound, $"{Found}'s icon to be drawn again in the list made again");
+        Assert.Equal(asked, feed.Requests.Select(r => r.Path).Where(IsIcon).Order(StringComparer.Ordinal));
+        window.Close();
+    }
+
+    /// <summary>A list is scrolled between its ends, and each row is shown again. When every icon is stored, or known to be missing,
+    /// the window thread allocates no more for rows that draw their own pictures than for rows that draw the shared package icon.
+    /// A row that is never shown does not ask the feed.</summary>
+    private void Scrolling_packages_that_draw_their_own_icons_allocates_no_more_than_packages_with_none()
+    {
+        const int Each = 40;
+        for (int i = 0; i < Each; i++)
+        {
+            feed.Add($"Passenger.Scrolled.Pictured.N{i:00}", "1.0.0", TestPictures.Png(64, 64, (byte)(40 + (i * 5)), 90, 200));
+            feed.Add($"Passenger.Scrolled.Plain.N{i:00}", "1.0.0");
+        }
+        Project("Lib", Restorable, string.Empty);
+        MainWindow window = Open();
+        NuGetView nuget = window.NuGet;
+        long Scrolled(string query)
+        {
+            nuget.Query = query;
+            Task searched = nuget.RefreshAsync();
+            Ui.Landed(() => searched.IsCompleted && nuget.Rows.Count == Each, $"the {Each} packages of {query}: {nuget.Status}");
+            long least = long.MaxValue;
+            for (int i = 0; i < 6; i++)
+            {
+                long before = GC.GetAllocatedBytesForCurrentThread();
+                nuget.PackageList.ScrollIntoView(nuget.Rows[^1]);
+                Ui.Settle();
+                nuget.PackageList.ScrollIntoView(nuget.Rows[0]);
+                Ui.Settle();
+                // The first pass shows the rows and asks for their icons.
+                least = i == 0 ? least : Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - before);
+            }
+            return least;
+        }
+
+        long plain = Scrolled("scrolled.plain");
+        Avalonia.Media.Color generic = IconOf(window, nuget, nuget.Rows[1].Id);
+        long pictured = Scrolled("scrolled.pictured");
+        Assert.True(IconOf(window, nuget, nuget.Rows[1].Id) != generic, "The scrolled packages with icons of their own draw the icon every package has, so nothing was compared");
+        int asked = feed.Requests.Count(r => r.Path.EndsWith("/icon", StringComparison.Ordinal) && r.Path.Contains(".pictured.", StringComparison.Ordinal));
+        Assert.True(asked is > 0 and < Each, $"A list of {Each} packages scrolled between its ends asked the feed for {asked} icons: only the rows shown ask");
+        // The same scroll varies by a few hundred bytes between runs, so 100 bytes a row are allowed.
+        Assert.True(pictured <= plain + (100 * Each), $"Scrolling {Each} packages that draw their own icons allocated {pictured} bytes on the window's thread, "
+            + $"where {Each} that draw the icon every package has allocated {plain}: an icon here costs its row something each time it is shown");
+        window.Close();
+    }
+
+    /// <summary>The colour at the centre of a listed package's icon, from the window's last draw. The row is found without waiting
+    /// for the IDE to go quiet, so the read can see a list whose icons the feed still holds.</summary>
+    private static Avalonia.Media.Color IconOf(MainWindow window, NuGetView nuget, string id)
+    {
+        PackageRow row = nuget.Rows.FirstOrDefault(r => r.Id == id) ?? throw new Xunit.Sdk.XunitException($"NuGet lists no {id}: [{string.Join(", ", nuget.Rows.Select(r => r.Id))}]");
+        Control shown = nuget.PackageList.ContainerFromItem(row) ?? throw new Xunit.Sdk.XunitException($"The list shows no row of {id}");
+        RowIcon icon = shown.GetVisualDescendants().OfType<RowIcon>().FirstOrDefault() ?? throw new Xunit.Sdk.XunitException($"The row of {id} has no icon");
+        return Ui.Pixel(window, Ui.Centre(icon, window));
     }
 
     /// <summary>The Explorer's Dependencies of a project, read from its restore with no restore of their own: a package opens
