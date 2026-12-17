@@ -103,21 +103,13 @@ public partial class MainWindow
         }
         if (copying)
         {
+            // A copy is given its item as it is put there, where the project lists its files one by one.
             (IReadOnlyList<string> copies, Words? copied) = await PutWithinAsync(outside, into, copy: true, recording);
             if (copied is not null)
             {
                 said.Add(copied);
             }
-            // A copy is new to the project: it needs an item only where the project lists its files one by one.
-            foreach (string copy in copies)
-            {
-                string type = ExistingItems.TypeOf(project, copy);
-                if (ExistingItems.ListsOneByOne(project, text, type))
-                {
-                    items.Add(new AddedItem(type, copy));
-                }
-                added.Add(copy);
-            }
+            added.AddRange(copies);
         }
         else if (outside.Count > 0)
         {
