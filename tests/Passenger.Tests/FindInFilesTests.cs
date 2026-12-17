@@ -100,6 +100,7 @@ public sealed class FindInFilesTests : IDisposable
     {
         Flow.StepApart<FindInFilesTests>("a directory scope inside node_modules or bin is searched and replaced in though the folder's search passes over it", t => t.A_directory_scope_inside_node_modules_or_bin_is_searched_and_replaced_in_though_the_folders_search_passes_over_it());
         Flow.StepApart<FindInFilesTests>("Find and Replace in Files turn the open popup to each other keeping what it was asked and found", t => t.Find_and_replace_in_files_turn_the_open_popup_to_each_other_keeping_what_it_was_asked_and_found());
+        Flow.StepApart<FindInFilesTests>("Find in Files lists a file's matches once the files before it are searched while it reads on", t => t.Find_in_files_lists_a_files_matches_once_the_files_before_it_are_searched_while_it_reads_on());
         Flow.StepApart<FindInFilesTests>("Find in Files' preview shows nothing until a match is chosen, and closed is let go with the file it showed", t => t.Find_in_files_preview_shows_nothing_until_a_match_is_chosen_and_closed_is_let_go_with_the_file_it_showed());
         Flow.StepApart<FindInFilesTests>("matches in files of one name are told apart by their folders as their tabs are", t => t.Matches_in_files_of_one_name_are_told_apart_by_their_folders_as_their_tabs_are());
         Flow.StepApart<FindInFilesTests>("a match far along a long line is shown bold among its neighbors in the popup its preview and the Find window", t => t.A_match_far_along_a_long_line_is_shown_bold_among_its_neighbors_in_the_popup_its_preview_and_the_find_window());
@@ -1277,6 +1278,11 @@ public sealed class FindInFilesTests : IDisposable
             string[] found = Found(popup, root);
             Assert.True(found.SequenceEqual([Path.Combine("node_modules", "pkg", "index.js")]),
                 $"Find in Files on node_modules/pkg found [{string.Join(", ", found)}], where its index.js holds needle");
+            popup.Directory = Path.Combine(root, "node_modules");
+            Ui.Search(popup, "needle");
+            found = Found(popup, root);
+            Assert.True(found.SequenceEqual([Path.Combine("node_modules", "pkg", "index.js")]),
+                $"Find in Files on node_modules itself found [{string.Join(", ", found)}], where its package's index.js holds needle");
             Ui.Press(window, "ESCAPE");
 
             window.Confirm = (_, _, _) => Task.FromResult(true);
@@ -1294,6 +1300,42 @@ public sealed class FindInFilesTests : IDisposable
             Assert.Equal("pin in bin\n", File.ReadAllText(Path.Combine(output, "out.txt")));
             Assert.Equal("// needle in package\n", File.ReadAllText(Path.Combine(package, "index.js")));
             Assert.Equal("// needle in src\n", File.ReadAllText(Path.Combine(root, "src", "a.js")));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>#3172: Find in Files lists a file's matches as soon as every file before it is searched, while it still reads
+    /// the files after it: held before Beta.cs, the popup lists Alpha.cs's line, chosen and previewed, and still says it
+    /// searches, Open in Find Window greyed saying so; let go, it lists Beta.cs's lines beneath, the row chosen kept, and
+    /// says what it found.</summary>
+    private void Find_in_files_lists_a_files_matches_once_the_files_before_it_are_searched_while_it_reads_on()
+    {
+        MainWindow window = Open();
+        string beta = PathNames.Canonical(Path.Combine(folder, "Beta.cs"));
+        try
+        {
+            FindInFilesPopup popup = window.ShowFindInFiles(replace: false)!;
+            Task searching;
+            using (FileSearch.HoldBefore(beta))
+            {
+                popup.Text = "count";
+                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+                searching = popup.SearchAsync();
+                Ui.PumpUntil(() => popup.Lines.Count > 0, "Alpha.cs's match listed while the search waits before Beta.cs");
+                Assert.True(popup.Lines.Select(l => (l.Name, l.Line)).SequenceEqual([("Alpha.cs", 2)]) && !searching.IsCompleted && popup.Status == "Searching…",
+                    $"Held before Beta.cs, the popup listed [{string.Join(", ", popup.Lines.Select(l => $"{l.Name}:{l.Line + 1}"))}] and said '{popup.Status}' with the search "
+                    + $"{(searching.IsCompleted ? "ended" : "going on")}, where it lists Alpha.cs's line at once and says it searches on");
+                Assert.True(popup.Selected == popup.Lines[0] && !popup.FindWindow.IsEnabled,
+                    "Alpha.cs's line, listed while the search goes on, was not chosen, or Open in Find Window was offered before the search ended");
+            }
+            Ui.WaitFor(() => searching.IsCompleted && popup.Status != "Searching…", () => $"the search's end; the popup says '{popup.Status}'");
+            Assert.True(popup.Lines.Select(l => (l.Name, l.Line)).SequenceEqual([("Alpha.cs", 2), ("Beta.cs", 0), ("Beta.cs", 3)]) && popup.Selected == popup.Lines[0]
+                && popup.Status == "3 matches in 2 files" && popup.FindWindow.IsEnabled,
+                $"Once let go, the popup listed [{string.Join(", ", popup.Lines.Select(l => $"{l.Name}:{l.Line + 1}"))}], chose {popup.Selected?.Name}:{popup.Selected?.Line + 1} "
+                + $"and said '{popup.Status}', where it lists Beta.cs's two lines beneath Alpha.cs's, still chosen, and says 3 matches in 2 files");
         }
         finally
         {
@@ -1498,10 +1540,10 @@ public sealed class FindInFilesTests : IDisposable
 public sealed class FindInFilesBytesTests
 {
     /// <summary>Find in Files reads as text only the files whose bytes may hold a match: over 2,000 files of 4 KB with a match
-    /// in a few, each search allocates (on every thread, the least of three) under 4 KB a file more than over 20, and beside
-    /// a 2 MB file under 1 MB more ignoring case than matching case, ASCII looked for in the bytes undecoded. It finds the
-    /// same matches in UTF-8, UTF-8 with a BOM, UTF-16 and 8-bit files, ignoring case as its regex does (a Kelvin sign is a
-    /// k), matching case, by whole words and by regex.</summary>
+    /// in a few, a search allocates (every thread's, the least of three) under 4 KB a file more than over 20, under 1 MB more
+    /// ignoring case than matching case beside a 2 MB file, reads each file once, as text no more than over 20, and the
+    /// window's thread allocates under 32 KB more (#3172). It finds the same matches in UTF-8, with a BOM, UTF-16 and 8-bit,
+    /// ignoring case as its regex does (a Kelvin sign is a k), matching case, by whole words and by regex.</summary>
     [AvaloniaFact]
     public void A_search_over_two_thousand_files_reads_as_text_only_those_whose_bytes_may_match()
     {
@@ -1519,20 +1561,30 @@ public sealed class FindInFilesBytesTests
         {
             Files(small, 20);
             Files(large, 2000);
-            (long Bytes, string Found)[] few = Searches(small, queries);
-            (long Bytes, string Found)[] many = Searches(large, queries);
+            Searched[] few = Searches(small, queries);
+            Searched[] many = Searches(large, queries);
             int matchingCase = Array.FindIndex(queries, q => q.MatchCase);
             for (int i = 0; i < queries.Length; i++)
             {
                 string asked = $"{queries[i].Text}{(queries[i].MatchCase ? " matching case" : string.Empty)}{(queries[i].Words ? " as a word" : string.Empty)}{(queries[i].Regex ? " as a regex" : string.Empty)}";
                 long each = (many[i].Bytes - few[i].Bytes) / 1980;
-                TestContext.Current.TestOutputHelper?.WriteLine($"{asked}: {few[i].Bytes / 1024:N0} KB over 20 files, {many[i].Bytes / 1024:N0} KB over 2,000, {each:N0} bytes a file more");
+                TestContext.Current.TestOutputHelper?.WriteLine($"{asked}: {few[i].Bytes / 1024:N0} KB over 20 files, {many[i].Bytes / 1024:N0} KB over 2,000, {each:N0} bytes a file more; "
+                    + $"the window's thread {few[i].Window / 1024:N0} KB and {many[i].Window / 1024:N0} KB; read {few[i].Work.Read} and {many[i].Work.Read} files, {few[i].Work.Decoded} and {many[i].Work.Decoded} as text");
                 Assert.True(few[i].Found == queries[i].Found && many[i].Found == queries[i].Found,
                     $"Find in Files for {asked} found [{few[i].Found}] over 20 files and [{many[i].Found}] over 2,000, not [{queries[i].Found}]");
                 Assert.True(each < 4096,
                     $"Find in Files for {asked} allocated {many[i].Bytes / 1024:N0} KB over 2,000 files, {few[i].Bytes / 1024:N0} KB over 20: {each:N0} bytes for each file more, as if every file were read as text");
                 Assert.True(many[i].Bytes - many[matchingCase].Bytes < 1024 * 1024,
                     $"Find in Files for {asked} allocated {many[i].Bytes / 1024:N0} KB against {many[matchingCase].Bytes / 1024:N0} KB matching case, as if the 2 MB file's bytes were decoded to be looked at");
+                foreach ((string Folder, Searched Search) side in new[] { ("20", few[i]), ("2,000", many[i]) })
+                {
+                    Assert.True(side.Search.Work.Read == side.Search.Files && side.Search.Work.Bytes == side.Search.Size,
+                        $"Find in Files for {asked} over {side.Folder} files read {side.Search.Work.Read} files of {side.Search.Work.Bytes:N0} bytes, where the folder holds {side.Search.Files} of {side.Search.Size:N0}: each is read once");
+                }
+                Assert.True(many[i].Work.Decoded == few[i].Work.Decoded,
+                    $"Find in Files for {asked} read {many[i].Work.Decoded} files as text over 2,000 files and {few[i].Work.Decoded} over 20, where the filler holds no match to read as text");
+                Assert.True(many[i].Window - few[i].Window < 32 * 1024,
+                    $"Find in Files for {asked} allocated {many[i].Window / 1024:N0} KB on the window's thread over 2,000 files and {few[i].Window / 1024:N0} KB over 20, as if the files were read or listed there");
             }
         }
         finally
@@ -1556,34 +1608,42 @@ public sealed class FindInFilesBytesTests
         }
     }
 
-    /// <summary>What each search over a folder allocates on every thread from its query to its matches shown, the least of
-    /// three, as a query's first search pays once for what the others reuse; and the matches as file:line:column, in
-    /// order.</summary>
-    private static (long Bytes, string Found)[] Searches(string root, (string Text, bool MatchCase, bool Words, bool Regex, string Found)[] queries)
+    /// <summary>A query's search over a folder: what it allocated on every thread and on the window's from its query to its
+    /// matches shown, each the least of three, as a query's first search pays once for what the others reuse; the matches as
+    /// file:line:column, in order; what it read; and the files the folder's index holds, with their bytes.</summary>
+    private sealed record Searched(long Bytes, long Window, string Found, FileSearch.SearchWork Work, int Files, long Size);
+
+    private static Searched[] Searches(string root, (string Text, bool MatchCase, bool Words, bool Regex, string Found)[] queries)
     {
         MainWindow window = Ui.OpenFolder(root, languageServer: false);
         Ui.WaitFor(() => window.FileIndex.Count > 0 && !window.FileIndex.IsWalking, "the folder's files indexed");
+        string top = window.FileIndex.Root!;
+        long size = window.FileIndex.Files.Sum(file => new FileInfo(Path.Combine(top, file)).Length);
         FindInFilesPopup popup = window.ShowFindInFiles(replace: false)!;
-        List<(long Bytes, string Found)> searches = [];
+        List<Searched> searches = [];
         foreach ((string text, bool matchCase, bool words, bool regex, _) in queries)
         {
             popup.MatchCase = matchCase;
             popup.Words = words;
             popup.Regex = regex;
             long least = long.MaxValue;
+            long leastWindow = long.MaxValue;
             for (int time = 0; time < 3; time++)
             {
                 // The box tells of a new text after the frame, which puts the search off until a pause: told before searching now.
                 popup.Text = string.Empty;
                 Avalonia.Threading.Dispatcher.UIThread.RunJobs();
                 long before = GC.GetTotalAllocatedBytes(precise: true);
+                long beforeWindow = GC.GetAllocatedBytesForCurrentThread();
                 popup.Text = text;
                 Avalonia.Threading.Dispatcher.UIThread.RunJobs();
                 Task searching = popup.SearchAsync();
                 Ui.WaitFor(() => searching.IsCompleted, $"the search for {text}");
+                leastWindow = Math.Min(leastWindow, GC.GetAllocatedBytesForCurrentThread() - beforeWindow);
                 least = Math.Min(least, GC.GetTotalAllocatedBytes(precise: true) - before);
             }
-            searches.Add((least, string.Join(", ", popup.Matches.Select(m => $"{m.Name}:{m.Line + 1}:{m.Column + 1}").Order(StringComparer.Ordinal))));
+            searches.Add(new Searched(least, leastWindow, string.Join(", ", popup.Matches.Select(m => $"{m.Name}:{m.Line + 1}:{m.Column + 1}").Order(StringComparer.Ordinal)),
+                popup.Found.Work, window.FileIndex.Count, size));
         }
         window.Close();
         return [.. searches];
