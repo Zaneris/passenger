@@ -40,7 +40,7 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
 
     /// <summary>A file's bytes as text, as <see cref="Load"/> reads them (Local History's versions of a file):
     /// <paramref name="configured"/> is the encoding its .editorconfig names, asked only of bytes that are not UTF-8.</summary>
-    public static FileText? FromBytes(byte[] bytes, Encoding? chosen = null, Func<FileEncoding?>? configured = null)
+    public static FileText? FromBytes(ReadOnlySpan<byte> bytes, Encoding? chosen = null, Func<FileEncoding?>? configured = null)
     {
         if (Bom(bytes) is { } bom)
         {
@@ -114,12 +114,11 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
 
     /// <summary>A file's bytes read in an encoding, leaving out the BOM they start with when it is that encoding's; a
     /// byte it does not read becomes its replacement character.</summary>
-    public static FileText Decode(byte[] bytes, Encoding encoding)
+    public static FileText Decode(ReadOnlySpan<byte> bytes, Encoding encoding)
     {
         byte[] preamble = Preamble(encoding);
-        bool bom = preamble.Length > 0 && bytes.AsSpan().StartsWith(preamble);
-        int skip = bom ? preamble.Length : 0;
-        return Held(encoding.GetString(bytes, skip, bytes.Length - skip), encoding, bom);
+        bool bom = preamble.Length > 0 && bytes.StartsWith(preamble);
+        return Held(encoding.GetString(bytes[(bom ? preamble.Length : 0)..]), encoding, bom);
     }
 
     /// <summary>The bytes of an encoding's BOM, whether or not it writes one itself.</summary>
@@ -141,7 +140,7 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
             : new FileText(text, encoding, bom);
 
     /// <summary>Bytes read in an encoding that reads every one of them, or null when one is not in it.</summary>
-    private static string? Strict(Encoding encoding, byte[] bytes)
+    private static string? Strict(Encoding encoding, ReadOnlySpan<byte> bytes)
     {
         Encoding strict = (Encoding)encoding.Clone();
         strict.DecoderFallback = DecoderFallback.ExceptionFallback;
