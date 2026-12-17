@@ -636,7 +636,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         "Every place the symbol at a position is used, its declaration included, as Find Usages finds them (a C# symbol's in " +
         "XAML too), by file, each as line:column and its line's text, after the C# symbol the place took; in XAML, an " +
         "element's name in its file, code-behind and C# expressions, a resource's key across the project, or a C# type or " +
-        "member as from its declaration; a Reqnroll step's or step definition's, every step it binds in .feature files. JSON " +
+        "member as from its declaration; a CSS class or id, in pages and scripts; a Reqnroll step's or its definition's, every step bound. JSON " +
         "and MSBuild files have none.")]
     public Task<UsagesFound> Usages(string? path = null, int? line = null, int? column = null, string? symbol = null, string? within = null,
         int? from = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
@@ -658,6 +658,12 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                     Note = unsure.Count > 0 ? $"May use it where Passenger can't see whose member is read: {Passenger.Workspace.GDScript.GDScriptRefactorings.Places(unsure).English}" : null,
                 };
             }
+        }
+        // A class's or an id's uses are in its pages, stylesheets and scripts, which no one server reads.
+        if (await StyleNamedAsync(at, cancel) is ({ } styled, { } style)
+            && await window.Assist.Languages.Classes.UsesAsync(styled, style, said => AgentCall.Say(said.English), cancel) is ({ } styleUses, var mayUse))
+        {
+            return ByFile(inside, from, style.Shown.English, await Places(styleUses, cancel)) with { Note = mayUse?.English };
         }
         Served served = await Serve(at.Path, cancel);
         int offset = Offset(served.Document, at.Line, at.Column);
@@ -982,17 +988,17 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     }
 
     [McpServerTool(Name = McpTools.Rename, Title = "Rename a symbol", Destructive = true), Description(
-        "Renames the symbol at a position everywhere it is used, as Rename does, and saves the files: a C# symbol's XAML too " +
+        "Renames the symbol at a position everywhere it is used, and saves the files: a C# symbol's XAML too " +
         "(bindings, x:DataType, x:Static, handlers, tags; from any of them as from its declaration) and the MVVM Toolkit's " +
         "property or command made of it, a type's files named " +
-        "after it (Foo.cs, Foo.Designer.cs, Foo.axaml) unless renameFiles is false, and always its XAML's x:Class and " +
+        "after it (Foo.cs, Foo.axaml) unless renameFiles is false, and always its XAML's x:Class and " +
         "Razor component (Foo.razor, Foo.razor.css); an Aspire resource's name where its AppHost " +
         "declares it and its services read it; a Godot node's name (in a scene, or a GetNode path) in its scenes and the code's paths; " +
         "a Godot input action, group, animation, autoload, shader parameter or translation key a string names, where defined and in each string; " +
-        "a XAML element's name with its code-behind's uses; a Reqnroll step (from a step, or its definition's expression: newName " +
+        "a XAML element's name with its code-behind's uses; a CSS class or id, in pages and scripts; a Reqnroll step (from a step, or its definition's expression: newName " +
         "the new expression, its parameters as they were), in its attribute and every step; a JSON property (in " +
         "package.json's scripts, every npm run of one); a compose file's names, its override's too. MSBuild files have none. " +
-        "force renames a GDScript member despite uses Passenger can't see, leaving them.")]
+        "force renames despite unseen uses or a name in use.")]
     public Task<string> Rename(string newName, string? path = null, int? line = null, int? column = null, string? symbol = null,
         bool renameFiles = true, bool force = false,
         CancellationToken cancel = default) => OnUi(cancel, () => Patience.RunAsync(Editors.Commands, () => Session.CSharp?.Session, async patience =>
@@ -1006,9 +1012,14 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             naming.Names(Renaming(script, Offset(script, at.Line, at.Column), newName));
             if (await window.Assist.GDScriptRenameAsync(script, Offset(script, at.Line, at.Column), newName, force, patience) is { } scriptRenamed)
             {
-                return await ChangeAnswerAsync(scriptRenamed.Anyway is not null && scriptRenamed.Problem is { } held
-                    ? scriptRenamed with { Problem = $"{held.English}; force: true renames it anyway, leaving them" } : scriptRenamed, cancel);
+                return await ChangeAnswerAsync(Forcible(scriptRenamed), cancel);
             }
+        }
+        if (await StyleNamedAsync(at, cancel) is ({ } styled, { } style))
+        {
+            naming.Names($"Rename {style.Name} to {newName}");
+            return await ChangeAnswerAsync(Forcible(await window.Assist.Languages.Classes.RenameAsync(styled, Offset(styled, at.Line, at.Column), style.Name, newName, force, patience.Say, cancel)),
+                cancel);
         }
         Served served = await Serve(at.Path, cancel);
         if (served.Document.ReadOnlyWhy is { } readOnly)
@@ -1110,10 +1121,25 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         // A C# string naming a GDScript member renames it as from its script, uses Passenger can't see held back the same.
         if (renaming.Anyway is { } anyway)
         {
-            renaming = force ? await anyway.Make(patience) : renaming with { Problem = $"{renaming.Problem?.English}; force: true renames it anyway, leaving them" };
+            renaming = force ? await anyway.Make(patience) : Forcible(renaming);
         }
         return await SymbolRenamed(renaming, cancel);
     }, said => AgentCall.Say(said?.English), cancel));
+
+    /// <summary>A rename refused only for the uses it would leave or a name in use already, saying how it is made all the same.</summary>
+    private static RefactorOutcome Forcible(RefactorOutcome refused) =>
+        refused is { Anyway: not null, Problem: { } held } ? refused with { Problem = $"{held.English}; force: true renames it anyway" } : refused;
+
+    /// <summary>The class or id a stylesheet or a page names at a place, with its file; null for any other place.</summary>
+    private async Task<(OpenDocument Document, CssClassAssist.NamedStyle Named)?> StyleNamedAsync(CodePlace at, CancellationToken cancel)
+    {
+        if (!Web.PageStylesheets.Names(at.Path))
+        {
+            return null;
+        }
+        OpenDocument document = await DocumentAsync(at.Path, cancel);
+        return await CssClassAssist.NamedAtAsync(document, Offset(document, at.Line, at.Column), cancel) is { } named ? (document, named) : null;
+    }
 
     /// <summary>What Local History names an agent's rename of the name at an offset of a file.</summary>
     private string Renaming(OpenDocument document, int offset, string newName) =>

@@ -25,10 +25,10 @@ public static class PageLinks
 
     /// <summary>Each stylesheet a page links: its address from the page's <c>&lt;base href&gt;</c> (a CDN's too), else from
     /// the page's own address where that is known (<paramref name="page"/>, from the app's root), else as written.</summary>
-    public static IReadOnlyList<LinkedSheet> Stylesheets(string markup, bool razor, string? page = null)
+    public static IReadOnlyList<LinkedSheet> Stylesheets(string markup, bool razor, string? page = null, StyleReading? reading = null)
     {
         List<LinkedSheet> found = [];
-        IReadOnlyList<MarkupTag> tags = MarkupTags.Read(markup, razor);
+        IReadOnlyList<MarkupTag> tags = MarkupTags.Read(markup, razor, reading);
         (Uri? based, string? mount) = BaseOf(markup, tags, razor, page);
         foreach (MarkupTag tag in tags)
         {
@@ -49,9 +49,9 @@ public static class PageLinks
                 found.Add(new LinkedSheet(value, null) { IsExpression = true });
             }
         }
-        if (StyleText(markup, razor) is { } style)
+        if (StyleText(markup, razor, reading) is { } style)
         {
-            found.AddRange(CssRules.Read(style).Imports.Select(imported => Linked(imported, null, based, mount)));
+            found.AddRange(CssRules.Read(style, StyleSyntax.Css, reading).Imports.Select(imported => Linked(imported, null, based, mount)));
         }
         return found;
     }
@@ -110,19 +110,50 @@ public static class PageLinks
     /// <summary>A page's <c>&lt;style&gt;</c> blocks as a stylesheet's text: the page's text with everything outside them
     /// blank (its line breaks kept), so a rule's places are the page's own, an at-rule's '@' that Razor writes doubled single;
     /// null for a page with none.</summary>
-    public static string? StyleText(string markup, bool razor)
+    public static string? StyleText(string markup, bool razor, StyleReading? reading = null) => BlockText(markup, razor, "style", _ => true, reading);
+
+    /// <summary>A page's <c>&lt;script&gt;</c> blocks of JavaScript as a script's text, its places the page's own as
+    /// <see cref="StyleText"/>'s are; null for a page with none.</summary>
+    public static string? ScriptText(string markup, bool razor, StyleReading? reading = null) =>
+        BlockText(markup, razor, "script", tag => TypeOf(markup, tag) is "" or "module" or "text/javascript" or "application/javascript" or "text/babel", reading);
+
+    /// <summary>The scripts a page runs from files, by the addresses it names them by, and whether it runs a module, which
+    /// imports others.</summary>
+    public static (IReadOnlyList<string> Addresses, bool Module) Scripts(string markup, StyleReading? reading = null)
+    {
+        List<string> found = [];
+        bool module = false;
+        foreach (MarkupTag tag in MarkupTags.Read(markup, razor: false, reading).Where(t => t.Name.Equals("script", StringComparison.OrdinalIgnoreCase)))
+        {
+            module |= TypeOf(markup, tag) == "module";
+            if (tag.Attribute("src") is { } src && Address(markup[src.ValueStart..src.ValueEnd], razor: false) is { } written)
+            {
+                found.Add(written);
+            }
+        }
+        return (found, module);
+    }
+
+    private static string TypeOf(string markup, MarkupTag tag) => tag.Attribute("type") is { } type ? markup[type.ValueStart..type.ValueEnd].Trim().ToLowerInvariant() : string.Empty;
+
+    /// <summary>A page's text with everything outside its blocks of one element blank, but its line breaks; null for none.</summary>
+    private static string? BlockText(string markup, bool razor, string element, Func<MarkupTag, bool> takes, StyleReading? reading)
     {
         char[]? kept = null;
-        foreach (MarkupTag tag in MarkupTags.Read(markup, razor))
+        foreach (MarkupTag tag in MarkupTags.Read(markup, razor, reading))
         {
-            if (!tag.Name.Equals("style", StringComparison.OrdinalIgnoreCase) || markup.IndexOf('>', tag.Start) is not (> 0 and int open))
+            // A tag with no '>' of its own holds nothing yet.
+            if (!tag.Name.Equals(element, StringComparison.OrdinalIgnoreCase) || !takes(tag) || markup[tag.End - 1] != '>')
             {
                 continue;
             }
-            int close = markup.IndexOf("</style", open, StringComparison.OrdinalIgnoreCase);
+            int open = tag.End - 1;
+            int close = markup.IndexOf("</" + element, open, StringComparison.OrdinalIgnoreCase);
             close = close < 0 ? markup.Length : close;
+            reading?.Over(close - open);
             if (kept is null)
             {
+                reading?.Over(markup.Length);
                 kept = new char[markup.Length];
                 for (int i = 0; i < markup.Length; i++)
                 {

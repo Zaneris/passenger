@@ -11,8 +11,8 @@ namespace Passenger.App.CSharp;
 /// component's Class or CssClass, an explicit expression's strings: <see cref="MarkupTags.ClassAt"/>): completion lists
 /// them ahead of the file's server's own items, in one list, each naming its stylesheet; the hover card shows a class's
 /// rules; Go to Declaration goes to each rule (<see cref="PageStylesheets"/>). Anywhere else, and for a class no stylesheet
-/// defines, it passes to the next on the ladder.</summary>
-internal sealed class CssClassAssist(AssistContext context, CodeCompletion completion, CodeNavigation navigation) : LanguageAssist
+/// defines, it passes to the next on the ladder. Find Usages and Rename of a class or an id, from a stylesheet's rule too.</summary>
+internal sealed partial class CssClassAssist(AssistContext context, PopupPlacement popups, CodeCompletion completion, CodeNavigation navigation, CodeActions actions) : LanguageAssist
 {
     /// <summary>How far before and after a place the text is read for the tag it is in.</summary>
     private const int Reach = 16 * 1024;

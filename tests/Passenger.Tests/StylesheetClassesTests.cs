@@ -51,6 +51,10 @@ public sealed class StylesheetClassesTests : IClassFixture<StyledShop>
             A_class_no_linked_stylesheet_defines_is_marked_quietly_once_every_stylesheet_linked_was_read);
         OpenWindows.CloseAll();
         app.Reset();
+        Flow.Step(nameof(A_class_renamed_in_a_component_changes_its_scoped_stylesheet_as_one_step_of_undo_and_a_packages_asks_first),
+            A_class_renamed_in_a_component_changes_its_scoped_stylesheet_as_one_step_of_undo_and_a_packages_asks_first);
+        OpenWindows.CloseAll();
+        app.Reset();
         app.Reset();
         app.Reset();
         Flow.Step(nameof(What_the_app_reaches_through_a_library_it_references_is_served_as_its_own_and_styled_by_its_pages),
@@ -182,6 +186,77 @@ public sealed class StylesheetClassesTests : IClassFixture<StyledShop>
         Assert.Equal(MarkerKind.Info, marked.Kind);
         Assert.Equal("btn-primry", document.Text.Snapshot.GetText(marked.Range.Start, marked.Range.Length));
         window.Close();
+    }
+
+    /// <summary>A component's class renamed by keys changes the component and its scoped stylesheet, which one Undo puts back
+    /// (#3168); one a package's stylesheet defines, or a new name the pages use already, is asked about first, naming the
+    /// places, and No changes nothing.</summary>
+    private void A_class_renamed_in_a_component_changes_its_scoped_stylesheet_as_one_step_of_undo_and_a_packages_asks_first()
+    {
+        MainWindow window = app.Open("Components/Pages/Styled.razor");
+        List<string> asked = [];
+        bool agrees = false;
+        window.Confirm = (_, text, _) =>
+        {
+            asked.Add(text);
+            return Task.FromResult(agrees);
+        };
+        string component = app.PathOf("Components/Pages/Styled.razor");
+        string written = File.ReadAllText(component);
+        string sheet = File.ReadAllText(component + ".css");
+        RenameAt(window, "btn-primry kit-c", "kit-box");
+        Ui.WaitFor(() => asked.Count == 1, () => $"the question before the package's class is renamed; the window says {window.Status}");
+        Assert.Equal("This place may use .kit-card too, and stays as it is:\n\nkit.css:1 kit-card\n\nRename it to kit-box anyway?", asked[0]);
+        Ui.Settle();
+        Assert.Equal(written, window.EditorArea.Active!.Text.Snapshot.ToString());
+
+        // A name the component's pages use already would make the two one: asked about first, naming where it stands.
+        RenameAt(window, "<h1 class=\"ha", "btn");
+        Ui.WaitFor(() => asked.Count == 2, () => $"the question before a class is renamed to one in use; the window says {window.Status}");
+        Assert.StartsWith("These places use .btn already, so .halo would merge into it:\n\nStyled.razor:7 btn\n", asked[1], StringComparison.Ordinal);
+        Assert.EndsWith("\n\nRename it to btn anyway?", asked[1], StringComparison.Ordinal);
+        Ui.Settle();
+        Assert.Equal(written, window.EditorArea.Active!.Text.Snapshot.ToString());
+
+        agrees = true;
+        RenameAt(window, "<h1 class=\"ha", "glow");
+        Ui.WaitFor(() => File.ReadAllText(component + ".css") == sheet.Replace("halo", "glow", StringComparison.Ordinal), () => $"the component's scoped stylesheet to follow its class; the window says {window.Status}");
+        Assert.Equal(written.Replace("halo", "glow", StringComparison.Ordinal), window.EditorArea.Active!.Text.Snapshot.ToString());
+        Assert.Equal(Passenger.App.CSharp.AssistWords.RenamedInFiles(2).Shown, window.Status);
+        Assert.Equal(2, asked.Count);
+        window.EditorArea.CodeEditor.Focus();
+        Ui.Run(window, EditorActions.Undo);
+        Ui.WaitFor(() => File.ReadAllText(component + ".css") == sheet, "one Undo to put the stylesheet back with the component");
+        Assert.Equal(written, window.EditorArea.Active!.Text.Snapshot.ToString());
+
+        // A parent's rule after ::deep names the class of the component it renders, where its own rules name its own alone.
+        string child = app.PathOf("Components/Pages/Child.razor");
+        string before = File.ReadAllText(child);
+        File.WriteAllText(child, "<p class=\"from-parent parent-own\">Child</p>\n");
+        try
+        {
+            foreach ((string name, string[] files) in ((string, string[])[])[("from-parent", ["Child.razor", "Parent.razor.css"]), ("parent-own", ["Parent.razor", "Parent.razor.css"])])
+            {
+                StyleUses uses = Ui.Landed(window.Session.Stylesheets.UsesAsync(PathNames.Canonical(app.PathOf("Components/Pages/Parent.razor.css")), name, false, null, _ => { }, CancellationToken.None),
+                    $"the uses of {name}");
+                Assert.Equal(files, uses.Places.Select(u => Path.GetFileName(u.Path)).Distinct().Order(StringComparer.Ordinal));
+            }
+        }
+        finally
+        {
+            File.WriteAllText(child, before);
+        }
+        window.Close();
+
+        static void RenameAt(MainWindow window, string after, string name)
+        {
+            Ui.PlaceAfter(window.EditorArea.CodeEditor, after);
+            window.EditorArea.CodeEditor.Focus();
+            Ui.Run(window, AppActions.Rename);
+            Ui.WaitFor(() => window.Assist.Renaming is not null, "Rename's box");
+            window.KeyTextInput(name);
+            Ui.Press(window, "ENTER");
+        }
     }
 
     private void An_html_file_folds_by_its_elements_and_its_class_completes_from_the_stylesheet_it_links_and_a_misspelt_one_is_marked()
