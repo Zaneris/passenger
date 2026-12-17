@@ -56,9 +56,22 @@ public class CodeBlocksTests
     [Fact]
     public void Indentation_and_scenarios_keep_their_parent()
     {
-        foreach (string language in new[] { "python", "gdscript", "fsharp", "vb", "sql", "cql", "shellscript", "code", "yaml", "gherkin" })
+        (string Language, string Source)[] examples =
+        [
+            ("python", "def run():\n  if ready:\n    work()\nrun()"),
+            ("gdscript", "func _ready():\n  if visible:\n    show()\nvar x = 1"),
+            ("fsharp", "let f x =\n  match x with\n    | _ -> x\nlet y = 2"),
+            ("vb", "Module M\n  Sub Work()\n    Return\nEnd Module"),
+            ("sql", "BEGIN\n  IF @ready = 1\n    EXEC work\nEND"),
+            ("cql", "BEGIN BATCH\n  INSERT INTO items (id)\n    VALUES (1);\nAPPLY BATCH;"),
+            ("shellscript", "run() {\n  if true; then\n    echo ok\n}"),
+            ("code", "Project\n  ProjectSection\n    Key = Value\nEndProject"),
+            ("yaml", "service:\n  ports:\n    - 8080\nother: true"),
+            ("gherkin", "Feature: Search\n  Scenario: Empty query\n    Given a blank field\nFeature: Replace"),
+        ];
+        foreach ((string language, string source) in examples)
         {
-            TextSnapshot text = TextSnapshot.From("Feature: A:\n  Scenario: B:\n    Given a value\nNext");
+            TextSnapshot text = TextSnapshot.From(source);
             CodeBlocks result = new();
             result.Read(text, [], language, 0, 3, 2);
             Assert.Equal([new CodeBlock(0, 2, 0, 0), new CodeBlock(1, 2, 2, 1)], result.Blocks);
