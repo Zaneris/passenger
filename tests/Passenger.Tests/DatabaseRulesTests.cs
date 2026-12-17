@@ -16,7 +16,7 @@ public sealed class DatabaseRulesTests
         CancellationToken cancel = TestContext.Current.CancellationToken;
         Regex view = new(@"\bINFORMATION_SCHEMA\s*\.\s*\w+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         List<string> found = [];
-        foreach ((string relative, string file) in SourceFiles.CSharp().Where(f => f.Relative.StartsWith("src/Passenger.App/Database/", StringComparison.Ordinal)))
+        foreach ((string relative, string file) in SourceFiles.CSharp())
         {
             string text = File.ReadAllText(file);
             if (!view.IsMatch(text))
@@ -35,18 +35,23 @@ public sealed class DatabaseRulesTests
                 }
             }
         }
-        Assert.True(found.Count == 0, $"SQL Server cannot find these views under Turkish_CI_AS, where i and I differ:\n{string.Join('\n', found)}");
+        Assert.True(found.Count == 0, "SQL Server cannot find these views under Turkish_CI_AS, where i and I differ, so each is written in capitals, "
+            + $"or, where no SQL Server reads it, in another engine's arm of a switch on DatabaseKind or a member {nameof(OtherEngine)} names:\n{string.Join('\n', found)}");
     }
 
-    /// <summary>A default arm can reach SQL Server unless the switch already has an arm for it.</summary>
+    /// <summary>Whether no SQL Server reads what a node holds: another engine's arm or section of a switch on DatabaseKind, a
+    /// default arm of one with an arm for SQL Server, or a member only another engine's queries reach, each named here.</summary>
     private static bool OtherEngine(SyntaxNode node) => node switch
     {
-        SwitchExpressionArmSyntax { Pattern: DiscardPatternSyntax, Parent: SwitchExpressionSyntax choice } =>
-            choice.Arms.Any(a => a.Pattern.ToString() == "DatabaseKind.SqlServer"),
-        SwitchExpressionArmSyntax arm => arm.Pattern.ToString() is "DatabaseKind.Postgres" or "DatabaseKind.MySql" or "DatabaseKind.DuckDb" or "DatabaseKind.Snowflake",
-        SwitchSectionSyntax { Labels: [CaseSwitchLabelSyntax label] } => label.Value.ToString() == "DatabaseKind.MySql",
+        SwitchExpressionArmSyntax { Pattern: DiscardPatternSyntax, Parent: SwitchExpressionSyntax choice } => choice.Arms.Any(a => Names(a.Pattern) is true),
+        SwitchExpressionArmSyntax arm => Names(arm.Pattern) is false,
+        SwitchSectionSyntax { Labels: var labels } => labels.Count > 0 && labels.All(l => l is CaseSwitchLabelSyntax named && Names(named.Value) is false),
         MethodDeclarationSyntax method => method.Identifier.ValueText is "AnalyticalSchemaAsync" or "MySqlAsync" or "ReadsExpressionsAsync",
         VariableDeclaratorSyntax variable => variable.Identifier.ValueText == "MySqlExpressionIndexes",
         _ => false,
     };
+
+    /// <summary>Whether a pattern or label naming kinds of database names SQL Server's; null for one naming no kind.</summary>
+    private static bool? Names(SyntaxNode kinds) => kinds.ToString() is var written && written.Contains("DatabaseKind.", StringComparison.Ordinal)
+        ? written.Contains("DatabaseKind.SqlServer", StringComparison.Ordinal) : null;
 }
