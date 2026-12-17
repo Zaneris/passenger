@@ -7,11 +7,13 @@ using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Packages;
 using Passenger.App.ToolWindows;
+using Passenger.Core;
 using Passenger.Packages;
 
 namespace Passenger.Tests;
 
-/// <summary>Deleting a feed previews mapping changes and allows the config to be restored by Undo.</summary>
+/// <summary>Deleting a feed says first which package patterns it leaves with no feed and which another feed takes, the
+/// feed's mapping goes with it, and Undo brings the file back.</summary>
 public sealed class PackageSourceRemovalTests
 {
     [AvaloniaFact]
@@ -37,6 +39,10 @@ public sealed class PackageSourceRemovalTests
                 <packageSource key="LOCAL">
                   <package pattern="Passenger.Sample" />
                   <package pattern="Passenger.Shared.Example" />
+                  <package pattern="Passenger.Tools" />
+                  <package pattern="Passenger.Data.*" />
+                  <package pattern="Passenger.Shared.Other" />
+                  <package pattern="Passenger.Web" />
                 </packageSource>
               </packageSourceMapping>
             </configuration>
@@ -50,8 +56,13 @@ public sealed class PackageSourceRemovalTests
         Ui.Landed(() => nuget.ShowsSources && nuget.Sources.Files.Count > 0, "the Sources tab");
 
         ConfirmDialog confirm = AskToDelete();
-        Assert.Contains(Descendants<TextBlock>(confirm), text => text.Text == "Packages matching Passenger.Sample will have no feed to restore from.");
-        Assert.Contains(Descendants<TextBlock>(confirm), text => text.Text == "Packages matching Passenger.Shared.Example may now restore from private.");
+        // Past three patterns the question names the first two and how many more.
+        string lost = ToolWindowWords.DeleteFeedLostPatterns(WindowWords.TwoAndMore("Passenger.Sample", "Passenger.Tools", 2)).Shown;
+        string taken = ToolWindowWords.DeleteFeedReassignedPattern(Plural.Listed(Words.Names(["Passenger.Shared.Example", "Passenger.Shared.Other"])),
+            Plural.Listed(Words.Names(["private"]))).Shown;
+        Assert.True(Descendants<TextBlock>(confirm).Count(text => text.Text == lost || text.Text == taken) == 2,
+            $"Deleting the feed did not say first which patterns lose it ({lost}) and which the inherited feed takes ({taken}):\n"
+            + string.Join("\n", Descendants<TextBlock>(confirm).Select(text => text.Text)));
         Assert.Equal(original, File.ReadAllText(childConfig));
         Ui.ClickButton(confirm, "Cancel");
         Assert.Equal(original, File.ReadAllText(childConfig));
@@ -59,7 +70,7 @@ public sealed class PackageSourceRemovalTests
 
         confirm = AskToDelete();
         Ui.ClickButton(confirm, "Delete Feed");
-        Ui.Landed(() => window.EditorArea.Commands.ToUndo(null)?.Name.English == "Delete Feed", "the config change in Undo");
+        Ui.Landed(() => window.EditorArea.Commands.ToUndo(null)?.Name.English == ToolWindowWords.DeleteFeed.English, "the config change in Undo");
         Assert.DoesNotContain("packageSourceMapping", File.ReadAllText(childConfig), StringComparison.Ordinal);
         Assert.Equal(inherited, File.ReadAllText(config));
 
@@ -71,7 +82,7 @@ public sealed class PackageSourceRemovalTests
         ConfirmDialog AskToDelete()
         {
             Button delete = nuget.Sources.GetVisualDescendants().OfType<Grid>().Single(g => g.Tag as string == "local").Children.OfType<Button>()
-                .Single(button => Equals(ToolTip.GetTip(button), "Delete Feed"));
+                .Single(button => Equals(ToolTip.GetTip(button), ToolWindowWords.DeleteFeed.Shown));
             Ui.Click(delete, settle: false);
             Ui.Landed(() => window.OwnedWindows.OfType<ConfirmDialog>().Any(), "the delete feed question");
             return Assert.Single(window.OwnedWindows.OfType<ConfirmDialog>());
@@ -80,7 +91,11 @@ public sealed class PackageSourceRemovalTests
     private static IEnumerable<T> Descendants<T>(Visual parent) => parent.GetVisualDescendants().OfType<T>();
 }
 
-/// <summary>The NuGet window reads and edits a folder's feeds and uses their credentials only for their own host.</summary>
+/// <summary>The NuGet window takes its feeds from the folder's nuget.config: a folder of packages and a private v3 feed on
+/// a loopback port that asks for the credentials the file gives. Sources lists them, adds a feed leaving the rest of the
+/// file as it was, and disables one, which leaves the chooser and search; the chooser searches All Feeds or one; an
+/// install restores with the credentials, which nothing logs. The run's NuGet home stands in for the person's, so their
+/// nuget.config is never read or written.</summary>
 public sealed class PackageSourcesTests : NuGetFeedsFolder
 {
     /// <summary>The folder's feeds are listed, searched one or all, disabled and enabled, and a new one written into

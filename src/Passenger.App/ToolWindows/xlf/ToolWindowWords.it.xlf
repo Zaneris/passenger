@@ -2821,13 +2821,13 @@ Tieni premuto {key} per selezionare più filtri</target>
       </trans-unit>
       <trans-unit id="DeleteFeedLostPatterns">
         <source>Packages matching {patterns} will have no feed to restore from.</source>
-        <target state="new">Packages matching {patterns} will have no feed to restore from.</target>
-        <note>Shown before removing a NuGet feed. The argument is a list of package ID patterns.</note>
+        <target state="translated" state-qualifier="leveraged-mt">I pacchetti corrispondenti a {patterns} non avranno alcun feed da cui essere ripristinati.</target>
+        <note>Shown before removing a NuGet feed: the package ID patterns that will have no feed, as a list, past three the first two and how many more.</note>
       </trans-unit>
       <trans-unit id="DeleteFeedReassignedPattern">
         <source>Packages matching {pattern} may now restore from {feeds}.</source>
-        <target state="new">Packages matching {pattern} may now restore from {feeds}.</target>
-        <note>Shown before removing a NuGet feed. The arguments are a package ID pattern and the names of its remaining feeds.</note>
+        <target state="translated" state-qualifier="leveraged-mt">I pacchetti corrispondenti a {pattern} potranno ora essere ripristinati da {feeds}.</target>
+        <note>Shown before removing a NuGet feed: {pattern} the package ID patterns the other feeds take, as a list, past three the first two and how many more; {feeds} those feeds' names, as a list.</note>
       </trans-unit>
       <trans-unit id="ChangeNotWritten">
         <source>The change could not be written: {why}</source>

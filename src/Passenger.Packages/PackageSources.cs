@@ -179,8 +179,7 @@ public sealed class PackageSourceSet
             return ([], []);
         }
 
-        // Let NuGet apply the same precedence and clear elements to the proposed file. The preview only needs feed
-        // names, disabled flags and patterns. Do not copy credentials or source URLs into the scratch file.
+        // NuGet's own reading of the file as it would be, with the feeds' names alone: no address or credential is copied.
         XElement root = XDocument.Load(path).Root!;
         XElement preview = new("configuration");
         if (NuGetConfigNames.Section(root, NuGetConfigNames.PackageSources) is { } sourceSection)
@@ -231,7 +230,14 @@ public sealed class PackageSourceSet
         }
         finally
         {
-            scratch.Delete(recursive: true);
+            try
+            {
+                scratch.Delete(recursive: true);
+            }
+            catch (Exception held) when (held is IOException or UnauthorizedAccessException)
+            {
+                PassengerLog.Write($"NuGet: the trial copy {scratch.FullName} of a nuget.config, which names no address or credential, stays: {held.Message}");
+            }
         }
     }
 

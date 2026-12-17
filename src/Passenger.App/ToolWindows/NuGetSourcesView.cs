@@ -254,13 +254,12 @@ public sealed class NuGetSourcesView : Panel
         StackPanel warning = new() { Spacing = Gaps.Small };
         if (affected.Lost.Count > 0)
         {
-            warning.Children.Add(DialogFooter.Paragraph(
-                ToolWindowWords.DeleteFeedLostPatterns(Words.Verbatim(string.Join(", ", affected.Lost)))));
+            warning.Children.Add(DialogFooter.Paragraph(ToolWindowWords.DeleteFeedLostPatterns(Patterns(affected.Lost))));
         }
-        foreach ((string pattern, IReadOnlyList<string> feeds) in affected.Reassigned)
+        foreach (IGrouping<string, (string Pattern, IReadOnlyList<string> Feeds)> taken in affected.Reassigned.GroupBy(r => string.Join('\n', r.Feeds), StringComparer.Ordinal))
         {
             warning.Children.Add(DialogFooter.Paragraph(ToolWindowWords.DeleteFeedReassignedPattern(
-                Words.Verbatim(pattern), Words.Verbatim(string.Join(", ", feeds)))));
+                Patterns([.. taken.Select(r => r.Pattern)]), Plural.Listed(Words.Names(taken.First().Feeds)))));
         }
         ConfirmDialog confirm = new(ToolWindowWords.DeletingFeed, ToolWindowWords.DeleteFeedQuestion(feed.Name), ToolWindowWords.DeleteFeed,
             detail: warning.Children.Count == 0 ? null : warning);
@@ -269,6 +268,10 @@ public sealed class NuGetSourcesView : Panel
             await WriteAsync([file.Path], () => NuGetConfigEditor.Remove(file.Path, feed.Name), ToolWindowWords.DeleteFeed);
         }
     }
+
+    /// <summary>Package patterns as a sentence lists them, past three the first two and how many more.</summary>
+    private static Words Patterns(IReadOnlyList<string> patterns) =>
+        patterns.Count <= 3 ? Plural.Listed(Words.Names(patterns)) : WindowWords.TwoAndMore(patterns[0], patterns[1], patterns.Count - 2);
 
     private async Task<FeedEdit?> AskAsync(FeedDialog dialog) =>
         TopLevel.GetTopLevel(this) is Window window && await dialog.ShowDialog<bool>(window) ? dialog.Result : null;

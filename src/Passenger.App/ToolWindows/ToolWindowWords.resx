@@ -2264,11 +2264,11 @@ Hold {key} to select multiple filters</value>
   </data>
   <data name="DeleteFeedLostPatterns" xml:space="preserve">
     <value>Packages matching {patterns} will have no feed to restore from.</value>
-    <comment>Shown before removing a NuGet feed. The argument is a list of package ID patterns.</comment>
+    <comment>Shown before removing a NuGet feed: the package ID patterns that will have no feed, as a list, past three the first two and how many more.</comment>
   </data>
   <data name="DeleteFeedReassignedPattern" xml:space="preserve">
     <value>Packages matching {pattern} may now restore from {feeds}.</value>
-    <comment>Shown before removing a NuGet feed. The arguments are a package ID pattern and the names of its remaining feeds.</comment>
+    <comment>Shown before removing a NuGet feed: {pattern} the package ID patterns the other feeds take, as a list, past three the first two and how many more; {feeds} those feeds' names, as a list.</comment>
   </data>
   <data name="ChangeNotWritten" xml:space="preserve">
     <value>The change could not be written: {why}</value>
