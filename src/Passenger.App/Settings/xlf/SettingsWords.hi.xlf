@@ -4146,52 +4146,52 @@
       </trans-unit>
       <trans-unit id="GuidesOff">
         <source>Off</source>
-        <target state="new">Off</target>
+        <target state="translated" state-qualifier="leveraged-mt">बंद</target>
         <note>Editor settings for vertical guides. GuidesOff.</note>
       </trans-unit>
       <trans-unit id="GuidesPlain">
         <source>One color</source>
-        <target state="new">One color</target>
+        <target state="translated" state-qualifier="leveraged-mt">एक रंग</target>
         <note>Editor settings for vertical guides. GuidesPlain.</note>
       </trans-unit>
       <trans-unit id="GuidesLevels">
         <source>Color by level</source>
-        <target state="new">Color by level</target>
+        <target state="translated" state-qualifier="leveraged-mt">स्तर के अनुसार रंग</target>
         <note>Editor settings for vertical guides. GuidesLevels.</note>
       </trans-unit>
       <trans-unit id="IndentGuidesLabel">
         <source>Indentation guides</source>
-        <target state="new">Indentation guides</target>
+        <target state="translated" state-qualifier="leveraged-mt">इंडेंट गाइड</target>
         <note>Editor settings for vertical guides. IndentGuidesLabel.</note>
       </trans-unit>
       <trans-unit id="IndentGuidesWords">
         <source>indent nesting block vertical lines rainbow</source>
-        <target state="new">indent nesting block vertical lines rainbow</target>
+        <target state="translated" state-qualifier="leveraged-mt">इंडेंट नेस्टिंग ब्लॉक खड़ी रेखाएँ इंद्रधनुष</target>
         <note>Editor settings for vertical guides. IndentGuidesWords.</note>
       </trans-unit>
       <trans-unit id="ShowRulerLabel">
         <source>Show line length guide</source>
-        <target state="new">Show line length guide</target>
+        <target state="translated" state-qualifier="leveraged-mt">पंक्ति की लंबाई की गाइड दिखाएँ</target>
         <note>Editor settings for vertical guides. ShowRulerLabel.</note>
       </trans-unit>
       <trans-unit id="ShowRulerWords">
         <source>ruler right margin maximum column</source>
-        <target state="new">ruler right margin maximum column</target>
+        <target state="translated" state-qualifier="leveraged-mt">रूलर दायाँ हाशिया अधिकतम कॉलम</target>
         <note>Editor settings for vertical guides. ShowRulerWords.</note>
       </trans-unit>
       <trans-unit id="RulerColumnLabel">
         <source>Default line length</source>
-        <target state="new">Default line length</target>
+        <target state="translated" state-qualifier="leveraged-mt">पंक्ति की डिफ़ॉल्ट लंबाई</target>
         <note>Editor settings for vertical guides. RulerColumnLabel.</note>
       </trans-unit>
       <trans-unit id="RulerColumnWords">
         <source>ruler column max_line_length</source>
-        <target state="new">ruler column max_line_length</target>
+        <target state="translated" state-qualifier="leveraged-mt">रूलर कॉलम max_line_length</target>
         <note>Editor settings for vertical guides. RulerColumnWords.</note>
       </trans-unit>
       <trans-unit id="RulerColumnNote">
         <source>Use 0 for no default. A file’s .editorconfig takes precedence, including off.</source>
-        <target state="new">Use 0 for no default. A file’s .editorconfig takes precedence, including off.</target>
+        <target state="translated" state-qualifier="leveraged-mt">डिफ़ॉल्ट मान न रखने के लिए 0 डालें। फ़ाइल की .editorconfig सेटिंग को प्राथमिकता मिलती है, भले ही उसका मान off हो।</target>
         <note>Editor settings for vertical guides. RulerColumnNote.</note>
       </trans-unit>
     </body>
