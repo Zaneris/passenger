@@ -93,6 +93,31 @@ public sealed partial class CodeEditor
         }
     }
 
+    /// <summary>Extending a name inside a line leaves the opening lines and the whitespace before them
+    /// unchanged. Keep both retained drawings and the analysis. A fresh parser answer has its own fold list
+    /// and will still invalidate this page.</summary>
+    private void FollowGuideEdit(DocumentChangedEventArgs change)
+    {
+        if (shownGuides.Text != change.Before || change.Edits.Count != 1 || guideLanguage is not
+            ("csharp" or "javascript" or "typescript" or "css" or "json" or "python" or "gdscript" or "proto" or "graphql"))
+        {
+            return;
+        }
+        TextEdit edit = change.Edits[0];
+        if (edit.Length != 0 || edit.Text.Length != 1 || !char.IsAsciiLetterOrDigit(edit.Text[0]) ||
+            edit.Start == 0 || !char.IsAsciiLetterOrDigit(change.Before[edit.Start - 1]))
+        {
+            return;
+        }
+        int line = change.Before.GetLineFromOffset(edit.Start);
+        if (change.Before.GetLine(line).Length >= CodeBlocks.PrefixLength)
+        {
+            return;
+        }
+        shownGuides.Text = change.After;
+        shownGuides.Folds = FoldRegions;
+    }
+
     private void RequestGuides(TextSnapshot text, string language, int tab)
     {
         if (readingGuides)

@@ -456,6 +456,7 @@ public sealed partial class CodeEditor
         }
         TextSnapshot before = change.Before;
         (int first, int last, int shift, int lines) = Reach(change);
+        FollowGuideEdit(change);
         FollowAboveSlots(change, first, last, lines);
         foreach (RowSlot slot in slots)
         {
