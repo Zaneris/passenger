@@ -244,8 +244,8 @@ public sealed class MarkdownPreviewTests
         Ui.WaitFor(() => window.ExplorerView.Selected is { IsExpanded: true, Path: { } chosen } && PathNames.Same(chosen, docs),
             "the docs folder's link to show that folder chosen and opened in the Explorer");
         Ui.Click(said, said.PointOf(new Uri("old", UriKind.Relative)));
-        Assert.True(window.Status?.Contains("old", StringComparison.Ordinal) == true,
-            $"The link to a folder that is not there said '{window.Status}', not that it is missing");
+        Assert.True(window.Status == WindowWords.PreviewLinkMissing("old").Shown && PathNames.Same(window.ExplorerView.Selected?.Path ?? "", docs),
+            $"The link to a folder that is not there said '{window.Status}', not that it is missing, or chose {window.ExplorerView.Selected?.Path} in the Explorer");
 
         Ui.Click(said, said.PointOf(new Uri("docs/guide.md", UriKind.Relative)));
         Assert.True(PathNames.Same(window.EditorArea.Active?.Path ?? "", PathNames.Canonical(Path.Combine(folder, "docs", "guide.md"))),

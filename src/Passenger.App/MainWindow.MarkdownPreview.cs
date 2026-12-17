@@ -101,13 +101,16 @@ public partial class MainWindow
         if (!FoundPaths.Askable(path))
         {
             status.Text = WindowWords.PreviewLinkNeverOpened(path);
+            return;
         }
-        else if (await FoundPaths.FileAsync(path) is { } file)
+        if (await FoundPaths.FileAsync(path) is { } file)
         {
             OpenFile(file);
+            return;
         }
-        else if (!(Folder is { } open && PathNames.IsUnder(path, open) && await BackgroundWork.Run(() => Directory.Exists(path))
-            && RevealFolder(PathNames.Canonical(path))))
+        string? folder = Folder is { } open && PathNames.IsUnder(path, open)
+            ? await BackgroundWork.Run(() => Directory.Exists(path) ? PathNames.Canonical(path) : null) : null;
+        if (folder is null || !RevealFolder(folder))
         {
             status.Text = WindowWords.PreviewLinkMissing(PathNames.Shown(path, Folder));
         }
@@ -117,6 +120,8 @@ public partial class MainWindow
     private bool RevealFolder(string folder)
     {
         ShowToolWindow(ToolWindowIds.Explorer);
+        // A view just shown is laid out before its row is scrolled to.
+        Dock.UpdateLayout();
         if (!Explorer.Locate(folder) || Explorer.Selected is not { } node)
         {
             return false;
