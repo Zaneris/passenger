@@ -4311,52 +4311,52 @@
       </trans-unit>
       <trans-unit id="GuidesOff">
         <source>Off</source>
-        <target state="new">Off</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aus</target>
         <note>Editor settings for vertical guides. GuidesOff.</note>
       </trans-unit>
       <trans-unit id="GuidesPlain">
         <source>One color</source>
-        <target state="new">One color</target>
+        <target state="translated" state-qualifier="leveraged-mt">Eine Farbe</target>
         <note>Editor settings for vertical guides. GuidesPlain.</note>
       </trans-unit>
       <trans-unit id="GuidesLevels">
         <source>Color by level</source>
-        <target state="new">Color by level</target>
+        <target state="translated" state-qualifier="leveraged-mt">Farbe je Ebene</target>
         <note>Editor settings for vertical guides. GuidesLevels.</note>
       </trans-unit>
       <trans-unit id="IndentGuidesLabel">
         <source>Indentation guides</source>
-        <target state="new">Indentation guides</target>
+        <target state="translated" state-qualifier="leveraged-mt">Einrückungslinien</target>
         <note>Editor settings for vertical guides. IndentGuidesLabel.</note>
       </trans-unit>
       <trans-unit id="IndentGuidesWords">
         <source>indent nesting block vertical lines rainbow</source>
-        <target state="new">indent nesting block vertical lines rainbow</target>
+        <target state="translated" state-qualifier="leveraged-mt">Einzug Verschachtelung Block vertikale Linien Regenbogen</target>
         <note>Editor settings for vertical guides. IndentGuidesWords.</note>
       </trans-unit>
       <trans-unit id="ShowRulerLabel">
         <source>Show line length guide</source>
-        <target state="new">Show line length guide</target>
+        <target state="translated" state-qualifier="leveraged-mt">Linie für die Zeilenlänge anzeigen</target>
         <note>Editor settings for vertical guides. ShowRulerLabel.</note>
       </trans-unit>
       <trans-unit id="ShowRulerWords">
         <source>ruler right margin maximum column</source>
-        <target state="new">ruler right margin maximum column</target>
+        <target state="translated" state-qualifier="leveraged-mt">Lineal rechter Rand maximale Spalte</target>
         <note>Editor settings for vertical guides. ShowRulerWords.</note>
       </trans-unit>
       <trans-unit id="RulerColumnLabel">
         <source>Default line length</source>
-        <target state="new">Default line length</target>
+        <target state="translated" state-qualifier="leveraged-mt">Standardzeilenlänge</target>
         <note>Editor settings for vertical guides. RulerColumnLabel.</note>
       </trans-unit>
       <trans-unit id="RulerColumnWords">
         <source>ruler column max_line_length</source>
-        <target state="new">ruler column max_line_length</target>
+        <target state="translated" state-qualifier="leveraged-mt">Lineal Spalte max_line_length</target>
         <note>Editor settings for vertical guides. RulerColumnWords.</note>
       </trans-unit>
       <trans-unit id="RulerColumnNote">
         <source>Use 0 for no default. A file’s .editorconfig takes precedence, including off.</source>
-        <target state="new">Use 0 for no default. A file’s .editorconfig takes precedence, including off.</target>
+        <target state="translated" state-qualifier="leveraged-mt">0 bedeutet keine Vorgabe. Die .editorconfig der Datei hat Vorrang, auch bei off.</target>
         <note>Editor settings for vertical guides. RulerColumnNote.</note>
       </trans-unit>
     </body>
