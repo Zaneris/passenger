@@ -825,6 +825,69 @@ public sealed class DatabaseServersTests
         }
     }
 
+    /// <summary>Turkish distinguishes i from I even without case sensitivity, so opening a listed table needs the exact
+    /// names of SQL Server's catalog views and their columns.</summary>
+    [AvaloniaFact]
+    public void A_SQL_Server_table_under_Turkish_CI_AS_shows_its_keys_indexes_and_DDL_and_takes_an_edit()
+    {
+        Assert.SkipWhen(Docker.WhyNot is not null, Docker.WhyNot ?? string.Empty);
+        Assert.SkipWhen(Docker.Said("image", "inspect", SqlServerImage) is null, $"The engine lacks {SqlServerImage}, which this test never pulls: pull it to run the test");
+        const DatabaseKind Kind = DatabaseKind.SqlServer;
+        string name = $"ptest{Environment.ProcessId.ToString(CultureInfo.InvariantCulture)}dbturkish";
+        try
+        {
+            Docker.Run("run", "-d", "--pull=never", "--name", name, "--label", Docker.RunLabel, "-p", "127.0.0.1::1433",
+                "-e", "ACCEPT_EULA=Y", "-e", "MSSQL_SA_PASSWORD=" + Password, SqlServerImage);
+            string connection = $"Server=127.0.0.1,{Published(name, 1433)};Initial Catalog=shop;User ID=sa;Password={Password};TrustServerCertificate=True";
+            Ui.WaitFor(() => Made(Kind, connection, turkish: true), () => $"{SqlServerImage} to hold the shop, its log ending {Docker.Said("logs", "--tail", "5", name)}",
+                TimeSpan.FromMinutes(3));
+            Execute(Kind, connection, "CREATE INDEX products_name ON products (name)");
+            string folder = TestFolders.Create("database-turkish");
+            TestFolders.Write(folder, "Shop.csproj", TestProjects.Console());
+            TestFolders.Write(folder, "Program.cs", "System.Console.WriteLine(1);");
+            TestFolders.Write(folder, "appsettings.json", $$$"""{"ConnectionStrings":{"Shop":"{{{connection}}}"}}""");
+            MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+            try
+            {
+                window.ShowToolWindow(ToolWindowIds.Database);
+                Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy && window.Database.Sources.Any(s => s.Name == "Shop"), () => window.Database.Said.English);
+                foreach (string row in (string[])["Shop", "shop", "dbo", "Tables", "products", "Columns", "Keys", "Indexes"])
+                {
+                    DatabaseTests.Open(window, row);
+                }
+                DatabaseExplorer explorer = window.DatabaseExplorer;
+                Assert.Contains(explorer.Rows, r => r.Kind == DatabaseNodeKind.Column && r.Title == "id" && r.Detail.English.Contains("primary key", StringComparison.Ordinal));
+                Assert.Contains(explorer.Rows, r => r.Kind == DatabaseNodeKind.Key && r.Title.EndsWith("PRIMARY KEY · id", StringComparison.Ordinal));
+                Assert.Contains(explorer.Rows, r => r.Kind == DatabaseNodeKind.Index && r.Title == "products_name · name");
+                DatabaseNode products = explorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Table && r.Title == "products");
+                explorer.Choose(products);
+                Assert.True(window.Perform(AppActions.DatabaseShowDdl), "Show DDL did not run");
+                Ui.WaitFor(() => window.EditorArea.Active?.Name.EndsWith("products.sql", StringComparison.Ordinal) == true && !window.Database.Busy, () => window.Database.Said.English);
+                string ddl = window.EditorArea.Active!.Text.Snapshot.ToString();
+                Assert.Contains("PRIMARY KEY CLUSTERED ([id])", ddl, StringComparison.Ordinal);
+                Assert.Contains("INDEX [products_name] ON [dbo].[products] ([name])", ddl, StringComparison.Ordinal);
+
+                explorer.Choose(products);
+                Assert.True(window.Perform(AppActions.DatabaseOpenTable), "Open Table Data did not run");
+                Ui.WaitFor(() => window.EditorArea.Active?.DatabaseTable is { Reading: false, Rows.RowCount: 3 }, () => window.Database.Said.English);
+                DatabaseTableTab data = window.EditorArea.Active!.DatabaseTable!;
+                Assert.Equal("tea", data.Rows!.Cell(0, 1));
+                Write(window, Tab<CellGrid>(window, "DatabaseTabResults"), (0, 1), "green tea");
+                Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
+                Ui.WaitFor(() => data is { Reading: false, Edits.IsEmpty: true }, () => data.Said.English);
+                Assert.Equal(["green tea", "coffee", "milk"], Names(Kind, connection));
+            }
+            finally
+            {
+                window.Close();
+            }
+        }
+        finally
+        {
+            Docker.Remove(name);
+        }
+    }
+
     /// <summary>SQL Server 2025's embeddings in a float32 and a float16 vector column: each column's full type said by the
     /// explorer, an agent and its header's tip, its cells shown and copied as their values, as JSON's arrays and as inserts
     /// that write them again, exported as JSON and read by an agent, Enter on a vector and F2 on the key saying why no cell
@@ -2943,7 +3006,7 @@ public sealed class DatabaseServersTests
     }
 
     /// <summary>Whether the server takes a connection, making the shop's tables in it the first time it does.</summary>
-    private static bool Made(DatabaseKind kind, string connection)
+    private static bool Made(DatabaseKind kind, string connection, bool turkish = false)
     {
         string server = kind switch
         {
@@ -2955,7 +3018,7 @@ public sealed class DatabaseServersTests
         {
             if (kind == DatabaseKind.SqlServer)
             {
-                Execute(kind, server, "IF DB_ID('shop') IS NULL CREATE DATABASE shop");
+                Execute(kind, server, "IF DB_ID('shop') IS NULL CREATE DATABASE shop" + (turkish ? " COLLATE Turkish_CI_AS" : string.Empty));
             }
             Execute(kind, connection, """
                 CREATE TABLE products (id int PRIMARY KEY, name varchar(40) NOT NULL, price decimal(6,2));
