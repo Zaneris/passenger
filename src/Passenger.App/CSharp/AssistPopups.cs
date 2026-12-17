@@ -7,6 +7,7 @@ using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -101,6 +102,22 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
     /// <summary>The pictures its previews decoded, let go as it is cleared.</summary>
     private readonly List<Avalonia.Media.Imaging.Bitmap> pictures = [];
 
+    /// <summary>The links to a problem's fixes (<see cref="OfferFixes"/>), while the card offers them.</summary>
+    private WrapPanel? fixes;
+
+    /// <summary>How many of the card's parts say a problem.</summary>
+    private int problems;
+
+    /// <summary>The height the links to a problem's fixes take, with the gap over them.</summary>
+    public const double FixesHeight = ListRow.Height + Gaps.Wide;
+
+    /// <summary>How much taller the card may yet grow as more of it comes (<see cref="PopupPlacement.Grow"/>), counted in as
+    /// its side of its line is chosen.</summary>
+    public double Coming { get; set; }
+
+    /// <summary>Whether the card, with more put in it, can be held as low as it stands, what came scrolled to.</summary>
+    public bool Holds => ((Control?)lowered ?? parts).DesiredSize.Height >= LeastParts;
+
     /// <summary>The rows of a value the card shows, null for a card of words alone.</summary>
     public Debugging.VariablesList? Values { get; private set; }
 
@@ -116,6 +133,7 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
         ScrollViewer { Content: Panel scrolled } => Said(scrolled.Children),
         Border { Child: Panel { Children: [ColouredCode overload, ..] } } => overload.Code,
         Panel panel when ReferenceEquals(panel, hoverContent) => Said(panel.Children),
+        Panel panel when ReferenceEquals(panel, fixes) => string.Join(' ', panel.GetLogicalDescendants().OfType<Button>().Select(link => link.Content)),
         Panel row => string.Join(' ', row.Children.OfType<TextBlock>().Select(t => t.Text)),
         Debugging.VariablesList values => string.Join('\n', values.Tree.Rows.Select(r => $"{new string(' ', r.Depth * 2)}{Debugging.InlineValues.Whole(r.Name, r.TypeLabel + r.Shown)}")),
         _ => null,
@@ -131,6 +149,9 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
     {
         Whole = false;
         hoverContent = null;
+        fixes = null;
+        problems = 0;
+        Coming = 0;
         stepped = null;
         parts.Children.Clear();
         Into = parts;
@@ -401,12 +422,16 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
     }
 
     /// <summary>Words at the caption's step, muted, or in a problem's colour where they say one (an error's, a warning's).</summary>
-    public void AddText(string text, MarkerKind? problem = null) => Into.Children.Add(new SelectableWords
+    public void AddText(string text, MarkerKind? problem = null)
     {
-        Text = text,
-        TextWrapping = TextWrapping.Wrap,
-        Classes = { StyleClasses.Caption, problem switch { MarkerKind.Error => StyleClasses.Error, MarkerKind.Warning => StyleClasses.Warning, _ => StyleClasses.Muted } },
-    });
+        problems += problem is null ? 0 : 1;
+        Into.Children.Add(new SelectableWords
+        {
+            Text = text,
+            TextWrapping = TextWrapping.Wrap,
+            Classes = { StyleClasses.Caption, problem switch { MarkerKind.Error => StyleClasses.Error, MarkerKind.Warning => StyleClasses.Warning, _ => StyleClasses.Muted } },
+        });
+    }
 
     void IHoverCard.AddText(Words text) => AddText(text.Shown);
 
@@ -520,6 +545,30 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
                 loading = false;
             }
         }
+    }
+
+    /// <summary>A problem's fixes as links, at the card's foot or its head: the first by its own title, cut short where the
+    /// card is too narrow for it (<paramref name="make"/>), beside the gutter's light bulb, then the whole list by its action's, with its keys
+    /// (<paramref name="list"/>); set apart from what the card says beside the problem.</summary>
+    public void OfferFixes(Words first, Action make, Action list, bool atHead)
+    {
+        Button all = PopupFrame.Action(ActionTitles.QuickFix, list);
+        ActionTips.SetWords(all, AppActions.QuickFix, static keys => ActionTips.Named(ActionTitles.QuickFix, keys));
+        ShrinkingRow made = new()
+        {
+            Spacing = Gaps.Tight,
+            Children = { new RowIcon { DataKey = IconKeys.Fix, ForegroundKey = TokenKeys.Editor_Tracepoint, VerticalAlignment = VerticalAlignment.Center }, PopupFrame.Action(first, make) },
+        };
+        bool described = parts.Children.Count > problems;
+        fixes = new WrapPanel
+        {
+            ItemSpacing = Gaps.Wide,
+            LineSpacing = Gaps.Tight,
+            Margin = new Thickness(0, !atHead && described ? Gaps.Wide - Gaps.Small : 0, 0, 0),
+            Children = { made, all },
+        };
+        parts.Children.Insert(atHead ? 0 : parts.Children.Count, fixes);
+        Coming = 0;
     }
 
     /// <summary>A hover into <paramref name="target"/>, as <see cref="AddHover"/> reads it.</summary>

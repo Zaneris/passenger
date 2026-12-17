@@ -534,7 +534,7 @@ public sealed partial class CodeEditor
         if (hoverAt.X < GutterWidth)
         {
             int rested = LineAtY(hoverAt.Y);
-            if (ShowLineNumbers && rested < document.Snapshot.LineCount && GutterHovered is not null)
+            if (!standing.IsPointerOver && ShowLineNumbers && rested < document.Snapshot.LineCount && GutterHovered is not null)
             {
                 hovering = true;
                 GutterHovered(this, new GutterClick(rested, KeyModifiers.None, hoverAt, Context: false));

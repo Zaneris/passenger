@@ -2,17 +2,21 @@ using System.Buffers.Binary;
 using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
+using System.Net.Security;
+using System.Security.Authentication;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 
 namespace Passenger.Tests;
 
-/// <summary>A loopback TDS peer for SqlClient's real federated authentication exchange. No SQL engine or TLS:
+/// <summary>A loopback TDS peer for SqlClient's real federated authentication exchange over TLS:
 /// only prelogin, LOGIN7, FEDAUTHINFO, the client's token and login's answer. Wire layouts checked against
 /// https://github.com/dotnet/SqlClient/blob/main/src/Microsoft.Data.SqlClient/src/Microsoft/Data/SqlClient/Parser/TdsParser.cs
 /// (TryProcessFedAuthInfo, SendFedAuthToken, TryProcessLoginAck). Queries return DONE with no rows.</summary>
 public sealed class StandInSqlEntra : IDisposable
 {
     public const string Tenant = "01aa0000-0000-4000-8000-000000000001";
+    private readonly X509Certificate2 certificate = StandInSignIn.Certificate("localhost", "localhost");
     private readonly TcpListener listener = new(IPAddress.Loopback, 0);
     private readonly CancellationTokenSource end = new();
     private readonly Task accepting;
@@ -28,7 +32,7 @@ public sealed class StandInSqlEntra : IDisposable
     {
         listener.Start();
         int port = ((IPEndPoint)listener.LocalEndpoint).Port;
-        ConnectionString = $"Server=127.0.0.1,{port};Database=shop;Encrypt=False;Pooling=False;Connect Timeout=30;ConnectRetryCount=0";
+        ConnectionString = $"Server=127.0.0.1,{port};Database=shop;Encrypt=True;TrustServerCertificate=True;Pooling=False;Connect Timeout=30;ConnectRetryCount=0";
         accepting = Waiting.Apart(AcceptAsync);
     }
 
@@ -39,6 +43,7 @@ public sealed class StandInSqlEntra : IDisposable
         Ui.AwaitPumped(accepting, "the SQL stand-in stopped accepting");
         Ui.AwaitPumped(Task.WhenAll(serving), "the SQL stand-in's clients stopped");
         end.Dispose();
+        certificate.Dispose();
     }
 
     private async Task AcceptAsync()
@@ -62,15 +67,23 @@ public sealed class StandInSqlEntra : IDisposable
         {
             using (client)
             {
-                NetworkStream stream = client.GetStream();
+                Stream stream = client.GetStream();
                 (byte type, _) = await ReadAsync(stream);
                 if (type != 0x12)
                 {
                     throw new InvalidOperationException($"Expected prelogin, got {type:X2}");
                 }
-                // VERSION, ENCRYPTION=NOT_SUPPORTED, MARS=off, FEDAUTHREQUIRED=yes. Offsets are big endian.
+                // VERSION, ENCRYPTION=REQUIRED, MARS=off, FEDAUTHREQUIRED=yes. Offsets are big endian.
                 await ReplyAsync(stream, [0, 0, 21, 0, 6, 1, 0, 27, 0, 1, 4, 0, 28, 0, 1, 6, 0, 29, 0, 1, 0xff,
-                    16, 0, 0, 0, 0, 0, 2, 0, 1]);
+                    16, 0, 0, 0, 0, 0, 3, 0, 1]);
+                StandInSignIn.Handshake within = new(stream);
+                using SslStream encrypted = new(within);
+                await encrypted.AuthenticateAsServerAsync(new SslServerAuthenticationOptions
+                {
+                    ServerCertificate = certificate, EnabledSslProtocols = SslProtocols.Tls12,
+                }, end.Token);
+                within.Ended = true;
+                stream = encrypted;
                 (type, _) = await ReadAsync(stream);
                 if (type != 0x10)
                 {
@@ -99,13 +112,13 @@ public sealed class StandInSqlEntra : IDisposable
                 }
             }
         }
-        catch (Exception gone) when (gone is OperationCanceledException or IOException or SocketException or ObjectDisposedException)
+        catch (Exception gone) when (gone is OperationCanceledException or IOException or SocketException or ObjectDisposedException or AuthenticationException)
         {
             Heard.Enqueue(gone.Message);
         }
     }
 
-    private async Task<(byte Type, byte[] Body)> ReadAsync(NetworkStream stream)
+    private async Task<(byte Type, byte[] Body)> ReadAsync(Stream stream)
     {
         using MemoryStream body = new();
         byte[] header = new byte[8];
@@ -127,7 +140,7 @@ public sealed class StandInSqlEntra : IDisposable
         return (type, body.ToArray());
     }
 
-    private async Task ReplyAsync(NetworkStream stream, byte[] body)
+    private async Task ReplyAsync(Stream stream, byte[] body)
     {
         byte[] header = [4, 1, 0, 0, 0, 0, 1, 0];
         BinaryPrimitives.WriteUInt16BigEndian(header.AsSpan(2), checked((ushort)(body.Length + 8)));
@@ -135,9 +148,9 @@ public sealed class StandInSqlEntra : IDisposable
         await stream.WriteAsync(body, end.Token);
     }
 
-    private static byte[] FedAuthInfo()
+    internal static byte[] FedAuthInfo(string tenant = Tenant)
     {
-        byte[] authority = Encoding.Unicode.GetBytes($"https://login.windows.net/{Tenant}/");
+        byte[] authority = Encoding.Unicode.GetBytes($"https://login.windows.net/{tenant}/");
         byte[] resource = Encoding.Unicode.GetBytes("https://database.windows.net/");
         using MemoryStream body = new();
         using BinaryWriter write = new(body);

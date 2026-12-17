@@ -244,8 +244,8 @@ public sealed partial class PassengerTools
         return $"Renamed {old} to {newName} in {Relative(document.Path)}{(runs == 0 ? string.Empty : $", and in {Plural.Of(runs, "script")} that {Plural.Agreeing(runs, "runs", "run")} it")}";
     }
 
-    /// <summary>The linters' fixes for the problems on a web file's line (ESLint's, Oxlint's, Biome's), which Show Context
-    /// Actions lists first, once the file's checks have answered its text (its server's fixes are asked by them too); none
+    /// <summary>The linters' fixes for the problems on a web file's line (ESLint's, Oxlint's, Biome's), which Show Fixes
+    /// and Refactorings lists first, once the file's checks have answered its text (its server's fixes are asked by them too); none
     /// where no linter checks the file.</summary>
     private async Task<IReadOnlyList<LintFix>> LintFixes(Served served, int offset, CancellationToken cancel)
     {
@@ -474,7 +474,7 @@ public sealed partial class PassengerTools
     /// <summary>One of XAML's fixes or refactorings at a place, as code_actions lists it and apply_code_action makes it.</summary>
     private sealed record XamlAction(string Title, string Kind, IReadOnlyList<string> Choices, object Made);
 
-    /// <summary>What Show Context Actions offers at a place of a XAML file: a running app's binding fixes, the fixes of the
+    /// <summary>What Show Fixes and Refactorings offers at a place of a XAML file: a running app's binding fixes, the fixes of the
     /// problems on its line (create from usage among them), then Extract Resource and Extract Style where they apply, each
     /// with the places the new resource or style may go.</summary>
     private async Task<IReadOnlyList<XamlAction>> XamlActions(XamlServed xaml, int offset)

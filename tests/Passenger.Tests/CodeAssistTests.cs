@@ -202,14 +202,23 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Flow.StepApart("opening the open folder again through MCP keeps the open file's language server", () => new CodeAssistTests(project), t => t.Opening_the_open_folder_again_through_mcp_keeps_the_open_files_language_server());
     }
 
-    /// <summary>Fixes and context actions do what they offer: Fix All in the solution undone in every file at once, a
-    /// fix the server will not make saying why, the using of an extension method a call bound to another receiver's
-    /// takes, an agent's action with choices; Escape closes their lists wherever the keys are; live and postfix templates
-    /// expand and end as their editor moves on; Extend Selection grows and shrinks; and type and parameter hints show and
-    /// go with Settings.</summary>
+    /// <summary>Fixes and context actions are offered where they are (the light bulb, a problem's card) and do what they offer:
+    /// Fix All undone in every file at once, one the server will not make saying why, an extension method's using, an agent's
+    /// action with choices; Escape closes their lists wherever the keys are; templates expand and end as their editor moves
+    /// on; Extend Selection grows and shrinks; and type and parameter hints show and go with Settings.</summary>
     [AvaloniaFact]
     public void Fixes_context_actions_templates_and_selection_do_what_they_offer_and_take_back_whole()
     {
+        Flow.StepApart("a light bulb stands beside the caret's line where Show Fixes and Refactorings lists something, lit for a fix of a problem there, and a click on it opens the list", () => new CodeAssistTests(project),
+            t => t.A_light_bulb_stands_beside_the_carets_line_where_fixes_and_refactorings_are_listed_lit_for_a_fix_and_a_click_on_it_opens_the_list());
+        Flow.StepApart("a problem's hover card offers its first fix by name and the whole list, and one with no fix its message alone", () => new CodeAssistTests(project),
+            t => t.A_problems_hover_card_offers_its_first_fix_by_name_and_the_whole_list_and_one_with_no_fix_its_message_alone());
+        Flow.StepApart("a problem's card holds still as its fixes come, under its line, over it and at the editor's foot", () => new CodeAssistTests(project),
+            t => t.A_problems_card_holds_still_as_its_fixes_come_under_its_line_over_it_and_at_the_editors_foot());
+        Flow.StepApart("a long fix's title ends within its problem's card, alone and in a split, the fixes away from the card's line", () => new CodeAssistTests(project),
+            t => t.A_long_fixs_title_ends_within_its_problems_card_alone_and_in_a_split_the_fixes_away_from_the_cards_line());
+        Flow.StepApart("a file renamed from plain text into C# gets its light bulb, the caret where it was", () => new CodeAssistTests(project),
+            t => t.A_file_renamed_from_plain_text_into_csharp_gets_its_light_bulb_the_caret_where_it_was());
         Flow.StepApart("Fix All in the solution reaching a file not open is undone in every file it changed at once", () => new CodeAssistTests(project), t => t.Fix_all_in_the_solution_reaching_a_file_not_open_is_undone_in_every_file_it_changed_at_once());
         Flow.StepApart("a fix the language server will not make, once chosen, says why in the status bar", () => new CodeAssistTests(project), t => t.A_fix_the_language_server_will_not_make_once_chosen_says_why_in_the_status_bar());
         Flow.StepApart("a call bound only to another receiver's extension method is offered the using of one that takes its own", () => new CodeAssistTests(project), t => t.A_call_bound_only_to_another_receivers_extension_method_is_offered_the_using_of_one_that_takes_its_own());
@@ -3468,6 +3477,342 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         window.Close();
     }
 
+    /// <summary>A class with nothing wrong at its name, an unresolved type on one line, a problem nothing fixes on another, and
+    /// one of each on a third.</summary>
+    private const string Unfixed = """
+        static class Unfixed
+        {
+            public static string Total()
+            {
+                StringBuilder words = new();
+                return words.ToString();
+            }
+
+            public static System.Func<int, object> Half => whole => whole * "half";
+            public static object Both(int one) => (one * "both", new Unknown());
+            // Nothing is offered here.
+        }
+
+        """;
+
+    /// <summary>The file's text typed over with <see cref="Unfixed"/>, unsaved, once its problems are marked.</summary>
+    private CodeEditor OpenUnfixed(out MainWindow window)
+    {
+        MainWindow opened = window = project.Open("Bare.cs");
+        CodeEditor editor = opened.EditorArea.CodeEditor;
+        editor.ApplyEdits([new TextEdit(0, editor.Document.Snapshot.Length, Unfixed.ReplaceLineEndings(editor.Document.LineEnding))], SelectionSet.Single(0));
+        editor.Focus();
+        Ui.WaitFor(() => editor.Markers.Any(m => m.Code == "CS0246") && editor.Markers.Any(m => m.Code == "CS0019"), () => $"the unresolved type's error and the operator's no type takes, not [{string.Join(", ", editor.Markers.Select(m => m.Message))}]");
+        return editor;
+    }
+
+    /// <summary>The bulb beside the caret's line (#3114): lit on a line with an unresolved type, at the type and past its
+    /// squiggle alike, where Alt+Enter lists its using first; unlit on a clean line's class name, which has refactorings alone; none in a
+    /// comment, while completion is open, in a library's code or with the setting off. It goes at the first move to another
+    /// line and is asked for once the caret rests; it stands in the bookmarks' strip, and no text moves for it. Lit, it covers
+    /// a bookmark there whole; unlit, it leaves the bookmark; one toggled at the caret shows at once, until the caret moves.</summary>
+    private void A_light_bulb_stands_beside_the_carets_line_where_fixes_and_refactorings_are_listed_lit_for_a_fix_and_a_click_on_it_opens_the_list()
+    {
+        CodeEditor editor = OpenUnfixed(out MainWindow window);
+        string Marked() => window.Assist.FixMark is var (_, line, lit) ? $"{(lit ? "lit" : "unlit")} at {line + 1}" : "none";
+        void Rests(string after, string expected)
+        {
+            Ui.PlaceAfter(editor, after);
+            Ui.WaitFor(() => Marked() == expected, () => $"the bulb {expected} with the caret after '{after}', not {Marked()}");
+        }
+
+        IReadOnlyList<string> kinds = [];
+        IReadOnlyList<string> Listed()
+        {
+            Ui.Run(window, AppActions.QuickFix);
+            Ui.WaitFor(() => window.Assist.Offered.Count > 0, "Show Fixes and Refactorings' own list");
+            IReadOnlyList<string> listed = window.Assist.Offered;
+            kinds = window.Assist.OfferedDetails;
+            Ui.Press(window, "ESCAPE");
+            return listed;
+        }
+
+        Rests("static class Unf", "unlit at 1");
+        double text = editor.PointOf(0).X;
+        foreach (string place in (string[])["StringBui", "= new("])
+        {
+            Rests(place, "lit at 5");
+            Assert.True(editor.PointOf(0).X == text, $"The text stands at {editor.PointOf(0).X} beside the lit bulb, and at {text} beside the unlit one");
+            Control mark = window.Assist.FixMark!.Value.Mark;
+            Rect at = new(mark.TranslatePoint(default, editor)!.Value, mark.Bounds.Size);
+            Point bookmarks = editor.GutterColumnPoint(editor.Gutter!.Bookmarks, 4);
+            double half = Passenger.App.Navigation.BookmarkColumn.StripWidth / 2;
+            Assert.True(at.X >= bookmarks.X - half && at.Right <= bookmarks.X + half && Math.Abs(at.Center.Y - bookmarks.Y) < 1,
+                $"The bulb stands at {at}, out of the bookmarks' strip, whose middle at its line is {bookmarks}");
+            Assert.Equal($"Show Fixes and Refactorings ({ActionTips.Keys(AppActions.QuickFix)})", ToolTip.GetTip(mark) as string);
+            Ui.Click(mark);
+            Ui.WaitFor(() => window.Assist.Offered.Count > 0, $"the list at the click on the bulb, the caret after '{place}'");
+            Point opened = window.GetVisualDescendants().OfType<Passenger.App.CSharp.ChoicePopup>().Single().TranslatePoint(default, editor)!.Value;
+            Assert.True(Math.Abs(opened.X - at.X) <= 8 && opened.Y >= at.Bottom - 1 && opened.Y <= at.Bottom + 8, $"The list a click on the bulb opens stands at {opened}, not under the bulb at {at}");
+            Assert.False(ToolTip.GetIsOpen(mark) || ToolTip.GetServiceEnabled(mark), "The bulb's tip shows, or may, beside the list its click opened");
+            Assert.True(window.Assist.Offered[0] == "using System.Text;", $"The bulb's list with the caret after '{place}' begins with {window.Assist.Offered[0]}, not the using the line lacks");
+            IReadOnlyList<string> clicked = window.Assist.Offered;
+            Ui.Press(window, "ESCAPE");
+            Assert.True(ToolTip.GetServiceEnabled(mark), "The bulb's tip stays away once the list its click opened has closed");
+            Assert.Equal(clicked, Listed());
+        }
+
+        Ui.Press(window, "DOWN");
+        Assert.True(window.Assist.FixMark is null, $"The bulb stands {Marked()} as the caret goes to another line, where it goes at the first move");
+        // An error nothing fixes leaves the bulb unlit, though the server offers quick-fixes of suggestions it shows no one.
+        Rests("whole * \"ha", "unlit at 9");
+        Assert.Contains("Make anonymous function static", Listed());
+        Assert.Contains("Refactoring", kinds);
+        // Beside it on its line stands one with a fix, so the line has the bulb.
+        Rests("(one * \"bo", "lit at 10");
+        Rests("Nothing is", "none");
+        Rests("string To", "unlit at 3");
+        Rests("StringBui", "lit at 5");
+        Ui.Run(window, AppActions.Complete);
+        Ui.WaitFor(() => window.Assist.IsCompletionOpen, "the completion list");
+        Ui.Settle();
+        Assert.True(window.Assist.FixMark is null, $"The bulb stands {Marked()} while the completion list is open over the caret");
+        Ui.Press(window, "ESCAPE");
+        Ui.WaitFor(() => Marked() == "lit at 5", () => $"the bulb back once the completion list closed, not {Marked()}");
+
+        Rests("string To", "unlit at 3");
+
+        // A bookmark set at the caret shows at once and stays shown while the caret rests, and after, beside refactorings alone.
+        Ui.Run(window, AppActions.ToggleBookmark);
+        Ui.Settle();
+        Assert.True(window.Assist.FixMark is null, $"The bulb stands {Marked()} over the bookmark just set at the caret");
+        Rests("static class Unf", "unlit at 1");
+        Rests("string To", "none");
+        Rests("StringBui", "lit at 5");
+        byte[] plain = Strip();
+        Ui.Run(window, AppActions.ToggleBookmark);
+        Ui.Settle();
+        Assert.True(window.Assist.FixMark is null && !Strip().AsSpan().SequenceEqual(plain), $"The bulb stands {Marked()}, the bookmark set at its line not showing at once");
+        Rests("static class Unf", "unlit at 1");
+        Rests("StringBui", "lit at 5");
+        Assert.True(Strip().AsSpan().SequenceEqual(plain), "Something of the bookmark shows round the lit bulb over it");
+        Ui.Press(window, "DOWN");
+        Assert.True(window.Assist.FixMark is null && !Strip().AsSpan().SequenceEqual(plain), "The bookmark the lit bulb covered is not back as the caret leaves its line");
+        // Taken off, one leaves the lit bulb over it be and lets an unlit one back at once, the caret where it is.
+        Rests("StringBui", "lit at 5");
+        Ui.Run(window, AppActions.ToggleBookmark);
+        Ui.Settle();
+        Assert.True(Marked() == "lit at 5" && Strip().AsSpan().SequenceEqual(plain), $"With the bookmark under it taken off the lit bulb stands {Marked()}");
+        Rests("string To", "none");
+        Ui.Run(window, AppActions.ToggleBookmark);
+        Ui.WaitFor(() => Marked() == "unlit at 3", () => $"the bulb back as the bookmark at the caret is taken off, not {Marked()}");
+
+        // The bulb's own tip alone shows over it, where the line's breakpoint has a card beside its number.
+        Rests("StringBui", "lit at 5");
+        Ui.Run(window, AppActions.ToggleBreakpoint);
+        Ui.WaitFor(() => Marked() == "lit at 5", () => $"the bulb beside the breakpoint, not {Marked()}");
+        Control bulb = window.Assist.FixMark!.Value.Mark;
+        Point over = bulb.TranslatePoint(new Rect(bulb.Bounds.Size).Center, window)!.Value;
+        window.MouseMove(over + new Vector(BookmarkColumn.StripWidth, 0), Avalonia.Input.RawInputModifiers.None);
+        Ui.WaitFor(() => window.Assist.HoverText is not null, "the breakpoint's card beside its line's number");
+        window.MouseMove(over, Avalonia.Input.RawInputModifiers.None);
+        Ui.WaitFor(() => window.Assist.HoverText is null, "the breakpoint's card gone as the pointer goes to the bulb");
+        Ui.Hold(TimeSpan.FromMilliseconds(800), "the pointer resting on the bulb past the time a card takes to show");
+        Assert.True(window.Assist.HoverText is null, $"Over the bulb the line's own card shows beside its tip: {window.Assist.HoverText}");
+        Ui.Run(window, AppActions.ToggleBreakpoint);
+        Rests("string To", "unlit at 3");
+
+        window.ApplySettings(window.Settings with { MarkFixes = FixesMarked.Fixes });
+        Rests("StringBui", "lit at 5");
+        Rests("string To", "none");
+        window.ApplySettings(window.Settings with { MarkFixes = FixesMarked.Never });
+        Ui.Settle();
+        Assert.True(window.Assist.FixMark is null && editor.PointOf(0).X == text, $"With its setting off the bulb stands {Marked()}, the text at {editor.PointOf(0).X}, not {text}");
+        window.ApplySettings(window.Settings with { MarkFixes = FixesMarked.FixesAndRefactorings });
+        Ui.WaitFor(() => Marked() == "unlit at 3", () => $"the bulb back with its setting, not {Marked()}");
+
+        Ui.PlaceAfter(editor, "static str");
+        Ui.Press(window, Ui.Shortcut(AppActions.GoToDeclaration));
+        Ui.WaitFor(() => window.EditorArea.Active is { IsDecompiled: true }, () => $"a library's code, not {window.EditorArea.Active?.Path}");
+        Ui.Settle();
+        Assert.True(window.Assist.FixMark is null, $"The bulb stands {Marked()} in a library's code, which takes no change");
+        window.Close();
+
+        // The bookmarks' strip beside line 5, as it is drawn.
+        byte[] Strip()
+        {
+            Point middle = editor.TranslatePoint(editor.GutterColumnPoint(editor.Gutter!.Bookmarks, 4), window)!.Value;
+            double across = Passenger.App.Navigation.BookmarkColumn.StripWidth;
+            return [.. Ui.Pixels(window, [.. Enumerable.Range(0, (int)editor.LineHeight).SelectMany(y => Enumerable.Range(0, (int)across)
+                .Select(x => new Point(middle.X - (across / 2) + x + 0.5, middle.Y - (editor.LineHeight / 2) + y + 0.5)))]).SelectMany(c => (byte[])[c.R, c.G, c.B])];
+        }
+    }
+
+    /// <summary>The card over a problem (#3114): under its message the first fix by its own title, which a click makes, and Show
+    /// Fixes and Refactorings with its keys, which opens the whole list there; Tab and Enter reach both, as any of a card's
+    /// links; a problem nothing fixes is its message alone.</summary>
+    private void A_problems_hover_card_offers_its_first_fix_by_name_and_the_whole_list_and_one_with_no_fix_its_message_alone()
+    {
+        CodeEditor editor = OpenUnfixed(out MainWindow window);
+        string Links() => string.Join(" | ", window.Assist.HoverCard?.GetVisualDescendants().OfType<Button>().Select(b => b.Content as string) ?? []);
+        void Over(string after)
+        {
+            window.MouseMove(new Point(1, 1), Avalonia.Input.RawInputModifiers.None);
+            Ui.WaitFor(() => window.Assist.HoverCard is null, "the card before gone");
+            Ui.RestOn(editor, editor.Document.Snapshot.ToString().IndexOf(after, StringComparison.Ordinal) + after.Length - 1);
+        }
+
+        string both = $"using System.Text; | Show Fixes and Refactorings ({ActionTips.Keys(AppActions.QuickFix)})";
+        Over("StringB");
+        Ui.WaitFor(() => Links() == both, () => $"the fixes of StringBuilder's error in its card, not '{Links()}' under {window.Assist.HoverText}");
+        Assert.StartsWith("CS0246", window.Assist.HoverText, StringComparison.Ordinal);
+        Assert.Single(window.Assist.HoverCard!.GetVisualDescendants().OfType<RowIcon>(), icon => icon.DataKey == IconKeys.Fix);
+        Ui.Click(window.Assist.HoverCard!.GetVisualDescendants().OfType<Button>().Last());
+        Ui.WaitFor(() => window.Assist.Offered.Count > 1, "the whole list at the card's second link");
+        Assert.True(window.Assist.Offered[0] == "using System.Text;" && editor.CaretPosition.Line == 4 && window.Assist.HoverCard is null,
+            $"The card's list begins with {window.Assist.Offered[0]}, at line {editor.CaretPosition.Line + 1}, its card {(window.Assist.HoverCard is null ? "gone" : "still shown")}");
+        Ui.Press(window, "ESCAPE");
+
+        // By the keys: Quick Documentation at the error, again to give its card the keys, Tab to the fix and Enter.
+        Ui.PlaceAfter(editor, "StringB");
+        Ui.Run(window, AppActions.QuickDocumentation);
+        Ui.WaitFor(() => Links() == both, () => $"the fixes in the card Quick Documentation shows, not '{Links()}'");
+        Ui.Run(window, AppActions.QuickDocumentation);
+        Ui.Press(window, "TAB");
+        Ui.Press(window, "ENTER");
+        Ui.WaitFor(() => editor.Document.Snapshot.ToString().StartsWith("using System.Text;", StringComparison.Ordinal), () => $"the using written at Enter on the card's fix, not\n{editor.Document.Snapshot}");
+        Ui.Press(window, Ui.Command("Z"));
+        Ui.WaitFor(() => editor.Markers.Any(m => m.Code == "CS0246"), "the error back as the using is undone");
+
+        Over("StringB");
+        Ui.WaitFor(() => Links() == both, () => $"the fixes of StringBuilder's error in its card again, not '{Links()}'");
+        Ui.Click(window.Assist.HoverCard!.GetVisualDescendants().OfType<Button>().First());
+        Ui.WaitFor(() => editor.Document.Snapshot.ToString().StartsWith("using System.Text;", StringComparison.Ordinal), "the using written at a click on the card's first link");
+        Assert.True(window.Assist.HoverCard is null, "The card stayed once its fix was made");
+
+        // The second one's line has a fix for another problem, which is none of this one's.
+        foreach (string problem in (string[])["whole * \"ha", "(one * \"bo"])
+        {
+            Over(problem);
+            Ui.WaitFor(() => window.Assist.HoverText?.Contains("CS0019", StringComparison.Ordinal) == true, () => $"the card of the operator no type takes, not {window.Assist.HoverText}");
+            Ui.Settle();
+            Assert.True(Links().Length == 0, $"The card of a problem nothing fixes offers '{Links()}' over '{problem}'");
+        }
+        window.Close();
+    }
+
+    /// <summary>A problem's card whose fixes come after it shows, the server's answer held back: its message stands where it
+    /// stood as they come, under its line with room there, over it with none, and over it where the room holds the message
+    /// but not the fixes too, the side chosen with them counted in.</summary>
+    private void A_problems_card_holds_still_as_its_fixes_come_under_its_line_over_it_and_at_the_editors_foot()
+    {
+        (MainWindow window, CodeEditor editor, int at) = OpenLow("new Unknown()", "CS0246");
+        int line = editor.Document.Snapshot.GetLineFromOffset(at);
+        double alone = 0;
+        foreach ((string place, bool over) in new[] { ("under its line", false), ("over its line", true), ("at the editor's foot", true) })
+        {
+            double under = place switch { "under its line" => editor.Bounds.Height / 2, "over its line" => editor.LineHeight, _ => alone + 6 };
+            StandUp(editor, at, under);
+            TaskCompletionSource released = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            Task held = window.CSharpService!.Session!.Server.HoldNext(Passenger.Lsp.LspMethods.CodeAction,
+                asked => ((Passenger.Lsp.CodeActionParams)asked).Range.Start.Line == line, released.Task);
+            try
+            {
+                Ui.RestOn(editor, at);
+                Ui.PumpUntil(() => held.IsCompleted && window.Assist.HoverCard is { Bounds.Height: > 0 }, $"the problem's card {place}, its fixes yet to come");
+                Control card = window.Assist.HoverCard!;
+                alone = card.Bounds.Height;
+                Point stood = Message(card);
+                Assert.True(stood.Y < editor.TranslatePoint(editor.PointOf(at), window)!.Value.Y == over, $"The card {place} says its message at {stood}, its line at {editor.TranslatePoint(editor.PointOf(at), window)}");
+                released.TrySetResult();
+                Ui.WaitFor(() => card.GetVisualDescendants().OfType<RowIcon>().Any(), $"the fixes in the card {place}");
+                Assert.True(Message(card) == stood, $"As its fixes came the card {place} moved its message from {stood} to {Message(card)}");
+                Assert.True(card.Bounds.Height > alone, $"The card {place} shows none of the fixes that came: it is {card.Bounds.Height} tall as it was");
+            }
+            finally
+            {
+                released.TrySetResult();
+            }
+            window.MouseMove(new Point(1, 1), Avalonia.Input.RawInputModifiers.None);
+            Ui.WaitFor(() => window.Assist.HoverCard is null, $"the card {place} gone with the pointer");
+        }
+        window.Close();
+
+        Point Message(Control card) => card.GetVisualDescendants().OfType<SelectableWords>().First(w => w.Text?.StartsWith("CS0246", StringComparison.Ordinal) == true).TranslatePoint(default, window)!.Value;
+    }
+
+    /// <summary>A problem's card whose fix has a title wider than any card: the title ends in an ellipsis within the card,
+    /// whole in its words, alone and in a split, and the fixes stand at the card's foot under its line and at its head over
+    /// it, so its message is what stands beside the code.</summary>
+    private void A_long_fixs_title_ends_within_its_problems_card_alone_and_in_a_split_the_fixes_away_from_the_cards_line()
+    {
+        const string Long = "ComputeTheTotalOfEveryOutstandingInvoiceLineIncludingTaxesAndShippingForTheCustomer";
+        (MainWindow window, CodeEditor editor, int at) = OpenLow($"{Long}(2)", "CS0103");
+        foreach (bool split in (bool[])[false, true])
+        {
+            if (split)
+            {
+                Assert.True(window.Perform(AppActions.SplitRight), "Split Right did not run");
+                Ui.Settle();
+                editor = window.EditorArea.CodeEditor;
+            }
+            foreach (bool over in (bool[])[false, true])
+            {
+                string place = $"{(over ? "over" : "under")} its line{(split ? ", in a split" : string.Empty)}";
+                StandUp(editor, at, over ? editor.LineHeight : editor.Bounds.Height / 2);
+                Ui.RestOn(editor, at);
+                Ui.WaitFor(() => window.Assist.HoverCard?.GetVisualDescendants().OfType<RowIcon>().Any() == true, $"the fixes in the card {place}");
+                Control card = window.Assist.HoverCard!;
+                Control[] past = [.. card.GetVisualDescendants().OfType<Control>().Where(c => c.IsEffectivelyVisible && c.TranslatePoint(new Point(c.Bounds.Width, 0), card)!.Value.X > card.Bounds.Width + 0.5)];
+                Assert.True(past.Length == 0, $"The card {place}, {card.Bounds.Width} wide, draws past its edge: {string.Join(", ", past.Select(c => $"{c.GetType().Name} {c.TranslatePoint(new Point(c.Bounds.Width, 0), card)}"))}");
+                Button fix = card.GetVisualDescendants().OfType<Button>().First();
+                Assert.True(Ui.WordsOf(fix).Contains(Long, StringComparison.Ordinal) && TrimmedTip.IsCutShort(fix.GetVisualDescendants().OfType<TextBlock>().Single()),
+                    $"The card {place} offers '{Ui.WordsOf(fix)}' uncut in {fix.Bounds.Width}, or without its whole title");
+                double said = card.GetVisualDescendants().OfType<SelectableWords>().First().TranslatePoint(default, card)!.Value.Y;
+                Assert.True(fix.TranslatePoint(default, card)!.Value.Y < said == over, $"The card {place} has its fixes between its message and the line");
+                window.MouseMove(new Point(1, 1), Avalonia.Input.RawInputModifiers.None);
+                Ui.WaitFor(() => window.Assist.HoverCard is null, $"the card {place} gone with the pointer");
+            }
+        }
+        window.Close();
+    }
+
+    /// <summary>Plain text has no light bulb, nothing being offered there; renamed into C#, the file has one at the caret, which
+    /// never moved, once its server has it: unlit at a clean class's name, and lit at a problem with a fix.</summary>
+    private void A_file_renamed_from_plain_text_into_csharp_gets_its_light_bulb_the_caret_where_it_was()
+    {
+        string path = project.Write("Turned.txt", "static class Turned\n{\n    static readonly StringBuilder words = new();\n}\n");
+        MainWindow window = project.Open("Turned.txt");
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        editor.Focus();
+        Ui.PlaceAfter(editor, "class Tur");
+        Ui.Settle();
+        Assert.True(window.Assist.FixMark is null, $"The bulb stands {window.Assist.FixMark} in plain text");
+        Assert.Null(Ui.Await(window.RenameAsync(path, "Turned.cs"), "the rename into C#"));
+        Ui.WaitFor(() => window.Assist.FixMark is { Line: 0, Lit: false }, () => $"the bulb at the class's name once the file is C#, the caret never moved, not {window.Assist.FixMark}");
+        Ui.PlaceAfter(editor, "StringBui");
+        Ui.WaitFor(() => window.Assist.FixMark is { Line: 2, Lit: true }, () => $"the bulb lit at the unresolved type of the file renamed into C#, not {window.Assist.FixMark}");
+        Assert.Null(Ui.Await(window.RenameAsync(Path.ChangeExtension(path, ".cs"), "Turned.txt"), "the rename back"));
+        Ui.WaitFor(() => window.Assist.FixMark is null, () => $"no bulb once the file is plain text again, not {window.Assist.FixMark}");
+        window.Close();
+    }
+
+    /// <summary>Bare.cs typed over with a class far down whose field is given <paramref name="value"/>, once its problem is marked
+    /// with <paramref name="code"/>, and the offset two characters into what names nothing there.</summary>
+    private (MainWindow Window, CodeEditor Editor, int At) OpenLow(string value, string code)
+    {
+        MainWindow window = project.Open("Bare.cs");
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        string filler = string.Concat(Enumerable.Repeat("// Nothing here.\n", 80));
+        string text = $"{filler}static class Low\n{{\n    static readonly object low = {value};\n}}\n{filler}";
+        editor.ApplyEdits([new TextEdit(0, editor.Document.Snapshot.Length, text.ReplaceLineEndings(editor.Document.LineEnding))], SelectionSet.Single(0));
+        editor.Focus();
+        Ui.WaitFor(() => editor.Markers.Any(m => m.Code == code), $"{code} on {value}");
+        return (window, editor, editor.Markers.First(m => m.Code == code).Range.Start + 2);
+    }
+
+    /// <summary>An editor scrolled so a line stands with as much room <paramref name="under"/> it to the editor's foot.</summary>
+    private static void StandUp(CodeEditor editor, int at, double under)
+    {
+        editor.ScrollTo(new Vector(0, editor.ScrollOffset.Y + editor.PointOf(at).Y + editor.LineHeight + under - editor.Bounds.Height));
+        Ui.Settle();
+    }
+
     private void A_fix_with_choices_offers_them_as_a_second_list_and_makes_the_one_chosen()
     {
         MainWindow window = project.Open("Program.cs");
@@ -3624,7 +3969,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     }
 
     /// <summary>Escape closes the code's lists of choices and its rename box wherever in the window the keys are: Show
-    /// Context Actions' list and the rename box once Find Action, closed, has given them back the keys they had, and
+    /// Fixes and Refactorings' list and the rename box once Find Action, closed, has given them back the keys they had, and
     /// Generate's once the Explorer has them, which keeps them; Generate's list and the rename box close on a click away
     /// too, renaming nothing.</summary>
     private void Escape_closes_the_lists_of_choices_and_the_rename_box_wherever_the_keys_are()
@@ -3634,16 +3979,16 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.PlaceAfter(editor, "int res");
         editor.Focus();
         Ui.Run(window, AppActions.QuickFix);
-        Ui.WaitFor(() => window.Assist.Offered.Count > 0, "Show Context Actions' list for result");
+        Ui.WaitFor(() => window.Assist.Offered.Count > 0, "Show Fixes and Refactorings' list for result");
         Ui.Run(window, AppActions.FindAction);
         Assert.NotNull(window.Popup);
         Ui.Press(window, "ESCAPE");
         Assert.True(window.Popup is null && window.Assist.Offered.Count > 0 && OfferedRow(window, window.Assist.Offered[0]).IsFocused,
-            $"Find Action closed did not give Show Context Actions' list back the keys on its chosen row (Find Action {(window.Popup is null ? "closed" : "open")}, "
+            $"Find Action closed did not give Show Fixes and Refactorings' list back the keys on its chosen row (Find Action {(window.Popup is null ? "closed" : "open")}, "
             + $"the keys with {window.FocusManager?.GetFocusedElement()?.GetType().Name ?? "nothing"}, the list offering {window.Assist.Offered.Count})");
         Ui.Press(window, "ESCAPE");
         Assert.True(window.Assist.Offered.Count == 0,
-            $"Escape with the keys back in Show Context Actions' list left it open: [{string.Join("; ", window.Assist.Offered)}]");
+            $"Escape with the keys back in Show Fixes and Refactorings' list left it open: [{string.Join("; ", window.Assist.Offered)}]");
 
         window.OpenFile(project.PathOf("Point.cs"));
         Ui.Settle();

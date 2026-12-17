@@ -302,6 +302,7 @@ public sealed class OpenDocument : Observable
     {
         Path = path;
         Text = new TextDocument(file.Text);
+        Text.HoldToThread();
         Decorations = new DocumentDecorations(Text);
         Decorations.Changed += (_, kind) =>
         {

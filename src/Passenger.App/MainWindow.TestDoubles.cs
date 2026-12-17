@@ -8,7 +8,7 @@ using Passenger.Text;
 namespace Passenger.App;
 
 /// <summary>Test doubles: Create Fake writes a fake of the interface or class whose name the caret is on into a test project
-/// that sees it, offered among Show Context Actions for each such project, one command of global Undo, a sealed or static
+/// that sees it, offered among Show Fixes and Refactorings for each such project, one command of global Undo, a sealed or static
 /// class of the solution's own offered with the seam a fake needs, by the refactorings' titles; Fill Arguments with Doubles
 /// fills a call's missing arguments with doubles of a mocking library its project references, never one it does not.</summary>
 public partial class MainWindow

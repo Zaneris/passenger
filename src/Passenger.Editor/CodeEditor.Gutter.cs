@@ -24,6 +24,11 @@ public sealed partial class CodeEditor
     private GutterFrame? gutterFrame;
     private LineTints? lineTints;
 
+    /// <summary>Over the rows, the host's control standing in the gutter beside a line (<see cref="Stand"/>): a layer of its
+    /// own, so the control's coming, moving and going lays out it alone and draws no row again.</summary>
+    private readonly Canvas standing = new();
+    private (Control Control, IGutterColumn Column, int Line)? stands;
+
     /// <summary>The column a press was taken to drag by, while it drags.</summary>
     private IGutterColumn? dragging;
 
@@ -156,6 +161,43 @@ public sealed partial class CodeEditor
         {
             GutterClicked?.Invoke(this, click);
         }
+    }
+
+    /// <summary>Stands a host's control over a column's strip beside a line's first row (from zero), as wide as the strip and as
+    /// tall as the row, moved with it as the text scrolls; hidden with no line. One control at a time; a
+    /// pointer over it asks for no card of the gutter's.</summary>
+    public void Stand(Control control, IGutterColumn column, int? line)
+    {
+        stands = line is { } at ? (control, column, at) : null;
+        if (line is not null && control.Parent != standing)
+        {
+            standing.Children.Clear();
+            standing.Children.Add(control);
+        }
+        if (stands is null)
+        {
+            control.IsVisible = false;
+            return;
+        }
+        PlaceStanding();
+    }
+
+    /// <summary>The standing control put where its line's first row stands now, hidden where a fold hides the line.</summary>
+    private void PlaceStanding()
+    {
+        if (stands is not { } stand)
+        {
+            return;
+        }
+        (double left, double width) = StripOf(stand.Column);
+        bool shown = ShowLineNumbers && width > 0 && stand.Line < document.Snapshot.LineCount && !IsHidden(stand.Line);
+        if (shown)
+        {
+            (stand.Control.Width, stand.Control.Height) = (width, metrics.LineHeight);
+            Canvas.SetLeft(stand.Control, left);
+            Canvas.SetTop(stand.Control, TopOf(stand.Line) - scroll.Y);
+        }
+        stand.Control.IsVisible = shown;
     }
 
     internal double GutterTopOf(int line) => TopOf(line) - gutterTop;

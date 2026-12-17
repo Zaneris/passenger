@@ -28,6 +28,8 @@
     <PackageReference Include="Reqnroll" />
     <!-- DB Deck's IBM Netezza driver, whose own builder reads the connection strings NetezzaConnections writes. -->
     <PackageReference Include="JustyBase.NetezzaDriver" />
+    <!-- MongoDB's values, as a console's statements are read into (DocumentShell.Parse.cs). -->
+    <PackageReference Include="MongoDB.Driver" />
     <ProjectReference Include="../../src/Passenger.Core/Passenger.Core.csproj" />
     <ProjectReference Include="../../src/Passenger.Dap/Passenger.Dap.csproj" />
     <ProjectReference Include="../../src/Passenger.Debugger/Passenger.Debugger.csproj" />
@@ -75,11 +77,13 @@
     <Compile Include="../../src/Passenger.App/Database/DatabaseKind.cs" Link="App/DatabaseKind.cs" />
     <!-- MSAL cache persistence and credential-store cleanup, held to in-memory operations on every platform. -->
     <Compile Include="../../src/Passenger.App/Database/AzureTokenCache.cs" Link="App/AzureTokenCache.cs" />
+    <Compile Include="../../src/Passenger.App/Database/CloudHosts.cs" Link="App/CloudHosts.cs" />
     <Compile Include="../../src/Passenger.App/Database/SqlText.cs" Link="App/SqlText.cs" />
     <Compile Include="../../src/Passenger.App/Database/CassandraFaults.cs" Link="App/CassandraFaults.cs" />
     <Compile Include="../../src/Passenger.App/Database/SqlNames.cs" Link="App/SqlNames.cs" />
     <Compile Include="../../src/Passenger.App/Database/SqlPlaces.cs" Link="App/SqlPlaces.cs" />
     <Compile Include="../../src/Passenger.App/Database/DocumentShell.Text.cs" Link="App/DocumentShell.Text.cs" />
+    <Compile Include="../../src/Passenger.App/Database/DocumentShell.Parse.cs" Link="App/DocumentShell.Parse.cs" />
     <Compile Include="../../src/Passenger.App/Database/RedisCommands.Text.cs" Link="App/RedisCommands.Text.cs" />
     <Compile Include="../../src/Passenger.App/Database/SqlParameters.cs" Link="App/SqlParameters.cs" />
     <Compile Include="../../src/Passenger.App/Database/SqlFormatter.cs" Link="App/SqlFormatter.cs" />

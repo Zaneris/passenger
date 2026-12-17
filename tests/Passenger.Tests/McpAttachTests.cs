@@ -923,9 +923,9 @@ public sealed class McpAttachTests : McpRig, IClassFixture<RestoredFolders>
     }
 
     /// <summary>An agent's ide_action of what would open a list, a menu, an inline box or a dialog over the person's code (Show
-    /// Context Actions, Find, Rename, Show Context Menu, Surround With, Safe Delete of a local still used) is refused, Rename
+    /// Fixes and Refactorings, Find, Rename, Show Context Menu, Surround With, Safe Delete of a local still used) is refused, Rename
     /// and Safe Delete as rename's and refactor's: nothing opens over the person's file, which keeps the keys and its caret,
-    /// and an Enter they type goes into it; the person's own Show Context Actions there lists the fixes the agent's did not.</summary>
+    /// and an Enter they type goes into it; the person's own Show Fixes and Refactorings there lists the fixes the agent's did not.</summary>
     private void An_agents_ide_action_opens_no_list_menu_box_or_dialog_over_the_persons_code_and_leaves_their_keys()
     {
         MainWindow window = AgentsWindow(Folder);
@@ -972,7 +972,7 @@ public sealed class McpAttachTests : McpRig, IClassFixture<RestoredFolders>
             Ui.Run(window, Passenger.Editor.EditorActions.Undo);
             Ui.PlaceAfter(editor, "int tot");
             Ui.Run(window, AppActions.QuickFix);
-            Ui.WaitFor(() => window.Assist.Offered.Count > 0, "the person's own Show Context Actions to list the fixes the agent's did not");
+            Ui.WaitFor(() => window.Assist.Offered.Count > 0, "the person's own Show Fixes and Refactorings to list the fixes the agent's did not");
             Ui.Press(window, "escape");
         }
         finally

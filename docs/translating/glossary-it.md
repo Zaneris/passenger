@@ -165,7 +165,8 @@ uses for branch.
 | optimize imports | ottimizza import |  | removes and sorts the usings; plain Italian, with import as Italian developers write it |
 | code cleanup | pulizia del codice |  | Visual Studio's Italian (Pulizia codice) |
 | reformat code | riformatta codice |  | the plain Italian word; Visual Studio's Italian writes it too (riformattare) |
-| context actions | azioni contestuali |  | Show Context Actions; Passenger's own term, said in plain Italian, as no other program names it |
+| fixes and refactorings | correzioni e refactoring |  | Show Fixes and Refactorings, whose list is titled so (AssistWords, FixesAndRefactorings) |
+| light bulb | lampadina |  | the gutter's mark of fixes; SettingsWords, MarkFixesLabel |
 | completion | completamento codice |  | the code completion list; Microsoft Learn's Italian (completamento del codice); never autocompletamento, which is a browser's |
 | parameter info | informazioni parametri |  | Visual Studio's Italian IntelliSense (Informazioni parametri) |
 | go to declaration | vai a dichiarazione |  | Visual Studio's Italian (Vai a dichiarazione) |

@@ -216,6 +216,7 @@ public partial class MainWindow
         assist.CompletionParentheses = next.CompletionParentheses;
         assist.FormatOnType = next.FormatOnType;
         assist.FullDocumentationOnHover = next.FullDocumentationOnHover;
+        assist.MarksFixes = next.MarkFixes;
         assist.XamlFormat = next.XamlFormat;
         assist.GDScriptFormat = (next.GDScriptFormat, next.GDScriptFormatOnSave);
         assist.SqlKeywords = next.SqlKeywords;

@@ -830,8 +830,37 @@ public sealed class XamlService : IDisposable
 
     /// <summary>Whether any of the projects given may hold XAML: one read, or one whose folders have yet to be walked for it.
     /// UI thread.</summary>
-    public bool MayHoldXaml(IEnumerable<string> projectFiles) =>
-        !disposed && projectFiles.Any(p => p.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase) && !withoutXaml.Contains(p));
+    public bool MayHoldXaml(IEnumerable<string> projectFiles) => projectFiles.Any(MayHoldXaml);
+
+    private bool MayHoldXaml(string projectFile) =>
+        !disposed && projectFile.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase) && !withoutXaml.Contains(projectFile);
+
+    /// <summary>Whether any of the projects given holds XAML: one whose XAML was read, else as their folders, walked off the
+    /// UI thread where not yet known to hold none, say.</summary>
+    public async Task<bool> HoldsXamlAsync(IEnumerable<string> projectFiles)
+    {
+        UiThread.Check();
+        List<string> given = [.. projectFiles.Where(MayHoldXaml)];
+        return given.Any(projects.ContainsKey) || (given.Count > 0 && (await HoldingXamlAsync(given)).Count > 0);
+    }
+
+    /// <summary>The projects not yet read that hold XAML in their folders, walked off the UI thread; the others are not looked
+    /// in again until a XAML file may have come.</summary>
+    private async Task<HashSet<string>> HoldingXamlAsync(IReadOnlyCollection<string> unread)
+    {
+        int came = xamlMayHaveCome;
+        HashSet<string> holding = await BackgroundWork.Run(() => unread.Where(p =>
+        {
+            (bool holds, int walked) = XamlProjectBuilder.HoldsXaml(p);
+            Interlocked.Add(ref filesWalked, walked);
+            return holds;
+        }).ToHashSet(PathNames.Comparer));
+        if (came == xamlMayHaveCome)
+        {
+            withoutXaml.UnionWith(unread.Where(p => !holding.Contains(p)));
+        }
+        return holding;
+    }
 
     /// <summary>Where the XAML of the projects given uses a symbol of their C# (<see cref="CodeSymbol"/>): each project's
     /// XAML read first where no open file has had it read and its folders hold XAML, and the C# typed in that it has yet to
@@ -892,30 +921,15 @@ public sealed class XamlService : IDisposable
             return [];
         }
         List<string> given = [.. projectFiles.Where(p => p.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase)).Distinct(PathNames.Comparer)];
-        List<string> unread = [.. given.Where(p => !projects.ContainsKey(p) && !withoutXaml.Contains(p))];
-        int came = xamlMayHaveCome;
         Func<string, TextSnapshot?> open = OpenSnapshots();
-        HashSet<string> named = new(PathNames.Comparer);
-        HashSet<string> holding = await BackgroundWork.Run(() => unread.Where(p =>
+        HashSet<string> named = await HoldingXamlAsync([.. given.Where(p => !projects.ContainsKey(p) && !withoutXaml.Contains(p))]);
+        if (naming is not null && named.Count > 0)
         {
-            (bool holds, int walked) = XamlProjectBuilder.HoldsXaml(p);
-            Interlocked.Add(ref filesWalked, walked);
-            if (holds && (naming is null || XamlProjectBuilder.XamlHolds(p, naming, f => open(f)?.ToString())))
-            {
-                lock (named)
-                {
-                    named.Add(p);
-                }
-            }
-            return holds;
-        }).ToHashSet(PathNames.Comparer));
+            named = await BackgroundWork.Run(() => named.Where(p => XamlProjectBuilder.XamlHolds(p, naming, f => open(f)?.ToString())).ToHashSet(PathNames.Comparer));
+        }
         if (disposed)
         {
             return [];
-        }
-        if (came == xamlMayHaveCome)
-        {
-            withoutXaml.UnionWith(unread.Where(p => !holding.Contains(p)));
         }
         List<XamlLoading> loadings = [.. given.Where(p => projects.ContainsKey(p) || named.Contains(p)).Select(LoadingOf)];
         await TypedNowAsync();

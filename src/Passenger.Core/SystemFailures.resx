@@ -16,6 +16,22 @@
     <value>{path} was not found</value>
     <comment>Why something failed, said in place of .NET's own message, as a sentence of its own or after a colon: a file it needed is not there; {path} the file's path.</comment>
   </data>
+  <data name="LinkLeadsNowhere" xml:space="preserve">
+    <value>{path} is a link to {target}, which is not there</value>
+    <comment>Why a program could not be started, after a colon or as a sentence of its own: the file it was to be started from is a link that leads nowhere, as an uninstaller leaves one; {path} the link's path, {target} the path it leads to.</comment>
+  </data>
+  <data name="FolderToWorkInGone" xml:space="preserve">
+    <value>{path} was not started, as the folder it was to work in, {folder}, is not there</value>
+    <comment>Why a program could not be started, after a colon or as a sentence of its own; {path} the program's path, {folder} the folder's.</comment>
+  </data>
+  <data name="MayNotRun" xml:space="preserve">
+    <value>The system does not let you run {path}</value>
+    <comment>Why a program could not be started, after a colon or as a sentence of its own: the file is there, but this user has no right to run it; {path} the program's path.</comment>
+  </data>
+  <data name="CouldNotRun" xml:space="preserve">
+    <value>The system could not run {path}: {why}</value>
+    <comment>Why a program could not be started, after a colon or as a sentence of its own; {path} the program's path, {why} the system's own reason, as it writes it.</comment>
+  </data>
   <data name="FolderOnTheWayNotFound" xml:space="preserve">
     <value>A folder on the way to {path} does not exist</value>
     <comment>Why something failed, said in place of .NET's own message, as a sentence of its own or after a colon: one of the folders the path goes through is not there; {path} the path.</comment>

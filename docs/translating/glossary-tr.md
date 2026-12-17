@@ -194,7 +194,8 @@ Microsoft's Turkish would not write.
 | optimize imports | İçeri Aktarmaları İyileştir |  | removes and sorts the usings |
 | code cleanup | kod temizleme |  |  |
 | reformat code | Kodu Yeniden Biçimlendir |  |  |
-| context actions | bağlam eylemleri |  | Show Context Actions |
+| fixes and refactorings | düzeltmeler ve yeniden düzenlemeler |  | Show Fixes and Refactorings, whose list is titled so (AssistWords, FixesAndRefactorings) |
+| light bulb | ampul |  | the gutter's mark of fixes; SettingsWords, MarkFixesLabel |
 | completion | kod tamamlama |  | the code completion list |
 | parameter info | parametre bilgisi |  |  |
 | go to declaration | Bildirime Git |  |  |

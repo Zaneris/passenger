@@ -56,7 +56,7 @@ public sealed partial record NodeRuntime(string? Path, Version? Version, Words? 
                 (_, { } said) => WebWords.RuntimeNotFoundChosen(name, said, SettingsPlace),
             }) { Kind = kind };
         }
-        if (!File.Exists(path))
+        if (!FileLinks.LeadsToFile(path))
         {
             return new NodeRuntime(path, null, WebWords.NoNodeAt(path, SettingsPlace)) { Kind = kind };
         }

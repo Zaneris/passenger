@@ -743,7 +743,7 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
         window.Close();
     }
 
-    /// <summary>Show Context Actions' Fix name violation on a class named like its file renames the file with it, in letter
+    /// <summary>Show Fixes and Refactorings' Fix name violation on a class named like its file renames the file with it, in letter
     /// case alone, as Rename does: the tab follows, the language server takes the file under its new name, and one Undo takes
     /// the class, its use and the file's name back, asked first. With Also rename files to reflect this change turned off,
     /// the fix leaves the file's name as Rename does. Where the file kept its name, the server went on offering to rename it.</summary>
@@ -790,14 +790,14 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
     /// <summary>The C# files in the folder by their names as the disk spells them.</summary>
     private IReadOnlyList<string> Names() => [.. Directory.GetFiles(folder, "*.cs").Select(Path.GetFileName).OfType<string>().Order(StringComparer.Ordinal)];
 
-    /// <summary>Show Context Actions by its key at the end of a piece of the active file, and the action of that title
+    /// <summary>Show Fixes and Refactorings by its key at the end of a piece of the active file, and the action of that title
     /// chosen once offered.</summary>
     internal static void ContextAction(MainWindow window, string after, string title)
     {
         Ui.PlaceAfter(window.EditorArea.CodeEditor, after);
         window.EditorArea.CodeEditor.Focus();
         Ui.Press(window, "alt ENTER");
-        Ui.WaitFor(() => window.Assist.Offered.Contains(title), () => $"Show Context Actions to offer {title}: [{string.Join("; ", window.Assist.Offered)}]");
+        Ui.WaitFor(() => window.Assist.Offered.Contains(title), () => $"Show Fixes and Refactorings to offer {title}: [{string.Join("; ", window.Assist.Offered)}]");
         for (int i = window.Assist.Offered.ToList().IndexOf(title); i > 0; i--)
         {
             Ui.Press(window, "DOWN");

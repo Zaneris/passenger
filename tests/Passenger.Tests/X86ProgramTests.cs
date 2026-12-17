@@ -10,6 +10,7 @@ using Passenger.App.LiveTree;
 using Passenger.App.Run;
 using Passenger.App.Updates;
 using Passenger.Core;
+using Passenger.Dap;
 using Passenger.Editor;
 using Passenger.Inspector;
 using Passenger.Text;
@@ -75,6 +76,9 @@ public sealed class X86ProgramTests
             Assert.True(Shown(window, "path")?.Contains(apphost.Replace("\\", "\\\\", StringComparison.Ordinal), StringComparison.Ordinal) == true,
                 $"The x86 program's local path read {Shown(window, "path") ?? "nothing"} at its breakpoint, not its apphost {apphost}");
             SteppedToBits(window, Started, "the x86 program");
+            Assert.True(window.Perform(AppActions.ShowDebugTimeline), $"Timeline did not show at the x86 program's stop: {Ui.Said(window)}");
+            Ui.WaitFor(() => window.Actions.WhyNot(AppActions.StepBack, window.Actions.Context())?.Shown == DebuggerWords.RecorderNot32Bit.Shown,
+                () => $"Step Back to say the x86 program isn't recorded, where it says {window.Actions.WhyNot(AppActions.StepBack, window.Actions.Context())?.Shown ?? "nothing"}");
             Ui.Run(window, AppActions.Resume);
             Ui.WaitFor(() => !window.Debugger.IsDebugging, () => $"the debugged x86 program to run to its end: {window.Debugger.Output()}");
 

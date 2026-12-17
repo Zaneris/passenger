@@ -57,7 +57,7 @@ dbgshim's musl Linux natives are the container tools' (below), which the app nev
 | `AWSSDK.Extensions.Numerics` | the AWS SDK's numbers carried whole | Apache-2.0 | Amazon Web Services |
 | `CassandraCSharpDriver` | DB Deck's Cassandra provider | Apache-2.0 (the package's LICENSE.md) | Copyright © by DataStax |
 | `K4os.Compression.LZ4` | the Cassandra provider's compression | MIT | Milosz Krajewski |
-| `JustyBase.NetezzaDriver` | DB Deck's IBM Netezza provider | Apache-2.0 | Copyright (c) 2025-2026 Krzysztof Duśko; (c) 2020 IBM; (c) 2007-2009 Mathieu Fenniak (its LICENSE) |
+| `JustyBase.NetezzaDriver` | DB Deck's IBM Netezza provider | Apache-2.0; what it adapts from SmartWire, MIT | Copyright (c) 2025-2026 Krzysztof Duśko; (c) 2020 IBM; (c) 2007-2009 Mathieu Fenniak (its LICENSE); SmartWire's, Copyright (c) 2026 Smart Associates Limited (its THIRD-PARTY-NOTICES) |
 | `Mono.Unix`, `System.Management`, `System.CodeDom`, `System.IO.Hashing` | the Snowflake and Google Cloud providers' file modes, machine details and hashes | MIT | © Microsoft Corporation. All rights reserved. |
 | `Microsoft.Data.SqlClient`, `Microsoft.Data.SqlClient.Extensions.Abstractions`, `Microsoft.Data.SqlClient.Internal.Logging`, `Microsoft.Data.SqlClient.SNI.runtime` | DB Deck's SQL Server provider and its native transport | MIT | © Microsoft Corporation. All rights reserved. |
 | `Microsoft.Bcl.Cryptography`, `Microsoft.SqlServer.Server`, `System.Threading.RateLimiting`, `System.Security.Cryptography.Pkcs` | SQL Server's cryptography and protocol dependencies | MIT | © Microsoft Corporation. All rights reserved. |
@@ -464,7 +464,7 @@ named here.
 | `acorn` | Astro's and Svelte's parser | MIT | Copyright (C) 2012-2022 by various contributors (see AUTHORS) |
 | `@babel/parser`, `@babel/types`, `@babel/helper-string-parser`, `@babel/helper-validator-identifier` | Astro's code edits | MIT | Copyright (c) 2014-present Sebastian McKenzie and other contributors (@babel/parser: Copyright (C) 2012-2014 by various contributors (see AUTHORS)) |
 | `@jridgewell/gen-mapping`, `@jridgewell/remapping`, `@jridgewell/resolve-uri`, `@jridgewell/sourcemap-codec`, `@jridgewell/trace-mapping` | source maps | MIT | Copyright 2024 Justin Ridgewell <justin@ridgewell.name> (@jridgewell/resolve-uri: Copyright 2019 Justin Ridgewell <jridgewell@google.com>) |
-| `magicast`, `defu`, `destr`, `h3`, `node-fetch-native`, `ofetch`, `radix3`, `scule`, `std-env`, `ufo`, `uncrypto`, `unstorage` | Astro's configuration, server and storage | MIT | Copyright (c) Pooya Parsa <pooya@pi0.io> (magicast: and Anthony Fu) |
+| `magicast`, `defu`, `destr`, `h3`, `node-fetch-native`, `ofetch`, `radix3`, `scule`, `ufo`, `uncrypto`, `unstorage` | Astro's configuration, server and storage | MIT | Copyright (c) Pooya Parsa <pooya@pi0.io> (magicast: and Anthony Fu) |
 | `cookie-es`, `crossws`, `iron-webcrypto`, `node-mock-http` | h3's | MIT | Copyright (c) 2012-2014 Roman Shtylman <shtylman@gmail.com> (cookie-es); Copyright (c) Pooya Parsa <pooya@pi0.io> (crossws); Copyright (c) 2021 Divyansh Singh (iron-webcrypto); no copyright holder named, its repository unjs/node-mock-http (node-mock-http) |
 | `cookie` | Astro's cookies | MIT | Copyright (c) 2012-2014 Roman Shtylman <shtylman@gmail.com>; Copyright (c) 2015 Douglas Christopher Wilson |
 | `undici` | Astro's requests | MIT | Copyright (c) Matteo Collina and Undici contributors |

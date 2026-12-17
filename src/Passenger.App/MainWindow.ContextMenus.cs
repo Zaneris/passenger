@@ -26,7 +26,7 @@ public partial class MainWindow
         actions!.Add(new IdeAction(A.ShowContextMenu, ActionTitles.ShowContextMenu, ActionGroups.Ide, context => ShowFocusedContextMenu(context.Focused)));
     }
 
-    /// <summary>The editor's menu: context actions and the clipboard, Find Usages, Refactor, Go To, Generate and
+    /// <summary>The editor's menu: fixes and refactorings and the clipboard, Find Usages, Refactor, Go To, Generate and
     /// Folding, Reformat and Cleanup, an HTML page's Open in Browser, the test at the caret, the paused program's actions,
     /// breakpoints, Local History and Git.</summary>
     private void ShowEditorMenu(CodeEditor editor, Point? at)

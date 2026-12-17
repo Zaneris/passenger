@@ -191,10 +191,13 @@ public sealed partial class PassengerTools
 
     /// <summary>A query's results, each statement's rows to <paramref name="most"/> within what an answer holds, a value in a
     /// column whose name says it holds a secret masked; a statement that is not a read (a setting or a batch's flow too)
-    /// refused before any runs; DuckDB's read in its read-only transaction, as its connection opens read-only
-    /// (<see cref="DatabaseClient.OpenAsync"/>).</summary>
+    /// refused before any runs, and what reads held to it by its server too (<see cref="HeldReads"/>).</summary>
     private static async Task<object> QueryAsync(DatabaseSource source, string sql, int most, Func<string, string> mask, CancellationToken cancel)
     {
+        if (HeldReads.WhyNot(source.Kind) is { } why)
+        {
+            throw new InvalidOperationException(why);
+        }
         List<string> runs = SqlText.Runs(sql, source.Kind);
         if (runs.Count == 0)
         {
@@ -202,7 +205,16 @@ public sealed partial class PassengerTools
         }
         foreach (string run in runs)
         {
-            if (SqlText.EffectOf(run, source.Kind) is var effect and > SqlEffect.Reads)
+            if (source.Kind == DatabaseKind.MongoDb)
+            {
+                // What the shell cannot read is said as it says it, not as a change of data.
+                await Reading(() => Task.FromResult(DocumentShell.Parse(run)), source);
+            }
+            if (DatabaseKinds.QueriesAsSql(source.Kind) && !SqlText.ReadSurely(run, source.Kind, HeldReads.Usual(source.Kind)))
+            {
+                throw new InvalidOperationException($"\"{mask(AgentAnswers.Line(run.ReplaceLineEndings(" "), 1))}\" {HeldReads.WriteSurely}");
+            }
+            if (SqlText.EffectOf(run, source.Kind, HeldReads.Usual(source.Kind)) is var effect and > SqlEffect.Reads)
             {
                 throw new RefusedException(Refusals.AgentsQueryWrites(mask(AgentAnswers.Line(run.ReplaceLineEndings(" "), 1)), effect switch
                 {
@@ -216,21 +228,7 @@ public sealed partial class PassengerTools
         List<SqlResult> results = [];
         await Reading(async () =>
         {
-            if (!DatabaseKinds.SpeaksSql(source.Kind))
-            {
-                await DatabaseClient.RunAsync(source, runs, most, results.Add, cancel);
-                return true;
-            }
-            await using DbConnection held = await DatabaseClient.OpenAsync(source, cancel);
-            if (!DatabaseKinds.HasTransactions(source.Kind) || source.Kind == DatabaseKind.DuckDb)
-            {
-                // ClickHouse holds no transaction, its read-only session (readonly=2) refusing every change itself; DuckDB's opened in its read-only one.
-                await DatabaseClient.RunOnAsync(source, held, null, runs, most, results.Add, cancel);
-                return true;
-            }
-            await using DbTransaction transaction = await held.BeginTransactionAsync(cancel);
-            await DatabaseClient.RunOnAsync(source, held, transaction, runs, most, results.Add, cancel);
-            await transaction.RollbackAsync(cancel);
+            await HeldReads.RunAsync(source, runs, most, results.Add, cancel);
             return true;
         }, source);
         int room = AgentAnswers.MostCharacters / Math.Max(1, results.Count);

@@ -72,6 +72,15 @@ public sealed class DatabaseConnectionDialog : IdeWindow
     /// <summary>Whether the person chose the SSL here, which is then written over what the connection string says.</summary>
     private bool sslChosen;
 
+    /// <summary>The SSL the person chose or the connection had, shown again once no cloud sign-in holds it to another.</summary>
+    private SslChoice ownSsl;
+
+    /// <summary>Set while the SSL a cloud sign-in holds the connection to is shown, no choice of the person's.</summary>
+    private bool holdingSsl;
+
+    /// <summary>Where a cloud sign-in goes and how, said under it.</summary>
+    private readonly TextBlock signInSaid = MutedText.Wrapped(string.Empty);
+
     /// <summary>The Azure servers the chosen account reaches, each kind's listed for it as the provider changes.</summary>
     private IReadOnlyList<AzureServer> servers = [];
 
@@ -129,6 +138,8 @@ public sealed class DatabaseConnectionDialog : IdeWindow
         signInFold.Rows.Children.Add(entraNote);
         signInFold.Rows.Children.Add(entraSaid);
         signInFold.Rows.Children.Add(entraCode);
+        signInSaid.Name = "DatabaseSignInSaid";
+        signInFold.Rows.Children.Add(signInSaid);
         entraSignIn.IsEnabled = browse is not null;
         entraSignIn.Click += (_, _) => IdeErrors.Observe(SignInToEntraAsync());
         entraAccount.SelectionChanged += (_, _) =>
@@ -166,17 +177,32 @@ public sealed class DatabaseConnectionDialog : IdeWindow
         }
         provider.SelectionChanged += (_, _) => ShowProvider();
         integrated.IsCheckedChanged += (_, _) => ShowAuthentication();
-        tunnel.IsCheckedChanged += (_, _) => ShowTunnel();
+        tunnel.IsCheckedChanged += (_, _) =>
+        {
+            ShowTunnel();
+            HoldSsl();
+        };
+        TypedText.Hear(sshHost, HoldSsl);
+        sshPort.ValueChanged += (_, _) => HoldSsl();
+        port.ValueChanged += (_, _) => HoldSsl();
         signIn.SelectionChanged += (_, _) => ShowSignIn();
         IdeErrors.Observe(ListProfilesAsync());
         ssl.SelectionChanged += (_, _) =>
         {
-            sslChosen = true;
-            ShowSsl();
+            if (!holdingSsl)
+            {
+                ownSsl = (SslChoice)Math.Max(0, ssl.SelectedIndex);
+                sslChosen = true;
+                HoldSsl();
+            }
         };
         foreach (TextBox changed in (TextBox[])[certificate, clientCertificate, clientKey, clientKeyPassword])
         {
             TypedText.Hear(changed, () => sslChosen = true);
+        }
+        foreach (TextBox asked in (TextBox[])[certificate, host, connection])
+        {
+            TypedText.Hear(asked, HoldSsl);
         }
         connect = DialogFooter.Default(initial is null ? DatabaseWords.Connect : DatabaseWords.SaveAndConnect);
         connect.Name = "DatabaseConnectionConnect";
@@ -191,7 +217,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
                 MarkConnection(connection.Text ?? string.Empty);
                 DatabaseKind kind = (DatabaseKind)provider.SelectedIndex;
                 DatabaseMark marked = (DatabaseMark)Math.Max(0, mark.SelectedIndex);
-                SslSettings chosen = new((SslChoice)Math.Max(0, ssl.SelectedIndex), Located(certificate), Located(clientCertificate), Located(clientKey));
+                SslSettings chosen = new(OwnSsl(), Located(certificate), Located(clientCertificate), Located(clientKey));
                 string? keyPassword = clientKeyPassword.Text is { Length: > 0 } typed ? typed : null;
                 CloudSignIn? cloud = SignInOf(initial?.Found is not null ? initial.Kind : kind);
                 if (initial is { Found: not null })
@@ -305,7 +331,13 @@ public sealed class DatabaseConnectionDialog : IdeWindow
 
         async Task CompleteAsync(DatabaseSource source, bool testOnly)
         {
-            if (!testOnly && !(source.Kind == DatabaseKind.SqlServer && source.SignIn is { Kind: CloudSignInKind.AzureEntra }))
+            bool chooses = SignInServers.Chooses(initial, source);
+            if (chooses && AgentAsks.PersonsAlone(Refusals.SignInServerByThePerson))
+            {
+                Say(Refusals.SignInServerByThePerson);
+                return;
+            }
+            if (!testOnly && (source.Found is not null || !(source.Kind == DatabaseKind.SqlServer && source.SignIn is { Kind: CloudSignInKind.AzureEntra })))
             {
                 Close(source);
                 return;
@@ -315,11 +347,19 @@ public sealed class DatabaseConnectionDialog : IdeWindow
             ToolButtons.Grey(entraSignIn, Refusals.UnderWay);
             error.IsVisible = false;
             Progress(DatabaseWords.Opening(source.Named));
-            DatabaseSource checking = source.Tunnel is null ? source : source with
+            DatabaseSource checking = source.Tunnel is null && source.SignIn is null ? source : source with
             {
                 Id = Guid.NewGuid(),
+                FoundWhere = null,
+                ConnectionString = DatabaseClient.Whole(source),
+                SecretKept = false,
+                Over = string.Empty,
                 TunnelSecret = source.TunnelSecret ?? SystemCredentials.Read(DatabaseController.CredentialService, source.TunnelAccount),
             };
+            if (checking.SignIn is not null)
+            {
+                SignInServers.Keep(checking.SettingsAccount, chooses && (source.Found is null || SignInServers.IsClouds(source)) ? SignInServers.Of(source) : SignInServers.ChosenFor(source));
+            }
             try
             {
                 using IDisposable interaction = AzureSignIn.AllowInteraction(browse is null ? null : (account, tenant, scope, cancel) =>
@@ -352,6 +392,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
                 if (checking.Id != source.Id)
                 {
                     SshTunnels.Close([checking.Id]);
+                    SignInServers.Keep(checking.SettingsAccount, null);
                 }
                 ToolButtons.Grey(connect, null);
                 ToolButtons.Grey(test, null);
@@ -487,10 +528,58 @@ public sealed class DatabaseConnectionDialog : IdeWindow
             }
         }
 
+        // The SSL a cloud sign-in holds the connection to, shown in place of the person's own choice, which comes back without one, and where the sign-in goes.
+        void HoldSsl()
+        {
+            bool named = foundOnly || !string.IsNullOrWhiteSpace(host.Text) || !string.IsNullOrWhiteSpace(connection.Text);
+            (SslChoice? held, Words? said) = SignedIn() is { SignIn: { } cloud } given
+                ? (DatabaseSsl.HeldTo(given.Kind, given.ConnectionString, cloud.Kind), named ? SignInServers.Said(given, cloud) : null) : (null, null);
+            holdingSsl = true;
+            ssl.SelectedIndex = (int)(held ?? ownSsl);
+            holdingSsl = false;
+            ShowSsl();
+            ShownWords.Set(signInSaid, TextBlock.TextProperty, said);
+            signInSaid.IsVisible = said is not null;
+        }
+
+        // The person's own choice, which the connection keeps whatever a sign-in holds it to, as far as the files given under a sign-in are kept with it.
+        SslChoice OwnSsl() => signIn.SelectedIndex <= 0 ? ownSsl
+            : ownSsl < SslChoice.VerifyAuthority && Located(certificate) is not null ? SslChoice.VerifyAuthority
+            : ownSsl == SslChoice.Off && Located(clientCertificate) is not null ? SslChoice.Required : ownSsl;
+
+        // The connection as the form gives it with the sign-in chosen, its server, SSL and tunnel alone; null without a sign-in, or while what is typed reads as none.
+        DatabaseSource? SignedIn()
+        {
+            DatabaseKind kind = foundOnly ? initial!.Kind : (DatabaseKind)provider.SelectedIndex;
+            if (signIn.SelectedIndex <= 0 || !CloudSignIns.Signs((CloudSignInKind)(signIn.SelectedIndex - 1), kind))
+            {
+                return null;
+            }
+            try
+            {
+                string at = host.Text?.Trim() ?? string.Empty;
+                int number = port.Value is { } typed ? decimal.ToInt32(decimal.Truncate(typed)) : DatabaseKinds.Port(kind);
+                string given = foundOnly ? DatabaseKinds.LaidOver(kind, initial!.ConnectionString, initial.Over)
+                    : !string.IsNullOrWhiteSpace(connection.Text) ? connection.Text
+                    : kind == DatabaseKind.SqlServer ? DatabaseKinds.With(string.Empty, "Data Source", SqlAddress(at, number))
+                    : DatabaseKinds.With(DatabaseKinds.With(string.Empty, kind == DatabaseKind.MySql ? "Server" : "Host", at), "Port", number.ToString(CultureInfo.InvariantCulture));
+                return new DatabaseSource(string.Empty, kind, folder)
+                {
+                    ConnectionString = OwnSsl() is SslChoice.Driver ? given : DatabaseSsl.With(kind, given, new SslSettings(OwnSsl(), Located(certificate))),
+                    SignIn = new CloudSignIn((CloudSignInKind)(signIn.SelectedIndex - 1), string.Empty, string.Empty),
+                    Tunnel = tunnel.IsChecked == true && sshHost.Text?.Trim() is { Length: > 0 } through ? new SshTunnel(through, decimal.ToInt32(sshPort.Value ?? 0), string.Empty) : null,
+                };
+            }
+            catch (Exception unfinished) when (unfinished is ArgumentException or FormatException or OverflowException)
+            {
+                return null;
+            }
+        }
+
         void ShowSsl()
         {
             bool remote = DatabaseSsl.Offered((DatabaseKind)provider.SelectedIndex);
-            certificateRow.IsVisible = remote && ssl.SelectedIndex >= (int)SslChoice.VerifyAuthority;
+            certificateRow.IsVisible = remote && (ssl.SelectedIndex >= (int)SslChoice.VerifyAuthority || SignedIn() is { SignIn: { } cloud } given && DatabaseSsl.Unverified(given.Kind, given.ConnectionString, cloud.Kind));
             foreach (Grid row in client)
             {
                 row.IsVisible = remote && DatabaseSsl.TakesClientCertificate((DatabaseKind)provider.SelectedIndex) && ssl.SelectedIndex != (int)SslChoice.Off;
@@ -521,6 +610,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
             userRow.IsVisible = remote && !foundOnly && !secretRow.IsVisible && !clusterRow.IsVisible && kind != DatabaseKind.CosmosDb;
             ShownWords.Set(user, TextBox.PlaceholderTextProperty, entra ? DatabaseWords.AccountsName : null);
             passwordRow.IsVisible = remote && !foundOnly && signIn.SelectedIndex <= 0;
+            HoldSsl();
             if (entra && !accountsListed)
             {
                 IdeErrors.Observe(ListAccountsAsync(initial?.SignIn?.Account));

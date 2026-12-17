@@ -17,12 +17,17 @@ public static class Programs
     /// <summary>The extensions of what Windows starts, directly or through cmd.exe, where PATHEXT lists none of them.</summary>
     private const string StartedExtensions = ".COM;.EXE;.BAT;.CMD";
 
-    /// <summary>The first file of that name on the PATH, or null.</summary>
+    /// <summary>The first program of that name on the PATH (<see cref="Runs"/>), or null.</summary>
     public static string? OnPath(string name)
     {
         ShellEnvironment.Ready();
-        return PathFolders().Select(folder => Path.Combine(folder, name)).FirstOrDefault(File.Exists);
+        return First(PathFolders(), [name], Runs);
     }
+
+    /// <summary>Whether a shell looking for a command runs the file at a path, where it passes over any other: it is there
+    /// once its links are followed (<see cref="FileLinks.LeadsToFile"/>), no folder, and off Windows, where a file's mode
+    /// says who may run it, one this user may.</summary>
+    public static bool Runs(string path) => FileLinks.LeadsToFile(path) && (OperatingSystem.IsWindows() || Libc.Access(path, Libc.MaySearch) == 0);
 
     /// <summary>The program a command of that name runs, found on the PATH as a terminal finds it (<see cref="CommandIn"/>),
     /// or null.</summary>
@@ -36,7 +41,7 @@ public static class Programs
     /// with none of the extensions PATHEXT lists of what Windows starts (.exe, .cmd and the like) is tried with each, in
     /// its order, and never alone; elsewhere the name alone. Null where none is there.</summary>
     public static string? CommandIn(IEnumerable<string> folders, string name) =>
-        First(folders, OperatingSystem.IsWindows() ? WindowsNames(name, Environment.GetEnvironmentVariable("PATHEXT")) : [name], File.Exists);
+        First(folders, OperatingSystem.IsWindows() ? WindowsNames(name, Environment.GetEnvironmentVariable("PATHEXT")) : [name], Runs);
 
     /// <summary>The first of the names in the folders that <paramref name="exists"/> says is there, each folder's names in
     /// their order before the next folder's.</summary>
@@ -56,7 +61,7 @@ public static class Programs
         return started.Contains(Path.GetExtension(name).ToLowerInvariant()) ? [name] : [.. started.Select(e => name + e)];
     }
 
-    /// <summary>Every file on the PATH whose name matches <paramref name="pattern"/> (its * and ? as a folder's listing
+    /// <summary>Every program on the PATH (<see cref="Runs"/>) whose name matches <paramref name="pattern"/> (its * and ? as a folder's listing
     /// takes them), the first folder's first, each once; a folder that cannot be listed is passed over.</summary>
     public static IReadOnlyList<string> AllOnPath(string pattern)
     {
@@ -72,7 +77,7 @@ public static class Programs
             {
                 foreach (string file in Directory.EnumerateFiles(folder, pattern))
                 {
-                    if (!found.Contains(file, StringComparer.Ordinal))
+                    if (!found.Contains(file, StringComparer.Ordinal) && Runs(file))
                     {
                         found.Add(file);
                     }
@@ -147,7 +152,7 @@ public static class Programs
     public static async Task<string?> GitAsync()
     {
         string? git = Command("git");
-        if (OperatingSystem.IsMacOS() && git == "/usr/bin/git" && !File.Exists("/Library/Developer/CommandLineTools/usr/bin/git")
+        if (OperatingSystem.IsMacOS() && git == "/usr/bin/git" && !Runs("/Library/Developer/CommandLineTools/usr/bin/git")
             && await DeveloperFolderAsync() is null)
         {
             return null;
@@ -159,7 +164,7 @@ public static class Programs
     /// of xcode-select until one holds a git; null while none does.</summary>
     private static async Task<string?> DeveloperFolderAsync()
     {
-        if (developerFolder is { } kept && File.Exists(Path.Combine(kept, "usr", "bin", "git")))
+        if (developerFolder is { } kept && Runs(Path.Combine(kept, "usr", "bin", "git")))
         {
             return kept;
         }
@@ -167,7 +172,7 @@ public static class Programs
         {
             ChildAnswer asked = await ChildProcesses.AnswerAsync(ChildProcesses.Command("/usr/bin/xcode-select", ["-p"]),
                 line => line.Trim().Length > 0, limit: TimeSpan.FromSeconds(10));
-            if (asked.Answer?.Trim() is { Length: > 0 } folder && File.Exists(Path.Combine(folder, "usr", "bin", "git")))
+            if (asked.Answer?.Trim() is { Length: > 0 } folder && Runs(Path.Combine(folder, "usr", "bin", "git")))
             {
                 return developerFolder = folder;
             }

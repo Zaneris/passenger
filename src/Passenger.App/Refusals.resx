@@ -457,6 +457,10 @@ The databases its files name</value>
     <value>No .NET is installed: files open and edit, and Git and the terminal work, but projects need the .NET SDK to load, build, run and test</value>
     <comment>No dotnet at all, runtime or SDK, was found.</comment>
   </data>
+  <data name="SdkNotFoundShellUnread" xml:space="preserve">
+    <value>No .NET SDK was found, and your shell's settings couldn't be read. Quit Passenger and start it from a terminal to use them.</value>
+    <comment>No .NET SDK was found where Passenger, started from the desktop, could not read the environment the person's login shell sets up, which may say where one is. Started from a terminal, Passenger has the terminal's; one already running keeps its own, so it is quit first.</comment>
+  </data>
   <data name="AgentChangesPathAt" xml:space="preserve">
     <value>An agent never changes the person's shell PATH: ask the person, who does it with the banner over Passenger's window, or {place}</value>
     <comment>An agent's Add .NET to the Shell's PATH: the person's shell is theirs to change; {place} is where that action is in the menus (Tools | Add .NET to the Shell's PATH).</comment>
@@ -793,6 +797,10 @@ The databases its files name</value>
     <value>SQLite attaches and writes databases only inside the open folder, once it is trusted, and keeps where it writes as it is</value>
     <comment>A statement in DB Deck, the databases' tool window, refused because SQLite, which runs inside Passenger, would attach or write a database outside the open folder (or any while the folder is not trusted), or move where it writes its temporary files.</comment>
   </data>
+  <data name="ServerAskedFile" xml:space="preserve">
+    <value>{database} asked to read or write a file on this machine, which Passenger lets no server do: {import} and {export} move rows from and to a file</value>
+    <comment>A statement in DB Deck, the databases' tool window, stopped because the database's server asked Passenger to send it a file of this machine or to write one here, as a statement of some databases does (IBM Netezza's external tables, MySQL's LOAD DATA LOCAL). {database} the kind of database, as IBM Netezza; {import} and {export} the actions Import Data and Export Data, as their menu items are named.</comment>
+  </data>
   <data name="DuckDbHeldWider" xml:space="preserve">
     <value>{database} is open in another window, reaching files of another folder: close its consoles and tables there first</value>
     <comment>A DuckDB connection in DB Deck, the databases' tool window, not opened because another window of Passenger holds the same DuckDB database open, reaching files of another folder (or of this one where this one is no longer trusted). {database} the database file's name.</comment>
@@ -892,6 +900,26 @@ The databases its files name</value>
   <data name="AzureRefused" xml:space="preserve">
     <value>Azure refused {what}: {said}</value>
     <comment>Microsoft Entra ID's sign-in failed, or Azure refused what was asked of it.</comment>
+  </data>
+  <data name="ServerNotEncrypted" xml:space="preserve">
+    <value>{host} takes no encrypted connection, so your sign-in wasn't sent: turn on SSL at the server</value>
+    <comment>A connection that signs in through a cloud (AWS, Microsoft Entra ID), its server taking no SSL: {host} is the server's host.</comment>
+  </data>
+  <data name="ServerNotVerified" xml:space="preserve">
+    <value>{host}'s certificate couldn't be verified, so your sign-in wasn't sent: check the host, or give its certificate file under SSL in the connection's settings</value>
+    <comment>A connection that signs in through a cloud (AWS, Microsoft Entra ID), its server's certificate not verified: {host} is the server's host.</comment>
+  </data>
+  <data name="SignInForAnotherServer" xml:space="preserve">
+    <value>{connection} now points to {server}, not {chosen}, so its sign-in wasn't sent: confirm the server in DB Deck yourself</value>
+    <comment>A database connection refused, its cloud sign-in (AWS, Microsoft Entra ID) chosen for another server than the connection names now: {connection} is its name, {server} the host and port it names now, {chosen} those the sign-in was chosen for. Also what an AI agent is told, &quot;yourself&quot; being the person.</comment>
+  </data>
+  <data name="SignInForNoServer" xml:space="preserve">
+    <value>{connection}'s sign-in wasn't sent to {server}: confirm the server in DB Deck yourself</value>
+    <comment>A database connection refused, its cloud sign-in (AWS, Microsoft Entra ID) not yet chosen for any server: {connection} is its name, {server} the host and port it names. Also what an AI agent is told, &quot;yourself&quot; being the person.</comment>
+  </data>
+  <data name="SignInServerByThePerson" xml:space="preserve">
+    <value>Only the person chooses which server a sign-in goes to, never an agent</value>
+    <comment>Why an AI agent's input cannot answer whether a connection's cloud sign-in goes to the server it names.</comment>
   </data>
   <data name="AwsSignInNotApproved" xml:space="preserve">
     <value>AWS profile {profile}'s sign-in was not approved in the browser before its code ran out</value>
@@ -1431,19 +1459,19 @@ The databases its files name</value>
   </data>
   <data name="ProblemNamesNoFile" xml:space="preserve">
     <value>The problem names no file</value>
-    <comment>A problem's Go to Source or Show Context Actions where it is said of no file (a build's, the toolset's).</comment>
+    <comment>A problem's Go to Source or Show Fixes and Refactorings where it is said of no file (a build's, the toolset's).</comment>
   </data>
   <data name="ProblemHasNoLink" xml:space="preserve">
     <value>The problem gives no link</value>
     <comment>A problem's Open Link where it gives none.</comment>
   </data>
   <data name="ToolsetUnfixed" xml:space="preserve">
-    <value>No context action fixes a problem of the toolset or the environment</value>
-    <comment>Show Context Actions on a problem of the toolset or the environment, which no code action fixes.</comment>
+    <value>No fix is offered for a problem of the toolset or the environment</value>
+    <comment>Show Fixes and Refactorings on a problem of the toolset or the environment, which no code action fixes.</comment>
   </data>
   <data name="BindingUnfixed" xml:space="preserve">
     <value>No member of the binding's source is near enough its path to offer</value>
-    <comment>Show Context Actions on a failed binding whose source's type has no member near its path.</comment>
+    <comment>Show Fixes and Refactorings on a failed binding whose source's type has no member near its path.</comment>
   </data>
   <data name="TestUnplaced" xml:space="preserve">
     <value>The test's runner gives no file for it</value>

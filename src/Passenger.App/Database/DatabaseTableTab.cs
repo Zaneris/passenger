@@ -475,10 +475,10 @@ public sealed class DatabaseTableTab : IDatabaseTab
         using Working working = started;
         using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token, working.Stopping);
         operation = stop;
-        owner.Hold(Now);
         Follow();
         try
         {
+            await owner.HoldAsync(Now);
             await run(stop.Token);
             working.Tell(true, said);
         }
@@ -495,7 +495,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
         catch (Exception error) when (error is System.Data.Common.DbException or InvalidOperationException or ArgumentException or FormatException
             or OverflowException or InvalidCastException or IOException or TimeoutException)
         {
-            said = Words.Verbatim(Containers.ContainerSecrets.InSaid(error.Message, known: [connection.ConnectionString]));
+            said = DatabaseController.Failure(error, connection);
             IdeErrors.Write($"Database table operation failed: {said.English}");
             working.Tell(false, said);
         }

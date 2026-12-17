@@ -586,7 +586,7 @@
   </data>
   <data name="NoFixesHere" xml:space="preserve">
     <value>No fixes or refactorings here</value>
-    <comment>Show Context Actions at a place where nothing is offered.</comment>
+    <comment>Show Fixes and Refactorings at a place where nothing is offered.</comment>
   </data>
   <data name="NoRefactoringsHere" xml:space="preserve">
     <value>No refactorings here</value>
@@ -958,11 +958,11 @@
   </data>
   <data name="QuickFixKind" xml:space="preserve">
     <value>Quick-fix</value>
-    <comment>What Show Context Actions says beside a language server's fix.</comment>
+    <comment>What Show Fixes and Refactorings says beside a language server's fix.</comment>
   </data>
-  <data name="ContextActionKind" xml:space="preserve">
-    <value>Context action</value>
-    <comment>What Show Context Actions says beside a language server's refactoring.</comment>
+  <data name="RefactoringKind" xml:space="preserve">
+    <value>Refactoring</value>
+    <comment>What Show Fixes and Refactorings says beside a language server's refactoring.</comment>
   </data>
   <data name="NotXamlRead" xml:space="preserve">
     <value>{file} is not XAML Passenger reads</value>
@@ -1300,11 +1300,7 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
   </data>
   <data name="NoXamlFixesHere" xml:space="preserve">
     <value>No fixes here</value>
-    <comment>What Show Context Actions in a XAML file says where it has nothing to offer at the caret.</comment>
-  </data>
-  <data name="Fixes" xml:space="preserve">
-    <value>Fixes</value>
-    <comment>The title of the list of a XAML file's fixes at the caret.</comment>
+    <comment>What Show Fixes and Refactorings in a XAML file says where it has nothing to offer at the caret.</comment>
   </data>
   <data name="DeclaredOutsideCode" xml:space="preserve">
     <value>{name} is declared outside the folder''s code</value>
@@ -2983,6 +2979,10 @@ Click to toggle the increments at the ends of lines</value>
   <data name="LastRestoreFailed" xml:space="preserve">
     <value>Last restore failed: {said}</value>
     <comment>A project load problem: the project's last restore failed, and its load read the error again from what the restore wrote; {said} what NuGet said of it, in its words. A restore of the project as it stands may clear it.</comment>
+  </data>
+  <data name="RestoringPackagesGone" xml:space="preserve">
+    <value>Restoring the missing packages of {project}{more, plural, =0 {} one { and # more project} other { and # more projects}}</value>
+    <comment>The status bar as a folder opens whose projects' packages are gone from NuGet's package folder since they were last restored, while the C# language server restores them: {project} is the first such project, {more} how many others.</comment>
   </data>
   <data name="RestoreEndedUnsaid" xml:space="preserve">
     <value>dotnet restore ended with an error; the C# language server's log has what it said</value>

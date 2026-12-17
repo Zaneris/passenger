@@ -26,6 +26,9 @@ public sealed record DatabaseState : IStateDocument<DatabaseState>
     /// <summary>The SSL and tunnels given connections the folder's files name, by <see cref="DatabaseSource.FoundKey"/>.</summary>
     public Dictionary<string, FoundSetting> FoundSettings { get; init; } = [];
 
+    /// <summary>The server each connection's cloud sign-in belongs to, by <see cref="DatabaseSource.SettingsAccount"/>.</summary>
+    public Dictionary<string, SignInServer> SignInServers { get; init; } = [];
+
     /// <summary>Where the person left a diagram's boxes, by its connection, database and schema (<see cref="DatabaseController.DiagramKey"/>) and table.</summary>
     public Dictionary<string, Dictionary<string, DiagramSpot>> Diagrams { get; init; } = [];
 
@@ -62,6 +65,7 @@ public sealed record DatabaseState : IStateDocument<DatabaseState>
                 SignIn = CloudSignIns.Usable(f.Value.SignIn) ? f.Value.SignIn : null,
             }))
             .Where(f => f.Value.Over.Length > 0 || f.Value.Tunnel is not null || f.Value.SignIn is not null).Take(500).ToDictionary(),
+        SignInServers = (SignInServers ?? []).Where(s => s.Key.Length > 0 && s.Value is { Server: not null, Through: not null }).Take(500).ToDictionary(),
         Diagrams = (Diagrams ?? []).Where(d => d.Key.Length > 0 && d.Value is not null).Take(200)
             .ToDictionary(d => d.Key, d => d.Value.Where(s => s.Key.Length > 0 && s.Value is { X: var x, Y: var y } && double.IsFinite(x) && double.IsFinite(y)).Take(1000).ToDictionary()),
         Parameters = (Parameters ?? []).Where(p => p.Key.Length > 0 && p.Value is not null).Take(500)

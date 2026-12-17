@@ -177,7 +177,7 @@ internal sealed class NodeServer
             if (runtime.Problem is { } none)
             {
                 WithoutRuntime = true;
-                Fail(none, runtime.Path is null || !File.Exists(runtime.Path) ? WebWords.NoRuntime(runtime.Name) : WebWords.RuntimeCouldNotRun(runtime.Name));
+                Fail(none, runtime.Path is null || !FileLinks.LeadsToFile(runtime.Path) ? WebWords.NoRuntime(runtime.Name) : WebWords.RuntimeCouldNotRun(runtime.Name));
                 return null;
             }
             if (Unpacked && !await UnpackedAsync(cancelled))

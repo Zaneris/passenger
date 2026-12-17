@@ -14,7 +14,7 @@ namespace Passenger.App.CSharp;
 /// the project's tags after an @ and Gherkin's languages on a <c># language:</c> line; the hover card says which definition
 /// binds a step, or why none does; Go to Declaration goes from a step to its definition and from a header to its hooks;
 /// Find Usages goes from a step, or a C# definition's method or expression, to every step it binds in the features of the
-/// projects that see it; Show Context Actions on a step none binds writes its definition; Rename on a step, or on a
+/// projects that see it; Show Fixes and Refactorings on a step none binds writes its definition; Rename on a step, or on a
 /// definition's expression, renames the step everywhere.</summary>
 internal sealed partial class GherkinAssist : LanguageAssist
 {

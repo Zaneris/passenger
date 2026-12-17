@@ -28,7 +28,7 @@ public sealed class IntelliJKeymapTests
             (AppActions.FindUsages, "Find Usages", ["alt F7"], ["alt F7"]),
             (AppActions.FindAction, "Find Action", ["control shift A"], ["meta shift A"]),
             (AppActions.Rename, "Rename", ["shift F6"], ["shift F6"]),
-            (AppActions.QuickFix, "Show Context Actions", ["alt ENTER"], ["alt ENTER"]),
+            (AppActions.QuickFix, "Show Fixes and Refactorings", ["alt ENTER"], ["alt ENTER"]),
             (AppActions.Reformat, "Reformat Code", ["control alt L"], ["meta alt L"]),
             (AppActions.RunProgram, "Run", ["shift F10"], ["control R"]),
             (AppActions.Debug, "Debug", ["shift F9"], ["control D"]),

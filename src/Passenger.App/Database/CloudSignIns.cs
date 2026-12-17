@@ -47,7 +47,8 @@ public sealed record CloudSignIn(CloudSignInKind Kind, string Profile, string Re
 public sealed record SignedIn(string Connection, string? AccessToken);
 
 /// <summary>What a cloud sign-in lays over a connection's string as it opens: the password an IAM token is, or the user and
-/// password a secret holds, each made or read at each connection and never kept, masked wherever said.</summary>
+/// password a secret holds, each made or read at each connection and never kept, masked wherever said, and the SSL it goes
+/// over (<see cref="DatabaseSsl.ForSignIn"/>).</summary>
 internal static class CloudSignIns
 {
     /// <summary>The kinds each sign-in signs in to: IAM authentication PostgreSQL's, MySQL's and Redshift's (RDS for SQL
@@ -63,23 +64,25 @@ internal static class CloudSignIns
     public static Words WhyNot(CloudSignInKind sign, DatabaseKind kind) =>
         sign == CloudSignInKind.AzureEntra ? Refusals.NoEntraSignIn(DatabaseKinds.Title(kind)) : Refusals.NoCloudSignIn(DatabaseKinds.Title(kind));
 
-    /// <summary>The connection's string with what its sign-in gives laid over it, and SQL Server's Entra ID token apart.</summary>
-    public static async Task<SignedIn> SignedInAsync(DatabaseKind kind, string connection, CloudSignIn signIn, CancellationToken cancel)
+    /// <summary>The connection's string with what its sign-in gives laid over it, and SQL Server's Entra ID token apart; nothing
+    /// asked of the cloud where the sign-in belongs to another server (<see cref="SignInServers.Check"/>).</summary>
+    public static async Task<SignedIn> SignedInAsync(DatabaseSource source, string connection, CloudSignIn signIn, CancellationToken cancel)
     {
+        DatabaseKind kind = source.Kind;
         if (!Signs(signIn.Kind, kind))
         {
             throw new RefusedException(WhyNot(signIn.Kind, kind));
         }
-        if (signIn.Kind == CloudSignInKind.AzureEntra)
-        {
-            if (kind == DatabaseKind.SqlServer)
-            {
-                return new SignedIn(SqlEntra.ConnectionString(connection), null);
-            }
-            return await EntraAsync(kind, connection, signIn, cancel);
-        }
-        return new SignedIn(await AwsAsync(kind, connection, signIn, cancel), null);
+        SignInServers.Check(source);
+        SignedIn signed = signIn.Kind == CloudSignInKind.AzureEntra
+            ? kind == DatabaseKind.SqlServer ? new SignedIn(SqlEntra.ConnectionString(connection), null) : await EntraAsync(kind, connection, signIn, cancel)
+            : new SignedIn(await AwsAsync(kind, connection, signIn, cancel), null);
+        return signed with { Connection = DatabaseSsl.ForSignIn(kind, signed.Connection, signIn.Kind) };
     }
+
+    /// <summary>Whether a connection's sign-in goes to a server whose certificate nothing verifies (<see cref="DatabaseSsl.Unverified"/>).</summary>
+    public static bool Unverified(DatabaseSource source) =>
+        source.SignIn is { } signIn && Signs(signIn.Kind, source.Kind) && DatabaseSsl.Unverified(source.Kind, DatabaseKinds.LaidOver(source.Kind, source.ConnectionString, source.Over), signIn.Kind);
 
     /// <summary>An Entra ID token of the sign-in's account for the kind's Azure service: SQL Server's handed to SqlClient
     /// apart, its own user and password taken off; PostgreSQL's and MySQL's the password, the account's name the user where

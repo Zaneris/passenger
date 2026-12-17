@@ -1158,7 +1158,8 @@ public sealed class LspDocument : IDisposable
 
     /// <summary>The actions for a range, asked without the whitespace at either end of it: lines selected with Shift+Down
     /// from a statement's first word end in the next line's indentation, which Roslyn's Extract Method replaced with the
-    /// call, joining the statement after it onto the call's line.</summary>
+    /// call, joining the statement after it onto the call's line. Asked as a person asks whoever does: to a question the
+    /// window marks as its own (Automatic) TypeScript's server leaves out most of the refactorings it gives a person.</summary>
     public async Task<IReadOnlyList<CodeAction>> CodeActionsAsync(TextRange range, IReadOnlyList<Diagnostic> diagnostics, CancellationToken cancel = default)
     {
         await LaidOutAsync(cancel);

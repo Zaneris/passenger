@@ -267,7 +267,7 @@ public sealed class GDScriptTypesTests
         }
     }
 
-    /// <summary>A fix chosen from Show Context Actions at a place, once Passenger's reading of the text as it stands offers it.</summary>
+    /// <summary>A fix chosen from Show Fixes and Refactorings at a place, once Passenger's reading of the text as it stands offers it.</summary>
     private static void Fix(MainWindow window, CodeEditor editor, string after, string title)
     {
         Ui.PlaceAfter(editor, after);

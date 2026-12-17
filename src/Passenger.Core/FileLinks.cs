@@ -24,6 +24,11 @@ public static class FileLinks
         ? info.Attributes is var attributes && attributes != NotThere && (attributes & FileAttributes.ReparsePoint) != 0
         : info.LinkTarget is not null;
 
+    /// <summary>Whether a file is there at a path once its links are followed: <see cref="File.Exists"/> says yes of a link
+    /// that leads nowhere, which opens and starts as nothing.</summary>
+    public static bool LeadsToFile(string path) =>
+        File.Exists(path) && (new FileInfo(path) is { LinkTarget: null } || (End(path) is { } end && File.Exists(end)));
+
     /// <summary>The path a path leads to through its links, as <see cref="End(FileSystemInfo)"/> finds it: the path itself,
     /// as given, where it is no link.</summary>
     public static string? End(string path)

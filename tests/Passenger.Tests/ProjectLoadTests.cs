@@ -91,6 +91,7 @@ public sealed class ProjectLoadTests : IDisposable
         Flow.StepApart<ProjectLoadTests>("a solution that does not read is an error in the status bar its folders projects open and its file marked until it reads", t => t.A_solution_that_does_not_read_is_an_error_in_the_status_bar_its_folders_projects_open_and_its_file_marked_until_it_reads());
         Flow.StepApart<ProjectLoadTests>("a project under a nuget config that does not read says its restores error until a restore succeeds", t => t.A_project_under_a_nuget_config_that_does_not_read_says_its_restores_error_until_a_restore_succeeds());
         Flow.StepApart<ProjectLoadTests>("a project whose restore failed loads and restores once its version is put right on disk or in the editor", t => t.A_project_whose_restore_failed_loads_and_restores_once_its_version_is_put_right_on_disk_or_in_the_editor());
+        Flow.StepApart<ProjectLoadTests>("packages gone since the last restore are restored as the folder opens and are an error only where that restore failed", t => t.Packages_gone_since_the_last_restore_are_restored_as_the_folder_opens_and_are_an_error_only_where_that_restore_failed());
         Flow.StepApart<ProjectLoadTests>("a project whose load fails as it builds or in a build it runs says why under it and no question of its code waits for its restore", t => t.A_project_whose_load_fails_as_it_builds_or_in_a_build_it_runs_says_why_under_it_and_no_question_of_its_code_waits_for_its_restore());
         Flow.StepApart<ProjectLoadTests>("a self contained program and one its design time build builds self contained load with their code", t => t.A_self_contained_program_and_one_its_design_time_build_builds_self_contained_load_with_their_code());
         Flow.StepApart<ProjectLoadTests>("a project whose design time build writes to the console loads with its code and the log keeps each line as its builds output", t => t.A_project_whose_design_time_build_writes_to_the_console_loads_with_its_code_and_the_log_keeps_each_line_as_its_builds_output());
@@ -498,6 +499,94 @@ public sealed class ProjectLoadTests : IDisposable
                 () => $"Web to restore and load with its error gone once its version was put right {how}, with no build (Problems lists [{Listed()}])", TimeSpan.FromMinutes(2));
             Assert.True(window.CSharpService.FailedLoadOf(PathNames.Canonical(project)) is null, $"Web did not load once its version was put right {how}");
         }
+        window.Close();
+    }
+
+    /// <summary>Packages gone from the package folder since two projects' last restore (a cache cleaned), their assets still
+    /// naming them, one a library, which the SDK says is missing, and one of build files alone, which it passes over: as the
+    /// folder opens the language server restores them, and meanwhile the status bar says so, no error of theirs is listed
+    /// and a question of their code waits; both then load with their packages, though the restore left the assets as they
+    /// were. Where it fails, each lists its package gone beside why, until a build brings it.</summary>
+    private void Packages_gone_since_the_last_restore_are_restored_as_the_folder_opens_and_are_an_error_only_where_that_restore_failed()
+    {
+        string library = Path.Combine(TestFolders.Create("load-library-"), "Passenger.Shapes.dll");
+        TestProjects.CompileLibrary(library, "namespace Shapes;\n\npublic class Shape\n{\n}\n", "the package's library");
+        feed.Add("Passenger.Shapes", "1.0.0", library);
+        feed.Add("Passenger.Rules", "1.0.0", new Dictionary<string, string>
+        {
+            ["build/Passenger.Rules.targets"] = "<Project>\n  <ItemGroup>\n    <Compile Include=\"$(MSBuildThisFileDirectory)../code/Rule.cs\" />\n  </ItemGroup>\n</Project>\n",
+            ["code/Rule.cs"] = "namespace Rules;\n\npublic class Rule\n{\n}\n",
+        });
+        foreach ((string name, string package, string type) in (ReadOnlySpan<(string, string, string)>)[("Web", "Passenger.Shapes", "Shapes.Shape"), ("Api", "Passenger.Rules", "Rules.Rule")])
+        {
+            TestFolders.Write(folder, $"{name}/{name}.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net11.0</TargetFramework>\n  </PropertyGroup>\n"
+                + $"  <ItemGroup>\n    <PackageReference Include=\"{package}\" Version=\"1.0.0\" />\n  </ItemGroup>\n</Project>\n");
+            TestFolders.Write(folder, $"{name}/Page.cs", $"namespace {name};\n\npublic static class Page\n{{\n    public static {type} Made {{ get; }} = new();\n}}\n");
+        }
+        TestFolders.Write(folder, "Core/Core.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net11.0</TargetFramework>\n  </PropertyGroup>\n</Project>\n");
+        string solution = TestFolders.Write(folder, "Shop.slnx", "<Solution>\n  <Project Path=\"Api/Api.csproj\" />\n  <Project Path=\"Core/Core.csproj\" />\n  <Project Path=\"Web/Web.csproj\" />\n</Solution>\n");
+        string packages = Path.Combine(folder, "packages");
+        string assets = Path.Combine(folder, "Web", "obj", "project.assets.json");
+        string[] pages = [.. ((string[])["Api", "Web"]).Select(name => PathNames.Canonical(Path.Combine(folder, name, "Page.cs")))];
+        // Nothing of the feed kept outside the packages folder, so the restore to come asks it again.
+        ChildResult restored = Ui.Await(ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(["restore", solution, "--no-http-cache"]), limit: Restore.Limit.Scaled()),
+            "the solution's restore", Restore.Limit.Scaled());
+        Assert.True(restored.Succeeded, $"The solution did not restore: {restored.Output}{restored.Error}");
+        string before = File.ReadAllText(assets);
+        TestFolders.Delete(packages);
+
+        TaskCompletionSource served = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        feed.Hold("Passenger.Shapes", served.Task);
+        // The window is not quiet until its projects have loaded, the restore among it.
+        MainWindow window = new() { Width = 1400, Height = 900 };
+        window.Show();
+        window.OpenFolder(folder);
+        ProblemsModel problems = window.BottomPanel.Problems;
+        string Listed() => string.Join(" | ", problems.ToolsetProblems.Select(p => $"{p.Severity} {p.Project}: {p.Message}"));
+        bool restoring = Ui.Pumped(() => window.CSharpService is { } csharp && (csharp.RestoreUnderWay() is not null || csharp.IsReady || problems.ToolsetProblems.Count > 0), TimeSpan.FromMinutes(2));
+        Assert.True(restoring && window.CSharpService!.RestoreUnderWay() is not null && problems.ToolsetProblems.Count == 0,
+            $"Packages gone since the last restore are not restored as the folder opens, or are said to be an error first: C# is \"{window.CSharpService?.State}\", Problems lists [{Listed()}], the status bar says \"{window.Status}\"");
+        Assert.True(window.Status is { } said && window.StatusSeverity is null && ((string[])["Api", "Web"]).Any(p => said == $"Restoring the missing packages of {Path.Combine(p, $"{p}.csproj")} and 1 more project"),
+            $"While the packages gone are restored the status bar says \"{window.Status}\" ({window.StatusSeverity?.ToString() ?? "no problem"})");
+        Assert.True(pages.All(window.CSharpService!.AwaitsRestore), "A question of a project's code is answered while its packages are restored, as if it had none");
+        window.OpenFile(pages[1]);
+        Assert.True(Ui.Pumped(() => window.EditorArea.ActiveFile?.Path == pages[1], TimeSpan.FromSeconds(30)), "Web's page did not open while its packages are restored");
+        Assert.True(window.CSharpService.For(window.EditorArea.ActiveFile!)?.Lsp is null && problems.FileProblems.Count == 0,
+            $"Web's page is checked without the packages being restored, as if its code were wrong: [{string.Join(" | ", problems.FileProblems.Select(p => p.Message))}]");
+        served.SetResult();
+        Ui.WaitFor(() => window.CSharpService is { IsReady: true } csharp && pages.All(page => !csharp.AwaitsRestore(page) && !csharp.ReloadingRestored(page)),
+            () => $"the projects to load again with their packages ({window.CSharpService?.State}; Problems lists [{Listed()}])", TimeSpan.FromMinutes(2));
+        Assert.True(problems.ToolsetProblems.Count == 0, $"With their packages restored the projects still list [{Listed()}]");
+        foreach (string page in pages)
+        {
+            string told = System.Text.Json.JsonSerializer.Serialize(Ui.Await(new Passenger.App.Mcp.PassengerTools(window).Diagnostics(page), "what is wrong with the page", TimeSpan.FromMinutes(1)));
+            Assert.False(told.Contains("CS0", StringComparison.Ordinal), $"{page}, which uses the package's code, does not compile once the package is back: {told}");
+        }
+        Assert.True(window.CSharpService.For(window.EditorArea.ActiveFile!)?.Lsp is not null && problems.FileProblems.Count == 0,
+            $"Web's page, opened before its packages were back, is not checked once they are, or lists [{string.Join(" | ", problems.FileProblems.Select(p => p.Message))}]");
+        Ui.WaitFor(() => window.Session.Projects.Single(p => p.Name == "Api").Evaluated?.Items.Any(i => Path.GetFileName(i.Path) == "Rule.cs") == true,
+            "Api evaluated again with the package's build file, which it was read without");
+        Assert.True(File.ReadAllText(assets) == before, "The restore wrote Web's assets otherwise, so this no longer holds a restore nothing is heard of");
+        window.Close();
+
+        string config = Path.Combine(folder, "nuget.config");
+        string reads = File.ReadAllText(config);
+        File.WriteAllText(config, reads.Replace("</packageSources>", "</packageSource>", StringComparison.Ordinal));
+        TestFolders.Delete(packages);
+        window = Open();
+        problems = window.BottomPanel.Problems;
+        bool Lists(string project, string words) => problems.ToolsetProblems.Any(l => l.Severity == ProblemSeverity.Error && l.Project == project && l.Message.StartsWith(words, StringComparison.Ordinal));
+        bool Failed(string project, string package) => Lists(project, "Restore failed: ") && Lists(project, $"Last restore failed: Package {package}, version 1.0.0 is not in the package folder any more");
+        Ui.WaitFor(() => Failed("Web", "passenger.shapes") && Failed("Api", "passenger.rules"),
+            () => $"Problems to list the packages still gone once their restore failed, and why it did (it lists [{Listed()}])", TimeSpan.FromMinutes(2));
+        Assert.True(window.StatusSeverity == ProblemSeverity.Error && window.Status?.Contains(": Restore failed: ", StringComparison.Ordinal) == true,
+            $"The status bar says \"{window.Status}\", not that the restore of the packages gone failed and why");
+        Assert.False(pages.Any(window.CSharpService!.AwaitsRestore), "A question of a project's code waits for a restore that failed, which does not come again");
+
+        File.WriteAllText(config, reads);
+        BuildOutcome built = Ui.Await(window.BuildAsync(), "the solution's build with its nuget.config reading", TimeSpan.FromMinutes(2));
+        Assert.True(built.Succeeded, $"The solution's build with its nuget.config reading did not succeed: {built.Message}");
+        Ui.WaitFor(() => problems.ToolsetProblems.Count == 0, () => $"the packages gone and the failed restore to leave Problems once a build restored them (it lists [{Listed()}])", TimeSpan.FromMinutes(2));
         window.Close();
     }
 

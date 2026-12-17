@@ -1197,9 +1197,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ਇੱਕ ਨਾ-ਬਦਲਣਯੋਗ rope 'ਤੇ ਬਣਿਆ ਆਪਣਾ ਟੈਕਸਟ ਕੰਟਰੋਲ: ਕਈ ਕਰਸਰ, ਫੋਲਡਿੰਗ, ਸੌਫਟ ਰੈਪ, ਲਾਈਵ, ਪੋਸਟਫਿਕਸ ਅਤੇ ਸਰਾਊਂਡ ਟੈਂਪਲੇਟ, ਇਨਲੇ ਹਿੰਟ, ਅਤੇ ਆਪਣੀਆਂ ਵਿੰਡੋਆਂ ਵਿੱਚ ਸਪਲਿਟ ਅਤੇ ਟੈਬ। ਹਰ ਕੀ-ਪ੍ਰੈੱਸ ਦੀ ਕੀਮਤ ਓਨੀ ਹੈ ਜਿੰਨਾ ਉਸਨੇ ਬਦਲਿਆ, ਫ਼ਾਈਲ ਦੇ ਆਕਾਰ ਜਿੰਨੀ ਨਹੀਂ।</target>
         <note>index: p 91</note>
       </trans-unit>
-      <trans-unit id="c74c13b66831">
-        <source>C# comes from Roslyn: diagnostics, completion, signature help, quick fixes and refactorings such as Change Signature, Extract Interface, Move and Safe Delete, Go to Declaration, Implementation and Base Symbols, Find Usages, hierarchies and decompiled library sources. Problems lists the whole solution's without a build, and Razor and Blazor files get C# and HTML help together. A regex, JSON or SQL in a string is colored as its own language.</source>
-        <target state="translated" state-qualifier="leveraged-mt">C# Roslyn ਤੋਂ ਆਉਂਦਾ ਹੈ: ਡਾਇਗਨੌਸਟਿਕਸ, ਕੰਪਲੀਸ਼ਨ, ਸਿਗਨੇਚਰ ਮਦਦ, ਕੁਇੱਕ ਫਿਕਸ ਅਤੇ ਸਿਗਨੇਚਰ ਬਦਲੋ, ਇੰਟਰਫੇਸ ਐਕਸਟ੍ਰੈਕਟ ਕਰੋ, ਭੇਜੋ ਅਤੇ ਸੁਰੱਖਿਅਤ ਮਿਟਾਓ ਵਰਗੀ ਰੀਫੈਕਟਰਿੰਗ, ਡਿਕਲੇਰੇਸ਼ਨ, ਇੰਪਲੀਮੈਂਟੇਸ਼ਨ ਅਤੇ ਬੇਸ ਸਿੰਬਲ 'ਤੇ ਜਾਣਾ, ਵਰਤੋਂ ਲੱਭੋ, ਹਾਇਰਾਰਕੀ ਅਤੇ ਡੀਕੰਪਾਈਲ ਕੀਤੇ ਲਾਇਬ੍ਰੇਰੀ ਸੋਰਸ। ਸਮੱਸਿਆਵਾਂ ਪੂਰੇ ਸੋਲਿਊਸ਼ਨ ਦੀਆਂ ਸਮੱਸਿਆਵਾਂ ਬਿਨਾਂ ਬਿਲਡ ਦੇ ਦਿਖਾਉਂਦੀ ਹੈ, ਅਤੇ Razor ਅਤੇ Blazor ਫ਼ਾਈਲਾਂ ਨੂੰ C# ਅਤੇ HTML ਦੋਵਾਂ ਦੀ ਮਦਦ ਇਕੱਠੀ ਮਿਲਦੀ ਹੈ। ਸਟ੍ਰਿੰਗ ਦੇ ਅੰਦਰ regex, JSON ਜਾਂ SQL ਆਪਣੀ ਭਾਸ਼ਾ ਦੇ ਰੰਗ ਵਿੱਚ ਦਿਸਦਾ ਹੈ।</target>
+      <trans-unit id="76aeb02c2f23">
+        <source>C# comes from Roslyn: diagnostics, completion, signature help, quick fixes a light bulb points to, refactorings such as Change Signature, Extract Interface, Move and Safe Delete, Go to Declaration, Implementation and Base Symbols, Find Usages, hierarchies and decompiled library sources. Problems lists the whole solution's without a build, and Razor and Blazor files get C# and HTML help together. A regex, JSON or SQL in a string is colored as its own language.</source>
+        <target state="translated" state-qualifier="leveraged-mt">C# Roslyn ਤੋਂ ਆਉਂਦਾ ਹੈ: ਡਾਇਗਨੌਸਟਿਕਸ, ਕੰਪਲੀਸ਼ਨ, ਸਿਗਨੇਚਰ ਮਦਦ, ਬਲਬ ਨਾਲ ਦਿਖਾਏ ਜਾਂਦੇ ਕੁਇੱਕ ਫਿਕਸ ਅਤੇ ਸਿਗਨੇਚਰ ਬਦਲੋ, ਇੰਟਰਫੇਸ ਐਕਸਟ੍ਰੈਕਟ ਕਰੋ, ਭੇਜੋ ਅਤੇ ਸੁਰੱਖਿਅਤ ਮਿਟਾਓ ਵਰਗੀ ਰੀਫੈਕਟਰਿੰਗ, ਡਿਕਲੇਰੇਸ਼ਨ, ਇੰਪਲੀਮੈਂਟੇਸ਼ਨ ਅਤੇ ਬੇਸ ਸਿੰਬਲ 'ਤੇ ਜਾਣਾ, ਵਰਤੋਂ ਲੱਭੋ, ਹਾਇਰਾਰਕੀ ਅਤੇ ਡੀਕੰਪਾਈਲ ਕੀਤੇ ਲਾਇਬ੍ਰੇਰੀ ਸੋਰਸ। ਸਮੱਸਿਆਵਾਂ ਪੂਰੇ ਸੋਲਿਊਸ਼ਨ ਦੀਆਂ ਸਮੱਸਿਆਵਾਂ ਬਿਨਾਂ ਬਿਲਡ ਦੇ ਦਿਖਾਉਂਦੀ ਹੈ, ਅਤੇ Razor ਅਤੇ Blazor ਫ਼ਾਈਲਾਂ ਨੂੰ C# ਅਤੇ HTML ਦੋਵਾਂ ਦੀ ਮਦਦ ਇਕੱਠੀ ਮਿਲਦੀ ਹੈ। ਸਟ੍ਰਿੰਗ ਦੇ ਅੰਦਰ regex, JSON ਜਾਂ SQL ਆਪਣੀ ਭਾਸ਼ਾ ਦੇ ਰੰਗ ਵਿੱਚ ਦਿਸਦਾ ਹੈ।</target>
         <note>index: p 92</note>
       </trans-unit>
       <trans-unit id="f848ce9867a9">
@@ -1592,9 +1592,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ਕੀ ਇਹ ਰੋਜ਼ਾਨਾ ਕੰਮ ਲਈ ਤਿਆਰ ਹੈ?</target>
         <note>index: summary 2</note>
       </trans-unit>
-      <trans-unit id="3b3a00b14053">
-        <source>Passenger is young (0.5.5), and its own development runs through it every day: the coding agents that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass on all three. Each release's notes say what it does and its known limits, so you can judge for your own projects.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger ਅਜੇ ਨਵਾਂ ਹੈ (0.5.5), ਅਤੇ ਉਸਦਾ ਆਪਣਾ ਵਿਕਾਸ ਹਰ ਰੋਜ਼ ਉਸੇ ਵਿੱਚ ਹੁੰਦਾ ਹੈ: ਉਸਦਾ ਜ਼ਿਆਦਾਤਰ ਕੋਡ ਲਿਖਣ ਵਾਲੇ ਕੋਡਿੰਗ ਏਜੰਟ ਉਸਦੇ MCP ਸਰਵਰ ਰਾਹੀਂ ਕੰਮ ਕਰਦੇ ਹਨ। ਉਸਦੇ ਟੈਸਟ ਪੂਰੇ IDE ਨੂੰ ਚਲਾਉਂਦੇ ਹਨ, ਅਸਲ ਕੁੰਜੀਆਂ ਅਤੇ ਕਲਿੱਕਾਂ ਵਾਲੀ ਵਿੰਡੋ ਨਾਲ, macOS, Windows ਅਤੇ Linux 'ਤੇ, ਅਤੇ ਕੋਈ ਰਿਲੀਜ਼ ਤਦੇ ਆਉਂਦੀ ਹੈ ਜਦੋਂ ਉਸਦੇ ਮੁੱਖ ਟੈਸਟ ਤਿੰਨਾਂ 'ਤੇ ਪਾਸ ਹੋਣ। ਹਰ ਰਿਲੀਜ਼ ਦੇ ਨੋਟਸ ਦੱਸਦੇ ਹਨ ਕਿ ਉਹ ਕੀ ਕਰਦੀ ਹੈ ਅਤੇ ਉਸਦੀਆਂ ਜਾਣੀਆਂ ਹੱਦਾਂ ਕੀ ਹਨ, ਤਾਂ ਜੋ ਤੁਸੀਂ ਆਪਣੇ ਪ੍ਰੋਜੈਕਟਾਂ ਲਈ ਖ਼ੁਦ ਫ਼ੈਸਲਾ ਕਰ ਸਕੋ।</target>
+      <trans-unit id="38e1462b5ab4">
+        <source>Passenger is young (0.5.7), and its own development runs through it every day: the coding agents that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass on all three. Each release's notes say what it does and its known limits, so you can judge for your own projects.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger ਅਜੇ ਨਵਾਂ ਹੈ (0.5.7), ਅਤੇ ਉਸਦਾ ਆਪਣਾ ਵਿਕਾਸ ਹਰ ਰੋਜ਼ ਉਸੇ ਵਿੱਚ ਹੁੰਦਾ ਹੈ: ਉਸਦਾ ਜ਼ਿਆਦਾਤਰ ਕੋਡ ਲਿਖਣ ਵਾਲੇ ਕੋਡਿੰਗ ਏਜੰਟ ਉਸਦੇ MCP ਸਰਵਰ ਰਾਹੀਂ ਕੰਮ ਕਰਦੇ ਹਨ। ਉਸਦੇ ਟੈਸਟ ਪੂਰੇ IDE ਨੂੰ ਚਲਾਉਂਦੇ ਹਨ, ਅਸਲ ਕੁੰਜੀਆਂ ਅਤੇ ਕਲਿੱਕਾਂ ਵਾਲੀ ਵਿੰਡੋ ਨਾਲ, macOS, Windows ਅਤੇ Linux 'ਤੇ, ਅਤੇ ਕੋਈ ਰਿਲੀਜ਼ ਤਦੇ ਆਉਂਦੀ ਹੈ ਜਦੋਂ ਉਸਦੇ ਮੁੱਖ ਟੈਸਟ ਤਿੰਨਾਂ 'ਤੇ ਪਾਸ ਹੋਣ। ਹਰ ਰਿਲੀਜ਼ ਦੇ ਨੋਟਸ ਦੱਸਦੇ ਹਨ ਕਿ ਉਹ ਕੀ ਕਰਦੀ ਹੈ ਅਤੇ ਉਸਦੀਆਂ ਜਾਣੀਆਂ ਹੱਦਾਂ ਕੀ ਹਨ, ਤਾਂ ਜੋ ਤੁਸੀਂ ਆਪਣੇ ਪ੍ਰੋਜੈਕਟਾਂ ਲਈ ਖ਼ੁਦ ਫ਼ੈਸਲਾ ਕਰ ਸਕੋ।</target>
         <note>index: p 121</note>
       </trans-unit>
       <trans-unit id="6707ed22cdf8">
@@ -2117,9 +2117,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ਅਜੇ ਨਹੀਂ ਹੈ</target>
         <note>accessibility: h2 5</note>
       </trans-unit>
-      <trans-unit id="ed9588bd7b3f">
-        <source>What a screen reader user still meets in 0.5.5. If something else stands in your way, please &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;open an issue&lt;/a&gt; naming your system and screen reader.</source>
-        <target state="translated" state-qualifier="leveraged-mt">0.5.5 ਵਿੱਚ ਸਕ੍ਰੀਨ ਰੀਡਰ ਯੂਜ਼ਰ ਨੂੰ ਅਜੇ ਕੀ ਝੱਲਣਾ ਪੈਂਦਾ ਹੈ। ਜੇ ਕੁਝ ਹੋਰ ਤੁਹਾਡੇ ਰਾਹ ਵਿੱਚ ਆਉਂਦਾ ਹੈ, ਤਾਂ ਕਿਰਪਾ ਕਰਕੇ ਆਪਣੇ ਸਿਸਟਮ ਅਤੇ ਸਕ੍ਰੀਨ ਰੀਡਰ ਦੇ ਨਾਮ ਨਾਲ &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;ਇਸ਼ੂ ਖੋਲ੍ਹੋ&lt;/a&gt;।</target>
+      <trans-unit id="d5c835619f40">
+        <source>What a screen reader user still meets in 0.5.7. If something else stands in your way, please &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;open an issue&lt;/a&gt; naming your system and screen reader.</source>
+        <target state="translated" state-qualifier="leveraged-mt">0.5.7 ਵਿੱਚ ਸਕ੍ਰੀਨ ਰੀਡਰ ਯੂਜ਼ਰ ਨੂੰ ਅਜੇ ਕੀ ਝੱਲਣਾ ਪੈਂਦਾ ਹੈ। ਜੇ ਕੁਝ ਹੋਰ ਤੁਹਾਡੇ ਰਾਹ ਵਿੱਚ ਆਉਂਦਾ ਹੈ, ਤਾਂ ਕਿਰਪਾ ਕਰਕੇ ਆਪਣੇ ਸਿਸਟਮ ਅਤੇ ਸਕ੍ਰੀਨ ਰੀਡਰ ਦੇ ਨਾਮ ਨਾਲ &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;ਇਸ਼ੂ ਖੋਲ੍ਹੋ&lt;/a&gt;।</target>
         <note>accessibility: p 13</note>
       </trans-unit>
       <trans-unit id="89ef1e8ad1a8">
@@ -2540,7 +2540,7 @@
       <trans-unit id="8f35fd494e48">
         <source>What's new in 0.5.4</source>
         <target state="translated" state-qualifier="leveraged-mt">0.5.4 ਵਿੱਚ ਨਵਾਂ ਕੀ ਹੈ</target>
-        <note>containers: a 7 (and 4 more pages)</note>
+        <note>containers: a 7 (and 2 more pages)</note>
       </trans-unit>
       <trans-unit id="1856076a1717">
         <source>Docker Compose and Dockerfiles</source>
@@ -2842,6 +2842,11 @@
         <target state="translated" state-qualifier="leveraged-mt">DB ਡੈੱਕ, Passenger ਦੇ ਡਾਟਾਬੇਸ ਟੂਲ ਹਨ: ਆਪਣੇ ਵਰਤੇ ਡਾਟਾਬੇਸਾਂ ਨਾਲ ਜੁੜੋ, ਕਲਾਊਡ ਵਾਲਿਆਂ ਨਾਲ ਵੀ, ਉਹਨਾਂ ਦੇ ਸਕੀਮਾ ਬ੍ਰਾਊਜ਼ ਕਰੋ, ਲਾਈਵ ਡਾਟਾਬੇਸ ਤੋਂ ਕੰਪਲੀਸ਼ਨ ਨਾਲ SQL ਲਿਖੋ, ਅਤੇ ਉਹਨਾਂ ਦਾ ਡਾਟਾ ਪੜ੍ਹੋ ਅਤੇ ਸੋਧੋ, ਬਿਨਾਂ ਦੂਜੇ ਟੂਲ ਜਾਂ ਦੂਜੇ ਲਾਇਸੈਂਸ ਦੇ। ਇਹ ਉਹਨਾਂ ਕਨੈਕਸ਼ਨਾਂ ਨੂੰ ਲੱਭ ਲੈਂਦਾ ਹੈ ਜੋ ਤੁਹਾਡੀ ਐਪ ਪਹਿਲਾਂ ਤੋਂ ਵਰਤਦੀ ਹੈ। ਮੁਫ਼ਤ ਅਤੇ ਓਪਨ ਸੋਰਸ, Windows, macOS ਅਤੇ Linux 'ਤੇ।</target>
         <note>databases: p 2</note>
       </trans-unit>
+      <trans-unit id="e8aa16093e8f">
+        <source>What's new in 0.5.7</source>
+        <target state="translated" state-qualifier="leveraged-mt">0.5.7 ਵਿੱਚ ਨਵਾਂ ਕੀ ਹੈ</target>
+        <note>databases: a 9</note>
+      </trans-unit>
       <trans-unit id="1d2353ad4e50">
         <source>DB Deck in Passenger: the API's SQLite database, found from the connection string in its appsettings.json, open in the tree on the right with its Plants and Waterings tables, and the Plants table's rows in a grid among the editor's tabs, with the grid's tools to add, delete, filter and submit</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger ਵਿੱਚ DB ਡੈੱਕ: API ਦਾ SQLite ਡਾਟਾਬੇਸ, ਉਸਦੀ appsettings.json ਦੀ ਕਨੈਕਸ਼ਨ ਸਟ੍ਰਿੰਗ ਤੋਂ ਲੱਭਿਆ, ਸੱਜੇ ਪਾਸੇ ਦੇ ਟ੍ਰੀ ਵਿੱਚ ਉਸਦੀਆਂ Plants ਅਤੇ Waterings ਸਾਰਣੀਆਂ ਨਾਲ ਖੁੱਲ੍ਹਿਆ, ਅਤੇ Plants ਸਾਰਣੀ ਦੀਆਂ ਕਤਾਰਾਂ ਐਡੀਟਰ ਦੀਆਂ ਟੈਬਾਂ ਵਿਚਕਾਰ ਇੱਕ ਗ੍ਰਿੱਡ ਵਿੱਚ, ਜੋੜਨ, ਹਟਾਉਣ, ਫਿਲਟਰ ਕਰਨ ਅਤੇ ਸਬਮਿਟ ਕਰਨ ਦੇ ਗ੍ਰਿੱਡ ਟੂਲਾਂ ਨਾਲ</target>
@@ -2872,9 +2877,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ਐਨਾਲਿਟਿਕਸ</target>
         <note>databases: h3 2</note>
       </trans-unit>
-      <trans-unit id="86ec80c25852">
-        <source>DuckDB, which opens a database file or the Parquet and CSV files in your folder, ClickHouse, Snowflake and Amazon Redshift.</source>
-        <target state="translated" state-qualifier="leveraged-mt">DuckDB, ਜੋ ਡਾਟਾਬੇਸ ਫ਼ਾਈਲ ਜਾਂ ਤੁਹਾਡੇ ਫੋਲਡਰ ਦੀਆਂ Parquet ਅਤੇ CSV ਫ਼ਾਈਲਾਂ ਖੋਲ੍ਹਦਾ ਹੈ, ClickHouse, Snowflake ਅਤੇ Amazon Redshift।</target>
+      <trans-unit id="4fac2e7806ba">
+        <source>DuckDB, which opens a database file or the Parquet and CSV files in your folder, ClickHouse, Snowflake, Amazon Redshift and IBM Netezza.</source>
+        <target state="translated" state-qualifier="leveraged-mt">DuckDB, ਜੋ ਡਾਟਾਬੇਸ ਫ਼ਾਈਲ ਜਾਂ ਤੁਹਾਡੇ ਫੋਲਡਰ ਦੀਆਂ Parquet ਅਤੇ CSV ਫ਼ਾਈਲਾਂ ਖੋਲ੍ਹਦਾ ਹੈ, ClickHouse, Snowflake, Amazon Redshift ਅਤੇ IBM Netezza।</target>
         <note>databases: p 5</note>
       </trans-unit>
       <trans-unit id="3140d22d8cb3">
@@ -2957,9 +2962,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ਪ੍ਰੋਡਕਸ਼ਨ, ਸੁਰੱਖਿਅਤ</target>
         <note>databases: h3 10</note>
       </trans-unit>
-      <trans-unit id="da4dea023a62">
-        <source>Mark a connection read-only, or production, which asks before any statement that changes data. SQL Server's reads are held read-only by the server too, where it can.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਕਿਸੇ ਕਨੈਕਸ਼ਨ ਨੂੰ ਸਿਰਫ਼-ਪੜ੍ਹਨ ਵਾਲਾ, ਜਾਂ ਪ੍ਰੋਡਕਸ਼ਨ ਚਿੰਨ੍ਹਿਤ ਕਰੋ, ਜੋ ਡਾਟਾ ਬਦਲਣ ਵਾਲੀ ਕਿਸੇ ਵੀ ਸਟੇਟਮੈਂਟ ਤੋਂ ਪਹਿਲਾਂ ਪੁੱਛਦਾ ਹੈ। SQL Server ਦੀਆਂ ਰੀਡਾਂ ਨੂੰ ਜਿੱਥੇ ਹੋ ਸਕੇ ਸਰਵਰ ਵੀ ਸਿਰਫ਼-ਪੜ੍ਹਨ ਵਾਲਾ ਰੱਖਦਾ ਹੈ।</target>
+      <trans-unit id="fb7b836262f3">
+        <source>Mark a connection read-only, or production, which asks before any statement that changes data.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਿਸੇ ਕਨੈਕਸ਼ਨ ਨੂੰ ਸਿਰਫ਼-ਪੜ੍ਹਨ ਵਾਲਾ, ਜਾਂ ਪ੍ਰੋਡਕਸ਼ਨ ਚਿੰਨ੍ਹਿਤ ਕਰੋ, ਜੋ ਡਾਟਾ ਬਦਲਣ ਵਾਲੀ ਕਿਸੇ ਵੀ ਸਟੇਟਮੈਂਟ ਤੋਂ ਪਹਿਲਾਂ ਪੁੱਛਦਾ ਹੈ।</target>
         <note>databases: p 13</note>
       </trans-unit>
       <trans-unit id="15da7e4fbd5d">
@@ -2977,9 +2982,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ਤੁਹਾਡਾ ਏਜੰਟ, ਸਿਰਫ਼ ਪੜ੍ਹਨ ਲਈ</target>
         <note>databases: h3 12</note>
       </trans-unit>
-      <trans-unit id="63df7d306644">
-        <source>Through Passenger's &lt;a href="/agents"&gt;MCP server&lt;/a&gt;, a coding agent lists the connections, reads a schema and runs a query, and is refused any statement that would change data, and any connection an agent wrote into your files until you've connected it yourself.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger ਦੇ &lt;a href="/agents"&gt;MCP ਸਰਵਰ&lt;/a&gt; ਰਾਹੀਂ ਕੋਡਿੰਗ ਏਜੰਟ ਕਨੈਕਸ਼ਨਾਂ ਦੀ ਸੂਚੀ ਦੇਖਦਾ ਹੈ, ਸਕੀਮਾ ਪੜ੍ਹਦਾ ਹੈ ਅਤੇ ਕੁਐਰੀ ਚਲਾਉਂਦਾ ਹੈ, ਅਤੇ ਡਾਟਾ ਬਦਲਣ ਵਾਲੀ ਹਰ ਸਟੇਟਮੈਂਟ ਉਸ ਲਈ ਮਨ੍ਹਾਂ ਹੈ, ਅਤੇ ਉਹ ਕਨੈਕਸ਼ਨ ਵੀ ਜੋ ਕਿਸੇ ਏਜੰਟ ਨੇ ਤੁਹਾਡੀਆਂ ਫਾਈਲਾਂ ਵਿੱਚ ਲਿਖਿਆ ਹੋਵੇ, ਜਦੋਂ ਤੱਕ ਤੁਸੀਂ ਉਸਨੂੰ ਖ਼ੁਦ ਕਨੈਕਟ ਨਾ ਕਰ ਲਓ।</target>
+      <trans-unit id="98967f5fe70a">
+        <source>Through Passenger's &lt;a href="/agents"&gt;MCP server&lt;/a&gt;, a coding agent lists the connections, reads a schema and runs a query, and is refused any statement that would change data, and any connection an agent wrote into your files until you've connected it yourself. For now it can't query IBM Netezza, Snowflake or Amazon Redshift.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger ਦੇ &lt;a href="/agents"&gt;MCP ਸਰਵਰ&lt;/a&gt; ਰਾਹੀਂ ਕੋਡਿੰਗ ਏਜੰਟ ਕਨੈਕਸ਼ਨਾਂ ਦੀ ਸੂਚੀ ਦੇਖਦਾ ਹੈ, ਸਕੀਮਾ ਪੜ੍ਹਦਾ ਹੈ ਅਤੇ ਕੁਐਰੀ ਚਲਾਉਂਦਾ ਹੈ, ਅਤੇ ਡਾਟਾ ਬਦਲਣ ਵਾਲੀ ਹਰ ਸਟੇਟਮੈਂਟ ਉਸ ਲਈ ਮਨ੍ਹਾਂ ਹੈ, ਅਤੇ ਉਹ ਕਨੈਕਸ਼ਨ ਵੀ ਜੋ ਕਿਸੇ ਏਜੰਟ ਨੇ ਤੁਹਾਡੀਆਂ ਫਾਈਲਾਂ ਵਿੱਚ ਲਿਖਿਆ ਹੋਵੇ, ਜਦੋਂ ਤੱਕ ਤੁਸੀਂ ਉਸਨੂੰ ਖ਼ੁਦ ਕਨੈਕਟ ਨਾ ਕਰ ਲਓ। ਫ਼ਿਲਹਾਲ ਉਹ IBM Netezza, Snowflake ਜਾਂ Amazon Redshift ’ਤੇ ਕੁਐਰੀ ਨਹੀਂ ਚਲਾ ਸਕਦਾ।</target>
         <note>databases: p 15</note>
       </trans-unit>
       <trans-unit id="06141bd6cfbd">
@@ -3361,6 +3366,11 @@
         <source>A Windows Forms designer drawn by Windows Forms itself, XAML previewed as you type for Avalonia, WPF and .NET MAUI, WinUI's XAML checked against its code, and the running app's controls in a live tree, with Hot Reload taking each edit. Free and open source, on Windows, macOS and Linux.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਖ਼ੁਦ Windows Forms ਵੱਲੋਂ ਬਣਾਇਆ Windows Forms ਡਿਜ਼ਾਈਨਰ, Avalonia, WPF ਅਤੇ .NET MAUI ਲਈ ਟਾਈਪ ਕਰਦੇ-ਕਰਦੇ XAML ਪੂਰਵਦਰਸ਼ਨ, ਆਪਣੇ ਕੋਡ ਦੇ ਸਾਹਮਣੇ ਜਾਂਚਿਆ WinUI ਦਾ XAML, ਅਤੇ ਲਾਈਵ ਟ੍ਰੀ ਵਿੱਚ ਚੱਲਦੀ ਐਪ ਦੇ ਕੰਟਰੋਲ, ਹਰ ਸੋਧ Hot Reload ਲੈਂਦਾ ਹੈ। ਮੁਫ਼ਤ ਅਤੇ ਓਪਨ ਸੋਰਸ, Windows, macOS ਅਤੇ Linux 'ਤੇ।</target>
         <note>designers: p 2</note>
+      </trans-unit>
+      <trans-unit id="22892f3fc09e">
+        <source>What's new in 0.5.6</source>
+        <target state="translated" state-qualifier="leveraged-mt">0.5.6 ਵਿੱਚ ਨਵਾਂ ਕੀ ਹੈ</target>
+        <note>designers: a 8</note>
       </trans-unit>
       <trans-unit id="6b6816ccee01">
         <source>Windows Forms, designed as it draws</source>
@@ -4207,9 +4217,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ਅੱਪਡੇਟ ਕਰਨਾ</target>
         <note>linux: h2 4</note>
       </trans-unit>
-      <trans-unit id="dc60f0324f6c">
-        <source>Installed with &lt;code&gt;install.sh&lt;/code&gt;, Passenger updates itself. It downloads a newer release in the background (Help | Check for Updates asks at once), checks it against the release's SHA-256 sums, and puts it in place as it closes, or at once with Restart to Update, keeping your settings. Installed for everyone, it asks for an administrator's password where your desktop can ask, or gives you the command to run. The release it replaced is kept until the new one starts.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;code&gt;install.sh&lt;/code&gt; ਨਾਲ ਇੰਸਟਾਲ ਹੋਣ 'ਤੇ Passenger ਖ਼ੁਦ ਅੱਪਡੇਟ ਹੁੰਦਾ ਹੈ। ਇਹ ਨਵੀਂ ਰਿਲੀਜ਼ ਬੈਕਗ੍ਰਾਊਂਡ ਵਿੱਚ ਡਾਊਨਲੋਡ ਕਰਦਾ ਹੈ (ਮਦਦ | ਅੱਪਡੇਟਾਂ ਦੀ ਜਾਂਚ ਕਰੋ ਤੁਰੰਤ ਪੁੱਛਦਾ ਹੈ), ਉਸਨੂੰ ਰਿਲੀਜ਼ ਦੇ SHA-256 ਸਮਾਂ ਦੇ ਸਾਹਮਣੇ ਜਾਂਚਦਾ ਹੈ, ਅਤੇ ਬੰਦ ਹੁੰਦੇ ਸਮੇਂ ਉਸਨੂੰ ਥਾਂ 'ਤੇ ਰੱਖ ਦਿੰਦਾ ਹੈ, ਜਾਂ ਅੱਪਡੇਟ ਕਰਨ ਲਈ ਮੁੜ-ਚਾਲੂ ਕਰੋ ਨਾਲ ਤੁਰੰਤ, ਤੁਹਾਡੀਆਂ ਸੈਟਿੰਗਾਂ ਰੱਖਦੇ ਹੋਏ। ਸਭ ਲਈ ਇੰਸਟਾਲ ਹੋਣ 'ਤੇ ਇਹ ਐਡਮਿਨਿਸਟ੍ਰੇਟਰ ਦਾ ਪਾਸਵਰਡ ਮੰਗਦਾ ਹੈ ਜਿੱਥੇ ਤੁਹਾਡਾ ਡੈਸਕਟਾਪ ਮੰਗ ਸਕਦਾ ਹੈ, ਜਾਂ ਚਲਾਉਣ ਲਈ ਕਮਾਂਡ ਦਿੰਦਾ ਹੈ। ਬਦਲੀ ਗਈ ਰਿਲੀਜ਼ ਤਦ ਤੱਕ ਰੱਖੀ ਜਾਂਦੀ ਹੈ ਜਦੋਂ ਤੱਕ ਨਵੀਂ ਸ਼ੁਰੂ ਨਹੀਂ ਹੋ ਜਾਂਦੀ।</target>
+      <trans-unit id="1d3546ac18bc">
+        <source>Installed with &lt;code&gt;install.sh&lt;/code&gt;, Passenger updates itself. It downloads a newer release in the background (Help | Check for Updates asks at once), checks it against the release's SHA-256 sums, and puts it in place as it closes, or at once with Restart to Update, keeping your settings. Installed for everyone, it needs no password where &lt;code&gt;sudo&lt;/code&gt; asks for none, as in a distrobox, asks for an administrator's password where your desktop can ask, or gives you the command to run. The release it replaced is kept until the new one starts.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;code&gt;install.sh&lt;/code&gt; ਨਾਲ ਇੰਸਟਾਲ ਹੋਣ 'ਤੇ Passenger ਖ਼ੁਦ ਅੱਪਡੇਟ ਹੁੰਦਾ ਹੈ। ਇਹ ਨਵੀਂ ਰਿਲੀਜ਼ ਬੈਕਗ੍ਰਾਊਂਡ ਵਿੱਚ ਡਾਊਨਲੋਡ ਕਰਦਾ ਹੈ (ਮਦਦ | ਅੱਪਡੇਟਾਂ ਦੀ ਜਾਂਚ ਕਰੋ ਤੁਰੰਤ ਪੁੱਛਦਾ ਹੈ), ਉਸਨੂੰ ਰਿਲੀਜ਼ ਦੇ SHA-256 ਸਮਾਂ ਦੇ ਸਾਹਮਣੇ ਜਾਂਚਦਾ ਹੈ, ਅਤੇ ਬੰਦ ਹੁੰਦੇ ਸਮੇਂ ਉਸਨੂੰ ਥਾਂ 'ਤੇ ਰੱਖ ਦਿੰਦਾ ਹੈ, ਜਾਂ ਅੱਪਡੇਟ ਕਰਨ ਲਈ ਮੁੜ-ਚਾਲੂ ਕਰੋ ਨਾਲ ਤੁਰੰਤ, ਤੁਹਾਡੀਆਂ ਸੈਟਿੰਗਾਂ ਰੱਖਦੇ ਹੋਏ। ਸਭ ਲਈ ਇੰਸਟਾਲ ਹੋਣ 'ਤੇ, ਜਿੱਥੇ &lt;code&gt;sudo&lt;/code&gt; ਪਾਸਵਰਡ ਨਹੀਂ ਮੰਗਦਾ, ਜਿਵੇਂ distrobox ਵਿੱਚ, ਉੱਥੇ ਇਸਨੂੰ ਪਾਸਵਰਡ ਨਹੀਂ ਚਾਹੀਦਾ; ਇਹ ਐਡਮਿਨਿਸਟ੍ਰੇਟਰ ਦਾ ਪਾਸਵਰਡ ਮੰਗਦਾ ਹੈ ਜਿੱਥੇ ਤੁਹਾਡਾ ਡੈਸਕਟਾਪ ਮੰਗ ਸਕਦਾ ਹੈ, ਜਾਂ ਚਲਾਉਣ ਲਈ ਕਮਾਂਡ ਦਿੰਦਾ ਹੈ। ਬਦਲੀ ਗਈ ਰਿਲੀਜ਼ ਤਦ ਤੱਕ ਰੱਖੀ ਜਾਂਦੀ ਹੈ ਜਦੋਂ ਤੱਕ ਨਵੀਂ ਸ਼ੁਰੂ ਨਹੀਂ ਹੋ ਜਾਂਦੀ।</target>
         <note>linux: p 10</note>
       </trans-unit>
       <trans-unit id="c0c1a65d399d">

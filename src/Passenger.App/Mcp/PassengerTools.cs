@@ -1151,7 +1151,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     }
 
     [McpServerTool(Name = McpTools.CodeActions, Title = "Fixes and refactorings", ReadOnly = true), Description(
-        "The fixes and refactorings offered at a position (Show Context Actions), or over a selection to endLine:endColumn (Extract " +
+        "The fixes and refactorings offered at a position (Show Fixes and Refactorings), or over a selection to endLine:endColumn (Extract " +
         "Method, Introduce Variable), as 'title [kind]' with the choices each offers (nested actions, a Fix All's scopes, where " +
         "a XAML resource goes), which apply_code_action takes: Passenger's own fixes first (a GDScript's are all Passenger's), then " +
         "the folder's linters' (ESLint's, Oxlint's, Biome's), then the language server's; in XAML, the line's problems' fixes (a binding's missing property or command, a missing converter), Extract " +
@@ -1160,7 +1160,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
         IReadOnlyList<(string Title, string Shown)> listed;
-        // A GDScript's fixes are Passenger's own, listed as Show Context Actions lists them, Godot's server running or not.
+        // A GDScript's fixes are Passenger's own, listed as Show Fixes and Refactorings lists them, Godot's server running or not.
         if (Godot.GodotScriptTypes.IsScript(Resolve(path)))
         {
             OpenDocument script = await DocumentAsync(path, cancel);
@@ -1211,7 +1211,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     });
 
     [McpServerTool(Name = McpTools.ApplyCodeAction, Title = "Apply a fix or refactoring", Destructive = true), Description(
-        "Applies the action titled as code_actions lists it there, as Show Context Actions does, choice naming one of its choices, and " +
+        "Applies the action titled as code_actions lists it there, as Show Fixes and Refactorings does, choice naming one of its choices, and " +
         "saves the files. name is XAML's Extract Resource or Extract Style's new key or style (else their dialog's), which " +
         "replace every use of the value, or an Aspire parameter's Set… value.")]
     public Task<string> ApplyCodeAction(string path, int line, int column, string title, int? endLine = null, int? endColumn = null,
@@ -4247,18 +4247,17 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
     }
 
-    /// <summary>The server's actions at a place or over a selection, asked with the diagnostics on the place's line.</summary>
+    /// <summary>The server's actions at a place or over a selection, as Show Fixes and Refactorings lists them there.</summary>
     private async Task<IReadOnlyList<CodeAction>> Actions(ServerServed served, int line, int column, int? endLine, int? endColumn)
     {
         OpenDocument document = served.Document;
         int offset = Offset(document, line, column);
         int end = endLine is { } last ? Offset(document, last, endColumn ?? 1) : offset;
         await MarkedNowAsync(served.Web is null ? Session.CSharp?.For(document) : null);
-        IReadOnlyList<Diagnostic> marked = served.Web?.Diagnostics ?? Session.CSharp?.For(document)?.Diagnostics ?? [];
-        int at = served.Lsp.PositionOf(offset).Line;
-        IReadOnlyList<Diagnostic> here = [.. marked.Where(d => d.Range.Start.Line <= at && at <= d.Range.End.Line)];
-        IReadOnlyList<CodeAction> actions = await served.Lsp.CodeActionsAsync(TextRange.FromBounds(Math.Min(offset, end), Math.Max(offset, end)), here);
-        return [.. actions.Where(a => a.Disabled is null)];
+        CSharp.IServerDocument? share = served.Web ?? (CSharp.IServerDocument?)Session.CSharp?.For(document);
+        IReadOnlyList<Diagnostic> marked = share?.DiagnosticsIn(document.Text.Snapshot.LineAround(offset)) ?? [];
+        return [.. (await CSharp.CodeActions.ServedAsync(served.Lsp, marked, TextRange.FromBounds(Math.Min(offset, end), Math.Max(offset, end)), offset, beyond: true, CancellationToken.None))
+            .Select(a => a.Action)];
     }
 
     /// <summary>The language server, once it has loaded the workspace and taken in what was written on disk since it was

@@ -1523,6 +1523,11 @@
         <target state="translated" state-qualifier="leveraged-mt">未录制：此 Passenger 未附带适用于此系统的录制器</target>
         <note>The Timeline of step back debugging, a step back's refusal and an agent's answer, where the program debugged was started to record its calls but this build of Passenger has no recorder library for the computer's system and processor (built without Rust's cargo), so it records nothing.</note>
       </trans-unit>
+      <trans-unit id="RecorderNot32Bit">
+        <source>Not recording: Passenger can't record a 32-bit program</source>
+        <target state="translated" state-qualifier="leveraged-mt">未录制：Passenger 无法录制 32 位程序</target>
+        <note>The Timeline of step back debugging, a step back's refusal and an agent's answer, where the program debugged runs as a 32-bit one on Windows, whose calls Passenger's recorder, built for 64-bit programs alone, cannot record.</note>
+      </trans-unit>
       <trans-unit id="RecordedUnreadable">
         <source>Not read: it refers to memory that could not be read</source>
         <target state="translated" state-qualifier="leveraged-mt">未读取：它引用的内存无法读取</target>

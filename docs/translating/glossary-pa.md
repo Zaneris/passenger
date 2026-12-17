@@ -148,7 +148,8 @@ postposition after it. Where an argument's gender would change a verb, prefer a 
 | optimize imports | ਇੰਪੋਰਟ ਔਪਟੀਮਾਈਜ਼ ਕਰੋ | translit | removes and sorts the usings |
 | code cleanup | ਕੋਡ ਕਲੀਨਅੱਪ | translit |  |
 | reformat code | ਕੋਡ ਮੁੜ ਫਾਰਮੈਟ ਕਰੋ | translit |  |
-| context actions | ਕੰਟੈਕਸਟ ਐਕਸ਼ਨ | translit | Show Context Actions |
+| fixes and refactorings | ਫਿਕਸ ਅਤੇ ਰੀਫੈਕਟਰਿੰਗ | translit | Show Fixes and Refactorings, whose list is titled so (AssistWords, FixesAndRefactorings) |
+| light bulb | ਬਲਬ | translit | the gutter's mark of fixes; SettingsWords, MarkFixesLabel |
 | completion | ਕੋਡ ਕੰਪਲੀਸ਼ਨ | translit | the code completion list |
 | parameter info | ਪੈਰਾਮੀਟਰ ਜਾਣਕਾਰੀ | translit |  |
 | go to declaration | ਡਿਕਲੇਰੇਸ਼ਨ 'ਤੇ ਜਾਓ | translit |  |

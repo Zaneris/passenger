@@ -22,7 +22,7 @@ public partial class MainWindow
     {
         signposts = new Signposts(Editors, () => session.CSharp, session.Vcs, settings)
         {
-            UsedBeside = document => assist.Languages.MayBeUsedBesideServer(document)
+            UsedBeside = async document => await assist.Languages.IsUsedBesideServerAsync(document)
                 ? (lsp, offset, served) => assist.Languages.UsedBesideServerAsync(document, lsp, offset, served)
                 : null,
         };

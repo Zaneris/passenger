@@ -55,7 +55,7 @@ internal sealed class Signposts
     private AppSettings settings;
     private CancellationTokenSource? counting;
 
-    /// <summary>How many times the C# files or the server's projects changed: a count from before a change is asked again.</summary>
+    /// <summary>How many times the C# files, the XAML or the server's projects changed: a count from before a change is asked again.</summary>
     private int generation;
 
     /// <summary>How many counts in a row the server cancelled or refused as stale, each asked again at the next pause up to
@@ -83,7 +83,7 @@ internal sealed class Signposts
 
     /// <summary>For a C# file whose symbols may be used where its server can't see, what finds those uses of the symbol at
     /// an offset beside the places the server counted; null for any other file.</summary>
-    public Func<OpenDocument, Func<LspDocument, int, IReadOnlyList<LspLocation>, Task<IReadOnlyList<LspLocation>>>?>? UsedBeside { get; init; }
+    public Func<OpenDocument, Task<Func<LspDocument, int, IReadOnlyList<LspLocation>, Task<IReadOnlyList<LspLocation>>>?>>? UsedBeside { get; init; }
 
     public Signposts(EditorArea editors, Func<CSharpService?> csharp, VcsController vcs, AppSettings settings)
     {
@@ -120,6 +120,22 @@ internal sealed class Signposts
         }
     }
 
+    /// <summary>A XAML file open was typed in, whose bindings are counted among the usages of the C# they name: the counts on
+    /// screen are asked again at the next pause, and those of a file not in sight as it is shown.</summary>
+    private void OnXamlChanged(object? sender, DocumentChangedEventArgs change)
+    {
+        generation++;
+        stale = 0;
+        foreach (OpenDocument document in kept.Keys)
+        {
+            if (IsShown(document))
+            {
+                Soon();
+                return;
+            }
+        }
+    }
+
     private void OnBlamed(object? sender, OpenDocument document)
     {
         if (kept.TryGetValue(document, out Kept? known))
@@ -134,7 +150,8 @@ internal sealed class Signposts
     /// <summary>Whether any part of a signpost shows.</summary>
     private bool IsOn => settings.Signposts && (CountsOrAuthors || settings.SignpostComplexity);
 
-    /// <summary>Takes in the settings as they stand: shown again where the signposts' changed, every row gone when off.</summary>
+    /// <summary>Takes in the settings as they stand: where the signposts' changed, shown again and counted again, as a count
+    /// turned on was not asked for before, every row gone when off.</summary>
     public void Follow(AppSettings next)
     {
         UiThread.Check();
@@ -173,7 +190,7 @@ internal sealed class Signposts
         }
         if (IsOn)
         {
-            Soon();
+            Recount();
             return;
         }
         counting?.Cancel();
@@ -195,7 +212,7 @@ internal sealed class Signposts
         }
     }
 
-    /// <summary>The counts asked again soon, every one of them: the server loaded projects, or a C# file changed.</summary>
+    /// <summary>The counts asked again soon, every one of them: the server loaded projects, or a C# file or XAML changed.</summary>
     public void Recount()
     {
         generation++;
@@ -283,6 +300,12 @@ internal sealed class Signposts
 
     private void Track(OpenDocument document)
     {
+        if (document.Language == Language.Xaml)
+        {
+            document.Text.Changed -= OnXamlChanged;
+            document.Text.Changed += OnXamlChanged;
+            return;
+        }
         if (document.Language != Language.CSharp || kept.ContainsKey(document))
         {
             return;
@@ -300,6 +323,7 @@ internal sealed class Signposts
 
     private void Forget(OpenDocument document)
     {
+        document.Text.Changed -= OnXamlChanged;
         if (kept.Remove(document, out Kept? known))
         {
             document.Text.Changed -= known.OnChanged;
@@ -372,8 +396,12 @@ internal sealed class Signposts
         {
             return;
         }
+        Func<LspDocument, int, IReadOnlyList<LspLocation>, Task<IReadOnlyList<LspLocation>>>? beside = settings.SignpostUsages && UsedBeside is { } used ? await used(document) : null;
+        if (cancel.IsCancellationRequested || version != document.Text.Version || !kept.ContainsKey(document))
+        {
+            return;
+        }
         int asking = generation;
-        Func<LspDocument, int, IReadOnlyList<LspLocation>, Task<IReadOnlyList<LspLocation>>>? beside = settings.SignpostUsages ? UsedBeside?.Invoke(document) : null;
         // A request at a time, each for the declarations nearest a caret still to count, until none in sight is left.
         while (asking == generation && NextToCount(document, known, asking) is { Count: > 0 } asked)
         {
@@ -401,55 +429,74 @@ internal sealed class Signposts
             {
                 return;
             }
-            stale = 0;
             for (int i = 0; i < asked.Count; i++)
             {
-                known.Counts[asked[i].Key] = new Counted(counts[i].Usages, counts[i].Inheriting, asking);
+                // Counted once the uses beside are in too, so a pause that drops those counts it again.
+                known.Counts[asked[i].Key] = beside is null ? new Counted(counts[i].Usages, counts[i].Inheriting, asking)
+                    : new Counted(UsagesMeanwhile(known, asked[i].Key, counts[i].Usages), counts[i].Inheriting, Counted.Partly);
             }
             Set(document, known);
             if (beside is not null && !await CountBesideAsync(document, known, lsp, beside, asked, counts, version, asking, cancel))
             {
                 return;
             }
+            stale = 0;
         }
     }
 
+    /// <summary>What a declaration says of its usages once the server counted them and the uses beside the server's are still
+    /// looked for: what it says already, which may hold some of those, else the server's count. With none counted it says
+    /// nothing yet, never that nothing uses it.</summary>
+    private static int? UsagesMeanwhile(Kept known, (string, int) key, int? served) =>
+        known.Counts.TryGetValue(key, out Counted counted) && counted.Usages is { } said ? said : served is 0 ? null : served;
+
     /// <summary>Adds to the counts just set the uses Passenger finds beside the server's (<see cref="UsedBeside"/>), once the
-    /// server's have landed, so no finder of Passenger's holds a signpost back; false where the text or the counting moved on.</summary>
+    /// server's have landed, so no finder of Passenger's holds a signpost back; false where the text or the counting moved on
+    /// or the server failed one, which leaves those not yet looked for among the declarations the next pause counts.</summary>
     private async Task<bool> CountBesideAsync(OpenDocument document, Kept known, LspDocument lsp, Func<LspDocument, int, IReadOnlyList<LspLocation>, Task<IReadOnlyList<LspLocation>>> beside,
         List<Declared> asked, IReadOnlyList<Passenger.Roslyn.Extension.SignpostCount> counts, int version, int asking, CancellationToken cancel)
     {
-        bool more = false;
+        bool moved = false;
+        bool whole = true;
+        bool outdated = false;
         for (int i = 0; i < asked.Count; i++)
         {
-            if (counts[i] is not { Usages: int used, Places: { } places })
+            IReadOnlyList<LspLocation>? found = [];
+            if (counts[i] is { Usages: not null, Places: { } places })
             {
-                continue;
-            }
-            IReadOnlyList<LspLocation> found;
-            try
-            {
-                found = await beside(lsp, asked[i].Declaration.NameOffset, [.. places.Select(LspDocument.Located)]);
-            }
-            catch (LanguageServerFailed)
-            {
-                continue;
+                try
+                {
+                    found = await beside(lsp, asked[i].Declaration.NameOffset, [.. places.Select(LspDocument.Located)]);
+                }
+                catch (LanguageServerFailed failed)
+                {
+                    found = null;
+                    outdated |= failed.Cancelled || failed.Outdated;
+                }
             }
             if (cancel.IsCancellationRequested || version != document.Text.Version || !kept.ContainsKey(document) || asking != generation)
             {
                 return false;
             }
-            if (found.Count > 0)
+            if (found is null)
             {
-                known.Counts[asked[i].Key] = new Counted(used + found.Count, counts[i].Inheriting, asking);
-                more = true;
+                whole = false;
+                continue;
             }
+            Counted counted = new(counts[i].Usages + found.Count, counts[i].Inheriting, asking);
+            moved |= known.Counts[asked[i].Key].Usages != counted.Usages;
+            known.Counts[asked[i].Key] = counted;
         }
-        if (more)
+        // Made stale by a change the server took in, looked for again soon; else at the next pause.
+        if (outdated && stale++ < AskedAgain)
+        {
+            Soon();
+        }
+        if (moved)
         {
             Set(document, known);
         }
-        return true;
+        return whole;
     }
 
     /// <summary>The declarations a pause counts next: those on the rows the editors showing the file show, and a few rows
@@ -794,7 +841,7 @@ internal sealed class Signposts
         return stood;
     }
 
-    /// <summary>Whether any declaration has a count to show, which keeps a row above each of the others as theirs come.</summary>
+    /// <summary>Whether any declaration has a count to show or on its way, which keeps a row above each of the others as theirs come.</summary>
     private bool AnyCounted(Kept known, Declared[] declarations)
     {
         if (known.Counts.Count == 0 || !(settings.SignpostUsages || settings.SignpostInheriting))
@@ -804,7 +851,7 @@ internal sealed class Signposts
         foreach (Declared declared in declarations)
         {
             if (known.Counts.TryGetValue(declared.Key, out Counted counted)
-                && ((settings.SignpostUsages && counted.Usages is not null)
+                && ((settings.SignpostUsages && (counted.Usages is not null || counted.Generation == Counted.Partly))
                     || (settings.SignpostInheriting && declared.Declaration.Heritage != Heritage.None && counted.Inheriting is not null)))
             {
                 return true;
@@ -1030,5 +1077,9 @@ internal sealed class Signposts
     }
 
     /// <summary>A declaration's counts as the extension gave them, and the <see cref="generation"/> they were counted in.</summary>
-    private readonly record struct Counted(int? Usages, int? Inheriting, int Generation);
+    private readonly record struct Counted(int? Usages, int? Inheriting, int Generation)
+    {
+        /// <summary>No <see cref="generation"/>: the uses beside the server's are still to add.</summary>
+        public const int Partly = -1;
+    }
 }

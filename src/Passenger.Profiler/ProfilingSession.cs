@@ -446,7 +446,7 @@ public sealed class ProfilingSession : IAsyncDisposable
         {
             throw new ProfilingException(ProfilerWords.WorkingFolderMissing(target.Name, target.WorkingDirectory));
         }
-        if (Path.IsPathRooted(target.Program) && !File.Exists(target.Program))
+        if (Path.IsPathRooted(target.Program) && !FileLinks.LeadsToFile(target.Program))
         {
             throw new ProfilingException(ProfilerWords.ProgramMissing(target.Name, target.Program));
         }

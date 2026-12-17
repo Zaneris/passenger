@@ -154,7 +154,7 @@ internal sealed partial class CodeActions
     }
 
     /// <summary>The refactorings offered at the caret of a XAML file (Refactor This, and after the fixes in Show
-    /// Context Actions): Extract Resource on a value, Extract Style on an element.</summary>
+    /// Fixes and Refactorings): Extract Resource on a value, Extract Style on an element.</summary>
     internal static IReadOnlyList<Choice> XamlRefactoringsAt(XamlFile file, int caret)
     {
         List<Choice> offered = [];

@@ -799,6 +799,11 @@ internal sealed partial class XamlAssist : LanguageAssist
     internal bool MayUseCodeOf(OpenDocument document) => document.Language == Languages.Language.CSharp && context.Xaml?.Invoke() is { } xaml
         && context.CSharp is { } csharp && xaml.MayHoldXaml(csharp.ProjectsUsing(document.Path));
 
+    /// <summary>Whether XAML may use what a C# file declares (<see cref="MayUseCodeOf"/>), its projects' folders walked for
+    /// XAML first where not yet known.</summary>
+    internal async Task<bool> HoldsXamlUsingAsync(OpenDocument document) =>
+        MayUseCodeOf(document) && await context.Xaml!.Invoke()!.HoldsXamlAsync(context.CSharp!.ProjectsUsing(document.Path));
+
     /// <summary>Where XAML uses the C# symbol at an offset of a C# file (<see cref="CodeUsesAsync(Roslyn.Extension.NamedSymbol?, string, Action{Words}?)"/>);
     /// none for any other file.</summary>
     internal async Task<IReadOnlyList<LspLocation>> CodeUsesAsync(OpenDocument document, LspDocument lsp, int offset, Action<Words>? reading = null) =>
@@ -1169,11 +1174,13 @@ internal sealed partial class XamlAssist : LanguageAssist
 
     private static readonly JsonElement NoEdit = JsonSerializer.SerializeToElement(new { });
 
-    /// <summary>Show Context Actions in XAML: the fixes of the problems on the caret's line, the file checked as it stands,
-    /// then the refactorings there; Refactor This (<paramref name="refactor"/>): Rename where a name is, then those.</summary>
-    public async Task FixesAsync(CodeActions actions, XamlDocument xaml, IReadOnlyList<EditorFix> own, bool refactor = false)
+    /// <summary>What is offered at a place in XAML: a failed binding's fixes (<paramref name="own"/>, the running app's word)
+    /// first, then those of the problems on the caret's line, nearest first, the file checked as it stands, then the
+    /// refactorings there; for Refactor This, Rename where a name is, then those.</summary>
+    internal async Task<Offers?> OffersAsync(CodeActions actions, XamlDocument xaml, OffersAsked asked, IReadOnlyList<Offer> own)
     {
-        int caret = Editor.Selections.Primary.Caret;
+        int caret = asked.At.Caret;
+        bool refactor = asked.Only is not null;
         List<XamlFix> fixes = [];
         List<Choice> refactorings = [];
         // A file whose project could not be read still has the running app's fixes.
@@ -1184,7 +1191,9 @@ internal sealed partial class XamlAssist : LanguageAssist
                 IReadOnlyList<XamlDiagnostic> found = await BackgroundWork.Run(() => XamlDiagnostics.Of(file));
                 TextSnapshot text = TextSnapshot.From(file.Text);
                 int line = text.GetLineFromOffset(Math.Min(caret, text.Length));
-                fixes.AddRange(found.Where(d => text.GetLineFromOffset(Math.Min(d.Range.Start, text.Length)) == line).SelectMany(d => d.Fixes));
+                fixes.AddRange(found.Where(d => text.GetLineFromOffset(Math.Min(d.Range.Start, text.Length)) == line)
+                    .Select(d => (d.Fixes, Away: Math.Max(0, Math.Max(d.Range.Start - caret, caret - d.Range.End)))).Where(d => d.Away == 0 || !asked.AtPlace)
+                    .OrderBy(d => d.Away).SelectMany(d => d.Fixes));
             }
             else if (await BackgroundWork.Run(() => XamlNavigation.At(file, caret)) is { Named: { } named })
             {
@@ -1192,33 +1201,26 @@ internal sealed partial class XamlAssist : LanguageAssist
             }
             refactorings.AddRange(await BackgroundWork.Run(() => CodeActions.XamlRefactoringsAt(file, caret)));
         }
-        if (fixes.Count == 0 && own.Count == 0 && refactorings.Count == 0)
+        if (asked.Cancel.IsCancellationRequested)
         {
-            context.Say(refactor ? AssistWords.NoRefactoringsHere : AssistWords.NoXamlFixesHere);
-            return;
+            return null;
         }
-        // A failed binding's fixes (the running app's word) come first, then the file's own problems', then the refactorings.
-        List<Choice> choices = [.. own.Select(f => new Choice(f.Title, f.Detail, f)), .. fixes.Select(f => new Choice(f.Worded, f.Detail ?? Words.Verbatim(Path.GetFileName(f.Path)), f)),
-            .. refactorings];
-        OpenDocument? document = context.Editors.Active;
-        popups.ShowModal(new ChoicePopup(refactor ? ActionTitles.RefactorThis.TrimmedEnd('…') : AssistWords.Fixes, choices), caret,
-            refactor ? ActionTitles.RefactorThis.TrimmedEnd('…') : ActionTitles.QuickFix, choice =>
+        OpenDocument document = asked.File;
+        return new Offers(refactor ? ActionTitles.RefactorThis.TrimmedEnd('…') : AssistWords.FixesAndRefactorings,
+            [.. own,
+            .. fixes.Select(f => new Offer(new Choice(f.Worded, f.Detail ?? Words.Verbatim(Path.GetFileName(f.Path)), f), true, () => ApplyFixAsync(actions, f))),
+            .. refactorings.Select(r => new Offer(r, false, () => Refactored((CodeActions.XamlRefactoring)r.Value)))],
+            refactor ? AssistWords.NoRefactoringsHere : AssistWords.NoXamlFixesHere);
+
+        Task Refactored(CodeActions.XamlRefactoring refactoring)
         {
-            if (choice?.Value is XamlFix fix)
-            {
-                return ApplyFixAsync(actions, fix);
-            }
-            else if (choice?.Value is EditorFix chosen && document is not null)
-            {
-                return actions.ApplyOwnFix(document, chosen);
-            }
-            else if (choice?.Value is CodeActions.XamlRefactoring refactoring && context.Editors.Active == document)
+            if (context.Editors.Active == document)
             {
                 // Not awaited: its dialog waits for the person, which no screenshot or test should wait out.
                 IdeErrors.Observe(actions.RunXamlRefactoring(refactoring));
             }
             return Task.CompletedTask;
-        });
+        }
     }
 
     /// <summary>A XAML fix made against its files' texts as they are now (open, or on disk), the files it makes made, as one
