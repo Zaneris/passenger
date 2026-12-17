@@ -1275,6 +1275,54 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
 ¿Cambiar de todos modos el nombre a {name}, dejando {count, plural, one {ese lugar como está} other {esos lugares como están}}?</target>
         <note>The question asked before a GDScript rename that cannot see some uses: {old} is the name, {name} the new one, {places} the places (a line each), {count} how many.</note>
       </trans-unit>
+      <trans-unit id="RenameLeaves">
+        <source>{count, plural, one {This place may use {old} too, and stays as it is} other {These places may use {old} too, and stay as they are}}:
+
+{places}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Este lugar también puede usar {old} y se queda como está} many {Estos lugares también pueden usar {old} y se quedan como están} other {Estos lugares también pueden usar {old} y se quedan como están}}:
+
+{places}</target>
+        <note>A paragraph of the question asked before a CSS class or id is renamed where some places are left: {old} is the name with its . or #, {places} the places (a line each: a file's name and line, and the code there), {count} how many.</note>
+      </trans-unit>
+      <trans-unit id="RenameMerges">
+        <source>{count, plural, one {This place uses {name} already} other {These places use {name} already}}, so {old} would merge into it:
+
+{places}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Este lugar ya usa {name}} many {Estos lugares ya usan {name}} other {Estos lugares ya usan {name}}}, así que {old} se fusionaría con él:
+
+{places}</target>
+        <note>A paragraph of the question asked before a CSS class or id is renamed to a name the same pages use already, the two then one: {old} is the name with its . or #, {name} the new one with its . or #, {places} the places (a line each: a file's name and line, and the code there), {count} how many.</note>
+      </trans-unit>
+      <trans-unit id="RenameItAnyway">
+        <source>Rename it to {name} anyway?</source>
+        <target state="translated" state-qualifier="leveraged-mt">¿Cambiar el nombre a {name} de todos modos?</target>
+        <note>The last line of the question asked before a CSS class or id is renamed where some places are left or the new name is used already: {name} is the new name.</note>
+      </trans-unit>
+      <trans-unit id="UsedAlready">
+        <source>{name} is used already: {places}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ya se usa: {places}</target>
+        <note>Why a CSS class or id was not renamed to a name the same pages use already, as a clause: {name} is the new name with its . or #, {places} each a file's name and line, and the code there.</note>
+      </trans-unit>
+      <trans-unit id="MayUseToo">
+        <source>{count, plural, one {# place} other {# places}} may use it too: {places}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# lugar también puede usarlo} many {# de lugares también pueden usarlo} other {# lugares también pueden usarlo}}: {places}</target>
+        <note>A note under Find Usages' list of a CSS class or id, and why its Rename asks first: places that may name it, as one put together from parts; {places} each a file's name and line, and the code there.</note>
+      </trans-unit>
+      <trans-unit id="RenamedLeavingThese">
+        <source>{renamed}, leaving {places}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{renamed}, dejando {places}</target>
+        <note>Said once a CSS class or id is renamed: {renamed} is what was done (Renamed in 3 files), {places} the places left as they are, each a file's name and line, and the code there.</note>
+      </trans-unit>
+      <trans-unit id="CodeAtPlace">
+        <source>{place} {code}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} {code}</target>
+        <note>A place in a list, and the code there: {place} is the file's name and line (site.scss:4), {code} the code (&amp;-title).</note>
+      </trans-unit>
+      <trans-unit id="NotStyleName">
+        <source>''{name}'' can''t name a class or an id, so {old} keeps its name</source>
+        <target state="translated" state-qualifier="leveraged-mt">«{name}» no puede nombrar una clase ni un id, así que {old} conserva su nombre</target>
+        <note>Why a CSS class or id was not renamed: {name} is the name given, {old} the one it has, with its . or #.</note>
+      </trans-unit>
       <trans-unit id="RenameAnyway">
         <source>Rename Anyway</source>
         <target state="translated" state-qualifier="leveraged-mt">Cambiar nombre de todos modos</target>

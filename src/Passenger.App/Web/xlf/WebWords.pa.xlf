@@ -597,6 +597,21 @@
         <target state="translated" state-qualifier="leveraged-mt">{page} ਵਿੱਚ &lt;style&gt;</target>
         <note>Where a CSS class a completion offers is defined: the style element of a page ({page}, the file's name); &lt;style&gt; as written.</note>
       </trans-unit>
+      <trans-unit id="WaitingForProjects">
+        <source>Reading the projects to find the uses of {name}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ਦੀਆਂ ਵਰਤੋਂ ਲੱਭਣ ਲਈ ਪ੍ਰੋਜੈਕਟ ਪੜ੍ਹੇ ਜਾ ਰਹੇ ਹਨ…</target>
+        <note>The status bar while Find Usages or Rename of a CSS class or id waits for the folder's projects to be read, which say what each page links: {name} is the class or id with its . or #.</note>
+      </trans-unit>
+      <trans-unit id="FindingUses">
+        <source>Finding the uses of {name}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ਦੀਆਂ ਵਰਤੋਂ ਲੱਭੀਆਂ ਜਾ ਰਹੀਆਂ ਹਨ…</target>
+        <note>The status bar while Find Usages or Rename of a CSS class or id reads the pages, stylesheets and scripts that may use it: {name} is the class or id with its . or #.</note>
+      </trans-unit>
+      <trans-unit id="FindingUsesStopped">
+        <source>Stopped finding the uses of {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ਦੀਆਂ ਵਰਤੋਂ ਲੱਭਣਾ ਰੋਕਿਆ ਗਿਆ</target>
+        <note>Find Usages or Rename of a CSS class or id ended by Stop: {name} is the class or id with its . or #.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>
