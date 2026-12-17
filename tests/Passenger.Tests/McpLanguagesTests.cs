@@ -863,17 +863,6 @@ public sealed class McpLanguagesTests(McpLanguagesTests.Restored restored) : Mcp
         Assert.EndsWith("notes.txt", found.GetProperty("path").GetString()!, StringComparison.Ordinal);
     }
 
-    /// <summary>A tool's path, line and column (from 1) just after the first <paramref name="after"/> in a file's text.</summary>
-    private static Dictionary<string, object?> At(string text, string path, string after)
-    {
-        int at = text.IndexOf(after, StringComparison.Ordinal);
-        Assert.True(at >= 0, $"{path} has no {after}");
-        at += after.Length;
-        int line = text[..at].Count(c => c == '\n');
-        int column = at - (text.LastIndexOf('\n', at - 1) + 1);
-        return new() { ["path"] = path, ["line"] = line + 1, ["column"] = column + 1 };
-    }
-
     private static string[] Strings(JsonElement list) => [.. list.EnumerateArray().Select(e => e.GetString()!)];
 
     /// <summary>An agent's symbol_info in an .editorconfig, a .gitattributes and a .gitignore says what the window's hover
