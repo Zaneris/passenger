@@ -7,6 +7,29 @@ namespace Passenger.UnitTests.Core;
 /// process started is read from the system's record of it, its arguments then its environment.</summary>
 public sealed class DotnetProcessTests
 {
+    /// <summary>A program in front of a terminal's shell runs a shell on another machine by its name, whatever its folder,
+    /// extension or letter case: ssh, mosh, telnet and wsl always, docker, podman, kubectl and oc only where they exec into a
+    /// container; any other program, ssh's server among them, none (#3207).</summary>
+    [Fact]
+    public void A_program_runs_a_shell_on_another_machine_by_its_name_and_a_container_tools_exec() => Cases.Each<(string[] Arguments, bool Runs)>(
+    [
+        (["ssh", "far-server"], true),
+        (["/usr/bin/ssh", "-p", "2222", "me@far-server"], true),
+        ([@"C:\Windows\System32\OpenSSH\ssh.exe", "far-server"], true),
+        (["mosh-client", "10.0.0.2", "60001"], true),
+        (["telnet", "far-server"], true),
+        (["WSL.EXE"], true),
+        (["docker", "exec", "-it", "shop", "sh"], true),
+        (["podman", "--log-level=error", "exec", "-it", "shop", "sh"], true),
+        (["kubectl", "exec", "-it", "shop-0", "--", "sh"], true),
+        (["docker", "build", "."], false),
+        (["kubectl", "get", "pods"], false),
+        (["sshd", "-D"], false),
+        (["git", "push"], false),
+        ([], false),
+    ], row => Assert.True(RemoteShells.Runs(row.Arguments) == row.Runs,
+        $"[{string.Join(' ', row.Arguments)}] was taken as {(row.Runs ? "no" : "a")} shell on another machine"));
+
     [Fact]
     public void A_dotnet_programs_assembly_name_and_build_are_read_from_its_command_line() => Cases.All(
         ("A processs arguments and environment are read from the systems record of its start", A_processs_arguments_and_environment_are_read_from_the_systems_record_of_its_start),
