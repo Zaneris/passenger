@@ -304,10 +304,11 @@ pointer's "never" is a rule.
   document's `Changed`.
 - `Passenger.Xaml`: Passenger's own XAML core (no Avalonia; WPF shares it; not Avalonia.Ide.CompletionEngine): a file's
   URI `XamlProject.UriOf`/`PathIn`, a library's file an include names `XamlAssist.LibraryFileAsync`, never a fetch of
-  its own, Reformat's one layout `XmlFormatter`. MAUI's XAML is a dialect (`MauiDialect`, `XamlDialect`): a C#
-  expression is the compiler's to check, mapped only through `MauiExpressionCode` and answered through the extension's
-  `MauiExpressionDocument`, never its `.xsg.cs`; a reference pack `FrameworkDependencies.TargetingPacks`, never
-  `<framework>.Ref`.
+  its own, Reformat's one layout `XmlFormatter`, a value written as text read as its framework reads it only through
+  `XamlValues`; one after the `{}` escape through `MarkupExtension.Unescaped`. MAUI's XAML is a dialect (`MauiDialect`,
+  `XamlDialect`): a C# expression is the compiler's to check, mapped only through `MauiExpressionCode` and answered
+  through the extension's `MauiExpressionDocument`, never its `.xsg.cs`; a reference pack
+  `FrameworkDependencies.TargetingPacks`, never `<framework>.Ref`.
 - `Passenger.Lsp`: the LSP client (StreamJsonRpc, whose types never leave the project); `LspDocument` (never a change
   between a "\r\n"'s halves; sends in turn, `LanguageServer.NotifyApart`); a server's file URI
   `DocumentUris.WrittenPath`; Roslyn's server's language `ServerLocales`; a server title matched through `ServerTitles`,
