@@ -187,17 +187,32 @@ public sealed class MemorySnapshotsTests : IDisposable
         Assert.Contains(survivors, memory.DeltaRows);
         Assert.Null(memory.NoneFits);
 
+        // The types' words are the types' own: an object set opens with a filter of its own, empty.
+        memory.Filter = "surviv";
+        Ui.Settle();
+        Assert.Contains(survivors, memory.DeltaRows);
+        Assert.DoesNotContain(leaks, memory.DeltaRows);
         memory.Choose(survivors);
         Ui.ClickButton(memory, "Open Survived Objects");
         Ui.WaitFor(() => memory.Set is not null, "the survived objects");
         Assert.Equal("Survived objects of the type Survivor", memory.Set!.Title);
+        Assert.Equal(string.Empty, memory.Filter);
         HashSet<ulong> before = [.. Ui.Await(Waiting.Apart(() => first.ObjectsOf(first.Types.Single(t => t.Name == "Survivor")).Objects.Select(o => o.Address).ToList()), "the first snapshot's survivors")];
         int moved = memory.ObjectRows.Count(o => !before.Contains(o.Address));
         Assert.Equal(500, memory.ObjectRows.Count);
-        // An object is found by its address as it is shown.
+        // An object is found by its address as it is shown, and by its type, every word of the filter held.
         HeapObject last = memory.ObjectRows[^1];
-        memory.Filter = $"0x{last.Address:x}";
+        string found = $"SURVIV 0x{last.Address:x}";
+        memory.Filter = found;
         Ui.Settle();
+        Assert.Equal([last], memory.ObjectRows);
+        // An address narrows the objects alone: the set's key retention paths are all there, and the objects stay narrowed.
+        Ui.ClickButton(memory, "Key Retention Paths");
+        Assert.Equal(string.Empty, memory.Filter);
+        Assert.NotEmpty(memory.KeyPathRows);
+        Assert.Null(memory.NoneFits);
+        Ui.ClickButton(memory, "Objects");
+        Assert.Equal(found, memory.Filter);
         Assert.Equal([last], memory.ObjectRows);
         memory.Filter = string.Empty;
         Ui.Settle();
@@ -207,6 +222,11 @@ public sealed class MemorySnapshotsTests : IDisposable
         Button back = memory.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Comparison of Snapshot 1 to Snapshot 2");
         Ui.Click(back);
         Assert.NotNull(memory.Comparison);
+        // Back on the comparison, the types are narrowed as they were left.
+        Assert.Equal("surviv", memory.Filter);
+        Assert.DoesNotContain(leaks, memory.DeltaRows);
+        memory.Filter = string.Empty;
+        Ui.Settle();
         memory.Choose(memory.DeltaRows[0]);
         Ui.ClickButton(memory, "Open New Objects");
         Ui.WaitFor(() => memory.Set is not null, "the new objects");
