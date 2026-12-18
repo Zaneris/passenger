@@ -8,6 +8,7 @@ using Passenger.App;
 using Passenger.App.Packages;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Packages;
 
 namespace Passenger.Tests;
@@ -100,24 +101,25 @@ public sealed class PackageSourcesTests : NuGetFeedsFolder
         Ui.Landed(() => nuget.ShowsSources && nuget.Sources.Files.Count > 0, "the Sources tab");
 
         ConfirmDialog confirm = DialogButtonsTests.Check(AskToDelete());
-        // Each a row, its label before its patterns: past three, the first two and how many more.
-        string[] said = [.. Descendants<TextBlock>(confirm).Select(text => text.Text ?? string.Empty)];
-        (string Label, string Patterns)[] rows =
+        // Each a row, its label's words before its patterns': past three, the first two and how many more.
+        Words?[] said = [.. Descendants<TextBlock>(confirm).Select(text => ShownWords.Of(text, TextBlock.TextProperty))];
+        (Words Label, Words Patterns)[] rows =
         [
-            (ToolWindowWords.PackagesWithNoFeed.Shown, WindowWords.TwoAndMore("Passenger.Sample", "Passenger.Tools", 2).Shown),
-            (ToolWindowWords.PackagesNowFrom(Plural.Listed(Words.Names(["private"]))).Shown, Plural.Listed(Words.Names(["Passenger.Shared.Example", "Passenger.Shared.Other"])).Shown),
+            (ToolWindowWords.PackagesWithNoFeed, WindowWords.TwoAndMore("Passenger.Sample", "Passenger.Tools", 2)),
+            (ToolWindowWords.PackagesNowFrom(Plural.Listed(Words.Names(["private"]))), Plural.Listed(Words.Names(["Passenger.Shared.Example", "Passenger.Shared.Other"]))),
         ];
-        Assert.True(rows.All(row => Array.IndexOf(said, row.Label) is >= 0 and var at && at + 1 < said.Length && said[at + 1] == row.Patterns),
-            $"Deleting the feed did not say first which patterns lose it and which the inherited feed takes ({string.Join("; ", rows.Select(row => $"{row.Label}: {row.Patterns}"))}):\n"
-            + string.Join("\n", said));
+        Assert.True(said.Any(words => words == ToolWindowWords.DeleteFeedQuestion("local"))
+            && rows.All(row => Array.IndexOf(said, row.Label) is >= 0 and var at && at + 1 < said.Length && said[at + 1] == row.Patterns),
+            $"Deleting the feed did not say first which patterns lose it and which the inherited feed takes ({string.Join("; ", rows.Select(row => $"{row.Label.English}: {row.Patterns.English}"))}):\n"
+            + string.Join("\n", said.Select(words => words?.English)));
         Assert.Equal(original, File.ReadAllText(childConfig));
-        Ui.ClickButton(confirm, "Cancel");
+        Ui.ClickButton(confirm, SharedWords.Cancel.Shown);
         Assert.Equal(original, File.ReadAllText(childConfig));
         Assert.Null(window.EditorArea.Commands.ToUndo(null));
 
         confirm = AskToDelete();
-        Ui.ClickButton(confirm, "Delete Feed");
-        Ui.Landed(() => window.EditorArea.Commands.ToUndo(null)?.Name.English == ToolWindowWords.DeleteFeed.English, "the config change in Undo");
+        Ui.ClickButton(confirm, ToolWindowWords.DeleteFeed.Shown);
+        Ui.Landed(() => window.EditorArea.Commands.ToUndo(null)?.Name == ToolWindowWords.DeleteFeed, "the config change in Undo");
         Assert.DoesNotContain("packageSourceMapping", File.ReadAllText(childConfig), StringComparison.Ordinal);
         Assert.Equal(inherited, File.ReadAllText(config));
 
