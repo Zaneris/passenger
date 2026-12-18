@@ -36,12 +36,11 @@ public static class DebuggingLibraries
     }
 
     /// <summary>The loader's reason for refusing the library at <paramref name="path"/>, as the system words it; null where
-    /// it loads, let go of again at once.</summary>
+    /// it loads, held for the process as the profiler holds its DAC, whose unloading crashed on Linux.</summary>
     private static unsafe Words? WhyNotLoaded(string path)
     {
         nint program = NativeLibrary.GetMainProgramHandle();
-        if (!OperatingSystem.IsWindows() && NativeLibrary.TryGetExport(program, "dlopen", out nint open) && NativeLibrary.TryGetExport(program, "dlerror", out nint error)
-            && NativeLibrary.TryGetExport(program, "dlclose", out nint close))
+        if (!OperatingSystem.IsWindows() && NativeLibrary.TryGetExport(program, "dlopen", out nint open) && NativeLibrary.TryGetExport(program, "dlerror", out nint error))
         {
             byte[] named = Encoding.UTF8.GetBytes(path + "\0");
             nint loaded;
@@ -55,7 +54,6 @@ public static class DebuggingLibraries
             }
             if (loaded != 0)
             {
-                _ = ((delegate* unmanaged<nint, int>)close)(loaded);
                 return null;
             }
             if (LoaderSaid(Marshal.PtrToStringUTF8(said), path) is { } words)
@@ -65,7 +63,7 @@ public static class DebuggingLibraries
         }
         try
         {
-            NativeLibrary.Free(NativeLibrary.Load(path));
+            _ = NativeLibrary.Load(path);
             return null;
         }
         catch (Exception refused) when (refused is DllNotFoundException or BadImageFormatException)
