@@ -16,7 +16,7 @@
     "prettier2": "npm:prettier@2.8.8",
     "tsx": "4.23.16",
     "typescript5": "npm:typescript@5.9.3",
-    "typescript7": "npm:typescript@7.0.2",
+    "typescript7": "npm:typescript@7.1.2",
     "vscode-jsonrpc": "8.2.1"
   }
 }
