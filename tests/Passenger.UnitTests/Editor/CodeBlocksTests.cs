@@ -17,6 +17,8 @@ public class CodeBlocksTests
                 [new(0, 9, 0, 0), new(3, 7, 6, 1)]),
             ("brackets in a comment or a raw string open nothing", BlockReading.Brackets,
                 "{\n  /* {\n    {\n  */\n  \"\"\"\n    [\n  \"\"\"\n  [\n    1\n  ]\n}", None, 4, [new(0, 9, 0, 0), new(7, 8, 2, 1)]),
+            ("a block in a call's brackets is at its opening bracket's depth, as rainbow braces count it", BlockReading.Brackets,
+                "void M()\n{\n    items.ForEach(item =>\n    {\n        Use(item);\n    });\n}", None, 4, [new(1, 5, 0, 0), new(3, 4, 4, 2)]),
             ("a label or a case breaks no block, a selector opens one", BlockReading.Brackets,
                 "#main {\n  a {\n  case 1:\n    b;\n  }\n}", None, 2, [new(0, 4, 0, 0), new(1, 3, 2, 1)]),
             ("an element whose attributes run on has its own extent", BlockReading.Elements,

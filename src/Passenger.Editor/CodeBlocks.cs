@@ -41,7 +41,8 @@ public enum BlockReading
     Fenced,
 }
 
-/// <summary>A block and its opening line, shared by views of the document. Columns count expanded tabs.</summary>
+/// <summary>A block and its opening line, shared by views of the document. Columns count expanded tabs; the depth is its
+/// opening bracket's where the language's blocks are brackets (as rainbow braces count it), else how many blocks hold it.</summary>
 public readonly record struct CodeBlock(int Opening, int Last, int Column, int Depth);
 
 /// <summary>The blocks of a stretch of lines, the one reader of them: the language's folds where they reach, its own reading
@@ -79,15 +80,21 @@ public sealed class CodeBlocks
         tab = Math.Max(1, tab);
         int from = Math.Max(0, start - 128);
         int visibleStart = text.GetLineStart(start);
-        int fold = Sorted.FirstAtOrAfter(folds, static f => f.Start, text.GetLineStart(from));
-        // Include enclosing declarations that started above the local window.
+        int fromStart = text.GetLineStart(from);
+        int fold = Sorted.FirstAtOrAfter(folds, static f => f.Start, fromStart);
+        // Include enclosing declarations that started above the local window, each a bracket open where it begins.
+        int depth = 0;
         for (int i = Math.Max(0, fold - 128); i < fold; i++)
         {
             FoldRegion region = folds[i];
-            if (Structural(region) && region.End >= visibleStart && region.End <= text.Length && reading != BlockReading.Fenced)
+            if (Structural(region) && region.End <= text.Length && reading != BlockReading.Fenced && region.End > fromStart)
             {
-                int opening = text.GetLineFromOffset(region.Start);
-                Add(opening, text.GetLineFromOffset(region.End), Indent(text, text.GetLine(opening), tab));
+                depth++;
+                if (region.End >= visibleStart)
+                {
+                    int opening = text.GetLineFromOffset(region.Start);
+                    Add(opening, text.GetLineFromOffset(region.End), Indent(text, text.GetLine(opening), tab), stack.Count);
+                }
             }
         }
 
@@ -187,7 +194,13 @@ public sealed class CodeBlocks
                 : !code.EndsWith(",") && !code.EndsWith("(") && !code.StartsWith(".");
             if ((opens || last > line) && (stack.Count == 0 || blocks[stack[^1]].Column < width))
             {
-                Add(line, last > line ? last : int.MaxValue, width);
+                // A bracket ending the line is the block's, else the one opening the next line (or none) at the depth after it.
+                int level = !braces ? stack.Count : Math.Max(0, depth + Balance(code[^1] is '{' or '[' ? code[..^1] : code));
+                Add(line, last > line ? last : int.MaxValue, width, level);
+            }
+            if (braces)
+            {
+                depth = Math.Max(0, depth + Balance(code));
             }
         }
         Close(end + 1, lastCode);
@@ -225,10 +238,45 @@ public sealed class CodeBlocks
         return column;
     }
 
-    private void Add(int opening, int last, int column)
+    private void Add(int opening, int last, int column, int depth)
     {
         stack.Add(blocks.Count);
-        blocks.Add(new(opening, last, column, stack.Count - 1));
+        blocks.Add(new(opening, last, column, depth));
+    }
+
+    /// <summary>How many brackets a line of code opens less those it closes, outside its strings and its line comment.</summary>
+    private static int Balance(ReadOnlySpan<char> code)
+    {
+        int balance = 0;
+        char quote = '\0';
+        for (int i = 0; i < code.Length; i++)
+        {
+            char c = code[i];
+            if (quote != '\0')
+            {
+                if (c == '\\')
+                {
+                    i++;
+                }
+                else if (c == quote)
+                {
+                    quote = '\0';
+                }
+            }
+            else if (c is '"' or '\'' or '`')
+            {
+                quote = c;
+            }
+            else if (c == '/' && i + 1 < code.Length && code[i + 1] == '/')
+            {
+                break;
+            }
+            else
+            {
+                balance += c is '(' or '[' or '{' ? 1 : c is ')' or ']' or '}' ? -1 : 0;
+            }
+        }
+        return balance;
     }
 
     private void Close(int line, int before)
