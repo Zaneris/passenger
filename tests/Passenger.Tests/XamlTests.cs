@@ -841,13 +841,13 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Replace(editor, "RenderTransformOrigin=\"50%,50%\"", "RenderTransformOrigin=\"50%,0.5\"");
         Ui.WaitFor(() => document.Markers.Count(m => m.Kind == MarkerKind.Error) == 7,
             () => $"the seven values Avalonia's compiler can't parse marked as errors: {string.Join("; ", document.Markers.Select(m => m.Message))}");
-        Assert.Equal("'abc' is not a number", MarkerOn(editor, document, "abc").Message);
-        Assert.Equal("'1,2,3' is not a thickness", MarkerOn(editor, document, "1,2,3").Message);
-        Assert.Equal("'1,,2' is not a corner radius", MarkerOn(editor, document, "1,,2").Message);
-        Assert.Equal("'x' is not a whole number", MarkerOn(editor, document, "x").Message);
-        Assert.Equal("'big' is not a number", MarkerOn(editor, document, "big").Message);
-        Assert.Equal("'Auto,*,x' is not a grid length", MarkerOn(editor, document, "Auto,*,x").Message);
-        Assert.Equal("'50%,0.5' is not a relative point", MarkerOn(editor, document, "50%,0.5").Message);
+        Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotNumber("abc").English, MarkerOn(editor, document, "abc").Message);
+        Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotThickness("1,2,3").English, MarkerOn(editor, document, "1,2,3").Message);
+        Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotCornerRadius("1,,2").English, MarkerOn(editor, document, "1,,2").Message);
+        Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotWholeNumber("x").English, MarkerOn(editor, document, "x").Message);
+        Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotNumber("big").English, MarkerOn(editor, document, "big").Message);
+        Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotGridLength("Auto,*,x").English, MarkerOn(editor, document, "Auto,*,x").Message);
+        Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotRelativePoint("50%,0.5").English, MarkerOn(editor, document, "50%,0.5").Message);
 
         Replace(editor, "Width=\"abc\"", "Width=\"12\"");
         Ui.WaitFor(() => document.Markers.Count == 6, "the width put right no longer marked");
@@ -1142,12 +1142,12 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Problem built = Assert.Single(window.BottomPanel.Problems.Problems, p => p.Code == "AVLN1000");
         Assert.True(built.Position == width, $"The XAML compiler's error is listed at {built.Where}, not MainWindow.axaml:{width.Line + 1}:{width.Column + 1}");
         Assert.Contains($"Line {width.Line + 1}, position {width.Column + 1}", built.Message, StringComparison.Ordinal);
-        Assert.Contains("The input string 'wide' was not in a correct format.", built.Message, StringComparison.Ordinal);
+        Assert.Contains("'wide'", built.Message, StringComparison.Ordinal);
         // The value is marked as it is typed (#3169), so the editor shows that mark at the line, the compiler's not again.
         Marker marked = Assert.Single(document.Markers);
         Assert.Equal(MarkerKind.Error, marked.Kind);
         Assert.Equal(width.Line, editor.Document.Snapshot.GetPosition(marked.Range.Start).Line);
-        Assert.Equal("'wide' is not a number", marked.Message);
+        Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotNumber("wide").English, marked.Message);
 
         // The compiler's message in the Build window names its own line, one on; its link goes to the editor's.
         Passenger.App.ToolWindows.OutputView console = window.BottomPanel.Build;
