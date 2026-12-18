@@ -56,6 +56,9 @@ public sealed class CodeBlocks
     private readonly List<int> widths = [];
     private int first;
 
+    /// <summary>The last line read that is not blank, where a block closed by a line after blank ones ends.</summary>
+    private int lastCode;
+
     public IReadOnlyList<CodeBlock> Blocks => blocks;
 
     /// <summary>A line's indent in columns, where it is read (int.MaxValue for a blank line, which every guide passes).</summary>
@@ -64,6 +67,7 @@ public sealed class CodeBlocks
     public void Read(TextSnapshot text, IReadOnlyList<FoldRegion> folds, BlockReading reading, int start, int end, int tab)
     {
         first = start;
+        lastCode = -1;
         widths.Clear();
         stack.Clear();
         blocks.Clear();
@@ -112,12 +116,14 @@ public sealed class CodeBlocks
             {
                 continue;
             }
+            int before = lastCode;
+            lastCode = line;
             if (reading == BlockReading.Fenced)
             {
                 if (code.StartsWith("```") || code.StartsWith("~~~"))
                 {
                     fenced = !fenced;
-                    Close(line);
+                    Close(line, before);
                     continue;
                 }
                 if (!fenced)
@@ -154,11 +160,11 @@ public sealed class CodeBlocks
             while (stack.Count > 0)
             {
                 CodeBlock top = blocks[stack[^1]];
-                if (top.Last != int.MaxValue || top.Column < width || (yaml && top.Column == width && code.StartsWith("- ")))
+                if (top.Last != int.MaxValue || top.Column < width || (yaml && top.Column == width && code.StartsWith("- ") && !ListItem(text, top)))
                 {
                     break;
                 }
-                CloseOne(line);
+                CloseOne(line, before);
             }
             while (fold < folds.Count && folds[fold].Start < span.Start)
             {
@@ -184,7 +190,20 @@ public sealed class CodeBlocks
                 Add(line, last > line ? last : int.MaxValue, width);
             }
         }
-        Close(end + 1);
+        Close(end + 1, lastCode);
+    }
+
+    /// <summary>Whether a YAML block opens with a list's item, whose next item at its indent is beside it, not inside.</summary>
+    private static bool ListItem(TextSnapshot text, CodeBlock block)
+    {
+        LineSpan opening = text.GetLine(block.Opening);
+        if (opening.Length < block.Column + 2)
+        {
+            return false;
+        }
+        Span<char> two = stackalloc char[2];
+        text.CopyTo(opening.Start + block.Column, two);
+        return two is "- ";
     }
 
     private static bool Structural(FoldRegion region) => region is { Folded: false, Kind: FoldKind.Body or FoldKind.Code or FoldKind.Tag };
@@ -212,28 +231,31 @@ public sealed class CodeBlocks
         blocks.Add(new(opening, last, column, stack.Count - 1));
     }
 
-    private void Close(int line)
+    private void Close(int line, int before)
     {
         while (stack.Count > 0)
         {
-            CloseOne(line);
+            CloseOne(line, before);
         }
     }
 
-    private void CloseOne(int line)
+    /// <summary>The innermost block closed by <paramref name="line"/>, ending at its last line of code
+    /// (<paramref name="before"/>), blank lines after it outside; one holding none is no block.</summary>
+    private void CloseOne(int line, int before)
     {
         int index = stack[^1];
         stack.RemoveAt(stack.Count - 1);
         CodeBlock block = blocks[index];
         if (block.Last == int.MaxValue)
         {
-            if (line <= block.Opening + 1 && index == blocks.Count - 1)
+            int last = Math.Min(line - 1, before);
+            if (last <= block.Opening && index == blocks.Count - 1)
             {
                 blocks.RemoveAt(index);
             }
             else
             {
-                blocks[index] = block with { Last = line - 1 };
+                blocks[index] = block with { Last = last };
             }
         }
     }
