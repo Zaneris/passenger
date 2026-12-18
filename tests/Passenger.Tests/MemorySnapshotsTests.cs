@@ -234,8 +234,15 @@ public sealed class MemorySnapshotsTests : IDisposable
         Assert.Equal(500, memory.ObjectRows.Count);
         Assert.True(moved > 250, $"Only {moved} of the 500 survivors moved: the compacting collection was to move them, so their being survived proves nothing");
 
+        // A pass still under way as the page leaves its set lands nothing, and the set opened next (below) lists its objects.
+        TaskCompletionSource left = new();
+        Task leaving = memory.HoldNextObjectsPass(left.Task);
+        memory.Filter = "surviv";
+        Ui.PumpUntil(() => leaving.IsCompleted, "the filter's pass over the survivors to be held on its worker");
         Button back = memory.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Comparison of Snapshot 1 to Snapshot 2");
-        Ui.Click(back);
+        Ui.Click(back, settle: false);
+        left.SetResult();
+        Ui.Settle();
         Assert.NotNull(memory.Comparison);
         // Back on the comparison, the types are narrowed as they were left.
         Assert.Equal("surviv", memory.Filter);
@@ -407,6 +414,35 @@ public sealed class MemorySnapshotsTests : IDisposable
         Assert.Equal(200_000, memory.ObjectRows.Count);
         Assert.Equal("Static reference: Heap.Nodes", memory.PathRows[^1].Node.Text);
         Assert.True(compared.IsCompletedSuccessfully);
+
+        // The filter's pass over 200,000 objects is a worker's: held there the rows stay, and a later key's lands, which the held one never lands over.
+        HeapObject last = memory.ObjectRows[^1];
+        TaskCompletionSource release = new();
+        Task held = memory.HoldNextObjectsPass(release.Task);
+        memory.Filter = "NoNodeIsCalledThis";
+        Ui.PumpUntil(() => held.IsCompleted, "the filter's pass over the nodes to be held on its worker");
+        Assert.Equal(200_000, memory.ObjectRows.Count);
+        Assert.Null(memory.NoneFits);
+        memory.Filter = $"node 0x{last.Address:x}";
+        Ui.PumpUntil(() => memory.ObjectRows.Count == 1, "the later key's node listed while the earlier key's pass is held");
+        release.SetResult();
+        Ui.Settle();
+        Assert.Equal([last], memory.ObjectRows);
+        Assert.Null(memory.NoneFits);
+        memory.Filter = string.Empty;
+        Ui.Settle();
+        Assert.Equal(200_000, memory.ObjectRows.Count);
+
+        // Enter in the filter while its pass is under way opens the node the filter names once it is listed, never a row listed before.
+        memory.FilterBox.Focus();
+        release = new();
+        held = memory.HoldNextObjectsPass(release.Task);
+        memory.Filter = $"0x{last.Address:x}";
+        Ui.PumpUntil(() => held.IsCompleted, "the pass for the node's address to be held on its worker");
+        Ui.Press(window, "enter", settle: false);
+        release.SetResult();
+        Ui.WaitFor(() => memory.Set?.Count == 1, "the node Enter opened from the filter");
+        Assert.Equal($"Node at 0x{last.Address:x}", memory.Set!.Title);
 
         TestContext.Current.TestOutputHelper?.WriteLine($"Snapshot 1, {first.Objects:N0} objects: {first.Phases.Words.English}; snapshot 2, {second.Objects:N0} objects: {second.Phases.Words.English}");
         window.Profiling.Kill();
