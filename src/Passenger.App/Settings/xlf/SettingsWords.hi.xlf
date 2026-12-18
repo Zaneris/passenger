@@ -4267,17 +4267,17 @@
       <trans-unit id="GuidesOff">
         <source>Off</source>
         <target state="translated" state-qualifier="leveraged-mt">बंद</target>
-        <note>Settings › Editor, Indentation guides' choice: no guides.</note>
+        <note>Settings | Editor | Indentation guides: the choice that shows no guides.</note>
       </trans-unit>
       <trans-unit id="GuidesPlain">
         <source>One color</source>
         <target state="translated" state-qualifier="leveraged-mt">एक रंग</target>
-        <note>Settings › Editor, Indentation guides' choice: every guide in one quiet color.</note>
+        <note>Settings | Editor | Indentation guides: the choice that draws every guide in one quiet color.</note>
       </trans-unit>
       <trans-unit id="GuidesLevels">
         <source>Color by level</source>
         <target state="translated" state-qualifier="leveraged-mt">स्तर के अनुसार रंग</target>
-        <note>Settings › Editor, Indentation guides' choice: each nesting level's guide in its brackets' color, as rainbow braces are.</note>
+        <note>Settings | Editor | Indentation guides: the choice that draws each nesting level's guide in its brackets' color, as rainbow braces are.</note>
       </trans-unit>
       <trans-unit id="IndentGuidesLabel">
         <source>Indentation guides</source>

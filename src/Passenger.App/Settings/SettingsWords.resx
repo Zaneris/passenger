@@ -3423,15 +3423,15 @@
   </data>
   <data name="GuidesOff" xml:space="preserve">
     <value>Off</value>
-    <comment>Settings › Editor, Indentation guides' choice: no guides.</comment>
+    <comment>Settings | Editor | Indentation guides: the choice that shows no guides.</comment>
   </data>
   <data name="GuidesPlain" xml:space="preserve">
     <value>One color</value>
-    <comment>Settings › Editor, Indentation guides' choice: every guide in one quiet color.</comment>
+    <comment>Settings | Editor | Indentation guides: the choice that draws every guide in one quiet color.</comment>
   </data>
   <data name="GuidesLevels" xml:space="preserve">
     <value>Color by level</value>
-    <comment>Settings › Editor, Indentation guides' choice: each nesting level's guide in its brackets' color, as rainbow braces are.</comment>
+    <comment>Settings | Editor | Indentation guides: the choice that draws each nesting level's guide in its brackets' color, as rainbow braces are.</comment>
   </data>
   <data name="IndentGuidesLabel" xml:space="preserve">
     <value>Indentation guides</value>
