@@ -194,6 +194,17 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// it on and off for one file).</summary>
     public bool ShowWhitespaces { get; init; }
 
+    /// <summary>"Indentation guides": a line down each block, the caret's stronger, coloured by level at first, each in its
+    /// brackets' colour as rainbow braces are.</summary>
+    public Editor.GuideStyle IndentGuides { get; init; } = Editor.GuideStyle.Levels;
+
+    /// <summary>"Show line length guide": a line at the column a file's <c>max_line_length</c> names, else at
+    /// <see cref="RulerColumn"/>.</summary>
+    public bool ShowRuler { get; init; } = true;
+
+    /// <summary>"Line length": the column the line length guide stands at where a file names none, 0 for none.</summary>
+    public int RulerColumn { get; init; }
+
     /// <summary>"Change font size with Ctrl+Mouse Wheel" (Command on macOS): off at first, so the wheel only
     /// scrolls.</summary>
     public bool WheelZoom { get; init; }

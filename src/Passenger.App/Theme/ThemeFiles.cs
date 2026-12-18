@@ -181,18 +181,24 @@ public static partial class ThemeFiles
     private static readonly string[] CodePrefixes = ["Editor.", "Syntax.", "SyntaxStyle.", "Diff."];
 
     /// <summary>Tokens a theme may give that Passenger's own theme leaves out, each drawn as Passenger draws it without: the
-    /// fourth to sixth rainbow brace colours, so depths cycle through as many as a theme gives, how a parameter is set, and
-    /// how every icon is drawn beside its own colours (<see cref="IconLook"/>).</summary>
+    /// fourth to sixth rainbow brace colours, so depths cycle through as many as a theme gives, the guides' colours
+    /// (<see cref="Guides"/>), how a parameter is set, and how every icon is drawn beside its own colours (<see cref="IconLook"/>).</summary>
     public static readonly IReadOnlyDictionary<string, ThemeTokenKind> Optional = new Dictionary<string, ThemeTokenKind>(StringComparer.Ordinal)
     {
         ["Syntax.Brace4"] = ThemeTokenKind.Colour,
         ["Syntax.Brace5"] = ThemeTokenKind.Colour,
         ["Syntax.Brace6"] = ThemeTokenKind.Colour,
+        [Editor.CodeEditor.IndentGuideToken] = ThemeTokenKind.Colour,
+        [Editor.CodeEditor.ActiveIndentGuideToken] = ThemeTokenKind.Colour,
+        [Editor.CodeEditor.RulerToken] = ThemeTokenKind.Colour,
         ["SyntaxStyle.Parameter"] = ThemeTokenKind.TextStyle,
         [IconLook.SaturationToken] = ThemeTokenKind.Number,
         [IconLook.BrightnessToken] = ThemeTokenKind.Number,
         [IconLook.TintToken] = ThemeTokenKind.Colour,
     };
+
+    /// <summary>The guides' colours a theme may give, each a line behind the code read on nothing, as the whitespace shown is.</summary>
+    public static readonly IReadOnlyList<string> Guides = [Editor.CodeEditor.IndentGuideToken, Editor.CodeEditor.ActiveIndentGuideToken, Editor.CodeEditor.RulerToken];
 
     /// <summary>Kinds of code drawn in the code's plain words unless a file colours them: one a file leaves out takes the
     /// file's <c>Editor.Text</c> where it gives that, so a file written before they were tokens draws them as it did.</summary>

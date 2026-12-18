@@ -277,6 +277,21 @@ public sealed class FindInFilesTests : IDisposable
         window.Close();
     }
 
+    /// <summary>Whether a preview of Gamma.cs draws the guide down its class's lines with Indentation guides by level in
+    /// Settings, and with them off; left by level, as they are at first.</summary>
+    private static (bool Levels, bool Off) GuidesFollowSettings(MainWindow window, CodeEditor preview)
+    {
+        window.ApplySettings(window.Settings with { IndentGuides = GuideStyle.Levels });
+        Ui.Settle();
+        bool levels = preview.GuideDepthAt(2, 0) is not null;
+        window.ApplySettings(window.Settings with { IndentGuides = GuideStyle.Off });
+        Ui.Settle();
+        bool off = preview.GuideDepthAt(2, 0) is not null;
+        window.ApplySettings(window.Settings with { IndentGuides = GuideStyle.Levels });
+        Ui.Settle();
+        return (levels, off);
+    }
+
     /// <summary>A line with three matches is one row, each of them bold, the count still counting matches; the keys move
     /// row by row, the preview marking every match on the row's line, Enter going to its first; Replace All replaces each;
     /// and kept in the Find window, the line is one row there too, where it was a row for each match.</summary>
@@ -336,7 +351,26 @@ public sealed class FindInFilesTests : IDisposable
             && find.Rows.Any(r => r.Label == "Gamma.cs" && r.Detail == "4 matches") && find.Preview.Highlights.Count == 3,
             $"The Find window lists {kept.Length} rows for Gamma.cs's two lines, the first reading '{code.Inlines!.Text}' with [{string.Join(", ", marked)}] bold, its file counting "
             + $"'{find.Rows.FirstOrDefault(r => r.Label == "Gamma.cs")?.Detail}' and its preview marking {find.Preview.Highlights.Count}, where a line is a row with each of its matches bold as in the popup");
+        // #3156: each preview draws the guides Settings asks for, none once it turns them off.
+        (bool Levels, bool Off) guided = GuidesFollowSettings(window, find.Preview);
+        Assert.True(guided is (true, false), $"With Indentation guides by level then off in Settings, the Find window's preview {GuidesDrawn(guided)}: a preview draws the guides Settings asks for");
+        guided = (PopupGuided(GuideStyle.Levels), PopupGuided(GuideStyle.Off));
+        window.ApplySettings(window.Settings with { IndentGuides = GuideStyle.Levels });
+        Assert.True(guided is (true, false), $"Opened with Indentation guides by level then off in Settings, Find in Files' preview {GuidesDrawn(guided)}: a preview draws the guides Settings asks for");
         window.Close();
+
+        bool PopupGuided(GuideStyle style)
+        {
+            window.ApplySettings(window.Settings with { IndentGuides = style });
+            FindInFilesPopup opened = window.ShowFindInFiles(replace: false)!;
+            Ui.Search(opened, "total");
+            Ui.Settle();
+            bool drawn = opened.Preview.GuideDepthAt(2, 0) is not null;
+            Ui.Press(window, "ESCAPE");
+            return drawn;
+        }
+
+        static string GuidesDrawn((bool Levels, bool Off) guides) => $"{(guides.Levels ? "drew a" : "drew no")} guide down the class's lines by level and {(guides.Off ? "one" : "none")} off";
 
         static IEnumerable<(int Line, int Column)> Marked(CodeEditor preview) =>
             preview.Highlights.Select(h => preview.Document.Snapshot.GetPosition(h.Start)).Select(p => (p.Line, p.Column));

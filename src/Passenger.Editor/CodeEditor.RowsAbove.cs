@@ -139,14 +139,15 @@ public sealed partial class CodeEditor
         return XWith(ViewOf(text, span), GapsOn(span), at - span.Start, afterHints: false);
     }
 
-    /// <summary>What a row above a line is drawn from, mixed into one number: its words, where it starts, and the word under
-    /// the pointer.</summary>
+    /// <summary>What a row above a line is drawn from, mixed into one number: its words, where it starts, the word under
+    /// the pointer, and the guides of the blocks around its line.</summary>
     private ulong AboveKey(AboveSpan span, RowAbove row, double x)
     {
         RowKey key = new();
         key.Add(span.Line);
         key.Add(span.Nth);
         key.Add(x);
+        AddGuides(ref key, GuidedAbove(span.Line));
         foreach (RowAboveWord word in row.Words)
         {
             key.Add(word.Text);
@@ -155,6 +156,10 @@ public sealed partial class CodeEditor
         key.Add(aboveHovered is { } hovered && hovered.Line == span.Line && hovered.Nth == span.Nth ? hovered.Word : -1);
         return key.Value;
     }
+
+    /// <summary>A row above a line as its guides take it: the line's first row, whose indent the guides of the blocks around
+    /// it stand left of.</summary>
+    private static RowSpan GuidedAbove(int line) => new(line, 0, 0, 0, 0, false, 0);
 
     /// <summary>A row above a line: its words in the hints' look, from where it starts, the one under the pointer underlined
     /// as a link is; each word's box kept for a press and a rest over it.</summary>
@@ -173,6 +178,7 @@ public sealed partial class CodeEditor
         using (context.PushClip(new Rect(gutter, 0, Math.Max(0, frameSize.Width - gutter), lineHeight)))
         {
             double x = TextLeft - scroll.X + slot.X;
+            DrawGuides(context, GuidedAbove(span.Line), x);
             IReadOnlyList<RowAboveWord> words = slot.Above.Words;
             for (int i = 0; i < words.Count; i++)
             {

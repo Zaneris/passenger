@@ -1,8 +1,8 @@
-namespace Passenger.Languages.CSharp;
+namespace Passenger.Editor;
 
 /// <summary>How many colours rainbow braces take turns in: three to six, as many as the theme in force gives, a bracket's
-/// nesting depth cycling through exactly those. Read by each classification as it starts, so a key costs no more however
-/// many there are; set as a theme is laid. Pure.</summary>
+/// nesting depth cycling through exactly those, as a block's indentation guide does. Read by each classification as it
+/// starts, so a key costs no more however many there are; set as a theme is laid. Pure.</summary>
 public static class BraceLevels
 {
     /// <summary>The fewest levels, which every theme gives.</summary>
@@ -12,6 +12,9 @@ public static class BraceLevels
     public const int Most = 6;
 
     private static int inForce = Least;
+
+    /// <summary>The brackets' kinds, a level's at its place.</summary>
+    public static IReadOnlyList<TokenKind> Kinds { get; } = [TokenKind.Brace1, TokenKind.Brace2, TokenKind.Brace3, TokenKind.Brace4, TokenKind.Brace5, TokenKind.Brace6];
 
     /// <summary>The levels the theme in force gives.</summary>
     public static int InForce
