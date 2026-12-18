@@ -1181,12 +1181,13 @@ internal sealed class CompletionRowView : Decorator
 }
 
 /// <summary>A titled list to choose from (fixes, definitions, usages, surround templates): Up and Down, Enter or a double
-/// click to choose, a choice's digit to choose it at once.</summary>
+/// click to choose, a choice's digit to choose it at once. Choices found after it opened join at its end
+/// (<see cref="Add"/>).</summary>
 public sealed class ChoicePopup : FittingFrame, IHeardPopup, IHeldToEditor
 {
     private readonly ListBox list;
 
-    private readonly IReadOnlyList<Choice> choices;
+    private readonly Avalonia.Collections.AvaloniaList<Choice> choices;
 
     /// <summary>What is offered, by its words in the language in force.</summary>
     public IReadOnlyList<string> Titles => [.. choices.Select(c => c.Text.Shown)];
@@ -1200,14 +1201,14 @@ public sealed class ChoicePopup : FittingFrame, IHeardPopup, IHeldToEditor
     public ChoicePopup(Words title, IReadOnlyList<Choice> choices)
     {
         Title = title;
-        this.choices = choices;
+        this.choices = [.. choices];
         bool numbered = choices.Any(c => c.Mnemonic is not null);
         Padding = ListRow.PopupList;
         list = new ListBox
         {
             Classes = { StyleClasses.Tree },
             MaxHeight = 26 * 14,
-            ItemsSource = choices,
+            ItemsSource = this.choices,
             SelectedIndex = choices.Count > 0 ? 0 : -1,
         };
         // The popup is the list a screen reader meets, its rows straight under it.
@@ -1233,6 +1234,19 @@ public sealed class ChoicePopup : FittingFrame, IHeardPopup, IHeldToEditor
 
     /// <summary>Held to a room narrower than the width it takes, its words then ending in an ellipsis.</summary>
     public void Within(double room) => MaxWidth = Math.Max(0, room);
+
+    /// <summary>More choices at the list's end, the rows it shows left where they stand under the pointer and the keys: it
+    /// keeps its width, and grows no taller than <paramref name="high"/>, the room it has where it stands, the rest
+    /// scrolled to; the choice selected stays the one selected.</summary>
+    public void Add(IReadOnlyList<Choice> more, double high)
+    {
+        if (Bounds.Width > 0)
+        {
+            Width = Bounds.Width;
+            list.MaxHeight = Math.Min(list.MaxHeight, Math.Max(list.Bounds.Height, high - (Bounds.Height - list.Bounds.Height)));
+        }
+        choices.AddRange(more);
+    }
 
     /// <summary>Where the choice selected stands among <see cref="Titles"/>; -1 with none.</summary>
     public int ChosenAt => list.SelectedIndex;

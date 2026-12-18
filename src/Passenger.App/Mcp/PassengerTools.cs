@@ -4359,8 +4359,10 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         await MarkedNowAsync(served.Web is null ? Session.CSharp?.For(document) : null);
         CSharp.IServerDocument? share = served.Web ?? (CSharp.IServerDocument?)Session.CSharp?.For(document);
         IReadOnlyList<Diagnostic> marked = share?.DiagnosticsIn(document.Text.Snapshot.LineAround(offset)) ?? [];
-        return [.. (await CSharp.CodeActions.ServedAsync(served.Lsp, marked, TextRange.FromBounds(Math.Min(offset, end), Math.Max(offset, end)), offset, beyond: true, CancellationToken.None))
-            .Select(a => a.Action)];
+        // An agent waits for the whole list, so it is the server's one list, as the server shapes it whole.
+        CSharp.CodeActions.Served offered = await CSharp.CodeActions.ServedAsync(served.Lsp, marked, TextRange.FromBounds(Math.Min(offset, end), Math.Max(offset, end)), offset,
+            beyond: true, CancellationToken.None, whole: true);
+        return [.. (await offered.WholeAsync()).Select(a => a.Action)];
     }
 
     /// <summary>The language server, once it has loaded the workspace and taken in what was written on disk since it was

@@ -139,6 +139,16 @@ public static class ExtensionMethods
     /// a list of the types and extension members of namespaces not imported, or null where none comes.</summary>
     public const string LaterCompletion = "passenger/laterCompletion";
 
+    /// <summary>textDocument/codeAction for one part of a list asked in parts (<see cref="CodeActionParts"/>), each action
+    /// answered as the server's own handler answers it.</summary>
+    public const string CodeAction = "passenger/codeAction";
+
+    /// <summary>codeAction/resolve for an action <see cref="CodeAction"/> listed, found again in the part it names.</summary>
+    public const string CodeActionResolve = "passenger/codeActionResolve";
+
+    /// <summary>codeAction/resolveFixAll for a fix-all <see cref="CodeAction"/> listed, found again in the part it names.</summary>
+    public const string CodeActionResolveFixAll = "passenger/codeActionResolveFixAll";
+
     /// <summary>textDocument/prepareCallHierarchy, its item made where the symbol is declared, so a use of it in another
     /// document has one, and at a record's positional parameter the property it declares.</summary>
     public const string CallHierarchy = "passenger/prepareCallHierarchy";
@@ -271,6 +281,28 @@ public static class CompletionParts
 
     /// <summary>The first part's member giving the id its later part is asked by; missing where none comes.</summary>
     public const string Later = "later";
+}
+
+/// <summary>A document's fixes and refactorings asked for in parts, each once the one before has come, so their list shows
+/// what comes quickly at once: first what the compiler's own errors offer (a missing using), which needs the compilation
+/// alone; next what answers from the code asked about, once the project's analyzers have started; last what must read
+/// whole types before it answers (the fixes of analyzers that begin at a symbol or read a file's whole semantic model),
+/// and the suppressions.</summary>
+public static class CodeActionParts
+{
+    /// <summary>The member of a request, and of an action to resolve, naming the part.</summary>
+    public const string Member = "passengerPart";
+
+    /// <summary>The member of a request, and of an action to resolve, saying how many actions the parts before listed: the
+    /// server lists a nested action's choices in place of it while the list holds three actions or fewer, so a part does
+    /// as the list would have, so far as it has come.</summary>
+    public const string Before = "passengerBefore";
+
+    public const int First = 1;
+
+    public const int Next = 2;
+
+    public const int Last = 3;
 }
 
 /// <summary>The later part of a completion list asked for, by the id its first part gave.</summary>

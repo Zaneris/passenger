@@ -392,7 +392,9 @@ internal sealed class QuickInfo
             return null;
         }
         LanguageServer.NobodyWaits();
-        return await actions.OffersAsync(new OffersAsked(file, Selection.At(offset)) { Quietly = true, AtPlace = true, Cancel = cancel });
+        Offers? offers = await actions.OffersAsync(new OffersAsked(file, Selection.At(offset)) { Quietly = true, AtPlace = true, Cancel = cancel });
+        // A problem whose fix is in a part that joins the list later waits for that part.
+        return offers is null ? null : await offers.ThroughAsync(static listed => listed.Any(o => o.Fixes));
     }
 
     /// <summary>A problem's fixes in its card: the first by its own title, made where it is clicked, then the whole list,

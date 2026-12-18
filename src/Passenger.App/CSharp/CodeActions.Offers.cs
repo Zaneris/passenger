@@ -18,7 +18,31 @@ internal sealed record Offer(Choice Row, bool Fixes, Func<Task> Make);
 internal sealed record Offers(Words Title, IReadOnlyList<Offer> Listed, Words None)
 {
     public LanguageServerFailed? Unanswered { get; init; }
+
+    /// <summary>What joins the list after all it lists, once found: the next part of an answer a language server gives in
+    /// parts (<see cref="LspDocument.CodeActionsInParts"/>), the last of which may take it many seconds; null for a list
+    /// that is whole. It never fails: a part not answered, or asked for no more, joins nothing.</summary>
+    public Task<Joining>? Later { get; init; }
+
+    /// <summary>The list with what joins it, part by part, as far as the first part with which it is <paramref name="enough"/>.</summary>
+    public async Task<Offers> ThroughAsync(Func<IReadOnlyList<Offer>, bool> enough)
+    {
+        (IReadOnlyList<Offer> listed, Task<Joining>? later) = (Listed, Later);
+        while (later is not null && !enough(listed))
+        {
+            Joining joined = await later;
+            (listed, later) = ([.. listed, .. joined.Listed], joined.Later);
+        }
+        return this with { Listed = listed, Later = later };
+    }
+
+    /// <summary>The list with all that joins it, once it has come.</summary>
+    public Task<Offers> WholeAsync() => ThroughAsync(static _ => false);
 }
+
+/// <summary>What joins a list of offers after it was first answered, and what joins after that in its turn; null once no
+/// more comes.</summary>
+internal sealed record Joining(IReadOnlyList<Offer> Listed, Task<Joining>? Later);
 
 /// <summary>A place whose offers are asked for (a caret, or a selection), and by what: the action whose work the one chosen
 /// is, only some of the server's (<see cref="Only"/>, Generate's and Refactor This' under a title of their own), Passenger's
@@ -117,7 +141,8 @@ internal sealed partial class CodeActions
         }
     }
 
-    /// <summary>The list <see cref="ShowFixes"/> opens; whether it opened.</summary>
+    /// <summary>The list <see cref="ShowFixes"/> opens, as soon as anything is offered: what joins it later is added to it
+    /// while it is open, and asked for no more once it has closed. Whether it opened.</summary>
     private async Task<bool> ListedAsync(string id, Func<CodeAction, bool>? only, Words? title, IReadOnlyList<OwnRefactoring>? refactorings, Words? none,
         (Point At, Action Closed)? clicked)
     {
@@ -127,33 +152,74 @@ internal sealed partial class CodeActions
         }
         Selection at = Editor.Selections.Primary;
         Words what = only is null ? ActionTitles.QuickFix : title ?? AssistWords.FixesAndRefactorings;
-        if (await OffersAsync(new OffersAsked(file, at) { Action = id, Only = only, Title = title, None = none, Refactorings = refactorings ?? [] }) is not { } offers
-            || context.Editors.Active != file)
+        CancellationTokenSource asking = new();
+        bool opened = false;
+        try
         {
-            return false;
+            if (await OffersAsync(new OffersAsked(file, at) { Action = id, Only = only, Title = title, None = none, Refactorings = refactorings ?? [], Cancel = asking.Token }) is not { } offers
+                || context.Editors.Active != file)
+            {
+                return false;
+            }
+            if (offers.Unanswered is { } failed)
+            {
+                context.Failed(what, failed);
+                return false;
+            }
+            // Nothing to show yet: the list opens on the first part that offers anything.
+            offers = await offers.ThroughAsync(static listed => listed.Count > 0);
+            (IReadOnlyList<Offer> listed, Task<Joining>? later) = (offers.Listed, offers.Later);
+            if (listed.Count == 0 || context.Editors.Active != file)
+            {
+                if (context.Editors.Active == file)
+                {
+                    context.Say(offers.None);
+                }
+                return false;
+            }
+            ChoicePopup popup = new(offers.Title, [.. listed.Select(o => o.Row with { Value = o })]);
+            popups.ShowModal(popup, clicked?.At ?? Editor.PointOf(at.Caret), what, choice => choice?.Value is Offer chosen ? chosen.Make() : Task.CompletedTask);
+            popups.WhenClosed(() =>
+            {
+                asking.Cancel();
+                clicked?.Closed();
+            });
+            if (later is not null)
+            {
+                IdeErrors.Observe(JoinAsync(popup, later));
+            }
+            opened = true;
+            return true;
         }
-        if (offers.Unanswered is { } failed)
+        finally
         {
-            context.Failed(what, failed);
-            return false;
+            if (!opened)
+            {
+                asking.Cancel();
+            }
         }
-        if (offers.Listed.Count == 0)
+    }
+
+    /// <summary>What joins an open list added at its end as each part comes, the rows it shows left where they are.</summary>
+    private async Task JoinAsync(ChoicePopup popup, Task<Joining>? later)
+    {
+        using IDisposable held = BackgroundWork.Scope();
+        while (later is not null)
         {
-            context.Say(offers.None);
-            return false;
+            Joining joined = await later;
+            if (joined.Listed.Count > 0)
+            {
+                popups.Join(popup, [.. joined.Listed.Select(o => o.Row with { Value = o })]);
+            }
+            later = joined.Later;
         }
-        popups.ShowModal(new ChoicePopup(offers.Title, [.. offers.Listed.Select(o => o.Row with { Value = o })]), clicked?.At ?? Editor.PointOf(at.Caret), what,
-            choice => choice?.Value is Offer chosen ? chosen.Make() : Task.CompletedTask);
-        if (clicked is { } mark)
-        {
-            popups.WhenClosed(mark.Closed);
-        }
-        return true;
     }
 
     /// <summary>What is offered at a place: Passenger's own fixes, which need no server, then its refactorings, the linters'
-    /// fixes and the language server's, or in a XAML file what its checks and markup have. Null where the file has none to
-    /// ask for, a server not ready then said unless asked quietly, and where the question was dropped.</summary>
+    /// fixes and the language server's, or in a XAML file what its checks and markup have; the server asked beside
+    /// Passenger's own, which may wait on it too, and what it answers later joining after (<see cref="Offers.Later"/>). Null
+    /// where the file has none to ask for, a server not ready then said unless asked quietly, and where the question was
+    /// dropped.</summary>
     internal async Task<Offers?> OffersAsync(OffersAsked asked)
     {
         OpenDocument file = asked.File;
@@ -163,31 +229,33 @@ internal sealed partial class CodeActions
         {
             return await context.Languages.Xaml.OffersAsync(this, xaml, asked, all ? OwnOffers(asked, OwnFixes(file, caret)) : []);
         }
-        List<Offer> own = all ? await OwnOffersAsync(asked) : [];
         IServerDocument? current = context.ServerOf(file);
+        Task<Served>? serving = current?.Lsp is { } ready ? ServedOnceAsync(ready, current, asked) : null;
+        List<Offer> own = all ? await OwnOffersAsync(asked) : [];
         Words title = asked.Title ?? AssistWords.FixesAndRefactorings;
         Words none = asked.None ?? (all ? AssistWords.NoFixesHere : AssistWords.NoRefactoringsHere);
         LspDocument? lsp = asked.Quietly || own.Count > 0 ? current?.Lsp : context.Ask(all ? ActionTitles.QuickFix : title);
-        if (asked.Cancel.IsCancellationRequested || (own.Count == 0 && lsp is null))
+        if (asked.Cancel.IsCancellationRequested || lsp is null || current is null)
         {
-            return null;
+            if (serving is not null)
+            {
+                UnawaitedWork.Dismiss(serving);
+            }
+            return asked.Cancel.IsCancellationRequested || (own.Count == 0 && lsp is null) ? null : new Offers(title, own, none);
         }
-        if (lsp is null || current is null)
-        {
-            return new Offers(title, own, none);
-        }
+        serving ??= ServedOnceAsync(lsp, current, asked);
         bool csharp = current is CSharpDocument { Lsp.IsRazor: false };
         Task<IReadOnlyList<EditorFix>> pulls = all && csharp ? PullsIntoInterfacesAsync(lsp, file, asked.At) : NoFixes;
         // Passenger's own refactorings are C#'s, never a Razor file's.
         Task<IReadOnlyList<OwnRefactoring>> fitting = csharp && asked.Refactorings.Count > 0 ? FittingAsync(asked.Refactorings, lsp, caret) : Task.FromResult<IReadOnlyList<OwnRefactoring>>([]);
         IReadOnlyList<LintFix> linted = [];
-        IReadOnlyList<ServerOffer> served = [];
+        Served served = new([], null);
         LanguageServerFailed? unanswered = null;
         try
         {
-            // The linters' fixes for the line first, before the language's own.
+            // The linters' fixes for the line come first in the list, before the language's own.
             linted = all ? await context.Languages.Web.LintFixes(file, caret, asked.Cancel) : [];
-            served = [.. (await ServedAsync(lsp, current.DiagnosticsIn(file.Text.Snapshot.LineAround(caret)), asked.At.Range, caret, all && !asked.AtPlace, asked.Cancel)).Where(a => asked.Only?.Invoke(a.Action) ?? true)];
+            served = await serving;
         }
         catch (LanguageServerFailed failed)
         {
@@ -197,6 +265,8 @@ internal sealed partial class CodeActions
         {
             // Dropped, once what else was asked has ended.
         }
+        // Not awaited where the linters failed first.
+        UnawaitedWork.Dismiss(serving);
         own.AddRange((await pulls).Select(f => OwnOffer(file, f, fixes: false)));
         IReadOnlyList<OwnRefactoring> fits = await fitting;
         if (asked.Cancel.IsCancellationRequested)
@@ -209,14 +279,32 @@ internal sealed partial class CodeActions
         }
         // A server's action one of Passenger's refactorings stands for stays out, the refactoring listed or not.
         IReadOnlyList<OwnRefactoring> standing = csharp ? asked.Refactorings : [];
+        IReadOnlyList<ServerOffer> Kept(IReadOnlyList<ServerOffer> offered) => [.. offered.Where(a => asked.Only?.Invoke(a.Action) ?? true)];
+        IReadOnlyList<ServerOffer> first = Kept(served.Listed);
+        // One of Passenger's refactorings that a server's own action makes is listed only once the server offers that action.
+        IEnumerable<Offer> Fitting(IReadOnlyList<ServerOffer> offered, IReadOnlyList<ServerOffer>? before) =>
+            fits.Where(r => r.Servers is ({ } made, true) ? offered.Any(a => made(a.Action)) && before?.Any(a => made(a.Action)) != true : before is null)
+                .Select(r => new Offer(new Choice(r.Title, r.Keys, r), false, () => Ran(r)));
+        // A language server's actions by their own titles, as it writes them.
+        IEnumerable<Offer> Offered(IReadOnlyList<ServerOffer> offered) => offered.Where(a => !standing.Any(r => r.Servers?.Actions(a.Action) == true))
+            .Select(a => new Offer(new Choice(Words.Verbatim(a.Action.Title), CodeActionKinds.Shown(a.Action.Kind), a), a.Fixes,
+                () => Carry(file, a.Action, caret, Words.Verbatim(a.Action.Title), asked.Action, null)));
+        async Task<Joining> JoiningAsync(Task<Served> coming, IReadOnlyList<ServerOffer> before)
+        {
+            Served next = await coming;
+            IReadOnlyList<ServerOffer> more = Kept(next.Listed);
+            return asked.Cancel.IsCancellationRequested ? new Joining([], null)
+                : new Joining([.. Fitting(more, before), .. Offered(more)], next.Later is { } later ? JoiningAsync(later, [.. before, .. more]) : null);
+        }
         return new Offers(title,
             [.. own,
-            .. fits.Where(r => r.Servers is not ({ } made, true) || served.Any(a => made(a.Action))).Select(r => new Offer(new Choice(r.Title, r.Keys, r), false, () => Ran(r))),
+            .. Fitting(first, null),
             .. linted.Select(f => new Offer(new Choice(f.Title, CodeActionKinds.Shown(f.Action.Kind), f), f.From.Tool.Mends(f) && (!asked.AtPlace || f.From.AnswersAt(f, caret)), () => context.Languages.Web.RunLintFix(file, f))),
-            // A language server's actions by their own titles, as it writes them.
-            .. served.Where(a => !standing.Any(r => r.Servers?.Actions(a.Action) == true)).Select(a => new Offer(new Choice(Words.Verbatim(a.Action.Title), CodeActionKinds.Shown(a.Action.Kind), a), a.Fixes,
-                () => Carry(file, a.Action, caret, Words.Verbatim(a.Action.Title), asked.Action, null)))],
-            none);
+            .. Offered(first)],
+            none)
+        {
+            Later = served.Later is { } later ? JoiningAsync(later, first) : null,
+        };
     }
 
     /// <summary>One of Passenger's refactorings run, why it could not said.</summary>
@@ -270,19 +358,72 @@ internal sealed partial class CodeActions
     /// <summary>One of a language server's actions, and whether it fixes a problem the file shows (<see cref="Offer.Fixes"/>).</summary>
     internal readonly record struct ServerOffer(CodeAction Action, bool Fixes);
 
+    /// <summary>What a language server offers over a range, in the parts it comes in: what it <see cref="Listed"/> first,
+    /// and what joins after, each part once the server has found it and none of it listed already (<see cref="Later"/>;
+    /// null once no more comes, as from a server that answers whole). A later part never fails: not answered, or asked for
+    /// no more, it is empty and the last.</summary>
+    internal sealed record Served(IReadOnlyList<ServerOffer> Listed, Task<Served>? Later)
+    {
+        /// <summary>All of it, once every part has come, as a server that answers whole lists it.</summary>
+        public async Task<IReadOnlyList<ServerOffer>> WholeAsync()
+        {
+            List<ServerOffer> whole = [.. Listed];
+            for (Task<Served>? later = Later; later is not null;)
+            {
+                Served next = await later;
+                whole.AddRange(next.Listed);
+                later = next.Later;
+            }
+            return whole;
+        }
+    }
+
     /// <summary>A server's actions over a range of a file, the caret at one end of it, asked with the diagnostics on the
     /// caret's line (<paramref name="here"/>); where nothing is selected and <paramref name="beyond"/> asks for them, the fixes of the line's problems
-    /// the caret stands beside too, nearest first, after the fixes where it stands and before the rest.</summary>
-    internal static async Task<IReadOnlyList<ServerOffer>> ServedAsync(LspDocument lsp, IReadOnlyList<Diagnostic> here, TextRange range, int caret, bool beyond,
-        CancellationToken cancel)
+    /// the caret stands beside too, nearest first, after the fixes where it stands and before the rest. A server that
+    /// answers in parts is asked for each once the one before has come, the caret's before the line's other problems',
+    /// which then find what the caret's had the server work out; asked <paramref name="whole"/>, for its one list as ever.</summary>
+    internal static Task<Served> ServedAsync(LspDocument lsp, IReadOnlyList<Diagnostic> here, TextRange range, int caret, bool beyond, CancellationToken cancel,
+        bool whole = false)
     {
         TextRange[] at = DiagnosticMarks.Offsets(lsp.OffsetsOf, here, static d => d.Range);
         ILookup<TextRange, Diagnostic> problems = here.Zip(at).Where(p => DiagnosticMarks.Marker(p.First, p.Second) is not null).ToLookup(p => p.Second, p => p.First);
         IGrouping<TextRange, Diagnostic>[] others = !beyond || range.Length > 0 ? []
             : [.. problems.Where(p => !Touches(p.Key, range)).OrderBy(p => Distance(p.Key, caret)).Take(MostBeyond)];
-        IReadOnlyList<CodeAction>[] answers = await Task.WhenAll(
-            [lsp.CodeActionsAsync(range, here, cancel), .. others.Select(p => lsp.CodeActionsAsync(p.Key, [.. p], cancel))]);
         Diagnostic[] touched = [.. problems.Where(p => Touches(p.Key, range)).SelectMany(p => p)];
+        TextSnapshot text = lsp.Text.Snapshot;
+        return PartAsync(lsp.CodeActionsInParts && !whole ? Roslyn.Extension.CodeActionParts.First : null, [], new int[others.Length + 1]);
+
+        // Each range's part is asked as of the actions its own parts before listed (counted, the caret's first).
+        async Task<Served> PartAsync(int? part, IReadOnlyList<ServerOffer> before, int[] counted)
+        {
+            IReadOnlyList<CodeAction> mine = await lsp.CodeActionsAsync(range, here, part, counted[0], cancel);
+            // The ranges asked about are places of that text alone.
+            IReadOnlyList<CodeAction>[] beside = ReferenceEquals(lsp.Text.Snapshot, text)
+                ? await Task.WhenAll(others.Select((p, i) => lsp.CodeActionsAsync(p.Key, [.. p], part, counted[i + 1], cancel)))
+                : [.. others.Select(_ => (IReadOnlyList<CodeAction>)[])];
+            IReadOnlyList<ServerOffer> listed = [.. Listed([mine, .. beside], others, touched).Where(o => !before.Any(b => b.Action.Title == o.Action.Title))];
+            int[] now = [counted[0] + ClientCommands.Counted(mine), .. beside.Select((b, i) => counted[i + 1] + ClientCommands.Counted(b))];
+            return new Served(listed, part is null or Roslyn.Extension.CodeActionParts.Last ? null : LaterAsync(part.Value + 1, [.. before, .. listed], now));
+        }
+
+        async Task<Served> LaterAsync(int part, IReadOnlyList<ServerOffer> before, int[] counted)
+        {
+            try
+            {
+                return ReferenceEquals(lsp.Text.Snapshot, text) ? await PartAsync(part, before, counted) : new Served([], null);
+            }
+            catch (Exception failed) when (failed is LanguageServerFailed or OperationCanceledException)
+            {
+                return new Served([], null);
+            }
+        }
+    }
+
+    /// <summary>A server's answers over a range (the first) and for each of the line's other problems as one list: the
+    /// range's own, then before those of them that fix nothing, the others' fixes not listed already.</summary>
+    private static List<ServerOffer> Listed(IReadOnlyList<CodeAction>[] answers, IGrouping<TextRange, Diagnostic>[] others, Diagnostic[] touched)
+    {
         List<ServerOffer> offers = [.. answers[0].Where(a => a.Disabled is null).Select(a => new ServerOffer(a, CodeActionKinds.Fixes(a, touched)))];
         int next = offers.FindIndex(o => !o.Fixes) is >= 0 and int rest ? rest : offers.Count;
         foreach (CodeAction action in others.SelectMany((p, i) => answers[i + 1].Where(a => a.Disabled is null && CodeActionKinds.Fixes(a, [.. p]))))
@@ -296,5 +437,101 @@ internal sealed partial class CodeActions
             offers.Insert(next++, new ServerOffer(action, true));
         }
         return offers;
+    }
+
+    /// <summary>A server's answer to what is asked at a place being worked out, which whoever asks the same of the same
+    /// text meanwhile shares: the list taking over the question the mark at the caret's line began, never a second one for
+    /// the server to work out beside it. It is asked for no more once all who asked have stopped waiting.</summary>
+    private sealed class Flight(LspDocument lsp, TextSnapshot text, IReadOnlyList<Diagnostic> here, TextRange range, bool beyond)
+    {
+        private readonly CancellationTokenSource stop = new();
+        private int holding;
+
+        private int waited;
+
+        /// <summary>Who waits on the answer: nobody, while only the window's own questions share it.</summary>
+        public LanguageServer.Asker Asker { get; } = new();
+
+        public Task<Served> Answer { get; private set; } = Task.FromResult(new Served([], null));
+
+        /// <summary>Done once all of the answer has come, or none will: null until its first part has.</summary>
+        private Task? whole;
+
+        public bool Asks(LspDocument asked, TextSnapshot of, IReadOnlyList<Diagnostic> with, TextRange over, bool beside) =>
+            asked == lsp && ReferenceEquals(of, text) && over == range && beside == beyond
+            && with.Select(d => (d.Range, d.Code, d.Message)).SequenceEqual(here.Select(d => (d.Range, d.Code, d.Message)));
+
+        /// <summary>Whether any of the answer is still to come and someone still waits for it.</summary>
+        public bool Flying => !stop.IsCancellationRequested && whole is not { IsCompleted: true };
+
+        public void Begin(Func<CancellationToken, Task<Served>> ask) => Answer = AnsweredAsync(ask);
+
+        private async Task<Served> AnsweredAsync(Func<CancellationToken, Task<Served>> ask)
+        {
+            try
+            {
+                Served served = await ask(stop.Token);
+                whole = served.WholeAsync();
+                return served;
+            }
+            finally
+            {
+                whole ??= Task.CompletedTask;
+            }
+        }
+
+        /// <summary>The answer for one more who asks, a person who waits on it (<paramref name="person"/>) or the window
+        /// itself, until <paramref name="asker"/> stops waiting.</summary>
+        public Task<Served> Join(bool person, CancellationToken asker)
+        {
+            Interlocked.Increment(ref holding);
+            Asker.Waits = (person ? Interlocked.Increment(ref waited) : Volatile.Read(ref waited)) > 0;
+            if (asker.CanBeCanceled && person)
+            {
+                asker.UnsafeRegister(static flight => ((Flight)flight!).Leave(person: true), this);
+            }
+            else if (asker.CanBeCanceled)
+            {
+                asker.UnsafeRegister(static flight => ((Flight)flight!).Leave(person: false), this);
+            }
+            return Answer.WaitAsync(asker);
+        }
+
+        private void Leave(bool person)
+        {
+            Asker.Waits = (person ? Interlocked.Decrement(ref waited) : Volatile.Read(ref waited)) > 0;
+            if (Interlocked.Decrement(ref holding) == 0 && Flying)
+            {
+                stop.Cancel();
+            }
+        }
+    }
+
+    /// <summary>The questions of the server in flight (<see cref="Flight"/>), a few at most.</summary>
+    private readonly List<Flight> flights = [];
+
+    /// <summary>The server's answer to what <paramref name="asked"/> asks at its place, with the problems the file shows on
+    /// the caret's line: the one already being worked out for the same question of the same text, else a new one.</summary>
+    private Task<Served> ServedOnceAsync(LspDocument lsp, IServerDocument current, OffersAsked asked)
+    {
+        TextSnapshot text = asked.File.Text.Snapshot;
+        int caret = asked.At.Caret;
+        IReadOnlyList<Diagnostic> here = current.DiagnosticsIn(text.LineAround(caret));
+        bool beyond = asked.Only is null && !asked.AtPlace;
+        flights.RemoveAll(f => !f.Flying);
+        if (flights.Find(f => f.Asks(lsp, text, here, asked.At.Range, beyond)) is not { } flight)
+        {
+            flight = new Flight(lsp, text, here, asked.At.Range, beyond);
+            flight.Begin(async stop =>
+            {
+                // Told to a person past the server's patience only while one waits on it.
+                LanguageServer.AskedBy(flight.Asker);
+                return await ServedAsync(lsp, here, asked.At.Range, caret, beyond, stop);
+            });
+            // Its fault is each asker's own to hear, and no one's once all have stopped waiting.
+            UnawaitedWork.Dismiss(flight.Answer);
+            flights.Add(flight);
+        }
+        return flight.Join(!asked.Quietly, asked.Cancel);
     }
 }

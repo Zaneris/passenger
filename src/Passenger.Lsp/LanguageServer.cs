@@ -70,10 +70,24 @@ public sealed class LanguageServer : IAsyncDisposable
 
     /// <summary>The requests waiting on the server, each named, with when it was asked and whether someone waits on its
     /// answer (<see cref="NobodyWaits"/>).</summary>
-    private readonly Dictionary<long, (string Method, long Since, bool WaitedOn)> waiting = [];
+    private readonly Dictionary<long, (string Method, long Since, Asker? By)> waiting = [];
 
-    /// <summary>Whether the requests this flow asks are ones nobody waits on (<see cref="NobodyWaits"/>).</summary>
-    private static readonly AsyncLocal<bool> unwaited = new();
+    /// <summary>Who asks the requests of this flow (<see cref="AskedBy"/>); none where someone waits on them, as on any
+    /// request a flow says nothing of.</summary>
+    private static readonly AsyncLocal<Asker?> asker = new();
+
+    /// <summary>Who asks a flow's requests, and whether anyone waits on their answers: the window asking of itself, until a
+    /// person's own question takes its question over (<see cref="Waits"/> set), from when a long wait is told to them.</summary>
+    public sealed class Asker
+    {
+        private volatile bool waits;
+
+        public bool Waits
+        {
+            get => waits;
+            set => waits = value;
+        }
+    }
     private readonly Dictionary<string, (int Left, TaskCompletionSource Spent)> refusing = [];
     private readonly List<Hold> holding = [];
     private readonly Timer watch;
@@ -888,7 +902,7 @@ public sealed class LanguageServer : IAsyncDisposable
         long id = Interlocked.Increment(ref requests);
         lock (waiting)
         {
-            waiting[id] = (about is null ? method : $"{method} ({about[(about.LastIndexOf('.') + 1)..]})", Stopwatch.GetTimestamp(), !unwaited.Value);
+            waiting[id] = (about is null ? method : $"{method} ({about[(about.LastIndexOf('.') + 1)..]})", Stopwatch.GetTimestamp(), asker.Value);
         }
         try
         {
@@ -907,7 +921,11 @@ public sealed class LanguageServer : IAsyncDisposable
     /// <summary>Marks the rest of an async method's flow as asking what nobody waits on (an open file's diagnostics pulled
     /// as the window keeps its marks): a request of it past <see cref="Patience"/> is the log's alone, unless the server
     /// has stopped answering its check too (<see cref="LongWait.Told"/>). Its caller's flow is left as it was.</summary>
-    public static void NobodyWaits() => unwaited.Value = true;
+    public static void NobodyWaits() => asker.Value = new Asker();
+
+    /// <summary>Marks the rest of an async method's flow as asking for <paramref name="by"/>, whose requests are told as
+    /// <see cref="NobodyWaits"/>' are until someone waits on them (<see cref="Asker.Waits"/>).</summary>
+    public static void AskedBy(Asker by) => asker.Value = by;
 
     /// <summary>A notification the caller waits to see sent (the solution to open); a <see cref="LanguageServerFailed"/>
     /// when the server can no longer take it.</summary>
@@ -1345,12 +1363,12 @@ public sealed class LanguageServer : IAsyncDisposable
         lock (waiting)
         {
             waitSaid.RemoveWhere(id => !waiting.ContainsKey(id));
-            foreach ((long id, (string asked, long since, bool waitedOn)) in waiting)
+            foreach ((long id, (string asked, long since, Asker? by)) in waiting)
             {
                 TimeSpan age = Stopwatch.GetElapsedTime(since);
                 if (age >= Patience && waitSaid.Add(id))
                 {
-                    past.Add((asked, age, waitedOn));
+                    past.Add((asked, age, by?.Waits ?? true));
                 }
             }
         }

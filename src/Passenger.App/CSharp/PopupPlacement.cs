@@ -661,10 +661,7 @@ internal sealed class PopupPlacement
         }
         popup.Done += (_, choice) => IdeErrors.Observe(Carried(what, () => done(choice)));
         // Its choice is said as completion's is: by its title as it opens, and at once as the keys move it.
-        if (popup.ChosenAt >= 0)
-        {
-            Tell($"{popup.Title.Shown}, {ChoiceSaid(popup)}", Urgency.Polite, popup);
-        }
+        TellTitled(popup);
         popup.Moved += (_, _) =>
         {
             if (popup.ChosenAt >= 0)
@@ -672,6 +669,29 @@ internal sealed class PopupPlacement
                 Tell(ChoiceSaid(popup), Urgency.Assertive, popup);
             }
         };
+    }
+
+    /// <summary>More choices added at the end of a list while it is the modal open, where it stands: under its line it grows
+    /// down as far as the editor's rows go, over its line it keeps its height. The choice selected is said again under the
+    /// list's title, as it is now one of more.</summary>
+    public void Join(ChoicePopup popup, IReadOnlyList<Choice> more)
+    {
+        if (modal != popup || popup.Parent is not Visual onto || !lines.TryGetValue(popup, out StrongBox<(double Y, Rect Room)>? placed))
+        {
+            return;
+        }
+        (Rect stands, double lineTop, _) = StandsAt(popup, onto);
+        popup.Add(more, stands.Y < lineTop ? stands.Height : placed.Value.Room.Bottom - stands.Y);
+        TellTitled(popup);
+    }
+
+    /// <summary>A list's title and the choice it has selected, said when the reader is free.</summary>
+    private void TellTitled(ChoicePopup popup)
+    {
+        if (popup.ChosenAt >= 0)
+        {
+            Tell($"{popup.Title.Shown}, {ChoiceSaid(popup)}", Urgency.Polite, popup);
+        }
     }
 
     private static string ChoiceSaid(ChoicePopup popup) =>

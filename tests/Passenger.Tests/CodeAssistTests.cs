@@ -214,6 +214,10 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             t => t.A_light_bulb_stands_beside_the_carets_line_where_fixes_and_refactorings_are_listed_lit_for_a_fix_and_a_click_on_it_opens_the_list());
         Flow.StepApart("Show Fixes and Refactorings pressed again while its list is asked for asks the server once", () => new CodeAssistTests(project),
             t => t.Show_fixes_pressed_again_while_its_list_is_asked_for_asks_the_server_once());
+        Flow.StepApart("Show Fixes and Refactorings lists what the server finds first while the rest is held, and the rest joins without the chosen row moving", () => new CodeAssistTests(project),
+            t => t.Show_fixes_lists_what_the_server_finds_first_and_the_rest_joins_without_the_chosen_row_moving());
+        Flow.StepApart("Show Fixes and Refactorings takes over the question the light bulb has in flight", () => new CodeAssistTests(project),
+            t => t.Show_fixes_takes_over_the_question_the_light_bulb_has_in_flight());
         Flow.StepApart("a problem's hover card offers its first fix by name and the whole list, and one with no fix its message alone", () => new CodeAssistTests(project),
             t => t.A_problems_hover_card_offers_its_first_fix_by_name_and_the_whole_list_and_one_with_no_fix_its_message_alone());
         Flow.StepApart("a problem's card holds still as its fixes come, under its line, over it and at the editor's foot", () => new CodeAssistTests(project),
@@ -2382,7 +2386,11 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Passenger.App.Explorer.ExplorerNode sample = ExplorerRow(window, project.PathOf("Sample.csproj"), Passenger.App.Explorer.NodeKind.Project);
         // Each file's usings tidied in one request, never through lists of every fix at a line: one asked is refused (#3047).
         Passenger.Lsp.LanguageServer server = window.CSharpService!.Session!.Server;
-        IdeErrors.Observe(server.RefuseNext(Passenger.Lsp.LspMethods.CodeAction, int.MaxValue));
+        string[] lists = [Passenger.Lsp.LspMethods.CodeAction, Passenger.Roslyn.Extension.ExtensionMethods.CodeAction];
+        foreach (string list in lists)
+        {
+            IdeErrors.Observe(server.RefuseNext(list, int.MaxValue));
+        }
         try
         {
             Ui.ChooseFromRowMenu(window, sample, "Code", "Code Cleanup");
@@ -2390,7 +2398,10 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         }
         finally
         {
-            IdeErrors.Observe(server.RefuseNext(Passenger.Lsp.LspMethods.CodeAction, 0));
+            foreach (string list in lists)
+            {
+                IdeErrors.Observe(server.RefuseNext(list, 0));
+            }
         }
         string cleaned = File.ReadAllText(messy);
         Assert.True(cleaned.StartsWith("using System;\nusing System.Collections.Generic;\n", StringComparison.Ordinal) && !cleaned.Contains("System.Text", StringComparison.Ordinal)
@@ -3784,7 +3795,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             double under = place switch { "under its line" => editor.Bounds.Height / 2, "over its line" => editor.LineHeight, _ => alone + 6 };
             StandUp(editor, at, under);
             TaskCompletionSource released = new(TaskCreationOptions.RunContinuationsAsynchronously);
-            Task held = window.CSharpService!.Session!.Server.HoldNext(Passenger.Lsp.LspMethods.CodeAction,
+            Task held = window.CSharpService!.Session!.Server.HoldNext(Passenger.Roslyn.Extension.ExtensionMethods.CodeAction,
                 asked => ((Passenger.Lsp.CodeActionParams)asked).Range.Start.Line == line, released.Task);
             try
             {
@@ -3891,10 +3902,10 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.WaitFor(() => window.Assist.FixMark is var (_, _, lit) && lit, "the lit bulb beside the unresolved type, its own question answered");
         Passenger.Lsp.LanguageServer server = window.CSharpService!.Session!.Server;
         (int line, int column) = (editor.CaretPosition.Line, editor.CaretPosition.Column);
-        bool AtCaret(object asked) => asked is Passenger.Lsp.CodeActionParams { Range: var range } && range.Start == range.End && range.Start.Line == line && range.Start.Character == column;
+        bool AtCaret(object asked) => FirstPartAt(asked, line, column);
         TaskCompletionSource released = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        Task first = server.HoldNextAnswer(Passenger.Lsp.LspMethods.CodeAction, AtCaret, released.Task);
-        Task second = server.HoldNextAnswer(Passenger.Lsp.LspMethods.CodeAction, AtCaret, released.Task);
+        Task first = server.HoldNextAnswer(Passenger.Roslyn.Extension.ExtensionMethods.CodeAction, AtCaret, released.Task);
+        Task second = server.HoldNextAnswer(Passenger.Roslyn.Extension.ExtensionMethods.CodeAction, AtCaret, released.Task);
         try
         {
             for (int press = 0; press < 3; press++)
@@ -3920,6 +3931,123 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         window.Close();
     }
 
+    /// <summary>Whether a request asks for the first part of a C# file's fixes and refactorings at a caret's place
+    /// (<see cref="Passenger.Roslyn.Extension.CodeActionParts"/>), from zero.</summary>
+    private static bool FirstPartAt(object asked, int line, int column) =>
+        asked is Passenger.Lsp.CodeActionParams { Range: var range, Part: Passenger.Roslyn.Extension.CodeActionParts.First }
+        && range.Start == range.End && range.Start.Line == line && range.Start.Character == column;
+
+    private const string Unused = """
+        static class Unused
+        {
+            public static int Total()
+            {
+                int unused = 1;
+                return 2;
+            }
+        }
+
+        """;
+
+    /// <summary>The list of fixes at a warning, the answer to its last part held (#3122): the list opens with what the
+    /// server finds first, the fix, while the rest is held; the rest, the suppressions among it, joins at its end with the
+    /// list where it stood, its rows where they were and the row chosen still chosen; and one of them, chosen, is made.</summary>
+    private void Show_fixes_lists_what_the_server_finds_first_and_the_rest_joins_without_the_chosen_row_moving()
+    {
+        MainWindow window = project.Open("Bare.cs");
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        editor.ApplyEdits([new TextEdit(0, editor.Document.Snapshot.Length, Unused.ReplaceLineEndings(editor.Document.LineEnding))], SelectionSet.Single(0));
+        editor.Focus();
+        Ui.WaitFor(() => editor.Markers.Any(m => m.Code == "CS0219"), () => $"the unused variable's warning, not [{string.Join(", ", editor.Markers.Select(m => m.Message))}]");
+        Ui.PlaceAfter(editor, "int unu");
+        Ui.WaitFor(() => window.Assist.FixMark is var (_, _, lit) && lit, "the lit bulb beside the unused variable, its own question answered whole");
+        Passenger.Lsp.LanguageServer server = window.CSharpService!.Session!.Server;
+        TaskCompletionSource released = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task held = server.HoldNextAnswer(Passenger.Roslyn.Extension.ExtensionMethods.CodeAction,
+            asked => asked is Passenger.Lsp.CodeActionParams { Part: Passenger.Roslyn.Extension.CodeActionParts.Last }, released.Task);
+        Passenger.App.CSharp.ChoicePopup popup;
+        IReadOnlyList<string> first;
+        Point stood;
+        Point row;
+        Control Chosen() => popup.GetVisualDescendants().OfType<ListBoxItem>().Single(i => i.IsSelected);
+        try
+        {
+            Ui.Run(window, AppActions.QuickFix, settle: false);
+            Ui.PumpUntil(() => held.IsCompleted && window.Assist.Offered.Count > 0, "the list of what the server found first, the answer to the rest held");
+            popup = window.GetVisualDescendants().OfType<Passenger.App.CSharp.ChoicePopup>().Single();
+            first = window.Assist.Offered;
+            Assert.True(first[0] == "Remove unused variable" && !first.Any(t => t.StartsWith("Suppress", StringComparison.Ordinal)),
+                $"With the rest held the list shows: {string.Join("; ", first)}");
+            Assert.True(first.Count > 1, $"The list has one row, so no other to choose: {string.Join("; ", first)}");
+            Ui.Press(window, "DOWN", settle: false);
+            Ui.PumpUntil(() => popup.ChosenAt == 1, "the second row chosen by Down");
+            stood = popup.TranslatePoint(default, window)!.Value;
+            row = Chosen().TranslatePoint(default, window)!.Value;
+        }
+        finally
+        {
+            released.TrySetResult();
+        }
+        Ui.WaitFor(() => window.Assist.Offered.Count > first.Count, () => $"the rest joined to the open list, which shows: {string.Join("; ", window.Assist.Offered)}");
+        List<string> whole = [.. window.Assist.Offered];
+        Assert.True(window.GetVisualDescendants().OfType<Passenger.App.CSharp.ChoicePopup>().SingleOrDefault() == popup, "The rest came in another list than the one open");
+        Assert.True(whole.Take(first.Count).SequenceEqual(first) && whole.Skip(first.Count).Contains("Suppress or configure issues"),
+            $"The list showed [{string.Join("; ", first)}] and with the rest [{string.Join("; ", whole)}]");
+        Assert.True(popup.ChosenAt == 1 && Chosen().TranslatePoint(default, window)!.Value == row && popup.TranslatePoint(default, window)!.Value == stood,
+            $"As the rest joined, the chosen row went from the 2nd at {row} to the {popup.ChosenAt + 1}. at {Chosen().TranslatePoint(default, window)}, the list from {stood} to {popup.TranslatePoint(default, window)}");
+        // One of the rest, found again by the part it came in: its choices, and the one chosen made.
+        for (int at = popup.ChosenAt; at < whole.IndexOf("Suppress or configure issues"); at++)
+        {
+            Ui.Press(window, "DOWN");
+        }
+        Ui.Press(window, "ENTER");
+        const string InSource = "Suppress CS0219 → in Source";
+        Ui.WaitFor(() => window.Assist.Offered.Contains(InSource), () => $"where to suppress the warning, not: {string.Join("; ", window.Assist.Offered)}");
+        for (int at = 0, source = window.Assist.Offered.ToList().IndexOf(InSource); at < source; at++)
+        {
+            Ui.Press(window, "DOWN");
+        }
+        Ui.Press(window, "ENTER");
+        Ui.WaitFor(() => editor.Document.Snapshot.ToString().Contains("#pragma warning disable CS0219", StringComparison.Ordinal),
+            () => $"the warning suppressed in the source ({window.Status}):\n{editor.Document.Snapshot}");
+        window.Close();
+    }
+
+    /// <summary>Show Fixes and Refactorings pressed while the light bulb's question of the same place waits for its answer
+    /// (#3122): the list takes that question over, so the server answers one for the caret, never a second, and the list
+    /// opens as that one answer comes.</summary>
+    private void Show_fixes_takes_over_the_question_the_light_bulb_has_in_flight()
+    {
+        CodeEditor editor = OpenUnfixed(out MainWindow window);
+        Ui.PlaceAfter(editor, "StringBui");
+        Ui.WaitFor(() => window.Assist.FixMark is var (_, _, lit) && lit, "the lit bulb beside the unresolved type, its own question answered");
+        Passenger.Lsp.LanguageServer server = window.CSharpService!.Session!.Server;
+        (int line, int column) = (editor.CaretPosition.Line, editor.CaretPosition.Column + 1);
+        bool AtCaret(object asked) => FirstPartAt(asked, line, column);
+        TaskCompletionSource released = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task first = server.HoldNextAnswer(Passenger.Roslyn.Extension.ExtensionMethods.CodeAction, AtCaret, released.Task);
+        Task second = server.HoldNextAnswer(Passenger.Roslyn.Extension.ExtensionMethods.CodeAction, AtCaret, released.Task);
+        try
+        {
+            // The caret goes a letter on in the type's name: the bulb asks again once it rests, and its answer is held.
+            Ui.Press(window, "RIGHT", settle: false);
+            Ui.PumpUntil(() => first.IsCompleted, "the server's answer to the light bulb's question at the caret, held");
+            Ui.Run(window, AppActions.QuickFix, settle: false);
+            Ui.Hold(TimeSpan.FromSeconds(1), "past the answer to a question of its own that Show Fixes and Refactorings would have sent");
+            Assert.False(second.IsCompleted, "Show Fixes and Refactorings asked the server again for the caret's fixes while the light bulb's question of them waited");
+            Assert.True(window.Assist.Offered.Count == 0, $"A list opened before the server answered: {string.Join("; ", window.Assist.Offered)}");
+        }
+        finally
+        {
+            released.TrySetResult();
+        }
+        Ui.WaitFor(() => window.Assist.Offered.Count > 0, "the list, once the server answered the one question");
+        Assert.True(window.Assist.Offered[0] == "using System.Text;", $"The list begins with {window.Assist.Offered[0]}, not the using the line lacks");
+        Assert.Single(window.GetVisualDescendants().OfType<Passenger.App.CSharp.ChoicePopup>());
+        Ui.Press(window, "ESCAPE");
+        window.Close();
+    }
+
     /// <summary>An editor scrolled so a line stands with as much room <paramref name="under"/> it to the editor's foot.</summary>
     private static void StandUp(CodeEditor editor, int at, double under)
     {
@@ -3927,25 +4055,27 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.Settle();
     }
 
+    /// <summary>A name two namespaces declare: the list holds their usings before Generate type's part comes, more than three
+    /// actions, so its choices are a second list, and the one chosen there is made.</summary>
     private void A_fix_with_choices_offers_them_as_a_second_list_and_makes_the_one_chosen()
     {
         MainWindow window = project.Open("Program.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument program = window.EditorArea.Active!;
         Ui.PlaceAfter(editor, "Helper.Twice(2);");
-        window.KeyTextInput(" Foo gadget = null;");
-        Ui.WaitFor(() => window.CSharpService!.For(program)!.Diagnostics.Any(d => d.Code?.ToString() == "CS0246"), "Foo's error");
-        Ui.PlaceAfter(editor, "Fo");
+        window.KeyTextInput(" Timer gadget = null;");
+        Ui.WaitFor(() => window.CSharpService!.For(program)!.Diagnostics.Any(d => d.Code?.ToString() == "CS0246"), "Timer's error");
+        Ui.PlaceAfter(editor, "Tim");
         Ui.Run(window, AppActions.QuickFix);
-        Ui.WaitFor(() => window.Assist.Offered.Contains("Generate type 'Foo'"), "the offer to generate Foo");
-        Choose(window, "Generate type 'Foo'");
+        Ui.WaitFor(() => window.Assist.Offered.Contains("Generate type 'Timer'"), () => $"the offer to generate Timer, not: {string.Join("; ", window.Assist.Offered)}");
+        Choose(window, "Generate type 'Timer'");
 
-        Ui.WaitFor(() => window.Assist.Offered.Contains("Generate class 'Foo'"), "the choices Generate type offers");
-        Assert.Contains("Generate nested class 'Foo'", window.Assist.Offered);
-        Choose(window, "Generate class 'Foo'");
-        Ui.WaitFor(() => editor.Document.Snapshot.ToString().Contains("class Foo", StringComparison.Ordinal), "Foo to be generated");
+        Ui.WaitFor(() => window.Assist.Offered.Contains("Generate class 'Timer'"), "the choices Generate type offers");
+        Assert.Contains("Generate nested class 'Timer'", window.Assist.Offered);
+        Choose(window, "Generate class 'Timer'");
+        Ui.WaitFor(() => editor.Document.Snapshot.ToString().Contains("class Timer", StringComparison.Ordinal), "Timer to be generated");
         string text = editor.Document.Snapshot.ToString();
-        Assert.True(text.Contains("}\n\ninternal class Foo\n{\n}", StringComparison.Ordinal), $"Foo was not generated beside Program:\n{text}");
+        Assert.True(text.Contains("}\n\ninternal class Timer\n{\n}", StringComparison.Ordinal), $"Timer was not generated beside Program:\n{text}");
         window.Close();
     }
 
