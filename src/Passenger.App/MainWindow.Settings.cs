@@ -24,7 +24,7 @@ public partial class MainWindow
 
     private void AddSettings()
     {
-        Editors.ForEachEditor(editor => TakeEditorSettings(editor, whole: true));
+        Editors.ForEachEditor(editor => TakeEditorSettings(editor, EditorSettingsTaken.Whole));
         settingsStore.Changed += OnSettingsChanged;
         settingsStore.PreviewChanged += OnPreviewChanged;
         Activated += (_, _) =>
@@ -285,41 +285,50 @@ public partial class MainWindow
         return dialog;
     }
 
-    /// <summary>The window's code editors in it now that take the editor's settings, each with whether it takes them all.</summary>
-    private readonly Dictionary<CodeEditor, bool> settingsTakers = [];
+    /// <summary>The window's code editors in it now that take the editor's settings, each with how much of them it takes.</summary>
+    private readonly Dictionary<CodeEditor, EditorSettingsTaken> settingsTakers = [];
 
     /// <summary>The one way a code editor of the window takes the editor's settings: now, again each time it comes into the
     /// window, and as they change while it is there; its Ctrl+wheel and its keys' zoom change them for every editor. A tab
-    /// group's editor takes every one (<paramref name="whole"/>), a diff's or a merge's pane those of how its code looks
-    /// and is read: its size, spacing, ligatures, brace colours and wrapped lines' indent, the wheel's zoom and the middle
-    /// button's scroll.</summary>
-    internal void TakeEditorSettings(CodeEditor editor, bool whole)
+    /// group's editor takes every one, a diff's or a merge's pane those of how its code looks and is read (its size,
+    /// spacing, ligatures, brace colours and wrapped lines' indent, the wheel's zoom and the middle button's scroll), and a
+    /// preview beside a list the indentation guides alone (<paramref name="taken"/>).</summary>
+    internal void TakeEditorSettings(CodeEditor editor, EditorSettingsTaken taken)
     {
-        Take(editor, whole, settingsStore.Effective);
+        Take(editor, taken, settingsStore.Effective);
         editor.AttachedToVisualTree += (_, _) =>
         {
-            settingsTakers[editor] = whole;
-            Take(editor, whole, settingsStore.Effective);
+            settingsTakers[editor] = taken;
+            Take(editor, taken, settingsStore.Effective);
         };
         editor.DetachedFromVisualTree += (_, _) => settingsTakers.Remove(editor);
         if (editor.IsAttachedToVisualTree())
         {
-            settingsTakers[editor] = whole;
+            settingsTakers[editor] = taken;
         }
-        editor.ZoomRequested += (_, points) => Zoom(settings.CodeSize() + points);
+        if (taken != EditorSettingsTaken.Guides)
+        {
+            editor.ZoomRequested += (_, points) => Zoom(settings.CodeSize() + points);
+        }
     }
 
     /// <summary>Every editor taking the editor's settings takes them as they are now.</summary>
     private void FollowEditorSettings(AppSettings with)
     {
-        foreach ((CodeEditor editor, bool whole) in settingsTakers)
+        foreach ((CodeEditor editor, EditorSettingsTaken taken) in settingsTakers)
         {
-            Take(editor, whole, with);
+            Take(editor, taken, with);
         }
     }
 
-    private static void Take(CodeEditor editor, bool whole, AppSettings with)
+    private static void Take(CodeEditor editor, EditorSettingsTaken taken, AppSettings with)
     {
+        if (taken == EditorSettingsTaken.Guides)
+        {
+            // A preview shows a few lines around a place: no line length guide, whatever a file names.
+            editor.SetGuides(with.IndentGuides, -1);
+            return;
+        }
         editor.FontSize = with.CodeSize();
         editor.LineSpacing = with.EditorLineSpacing;
         editor.Ligatures = with.Ligatures;
@@ -328,7 +337,7 @@ public partial class MainWindow
         editor.ZoomsWithWheel = with.WheelZoom;
         editor.MiddleClickScrolls = with.MiddleClick == MiddleClick.Autoscroll;
         editor.WrapIndent = with.SoftWrapIndent;
-        if (whole)
+        if (taken == EditorSettingsTaken.Whole)
         {
             editor.ShowLineNumbers = with.ShowLineNumbers;
             editor.ShowParameterHints = with.ParameterHints;
@@ -340,4 +349,17 @@ public partial class MainWindow
         }
         editor.InvalidateVisual();
     }
+}
+
+/// <summary>How much of the editor's settings a code editor of the window takes (<see cref="MainWindow.TakeEditorSettings"/>).</summary>
+internal enum EditorSettingsTaken
+{
+    /// <summary>Every one: a tab group's editor.</summary>
+    Whole,
+
+    /// <summary>Those of how its code looks and is read: a diff's or a merge's pane.</summary>
+    Look,
+
+    /// <summary>The indentation guides alone: a preview beside a list, its size and the rest of its look its own.</summary>
+    Guides,
 }

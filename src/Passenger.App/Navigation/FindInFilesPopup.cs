@@ -637,6 +637,9 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
         }
     }
 
+    /// <summary>The code under the rows: the chosen match's file, scrolled to it.</summary>
+    public CodeEditor Preview => preview;
+
     /// <summary>Shows the chosen match's file around it; with none chosen the pane stands empty, the editor hidden, never an
     /// empty page with a line number and its caret's line.</summary>
     private void ShowPreview()
