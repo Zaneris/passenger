@@ -66,6 +66,10 @@ public sealed class MemoryView : DockPanel
 {
     private const double NumberWidth = 104;
 
+    /// <summary>The least a comparison's Type column keeps, its number columns going from the last back first: a type's name
+    /// is the first thing a row shows, at the smallest window too.</summary>
+    public const double TypeLeast = 200;
+
     private readonly ObservableCollection<SnapshotRow> snapshots = [];
     private readonly ListBox snapshotList;
     private readonly StackPanel crumbs;
@@ -165,7 +169,7 @@ public sealed class MemoryView : DockPanel
 
         ColumnTitles deltaTable = ColumnTitles.OfNumbers((ProfilingWords.TypeColumn, 0), (ProfilingWords.ObjectsDeltaColumn, NumberWidth), (ProfilingWords.BytesDeltaColumn, NumberWidth),
             (ProfilingWords.NewObjectsColumn, NumberWidth), (ProfilingWords.NewBytesColumn, NumberWidth), (ProfilingWords.DeadObjectsColumn, NumberWidth),
-            (ProfilingWords.DeadBytesColumn, NumberWidth), (ProfilingWords.SurvivedObjectsColumn, NumberWidth + 16));
+            (ProfilingWords.DeadBytesColumn, NumberWidth), (ProfilingWords.SurvivedObjectsColumn, NumberWidth + 16)).GivingWay(TypeLeast);
         deltas = List(() =>
         {
             (TextBlock name, TextBlock[] numbers) = (Cell(), Numbers(7));
@@ -177,6 +181,7 @@ public sealed class MemoryView : DockPanel
             });
         });
         ListKeys.Act(deltas, new ListActs { Open = () => OpenDelta(Kind.New) });
+        DeltaTitles = deltaTable;
         deltaPage = Framed(deltaTable.Sorting(SortDeltas), deltas, ProfilingWords.NoTypeFits);
 
         ColumnTitles objectTable = ColumnTitles.OfNumbers((ProfilingWords.ObjectColumn, 0), (ProfilingWords.BytesColumn, NumberWidth), (ProfilingWords.RetainedBytesColumn, NumberWidth + 16));
@@ -301,6 +306,9 @@ public sealed class MemoryView : DockPanel
     public ListBox TypeList => types;
 
     public ListBox DeltaList => deltas;
+
+    /// <summary>The comparison's column titles, its number columns giving way at a narrow window.</summary>
+    public ColumnTitles DeltaTitles { get; }
 
     public ListBox ObjectList => objects;
 

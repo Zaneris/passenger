@@ -168,6 +168,21 @@ public sealed class MemorySnapshotsTests : IDisposable
         Assert.Equal((0, 0, 0, 500), (survivors.ObjectsDelta, survivors.NewObjects, survivors.DeadObjects, survivors.SurvivedObjects));
         Assert.Equal(survivors.SurvivedBytes, first.Types.Single(t => t.Name == "Survivor").Bytes);
 
+        // At the smallest window a type's name keeps its room: the number columns go from the last back, and come back.
+        window.Width = MainWindow.SmallestWidth;
+        Ui.Settle();
+        Grid row = DeltaRow(memory, leaks);
+        Assert.True(row.ColumnDefinitions[0].ActualWidth >= MemoryView.TypeLeast - 1,
+            $"At {MainWindow.SmallestWidth} wide the comparison's Type column has {row.ColumnDefinitions[0].ActualWidth:0.#} pixels, under its least {MemoryView.TypeLeast}");
+        int standing = memory.DeltaTitles.Standing;
+        Assert.InRange(standing, 1, 6);
+        Assert.All(row.Children.Where(c => Grid.GetColumn(c) > standing), c => Assert.False(c.IsVisible, $"A cell of a column gone still shows in column {Grid.GetColumn(c)}"));
+        Assert.All(memory.DeltaTitles.Titles.Skip(standing + 1), t => Assert.False(t.IsEffectivelyVisible, $"The title {t.Text} of a column gone still shows"));
+        window.Width = 1400;
+        Ui.Settle();
+        Assert.Equal(7, memory.DeltaTitles.Standing);
+        Assert.All(DeltaRow(memory, leaks).Children, c => Assert.True(c.IsVisible, $"A cell in column {Grid.GetColumn(c)} stayed hidden at 1400 wide"));
+
         // Words typed on the types go to the filter, which narrows them; none left is said, and Escape gives them back.
         Focus(memory.DeltaList, leaks);
         foreach (char typed in "doom")
@@ -723,6 +738,15 @@ public sealed class MemorySnapshotsTests : IDisposable
         }
         Ui.PumpUntil(() => Console(window).Contains("ready", StringComparison.Ordinal), "the program to be ready");
         return window;
+    }
+
+    /// <summary>The comparison's row for a type, as its list shows it.</summary>
+    private static Grid DeltaRow(MemoryView memory, TypeDelta type)
+    {
+        memory.DeltaList.ScrollIntoView(type);
+        Ui.Settle();
+        ListBoxItem item = memory.DeltaList.GetVisualDescendants().OfType<ListBoxItem>().Single(i => Equals(i.DataContext, type));
+        return item.GetVisualDescendants().OfType<Grid>().First(g => g.ColumnDefinitions.Count == 8);
     }
 
     /// <summary>Get Memory Snapshot pressed, and its snapshot listed.</summary>

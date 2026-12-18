@@ -31,6 +31,18 @@ public sealed class ColumnTitles : Border
     /// <summary>Told the widths the titles laid as they change, while they fit their titles (<see cref="Fitting"/>).</summary>
     private Action<string>? laid;
 
+    /// <summary>The least the first column keeps while those after it give way (<see cref="GivingWay"/>); 0 where they never do.</summary>
+    private double firstLeast;
+
+    /// <summary>Each column's width as given, while its table gives way; the room a column takes while it stands.</summary>
+    private double[] given = [];
+
+    /// <summary>How many columns after the first stand as the titles were last measured, the rest gone from the last back.</summary>
+    private int standing = int.MaxValue;
+
+    /// <summary>Told the rows to stand as the titles do, each time columns go or come back.</summary>
+    private event Action? Gave;
+
     private ColumnTitles(string columns, IReadOnlyList<Words> named, double inset, double cell, Func<int, bool> numbers)
     {
         this.columns = columns;
@@ -91,8 +103,26 @@ public sealed class ColumnTitles : Border
         return this;
     }
 
+    /// <summary>Where the table is narrower than its columns, those after the first give way, from the last back, each going
+    /// whole (its title and its rows' cells), so the first keeps at least <paramref name="least"/>: a type's name stays the
+    /// first thing a row shows, as a <see cref="ShrinkingRow"/> has its parts give way. They come back as the table widens.
+    /// For a table whose columns after the first are of the widths given.</summary>
+    public ColumnTitles GivingWay(double least)
+    {
+        firstLeast = least;
+        given = [.. grid.ColumnDefinitions.Select(c => c.Width.IsAbsolute ? c.Width.Value : 0)];
+        return this;
+    }
+
+    /// <summary>How many columns after the first stand, all of them while the table has room.</summary>
+    public int Standing => Math.Min(standing, titles.Length - 1);
+
     protected override Size MeasureOverride(Size availableSize)
     {
+        if (firstLeast > 0 && double.IsFinite(availableSize.Width))
+        {
+            GiveWay(availableSize.Width - grid.Margin.Left - grid.Margin.Right);
+        }
         if (least is not null)
         {
             bool changed = false;
@@ -121,6 +151,44 @@ public sealed class ColumnTitles : Border
             }
         }
         return base.MeasureOverride(availableSize);
+    }
+
+    private void GiveWay(double room)
+    {
+        double taken = firstLeast;
+        int stand = 0;
+        while (stand + 1 < given.Length && taken + given[stand + 1] <= room)
+        {
+            taken += given[++stand];
+        }
+        if (stand == Standing)
+        {
+            return;
+        }
+        standing = stand;
+        for (int i = 1; i < given.Length; i++)
+        {
+            grid.ColumnDefinitions[i].Width = new GridLength(i <= stand ? given[i] : 0);
+        }
+        foreach (Control title in grid.Children)
+        {
+            title.IsVisible = Grid.GetColumn(title) <= stand;
+        }
+        columns = string.Join(",", grid.ColumnDefinitions.Select(Written));
+        UiThread.Post(() => Gave?.Invoke());
+    }
+
+    /// <summary>A row standing as the titles do: its columns as wide, its cells in a column gone hidden with it.</summary>
+    private void Follow(Grid row)
+    {
+        for (int i = 0; i < row.ColumnDefinitions.Count && i < grid.ColumnDefinitions.Count; i++)
+        {
+            row.ColumnDefinitions[i].Width = grid.ColumnDefinitions[i].Width;
+        }
+        foreach (Control cell in row.Children)
+        {
+            cell.IsVisible = Grid.GetColumn(cell) <= Standing;
+        }
     }
 
     /// <summary>A column's width as a grid's columns are written: a number of pixels, Auto, or a share of the rest.</summary>
@@ -222,6 +290,17 @@ public sealed class ColumnTitles : Border
         {
             Grid.SetColumn(cells[i], i);
             row.Children.Add(cells[i]);
+        }
+        if (firstLeast > 0)
+        {
+            // A row on screen follows the titles as columns go or come back, and lets go of them once off it.
+            Action follow = () => Follow(row);
+            row.AttachedToVisualTree += (_, _) =>
+            {
+                Gave += follow;
+                Follow(row);
+            };
+            row.DetachedFromVisualTree += (_, _) => Gave -= follow;
         }
         return row;
     }
