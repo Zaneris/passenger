@@ -192,8 +192,22 @@ rows, an N+1 or a slow query marked, for Run, Debug and Profile and for the serv
 Passenger reads ASP.NET Core's and EF Core's own events, only while you look. The Migrations window lists each
 DbContext's migrations and whether the database has them, in the environment you choose (its run's, Staging, one you
 type), and fixes what would stop `dotnet ef` (the tool, the Design package, a provider behind) before it runs. The Endpoints window lists your `.http` files' requests and each web
-project's routes, read from its code with no build, and makes requests from the app's OpenAPI document. Turn on Collect
-logs and traces and a run's OpenTelemetry logs and traces show beside its console.
+project's routes, read from its code with no build, and makes requests from the app's OpenAPI document.
+
+Open **Run → Telemetry** beside Console for the selected app. **Metrics** reads the local .NET runtime while
+the page is visible. Each set of tags gets its own chart, so you can compare, for example, the same counter
+across regions. Your app's own meters appear first. No exporter or dashboard is needed for metrics.
+
+Turn on **Collect logs and traces with Aspire's dashboard** in the project's run configuration to follow a log
+from **Structured logs** to its span in **Traces** and back. In **Run** or **Debug**, press **F4** on a log or
+span to open its source. In **Metrics**, click a custom instrument or focus it and press **F4**. Passenger uses
+a reported file and line when available or asks Roslyn for matching C# calls in the selected project and its
+references. Observable instruments lead to their callbacks. If several calls match, choose one or right-click
+the row for **Find All Emission Sites**.
+
+To see who made a call, right-click a log or span in a live **Debug** session and choose **Capture Next Emission**.
+The next time the program reaches that line, the debugger takes a snapshot and resumes the program. Open the
+snapshot in **Debug → Snapshots** and select a caller in **Frames**.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="site/images/requests-light.webp">

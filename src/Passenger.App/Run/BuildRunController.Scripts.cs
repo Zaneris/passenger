@@ -58,7 +58,7 @@ public sealed partial class BuildRunController
         }
         parts.Views.Run.Clear();
         editorConsole = string.Empty;
-        ShowInRun(null);
+        ShowInRun();
         session.InTerminal = null;
         parts.Views.Run.SetRunning(true);
         parts.Dock.Show(ToolWindowIds.Run);

@@ -107,11 +107,13 @@ public partial class MainWindow
     private void BindAspire(ProjectSession next)
     {
         Bottom.ResetAspire(AspireCli());
+        Bottom.RunWindow.Telemetry.Paused = MetricsPaused;
         // A program the Stats tabs chart is read once the debugger lets it run, and said to be paused while it holds it.
         next.Debug.StateChanged += (_, _) => WhileBound(next, () =>
         {
             aspireView?.Metrics.DebuggerChanged();
             containersView?.Metrics.DebuggerChanged();
+            Bottom.RunWindow.Telemetry.Metrics?.DebuggerChanged();
         });
         AspireModel model = Bottom.Aspire;
         aspireView?.Bind(model);

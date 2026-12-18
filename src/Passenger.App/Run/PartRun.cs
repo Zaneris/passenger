@@ -85,6 +85,8 @@ public sealed class PartRun : INamedRun, IDisposable
 
     public ProcessRunner Runner { get; }
 
+    internal Telemetry.RunTelemetry? Telemetry { get; set; }
+
     /// <summary>The agent whose call started it, by its connection; null for a person's run.</summary>
     public Mcp.AgentConnection? StartedBy { get; set; }
 
@@ -104,6 +106,7 @@ public sealed class PartRun : INamedRun, IDisposable
 
     public void Stop()
     {
+        EndTelemetry();
         if (stopContainers is { } down)
         {
             down();
@@ -159,10 +162,17 @@ public sealed class PartRun : INamedRun, IDisposable
 
     public void Dispose()
     {
+        EndTelemetry();
         Runner.Exited -= OnExited;
         if (owned)
         {
             Runner.Dispose();
         }
+    }
+
+    private void EndTelemetry()
+    {
+        Telemetry?.Dashboard?.Dispose();
+        Telemetry = null;
     }
 }

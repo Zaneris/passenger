@@ -4,11 +4,13 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Passenger.App.Containers;
 using Passenger.App.Profiling;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Profiler;
+using Passenger.Roslyn.Extension;
 
 namespace Passenger.App.Telemetry;
 
@@ -16,19 +18,22 @@ namespace Passenger.App.Telemetry;
 /// read only while its host shows it (<see cref="Show"/>): the meters .NET and ASP.NET Core ship, and each meter of the
 /// program's own as it is published; or what another source feeds it (<see cref="ShowFed"/>, a Godot game's monitors). An
 /// instrument is a row under its meter, its latest value beside a line of its last minutes, a histogram's median with its
-/// 95th percentile and how many it measured a second; an interval's series of one instrument are one value, a counter's
-/// rates and a gauge's values summed, a histogram's quantiles its highest series'. A program with none to read says why, and
+/// 95th percentile and how many it measured a second. Run charts each set of tags separately. Stats combines each
+/// instrument's series into one value (<see cref="Combined"/>). A program with none to read says why, and
 /// one the debugger holds paused, which answers no session's start, is read once it runs (<see cref="Paused"/>).</summary>
 public sealed class MetricsPane : DockPanel
 {
     /// <summary>How many readings a line keeps: two minutes of the runtime's one a second.</summary>
-    private const int Kept = 120;
+    internal const int Kept = 120;
 
-    /// <summary>Where each shipped meter comes among the headings, the program's own after them.</summary>
+    /// <summary>Where each shipped meter comes among the headings.</summary>
     private static readonly Dictionary<string, int> ShippedOrder = LiveMetrics.Shipped.Select((meter, at) => (meter, at)).ToDictionary(m => m.meter, m => m.at, StringComparer.Ordinal);
 
     /// <summary>The least a chart gives way to before its row's name is cut.</summary>
     private const double ChartLeast = 64;
+
+    /// <summary>The most of each row given to the instrument, its tags and its latest value.</summary>
+    private const double LabelWidth = 280;
 
     /// <summary>The column the charts' names share, as wide as the widest of them, so the charts stand in one column.</summary>
     private const string Names = "MetricNames";
@@ -36,7 +41,8 @@ public sealed class MetricsPane : DockPanel
     private readonly StackPanel rows = new() { Margin = new Thickness(Gaps.Normal, Gaps.Tight, Gaps.Normal, Gaps.Normal), [Grid.IsSharedSizeScopeProperty] = true };
     private readonly EmptyState waiting = new();
     private readonly TextBlock status = new WrappingWords { Classes = { StyleClasses.Muted }, Margin = new Thickness(Gaps.Normal, Gaps.Small, Gaps.Normal, 0), [DockProperty] = Dock.Top };
-    private readonly Dictionary<(string Meter, string Instrument), Chart> charts = [];
+    private readonly record struct ChartKey(string Meter, string Instrument, string Tags);
+    private readonly Dictionary<ChartKey, Chart> charts = [];
     private readonly Dictionary<string, TextBlock> headings = new(StringComparer.Ordinal);
     private readonly HashSet<string> meters = new(StringComparer.Ordinal);
     private readonly Debounce widen;
@@ -56,6 +62,8 @@ public sealed class MetricsPane : DockPanel
     /// <summary>Whether the debugger holds a program paused, by its process (in its container, where it has one): its metrics
     /// are read once it runs.</summary>
     public Func<int, ProfilePlace?, bool>? Paused { get; set; }
+    internal bool SeparateSeries { get; init; }
+    internal TelemetryNavigation? Navigation { get; init; }
 
     public MetricsPane()
     {
@@ -115,10 +123,11 @@ public sealed class MetricsPane : DockPanel
     }
 
     /// <summary>The instruments charted, by name, with how many readings each line holds.</summary>
-    public IReadOnlyDictionary<string, int> Charted => charts.ToDictionary(chart => chart.Key.Instrument, chart => chart.Value.Line.Count, StringComparer.Ordinal);
+    public IReadOnlyDictionary<string, int> Charted => charts.Values.GroupBy(chart => chart.Title, StringComparer.Ordinal)
+        .ToDictionary(group => group.Key, group => group.First().Line.Count, StringComparer.Ordinal);
 
     /// <summary>The words shown beside an instrument's line, or null for one not charted.</summary>
-    public string? ValueOf(string instrument) => charts.FirstOrDefault(chart => chart.Key.Instrument == instrument).Value?.Value.Text;
+    public string? ValueOf(string instrument) => charts.Values.FirstOrDefault(chart => chart.Title == instrument)?.Value.Text;
 
     /// <summary>Reads a program's metrics, or nothing (<paramref name="shown"/> null); without a program it says
     /// <paramref name="none"/>. One in a container (<paramref name="where"/>) is read through Passenger's tools there, the
@@ -379,6 +388,10 @@ public sealed class MetricsPane : DockPanel
         process = 0;
         said = Words.Verbatim(string.Empty);
         meters.Clear();
+        if (Navigation?.Selected?.Kind == TelemetryKind.Metric)
+        {
+            Navigation.Select(null);
+        }
         charts.Clear();
         headings.Clear();
         rows.Children.Clear();
@@ -413,42 +426,51 @@ public sealed class MetricsPane : DockPanel
     /// series, a histogram's highest series' quantiles with how many all measured; a histogram that measured nothing has
     /// none (<see cref="MetricValue.Idle"/>). The Stats tab's lines and an agent's telemetry read the same.</summary>
     public static IReadOnlyList<MetricValue> Combined(IReadOnlyList<MetricReading> readings) =>
-    [
-        .. readings.GroupBy(reading => (reading.Meter, reading.Instrument)).Select(instrument =>
-        {
-            MetricReading one = instrument.First();
-            MetricReading[] measured = [.. instrument.Where(reading => reading.Count is not 0)];
-            double? counted = instrument.Any(reading => reading.Count is not null) ? instrument.Sum(reading => reading.Count ?? 0) : null;
-            if (measured.Length == 0)
-            {
-                return new MetricValue(one.Meter, one.Instrument, one.Unit, one.Kind, 0, null, counted, Idle: true);
-            }
-            double value = one.Kind == MetricKind.Histogram ? measured.Max(reading => reading.Value) : measured.Sum(reading => reading.Value);
-            double? upper = one.Kind == MetricKind.Histogram ? measured.Max(reading => reading.Upper ?? reading.Value) : null;
-            return new MetricValue(one.Meter, one.Instrument, one.Unit, one.Kind, value, upper, counted, Idle: false);
-        }),
-    ];
+        [.. readings.GroupBy(reading => (reading.Meter, reading.Instrument)).Select(Combine)];
 
-    /// <summary>An interval's readings, one value an instrument added to its line; the rows laid out again only as one comes.</summary>
+    private static MetricValue Combine(IEnumerable<MetricReading> readings)
+    {
+        MetricReading one = readings.First();
+        MetricReading[] measured = [.. readings.Where(reading => reading.Count is not 0)];
+        double? counted = readings.Any(reading => reading.Count is not null) ? readings.Sum(reading => reading.Count ?? 0) : null;
+        if (measured.Length == 0)
+        {
+            return new MetricValue(one.Meter, one.Instrument, one.Unit, one.Kind, 0, null, counted, Idle: true);
+        }
+        double value = one.Kind == MetricKind.Histogram ? measured.Max(reading => reading.Value) : measured.Sum(reading => reading.Value);
+        double? upper = one.Kind == MetricKind.Histogram ? measured.Max(reading => reading.Upper ?? reading.Value) : null;
+        return new MetricValue(one.Meter, one.Instrument, one.Unit, one.Kind, value, upper, counted, Idle: false);
+    }
+
+    /// <summary>One point per chart per interval. Keep the runtime's tag text intact as part of the key in Run.</summary>
     private void Take(IReadOnlyList<MetricReading> readings)
     {
         bool came = false;
         bool first = charts.Count == 0;
-        foreach (MetricValue instrument in Combined(readings))
+        bool full = false;
+        foreach (IGrouping<ChartKey, MetricReading> group in readings.GroupBy(reading =>
+            new ChartKey(reading.Meter, reading.Instrument, SeparateSeries ? reading.Tags : string.Empty)))
         {
-            (string, string) named = (instrument.Meter, instrument.Instrument);
+            ChartKey named = group.Key;
+            MetricValue instrument = Combine(group);
             if (instrument.Idle)
             {
                 // A histogram that measured nothing this second has no median to draw: its line waits for the next.
                 if (charts.TryGetValue(named, out Chart? idle))
                 {
-                    ShownWords.Set(idle.Value, TextBlock.TextProperty, TelemetryWords.NoneThisSecond);
+                    idle.Show(TelemetryWords.NoneThisSecond);
                 }
                 continue;
             }
             if (!charts.TryGetValue(named, out Chart? chart))
             {
-                charts[named] = chart = new Chart(instrument.Meter, instrument.Instrument, instrument.Unit, instrument.Kind);
+                // Discovering another meter starts a new session. Keep the same bound across those sessions.
+                if (SeparateSeries && charts.Count >= LiveMetrics.MaxTimeSeries)
+                {
+                    full = true;
+                    continue;
+                }
+                charts[named] = chart = new Chart(named, instrument.Unit, instrument.Kind, Navigation);
                 came = true;
             }
             if (instrument.Upper is double high)
@@ -459,38 +481,41 @@ public sealed class MetricsPane : DockPanel
             {
                 chart.Line.Add(instrument.Value);
             }
-            string words = instrument.Said.Shown;
-            if (chart.Value.Text != words)
-            {
-                chart.Value.Text = words;
-            }
+            chart.Show(instrument.Said);
         }
         if (came)
         {
             Lay();
         }
-        if (first && charts.Count > 0)
+        if (full)
+        {
+            Say(TelemetryWords.SeriesLimit(LiveMetrics.MaxTimeSeries));
+        }
+        else if (first && charts.Count > 0)
         {
             Say(fed && told is { } said ? said
                 : TelemetryWords.ReadEverySecond(Words.Verbatim(name), Words.Verbatim(process.ToString(CultureInfo.InvariantCulture)), place is null ? "false" : "true"));
         }
     }
 
-    /// <summary>Each meter's heading over its instruments: the shipped meters in their order, then the program's own by name.</summary>
+    /// <summary>The runtime can also publish private diagnostic meters as the program runs.</summary>
+    private static bool FromRuntime(string meter) => ShippedOrder.ContainsKey(meter) || meter.StartsWith("Private.InternalDiagnostics.", StringComparison.Ordinal);
+
+    /// <summary>Run puts the program's own meters first, Stats the shipped ones first.</summary>
     private void Lay()
     {
         rows.Children.Clear();
-        foreach (IGrouping<string, KeyValuePair<(string Meter, string Instrument), Chart>> meter in charts
-            .OrderBy(chart => ShippedOrder.GetValueOrDefault(chart.Key.Meter, ShippedOrder.Count))
+        foreach (IGrouping<string, KeyValuePair<ChartKey, Chart>> meter in charts
+            .OrderBy(chart => SeparateSeries && !FromRuntime(chart.Key.Meter) ? -1 : ShippedOrder.GetValueOrDefault(chart.Key.Meter, ShippedOrder.Count))
             .ThenBy(chart => chart.Key.Meter, StringComparer.Ordinal).ThenBy(chart => chart.Key.Instrument, StringComparer.Ordinal)
-            .GroupBy(chart => chart.Key.Meter))
+            .ThenBy(chart => chart.Key.Tags, StringComparer.Ordinal).GroupBy(chart => chart.Key.Meter))
         {
             if (!headings.TryGetValue(meter.Key, out TextBlock? heading))
             {
                 headings[meter.Key] = heading = new TextBlock { Classes = { StyleClasses.PaneTitle }, Text = meter.Key, Margin = new Thickness(0, Gaps.Normal, 0, Gaps.Hair) };
             }
             rows.Children.Add(heading);
-            foreach (KeyValuePair<(string Meter, string Instrument), Chart> chart in meter)
+            foreach (KeyValuePair<ChartKey, Chart> chart in meter)
             {
                 rows.Children.Add(chart.Value.Row);
             }
@@ -512,8 +537,8 @@ public sealed class MetricsPane : DockPanel
     /// number alone, any other unit as OpenTelemetry names it.</summary>
     private static Words Amount(double value, string unit) => unit switch
     {
-        "s" => Durations.Words(TimeSpan.FromSeconds(value)),
-        "By" => Sizes.Words((long)Math.Round(value)),
+        "s" when value >= 0 && value < TimeSpan.MaxValue.TotalSeconds => Durations.Words(TimeSpan.FromSeconds(value)),
+        "By" when value >= 0 && value < long.MaxValue => Sizes.Words((long)Math.Round(value)),
         "" or ['{', .., '}'] => Number(value),
         _ => TelemetryWords.InUnit(Number(value), unit),
     };
@@ -523,28 +548,61 @@ public sealed class MetricsPane : DockPanel
     /// <summary>An instrument's row: its name and latest value, then its line, a histogram's 95th percentile beside its median.</summary>
     private sealed class Chart
     {
-        public Chart(string meter, string instrument, string unit, MetricKind kind)
+        public Chart(ChartKey key, string unit, MetricKind kind, TelemetryNavigation? navigation)
         {
-            MetricReading first = new(meter, instrument, unit, kind, string.Empty, 0, null);
-            Line = first.Kind == MetricKind.Histogram
+            string tags = key.Tags.Length == 0 ? string.Empty : ShownTags(key.Tags);
+            Title = tags.Length == 0 ? key.Instrument : $"{key.Instrument}  {{{tags}}}";
+            Line = kind == MetricKind.Histogram
                 ? new Sparkline(Kept, fromZero: true, fromRight: false, TokenKeys.Link, TokenKeys.Graph_2) { Least = 0 }
                 : new Sparkline(Kept, fromZero: true, fromRight: false, TokenKeys.Link) { Least = 0 };
-            TextBlock title = new() { Text = first.Instrument, TextTrimming = TextTrimming.CharacterEllipsis };
-            ShownWords.Set(title, ToolTip.TipProperty, first.Unit.Length > 0 ? TelemetryWords.MetricInUnitTip(Words.Verbatim(first.Meter), Words.Verbatim(first.Instrument), Words.Verbatim(first.Unit))
-                : TelemetryWords.MetricTip(Words.Verbatim(first.Meter), Words.Verbatim(first.Instrument)));
+            Button? link = navigation is not null && !FromRuntime(key.Meter)
+                ? new Button { Classes = { StyleClasses.Link }, [ShownWords.ContentProperty] = Words.Verbatim(key.Instrument), [ShownWords.NameProperty] = Words.Verbatim(Title) } : null;
+            Control title = (Control?)link ?? new TextBlock { Text = key.Instrument, TextTrimming = TextTrimming.CharacterEllipsis };
+            Words tip = unit.Length > 0 ? TelemetryWords.MetricInUnitTip(Words.Verbatim(key.Meter), Words.Verbatim(Title), Words.Verbatim(unit))
+                : TelemetryWords.MetricTip(Words.Verbatim(key.Meter), Words.Verbatim(Title));
+            StackPanel words = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, Gaps.Normal, 0), MaxWidth = LabelWidth - Gaps.Normal, Children = { title } };
+            if (tags.Length > 0)
+            {
+                TextBlock labels = MutedText.Caption(Words.Verbatim(tags));
+                ShownWords.Set(labels, ToolTip.TipProperty, tip);
+                words.Children.Add(labels);
+            }
+            ShownWords.Set(title, ToolTip.TipProperty, link is null ? tip : TelemetryWords.MetricSourceTip(tip));
             Value = MutedText.Caption(string.Empty);
-            StackPanel words = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, Gaps.Normal, 0), Children = { title, Value } };
+            words.Children.Add(Value);
             Border frame = new() { Classes = { StyleClasses.Framed }, Child = Line, [Grid.ColumnProperty] = 1 };
-            // The names whole in the column they share, up to 280, the line the rest: a narrow pane's lines give way, its names last.
+            // The names in the column they share, the line the rest. A narrow pane's lines give way, its names last.
             Row = new Grid
             {
-                ColumnDefinitions = { new ColumnDefinition(GridLength.Auto) { SharedSizeGroup = Names, MaxWidth = 280 }, new ColumnDefinition(GridLength.Star) { MinWidth = ChartLeast } },
-                Height = 44,
+                ColumnDefinitions = { new ColumnDefinition(GridLength.Auto) { SharedSizeGroup = Names, MaxWidth = LabelWidth }, new ColumnDefinition(GridLength.Star) { MinWidth = ChartLeast } },
+                Height = tags.Length == 0 ? 44 : 58,
                 Margin = new Thickness(0, Gaps.Hair),
                 Children = { words, frame },
             };
+            if (link is not null && navigation is not null)
+            {
+                navigation.Attach(Row, link, new TelemetrySignal(TelemetryKind.Metric, key.Instrument, key.Meter, Title));
+            }
         }
 
+        // The runtime flattens tags into one string without escaping separators in values. Hide the whole set
+        // if it contains a secret, leaving the original key alone so distinct series never get added together.
+        private static string ShownTags(string tags)
+        {
+            foreach (string pair in tags.Split(','))
+            {
+                int equals = pair.IndexOf('=', StringComparison.Ordinal);
+                if (equals > 0 && ContainerSecrets.Secret(pair.AsSpan(0, equals).Trim()))
+                {
+                    return ContainerSecrets.Masked;
+                }
+            }
+            return tags;
+        }
+
+        public void Show(Words value) => ShownWords.Set(Value, TextBlock.TextProperty, value);
+
+        public string Title { get; }
         public Sparkline Line { get; }
         public TextBlock Value { get; }
         public Grid Row { get; }

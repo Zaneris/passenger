@@ -1120,6 +1120,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
             consolePane.Children.Add(model.Console);
         }
         // The Telemetry tab is there while the chosen program's run has records; without them its place is the console's.
+        telemetry.Project = model.TelemetryProject;
         telemetry.Source = model.ChosenDashboard?.Telemetry;
         tabs[RunWindows.TelemetryTab].IsVisible = telemetry.Source is not null;
         bool records = model.IsTelemetryShown && telemetry.Source is not null;

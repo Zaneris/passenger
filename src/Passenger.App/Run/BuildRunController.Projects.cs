@@ -134,18 +134,7 @@ public sealed partial class BuildRunController
             // Its program goes by its own configuration's name (or the part's own), set apart where the run starts that one twice.
             string name = RunConfiguration.UniqueName(part.Name.Length > 0 ? part.Name : configuration.Name, named);
             named.Add(name);
-            Dictionary<string, string> environment = new(plan.Environment);
-            foreach ((string variable, string value) in part.Environment)
-            {
-                environment[variable] = value;
-            }
-            LaunchPlan placed = plan with
-            {
-                Name = name,
-                Copy = new GameCopy(chosen.Name, starts.Count + 1),
-                Environment = environment,
-                BrowserUrl = part.Browser.Length > 0 ? part.Browser : plan.BrowserUrl,
-            };
+            LaunchPlan placed = Placed(plan, part, name, chosen.Name, starts.Count + 1);
             starts.Add(new PartStart(part, name, configuration, placed, null, debug && part.Action == ProjectLaunchAction.Start, []));
         }
         // One build of every project, as each alone would build, the dashboards of those that collect coming up meanwhile.
@@ -560,16 +549,35 @@ public sealed partial class BuildRunController
             }
             else if (part.Project is { } configuration)
             {
+                part.Telemetry?.Dashboard?.Dispose();
+                part.Telemetry = null;
+                parts.Views.RunWindow.Follow();
+                // Run's configuration link can change collection and exporter settings while the other parts run on.
+                if (session.Configurations.ProjectOf(part.Part).Configuration is { } current && current.Name == configuration.Name)
+                {
+                    configuration = configuration with { Telemetry = current.Telemetry, Environment = current.Environment };
+                }
                 BuiltEdits? edits = null;
                 bool hotReload = parts.Settings().HotReload && configuration.NamesNoOtherProgram(session.Projects) && configuration.NotDebugged(session.Projects) is null;
                 (LaunchPlan? plan, Words? problem, _) = await PrepareAsync(configuration, null, work, reading: hotReload ? () =>
                 {
                     edits?.Dispose();
                     edits = session.Debug.Building(hotReload: true);
-                } : null);
-                refused = plan is null ? problem : await RunProjectInTabAsync(part, plan with { Name = part.Name, Copy = new GameCopy(part.Run, part.Place) },
-                    hotReload && plan is { Functions: false }, work, Take(ref edits));
-                edits?.Dispose();
+                } : null, collects: true, restarting: part);
+                RunDashboard? dashboard = plan?.Dashboard;
+                try
+                {
+                    refused = plan is null ? problem : await RunProjectInTabAsync(part, plan, hotReload && !plan.Functions, work, Take(ref edits));
+                    if (refused is null)
+                    {
+                        Keep(Take(ref dashboard), part.Ended, () => part.WasStopped, said => parts.Say(said));
+                    }
+                }
+                finally
+                {
+                    dashboard?.Dispose();
+                    edits?.Dispose();
+                }
             }
             else
             {
@@ -615,6 +623,23 @@ public sealed partial class BuildRunController
         Words? refused = await RunContainersAsync(composed, work, how, debugsOrRuns: true);
         part.Set(refused is null ? PartState.Running : PartState.Ended);
         return refused;
+    }
+
+    /// <summary>Apply the part's own name and settings before choosing any exporter destinations, on restart too.</summary>
+    private static LaunchPlan Placed(LaunchPlan plan, RunPart part, string name, string run, int place)
+    {
+        Dictionary<string, string> environment = new(plan.Environment);
+        foreach ((string variable, string value) in part.Environment)
+        {
+            environment[variable] = value;
+        }
+        return plan with
+        {
+            Name = name,
+            Copy = new GameCopy(run, place),
+            Environment = environment,
+            BrowserUrl = part.Browser.Length > 0 ? part.Browser : plan.BrowserUrl,
+        };
     }
 
     /// <summary>Runs a .NET project of a run of several parts in its tab of the Run window, the browser opened where its

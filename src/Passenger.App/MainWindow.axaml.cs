@@ -309,7 +309,14 @@ public partial class MainWindow : IdeWindow
         Bottom.Build.OfferWhenEmpty(WindowWords.BuildOutputShowsHere, AppActions.Build, ActionTitles.Build);
         Bottom.Run.ActionRequested += (_, action) => Request(action);
         Editors.ActionRequested += (_, action) => Request(action);
-        Bottom.RunWindow.ActionRequested += (_, action) => Request(action);
+        Bottom.RunWindow.ActionRequested += (_, action) =>
+        {
+            if (Request(action) && action == AppActions.EditConfigurations
+                && (Bottom.RunWindow.ShownPart?.Project?.Name ?? Bottom.RunWindow.Program?.Name) is { } project)
+            {
+                RunConfigurationsDialog?.EditForRun(project);
+            }
+        };
         Bottom.Build.ActionRequested += (_, action) => Request(action);
         AddUnitTests();
         AddLinks();
@@ -932,7 +939,7 @@ public partial class MainWindow : IdeWindow
             Action = AppActions.ShowRun,
             ActionTitle = ActionTitles.ShowRun,
         });
-        Dock.Add(new Docking.ToolWindow(ToolWindowIds.Debug, ToolWindowTitles.Debug, IconKeys.Debug, () => debugView = new ToolWindows.DebugView(Bottom.Debug), Docking.ToolAnchor.BottomLeft)
+        Dock.Add(new Docking.ToolWindow(ToolWindowIds.Debug, ToolWindowTitles.Debug, IconKeys.Debug, MakeDebugView, Docking.ToolAnchor.BottomLeft)
         {
             Serves = ToolWindowServes.EveryFolder,
             Action = AppActions.ShowDebug,

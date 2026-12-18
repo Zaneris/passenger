@@ -145,6 +145,9 @@ public sealed partial record LaunchPlan
     /// start ends with the program; null where none was brought up.</summary>
     public Telemetry.RunDashboard? Dashboard { get; init; }
 
+    /// <summary>Why a dashboard requested for this run could not collect any signals.</summary>
+    public Words? TelemetryProblem { get; init; }
+
     /// <summary>The projects of what it launches whose code runs in the browser (<see cref="ProjectModel.RunsInBrowser"/>), by
     /// their project files: its own project first when it does, then those it references.</summary>
     public IReadOnlyList<string> InBrowser { get; init; } = [];
