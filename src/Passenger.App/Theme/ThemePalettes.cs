@@ -68,6 +68,7 @@ public static class ThemePalettes
         uint ink = dark ? 0xFFFFFFFF : 0xFF000000;
         uint hover = dark ? Wash(Mix(text, ink, 0.4), 0x14) : Wash(text, 0x12);
         uint selected = dark ? Wash(Mix(text, ink, 0.4), 0x24) : Wash(text, 0x21);
+        uint hovered = Over(hover, panel);
 
         uint white = 0xFFFFFFFF;
         uint black = dark ? Shift(frame, -0.03) : 0xFF141414;
@@ -78,10 +79,12 @@ public static class ThemePalettes
         accentText = Legible(accentText, [accent], Text, IsDark(accent));
         uint accentHover = G("AccentHover", Shift(accent, IsDark(accentText) ? 0.04 : -0.04));
         uint row = Ground("RowSelected", Mix(panel, accent, dark ? 0.24 : 0.16), panel);
+        // What a list's row draws reads on its ground, chosen and under the pointer too.
+        uint[] rows = [panel, row, hovered];
         uint banner = Mix(editor, accent, 0.12);
         uint past = Mix(editor, p.Purple, dark ? 0.14 : 0.11);
         uint tile = Mix(editor, panel, 0.5);
-        uint[] textGrounds = [panel, frame, field, popup, list, Over(hover, panel), Over(hover, frame), Over(selected, panel), row, editor, button, banner, past, tile];
+        uint[] textGrounds = [panel, frame, field, popup, list, hovered, Over(hover, frame), Over(selected, panel), row, editor, button, banner, past, tile];
         // A plain button under the pointer and pressed: the hover and pressed washes over its ground.
         uint buttonHover = Over(hover, button);
         uint buttonPressed = Over(selected, button);
@@ -111,11 +114,11 @@ public static class ThemePalettes
         t["TextMuted"] = L("TextMuted", muted, textGrounds, Text, dark);
         t["TextDisabled"] = Mix(panel, text, 0.36);
         t["DisabledBorder"] = t["Separator"];
-        uint[] marks = [panel, frame, popup, editor];
+        uint[] marks = [panel, frame, popup, editor, hovered];
         t["Icon"] = L("Icon", Mix(text, muted, 0.5), [.. marks, past, row], Mark, dark);
         uint link = L("Link", p.Blue, [.. marks, past, row], Text, dark);
         t["Link"] = link;
-        t["LinkHover"] = L("LinkHover", Shift(link, dark ? 0.06 : -0.06), [panel, row], Text, dark);
+        t["LinkHover"] = L("LinkHover", Shift(link, dark ? 0.06 : -0.06), rows, Text, dark);
         t["AccentText"] = accentText;
         t["BadgeText"] = dark ? field : 0xFFFFFFFF;
         t["Error"] = L("Error", p.Red, [.. marks, row], Text, dark);
@@ -181,34 +184,33 @@ public static class ThemePalettes
         t["Welcome.ChipIcon"] = t["Stripe.SelectedIcon"];
         t["Welcome.Badge"] = accent;
 
-        t["Run"] = L("Run", p.Green, [panel, frame, row], Mark, dark);
+        t["Run"] = L("Run", p.Green, [.. rows, frame], Mark, dark);
         t["HotReload"] = Legible(p.Orange, [panel, frame], Mark, dark);
         t["Debug"] = Legible(p.Purple, [panel, frame], Mark, dark);
-        t["Test.Passed"] = L("Test.Passed", t["Run"], [panel, row], Mark, dark);
-        t["Test.Failed"] = L("Test.Failed", p.Red, [panel, row], Mark, dark);
-        t["Test.Skipped"] = L("Test.Skipped", Mix(muted, panel, 0.15), [panel, row], Mark, dark);
-        t["Test.Running"] = Legible(p.Blue, [panel, row], Mark, dark);
-        t["Test.NotRun"] = Legible(t["CheckBorder"], [panel, row], Mark, dark);
+        t["Test.Passed"] = L("Test.Passed", t["Run"], rows, Mark, dark);
+        t["Test.Failed"] = L("Test.Failed", p.Red, rows, Mark, dark);
+        t["Test.Skipped"] = L("Test.Skipped", Mix(muted, panel, 0.15), rows, Mark, dark);
+        t["Test.Running"] = Legible(p.Blue, rows, Mark, dark);
+        t["Test.NotRun"] = Legible(t["CheckBorder"], rows, Mark, dark);
 
         uint gutterGround = given.TryGetValue("Editor.Gutter", out uint ownGutter) && IsDark(ownGutter) == dark ? Over(ownGutter, editor) : editor;
         t["Vcs.Added"] = L("Vcs.Added", p.Green, [gutterGround], Mark, dark);
         t["Vcs.Modified"] = L("Vcs.Modified", p.Blue, [gutterGround], Mark, dark);
         t["Vcs.Deleted"] = L("Vcs.Deleted", Mix(muted, panel, 0.15), [gutterGround], Mark, dark);
         t["Vcs.Conflict"] = Legible(p.Red, [gutterGround], Mark, dark);
-        uint[] files = [panel, row];
-        t["Vcs.File.Modified"] = L("Vcs.File.Modified", p.Blue, files, Text, dark);
-        t["Vcs.File.Added"] = L("Vcs.File.Added", p.Green, files, Text, dark);
-        t["Vcs.File.Deleted"] = L("Vcs.File.Deleted", Mix(muted, panel, 0.25), files, Text, dark);
-        t["Vcs.File.Unversioned"] = L("Vcs.File.Unversioned", p.Orange, files, Text, dark);
-        t["Vcs.File.Conflicted"] = L("Vcs.File.Conflicted", p.Red, files, Text, dark);
+        t["Vcs.File.Modified"] = L("Vcs.File.Modified", p.Blue, rows, Text, dark);
+        t["Vcs.File.Added"] = L("Vcs.File.Added", p.Green, rows, Text, dark);
+        t["Vcs.File.Deleted"] = L("Vcs.File.Deleted", Mix(muted, panel, 0.25), rows, Text, dark);
+        t["Vcs.File.Unversioned"] = L("Vcs.File.Unversioned", p.Orange, rows, Text, dark);
+        t["Vcs.File.Conflicted"] = L("Vcs.File.Conflicted", p.Red, rows, Text, dark);
         uint[] lanes = [p.Blue, p.Green, p.Yellow, p.Purple, p.Red, p.Cyan];
         for (int i = 0; i < lanes.Length; i++)
         {
             t[string.Create(CultureInfo.InvariantCulture, $"Graph.{i}")] = Legible(lanes[i], [panel], 2.2, dark);
         }
-        t["Vcs.Ref"] = Mix(panel, text, 0.1);
+        t["Vcs.Ref"] = StoodApart(Mix(panel, text, 0.1), [.. rows, list], Apart, dark);
         t["Vcs.RefText"] = Legible(Mix(text, muted, 0.5), [t["Vcs.Ref"]], Text, dark);
-        t["Vcs.Favorite"] = Legible(p.Yellow, [panel, row], Mark, dark);
+        t["Vcs.Favorite"] = Legible(p.Yellow, rows, Mark, dark);
         t["Vcs.Signature.Good"] = t["Run"];
         t["Vcs.Signature.Unverified"] = t["Test.Skipped"];
         t["Vcs.Signature.Bad"] = t["Test.Failed"];
@@ -236,8 +238,8 @@ public static class ThemePalettes
         t["Terminal.Ansi8"] = G("Terminal.Ansi8", Mix(editor, text, 0.42));
         t["Terminal.Ansi15"] = G("Terminal.Ansi15", dark ? Shift(text, 0.08) : Mix(editor, text, 0.32));
 
-        t["File.Folder"] = Legible(Mix(text, muted, 0.6), [panel, row], Mark, dark);
-        t["File.SolutionFolder"] = Legible(p.Purple, [panel, row], Mark, dark);
+        t["File.Folder"] = Legible(Mix(text, muted, 0.6), rows, Mark, dark);
+        t["File.SolutionFolder"] = Legible(p.Purple, rows, Mark, dark);
         t["File.Plain"] = t["File.Folder"];
         (string Name, uint Hue)[] icons =
         [
@@ -246,7 +248,7 @@ public static class ThemePalettes
         ];
         foreach ((string name, uint hue) in icons)
         {
-            t[$"FileIcon.{name}"] = Legible(hue, [panel, row], Mark, dark);
+            t[$"FileIcon.{name}"] = Legible(hue, rows, Mark, dark);
         }
 
         t["Editor.Background"] = editor;
@@ -313,7 +315,7 @@ public static class ThemePalettes
 
         foreach (string kind in SyntaxKinds)
         {
-            t[$"Syntax.{kind}"] = Legible(syntax.TryGetValue(kind, out uint colour) ? Opaque(colour) : Fallback(kind), RowKinds.Contains(kind) ? [.. code, row] : code, Text, dark);
+            t[$"Syntax.{kind}"] = Legible(syntax.TryGetValue(kind, out uint colour) ? Opaque(colour) : Fallback(kind), RowKinds.Contains(kind) ? [.. code, row, hovered] : code, Text, dark);
         }
         for (int level = 4; level <= 6 && syntax.TryGetValue(string.Create(CultureInfo.InvariantCulture, $"Brace{level}"), out uint brace); level++)
         {

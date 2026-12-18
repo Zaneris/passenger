@@ -1,3 +1,5 @@
+using Passenger.Host;
+using Passenger.Workspace;
 using Passenger.Workspace.Gherkin;
 using Xunit;
 
@@ -23,6 +25,23 @@ public sealed class StepLibraryTests
 
     [Fact]
     public void The_step_library_lists_each_definition_and_hook_once_counted_by_each_step_and_filtered_by_words_and_tags() => Cases.All(
+        ("a shared feature keeps its projects until the next complete evaluation", () =>
+        {
+            const string File = "/src/Steps/Shared.feature";
+            EvaluatedProject a = new() { Path = "/src/A.csproj", FeatureFiles = [File] };
+            EvaluatedProject b = a with { Path = "/src/B.csproj" };
+            ProjectModel known = ProjectModel.From(a.Path, a);
+            EvaluatedProject outer = a with { Complete = false, FeatureFiles = [] };
+            ProjectModel pending = ProjectModel.From(a.Path, outer);
+            ProjectModel refreshing = ProjectModel.From(a.Path, outer, known.FeatureFiles);
+            ProjectModel removed = ProjectModel.From(a.Path, a with { FeatureFiles = [] }, refreshing.FeatureFiles);
+            Assert.Same(known.FeatureFiles, refreshing.FeatureFiles);
+            Assert.Null(pending.FeatureFiles);
+            Assert.Empty(removed.FeatureFiles!);
+            Assert.Empty(ProjectModel.CompilingFeature([pending, removed], File));
+            Assert.Equal([a.Path, b.Path], ProjectModel.CompilingFeature(
+                [ProjectModel.From(b.Path, b), refreshing], File).Select(p => p.Path));
+        }),
         ("each definition is listed once by its kind then phrase however many projects see it", () =>
         {
             IReadOnlyList<LibraryStep> listed = StepLibrary.Definitions(
@@ -41,6 +60,16 @@ public sealed class StepLibraryTests
             StepMatch ambiguous = new(MatchStatus.Ambiguous, [new BoundStep(First, []), new BoundStep(Added, [])]);
             IReadOnlyList<LibraryStep> counted = StepLibrary.Counted(listed, StepLibrary.BoundBy([outline, plain, ambiguous]));
             Assert.Equal([3, 1, 0], counted.Select(s => s.Uses ?? -1));
+        }),
+        ("a shared step sees each definition once without making separate projects ambiguous", () =>
+        {
+            StepMatch first = new(MatchStatus.Defined, [new BoundStep(First, [])]);
+            StepMatch another = new(MatchStatus.Defined, [new BoundStep(First with { Method = "Other" }, [])]);
+            StepMatch shared = StepMatch.Across([first, first, another, StepMatch.None]);
+            Assert.Equal(MatchStatus.Defined, shared.Status);
+            Assert.Equal(["GivenTheFirstNumberIs", "Other"], shared.Bindings.Select(b => b.Binding.Method));
+            Assert.Equal([2, 2], StepLibrary.Counted(StepLibrary.Definitions([Project("Specs", [First, First with { Method = "Other" }])]),
+                StepLibrary.BoundBy([shared, shared])).Select(s => s.Uses));
         }),
         ("two readings of one definition share its key and another method or expression does not", () =>
         {

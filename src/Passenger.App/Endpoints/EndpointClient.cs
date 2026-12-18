@@ -5,6 +5,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using Passenger.Core;
+using Passenger.Text;
 
 namespace Passenger.App.Endpoints;
 
@@ -424,19 +425,20 @@ public static class EndpointClient
     private static IEnumerable<KeyValuePair<string, string>> Flatten(HttpHeaders headers) =>
         headers.Select(h => new KeyValuePair<string, string>(h.Key, string.Join(", ", h.Value)));
 
-    private static string Decode(byte[] bytes, MediaTypeHeaderValue? type)
+    /// <summary>An answer's body as text, as a browser reads one: in the encoding the byte order mark it starts with says,
+    /// the mark left out, else in its type's charset, else UTF-8.</summary>
+    public static string Decode(byte[] bytes, MediaTypeHeaderValue? type)
     {
-        Encoding encoding = Encoding.UTF8;
-        if (type?.CharSet is { Length: > 0 } charset)
+        if (FileText.Bom(bytes) is null && type?.CharSet is { Length: > 0 } charset)
         {
             try
             {
-                encoding = Encoding.GetEncoding(charset.Trim('"'));
+                return Encoding.GetEncoding(charset.Trim('"')).GetString(bytes);
             }
             catch (ArgumentException)
             {
             }
         }
-        return encoding.GetString(bytes);
+        return FileText.Decoded(bytes);
     }
 }

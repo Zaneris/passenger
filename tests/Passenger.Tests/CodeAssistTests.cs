@@ -6,6 +6,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Input.Platform;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
+using Avalonia.Media.TextFormatting;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
 using Passenger.App;
@@ -135,7 +136,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Flow.StepApart("Quick Documentation says a method's whole documentation, each part under its heading, which the hover card grows into at its link or by Settings", () => new CodeAssistTests(project),
             t => t.Quick_documentation_says_a_methods_whole_documentation_each_part_under_its_heading_which_the_hover_card_grows_into_at_its_link_or_by_settings());
         Flow.StepApart("a documentation comment's tags, attributes' names and values and words take colours of their own and a cref's names keep those of what they name", () => new CodeAssistTests(project), t => t.A_documentation_comments_tags_attributes_names_and_values_and_words_take_colours_of_their_own_and_a_crefs_names_keep_those_of_what_they_name());
-        Flow.StepApart("a hover's signature shows the attributes declared on the symbol and its parameters, those out of reach left out", () => new CodeAssistTests(project), t => t.A_hovers_signature_shows_the_attributes_declared_on_the_symbol_and_its_parameters_those_out_of_reach_left_out());
+        Flow.StepApart("a hover's signature shows the attributes declared on the symbol and its parameters, those out of reach or the compiler's left out, and what trimming requires after its documentation", () => new CodeAssistTests(project), t => t.A_hovers_signature_shows_the_attributes_declared_on_the_symbol_and_its_parameters_those_out_of_reach_or_the_compilers_left_out_and_what_trimming_requires_after_its_documentation());
     }
 
     /// <summary>Find Usages groups, previews and keeps each search, lists each place once and gives its results the
@@ -373,7 +374,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.True(editor.IsKeyboardFocusWithin, $"Escape on the hover card left the editor without its keys, which {window.FocusManager?.GetFocusedElement()?.GetType().Name ?? "nothing"} has");
     }
 
-    private void A_hovers_signature_shows_the_attributes_declared_on_the_symbol_and_its_parameters_those_out_of_reach_left_out()
+    private void A_hovers_signature_shows_the_attributes_declared_on_the_symbol_and_its_parameters_those_out_of_reach_or_the_compilers_left_out_and_what_trimming_requires_after_its_documentation()
     {
         MainWindow window = WithoutNavigationBar(project.Open("AttributeUses.cs"));
         CodeEditor editor = window.EditorArea.CodeEditor;
@@ -415,7 +416,54 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         string plain = Hover("cache.Reset()", "Reset");
         Assert.True(plain.StartsWith("void Cache.Reset()", StringComparison.Ordinal) && !plain.Contains("[CachePolicy", StringComparison.Ordinal),
             $"A method's hover shows an attribute its caller could not name, a private one of its class:\n{plain}");
+
+        string load = Hover("cache.Load()", "Load");
+        Assert.True(load.StartsWith("[RequiresAssemblyFiles]\nvoid Cache.Load()", StringComparison.Ordinal)
+            && load.EndsWith($")\n{Headed(App.CSharp.AssistWords.RequiredTrimmed)}\n  Reads every type https://example.invalid/trimming", StringComparison.Ordinal),
+            $"A method's hover loses what its trimming warning says or links to, or a requirement given no words:\n{load}");
+        // Its address is a link, opened as every link the window opens is.
+        MarkdownText warned = window.Assist.HoverCard!.GetVisualDescendants().OfType<MarkdownText>().Last();
+        Uri address = new("https://example.invalid/trimming");
+        Assert.Equal([("https://example.invalid/trimming", address)], warned.Links);
+        Ui.Click(warned, warned.PointOf(address));
+        Assert.Equal([address], window.Browsed);
+        Ui.Press(window, "ESCAPE");
+
+        // A library's method (#3093): the hover card heads what it requires as the server heads its own parts, in one text.
+        string card = AssertSaidAfter(Hover("JsonSerializer.Deserialize", "Deserialize"), "hover card", Headed);
+        Assert.True(card.Contains("\n\nExceptions:\n  ", StringComparison.Ordinal) && card.Contains($"\n\n{Headed(App.CSharp.AssistWords.RequiredTrimmed)}\n  JSON", StringComparison.Ordinal)
+            && window.Assist.HoverCard!.GetVisualDescendants().OfType<MarkdownText>().Count() == 1
+            && !window.Assist.HoverCard!.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Classes.Contains(StyleClasses.Strong)),
+            $"The hover card heads what trimming requires otherwise than the server heads its exceptions:\n{card}");
+        window.MouseMove(new Point(1, 1), Avalonia.Input.RawInputModifiers.None);
+        Ui.WaitFor(() => window.Assist.HoverText is null, "the hover card closed");
+        Ui.PlaceAfter(editor, "JsonSerializer.Deser");
+        editor.Focus();
+        Ui.Run(window, AppActions.QuickDocumentation);
+        Ui.WaitFor(() => window.Assist.HoverText?.Contains(App.CSharp.AssistWords.DocumentedParameters.Shown, StringComparison.Ordinal) == true,
+            () => $"Deserialize's whole documentation at Quick Documentation, not {window.Assist.HoverText ?? "no card"}");
+        string whole = AssertSaidAfter(window.Assist.HoverText!, "Quick Documentation", heading => heading.Shown);
+        Assert.True(whole.IndexOf(App.CSharp.AssistWords.DocumentedExceptions.Shown, StringComparison.Ordinal) < whole.IndexOf(App.CSharp.AssistWords.RequiredTrimmed.Shown, StringComparison.Ordinal),
+            $"Quick Documentation says what trimming requires ahead of the documentation's own parts:\n{whole}");
         window.Close();
+
+        static string Headed(Words heading) => App.CSharp.AssistWords.HoverHeading(heading).Shown;
+
+        // The card's words: the signature first, no compiler's attribute, then each requirement once after the summary.
+        string AssertSaidAfter(string said, string card, Func<Words, string> heading)
+        {
+            int summary = said.IndexOf("Parses the text representing a single JSON value", StringComparison.Ordinal);
+            int trimmed = said.IndexOf(heading(App.CSharp.AssistWords.RequiredTrimmed) + "\n", StringComparison.Ordinal);
+            int native = said.IndexOf(heading(App.CSharp.AssistWords.RequiredAheadOfTime) + "\n", StringComparison.Ordinal);
+            Assert.True(said.StartsWith("int[]? System.Text.Json.JsonSerializer.Deserialize<int[]>(", StringComparison.Ordinal) && !said.Contains("[Nullable", StringComparison.Ordinal)
+                && !said.Contains("[Requires", StringComparison.Ordinal), $"The {card} on a library's method leads with or lists the attributes its compiler wrote:\n{said}");
+            Assert.True(summary > 0 && summary < trimmed && trimmed < native
+                && Count("Use the overload that takes a JsonTypeInfo") == 1 && Count("might need runtime code generation") == 1,
+                $"The {card} says what trimming and native AOT require ahead of the method's documentation, or more than once:\n{said}");
+            return said;
+
+            int Count(string words) => said.Split(words).Length - 1;
+        }
 
         string Hover(string usage, string name)
         {
@@ -1408,8 +1456,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
 
     /// <summary>Quick Documentation of a member documented at length stands inside the editor's rows and clear of the line
     /// it is of, its words scrolling in the card where they are taller than the room. Pressed again it gives the card the
-    /// keys (#2859): Down and Page Down read it to its end, Home back, Tab steps to a link and Enter follows it, the code
-    /// unchanged; and a card the caret moves off the word of is gone.</summary>
+    /// keys (#2859): Down and Page Down read it to its end, Home back, Tab steps to a link, ringed on every side (#3110), and
+    /// Enter follows it, the code unchanged; and a card the caret moves off the word of is gone.</summary>
     private void Quick_documentation_of_a_long_description_stands_inside_the_editor_and_pressed_again_gives_its_card_the_keys_to_read_it_and_follow_a_link()
     {
         MainWindow window = project.Open("Scenes.cs", height: 500);
@@ -1444,9 +1492,12 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.Press(window, "HOME");
         Assert.True(words.Offset.Y == 0, $"Home in the card left its words {words.Offset.Y:0.#} down");
 
+        AssertLinesFilled(card);
+        Color focus = ((ISolidColorBrush)Tokens.Brush(card, TokenKeys.Focus)!).Color;
         for (int i = 0; i < 40 && window.Assist.HoverLink != "Disabled"; i++)
         {
             Ui.Press(window, "TAB");
+            AssertRinged();
         }
         Assert.True(window.Assist.HoverLink == "Disabled", $"Tab in the card never stepped to InternalMode.Disabled's link, stopping at {window.Assist.HoverLink ?? "none"}");
         Ui.Press(window, "ENTER");
@@ -1464,6 +1515,20 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.Press(window, "END");
         Ui.WaitFor(() => window.Assist.HoverCard is null, "the card gone once the caret moved off the word it is of");
         window.Close();
+
+        // The link stepped to is ringed on each side of it, at a line's start and end and the card's top as anywhere (#3110).
+        void AssertRinged()
+        {
+            foreach (SelectableWords ringed in card.GetVisualDescendants().OfType<SelectableWords>().Where(w => w.Stepped is not null))
+            {
+                Rect[] runs = [.. ringed.TextLayout.HitTestTextRange(ringed.Stepped!.Value.Start, ringed.Stepped.Value.End - ringed.Stepped.Value.Start)];
+                Rect run = runs[0].Translate(new Vector(ringed.Padding.Left, ringed.Padding.Top));
+                Point[] sides = [new(run.Center.X, run.Top - 1), new(run.Center.X, run.Bottom + 1), new(run.Left - 1, run.Center.Y), new(run.Right + 1, run.Center.Y)];
+                Color[] drawn = Ui.Pixels(window, [.. sides.Select(side => ringed.TranslatePoint(side, window)!.Value)]);
+                Assert.True(runs.Length > 1 || drawn.All(colour => colour == focus),
+                    $"The ring round {ringed.TextOf(ringed.Stepped.Value)}'s link, at {run} of words {ringed.Bounds.Width:0.#} wide, is drawn {string.Join(", ", drawn)} at its top, foot, start and end, not {focus} all round");
+            }
+        }
     }
 
     /// <summary>The keys an action runs from where it is pressed, as the keymap in force has them.</summary>
@@ -4332,6 +4397,28 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         }
     }
 
+    /// <summary>Each line of a card's words ends only where the next word would run past it, before a name the server links
+    /// too, whose space it writes as a no-break one (#3110).</summary>
+    private static void AssertLinesFilled(Border card)
+    {
+        foreach (MarkdownText block in card.GetVisualDescendants().OfType<MarkdownText>().Where(b => b.IsEffectivelyVisible))
+        {
+            string shown = block.Shown;
+            foreach (TextLine line in block.TextLayout.TextLines)
+            {
+                int next = line.FirstTextSourceIndex + line.Length;
+                if (next >= shown.Length || shown[next - 1] == '\n')
+                {
+                    continue;
+                }
+                int length = shown.AsSpan(next).IndexOfAny(' ', '\u00A0', '\n') is var end and >= 0 ? end : shown.Length - next;
+                double word = block.TextLayout.HitTestTextRange(next, length).Sum(run => run.Width);
+                Assert.True(line.WidthIncludingTrailingWhitespace + word > block.Bounds.Width - 1,
+                    $"A line of the card ends {line.Width:0.#} along its {block.Bounds.Width:0.#}, where its next word '{shown.Substring(next, length)}', {word:0.#} wide, still fits:\n{shown}");
+            }
+        }
+    }
+
     /// <summary>Quick Documentation says a method's whole documentation (#2860): its type parameter's and each parameter's
     /// words, what it returns, its exception's words, its remarks, its example drawn as C# and what it says to see also, each
     /// part under its heading in that order, a parameter's name a link. The pointer's card grows into it at its Show Full
@@ -4359,6 +4446,10 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.True(factor.Links.Any(l => l.Words == "factor") && factor.Inlines!.OfType<Avalonia.Controls.Documents.Run>().Any(run => run.Text == "over" && run.FontWeight == FontWeight.Bold),
             $"factor's words show without its name's link or their bold: {factor.Shown}");
         AssertThrown(card, "Quick Documentation");
+        MarkdownText remarks = Assert.Single(card.GetVisualDescendants().OfType<MarkdownText>(), b => b.Shown.StartsWith("Rounds toward zero.", StringComparison.Ordinal));
+        Assert.True(remarks.TextLayout.TextLines.Count > 1 && remarks.Shown.Contains("ConfiguredValueTaskAwaiter", StringComparison.Ordinal),
+            $"Scale's remarks show on {remarks.TextLayout.TextLines.Count} line, so they hold no wrapping before a long name: {remarks.Shown}");
+        AssertLinesFilled(card);
         Ui.Press(window, "ESCAPE");
 
         int name = editor.Document.Snapshot.ToString().IndexOf("Scale<TUnit>", StringComparison.Ordinal) + 2;
@@ -4386,7 +4477,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.DoesNotContain("int twice", window.Assist.HoverText, StringComparison.Ordinal);
         Border keyed = window.Assist.HoverCard!;
         MarkdownText summary = keyed.GetVisualDescendants().OfType<MarkdownText>().First(words => words.Shown.Contains("Scales a value.", StringComparison.Ordinal));
-        Ui.Click(summary, new Point(4, summary.Bounds.Height / 2));
+        Ui.Click(summary, new Point(4, summary.TextLayout.TextLines[0].Height / 2));
         Button stepped = Assert.Single(keyed.GetVisualDescendants().OfType<Button>(), IsExpandButton);
         for (int i = 0; i < 20 && !stepped.IsFocused; i++)
         {
@@ -6044,6 +6135,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                         _ = cache.Pair((1, 2));
                         cache.Extend(3);
                         cache.Reset();
+                        cache.Load();
+                        _ = System.Text.Json.JsonSerializer.Deserialize<int[]>("[1]");
                     }
                 }
                 """);
@@ -6070,6 +6163,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                     public void Set([CachePolicy("value", Slots = new int[] { 1, 2 })] int @class) { }
                     public (int value, int size) Pair([CachePolicy("pair")] (int, int) value) => value;
                     [Kept] public void Reset() { }
+                    [System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Reads every type", Url = "https://example.invalid/trimming")]
+                    [System.Diagnostics.CodeAnalysis.RequiresAssemblyFiles]
+                    public void Load() { }
 
                     private sealed class KeptAttribute : Attribute;
                 }
@@ -6238,7 +6334,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                     /// <param name="factor">How many times <b>over</b>.</param>
                     /// <returns>The value scaled.</returns>
                     /// <exception cref="System.ArgumentOutOfRangeException">The factor is below zero.</exception>
-                    /// <remarks>Rounds toward zero.</remarks>
+                    /// <remarks>Rounds toward zero. A scale asked for later is none until its awaiter, a <see cref="System.Runtime.CompilerServices.ConfiguredValueTaskAwaitable{TResult}.ConfiguredValueTaskAwaiter"/>, has ended.</remarks>
                     /// <example><code>int twice = Scale&lt;int&gt;(2, 2);</code></example>
                     /// <seealso cref="Related"/>
                     public static int Scale<TUnit>(int value, int factor) => value * factor;

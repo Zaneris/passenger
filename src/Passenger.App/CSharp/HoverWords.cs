@@ -20,8 +20,8 @@ internal sealed class HoverWords(bool whole = false) : IHoverCard
 
     public void AddHover(Hover hover, bool csharp = false)
     {
-        Add(Plain(hover), true);
-        foreach ((Words heading, IReadOnlyList<string> said) in hover.Documentation is { } documented ? PartsOf(documented) : [])
+        Add(Plain(Markdown(hover, heading => heading.English), HoverMarkdown.IsPlain(hover.Contents)), true);
+        foreach ((Words heading, IReadOnlyList<string> said) in PartsOf(hover))
         {
             Add($"{heading.English}:\n{string.Join('\n', said.Select(markdown => Plain(markdown, plainText: false)))}", true);
         }
@@ -35,21 +35,54 @@ internal sealed class HoverWords(bool whole = false) : IHoverCard
         }
     }
 
-    /// <summary>A symbol's whole documentation as Quick Documentation and an agent read it, part by part in one order, each
-    /// under its heading with what it says as Markdown, a part that says nothing left out: type parameters, parameters, what
-    /// it returns, its value, exceptions, remarks, examples, what to see also.</summary>
-    public static IEnumerable<(Words Heading, IReadOnlyList<string> Said)> PartsOf(Roslyn.Extension.WholeDocumentation whole)
+    /// <summary>A symbol's whole documentation, where the hover came with it, as Quick Documentation, the hover card and an
+    /// agent read it, part by part in one order, each under its heading with what it says as Markdown, a part that says
+    /// nothing left out: type parameters, parameters, what it returns, its value, exceptions, remarks, examples, what to see
+    /// also, then what trimming, native AOT and a single-file app require.</summary>
+    public static IEnumerable<(Words Heading, IReadOnlyList<string> Said)> PartsOf(Hover hover)
     {
+        if (hover.Documentation is not { } whole)
+        {
+            return [];
+        }
         (Words Heading, IEnumerable<string?> Said)[] parts =
         [
             (AssistWords.DocumentedTypeParameters, whole.TypeParameters), (AssistWords.DocumentedParameters, whole.Parameters),
             (AssistWords.DocumentedReturns, [whole.Returns]), (AssistWords.DocumentedValue, [whole.Value]),
             (AssistWords.DocumentedExceptions, whole.Exceptions), (AssistWords.DocumentedRemarks, [whole.Remarks]),
             (AssistWords.DocumentedExamples(whole.Examples.Count), whole.Examples), (AssistWords.DocumentedSeeAlso, whole.SeeAlso),
+            .. RequiredOf(hover),
         ];
         return parts.Select(part => (part.Heading, (IReadOnlyList<string>)[.. part.Said.OfType<string>().Where(said => said.Trim().Length > 0)]))
             .Where(part => part.Item2.Count > 0);
     }
+
+    /// <summary>What a hover's symbol requires of a trimmed, native AOT or single-file app, by kind.</summary>
+    private static IEnumerable<(Words Heading, IEnumerable<string?> Said)> RequiredOf(Hover hover)
+    {
+        return
+        [
+            (AssistWords.RequiredTrimmed, Of(Roslyn.Extension.RequirementKind.UnreferencedCode)),
+            (AssistWords.RequiredAheadOfTime, Of(Roslyn.Extension.RequirementKind.DynamicCode)),
+            (AssistWords.RequiredSingleFile, Of(Roslyn.Extension.RequirementKind.AssemblyFiles)),
+        ];
+
+        IEnumerable<string?> Of(Roslyn.Extension.RequirementKind kind) => (hover.Requires ?? []).Where(r => r.Kind == kind).Select(r => r.Message);
+    }
+
+    /// <summary>A hover's own words; one without its symbol's whole documentation ends with what its symbol requires, each
+    /// under a heading written as the server writes its own there ("Returns:", "Exceptions:"), its words indented.</summary>
+    public static string Markdown(Hover hover, Func<Words, string> say)
+    {
+        string own = Shapes.Text(hover.Contents);
+        return hover.Documentation is null && hover.Requires is { Count: > 0 }
+            ? own.TrimEnd() + string.Concat(RequiredOf(hover).Where(part => part.Said.Any())
+                .Select(part => $"\n\n{say(AssistWords.HoverHeading(part.Heading))}{string.Concat(part.Said.Select(said => "  \n" + Indent + said!.Replace("\n", "\n" + Indent, StringComparison.Ordinal)))}"))
+            : own;
+    }
+
+    /// <summary>What the server begins each line under a heading of a hover with.</summary>
+    private const string Indent = "&nbsp;&nbsp;";
 
     /// <summary>A hover card's words as plain text, by its kind: plain text as written, Markdown made plain text, its code
     /// fences, backslash escapes, entities and line-break spaces taken out, the code in it kept as written; no image's data

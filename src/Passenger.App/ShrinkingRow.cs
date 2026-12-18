@@ -248,9 +248,22 @@ public sealed class ShrinkingRow : Panel
                 excess -= give;
             }
         }
+        for (int i = 0; i < Children.Count; i++)
+        {
+            if (Children[i].IsVisible && GetHandsBack(Children[i]))
+            {
+                RoomGiven.Measure(Children[i], widths[i], availableSize.Height);
+                HandBack(i, whole);
+            }
+        }
         double height = 0;
         for (int i = 0; i < Children.Count; i++)
         {
+            if (Children[i].IsVisible && GetHandsBack(Children[i]))
+            {
+                height = Math.Max(height, Children[i].DesiredSize.Height);
+                continue;
+            }
             // The tab cut at the row's end is laid out whole, drawn as far as the room goes.
             RoomGiven.Measure(Children[i], i == cut ? whole[i] : widths[i], availableSize.Height);
             height = Math.Max(height, Children[i].DesiredSize.Height);
@@ -270,6 +283,20 @@ public sealed class ShrinkingRow : Panel
             cut = -1;
         }
         return new Size(cut >= 0 ? availableSize.Width : widths.Sum() + gaps + listed, height);
+    }
+
+    /// <summary>The room a child just measured takes less than it was cut to, given to those before it that are cut, the
+    /// nearest first, up to what each wants (<paramref name="whole"/>).</summary>
+    private void HandBack(int i, double[] whole)
+    {
+        double left = Math.Max(0, widths[i] - Children[i].DesiredSize.Width);
+        widths[i] -= left;
+        for (int j = i - 1; j >= 0 && left > 0; j--)
+        {
+            double taken = Children[j].IsVisible && !Gone(j) ? Math.Min(left, Math.Max(0, whole[j] - widths[j])) : 0;
+            widths[j] += taken;
+            left -= taken;
+        }
     }
 
     /// <summary>Whether a child goes whole where the row has no room for it: one marked so, or a tab not open in a row of
@@ -375,6 +402,14 @@ public sealed class ShrinkingRow : Panel
     public static bool GetKeepsWidth(Control child) => child.GetValue(KeepsWidthProperty);
 
     public static void SetKeepsWidth(Control child, bool value) => child.SetValue(KeepsWidthProperty, value);
+
+    /// <summary>A child that gives way by whole parts, so it may take less than it is cut to (a ref's label, its remote's
+    /// name gone for its initial): the room it leaves goes back to those before it that are cut.</summary>
+    public static readonly AttachedProperty<bool> HandsBackProperty = AvaloniaProperty.RegisterAttached<ShrinkingRow, Control, bool>("HandsBack");
+
+    public static bool GetHandsBack(Control child) => child.GetValue(HandsBackProperty);
+
+    public static void SetHandsBack(Control child, bool value) => child.SetValue(HandsBackProperty, value);
 
     /// <summary>A child that stands at the row's end, it and those after it, the room the row has beyond its children's
     /// between them and those before: a row's detail (<see cref="ListRow.DetailText"/>), which, after its name, still gives

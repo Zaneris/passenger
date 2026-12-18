@@ -97,7 +97,7 @@ public sealed record DotnetProcess(int Id, string Name, string CommandLine, stri
 
     /// <summary>A command line's words as one is joined (<see cref="ChildProcesses.Quote"/>, or Windows' own): apart by
     /// white space, a stretch in double quotes held in its word, a quote escaped by a backslash.</summary>
-    private static List<string> Words(string commandLine)
+    internal static List<string> Words(string commandLine)
     {
         List<string> words = [];
         StringBuilder word = new();
@@ -652,6 +652,99 @@ public static partial class DotnetProcesses
             return StartedBy(shell).Count == 0;
         }
         return ProcStat.Of(shell) is { TerminalGroup: > 0 } stat ? stat.TerminalGroup == stat.Group : null;
+    }
+
+    /// <summary>Whether a program in front of a terminal's shell runs a shell on another machine (<see cref="RemoteShells.Runs"/>),
+    /// so what is printed names that machine's files: on macOS and Linux any process of the terminal's foreground process group
+    /// but the shell's own (an ssh a script started is in the script's group); on Windows, whose consoles have no such group,
+    /// any program the shell started or those started in turn. Null where the system will not say (the process gone, no
+    /// terminal). Off the UI thread: each process is a call into the system.</summary>
+    public static unsafe bool? ElsewhereInFront(int shell)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return RemoteUnderWindows(shell);
+        }
+        int front;
+        int own;
+        if (OperatingSystem.IsMacOS())
+        {
+            byte* info = stackalloc byte[BsdInfoSize];
+            if (ProcPidInfo(shell, ProcPidTbsdInfo, 0, info, BsdInfoSize) != BsdInfoSize)
+            {
+                return null;
+            }
+            front = (int)*(uint*)(info + BsdTerminalGroupOffset);
+            own = (int)*(uint*)(info + BsdGroupOffset);
+        }
+        else if (ProcStat.Of(shell) is { } stat)
+        {
+            front = stat.TerminalGroup;
+            own = stat.Group;
+        }
+        else
+        {
+            return null;
+        }
+        return front <= 0 ? null : front != own && InGroup(front).Any(id => RemoteShells.Runs(ArgumentsOf(id)));
+    }
+
+    /// <summary>A process's arguments as it started, its program first: KERN_PROCARGS2's on macOS, /proc's on Linux; none
+    /// where they cannot be read (gone, another user's).</summary>
+    private static IReadOnlyList<string> ArgumentsOf(int id)
+    {
+        if (OperatingSystem.IsMacOS())
+        {
+            return MacStarted(id).Arguments;
+        }
+        try
+        {
+            return File.ReadAllText(string.Create(CultureInfo.InvariantCulture, $"/proc/{id}/cmdline")).Split('\0', StringSplitOptions.RemoveEmptyEntries);
+        }
+        catch (Exception gone) when (gone is IOException or UnauthorizedAccessException)
+        {
+            return [];
+        }
+    }
+
+    /// <summary>Whether a Windows process started a program that runs a shell on another machine, or one it started did in
+    /// turn, a few deep, each told by its program and the arguments it was given: the system's processes listed once, and
+    /// only those the walk reaches opened, each its parent's only where it began no earlier (Windows keeps a gone parent's
+    /// id, which a later process may be given). Null where the process is gone.</summary>
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private static bool? RemoteUnderWindows(int ancestor)
+    {
+        using SafeProcessHandle top = Kernel32.OpenProcess(Kernel32.ProcessQueryLimitedInformation, false, (uint)ancestor);
+        if (top.IsInvalid || Kernel32.BeganAt(top) is not { } began)
+        {
+            return null;
+        }
+        List<(int Child, int Parent)> listed = Kernel32.Processes();
+        Dictionary<int, long> level = new() { [ancestor] = began };
+        for (int depth = 0; depth < 4 && level.Count > 0; depth++)
+        {
+            Dictionary<int, long> next = [];
+            foreach ((int child, int parent) in listed)
+            {
+                if (child == parent || !level.TryGetValue(parent, out long parentBegan))
+                {
+                    continue;
+                }
+                using SafeProcessHandle opened = Kernel32.OpenProcess(Kernel32.ProcessQueryLimitedInformation, false, (uint)child);
+                if (opened.IsInvalid || Kernel32.BeganUnder(opened, parent, parentBegan) is not { } childBegan)
+                {
+                    continue;
+                }
+                if (Kernel32.ExecutableOf(opened) is { } program
+                    && RemoteShells.Runs([program, .. DotnetProcess.Words(WindowsCommandLine(opened) ?? string.Empty).Skip(1)]))
+                {
+                    return true;
+                }
+                next[child] = childBegan;
+            }
+            level = next;
+        }
+        return false;
     }
 
     /// <summary>How many parents up from a process its ancestor is, or null when it is none of its nearest few.</summary>

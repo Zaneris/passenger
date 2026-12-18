@@ -1,4 +1,6 @@
+using Passenger.App.Bdd;
 using Passenger.App.Navigation;
+using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Lsp;
 using Passenger.Text;
@@ -9,19 +11,17 @@ namespace Passenger.App.Editors;
 /// <summary>A .feature file's outline from Gherkin's own reading of it (<see cref="FeatureReading"/>): its feature, its
 /// rules under it, each background, scenario and outline under its rule or the feature, and an outline's examples under
 /// it, each named by its title after its keyword, read off the window's thread in the language its project reads it in.</summary>
-internal sealed class FeatureOutline(TextDocument document, Func<string?> projectFolder) : FileOutline
+internal sealed class FeatureOutline(OpenDocument document, FeatureChecks checks) : FileOutline
 {
-    public override Task<Outline<SymbolRow>> ReadAsync(string path, Outline<SymbolRow>? before, CancellationToken cancel)
+    public override async Task<Outline<SymbolRow>> ReadAsync(string path, Outline<SymbolRow>? before, CancellationToken cancel)
     {
-        TextSnapshot text = document.Snapshot;
-        string? folder = projectFolder();
-        return BackgroundWork.Run(() => Of(text, path, FeatureLanguage.Of(folder), before, cancel), cancel);
+        FeatureAnalysis analysis = await checks.CurrentAsync(document)
+            ?? await checks.ReadAsync(path, document.Text.Snapshot);
+        return await BackgroundWork.Run(() => Of(analysis.Reading, path, before, cancel), cancel);
     }
 
-    /// <summary>The outline of a feature's text, its rows leading to <paramref name="path"/>.</summary>
-    public static Outline<SymbolRow> Of(TextSnapshot text, string path, string language, Outline<SymbolRow>? before = null, CancellationToken cancel = default)
+    private static Outline<SymbolRow> Of(FeatureReading reading, string path, Outline<SymbolRow>? before, CancellationToken cancel)
     {
-        FeatureReading reading = FeatureReading.Read(text.ToString(), language);
         if (reading.Feature is not { } feature)
         {
             return Outline<SymbolRow>.Of<Part>([], part => part.Children, (part, depth) => (part.Row, part.First, part.Last), before, cancel);

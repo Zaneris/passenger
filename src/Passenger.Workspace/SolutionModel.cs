@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Globalization;
 using System.Xml.Linq;
 using Passenger.Core;
@@ -323,6 +324,14 @@ public sealed record ProjectModel(
 
     /// <summary>MSBuild's evaluation it was made from; null until there is one.</summary>
     public EvaluatedProject? Evaluated { get; init; }
+
+    /// <summary>The feature generators' inputs, unknown until the frameworks have all been evaluated.</summary>
+    public IReadOnlySet<string>? FeatureFiles { get; private init; }
+
+    /// <summary>The projects compiling a feature, in a stable order for choices such as its editor's language.</summary>
+    public static IEnumerable<ProjectModel> CompilingFeature(IEnumerable<ProjectModel> projects, string path) =>
+        projects.Where(p => p.FeatureFiles?.Contains(path) == true)
+            .OrderBy(p => p.Path, StringComparer.Ordinal);
 
     /// <summary>Whether what it holds is MSBuild's: evaluated, without a problem.</summary>
     public bool IsEvaluated => Evaluated is { Problem: null };
@@ -746,7 +755,10 @@ public sealed record ProjectModel(
 
     /// <summary>A project as MSBuild evaluated it: its name as the Solution view shows it (with its assembly's, when that
     /// differs), every framework's packages (but those the SDK adds of itself) and project references.</summary>
-    public static ProjectModel From(string path, EvaluatedProject evaluated)
+    public static ProjectModel From(
+        string path,
+        EvaluatedProject evaluated,
+        IReadOnlySet<string>? previousFeatures = null)
     {
         string name = System.IO.Path.GetFileNameWithoutExtension(path);
         if (evaluated.AssemblyName is { Length: > 0 } assembly && assembly != name)
@@ -764,7 +776,12 @@ public sealed record ProjectModel(
             .Distinct(StringComparer.Ordinal)];
         return new ProjectModel(path, name, evaluated.OutputType, evaluated.TargetFrameworks, packages, references,
             evaluated.Problem is null || File.Exists(path), evaluated.IsTestProject)
-        { Evaluated = evaluated };
+        {
+            Evaluated = evaluated,
+            // The outer evaluation has not seen the frameworks' generator items yet.
+            FeatureFiles = !evaluated.Complete ? previousFeatures
+                : evaluated.Problem is null ? evaluated.FeatureFiles.ToFrozenSet(PathNames.Comparer) : null,
+        };
     }
 }
 

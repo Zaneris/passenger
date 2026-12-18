@@ -529,7 +529,8 @@ public sealed partial record LaunchPlan
             Page = configuration.BrowserUrl.Length > 0 ? BrowserLaunch.Address(Expand(configuration.BrowserUrl)) : null,
             Web = WebOf(project, framework, properties, workspace, projects),
             Unseen = headless,
-            Notes = underDotnet is null ? [] : [LaunchWords.RunsUnderDotnet(configuration.Name, System.IO.Path.GetFileName(target), underDotnet)],
+            Notes = underDotnet is null ? ProfilesPassedOver(configuration, project, environment)
+                : [LaunchWords.RunsUnderDotnet(configuration.Name, System.IO.Path.GetFileName(target), underDotnet), .. ProfilesPassedOver(configuration, project, environment)],
             Device = device is { Kind: not Devices.TargetKind.ThisMachine } && configuration.Program.Length == 0 ? new Devices.DeviceLaunch(device, framework ?? project.TargetFrameworks[0]) : null,
             MacCatalyst = platform == Devices.TargetPlatform.MacCatalyst && configuration.Program.Length == 0
                 ? new Devices.MacCatalystLaunch(framework ?? project.TargetFrameworks[0]) : null,
@@ -543,6 +544,37 @@ public sealed partial record LaunchPlan
         // A Functions app runs as dotnet run runs it, by func, whose SDK names it only in a target no evaluation runs.
         string func = await BackgroundWork.Run(Aspire.FunctionsHost.Func, cancel) ?? throw new LaunchException(Refusals.NoFunc(project.Name));
         return Aspire.FunctionsHost.Plan(plan, func, [.. plan.OwnArguments]);
+    }
+
+    /// <summary>What a run of a project's own program with no launch profile says where the project's profiles are all of
+    /// kinds that don't run here (an IIS Express profile alone), as dotnet run warns it applies none: each profile passed
+    /// over and why, and for a web app the environment it runs in, which such a profile would have named.</summary>
+    private static List<Words> ProfilesPassedOver(RunConfiguration configuration, ProjectModel project, IReadOnlyDictionary<string, string> environment)
+    {
+        if (configuration.LaunchProfile.Length > 0 || configuration.Program.Length > 0)
+        {
+            return [];
+        }
+        IReadOnlyList<LaunchProfile> profiles = LaunchProfile.Read(project);
+        if (profiles.Any(p => p.Unsupported is null && !p.RunsInContainer))
+        {
+            return [];
+        }
+        Words settings = Words.Verbatim(LaunchProfile.SettingsShown(project.Path));
+        List<Words> notes = [.. profiles.Where(p => p.Unsupported is not null)
+            .Select(p => LaunchWords.ProfilePassedOver(configuration.Name, Words.Verbatim(p.Name), settings, p.Unsupported!))];
+        if (notes.Count > 0 && project.IsWeb)
+        {
+            (string name, RunEnvironmentFrom from) = AspNetCoreVariables.RunEnvironment(environment.GetValueOrDefault, ConfigurationFiles.HostDefault);
+            string named = from switch
+            {
+                RunEnvironmentFrom.Run => "run",
+                RunEnvironmentFrom.Passenger => "passenger",
+                _ => "default",
+            };
+            notes.Add(LaunchWords.RunsInEnvironment(from: named, name: configuration.Name, environment: Words.Verbatim(name)));
+        }
+        return notes;
     }
 
     /// <summary>A configuration's variables, on Linux with no display in them where nobody is to see what they start.</summary>

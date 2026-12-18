@@ -33,7 +33,81 @@ public sealed class NewItemTests : IDisposable
         Flow.StepApart<NewItemTests>("a Razor Component goes into a Blazor projects pages Razor templates listed first and one Undo takes it away", t => t.A_Razor_Component_goes_into_a_Blazor_projects_pages_Razor_templates_listed_first_and_one_Undo_takes_it_away());
         Flow.StepApart<NewItemTests>("a gitignore goes into the solutions folder from its New Item and one Undo takes it away", t => t.A_gitignore_goes_into_the_solutions_folder_from_its_New_Item_and_one_Undo_takes_it_away());
         Flow.StepApart<NewItemTests>("the Add menu makes a gitignore and a gitattributes in the folder and opens the editorconfig already there", t => t.The_Add_menu_makes_a_gitignore_and_a_gitattributes_in_the_folder_and_opens_the_editorconfig_already_there());
+        Flow.StepApart<NewItemTests>("a project listing its files one by one is given an item for what New Item Adds New and a pasted copy make one Undo taking both back and a project taking its files by wildcard none", t => t.A_project_listing_its_files_one_by_one_is_given_an_item_for_what_New_Item_Adds_New_and_a_pasted_copy_make_one_Undo_taking_both_back_and_a_project_taking_its_files_by_wildcard_none());
     }
+
+    /// <summary>A project naming each of its C# files (<c>EnableDefaultCompileItems</c> off) is given an item, after those
+    /// it has, for a record New Item makes, an interface Add's New makes, and a form and its designer file pasted in as copies,
+    /// the designer file depending on its form as Visual Studio writes it; it compiles each, and one Undo takes back the file
+    /// and its item together. A project taking its files by wildcard is given none.</summary>
+    private void A_project_listing_its_files_one_by_one_is_given_an_item_for_what_New_Item_Adds_New_and_a_pasted_copy_make_one_Undo_taking_both_back_and_a_project_taking_its_files_by_wildcard_none()
+    {
+        string listing = TestProjects.Library("<EnableDefaultCompileItems>false</EnableDefaultCompileItems>").With("  <ItemGroup>\n    <Compile Include=\"Program.cs\" />\n  </ItemGroup>\n");
+        string root = PathNames.Canonical(place);
+        string old = TestFolders.Write(root, "Old/Old.csproj", listing);
+        string program = TestFolders.Write(root, "Old/Program.cs", "class Program { }\n");
+        string lib = TestFolders.Write(root, "Lib/Lib.csproj", TestProjects.Library());
+        TestFolders.Write(root, "Lib/Thing.cs", "class Thing { }\n");
+        string form = TestFolders.Write(root, "Shared/Form1.cs", "partial class Form1 { }\n");
+        string designer = TestFolders.Write(root, "Shared/Form1.Designer.cs", "partial class Form1 { }\n");
+        File.WriteAllText(Path.Combine(root, "Shop.slnx"), "<Solution>\n  <Project Path=\"Old/Old.csproj\" />\n  <Project Path=\"Lib/Lib.csproj\" />\n</Solution>\n");
+        MainWindow window = Ui.OpenFolder(place, languageServer: false);
+        try
+        {
+            window.Confirm = (_, _, _) => Task.FromResult(true);
+            string into = Path.GetDirectoryName(old)!;
+            Ui.WaitFor(() => Holds(window, program), "MSBuild to evaluate Old");
+
+            Ui.ChooseFromRowMenu(window, Row(window, NodeKind.Project, "Old"), "Add", "New Item…");
+            NewItemDialog dialog = Opened(window);
+            ProjectTemplate record = dialog.Listed.First(t => t is { Own: not null, Name: "Record" });
+            Ui.Click(dialog.Row(record.ShortNames[0]) ?? throw new Xunit.Sdk.XunitException("New Item lists no Record"));
+            dialog.ItemName = "Order";
+            Ui.Settle();
+            Created(window, dialog, "the record");
+            string order = Path.Combine(into, "Order.cs");
+            Listed(window, old, listing, [order], "<Compile Include=\"Order.cs\" />", "New Item's record");
+            Undone(window, order);
+            Assert.Equal(listing, File.ReadAllText(old));
+
+            Ui.ChooseFromRowMenu(window, Row(window, NodeKind.Project, "Old"), "Add", "New", "Interface");
+            window.KeyTextInput("IShipping");
+            Ui.Press(window, "ENTER");
+            string shipping = Path.Combine(into, "IShipping.cs");
+            Listed(window, old, listing, [shipping], "<Compile Include=\"IShipping.cs\" />", "Add's New interface");
+            Undone(window, shipping);
+            Assert.Equal(listing, File.ReadAllText(old));
+
+            Ui.Await(window.PutAsync([form, designer], into, copy: true), "the form's copy");
+            string copied = Path.Combine(into, "Form1.cs");
+            Listed(window, old, listing, [copied, Path.Combine(into, "Form1.Designer.cs")],
+                "<Compile Include=\"Form1.cs\" />\n    <Compile Include=\"Form1.Designer.cs\" DependentUpon=\"Form1.cs\" />", "the form pasted with its designer file");
+            Undone(window, copied);
+            Assert.Equal(listing, File.ReadAllText(old));
+
+            Ui.ChooseFromRowMenu(window, Row(window, NodeKind.Project, "Lib"), "Add", "New", "Interface");
+            window.KeyTextInput("IStock");
+            Ui.Press(window, "ENTER");
+            string stock = Path.Combine(Path.GetDirectoryName(lib)!, "IStock.cs");
+            Ui.WaitFor(() => Holds(window, stock), () => $"Lib to compile IStock.cs by its wildcard: {window.Status}");
+            Assert.Equal(TestProjects.Library(), File.ReadAllText(lib));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>A project listing its files one by one given items for the files made, after its Program.cs, and compiling them.</summary>
+    private static void Listed(MainWindow window, string project, string listing, IReadOnlyList<string> made, string items, string what)
+    {
+        string expected = listing.Replace("<Compile Include=\"Program.cs\" />", "<Compile Include=\"Program.cs\" />\n    " + items, StringComparison.Ordinal);
+        Ui.WaitFor(() => made.All(m => Holds(window, m)), () => $"{Path.GetFileName(project)}, which names each of its C# files, to compile {what}: {window.Status}\n{File.ReadAllText(project)}");
+        Assert.Equal(expected, File.ReadAllText(project));
+    }
+
+    /// <summary>Whether a project's evaluation holds a file.</summary>
+    private static bool Holds(MainWindow window, string file) => window.Projects.Any(p => p.Evaluated?.Items.Any(i => PathNames.Same(i.Path, file)) == true);
 
     /// <summary>An API Controller added to a web project's Controllers folder from the folder's Add menu: the web project's
     /// controllers lead the list, the namespace offered is the folder's, the file made is an [ApiController] in it, opened,

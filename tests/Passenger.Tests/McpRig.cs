@@ -668,6 +668,17 @@ public abstract class McpRig : IDisposable
         }
     }
 
+    /// <summary>A tool's path, line and column (from 1) just after the first <paramref name="after"/> in a file's text.</summary>
+    protected static Dictionary<string, object?> At(string text, string path, string after)
+    {
+        int at = text.IndexOf(after, StringComparison.Ordinal);
+        Assert.True(at >= 0, $"{path} has no {after}");
+        at += after.Length;
+        int line = text[..at].Count(c => c == '\n');
+        int column = at - (text.LastIndexOf('\n', at - 1) + 1);
+        return new() { ["path"] = path, ["line"] = line + 1, ["column"] = column + 1 };
+    }
+
     /// <summary>What a tool answered in words, or an error's words.</summary>
     protected static string Text(JsonElement answer) => answer.ValueKind == JsonValueKind.String ? answer.GetString()! : answer.GetRawText();
 

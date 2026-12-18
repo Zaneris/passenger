@@ -87,4 +87,48 @@ public sealed class StepSnippetsTests
             Assert.Contains("(string @class)", snippet.Code, StringComparison.Ordinal);
         }));
 
+    private static readonly SkeletonStyle[] Styles = [SkeletonStyle.CucumberExpression, SkeletonStyle.AsyncCucumberExpression, SkeletonStyle.Regex, SkeletonStyle.AsyncRegex];
+
+    /// <summary>The expression a snippet's attribute writes: its first line's string literal, read as C# reads it.</summary>
+    private static string ExpressionOf(string code)
+    {
+        string line = code[..code.IndexOf('\n', StringComparison.Ordinal)];
+        string literal = line[(line.IndexOf('(', StringComparison.Ordinal) + 1)..line.LastIndexOf(")]", StringComparison.Ordinal)];
+        bool verbatim = literal.StartsWith('@');
+        string body = literal[(verbatim ? 2 : 1)..^1];
+        return verbatim ? body.Replace("\"\"", "\"", StringComparison.Ordinal) : System.Text.RegularExpressions.Regex.Unescape(body);
+    }
+
+    /// <summary>Why a step's snippet does not bind its own step in a style; null where it does.</summary>
+    private static string? Unbound(string text, SkeletonStyle style)
+    {
+        FeatureReading reading = FeatureReading.Read($"Feature: F\nScenario: S\n  Given {text}\n", "en");
+        StepSnippet snippet = StepSnippets.Of(reading.Steps[0], reading, style, false, CultureInfo.InvariantCulture, []);
+        string expression = ExpressionOf(snippet.Code);
+        StepBinding binding = new(BindingKind.Given, expression, snippet.Method, "Calc.Steps", []);
+        (System.Text.RegularExpressions.Regex? regex, string? error) = StepExpressions.RegexOf(binding, new ReqnrollParameterTypes([], []));
+        string said = $"[{style}] step \"{text}\" written as {expression}";
+        if (regex is null)
+        {
+            return $"{said}: no regular expression ({error})";
+        }
+        System.Text.RegularExpressions.Match match = regex.Match(reading.Steps[0].Text);
+        return match.Success && match.Index == 0 && match.Length == reading.Steps[0].Text.Length ? null : $"{said}: {regex} does not match the whole step";
+    }
+
+    [Fact]
+    public void A_definition_written_for_a_step_binds_that_step_in_every_style()
+    {
+        string[] pieces = ["$", "^", "[a]", "(b)", "{c}", "a.b", ".*", "\\d", "a/b", "x|y", "5", "3.5", "pay", "it's", "?", "+", "\\", "say \"hi\""];
+        Random random = new(3170);
+        List<string> texts = ["I pay 5$", "^start", "end$", "^both$", "a $ b", "price is 5.00$"];
+        for (int i = 0; i < 200; i++)
+        {
+            texts.Add(string.Join(' ', Enumerable.Range(0, random.Next(1, 5)).Select(_ => pieces[random.Next(pieces.Length)])));
+        }
+
+        List<string> unbound = [.. from text in texts from style in Styles select Unbound(text, style) into why where why is not null select why];
+
+        Assert.True(unbound.Count == 0, $"{unbound.Count} of {texts.Count * Styles.Length} definitions do not bind their own step:\n" + string.Join('\n', unbound.Take(10)));
+    }
 }

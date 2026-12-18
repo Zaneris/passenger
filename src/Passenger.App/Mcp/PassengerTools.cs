@@ -516,17 +516,69 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }), .. stale is null ? [] : (Finding[])[new Finding("warning", null, stale.English, Relative(document.Path), 1, 1)]];
     });
 
+    /// <summary>The generators that take this feature, once the folder has seen new files and MSBuild has read
+    /// their projects. Before a first restore even the generator's item type may be missing.</summary>
+    private async Task<ProjectModel[]> FeatureProjectsAsync(string path, CancellationToken cancel, bool bindings = true)
+    {
+        await LookedAgainForCodeAsync(cancel);
+        await Session.WorkspaceRead.WaitAsync(ServerLimit, cancel);
+        if (!Session.Trusted || Session.Projects.Count == 0)
+        {
+            return [];
+        }
+
+        await EvaluatedAsync();
+        ProjectModel[] projects = [.. ProjectModel.CompilingFeature(Session.Projects, path)];
+        if (projects.Length == 0)
+        {
+            // Until imports are restored, any project in the solution could link this file.
+            if (Session.CSharp is not null && ServerDown() is null)
+            {
+                await ServerSettledAsync(null, _ => true, cancel);
+            }
+
+            // Check the stamps of imports and globbed folders even if their watcher has yet to report the change.
+            Session.Evaluate();
+            await EvaluatedAsync();
+            projects = [.. ProjectModel.CompilingFeature(Session.Projects, path)];
+        }
+
+        // An explicit item may already be known while its project's step definitions still await restore.
+        if (bindings && Session.CSharp is not null)
+        {
+            foreach (ProjectModel project in projects)
+            {
+                await ServerSettledAsync(project.Path, _ => true, cancel);
+            }
+        }
+        return projects;
+
+        async Task EvaluatedAsync()
+        {
+            bool Evaluated() => Session.Models.Followed && Session.Models.Idle.IsCompleted;
+            await Until(Evaluated, ServerLimit, cancel);
+            if (!Evaluated())
+            {
+                throw new TimeoutException($"Still waiting for the projects that compile {Relative(path)} to be evaluated");
+            }
+        }
+    }
+
     /// <summary>Waits until a feature's marks are of its steps matched against the step definitions as the code stands: the
     /// C# language server settled on the folder, as every C# question waits for it (refused saying so while it still loads),
     /// the bindings read and the file read against them. Null once they are; else why its steps are matched against none,
     /// its project's failed load among them, the server then holding none of the project's definitions.</summary>
     private async Task<string?> FeatureMatchedAsync(OpenDocument feature, CancellationToken cancel)
     {
+        ProjectModel[] projects = await FeatureProjectsAsync(feature.Path, cancel);
+        if (projects.Length == 0)
+        {
+            return Bdd.BddWords.CompiledByNone.English;
+        }
         if (Session.CSharp is null)
         {
             return Refusals.StepsUnmatched(serverRuns: false).English;
         }
-        await ServerSettledAsync(feature.Path, _ => true, cancel);
         await window.StepsAsync(cancel);
         if (!Session.Steps.HasRead)
         {
@@ -534,9 +586,17 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
         Bdd.FeatureAnalysis? read = await Session.Features.CurrentAsync(feature);
         // A file read with no step (one its reader finds no feature in) has none to match.
-        return (read is { Reading.Steps.Count: > 0 } && Session.ProjectOf(feature.Path)?.Path is { } project && Session.CSharp?.FailedLoadOf(project) is { } failed
-            ? Refusals.StepsUnmatched(Relative(project), failed.Message)
-            : null)?.English;
+        if (read is { Reading.Steps.Count: > 0 })
+        {
+            foreach (ProjectModel project in projects)
+            {
+                if (Session.CSharp?.FailedLoadOf(project.Path) is { } failed)
+                {
+                    return Refusals.StepsUnmatched(Relative(project.Path), failed.Message).English;
+                }
+            }
+        }
+        return null;
     }
 
     /// <summary>Waits until a XAML file's marks are its check's of its text as it stands, and, where that check asks the C#
@@ -660,7 +720,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         "Every place the symbol at a position is used, its declaration included (a C# symbol's in " +
         "XAML too), by file, each as line:column and its line's text, after the C# symbol the place took; in XAML, an " +
         "element's name in its file, code-behind and C# expressions, a resource's key across the project, or a C# type or " +
-        "member as from its declaration; a Reqnroll step's or step definition's, every step it binds in .feature files. JSON " +
+        "member as from its declaration; a CSS class or id, in pages and scripts; a Reqnroll step's or its definition's, every step bound. JSON " +
         "and MSBuild files have none.")]
     public Task<UsagesFound> Usages(string? path = null, int? line = null, int? column = null, string? symbol = null, string? within = null,
         int? from = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
@@ -682,6 +742,12 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                     Note = unsure.Count > 0 ? $"May use it where Passenger can't see whose member is read: {Passenger.Workspace.GDScript.GDScriptRefactorings.Places(unsure).English}" : null,
                 };
             }
+        }
+        // A class's or an id's uses are in its pages, stylesheets and scripts, which no one server reads.
+        if (await StyleNamedAsync(at, cancel) is ({ } styled, { } style)
+            && await window.Assist.Languages.Classes.UsesAsync(styled, style, said => AgentCall.Say(said.English), cancel) is ({ } styleUses, var mayUse))
+        {
+            return ByFile(inside, from, style.Shown.English, await Places(styleUses, cancel)) with { Note = mayUse?.English };
         }
         Served served = await Serve(at.Path, cancel);
         int offset = Offset(served.Document, at.Line, at.Column);
@@ -1013,14 +1079,14 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         "Renames the symbol at a position everywhere it is used: a C# symbol's XAML too " +
         "(bindings, x:DataType, x:Static, handlers, tags; from any of them as from its declaration) and the MVVM Toolkit's " +
         "property or command made of it, a type's files named " +
-        "after it (Foo.cs, Foo.Designer.cs, Foo.axaml) unless renameFiles is false, and always its XAML's x:Class and " +
+        "after it (Foo.cs, Foo.axaml) unless renameFiles is false, and always its XAML's x:Class and " +
         "Razor component (Foo.razor, Foo.razor.css); an Aspire resource's name where its AppHost " +
         "declares it and its services read it; a Godot node's name (in a scene, or a GetNode path) in its scenes and the code's paths; " +
         "a Godot input action, group, animation, autoload, shader parameter or translation key a string names, where defined and in each string; " +
-        "a XAML element's name with its code-behind's uses; a Reqnroll step (from a step, or its definition's expression: newName " +
+        "a XAML element's name with its code-behind's uses; a CSS class or id, in pages and scripts; a Reqnroll step (from a step, or its definition's expression: newName " +
         "the new expression, its parameters as they were), in its attribute and every step; a JSON property (in " +
         "package.json's scripts, every npm run of one); a compose file's names, its override's too. MSBuild files have none. " +
-        "force renames a GDScript member despite uses Passenger can't see, leaving them.")]
+        "force renames despite unseen uses or a name in use.")]
     public Task<string> Rename(string newName, string? path = null, int? line = null, int? column = null, string? symbol = null,
         bool renameFiles = true, bool force = false,
         CancellationToken cancel = default) => OnUi(cancel, () => Patience.RunAsync(Editors.Commands, () => Session.CSharp?.Session, async patience =>
@@ -1034,9 +1100,14 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             naming.Names(Renaming(script, Offset(script, at.Line, at.Column), newName));
             if (await window.Assist.GDScriptRenameAsync(script, Offset(script, at.Line, at.Column), newName, force, patience) is { } scriptRenamed)
             {
-                return await ChangeAnswerAsync(scriptRenamed.Anyway is not null && scriptRenamed.Problem is { } held
-                    ? scriptRenamed with { Problem = $"{held.English}; force: true renames it anyway, leaving them" } : scriptRenamed, cancel);
+                return await ChangeAnswerAsync(Forcible(scriptRenamed), cancel);
             }
+        }
+        if (await StyleNamedAsync(at, cancel) is ({ } styled, { } style))
+        {
+            naming.Names($"Rename {style.Name} to {newName}");
+            return await ChangeAnswerAsync(Forcible(await window.Assist.Languages.Classes.RenameAsync(styled, Offset(styled, at.Line, at.Column), style.Name, newName, force, patience.Say, cancel)),
+                cancel);
         }
         Served served = await Serve(at.Path, cancel);
         if (served.Document.ReadOnlyWhy is { } readOnly)
@@ -1140,10 +1211,25 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         // A C# string naming a GDScript member renames it as from its script, uses Passenger can't see held back the same.
         if (renaming.Anyway is { } anyway)
         {
-            renaming = force ? await anyway.Make(patience) : renaming with { Problem = $"{renaming.Problem?.English}; force: true renames it anyway, leaving them" };
+            renaming = force ? await anyway.Make(patience) : Forcible(renaming);
         }
         return await SymbolRenamed(renaming, cancel);
     }, said => AgentCall.Say(said?.English), cancel));
+
+    /// <summary>A rename refused only for the uses it would leave or a name in use already, saying how it is made all the same.</summary>
+    private static RefactorOutcome Forcible(RefactorOutcome refused) =>
+        refused is { Anyway: not null, Problem: { } held } ? refused with { Problem = $"{held.English}; force: true renames it anyway" } : refused;
+
+    /// <summary>The class or id a stylesheet or a page names at a place, with its file; null for any other place.</summary>
+    private async Task<(OpenDocument Document, CssClassAssist.NamedStyle Named)?> StyleNamedAsync(CodePlace at, CancellationToken cancel)
+    {
+        if (!Web.PageStylesheets.Names(at.Path))
+        {
+            return null;
+        }
+        OpenDocument document = await DocumentAsync(at.Path, cancel);
+        return await CssClassAssist.NamedAtAsync(document, Offset(document, at.Line, at.Column), cancel) is { } named ? (document, named) : null;
+    }
 
     /// <summary>What Local History names an agent's rename of the name at an offset of a file.</summary>
     private string Renaming(OpenDocument document, int offset, string newName) =>
@@ -1454,7 +1540,13 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
         OpenDocument document;
         LspDocument? lsp = null;
-        if (CSharp.XamlAssist.LaysOut(Resolve(path)) || Godot.GodotScriptTypes.IsScript(Resolve(path)) || Bdd.FeatureChecks.IsFeature(Resolve(path)))
+        if (Bdd.FeatureChecks.IsFeature(Resolve(path)))
+        {
+            document = await DocumentAsync(path, cancel);
+            await FeatureProjectsAsync(document.Path, cancel, bindings: false);
+            await Session.Features.CurrentAsync(document);
+        }
+        else if (CSharp.XamlAssist.LaysOut(Resolve(path)) || Godot.GodotScriptTypes.IsScript(Resolve(path)))
         {
             document = await DocumentAsync(path, cancel);
         }
@@ -1749,7 +1841,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                 Outline<Navigation.SymbolRow> blocks = await BackgroundWork.Run(() => Unity.ShaderLabOutline.Of(shader.Document.Text.Snapshot, shader.Document.Path), cancel);
                 return blocks.Rows.Count == 0 ? "The file has no Shader block" : SymbolLines(blocks);
             case FeatureServed feature:
-                Outline<Navigation.SymbolRow> parts = await new Editors.FeatureOutline(feature.Document.Text, () => Session.FeatureProjectFolder(feature.Document.Path))
+                Outline<Navigation.SymbolRow> parts = await new Editors.FeatureOutline(feature.Document, Session.Features)
                     .ReadAsync(feature.Document.Path, null, cancel);
                 return parts.Rows.Count == 0 ? "The file has no feature"
                     : string.Join('\n', parts.Rows.Select(row => string.Create(CultureInfo.InvariantCulture, $"{new string(' ', row.Depth * 2)}{row.Detail?.English ?? row.Name}: {row.Name} (line {row.Position.Line + 1})")));
@@ -2486,14 +2578,15 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             try
             {
                 // The bindings the definitions are named from, read from the code as the server has it now.
-                await ServerSettledAsync(feature.Path, _ => true, cancel);
+                await ServerSettledAsync(feature.Project, _ => true, cancel);
                 await window.StepsAsync(cancel);
             }
             catch (Exception unread) when (unread is TimeoutException or InvalidOperationException)
             {
                 AgentCall.Say($"The steps' definitions are not named: {unread.Message}");
             }
-            Bdd.FeatureAnalysis analysis = await Session.Features.ReadAsync(feature.Path, feature.Text);
+            Bdd.FeatureAnalysis file = await Session.Features.ReadAsync(feature.Path, feature.Text);
+            Bdd.FeatureAnalysis analysis = file.Readings.FirstOrDefault(r => r.Steps is { } steps && PathNames.Same(steps.Project, feature.Project)) ?? file;
             foreach (IGrouping<Testing.TestOutcome, (Passenger.Workspace.Gherkin.StepResult Result, Testing.TestOutcome Test)> test in feature.Steps.GroupBy(s => s.Test, ReferenceEqualityComparer.Instance as IEqualityComparer<Testing.TestOutcome>))
             {
                 steps[test.Key] = [.. test.Select(s => StepOf(feature, analysis, s.Result, s.Test))];

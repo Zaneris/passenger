@@ -46,6 +46,12 @@ public sealed class StepCatalog
         byProject = read;
         readAs = Math.Max(readAs, changes);
         unread = false;
+        FeaturesChanged();
+    }
+
+    /// <summary>A new set of generator inputs invalidates the same readings and counts as new bindings.</summary>
+    internal void FeaturesChanged()
+    {
         Version++;
         Changed?.Invoke(this, EventArgs.Empty);
     }

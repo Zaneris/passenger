@@ -178,7 +178,7 @@ public sealed class NavigationBar
     private bool FollowsText => document is { } shown && area.NamesWhereInBar(shown);
 
     /// <summary>Reads the file's outline again, the rows that did not change kept, and shows the path in it.</summary>
-    private async Task ReadAsync()
+    internal async Task ReadAsync()
     {
         asking?.Cancel();
         asking = null;

@@ -58,6 +58,15 @@ public sealed class FileIndex
     /// <summary>Whether it lists every file now: its walk landed with none since under way, and stopped at no limit.</summary>
     public bool IsWhole => Root is not null && waiting == 0 && !cut;
 
+    /// <summary>Done once no walk or change is under way, so its files are the folder's; at once where none is.</summary>
+    public async Task LandedAsync(CancellationToken cancel)
+    {
+        while (IsWalking)
+        {
+            await landed.WaitAsync(cancel);
+        }
+    }
+
     /// <summary>The newest walk landed (its list, or the one before when it failed), on the UI thread: what else looks for files
     /// among the folder's (its single-file AppHosts) takes them from it rather than walking the folder again.</summary>
     public event EventHandler? Walked;

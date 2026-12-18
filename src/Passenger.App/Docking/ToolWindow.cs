@@ -277,6 +277,22 @@ public sealed class ToolWindow([IdentifierOf(typeof(ToolWindowIds))] string id, 
     /// is again.</summary>
     public bool Offered { get; internal set; }
 
+    /// <summary>Whether it was put where it stands (its place, its order there, its View Mode) otherwise than by the default
+    /// layout, which then moves it no more (<see cref="DockHost.UseDefault"/>); null where a layout an earlier version kept
+    /// did not say.</summary>
+    public bool? PlacedByHand { get; internal set; }
+
+    /// <summary>Whether it was opened or hidden otherwise than the default layout has it; null as
+    /// <see cref="PlacedByHand"/>.</summary>
+    public bool? OpenedByHand { get; internal set; }
+
+    /// <summary>Whether it was closed off its stripe, or put back on it, otherwise than the default layout has it; null as
+    /// <see cref="PlacedByHand"/>.</summary>
+    public bool? ClosedByHand { get; internal set; }
+
+    /// <summary>Whether it showed and was closed off its stripe as the dock last told of a change.</summary>
+    internal (bool Shown, bool Closed) Told { get; set; }
+
     /// <summary>The share of its side its half asks while it shares the side with another, one over the other: a split the
     /// person dragged for what it shows, which the window keeps; null leaves the split to the side, as the person last dragged
     /// it there, else by what each view needs (<see cref="IWantsHeight"/>). Each half's least is held whatever it asks.</summary>

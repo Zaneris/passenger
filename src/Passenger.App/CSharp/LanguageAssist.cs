@@ -165,6 +165,8 @@ internal sealed class LanguageAssists(LinkAssist links, HttpAssist http, EditorC
 
     public GherkinAssist Gherkin => gherkin;
 
+    public CssClassAssist Classes => classes;
+
     public GodotShaderAssist Shaders => shaders;
 
     public GodotAssist Godot => godot;

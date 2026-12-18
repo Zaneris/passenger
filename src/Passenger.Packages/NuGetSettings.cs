@@ -19,23 +19,30 @@ public static class NuGetSettings
     /// machine's: a config in a folder above where the walk ends, or one another user put in the person's, is left out
     /// unread, so nothing in it, nor its not reading, reaches them. A config nested too deeply is a
     /// <see cref="NuGetConfigurationException"/>, as one that does not read is.</summary>
-    [VerbatimWords("a nuget.config refused as NuGet refuses one, in English as NuGet's own configuration errors beside it")]
     public static ISettings Load(string root)
     {
         HashSet<string> persons = new(FoldersUp.From(root), PathNames.Comparer);
-        foreach (string file in Files(root).Where(f => !LeftOut(root, f, persons)))
-        {
-            if (TooDeep(file))
-            {
-                throw new NuGetConfigurationException($"{file} is nested too deeply to read");
-            }
-        }
+        RefuseTooDeep(Files(root).Where(f => !LeftOut(root, f, persons)));
         if (!Walked(root).Any(f => LeftOut(root, f, persons)))
         {
             return Settings.LoadDefaultSettings(root);
         }
         // NuGet's order: the walk's configs nearest first, then the user's and the machine's, which its load with no folder reads.
         return Settings.LoadSettingsGivenConfigPaths([.. Walked(root).Where(f => !LeftOut(root, f, persons)), .. Settings.LoadDefaultSettings(null).GetConfigFilePaths()]);
+    }
+
+    /// <summary>Refuses the first of the configs nested too deeply to read, as a <see cref="NuGetConfigurationException"/>,
+    /// before any reader that recurses through one is given it.</summary>
+    [VerbatimWords("a nuget.config refused as NuGet refuses one, in English as NuGet's own configuration errors beside it")]
+    internal static void RefuseTooDeep(IEnumerable<string> files)
+    {
+        foreach (string file in files)
+        {
+            if (TooDeep(file))
+            {
+                throw new NuGetConfigurationException($"{file} is nested too deeply to read");
+            }
+        }
     }
 
     /// <summary>Whether a folder is the root or one above it, where NuGet's walk up looks for configs.</summary>

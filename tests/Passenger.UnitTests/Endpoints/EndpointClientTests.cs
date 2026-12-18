@@ -4,9 +4,24 @@ namespace Passenger.UnitTests.Endpoints;
 
 /// <summary>A request of an .http file made ready to send: a multipart body sent with its framing's lines ended in CRLF, by
 /// which a server finds its parts, where the file ends them as the editor does, each part's own lines as written; any other
-/// body sent as written.</summary>
+/// body sent as written. And an answer's body read as text: by the byte order mark it starts with, left out, else in its
+/// type's charset, else UTF-8.</summary>
 public sealed class EndpointClientTests
 {
+    /// <summary>An answer's body is read as a browser reads one, its byte order mark never part of its text, so its JSON
+    /// reads for an expectation and a request variable.</summary>
+    [Fact]
+    public void An_answers_body_is_read_by_its_byte_order_mark_then_its_types_charset_then_as_UTF_8() => Cases.Each(
+        ((byte[] Bytes, string? Type, string Read, string What)[])[
+            ([0xEF, 0xBB, 0xBF, (byte)'{', (byte)'}'], "application/json; charset=utf-8", "{}", "a UTF-8 mark under its own charset"),
+            ([0xEF, 0xBB, 0xBF, (byte)'{', (byte)'}'], "application/json", "{}", "a UTF-8 mark with no charset"),
+            ([0xFF, 0xFE, (byte)'h', 0, (byte)'i', 0], "text/plain; charset=utf-8", "hi", "a UTF-16 mark over another charset"),
+            ([(byte)'c', (byte)'a', (byte)'f', 0xE9], "text/plain; charset=\"iso-8859-1\"", "café", "no mark, its type's charset"),
+            ([(byte)'c', (byte)'a', (byte)'f', 0xC3, 0xA9], "text/plain; charset=no-such-charset", "café", "no mark, a charset that is none"),
+            ([(byte)'c', (byte)'a', (byte)'f', 0xC3, 0xA9], null, "café", "no mark and no type")],
+        row => Assert.Equal(row.Read, EndpointClient.Decode(row.Bytes, row.Type is null ? null : System.Net.Http.Headers.MediaTypeHeaderValue.Parse(row.Type))),
+        row => row.What);
+
     private static EndpointCall Prepared(string contentType, string body)
     {
         KeyValuePair<string, string>[] headers = [new("Content-Type", contentType)];

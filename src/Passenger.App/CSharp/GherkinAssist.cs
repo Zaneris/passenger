@@ -113,7 +113,7 @@ internal sealed partial class GherkinAssist : LanguageAssist
         else if (trimmed.StartsWith('@'))
         {
             start = lineStart + before.LastIndexOf('@');
-            items.AddRange((await TagsAsync(bdd, shown, analysis)).Select(t => (Item(t, CompletionItemKind.Constant, AssistWords.GherkinTagDetail.Shown, t), AssistWords.GherkinTag, (StepSample?)null, t)));
+            items.AddRange((await TagsAsync(bdd, analysis)).Select(t => (Item(t, CompletionItemKind.Constant, AssistWords.GherkinTagDetail.Shown, t), AssistWords.GherkinTag, (StepSample?)null, t)));
         }
         else if (trimmed.All(c => char.IsLetter(c) || c == ' '))
         {
@@ -148,7 +148,7 @@ internal sealed partial class GherkinAssist : LanguageAssist
     private static IEnumerable<(CompletionItem, Words, StepSample?, string)> StepItems(FeatureAnalysis analysis, StepKind kind)
     {
         HashSet<string> written = new(StringComparer.Ordinal);
-        foreach (StepBinding binding in analysis.Steps?.Bindings.Where(b => b.Binds(kind)) ?? [])
+        foreach (StepBinding binding in analysis.Projects.SelectMany(p => p.Bindings).Where(b => b.Binds(kind)))
         {
             StepSample sample = StepLibrary.SampleOf(binding);
             if (written.Add(sample.Text))
@@ -189,15 +189,12 @@ internal sealed partial class GherkinAssist : LanguageAssist
     }
 
     /// <summary>Every tag the project's features use, the open file's first.</summary>
-    private static async Task<IReadOnlyList<string>> TagsAsync(BddSource bdd, OpenDocument shown, FeatureAnalysis analysis)
+    private static async Task<IReadOnlyList<string>> TagsAsync(BddSource bdd, FeatureAnalysis analysis)
     {
         List<string> tags = [.. analysis.Reading.Tags.Select(t => t.Name)];
-        if (bdd.StepsOf(shown.Path) is { } steps)
+        foreach ((string _, FeatureAnalysis other) in await bdd.FeaturesAsync(analysis.Projects))
         {
-            foreach ((string _, FeatureAnalysis other) in await bdd.FeaturesAsync([steps]))
-            {
-                tags.AddRange(other.Reading.Tags.Select(t => t.Name));
-            }
+            tags.AddRange(other.Reading.Tags.Select(t => t.Name));
         }
         return [.. tags.GroupBy(t => t, StringComparer.Ordinal).OrderByDescending(g => g.Count()).Select(g => g.Key)];
     }

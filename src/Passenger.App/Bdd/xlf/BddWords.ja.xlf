@@ -116,6 +116,23 @@
 {why}</target>
         <note>A .feature file's step's mark: no step definition binds it; {why} why the definitions whose expression fits it do not, a line each.</note>
       </trans-unit>
+      <trans-unit id="NoDefinitionInBinds">
+        <source>No step definition in {project} binds this step</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} にはこのステップをバインドするステップ定義はありません</target>
+        <note>The mark of a step in a .feature file several projects compile: no step definition of {project}, one of them, binds it.</note>
+      </trans-unit>
+      <trans-unit id="NoDefinitionInBindsWhy">
+        <source>No step definition in {project} binds this step
+{why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} にはこのステップをバインドするステップ定義はありません
+{why}</target>
+        <note>The mark of a step in a .feature file several projects compile: no step definition of {project}, one of them, binds it; {why} why the definitions whose expression fits it do not, a line each.</note>
+      </trans-unit>
+      <trans-unit id="CompiledByNone">
+        <source>No Reqnroll or SpecFlow project compiles this feature, so its steps are not checked against any step definition</source>
+        <target state="translated" state-qualifier="leveraged-mt">このフィーチャーをコンパイルする Reqnroll または SpecFlow のプロジェクトがないため、そのステップはどのステップ定義とも照合されません</target>
+        <note>The banner over a .feature file no project's Reqnroll or SpecFlow generator takes (the names of the test frameworks), so no step of it is marked undefined.</note>
+      </trans-unit>
       <trans-unit id="SeveralDefinitionsBind">
         <source>Several step definitions bind this step: {definitions}</source>
         <target state="translated" state-qualifier="leveraged-mt">複数のステップ定義がこのステップをバインドしています: {definitions}</target>

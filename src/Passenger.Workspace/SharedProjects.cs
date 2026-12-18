@@ -144,16 +144,16 @@ public static class SharedProjects
     }
 
     /// <summary>Items written into an items file's or a project's text (<paramref name="file"/>), each of its type, named from
-    /// the file's folder with the separators its items have, its Link where it has one: after the last item of that type
-    /// every build sees, else, in an items file, the last of any, else in a group of its own. A file the text takes is left
-    /// out (<see cref="Takes"/>); one a lone Remove of its type names (<see cref="WithExcluded"/>) comes back by that Remove
-    /// going, written in only where nothing takes it then (a wildcarded one's taken by the project's wildcards).</summary>
+    /// the file's folder with the separators its items have, its Link and DependentUpon where it has them: after the last item
+    /// of that type every build sees, else, in an items file, the last of any, else in a group of its own. A file the text takes
+    /// is left out (<see cref="Takes"/>); one a lone Remove of its type names (<see cref="WithExcluded"/>) comes back by that
+    /// Remove going, written in only where nothing takes it then (a wildcarded one's taken by the project's wildcards).</summary>
     internal static void AddTo(XmlText xml, string file, IReadOnlyList<AddedItem> items)
     {
         string folder = Path.GetDirectoryName(file)!;
         bool imported = IsItemsFile(file);
         bool forward = Forward(xml);
-        foreach ((string type, string path, string? link, bool wildcarded) in items)
+        foreach ((string type, string path, string? link, bool wildcarded, string? dependentUpon) in items)
         {
             bool unremoved = false;
             while (ItemsIn(xml.Root).FirstOrDefault(e => Is(e, type) && ProjectItems.Unconditioned(e) && e.Attribute("Include") is null
@@ -168,7 +168,8 @@ public static class SharedProjects
                 continue;
             }
             string linked = link is null ? string.Empty : $" {MSBuildNames.Link}=\"{XmlEntities.Encode(ItemPaths.Named(Separated(link, forward)), '"')}\"";
-            string element = $"<{type} Include=\"{XmlEntities.Encode(Written(folder, path, forward, imported), '"')}\"{linked} />";
+            string depending = dependentUpon is null ? string.Empty : $" {MSBuildNames.DependentUpon}=\"{XmlEntities.Encode(ItemPaths.Named(dependentUpon), '"')}\"";
+            string element = $"<{type} Include=\"{XmlEntities.Encode(Written(folder, path, forward, imported), '"')}\"{linked}{depending} />";
             List<XElement> seen = [.. ItemsIn(xml.Root).Where(e => (e.Attribute("Include") ?? e.Attribute("Remove")) is not null && ProjectItems.Unconditioned(e))];
             if ((seen.LastOrDefault(e => Is(e, type)) ?? (imported ? seen.LastOrDefault() : null)) is { } after)
             {
@@ -244,7 +245,7 @@ public static class SharedProjects
 
     /// <summary>Whether an items file's text takes a file: an item of its type naming it or a wildcard of one finding it,
     /// or an item of any type naming it.</summary>
-    private static bool Takes(string text, string projitems, string file, string type) =>
+    internal static bool Takes(string text, string projitems, string file, string type) =>
         ItemsIn(text, projitems, _ => []).Any(i => PathNames.Same(i.Path, file)) || Taking(text, projitems, file).Any(i => i.Type.Equals(type, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>The items an items file's text takes a file as, its wildcards' too.</summary>

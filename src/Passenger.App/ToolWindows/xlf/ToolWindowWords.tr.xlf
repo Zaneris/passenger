@@ -1400,11 +1400,6 @@
         <target state="translated" state-qualifier="leveraged-mt">{changes} ve {news}</target>
         <note>What a stash holds, as Pop names it: the changes to some files and the new files.</note>
       </trans-unit>
-      <trans-unit id="NamesAndMore">
-        <source>{first}, {second} and {more, plural, one {# more} other {# more}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{first}, {second} ve {more, plural, one {# tane daha} other {# tane daha}}</target>
-        <note>Files named, the first two and how many more.</note>
-      </trans-unit>
       <trans-unit id="StashedOn">
         <source>on {branch}, {when}</source>
         <target state="translated" state-qualifier="leveraged-mt">{branch} dalında, {when}</target>
@@ -2818,6 +2813,16 @@ Birden çok filtre seçmek için {key} tuşunu basılı tutun</target>
         <source>Are you sure you want to delete feed {feed}?</source>
         <target state="translated" state-qualifier="leveraged-mt">{feed} akışını silmek istediğinizden emin misiniz?</target>
         <note>The question asked before a feed is deleted.</note>
+      </trans-unit>
+      <trans-unit id="PackagesWithNoFeed">
+        <source>Packages left with no feed</source>
+        <target state="translated" state-qualifier="leveraged-mt">Akışsız kalan paketler</target>
+        <note>A row's label in the question asked before a feed is deleted: the package ID patterns left with no feed to restore from follow it.</note>
+      </trans-unit>
+      <trans-unit id="PackagesNowFrom">
+        <source>Packages now from {feeds}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Artık {feeds} kaynaklı paketler</target>
+        <note>A row's label in the question asked before a feed is deleted: the package ID patterns that restore from other feeds once it is gone follow it; {feeds} those feeds' names, as a list.</note>
       </trans-unit>
       <trans-unit id="ChangeNotWritten">
         <source>The change could not be written: {why}</source>

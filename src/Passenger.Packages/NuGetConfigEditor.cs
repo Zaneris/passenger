@@ -55,13 +55,25 @@ public static class NuGetConfigEditor
     });
 
     /// <summary>Takes a feed out of the file, with what the file says of it elsewhere.</summary>
-    public static void Remove(string path, string name) => Change(path, text =>
+    public static void Remove(string path, string name) => Change(path, text => Remove(text, name));
+
+    internal static void Remove(XmlText text, string name)
     {
         while ((Child(text, Sources, name) ?? Child(text, Disabled, name) ?? Held(text, name).FirstOrDefault()) is { } element)
         {
             text.Remove(element);
         }
-    });
+        bool removedMapping = false;
+        while (Mapped(text, name, null) is { } mapped)
+        {
+            text.Remove(mapped);
+            removedMapping = true;
+        }
+        if (removedMapping && text.Section(NuGetConfigNames.Mapping) is { HasElements: false } mapping)
+        {
+            text.Remove(mapping);
+        }
+    }
 
     /// <summary>Disables a feed in this file, or takes this file's disabling of it away.</summary>
     public static void SetEnabled(string path, string name, bool enabled) => Change(path, text => Enable(text, name, enabled));
@@ -82,7 +94,7 @@ public static class NuGetConfigEditor
     private static XElement? Child(XmlText text, string section, string name) => NuGetConfigNames.Add(text.Section(section), name);
 
     /// <summary>The mapping's element for a feed, not yet under its new name.</summary>
-    private static XElement? Mapped(XmlText text, string name, string renamed) => text.Section(NuGetConfigNames.Mapping)?.Elements()
+    private static XElement? Mapped(XmlText text, string name, string? renamed) => text.Section(NuGetConfigNames.Mapping)?.Elements()
         .FirstOrDefault(e => NuGetConfigNames.Is(e, NuGetConfigNames.MappedSource) && NuGetConfigNames.KeyOf(e) is { } key
             && NuGetConfigNames.SameKey(key, name) && key != renamed);
 

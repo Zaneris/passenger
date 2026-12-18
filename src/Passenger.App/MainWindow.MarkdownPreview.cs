@@ -34,7 +34,7 @@ public partial class MainWindow
         };
         Editors.Root = () => Folder;
         Editors.LeftOutUnder = LeftOutUnderAsync;
-        Editors.FileLinkClicked += (_, path) => OpenLinkedFile(path);
+        Editors.FileLinkClicked += (_, path) => IdeErrors.Observe(OpenLinkedFileAsync(path));
     }
 
     /// <summary>Why a preview's action that takes some kinds of file is greyed: no file is shown, or one of another kind.</summary>
@@ -93,21 +93,40 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>A file a preview's link names, opened in the editor; one not there said in the status bar, and a share's or
-    /// a device's never asked of the disk.</summary>
-    private void OpenLinkedFile(string path)
+    /// <summary>A file a preview's link names, opened in the editor; a folder of the open folder shown in the Explorer, opened
+    /// and chosen; one not there said in the status bar. The disk is asked off the window's thread, and never of a share's
+    /// or a device's path.</summary>
+    private async Task OpenLinkedFileAsync(string path)
     {
         if (!FoundPaths.Askable(path))
         {
             status.Text = WindowWords.PreviewLinkNeverOpened(path);
+            return;
         }
-        else if (File.Exists(path))
+        if (await FoundPaths.FileAsync(path) is { } file)
         {
-            OpenFile(path);
+            OpenFile(file);
+            return;
         }
-        else
+        string? folder = Folder is { } open && PathNames.IsUnder(path, open)
+            ? await BackgroundWork.Run(() => Directory.Exists(path) ? PathNames.Canonical(path) : null) : null;
+        if (folder is null || !RevealFolder(folder))
         {
             status.Text = WindowWords.PreviewLinkMissing(PathNames.Shown(path, Folder));
         }
+    }
+
+    /// <summary>A folder shown in the Explorer, its row chosen and opened; false where neither of its views shows it.</summary>
+    private bool RevealFolder(string folder)
+    {
+        ShowToolWindow(ToolWindowIds.Explorer);
+        // A view just shown is laid out before its row is scrolled to.
+        Dock.UpdateLayout();
+        if (!Explorer.Locate(folder) || Explorer.Selected is not { } node)
+        {
+            return false;
+        }
+        Explorer.Tree.Expand(node);
+        return true;
     }
 }

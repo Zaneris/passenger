@@ -39,7 +39,15 @@ public sealed class FrameworkNamesTests
             ("net11.0-browser", "browser"),
             ("net11.0-", null),
         ], row => A_target_frameworks_platform_reads_in_lower_case_whatever_its_version(row.Item1, row.Item2))),
-        ("a platforms version is told from a framework naming the platform alone", A_platforms_version_is_told_from_a_framework_naming_the_platform_alone));
+        ("a platforms version is told from a framework naming the platform alone", A_platforms_version_is_told_from_a_framework_naming_the_platform_alone),
+        ("a project of no sdk is the net framework version and profile it names", () => Cases.Each<(string, string, string, string?)>(
+        [
+            (FrameworkNames.NetFramework, "v4.6.2", string.Empty, "net462"),
+            (FrameworkNames.NetFramework, "v4.0", "Client", "net40-client"),
+            (".netframework", "V4.8.1", string.Empty, "net481"),
+            (FrameworkNames.NetFramework, string.Empty, string.Empty, null),
+            ("Silverlight", "v5.0", string.Empty, null),
+        ], row => Assert.Equal(row.Item4, FrameworkNames.OfNoSdk(row.Item1, row.Item2, row.Item3)))));
 
     private void A_target_framework_reads_as_a_project_names_it(string named, string shortName)
     {

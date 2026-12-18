@@ -61,7 +61,7 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
     public InfoCard(Words called, Action<Uri> browse)
     {
         Called = called;
-        documentationPage = new MarkdownPage(link => Follow(link, browse)) { SymbolLinks = () => OpenDeclaration is not null };
+        documentationPage = new MarkdownPage(link => Follow(link, browse)) { SymbolLinks = () => OpenDeclaration is not null, WrapsAtEverySpace = true };
         Classes.Add(StyleClasses.Popup);
         Padding = PopupFrame.CardInset;
         MaxWidth = PopupFrame.Medium;
@@ -264,7 +264,7 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
         (SelectableWords words, WordsLink link) = ((SelectableWords, WordsLink))next;
         stepped = (words, link);
         words.Stepped = link;
-        words.BringIntoView(words.BoundsOf(link));
+        words.BringIntoView(words.BoundsOf(link).Inflate(FocusRing.RingWidth));
         LinkStepped?.Invoke(this, words.TextOf(link));
         return true;
     }
@@ -489,7 +489,8 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
         picture.Source = made;
     }
 
-    /// <summary>A language server's hover, read by its kind (<see cref="AddDocumentation"/>); then a symbol's whole
+    /// <summary>A language server's hover, read by its kind (<see cref="AddDocumentation"/>), what trimming
+    /// and native AOT require under headings as its own (<see cref="HoverWords.Markdown"/>); then a symbol's whole
     /// documentation where it came, each part under its heading (<see cref="HoverWords.PartsOf"/>), an example's code drawn
     /// as code.</summary>
     public void AddHover(Lsp.Hover hover, bool csharp = false)
@@ -576,8 +577,8 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
     {
         StackPanel previous = Into;
         Into = target;
-        AddDocumentation(Lsp.Shapes.Text(hover.Contents), HoverMarkdown.IsPlain(hover.Contents), csharp, hover.Code);
-        foreach ((Words heading, IReadOnlyList<string> said) in hover.Documentation is { } whole ? HoverWords.PartsOf(whole) : [])
+        AddDocumentation(HoverWords.Markdown(hover, heading => heading.Shown), HoverMarkdown.IsPlain(hover.Contents), csharp, hover.Code);
+        foreach ((Words heading, IReadOnlyList<string> said) in HoverWords.PartsOf(hover))
         {
             SelectableWords headed = new() { TextWrapping = TextWrapping.Wrap, Classes = { StyleClasses.Caption, StyleClasses.Strong, StyleClasses.Muted } };
             ShownWords.Set(headed, TextBlock.TextProperty, heading);

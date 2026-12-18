@@ -50,7 +50,13 @@ public sealed class StepLibraryTests : IClassFixture<RestoredFolders>, IDisposab
         {
             string solution = ReqnrollProjects.Write(made);
             TestFolders.Write(made, "Calc.Specs/StepDefinitions/DisplaySteps.cs", Scoped);
-            TestFolders.Write(made, "Calc.Specs/Features/Display.feature", Display);
+            TestFolders.Write(made, "Calc.Steps/Features/Display.feature", Display);
+            string project = Path.Combine(made, "Calc.Specs", "Calc.Specs.csproj");
+            File.WriteAllText(project, File.ReadAllText(project).With("""
+                  <ItemGroup>
+                    <ReqnrollFeatureFile Include="../Calc.Steps/Features/Display.feature" Visible="false" />
+                  </ItemGroup>
+                """));
             return solution;
         }));
     }
@@ -62,14 +68,18 @@ public sealed class StepLibraryTests : IClassFixture<RestoredFolders>, IDisposab
     private string StepsFile => Path.Combine(folder, "Calc.Specs", "StepDefinitions", "CalculatorStepDefinitions.cs");
 
     /// <summary>The window on the solution with the Step Library shown, every definition listed and counted.</summary>
-    private static StepLibraryView Shown(MainWindow window)
+    private static StepLibraryView Shown(MainWindow window, bool linked = false)
     {
         Assert.True(window.Perform(AppActions.ShowStepLibrary), "Show Step Library was refused");
         StepLibraryView library = window.StepLibraryWindow;
-        Ui.WaitFor(() => library.Steps.Count >= 7 && library.Steps.All(s => s.Uses is not null),
+        Ui.WaitFor(() => linked
+                ? Uses("GivenTheFirstNumberIs", 1) && Uses("GivenTheSecondNumberIs", 1) && Uses("Clear", 2)
+                : Uses("GivenTheFirstNumberIs", 3) && Uses("ThenTheDisplayShows", 1) && Uses("Clear", 1),
             () => $"every step definition listed and counted ({window.Status}): {library.Said} {string.Join(", ", library.Steps.Select(s => $"{s.Sample.Text} {s.Uses}"))}",
             TimeSpan.FromMinutes(3));
         return library;
+
+        bool Uses(string method, int count) => library.Steps.Any(s => s.Binding.Method == method && s.Uses == count);
     }
 
     /// <summary>Every definition is listed under its kind with its uses and tags, and the filter narrows them by words
@@ -78,6 +88,7 @@ public sealed class StepLibraryTests : IClassFixture<RestoredFolders>, IDisposab
     [AvaloniaFact]
     public void The_Step_Library_lists_each_definition_with_its_uses_and_writes_a_chosen_phrase_into_the_feature()
     {
+        Flow.Step("the generator items alone decide which steps are checked, counted and found", The_generator_items_alone_decide_which_steps_are_checked_counted_and_found);
         Flow.StepApart<StepLibraryTests>("every definition is listed under its kind with its uses and tags and the filter narrows them by words and tags", () => new StepLibraryTests(folders), t =>
         {
             t.Every_definition_is_listed_under_its_kind_with_its_uses_and_tags_and_the_filter_narrows_them_by_words_and_tags();
@@ -93,6 +104,57 @@ public sealed class StepLibraryTests : IClassFixture<RestoredFolders>, IDisposab
             t.A_definition_written_meanwhile_is_listed_unused_and_counted_as_a_features_step_is_typed();
             OpenWindows.CloseAll();
         });
+    }
+
+    /// <summary>A feature the specs link from the library binds its steps there, each counted once and found from its
+    /// definition, its scenarios the specs' tests; a step of one two projects compile that one of them lacks is marked
+    /// naming that project; and one no project compiles is read in its folder's language, unmarked, its banner saying
+    /// so, and read again as that folder's configuration changes.</summary>
+    private void The_generator_items_alone_decide_which_steps_are_checked_counted_and_found()
+    {
+        string root = PathNames.Canonical(folders.Take("linked-", ReqnrollProjects.WriteLinked));
+        MainWindow window = Ui.OpenFolder(root);
+        try
+        {
+            string linked = Path.Combine(root, ReqnrollProjects.Linked);
+            Assert.Null(window.OpenFile(linked));
+            Shown(window, linked: true);
+            Assert.Empty(window.EditorArea.Active!.Markers);
+            Assert.Equal(Path.Combine(root, "Calc.Specs", "Calc.Specs.csproj"), Assert.Single(window.Session.Tests.Finder.ProjectsOf(linked)));
+
+            Ui.PlaceAfter(window.EditorArea.CodeEditor, "Angenommen the first");
+            Ui.Run(window, AppActions.GoToDeclaration);
+            Ui.WaitFor(() => window.EditorArea.Active?.Path == Path.Combine(root, "Calc.Specs", "StepDefinitions", "CalculatorStepDefinitions.cs"),
+                () => $"the linked step's definition in the test project ({window.Status})");
+            Ui.PlaceAfter(window.EditorArea.CodeEditor, "public void GivenTheFirst");
+            Ui.Run(window, AppActions.FindUsages);
+            Ui.WaitFor(() => window.Find.Rows.Any(r => r.Usage is not null), () => $"the linked step in Find ({window.Status})");
+            Assert.Equal(linked, Assert.Single(window.Find.Rows, r => r.Usage is not null).Usage!.Path);
+
+            Assert.Null(window.OpenFile(Path.Combine(root, ReqnrollProjects.Both)));
+            Ui.WaitFor(() => window.EditorArea.Active!.Markers.Any(m => m.Code == FeatureAnalysis.Undefined), "the step missing from the library marked");
+            string message = Assert.Single(window.EditorArea.Active!.Markers).Message;
+            Assert.True(message.EndsWith("No step definition in Calc.Steps binds this step", StringComparison.Ordinal), $"the mark names the library in a sentence: {message}");
+            Assert.DoesNotContain("Calc.Specs", message, StringComparison.Ordinal);
+            Assert.Null(window.EditorArea.ActiveGroup.BannerText);
+            Assert.Null(window.OpenFile(Path.Combine(root, "Calc.Specs", "Features", "Calculator.feature")));
+            window.ShowToolWindow(ToolWindowIds.Structure);
+            Ui.WaitFor(() => window.StructureView.Rows.Any(r => r.Name == "Entfernt")
+                && window.EditorArea.ActiveGroup.Navigation.Shown.Contains("Rechner"), "the excluded feature read in German");
+            Assert.Empty(window.EditorArea.Active!.Markers);
+            Ui.WaitFor(() => window.EditorArea.ActiveGroup.BannerText == BddWords.CompiledByNone.Shown,
+                () => $"the banner says no project compiles the excluded feature, so its unmarked steps are unchecked: {window.EditorArea.ActiveGroup.BannerText}");
+
+            TestFolders.Write(root, "Calc.Specs/reqnroll.json", "{}");
+            Ui.WaitFor(() => window.EditorArea.Active!.Markers.Any(m => m.Code == FeatureAnalysis.Language)
+                && window.StructureView.Rows.Count == 0 && window.EditorArea.ActiveGroup.Navigation.Shown.Count == 0,
+                "the open feature and its outline read again in English");
+        }
+        finally
+        {
+            window.Close();
+            TestFolders.Delete(root);
+        }
     }
 
     private void Every_definition_is_listed_under_its_kind_with_its_uses_and_tags_and_the_filter_narrows_them_by_words_and_tags()

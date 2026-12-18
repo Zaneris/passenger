@@ -51,6 +51,10 @@ public sealed class StylesheetClassesTests : IClassFixture<StyledShop>
             A_class_no_linked_stylesheet_defines_is_marked_quietly_once_every_stylesheet_linked_was_read);
         OpenWindows.CloseAll();
         app.Reset();
+        Flow.Step(nameof(A_class_renamed_in_a_component_changes_its_scoped_stylesheet_as_one_step_of_undo_and_a_packages_asks_first),
+            A_class_renamed_in_a_component_changes_its_scoped_stylesheet_as_one_step_of_undo_and_a_packages_asks_first);
+        OpenWindows.CloseAll();
+        app.Reset();
         app.Reset();
         app.Reset();
         Flow.Step(nameof(What_the_app_reaches_through_a_library_it_references_is_served_as_its_own_and_styled_by_its_pages),
@@ -59,8 +63,8 @@ public sealed class StylesheetClassesTests : IClassFixture<StyledShop>
         app.Reset();
     }
 
-    /// <summary>An HTML file's classes complete from the stylesheets it links, and a stylesheet is downloaded again
-    /// once its link gives another integrity.</summary>
+    /// <summary>An HTML file's classes complete from the stylesheets it links, a stylesheet is downloaded again once its
+    /// link gives another integrity, and one downloaded with a byte order mark is read as the same file on disk is.</summary>
     [AvaloniaFact]
     public void A_pages_stylesheets_are_read_as_their_links_name_them()
     {
@@ -77,6 +81,43 @@ public sealed class StylesheetClassesTests : IClassFixture<StyledShop>
         app.Reset();
         Flow.Step(nameof(An_html_file_folds_by_its_elements_and_its_class_completes_from_the_stylesheet_it_links_and_a_misspelt_one_is_marked),
             An_html_file_folds_by_its_elements_and_its_class_completes_from_the_stylesheet_it_links_and_a_misspelt_one_is_marked);
+        Flow.Step(nameof(A_byte_order_mark_does_not_hide_the_first_stylesheet_import), A_byte_order_mark_does_not_hide_the_first_stylesheet_import);
+    }
+
+    /// <summary>A page's stylesheet read alike from its downloaded copy and the same file on disk, a byte order mark at its
+    /// start left out of both, so neither loses the @import on its first line (#3165).</summary>
+    private static void A_byte_order_mark_does_not_hide_the_first_stylesheet_import()
+    {
+        string folder = TestFolders.Create("stylesheet-import-");
+        try
+        {
+            const string import = "@import \"imported.css\";\n";
+            const string imported = ".imported-colour { color: teal; }";
+            using StandInHttp server = new(exchange => exchange.ReplyAsync(200, "text/css",
+                exchange.Path == "/main.css" ? "\uFEFF" + import : imported));
+            TestFolders.Write(folder, "remote.html", $"<link rel=\"stylesheet\" href=\"{server.Root}/main.css\" />");
+            TestFolders.Write(folder, "local.html", "<link rel=\"stylesheet\" href=\"main.css\" />");
+            File.WriteAllText(Path.Combine(folder, "main.css"), import, Encoding.UTF8);
+            TestFolders.Write(folder, "imported.css", imported);
+            PageStylesheets stylesheets = new()
+            {
+                Files = () => (folder, Directory.GetFiles(folder)),
+                Remote = new(() => true),
+            };
+
+            PageClasses local = Ui.Landed(stylesheets.ClassesAsync(Path.Combine(folder, "local.html"), CancellationToken.None),
+                "classes imported by the local stylesheet");
+            PageClasses remote = Ui.Landed(stylesheets.ClassesAsync(Path.Combine(folder, "remote.html"), CancellationToken.None),
+                "classes imported by the downloaded stylesheet");
+
+            Assert.True(local.Classes.ContainsKey("imported-colour"), $"The stylesheet on disk gives [{string.Join(", ", local.Classes.Keys)}], without the class its first @import brings");
+            Assert.True(remote.Classes.ContainsKey("imported-colour"),
+                $"The stylesheet downloaded with a byte order mark gives [{string.Join(", ", remote.Classes.Keys)}], its first @import lost, so the class it brings is said to be in no stylesheet");
+        }
+        finally
+        {
+            TestFolders.Delete(folder);
+        }
     }
 
     private void A_cdns_class_completes_in_a_component_only_once_settings_allow_its_download_beside_a_packages_and_the_components_own()
@@ -182,6 +223,77 @@ public sealed class StylesheetClassesTests : IClassFixture<StyledShop>
         Assert.Equal(MarkerKind.Info, marked.Kind);
         Assert.Equal("btn-primry", document.Text.Snapshot.GetText(marked.Range.Start, marked.Range.Length));
         window.Close();
+    }
+
+    /// <summary>A component's class renamed by keys changes the component and its scoped stylesheet, which one Undo puts back
+    /// (#3168); one a package's stylesheet defines, or a new name the pages use already, is asked about first, naming the
+    /// places, and No changes nothing.</summary>
+    private void A_class_renamed_in_a_component_changes_its_scoped_stylesheet_as_one_step_of_undo_and_a_packages_asks_first()
+    {
+        MainWindow window = app.Open("Components/Pages/Styled.razor");
+        List<string> asked = [];
+        bool agrees = false;
+        window.Confirm = (_, text, _) =>
+        {
+            asked.Add(text);
+            return Task.FromResult(agrees);
+        };
+        string component = app.PathOf("Components/Pages/Styled.razor");
+        string written = File.ReadAllText(component);
+        string sheet = File.ReadAllText(component + ".css");
+        RenameAt(window, "btn-primry kit-c", "kit-box");
+        Ui.WaitFor(() => asked.Count == 1, () => $"the question before the package's class is renamed; the window says {window.Status}");
+        Assert.Equal("This place may use .kit-card too, and stays as it is:\n\nkit.css:1 kit-card\n\nRename it to kit-box anyway?", asked[0]);
+        Ui.Settle();
+        Assert.Equal(written, window.EditorArea.Active!.Text.Snapshot.ToString());
+
+        // A name the component's pages use already would make the two one: asked about first, naming where it stands.
+        RenameAt(window, "<h1 class=\"ha", "btn");
+        Ui.WaitFor(() => asked.Count == 2, () => $"the question before a class is renamed to one in use; the window says {window.Status}");
+        Assert.StartsWith("These places use .btn already, so .halo would merge into it:\n\nStyled.razor:7 btn\n", asked[1], StringComparison.Ordinal);
+        Assert.EndsWith("\n\nRename it to btn anyway?", asked[1], StringComparison.Ordinal);
+        Ui.Settle();
+        Assert.Equal(written, window.EditorArea.Active!.Text.Snapshot.ToString());
+
+        agrees = true;
+        RenameAt(window, "<h1 class=\"ha", "glow");
+        Ui.WaitFor(() => File.ReadAllText(component + ".css") == sheet.Replace("halo", "glow", StringComparison.Ordinal), () => $"the component's scoped stylesheet to follow its class; the window says {window.Status}");
+        Assert.Equal(written.Replace("halo", "glow", StringComparison.Ordinal), window.EditorArea.Active!.Text.Snapshot.ToString());
+        Assert.Equal(Passenger.App.CSharp.AssistWords.RenamedInFiles(2).Shown, window.Status);
+        Assert.Equal(2, asked.Count);
+        window.EditorArea.CodeEditor.Focus();
+        Ui.Run(window, EditorActions.Undo);
+        Ui.WaitFor(() => File.ReadAllText(component + ".css") == sheet, "one Undo to put the stylesheet back with the component");
+        Assert.Equal(written, window.EditorArea.Active!.Text.Snapshot.ToString());
+
+        // A parent's rule after ::deep names the class of the component it renders, where its own rules name its own alone.
+        string child = app.PathOf("Components/Pages/Child.razor");
+        string before = File.ReadAllText(child);
+        File.WriteAllText(child, "<p class=\"from-parent parent-own\">Child</p>\n");
+        try
+        {
+            foreach ((string name, string[] files) in ((string, string[])[])[("from-parent", ["Child.razor", "Parent.razor.css"]), ("parent-own", ["Parent.razor", "Parent.razor.css"])])
+            {
+                StyleUses uses = Ui.Landed(window.Session.Stylesheets.UsesAsync(PathNames.Canonical(app.PathOf("Components/Pages/Parent.razor.css")), name, false, null, _ => { }, CancellationToken.None),
+                    $"the uses of {name}");
+                Assert.Equal(files, uses.Places.Select(u => Path.GetFileName(u.Path)).Distinct().Order(StringComparer.Ordinal));
+            }
+        }
+        finally
+        {
+            File.WriteAllText(child, before);
+        }
+        window.Close();
+
+        static void RenameAt(MainWindow window, string after, string name)
+        {
+            Ui.PlaceAfter(window.EditorArea.CodeEditor, after);
+            window.EditorArea.CodeEditor.Focus();
+            Ui.Run(window, AppActions.Rename);
+            Ui.WaitFor(() => window.Assist.Renaming is not null, "Rename's box");
+            window.KeyTextInput(name);
+            Ui.Press(window, "ENTER");
+        }
     }
 
     private void An_html_file_folds_by_its_elements_and_its_class_completes_from_the_stylesheet_it_links_and_a_misspelt_one_is_marked()

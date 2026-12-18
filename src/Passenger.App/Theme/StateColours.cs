@@ -24,7 +24,7 @@ public static class StateColours
     private const uint Purple = 0xFFCC79A7;
 
     /// <summary>The grounds and words of the theme in force the palette is worked out from.</summary>
-    public static readonly IReadOnlyList<string> Read = ["Panel", "RowSelected", "Editor.Background", "Editor.Gutter", "Editor.Text"];
+    public static readonly IReadOnlyList<string> Read = ["Panel", "RowSelected", "Hover", "Editor.Background", "Editor.Gutter", "Editor.Text"];
 
     /// <summary>One variant's tokens, from its grounds and words (<see cref="Read"/>) as the theme in force gives them.</summary>
     public static Dictionary<string, uint> Tokens(IReadOnlyDictionary<string, uint> given, bool highContrast)
@@ -33,8 +33,8 @@ public static class StateColours
         double marks = highContrast ? 4.6 : 3.1;
         uint panel = given["Panel"];
         uint editor = given["Editor.Background"];
-        // What a list's row draws (a file's state, a test's, a signature) reads on its chosen ground too.
-        uint[] rows = [panel, given["RowSelected"]];
+        // What a list's row draws (a file's state, a test's, a signature) reads on its chosen and hovered grounds too.
+        uint[] rows = [panel, given["RowSelected"], Over(given["Hover"], panel)];
         uint[] gutter = [given["Editor.Gutter"]];
         bool dark = IsDark(editor);
         bool panelDark = IsDark(panel);

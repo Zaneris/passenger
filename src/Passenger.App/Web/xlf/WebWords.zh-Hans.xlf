@@ -617,6 +617,21 @@
         <target state="translated" state-qualifier="leveraged-mt">其语言服务器 FsAutoComplete 在 .NET {major} 或更高版本上运行，而文件夹的 .NET（{root}）中没有</target>
         <note>Why an F# file has its colors only, after its language (F# has its colors only: …); {major} is a major version (10), {root} the .NET installation's folder.</note>
       </trans-unit>
+      <trans-unit id="WaitingForProjects">
+        <source>Reading the projects to find the uses of {name}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在读取项目以查找 {name} 的用法…</target>
+        <note>The status bar while Find Usages or Rename of a CSS class or id waits for the folder's projects to be read, which say what each page links: {name} is the class or id with its . or #.</note>
+      </trans-unit>
+      <trans-unit id="FindingUses">
+        <source>Finding the uses of {name}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在查找 {name} 的用法…</target>
+        <note>The status bar while Find Usages or Rename of a CSS class or id reads the pages, stylesheets and scripts that may use it: {name} is the class or id with its . or #.</note>
+      </trans-unit>
+      <trans-unit id="FindingUsesStopped">
+        <source>Stopped finding the uses of {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">已停止查找 {name} 的用法</target>
+        <note>Find Usages or Rename of a CSS class or id ended by Stop: {name} is the class or id with its . or #.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

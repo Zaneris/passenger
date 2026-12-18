@@ -58,4 +58,15 @@ public sealed record DockedWindow(ToolAnchor Anchor, int Order, bool Shown)
 
     /// <summary>Shown once by itself as what it serves first came, never again in this layout.</summary>
     public bool Offered { get; init; }
+
+    /// <summary>Put where it stands by hand, so no theme's default moves it (<see cref="ToolWindow.PlacedByHand"/>); null as
+    /// an earlier version kept it, which did not say.</summary>
+    public bool? PlacedByHand { get; init; }
+
+    /// <summary>Opened or hidden by hand (<see cref="ToolWindow.OpenedByHand"/>); null as an earlier version kept it.</summary>
+    public bool? OpenedByHand { get; init; }
+
+    /// <summary>Closed off its stripe or put back by hand (<see cref="ToolWindow.ClosedByHand"/>); null as an earlier version
+    /// kept it.</summary>
+    public bool? ClosedByHand { get; init; }
 }

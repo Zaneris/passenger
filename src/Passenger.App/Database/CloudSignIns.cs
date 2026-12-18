@@ -42,10 +42,6 @@ public sealed record CloudSignIn(CloudSignInKind Kind, string Profile, string Re
     public string Tenant { get; init; } = string.Empty;
 }
 
-/// <summary>A connection's string with its sign-in laid over it, and the token SqlClient takes apart from it (Entra ID's,
-/// for SQL Server), null for none.</summary>
-public sealed record SignedIn(string Connection, string? AccessToken);
-
 /// <summary>What a cloud sign-in lays over a connection's string as it opens: the password an IAM token is, or the user and
 /// password a secret holds, each made or read at each connection and never kept, masked wherever said, and the SSL it goes
 /// over (<see cref="DatabaseSsl.ForSignIn"/>).</summary>
@@ -64,9 +60,10 @@ internal static class CloudSignIns
     public static Words WhyNot(CloudSignInKind sign, DatabaseKind kind) =>
         sign == CloudSignInKind.AzureEntra ? Refusals.NoEntraSignIn(DatabaseKinds.Title(kind)) : Refusals.NoCloudSignIn(DatabaseKinds.Title(kind));
 
-    /// <summary>The connection's string with what its sign-in gives laid over it, and SQL Server's Entra ID token apart; nothing
-    /// asked of the cloud where the sign-in belongs to another server (<see cref="SignInServers.Check"/>).</summary>
-    public static async Task<SignedIn> SignedInAsync(DatabaseSource source, string connection, CloudSignIn signIn, CancellationToken cancel)
+    /// <summary>The connection's string with what its sign-in gives laid over it, for SQL Server's Entra ID nothing but room
+    /// for the token its login asks for (<see cref="SqlEntra"/>); nothing asked of the cloud where the sign-in belongs to
+    /// another server (<see cref="SignInServers.Check"/>).</summary>
+    public static async Task<string> SignedInAsync(DatabaseSource source, string connection, CloudSignIn signIn, CancellationToken cancel)
     {
         DatabaseKind kind = source.Kind;
         if (!Signs(signIn.Kind, kind))
@@ -74,37 +71,28 @@ internal static class CloudSignIns
             throw new RefusedException(WhyNot(signIn.Kind, kind));
         }
         SignInServers.Check(source);
-        SignedIn signed = signIn.Kind == CloudSignInKind.AzureEntra ? await EntraAsync(kind, connection, signIn, cancel)
-            : new SignedIn(await AwsAsync(kind, connection, signIn, cancel), null);
-        return signed with { Connection = DatabaseSsl.ForSignIn(kind, signed.Connection, signIn.Kind) };
+        string signed = signIn.Kind != CloudSignInKind.AzureEntra ? await AwsAsync(kind, connection, signIn, cancel)
+            : kind == DatabaseKind.SqlServer ? SqlEntra.ConnectionString(connection)
+            : await EntraAsync(kind, connection, signIn, cancel);
+        return DatabaseSsl.ForSignIn(kind, signed, signIn.Kind);
     }
 
     /// <summary>Whether a connection's sign-in goes to a server whose certificate nothing verifies (<see cref="DatabaseSsl.Unverified"/>).</summary>
     public static bool Unverified(DatabaseSource source) =>
         source.SignIn is { } signIn && Signs(signIn.Kind, source.Kind) && DatabaseSsl.Unverified(source.Kind, DatabaseKinds.LaidOver(source.Kind, source.ConnectionString, source.Over), signIn.Kind);
 
-    /// <summary>An Entra ID token of the sign-in's account for the kind's Azure service: SQL Server's handed to SqlClient
-    /// apart, its own user and password taken off; PostgreSQL's and MySQL's the password, the account's name the user where
-    /// the connection names none.</summary>
-    private static async Task<SignedIn> EntraAsync(DatabaseKind kind, string connection, CloudSignIn signIn, CancellationToken cancel)
+    /// <summary>PostgreSQL's or MySQL's string with an Entra ID token of the sign-in's account its password, the account's
+    /// name its user where the connection names none.</summary>
+    private static async Task<string> EntraAsync(DatabaseKind kind, string connection, CloudSignIn signIn, CancellationToken cancel)
     {
-        string account = signIn.Account is { Length: > 0 } named ? named : await AzureSignIn.OnlyAccountAsync();
-        string token = await AzureSignIn.TokenAsync(account, signIn.Tenant, kind == DatabaseKind.SqlServer ? AzureSignIn.AzureSql : AzureSignIn.OpenSourceDatabases, cancel);
+        string token = await AzureSignIn.ConnectionTokenAsync(signIn.Account, signIn.Tenant, AzureSignIn.OpenSourceDatabases, cancel);
         DbConnectionStringBuilder laid = DatabaseKinds.Builder(kind, connection);
-        if (kind == DatabaseKind.SqlServer)
-        {
-            foreach (string key in (string[])["User ID", "Password", "Integrated Security", "Authentication"])
-            {
-                laid.Remove(key);
-            }
-            return new SignedIn(laid.ConnectionString, token);
-        }
         if (DatabaseKinds.Value(connection, "Username", "User ID", "UserID", "User", "Uid") is null)
         {
-            laid["User ID"] = account;
+            laid["User ID"] = signIn.Account is { Length: > 0 } named ? named : await AzureSignIn.OnlyAccountAsync();
         }
         laid["Password"] = token;
-        return new SignedIn(laid.ConnectionString, null);
+        return laid.ConnectionString;
     }
 
     /// <summary>The connection's string with what an AWS sign-in gives laid over it.</summary>
