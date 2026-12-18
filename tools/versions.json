@@ -508,54 +508,6 @@
       }
     },
     {
-      "pin": "nuget:AWSSDK.DynamoDBv2",
-      "why": "published on the evening of 0.5.6's release, after its CI ran and its packages were checked; it ships in the app, so a move would release what no run has tested: it moves right after 0.5.6, whichever 4.1 is newest then (#3095)",
-      "reasoned": "2026-12-15",
-      "below": "4.2.0"
-    },
-    {
-      "pin": "nuget:AWSSDK.RDS",
-      "why": "goes with AWSSDK.DynamoDBv2, in one move right after 0.5.6 (#3095)",
-      "reasoned": "2026-12-15",
-      "below": "4.2.0"
-    },
-    {
-      "pin": "nuget:AWSSDK.Redshift",
-      "why": "goes with AWSSDK.DynamoDBv2, in one move right after 0.5.6 (#3095)",
-      "reasoned": "2026-12-15",
-      "below": "4.2.0"
-    },
-    {
-      "pin": "nuget:AWSSDK.RedshiftServerless",
-      "why": "goes with AWSSDK.DynamoDBv2, in one move right after 0.5.6 (#3095)",
-      "reasoned": "2026-12-15",
-      "below": "4.2.0"
-    },
-    {
-      "pin": "nuget:AWSSDK.SecretsManager",
-      "why": "goes with AWSSDK.DynamoDBv2, in one move right after 0.5.6 (#3095)",
-      "reasoned": "2026-12-15",
-      "below": "4.2.0"
-    },
-    {
-      "pin": "nuget:AWSSDK.SecurityToken",
-      "why": "goes with AWSSDK.DynamoDBv2, in one move right after 0.5.6 (#3095)",
-      "reasoned": "2026-12-15",
-      "below": "4.2.0"
-    },
-    {
-      "pin": "nuget:AWSSDK.SSO",
-      "why": "goes with AWSSDK.DynamoDBv2, in one move right after 0.5.6 (#3095)",
-      "reasoned": "2026-12-15",
-      "below": "4.2.0"
-    },
-    {
-      "pin": "nuget:AWSSDK.SSOOIDC",
-      "why": "goes with AWSSDK.DynamoDBv2, in one move right after 0.5.6 (#3095)",
-      "reasoned": "2026-12-15",
-      "below": "4.2.0"
-    },
-    {
       "pin": "nuget:DuckDB.NET.Data.Full",
       "why": "DuckDB.NET 2.0 is a new major version, not taken in a patch release; DB Deck's DuckDB driver moves to it in 0.6.0 (#3063)",
       "reasoned": "2026-12-13",
@@ -668,12 +620,6 @@
       "why": "the .NET of the programs the container tests build and run in it (net10.0)",
       "reasoned": "2026-12-12",
       "line": "10.0"
-    },
-    {
-      "pin": "vim:VimTests' Vim",
-      "why": "published on the evening of 0.5.6's release, after its CI ran, and only VimTests uses it: it moves right after 0.5.6, to whichever 9.2 patch is newest then (#3095)",
-      "reasoned": "2026-12-15",
-      "below": "9.3.0"
     },
     {
       "pin": "android:platform",
