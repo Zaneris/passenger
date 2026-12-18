@@ -1714,8 +1714,8 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
         <note>The connection dialog's Azure server choice: the host given above.</note>
       </trans-unit>
       <trans-unit id="EnvironmentProfile">
-        <source>The environment's, else the default</source>
-        <target state="translated" state-qualifier="leveraged-mt">Quello dell’ambiente, altrimenti quello predefinito</target>
+        <source>Environment, else default</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ambiente o predefinito</target>
         <note>The connection dialog's AWS profile choice: the environment's keys, else AWS_PROFILE's or the default.</note>
       </trans-unit>
       <trans-unit id="NamedAt">

@@ -1377,7 +1377,7 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <comment>The connection dialog's Azure server choice: the host given above.</comment>
   </data>
   <data name="EnvironmentProfile" xml:space="preserve">
-    <value>The environment's, else the default</value>
+    <value>Environment, else default</value>
     <comment>The connection dialog's AWS profile choice: the environment's keys, else AWS_PROFILE's or the default.</comment>
   </data>
   <data name="NamedAt" xml:space="preserve">

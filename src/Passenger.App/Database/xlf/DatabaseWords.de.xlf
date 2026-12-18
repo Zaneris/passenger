@@ -1714,8 +1714,8 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <note>The connection dialog's Azure server choice: the host given above.</note>
       </trans-unit>
       <trans-unit id="EnvironmentProfile">
-        <source>The environment's, else the default</source>
-        <target state="translated" state-qualifier="leveraged-mt">Das der Umgebung, sonst das Standardprofil</target>
+        <source>Environment, else default</source>
+        <target state="translated" state-qualifier="leveraged-mt">Umgebung, sonst Standard</target>
         <note>The connection dialog's AWS profile choice: the environment's keys, else AWS_PROFILE's or the default.</note>
       </trans-unit>
       <trans-unit id="NamedAt">
