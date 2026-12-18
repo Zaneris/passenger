@@ -465,6 +465,8 @@ public sealed partial class Vim
         }
         switch (first)
         {
+            case VimKeys.CtrlD or VimKeys.CtrlU:
+                return MoveVisual(command, text, view);
             case "v" or "V" or VimKeys.CtrlV:
                 VimMode to = first switch { "v" => VimMode.Visual, "V" => VimMode.VisualLine, _ => VimMode.VisualBlock };
                 return to == Mode ? LeaveVisual(text, view) : SwitchVisual(to, text, view);
@@ -645,6 +647,7 @@ public sealed partial class Vim
     private VimResult MoveVisual(Command command, TextSnapshot text, IVimView view)
     {
         int n = Math.Max(command.Count, 1);
+        int scrolled = command.Name is VimKeys.CtrlD or VimKeys.CtrlU ? ScrollLines(text, command.Count, view) : 0;
         int tab = view.Indent.TabWidth;
         if (visualAims.Length != regions.Count)
         {
@@ -666,6 +669,10 @@ public sealed partial class Vim
                         ? aim == int.MaxValue || TextNavigation.VisualColumn(text, text.GetLine(line).End, tab) <= aim ? LineEndOf(text, line)
                         : VimMotions.OffsetAtColumn(text, line, aim, tab)
                         : null;
+                    break;
+                case VimKeys.CtrlD or VimKeys.CtrlU:
+                    moved = VimMotions.LinesAway(text, cursor, command.Name == VimKeys.CtrlD ? scrolled : -scrolled, breakEnds, folded) is { } scrolledTo
+                        ? VimMotions.FirstNonBlank(text, scrolledTo, breakEnds) : null;
                     break;
                 case "gj" or "gk":
                     int row = view.RowsAway(text, cursor, command.Name == "gj" ? n : -n);
@@ -731,6 +738,10 @@ public sealed partial class Vim
             }
         }
         folded = view.Folded(text);
+        if (scrolled > 0)
+        {
+            view.Scroll(command.Name == VimKeys.CtrlD ? scrolled : -scrolled);
+        }
         return ShowVisual(text, view);
     }
 

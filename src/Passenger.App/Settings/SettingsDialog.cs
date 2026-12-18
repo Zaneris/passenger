@@ -159,6 +159,12 @@ public sealed partial class SettingsDialog : IdeWindow
 
     /// <summary>Puts what the options changed in force: from the settings as they were applied last, to the options'.</summary>
     private readonly Action<AppSettings, AppSettings> apply;
+
+    /// <summary>Vim mode's mappings file and what opens it in the window's editor, where the dialog has a window's.</summary>
+    private readonly (string Path, Action Open)? vimrc;
+
+    /// <summary>The button that opens Vim mode's mappings file.</summary>
+    public const string OpenVimrcName = "OpenVimrc";
     private readonly SettingsPreview? preview;
 
     /// <summary>The settings as the dialog opened on them or last applied them, which what is changed since is told
@@ -217,9 +223,11 @@ public sealed partial class SettingsDialog : IdeWindow
     /// <param name="trust">The folders the person answered for, which the Trusted Folders page shows, where the window keeps them.</param>
     /// <param name="questions">The window's first-time questions, whose answers their rows show and change.</param>
     public SettingsDialog(AppSettings current, ActionRegistry actions, Action<AppSettings, AppSettings> apply, Mcp.AgentSetup? agents = null, SettingsPreview? preview = null,
-        FolderEditorConfigs? editorConfigs = null, TrustAnswers? trust = null, FirstTimeQuestions? questions = null, Agents.AgentConnector? connector = null)
+        FolderEditorConfigs? editorConfigs = null, TrustAnswers? trust = null, FirstTimeQuestions? questions = null, Agents.AgentConnector? connector = null,
+        (string Path, Action Open)? vimrc = null)
     {
         this.apply = apply;
+        this.vimrc = vimrc;
         this.connector = connector;
         this.trust = trust;
         this.questions = questions;
@@ -567,7 +575,11 @@ public sealed partial class SettingsDialog : IdeWindow
                 AddSoftWrapFiles();
                 Add(Declared.SoftWrapIndent);
             },
-            [Declared.VimKeysToKeymap] = () => Add(Declared.VimKeysToKeymap, () => Declared.VimKeysToKeymap.Box(Working, Change, stroke => KeymapDoes(actions, stroke))),
+            [Declared.VimKeysToKeymap] = () =>
+            {
+                Add(Declared.VimKeysToKeymap, () => Declared.VimKeysToKeymap.Box(Working, Change, stroke => KeymapDoes(actions, stroke)));
+                AddVimrc();
+            },
             [Declared.IdleSeconds] = AddSaveWhenIdle,
             [Declared.ShowBuildResults] = () =>
             {
@@ -673,6 +685,22 @@ public sealed partial class SettingsDialog : IdeWindow
         Add(DiscordPage, SettingsWords.ShowInDiscordLabel, () => discordRows.Value.Discord, SettingsWords.ShowInDiscordWords(SettingsWords.DiscordWords), SettingsWords.ShowInDiscordNote);
         Add(DiscordPage, SettingsWords.DiscordShowsLabel, () => discordRows.Value.Shows, SettingsWords.DiscordShowsWords(SettingsWords.DiscordWords), SettingsWords.DiscordShowsNote);
         Add(DiscordPage, SettingsWords.DiscordIdleLabel, () => discordRows.Value.Idle, SettingsWords.DiscordIdleWords(SettingsWords.DiscordWords));
+    }
+
+    /// <summary>Vim mode's mappings file, named where it lies, opened in an editor tab behind the dialog, made empty where
+    /// there is none: a window's own Settings alone has one.</summary>
+    private void AddVimrc()
+    {
+        if (vimrc is not { } file)
+        {
+            return;
+        }
+        Add(TypingPage, SettingsWords.VimrcLabel, () =>
+        {
+            Button open = new() { Name = OpenVimrcName, [ShownWords.ContentProperty] = SettingsWords.VimrcOpen };
+            open.Click += (_, _) => file.Open();
+            return open;
+        }, SettingsWords.VimrcWords, SettingsWords.VimrcNote(PathNames.Shown(file.Path, null)));
     }
 
     /// <summary>Which files wrap their lines, greyed, saying why, while wrapping is off.</summary>
