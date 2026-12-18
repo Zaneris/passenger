@@ -1236,17 +1236,18 @@ public sealed class ContainerRunsTests(RestoredFolders folders) : IClassFixture<
         try
         {
             Task<Words?> running = window.RunAsync();
-            ReplaceContainersDialog asked = Question(window, running);
+            ConfirmDialog asked = Question(window, running);
             string listed = string.Join('\n', asked.GetVisualDescendants().OfType<Avalonia.Controls.TextBlock>().Select(t => t.Text));
             Assert.Contains($"{project}-cache-1", listed, StringComparison.Ordinal);
             Assert.DoesNotContain(own, listed, StringComparison.Ordinal);
-            Press(asked.CancelButton);
-            Assert.Equal($"Cache was not run: {project}-cache-1 of {project}, which Passenger did not make for this folder, were left as they are", Ui.Await(running, "Run to end once Cancel was answered", TimeSpan.FromMinutes(1))?.English);
+            // What it replaces no Undo brings back, so Enter answers Cancel (#3262).
+            Ui.Press(asked, "ENTER");
+            Assert.Equal($"Cache was not run: {project}-cache-1 of {project}, which Passenger did not make for this folder, were left as they are", Ui.Await(running, "Run to end once Enter answered", TimeSpan.FromMinutes(1))?.English);
             Assert.Equal(theirs, Container(project, "cache"));
             Assert.Equal("running", Docker.State(theirs));
 
             running = window.RunAsync();
-            Press(Question(window, running).ReplaceButton);
+            Ui.ClickButton(Question(window, running), ContainerWords.ReplaceThem.Shown);
             string? refused = Ui.Await(running, "cache to come up in place of the person's", TimeSpan.FromMinutes(5))?.English;
             Assert.True(refused is null, $"{refused}{Ui.BuildErrors(window)}\n{Run(window)}");
             string ours = Container(project, "cache");
@@ -1267,7 +1268,7 @@ public sealed class ContainerRunsTests(RestoredFolders folders) : IClassFixture<
             window.Close();
         }
 
-        static ReplaceContainersDialog Question(MainWindow window, Task<Words?> running)
+        static ConfirmDialog Question(MainWindow window, Task<Words?> running)
         {
             Ui.PumpUntil(() => window.ReplaceQuestion is not null || running.IsCompleted, "the run to ask about the containers it would replace", TimeSpan.FromMinutes(2));
             Assert.True(window.ReplaceQuestion is not null, $"The run asked nothing of the person's own container: {(running.IsCompleted ? running.Result : null)}");
@@ -1435,7 +1436,7 @@ public sealed class ContainerRunsTests(RestoredFolders folders) : IClassFixture<
             Ui.PumpUntil(() => taking.ReplaceQuestion is not null || started.IsCompleted, "the run to ask about the other window's container", TimeSpan.FromMinutes(2));
             Assert.True(taking.ReplaceQuestion is not null,
                 $"The run took {project}-cache-1 from the other window's run asking nothing: {(started.IsCompleted ? started.Result : null)}");
-            Press(DialogButtonsTests.Check(taking.ReplaceQuestion!).CancelButton);
+            Ui.ClickButton(DialogButtonsTests.Check(taking.ReplaceQuestion!), "Cancel");
             Assert.Equal($"Compose: compose.yaml was not run: {project}-cache-1 of {project}, which Passenger did not make for this folder, were left as they are",
                 Ui.Await(started, "Run to end once Cancel was answered", TimeSpan.FromMinutes(1))?.English);
             Assert.Equal(theirs, Container(project, "cache"));

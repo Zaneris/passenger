@@ -507,11 +507,12 @@ public sealed partial class NuGetView : DockPanel
         }
     }
 
-    /// <summary>Refresh, as the person asks for it: the last change's words give way to the list's, and the sources are
-    /// read again and listed.</summary>
+    /// <summary>Refresh, as the person asks for it: the last change's words give way to the list's, every feed tries again
+    /// the credentials it refused (<see cref="FeedSignIns"/>), and the sources are read again and listed.</summary>
     public Task RefreshAskedAsync()
     {
         Hold(null);
+        FeedSignIns.Forget();
         return ReloadSourcesAsync();
     }
 

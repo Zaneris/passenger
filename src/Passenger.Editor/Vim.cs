@@ -75,7 +75,8 @@ public sealed partial class Vim(VimRegisters registers)
     /// <summary>The keys with Ctrl normal and visual mode take, and what each does there, which Settings may give to the
     /// keymap instead.</summary>
     public static readonly IReadOnlyList<(string Key, Words Does)> CtrlKeys =
-        [(VimKeys.CtrlR, VimWords.CtrlRDoes), (VimKeys.CtrlV, VimWords.CtrlVDoes), (VimKeys.CtrlO, VimWords.CtrlODoes), (VimKeys.CtrlI, VimWords.CtrlIDoes)];
+        [(VimKeys.CtrlR, VimWords.CtrlRDoes), (VimKeys.CtrlV, VimWords.CtrlVDoes), (VimKeys.CtrlO, VimWords.CtrlODoes), (VimKeys.CtrlI, VimWords.CtrlIDoes),
+            (VimKeys.CtrlD, VimWords.CtrlDDoes), (VimKeys.CtrlU, VimWords.CtrlUDoes)];
 
     /// <summary>The most undos or redos a count asks for at once: the window queues each apart.</summary>
     private const int MostRepeated = 1000;
@@ -92,6 +93,9 @@ public sealed partial class Vim(VimRegisters registers)
     private int[] wanted = [];
 
     private SelectionSet? wantedFor;
+
+    /// <summary>Vim's 'scroll': the lines CTRL-D and CTRL-U scroll, set by a count given either; null for half the rows shown.</summary>
+    private int? scrollLines;
 
     /// <summary>The last f, F, t or T, for ; and , to repeat.</summary>
     private (string Target, bool Back, bool Till)? lastFind;
@@ -487,7 +491,8 @@ public sealed partial class Vim(VimRegisters registers)
     public static bool PastLastLine(TextSnapshot text, int line, bool breakEnds) => line > VimMotions.LastLine(text, breakEnds);
 
     private static bool IsVimKey(string key) =>
-        VimKeys.IsTyped(key) || key is VimKeys.Backspace or VimKeys.Enter or VimKeys.Delete or VimKeys.Tab or VimKeys.CtrlV or VimKeys.CtrlO or VimKeys.CtrlI;
+        VimKeys.IsTyped(key) || key is VimKeys.Backspace or VimKeys.Enter or VimKeys.Delete or VimKeys.Tab or VimKeys.CtrlV or VimKeys.CtrlO or VimKeys.CtrlI
+        or VimKeys.CtrlD or VimKeys.CtrlU;
 
     /// <summary>The count typed so far where nothing else is, 0 with none.</summary>
     private int CountOnly()

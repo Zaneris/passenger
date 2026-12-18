@@ -69,13 +69,14 @@ public static class ShellMarks
 
     /// <summary>bash's PROMPT_COMMAND running a variable's text first, before what it held (<paramref name="after"/>), a
     /// separator between only where it held anything, so a startup file's own added after a separator of its own leaves a
-    /// command line bash reads.</summary>
-    internal static string BashFirst(string variable, string? after) => $"eval \"${variable}\"{(string.IsNullOrEmpty(after) ? "" : $";{after}")}";
+    /// command line bash reads. The variable is read with a default: where a startup file put its own first, this stays in
+    /// PROMPT_COMMAND once the variable is unset, which bash under set -u would refuse at every prompt.</summary>
+    internal static string BashFirst(string variable, string? after) => $"eval \"${{{variable}-}}\"{(string.IsNullOrEmpty(after) ? "" : $";{after}")}";
 
     /// <summary>bash's words taking <see cref="BashFirst"/>'s out of the start of PROMPT_COMMAND, with what separates it from
     /// the rest.</summary>
     internal static string BashTakeOut(string variable) => $$"""
-        PROMPT_COMMAND=${PROMPT_COMMAND#'eval "${{variable}}"'}
+        PROMPT_COMMAND=${PROMPT_COMMAND#'eval "${{{variable}}-}"'}
         PROMPT_COMMAND=${PROMPT_COMMAND#"${PROMPT_COMMAND%%[![:space:];]*}"}
 
         """;
