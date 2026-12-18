@@ -191,7 +191,7 @@ public sealed class NuGetSourcesView : Panel
         Grid line = new() { ColumnDefinitions = new ColumnDefinitions("170,*,Auto") };
         ListRow.Dim(line, !feed.Enabled);
         Add(line, new TextBlock { Text = feed.Name, TextTrimming = TextTrimming.CharacterEllipsis }, 0);
-        Add(line, new TextBlock { Classes = { StyleClasses.Muted }, Text = feed.Source, TextTrimming = TextTrimming.PathSegmentEllipsis }, 1);
+        Add(line, new TextBlock { Classes = { StyleClasses.Muted }, Text = feed.Source, TextTrimming = PathTrimming.LastNames }, 1);
         Add(line, new TextBlock { Classes = { StyleClasses.Muted }, [ShownWords.TextProperty] = feed.Enabled ? null : ToolWindowWords.FeedDisabled, Margin = new Thickness(Gaps.Wide, 0, 0, 0) }, 2);
         string enabled = feed.Enabled ? "true" : "false";
         Words said = feed.Credentials is { } held ? ToolWindowWords.FeedFromWith(enabled, from, Words.Verbatim(held.Username)) : ToolWindowWords.FeedFrom(enabled, from);

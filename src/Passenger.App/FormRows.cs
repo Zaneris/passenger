@@ -110,6 +110,6 @@ public static class FormRows
     /// <summary>A field's note, under it in its row: muted, at the caption's size, wrapping as every wrapping words do, or
     /// for a path (<paramref name="path"/>) on one line, cut short by its folders.</summary>
     public static TextBlock Note(Words? words = null, bool path = false) => path
-        ? new TextBlock { Classes = { StyleClasses.Muted, StyleClasses.Caption }, [ShownWords.TextProperty] = words, TextTrimming = TextTrimming.PathSegmentEllipsis }
+        ? new TextBlock { Classes = { StyleClasses.Muted, StyleClasses.Caption }, [ShownWords.TextProperty] = words, TextTrimming = PathTrimming.LastNames }
         : new WrappingWords { Classes = { StyleClasses.Muted, StyleClasses.Caption }, [ShownWords.TextProperty] = words };
 }

@@ -54,6 +54,74 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     /// of tokens alone (<see cref="EveryLook"/>) and their grounds' steps checked as tools/themes.py writes them.</summary>
     private static readonly SourcedTheme?[] Looks = [null, SourcedTheme.Repository("Harbour")];
 
+
+    /// <summary>#3104: a path too long for its label keeps as many of its last names as fit after an ellipsis, so two theme
+    /// folders differing only before their ends read apart, the whole in the tip; one that fits is whole; and a folder
+    /// source that is gone is named once in what is said of it.</summary>
+    [AvaloniaFact]
+    public void A_path_too_long_keeps_its_last_names_that_fit_and_two_folders_differing_inside_read_apart()
+    {
+        string[] paths = ["/Users/someone/Projects/themes/first/kept/dark", "/Users/someone/Projects/themes/second/kept/dark"];
+        TextBlock[] labels = [.. paths.Select(p => new TextBlock { Text = p, TextTrimming = PathTrimming.LastNames, Width = 150, HorizontalAlignment = HorizontalAlignment.Left })];
+        TextBlock whole = new() { Text = paths[0], TextTrimming = PathTrimming.LastNames, HorizontalAlignment = HorizontalAlignment.Left };
+        Window window = new() { Width = 800, Height = 200, Content = new StackPanel { Children = { labels[0], labels[1], whole } } };
+        window.Show();
+        try
+        {
+            Ui.Settle();
+            string[] shown = [.. labels.Select(Shown)];
+            Assert.True(shown.All(s => s.StartsWith("…/", StringComparison.Ordinal)) && shown.Distinct().Count() == 2
+                && shown.Zip(paths).All(p => p.Second.EndsWith(p.First[1..], StringComparison.Ordinal)) && labels.All(TrimmedTip.IsCutShort),
+                $"Two folders differing inside were shown as [{string.Join(", ", shown)}], where each keeps its last names whole after an ellipsis");
+            Assert.True(!TrimmedTip.IsCutShort(whole) && Shown(whole) == paths[0], $"A path with room for it was shown as '{Shown(whole)}'");
+        }
+        finally
+        {
+            window.Close();
+        }
+        ThemeSource gone = ThemeSource.Of(paths[0], out _)!;
+        string said = ThemePicker.Unread(gone, Passenger.App.Theme.ThemeWords.NoFolderHere(gone.Name)).English;
+        Assert.True(said.Split(gone.Name).Length == 2, $"A folder source that is gone was said as '{said}', naming it more than once");
+
+        static string Shown(TextBlock label) => string.Concat(label.TextLayout.TextLines.SelectMany(l => l.TextRuns).Select(r => r.Text.ToString()));
+    }
+
+    /// <summary>#3104: a found line that fits its row shows whole at every length from 60 to 170 characters, at a scale of 1
+    /// as at 2, where a width a hair past a whole half pixel was rounded down to it and the line ended in an ellipsis.</summary>
+    [AvaloniaFact]
+    public void A_found_line_that_fits_its_row_ends_in_no_ellipsis_at_any_length_or_scale()
+    {
+        List<string> cut = [];
+        foreach (double scale in (double[])[1, 1.5, 2])
+        {
+            StackPanel rows = new();
+            List<(int Length, MarkedCode Code)> made = [];
+            for (int length = 60; length <= 170; length++)
+            {
+                MarkedCode code = new();
+                code.Show("marker " + string.Concat(Enumerable.Range(0, length - 7).Select(i => "abcdefghij klmnopqrstuvwxyz.()"[i % 30])), [new Passenger.Text.TextRange(0, 6)]);
+                TextBlock where = ListRow.DetailText();
+                where.Text = "Program.cs:12";
+                ShrinkingRow.SetKeepsWidth(where, true);
+                rows.Children.Add(new ShrinkingRow { Height = ListRow.Height, Margin = ListRow.Inset, HorizontalAlignment = HorizontalAlignment.Left, Children = { code.Words, where } });
+                made.Add((length, code));
+            }
+            Window window = new() { Width = 2400, Height = 800, Content = new ScrollViewer { Content = rows } };
+            window.SetRenderScaling(scale);
+            window.Show();
+            try
+            {
+                Ui.Settle();
+                cut.AddRange(made.Where(m => m.Code.Words.TextLayout.TextLines.Any(l => l.HasCollapsed)).Select(m => $"{m.Length} at {scale}"));
+            }
+            finally
+            {
+                window.Close();
+            }
+        }
+        Assert.True(cut.Count == 0, $"Lines that fit their rows ended in an ellipsis: {string.Join(", ", cut)}");
+    }
+
     [Gate]
     [AvaloniaFact]
     public void A_menus_current_value_is_checked_with_Rider_s_tick_and_can_still_be_chosen()

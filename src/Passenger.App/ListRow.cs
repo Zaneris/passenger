@@ -54,7 +54,7 @@ public static class ListRow
         Classes = { StyleClasses.Muted, StyleClasses.Caption },
         VerticalAlignment = VerticalAlignment.Center,
         Margin = Detail,
-        TextTrimming = path ? TextTrimming.PathSegmentEllipsis : TextTrimming.CharacterEllipsis,
+        TextTrimming = path ? PathTrimming.LastNames : TextTrimming.CharacterEllipsis,
         [ShrinkingRow.AtEndProperty] = true,
     };
 

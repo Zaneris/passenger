@@ -9,8 +9,9 @@ namespace Passenger.App;
 
 /// <summary>A line of code as a row shows it with places in it bold (a search's matches, a usage), every list's one way:
 /// cut around its first place as an agent is shown it (<see cref="TextCuts.Around"/>), its white space at either end left
-/// out and an "…" where it was cut, in the code's font and ending in an ellipsis where the row is short of room. Its runs
-/// are kept from one line to the next as a reused row shows another, one more made only for a line of more places.</summary>
+/// out and an "…" where it was cut, in the code's font and ending in an ellipsis only where the row is short of room
+/// (<see cref="FittingWords"/>). Its runs are kept from one line to the next as a reused row shows another, one more made
+/// only for a line of more places.</summary>
 public sealed class MarkedCode
 {
     /// <summary>The most characters of a line a row holds.</summary>
@@ -27,7 +28,7 @@ public sealed class MarkedCode
     /// editor draw it; off, as the editor draws code by default.</param>
     public MarkedCode(bool ligatures = false)
     {
-        Words = new TextBlock
+        Words = new FittingWords
         {
             VerticalAlignment = VerticalAlignment.Center,
             TextTrimming = TextTrimming.CharacterEllipsis,
