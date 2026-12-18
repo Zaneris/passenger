@@ -442,6 +442,12 @@
       "line": "1"
     },
     {
+      "pin": "nuget:JustyBase.NetezzaDriver",
+      "why": "2.0.0, published on 2026-12-18 as 0.5.8 was being prepared, is a new major version, not taken in a patch release: NetezzaConnections.Proven vouches for the driver's file transfers by its version, so it moves after 0.5.8, once NetezzaTransfersTests pass on it on every system",
+      "reasoned": "2026-12-18",
+      "line": "1"
+    },
+    {
       "pin": "nuget:Microsoft.CodeAnalysis.CSharp",
       "why": "Passenger's analyzers are compiled against it and run in the compiler of the .NET SDK global.json names, 11.0.101's 5.12.0, which refuses analyzers compiled against 5.13.0 (CS9057); the debugger's expression compiler, which must match it, has no 5.13.0 either (MP.Microsoft.CodeAnalysis.CSharp.ExpressionEvaluator.ExpressionCompiler)",
       "reasoned": "2026-12-15",
