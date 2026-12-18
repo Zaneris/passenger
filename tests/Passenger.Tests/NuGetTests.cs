@@ -1718,9 +1718,9 @@ public sealed class NuGetTests : IDisposable
             $"Lib's Fix tells \"{fixTold}\", not that it references {Child} {Fixed}");
         Assert.Equal(libBefore, File.ReadAllText(libFile));
 
-        // The list waits for no feed: listed again while the feed holds every package's versions, it shows what the audit knows.
+        // The list waits for no feed: listed again while the feed holds System.Text.Json's versions, it shows what the audit knows.
         TaskCompletionSource answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        feed.HoldRegistrations(answer.Task);
+        feed.Hold(Child, answer.Task);
         try
         {
             nuget.Kinds = PackageKinds.WithTransitive;
@@ -1731,9 +1731,12 @@ public sealed class NuGetTests : IDisposable
         {
             answer.TrySetResult();
         }
+        // Listed again with the fix before a row is looked for, as the rows it lists take the place of those listed first.
+        Ui.Settle();
         Ui.WaitFor(() => WarningTip(nuget, Parent) is { } tip && tip.Contains(Fixed, StringComparison.Ordinal),
             () => $"{Parent}'s mark to name {Fixed} once the feed gives {Child}'s versions: \"{WarningTip(nuget, Parent)}\" {nuget.Status}");
         nuget.Kinds = PackageKinds.Referenced;
+        Ui.Settle();
         Ui.WaitFor(() => !nuget.Rows.Any(r => r.Id == Child) && WarningTip(nuget, Parent) is { } tip && tip.Contains(Fixed, StringComparison.Ordinal),
             () => $"the referenced packages alone again: [{string.Join(", ", nuget.Rows.Select(r => r.Id))}] \"{WarningTip(nuget, Parent)}\" {nuget.Status}");
 
