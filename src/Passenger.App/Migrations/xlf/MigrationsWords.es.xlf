@@ -492,6 +492,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Esta migración está aplicada en la base de datos. Revertirla puede perder los datos que contiene.</target>
         <note>Remove Last Migration's question where the database has the migration: it is rolled back first, then removed; the migration, its context, the database and the environment follow as rows.</note>
       </trans-unit>
+      <trans-unit id="ChangedSinceAsked">
+        <source>Nothing was rolled back or removed: what the question was about changed meanwhile</source>
+        <target state="translated" state-qualifier="leveraged-mt">No se revirtió ni se quitó nada: aquello sobre lo que se preguntaba cambió entretanto</target>
+        <note>Why Remove Last Migration did nothing after the person agreed to roll an applied migration back and remove it: the list of migrations, the context, a project or the environment changed while the question stood.</note>
+      </trans-unit>
       <trans-unit id="RollBackAndRemove">
         <source>Roll Back and Remove</source>
         <target state="translated" state-qualifier="leveraged-mt">Revertir y quitar</target>

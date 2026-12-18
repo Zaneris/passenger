@@ -565,9 +565,9 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         bool asking = !parts.AsksNoOne() && Mcp.AgentCall.Current is null;
         if (Listed && Migrations.LastOrDefault() is { } last && asking)
         {
-            if (last.Applied == true)
+            if (last.Applied == true && AskedNow() is { } asked)
             {
-                return await RollBackAskedAsync(last) ? await RollBackAndRemoveAsync(action, cancel) : new EfDone(false, MigrationsWords.RemoveCancelled);
+                return await RollBackAskedAsync(last) ? await RollBackAndRemoveAsync(action, asked, cancel) : new EfDone(false, MigrationsWords.RemoveCancelled);
             }
             if (await parts.Choose(ActionTitles.RemoveLastMigration, last.Applied is null ? MigrationsWords.RemoveUnreadQuestion(last.Name) : MigrationsWords.RemoveQuestion(last.Name),
                 [MigrationsWords.Remove], null) is null)
@@ -576,9 +576,17 @@ public sealed partial class MigrationsController(MigrationsParts parts)
             }
         }
         EfDone done = await CommandAsync(action, MigrationsWords.RemovingStage, asks: true, cancel, RemoveAsync, Relist.Built | Relist.Listed);
-        return !done.Done && asking && Failure?.Applied is not null && Listed && Migrations.LastOrDefault() is { } applied && await RollBackAskedAsync(applied)
-            ? await RollBackAndRemoveAsync(action, cancel) : done;
+        return !done.Done && asking && Failure?.Applied is { } found && AskedNow() is { } offered && Migrations[^1] is { } applied && (applied.Id == found || applied.Name == found)
+            && await RollBackAskedAsync(applied) ? await RollBackAndRemoveAsync(action, offered, cancel) : done;
     }
+
+    /// <summary>What a roll back and remove is asked about: the last migration and the one before it ("0" for none) as listed,
+    /// with the choices dotnet ef runs by.</summary>
+    private sealed record RollBackOf(string Last, string Before, string? Context, string? Project, string? Startup, string? Environment);
+
+    /// <summary>What a roll back and remove would be of as the list and the choices stand; null with nothing listed.</summary>
+    private RollBackOf? AskedNow() => Listed && Migrations is [.., { } last]
+        ? new RollBackOf(last.Id, Migrations.Count > 1 ? Migrations[^2].Id : "0", Context, Project?.Path, Startup?.Path, Environment?.Name) : null;
 
     /// <summary>Whether the person agrees to roll the database's last migration back and remove it: the migration, its
     /// context, the database where a run gives it, and the environment as rows.</summary>
@@ -601,11 +609,16 @@ public sealed partial class MigrationsController(MigrationsParts parts)
     }
 
     /// <summary>The database updated to the migration before the last (none for the first), then the last removed, as one
-    /// command; a roll back that fails removes nothing, and says why.</summary>
-    private Task<EfDone> RollBackAndRemoveAsync(string action, CancellationToken cancel) =>
+    /// command, of what the person was <paramref name="asked"/> about alone: where the list or a choice changed since, nothing
+    /// is rolled back. A roll back that fails removes nothing, and says why.</summary>
+    private Task<EfDone> RollBackAndRemoveAsync(string action, RollBackOf asked, CancellationToken cancel) =>
         CommandAsync(action, MigrationsWords.RemovingStage, asks: true, cancel, async (setting, work) =>
         {
-            string target = Migrations.Count > 1 ? Migrations[^2].Id : "0";
+            if (AskedNow() != asked)
+            {
+                return new EfDone(false, MigrationsWords.ChangedSinceAsked);
+            }
+            string target = asked.Before;
             work.Say(MigrationsWords.UpdatingStage(target == "0" ? "none" : "other", target));
             EfOutcome updated = await RunAsync(setting, ["database", "update", target], work);
             if (!updated.Succeeded)

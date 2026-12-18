@@ -163,6 +163,23 @@ public sealed class MigrationsTests
             Tool(window, AppActions.UpdateDatabase);
             Ui.WaitFor(() => Rows(window) is [(_, true), (_, true)], $"AddPrice applied again ({window.Status})", Slow);
             runs.Ran("Updating the database to AddPrice again", "database update");
+
+            // Only what the question was about is rolled back: its list forgotten while it stood (the context chosen again), nothing is.
+            Tool(window, AppActions.RemoveLastMigration);
+            ChoiceDialog stale = Asked<ChoiceDialog>(window, "Remove Last's question, its list then forgotten");
+            window.Migrations.ChooseContext("AnotherContext");
+            window.Migrations.ChooseContext("ShopContext");
+            string? saidBefore = window.Status;
+            Ui.ClickButton(stale, MigrationsWords.RollBackAndRemove.Shown);
+            Ui.PumpUntil(() => window.Migrations.Busy is null && window.Status != saidBefore, "Remove Last's answer once agreed to, its list forgotten since the question", Slow);
+            Assert.True(window.Status == MigrationsWords.ChangedSinceAsked.Shown, $"Agreed to with its list forgotten since the question, Remove Last said \"{window.Status}\", "
+                + "where it does nothing: the database is updated to the migration a list read since gives, to before its first with none listed");
+            runs.Ran("Agreeing to roll back a list forgotten since the question");
+            Tool(window, AppActions.MigrationsRefresh);
+            Ui.WaitFor(() => window.Migrations.Busy is null && Rows(window) is [("Initial", true), ("AddPrice", true)],
+                $"both migrations still applied, listed again ({window.Status}: {string.Join(", ", Rows(window))})", Slow);
+            Assert.NotEmpty(Directory.GetFiles(Path.Combine(folder, "Migrations"), "*_AddPrice*.cs"));
+
             Tool(window, AppActions.RemoveLastMigration);
             ChoiceDialog remove = DialogButtonsTests.Check(Asked<ChoiceDialog>(window, "Remove Last's question for an applied migration"));
             string question = string.Join(' ', remove.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text));

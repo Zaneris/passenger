@@ -404,6 +404,10 @@
     <value>This migration is applied to the database. Rolling it back can lose the data it holds.</value>
     <comment>Remove Last Migration's question where the database has the migration: it is rolled back first, then removed; the migration, its context, the database and the environment follow as rows.</comment>
   </data>
+  <data name="ChangedSinceAsked" xml:space="preserve">
+    <value>Nothing was rolled back or removed: what the question was about changed meanwhile</value>
+    <comment>Why Remove Last Migration did nothing after the person agreed to roll an applied migration back and remove it: the list of migrations, the context, a project or the environment changed while the question stood.</comment>
+  </data>
   <data name="RollBackAndRemove" xml:space="preserve">
     <value>Roll Back and Remove</value>
     <comment>The answer to Remove Last Migration's question for a migration the database has: it is rolled back, then removed.</comment>
