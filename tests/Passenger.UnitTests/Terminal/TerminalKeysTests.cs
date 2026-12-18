@@ -7,7 +7,7 @@ namespace Passenger.UnitTests.Terminal;
 /// protocol, every one as before; then the protocol's "disambiguate escape codes", which tells Enter, Tab, Backspace and
 /// Esc held with any modifier apart from the key alone, and Ctrl+J from Enter's line feed. Return is CR LF in new line
 /// mode under either, through ConPTY as keys its host passes on as written. A function key held with modifiers is its one number and final either way, each modifier, Meta
-/// too, counted alike. The keypad's 5 with Num Lock off is Begin, which X11 names no key for.</summary>
+/// too, counted alike. The keypad's 5 with Num Lock off is Begin, which Avalonia names Clear on Windows, X11 and Wayland.</summary>
 public class TerminalKeysTests
 {
     private const KeyModifiers None = KeyModifiers.None;
@@ -19,9 +19,9 @@ public class TerminalKeysTests
 
     /// <summary>A key pressed as the terminal hears it, and the bytes it is to send, null for none (its text typing it).</summary>
     private sealed record Press(string Name, Key Key, KeyModifiers Held, string? Bytes, int Flags = 0, PhysicalKey Physical = PhysicalKey.None,
-        string? Symbol = null, bool ApplicationCursor = false, bool AltSendsEscape = true, bool BeginNamed = false, bool NewLine = false, bool ConPty = false)
+        bool ApplicationCursor = false, bool AltSendsEscape = true, bool NewLine = false, bool ConPty = false)
     {
-        public string? Sent => TerminalKeys.Of(Key, Held, Physical, Symbol, ApplicationCursor, NewLine, Flags, AltSendsEscape, BeginNamed, ConPty);
+        public string? Sent => TerminalKeys.Of(Key, Held, Physical, ApplicationCursor, NewLine, Flags, AltSendsEscape, ConPty);
     }
 
     [Fact]
@@ -45,11 +45,10 @@ public class TerminalKeysTests
         new("Ctrl+F3", Key.F3, Ctrl, "\e[1;5R"),
         new("Meta+Up", Key.Up, Super, "\e[1;9A"),
         new("every modifier with F12", Key.F12, Super | Ctrl | Alt | Shift, "\e[24;16~"),
-        new("the keypad's 5 with Num Lock off (Begin)", Key.Clear, None, "\e[E", Physical: PhysicalKey.NumPad5),
+        new("the keypad's 5 with Num Lock off, Begin, which Windows, X11 and Wayland give as Clear", Key.Clear, None, "\e[E", Physical: PhysicalKey.NumPad5),
         new("Begin in the application cursor mode", Key.Clear, None, "\eOE", Physical: PhysicalKey.NumPad5, ApplicationCursor: true),
         new("Shift+Begin", Key.Clear, Shift, "\e[1;2E", Physical: PhysicalKey.NumPad5),
-        new("X11's Begin, the keypad's 5 with no symbol", Key.NumPad5, None, "\e[E", Physical: PhysicalKey.NumPad5),
-        new("X11's keypad 5 with Num Lock on, its symbol typing it", Key.NumPad5, None, null, Physical: PhysicalKey.NumPad5, Symbol: "5"),
+        new("the keypad's 5 with Num Lock on, or a Mac's, which has none, its text typing it", Key.NumPad5, None, null, Physical: PhysicalKey.NumPad5),
     ], press => Assert.True(press.Sent == press.Bytes,
         $"{press.Name} sent {Shown(press.Sent)} to a program that never asked for the kitty protocol, where xterm sends {Shown(press.Bytes)}: the program reads another key, or none"),
         press => press.Name);
@@ -83,12 +82,12 @@ public class TerminalKeysTests
         new("the menu key", Key.Apps, None, "\e[57363u", Kitty),
         new("the keypad's Enter", Key.Enter, None, "\e[57414u", Kitty, PhysicalKey.NumPadEnter),
         new("the keypad's Enter in new line mode", Key.Enter, None, "\e[57414u", Kitty, PhysicalKey.NumPadEnter, NewLine: true),
-        new("X11's Begin with Ctrl+Alt", Key.NumPad5, Ctrl | Alt, "\e[1;7E", Kitty, PhysicalKey.NumPad5),
-        new("Ctrl and the keypad's 5 with Num Lock on", Key.NumPad5, Ctrl, "\e[57404;5u", Kitty, PhysicalKey.NumPad5, "5"),
-        new("Alt and the keypad's 5 where the platform names Begin", Key.NumPad5, Alt, "\e[57404;3u", Kitty, PhysicalKey.NumPad5, BeginNamed: true),
-        new("a", Key.A, None, null, Kitty, Symbol: "a"),
-        new("Shift+a", Key.A, Shift, null, Kitty, Symbol: "a"),
-        new("Alt+a, Alt typing", Key.A, Alt, null, Kitty, Symbol: "a", AltSendsEscape: false),
+        new("Begin with Ctrl+Alt", Key.Clear, Ctrl | Alt, "\e[1;7E", Kitty, PhysicalKey.NumPad5),
+        new("Ctrl and the keypad's 5 with Num Lock on", Key.NumPad5, Ctrl, "\e[57404;5u", Kitty, PhysicalKey.NumPad5),
+        new("Alt and the keypad's 5 with no symbol, its own key", Key.NumPad5, Alt, "\e[57404;3u", Kitty, PhysicalKey.NumPad5),
+        new("a", Key.A, None, null, Kitty),
+        new("Shift+a", Key.A, Shift, null, Kitty),
+        new("Alt+a, Alt typing", Key.A, Alt, null, Kitty, AltSendsEscape: false),
     ], press => Assert.True(press.Sent == press.Bytes,
         $"{press.Name} under the kitty protocol sent {Shown(press.Sent)}, where the protocol gives {Shown(press.Bytes)}: a program binding it reads another key, or the text twice"),
         press => press.Name);

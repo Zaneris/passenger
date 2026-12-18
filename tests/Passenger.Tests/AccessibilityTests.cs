@@ -414,7 +414,7 @@ public sealed class AccessibilityTests : IDisposable
     /// <summary>Holds a row's peer to what a reader hears of it and what its system is given.</summary>
     private static void RowSays(TreeList.TreeRowPeer row, string words, int level, int position, int size, ExpandCollapseState state)
     {
-        string heard = OperatingSystem.IsLinux() ? $"{words}, level {level}" : $"{words}, level {level}, {position} of {size}";
+        string heard = OperatingSystem.IsLinux() || OperatingSystem.IsWindows() ? $"{words}, level {level}" : $"{words}, level {level}, {position} of {size}";
         Control owner = row.Owner;
         Assert.True(row.GetAutomationControlType() == AutomationControlType.TreeItem && row.GetName() == heard,
             $"A reader meets {words} as a {row.GetAutomationControlType()} named \"{row.GetName()}\", not a tree item named \"{heard}\"");
