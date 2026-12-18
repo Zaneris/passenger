@@ -67,6 +67,8 @@ public class TerminalScreenTests
         screen.Feed($"\r\n\e]133;A;cl=m;aid={own}\a");
         Assert.True(!screen.IsElsewhere && screen.WorkingDirectory == "/tmp/shop" && screen.AtOwnPrompt,
             $"Back at this machine's prompt, its own mark on it, the folder was '{screen.WorkingDirectory}', elsewhere {screen.IsElsewhere}: relative paths stay no links");
+        screen.Feed("\e]133;A;click_events=1\a\e]133;B\a");
+        Assert.True(screen.AtOwnPrompt, "A mark of the shell's own after Passenger's on the same prompt, as fish writes one, left the prompt no longer this machine's");
         screen.Entered();
         Assert.False(screen.AtOwnPrompt, "A line entered at this machine's prompt left it taken as waiting there, so ssh run from it would go unasked");
         screen.Feed("\e]7;file://far-server.example.com/home/me/shop\a");

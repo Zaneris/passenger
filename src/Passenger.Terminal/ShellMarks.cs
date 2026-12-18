@@ -16,7 +16,7 @@ public static class ShellMarks
     [IdentifierHome]
     public const string BashVariable = "PASSENGER_SHELL_MARKS";
 
-    /// <summary>What gives zsh its own mark, which Passenger's .zshenv takes out of the environment.</summary>
+    /// <summary>What gives zsh its own mark, which Passenger's .zshenv takes out of the environment first (<see cref="ZshOwn"/>).</summary>
     [IdentifierHome]
     public const string OwnVariable = "PASSENGER_OWN_MARK";
 
@@ -80,12 +80,18 @@ public static class ShellMarks
 
         """;
 
-    /// <summary>zsh's hooks, defined in Passenger's .zshenv: the status taken by the first of the precmd functions, each
-    /// prompt carrying the shell's own mark, taken out of the environment. Every array is read with a default, as the
-    /// person's startup files may have turned nounset on.</summary>
-    internal const string ZshHooks = $$"""
+    /// <summary>zsh's own mark taken out of the environment into the shell, first in Passenger's .zshenv: neither the
+    /// person's startup files nor a program they start are given it.</summary>
+    internal const string ZshOwn = $$"""
         __passenger_own=${{{OwnVariable}}-}
         unset {{OwnVariable}}
+
+        """;
+
+    /// <summary>zsh's hooks, defined in Passenger's .zshenv: the status taken by the first of the precmd functions, each
+    /// prompt carrying the shell's own mark (<see cref="ZshOwn"/>). Every array is read with a default, as the person's
+    /// startup files may have turned nounset on.</summary>
+    internal const string ZshHooks = $$"""
         __passenger_marks_precmd() {
         __passenger_status=$?
         [ -n "${__passenger_ran-}" ] && printf '\033]133;D;%s\007' "$__passenger_status"
