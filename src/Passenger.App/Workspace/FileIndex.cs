@@ -662,14 +662,15 @@ public sealed class FileIndex
         }
     }
 
-    /// <summary>The files under a folder, by their paths from it, left out as the index's are, at most <paramref name="most"/>
-    /// (the index's limit): what Find in Files reads of a directory the index holds none of, outside the open folder or in a
-    /// folder it passes over.</summary>
-    internal static List<string> Walk(string root, int most = Limit)
+    /// <summary>The files under a folder, by their paths from it, left out as the index's are, or with <paramref name="everything"/>
+    /// none left out, at most <paramref name="most"/> (the index's limit): what Find in Files reads of a directory the index
+    /// holds none of, outside the open folder, or in a folder it passes over, whose own such folders are searched too (a
+    /// package's node_modules within node_modules).</summary>
+    internal static List<string> Walk(string root, int most = Limit, bool everything = false)
     {
         string top = PathNames.Canonical(root);
         List<string> found = [];
-        foreach (string file in FolderWalk.Below(top))
+        foreach (string file in everything ? FolderWalk.Everything(top) : FolderWalk.Below(top))
         {
             if (found.Count == most)
             {
