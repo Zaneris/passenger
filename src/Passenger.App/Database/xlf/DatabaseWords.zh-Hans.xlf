@@ -1514,13 +1514,13 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <note>The connection dialog's label: the Entra ID tenant.</note>
       </trans-unit>
       <trans-unit id="AwsSignInNote">
-        <source>An IAM token is made for each connection from the profile's credentials, and a secret's user and password read for each; Passenger keeps neither. A profile that signs in through IAM Identity Center is signed in to by Sign In… on the connection's menu.</source>
-        <target state="translated" state-qualifier="leveraged-mt">每个连接都会根据配置文件的凭据生成 IAM 令牌，并为每个连接读取机密中的用户和密码；Passenger 都不会保存。通过 IAM Identity Center 登录的配置文件，可使用连接菜单上的“登录…”登录。</target>
+        <source>Each connection gets a new token or reads the secret again, and Passenger keeps neither. To sign in to IAM Identity Center, use Sign In… on the connection's menu.</source>
+        <target state="translated" state-qualifier="leveraged-mt">每个连接都会获取新令牌或重新读取机密；Passenger 都不会保存。要登录 IAM Identity Center，请使用连接菜单上的“登录…”。</target>
         <note>The connection dialog's note under the AWS sign-in.</note>
       </trans-unit>
       <trans-unit id="EntraSignInNote">
-        <source>A token of the account is asked of Microsoft Entra ID for each connection, its user the account's name where none is given above. Sign In signs an account in on Entra's page in your browser; its sign-in is kept in the system's credential store, never in a file. The servers listed are those your subscriptions hold.</source>
-        <target state="translated" state-qualifier="leveraged-mt">每个连接都会向 Microsoft Entra ID 请求该账户的令牌；如果上面未提供用户，则使用账户名称。“登录”会在浏览器中的 Entra 页面上登录账户；登录信息保存在系统的凭据存储中，绝不会保存在文件中。列出的服务器是你的订阅所包含的服务器。</target>
+        <source>Each connection asks Microsoft Entra ID for a new token. Sign In opens Entra's page in your browser and keeps the sign-in in the system's credential store.</source>
+        <target state="translated" state-qualifier="leveraged-mt">每个连接都会向 Microsoft Entra ID 请求新令牌。“登录”会在浏览器中打开 Entra 页面，并将登录信息保存在系统的凭据存储中。</target>
         <note>The connection dialog's note under the Entra ID sign-in.</note>
       </trans-unit>
       <trans-unit id="SshHostLabel">

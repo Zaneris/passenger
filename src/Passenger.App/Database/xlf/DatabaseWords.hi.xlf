@@ -1514,13 +1514,13 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <note>The connection dialog's label: the Entra ID tenant.</note>
       </trans-unit>
       <trans-unit id="AwsSignInNote">
-        <source>An IAM token is made for each connection from the profile's credentials, and a secret's user and password read for each; Passenger keeps neither. A profile that signs in through IAM Identity Center is signed in to by Sign In… on the connection's menu.</source>
-        <target state="translated" state-qualifier="leveraged-mt">हर कनेक्शन के लिए प्रोफ़ाइल के क्रेडेंशियल से एक IAM टोकन बनाया जाता है, और हर एक के लिए सीक्रेट का यूज़र और पासवर्ड पढ़ा जाता है; Passenger दोनों में से कुछ नहीं रखता। जो प्रोफ़ाइल IAM Identity Center से साइन इन करती है, उसमें कनेक्शन के मेनू के “साइन इन करें…” से साइन इन होता है।</target>
+        <source>Each connection gets a new token or reads the secret again, and Passenger keeps neither. To sign in to IAM Identity Center, use Sign In… on the connection's menu.</source>
+        <target state="translated" state-qualifier="leveraged-mt">हर कनेक्शन को नया टोकन मिलता है या सीक्रेट फिर से पढ़ा जाता है; Passenger दोनों में से कुछ नहीं रखता। IAM Identity Center में साइन इन करने के लिए कनेक्शन के मेनू में “साइन इन करें…” इस्तेमाल करें।</target>
         <note>The connection dialog's note under the AWS sign-in.</note>
       </trans-unit>
       <trans-unit id="EntraSignInNote">
-        <source>A token of the account is asked of Microsoft Entra ID for each connection, its user the account's name where none is given above. Sign In signs an account in on Entra's page in your browser; its sign-in is kept in the system's credential store, never in a file. The servers listed are those your subscriptions hold.</source>
-        <target state="translated" state-qualifier="leveraged-mt">हर कनेक्शन के लिए Microsoft Entra ID से खाते का एक टोकन माँगा जाता है, इसका यूज़र खाते का नाम होता है जहाँ ऊपर कोई न दिया हो। “साइन इन करें” आपके ब्राउज़र में Entra के पेज पर खाते को साइन इन करता है; इसका साइन-इन सिस्टम के क्रेडेंशियल स्टोर में रखा जाता है, कभी किसी फ़ाइल में नहीं। सूचीबद्ध सर्वर वे हैं जो आपकी सब्सक्रिप्शन में हैं।</target>
+        <source>Each connection asks Microsoft Entra ID for a new token. Sign In opens Entra's page in your browser and keeps the sign-in in the system's credential store.</source>
+        <target state="translated" state-qualifier="leveraged-mt">हर कनेक्शन Microsoft Entra ID से नया टोकन माँगता है। “साइन इन करें” आपके ब्राउज़र में Entra का पेज खोलता है और साइन-इन को सिस्टम के क्रेडेंशियल स्टोर में रखता है।</target>
         <note>The connection dialog's note under the Entra ID sign-in.</note>
       </trans-unit>
       <trans-unit id="SshHostLabel">

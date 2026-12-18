@@ -1514,13 +1514,13 @@ Gravar e Confirmar envia as alterações das tabelas e confirma as transações;
         <note>The connection dialog's label: the Entra ID tenant.</note>
       </trans-unit>
       <trans-unit id="AwsSignInNote">
-        <source>An IAM token is made for each connection from the profile's credentials, and a secret's user and password read for each; Passenger keeps neither. A profile that signs in through IAM Identity Center is signed in to by Sign In… on the connection's menu.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Um token IAM é criado para cada conexão a partir das credenciais do perfil, e o usuário e a senha de um segredo são lidos para cada uma; o Passenger não guarda nenhum dos dois. Um perfil que entra pelo IAM Identity Center é conectado por Entrar… no menu da conexão.</target>
+        <source>Each connection gets a new token or reads the secret again, and Passenger keeps neither. To sign in to IAM Identity Center, use Sign In… on the connection's menu.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Cada conexão recebe um token novo ou lê o segredo de novo, e o Passenger não guarda nenhum dos dois. Para entrar no IAM Identity Center, use Entrar… no menu da conexão.</target>
         <note>The connection dialog's note under the AWS sign-in.</note>
       </trans-unit>
       <trans-unit id="EntraSignInNote">
-        <source>A token of the account is asked of Microsoft Entra ID for each connection, its user the account's name where none is given above. Sign In signs an account in on Entra's page in your browser; its sign-in is kept in the system's credential store, never in a file. The servers listed are those your subscriptions hold.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Um token da conta é solicitado ao Microsoft Entra ID para cada conexão, e o usuário é o nome da conta quando nenhum é informado acima. Entrar conecta uma conta na página do Entra no seu navegador; a entrada fica guardada no repositório de credenciais do sistema, nunca em um arquivo. Os servidores listados são os que suas assinaturas contêm.</target>
+        <source>Each connection asks Microsoft Entra ID for a new token. Sign In opens Entra's page in your browser and keeps the sign-in in the system's credential store.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Cada conexão pede um token novo ao Microsoft Entra ID. Entrar abre a página do Entra no seu navegador e guarda a entrada no repositório de credenciais do sistema.</target>
         <note>The connection dialog's note under the Entra ID sign-in.</note>
       </trans-unit>
       <trans-unit id="SshHostLabel">

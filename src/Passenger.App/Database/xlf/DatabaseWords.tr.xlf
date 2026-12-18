@@ -1514,13 +1514,13 @@ Yaz ve Commit Et, tabloların değişikliklerini gönderir ve işlemleri commit 
         <note>The connection dialog's label: the Entra ID tenant.</note>
       </trans-unit>
       <trans-unit id="AwsSignInNote">
-        <source>An IAM token is made for each connection from the profile's credentials, and a secret's user and password read for each; Passenger keeps neither. A profile that signs in through IAM Identity Center is signed in to by Sign In… on the connection's menu.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Her bağlantı için profilin kimlik bilgilerinden bir IAM belirteci oluşturulur ve bir gizli dizinin kullanıcısı ve parolası her biri için okunur; Passenger ikisini de tutmaz. IAM Identity Center ile oturum açan bir profilde, bağlantının menüsündeki Oturum Aç… ile oturum açılır.</target>
+        <source>Each connection gets a new token or reads the secret again, and Passenger keeps neither. To sign in to IAM Identity Center, use Sign In… on the connection's menu.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Her bağlantı yeni bir belirteç alır ya da gizli diziyi yeniden okur; Passenger ikisini de tutmaz. IAM Identity Center’da oturum açmak için bağlantının menüsündeki Oturum Aç… komutunu kullanın.</target>
         <note>The connection dialog's note under the AWS sign-in.</note>
       </trans-unit>
       <trans-unit id="EntraSignInNote">
-        <source>A token of the account is asked of Microsoft Entra ID for each connection, its user the account's name where none is given above. Sign In signs an account in on Entra's page in your browser; its sign-in is kept in the system's credential store, never in a file. The servers listed are those your subscriptions hold.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Her bağlantı için Microsoft Entra ID’den hesabın bir belirteci istenir; yukarıda kullanıcı verilmemişse kullanıcısı hesabın adıdır. Oturum Aç, tarayıcınızda Entra’nın sayfasında bir hesapla oturum açar; oturumu bir dosyada değil, sistemin kimlik bilgisi deposunda tutulur. Listelenen sunucular aboneliklerinizin içerdikleridir.</target>
+        <source>Each connection asks Microsoft Entra ID for a new token. Sign In opens Entra's page in your browser and keeps the sign-in in the system's credential store.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Her bağlantı Microsoft Entra ID’den yeni bir belirteç ister. Oturum Aç, tarayıcınızda Entra’nın sayfasını açar ve oturumu sistemin kimlik bilgisi deposunda tutar.</target>
         <note>The connection dialog's note under the Entra ID sign-in.</note>
       </trans-unit>
       <trans-unit id="SshHostLabel">
