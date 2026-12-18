@@ -72,8 +72,8 @@ public class BroughtVulnerabilitiesTests
             };
             Dictionary<string, Dictionary<string, IReadOnlyList<InstalledVersion>>> installed = Installed(["Passenger.Charts"]);
             installed["Passenger.Vulnerable"] = new() { [Lib] = [new InstalledVersion("net11.0", "1.1.0")] };
-            BroughtVulnerability finding = Assert.Single(Assert.Single(BroughtVulnerabilities.Of(transitive, new HashSet<string>(["Passenger.Charts"], StringComparer.OrdinalIgnoreCase), installed,
-                Frameworks(Lib, "net10.0", "net11.0"), Advise("Passenger.Vulnerable", "[1.0.0, 1.0.1)"), Versions("Passenger.Vulnerable", "1.0.0", "1.0.1", "1.1.0"), new HashSet<string>(["Passenger.Vulnerable"], StringComparer.OrdinalIgnoreCase))).Value);
+            BroughtVulnerability finding = Assert.Single(Assert.Single(BroughtVulnerabilities.Of(transitive, installed, Frameworks(Lib, "net10.0", "net11.0"),
+                Advise("Passenger.Vulnerable", "[1.0.0, 1.0.1)"), Versions("Passenger.Vulnerable", "1.0.0", "1.0.1", "1.1.0"))).Value);
             Assert.Equal(("1.0.0", "1.0.1"), (finding.Version, finding.Fixed));
             Assert.Equal(["net10.0"], finding.ByProject[Lib].Frameworks);
         }),
@@ -87,13 +87,14 @@ public class BroughtVulnerabilitiesTests
             Assert.True(doomed is { Fixed: null, VersionsRead: true } && doomed.ByProject.Count == 0, $"{doomed}");
         }));
 
+    /// <summary>What the packages named bring in, each referenced by Lib, among the versions offered of those read.</summary>
     private static IReadOnlyDictionary<string, IReadOnlyList<BroughtVulnerability>> Attribute(
         Dictionary<string, Dictionary<string, IReadOnlyList<TransitiveUse>>> transitive,
         string[] packages, IReadOnlyDictionary<string, IReadOnlyList<string>> offered, string[] read,
         Dictionary<string, IReadOnlyList<string>>? frameworks = null, VulnerabilityData? known = null) =>
-        BroughtVulnerabilities.Of(transitive, new HashSet<string>(packages, StringComparer.OrdinalIgnoreCase), Installed(packages), frameworks ?? new Dictionary<string, IReadOnlyList<string>>(PathNames()),
+        BroughtVulnerabilities.Of(transitive, Installed(packages), frameworks ?? new Dictionary<string, IReadOnlyList<string>>(PathNames()),
             known ?? Advise("System.Text.Json", "[8.0.0, 8.0.4)", "Passenger.Shared", "[1.0.0, 1.0.1)", "Passenger.Doomed", "[0.0.0, 2.0.0)", "Passenger.Vulnerable", "[1.0.0, 1.0.1)"),
-            offered, new HashSet<string>(read, StringComparer.OrdinalIgnoreCase));
+            offered.Where(o => read.Contains(o.Key, StringComparer.OrdinalIgnoreCase)).ToDictionary(o => o.Key, o => o.Value, StringComparer.OrdinalIgnoreCase));
 
     private static Dictionary<string, Dictionary<string, IReadOnlyList<TransitiveUse>>> One(string dependency, string project, TransitiveUse use) =>
         new(StringComparer.OrdinalIgnoreCase) { [dependency] = new(PathNames()) { [project] = [use] } };

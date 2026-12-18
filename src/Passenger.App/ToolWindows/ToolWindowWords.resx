@@ -1887,8 +1887,8 @@ Hold {key} to select multiple filters</value>
     <comment>The tip and the warning of a referenced package: the package it brings in, the vulnerable version resolved, and the version that fixes it.</comment>
   </data>
   <data name="BringsVulnerable" xml:space="preserve">
-    <value>Brings in {dependency} {version}, which has a known vulnerability.</value>
-    <comment>The tip and the warning of a referenced package where the version that fixes the package it brings in is not named yet.</comment>
+    <value>Brings in {dependency} {version}, which has a known vulnerability</value>
+    <comment>The tip and the warning of a referenced package where no version that fixes the package it brings in is named: its versions unread, or none offered.</comment>
   </data>
   <data name="FixReferences" xml:space="preserve">
     <value>References {version}, in place of the vulnerable {versions} brought in by {by}</value>

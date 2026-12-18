@@ -66,8 +66,8 @@ public sealed record PackageRow(string Id, string Version, string Description, s
     /// the fixed version in the frameworks that get one.</summary>
     public IReadOnlyDictionary<string, TransitiveFix> Fixes { get; init; } = new Dictionary<string, TransitiveFix>();
 
-    /// <summary>Vulnerable packages this one brings in, as the audit and the restore say, each once per version and fix.
-    /// Empty where it brings none, or that is not known yet. A fix of one is not a newer version of this package.</summary>
+    /// <summary>The vulnerable packages a package the projects reference brings in, with what fixes each; none until the
+    /// audit is known. A fix of one is no newer version of this package.</summary>
     public IReadOnlyList<BroughtVulnerability> Brings { get; init; } = [];
 
     /// <summary>The version the Updates tab moves it to: its references' newest, else the newest of its fixes.</summary>
@@ -498,7 +498,6 @@ public sealed partial class NuGetView : DockPanel
     /// while it is still enabled, and lists again.</summary>
     public async Task ReloadSourcesAsync(bool list = true)
     {
-        ForgetOffered();
         // Held to the list shown next, so a screenshot waits for it rather than for the sources alone.
         using IDisposable held = BackgroundWork.Scope();
         // Sources read with no folder open are never current, so listing then would read them again without end.
@@ -575,46 +574,20 @@ public sealed partial class NuGetView : DockPanel
             {
                 return;
             }
-            if (Query.Trim().Length == 0)
-            {
-                broughtUses = transitive;
-                broughtInstalled = installed;
-            }
-            else
-            {
-                broughtUses = null;
-                broughtInstalled = null;
-            }
             Task<VulnerabilityData>? auditing = found.Any(r => r.IsInstalled || r.IsTransitive) ? model.Audit() : null;
             VulnerabilityData? audited = auditing is { IsCompletedSuccessfully: true } ? auditing.Result : null;
             List<Words> problems = [];
-            if (audited is not null)
-            {
-                found = await MarkBroughtAsync(found, audited, problems, cancel.Token);
-            }
-            else
-            {
-                found = Marked(found, VulnerabilityData.None);
-            }
-            if (cancel.IsCancellationRequested)
-            {
-                return;
-            }
+            found = Marked(audited is null ? found : await BroughtInAsync(found, installed, transitive, audited, problems, cancel.Token), audited ?? VulnerabilityData.None);
             if (Query.Trim().Length == 0)
             {
-                Words said = Counted(found, audited);
-                if (problems.Count > 0)
-                {
-                    said = Clauses.Then(said, ToolWindowWords.CheckIncomplete(problems.Distinct().Aggregate(Clauses.Then)));
-                }
-                Tell(said);
+                Tell(Counted(found, audited, problems));
             }
             noneAnswered = unanswered;
             List(found, chosen);
             Task deprecating = DeprecatedAsync(found, cancel);
             if (auditing is { IsCompleted: false })
             {
-                await MarkAsync(auditing, cancel);
+                await MarkAsync(auditing, installed, transitive, cancel);
             }
             await deprecating;
         }
@@ -665,8 +638,10 @@ public sealed partial class NuGetView : DockPanel
     /// <summary>The vulnerabilities as far as they are known: none until they are read, or when they could not be.</summary>
     private VulnerabilityData Known => model.Known;
 
-    /// <summary>Marks the rows shown once the vulnerabilities are known, unless another list took their place.</summary>
-    private async Task MarkAsync(Task<VulnerabilityData> auditing, CancellationTokenSource cancel)
+    /// <summary>Marks the rows shown once the vulnerabilities are known, with what each referenced package brings in, unless
+    /// another list took their place.</summary>
+    private async Task MarkAsync(Task<VulnerabilityData> auditing, Dictionary<string, Dictionary<string, IReadOnlyList<InstalledVersion>>> installed,
+        Dictionary<string, Dictionary<string, IReadOnlyList<TransitiveUse>>> transitive, CancellationTokenSource cancel)
     {
         VulnerabilityData known;
         try
@@ -682,28 +657,15 @@ public sealed partial class NuGetView : DockPanel
             return;
         }
         List<Words> problems = [];
-        IReadOnlyList<PackageRow> marked;
-        try
-        {
-            marked = await MarkBroughtAsync(all, known, problems, cancel.Token);
-        }
-        catch (OperationCanceledException) when (cancel.IsCancellationRequested)
-        {
-            return;
-        }
+        IReadOnlyList<PackageRow> marked = await BroughtInAsync(all, installed, transitive, known, problems, cancel.Token);
         if (cancel.IsCancellationRequested || asking != cancel)
         {
             return;
         }
-        List(marked, Selected?.Id);
+        List(Marked(marked, known), Selected?.Id);
         if (Query.Trim().Length == 0)
         {
-            Words said = Counted(all, known);
-            if (problems.Count > 0)
-            {
-                said = Clauses.Then(said, ToolWindowWords.CheckIncomplete(problems.Distinct().Aggregate(Clauses.Then)));
-            }
-            Tell(said);
+            Tell(Counted(all, known, problems));
         }
     }
 
@@ -780,8 +742,9 @@ public sealed partial class NuGetView : DockPanel
     }
 
     /// <summary>The status over the installed packages: how many, how many of them are transitive, how many have a known
-    /// vulnerability, how many a deprecated version, and the feeds that did not say.</summary>
-    private Words Counted(IReadOnlyList<PackageRow> found, VulnerabilityData? known)
+    /// vulnerability, how many a deprecated version, the feeds that did not say, and the versions of what a package brings
+    /// in that the feeds did not give.</summary>
+    private Words Counted(IReadOnlyList<PackageRow> found, VulnerabilityData? known, IReadOnlyList<Words>? problems = null)
     {
         Words text = ToolWindowWords.InstalledCount(found.Count);
         if (found.Count(r => r.IsTransitive) is int brought and > 0)
@@ -803,6 +766,10 @@ public sealed partial class NuGetView : DockPanel
         if (DeprecationsUnknown(found) is { Count: > 0 } unread)
         {
             text = Clauses.Then(text, ToolWindowWords.DeprecationsUnknown(Words.Verbatim(string.Join(", ", unread))));
+        }
+        if (problems is { Count: > 0 })
+        {
+            text = Clauses.Then(text, ToolWindowWords.CheckIncomplete(problems.Distinct().Aggregate(Clauses.Then)));
         }
         return text;
     }
@@ -849,9 +816,9 @@ public sealed partial class NuGetView : DockPanel
     /// together).</summary>
     public Func<ProjectModel, string, string, Passenger.App.Editors.CommandHistory.Recording?, CancellationToken, Task<bool>>? BeforeInstall { get; set; }
 
-    /// <summary>References the package a vulnerable version a project gets only through others is fixed by (Fix), in the
-    /// frameworks that get it: the chosen package where that is the one, else the dependency its warning names. Refused,
-    /// saying why, while the audit is still read. Only this click changes the project.</summary>
+    /// <summary>Fixes the vulnerable versions a project gets of a package only through others (Fix), the chosen one's or one
+    /// it brings in: a reference at the fixed version in the frameworks that get them alone; refused, saying why, while the
+    /// audit's feeds are still asked.</summary>
     public async Task<bool> FixAsync(ProjectModel project, TransitiveFix fix)
     {
         if (model.IsAuditing)
@@ -922,7 +889,6 @@ public sealed partial class NuGetView : DockPanel
         showing?.Cancel();
         CancellationTokenSource cancel = showing = new();
         details.Children.Clear();
-        broughtIn = null;
         lineActions.Clear();
         everywhere = null;
         versions = [];
@@ -1018,8 +984,10 @@ public sealed partial class NuGetView : DockPanel
             details.Children.Add(from);
         }
         details.Children.Add(vulnerabilities);
-        broughtIn = new StackPanel { Spacing = Gaps.Normal };
-        details.Children.Add(broughtIn);
+        if (row.Brings.Count > 0)
+        {
+            details.Children.Add(Warned("BroughtVulnerability", new StackPanel { Children = { new WrappingWords { [ShownWords.TextProperty] = BroughtWords(row.Brings) } } }));
+        }
         details.Children.Add(deprecated);
         StackPanel projects = new() { Name = "projects", Spacing = Gaps.Tight, Margin = new Thickness(0, Gaps.Normal, 0, 0) };
         // Its lines' buttons share their columns' widths (Slot).
@@ -1308,20 +1276,23 @@ public sealed partial class NuGetView : DockPanel
             ProjectLabel name = new() { VerticalAlignment = VerticalAlignment.Center };
             name.Show(project);
             ToolFlow.SetFills(name, new ToolLayout.Fills(100, 220));
-            // Beside the mark: the one click from a vulnerable version brought in to a reference of the project's own that fixes it.
+            // Beside the mark: the one click to a fix of a vulnerable version brought in, of this package or of one it brings in.
+            TransitiveFix[] fixable = [.. ((TransitiveFix?[])[TransitiveFix.Of(row.Id, brought, at, project.TargetFrameworks, Known, versions),
+                .. row.Brings.Select(b => b.ByProject.GetValueOrDefault(project.Path))]).OfType<TransitiveFix>()];
             bool central = CentralPackages.PropsOf(project) is not null;
-            List<Button> fixing = [];
-            if (TransitiveFix.Of(row.Id, brought, at, project.TargetFrameworks, Known, versions) is { } fix)
+            Button[] fixing = [.. fixable.Select(fix =>
             {
-                fixing.Add(Action(ToolWindowWords.FixPackage, putsIn: true, () => FixAsync(project, fix), FixTip(fix, central)));
+                bool named = !fix.Id.Equals(row.Id, StringComparison.OrdinalIgnoreCase);
+                return Action(named && fixable.Length > 1 ? ToolWindowWords.FixDependency(Words.Verbatim(fix.Id)) : ToolWindowWords.FixPackage, putsIn: true,
+                    () => FixAsync(project, fix), FixTip(fix, central, named));
+            })];
+            Control? fixSlot = fixing.FirstOrDefault();
+            if (fixing.Length > 1)
+            {
+                StackPanel beside = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Tight };
+                beside.Children.AddRange(fixing);
+                fixSlot = beside;
             }
-            fixing.AddRange(BroughtButtons(row, project, ownFix: fixing.Count > 0));
-            Control? fixSlot = fixing.Count switch
-            {
-                0 => null,
-                1 => fixing[0],
-                _ => FixStack(fixing),
-            };
             Button? moving = null;
             Button? removing = null;
             if (!has)
@@ -1359,7 +1330,6 @@ public sealed partial class NuGetView : DockPanel
             }
             lines.Add((name, version, mark, fixSlot, moving, removing, tags));
         }
-        ShowBrought(row);
         // Each kind of button in a column of its own (Slot), a kind no line has taking no room, the tags after them.
         bool fixes = lines.Any(l => l.Fix is not null);
         bool moves = lines.Any(l => l.Move is not null);
@@ -1390,26 +1360,15 @@ public sealed partial class NuGetView : DockPanel
 
     /// <summary>A project line's place for one kind of button, as wide as that kind's widest on the chosen package's lines
     /// (their shared size group), empty where the line has none of it.</summary>
-    private static Grid Slot(string column, Control? child)
+    private static Grid Slot(string column, Control? button)
     {
         Grid slot = new() { ColumnDefinitions = { new ColumnDefinition(GridLength.Auto) { SharedSizeGroup = column } }, VerticalAlignment = VerticalAlignment.Center };
-        if (child is not null)
+        if (button is not null)
         {
-            child.HorizontalAlignment = HorizontalAlignment.Left;
-            slot.Children.Add(child);
+            button.HorizontalAlignment = HorizontalAlignment.Left;
+            slot.Children.Add(button);
         }
         return slot;
-    }
-
-    /// <summary>Several Fix buttons of one project, side by side, where the package brings in more than one dependency.</summary>
-    private static StackPanel FixStack(IReadOnlyList<Button> buttons)
-    {
-        StackPanel stack = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Tight };
-        foreach (Button button in buttons)
-        {
-            stack.Children.Add(button);
-        }
-        return stack;
     }
 
     /// <summary>What a project's button for the chosen version says: Update or Downgrade, a downgrade naming the frameworks
@@ -1423,19 +1382,25 @@ public sealed partial class NuGetView : DockPanel
     }
 
     /// <summary>What a project's Fix tells on hover: the version it references (its central version under central package
-    /// management), for which frameworks, in place of the vulnerable versions, brought in by what.</summary>
-    private static Words FixTip(TransitiveFix fix, bool central)
+    /// management), of the package it names where that is one the chosen package brings in (<paramref name="named"/>), for
+    /// which frameworks, in place of the vulnerable versions, brought in by what.</summary>
+    private static Words FixTip(TransitiveFix fix, bool central, bool named)
     {
+        Words package = Words.Verbatim(fix.Id);
         Words version = Words.Verbatim(fix.Version);
         Words versions = Plural.Listed(Words.Names([.. fix.Fixes.Select(f => f.Version).Distinct(StringComparer.OrdinalIgnoreCase)]));
         Words by = Words.Verbatim(BroughtBy(fix.Fixes));
         Words frameworks = Words.Verbatim(string.Join(", ", fix.Frameworks));
-        return (central, fix.Frameworks.Count > 0) switch
+        return (named, central, fix.Frameworks.Count > 0) switch
         {
-            (true, true) => ToolWindowWords.FixReferencesCentralFor(version, frameworks, versions, by),
-            (true, false) => ToolWindowWords.FixReferencesCentral(version, versions, by),
-            (false, true) => ToolWindowWords.FixReferencesFor(version, frameworks, versions, by),
-            _ => ToolWindowWords.FixReferences(version, versions, by),
+            (false, true, true) => ToolWindowWords.FixReferencesCentralFor(version, frameworks, versions, by),
+            (false, true, false) => ToolWindowWords.FixReferencesCentral(version, versions, by),
+            (false, false, true) => ToolWindowWords.FixReferencesFor(version, frameworks, versions, by),
+            (false, false, false) => ToolWindowWords.FixReferences(version, versions, by),
+            (true, true, true) => ToolWindowWords.FixBroughtCentralFor(package, version, frameworks, versions, by),
+            (true, true, false) => ToolWindowWords.FixBroughtCentral(package, version, versions, by),
+            (true, false, true) => ToolWindowWords.FixBroughtFor(package, version, frameworks, versions, by),
+            _ => ToolWindowWords.FixBrought(package, version, versions, by),
         };
     }
 
@@ -1453,8 +1418,8 @@ public sealed partial class NuGetView : DockPanel
     /// <summary>A package's row: its icon, its id (strong where a project references it), its version muted, a tag on one
     /// projects get only through others, on one a project has a deprecated version of, on one whose newer version a range
     /// keeps out and on one the Updates tab fixes a vulnerable version of (each saying why on hover), its description or
-    /// what brings it in on hover, and a warning saying the gravest advisory where a version a project has is vulnerable.
-    /// In a narrow list the id is cut, its version and marks kept whole after it.</summary>
+    /// what brings it in on hover, and a warning saying the gravest advisory of a vulnerable version a project has and the
+    /// vulnerable packages it brings in. In a narrow list the id is cut, its version and marks kept whole after it.</summary>
     private Control Row()
     {
         TextBlock version = new() { Classes = { StyleClasses.Caption }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0, 0, 0) };

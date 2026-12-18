@@ -2350,9 +2350,9 @@ Tieni premuto {key} per selezionare più filtri</target>
         <note>The tip and the warning of a referenced package: the package it brings in, the vulnerable version resolved, and the version that fixes it.</note>
       </trans-unit>
       <trans-unit id="BringsVulnerable">
-        <source>Brings in {dependency} {version}, which has a known vulnerability.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Introduce {dependency} {version}, che ha una vulnerabilità nota.</target>
-        <note>The tip and the warning of a referenced package where the version that fixes the package it brings in is not named yet.</note>
+        <source>Brings in {dependency} {version}, which has a known vulnerability</source>
+        <target state="translated" state-qualifier="leveraged-mt">Introduce {dependency} {version}, che ha una vulnerabilità nota</target>
+        <note>The tip and the warning of a referenced package where no version that fixes the package it brings in is named: its versions unread, or none offered.</note>
       </trans-unit>
       <trans-unit id="FixReferences">
         <source>References {version}, in place of the vulnerable {versions} brought in by {by}</source>

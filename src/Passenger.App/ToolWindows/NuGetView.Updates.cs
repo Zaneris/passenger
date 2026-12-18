@@ -90,45 +90,37 @@ public sealed partial class NuGetView
             bool preview = prerelease.IsChecked == true;
             List<PackageRow> found = [];
             List<Words> problems = [];
+            Dictionary<string, FeedVersions> read = new(StringComparer.OrdinalIgnoreCase);
             int checkedCount = 0;
             foreach (KeyValuePair<string, Dictionary<string, IReadOnlyList<InstalledVersion>>>[] batch in installed.OrderBy(p => p.Key, StringComparer.OrdinalIgnoreCase).Chunk(4))
             {
-                (PackageRow? Row, IReadOnlyList<Words> Problems)[] answers = await Task.WhenAll(batch.Select(async package =>
+                (PackageRow? Row, List<Words> Problems)[] answers = await Task.WhenAll(batch.Select(async package =>
                 {
-                    try
+                    List<Words> failed = [];
+                    if (await VersionsAsync(package.Key, preview, feed, read, failed, cancel.Token) is not { } answer)
                     {
-                        FeedVersions answer = await feed.VersionsEachAsync(package.Key, preview, cancel.Token);
-                        List<Words> failed = [.. answer.Failed.Select(f => ToolWindowWords.FeedPackageProblem(Words.Verbatim(package.Key), Words.Verbatim(f.Feed), f.Problem))];
-                        InstalledVersion[] at = [.. package.Value.Values.SelectMany(v => v)];
-                        if (at.Any(v => v.Version is null))
-                        {
-                            failed.Add(ToolWindowWords.InstalledVersionUnknown(Words.Verbatim(package.Key)));
-                        }
-                        if (answer.Versions.Count == 0)
-                        {
-                            failed.Add(ToolWindowWords.NoVersionsFrom(Words.Verbatim(package.Key), Words.Verbatim(feed.Name)));
-                        }
-                        RememberOffered(package.Key, preview, answer.Versions, answer.TooNew);
-                        Dictionary<string, string> moves = Moves(answer.Chosen, package.Value);
-                        Words? held = Held(answer, package.Value);
-                        PackageRow? row = moves.Count > 0 || held is not null
-                            ? new PackageRow(package.Key, string.Join(", ", at.Select(v => v.Shown).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase)),
-                                string.Empty, string.Empty, 0, package.Value)
-                            {
-                                VersionUnknown = at.Any(v => v.Shown is null),
-                                UpdateVersion = moves.Values.Max(VersionOrder.Instance),
-                                Moves = moves,
-                                HeldBack = held,
-                                TooNew = answer.TooNew,
-                                AvailableVersions = answer.Versions,
-                            }
-                            : null;
-                        return (row, (IReadOnlyList<Words>)failed);
+                        return ((PackageRow?)null, failed);
                     }
-                    catch (Exception failed) when (!cancel.IsCancellationRequested && FeedSet.IsFeedFailure(failed))
+                    if (package.Value.Values.SelectMany(v => v).Any(v => v.Version is null))
                     {
-                        return ((PackageRow?)null, (IReadOnlyList<Words>)[ToolWindowWords.PackageProblem(Words.Verbatim(package.Key), RefusedException.Of(failed))]);
+                        failed.Add(ToolWindowWords.InstalledVersionUnknown(Words.Verbatim(package.Key)));
                     }
+                    if (answer.Versions.Count == 0)
+                    {
+                        failed.Add(ToolWindowWords.NoVersionsFrom(Words.Verbatim(package.Key), Words.Verbatim(feed.Name)));
+                    }
+                    Dictionary<string, string> moves = Moves(answer.Chosen, package.Value);
+                    Words? held = Held(answer, package.Value);
+                    return (moves.Count > 0 || held is not null
+                        ? UpdateRow(package.Key, package.Value) with
+                        {
+                            UpdateVersion = moves.Values.Max(VersionOrder.Instance),
+                            Moves = moves,
+                            HeldBack = held,
+                            TooNew = answer.TooNew,
+                            AvailableVersions = answer.Versions,
+                        }
+                        : (PackageRow?)null, failed);
                 }));
                 cancel.Token.ThrowIfCancellationRequested();
                 found.AddRange(answers.Select(a => a.Row).OfType<PackageRow>());
@@ -141,10 +133,8 @@ public sealed partial class NuGetView
             cancel.Token.ThrowIfCancellationRequested();
             int updates = found.Count(r => r.UpdateVersion is not null);
             found = [.. found.Select(r => Brought(r, transitive))];
-            found = [.. await WithBringsAsync(found, transitive, installed, known, addParents: true, problems, cancel.Token)];
-            cancel.Token.ThrowIfCancellationRequested();
-            int fixes = await FixesAsync(found, installed, transitive, known, feed, preview, problems, cancel.Token);
-            cancel.Token.ThrowIfCancellationRequested();
+            int fixes = await FixesAsync(found, installed, transitive, known, feed, preview, read, problems, cancel.Token);
+            found = await WithBroughtAsync(found, installed, transitive, known, read, addParents: true, problems, cancel.Token);
             updateRows = Marked([.. found.OrderBy(r => r.Id, StringComparer.OrdinalIgnoreCase)], known);
             updatesChecked = (installed.Count, problems.Count > 0);
             FilterUpdates(chosen);
@@ -172,6 +162,17 @@ public sealed partial class NuGetView
             }
         }
         await deprecating;
+    }
+
+    /// <summary>A row of the Updates tab for a package the projects reference: every version they have of it, each once,
+    /// and whether one of them is said by nothing.</summary>
+    private static PackageRow UpdateRow(string id, Dictionary<string, IReadOnlyList<InstalledVersion>> byProject)
+    {
+        InstalledVersion[] at = [.. byProject.Values.SelectMany(v => v)];
+        return new PackageRow(id, string.Join(", ", at.Select(v => v.Shown).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase)), string.Empty, string.Empty, 0, byProject)
+        {
+            VersionUnknown = at.Any(v => v.Shown is null),
+        };
     }
 
     /// <summary>By project, the newest of a package's versions (newest first) that every framework's reference of it takes,
@@ -217,8 +218,8 @@ public sealed partial class NuGetView
     /// package with such a use has its fix per project (<see cref="TransitiveFix.Of"/>) among the feeds' versions, on its
     /// row of updates where it has one, else on a row of its own; how many projects' uses are fixed.</summary>
     private async Task<int> FixesAsync(List<PackageRow> found, Dictionary<string, Dictionary<string, IReadOnlyList<InstalledVersion>>> installed,
-        Dictionary<string, Dictionary<string, IReadOnlyList<TransitiveUse>>> transitive, VulnerabilityData known, IPackageFeed feed, bool preview, List<Words> problems,
-        CancellationToken cancel)
+        Dictionary<string, Dictionary<string, IReadOnlyList<TransitiveUse>>> transitive, VulnerabilityData known, IPackageFeed feed, bool preview,
+        Dictionary<string, FeedVersions> read, List<Words> problems, CancellationToken cancel)
     {
         int fixes = 0;
         foreach (string id in transitive.Keys.Order(StringComparer.OrdinalIgnoreCase))
@@ -230,23 +231,12 @@ public sealed partial class NuGetView
             {
                 continue;
             }
-            IReadOnlyList<string> offered = row.AvailableVersions;
-            IReadOnlyDictionary<string, Words> tooNew = row.TooNew;
-            if (offered.Count == 0)
+            if (await VersionsAsync(id, preview, feed, read, problems, cancel) is not { } answer)
             {
-                (IReadOnlyList<string> Versions, IReadOnlyDictionary<string, Words> TooNew)? read = await OfferedAsync(id, preview, feed, problems, cancel);
-                if (cancel.IsCancellationRequested || read is null)
-                {
-                    continue;
-                }
-                offered = read.Value.Versions;
-                tooNew = read.Value.TooNew;
+                continue;
             }
-            else
-            {
-                RememberOffered(id, preview, offered, tooNew);
-            }
-            int i = found.IndexOf(row);
+            IReadOnlyList<string> offered = answer.Versions;
+            IReadOnlyDictionary<string, Words> tooNew = answer.TooNew;
             Dictionary<string, TransitiveFix> each = new(PathNames.Comparer);
             foreach ((string path, IReadOnlyList<TransitiveUse> uses) in row.Transitive)
             {
@@ -258,14 +248,10 @@ public sealed partial class NuGetView
             }
             if (each.Count == 0)
             {
-                if (i < 0 && row.Transitive.Count > 0)
-                {
-                    string version = string.Join(", ", row.Transitive.Values.SelectMany(u => u).Select(u => u.Version).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(v => v, VersionOrder.Instance));
-                    found.Add(row with { Version = row.Version.Length > 0 ? row.Version : version, AvailableVersions = offered, TooNew = tooNew });
-                }
                 continue;
             }
             fixes += each.Count;
+            int i = found.IndexOf(row);
             PackageRow fixing = row with
             {
                 Version = row.Version.Length > 0 ? row.Version

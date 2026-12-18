@@ -2346,13 +2346,13 @@ Hold {key} to select multiple filters</source>
       </trans-unit>
       <trans-unit id="BringsVulnerableFixed">
         <source>Brings in {dependency} {version}, which has a known vulnerability, fixed in {fix}</source>
-        <target state="translated" state-qualifier="leveraged-mt">ज्ञात भेद्यता: {dependency} {version}, ठीक: {fix}।</target>
+        <target state="translated" state-qualifier="leveraged-mt">{dependency} {version} लाता है (ज्ञात भेद्यता; सुधार: {fix})</target>
         <note>The tip and the warning of a referenced package: the package it brings in, the vulnerable version resolved, and the version that fixes it.</note>
       </trans-unit>
       <trans-unit id="BringsVulnerable">
-        <source>Brings in {dependency} {version}, which has a known vulnerability.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ज्ञात भेद्यता: {dependency} {version}।</target>
-        <note>The tip and the warning of a referenced package where the version that fixes the package it brings in is not named yet.</note>
+        <source>Brings in {dependency} {version}, which has a known vulnerability</source>
+        <target state="translated" state-qualifier="leveraged-mt">{dependency} {version} लाता है (ज्ञात भेद्यता)</target>
+        <note>The tip and the warning of a referenced package where no version that fixes the package it brings in is named: its versions unread, or none offered.</note>
       </trans-unit>
       <trans-unit id="FixReferences">
         <source>References {version}, in place of the vulnerable {versions} brought in by {by}</source>

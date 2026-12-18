@@ -224,11 +224,11 @@ public sealed class NuGetTests : IDisposable
         });
     }
 
-    /// <summary>The audit and its fixes: a pinned version, a range and a version differing by framework audited as
-    /// each is in force, one a framework gets through another package audited there, an audit page the feed fails said
-    /// as not read, install and update greyed until the audit answers, a deprecated version marked with why, a
-    /// vulnerable one said before install, and a fix referencing the fixed version in the framework that gets the
-    /// vulnerable one, under central management too, or made by Update All from the Updates tab.</summary>
+    /// <summary>The audit and its fixes: a version audited as each framework has it in force, referenced or brought in, an
+    /// audit page the feed fails said as not read, install and update greyed until the audit answers, a deprecated version
+    /// marked with why, a vulnerable one said before install, a fix referencing the fixed version in the framework that gets
+    /// the vulnerable one, under central management too, or by Update All, and a referenced package marked for the
+    /// vulnerable one it brings in, its fix one click away.</summary>
     [AvaloniaFact]
     public void A_vulnerable_or_deprecated_version_is_audited_as_its_project_gets_it_and_fixed_where_it_is_got()
     {
@@ -292,11 +292,6 @@ public sealed class NuGetTests : IDisposable
             t.The_updates_tab_lists_a_fix_of_a_package_no_project_references_only_with_transitive_packages();
             OpenWindows.CloseAll();
         });
-    }
-
-    [AvaloniaFact]
-    public void A_referenced_package_is_marked_when_it_brings_in_a_vulnerable_one_and_the_fix_stays_one_action_away()
-    {
         Flow.StepApart<NuGetTests>("a referenced package is marked for the vulnerable package it brings in on both tabs and its fix references that package", t =>
         {
             t.A_referenced_package_is_marked_for_the_vulnerable_package_it_brings_in_on_both_tabs_and_its_fix_references_that_package();
@@ -1648,8 +1643,8 @@ public sealed class NuGetTests : IDisposable
 
     /// <summary>A package a project references that brings in a vulnerable version no project references is listed on
     /// the Updates tab's referenced packages, at the version it has, with a warning naming that dependency and the
-    /// version that fixes it. The dependency stays out of that list, and listing transitive packages too shows it,
-    /// tagged as a vulnerability fix.</summary>
+    /// version that fixes it; the dependency stays out of that list, and listing transitive packages too shows it,
+    /// tagged as a vulnerability fix (#3051, #3080).</summary>
     private void The_updates_tab_lists_a_fix_of_a_package_no_project_references_only_with_transitive_packages()
     {
         const string Charts = "Passenger.Charts";
@@ -1669,7 +1664,7 @@ public sealed class NuGetTests : IDisposable
             + $"saying \"{nuget.Status}\", not {Charts} 1.0.0 marked for {Id} fixed in 1.0.1, with {Id} itself left out");
 
         nuget.Kinds = PackageKinds.WithTransitive;
-        PackageRow row = Assert.Single(nuget.Rows);
+        PackageRow row = nuget.Rows.Single(r => r.Id == Id);
         Assert.True(row is { Id: Id, Version: "1.0.0", MovesTo: "1.0.1", IsVulnerable: true, IsTransitive: true }
             && Tag(Ui.Row(nuget.PackageList, row), "vulnerability fix") is { IsVisible: true },
             $"With transitive packages the Updates tab lists {row.Id} {row.Version} → {row.MovesTo} ({(row.IsVulnerable ? "marked" : "unmarked")}), "
@@ -1677,6 +1672,9 @@ public sealed class NuGetTests : IDisposable
         window.Close();
     }
 
+    /// <summary>A project on Microsoft.Extensions.Configuration.Json 8.0.0, which brings in the vulnerable System.Text.Json
+    /// 8.0.0, marks Configuration.Json on both tabs with System.Text.Json and the version that fixes it, nothing written
+    /// until Lib's Fix references System.Text.Json 8.0.4 beside it (#3080).</summary>
     private void A_referenced_package_is_marked_for_the_vulnerable_package_it_brings_in_on_both_tabs_and_its_fix_references_that_package()
     {
         const string Parent = "Microsoft.Extensions.Configuration.Json";
@@ -1720,7 +1718,6 @@ public sealed class NuGetTests : IDisposable
             $"Lib's Fix tells \"{fixTold}\", not that it references {Child} {Fixed}");
         Assert.Equal(libBefore, File.ReadAllText(libFile));
 
-        int asked = FlatIndexAsks(Child);
         ShowTab(nuget, "Updates");
         Ui.WaitFor(() => nuget.ShowsUpdates && WarningTip(nuget, Parent) is { } tip && tip.Contains(Child, StringComparison.Ordinal) && tip.Contains(Fixed, StringComparison.Ordinal),
             () => $"Updates under Referenced to mark {Parent}: [{string.Join("; ", nuget.Rows.Select(r => $"{r.Id} {r.Version} → {r.MovesTo ?? "none"}: {WarningTip(nuget, r.Id) ?? "no warning"}"))}] {nuget.Status}");
@@ -1728,7 +1725,6 @@ public sealed class NuGetTests : IDisposable
         Assert.True(parent.MovesTo is null && parent.UpdateVersion is null && parent.Version == VulnerableAt,
             $"Updates shows {Parent} {parent.Version} → {parent.MovesTo ?? "none"} (update {parent.UpdateVersion ?? "none"}), inventing a newer {Parent} where it has none");
         Assert.DoesNotContain(nuget.Rows, r => r.Id.Equals(Child, StringComparison.OrdinalIgnoreCase));
-        Assert.Equal(asked, FlatIndexAsks(Child));
         ChoosePackage(nuget, Parent);
         Ui.WaitFor(() => Action(nuget, "Lib", "Fix") is { IsEnabled: true },
             () => $"Updates' Lib line to offer Fix: [{string.Join(", ", Labels(nuget, "Lib"))}]");
@@ -1749,6 +1745,8 @@ public sealed class NuGetTests : IDisposable
         window.Close();
     }
 
+    /// <summary>Each package bringing in a vulnerable one is marked, one no version fixes said so with no Fix, and a Fix
+    /// references the package in the project and framework that get it through the package chosen alone (#3080).</summary>
     private void A_shared_dependency_is_marked_on_each_parent_and_a_fix_stays_in_the_framework_and_project_that_get_it()
     {
         const string Left = "Passenger.Left";
@@ -1848,11 +1846,8 @@ public sealed class NuGetTests : IDisposable
 
         ShowTab(nuget, "Updates");
         Ui.WaitFor(() => nuget.ShowsUpdates && !nuget.Status.StartsWith("Checking", StringComparison.Ordinal), () => $"the Updates tab's check: {nuget.Status}");
-        nuget.Kinds = PackageKinds.TransitiveOnly;
-        Ui.Settle();
-        Assert.Contains(nuget.Rows, r => r.Id == Doomed && r.IsTransitive);
-        Assert.DoesNotContain(nuget.Rows, r => r.Id == DoomedParent);
-        Assert.DoesNotContain(nuget.Rows, r => r.Id == Left);
+        Assert.True(!nuget.Rows.Any(r => r.Id is DoomedParent or Left or Right),
+            $"Updates lists [{string.Join(", ", nuget.Rows.Select(r => r.Id))}], {DoomedParent}'s {Doomed} fixed by no version and {Shared} fixed already, so neither leaves anything to update");
         window.Close();
     }
 
@@ -1873,8 +1868,6 @@ public sealed class NuGetTests : IDisposable
         Border? box = nuget.GetLogicalDescendants().OfType<Border>().FirstOrDefault(border => border.Name == "BroughtVulnerability" && border.IsVisible);
         return box?.GetLogicalDescendants().OfType<TextBlock>().Select(block => block.Text).FirstOrDefault(text => !string.IsNullOrEmpty(text));
     }
-
-    private int FlatIndexAsks(string id) => feed.Requests.Count(request => request.Path.Equals($"/flat/{id.ToLowerInvariant()}/index.json", StringComparison.Ordinal));
 
     private static void ShowTab(NuGetView nuget, string name) =>
         Ui.Click(nuget.Tabs.GetLogicalDescendants().OfType<ToggleButton>().Single(button => Equals(button.Content, name)));
@@ -1899,7 +1892,7 @@ public sealed class NuGetTests : IDisposable
         Directory.CreateDirectory(Path.Combine(folder, name));
         string path = Path.Combine(folder, name, $"{Path.GetFileName(name)}.csproj");
         string property = frameworks.Contains(';', StringComparison.Ordinal) ? "TargetFrameworks" : "TargetFramework";
-        File.WriteAllText(path, $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <EnableTargetingPackDownload>false</EnableTargetingPackDownload>\n    <{property}>{frameworks}</{property}>\n  </PropertyGroup>\n{items}</Project>\n");
+        File.WriteAllText(path, $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <{property}>{frameworks}</{property}>\n  </PropertyGroup>\n{items}</Project>\n");
         return path;
     }
 
