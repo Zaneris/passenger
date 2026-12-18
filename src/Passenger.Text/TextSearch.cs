@@ -1067,6 +1067,25 @@ public sealed class MatchFilter
         return Holds(file, strict: true, ref chars) ?? !FileText.LooksBinary(file);
     }
 
+    /// <summary>Whether a file a summary was made of may hold a match (<see cref="FileSummary"/>): false only where <see cref="MayMatch"/>
+    /// would find a run of bytes missing from its bytes, with no Kelvin sign standing for a k of it, so the file is
+    /// passed over unread as it would be read and passed over.</summary>
+    public bool MayHold(FileSummary summary)
+    {
+        if (!summary.Utf8)
+        {
+            return true;
+        }
+        foreach (Run run in runs)
+        {
+            if (run.Bytes is { } bytes && !summary.MayHold(bytes) && !(run.Kelvin && summary.Kelvin))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /// <summary>Whether UTF-8 holds every run; null when, <paramref name="strict"/>, not every byte is UTF-8 (else a byte
     /// that is not reads as a replacement character).</summary>
     private bool? Holds(ReadOnlySpan<byte> utf8, bool strict, ref char[] chars)

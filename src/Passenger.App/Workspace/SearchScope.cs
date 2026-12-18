@@ -100,7 +100,8 @@ public sealed class FileMask
 /// <summary>The files a search reads, as the window resolves a scope: every file of the folder's index, or those under
 /// any of the folders (only a folder's own files unless recursive) but those under a folder left out, then the files
 /// named (a project's walked as the search reads them); each must pass the mask. A folder the index holds none of, outside
-/// the open folder or in one it passes over (node_modules, bin), is walked for its files.</summary>
+/// the open folder or in one it passes over (node_modules, bin), is walked for its files, the latter whole, the folders below
+/// it that the open folder's walk passes over entered too (a package's own node_modules).</summary>
 public sealed record SearchPlace(bool All, IReadOnlyList<string> Folders, bool Recursive, IReadOnlyList<string> LeftOut, IEnumerable<string> Files, FileMask? Mask)
 {
     /// <summary>Every file of the folder's index, and <paramref name="beside"/> (those its projects hold from elsewhere).</summary>
@@ -128,7 +129,7 @@ public sealed record SearchPlace(bool All, IReadOnlyList<string> Folders, bool R
             cancel.ThrowIfCancellationRequested();
             string walked = PathNames.Canonical(folder);
             string within = PathNames.Within(walked, top) ? top : walked;
-            foreach (string relative in FileIndex.Walk(walked))
+            foreach (string relative in FileIndex.Walk(walked, everything: within == top))
             {
                 string full = Path.Combine(walked, relative);
                 if (Holds(full) && Passes(full))

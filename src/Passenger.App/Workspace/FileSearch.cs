@@ -175,7 +175,7 @@ public static class FileSearch
             int workers = Math.Min(2 * Environment.ProcessorCount, listed.Count);
             void Work(int _)
             {
-                Reader reader = new(new FileBytesSearch(pattern, filter), most, lines, cancellation);
+                Reader reader = new(new FileBytesSearch(pattern, filter), filter, most, lines, cancellation);
                 try
                 {
                     for (int next = found.Next(cancellation); next >= 0; next = found.Next(cancellation))
@@ -222,10 +222,11 @@ public static class FileSearch
         }
     }
 
-    /// <summary>What a search read of the files: how many it read, their bytes, and how many it read as text.</summary>
-    public readonly record struct SearchWork(int Read, long Bytes, int Decoded)
+    /// <summary>What a search read of the files: how many it read, their bytes, how many it read as text, and how many it
+    /// passed over unread, their summaries saying they hold no match (<see cref="FileSummaries"/>).</summary>
+    public readonly record struct SearchWork(int Read, long Bytes, int Decoded, int Passed = 0)
     {
-        public static SearchWork operator +(SearchWork a, SearchWork b) => new(a.Read + b.Read, a.Bytes + b.Bytes, a.Decoded + b.Decoded);
+        public static SearchWork operator +(SearchWork a, SearchWork b) => new(a.Read + b.Read, a.Bytes + b.Bytes, a.Decoded + b.Decoded, a.Passed + b.Passed);
     }
 
     /// <summary>One file's search: its matches (null for none, as most files hold), and whether a regex ran too long there.</summary>
@@ -235,15 +236,16 @@ public static class FileSearch
     }
 
     /// <summary>One worker's reading: its buffer of bytes and its look at them, kept from file to file, and what it read.</summary>
-    private sealed class Reader(FileBytesSearch bytes, int most, bool lines, CancellationToken cancellation)
+    private sealed class Reader(FileBytesSearch bytes, MatchFilter? filter, int most, bool lines, CancellationToken cancellation)
     {
         /// <summary>What most files fit in, the worker's own; a larger file is read into one lent for it alone.</summary>
         private readonly byte[] buffer = Spare.Lend(64 * 1024);
         private byte[]? larger;
         private int read;
         private long size;
+        private int passed;
 
-        public SearchWork Work => new(read, size, bytes.Decoded);
+        public SearchWork Work => new(read, size, bytes.Decoded, passed);
 
         /// <summary>Its buffer kept for the next search's workers.</summary>
         public void GiveBack() => Spare.Keep(buffer);
@@ -268,6 +270,11 @@ public static class FileSearch
                 }
                 return new Searched(matches, found.Stopped);
             }
+            if (filter is not null && Unchanged(path) is { } summary && !filter.MayHold(summary))
+            {
+                passed++;
+                return Searched.Nothing;
+            }
             try
             {
                 if (Bytes(path) is not { } file || bytes.Search(file.Span, () => EditorConfig.For(path).Charset, most) is not { } text)
@@ -291,6 +298,18 @@ public static class FileSearch
             }
         }
 
+        /// <summary>The summary kept of a closed file as it stands, its stamp asked of the system only where one is kept; null
+        /// where none is, it was written since, or a save of it is still landing.</summary>
+        private static FileSummary? Unchanged(string path)
+        {
+            if (!FileSummaries.Kept.Knows(path) || FileText.Landed(path) is not null)
+            {
+                return null;
+            }
+            FileInfo file = new(path);
+            return file.Exists ? FileSummaries.Kept.Of(path, new FileStamp(file.Length, file.LastWriteTimeUtc)) : null;
+        }
+
         /// <summary>Whether a test's hold on a file let go before the search was stopped.</summary>
         private bool Waited(ManualResetEventSlim hold)
         {
@@ -306,8 +325,9 @@ public static class FileSearch
         }
 
         /// <summary>A closed file's bytes as the editor reads them (<see cref="FileText.Read"/>): those of a save still
-        /// landing, else the disk's, read into the buffer, or one lent where it is too small, sharing writes and deletes;
-        /// null for a file not there, too large or unreadable.</summary>
+        /// landing, else the disk's, read into the buffer, or one lent where it is too small, sharing writes and deletes,
+        /// and summed up for the next search where none is kept of it as it stands (its stamp taken before its bytes are
+        /// read, so a write meanwhile has it read again); null for a file not there, too large or unreadable.</summary>
         private ReadOnlyMemory<byte>? Bytes(string path)
         {
             try
@@ -323,6 +343,7 @@ public static class FileSearch
                 {
                     return null;
                 }
+                FileStamp stamp = new(length, File.GetLastWriteTimeUtc(file));
                 byte[] into = length <= buffer.Length ? buffer : larger = Spare.Lend((int)length);
                 int at = 0;
                 while (at < length)
@@ -333,6 +354,10 @@ public static class FileSearch
                         break;
                     }
                     at += got;
+                }
+                if (FileSummaries.Kept.Of(path, stamp) is null)
+                {
+                    FileSummaries.Kept.Keep(path, stamp, FileSummary.Of(into.AsSpan(0, at)));
                 }
                 return Counted(into, at);
             }
