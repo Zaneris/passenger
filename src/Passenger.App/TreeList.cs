@@ -165,12 +165,13 @@ public class TreeList : ListBox
 
     /// <summary>A tree's row as a reader meets it: a tree item, open or closed where it has rows under it (a row with none
     /// says neither), its level and place given to the system as <see cref="AutomationProperties.PositionInSetProperty"/> and
-    /// <see cref="AutomationProperties.SizeOfSetProperty"/>. Avalonia's bridges pass a place on only to Linux's AT-SPI and a
-    /// level to none, so its name, the words it shows, says the level, and the place where the system is not told it.</summary>
+    /// <see cref="AutomationProperties.SizeOfSetProperty"/>. Avalonia's bridges pass a place on only to Linux's AT-SPI and
+    /// Windows' UI Automation, and a level to none, so its name, the words it shows, says the level, and the place where the
+    /// system is not told it.</summary>
     public sealed class TreeRowPeer : ListItemAutomationPeer, IExpandCollapseProvider
     {
         /// <summary>Whether the system is told a row's place by its own bridge, which reads the properties set here.</summary>
-        private static readonly bool PlaceToldApart = OperatingSystem.IsLinux();
+        private static readonly bool PlaceToldApart = OperatingSystem.IsLinux() || OperatingSystem.IsWindows();
 
         /// <summary>Whether the row was open, closed or neither when a reader was last told.</summary>
         private ExpandCollapseState told;
