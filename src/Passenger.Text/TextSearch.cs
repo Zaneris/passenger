@@ -1012,7 +1012,15 @@ public sealed class MatchFilter
     /// <summary>The runs every match holds: those looked for in the bytes first, the longest first.</summary>
     private readonly Run[] runs;
 
-    private MatchFilter(Run[] runs) => this.runs = runs;
+    private MatchFilter(Run[] runs)
+    {
+        this.runs = runs;
+        AsksSummaries = runs.Any(run => run.Bytes is { Length: >= 3 });
+    }
+
+    /// <summary>Whether a file's summary can say it holds no match (<see cref="MayHold"/>): some run is looked for in its
+    /// bytes, three or more of them; else no summary is worth asking the system a file's stamp for.</summary>
+    public bool AsksSummaries { get; }
 
     /// <summary>A run looked for: its UTF-8 (its letters lowered, case ignored), null where it is looked for in characters
     /// alone (not ASCII, case ignored); the regex that finds it ignoring case; and whether it holds a k, which a Kelvin

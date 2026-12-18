@@ -1261,6 +1261,11 @@ public sealed class FindInFilesTests : IDisposable
         string root = PathNames.Canonical(folder);
         string package = Path.Combine(root, "node_modules", "pkg");
         string output = Path.Combine(root, "bin", "Debug");
+        // Written long ago, as a summary is kept only of a file at rest.
+        foreach (string rested in (string[])[Path.Combine(root, "src", "a.js"), Path.Combine(package, "index.js")])
+        {
+            File.SetLastWriteTimeUtc(rested, new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+        }
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         try
         {
@@ -1285,6 +1290,8 @@ public sealed class FindInFilesTests : IDisposable
             found = Found(popup, root);
             Assert.True(found.SequenceEqual(packages),
                 $"Find in Files on node_modules itself found [{string.Join(", ", found)}], where its package's index.js and the package's own nested dep hold needle");
+            Assert.True(FileSummaries.Kept.Knows(Path.Combine(root, "src", "a.js")) && !FileSummaries.Kept.Knows(Path.Combine(package, "index.js")),
+                "A summary is kept of a file in node_modules, where a package manager writes files at times of its own choosing, or none of src/a.js, searched before it");
             Ui.Press(window, "ESCAPE");
 
             window.Confirm = (_, _, _) => Task.FromResult(true);
@@ -1561,6 +1568,7 @@ public sealed class FindInFilesBytesTests
         string large = TestFolders.Create("find-many-");
         try
         {
+            FileSummaries.Kept.Clear();
             Files(small, 20);
             Files(large, 2000);
             Searched[] few = Searches(small, queries);
@@ -1601,25 +1609,28 @@ public sealed class FindInFilesBytesTests
     }
 
     /// <summary>#3244: a file written since its summary was made is read again: a filler that comes to hold needle is found
-    /// by the next search, though the search before passed it over by its summary.</summary>
+    /// by the next search, though the search before passed it over by its summary; and no summary is kept of a file written
+    /// a moment ago, so one written again at the same length within the grain of its last-write time, its stamp as it
+    /// was, is read and found too.</summary>
     [AvaloniaFact]
     public void A_file_written_since_a_search_summed_it_up_is_read_again_and_found()
     {
         string root = TestFolders.Create("find-again-");
         try
         {
+            FileSummaries.Kept.Clear();
             Files(root, 200);
             MainWindow window = Ui.OpenFolder(root, languageServer: false);
             Ui.WaitFor(() => window.FileIndex.Count > 0 && !window.FileIndex.IsWalking, "the folder's files indexed");
             FindInFilesPopup popup = window.ShowFindInFiles(replace: false)!;
-            string Search()
+            string Search(string text = "needle")
             {
                 popup.Text = string.Empty;
                 Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-                popup.Text = "needle";
+                popup.Text = text;
                 Avalonia.Threading.Dispatcher.UIThread.RunJobs();
                 Task searching = popup.SearchAsync();
-                Ui.WaitFor(() => searching.IsCompleted, "the search for needle");
+                Ui.WaitFor(() => searching.IsCompleted, $"the search for {text}");
                 return string.Join(", ", popup.Matches.Select(m => $"{m.Name}:{m.Line + 1}").Order(StringComparer.Ordinal));
             }
             _ = Search();
@@ -1630,6 +1641,15 @@ public sealed class FindInFilesBytesTests
             string after = Search();
             Assert.True(after.Contains("Filler7.cs:84", StringComparison.Ordinal),
                 $"After Filler7.cs came to hold needle, Find in Files found [{after}], where its summary was made before the write and it is read again");
+
+            string written = Path.Combine(root, "src", "Area0", "Filler7.cs");
+            DateTime stamped = File.GetLastWriteTimeUtc(written);
+            File.WriteAllText(written, File.ReadAllText(written).Replace("a needle written", "a noodle written", StringComparison.Ordinal));
+            File.SetLastWriteTimeUtc(written, stamped);
+            string again = Search("noodle");
+            Assert.True(again == "Filler7.cs:84",
+                $"Filler7.cs written again at the same length, its last-write time as it was, was searched for noodle and Find in Files found [{again}]: "
+                + "a summary kept of a file written a moment ago outlasts a second write within the grain of its file system's times, and the search misses what the file holds");
             window.Close();
         }
         finally
@@ -1650,6 +1670,11 @@ public sealed class FindInFilesBytesTests
         File.WriteAllText(Path.Combine(root, "Kelvin.cs"), "// Kelvin's line\n");
         File.WriteAllBytes(Path.Combine(root, "Blob.bin"), [.. System.Text.Encoding.ASCII.GetBytes("needle kelvin"), 0, 1, 2]);
         File.WriteAllText(Path.Combine(root, "src/Large.cs"), string.Concat(Enumerable.Repeat("    int field = 2 * 3; // a sum of the parts\n", 2 * 1024 * 1024 / 46)));
+        // Written long ago, as most of a folder's files were: a summary is kept only of a file at rest (FileSummaries.Rested).
+        foreach (string file in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
+        {
+            File.SetLastWriteTimeUtc(file, new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+        }
     }
 
     /// <summary>A query's search over a folder: what it allocated on every thread and on the window's from its query to its

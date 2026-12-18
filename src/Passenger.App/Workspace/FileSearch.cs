@@ -169,7 +169,8 @@ public static class FileSearch
             }
             SearchPattern pattern = SearchPattern.For(query, TextSearch.Apart);
             MatchFilter? filter = MatchFilter.For(query);
-            List<(string Path, string? Within)> listed = place.Listing(root, files, cancellation);
+            FileSummaries.Kept.Searching();
+            List<(string Path, string? Within, bool PassedOver)> listed = place.Listing(root, files, cancellation);
             InOrder found = new(listed.Count, most, came);
             // Twice the processors, as a worker spends much of each file waiting on the system to open and read it.
             int workers = Math.Min(2 * Environment.ProcessorCount, listed.Count);
@@ -181,7 +182,7 @@ public static class FileSearch
                     for (int next = found.Next(cancellation); next >= 0; next = found.Next(cancellation))
                     {
                         (string path, bool outside) = SearchPlace.Resolve(listed[next], root);
-                        found.Done(next, path, outside, reader.Search(path, open, pattern));
+                        found.Done(next, path, outside, reader.Search(path, open, pattern, summed: !listed[next].PassedOver));
                     }
                 }
                 finally
@@ -250,8 +251,9 @@ public static class FileSearch
         /// <summary>Its buffer kept for the next search's workers.</summary>
         public void GiveBack() => Spare.Keep(buffer);
 
-        /// <summary>A file's matches: an open one's as the editor has it, else those of its bytes, read once.</summary>
-        public Searched Search(string path, Editors.OpenTexts open, SearchPattern pattern)
+        /// <summary>A file's matches: an open one's as the editor has it, else those of its bytes, read once, or none for one
+        /// its summary passes over; <paramref name="summed"/> false for a file no summary is kept or asked of.</summary>
+        public Searched Search(string path, Editors.OpenTexts open, SearchPattern pattern, bool summed)
         {
             if (!held.IsEmpty && held.TryGetValue(path, out ManualResetEventSlim? hold) && !Waited(hold))
             {
@@ -270,14 +272,14 @@ public static class FileSearch
                 }
                 return new Searched(matches, found.Stopped);
             }
-            if (filter is not null && Unchanged(path) is { } summary && !filter.MayHold(summary))
+            if (summed && filter is { AsksSummaries: true } && Unchanged(path) is { } summary && !filter.MayHold(summary))
             {
                 passed++;
                 return Searched.Nothing;
             }
             try
             {
-                if (Bytes(path) is not { } file || bytes.Search(file.Span, () => EditorConfig.For(path).Charset, most) is not { } text)
+                if (Bytes(path, summed) is not { } file || bytes.Search(file.Span, () => EditorConfig.For(path).Charset, most) is not { } text)
                 {
                     return Searched.Nothing;
                 }
@@ -306,8 +308,7 @@ public static class FileSearch
             {
                 return null;
             }
-            FileInfo file = new(path);
-            return file.Exists ? FileSummaries.Kept.Of(path, new FileStamp(file.Length, file.LastWriteTimeUtc)) : null;
+            return FileStamp.Of(path) is { } stamp ? FileSummaries.Kept.Of(path, stamp) : null;
         }
 
         /// <summary>Whether a test's hold on a file let go before the search was stopped.</summary>
@@ -326,9 +327,10 @@ public static class FileSearch
 
         /// <summary>A closed file's bytes as the editor reads them (<see cref="FileText.Read"/>): those of a save still
         /// landing, else the disk's, read into the buffer, or one lent where it is too small, sharing writes and deletes,
-        /// and summed up for the next search where none is kept of it as it stands (its stamp taken before its bytes are
-        /// read, so a write meanwhile has it read again); null for a file not there, too large or unreadable.</summary>
-        private ReadOnlyMemory<byte>? Bytes(string path)
+        /// and, <paramref name="summed"/>, summed up for the next search where one would be kept of it as it stands (its
+        /// stamp taken before its bytes are read, so a write meanwhile has it read again); null for a file not there, too
+        /// large or unreadable.</summary>
+        private ReadOnlyMemory<byte>? Bytes(string path, bool summed)
         {
             try
             {
@@ -355,7 +357,7 @@ public static class FileSearch
                     }
                     at += got;
                 }
-                if (FileSummaries.Kept.Of(path, stamp) is null)
+                if (summed && FileSummaries.Kept.Wants(path, stamp))
                 {
                     FileSummaries.Kept.Keep(path, stamp, FileSummary.Of(into.AsSpan(0, at)));
                 }

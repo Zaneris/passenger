@@ -83,15 +83,26 @@ public sealed class FileSummary
 }
 
 /// <summary>The files' summaries kept between searches (<see cref="FileSummary"/>), each with the stamp of the file it was
-/// made from, so one written since is read again, and dropped only when its file is summed up anew; no more than
-/// <paramref name="most"/> bytes of them are held, a file past those read as it was before. Shared by a search's workers.</summary>
-public sealed class FileSummaries(long most)
+/// made from, so one written since is read again; no more than <paramref name="most"/> bytes of them are held, and where
+/// there is no room for a file's, those no search has asked of since the one before it are dropped (a folder's no longer
+/// searched), never one by its age; a file with still no room is read as it was before. A stamp tells a later write only
+/// once the file has rested (<see cref="Rested"/>), so none is kept of a file written a moment ago, as
+/// <paramref name="now"/> has it (the system's clock where none is given). Shared by a search's workers.</summary>
+public sealed class FileSummaries(long most, Func<DateTime>? now = null)
 {
     /// <summary>The summaries Find in Files keeps: 32 MB of them, 65,536 files.</summary>
     public static readonly FileSummaries Kept = new(32 * 1024 * 1024);
 
-    private readonly ConcurrentDictionary<string, (FileStamp Stamp, FileSummary Summary)> kept = new(PathNames.Comparer);
+    /// <summary>How long a file has stood as written before a summary of it is kept: a write of the same length within the
+    /// grain of a file system's last-write times (a clock's tick, two seconds at the coarsest) leaves its stamp as it was.</summary>
+    public static readonly TimeSpan Rested = TimeSpan.FromSeconds(2);
+
+    private readonly ConcurrentDictionary<string, Entry> kept = new(PathNames.Comparer);
     private long held;
+
+    /// <summary>The searches begun, and the one in which room was last made.</summary>
+    private int searches;
+    private int trimmed = -1;
 
     /// <summary>The bytes the summaries hold.</summary>
     public long Held => Interlocked.Read(ref held);
@@ -99,23 +110,81 @@ public sealed class FileSummaries(long most)
     /// <summary>How many files have one.</summary>
     public int Count => kept.Count;
 
+    /// <summary>A search begins: the files it asks of are told from those no search has asked of since the one before it.</summary>
+    public void Searching() => Interlocked.Increment(ref searches);
+
     /// <summary>Whether a summary is kept for a file, as it stood when it was made.</summary>
     public bool Knows(string path) => kept.ContainsKey(path);
 
     /// <summary>A file's summary, if one is kept for it as it stands (<paramref name="stamp"/>).</summary>
-    public FileSummary? Of(string path, FileStamp stamp) =>
-        kept.TryGetValue(path, out (FileStamp Stamp, FileSummary Summary) each) && each.Stamp == stamp ? each.Summary : null;
+    public FileSummary? Of(string path, FileStamp stamp)
+    {
+        if (!kept.TryGetValue(path, out Entry? each))
+        {
+            return null;
+        }
+        each.Asked = Volatile.Read(ref searches);
+        return each.Stamp == stamp ? each.Summary : null;
+    }
+
+    /// <summary>Whether a summary of a file as it stands would be kept, so none is made for nothing: it has rested, and
+    /// either one of it as it stood before is kept, or there is room for one more.</summary>
+    public bool Wants(string path, FileStamp stamp)
+    {
+        if (kept.TryGetValue(path, out Entry? each))
+        {
+            each.Asked = Volatile.Read(ref searches);
+            return each.Stamp != stamp && HasRested(stamp);
+        }
+        return HasRested(stamp) && HasRoom();
+    }
+
+    /// <summary>Whether a file last written as <paramref name="stamp"/> says has rested; false for one written by a clock
+    /// ahead of this one, whose next write that clock may stamp the same.</summary>
+    private bool HasRested(FileStamp stamp) => (now?.Invoke() ?? DateTime.UtcNow) - stamp.Written > Rested;
+
+    /// <summary>Whether one more summary fits; where none does, those no search has asked of since the one before this are
+    /// dropped first, once a search.</summary>
+    private bool HasRoom()
+    {
+        if (Held + FileSummary.Size <= most)
+        {
+            return true;
+        }
+        int search = Volatile.Read(ref searches);
+        if (Interlocked.Exchange(ref trimmed, search) == search)
+        {
+            return false;
+        }
+        foreach (KeyValuePair<string, Entry> each in kept)
+        {
+            if (each.Value.Asked < search - 1 && kept.TryRemove(each))
+            {
+                Interlocked.Add(ref held, -FileSummary.Size);
+            }
+        }
+        return Held + FileSummary.Size <= most;
+    }
 
     /// <summary>Keeps a file's summary, made from its bytes as of <paramref name="stamp"/>, in place of the one before; a
-    /// file new to them is kept only while there is room.</summary>
+    /// file new to them is kept only while there is room, and none of a file that has not rested.</summary>
     public void Keep(string path, FileStamp stamp, FileSummary summary)
     {
-        if (kept.TryGetValue(path, out (FileStamp, FileSummary) before))
+        if (!HasRested(stamp))
         {
-            kept.TryUpdate(path, (stamp, summary), before);
             return;
         }
-        if (Interlocked.Add(ref held, FileSummary.Size) > most || !kept.TryAdd(path, (stamp, summary)))
+        Entry entry = new(stamp, summary) { Asked = Volatile.Read(ref searches) };
+        if (kept.TryGetValue(path, out Entry? before))
+        {
+            kept.TryUpdate(path, entry, before);
+            return;
+        }
+        if (!HasRoom())
+        {
+            return;
+        }
+        if (Interlocked.Add(ref held, FileSummary.Size) > most || !kept.TryAdd(path, entry))
         {
             Interlocked.Add(ref held, -FileSummary.Size);
         }
@@ -126,5 +195,15 @@ public sealed class FileSummaries(long most)
     {
         kept.Clear();
         Interlocked.Exchange(ref held, 0);
+    }
+
+    /// <summary>A file's summary with the stamp of the file it was made from, and the search that last asked of it.</summary>
+    private sealed class Entry(FileStamp stamp, FileSummary summary)
+    {
+        public FileStamp Stamp { get; } = stamp;
+
+        public FileSummary Summary { get; } = summary;
+
+        public int Asked { get; set; }
     }
 }

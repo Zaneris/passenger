@@ -67,12 +67,13 @@ public sealed class FileBytesSearchTests
     }
 
     [Fact]
-    public void A_files_summary_holds_512_bytes_no_more_are_kept_than_the_bound_and_a_file_written_since_has_none()
+    public void A_files_summary_holds_512_bytes_no_more_are_kept_than_the_bound_and_a_file_written_since_or_a_moment_ago_has_none()
     {
         FileSummary summary = FileSummary.Of("class Needle { }"u8);
         Assert.Equal(512, FileSummary.Size);
-        FileSummaries kept = new(3 * FileSummary.Size);
         FileStamp stamp = new(16, new DateTime(2026, 12, 18, 0, 0, 0, DateTimeKind.Utc));
+        DateTime now = stamp.Written.AddHours(1);
+        FileSummaries kept = new(3 * FileSummary.Size, () => now);
         foreach (string file in new[] { "a.cs", "b.cs", "c.cs", "d.cs" })
         {
             kept.Keep(file, stamp, summary);
@@ -87,6 +88,17 @@ public sealed class FileBytesSearchTests
         SearchQuery needle = new("needle", false, false, false);
         Assert.True(!MatchFilter.For(needle)!.MayHold(kept.Of("a.cs", written)!) && MatchFilter.For(needle)!.MayHold(summary),
             "A summary of a file without needle let it through, or one with Needle passed it over ignoring case");
+        FileStamp moment = new(16, now - FileSummaries.Rested);
+        kept.Keep("b.cs", moment, FileSummary.Of("class Other { }"u8));
+        Assert.True(!kept.Wants("b.cs", moment) && kept.Of("b.cs", moment) is null && kept.Wants("b.cs", moment with { Written = moment.Written.AddTicks(-1) }),
+            "A summary is kept of a file written a moment ago, which a second write of the same length within the grain of its last-write time leaves stamped as it was");
+        Assert.True(!kept.Wants("e.cs", written) && !kept.Wants("a.cs", written), "A summary is asked for where there is no room for it, or one is kept of the file as it stands");
+        kept.Searching();
+        kept.Searching();
+        Assert.NotNull(kept.Of("a.cs", written));
+        kept.Keep("e.cs", written, summary);
+        Assert.True(kept.Count == 2 && kept.Held == 2 * FileSummary.Size && kept.Of("e.cs", written) is not null && kept.Knows("a.cs") && !kept.Knows("b.cs") && !kept.Knows("c.cs"),
+            $"With no room for a new file's summary, {kept.Count} are kept, where those no search has asked of since the one before it (b.cs and c.cs, of a folder no longer searched) make room");
     }
 
     /// <summary>Whether a summary made of the bytes lets the file through to be read, holding it to the reading: one it
