@@ -52,8 +52,9 @@ public static partial class FolderMoves
 
     /// <summary>Moves a folder, a file or a link by copy, as from one volume to another: renamed beside itself first, which a
     /// folder a process holds a file in or works in refuses with nothing changed, then copied whole, then deleted. A copy or
-    /// delete refused puts it back as it was and throws, naming it by its own path: nothing is lost unless all of it moved.</summary>
-    public static void Carry(string from, string to)
+    /// delete refused puts it back as it was and throws, naming it by its own path: nothing is lost unless all of it moved.
+    /// Stopped while it copies, it is put back as it was too, and an OperationCanceledException says so.</summary>
+    public static void Carry(string from, string to, CancellationToken stop = default)
     {
         if (Exists(to))
         {
@@ -65,7 +66,16 @@ public static partial class FolderMoves
         List<Kept> folders = [];
         try
         {
-            Copy(Entry(beside), to, there: false, folders);
+            Copy(Entry(beside), to, there: false, folders, stop);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or OperationCanceledException)
+        {
+            // Stopped, it is back as it was unless putting it back was refused too.
+            IOException back = PutBack(beside, from, to, error);
+            throw error is OperationCanceledException && back is not FolderNotCarriedException ? error : back;
+        }
+        try
+        {
             Delete(beside);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
@@ -109,15 +119,16 @@ public static partial class FolderMoves
 
     /// <summary>Copies an entry to a path, a link as a link to the same place, a file with its permissions and last write time
     /// and a folder with every entry, what it keeps added to <paramref name="folders"/>; with <paramref name="there"/>, only
-    /// those not at the path any longer.</summary>
-    private static void Copy(FileSystemInfo entry, string to, bool there, List<Kept> folders)
+    /// those not at the path any longer; <paramref name="stop"/> heard before each entry.</summary>
+    private static void Copy(FileSystemInfo entry, string to, bool there, List<Kept> folders, CancellationToken stop = default)
     {
+        stop.ThrowIfCancellationRequested();
         if (entry is DirectoryInfo folder && folder.LinkTarget is null)
         {
             Make(folder, to, folders);
             foreach (FileSystemInfo inside in folder.EnumerateFileSystemInfos("*", Listing))
             {
-                Copy(inside, Path.Join(to, inside.Name), there, folders);
+                Copy(inside, Path.Join(to, inside.Name), there, folders, stop);
             }
             return;
         }

@@ -1514,13 +1514,13 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <note>The connection dialog's label: the Entra ID tenant.</note>
       </trans-unit>
       <trans-unit id="AwsSignInNote">
-        <source>An IAM token is made for each connection from the profile's credentials, and a secret's user and password read for each; Passenger keeps neither. A profile that signs in through IAM Identity Center is signed in to by Sign In… on the connection's menu.</source>
-        <target state="translated" state-qualifier="leveraged-mt">接続ごとにプロファイルの資格情報から IAM トークンが作成され、シークレットのユーザーとパスワードが読み込まれます。Passenger はどちらも保持しません。IAM Identity Center 経由でサインインするプロファイルには、接続のメニューの [サインイン…] でサインインします。</target>
+        <source>Each connection gets a new token or reads the secret again, and Passenger keeps neither. To sign in to IAM Identity Center, use Sign In… on the connection's menu.</source>
+        <target state="translated" state-qualifier="leveraged-mt">接続ごとに新しいトークンを取得するか、シークレットを読み直します。Passenger はどちらも保持しません。IAM Identity Center へのサインインには、接続のメニューの [サインイン…] を使います。</target>
         <note>The connection dialog's note under the AWS sign-in.</note>
       </trans-unit>
       <trans-unit id="EntraSignInNote">
-        <source>A token of the account is asked of Microsoft Entra ID for each connection, its user the account's name where none is given above. Sign In signs an account in on Entra's page in your browser; its sign-in is kept in the system's credential store, never in a file. The servers listed are those your subscriptions hold.</source>
-        <target state="translated" state-qualifier="leveraged-mt">接続ごとにアカウントのトークンが Microsoft Entra ID に要求され、上でユーザーが指定されていない場合はアカウントの名前がユーザーになります。[サインイン] ではブラウザーの Entra のページでアカウントにサインインします。そのサインインはファイルではなく、システムの資格情報ストアに保持されます。一覧に表示されるのは、サブスクリプションが保持するサーバーです。</target>
+        <source>Each connection asks Microsoft Entra ID for a new token. Sign In opens Entra's page in your browser and keeps the sign-in in the system's credential store.</source>
+        <target state="translated" state-qualifier="leveraged-mt">接続ごとに Microsoft Entra ID に新しいトークンを要求します。[サインイン] はブラウザーで Entra のページを開き、サインインをシステムの資格情報ストアに保持します。</target>
         <note>The connection dialog's note under the Entra ID sign-in.</note>
       </trans-unit>
       <trans-unit id="SshHostLabel">
@@ -1714,8 +1714,8 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <note>The connection dialog's Azure server choice: the host given above.</note>
       </trans-unit>
       <trans-unit id="EnvironmentProfile">
-        <source>The environment's, else the default</source>
-        <target state="translated" state-qualifier="leveraged-mt">環境のもの、なければ既定</target>
+        <source>Environment, else default</source>
+        <target state="translated" state-qualifier="leveraged-mt">環境、なければ既定</target>
         <note>The connection dialog's AWS profile choice: the environment's keys, else AWS_PROFILE's or the default.</note>
       </trans-unit>
       <trans-unit id="NamedAt">
@@ -1819,9 +1819,9 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <note>The question whether a connection's cloud sign-in goes to a server that is none of the cloud's own: {asked} is the question's first sentence (Orders now points to a different server.), {cloud} is Azure or AWS.</note>
       </trans-unit>
       <trans-unit id="SignsInTo">
-        <source>{server} · {where}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{server} · {where}</target>
-        <note>After a connection's name in DB Deck's tree: the server its cloud sign-in is sent to, then where it was found.</note>
+        <source>{where} · {server}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{where} · {server}</target>
+        <note>After a connection's name in DB Deck's tree: where it was found, then the server its cloud sign-in is sent to, last, so a row too narrow for it keeps the host's end.</note>
       </trans-unit>
       <trans-unit id="SignInServerTitle">
         <source>Send Your Sign-In to a Different Server?</source>

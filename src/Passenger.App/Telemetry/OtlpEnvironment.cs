@@ -1,6 +1,10 @@
 using Passenger.Core;
+using Passenger.Workspace;
 
 namespace Passenger.App.Telemetry;
+
+/// <summary>An OpenTelemetry setting an app's configuration file gives (appsettings.json, user secrets): its value and the file.</summary>
+public sealed record ConfiguredSetting(string Value, string File);
 
 /// <summary>What tells a .NET program to send a dashboard its logs and traces: the variables told it, over what it sets
 /// itself, the names of those it sets that are kept as its own, and the endpoints it sets for a signal of its own, which
@@ -15,6 +19,14 @@ public sealed record OtlpEnvironment(IReadOnlyDictionary<string, string> Told, I
         new("logs", "/v1/logs", OtelVariables.LogsEndpoint, OtelVariables.LogsHeaders, OtelVariables.LogsProtocol),
         new("traces", "/v1/traces", OtelVariables.TracesEndpoint, OtelVariables.TracesHeaders, OtelVariables.TracesProtocol),
         new("metrics", "/v1/metrics", OtelVariables.MetricsEndpoint, OtelVariables.MetricsHeaders, OtelVariables.MetricsProtocol),
+    ];
+
+    /// <summary>Every name of OpenTelemetry's that what Passenger tells a program depends on.</summary>
+    private static readonly string[] Read =
+    [
+        OtelVariables.ServiceName, OtelVariables.ExporterEndpoint, OtelVariables.ExporterHeaders, OtelVariables.ExporterProtocol,
+        .. Signals.SelectMany(signal => (string[])[signal.Endpoint, signal.Headers, signal.Protocol]),
+        OtelVariables.LogsDelay, OtelVariables.SpansDelay, OtelVariables.MetricsInterval,
     ];
 
     /// <summary>The endpoint variables of the signals it sends elsewhere, each left as it set it.</summary>
@@ -98,6 +110,30 @@ public sealed record OtlpEnvironment(IReadOnlyDictionary<string, string> Told, I
         }
         return effective;
     }
+
+    /// <summary>What a program's configuration files give of OpenTelemetry's names, which OpenTelemetry for .NET reads as
+    /// configuration keys too (<see cref="ConfigurationKeys"/>): each a key at a file's top, letter case aside, a later
+    /// file's over an earlier's, by the name <see cref="OtelVariables"/> gives it.</summary>
+    public static IReadOnlyDictionary<string, ConfiguredSetting> Configured(IEnumerable<string> files, Func<string, string?> text)
+    {
+        Dictionary<string, ConfiguredSetting> configured = new(StringComparer.OrdinalIgnoreCase);
+        foreach (string file in files)
+        {
+            foreach (FileKey key in ConfigurationKeys.Of(text(file)))
+            {
+                if (Array.Find(Read, read => read.Equals(key.Key, StringComparison.OrdinalIgnoreCase)) is { } name)
+                {
+                    configured[name] = new ConfiguredSetting(key.Value, file);
+                }
+            }
+        }
+        return configured;
+    }
+
+    /// <summary>A program's own settings: what its configuration files give (<see cref="Configured"/>) with the environment it
+    /// runs in set over them, as .NET's configuration ranks its environment's variables over its files.</summary>
+    public static IReadOnlyDictionary<string, string> Over(IReadOnlyDictionary<string, ConfiguredSetting> configured, IReadOnlyDictionary<string, string> environment) =>
+        Effective(configured.Select(setting => KeyValuePair.Create(setting.Key, setting.Value.Value)), environment);
 
     /// <summary>The name the program's records go by: its own, where it sets one, else the one told.</summary>
     public static string NameOf(string name, IReadOnlyDictionary<string, string> own) => Own(own, OtelVariables.ServiceName) is { Length: > 0 } its ? its : name;

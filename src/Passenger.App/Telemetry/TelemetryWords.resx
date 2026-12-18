@@ -164,6 +164,14 @@
     <value>{name} keeps its own {variables}, as its environment sets</value>
     <comment>A run's note: the program keeps its own OpenTelemetry variables.</comment>
   </data>
+  <data name="KeepsConfigured" xml:space="preserve">
+    <value>{name} keeps its own {settings}, as its configuration sets</value>
+    <comment>A run's note: the program keeps its own OpenTelemetry settings, which its configuration files give ({settings}: SettingIn's, listed).</comment>
+  </data>
+  <data name="SettingIn" xml:space="preserve">
+    <value>{setting} in {file}</value>
+    <comment>An OpenTelemetry setting named with the configuration file that gives it, in a list of a run's note: OTEL_EXPORTER_OTLP_ENDPOINT in appsettings.Development.json, or in user secrets.</comment>
+  </data>
   <data name="DashboardComposeUnwritten" xml:space="preserve">
     <value>its dashboard's compose file could not be written: {problem}</value>
     <comment>Why a run's logs and traces are not collected: the dashboard's compose file could not be written, {problem} the system's words; a clause after the run's name.</comment>

@@ -11,9 +11,14 @@ namespace Passenger.Roslyn.Extension;
 /// receiver was taken from (GetSection chains, followed through a local assigned once), the sections themselves, and the
 /// options classes bound to a section (Configure, AddOptions' Bind and BindConfiguration, ConfigurationBinder's Bind and Get)
 /// with their properties as the binder reads them: nested classes, collections and dictionaries (<c>*</c> for an item or a
-/// key), <c>[ConfigurationKeyName]</c> honoured. A receiver whose sections cannot be proven (a section passed in) reads nothing.</summary>
+/// key), <c>[ConfigurationKeyName]</c> honoured. A receiver whose sections cannot be proven (a section passed in) reads nothing.
+/// The JSON files added to the configuration by name (AddJsonFile) are read too, as <see cref="Loaded"/> keys.</summary>
 internal static class ConfigurationSource
 {
+    /// <summary>The kind of a key that is no key but a JSON file the code adds to its configuration, named by its path as
+    /// written (<see cref="ConfigurationFile"/>); kept apart from the keys in the answer.</summary>
+    public const string Loaded = "loaded";
+
     private const string Configuration = "Microsoft.Extensions.Configuration.IConfiguration";
     private const string ConfigurationSection = "Microsoft.Extensions.Configuration.IConfigurationSection";
     private const string Binder = "Microsoft.Extensions.Configuration.ConfigurationBinder";
@@ -21,6 +26,7 @@ internal static class ConfigurationSource
     private const string OptionsServices = "Microsoft.Extensions.DependencyInjection.OptionsConfigurationServiceCollectionExtensions";
     private const string OptionsBuilder = "Microsoft.Extensions.DependencyInjection.OptionsBuilderConfigurationExtensions";
     private const string KeyName = "Microsoft.Extensions.Configuration.ConfigurationKeyNameAttribute";
+    private const string JsonFiles = "Microsoft.Extensions.Configuration.JsonConfigurationExtensions";
 
     /// <summary>How deep an options class's properties are followed, past which a class of classes is left unread.</summary>
     private const int Deepest = 8;
@@ -43,7 +49,7 @@ internal static class ConfigurationSource
 
     /// <summary>Whether a call by this name can read configuration: the names of the API's methods <see cref="Read"/> knows.</summary>
     private static bool ApiName(string? name) => name is "GetSection" or "GetRequiredSection" or "GetValue" or "GetConnectionString" or "Configure" or "Bind"
-        or "BindConfiguration" or "Get";
+        or "BindConfiguration" or "Get" or "AddJsonFile";
 
     /// <summary>The keys a document reads or binds, each where it is written. Only what can read a key by its syntax is bound:
     /// a call by one of the API's names, an indexer read with what can be a string constant, and, in a document that takes a
@@ -141,6 +147,11 @@ internal static class ConfigurationSource
                         yield return found;
                     }
                 }
+                break;
+            // A file of a provider's own is read wherever the provider says, which the code alone does not tell.
+            case "AddJsonFile" when type == JsonFiles && method.Parameters.All(p => p.Name != "provider") && Argument(call, method, "path") is { } named
+                && FileWritten(named, model, cancel) is { Length: > 0 } file:
+                yield return Key(project, path, text, file, Loaded, ConfigurationTypes.Object, "IConfigurationBuilder", true, named);
                 break;
             case "Get" when type == Binder && Receiver(call, method) is { } receiver && Section(receiver, model, cancel) is { } prefix
                 && (method.TypeArguments.FirstOrDefault()
@@ -393,6 +404,13 @@ internal static class ConfigurationSource
 
     private static bool Is(ITypeSymbol type, string face) =>
         type.ToDisplayString() == face || type.AllInterfaces.Any(i => i.ToDisplayString() == face);
+
+    /// <summary>A file's path as the code writes it: a constant's, or an interpolated string's with <c>*</c> for each part it
+    /// fills in; null for one built otherwise.</summary>
+    private static string? FileWritten(ExpressionSyntax written, SemanticModel model, CancellationToken cancel) =>
+        Constant(written, model, cancel) ?? (written is InterpolatedStringExpressionSyntax interpolated
+            ? string.Concat(interpolated.Contents.Select(part => part is InterpolatedStringTextSyntax text ? text.TextToken.ValueText : "*"))
+            : null);
 
     /// <summary>A key where a string names it: its characters within a plainly written string, else the whole expression.</summary>
     private static ConfigurationKey Key(string project, string path, SourceText text, string key, string kind, string type, string typeName, bool guarded,

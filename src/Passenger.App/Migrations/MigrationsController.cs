@@ -16,7 +16,8 @@ namespace Passenger.App.Migrations;
 
 /// <summary>What the Migrations window works with in the IDE, among them the questions it asks the person
 /// (<c>Choose</c>: a title, a question and its answers, the default among them; null when they cancel; <c>Confirm</c>: a
-/// title, a question before what lasts past Undo, what it is about as label rows and its one answer, Cancel the default).</summary>
+/// title, a question before an action, what it is about as label rows, its one answer and whether what it does lasts past
+/// Undo, Cancel then the default).</summary>
 public sealed record MigrationsParts(
     EditorArea Editors,
     ToolViews Views,
@@ -26,7 +27,7 @@ public sealed record MigrationsParts(
     Func<ProjectSession> Session,
     Func<BuildRunController> Builds,
     Func<Words, Words, IReadOnlyList<Words>, Words?, Task<Words?>> Choose,
-    Func<Words, Words, IReadOnlyList<AskedRow>, Words, Task<bool>> Confirm,
+    Func<Words, Words, IReadOnlyList<AskedRow>, Words, bool, Task<bool>> Confirm,
     Func<ProjectModel, string, string, CommandHistory.Recording, Task<PackageOutcome>> Install,
     Func<ProjectModel, IReadOnlyList<(string Id, string Version)>, CommandHistory.Recording, IReadOnlyList<(string Id, string Version)>?, Task<PackageOutcome>> InstallSet,
     Func<Task<IPackageFeed>> Feed,
@@ -569,8 +570,9 @@ public sealed partial class MigrationsController(MigrationsParts parts)
             {
                 return await RollBackAskedAsync(last) ? await RollBackAndRemoveAsync(action, asked, cancel) : new EfDone(false, MigrationsWords.RemoveCancelled);
             }
-            if (await parts.Choose(ActionTitles.RemoveLastMigration, last.Applied is null ? MigrationsWords.RemoveUnreadQuestion(last.Name) : MigrationsWords.RemoveQuestion(last.Name),
-                [MigrationsWords.Remove], null) is null)
+            // Undo puts its files back.
+            if (!await parts.Confirm(ActionTitles.RemoveLastMigration, last.Applied is null ? MigrationsWords.RemoveUnreadQuestion(last.Name) : MigrationsWords.RemoveQuestion(last.Name),
+                [], MigrationsWords.Remove, false))
             {
                 return new EfDone(false, MigrationsWords.RemoveCancelled);
             }
@@ -605,7 +607,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         {
             rows.Add(new(MigrationsWords.EnvironmentLabel, Words.Verbatim(environment.Name)));
         }
-        return parts.Confirm(ActionTitles.RemoveLastMigration, MigrationsWords.RemoveAppliedQuestion, rows, MigrationsWords.RollBackAndRemove);
+        return parts.Confirm(ActionTitles.RemoveLastMigration, MigrationsWords.RemoveAppliedQuestion, rows, MigrationsWords.RollBackAndRemove, true);
     }
 
     /// <summary>The database updated to the migration before the last (none for the first), then the last removed, as one
@@ -665,7 +667,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         if (target is not null && Listed && RolledBack(target) is { Count: > 0 } undone && !parts.AsksNoOne() && Mcp.AgentCall.Current is null)
         {
             if (!await parts.Confirm(MigrationsWords.RollBackTitle(undone.Count),
-                MigrationsWords.RollBackQuestion(target == "0" ? "none" : "other", string.Join(", ", undone.Select(m => m.Name)), target), [], MigrationsWords.RollBack))
+                MigrationsWords.RollBackQuestion(target == "0" ? "none" : "other", string.Join(", ", undone.Select(m => m.Name)), target), [], MigrationsWords.RollBack, true))
             {
                 return new EfDone(false, MigrationsWords.UpdateCancelled);
             }

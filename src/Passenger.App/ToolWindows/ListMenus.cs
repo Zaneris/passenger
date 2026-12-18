@@ -170,10 +170,7 @@ public static class ListMenus
 
     private static MenuItem KeysOf(MenuItem item, string action)
     {
-        if (AppActions.Keymap().ShortcutsFor(action).FirstOrDefault(s => s.Second is null) is { } keys)
-        {
-            item.InputGesture = new KeyGesture(keys.First.Key, keys.First.Modifiers);
-        }
+        ActionRegistry.ShowKeys(item, AppActions.Keymap(), action);
         return item;
     }
 

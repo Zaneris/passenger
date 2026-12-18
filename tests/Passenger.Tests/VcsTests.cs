@@ -944,21 +944,21 @@ public sealed partial class VcsTests : IDisposable
         fields[10] = wide + " and wider";
         fields[100] = "    long f100;";
         File.WriteAllText(shop, Shop());
-        File.WriteAllText(notes, note + "edited\n");
+        File.WriteAllText(notes, "added\n" + note + "edited\n");
 
         MainWindow window = Open();
-        // A diff that fits its sides, nothing scrolled: the strip follows its change under the wide line as that line wraps and unwraps.
+        // A diff that fits its sides, its change a row apart on each by a line added above: the strip follows it as the wide line wraps.
         IDiffHost small = Ui.Landed(window.ShowDiffAsync(notes), "Notes.txt's diff open")!;
         DiffView few = OpenDiffs.ViewOf(small);
-        Ui.Landed(() => few.Hunks.Count == 1, "Notes.txt's change");
-        OpenDiffs.Banded(few, 1, "As a diff that fits its sides opened");
+        Ui.Landed(() => few.Hunks.Count == 2, "Notes.txt's two changes");
+        OpenDiffs.Banded(few, 2, "As a diff that fits its sides opened");
         Ui.ChooseFromMenu(few.SettingsButton, "Soft-Wrap");
         Wrapped(few, "Soft-Wrap chosen in a diff that fits its sides");
-        OpenDiffs.Banded(few, 1, "Wrapped with nothing scrolled, in a diff that fits its sides");
+        OpenDiffs.Banded(few, 2, "Wrapped with nothing scrolled, in a diff that fits its sides");
         few.Right.Focus();
         Ui.Run(OpenDiffs.KeysOf(small), AppActions.SoftWrap);
         Ui.Settle();
-        OpenDiffs.Banded(few, 1, "Unwrapped again with nothing scrolled, in a diff that fits its sides");
+        OpenDiffs.Banded(few, 2, "Unwrapped again with nothing scrolled, in a diff that fits its sides");
         small.Close();
 
         IDiffHost diff = Ui.Landed(window.ShowDiffAsync(shop), "the diff open")!;
@@ -966,6 +966,15 @@ public sealed partial class VcsTests : IDisposable
         Ui.Landed(() => view.Hunks.Count == 2, "Shop.cs's two changes");
         Assert.True(!view.SoftWrap && Unwrapped(view.Left) && Unwrapped(view.Right) && Sideways(view.Right), $"A diff opened with Soft-Wrap off in Settings is {Rows(view)}");
 
+        // The Settings menu names Soft-Wrap's keys as the keymap gives them, a chord too.
+        Shortcut wrapKeys = AppActions.Keymap().ShortcutsFor(AppActions.SoftWrap)[0];
+        view.SettingsButton.RaiseEvent(new Avalonia.Input.ContextRequestedEventArgs());
+        Ui.Settle();
+        string? wrapShown = view.SettingsButton.ContextMenu!.Items.OfType<MenuItem>().First(i => i.Header as string == "Soft-Wrap")
+            .GetVisualDescendants().OfType<TextBlock>().FirstOrDefault(t => t.Name == "PART_InputGestureText")?.Text;
+        view.SettingsButton.ContextMenu.Close();
+        Assert.True(wrapKeys.Second is not null && wrapShown == wrapKeys.Display().Shown,
+            $"The diff's Settings menu shows '{wrapShown}' beside Soft-Wrap where the keymap gives it {wrapKeys.Display().Shown}, so a person reads no keys for it there");
         Ui.ChooseFromMenu(view.SettingsButton, "Soft-Wrap");
         Wrapped(view, "Soft-Wrap chosen in the diff's Settings menu");
         Faces(view, 0, "with nothing scrolled");

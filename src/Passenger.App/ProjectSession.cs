@@ -435,7 +435,7 @@ public sealed class ProjectSession : IAsyncDisposable
         session.Web = new Web.WebLanguages(folder, setup.Settings, setup.Engine)
         {
             DockerHub = setup.DockerHub, GodotEnvironment = setup.GodotEnvironment ?? new Dictionary<string, string>(), Stylesheets = session.Stylesheets,
-            GodotHeadlessAtOpen = setup.GodotHeadlessAtOpen,
+            GodotHeadlessAtOpen = setup.GodotHeadlessAtOpen, ReadAsConfiguration = path => AppSettingsFiles.Is(path, session.SettingsLoaded),
         };
         // A compose file's check reads what each .NET service's project reads, once the language server has loaded it.
         session.Web.Checks.Code = () => new Containers.ComposeCode(session.Projects, session.CSharp is { IsReady: true } csharp ? csharp.Session : null);
@@ -794,6 +794,11 @@ public sealed class ProjectSession : IAsyncDisposable
             : new ConfiguredCode(project.Path, [.. programs.OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).Select(p => ConfigurationOf(p, all))]);
     }
 
+    /// <summary>The configuration a run of a loaded program is given (<see cref="ConfigurationOf"/>), by its project's path;
+    /// null for one not loaded.</summary>
+    public ConfigurationProject? ProgramConfigurationOf(string project) =>
+        Projects.FirstOrDefault(p => PathNames.Same(p.Path, project)) is { } program ? ConfigurationOf(program, Projects) : null;
+
     /// <summary>A program's configuration: its evaluated UserSecretsId, the folders from its own up to the folder open whose
     /// compose files may run it, the folders of the AppHosts that run it as a service (<see cref="AspireFiles.AppHostsRunning"/>),
     /// and the projects among <paramref name="all"/> whose code it runs.</summary>
@@ -810,11 +815,43 @@ public sealed class ProjectSession : IAsyncDisposable
         }
         string[] hosts = [.. AspireFiles.AppHostsRunning(project.Path).Select(host => Path.GetDirectoryName(host)!)];
         return new ConfigurationProject(project.Path, project.Property(Passenger.Host.CarriedProperties.UserSecretsId) is { Length: > 0 } id ? id : null, composing, hosts,
-            [.. project.CodeItRuns(all).Select(p => p.Path)]);
+            [.. project.CodeItRuns(all).Select(p => p.Path)])
+        {
+            Loaded = [.. settingsLoadedBy.Where(l => PathNames.Same(l.Project, project.Path)).Select(l => l.File)],
+        };
+    }
+
+    /// <summary>The JSON files the programs' code adds to its configuration by name (AddJsonFile), each where
+    /// <see cref="AppSettingsFiles.Loaded"/> places it, as the C# server last read the code; none before it has.</summary>
+    public IReadOnlyList<string> SettingsLoaded { get; private set; } = [];
+
+    /// <summary><see cref="SettingsLoaded"/>, each with the program whose code adds it.</summary>
+    public IReadOnlyList<(string Project, string File)> SettingsLoadedBy => settingsLoadedBy;
+
+    private IReadOnlyList<(string Project, string File)> settingsLoadedBy = [];
+
+    /// <summary>Reads again which JSON files the programs' code adds to its configuration (<see cref="SettingsLoaded"/>), an
+    /// open one read otherwise now told its server again as it is read (<see cref="Passenger.App.Web.WebLanguages.ConfigurationChanged"/>).</summary>
+    private async Task ReadSettingsLoadedAsync()
+    {
+        if (CSharp is not { IsReady: true } csharp)
+        {
+            return;
+        }
+        IReadOnlyList<(string Project, string File)> loaded = await SettingsAssist.LoadedOfAsync(csharp, [.. Projects.Where(p => p.OwnsConfiguration).Select(p => p.Path)]);
+        if (CSharp == csharp && !loaded.SequenceEqual(settingsLoadedBy))
+        {
+            settingsLoadedBy = loaded;
+            SettingsLoaded = [.. loaded.Select(l => l.File).Distinct(PathNames.Comparer)];
+            Web?.ConfigurationChanged();
+            // The keys they give are given to the reads of their programs' code.
+            csharp.ConfigurationChanged();
+        }
     }
 
     /// <summary>The programs whose configuration a settings file gives, as <see cref="ConfiguredCodeOf"/> finds them for code:
-    /// an app's settings file's (<see cref="AppSettingsFiles.Is"/>), the one whose folder holds it; a secrets.json under the
+    /// an app's settings file's (<see cref="AppSettingsFiles.Is(string)"/>), the one whose folder holds it; a file the code of
+    /// programs adds to its configuration (<see cref="SettingsLoaded"/>), theirs; a secrets.json under the
     /// user secrets' folder, those whose UserSecretsId names its folder. A project that owns no configuration
     /// (<see cref="ProjectModel.OwnsConfiguration"/>) is none, as nothing reads its files.</summary>
     public IReadOnlyList<ConfigurationProject> ConfiguredBy(string path)
@@ -824,6 +861,11 @@ public sealed class ProjectSession : IAsyncDisposable
         {
             return ProjectOf(path) is { OwnsConfiguration: true } project && PathNames.Same(Path.GetDirectoryName(project.Path)!, Path.GetDirectoryName(path)!)
                 ? [ConfigurationOf(project, all)] : [];
+        }
+        if (settingsLoadedBy.Where(l => AppSettingsFiles.Names(l.File, path)).Select(l => all.FirstOrDefault(p => PathNames.Same(p.Path, l.Project)))
+            .OfType<ProjectModel>().Where(p => p.OwnsConfiguration).Distinct().ToList() is { Count: > 0 } loading)
+        {
+            return [.. loading.Select(p => ConfigurationOf(p, all))];
         }
         if (ConfigurationFiles.SecretsIdOf(path) is not { } id)
         {
@@ -2171,6 +2213,11 @@ public sealed class ProjectSession : IAsyncDisposable
         following[document] = vcs;
         Bookmarks.Attach(document.Path, document.Text);
         Navigation.Attach(document.Path, document.Text);
+        // A JSON file opened may be one the code has come to add to its configuration since it was last read.
+        if (Web?.For(document) is { Kind: Passenger.App.Web.WebServerKind.Json })
+        {
+            IdeErrors.Observe(ReadSettingsLoadedAsync());
+        }
     }
 
     /// <summary>The checks of Passenger's beside C#'s that mark a file opened here, each as an agent is told while it is
@@ -2492,6 +2539,7 @@ public sealed class ProjectSession : IAsyncDisposable
                 if (started.IsReady != loaded && (loaded = started.IsReady) && CSharp == started)
                 {
                     Web?.Checks.CodeChanged();
+                    IdeErrors.Observe(ReadSettingsLoadedAsync());
                     GodotMarks.Changed();
                     FileChecks.Changed();
                     Xaml.ServerLoaded();
@@ -2507,6 +2555,7 @@ public sealed class ProjectSession : IAsyncDisposable
                     if (started.IsReady)
                     {
                         Xaml.ServerLoaded();
+                        IdeErrors.Observe(ReadSettingsLoadedAsync());
                     }
                     // The test projects' files are read at full pace once the server says the whole solution loaded.
                     Tests.Finder.ServerLoading = !started.IsReady;

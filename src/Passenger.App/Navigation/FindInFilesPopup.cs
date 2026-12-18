@@ -675,6 +675,9 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
         }
     }
 
+    /// <summary>The code under the rows: the chosen match's file, scrolled to it.</summary>
+    public CodeEditor Preview => preview;
+
     /// <summary>Shows the chosen match's file around it; with none chosen the pane stands empty, the editor hidden, never an
     /// empty page with a line number and its caret's line.</summary>
     private void ShowPreview()
@@ -689,6 +692,7 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
         TextDocument shown = new(text.ToString());
         preview.Show(shown, SelectionSet.Single(0), default);
         (preview.Highlighter as IDisposable)?.Dispose();
+        preview.SetGuideSource(Languages.Language.ForPath(line.Path).Blocks, null);
         preview.Highlighter = Languages.Highlighters.For(Languages.Language.ForPath(line.Path), shown, parseOptions(line.Path));
         if (line.Line < shown.Snapshot.LineCount)
         {

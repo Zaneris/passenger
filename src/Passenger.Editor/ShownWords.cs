@@ -96,9 +96,8 @@ public sealed class ShownWords
         }
         else
         {
-            string shown = words.Shown;
-            given[property] = new Given(words, shown);
-            target.SetValue(property, shown);
+            target.SetValue(property, words.Shown);
+            given[property] = new Given(words, TakenAs(target, property, words.Shown));
         }
         Said?.Invoke(target, property);
         if (Attached(target, property) is { } attached && !Equals(target.GetValue(attached), words))
@@ -205,13 +204,17 @@ public sealed class ShownWords
             if (Equals(target.GetBaseValue(property), kept.Shown))
             {
                 string shown = kept.Words.Shown;
-                given[property] = kept with { Shown = shown };
                 target.SetValue(property, shown);
+                given[property] = kept with { Shown = TakenAs(target, property, shown) };
                 Said?.Invoke(target, property);
             }
         }
     }
 
-    /// <summary>Words a property was given here and what they were last said as.</summary>
+    /// <summary>Words a property was given here and what they were last said as, as the control took them.</summary>
     private sealed record Given(Words Words, string Shown);
+
+    /// <summary>Words said into a property as the control holds them, which its own rule may have changed (words breaking at
+    /// their parts take the breaks), so they are known as its own when said again.</summary>
+    private static string TakenAs(AvaloniaObject target, AvaloniaProperty property, string shown) => target.GetBaseValue(property) as string ?? shown;
 }
