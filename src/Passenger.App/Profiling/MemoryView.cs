@@ -66,6 +66,10 @@ public sealed class MemoryView : DockPanel
 {
     private const double NumberWidth = 104;
 
+    /// <summary>The least a table's first column keeps (a type's name, an object's, a path's), the table scrolling sideways
+    /// where its place is narrower: a row's name is the first thing it shows, at the smallest window too.</summary>
+    public const double NameLeast = 200;
+
     private readonly ObservableCollection<SnapshotRow> snapshots = [];
     private readonly ListBox snapshotList;
     private readonly StackPanel crumbs;
@@ -99,12 +103,12 @@ public sealed class MemoryView : DockPanel
     private Action? objectsLanded;
     /// <summary>A set's pages: its objects, its shortest paths to roots, its key retention paths.</summary>
     private readonly ToolTabs.Strip<int> setTabs = new() { Margin = new Thickness(Gaps.Normal, 0, Gaps.Normal, Gaps.Tight), [DockProperty] = Dock.Top };
-    private readonly DockPanel typePage;
-    private readonly DockPanel deltaPage;
+    private readonly Control typePage;
+    private readonly Control deltaPage;
     private readonly DockPanel setPage;
-    private readonly DockPanel objectsPage;
-    private readonly DockPanel pathsPage;
-    private readonly DockPanel keyPathsPage;
+    private readonly Control objectsPage;
+    private readonly Control pathsPage;
+    private readonly Control keyPathsPage;
     private readonly List<Page> trail = [];
     private int loading;
     private int typeSort;
@@ -217,7 +221,7 @@ public sealed class MemoryView : DockPanel
         });
         paths.ItemsSource = pathRows;
         TreeKeys.Attach<RetentionRow>(paths, Toggle);
-        pathsPage = new DockPanel { Children = { pathTable, paths } };
+        pathsPage = pathTable.Across(paths, NameLeast);
 
         ColumnTitles keyTable = ColumnTitles.OfNumbers((ProfilingWords.KeyPathColumn, 0), (ProfilingWords.ObjectsColumn, NumberWidth), (ProfilingWords.RetainedBytesColumn, NumberWidth + 16));
         keyPaths = List(() =>
@@ -871,12 +875,13 @@ public sealed class MemoryView : DockPanel
         return list;
     }
 
-    /// <summary>A list under its column titles, with what it says in their place where the filter leaves no row.</summary>
-    private DockPanel Framed(ColumnTitles titles, ListBox list, Words none)
+    /// <summary>A list under its column titles, scrolled sideways with them where its place is narrower than its columns,
+    /// with what it says in their rows' place where the filter leaves none, in sight however the table is scrolled.</summary>
+    private Panel Framed(ColumnTitles titles, ListBox list, Words none)
     {
-        EmptyState fits = new(none) { IsVisible = false };
+        EmptyState fits = new(none) { IsVisible = false, Margin = new Thickness(0, ListRow.Height, 0, 0) };
         noneFits[list] = fits;
-        return new DockPanel { Children = { titles, new Panel { Children = { list, fits } } } };
+        return new Panel { Children = { titles.Across(list, NameLeast), fits } };
     }
 
     /// <summary>A step of the paths for whichever row the list hands its container: its chevron, and what it is (a root's

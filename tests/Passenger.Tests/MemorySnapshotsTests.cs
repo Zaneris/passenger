@@ -1,7 +1,11 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Templates;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
 using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Profiling;
@@ -102,6 +106,7 @@ public sealed class MemorySnapshotsTests : IDisposable
                 public static readonly List<Survivor> Survivors = [];
                 public static List<Doomed>? Doomed = [];
                 public static readonly List<Leak> Leaks = [];
+                public static readonly List<AnEntryWhoseTypeNameRunsLongerThanTheTypeColumnHasRoomForAtAnyWidth> Entries = [];
                 private static readonly List<byte[]> ballast = [];
 
                 [MethodImpl(MethodImplOptions.NoInlining)]
@@ -127,6 +132,10 @@ public sealed class MemorySnapshotsTests : IDisposable
                     {
                         Leaks.Add(new Leak(i));
                     }
+                    for (int i = 0; i < count / 2; i++)
+                    {
+                        Entries.Add(new AnEntryWhoseTypeNameRunsLongerThanTheTypeColumnHasRoomForAtAnyWidth(i));
+                    }
                     long garbage = 0;
                     for (int i = 0; i < 200_000; i++)
                     {
@@ -139,6 +148,7 @@ public sealed class MemorySnapshotsTests : IDisposable
             sealed class Survivor(int number) { public int Number { get; } = number; }
             sealed class Doomed { public long Value { get; } = 1; }
             sealed class Leak(int number) { public int Number { get; } = number; }
+            sealed class AnEntryWhoseTypeNameRunsLongerThanTheTypeColumnHasRoomForAtAnyWidth(int number) { public int Number { get; } = number; }
             """);
         ProfilerView view = window.ProfilerView;
         MemoryView memory = view.MemoryPage;
@@ -167,6 +177,41 @@ public sealed class MemorySnapshotsTests : IDisposable
         TypeDelta survivors = Assert.Single(memory.DeltaRows, t => t.Name == "Survivor");
         Assert.Equal((0, 0, 0, 500), (survivors.ObjectsDelta, survivors.NewObjects, survivors.DeadObjects, survivors.SurvivedObjects));
         Assert.Equal(survivors.SurvivedBytes, first.Types.Single(t => t.Name == "Survivor").Bytes);
+
+        // A name longer than the Type column's room stands in view under the first row, and widens the table at neither width.
+        Assert.Equal("AnEntryWhoseTypeNameRunsLongerThanTheTypeColumnHasRoomForAtAnyWidth", memory.DeltaRows[1].Name);
+
+        // At the smallest window a type's name keeps its room and the other columns are a scroll away; wider, all are in sight.
+        window.Width = MainWindow.SmallestWidth;
+        Ui.Settle();
+        Grid row = DeltaRow(memory, leaks);
+        ScrollViewer across = memory.DeltaList.FindAncestorOfType<ScrollViewer>()!;
+        ScrollBar upright = ((ScrollViewer)memory.DeltaList.Scroll!).GetTemplateDescendants().OfType<ScrollBar>().Single(b => b.Orientation == Orientation.Vertical);
+        Assert.True(row.ColumnDefinitions[0].ActualWidth >= MemoryView.NameLeast - 1,
+            $"At {MainWindow.SmallestWidth} wide the comparison's Type column has {row.ColumnDefinitions[0].ActualWidth:0.#} pixels, under its least {MemoryView.NameLeast}");
+        Assert.True(AsWideAsItsPlace(row, across),
+            $"At {MainWindow.SmallestWidth} wide the comparison is {across.Extent.Width:0.#} wide in {across.Viewport.Width:0.#} with its Type column at {row.ColumnDefinitions[0].ActualWidth:0.#}, past its least {MemoryView.NameLeast}: its columns move as the names in view change");
+        Assert.True(AtRightEdge(upright, across), $"At {MainWindow.SmallestWidth} wide the comparison's upright scroll bar is out of sight until the table is scrolled to its right end");
+        Control survived = row.Children.Single(c => Grid.GetColumn(c) == 7);
+        Control survivedTitle = across.GetVisualDescendants().OfType<ColumnTitles>().Single().Titles[7];
+        Focus(memory.DeltaList, leaks);
+        Point over = Ui.Centre(memory.DeltaList, window);
+        for (int turn = 0; turn < 40 && !InSight(survived, across); turn++)
+        {
+            window.MouseWheel(over, new Vector(-1, 0));
+            Ui.Settle();
+        }
+        Assert.True(InSight(survived, across) && InSight(survivedTitle, across),
+            $"Scrolled sideways to {across.Offset.X:0.#} of {across.Extent.Width:0.#} in {across.Viewport.Width:0.#} at {MainWindow.SmallestWidth} wide, the comparison's Survived objects column is not in sight, so no way reaches it");
+        Assert.True(AtRightEdge(upright, across), $"Scrolled sideways to {across.Offset.X:0.#}, the comparison's upright scroll bar left the place's right edge");
+        double scrolled = across.Offset.X;
+        Ui.Press(window, "down");
+        Assert.True(Math.Abs(across.Offset.X - scrolled) < 0.5, $"A key down the comparison's rows took it back from {scrolled:0.#} to {across.Offset.X:0.#} sideways");
+        window.Width = 1400;
+        Ui.Settle();
+        Grid wide = DeltaRow(memory, leaks);
+        Assert.All(wide.Children, c => Assert.True(InSight(c, across), $"At 1400 wide the comparison's cell in column {Grid.GetColumn(c)} is out of sight"));
+        Assert.True(AtRightEdge(upright, across), "At 1400 wide the comparison's upright scroll bar is out of sight");
 
         // Words typed on the types go to the filter, which narrows them; none left is said, and Escape gives them back.
         Focus(memory.DeltaList, leaks);
@@ -759,6 +804,27 @@ public sealed class MemorySnapshotsTests : IDisposable
         }
         Ui.PumpUntil(() => Console(window).Contains("ready", StringComparison.Ordinal), "the program to be ready");
         return window;
+    }
+
+    /// <summary>Whether a table's part lies whole within what its sideways scroller shows.</summary>
+    private static bool InSight(Control part, ScrollViewer across) =>
+        part.TranslatePoint(default, across) is { } at && at.X >= -0.5 && at.X + part.Bounds.Width <= across.Viewport.Width + 0.5;
+
+    /// <summary>Whether a table is as wide as its place, or wider only by its first column's least, whatever the names in view.</summary>
+    private static bool AsWideAsItsPlace(Grid row, ScrollViewer across) =>
+        across.Extent.Width <= across.Viewport.Width + 0.5 || Math.Abs(row.ColumnDefinitions[0].ActualWidth - MemoryView.NameLeast) < 1;
+
+    /// <summary>Whether a table's rows' upright scroll bar stands whole at the right edge of what its sideways scroller shows.</summary>
+    private static bool AtRightEdge(ScrollBar upright, ScrollViewer across) =>
+        upright.IsEffectivelyVisible && upright.TranslatePoint(default, across) is { } at && Math.Abs(at.X + upright.Bounds.Width - across.Viewport.Width) < 1;
+
+    /// <summary>The comparison's row for a type, as its list shows it.</summary>
+    private static Grid DeltaRow(MemoryView memory, TypeDelta type)
+    {
+        memory.DeltaList.ScrollIntoView(type);
+        Ui.Settle();
+        ListBoxItem item = memory.DeltaList.GetVisualDescendants().OfType<ListBoxItem>().Single(i => Equals(i.DataContext, type));
+        return item.GetVisualDescendants().OfType<Grid>().First(g => g.ColumnDefinitions.Count == 8);
     }
 
     /// <summary>Get Memory Snapshot pressed, and its snapshot listed.</summary>

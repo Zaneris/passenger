@@ -1,6 +1,5 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
@@ -71,15 +70,7 @@ internal sealed class CodeMetricsView : Panel
             ListMenus.Source(() => Open(chosen), chosen.Node.Source is null ? Refusals.MetricsRowUnplaced : null),
             ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Node.Name.Shown))),
         ]);
-        ScrollViewer table = new()
-        {
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
-            HorizontalContentAlignment = HorizontalAlignment.Stretch,
-            VerticalContentAlignment = VerticalAlignment.Stretch,
-            Content = new DockPanel { MinWidth = NameWidth + Metrics.Sum(metric => metric.Width), Children = { titles, list } },
-        };
-        results = new DockPanel { Children = { context, table } };
+        results = new DockPanel { Children = { context, titles.Across(list, NameWidth) } };
         DockPanel whole = new();
         whole.Children.Add(ToolBars.Side(ToolButtons.Of(AppActions.CalculateCodeMetrics, IconKeys.Rerun, ActionTitles.CalculateCodeMetrics,
             action => ActionRequested?.Invoke(this, action))));
