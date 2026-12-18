@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.Editor;
 using Passenger.TestTables;
 using Passenger.Text;
@@ -182,6 +183,52 @@ public class CodeBlocksTests
         read.Read(text, [], BlockReading.Brackets, 0, 7, 4);
         Assert.Equal(int.MaxValue, read.Width(4));
         Assert.Equal(0, read.Width(2));
+    }
+
+    /// <summary>A line holding only a line break Roslyn counts and the editor doesn't (a lone carriage return, U+0085, U+2028,
+    /// U+2029), or a form feed, holds no code in any reading, read from the top or from far below, where the blocks above
+    /// are looked for: it opens and closes no block, as an empty line in its place does, a fold begun on it too; it shows its
+    /// mark at its indent, so no guide crosses it there.</summary>
+    [Fact]
+    public void A_line_holding_only_a_break_roslyn_counts_holds_no_code_in_any_reading()
+    {
+        static string Filler(string line) => string.Concat(Enumerable.Repeat(line, 150));
+        Cases.Each(new (string Holds, BlockReading Reading, string Source, Func<TextSnapshot, FoldRegion[]> Folds)[]
+        {
+            ("none", BlockReading.None, "a\n\n  b", None),
+            ("indentation", BlockReading.Indentation, "BEGIN\n\n  IF @ready = 1\n\n" + Filler("    EXEC work\n") + "    EXEC last\nEND", None),
+            ("brackets", BlockReading.Brackets, "class C\n{\n\n    void M()\n    {\n\n" + Filler("        Work();\n") + "    }\n}", None),
+            ("brackets, a fold begun on the line", BlockReading.Brackets, "void M()\n\n{\n    Work();\n}", text => [Fold(text, 1, 4)]),
+            ("elements", BlockReading.Elements, "<Project>\n\n  <Item>\n\n" + Filler("    <Name />\n") + "  </Item>\n</Project>", None),
+            ("colons", BlockReading.Colons, "class A:\n\n    def b(self):\n\n" + Filler("        work()\n") + "        last()\nrun()", None),
+            ("yaml", BlockReading.Yaml, "jobs:\n\n  build:\n\n" + Filler("    - run: make\n") + "other: true", None),
+            ("gherkin", BlockReading.Gherkin, "Feature: Search\n\n  Scenario: Empty\n\n" + Filler("    Given a blank field\n") + "Feature: Replace", None),
+            ("fenced", BlockReading.Fenced, "```py\nif ready:\n\n" + Filler("    run()\n") + "```\nprose", None),
+        }, row =>
+        {
+            TextSnapshot blank = TextSnapshot.From(row.Source);
+            foreach (char only in (char[])['\r', '\u0085', '\u2028', '\u2029', '\f'])
+            {
+                TextSnapshot written = TextSnapshot.From(row.Source.Replace("\n\n", $"\n{only}\r\n", StringComparison.Ordinal));
+                foreach (int start in (int[])[0, blank.LineCount - 3])
+                {
+                    (CodeBlock[] Blocks, int[] Widths) Read(TextSnapshot text)
+                    {
+                        CodeBlocks read = new();
+                        read.Read(text, row.Folds(text), row.Reading, start, text.LineCount - 1, 4);
+                        return ([.. read.Blocks], row.Reading == BlockReading.None ? [] : [.. Enumerable.Range(start, text.LineCount - start).Select(read.Width)]);
+                    }
+                    (CodeBlock[] Blocks, int[] Widths) found = Read(written);
+                    (CodeBlock[] Blocks, int[] Widths) empty = Read(blank);
+                    int[] widths = [.. empty.Widths.Select((width, i) => written.GetLineText(start + i) is [char alone] && alone == only ? 0 : width)];
+                    string named = ((int)only).ToString("X4", CultureInfo.InvariantCulture);
+                    Assert.True(empty.Blocks.SequenceEqual(found.Blocks),
+                        $"With U+{named} alone on a line, read from line {start}, the blocks were {string.Join(", ", found.Blocks)} where an empty line gives {string.Join(", ", empty.Blocks)}: a guide stops or stands where the code gives none");
+                    Assert.True(widths.SequenceEqual(found.Widths),
+                        $"With U+{named} alone on a line, read from line {start}, its width was not its indent: a guide crosses the mark it shows, or stops short of it");
+                }
+            }
+        }, row => row.Holds);
     }
 
     [Fact]

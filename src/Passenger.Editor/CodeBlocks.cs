@@ -162,7 +162,7 @@ public sealed class CodeBlocks
                 lastCode = line;
                 continue;
             }
-            if (code.IsEmpty)
+            if (NoCode(code))
             {
                 continue;
             }
@@ -287,7 +287,7 @@ public sealed class CodeBlocks
             Span<char> part = buffer[..Math.Min(span.Length, buffer.Length)];
             text.CopyTo(span.Start, part);
             ReadOnlySpan<char> code = part.TrimStart(" \t");
-            if (code.IsEmpty || code[0] == '#' || code.StartsWith("//") || code.Contains("\"\"\"", StringComparison.Ordinal) || matcher?.BeginsInString(text, line) == true)
+            if (NoCode(code) || code[0] == '#' || code.StartsWith("//") || code.Contains("\"\"\"", StringComparison.Ordinal) || matcher?.BeginsInString(text, line) == true)
             {
                 continue;
             }
@@ -306,6 +306,11 @@ public sealed class CodeBlocks
             }
         }
     }
+
+    /// <summary>Whether a line's text after its indent holds no code: none, or white space alone (a break only Roslyn counts,
+    /// a lone carriage return, U+0085, U+2028 or U+2029, or a form feed among it), which opens and closes no block and is
+    /// no block's last line. What it holds is still drawn where it stands, so its width is its indent all the same.</summary>
+    private static bool NoCode(ReadOnlySpan<char> code) => code.IsWhiteSpace();
 
     /// <summary>Whether a YAML block opens with a list's item, whose next item at its indent is beside it, not inside.</summary>
     private static bool ListItem(TextSnapshot text, CodeBlock block)
@@ -368,7 +373,7 @@ public sealed class CodeBlocks
         LineSpan span = text.GetLine(line);
         for (int i = span.End - 1; i >= span.Start; i--)
         {
-            if (text[i] is not (' ' or '\t'))
+            if (!char.IsWhiteSpace(text[i]))
             {
                 return text[i] is '{' or '[';
             }
