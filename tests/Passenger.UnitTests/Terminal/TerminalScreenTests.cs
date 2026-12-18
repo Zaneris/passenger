@@ -71,6 +71,11 @@ public class TerminalScreenTests
         Assert.False(screen.AtOwnPrompt, "A line entered at this machine's prompt left it taken as waiting there, so ssh run from it would go unasked");
         screen.Feed("\e]7;file://far-server.example.com/home/me/shop\a");
         Assert.True(screen.IsElsewhere, "Another machine's folder said again as before was passed over once this machine's prompt had ended it");
+        screen.BackInFront();
+        Assert.True(!screen.IsElsewhere && screen.WorkingDirectory == "/tmp/shop",
+            $"This machine's shell back in front by the system's word, the folder was '{screen.WorkingDirectory}', elsewhere {screen.IsElsewhere}: a shell marking no prompt keeps relative paths no links");
+        screen.Feed("\e]7;file://far-server.example.com/home/me/shop\a");
+        Assert.True(screen.IsElsewhere, "Another machine's folder said again as before was passed over once the system's word had ended it");
         TerminalScreen unmarked = new(40, 5);
         unmarked.Feed("\e]7;file://far-server.example.com/home/me/shop\a\e]133;A;aid=\a");
         Assert.True(unmarked.IsElsewhere, "A prompt marked with an empty mark ended another machine's folder in a terminal whose shell was given no mark");

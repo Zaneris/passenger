@@ -179,9 +179,21 @@ public sealed class TerminalScreen
     private string? folder;
 
     /// <summary>Whether the shell last said it is in another machine's folder (an ssh session's), so the paths printed are
-    /// that machine's, until a shell of this machine says where it is again or this machine's shell marks its prompt as its
-    /// own (<see cref="OwnMark"/>), back in front.</summary>
+    /// that machine's, until a shell of this machine says where it is again or this machine's shell is back in front
+    /// (<see cref="BackInFront"/>).</summary>
     public bool IsElsewhere { get; private set; }
+
+    /// <summary>This machine's shell is in front again of what ran a shell on another machine, by its own mark on its prompt
+    /// (<see cref="OwnMark"/>) or by the system's word: another machine's folder, said meanwhile, holds no longer, and the
+    /// next OSC 7 is read whatever it says.</summary>
+    public void BackInFront()
+    {
+        if (IsElsewhere)
+        {
+            IsElsewhere = false;
+            place = null;
+        }
+    }
 
     /// <summary>What the last OSC 7 said, as it said it.</summary>
     private string? place;
@@ -1452,7 +1464,7 @@ public sealed class TerminalScreen
     /// <summary>A shell's mark (OSC 133): A a prompt begins at the cursor's line, C its command runs, D it ended with the
     /// status after it (0 where none is given). A second A on a prompt's line before its command ran is the same prompt, and
     /// a second D for one command, or one for a command never marked as run, is passed over. An A carrying this machine's
-    /// shell's own mark ends another machine's folder, after which the next OSC 7 is read whatever it says.</summary>
+    /// shell's own mark ends another machine's folder (<see cref="BackInFront"/>).</summary>
     private void Mark(char kind, ReadOnlySpan<char> rest)
     {
         long line = ScreenTop + CursorRow;
@@ -1469,11 +1481,7 @@ public sealed class TerminalScreen
                 {
                     same.Own = true;
                     MarksOwnPrompts = true;
-                    if (IsElsewhere)
-                    {
-                        IsElsewhere = false;
-                        place = null;
-                    }
+                    BackInFront();
                 }
                 break;
             case 'C':

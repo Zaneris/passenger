@@ -54,14 +54,15 @@ public partial class MainWindow
     /// <summary>How often at most the system is asked whether a program in front of the terminal's shell runs a shell on
     /// another machine (<see cref="DotnetProcesses.ElsewhereInFront"/>): as the terminal draws, but never at a prompt this
     /// machine's shell marks as its own (<see cref="Terminal.TerminalScreen.AtOwnPrompt"/>), where nothing runs in front of
-    /// it; and each second while one runs in front of a shell marking none, whose return may draw nothing.</summary>
+    /// it; and each second, in one turn after another, while one runs in front of a shell marking none, whose return may
+    /// draw nothing more.</summary>
     private static readonly TimeSpan FrontAskedEvery = TimeSpan.FromSeconds(1);
 
     /// <summary>The terminal's links: web addresses and stack frames as the consoles find them, and any path to a file, a
     /// relative one under the folder the shell said it is in, then the open folder's, each asked of the disk off the window's
     /// thread; no relative one while the shell says it is in another machine's folder (OSC 7) or runs a shell on another
-    /// machine in front of it, until this machine's shell is back (<see cref="FrontAskedEvery"/>). A line's links are given
-    /// as the view takes them once for each time they are found, so a frame drawing the line again makes nothing.</summary>
+    /// machine in front of it, until this machine's shell is back (<see cref="FrontAskedEvery"/>), which ends that folder
+    /// too. A line's links are made once for each time they are found, so a frame drawing the line again makes nothing.</summary>
     private void AddTerminalLinks(ToolWindows.TerminalPanel terminal)
     {
         ConsoleLinks links = new() { FilePaths = true };
@@ -84,6 +85,11 @@ public partial class MainWindow
             if (!atPrompt)
             {
                 AskElsewhere();
+            }
+            else if (toldOf == active!.ProcessId)
+            {
+                // Its own prompt is a later word than the system's last: nothing runs in front of it.
+                inFront = false;
             }
             string? at = active?.Screen.WorkingDirectory;
             bool away = active is not null && (active.Screen.IsElsewhere || !atPrompt && inFront && toldOf == active.ProcessId);
@@ -119,33 +125,46 @@ public partial class MainWindow
                 return;
             }
             asking = true;
-            asked = System.Diagnostics.Stopwatch.GetTimestamp();
             IdeErrors.Observe(AskAsync(shell));
         }
 
         async Task AskAsync(int shell)
         {
-            bool now;
             try
             {
-                // Asked as a frame is drawn, the answer is taken in a turn of its own however soon it came.
-                now = await BackgroundWork.Run(() => DotnetProcesses.ElsewhereInFront(shell))
-                    .ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.ForceYielding) == true;
+                bool again;
+                do
+                {
+                    asked = System.Diagnostics.Stopwatch.GetTimestamp();
+                    // Asked as a frame is drawn, the answer is taken in a turn of its own however soon it came.
+                    bool? said = await BackgroundWork.Run(() => DotnetProcesses.ElsewhereInFront(shell))
+                        .ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.ForceYielding);
+                    Terminal.TerminalSession? shown = terminal.Active is { } active && active.ProcessId == shell ? active : null;
+                    if (said == false && inFront && shell == toldOf)
+                    {
+                        // What ran a shell elsewhere in front of this shell is gone, and with it the folder it said.
+                        shown?.Screen.BackInFront();
+                    }
+                    // The shell's own prompt, come since the system was asked, is the later word.
+                    bool now = said == true && shown?.Screen.AtOwnPrompt != true;
+                    if (now != inFront || shell != toldOf)
+                    {
+                        toldOf = shell;
+                        inFront = now;
+                        terminal.View.InvalidateVisual();
+                    }
+                    again = now && shown is { Screen.MarksOwnPrompts: false };
+                    if (again)
+                    {
+                        await Task.Delay(FrontAskedEvery);
+                        again = terminal.Active?.ProcessId == shell;
+                    }
+                }
+                while (again);
             }
             finally
             {
                 asking = false;
-            }
-            if (now != inFront || shell != toldOf)
-            {
-                toldOf = shell;
-                inFront = now;
-                terminal.View.InvalidateVisual();
-            }
-            if (inFront && terminal.Active is { Screen.MarksOwnPrompts: false } unmarked && unmarked.ProcessId == shell)
-            {
-                await Task.Delay(FrontAskedEvery);
-                AskElsewhere();
             }
         }
     }

@@ -163,51 +163,86 @@ public sealed class TerminalTests
         Flow.StepApart<TerminalTests>("a relative path printed while ssh runs in front of the shell is no link until the shell is back", t => t.A_relative_path_printed_while_ssh_runs_in_front_of_the_shell_is_no_link_until_the_shell_is_back());
     }
 
-    /// <summary>A relative path printed while ssh runs in front of the shell is the other machine's, though the open folder
-    /// has a file of that path: it is no link while ssh runs, and one again once the shell is back in front (#3207). The
-    /// stand-in ssh is a program of the system's that waits on the terminal as ssh does, under ssh's name: on macOS cat linked
-    /// as ssh and on Linux sh, ended by Ctrl+D, and on Windows sort copied as ssh.exe, ended by Ctrl+Z.</summary>
+    /// <summary>A relative path printed while ssh runs in front of the shell is the other machine's: no link while it runs,
+    /// and one again once the shell is back in front, whatever folder the server said and with nothing drawn or pointed at
+    /// since, in a shell marking its prompts as its own (zsh, bash, cmd) and one marking none (sh); a program of this machine
+    /// run next leaves it a link (#3207). The stand-in ssh waits on the terminal under ssh's name: cat on macOS and sh on
+    /// Linux, linked, ended by Ctrl+D, and on Windows sort copied as ssh.exe, ended by Ctrl+Z.</summary>
     private void A_relative_path_printed_while_ssh_runs_in_front_of_the_shell_is_no_link_until_the_shell_is_back()
     {
-        InFolder(folder =>
+        (string Program, string[] Arguments)[] shells = OperatingSystem.IsWindows() ? [("cmd.exe", [])]
+            : [("/bin/sh", []), OperatingSystem.IsMacOS() ? ("/bin/zsh", []) : ("/bin/bash", ["--noprofile", "--norc"])];
+        foreach ((string program, string[] arguments) in shells)
         {
-            TestFolders.Write(folder, "src/Program.cs", "class Program\n{\n}\n");
-            string bin = Directory.CreateDirectory(Path.Combine(folder, "bin")).FullName;
-            if (OperatingSystem.IsWindows())
+            InFolder(folder =>
             {
-                File.Copy(Path.Combine(Environment.SystemDirectory, "sort.exe"), Path.Combine(bin, "ssh.exe"));
-            }
-            else
-            {
-                // Linux's coreutils may be one program that refuses to run by another name (Ubuntu's from 26.04).
-                File.CreateSymbolicLink(Path.Combine(bin, "ssh"), OperatingSystem.IsMacOS() ? "/bin/cat" : "/bin/sh");
-            }
-            (MainWindow window, TerminalSession shell) = Open(folder, OperatingSystem.IsWindows() ? "cmd.exe" : "/bin/sh");
-            TerminalView view = window.TerminalPanel.View;
-            RawInputModifiers command = OperatingSystem.IsMacOS() ? RawInputModifiers.Meta : RawInputModifiers.Control;
-            Run(window, "echo src/Program.cs:2");
-            long line = WaitForLine(shell, l => l.TrimEnd() == "src/Program.cs:2", "the path printed");
-            WaitForPromptBelow(window, shell, "src/Program.cs:2");
-            Point at = view.TranslatePoint(view.PointOf(line, 3), window)!.Value;
-            bool Linked()
-            {
-                window.MouseMove(at, command);
-                Ui.Settle();
-                return view.HoveredLink is not null;
-            }
-            Ui.WaitFor(Linked, "the path printed by this machine's shell to be a link");
+                TestFolders.Write(folder, "src/Program.cs", "class Program\n{\n}\n");
+                string bin = Directory.CreateDirectory(Path.Combine(folder, "bin")).FullName;
+                if (OperatingSystem.IsWindows())
+                {
+                    File.Copy(Path.Combine(Environment.SystemDirectory, "sort.exe"), Path.Combine(bin, "ssh.exe"));
+                }
+                else
+                {
+                    // Linux's coreutils may be one program that refuses to run by another name (Ubuntu's from 26.04).
+                    File.CreateSymbolicLink(Path.Combine(bin, "ssh"), OperatingSystem.IsMacOS() ? "/bin/cat" : "/bin/sh");
+                }
+                (MainWindow window, TerminalSession shell) = Open(folder, program, arguments);
+                TerminalView view = window.TerminalPanel.View;
+                RawInputModifiers command = OperatingSystem.IsMacOS() ? RawInputModifiers.Meta : RawInputModifiers.Control;
+                string end = OperatingSystem.IsWindows() ? "\u001a\r" : "\u0004";
+                long line = -1;
+                // Printed anew, the path is in sight whatever was drawn since, and pointed at where it now stands.
+                void Print()
+                {
+                    long before = line;
+                    Run(window, "echo src/Program.cs:2");
+                    Ui.WaitFor(() => (line = WaitForLine(shell, l => l.TrimEnd() == "src/Program.cs:2", "the path printed")) > before, "the path printed anew");
+                    WaitForPromptBelow(window, shell, "src/Program.cs:2");
+                    Ui.WaitFor(Linked, () => $"the path printed by this machine's {program} to be a link. The terminal shows:\n{Screen(shell)}");
+                }
+                bool Linked()
+                {
+                    window.MouseMove(view.TranslatePoint(view.PointOf(line, 3), window)!.Value, command);
+                    Ui.Settle();
+                    return view.HoveredLink is not null;
+                }
+                bool Looked() => window.TerminalLinks!.Folders().Count > 0;
+                Print();
+                Assert.True(shell.Screen.AtOwnPrompt == (program != "/bin/sh"), $"{program}'s prompt was {(shell.Screen.AtOwnPrompt ? "" : "not ")}marked as this machine's own");
 
-            Run(window, OperatingSystem.IsWindows() ? "bin\\ssh.exe" : "./bin/ssh");
-            Ui.WaitFor(() => !Linked(), () => $"the path to be no link while ssh runs in front of the shell, as the other machine's; the system says the shell"
-                + $" has the terminal: {DotnetProcesses.ShellInFront(shell.ProcessId!.Value)?.ToString() ?? "unsaid"},"
-                + $" a shell elsewhere in front: {DotnetProcesses.ElsewhereInFront(shell.ProcessId!.Value)?.ToString() ?? "unsaid"}. The terminal shows:\n{Screen(shell)}");
-            Ui.Hold(TimeSpan.FromMilliseconds(1500), "ssh running past the next look, which must still find it in front");
-            Assert.False(Linked(), "The path became a link again while ssh still ran in front of the shell");
+                Run(window, OperatingSystem.IsWindows() ? "bin\\ssh.exe" : "./bin/ssh");
+                Ui.WaitFor(() => !Linked(), () => $"the path to be no link while ssh runs in front of {program}, as the other machine's; the system says the shell"
+                    + $" has the terminal: {DotnetProcesses.ShellInFront(shell.ProcessId!.Value)?.ToString() ?? "unsaid"},"
+                    + $" a shell elsewhere in front: {DotnetProcesses.ElsewhereInFront(shell.ProcessId!.Value)?.ToString() ?? "unsaid"}. The terminal shows:\n{Screen(shell)}");
+                Ui.Hold(TimeSpan.FromMilliseconds(1500), "ssh running past the next look, which must still find it in front");
+                Assert.False(Linked(), $"The path became a link again while ssh still ran in front of {program}");
+                if (!OperatingSystem.IsWindows())
+                {
+                    // The server says its folder, through cat as its line written back, through sh as its printf.
+                    const string Far = "]7;file://far-server.example.com/home/shop";
+                    if (OperatingSystem.IsMacOS())
+                    {
+                        shell.Write($"\u001b{Far}\u0007\r");
+                    }
+                    else
+                    {
+                        Run(window, $"printf '\\033{Far}\\007'");
+                    }
+                    Ui.WaitFor(() => shell.Screen.IsElsewhere, () => $"the folder the server said through ssh to be taken as another machine's. The terminal shows:\n{Screen(shell)}");
+                }
 
-            shell.Write(OperatingSystem.IsWindows() ? "\u001a\r" : "\u0004");
-            Ui.WaitFor(Linked, "the path to be a link again once the shell is back in front");
-            window.Close();
-        });
+                shell.Write(end);
+                Ui.WaitFor(Looked, () => $"this machine's folders to be looked in again once {program} is back in front of ssh, nothing drawn or pointed at since:"
+                    + $" a relative path stays no link until a key is pressed. The terminal shows:\n{Screen(shell)}");
+                Ui.WaitFor(Linked, $"the path to be a link again once {program} is back in front");
+                Run(window, OperatingSystem.IsWindows() ? "sort" : "cat");
+                Assert.True(Looked(), $"A program of this machine run in {program} after ssh was taken for ssh still in front, so the paths it prints are no links");
+                shell.Write(end);
+                WaitForScreen(window, shell, s => s.CursorColumn > 0 && DotnetProcesses.ShellInFront(shell.ProcessId!.Value) == true, $"{program} back in front of this machine's program");
+                window.Close();
+            });
+        }
     }
 
     private void The_terminal_draws_the_configured_cursor_shape(CursorShape style, bool centre, bool left, bool bottom)
