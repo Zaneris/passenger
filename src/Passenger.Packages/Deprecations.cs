@@ -16,12 +16,7 @@ public sealed record Deprecation(IReadOnlyList<string> Reasons, string Message, 
     /// <summary>The versions of the package to use instead in words ("2.0.0 or later", "2.1.0", "[2.0.0, 3.0.0)"); null
     /// for any version, or where the owner names no package.</summary>
     public Words? AlternativeVersions => Alternative is null || AlternativeRange is not { Length: > 0 } given || given.Trim() == "*" ? null
-        : VersionRange.Parse(given) switch
-        {
-            { IsExact: true } pinned => Words.Verbatim(pinned.Min ?? string.Empty),
-            { Floating: false, Min: { } least, MinIncluded: true, Max: null } => NuGetWords.VersionOrLater(Words.Verbatim(least)),
-            _ => Words.Verbatim(given.Trim()),
-        };
+        : VersionRange.Said(given);
 
     /// <summary>The package to use instead with its versions ("Passenger.Modern", "Passenger.Modern 2.0.0 or later");
     /// null where the owner names none.</summary>
