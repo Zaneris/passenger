@@ -1948,7 +1948,8 @@ public static class Ui
             TextBlock => TextBlock.TextProperty,
             _ => throw new Xunit.Sdk.XunitException($"A {control.GetType().Name} has no words of its own: name the property to read"),
         };
-        object? shown = control.GetValue(of);
+        // A break between a name's parts draws nothing.
+        object? shown = control.GetValue(of) is string drawn ? drawn.Replace(Passenger.App.TrimmedTip.PartBreak.ToString(), string.Empty, StringComparison.Ordinal) : control.GetValue(of);
         return ShownWords.Of(control, of) is { } words && Equals(shown, words.Shown) ? words.English
             : shown as string ?? throw new Xunit.Sdk.XunitException($"A {control.GetType().Name}'s {of.Name} shows no words but {shown?.GetType().Name ?? "nothing"}");
     }

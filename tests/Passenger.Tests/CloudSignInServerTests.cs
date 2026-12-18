@@ -128,9 +128,13 @@ public sealed class CloudSignInServerTests
                 string sentences = DatabaseWords.SignInServerNotClouds(DatabaseWords.SignInServerAsked(Words.Verbatim("Shop")), "Azure").English;
                 Assert.Equal([DatabaseWords.SignInServerTitle.English, sentences, DatabaseWords.SignInServerNew.English, now.English, DatabaseWords.SignInServerChosen.English, was.English], Said(question));
                 Assert.Equal($"{sentences} {DatabaseWords.SignInServerNew.English}: {now.English} {DatabaseWords.SignInServerChosen.English}: {was.English}", AutomationProperties.GetHelpText(question));
+                // The server's words may wrap at its dots, and copy whole without the breaks.
                 SelectableWords server = question.GetVisualDescendants().OfType<SelectableWords>().First();
+                Assert.Equal(TrimmedTip.Parted(now.English), server.Text);
                 server.SelectAll();
-                Assert.Equal(now.English, server.SelectedText);
+                server.Copy();
+                Ui.Settle();
+                Assert.Equal(now.English, Ui.Clipboard(question));
                 DialogButtonsTests.Check(question);
                 Assert.Equal(Refusals.SignInServerByThePerson.Shown, AgentAsks.Input(() => Ui.ClickButton(question, "Send Sign-In")));
                 Assert.True(question.IsVisible, "An agent's input answered where the person's sign-in goes");
