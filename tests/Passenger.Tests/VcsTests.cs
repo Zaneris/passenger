@@ -944,21 +944,21 @@ public sealed partial class VcsTests : IDisposable
         fields[10] = wide + " and wider";
         fields[100] = "    long f100;";
         File.WriteAllText(shop, Shop());
-        File.WriteAllText(notes, note + "edited\n");
+        File.WriteAllText(notes, "added\n" + note + "edited\n");
 
         MainWindow window = Open();
-        // A diff that fits its sides, nothing scrolled: the strip follows its change under the wide line as that line wraps and unwraps.
+        // A diff that fits its sides, its change a row apart on each by a line added above: the strip follows it as the wide line wraps.
         IDiffHost small = Ui.Landed(window.ShowDiffAsync(notes), "Notes.txt's diff open")!;
         DiffView few = OpenDiffs.ViewOf(small);
-        Ui.Landed(() => few.Hunks.Count == 1, "Notes.txt's change");
-        OpenDiffs.Banded(few, 1, "As a diff that fits its sides opened");
+        Ui.Landed(() => few.Hunks.Count == 2, "Notes.txt's two changes");
+        OpenDiffs.Banded(few, 2, "As a diff that fits its sides opened");
         Ui.ChooseFromMenu(few.SettingsButton, "Soft-Wrap");
         Wrapped(few, "Soft-Wrap chosen in a diff that fits its sides");
-        OpenDiffs.Banded(few, 1, "Wrapped with nothing scrolled, in a diff that fits its sides");
+        OpenDiffs.Banded(few, 2, "Wrapped with nothing scrolled, in a diff that fits its sides");
         few.Right.Focus();
         Ui.Run(OpenDiffs.KeysOf(small), AppActions.SoftWrap);
         Ui.Settle();
-        OpenDiffs.Banded(few, 1, "Unwrapped again with nothing scrolled, in a diff that fits its sides");
+        OpenDiffs.Banded(few, 2, "Unwrapped again with nothing scrolled, in a diff that fits its sides");
         small.Close();
 
         IDiffHost diff = Ui.Landed(window.ShowDiffAsync(shop), "the diff open")!;
