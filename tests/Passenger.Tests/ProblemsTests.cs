@@ -516,6 +516,7 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
             $"Refresh went through [{string.Join(" > ", stages)}], its ring {(ringed ? "turning" : "never shown")}, {askedSince} pulls asked anew, and told \"{told}\", "
             + $"the Solution tab listing {problems.SolutionProblems?.Count(p => p.Code == "CS0029")} of Bad.cs's error: a person can't tell the solution was checked again");
         Assert.False(ActionButtons.IsWorking(refresh) || refresh.Content is Avalonia.Controls.Panel { Children: [_, WorkingRing] }, "Refresh's ring went on turning once it was done");
+        Assert.True(refresh.IsEnabled, $"Refresh stayed greyed once it was done, saying \"{ToolButtons.WhyGreyed(refresh)?.English}\", so it can't be asked again");
         window.Close();
     }
 
