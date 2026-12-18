@@ -91,6 +91,7 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, IDi
     public void Run_configurations_are_chosen_and_run_as_their_projects_and_launch_profiles_make_them()
     {
         Flow.StepApart("in a solution with an AppHost Runs first choice is the AppHosts configuration", () => new RunConfigurationsTests(folders), t => t.In_a_solution_with_an_AppHost_Runs_first_choice_is_the_AppHosts_configuration());
+        Flow.StepApart("the configurations are listed by their projects names each projects together in its own order", () => new RunConfigurationsTests(folders), t => t.The_configurations_are_listed_by_their_projects_names_each_projects_together_in_its_own_order());
         Flow.StepApart("a launch profile runs in the projects RunWorkingDirectory told its name and given RunArguments when it names none", () => new RunConfigurationsTests(folders), t => t.A_launch_profile_runs_in_the_projects_RunWorkingDirectory_told_its_name_and_given_RunArguments_when_it_names_none());
         Flow.StepApart("a generated configurations logs and traces turned on for an agent are kept with the folder", () => new RunConfigurationsTests(folders), t => t.A_generated_configurations_logs_and_traces_turned_on_for_an_agent_are_kept_with_the_folder());
         Flow.StepApart("save as launch profile making launchSettings json follows it without the folders watcher", () => new RunConfigurationsTests(folders), t => t.Save_as_launch_profile_making_launchSettings_json_follows_it_without_the_folders_watcher());
@@ -191,6 +192,34 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, IDi
             RunConfiguration? chosen = window.Session.Configurations.Chosen;
             Assert.True(chosen is { Aspire: true },
                 $"Run's first choice in a solution with an AppHost is {chosen?.Name}, so Run starts that alone, outside its AppHost");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>The chooser lists the projects' configurations in the order their names read, whatever order the solution
+    /// lists the projects in, each project's together in its own order: itself where no profile runs it, else its launch
+    /// profiles as its launchSettings.json lists them (#3233).</summary>
+    private void The_configurations_are_listed_by_their_projects_names_each_projects_together_in_its_own_order()
+    {
+        foreach (string name in (string[])["Zeta", "Alpha"])
+        {
+            Write($"{name}/{name}.csproj", TestProjects.Console());
+            Write($"{name}/Program.cs", $"System.Console.WriteLine(\"{name}\");\n");
+        }
+        Write("Alpha/Properties/launchSettings.json", "{ \"profiles\": { \"https\": { \"commandName\": \"Project\" }, \"http\": { \"commandName\": \"Project\" } } }\n");
+        Write("Shop.slnx", "<Solution>\n  <Project Path=\"Zeta/Zeta.csproj\" />\n  <Project Path=\"Hello/Hello.csproj\" />\n  <Project Path=\"Alpha/Alpha.csproj\" />\n</Solution>\n");
+        MainWindow window = Keeping();
+        try
+        {
+            string[] listed = ["Alpha: https", "Alpha: http", "Hello", "Zeta"];
+            Ui.WaitFor(() => window.Configurations.Count == listed.Length, () => $"each project's configurations: {string.Join(", ", window.Configurations.Select(c => c.Name))}");
+            Ui.Click(window.FindControl<Button>("RunConfigButton")!);
+            ContextMenu chooser = Assert.IsType<ContextMenu>(window.OpenContextMenu);
+            Assert.Equal([.. listed, "Edit Configurations…"], chooser.Items.OfType<MenuItem>().Select(i => i.Header as string));
+            chooser.Close();
         }
         finally
         {

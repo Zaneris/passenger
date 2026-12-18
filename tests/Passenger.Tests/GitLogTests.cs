@@ -57,6 +57,7 @@ public sealed class GitLogTests : IDisposable
         Flow.StepApart<GitLogTests>(
             "the last row leads to its own parent beside the arrow from the row above",
             t => t.The_last_row_leads_to_its_own_parent_beside_the_arrow_from_the_row_above());
+        Flow.StepApart<GitLogTests>("heads branch stays named in cubicles narrow log its subject giving way first", t => t.Heads_branch_stays_named_in_Cubicles_narrow_log_its_subject_giving_way_first());
         Flow.StepApart<GitLogTests>("a merges subject is muted and heads dot is ringed", t => t.A_merges_subject_is_muted_and_heads_dot_is_ringed());
         Flow.StepApart<GitLogTests>("a merge commit lists the merged branchs files each opening its diff against the first parent", t => t.A_merge_commit_lists_the_merged_branchs_files_each_opening_its_diff_against_the_first_parent());
         Flow.StepApart<GitLogTests>("a scroll step down two thousand commits hands the rows other commits never making one again", t => t.A_scroll_step_down_two_thousand_commits_hands_the_rows_other_commits_never_making_one_again());
@@ -788,6 +789,36 @@ public sealed class GitLogTests : IDisposable
             $"The arrow to {name} tells '{ToolTip.GetTip(graph)}', not where its line leads");
         Ui.Click(graph, at);
         Ui.Landed(() => log.Selected?.Hash == hash, $"{name} chosen by a click on the arrow leading to it");
+    }
+
+    /// <summary>Under Cubicle's default layout, whose Git log stands narrow beside Problems, HEAD's row keeps its branch's
+    /// label at the smallest window, its subject giving way first, to nothing where it must, where every label but a plain
+    /// five-letter one went, HEAD's too; the other rows' labels go before their subjects narrow past their least (#3246).</summary>
+    private void Heads_branch_stays_named_in_Cubicles_narrow_log_its_subject_giving_way_first()
+    {
+        using IDisposable worn = CarriedThemes.Wearing("Cubicle");
+        string root = LongNames();
+        MainWindow window = Ui.OpenFolder(root, languageServer: false, width: MainWindow.SmallestWidth, height: 900);
+        try
+        {
+            window.Perform(AppActions.ShowGit);
+            GitLogView log = window.GitLog;
+            Ui.Landed(() => log.Rows.Count == 12, "the twelve commits");
+            Ui.Settle();
+            string head = log.Selected?.Hash ?? throw new InvalidOperationException("The log chose no row, where it chooses HEAD's");
+            ShrinkingRow line = CommitList(log).GetRealizedContainers().Where(c => ((GraphRow)c.DataContext!).Commit.Hash == head)
+                .Select(c => c.GetVisualDescendants().OfType<ShrinkingRow>().First()).Single();
+            ShrinkingRow tags = (ShrinkingRow)line.Children[2];
+            TextBlock label = Tags.WordsOf((Border)tags.Children[0]);
+            string shown = string.Concat(label.TextLayout.TextLines.SelectMany(l => l.TextRuns).Select(r => r.Text.ToString()));
+            Assert.True(tags.IsVisible && !ShrinkingRow.HasGone(tags) && tags.Bounds.Width > 0 && shown == "work",
+                $"HEAD's row in a log {line.Bounds.Width} wide shows its label as '{shown}' ({(ShrinkingRow.HasGone(tags) ? "gone" : $"{tags.Bounds.Width} wide")}), "
+                + "where HEAD's branch stays named, its subject giving way first");
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>A merge's subject is muted beside the work it brought in, and the dot of HEAD's commit, where the working tree

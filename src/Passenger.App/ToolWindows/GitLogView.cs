@@ -724,9 +724,13 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         line.DetachedFromVisualTree += (_, _) => SignaturesLanded -= landed;
         return line.Showing<GraphRow>(row =>
         {
+            // HEAD's branch stays named however narrow the log: its subject gives way, to nothing, before its label goes.
+            bool atHead = row.Commit.Hash == head;
+            ShrinkingRow.SetLeast(subject, atHead ? 0 : SubjectLeast);
+            ShrinkingRow.SetGoesWhole(tags, !atHead);
             graph.Show(
                 row,
-                row.Commit.Hash == head,
+                atHead,
                 Math.Max(keptLanes, row.Width),
                 sectionWidths.GetValueOrDefault(row.Commit.Hash, row.Width));
             graph.Fit(line.Bounds.Width);

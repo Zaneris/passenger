@@ -18,7 +18,8 @@ public sealed class UnpackingTests
         ("A packed stream unpacks to its most and the read past it is refused naming it", A_packed_stream_unpacks_to_its_most_and_the_read_past_it_is_refused_naming_it),
         ("A zips entry saying it unpacks past the most is refused unopened and one within it reads whole", A_zips_entry_saying_it_unpacks_past_the_most_is_refused_unopened_and_one_within_it_reads_whole),
         ("An embedded text saying it inflates past the most or inflating past what it says is read as none", An_embedded_text_saying_it_inflates_past_the_most_or_inflating_past_what_it_says_is_read_as_none),
-        ("A modules embedded PDB saying it unpacks past the most is read as none unmade", A_modules_embedded_PDB_saying_it_unpacks_past_the_most_is_read_as_none_unmade));
+        ("A modules embedded PDB saying it unpacks past the most is read as none unmade", A_modules_embedded_PDB_saying_it_unpacks_past_the_most_is_read_as_none_unmade),
+        ("An embedded text with a byte order mark is read without it in the encoding it names", An_embedded_text_with_a_byte_order_mark_is_read_without_it_in_the_encoding_it_names));
 
     /// <summary>A gzipped stream of 8 MB of one byte, packed in some kilobytes, reads to the most whole and refuses the read
     /// that would pass it, never having given a byte past the most.</summary>
@@ -104,6 +105,33 @@ public sealed class UnpackingTests
         using PEReader past = new(new MemoryStream(vast, writable: false));
         Assert.Null(PortablePdbs.Embedded(past, past.ReadDebugDirectory().Single(e => e.Type == DebugDirectoryEntryType.EmbeddedPortablePdb)));
         Assert.False(PortablePdbs.TryOpenAssociated(past, "/nowhere/Shop.dll", _ => null, out _), "A module's embedded PDB saying it unpacks to 2 GB was opened");
+    }
+
+    /// <summary>A document's embedded text read as an editor reads the file, by every reader of it (#3247): UTF-8 whole, and
+    /// one starting with a byte order mark, UTF-8's or UTF-16's, in the encoding the mark names, the mark no part of the text,
+    /// packed or not.</summary>
+    private void An_embedded_text_with_a_byte_order_mark_is_read_without_it_in_the_encoding_it_names()
+    {
+        const string code = "partial class Shop { }";
+        foreach (Encoding encoding in (Encoding[])[new UTF8Encoding(false), new UTF8Encoding(true), new UnicodeEncoding(false, true)])
+        {
+            byte[] bytes = [.. encoding.GetPreamble(), .. encoding.GetBytes(code)];
+            foreach (bool packed in (bool[])[false, true])
+            {
+                BlobBuilder blob = new();
+                blob.WriteInt32(packed ? bytes.Length : 0);
+                blob.WriteBytes(packed ? Deflated(bytes) : bytes);
+                MetadataBuilder pdb = new();
+                DocumentHandle document = pdb.AddDocument(pdb.GetOrAddDocumentName("/src/Shop.cs"), default, default, default);
+                pdb.AddCustomDebugInformation(document, pdb.GetOrAddGuid(new Guid("0E8A571B-6926-466E-B4AD-8AB04611F5FE")), pdb.GetOrAddBlob(blob));
+                BlobBuilder written = new();
+                new PortablePdbBuilder(pdb, new MetadataBuilder().GetRowCounts(), default).Serialize(written);
+                using MetadataReaderProvider provider = MetadataReaderProvider.FromPortablePdbImage(written.ToImmutableArray());
+                MetadataReader reader = provider.GetMetadataReader();
+                string? read = PortablePdbs.EmbeddedText(reader, reader.Documents.Single());
+                Assert.True(read == code, $"An embedded text of {encoding.WebName}{(encoding.GetPreamble().Length > 0 ? " with its mark" : string.Empty)}{(packed ? ", packed," : string.Empty)} read as \"{read}\"");
+            }
+        }
     }
 
     /// <summary>A module of no code with its portable PDB embedded, as a build with DebugType embedded makes one.</summary>
