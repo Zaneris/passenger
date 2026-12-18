@@ -108,6 +108,7 @@ public sealed partial class NuGetView
                         {
                             failed.Add(ToolWindowWords.NoVersionsFrom(Words.Verbatim(package.Key), Words.Verbatim(feed.Name)));
                         }
+                        RememberOffered(package.Key, preview, answer.Versions, answer.TooNew);
                         Dictionary<string, string> moves = Moves(answer.Chosen, package.Value);
                         Words? held = Held(answer, package.Value);
                         PackageRow? row = moves.Count > 0 || held is not null
@@ -140,6 +141,8 @@ public sealed partial class NuGetView
             cancel.Token.ThrowIfCancellationRequested();
             int updates = found.Count(r => r.UpdateVersion is not null);
             found = [.. found.Select(r => Brought(r, transitive))];
+            found = [.. await WithBringsAsync(found, transitive, installed, known, addParents: true, problems, cancel.Token)];
+            cancel.Token.ThrowIfCancellationRequested();
             int fixes = await FixesAsync(found, installed, transitive, known, feed, preview, problems, cancel.Token);
             cancel.Token.ThrowIfCancellationRequested();
             updateRows = Marked([.. found.OrderBy(r => r.Id, StringComparer.OrdinalIgnoreCase)], known);
@@ -229,21 +232,21 @@ public sealed partial class NuGetView
             }
             IReadOnlyList<string> offered = row.AvailableVersions;
             IReadOnlyDictionary<string, Words> tooNew = row.TooNew;
-            try
+            if (offered.Count == 0)
             {
-                if (offered.Count == 0)
+                (IReadOnlyList<string> Versions, IReadOnlyDictionary<string, Words> TooNew)? read = await OfferedAsync(id, preview, feed, problems, cancel);
+                if (cancel.IsCancellationRequested || read is null)
                 {
-                    FeedVersions answer = await feed.VersionsEachAsync(id, preview, cancel);
-                    problems.AddRange(answer.Failed.Select(f => ToolWindowWords.FeedPackageProblem(Words.Verbatim(id), Words.Verbatim(f.Feed), f.Problem)));
-                    offered = answer.Versions;
-                    tooNew = answer.TooNew;
+                    continue;
                 }
+                offered = read.Value.Versions;
+                tooNew = read.Value.TooNew;
             }
-            catch (Exception failed) when (!cancel.IsCancellationRequested && FeedSet.IsFeedFailure(failed))
+            else
             {
-                problems.Add(ToolWindowWords.PackageProblem(Words.Verbatim(id), RefusedException.Of(failed)));
-                continue;
+                RememberOffered(id, preview, offered, tooNew);
             }
+            int i = found.IndexOf(row);
             Dictionary<string, TransitiveFix> each = new(PathNames.Comparer);
             foreach ((string path, IReadOnlyList<TransitiveUse> uses) in row.Transitive)
             {
@@ -255,10 +258,14 @@ public sealed partial class NuGetView
             }
             if (each.Count == 0)
             {
+                if (i < 0 && row.Transitive.Count > 0)
+                {
+                    string version = string.Join(", ", row.Transitive.Values.SelectMany(u => u).Select(u => u.Version).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(v => v, VersionOrder.Instance));
+                    found.Add(row with { Version = row.Version.Length > 0 ? row.Version : version, AvailableVersions = offered, TooNew = tooNew });
+                }
                 continue;
             }
             fixes += each.Count;
-            int i = found.IndexOf(row);
             PackageRow fixing = row with
             {
                 Version = row.Version.Length > 0 ? row.Version
