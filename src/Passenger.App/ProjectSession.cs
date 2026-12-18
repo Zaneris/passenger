@@ -2484,6 +2484,7 @@ public sealed class ProjectSession : IAsyncDisposable
             {
                 SolutionWide = setup.SolutionWide(),
                 Hints = (shown.ParameterHints, shown.TypeHints),
+                Interceptors = shown.InterceptorHints,
                 FirstProjects = ActiveProjectsAsync,
                 ProjectsNow = () => Projects,
                 LayersNow = () => Layers,

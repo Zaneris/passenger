@@ -612,8 +612,9 @@ internal sealed class QuickInfo
         valuesPlace = null;
     }
 
-    /// <summary>The card for an inlay hint the pointer rests on: what the server says of it (a type's description, a
-    /// parameter's), or none when it says nothing.</summary>
+    /// <summary>The card for an inlay hint the pointer rests on, hung under the row it is drawn on: what the server says
+    /// of it (a type's description, a parameter's), or an intercepted call's interceptor (<see cref="InterceptorCardAsync"/>);
+    /// none when it says nothing, or the text changed while it was asked.</summary>
     public async Task ShowHint(InlayHint hint, Point point)
     {
         hovering?.Cancel();
@@ -621,39 +622,63 @@ internal sealed class QuickInfo
         hovering = cancel;
         ForgetValues();
         hoverCard.Clear();
-        if (hint.Data is not LspInlayHint server || context.Current?.Lsp is not { } lsp)
+        if (context.Current?.Lsp is not { } lsp || context.Editors.Active is not { } file)
         {
             hoverCard.IsVisible = false;
             return;
         }
         using IDisposable held = BackgroundWork.Scope();
+        TextSnapshot asked = file.Text.Snapshot;
         try
         {
-            System.Text.Json.JsonElement? tooltip = await lsp.InlayHintTooltipAsync(server, cancel.Token);
+            Action? fill = hint.Data switch
+            {
+                CSharpDocument.InterceptedCall => await InterceptorCardAsync(lsp, file, asked, hint.Offset, cancel.Token),
+                LspInlayHint server => await ServerHintCardAsync(lsp, server, cancel.Token),
+                _ => null,
+            };
             if (cancel.IsCancellationRequested)
             {
                 return;
             }
-            if (tooltip is not { } said || Shapes.Text(said) is not { Length: > 0 } words || completing())
+            if (fill is null || completing() || file.Text.Snapshot != asked)
             {
                 hoverCard.IsVisible = false;
                 return;
             }
-            hoverCard.AddDocumentation(words, HoverMarkdown.IsPlain(said, bareIsPlain: true), csharp: lsp.LanguageId == LanguageIds.CSharp);
+            fill();
             hoverCard.IsVisible = true;
-            TextSnapshot text = Editor.Document.Snapshot;
-            int lineStart = text.GetLineStart(text.GetLineFromOffset(Math.Min(hint.Offset, text.Length)));
-            popups.Place(hoverCard, new Point(point.X, Editor.PointOf(lineStart).Y), above: false);
+            double rowTop = point.Y - (point.Y + Editor.ScrollOffset.Y) % Editor.LineHeight;
+            popups.Place(hoverCard, new Point(point.X, rowTop), above: false);
         }
         catch (OperationCanceledException)
         {
         }
         catch (LanguageServerFailed)
         {
-            // A server that no longer has the hint (the file changed since) shows no card for it.
+            // A server that no longer has the hint (the file changed since), or can't say now, shows no card for it.
             hoverCard.IsVisible = false;
         }
     }
+
+    /// <summary>What fills a server's hint's card: its tooltip as documentation; null where it has none.</summary>
+    private async Task<Action?> ServerHintCardAsync(LspDocument lsp, LspInlayHint hint, CancellationToken cancel) =>
+        await lsp.InlayHintTooltipAsync(hint, cancel) is { } said && Shapes.Text(said) is { Length: > 0 } words
+            ? () => hoverCard.AddDocumentation(words, HoverMarkdown.IsPlain(said, bareIsPlain: true), csharp: lsp.LanguageId == LanguageIds.CSharp)
+            : null;
+
+    /// <summary>What fills an intercepted call's mark's card: the interceptor as the server names it now for the call the
+    /// mark ends, read again, so a mark an edit left behind shows nothing stale, its name leading to its declaration as a
+    /// hover's signature does; null where no interceptor takes the call's place now.</summary>
+    private async Task<Action?> InterceptorCardAsync(LspDocument lsp, Workspace.OpenDocument file, TextSnapshot asked, int offset, CancellationToken cancel) =>
+        await lsp.InterceptorAtAsync(offset, cancel) is { } interceptor
+            ? () =>
+            {
+                declarationOrigin = (file, asked, offset);
+                hoverCard.OpenDeclaration = OpenDeclaration;
+                hoverCard.AddInterceptor(interceptor);
+            }
+            : null;
 
     /// <summary>What the card says of a line-end annotation the pointer rests on (a running game's value), added to the card;
     /// false where it says nothing of it.</summary>

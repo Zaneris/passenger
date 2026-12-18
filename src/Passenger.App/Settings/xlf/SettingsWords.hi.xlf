@@ -447,6 +447,11 @@
         <target state="translated" state-qualifier="leveraged-mt">टाइप नाम के संकेत दिखाएँ</target>
         <note>Settings row label: TypeHints.</note>
       </trans-unit>
+      <trans-unit id="InterceptorHintsLabel">
+        <source>Show interceptor hints</source>
+        <target state="translated" state-qualifier="leveraged-mt">इंटरसेप्टर के संकेत दिखाएँ</target>
+        <note>Settings row label: InterceptorHints, a mark after each C# call a source generator's interceptor method runs in place of.</note>
+      </trans-unit>
       <trans-unit id="SignpostsLabel">
         <source>Show signposts above types and members</source>
         <target state="translated" state-qualifier="leveraged-mt">टाइप और मेंबर के ऊपर साइनपोस्ट दिखाएँ</target>
@@ -1741,6 +1746,11 @@
         <source>inlay hints type names var lambda parameters new inferred</source>
         <target state="translated" state-qualifier="leveraged-mt">संकेत टाइप नाम</target>
         <note>Settings' search: the words that find the row “Show type name hints”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="InterceptorHintsWords">
+        <source>inlay hints interceptors intercepted calls source generators generated</source>
+        <target state="translated" state-qualifier="leveraged-mt">संकेत इंटरसेप्टर इंटरसेप्ट कॉल सोर्स जनरेटर जनरेट</target>
+        <note>Settings' search: the words that find the row “Show interceptor hints”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="SignpostsWords">
         <source>signposts code vision lens usages references implementations overrides inheritors authors git blame hints above declarations</source>

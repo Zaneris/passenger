@@ -1300,6 +1300,17 @@ public sealed class LspDocument : IDisposable
     public async Task<IReadOnlyList<Roslyn.Extension.LayerBreak>> LayersBrokenAsync(Roslyn.Extension.LayerRules rules, CancellationToken cancel = default) =>
         (await ExtensionAsync<Roslyn.Extension.LayersBroken>(Roslyn.Extension.Handlers.LayerChecks, new Roslyn.Extension.LayersAsked(rules), cancel).ConfigureAwait(false)).Broken;
 
+    /// <summary>Where the document's calls an interceptor takes the place of end their names (Passenger's extension's
+    /// <see cref="Roslyn.Extension.InterceptionsAsked"/>).</summary>
+    public async Task<IReadOnlyList<Roslyn.Extension.Place>> InterceptedCallsAsync(CancellationToken cancel = default) =>
+        (await ExtensionAsync<Roslyn.Extension.InterceptionsFound>(Roslyn.Extension.Handlers.Interceptions, new Roslyn.Extension.InterceptionsAsked(), cancel)
+            .ConfigureAwait(false)).Calls;
+
+    /// <summary>The interceptor of the call whose name an offset is in or ends at; null where none takes its place.</summary>
+    public async Task<Roslyn.Extension.Interceptor?> InterceptorAtAsync(int offset, CancellationToken cancel = default) =>
+        (await ExtensionAsync<Roslyn.Extension.InterceptionsFound>(Roslyn.Extension.Handlers.Interceptions,
+            new Roslyn.Extension.InterceptionsAsked(PlaceOf(offset)), cancel).ConfigureAwait(false)).Interceptor;
+
     /// <summary>An offset as the extension's messages give a place.</summary>
     public Roslyn.Extension.Place PlaceOf(int offset)
     {

@@ -4587,6 +4587,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         string code = editor.Document.Snapshot.ToString();
         int After(string text) => code.IndexOf(text, StringComparison.Ordinal) + text.Length;
         Ui.WaitFor(() => editor.InlayHints.Any(h => h.Kind == InlayHintKind.Type), "the type name hints");
+        Assert.DoesNotContain(editor.InlayHints, h => h.Data is Passenger.App.CSharp.CSharpDocument.InterceptedCall);
 
         // None where the code shows the type: new List<int>(), a declared Func, a declared List.
         Assert.Equal(

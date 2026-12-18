@@ -498,6 +498,7 @@ public sealed partial class CodeEditor
             key.Add(gap.Column);
             key.Add(gap.Width);
             key.Add(gap.Label);
+            key.Add(gap.Hint.Icon);
             key.Add(gap.PadLeft);
             key.Add(gap.Composing);
         }

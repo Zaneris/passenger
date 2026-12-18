@@ -138,6 +138,15 @@ public sealed class CodeAssist
                 }
             };
             editor.HoverEnded += (_, _) => quickInfo.PointerLeft();
+            // An intercepted call's mark goes where Go to Interceptor goes from its call.
+            editor.HintClicked += (_, hint) =>
+            {
+                if (editor == Editor && hint.Data is CSharpDocument.InterceptedCall)
+                {
+                    quickInfo.Hide();
+                    IdeErrors.Observe(context.Languages.CSharp.GoToInterceptorAsync(hint.Offset));
+                }
+            };
             editor.ClickReach = (action, offset, cancel) => editor == Editor && action == AppActions.GoToDeclaration ? DeclaredFromAsync(offset, cancel) : NoReach;
             editor.FormatsTyped = typed => editor == Editor && context.Languages.FormatsTyped(typed);
             editor.LeftBlock += (_, closer) =>
@@ -1045,6 +1054,7 @@ public sealed class CodeAssist
             godot: true, shader: true, gherkin: true, link: true, config: true, unity: true);
         Code(AppActions.DerivedSymbols, ActionTitles.DerivedSymbols, context => IdeErrors.Observe(navigation.GoToDerivedSymbols(Caret)), new("Navigate", 2, 1));
         Code(AppActions.GoToImplementation, ActionTitles.GoToImplementation, context => IdeErrors.Observe(navigation.GoToImplementation(Caret)), new("Navigate", 2, 2));
+        Code(AppActions.GoToInterceptor, ActionTitles.GoToInterceptor, _ => IdeErrors.Observe(context.Languages.CSharp.GoToInterceptorAsync(Caret)), new("Navigate", 2, 10), csharp: true);
         Code(AppActions.GoToTypeDeclaration, ActionTitles.GoToTypeDeclaration, context => IdeErrors.Observe(navigation.GoToTypeDeclaration(Caret)), new("Navigate", 2, 3));
         Code(AppActions.BaseSymbols, ActionTitles.BaseSymbols, context => IdeErrors.Observe(navigation.GoToBaseSymbols(Caret)), new("Navigate", 2, 4));
         Code(AppActions.FindUsages, ActionTitles.FindUsages, context => IdeErrors.Observe(navigation.FindUsages(Caret)), new("Navigate", 2, 5), xaml: true, shader: true, gherkin: true);
