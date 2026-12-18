@@ -716,6 +716,9 @@ a window or an editor, real keys by Rider's macOS keymap (`EditorRig`), typing, 
 window, process, network or clock) is unit tested in `tests/Passenger.UnitTests`, each test milliseconds and the same
 every run, seeded where random; an end-to-end test that checks only such logic gives way to unit tests. A test's name
 says what holds; its failure message names the consequence.
+**A test never checks exact wording** (the owner's rule): it checks behavior and structure, which row, refusal, tip or
+status is there by its resource key, `Words` member, action id or kind, and where words must be compared, the same
+resource the code shows, never an English literal; a wording change never touches a test (#3306).
 
 **Tests must earn their place** (#2095): a new check joins a flow as a step (`Flow`: steps in turn sharing one window,
 ended by the first failure or skip; a step dispatching into the headless session deadlocks in an [AvaloniaFact] flow) or
