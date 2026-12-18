@@ -275,7 +275,7 @@ public sealed class WelcomeView : UserControl
     {
         Border badge = Tags.Initials(out TextBlock letters);
         TextBlock name = new() { Classes = { StyleClasses.WelcomeRowName }, TextTrimming = TextTrimming.CharacterEllipsis };
-        TextBlock where = new() { Classes = { StyleClasses.Muted, StyleClasses.WelcomeRowPath }, TextTrimming = TextTrimming.PathSegmentEllipsis };
+        TextBlock where = new() { Classes = { StyleClasses.Muted, StyleClasses.WelcomeRowPath }, TextTrimming = PathTrimming.LastNames };
         // Its kind and Missing stay whole at its end, as tags do, its name and where it is giving way.
         Border kind = Tags.Of(null, TokenKeys.Text, TokenKeys.Hover);
         kind.Margin = new Thickness(Gaps.Wide, 0, Gaps.Tight, 0);

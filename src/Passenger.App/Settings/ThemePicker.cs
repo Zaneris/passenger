@@ -60,7 +60,7 @@ public sealed class ThemePicker : StackPanel
         ReusedRows.Use(Box, () =>
         {
             TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center };
-            TextBlock source = new() { Classes = { StyleClasses.Muted }, VerticalAlignment = VerticalAlignment.Center };
+            TextBlock source = new() { Classes = { StyleClasses.Muted }, VerticalAlignment = VerticalAlignment.Center, TextTrimming = PathTrimming.LastNames };
             return new ShrinkingRow { Spacing = Gaps.Normal, Children = { name, source } }.Showing<Choice>(choice =>
             {
                 ShownWords.Set(name, TextBlock.TextProperty, choice.Name);
@@ -328,6 +328,9 @@ public sealed class ThemePicker : StackPanel
         Fill();
     }
 
+    /// <summary>Why a source could not be read, naming it once: a folder that is gone is said so alone, as its why names it.</summary>
+    public static Words Unread(ThemeSource source, Words why) => why == ThemeWords.NoFolderHere(source.Name) ? why : SettingsWords.SourceUnread(source.Shown, why);
+
     /// <summary>The list as the sources stand: each read one's, else what is kept from it, the chosen one always.</summary>
     private void Fill()
     {
@@ -349,7 +352,7 @@ public sealed class ThemePicker : StackPanel
             {
                 if (read.Refused is { } why)
                 {
-                    refused.Add(SettingsWords.SourceUnread(source.Shown, why));
+                    refused.Add(Unread(source, why));
                 }
                 refused.AddRange(read.Listed.Where(l => l.Code == code && l.Read.Refused is not null).Select(l => l.Read.Refused!));
                 Add(source, read.Listed);

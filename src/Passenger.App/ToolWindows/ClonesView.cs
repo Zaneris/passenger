@@ -1,7 +1,6 @@
 using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Layout;
-using Avalonia.Media;
 using Passenger.App.CSharp;
 using Passenger.Core;
 using Passenger.Editor;
@@ -207,7 +206,7 @@ public sealed class ClonesView : DockPanel
     {
         RowExpander chevron = RowExpander.Of<CloneRow>(Toggle);
         DockPanel.SetDock(chevron, Dock.Left);
-        TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = PathTrimming.LastNames };
         TextBlock detail = ListRow.BesideText();
         DockPanel.SetDock(name, Dock.Left);
         DockPanel row = new() { Children = { chevron, name, detail } };

@@ -58,7 +58,7 @@ public sealed class ListTable : EditableTable
     /// <summary>A name's row, kept with its × greyed where <paramref name="keptWhy"/> says why.</summary>
     private void Add(string name, Words? keptWhy)
     {
-        TextBlock said = new() { Text = name, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0), TextTrimming = TextTrimming.PathSegmentEllipsis };
+        TextBlock said = new() { Text = name, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0), TextTrimming = PathTrimming.LastNames };
         Button remove = Remover(removeTip);
         Border view = Ruled(said, remove);
         Row row = new(name, remove, keptWhy is not null, view);

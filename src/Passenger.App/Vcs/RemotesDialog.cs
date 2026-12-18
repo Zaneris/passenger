@@ -2,7 +2,6 @@ using System.Collections.ObjectModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
-using Avalonia.Media;
 using Avalonia.Threading;
 using Passenger.Core;
 using Passenger.Editor;
@@ -145,7 +144,7 @@ public sealed class RemotesDialog : IdeWindow
     private static Control Row()
     {
         TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0, 0, 0), [DockPanel.DockProperty] = Dock.Left };
-        TextBlock url = new() { Classes = { StyleClasses.Muted }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0, Gaps.Normal, 0), TextTrimming = TextTrimming.CharacterEllipsis };
+        TextBlock url = new() { Classes = { StyleClasses.Muted }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0, Gaps.Normal, 0), TextTrimming = PathTrimming.LastNames };
         DockPanel line = new() { Height = ListRow.Height, Children = { name, url } };
         return line.Showing<RemoteInfo>(remote =>
         {
