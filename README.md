@@ -19,6 +19,17 @@ in English and ten more languages ([your language](#in-your-language)).
 </p>
 
 <p align="center">
+  <a href="https://zdoc.app/de/Zaneris/passenger">Deutsch</a> •
+  <a href="https://zdoc.app/es/Zaneris/passenger">Español</a> •
+  <a href="https://zdoc.app/fr/Zaneris/passenger">Français</a> •
+  <a href="https://zdoc.app/ja/Zaneris/passenger">日本語</a> •
+  <a href="https://zdoc.app/ko/Zaneris/passenger">한국어</a> •
+  <a href="https://zdoc.app/pt/Zaneris/passenger">Português</a> •
+  <a href="https://zdoc.app/ru/Zaneris/passenger">Русский</a> •
+  <a href="https://zdoc.app/zh/Zaneris/passenger">简体中文</a>
+</p>
+
+<p align="center">
   <a href="https://www.star-history.com/zaneris/passenger">
     <picture><source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/badge?repo=Zaneris/passenger&type=rank"><img alt="Star History: GitHub top repository, global rank" src="https://api.star-history.com/badge?repo=Zaneris/passenger&type=rank&theme=dark"></picture>
     <picture><source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/badge?repo=Zaneris/passenger&type=trending"><img alt="Star History: GitHub trending repository of the day" src="https://api.star-history.com/badge?repo=Zaneris/passenger&type=trending&theme=dark"></picture>
