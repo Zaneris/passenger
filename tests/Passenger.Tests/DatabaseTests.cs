@@ -303,6 +303,38 @@ public sealed partial class DatabaseTests
                 editor.Focus();
                 Ui.WaitFor(() => editor.IsKeyboardFocusWithin, "the keys back in the console's SQL");
             });
+            Flow.Step("New Query Console gives the same connection another blank tab, and Open follows the last tab used", () =>
+            {
+                Passenger.App.Workspace.OpenDocument first = window.EditorArea.Active!;
+                SqlConsole original = window.EditorArea.ActiveGroup.Console!.Console!;
+                string text = first.Text.Snapshot.ToString();
+                Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Shop"));
+                ListBox tree = Explorer(window).GetVisualDescendants().OfType<ListBox>().Single(l => l.Name == "DatabaseTree");
+                Ui.ChooseFromMenu(tree, "New Query Console");
+                Ui.WaitFor(() => window.EditorArea.Active != first && window.EditorArea.ActiveGroup.Console?.Console is not null, "a second console for Shop");
+                Passenger.App.Workspace.OpenDocument second = window.EditorArea.Active!;
+                SqlConsole other = window.EditorArea.ActiveGroup.Console!.Console!;
+                Assert.NotEqual(first.Name, second.Name);
+                Assert.Equal(original.Connection, other.Connection);
+                Assert.Equal(string.Empty, second.Text.Snapshot.ToString());
+                Assert.Empty(other.Results);
+                Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex = 1;
+                Run(window, "SELECT 42");
+                Assert.Equal("42", Assert.Single(other.Results).Sets[0].Cell(0, 0));
+                Assert.True(other.InTransaction, other.Said.English);
+                Assert.False(original.InTransaction);
+                Assert.True(window.Perform(AppActions.DatabaseRollback), "Rollback did not run");
+                Ui.WaitFor(() => !other.InTransaction && !other.Running, () => other.Said.English);
+                Assert.True(window.EditorArea.Save(second));
+                Assert.Same(other, ConsoleOn(window, "Shop"));
+                window.EditorArea.Activate(first);
+                Assert.Same(original, ConsoleOn(window, "Shop"));
+                Assert.Equal(text, first.Text.Snapshot.ToString());
+                Assert.Equal("Changed elsewhere", Assert.Single(original.Results).Sets[0].Cell(0, 0));
+                Assert.True(window.EditorArea.Close(second));
+                Ui.Settle();
+                window.EditorArea.CodeEditor.Focus();
+            });
             Flow.Step("statements chosen run in turn, each set in its own grid, a failure ending the run said under them", () =>
             {
                 CodeEditor editor = window.EditorArea.CodeEditor;
@@ -945,7 +977,7 @@ public sealed partial class DatabaseTests
                 Ui.ClickButton(dialog, "Cancel");
                 Ui.WaitFor(() => !dialog.IsVisible, "the connection dialog closed");
             });
-            Flow.Step("a connection made by hand and renamed is kept for the folder, its password in the credential store and never in the state", () =>
+            Flow.Step("the folder keeps a renamed connection and the last console used, with passwords in the credential store and never in the state", () =>
             {
                 Assert.True(window.Perform(AppActions.DatabaseAdd), "New Database Connection did not run");
                 Ui.WaitFor(() => window.OwnedWindows.OfType<DatabaseConnectionDialog>().Any(d => d.IsVisible), "the connection dialog");
@@ -1004,6 +1036,19 @@ public sealed partial class DatabaseTests
                 }
                 Assert.Contains("kept-in-uri", SystemCredentials.Read(DatabaseController.CredentialService, window.Database.Sources.Single(s => s.Name == "Docs").Account),
                     StringComparison.Ordinal);
+                // A fresh console leaves both earlier files alone, even the one whose tab was closed.
+                Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Shop"));
+                Assert.True(window.Perform(AppActions.DatabaseNewConsole), "New Query Console did not run");
+                Ui.WaitFor(() => window.EditorArea.Active?.Name == "Shop 3.sql", "a third console for Shop");
+                Passenger.App.Workspace.OpenDocument third = window.EditorArea.Active!;
+                Assert.Equal(string.Empty, third.Text.Snapshot.ToString());
+                Replace(window, "SELECT 73");
+                Assert.True(window.EditorArea.Save(third));
+                // The last tab used need not be the last opened, nor the last that Close Solution closes.
+                Assert.Null(window.EditorArea.Open(Path.Combine(Path.GetDirectoryName(third.Path)!, "Shop 2.sql")));
+                Assert.Equal("SELECT 42", window.EditorArea.Active!.Text.Snapshot.ToString());
+                window.EditorArea.Activate(third);
+                Assert.Null(window.CloseSolution());
                 window.Close();
                 Ui.Settle();
                 string kept = File.ReadAllText(Assert.Single(Directory.GetFiles(Path.Combine(settings, "workspaces"), "database.json", SearchOption.AllDirectories)));
@@ -1021,6 +1066,9 @@ public sealed partial class DatabaseTests
                 Ui.WaitFor(() => !window.Database.Busy && window.Database.Sources.Any(s => s.Name == "Shop"),
                     () => $"{window.Database.Said} [{string.Join(", ", window.Database.Sources.Select(s => s.Name))}] of {window.Session.Projects.Count} projects");
                 Assert.Equal(DatabaseMark.Production, window.Database.Sources.Single(s => s.Name == "Shop").Mark);
+                SqlConsole last = ConsoleOn(window, "Shop");
+                Assert.Equal("Shop 3.sql", Path.GetFileName(last.Path));
+                Assert.Equal("SELECT 73", window.EditorArea.Active!.Text.Snapshot.ToString());
             });
             Flow.Step("connections of one name are told apart, each run and given a console as its own; an edited one's held session opened again; and a failed commit keeps the folder", () =>
             {
@@ -1354,6 +1402,7 @@ public sealed partial class DatabaseTests
                     {
                         Assert.Equal<(string?, string?)>((null, Refusals.AsksThePerson.Shown),
                             (window.Actions.WhyNot(AppActions.DatabaseOpenTable, window.Actions.Context())?.Shown, window.Actions.WhyNot(AppActions.DatabaseConsole, window.Actions.Context())?.Shown));
+                        Assert.Equal(Refusals.AsksThePerson.Shown, window.Actions.WhyNot(AppActions.DatabaseNewConsole, window.Actions.Context())?.Shown);
                     }
                     finally
                     {
@@ -1361,6 +1410,7 @@ public sealed partial class DatabaseTests
                     }
                 }, null);
                 Assert.Null(window.Actions.WhyNot(AppActions.DatabaseConsole, window.Actions.Context()));
+                Assert.Null(window.Actions.WhyNot(AppActions.DatabaseNewConsole, window.Actions.Context()));
 
                 string outside = TestFolders.Create("database-outside-");
                 string secret = Path.Combine(outside, "secret.txt");

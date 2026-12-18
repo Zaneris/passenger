@@ -262,6 +262,7 @@ public static class AppActions
     // VS Code's and IntelliJ IDEA's keymaps give the editor's Start New Line Before, Start New Line and Split Line, so a SQL
     // file takes theirs (KeysIn).
     public const string DatabaseConsole = "app.database.console";
+    public const string DatabaseNewConsole = "app.database.newConsole";
     public const string DatabaseRun = "app.database.run";
     // Stop Statement, Rider's Console.Jdbc.Cancel, on Stop's keys in a console running a statement (KeysIn).
     public const string DatabaseRunStop = "app.database.runStop";

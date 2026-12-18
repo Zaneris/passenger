@@ -45,6 +45,13 @@ public partial class MainWindow
         };
         Dock.Add(shown);
         Editors.ConsoleOf = document => controller.ConsoleOf(document.Path);
+        Editors.ActiveChanged += (_, _) =>
+        {
+            if (!leavingFolder && Editors.ActiveFile is { } file && SqlConsole.Speaks(file.Language))
+            {
+                controller.UsedConsole(file.Path);
+            }
+        };
         SqlConsoleChecks checks = sqlChecks = new SqlConsoleChecks(document => controller.ConsoleOf(document.Path) is { Connection: { } id } && controller.Find(id) is { } source
             ? (source.Kind, controller.CatalogOf(source)) : null);
         Editors.Opened += (_, document) => checks.Attach(document);
@@ -110,16 +117,16 @@ public partial class MainWindow
         Add(AppActions.DatabaseAdd, ActionTitles.DatabaseAdd, () => EditDatabaseConnectionAsync(null), () => Folder is null ? Refusals.NoFolder : PersonsOwn(), menu: new MenuPlace("Tools/Database", 0, 0));
         Add(AppActions.DatabaseConnectionEdit, ActionTitles.DatabaseConnectionEdit, () => EditDatabaseConnectionAsync(ChosenConnection()),
             () => ChosenConnection() is not { } chosen ? Refusals.NoDatabaseConnection : controller.InTransaction(chosen) ? Refusals.TransactionOpen : PersonsOwn(),
-            menu: new MenuPlace("Tools/Database", 0, 5));
+            menu: new MenuPlace("Tools/Database", 0, 6));
         Add(AppActions.DatabaseConnectionRename, ActionTitles.DatabaseConnectionRename, RenameDatabaseConnectionAsync,
-            () => ChosenConnection() is null ? Refusals.NoDatabaseConnection : PersonsOwn(), menu: new MenuPlace("Tools/Database", 0, 6));
+            () => ChosenConnection() is null ? Refusals.NoDatabaseConnection : PersonsOwn(), menu: new MenuPlace("Tools/Database", 0, 7));
         Add(AppActions.DatabaseConnectionRemove, ActionTitles.DatabaseConnectionRemove, RemoveDatabaseConnectionAsync,
             () => ChosenConnection() is not { } chosen ? Refusals.NoDatabaseConnection : controller.InTransaction(chosen) ? Refusals.TransactionOpen : PersonsOwn(),
-            menu: new MenuPlace("Tools/Database", 0, 7));
+            menu: new MenuPlace("Tools/Database", 0, 8));
         // Opening shows what a connection holds and asks nothing of itself: a question on the way (a tunnel's host key) is the person's (AgentAsks).
         Add(AppActions.DatabaseOpenTable, ActionTitles.DatabaseOpenTable, OpenDatabaseTableAsync,
             () => databaseExplorer?.Chosen is not { Table: not null } chosen ? Refusals.NoDatabaseTable : WhyNotOpened(chosen.Source),
-            new MenuPlace("Tools/Database", 0, 4),
+            new MenuPlace("Tools/Database", 0, 5),
             // What a table holds, by the kind of its database: a Redis key's value, a collection's documents.
             titled: _ => databaseExplorer?.Chosen is { Table: not null } chosen ? chosen.Source.Kind switch
             {
@@ -131,8 +138,8 @@ public partial class MainWindow
         Add(AppActions.DatabaseRefresh, ActionTitles.DatabaseRefresh, controller.RefreshAsync, () => Folder is null ? Refusals.NoFolder : null, new MenuPlace("Tools/Database", 0, 1));
         Add(AppActions.DatabaseConnect, ActionTitles.DatabaseConnect, OpenChosenConnectionAsync,
             () => ChosenConnection() is not { } chosen ? Refusals.NoDatabaseConnection : WhyNotOpened(chosen), new MenuPlace("Tools/Database", 0, 2));
-        Add(AppActions.DatabaseConsole, ActionTitles.DatabaseConsole, () => OpenSqlConsoleAsync(),
-            () => ChosenConnection() is not { } chosen ? Refusals.NoDatabaseConnection : WhyNotOpened(chosen) ?? PersonsOwn(), new MenuPlace("Tools/Database", 0, 3));
+        Add(AppActions.DatabaseConsole, ActionTitles.DatabaseConsole, () => OpenSqlConsoleAsync(), WhyNotConsole, new MenuPlace("Tools/Database", 0, 3));
+        Add(AppActions.DatabaseNewConsole, ActionTitles.DatabaseNewConsole, () => OpenSqlConsoleAsync(fresh: true), WhyNotConsole, new MenuPlace("Tools/Database", 0, 4));
         Add(AppActions.DatabaseShowDdl, ActionTitles.DatabaseShowDdl, ShowDdlAsync, WhyNotShown, menu: new MenuPlace("Tools/Database", 4, 0));
         Add(AppActions.DatabaseScriptCreate, ActionTitles.DatabaseScriptCreate, () => ScriptIntoConsoleAsync(DdlScript.Create), WhyNotObject, menu: new MenuPlace("Tools/Database", 4, 1));
         Add(AppActions.DatabaseScriptAlter, ActionTitles.DatabaseScriptAlter, () => ScriptIntoConsoleAsync(DdlScript.Alter), WhyNotObject, menu: new MenuPlace("Tools/Database", 4, 2));
@@ -349,6 +356,8 @@ public partial class MainWindow
                 TitleIn = titled,
             });
         }
+
+        Words? WhyNotConsole() => ChosenConnection() is not { } chosen ? Refusals.NoDatabaseConnection : WhyNotOpened(chosen) ?? PersonsOwn();
 
         Words? WhyNotObject() => WhyNotShown() ?? PersonsOwn();
 
@@ -860,29 +869,14 @@ public partial class MainWindow
         await IntoConsoleAsync(answer.Target, answer.Database, SchemaCompare.Script(source.Kind, differences, from, to));
     }
 
-    /// <summary>Opens the chosen connection's console, or <paramref name="of"/>'s, a .sql file kept with the folder's state, made
-    /// as first opened.</summary>
-    private async Task OpenSqlConsoleAsync(DatabaseSource? of = null)
+    /// <summary>Opens the chosen connection's last console, or a fresh one, kept with the folder's state.</summary>
+    private async Task OpenSqlConsoleAsync(DatabaseSource? of = null, bool fresh = false)
     {
-        if ((of ?? ChosenConnection()) is not { } source || session.Folder is not { } folder || database is not { } controller)
+        if ((of ?? ChosenConnection()) is not { } source || database is not { } controller || await controller.OpenConsoleAsync(source, fresh) is not { } console)
         {
             return;
         }
-        string consoles = Path.Combine(State.ProjectState.FolderOf(StateFolder, folder), "consoles");
-        string path = controller.ConsolePathOf(source, consoles, SqlConsole.ExtensionOf(source.Kind));
-        if (!File.Exists(path))
-        {
-            await BackgroundWork.Run(() =>
-            {
-                Containers.OwnFiles.Made(consoles);
-                FileText.SaveNewOnly(path, string.Empty);
-            });
-        }
-        if (controller.Bind(path, source) is null)
-        {
-            return;
-        }
-        Editors.Open(path);
+        Editors.Open(console.Path);
         Editors.FollowSidePanes();
     }
 
@@ -1539,7 +1533,7 @@ public partial class MainWindow
 
     private void BindDatabase(ProjectSession next)
     {
-        database?.Bind(next);
+        database?.Bind(next, StateFolder);
         runningDatabases = RunningDatabases(next);
         databasesMoved = false;
         buildRun.RunningChanged += (_, _) => FollowRunningDatabases(next);

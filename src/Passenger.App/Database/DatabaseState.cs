@@ -14,8 +14,15 @@ public sealed record DatabaseState : IStateDocument<DatabaseState>
 {
     public List<KeptConnection> Connections { get; init; } = [];
 
+    /// <summary>The most consoles kept for a folder.</summary>
+    public const int MostConsoles = 500;
+
     /// <summary>Each console's file and the id of the connection it runs against.</summary>
     public Dictionary<string, Guid> Consoles { get; init; } = [];
+
+    /// <summary>Consoles in this folder's state, most recently used first. A connection found in the folder gets a new id
+    /// each time it opens, so its consoles, like its history, go by <see cref="DatabaseSource.HistoryKey"/>.</summary>
+    public List<ConsoleUse> RecentConsoles { get; init; } = [];
 
     /// <summary>The consoles that run in manual commit, by their files.</summary>
     public List<string> ManualCommit { get; init; } = [];
@@ -54,8 +61,10 @@ public sealed record DatabaseState : IStateDocument<DatabaseState>
             .Select(c => Enum.IsDefined(c.Mark) ? c : c with { Mark = DatabaseMark.None })
             .Select(c => Usable(c.Tunnel) ? c : c with { Tunnel = null })
             .Select(c => CloudSignIns.Usable(c.SignIn) ? c : c with { SignIn = null }).DistinctBy(c => c.Id).Take(200)],
-        Consoles = (Consoles ?? []).Where(c => c.Key.Length > 0).Take(500).ToDictionary(),
-        ManualCommit = [.. (ManualCommit ?? []).Where(p => p is { Length: > 0 }).Distinct().Take(500)],
+        Consoles = (Consoles ?? []).Where(c => c.Key.Length > 0).Take(MostConsoles).ToDictionary(),
+        RecentConsoles = [.. (RecentConsoles ?? []).Where(c => c is { File.Length: > 0, Connection.Length: > 0 } && FileNames.Safe(c.File) == c.File)
+            .DistinctBy(c => c.File, PathNames.Comparer).Take(MostConsoles)],
+        ManualCommit = [.. (ManualCommit ?? []).Where(p => p is { Length: > 0 }).Distinct().Take(MostConsoles)],
         FoundMarks = (FoundMarks ?? []).Where(m => m.Key.Length > 0 && m.Value != DatabaseMark.None && Enum.IsDefined(m.Value)).Take(500).ToDictionary(),
         FoundSettings = (FoundSettings ?? []).Where(f => f.Key.Length > 0 && f.Value is not null)
             .Select(f => KeyValuePair.Create(f.Key, f.Value with
@@ -74,6 +83,8 @@ public sealed record DatabaseState : IStateDocument<DatabaseState>
             .ToDictionary(h => h.Key, h => h.Value.Where(r => r is { Statement.Length: > 0 and <= LongestRun, Outcome: not null }).Take(MostRuns).ToList()),
     };
 }
+
+public sealed record ConsoleUse(string File, string Connection);
 
 /// <summary>A connection the folder's files name given SSL settings of its own (connection string keys laid over its own,
 /// without their secrets), a tunnel and a cloud sign-in.</summary>

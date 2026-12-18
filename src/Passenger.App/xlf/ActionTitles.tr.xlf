@@ -522,6 +522,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Sorgu Konsolunu Aç</target>
         <note>The title of the action app.database.console, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="DatabaseNewConsole">
+        <source>New Query Console</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yeni Sorgu Konsolu</target>
+        <note>The title of the action app.database.newConsole, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
       <trans-unit id="DatabaseRun">
         <source>Run Statement</source>
         <target state="translated" state-qualifier="leveraged-mt">Deyimi Çalıştır</target>
