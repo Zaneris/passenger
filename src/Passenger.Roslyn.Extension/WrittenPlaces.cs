@@ -33,11 +33,9 @@ public sealed class WrittenPlaces : IExtensionWorkspaceMessageHandler<WrittenSpa
         SourceText text = await document.GetValueTextAsync(cancel).ConfigureAwait(false);
         int start = Offset(text, span.Start);
         TextSpan generated = TextSpan.FromBounds(start, Math.Max(start, Offset(text, span.End)));
-        if (await ProtocolConversions.TextSpanToLocationAsync(document, generated, isStale: false, cancel).ConfigureAwait(false) is { } mapped
-            && mapped.DocumentUri.ParsedDocumentUri?.Scheme != SourceGeneratedDocumentUri.Scheme)
+        if (await MappedAsync(document, generated, cancel).ConfigureAwait(false) is { } mapped)
         {
-            LinePositionSpan lines = ProtocolConversions.RangeToLinePositionSpan(mapped.Range);
-            return new UriSpan(mapped.DocumentUri.UriString, PlaceOf(lines.Start), PlaceOf(lines.End));
+            return mapped;
         }
         if (!document.IsRazorSourceGeneratedDocument() || await document.GetSyntaxTreeAsync(cancel).ConfigureAwait(false) is not { } tree
             || tree.GetLineMappings(cancel).Select(m => m.MappedSpan).FirstOrDefault(m => m.HasMappedPath && m.Path.Length > 0) is not { Path: { } path })
@@ -46,6 +44,19 @@ public sealed class WrittenPlaces : IExtensionWorkspaceMessageHandler<WrittenSpa
         }
         Place top = new(0, 0);
         return new UriSpan(ProtocolConversions.CreateAbsoluteDocumentUri(path).UriString, top, top);
+    }
+
+    /// <summary>A span of a generator's document where its mapping (a Razor component's to its .razor) names a file of its
+    /// own, as the server maps a reference; null where none does, as for code the generator wrote of no line.</summary>
+    internal static async Task<UriSpan?> MappedAsync(SourceGeneratedDocument document, TextSpan generated, CancellationToken cancel)
+    {
+        if (await ProtocolConversions.TextSpanToLocationAsync(document, generated, isStale: false, cancel).ConfigureAwait(false) is { } mapped
+            && mapped.DocumentUri.ParsedDocumentUri?.Scheme != SourceGeneratedDocumentUri.Scheme)
+        {
+            LinePositionSpan lines = ProtocolConversions.RangeToLinePositionSpan(mapped.Range);
+            return new UriSpan(mapped.DocumentUri.UriString, PlaceOf(lines.Start), PlaceOf(lines.End));
+        }
+        return null;
     }
 
     internal static int Offset(SourceText text, Place at) =>

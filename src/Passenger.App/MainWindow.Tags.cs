@@ -47,7 +47,7 @@ public partial class MainWindow
         }
         TagPush pushed = await vcs.PushTagAsync(tag.Name, remote);
         if (pushed.RemoteHasAnother && await ConfirmAsync(VcsWords.ReplaceRemoteTagTitle(remote, tag.Name), VcsWords.ReplaceRemoteTagAsked(remote, tag.Name),
-            VcsWords.ReplaceAnswer, null))
+            VcsWords.ReplaceAnswer, null, lasting: true))
         {
             await vcs.PushTagAsync(tag.Name, remote, replace: true);
         }
@@ -61,7 +61,7 @@ public partial class MainWindow
         {
             return;
         }
-        if (await ConfirmAsync(VcsWords.DeleteRemoteTagTitle, VcsWords.DeleteRemoteTagAsked(tag.Name, remote), VcsWords.DeleteAnswer, null))
+        if (await ConfirmAsync(VcsWords.DeleteRemoteTagTitle, VcsWords.DeleteRemoteTagAsked(tag.Name, remote), VcsWords.DeleteAnswer, null, lasting: true))
         {
             await vcs.DeleteRemoteTagAsync(tag.Name, remote);
         }

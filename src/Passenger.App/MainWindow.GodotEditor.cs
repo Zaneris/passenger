@@ -143,7 +143,7 @@ public partial class MainWindow
             StackPanel detail = new() { Spacing = Gaps.Normal, Children = { Copyable(listed), addon } };
             if (!await ConfirmAsync(GodotWording.MakeScriptEditorAsked,
                 GodotWording.MakeScriptEditorQuestion(found.Version ?? string.Empty, PathNames.Shown(found.Written!, null)),
-                GodotWording.WriteSettings, detail))
+                GodotWording.WriteSettings, detail, lasting: false))
             {
                 Told(work, false, GodotWording.SettingsLeft);
                 return;
@@ -182,7 +182,7 @@ public partial class MainWindow
             object other => GodotEditorSettings.Written(other),
         }}"));
         work.Say(GodotWording.ShowingValues);
-        bool copy = await ConfirmAsync(GodotWording.ByHandAsked, GodotWording.ByHandQuestion(why, GodotEditorPlaces.EditorSettings), GodotWording.CopyValues, Copyable(paste));
+        bool copy = await ConfirmAsync(GodotWording.ByHandAsked, GodotWording.ByHandQuestion(why, GodotEditorPlaces.EditorSettings), GodotWording.CopyValues, Copyable(paste), lasting: false);
         if (copy)
         {
             await ClipboardText.CopyAsync(this, paste);

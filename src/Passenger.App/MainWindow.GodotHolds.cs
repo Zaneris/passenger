@@ -45,7 +45,7 @@ public partial class MainWindow
         {
             return Refusals.HeldInGodot(said);
         }
-        return await ConfirmAsync(GodotWording.WriteOverAsked, GodotWording.WriteOverQuestion(said, paths.Count), GodotWording.WriteAnyway, null)
+        return await ConfirmAsync(GodotWording.WriteOverAsked, GodotWording.WriteOverQuestion(said, paths.Count), GodotWording.WriteAnyway, null, lasting: true)
             ? null : GodotWording.WriteOverLeft(said, paths.Count);
     }
 

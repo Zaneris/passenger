@@ -313,9 +313,9 @@
         <note>A fix's button and a question's answer: writes the script again without idempotence.</note>
       </trans-unit>
       <trans-unit id="AppliedAlready">
-        <source>{migration} is applied to the database: update the database to the migration before it first</source>
-        <target state="translated" state-qualifier="leveraged-mt">{migration} está aplicada en la base de datos: actualice primero la base de datos a la migración anterior</target>
-        <note>A gap: removing a migration the database has applied.</note>
+        <source>{migration} is applied to the database: roll it back first, by updating the database to the migration before it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{migration} está aplicada en la base de datos: reviértala primero, actualizando la base de datos a la migración anterior</target>
+        <note>A gap: removing a migration the database has applied, and how to roll it back.</note>
       </trans-unit>
       <trans-unit id="ToolsUnrestored">
         <source>The folder's local tools are not restored</source>
@@ -486,6 +486,31 @@
         <source>{target, select, none {Updating the database to before the first migration runs the Down method of {names} against it, which can lose the data they hold.} other {Updating the database to {migration} runs the Down method of {names} against it, which can lose the data they hold.}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{target, select, none {Actualizar la base de datos a antes de la primera migración ejecuta contra ella el método Down de {names}, lo que puede perder los datos que contienen.} other {Actualizar la base de datos a {migration} ejecuta contra ella el método Down de {names}, lo que puede perder los datos que contienen.}}</target>
         <note>The question asked before an update rolls migrations back ({names}, theirs): to before the first migration (none), or to the migration named.</note>
+      </trans-unit>
+      <trans-unit id="RemoveAppliedQuestion">
+        <source>This migration is applied to the database. Rolling it back can lose the data it holds.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Esta migración está aplicada en la base de datos. Revertirla puede perder los datos que contiene.</target>
+        <note>Remove Last Migration's question where the database has the migration: it is rolled back first, then removed; the migration, its context, the database and the environment follow as rows.</note>
+      </trans-unit>
+      <trans-unit id="ChangedSinceAsked">
+        <source>Nothing was rolled back or removed: what the question was about changed meanwhile</source>
+        <target state="translated" state-qualifier="leveraged-mt">No se revirtió ni se quitó nada: aquello sobre lo que se preguntaba cambió entretanto</target>
+        <note>Why Remove Last Migration did nothing after the person agreed to roll an applied migration back and remove it: the list of migrations, the context, a project or the environment changed while the question stood.</note>
+      </trans-unit>
+      <trans-unit id="RollBackAndRemove">
+        <source>Roll Back and Remove</source>
+        <target state="translated" state-qualifier="leveraged-mt">Revertir y quitar</target>
+        <note>The answer to Remove Last Migration's question for a migration the database has: it is rolled back, then removed.</note>
+      </trans-unit>
+      <trans-unit id="MigrationLabel">
+        <source>Migration</source>
+        <target state="translated" state-qualifier="leveraged-mt">Migración</target>
+        <note>A row's label in a question about one migration: its name.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseLabel">
+        <source>Database</source>
+        <target state="translated" state-qualifier="leveraged-mt">Base de datos</target>
+        <note>A row's label in a question about one migration: where the database is, as a running compose project or AppHost gives it.</note>
       </trans-unit>
       <trans-unit id="RollBack">
         <source>Roll Back</source>

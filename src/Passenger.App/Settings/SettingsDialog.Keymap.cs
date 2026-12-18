@@ -129,7 +129,7 @@ public sealed partial class SettingsDialog
         {
             return;
         }
-        if (current.Conflicts(action, chosen).Count > 0 && !await new ConfirmDialog(SettingsWords.Warning, SettingsWords.ShortcutConflict, SettingsWords.Remove).ShowDialog<bool>(this))
+        if (current.Conflicts(action, chosen).Count > 0 && !await new ConfirmDialog(SettingsWords.Warning, SettingsWords.ShortcutConflict, SettingsWords.Remove) { Lasting = false }.ShowDialog<bool>(this))
         {
             return;
         }
@@ -151,7 +151,7 @@ public sealed partial class SettingsDialog
         {
             return;
         }
-        if (current.Conflict(action, chosen) is not null && !await new ConfirmDialog(SettingsWords.Warning, SettingsWords.ShortcutConflict, SettingsWords.Remove).ShowDialog<bool>(this))
+        if (current.Conflict(action, chosen) is not null && !await new ConfirmDialog(SettingsWords.Warning, SettingsWords.ShortcutConflict, SettingsWords.Remove) { Lasting = false }.ShowDialog<bool>(this))
         {
             return;
         }

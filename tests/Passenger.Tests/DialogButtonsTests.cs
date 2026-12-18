@@ -150,6 +150,13 @@ public sealed class DialogButtonsTests : IDisposable
         {
             InPlatformOrder(dialog, title, chosen, cancel);
         }
+        else if (dialog is ConfirmDialog { Lasting: true } lasting && shown.FirstOrDefault(b => b.IsCancel) is { } kept)
+        {
+            // Cancel the default of what lasts past Undo, the action still where a dialog's action stands.
+            Button action = shown.First(b => !b.IsCancel && b.Parent == kept.Parent);
+            Assert.True(kept.IsDefault || !lasting.EnterAgrees, $"In {title}, what lasts past Undo is agreed to by Enter, where Cancel is its default");
+            InPlatformOrder(dialog, title, action, kept);
+        }
 
         // A plain button: its own ground (white in light) inside a field's edge, lit where the pointer is over it.
         foreach (Button button in text.Where(b => !b.Classes.Contains(StyleClasses.Primary) && b.IsEffectivelyEnabled))
@@ -206,6 +213,15 @@ public sealed class DialogButtonsTests : IDisposable
                 }
                 Assert.True(ReferenceEquals(Avalonia.Automation.AutomationProperties.GetLabeledBy(field), label) || Avalonia.Automation.AutomationProperties.GetName(field) == label.Text,
                     $"In {title}, the label '{label.Text}' stands beside or over a {field.GetType().Name} it does not name for a screen reader: make the row with FormRows.Of");
+            }
+        }
+        // A question's rows of what it is about (FormRows.Asked): each label at its words' first line, the words wrapping whole.
+        foreach (Grid row in dialog is ConfirmDialog or ChoiceDialog ? dialog.GetVisualDescendants().OfType<Grid>().Where(g => g.IsEffectivelyVisible) : [])
+        {
+            if (row.Children is [TextBlock name, TextBlock words] && ReferenceEquals(Avalonia.Automation.AutomationProperties.GetLabeledBy(words), name))
+            {
+                Assert.True(name.VerticalAlignment == Avalonia.Layout.VerticalAlignment.Top && words.TextWrapping == TextWrapping.Wrap && row.Parent is StackPanel { Spacing: FormRows.AskedBetween },
+                    $"In {title}, the row '{name.Text}' of '{words.Text}' is laid out as no other question's: make the question's rows with FormRows.Asked");
             }
         }
         foreach (Control field in dialog.GetVisualDescendants().OfType<Control>().Where(c => c.IsEffectivelyVisible && c is TextBox or ComboBox or NumericUpDown))

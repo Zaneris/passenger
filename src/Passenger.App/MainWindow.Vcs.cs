@@ -48,31 +48,31 @@ public partial class MainWindow
     /// <summary>The Commit tool window, built as it is first shown or asked for.</summary>
     public ToolWindows.CommitView CommitView => commitView ?? (ToolWindows.CommitView)Dock[ToolWindowIds.Commit].Content;
 
-    /// <summary>Asks the person to agree to something that cannot be undone (a rollback): its title, what happens, and
-    /// the button that does it.</summary>
+    /// <summary>Asks the person to agree to something Undo takes back (a stash dropped, a fix, a commit leaving files out of
+    /// a merge): its title, what happens, and the button that does it, which Enter clicks.</summary>
     public Func<string, string, string, Task<bool>> Confirm
     {
-        get => confirm ?? ((title, text, yes) => ConfirmAsync(title, text, yes, null));
+        get => confirm ?? ((title, text, yes) => ConfirmAsync(title, text, yes, null, lasting: false));
         set => confirm = value;
     }
 
     private Func<string, string, string, Task<bool>>? confirm;
 
-    /// <summary>Asks as <see cref="Confirm"/> does, with what it applies to under the question (Rollback's files), one only
-    /// the person answers saying why (<see cref="ConfirmDialog.PersonsAlone"/>). In an agent's own IDE nobody is there to
-    /// ask: an action the agent ran (<see cref="ActionWork.Hear"/>) is its asking, so what that action asks is agreed to,
-    /// but for what only the person answers.</summary>
-    private Task<bool> ConfirmAsync(Words title, Words text, Words yes, Control? detail, Words? personsAlone = null) =>
+    /// <summary>Asks as <see cref="Confirm"/> does, with what it applies to under the question (Rollback's files), whether
+    /// what it agrees to lasts past Undo (<see cref="ConfirmDialog.Lasting"/>), one only the person answers saying why
+    /// (<see cref="ConfirmDialog.PersonsAlone"/>). In an agent's own IDE nobody is there to ask: an action the agent ran
+    /// (<see cref="ActionWork.Hear"/>) is its asking, so what that action asks is agreed to, but for what only the person answers.</summary>
+    private Task<bool> ConfirmAsync(Words title, Words text, Words yes, Control? detail, bool lasting, Words? personsAlone = null) =>
         confirm is { } answer ? answer(title.Shown, text.Shown, yes.Shown)
         : AgentsOwn && ActionWork.Heard is not null && personsAlone is null ? Task.FromResult(true)
-        : new ConfirmDialog(title, text, yes, detail: detail) { PersonsAlone = personsAlone }.ShowDialog<bool>(this);
+        : new ConfirmDialog(title, text, yes, detail: detail) { Lasting = lasting, PersonsAlone = personsAlone }.ShowDialog<bool>(this);
 
     /// <summary>Asks the person for a value a fix sets (an AppHost parameter's), as <see cref="Confirm"/> asks, with a box for
     /// it under the question, its characters masked for a secret; null when they cancel or give none.</summary>
     private async Task<string?> AskValueAsync(Words title, Words text, bool secret)
     {
         TextBox box = new() { Name = "AskedValue", PasswordChar = secret ? '•' : default, RevealPassword = false };
-        ConfirmDialog dialog = new(title, text, WindowWords.SetAnswer, detail: box);
+        ConfirmDialog dialog = new(title, text, WindowWords.SetAnswer, detail: box) { Lasting = false };
         dialog.Opened += (_, _) => box.Focus();
         return await dialog.ShowDialog<bool>(this) && box.Text is { Length: > 0 } value ? value : null;
     }
@@ -1246,7 +1246,7 @@ public partial class MainWindow
     private async Task ResetToAsync((CommitInfo Commit, ResetMode Mode) reset)
     {
         if (reset.Mode == ResetMode.Hard && !await ConfirmAsync(VcsWords.ResetToHereTitle, VcsWords.ResetToHereAsked(session.Vcs.Branch ?? Head, reset.Commit.Short),
-            VcsWords.ResetAnswer, null))
+            VcsWords.ResetAnswer, null, lasting: true))
         {
             return;
         }
@@ -1303,7 +1303,7 @@ public partial class MainWindow
         }
         // The files are listed, so what goes back is seen before it does, and every file a rollback deletes is said to be.
         Words text = LostWords(changes).Aggregate(VcsWords.RollbackAsked(changes.Count, changes[0].Name), Clauses.Apart);
-        if (await ConfirmAsync(VcsWords.RollbackChangesTitle, text, VcsWords.RollbackAnswer, ToolWindows.CommitView.FileList(changes, VcsOf(changes).Repository)))
+        if (await ConfirmAsync(VcsWords.RollbackChangesTitle, text, VcsWords.RollbackAnswer, ToolWindows.CommitView.FileList(changes, VcsOf(changes).Repository), lasting: LostForGood(changes)))
         {
             await VcsOf(changes).RollbackAsync(changes);
         }

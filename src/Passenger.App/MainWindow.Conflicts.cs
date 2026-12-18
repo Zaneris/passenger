@@ -93,7 +93,7 @@ public partial class MainWindow
         // Closed as the last file was resolved, while that is still being read.
         await session.Vcs.Idle;
         if (session.Vcs.Merge.Operation is MergeOperation.Rebase && session.Vcs.Conflicts.Count == 0
-            && await ConfirmAsync(VcsWords.ResolveConflictsTitle, VcsWords.ContinueRebaseAsked, VcsWords.ContinueRebaseAnswer, null))
+            && await ConfirmAsync(VcsWords.ResolveConflictsTitle, VcsWords.ContinueRebaseAsked, VcsWords.ContinueRebaseAnswer, null, lasting: false))
         {
             await session.Vcs.ContinueRebaseAsync();
         }
@@ -132,7 +132,7 @@ public partial class MainWindow
         MergeView view = Diffs.ForMerge(texts, path);
         MergeWindow window = null!;
         window = new MergeWindow(VcsWords.MergeRevisionsFor(repository.Relative(path)), view, async text => (await session.Vcs.ResolveAsync(path, text)).Succeeded,
-            (title, text, yes, no) => AskAsync(window, title, text, yes, no));
+            (title, text, yes, no, lasting) => AskAsync(window, title, text, yes, no, lasting));
         // A dialog, yet an editor of the IDE's: its keymap runs there as in a diff's window.
         windowKeys.Attach(window);
         Window owner = over is { IsVisible: true } ? over : this;
@@ -158,13 +158,14 @@ public partial class MainWindow
         status.Text = why;
     }
 
-    /// <summary>Asks as <see cref="Confirm"/> does, over the window asking, with its own answer for no.</summary>
-    private Task<bool> AskAsync(Window over, Words title, Words text, Words yes, Words no) =>
-        confirm is { } answer ? answer(title.Shown, text.Shown, yes.Shown) : new ConfirmDialog(title, text, yes, no).ShowDialog<bool>(over);
+    /// <summary>Asks as <see cref="Confirm"/> does, over the window asking, with its own answer for no, its default as
+    /// <paramref name="lasting"/> says (<see cref="ConfirmDialog.Lasting"/>).</summary>
+    private Task<bool> AskAsync(Window over, Words title, Words text, Words yes, Words no, bool lasting) =>
+        confirm is { } answer ? answer(title.Shown, text.Shown, yes.Shown) : new ConfirmDialog(title, text, yes, no) { Lasting = lasting }.ShowDialog<bool>(over);
 
     private async Task AbortAsync(Words title, Words question)
     {
-        if (await ConfirmAsync(title, question, VcsWords.AbortAnswer, null))
+        if (await ConfirmAsync(title, question, VcsWords.AbortAnswer, null, lasting: true))
         {
             await session.Vcs.AbortAsync();
         }

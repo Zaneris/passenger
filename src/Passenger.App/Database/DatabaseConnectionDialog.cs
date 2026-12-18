@@ -319,7 +319,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
                         Progress(null);
                         string place = asked.Port == 22 ? asked.Host : string.Create(CultureInfo.InvariantCulture, $"{asked.Host}:{asked.Port}");
                         Words question = (asked.Changed ? (Func<Words, Words, Words, Words>)DatabaseWords.HostKeyChanged : DatabaseWords.HostKeyNew)(place, asked.Kind, asked.Fingerprint);
-                        ConfirmDialog trust = new(DatabaseWords.TrustHostKey, question, DatabaseWords.Trust) { EnterAgrees = false, PersonsAlone = Refusals.SshHostKeyByThePerson };
+                        ConfirmDialog trust = new(DatabaseWords.TrustHostKey, question, DatabaseWords.Trust) { Lasting = true, EnterAgrees = false, PersonsAlone = Refusals.SshHostKeyByThePerson };
                         if (!await trust.ShowDialog<bool>(this))
                         {
                             return;

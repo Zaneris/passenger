@@ -82,6 +82,16 @@
         <target state="translated" state-qualifier="leveraged-mt">nuget.config dosyasında hiç yok</target>
         <note>Why a NuGet feed was sent no credentials, as a clause after "needs credentials (401 Unauthorized): ".</note>
       </trans-unit>
+      <trans-unit id="AccountRefused">
+        <source>none in its nuget.config, and it refused your account</source>
+        <target state="translated" state-qualifier="leveraged-mt">nuget.config dosyasında hiç yok, hesabınızı da reddetti</target>
+        <note>Why a NuGet feed was sent no credentials, as a clause after "needs credentials (401 Unauthorized): ": the account the person is signed in to the computer with was tried and not taken.</note>
+      </trans-unit>
+      <trans-unit id="AccountUntrusted">
+        <source>none in its nuget.config, and your account isn''t sent from a folder you haven''t trusted</source>
+        <target state="translated" state-qualifier="leveraged-mt">nuget.config dosyasında hiç yok, hesabınız da güvenmediğiniz bir klasörden gönderilmez</target>
+        <note>Why a NuGet feed was sent no credentials, as a clause after "needs credentials (401 Unauthorized): ": the account the person is signed in to the computer with goes to a feed only from a trusted folder.</note>
+      </trans-unit>
       <trans-unit id="GivenRefused">
         <source>{feed} refused the credentials given for it (401 Unauthorized)</source>
         <target state="translated" state-qualifier="leveraged-mt">{feed}, kendisi için verilen kimlik bilgilerini reddetti (401 Unauthorized)</target>

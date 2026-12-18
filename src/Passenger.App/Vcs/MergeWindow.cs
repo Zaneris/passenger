@@ -15,13 +15,14 @@ namespace Passenger.App.Vcs;
 public sealed class MergeWindow : IdeWindow, IOwnKeys
 {
     private readonly Func<string, Task<bool>> resolve;
-    private readonly Func<Words, Words, Words, Words, Task<bool>> ask;
+    private readonly Func<Words, Words, Words, Words, bool, Task<bool>> ask;
     private readonly Button[] buttons;
     private bool finished;
 
     /// <param name="resolve">Writes a text to the file and marks it resolved, saying whether it did.</param>
-    /// <param name="ask">Asks the person: a title, the question, the button that agrees and the one that does not.</param>
-    public MergeWindow(Words title, MergeView view, Func<string, Task<bool>> resolve, Func<Words, Words, Words, Words, Task<bool>> ask)
+    /// <param name="ask">Asks the person: a title, the question, the button that agrees and the one that does not, and whether
+    /// what it agrees to lasts past Undo (<see cref="ConfirmDialog.Lasting"/>).</param>
+    public MergeWindow(Words title, MergeView view, Func<string, Task<bool>> resolve, Func<Words, Words, Words, Words, bool, Task<bool>> ask)
     {
         this.resolve = resolve;
         this.ask = ask;
@@ -77,7 +78,7 @@ public sealed class MergeWindow : IdeWindow, IOwnKeys
     {
         int changes = View.UnresolvedChanges;
         int conflicts = View.UnresolvedConflicts;
-        if (changes + conflicts > 0 && !await ask(VcsWords.ApplyChanges, Unprocessed(changes, conflicts), VcsWords.AskYes, VcsWords.AskNo))
+        if (changes + conflicts > 0 && !await ask(VcsWords.ApplyChanges, Unprocessed(changes, conflicts), VcsWords.AskYes, VcsWords.AskNo, false))
         {
             return false;
         }
@@ -89,7 +90,7 @@ public sealed class MergeWindow : IdeWindow, IOwnKeys
     {
         bool left = side == MergeSide.Left;
         if (View.IsModified && !await ask(left ? VcsWords.AcceptLeft : VcsWords.AcceptRight, left ? VcsWords.DiscardAcceptLeft : VcsWords.DiscardAcceptRight,
-            left ? VcsWords.DiscardAndAcceptLeft : VcsWords.DiscardAndAcceptRight, VcsWords.ContinueMerge))
+            left ? VcsWords.DiscardAndAcceptLeft : VcsWords.DiscardAndAcceptRight, VcsWords.ContinueMerge, true))
         {
             return false;
         }
@@ -99,7 +100,7 @@ public sealed class MergeWindow : IdeWindow, IOwnKeys
     /// <summary>Cancel: the file left in conflict, asked first when the merge was begun.</summary>
     public async Task CancelAsync()
     {
-        if (View.IsModified && !await ask(VcsWords.CancelFileMerge, VcsWords.ExitUnapplied, VcsWords.AskYes, VcsWords.AskNo))
+        if (View.IsModified && !await ask(VcsWords.CancelFileMerge, VcsWords.ExitUnapplied, VcsWords.AskYes, VcsWords.AskNo, true))
         {
             return;
         }

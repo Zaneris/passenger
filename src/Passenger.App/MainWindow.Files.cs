@@ -522,7 +522,7 @@ public partial class MainWindow
             status.Text = WindowWords.InNoSolution(name);
             return false;
         }
-        if (!await ConfirmAsync(WindowWords.RemoveProjectTitle, WindowWords.RemoveProjectAsked(name), VcsWords.RemoveAnswer, null))
+        if (!await ConfirmAsync(WindowWords.RemoveProjectTitle, WindowWords.RemoveProjectAsked(name), VcsWords.RemoveAnswer, null, lasting: false))
         {
             return false;
         }
@@ -536,7 +536,7 @@ public partial class MainWindow
         string own = PathNames.Canonical(Path.GetDirectoryName(project)!);
         bool apart = !PathNames.Within(Folder, own) && !PathNames.Within(solution.Path, own)
             && !Projects.Any(p => !PathNames.Same(p.Path, project) && PathNames.Within(p.Path, own));
-        if (apart && await ConfirmAsync(WindowWords.DeleteProjectFilesTitle, WindowWords.DeleteProjectFilesAsked(Path.GetFileName(own)), WindowWords.MoveToTrashAnswer, null))
+        if (apart && await ConfirmAsync(WindowWords.DeleteProjectFilesTitle, WindowWords.DeleteProjectFilesAsked(Path.GetFileName(own)), WindowWords.MoveToTrashAnswer, null, lasting: false))
         {
             await DeleteAsync(own, asked: true, within: removing);
         }
@@ -554,7 +554,7 @@ public partial class MainWindow
     /// <summary>Deletes files and folders to the Trash, none inside another, once asked in one question (unless it was
     /// already), as <see cref="TrashAsync"/> moves them, within the command given: true once all went.</summary>
     public async Task<bool> DeleteAsync(IReadOnlyList<string> paths, bool asked = false, CommandHistory.Recording? within = null) =>
-        (asked || await ConfirmAsync(VcsWords.DeleteAnswer, DeleteQuestion(paths, 0), VcsWords.DeleteAnswer, null)) && await TrashAsync(paths, within) is [];
+        (asked || await ConfirmAsync(VcsWords.DeleteAnswer, DeleteQuestion(paths, 0), VcsWords.DeleteAnswer, null, lasting: false)) && await TrashAsync(paths, within) is [];
 
     /// <summary>Moves files and folders to the Trash, none inside another, said in the status bar; their open files are
     /// saved first, and again just before they go with what was typed while it waited, so the Trash and Local History have
@@ -994,7 +994,7 @@ public partial class MainWindow
         {
             return problem;
         }
-        return await ConfirmAsync(command, WindowWords.ReplacingForGoodAsked(Path.GetFileName(target), unkept), WindowWords.ReplaceAnswer, null)
+        return await ConfirmAsync(command, WindowWords.ReplacingForGoodAsked(Path.GetFileName(target), unkept), WindowWords.ReplaceAnswer, null, lasting: true)
             ? await ChangeFileAsync([target], () =>
             {
                 put(null);

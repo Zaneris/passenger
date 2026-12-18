@@ -325,7 +325,7 @@ public partial class MainWindow
     {
         HashSet<string> chosen = new(paths, PathNames.Comparer);
         string[] nested = [.. DependentsOf(paths).Values.SelectMany(d => d).Where(d => !chosen.Contains(d)).Distinct(PathNames.Comparer)];
-        if (await ConfirmAsync(VcsWords.DeleteAnswer, DeleteQuestion(paths, nested.Length), VcsWords.DeleteAnswer, null))
+        if (await ConfirmAsync(VcsWords.DeleteAnswer, DeleteQuestion(paths, nested.Length), VcsWords.DeleteAnswer, null, lasting: false))
         {
             await DeleteAsync([.. paths, .. nested, .. CompanionFiles.Of([.. paths, .. nested], session.CompanionsOf)], asked: true);
         }

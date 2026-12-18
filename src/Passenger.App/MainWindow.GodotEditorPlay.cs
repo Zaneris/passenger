@@ -108,7 +108,7 @@ public partial class MainWindow
         {
             return why;
         }
-        if (!await ConfirmAsync(LaunchWords.OpenGodotEditorTitle, LaunchWords.OpenGodotEditorQuestion(name, chosen.Name), LaunchWords.OpenInGodotEditor, null))
+        if (!await ConfirmAsync(LaunchWords.OpenGodotEditorTitle, LaunchWords.OpenGodotEditorQuestion(name, chosen.Name), LaunchWords.OpenInGodotEditor, null, lasting: false))
         {
             return why;
         }

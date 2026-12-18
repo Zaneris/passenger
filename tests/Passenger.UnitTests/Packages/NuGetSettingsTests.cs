@@ -146,6 +146,28 @@ public sealed class NuGetSettingsTests : IDisposable
             File.WriteAllText(config, $"<configuration>{sources}<packageSourceMapping>{mapped}{nested}</packageSourceMapping></configuration>");
             SmallStack.Run(() => Assert.Throws<NuGetConfigurationException>(() => read.PatternsLosingFeed(config, "First")));
         }),
+        ("the person's account may go only to a feed no file gives credentials for, for another host too", () =>
+        {
+            string folder = Fresh();
+            File.WriteAllText(Path.Combine(folder, "nuget.config"), """
+                <configuration>
+                  <packageSources><clear />
+                    <add key="plain" value="https://plain.example.com/v3/index.json" />
+                    <add key="given" value="https://given.example.com/v3/index.json" />
+                    <add key="moved" value="https://moved.example.com/v3/index.json" />
+                  </packageSources>
+                  <packageSourceCredentials>
+                    <given><add key="Username" value="alice" /><add key="ClearTextPassword" value="secret" /><add key="ValidAuthenticationTypes" value="ntlm, Negotiate" /></given>
+                  </packageSourceCredentials>
+                </configuration>
+                """);
+            string below = Directory.CreateDirectory(Path.Combine(folder, "below")).FullName;
+            File.WriteAllText(Path.Combine(below, "nuget.config"), "<configuration><packageSourceCredentials><moved><add key=\"Username\" value=\"alice\" /><add key=\"ClearTextPassword\" value=\"secret\" /></moved></packageSourceCredentials></configuration>");
+            Dictionary<string, FeedSource> feeds = PackageSourceSet.Load(below).Feeds.ToDictionary(f => f.Name);
+            Assert.Equal([below, null, null], new[] { "plain", "given", "moved" }.Select(name => feeds[name].AccountFor));
+            FeedCredentials given = feeds["given"].Credentials!;
+            Assert.Equal([false, true, true], new[] { "Basic", "Negotiate", "NTLM" }.Select(given.For));
+        }),
         ("a config nested past what is read is said not to read and ends nothing", () => Cases.Each(["", "src/App"], NestedPastWhatIsRead, below => $"in the folder{(below.Length > 0 ? " above" : "")}")),
         ("a config that does not read in a parent another user owns is left out unread", () => Cases.Each([false, true], UnreadInAnothersParent, deep => deep ? "nested too deeply" : "malformed")),
         ("a folder whose config does not read looks for packages where NuGet does with none named", () => Cases.Each([false, true], PackagesWithNoneNamed, deep => deep ? "nested too deeply" : "malformed")),
