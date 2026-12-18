@@ -284,7 +284,8 @@ public sealed class StatusBar
             && ProjectContext.FrameworkOf(chosen) is { } only ? only : chosen;
         framework.IsVisible = true;
         frameworkText.Text = shown;
-        framework[ShownWords.TipProperty] = WindowWords.AnalysedAs(textual.Name, chosen);
+        // Named as the action it runs, with its keys while the keymap gives it any, what it is analysed as under them.
+        ActionTips.Set(framework, AppActions.TargetFramework, ActionTitles.TargetFramework, WindowWords.AnalysedAs(textual.Name, chosen));
         framework[ShownWords.NameProperty] = WindowWords.TargetFrameworkNamed(shown);
     }
 

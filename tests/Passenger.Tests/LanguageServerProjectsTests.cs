@@ -6,6 +6,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.State;
 using Passenger.App.ToolWindows;
@@ -645,7 +646,38 @@ public sealed partial class LanguageServerProjectsTests : IClassFixture<Restored
         Assert.Equal(TestProjects.Framework, window.TargetFrameworkShown);
         Ui.WaitFor(() => !Missing(window, document) && window.CSharpService!.For(document)!.Diagnostics.Count == 0,
             $"the error on Missing to go, {TestProjects.Framework} compiling none of it");
+
+        Flow.Step("the widget reads as a choice: a chevron after its words, and a tip naming Target Framework", () =>
+        {
+            Button widget = Avalonia.Controls.ControlExtensions.FindControl<Button>(window, "TargetFrameworkButton")!;
+            Assert.Contains(widget.GetVisualDescendants().OfType<Avalonia.Controls.PathIcon>(), i => i.Classes.Contains("chevron") && i.IsEffectivelyVisible);
+            string tip = ToolTip.GetTip(widget) as string ?? string.Empty;
+            Assert.True(tip.StartsWith(ActionTitles.TargetFramework.Shown, StringComparison.Ordinal) && tip.Contains($"Lib ({TestProjects.Framework})", StringComparison.Ordinal),
+                $"The widget's tip names neither Target Framework nor the framework the file is analysed as: {tip}");
+        });
+        Flow.Step("the Solution view's menu on a multi-targeted project chooses its framework, and greys it on a project of one", () =>
+        {
+            Ui.ChooseFromRowMenu(window, ProjectRow(window, "Lib"), ActionTitles.TargetFramework.Shown, "net11.0");
+            Ui.WaitFor(() => window.TargetFrameworkShown == "net11.0" && document.ProjectContext == "Lib (net11.0)",
+                () => $"the file shown answered for in net11.0, chosen in Lib's menu (the status bar shows {window.TargetFrameworkShown ?? "nothing"})");
+            Ui.WaitFor(() => Missing(window, document), "the error on Missing, which only net11.0 compiles, after net11.0 was chosen in Lib's menu");
+
+            Ui.RightClick(Ui.Row(window.ExplorerView, ProjectRow(window, "App")));
+            MenuItem greyed = window.ExplorerView.OpenMenu!.Items.OfType<MenuItem>().Single(m => m.Header as string == ActionTitles.TargetFramework.Shown);
+            Assert.False(greyed.IsEffectivelyEnabled, "Target Framework is not greyed on App, a project of one framework");
+            Assert.Equal(WindowWords.OneTargetFramework("App.csproj").Shown, ToolTip.GetTip(greyed) as string);
+            window.ExplorerView.OpenMenu.Close();
+        });
         window.Close();
+    }
+
+    /// <summary>A project's row in the Explorer's Solution view, shown, by the project's name (its folder's and file's).</summary>
+    private Passenger.App.Explorer.ExplorerNode ProjectRow(MainWindow window, string name)
+    {
+        string project = PathNames.Canonical(Path.Combine(folder, name, name + ".csproj"));
+        bool Is(Passenger.App.Explorer.ExplorerNode r) => r.Kind == Passenger.App.Explorer.NodeKind.Project && r.Path == project;
+        Ui.WaitFor(() => window.ExplorerView.Tree.Rows.Any(Is), () => $"the Solution view to show the project {name}: [{string.Join(", ", window.ExplorerView.Tree.Rows.Select(r => $"{r.Kind} {r.Name}"))}]");
+        return window.ExplorerView.Tree.Rows.First(Is);
     }
 
     /// <summary>A multi-targeted file's signposts, shown in the framework chosen first, count what App does with Lib's other

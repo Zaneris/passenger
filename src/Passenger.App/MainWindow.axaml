@@ -263,10 +263,13 @@
                         <TextBlock Name="IndentText" Classes="status" TextTrimming="CharacterEllipsis" />
                     </Button>
                     <!-- The context a file of several is analysed in (a multi-targeted project's framework), beside its
-                         language: a click offers the others. -->
+                         language: a click offers the others, which its chevron says, as a toolbar widget's does. -->
                     <Button Name="TargetFrameworkButton" Classes="statusItem reaching" Focusable="False" IsVisible="False" Click="OnTargetFrameworkClicked"
                             app:ShrinkingRow.KeepsWidth="False" app:ShrinkingRow.Least="64">
-                        <TextBlock Name="TargetFrameworkText" Classes="status" TextTrimming="CharacterEllipsis" />
+                        <DockPanel>
+                            <PathIcon DockPanel.Dock="Right" Classes="chevron" Data="{DynamicResource Icon.ChevronDown}" />
+                            <TextBlock Name="TargetFrameworkText" Classes="status" TextTrimming="CharacterEllipsis" />
+                        </DockPanel>
                     </Button>
                     <TextBlock Name="LanguageText" Classes="status" />
                 </app:ShrinkingRow>
