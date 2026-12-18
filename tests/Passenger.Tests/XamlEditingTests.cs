@@ -40,6 +40,13 @@ public sealed class XamlEditingTests : IClassFixture<XamlEditingTests.AvaloniaGa
     private const string Untidy = "<StackPanel   Margin=\"12\">\n<!-- the\n     greeting -->\n      <TextBlock Text='Fish &amp; chips' />\n"
         + "<Button Grid.Row=\"1\" Content=\"Go\"\n  x:Name=\"Pay\"\n     HorizontalAlignment=\"Center\"/>\n\n\n\n  <Border></Border>\n</StackPanel >";
 
+    /// <summary>A panel written on one line, holding a control of the app's own derived from TextBlock whose two runs touch.</summary>
+    private const string Touching = "<StackPanel><g:RichText xmlns:g=\"clr-namespace:Gallery\"><Run Text=\"Fish\"/><Run Text=\"cakes\"/></g:RichText><Border/></StackPanel>";
+
+    /// <summary>The app's own text control: a TextBlock's inlines, which only its base's type says.</summary>
+    private static string RichText(string dialect) =>
+        $"namespace Gallery;\n\npublic class RichText : {(dialect == "Avalonia" ? "Avalonia" : "System.Windows")}.Controls.TextBlock\n{{\n}}\n";
+
     /// <summary>Each XAML editing tool makes its edit in one window on the app's files, in Avalonia's XAML and in
     /// WPF's; and a generated resource class's strings in XAML have their languages, a missing one added.</summary>
     [AvaloniaFact]
@@ -241,7 +248,9 @@ public sealed class XamlEditingTests : IClassFixture<XamlEditingTests.AvaloniaGa
         Assert.Equal(written, editor.Document.Snapshot.ToString());
     }
 
-    /// <summary>Reformat Code lays XAML out by its code style and the file's .editorconfig, changing nothing but whitespace.</summary>
+    /// <summary>Reformat Code lays XAML out by its code style and the file's .editorconfig, changing nothing but whitespace:
+    /// the runs of a control derived from TextBlock stay touching, as the project's types say (#3282), and a line typed
+    /// while it reads the file for them is kept.</summary>
     private static void Reformat(MainWindow window, SharedProject app, string dialect)
     {
         CodeEditor editor = window.EditorArea.CodeEditor;
@@ -252,15 +261,37 @@ public sealed class XamlEditingTests : IClassFixture<XamlEditingTests.AvaloniaGa
         string before = editor.Document.Snapshot.ToString();
         int start = before.IndexOf("<StackPanel", StringComparison.Ordinal);
         int end = before.IndexOf("</StackPanel>", StringComparison.Ordinal) + "</StackPanel>".Length;
+        // Rider's defaults: attributes aligned as broken, each child on a line, at most two blank lines, values as written.
+        string laid = before[..start] + "<StackPanel Margin=\"12\">\n        <!-- the\n             greeting -->\n        <TextBlock Text='Fish &amp; chips' />\n"
+            + "        <Button Grid.Row=\"1\" Content=\"Go\"\n                x:Name=\"Pay\"\n                HorizontalAlignment=\"Center\" />\n\n\n        <Border></Border>\n    </StackPanel>"
+            + before[end..];
+
+        // The app's own control derived from TextBlock keeps its runs touching, as its base's inlines say; the panel's children part.
+        editor.ApplyEdits([new TextEdit(start, end - start, Touching)]);
+        Ui.Run(window, AppActions.Reformat);
+        Ui.Settle();
+        string touching = editor.Document.Snapshot.ToString();
+        Assert.True(touching == before[..start] + "<StackPanel>\n        <g:RichText xmlns:g=\"clr-namespace:Gallery\">\n            <Run Text=\"Fish\" /><Run Text=\"cakes\" />\n"
+            + "        </g:RichText>\n        <Border />\n    </StackPanel>" + before[end..],
+            $"Reformat ({window.Status}) laid a control derived from TextBlock out as below, where a line break between its runs is a space a person sees:\n{touching}");
+
+        // A line typed while the file is read for its types stays, the layout made for the text it was worked out in.
+        const string Typed = "<!-- typed meanwhile -->\n";
+        editor.ApplyEdits([new TextEdit(0, editor.Document.Snapshot.Length, before[..start] + Untidy + before[end..])]);
+        Ui.Run(window, AppActions.Reformat);
+        editor.ApplyEdits([new TextEdit(0, 0, Typed)]);
+        Ui.Settle();
+        Assert.True(editor.Document.Snapshot.ToString() == Typed + laid,
+            $"Reformat ({window.Status}), with a line typed while it read the file, left it as:\n{editor.Document.Snapshot}");
+        editor.ApplyEdits([new TextEdit(0, editor.Document.Snapshot.Length, before)]);
+        Ui.Settle();
+
         editor.ApplyEdits([new TextEdit(start, end - start, Untidy)]);
         string untidy = editor.Document.Snapshot.ToString();
         Ui.Run(window, AppActions.Reformat);
         Ui.Settle();
         Assert.Equal("Reformatted", window.Status);
-        // Rider's defaults: attributes aligned as broken, each child on a line, at most two blank lines, values as written.
-        Assert.Equal(before[..start] + "<StackPanel Margin=\"12\">\n        <!-- the\n             greeting -->\n        <TextBlock Text='Fish &amp; chips' />\n"
-            + "        <Button Grid.Row=\"1\" Content=\"Go\"\n                x:Name=\"Pay\"\n                HorizontalAlignment=\"Center\" />\n\n\n        <Border></Border>\n    </StackPanel>"
-            + before[end..], editor.Document.Snapshot.ToString());
+        Assert.Equal(laid, editor.Document.Snapshot.ToString());
         Ui.Run(window, EditorActions.Undo);
         Ui.Settle();
         Assert.True(editor.Document.Snapshot.ToString() == untidy, "One Undo did not take the whole reformat back");
@@ -795,6 +826,7 @@ public sealed class XamlEditingTests : IClassFixture<XamlEditingTests.AvaloniaGa
                 File.WriteAllText(PathOf("ViewModels/ShopViewModel.cs"), ShopViewModel);
                 File.WriteAllText(PathOf("ViewModels/TillViewModel.cs"), TillViewModel);
                 File.WriteAllText(PathOf("Mvvm.cs"), Mvvm);
+                File.WriteAllText(PathOf("RichText.cs"), RichText("Avalonia"));
                 File.WriteAllText(PathOf("TillView.axaml"), """
                     <UserControl xmlns="https://github.com/avaloniaui"
                                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -843,6 +875,7 @@ public sealed class XamlEditingTests : IClassFixture<XamlEditingTests.AvaloniaGa
                 await WpfXamlTests.Gallery.MakeAsync(Folder);
                 File.WriteAllText(PathOf("ViewModels/ShopViewModel.cs"), ShopViewModel);
                 File.WriteAllText(PathOf("Mvvm.cs"), Mvvm);
+                File.WriteAllText(PathOf("RichText.cs"), RichText("WPF"));
                 File.WriteAllText(PathOf("ShopView.xaml"), """
                     <UserControl x:Class="Gallery.ShopView"
                                  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
