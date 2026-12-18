@@ -137,6 +137,7 @@ internal static class ScopeColours
         ("meta.embedded.block.jsonc", TokenKind.Text),
         ("meta.embedded.block.jsonl", TokenKind.Text),
         ("meta.embedded.block.less", TokenKind.Text),
+        ("meta.embedded.block.mermaid", TokenKind.Text),
         ("meta.embedded.block.python", TokenKind.Text),
         ("meta.embedded.block.scss", TokenKind.Text),
         ("meta.embedded.block.shellscript", TokenKind.Text),
@@ -210,6 +211,11 @@ internal static class ScopeColours
         ("support.type.location.graphql", TokenKind.EnumMember),
         ("entity.name.fragment.graphql", TokenKind.Method),
         ("variable.fragment.graphql", TokenKind.Method),
+
+        // Mermaid: directives in the preprocessor's colour, class fields and parameters in theirs.
+        ("meta.preprocessor.mermaid", TokenKind.Preprocessor),
+        ("entity.name.variable.field.mermaid", TokenKind.Field),
+        ("entity.name.variable.parameter.mermaid", TokenKind.Parameter),
 
         // ShaderLab: commands as keywords, property types and attributes as types, properties as fields, a command's values as constants.
         ("support.type.propertyname.shaderlab", TokenKind.Keyword),

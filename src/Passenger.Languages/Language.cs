@@ -235,6 +235,11 @@ public sealed class Language
     public static readonly Language Markdown = new("markdown", "Markdown", ["*.md", "*.markdown"], block: ("<!--", "-->"), indent: 2,
         grammar: new("text.html.markdown", "markdown.tmLanguage.json"), reindentsPaste: false);
 
+    /// <summary>Mermaid diagrams, coloured by the vscode-mermaid-syntax-highlight grammar and embedded in Markdown's
+    /// fenced blocks; <c>%%</c> comments a line.</summary>
+    public static readonly Language Mermaid = new("mermaid", "Mermaid", ["*.mmd", "*.mermaid"], line: "%%", indent: 2,
+        grammar: new("source.mermaid", "mermaid.tmLanguage.json"));
+
     /// <summary>HTML, folded as its server answers (<see cref="ServerFolds"/>): its elements, and its style's and script's code.</summary>
     public static readonly Language Html = new("html", "HTML", ["*.html", "*.htm"], block: ("<!--", "-->"),
         grammar: new("text.html.basic", "html.tmLanguage.json", Tags.Html), serverFolds: true, service: LanguageService.Html, markup: MarkupKind.Html,

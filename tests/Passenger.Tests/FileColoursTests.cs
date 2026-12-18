@@ -171,6 +171,7 @@ public sealed class FileColoursTests : FileColoursFolder
         Flow.StepApart<FileColoursTests>("a GDScript file a scene and a shader show their tokens as their kinds", t => t.A_GDScript_file_a_scene_and_a_shader_show_their_tokens_as_their_kinds());
         Flow.StepApart<FileColoursTests>("a Protocol Buffers schema shows its keywords strings comments types and numbers as their kinds", t => t.A_protocol_buffers_schema_shows_its_keywords_strings_comments_types_and_numbers_as_their_kinds());
         Flow.StepApart<FileColoursTests>("a GraphQL schema and operation show their tokens as their kinds and GraphQL Config's files and an HTTP request's GraphQL body are coloured as their languages", t => t.A_graphql_schema_and_operation_show_their_tokens_as_their_kinds_and_graphql_configs_files_and_an_http_requests_graphql_body_are_coloured_as_their_languages());
+        Flow.StepApart<FileColoursTests>("a Mermaid diagram in a standalone file and a Markdown fenced block shows its keywords arrows labels comments and directives as their kinds", t => t.A_mermaid_diagram_in_a_standalone_file_and_a_markdown_fenced_block_shows_its_keywords_arrows_labels_comments_and_directives_as_their_kinds());
         Flow.StepApart<FileColoursTests>("a C# string marked as another language takes its files' colours and one unmarked or joined stays a string", t => t.A_csharp_string_marked_as_another_language_takes_its_files_colours_and_one_unmarked_or_joined_stays_a_string());
         Flow.StepApart<FileColoursTests>("each kind is drawn in its own colour in the dark theme and the light", t => t.Each_kind_is_drawn_in_its_own_colour_in_the_dark_theme_and_the_light());
         Flow.StepApart<FileColoursTests>("a code colour scheme from the repository draws the code in its colours on the theme's ground under either theme", t => t.A_code_colour_scheme_from_the_repository_draws_the_code_in_its_colours_on_the_themes_ground_under_either_theme());
@@ -719,6 +720,88 @@ public sealed class FileColoursTests : FileColoursFolder
         Assert.Equal(TokenKind.Field, KindOf(editor, "products"));
         Assert.Equal(TokenKind.Parameter, KindOf(editor, "first"));
         window.Close();
+    }
+
+    private void A_mermaid_diagram_in_a_standalone_file_and_a_markdown_fenced_block_shows_its_keywords_arrows_labels_comments_and_directives_as_their_kinds()
+    {
+        MainWindow window = Window();
+        try
+        {
+            void Expect(CodeEditor editor, params (string Token, TokenKind Kind)[] expected)
+            {
+                Assert.Null(((TextMateHighlighter)editor.Highlighter!).Failure);
+                foreach ((string token, TokenKind kind) in expected)
+                {
+                    Assert.Equal(kind, KindOf(editor, token));
+                }
+            }
+
+            const string Flowchart = """
+                %%{init: {'theme': 'dark'}}%%
+                %% Flow overview.
+                flowchart LR
+                  %% Request path.
+                  subgraph API [API Layer]
+                    A["Start"] -->|ok| B(Done)
+                  end
+
+                """;
+            CodeEditor editor = Open(window, "flow.mmd", Flowchart);
+            editor.Focus();
+            Assert.Same(Passenger.Languages.Language.Mermaid, window.EditorArea.Active!.Language);
+            Assert.Equal("Mermaid", window.LanguageShown);
+            Expect(editor, ("%%{", TokenKind.Preprocessor), ("init", TokenKind.Keyword), ("'dark'", TokenKind.String),
+                ("%% Flow overview.", TokenKind.Comment), ("flowchart", TokenKind.Keyword), ("LR", TokenKind.Method),
+                ("%% Request path.", TokenKind.Comment), ("subgraph", TokenKind.Keyword), ("\"Start\"", TokenKind.String),
+                ("-->|", TokenKind.Keyword), ("ok", TokenKind.String), ("end", TokenKind.Keyword));
+            editor.Selections = SelectionSet.Single(Flowchart.IndexOf("  subgraph", StringComparison.Ordinal));
+            Ui.Run(window, EditorActions.ToggleLineComment);
+            Assert.Contains("\n  %% subgraph API [API Layer]\n", editor.Document.Snapshot.ToString(), StringComparison.Ordinal);
+
+            editor = Open(window, "sequence.mermaid", "sequenceDiagram\n  participant Alice as A\n  Alice->>Bob: Hello\n  Bob-->>Alice: Hi\n");
+            Assert.Same(Passenger.Languages.Language.Mermaid, window.EditorArea.Active!.Language);
+            Expect(editor, ("sequenceDiagram", TokenKind.Keyword), ("participant", TokenKind.Keyword),
+                ("->>", TokenKind.Keyword), ("-->>", TokenKind.Keyword), ("Hello", TokenKind.String));
+
+            editor = Open(window, "classes.mermaid", "classDiagram\n  class Animal {\n    +int age\n    +eat() void\n  }\n  Animal <|-- Duck\n");
+            Assert.Same(Passenger.Languages.Language.Mermaid, window.EditorArea.Active!.Language);
+            Expect(editor, ("classDiagram", TokenKind.Keyword), ("Animal", TokenKind.Class), ("int", TokenKind.Keyword),
+                ("age", TokenKind.Field), ("eat", TokenKind.Method), ("void", TokenKind.Keyword), ("<|--", TokenKind.Keyword),
+                ("Duck", TokenKind.Class));
+
+            const string MarkdownDoc = """
+                # Architecture
+
+                ```mermaid
+                %%{init: {'theme': 'dark'}}%%
+                %% Diagram comment.
+                flowchart LR
+                  A["Start"] -->|ok| B(Done)
+                ```
+
+                ```mmd
+                sequenceDiagram
+                  participant Alice as A
+                  Alice->>Bob: Hello
+                ```
+
+                # After
+
+                """;
+            editor = Open(window, "ARCHITECTURE.md", MarkdownDoc);
+            Expect(editor, ("%%{", TokenKind.Preprocessor), ("%% Diagram comment.", TokenKind.Comment),
+                ("flowchart", TokenKind.Keyword), ("LR", TokenKind.Method), ("\"Start\"", TokenKind.String),
+                ("sequenceDiagram", TokenKind.Keyword), ("participant", TokenKind.Keyword),
+                ("->>", TokenKind.Keyword), ("Hello", TokenKind.String), ("After", TokenKind.Heading));
+
+            Assert.Same(Passenger.Languages.Language.Mermaid, ColouredCode.LanguageOf("mermaid"));
+            Assert.Same(Passenger.Languages.Language.Mermaid, ColouredCode.LanguageOf("mmd"));
+            Assert.Same(Passenger.Languages.Language.Mermaid, ColouredCode.LanguageOf("MERMAID"));
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     private void A_GDScript_file_a_scene_and_a_shader_show_their_tokens_as_their_kinds()
