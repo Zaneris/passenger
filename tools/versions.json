@@ -490,6 +490,12 @@
       "below": "4.2.0"
     },
     {
+      "pin": "nuget:Google.Protobuf",
+      "why": "3.37.1, published on 2026-12-18 after 0.5.8's release commits were tested, waits for the move right after 0.5.8, so the release carries the 3.37.0 its tests ran on; held below 3.38.0, so a later 3.37 patch waits with it",
+      "reasoned": "2026-12-18",
+      "below": "3.38.0"
+    },
+    {
       "pin": "nuget:AWSSDK.SSO",
       "why": "goes with AWSSDK.SSOOIDC, in one move right after 0.5.8 (#3095)",
       "reasoned": "2026-12-18",
