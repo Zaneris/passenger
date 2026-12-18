@@ -134,7 +134,7 @@ public sealed partial class NuGetView
             int updates = found.Count(r => r.UpdateVersion is not null);
             found = [.. found.Select(r => Brought(r, transitive))];
             int fixes = await FixesAsync(found, installed, transitive, known, feed, preview, read, problems, cancel.Token);
-            found = await WithBroughtAsync(found, installed, transitive, known, read, addParents: true, problems, cancel.Token);
+            found = WithBrought(found, installed, transitive, known, await OfferedAsync(installed, transitive, known, read, problems, cancel.Token), read);
             updateRows = Marked([.. found.OrderBy(r => r.Id, StringComparer.OrdinalIgnoreCase)], known);
             updatesChecked = (installed.Count, problems.Count > 0);
             FilterUpdates(chosen);

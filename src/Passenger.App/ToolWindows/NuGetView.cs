@@ -576,16 +576,17 @@ public sealed partial class NuGetView : DockPanel
             }
             Task<VulnerabilityData>? auditing = found.Any(r => r.IsInstalled || r.IsTransitive) ? model.Audit() : null;
             VulnerabilityData? audited = auditing is { IsCompletedSuccessfully: true } ? auditing.Result : null;
-            List<Words> problems = [];
-            found = Marked(audited is null ? found : await BroughtInAsync(found, installed, transitive, audited, problems, cancel.Token), audited ?? VulnerabilityData.None);
+            // Listed before a feed is asked: what the audit knows a referenced package brings in, its fixes once the feeds say.
+            found = Marked(audited is not null && Query.Trim().Length == 0
+                ? WithBrought(found, installed, transitive, audited, new Dictionary<string, IReadOnlyList<string>>()) : found, audited ?? VulnerabilityData.None);
             if (Query.Trim().Length == 0)
             {
-                Tell(Counted(found, audited, problems));
+                Tell(Counted(found, audited));
             }
             noneAnswered = unanswered;
             List(found, chosen);
             Task deprecating = DeprecatedAsync(found, cancel);
-            if (auditing is { IsCompleted: false })
+            if (auditing is not null && (!auditing.IsCompleted || found.Any(r => r.Brings.Count > 0)))
             {
                 await MarkAsync(auditing, installed, transitive, cancel);
             }
@@ -638,8 +639,8 @@ public sealed partial class NuGetView : DockPanel
     /// <summary>The vulnerabilities as far as they are known: none until they are read, or when they could not be.</summary>
     private VulnerabilityData Known => model.Known;
 
-    /// <summary>Marks the rows shown once the vulnerabilities are known, with what each referenced package brings in, unless
-    /// another list took their place.</summary>
+    /// <summary>Marks the rows shown once the vulnerabilities are known and the feeds have said what fixes the vulnerable
+    /// packages each referenced one brings in (a search's rows as found), unless another list took their place.</summary>
     private async Task MarkAsync(Task<VulnerabilityData> auditing, Dictionary<string, Dictionary<string, IReadOnlyList<InstalledVersion>>> installed,
         Dictionary<string, Dictionary<string, IReadOnlyList<TransitiveUse>>> transitive, CancellationTokenSource cancel)
     {
@@ -657,12 +658,13 @@ public sealed partial class NuGetView : DockPanel
             return;
         }
         List<Words> problems = [];
-        IReadOnlyList<PackageRow> marked = await BroughtInAsync(all, installed, transitive, known, problems, cancel.Token);
+        IReadOnlyDictionary<string, IReadOnlyList<string>>? offered = Query.Trim().Length > 0 ? null
+            : await OfferedAsync(installed, transitive, known, new(StringComparer.OrdinalIgnoreCase), problems, cancel.Token);
         if (cancel.IsCancellationRequested || asking != cancel)
         {
             return;
         }
-        List(Marked(marked, known), Selected?.Id);
+        List(Marked(offered is null ? all : WithBrought(all, installed, transitive, known, offered), known), Selected?.Id);
         if (Query.Trim().Length == 0)
         {
             Tell(Counted(all, known, problems));

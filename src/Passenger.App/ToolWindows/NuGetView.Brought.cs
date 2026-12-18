@@ -28,32 +28,42 @@ public sealed partial class NuGetView
         }
     }
 
-    /// <summary>The rows, each referenced package marked with the vulnerable packages it brings in and what fixes them
-    /// (<see cref="BroughtVulnerabilities"/>), their versions asked of the feed once the audit is known. Where
-    /// <paramref name="addParents"/> (the Updates tab), a package bringing in one a project can fix that has no row of its
-    /// own is listed at its own version, no update of its own made up for it.</summary>
-    private async Task<List<PackageRow>> WithBroughtAsync(IReadOnlyList<PackageRow> rows,
-        Dictionary<string, Dictionary<string, IReadOnlyList<InstalledVersion>>> installed,
-        Dictionary<string, Dictionary<string, IReadOnlyList<TransitiveUse>>> transitive, VulnerabilityData known,
-        Dictionary<string, FeedVersions> read, bool addParents, List<Words> problems, CancellationToken cancel)
+    /// <summary>The versions the feeds offer of each package a referenced package brings in vulnerable
+    /// (<see cref="BroughtVulnerabilities.Wanted"/>), none too new to be chosen; a package no feed answered for is left out,
+    /// as <paramref name="problems"/> then says.</summary>
+    private async Task<Dictionary<string, IReadOnlyList<string>>> OfferedAsync(Dictionary<string, Dictionary<string, IReadOnlyList<InstalledVersion>>> installed,
+        Dictionary<string, Dictionary<string, IReadOnlyList<TransitiveUse>>> transitive, VulnerabilityData known, Dictionary<string, FeedVersions> read,
+        List<Words> problems, CancellationToken cancel)
     {
         IPackageFeed feed = Feed;
         bool preview = prerelease.IsChecked == true;
         Dictionary<string, IReadOnlyList<string>> offered = new(StringComparer.OrdinalIgnoreCase);
         foreach (string id in BroughtVulnerabilities.Wanted(transitive, installed, known).Order(StringComparer.OrdinalIgnoreCase))
         {
-            if (await VersionsAsync(id, preview, feed, read, problems, cancel) is { } answer)
+            if (await VersionsAsync(id, preview, feed, read, problems, cancel) is { NoneAnswered: false } answer)
             {
-                offered[id] = [.. answer.Versions.Where(v => !answer.TooNew.ContainsKey(v))];
+                offered[id] = answer.Chosen;
             }
         }
         cancel.ThrowIfCancellationRequested();
+        return offered;
+    }
+
+    /// <summary>The rows, each referenced package marked with the vulnerable packages it brings in
+    /// (<see cref="BroughtVulnerabilities"/>) and what fixes them among the versions <paramref name="offered"/>: with none
+    /// offered, as before the feeds are asked, the mark alone. Where <paramref name="read"/> is given (the Updates tab's
+    /// versions), a package bringing in one a project can fix that has no row of its own is listed at its own version, no
+    /// update of its own made up for it.</summary>
+    private List<PackageRow> WithBrought(IReadOnlyList<PackageRow> rows, Dictionary<string, Dictionary<string, IReadOnlyList<InstalledVersion>>> installed,
+        Dictionary<string, Dictionary<string, IReadOnlyList<TransitiveUse>>> transitive, VulnerabilityData known,
+        IReadOnlyDictionary<string, IReadOnlyList<string>> offered, Dictionary<string, FeedVersions>? read = null)
+    {
         IReadOnlyDictionary<string, IReadOnlyList<BroughtVulnerability>> brings = BroughtVulnerabilities.Of(transitive, installed,
             model.Projects.ToDictionary(p => p.Path, p => p.TargetFrameworks, PathNames.Comparer), known, offered);
         List<PackageRow> marked = [.. rows.Select(r => r with { Brings = brings.GetValueOrDefault(r.Id) ?? [] })];
         foreach ((string id, Dictionary<string, IReadOnlyList<InstalledVersion>> at) in installed)
         {
-            if (addParents && brings.GetValueOrDefault(id) is { } its && its.Any(b => b.ByProject.Count > 0)
+            if (read is not null && brings.GetValueOrDefault(id) is { } its && its.Any(b => b.ByProject.Count > 0)
                 && !marked.Any(r => r.Id.Equals(id, StringComparison.OrdinalIgnoreCase)))
             {
                 FeedVersions? versions = read.GetValueOrDefault(id);
@@ -67,13 +77,6 @@ public sealed partial class NuGetView
         }
         return marked;
     }
-
-    /// <summary>The Packages tab's rows marked with what each referenced package brings in, as far as the audit knows; a
-    /// search's rows as found.</summary>
-    private async Task<IReadOnlyList<PackageRow>> BroughtInAsync(IReadOnlyList<PackageRow> rows,
-        Dictionary<string, Dictionary<string, IReadOnlyList<InstalledVersion>>> installed,
-        Dictionary<string, Dictionary<string, IReadOnlyList<TransitiveUse>>> transitive, VulnerabilityData known, List<Words> problems, CancellationToken cancel) =>
-        Query.Trim().Length > 0 ? rows : await WithBroughtAsync(rows, installed, transitive, known, new(StringComparer.OrdinalIgnoreCase), addParents: false, problems, cancel);
 
     /// <summary>What a row's warning says: its own gravest advisory, the vulnerable packages it brings in, or both.</summary>
     private static Words? RowWarning(PackageRow row)
