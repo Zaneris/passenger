@@ -816,8 +816,20 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             return Laid(new FormEdited(asked, set) { LaysOut = true });
         }
         if (edit is { Kind: DesignEditKinds.Picture, Components: [var pictured], Member: { } property, Text: { } file } && listed?.Field == pictured
-            && listed.Properties.FirstOrDefault(p => p.Name == property) is { } given && Bytes(file) is { } bytes)
+            && listed.Properties.FirstOrDefault(p => p.Name == property) is { } given)
         {
+            (byte[]? bytes, Words? unread) = ReadPicture(file);
+            if (bytes is null)
+            {
+                return new ModelEdit(source, [], null, null) { Refused = unread ?? Refusals.PictureFileUnread(Words.Verbatim(Path.GetFileName(file)), Refusals.PictureUnread) };
+            }
+            if (!FormEdits.IsPicture(bytes, given))
+            {
+                return new ModelEdit(source, [], null, null)
+                {
+                    Refused = Refusals.NoPictureRead(Words.Verbatim(Path.GetFileName(file)), Refusals.NotABitmapOrIcon),
+                };
+            }
             return FormEdits.Picture(model, cls, pictured, given, bytes) is { } kept ? Laid(kept) : null;
         }
         // A control a layout panel places is moved in its panel's order or cells, which the drawing lays out.
@@ -883,16 +895,17 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     /// <summary>The key an item's template is kept by among the kinds' (<see cref="templates"/>): its collection's and its type's.</summary>
     private static string ItemKey(string owner, string collection, string type) => $"{owner}.{collection}:{type}";
 
-    /// <summary>A file's bytes as they stand; none where the file cannot be read.</summary>
-    private static byte[]? Bytes(string file)
+    /// <summary>A picture file's bytes as they stand, read once; why not where the file cannot be read (its name and the
+    /// system's reason), for the refusal that names both.</summary>
+    private static (byte[]? Bytes, Words? Why) ReadPicture(string file)
     {
         try
         {
-            return File.ReadAllBytes(file);
+            return (File.ReadAllBytes(file), null);
         }
         catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
-            return null;
+            return (null, Refusals.PictureFileUnread(Words.Verbatim(Path.GetFileName(file)), SystemFailures.Of(unread)));
         }
     }
 

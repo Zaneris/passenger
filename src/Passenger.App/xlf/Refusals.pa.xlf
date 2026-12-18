@@ -162,6 +162,26 @@
         <target state="translated" state-qualifier="leveraged-mt">{file} ਪੂਰੀ ਨਹੀਂ ਪੜ੍ਹੀ ਜਾ ਸਕੀ, ਇਸ ਲਈ ਡਿਜ਼ਾਈਨਰ ਇਸ ਵਿੱਚ ਕੁਝ ਨਹੀਂ ਲਿਖਦਾ</target>
         <note>Why a change of a Windows Forms design was refused: it would write a value into the form's .resx file, which holds something the designer could not read; {file} the file's name.</note>
       </trans-unit>
+      <trans-unit id="PictureFileUnread">
+        <source>{file} could not be read: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ਪੜ੍ਹੀ ਨਹੀਂ ਜਾ ਸਕੀ: {why}</target>
+        <note>Why a picture chosen for a Windows Forms design was refused: the file could not be read; {file} its name, {why} the system's words.</note>
+      </trans-unit>
+      <trans-unit id="NoPictureRead">
+        <source>{file} holds no picture Windows Forms reads: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ਵਿੱਚ ਕੋਈ ਅਜਿਹੀ ਤਸਵੀਰ ਨਹੀਂ ਜਿਸ ਨੂੰ Windows Forms ਪੜ੍ਹਦਾ ਹੋਵੇ: {why}</target>
+        <note>Why a picture chosen for a Windows Forms design was refused: the file is not a bitmap or icon Windows Forms reads; {file} its name, {why} why, in Passenger's words.</note>
+      </trans-unit>
+      <trans-unit id="NotABitmapOrIcon">
+        <source>it is not a bitmap or icon</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਨਾ ਤਾਂ ਬਿਟਮੈਪ ਹੈ ਅਤੇ ਨਾ ਹੀ ਆਈਕਾਨ</target>
+        <note>Why a chosen file holds no picture Windows Forms reads, as the {why} of NoPictureRead: its bytes begin as neither a bitmap (PNG, JPEG, GIF, BMP, TIFF) nor an icon.</note>
+      </trans-unit>
+      <trans-unit id="PictureUnread">
+        <source>it could not be read</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਨੂੰ ਪੜ੍ਹਿਆ ਨਹੀਂ ਜਾ ਸਕਿਆ</target>
+        <note>Fallback why a picture file could not be read, as the {why} of PictureFileUnread, where the system gave no reason of its own.</note>
+      </trans-unit>
       <trans-unit id="DesignChangesNothing">
         <source>That changes nothing the form's code says</source>
         <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਨਾਲ ਫ਼ਾਰਮ ਦੇ ਕੋਡ ਵਿੱਚ ਕੁਝ ਨਹੀਂ ਬਦਲਦਾ</target>

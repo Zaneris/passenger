@@ -30,6 +30,28 @@ public static class Inspected
                 }
             }
         }
+        // The form's ClientSize is listed though Windows Forms hides it: the code writes that size, and the Properties window types it.
+        // Size's Default (often 300, 300) is not ClientSize's — keeping it would make Set Unset the line when that value is typed.
+        if (component.Length == 0 && listed.TrueForAll(p => p.Name != "ClientSize") && kind.Properties.FirstOrDefault(p => p.Name == "Size") is { } size)
+        {
+            string text = form.ValueOf(component, "ClientSize") is { } value && Values.Text(form, size, value) is { } written ? written
+                : laid.TryGetValue(component, out DesignBounds? bounds) ? Invariant($"{bounds.Width}, {bounds.Height}") : size.Text;
+            listed.Add(size with
+            {
+                Name = "ClientSize",
+                Text = CultureText.Of(size.Type, text, culture),
+                Set = Written(form, component, "ClientSize"),
+                Default = null,
+                Parts = size.Parts is { } parts
+                    ? [.. parts.Select(p => p with
+                    {
+                        Name = "ClientSize." + p.Name[(p.Name.LastIndexOf('.') + 1)..],
+                        Default = null,
+                    })]
+                    : null,
+                TypeWritten = size.TypeWritten is { } spelled ? form.Names.Written(spelled) : null,
+            });
+        }
         return [.. listed.OrderBy(p => p.Name, StringComparer.Ordinal)];
     }
 

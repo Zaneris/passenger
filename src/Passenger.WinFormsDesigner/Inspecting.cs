@@ -12,10 +12,23 @@ namespace Passenger.WinFormsDesigner;
 internal static class Inspecting
 {
     /// <summary>A component's properties; <paramref name="written"/> says whether the form's code sets one, by its dotted
-    /// name, which shows it set (an extender's is set where its provider's code says).</summary>
-    public static List<DesignProperty> Properties(IComponent component, IDesignerHost host, Func<string, bool> written, Func<Type, string> spell) =>
-        [.. TypeDescriptor.GetProperties(component, [BrowsableAttribute.Yes]).Cast<PropertyDescriptor>().OrderBy(p => p.Name, StringComparer.Ordinal)
-            .Select(p => Listed(component, component, p, p.Name, host, written, spell, depth: 0, remade: false))];
+    /// name, which shows it set (an extender's is set where its provider's code says). The form's ClientSize is listed too,
+    /// though Windows Forms hides it: the code writes that size, and the Properties window must type it.</summary>
+    public static List<DesignProperty> Properties(IComponent component, IDesignerHost host, Func<string, bool> written, Func<Type, string> spell)
+    {
+        List<DesignProperty> listed =
+        [
+            .. TypeDescriptor.GetProperties(component, [BrowsableAttribute.Yes]).Cast<PropertyDescriptor>().OrderBy(p => p.Name, StringComparer.Ordinal)
+                .Select(p => Listed(component, component, p, p.Name, host, written, spell, depth: 0, remade: false)),
+        ];
+        if (host.RootComponent == component && TypeDescriptor.GetProperties(component)["ClientSize"] is { } client
+            && listed.TrueForAll(p => p.Name != "ClientSize"))
+        {
+            listed.Add(Listed(component, component, client, client.Name, host, written, spell, depth: 0, remade: false));
+            listed.Sort((a, b) => string.CompareOrdinal(a.Name, b.Name));
+        }
+        return listed;
+    }
 
     /// <summary>A property of a component as the grid lists it, browsable or not, without its parts, as data about its type.</summary>
     public static DesignProperty Described(IComponent component, PropertyDescriptor property, IDesignerHost host, Func<Type, string> spell) =>

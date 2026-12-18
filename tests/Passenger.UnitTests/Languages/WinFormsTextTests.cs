@@ -99,6 +99,8 @@ public sealed class WinFormsTextTests
         Assert.Equal(("75; 23", "38; 12", "75", "23"), (size.Text, size.Drawn, size.Parts![0].Text, size.Parts[1].Text));
         // A window's frame stands round the client area its code gives, as it is.
         Assert.Equal(("417; 240", "216; 139"), (Of(string.Empty, "Size", "216; 139", half).Text, Of(string.Empty, "Size", "216; 139", half).Drawn));
+        // The form's ClientSize stays the client area the code writes, not the outer Size, with what it is drawn at beside it.
+        Assert.Equal(("401; 201", "200; 100"), (Of(string.Empty, "ClientSize", "200; 100", half).Text, Of(string.Empty, "ClientSize", "200; 100", half).Drawn));
         // One its code gives none is listed as it would write what is drawn, and one it knows nothing of as it was.
         Assert.Equal(("0; 0", null, "Fill"), (Of("ok", "MinimumSize", "0; 0", half).Text, Of("ok", "MinimumSize", "0; 0", half).Drawn, Of("ok", "Dock", "Fill", half).Text));
         // A control its holder's layout stretched on a form not scaled: its code's width, and the one it is drawn at.

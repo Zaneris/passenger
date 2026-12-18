@@ -26,7 +26,7 @@ public sealed class WinFormsDesignModelTests
             ("a Toolbox kind added to the form, a panel's first control and one dropped in a qualified form are written where the designer writes them", Added),
             ("a panel copied with its label is pasted renamed, centred and after the others' tab order, as the designer pastes it", CopiedAndPasted),
             ("a control moved into a panel and one moved out of a panel it leaves empty write their holders' lines and brackets, and a list's items a line each", MovedBetweenHolders),
-            ("a menu's items and a grid's column are added last of their lists at the sizes laid out, and an item moved up declares its field where Windows Forms meets it",
+            ("a menu's items and a grid's TextBoxColumn are added last of their lists at the sizes laid out, Image and CheckBox columns are left to MakingItem, and an item moved up declares its field where Windows Forms meets it",
                 ItemsAdded),
             ("a tab control comes with its pages, one moved up, a split container fills a form holding nothing as laid out, and what an addition's layout moved is written again", LaidOut),
             ("a timer and a menu strip keep their tray places and a picture its bytes in a .resx made for the form, and a deleted item, timer or picture box takes what the .resx keeps of it",
@@ -508,6 +508,8 @@ public sealed class WinFormsDesignModelTests
             + "  <data name=\"Count.Image\" type=\"System.Drawing.Bitmap, System.Drawing\" mimetype=\"application/x-microsoft.net.object.bytearray.base64\">\n    <value>\n"
             + "        iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAA\n        AABJRU5ErkJggg==\n</value>\n  </data>\n</root>\n", pictures);
         Assert.Null(FormEdits.Picture(Model(Tree), "FormsTreeApp.MainForm", "Count", image, [1, 2, 3, 4]));
+        Assert.False(FormEdits.IsPicture([1, 2, 3, 4], image));
+        Assert.True(FormEdits.IsPicture(png, image));
         // Where Windows Forms does not run to read it, the .resx reads whole with the picture written, and not with bytes of none or no XML.
         Assert.False(FormEdits.Misread(pictures), "A .resx holding the picture the model wrote is taken for one that can't be read whole, so every edit writing in it would be refused");
         Assert.True(FormEdits.Misread(pictures.Replace("iVBORw0KGgo", "AAAAAAAAAAA", StringComparison.Ordinal)) && FormEdits.Misread("<root>"),
@@ -542,10 +544,18 @@ public sealed class WinFormsDesignModelTests
         Assert.Equal(two.Replace("{ toolStripMenuItem1, toolStripSeparator1 }", "{ toolStripSeparator1, toolStripMenuItem1 }")
             .Replace("    private ToolStripMenuItem toolStripMenuItem1;\n    private ToolStripSeparator toolStripSeparator1;\n", "    private ToolStripSeparator toolStripSeparator1;\n    private ToolStripMenuItem toolStripMenuItem1;\n"), up);
         Assert.Empty(FormEdits.OrderItem(Model(up), "toolStripSeparator1", -1)!);
-        string column = Edited(DesignedForms.Every, model => FormEdits.AddItem(model, "grid", "Columns", "System.Windows.Forms.DataGridViewCheckBoxColumn", FormKinds.Spelling(true, []))?.Changes,
+        // A grid's TextBoxColumn alone is made by ItemOf; Image and CheckBox columns take MakingItem's template instead.
+        string column = Edited(DesignedForms.Every, model => FormEdits.AddItem(model, "grid", "Columns", "System.Windows.Forms.DataGridViewTextBoxColumn", FormKinds.Spelling(true, []))?.Changes,
             "Shop.EveryControl");
-        Assert.Contains("this.grid.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {\n            this.nameColumn,\n            this.dataGridViewCheckBoxColumn1});\n", column);
-        Assert.Contains("            // \n            // dataGridViewCheckBoxColumn1\n            // \n            this.dataGridViewCheckBoxColumn1.Name = \"dataGridViewCheckBoxColumn1\";\n", column);
+        Assert.Contains("this.grid.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {\n            this.nameColumn,\n            this.dataGridViewTextBoxColumn1});\n", column);
+        Assert.Contains("            // \n            // dataGridViewTextBoxColumn1\n            // \n            this.dataGridViewTextBoxColumn1.Name = \"dataGridViewTextBoxColumn1\";\n", column);
+        Assert.True(FormEdits.MakesItem("System.Windows.Forms.DataGridViewTextBoxColumn"));
+        Assert.False(FormEdits.MakesItem("System.Windows.Forms.DataGridViewCheckBoxColumn"));
+        Assert.False(FormEdits.MakesItem("System.Windows.Forms.DataGridViewImageColumn"));
+        Assert.False(FormEdits.MakesItem("System.Windows.Forms.DataGridViewButtonColumn"));
+        Assert.False(FormEdits.MakesItem("System.Windows.Forms.DataGridViewComboBoxColumn"));
+        Assert.False(FormEdits.MakesItem("System.Windows.Forms.DataGridViewLinkColumn"));
+        Assert.Null(FormEdits.AddItem(Model(DesignedForms.Every, "Shop.EveryControl"), "grid", "Columns", "System.Windows.Forms.DataGridViewCheckBoxColumn", FormKinds.Spelling(true, [])));
         Assert.Null(FormEdits.AddItem(Model(DesignedForms.Every, "Shop.EveryControl"), "grid", "Columns", "System.Windows.Forms.ColumnHeader", FormKinds.Spelling(true, [])));
         string labelled = Edited(DesignedForms.Every, model => FormEdits.AddItem(model, "status", "Items", "System.Windows.Forms.ToolStripStatusLabel", FormKinds.Spelling(true, []),
             Laid("toolStripStatusLabel1", 0, 0, 118, 17))?.Changes, "Shop.EveryControl");
@@ -713,6 +723,22 @@ public sealed class WinFormsDesignModelTests
         DesignerValue? red = FormValues.Of(qualifiedColour, "255, 0, 0", true, english);
         Assert.Equal("System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))))", Model(DesignedForms.Every, "Shop.EveryControl").Code.Value(red!));
         Assert.Equal("new Padding(3)", Model(Tree).Code.Value(FormValues.Of(new DesignProperty("Padding", "Layout", "Padding", "0, 0, 0, 0") { TypeWritten = "Padding" }, "3, 3, 3, 3", false, english)!));
+        // The form's ClientSize typed in Properties writes that line alone, not Size.
+        DesignProperty client = new("ClientSize", "Layout", "Size", "480, 280")
+        {
+            TypeWritten = "Size", Parts = [new("ClientSize.Width", "Layout", "Int32", "480"), new("ClientSize.Height", "Layout", "Int32", "280")],
+        };
+        string sized = Edited(Tree, model => FormEdits.Set(model, string.Empty, client, "640, 360", FormValues.Of(client, "640, 360", false, english)!, [client]));
+        Assert.Equal(Tree.Replace("ClientSize = new Size(480, 280);", "ClientSize = new Size(640, 360);"), sized);
+        Assert.DoesNotContain("\n        Size = new Size(640, 360);", sized);
+        Assert.True(FormEdits.Lays(Model(Tree), string.Empty, "ClientSize"));
+        // Size's Default (300, 300) must not ride on ClientSize: typing that value still writes, rather than Unset.
+        DesignProperty standIn = client with { Default = null };
+        string threeHundred = Edited(Tree, model => FormEdits.Set(model, string.Empty, standIn, "300, 300", FormValues.Of(standIn, "300, 300", false, english)!, [standIn]));
+        Assert.Equal(Tree.Replace("ClientSize = new Size(480, 280);", "ClientSize = new Size(300, 300);"), threeHundred);
+        DesignProperty sizeDefault = client with { Default = "300, 300" };
+        Assert.Equal(Tree.Replace("        ClientSize = new Size(480, 280);\n", string.Empty),
+            Edited(Tree, model => FormEdits.Set(model, string.Empty, sizeDefault, "300, 300", FormValues.Of(sizeDefault, "300, 300", false, english)!, [sizeDefault])));
     }
 
     private static void Added()

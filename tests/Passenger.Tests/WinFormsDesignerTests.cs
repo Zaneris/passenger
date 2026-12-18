@@ -68,6 +68,12 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Flow.StepApart("a tab page chosen in the outline is shown and takes a button", () => new WinFormsDesignerTests(app), t => t.A_tab_page_chosen_in_the_outline_is_shown_and_takes_a_button());
         Flow.StepApart("a picture chosen for a picture box goes into a resx made for the form and a timers place in the tray goes there too", () => new WinFormsDesignerTests(app),
             t => t.A_picture_chosen_for_a_picture_box_goes_into_a_resx_made_for_the_form_and_a_timers_place_in_the_tray_goes_there_too());
+        Flow.StepApart("a grid column of each kind is written as windows forms writes it", () => new WinFormsDesignerTests(app),
+            t => t.A_grid_column_of_each_kind_is_written_as_windows_forms_writes_it());
+        Flow.StepApart("a picture file that cannot be read is refused naming it and a cancel leaves the picture as it was", () => new WinFormsDesignerTests(app),
+            t => t.A_picture_file_that_cannot_be_read_is_refused_naming_it_and_a_cancel_leaves_the_picture_as_it_was());
+        Flow.StepApart("the forms client size typed in properties is written undone and redone", () => new WinFormsDesignerTests(app),
+            t => t.The_forms_client_size_typed_in_properties_is_written_undone_and_redone());
         Flow.StepApart("a control dragged near another snaps to its edge", () => new WinFormsDesignerTests(app), t => t.A_control_dragged_near_another_snaps_to_its_edge());
         Flow.StepApart("a form made localizable keeps its values in its resx and a text given in french goes to its french resx", () => new WinFormsDesignerTests(app),
             t => t.A_form_made_localizable_keeps_its_values_in_its_resx_and_a_text_given_in_french_goes_to_its_french_resx());
@@ -1466,6 +1472,156 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
             () => $"the Button to be written into the second panel, where the status bar says {window.Status}");
         Ui.WaitFor(() => pane.Design.Components.Any(c => c is { Field: "button1", Parent: "splitContainer1.Panel2" }), "the Button to be drawn in the second panel");
         window.Close();
+    }
+
+    /// <summary>Each DataGridView column kind the Properties window offers (TextBox via ItemOf; Image, CheckBox, Button,
+    /// ComboBox and Link via MakingItem; and a second TextBox for naming) is written as Windows Forms' own serializers write
+    /// the form, line for line; the form reopened still holds them.</summary>
+    private void A_grid_column_of_each_kind_is_written_as_windows_forms_writes_it()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
+        (string designer, string code) = DesignedForms.Blank("Columns");
+        string file = app.PathOf("Columns.Designer.cs");
+        File.WriteAllText(file, designer);
+        File.WriteAllText(app.PathOf("Columns.cs"), code);
+        MainWindow window = app.Open(app.PathOf("Columns.cs"), languageServer: false);
+        FormDesignPane pane = Drawn(window);
+        List<string> unlike = [];
+        void Made(string what, Action edit) => Judged(window, pane, file, "FormsTreeApp.Columns", what, edit, unlike);
+        pane.Choose(string.Empty);
+        Made("DataGridView on the form", () => AddFromToolbox(window, "DataGridView"));
+        Made("a TextBox column", () => ItemAdded(window, pane, "dataGridView1", "Columns", "System.Windows.Forms.DataGridViewTextBoxColumn"));
+        Made("an Image column", () => ItemAdded(window, pane, "dataGridView1", "Columns", "System.Windows.Forms.DataGridViewImageColumn"));
+        Made("a CheckBox column", () => ItemAdded(window, pane, "dataGridView1", "Columns", "System.Windows.Forms.DataGridViewCheckBoxColumn"));
+        Made("a Button column", () => ItemAdded(window, pane, "dataGridView1", "Columns", "System.Windows.Forms.DataGridViewButtonColumn"));
+        Made("a ComboBox column", () => ItemAdded(window, pane, "dataGridView1", "Columns", "System.Windows.Forms.DataGridViewComboBoxColumn"));
+        Made("a Link column", () => ItemAdded(window, pane, "dataGridView1", "Columns", "System.Windows.Forms.DataGridViewLinkColumn"));
+        Made("a second TextBox column", () => ItemAdded(window, pane, "dataGridView1", "Columns", "System.Windows.Forms.DataGridViewTextBoxColumn"));
+        string held = File.ReadAllText(file);
+        window.Close();
+        MainWindow again = app.Open(app.PathOf("Columns.cs"), languageServer: false);
+        Drawn(again);
+        Assert.Equal(held, File.ReadAllText(file));
+        again.Close();
+        Assert.True(unlike.Count == 0, string.Join("\n\n", unlike));
+    }
+
+    /// <summary>A picture that cannot be read is refused naming the file and why, in Passenger's words; a quiet cancel and a
+    /// missing file leave the previous picture, code and .resx intact; a valid picture afterwards is kept.</summary>
+    private void A_picture_file_that_cannot_be_read_is_refused_naming_it_and_a_cancel_leaves_the_picture_as_it_was()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
+        string file = app.PathOf("MainForm.Designer.cs");
+        string resx = app.PathOf("MainForm.resx");
+        File.Delete(resx);
+        string good = app.PathOf("Dot.png");
+        File.WriteAllBytes(good, Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg=="));
+        string bad = app.PathOf("NotAPicture.png");
+        File.WriteAllText(bad, "not a picture");
+        string missing = app.PathOf("Gone.png");
+        File.Delete(missing);
+        MainWindow window = app.Open(app.PathOf("MainForm.cs"), languageServer: false);
+        FormDesignPane pane = Drawn(window);
+        AddFromToolbox(window, "PictureBox");
+        Ui.WaitFor(() => File.ReadAllText(file).Contains("pictureBox1 = new PictureBox();", StringComparison.Ordinal), () => $"the PictureBox to be written, where the status bar says {window.Status}");
+        window.ShowToolWindow(ToolWindowIds.Properties);
+        Ui.WaitFor(() => window.FormProperties?.EditorOf("Image") is Button, () => $"the PictureBox's Image to offer a picture to choose, not \"{window.FormProperties?.Said}\"");
+        window.PickFiles = (_, _, _) => Task.FromResult<IReadOnlyList<string>>([good]);
+        Ui.Click(window.FormProperties!.EditorOf("Image")!);
+        Ui.WaitFor(() => File.Exists(resx) && File.ReadAllText(file).Contains("pictureBox1.Image = (Image)resources.GetObject(\"pictureBox1.Image\");", StringComparison.Ordinal),
+            () => $"the first picture to be kept, where the status bar says {window.Status}");
+        string code = File.ReadAllText(file);
+        string kept = File.ReadAllText(resx);
+        string? status = window.Status;
+        window.PickFiles = (_, _, _) => Task.FromResult<IReadOnlyList<string>>([]);
+        Ui.Click(window.FormProperties!.EditorOf("Image")!);
+        Ui.Settle();
+        Assert.Equal(code, File.ReadAllText(file));
+        Assert.Equal(kept, File.ReadAllText(resx));
+        Assert.Equal(status, window.Status);
+        window.PickFiles = (_, _, _) => Task.FromResult<IReadOnlyList<string>>([missing]);
+        Ui.Click(window.FormProperties!.EditorOf("Image")!);
+        Ui.WaitFor(() => window.Status is { } said && said.Contains("Gone.png", StringComparison.Ordinal) && said != Refusals.DesignChangeUnwritten.Shown,
+            () => $"a missing picture to be refused naming Gone.png, where the status bar says {window.Status}");
+        Assert.Equal(code, File.ReadAllText(file));
+        Assert.Equal(kept, File.ReadAllText(resx));
+        window.PickFiles = (_, _, _) => Task.FromResult<IReadOnlyList<string>>([bad]);
+        Ui.Click(window.FormProperties!.EditorOf("Image")!);
+        Ui.WaitFor(() => window.Status == Refusals.NoPictureRead(Words.Verbatim("NotAPicture.png"), Refusals.NotABitmapOrIcon).Shown,
+            () => $"a file of no picture to be refused naming NotAPicture.png, where the status bar says {window.Status}");
+        Assert.Equal(code, File.ReadAllText(file));
+        Assert.Equal(kept, File.ReadAllText(resx));
+        Ui.Run(window, EditorActions.Undo);
+        Ui.WaitFor(() => !File.Exists(resx) || !File.ReadAllText(file).Contains("pictureBox1.Image", StringComparison.Ordinal),
+            () => $"Undo of the first picture to take it back, where the status bar says {window.Status}");
+        Ui.Run(window, EditorActions.Redo);
+        Ui.WaitFor(() => File.Exists(resx) && File.ReadAllText(file).Contains("pictureBox1.Image = (Image)resources.GetObject(\"pictureBox1.Image\");", StringComparison.Ordinal),
+            () => $"Redo to put the first picture back, where the status bar says {window.Status}");
+        string other = app.PathOf("Other.png");
+        // A different PNG of one blue pixel, so the .resx's bytes change.
+        File.WriteAllBytes(other, Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="));
+        string afterRedo = File.ReadAllText(resx);
+        window.PickFiles = (_, _, _) => Task.FromResult<IReadOnlyList<string>>([other]);
+        Ui.Click(window.FormProperties!.EditorOf("Image")!);
+        Ui.WaitFor(() => File.Exists(resx) && File.ReadAllText(resx) != afterRedo,
+            () => $"a later valid picture to replace the first, where the status bar says {window.Status}");
+        Assert.Contains("pictureBox1.Image = (Image)resources.GetObject(\"pictureBox1.Image\");", File.ReadAllText(file), StringComparison.Ordinal);
+        window.Close();
+    }
+
+    /// <summary>The form's ClientSize listed and typed in Properties as 640, 360: written into InitializeComponent, the design's
+    /// client area following, Undo and Redo taking it back and again, a save and reopen keeping it; invalid input leaves the
+    /// last valid; on a scaled form ClientSize alone is written, with no duplicate Size and no unrelated layout change.</summary>
+    private void The_forms_client_size_typed_in_properties_is_written_undone_and_redone()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
+        (string designer, string code) = DesignedForms.Blank("Sized");
+        string file = app.PathOf("Sized.Designer.cs");
+        File.WriteAllText(file, designer);
+        File.WriteAllText(app.PathOf("Sized.cs"), code);
+        MainWindow window = app.Open(app.PathOf("Sized.cs"), languageServer: false);
+        FormDesignPane pane = Drawn(window);
+        Outlined(window, string.Empty);
+        window.ShowToolWindow(ToolWindowIds.Properties);
+        Ui.WaitFor(() => window.FormProperties?.Rows.Any(r => r.Name == "ClientSize") == true,
+            () => $"the form's ClientSize to be listed, not [{string.Join(", ", window.FormProperties?.Rows.Select(r => r.Name) ?? [])}]");
+        string before = File.ReadAllText(file);
+        Type(window, window.FormProperties!, "ClientSize", "640, 360");
+        Ui.WaitFor(() => File.ReadAllText(file).Contains("ClientSize = new Size(640, 360);", StringComparison.Ordinal),
+            () => $"ClientSize 640, 360 to be written, where the status bar says {window.Status}");
+        Assert.DoesNotContain("\n        Size = new Size(640, 360);", File.ReadAllText(file));
+        Ui.WaitFor(() => pane.Design.Components.FirstOrDefault(c => c.Field.Length == 0) is { ClientWidth: 640, ClientHeight: 360 },
+            () => $"the design's client area to be 640×360, not {pane.Design.Components.FirstOrDefault(c => c.Field.Length == 0)}");
+        Assert.Equal("640, 360", window.FormProperties!.Rows.First(r => r.Name == "ClientSize").Property!.Text.Replace("; ", ", ", StringComparison.Ordinal));
+        Ui.Run(window, EditorActions.Undo);
+        Ui.WaitFor(() => File.ReadAllText(file) == before, () => $"Undo to put ClientSize back, where the status bar says {window.Status}");
+        Ui.Run(window, EditorActions.Redo);
+        Ui.WaitFor(() => File.ReadAllText(file).Contains("ClientSize = new Size(640, 360);", StringComparison.Ordinal),
+            () => $"Redo to write ClientSize again, where the status bar says {window.Status}");
+        string invalid = File.ReadAllText(file);
+        Type(window, window.FormProperties!, "ClientSize", "no size");
+        Ui.Settle();
+        Assert.Equal(invalid, File.ReadAllText(file));
+        window.Close();
+        MainWindow again = app.Open(app.PathOf("Sized.cs"), languageServer: false);
+        Drawn(again);
+        Assert.Contains("ClientSize = new Size(640, 360);", File.ReadAllText(file), StringComparison.Ordinal);
+        again.Close();
+        (string scaledDesigner, string scaledCode) = DesignedForms.Blank("ScaledSize");
+        string scaledFile = app.PathOf("ScaledSize.Designer.cs");
+        File.WriteAllText(scaledFile, scaledDesigner.Replace("AutoScaleDimensions = new SizeF(7F, 15F);", "AutoScaleDimensions = new SizeF(14F, 30F);", StringComparison.Ordinal));
+        File.WriteAllText(app.PathOf("ScaledSize.cs"), scaledCode);
+        MainWindow scaled = app.Open(app.PathOf("ScaledSize.cs"), languageServer: false);
+        FormDesignPane scaledPane = Drawn(scaled);
+        string scaledBefore = File.ReadAllText(scaledFile);
+        TypedIn(scaled, scaledPane, string.Empty, "ClientSize", "640, 360");
+        Ui.WaitFor(() => File.ReadAllText(scaledFile).Contains("ClientSize = new Size(640, 360);", StringComparison.Ordinal),
+            () => $"a scaled form's ClientSize to be written, where the status bar says {scaled.Status}");
+        string scaledNow = File.ReadAllText(scaledFile);
+        Assert.Equal(1, scaledNow.Split(["ClientSize = new Size(640, 360);"], StringSplitOptions.None).Length - 1);
+        Assert.DoesNotContain("\n        Size = new Size(640, 360);", scaledNow);
+        Assert.Equal(scaledBefore.Replace("ClientSize = new Size(400, 300);", "ClientSize = new Size(640, 360);", StringComparison.Ordinal), scaledNow);
+        scaled.Close();
     }
 
     private void A_picture_chosen_for_a_picture_box_goes_into_a_resx_made_for_the_form_and_a_timers_place_in_the_tray_goes_there_too()

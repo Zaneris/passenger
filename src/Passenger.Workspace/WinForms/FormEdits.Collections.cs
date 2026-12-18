@@ -19,8 +19,9 @@ public static partial class FormEdits
     {
         FormKinds.TabPage => new ItemKind(null, Texted: true, Sized: true),
         Forms + "ColumnHeader" => new ItemKind(Forms + "ColumnHeader", Texted: false, Sized: false),
-        _ when type.StartsWith(Forms + "DataGridView", StringComparison.Ordinal) && type.EndsWith("Column", StringComparison.Ordinal)
-            => new ItemKind(Forms + "DataGridViewColumn", Texted: false, Sized: false),
+        // A grid's TextBoxColumn alone is made here: Image, CheckBox and the rest take Windows Forms' own template
+        // (FormDesignRequest.MakingItem), which writes every default their serializers keep, not Name alone.
+        Forms + "DataGridViewTextBoxColumn" => new ItemKind(Forms + "DataGridViewColumn", Texted: false, Sized: false),
         _ when type.StartsWith(Forms + "ToolStrip", StringComparison.Ordinal) && !type.EndsWith("Strip", StringComparison.Ordinal) && !type.EndsWith("Container", StringComparison.Ordinal)
             => new ItemKind(Forms + "ToolStripItem", Texted: type != Forms + "ToolStripSeparator", Sized: true),
         _ => null,

@@ -25,6 +25,10 @@ public static partial class FormEdits
     /// <summary>The name of the local the classic designer reads a form's resources through.</summary>
     private const string Resources = "resources";
 
+    /// <summary>Whether <paramref name="bytes"/> begin as a picture the property takes: an icon's for an Icon, else a bitmap's
+    /// of any kind Windows Forms reads (PNG, JPEG, GIF, BMP, TIFF).</summary>
+    public static bool IsPicture(byte[] bytes, DesignProperty property) => IsPicture(bytes, property.Type == "Icon");
+
     /// <summary>A picture a file holds (<paramref name="bytes"/>) given to a component's picture property (<paramref name="property"/>
     /// as listed): its line reading it from the resources at its place by name, the form's resource manager made where the code
     /// makes none (after the form's container), and the picture kept in the .resx under its component's name and the property's
