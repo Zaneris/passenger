@@ -34,6 +34,9 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
 {
     private static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(250);
 
+    /// <summary>How often, at most, the count of what a search under way has listed is said anew.</summary>
+    private static readonly TimeSpan CountEvery = TimeSpan.FromMilliseconds(250);
+
     /// <summary>The scopes for a solution, with the letter of each one's Alt key.</summary>
     private static readonly (SearchScopeKind Kind, Words Name, Key Key)[] Kinds =
     [
@@ -86,6 +89,8 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
     /// <summary>The preview's room, its height kept whether the editor shows a file or nothing.</summary>
     private readonly Panel previewPane;
     private readonly Debounce typing;
+    private readonly Debounce counting;
+    private long countedAt;
     private SearchScopeKind kind;
     private CancellationTokenSource? asking;
     private FilesFound found = FilesFound.None;
@@ -220,6 +225,11 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
             Child = new StackPanel { Children = { top, results, previewFrame } },
         };
         typing = new Debounce(Pause, () => searching = Refresh());
+        counting = new Debounce(CountEvery, () =>
+        {
+            ShowCount();
+            return Task.CompletedTask;
+        });
         TypedText.Hear(query, Retype);
         foreach (ToggleButton option in new[] { matchCase, words, regex })
         {
@@ -459,6 +469,7 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
     {
         base.OnDetachedFromVisualTree(e);
         typing.Stop();
+        counting.Stop();
         asking?.Cancel();
     }
 
@@ -522,6 +533,8 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
             return;
         }
         Show(FilesFound.None, NavigationWords.Searching, null);
+        counting.Stop();
+        countedAt = 0;
         Arrivals arrivals = new(this, cancel);
         try
         {
@@ -547,6 +560,31 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
             return;
         }
         Add(SearchLine.Of(come));
+        if (counting.IsWaiting)
+        {
+            return;
+        }
+        if (System.Diagnostics.Stopwatch.GetElapsedTime(countedAt) >= CountEvery)
+        {
+            ShowCount();
+        }
+        else
+        {
+            counting.Restart();
+        }
+    }
+
+    /// <summary>While a search goes on, how many matches in how many files it has listed, said as its end says them, a few
+    /// times a second at most; nothing once its end is shown.</summary>
+    private void ShowCount()
+    {
+        if (shownFor is not null || lines.Count == 0 || asking is not { IsCancellationRequested: false })
+        {
+            return;
+        }
+        countedAt = System.Diagnostics.Stopwatch.GetTimestamp();
+        Words listed = NavigationWords.FoundIn(NavigationWords.Matches(lines.Sum(line => line.Matches.Count)), lines.Select(line => line.Path).Distinct().Count());
+        ShownWords.Set(status, TextBlock.TextProperty, NavigationWords.SearchingFound(listed));
     }
 
     /// <summary>A search's end shown, or nothing found yet: the rows of the matches it came to, those of the matches shown as

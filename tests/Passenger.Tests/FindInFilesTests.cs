@@ -1249,16 +1249,23 @@ public sealed class FindInFilesTests : IDisposable
     }
 
     /// <summary>A directory chosen inside a folder the folder's search passes over (node_modules, bin) is searched all the
-    /// same, from the Explorer's menu on its dimmed row or named in the popup, and Replace in Files changes its files
-    /// alone.</summary>
+    /// same, from the Explorer's menu on its dimmed row or named in the popup, a package's own node_modules within it too
+    /// (#3244), and Replace in Files changes its files alone.</summary>
     private void A_directory_scope_inside_node_modules_or_bin_is_searched_and_replaced_in_though_the_folders_search_passes_over_it()
     {
         TestFolders.Write(folder, "node_modules/pkg/index.js", "// needle in package\n");
+        TestFolders.Write(folder, "node_modules/pkg/node_modules/dep/lib.js", "// needle in a nested package\n");
+        string[] packages = [Path.Combine("node_modules", "pkg", "index.js"), Path.Combine("node_modules", "pkg", "node_modules", "dep", "lib.js")];
         TestFolders.Write(folder, "bin/Debug/out.txt", "needle in bin\n");
         TestFolders.Write(folder, "src/a.js", "// needle in src\n");
         string root = PathNames.Canonical(folder);
         string package = Path.Combine(root, "node_modules", "pkg");
         string output = Path.Combine(root, "bin", "Debug");
+        // Written long ago, as a summary is kept only of a file at rest.
+        foreach (string rested in (string[])[Path.Combine(root, "src", "a.js"), Path.Combine(package, "index.js")])
+        {
+            File.SetLastWriteTimeUtc(rested, new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+        }
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         try
         {
@@ -1276,13 +1283,15 @@ public sealed class FindInFilesTests : IDisposable
             Assert.Equal((SearchScopeKind.Directory, package), (popup.ScopeKind, popup.Directory));
             Ui.Search(popup, "needle");
             string[] found = Found(popup, root);
-            Assert.True(found.SequenceEqual([Path.Combine("node_modules", "pkg", "index.js")]),
-                $"Find in Files on node_modules/pkg found [{string.Join(", ", found)}], where its index.js holds needle");
+            Assert.True(found.SequenceEqual(packages),
+                $"Find in Files on node_modules/pkg found [{string.Join(", ", found)}], where its index.js and its own node_modules/dep/lib.js hold needle");
             popup.Directory = Path.Combine(root, "node_modules");
             Ui.Search(popup, "needle");
             found = Found(popup, root);
-            Assert.True(found.SequenceEqual([Path.Combine("node_modules", "pkg", "index.js")]),
-                $"Find in Files on node_modules itself found [{string.Join(", ", found)}], where its package's index.js holds needle");
+            Assert.True(found.SequenceEqual(packages),
+                $"Find in Files on node_modules itself found [{string.Join(", ", found)}], where its package's index.js and the package's own nested dep hold needle");
+            Assert.True(FileSummaries.Kept.Knows(Path.Combine(root, "src", "a.js")) && !FileSummaries.Kept.Knows(Path.Combine(package, "index.js")),
+                "A summary is kept of a file in node_modules, where a package manager writes files at times of its own choosing, or none of src/a.js, searched before it");
             Ui.Press(window, "ESCAPE");
 
             window.Confirm = (_, _, _) => Task.FromResult(true);
@@ -1308,9 +1317,9 @@ public sealed class FindInFilesTests : IDisposable
     }
 
     /// <summary>#3172: Find in Files lists a file's matches as soon as every file before it is searched, while it still reads
-    /// the files after it: held before Beta.cs, the popup lists Alpha.cs's line, chosen and previewed, and still says it
-    /// searches, Open in Find Window greyed saying so; let go, it lists Beta.cs's lines beneath, the row chosen kept, and
-    /// says what it found.</summary>
+    /// the files after it: held before Beta.cs, the popup lists Alpha.cs's line, chosen and previewed, and says it searches
+    /// with the count of what it listed (#3244), Open in Find Window greyed saying so; let go, it lists Beta.cs's lines
+    /// beneath, the row chosen kept, and says what it found.</summary>
     private void Find_in_files_lists_a_files_matches_once_the_files_before_it_are_searched_while_it_reads_on()
     {
         MainWindow window = Open();
@@ -1325,13 +1334,13 @@ public sealed class FindInFilesTests : IDisposable
                 Avalonia.Threading.Dispatcher.UIThread.RunJobs();
                 searching = popup.SearchAsync();
                 Ui.PumpUntil(() => popup.Lines.Count > 0, "Alpha.cs's match listed while the search waits before Beta.cs");
-                Assert.True(popup.Lines.Select(l => (l.Name, l.Line)).SequenceEqual([("Alpha.cs", 2)]) && !searching.IsCompleted && popup.Status == "Searching…",
+                Assert.True(popup.Lines.Select(l => (l.Name, l.Line)).SequenceEqual([("Alpha.cs", 2)]) && !searching.IsCompleted && popup.Status == "Searching… 1 match in 1 file",
                     $"Held before Beta.cs, the popup listed [{string.Join(", ", popup.Lines.Select(l => $"{l.Name}:{l.Line + 1}"))}] and said '{popup.Status}' with the search "
-                    + $"{(searching.IsCompleted ? "ended" : "going on")}, where it lists Alpha.cs's line at once and says it searches on");
+                    + $"{(searching.IsCompleted ? "ended" : "going on")}, where it lists Alpha.cs's line at once and says it searches on, counting 1 match in 1 file");
                 Assert.True(popup.Selected == popup.Lines[0] && !popup.FindWindow.IsEnabled,
                     "Alpha.cs's line, listed while the search goes on, was not chosen, or Open in Find Window was offered before the search ended");
             }
-            Ui.WaitFor(() => searching.IsCompleted && popup.Status != "Searching…", () => $"the search's end; the popup says '{popup.Status}'");
+            Ui.WaitFor(() => searching.IsCompleted && !popup.Status.StartsWith("Searching…", StringComparison.Ordinal), () => $"the search's end; the popup says '{popup.Status}'");
             Assert.True(popup.Lines.Select(l => (l.Name, l.Line)).SequenceEqual([("Alpha.cs", 2), ("Beta.cs", 0), ("Beta.cs", 3)]) && popup.Selected == popup.Lines[0]
                 && popup.Status == "3 matches in 2 files" && popup.FindWindow.IsEnabled,
                 $"Once let go, the popup listed [{string.Join(", ", popup.Lines.Select(l => $"{l.Name}:{l.Line + 1}"))}], chose {popup.Selected?.Name}:{popup.Selected?.Line + 1} "
@@ -1559,6 +1568,7 @@ public sealed class FindInFilesBytesTests
         string large = TestFolders.Create("find-many-");
         try
         {
+            FileSummaries.Kept.Clear();
             Files(small, 20);
             Files(large, 2000);
             Searched[] few = Searches(small, queries);
@@ -1578,9 +1588,13 @@ public sealed class FindInFilesBytesTests
                     $"Find in Files for {asked} allocated {many[i].Bytes / 1024:N0} KB against {many[matchingCase].Bytes / 1024:N0} KB matching case, as if the 2 MB file's bytes were decoded to be looked at");
                 foreach ((string Folder, Searched Search) side in new[] { ("20", few[i]), ("2,000", many[i]) })
                 {
-                    Assert.True(side.Search.Work.Read == side.Search.Files && side.Search.Work.Bytes == side.Search.Size,
-                        $"Find in Files for {asked} over {side.Folder} files read {side.Search.Work.Read} files of {side.Search.Work.Bytes:N0} bytes, where the folder holds {side.Search.Files} of {side.Search.Size:N0}: each is read once");
+                    Assert.True(side.Search.First.Read + side.Search.First.Passed == side.Search.Files && side.Search.First.Bytes <= side.Search.Size,
+                        $"Find in Files for {asked} over {side.Folder} files read {side.Search.First.Read} files of {side.Search.First.Bytes:N0} bytes and passed over {side.Search.First.Passed}, where the folder holds {side.Search.Files} of {side.Search.Size:N0}: each is read once or passed over");
+                    Assert.True(side.Search.Work.Read + side.Search.Work.Passed == side.Search.Files,
+                        $"Find in Files for {asked} again over {side.Folder} files read {side.Search.Work.Read} and passed over {side.Search.Work.Passed} by their summaries, where the folder holds {side.Search.Files}: each is read or passed over once");
                 }
+                Assert.True(many[i].Work.Read < many[i].Files / 10,
+                    $"Find in Files for {asked} again over 2,000 files read {many[i].Work.Read} of them, where their summaries pass over the filler, which holds no match (#3244)");
                 Assert.True(many[i].Work.Decoded == few[i].Work.Decoded,
                     $"Find in Files for {asked} read {many[i].Work.Decoded} files as text over 2,000 files and {few[i].Work.Decoded} over 20, where the filler holds no match to read as text");
                 Assert.True(many[i].Window - few[i].Window < 32 * 1024,
@@ -1592,26 +1606,81 @@ public sealed class FindInFilesBytesTests
             TestFolders.Delete(small);
             TestFolders.Delete(large);
         }
+    }
 
-        // Files of code that hold no match, a hundred to a folder, and beside them a match in each encoding.
-        static void Files(string root, int count)
+    /// <summary>#3244: a file written since its summary was made is read again: a filler that comes to hold needle is found
+    /// by the next search, though the search before passed it over by its summary; and no summary is kept of a file written
+    /// a moment ago, so one written again at the same length within the grain of its last-write time, its stamp as it
+    /// was, is read and found too.</summary>
+    [AvaloniaFact]
+    public void A_file_written_since_a_search_summed_it_up_is_read_again_and_found()
+    {
+        string root = TestFolders.Create("find-again-");
+        try
         {
-            TestFolders.WriteAll(root, Enumerable.Range(0, count).Select(i => ($"src/Area{i / 100}/Filler{i}.cs",
-                $"class Filler{i}\n{{\n" + string.Concat(Enumerable.Range(0, 80).Select(j => $"    int field{j} = {j} * {i}; // a sum of the parts\n")) + "}\n")));
-            File.WriteAllText(Path.Combine(root, "Found.cs"), "// the Needle is here\nclass Found { }\n");
-            File.WriteAllText(Path.Combine(root, "Bom.cs"), "// a needle after a BOM\n", new System.Text.UTF8Encoding(true));
-            File.WriteAllText(Path.Combine(root, "Wide.cs"), "// a needle in UTF-16\n", System.Text.Encoding.Unicode);
-            File.WriteAllBytes(Path.Combine(root, "Latin.cs"), System.Text.Encoding.Latin1.GetBytes("// déjà une needle\n"));
-            File.WriteAllText(Path.Combine(root, "Kelvin.cs"), "// Kelvin's line\n");
-            File.WriteAllBytes(Path.Combine(root, "Blob.bin"), [.. System.Text.Encoding.ASCII.GetBytes("needle kelvin"), 0, 1, 2]);
-            File.WriteAllText(Path.Combine(root, "src/Large.cs"), string.Concat(Enumerable.Repeat("    int field = 2 * 3; // a sum of the parts\n", 2 * 1024 * 1024 / 46)));
+            FileSummaries.Kept.Clear();
+            Files(root, 200);
+            MainWindow window = Ui.OpenFolder(root, languageServer: false);
+            Ui.WaitFor(() => window.FileIndex.Count > 0 && !window.FileIndex.IsWalking, "the folder's files indexed");
+            FindInFilesPopup popup = window.ShowFindInFiles(replace: false)!;
+            string Search(string text = "needle")
+            {
+                popup.Text = string.Empty;
+                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+                popup.Text = text;
+                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+                Task searching = popup.SearchAsync();
+                Ui.WaitFor(() => searching.IsCompleted, $"the search for {text}");
+                return string.Join(", ", popup.Matches.Select(m => $"{m.Name}:{m.Line + 1}").Order(StringComparer.Ordinal));
+            }
+            _ = Search();
+            string before = Search();
+            Assert.True(popup.Found.Work.Passed >= 190 && !before.Contains("Filler7.cs", StringComparison.Ordinal),
+                $"Searched again, Find in Files passed over {popup.Found.Work.Passed} of 200 fillers by their summaries and found [{before}]");
+            File.AppendAllText(Path.Combine(root, "src", "Area0", "Filler7.cs"), "// a needle written since\n");
+            string after = Search();
+            Assert.True(after.Contains("Filler7.cs:84", StringComparison.Ordinal),
+                $"After Filler7.cs came to hold needle, Find in Files found [{after}], where its summary was made before the write and it is read again");
+
+            string written = Path.Combine(root, "src", "Area0", "Filler7.cs");
+            DateTime stamped = File.GetLastWriteTimeUtc(written);
+            File.WriteAllText(written, File.ReadAllText(written).Replace("a needle written", "a noodle written", StringComparison.Ordinal));
+            File.SetLastWriteTimeUtc(written, stamped);
+            string again = Search("noodle");
+            Assert.True(again == "Filler7.cs:84",
+                $"Filler7.cs written again at the same length, its last-write time as it was, was searched for noodle and Find in Files found [{again}]: "
+                + "a summary kept of a file written a moment ago outlasts a second write within the grain of its file system's times, and the search misses what the file holds");
+            window.Close();
+        }
+        finally
+        {
+            TestFolders.Delete(root);
+        }
+    }
+
+    /// <summary>Files of code that hold no match, a hundred to a folder, and beside them a match in each encoding.</summary>
+    private static void Files(string root, int count)
+    {
+        TestFolders.WriteAll(root, Enumerable.Range(0, count).Select(i => ($"src/Area{i / 100}/Filler{i}.cs",
+            $"class Filler{i}\n{{\n" + string.Concat(Enumerable.Range(0, 80).Select(j => $"    int field{j} = {j} * {i}; // a sum of the parts\n")) + "}\n")));
+        File.WriteAllText(Path.Combine(root, "Found.cs"), "// the Needle is here\nclass Found { }\n");
+        File.WriteAllText(Path.Combine(root, "Bom.cs"), "// a needle after a BOM\n", new System.Text.UTF8Encoding(true));
+        File.WriteAllText(Path.Combine(root, "Wide.cs"), "// a needle in UTF-16\n", System.Text.Encoding.Unicode);
+        File.WriteAllBytes(Path.Combine(root, "Latin.cs"), System.Text.Encoding.Latin1.GetBytes("// déjà une needle\n"));
+        File.WriteAllText(Path.Combine(root, "Kelvin.cs"), "// Kelvin's line\n");
+        File.WriteAllBytes(Path.Combine(root, "Blob.bin"), [.. System.Text.Encoding.ASCII.GetBytes("needle kelvin"), 0, 1, 2]);
+        File.WriteAllText(Path.Combine(root, "src/Large.cs"), string.Concat(Enumerable.Repeat("    int field = 2 * 3; // a sum of the parts\n", 2 * 1024 * 1024 / 46)));
+        // Written long ago, as most of a folder's files were: a summary is kept only of a file at rest (FileSummaries.Rested).
+        foreach (string file in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
+        {
+            File.SetLastWriteTimeUtc(file, new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc));
         }
     }
 
     /// <summary>A query's search over a folder: what it allocated on every thread and on the window's from its query to its
     /// matches shown, each the least of three, as a query's first search pays once for what the others reuse; the matches as
     /// file:line:column, in order; what it read; and the files the folder's index holds, with their bytes.</summary>
-    private sealed record Searched(long Bytes, long Window, string Found, FileSearch.SearchWork Work, int Files, long Size);
+    private sealed record Searched(long Bytes, long Window, string Found, FileSearch.SearchWork First, FileSearch.SearchWork Work, int Files, long Size);
 
     private static Searched[] Searches(string root, (string Text, bool MatchCase, bool Words, bool Regex, string Found)[] queries)
     {
@@ -1623,6 +1692,7 @@ public sealed class FindInFilesBytesTests
         List<Searched> searches = [];
         foreach ((string text, bool matchCase, bool words, bool regex, _) in queries)
         {
+            FileSearch.SearchWork? first = null;
             popup.MatchCase = matchCase;
             popup.Words = words;
             popup.Regex = regex;
@@ -1639,11 +1709,12 @@ public sealed class FindInFilesBytesTests
                 Avalonia.Threading.Dispatcher.UIThread.RunJobs();
                 Task searching = popup.SearchAsync();
                 Ui.WaitFor(() => searching.IsCompleted, $"the search for {text}");
+                first ??= popup.Found.Work;
                 leastWindow = Math.Min(leastWindow, GC.GetAllocatedBytesForCurrentThread() - beforeWindow);
                 least = Math.Min(least, GC.GetTotalAllocatedBytes(precise: true) - before);
             }
             searches.Add(new Searched(least, leastWindow, string.Join(", ", popup.Matches.Select(m => $"{m.Name}:{m.Line + 1}:{m.Column + 1}").Order(StringComparer.Ordinal)),
-                popup.Found.Work, window.FileIndex.Count, size));
+                first!.Value, popup.Found.Work, window.FileIndex.Count, size));
         }
         window.Close();
         return [.. searches];
