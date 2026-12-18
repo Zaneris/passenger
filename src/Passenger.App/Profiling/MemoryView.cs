@@ -66,9 +66,9 @@ public sealed class MemoryView : DockPanel
 {
     private const double NumberWidth = 104;
 
-    /// <summary>The least a comparison's Type column keeps, its number columns going from the last back first: a type's name
-    /// is the first thing a row shows, at the smallest window too.</summary>
-    public const double TypeLeast = 200;
+    /// <summary>The least a table's first column keeps (a type's name, an object's, a path's), the table scrolling sideways
+    /// where its place is narrower: a row's name is the first thing it shows, at the smallest window too.</summary>
+    public const double NameLeast = 200;
 
     private readonly ObservableCollection<SnapshotRow> snapshots = [];
     private readonly ListBox snapshotList;
@@ -103,12 +103,12 @@ public sealed class MemoryView : DockPanel
     private Action? objectsLanded;
     /// <summary>A set's pages: its objects, its shortest paths to roots, its key retention paths.</summary>
     private readonly ToolTabs.Strip<int> setTabs = new() { Margin = new Thickness(Gaps.Normal, 0, Gaps.Normal, Gaps.Tight), [DockProperty] = Dock.Top };
-    private readonly DockPanel typePage;
-    private readonly DockPanel deltaPage;
+    private readonly Control typePage;
+    private readonly Control deltaPage;
     private readonly DockPanel setPage;
-    private readonly DockPanel objectsPage;
-    private readonly DockPanel pathsPage;
-    private readonly DockPanel keyPathsPage;
+    private readonly Control objectsPage;
+    private readonly Control pathsPage;
+    private readonly Control keyPathsPage;
     private readonly List<Page> trail = [];
     private int loading;
     private int typeSort;
@@ -177,7 +177,7 @@ public sealed class MemoryView : DockPanel
 
         ColumnTitles deltaTable = ColumnTitles.OfNumbers((ProfilingWords.TypeColumn, 0), (ProfilingWords.ObjectsDeltaColumn, NumberWidth), (ProfilingWords.BytesDeltaColumn, NumberWidth),
             (ProfilingWords.NewObjectsColumn, NumberWidth), (ProfilingWords.NewBytesColumn, NumberWidth), (ProfilingWords.DeadObjectsColumn, NumberWidth),
-            (ProfilingWords.DeadBytesColumn, NumberWidth), (ProfilingWords.SurvivedObjectsColumn, NumberWidth + 16)).GivingWay(TypeLeast);
+            (ProfilingWords.DeadBytesColumn, NumberWidth), (ProfilingWords.SurvivedObjectsColumn, NumberWidth + 16));
         deltas = List(() =>
         {
             (TextBlock name, TextBlock[] numbers) = (Cell(), Numbers(7));
@@ -189,7 +189,6 @@ public sealed class MemoryView : DockPanel
             });
         });
         ListKeys.Act(deltas, new ListActs { Open = () => OpenDelta(Kind.New) });
-        DeltaTitles = deltaTable;
         deltaPage = Framed(deltaTable.Sorting(SortDeltas), deltas, ProfilingWords.NoTypeFits);
 
         ColumnTitles objectTable = ColumnTitles.OfNumbers((ProfilingWords.ObjectColumn, 0), (ProfilingWords.BytesColumn, NumberWidth), (ProfilingWords.RetainedBytesColumn, NumberWidth + 16));
@@ -222,7 +221,7 @@ public sealed class MemoryView : DockPanel
         });
         paths.ItemsSource = pathRows;
         TreeKeys.Attach<RetentionRow>(paths, Toggle);
-        pathsPage = new DockPanel { Children = { pathTable, paths } };
+        pathsPage = pathTable.Across(new DockPanel { Children = { pathTable, paths } }, NameLeast);
 
         ColumnTitles keyTable = ColumnTitles.OfNumbers((ProfilingWords.KeyPathColumn, 0), (ProfilingWords.ObjectsColumn, NumberWidth), (ProfilingWords.RetainedBytesColumn, NumberWidth + 16));
         keyPaths = List(() =>
@@ -323,9 +322,6 @@ public sealed class MemoryView : DockPanel
     public ListBox TypeList => types;
 
     public ListBox DeltaList => deltas;
-
-    /// <summary>The comparison's column titles, its number columns giving way at a narrow window.</summary>
-    public ColumnTitles DeltaTitles { get; }
 
     public ListBox ObjectList => objects;
 
@@ -879,12 +875,13 @@ public sealed class MemoryView : DockPanel
         return list;
     }
 
-    /// <summary>A list under its column titles, with what it says in their place where the filter leaves no row.</summary>
-    private DockPanel Framed(ColumnTitles titles, ListBox list, Words none)
+    /// <summary>A list under its column titles, scrolled sideways with them where its place is narrower than its columns,
+    /// with what it says in their rows' place where the filter leaves none, in sight however the table is scrolled.</summary>
+    private Panel Framed(ColumnTitles titles, ListBox list, Words none)
     {
-        EmptyState fits = new(none) { IsVisible = false };
+        EmptyState fits = new(none) { IsVisible = false, Margin = new Thickness(0, ListRow.Height, 0, 0) };
         noneFits[list] = fits;
-        return new DockPanel { Children = { titles, new Panel { Children = { list, fits } } } };
+        return new Panel { Children = { titles.Across(new DockPanel { Children = { titles, list } }, NameLeast), fits } };
     }
 
     /// <summary>A step of the paths for whichever row the list hands its container: its chevron, and what it is (a root's

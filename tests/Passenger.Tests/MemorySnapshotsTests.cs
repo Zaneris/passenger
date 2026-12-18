@@ -1,5 +1,7 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
@@ -168,20 +170,31 @@ public sealed class MemorySnapshotsTests : IDisposable
         Assert.Equal((0, 0, 0, 500), (survivors.ObjectsDelta, survivors.NewObjects, survivors.DeadObjects, survivors.SurvivedObjects));
         Assert.Equal(survivors.SurvivedBytes, first.Types.Single(t => t.Name == "Survivor").Bytes);
 
-        // At the smallest window a type's name keeps its room: the number columns go from the last back, and come back.
+        // At the smallest window a type's name keeps its room and the other columns are a scroll away; wider, all are in sight.
         window.Width = MainWindow.SmallestWidth;
         Ui.Settle();
         Grid row = DeltaRow(memory, leaks);
-        Assert.True(row.ColumnDefinitions[0].ActualWidth >= MemoryView.TypeLeast - 1,
-            $"At {MainWindow.SmallestWidth} wide the comparison's Type column has {row.ColumnDefinitions[0].ActualWidth:0.#} pixels, under its least {MemoryView.TypeLeast}");
-        int standing = memory.DeltaTitles.Standing;
-        Assert.InRange(standing, 1, 6);
-        Assert.All(row.Children.Where(c => Grid.GetColumn(c) > standing), c => Assert.False(c.IsVisible, $"A cell of a column gone still shows in column {Grid.GetColumn(c)}"));
-        Assert.All(memory.DeltaTitles.Titles.Skip(standing + 1), t => Assert.False(t.IsEffectivelyVisible, $"The title {t.Text} of a column gone still shows"));
+        ScrollViewer across = memory.DeltaList.FindAncestorOfType<ScrollViewer>()!;
+        Assert.True(row.ColumnDefinitions[0].ActualWidth >= MemoryView.NameLeast - 1,
+            $"At {MainWindow.SmallestWidth} wide the comparison's Type column has {row.ColumnDefinitions[0].ActualWidth:0.#} pixels, under its least {MemoryView.NameLeast}");
+        Control survived = row.Children.Single(c => Grid.GetColumn(c) == 7);
+        Control survivedTitle = across.GetVisualDescendants().OfType<ColumnTitles>().Single().Titles[7];
+        Focus(memory.DeltaList, leaks);
+        Point over = Ui.Centre(memory.DeltaList, window);
+        for (int turn = 0; turn < 40 && !InSight(survived, across); turn++)
+        {
+            window.MouseWheel(over, new Vector(-1, 0));
+            Ui.Settle();
+        }
+        Assert.True(InSight(survived, across) && InSight(survivedTitle, across),
+            $"Scrolled sideways to {across.Offset.X:0.#} of {across.Extent.Width:0.#} in {across.Viewport.Width:0.#} at {MainWindow.SmallestWidth} wide, the comparison's Survived objects column is not in sight, so no way reaches it");
+        double scrolled = across.Offset.X;
+        Ui.Press(window, "down");
+        Assert.True(Math.Abs(across.Offset.X - scrolled) < 0.5, $"A key down the comparison's rows took it back from {scrolled:0.#} to {across.Offset.X:0.#} sideways");
         window.Width = 1400;
         Ui.Settle();
-        Assert.Equal(7, memory.DeltaTitles.Standing);
-        Assert.All(DeltaRow(memory, leaks).Children, c => Assert.True(c.IsVisible, $"A cell in column {Grid.GetColumn(c)} stayed hidden at 1400 wide"));
+        Grid wide = DeltaRow(memory, leaks);
+        Assert.All(wide.Children, c => Assert.True(InSight(c, across), $"At 1400 wide the comparison's cell in column {Grid.GetColumn(c)} is out of sight"));
 
         // Words typed on the types go to the filter, which narrows them; none left is said, and Escape gives them back.
         Focus(memory.DeltaList, leaks);
@@ -775,6 +788,10 @@ public sealed class MemorySnapshotsTests : IDisposable
         Ui.PumpUntil(() => Console(window).Contains("ready", StringComparison.Ordinal), "the program to be ready");
         return window;
     }
+
+    /// <summary>Whether a table's part lies whole within what its sideways scroller shows.</summary>
+    private static bool InSight(Control part, ScrollViewer across) =>
+        part.TranslatePoint(default, across) is { } at && at.X >= -0.5 && at.X + part.Bounds.Width <= across.Viewport.Width + 0.5;
 
     /// <summary>The comparison's row for a type, as its list shows it.</summary>
     private static Grid DeltaRow(MemoryView memory, TypeDelta type)
