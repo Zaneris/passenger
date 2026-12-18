@@ -157,7 +157,7 @@ public sealed partial class CodeEditor
     /// column empty (a wrapped row where its indent does).</summary>
     private bool GuidePasses(CodeBlocks blocks, CodeBlock block, RowSpan span) =>
         block.Opening < span.Line && span.Line <= block.Last
-        && (span.Row == 0 ? blocks.Width(span.Line) > block.Column : span.Indent > block.Column * metrics.CharWidth + 0.5);
+        && (span.Row == 0 ? blocks.Width(span.Line) > block.Column : span.Indent > GuideOffset(block.Column) + 0.5);
 
     /// <summary>The guides a row draws, mixed into its key.</summary>
     private void AddGuides(ref RowKey key, RowSpan span)
@@ -180,7 +180,16 @@ public sealed partial class CodeEditor
     }
 
     /// <summary>A guide's x: the middle of the pixel column its block's column begins on.</summary>
-    private double GuideX(int column) => Math.Floor(TextLeft - scroll.X + (column * metrics.CharWidth)) + 0.5;
+    private double GuideX(int column) => Snapped(GuideOffset(column));
+
+    /// <summary>How far into the text a column of indentation stands: in a file indented with spaces, as wide as a space is
+    /// drawn (narrower than the average character in a proportional font), else at the tabs' stops.</summary>
+    private double GuideOffset(int column) => column * (Indent.UseTabs ? metrics.CharWidth : Measures().Of(" "));
+
+    /// <summary>The line length guide's x: where that many average characters end.</summary>
+    private double RulerX(int column) => Snapped(column * metrics.CharWidth);
+
+    private double Snapped(double x) => Math.Floor(TextLeft - scroll.X + x) + 0.5;
 
     /// <summary>The line length guide and the quiet guides passing a row, behind its text; a row above a line takes those of
     /// the blocks around it left of where its words begin (<paramref name="before"/>).</summary>
@@ -189,7 +198,7 @@ public sealed partial class CodeEditor
         double height = metrics.LineHeight;
         if (RulerColumn is > 0 and int column)
         {
-            double x = GuideX(column);
+            double x = RulerX(column);
             context.DrawLine(palette.PenOf(palette.Ruler, 1), new Point(x, 0), new Point(x, height));
         }
         int part = guides.PartOf(span.Line);
@@ -314,7 +323,7 @@ public sealed partial class CodeEditor
         double top = rowsShownAt.Count > 0 ? ((rowsShownAt[^1] + 1) * metrics.LineHeight) - scroll.Y : 0;
         if (RulerColumn is > 0 and int column && top < frameSize.Height)
         {
-            double x = GuideX(column);
+            double x = RulerX(column);
             if (x >= frameGutter)
             {
                 context.DrawLine(palette.PenOf(palette.Ruler, 1), new Point(x, Math.Max(0, top)), new Point(x, frameSize.Height));
