@@ -28,6 +28,25 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   - Outside the code: 7 (the runner, GitHub, xunit, Rosetta).
   - Unlabelled: 7.
 
+## 2026-12-18
+
+- `CSharpParsingTests`' `A_change_reads_again_only_what_it_reached_and_costs_its_statement_not_the_file`, its row "a key
+  typed is measured by its statement, not the file", CI 50380356678 (macOS gate shard 2), at ebb6f1e30: "Measuring a key
+  allocated 560 bytes in a long file against 96 in a short one". **The test's neighbours**, not the parser: while any
+  listener listens to the shared pool's event source, each rent and return on every thread is written as an event and told
+  to the listener on that thread, as that thread's allocation, and the measure's one rent and return cost exactly those
+  464 bytes, in a file of 40 methods or 4,000 alike (every one of 2,000 measures on this Mac with such a listener, none
+  without). ContiguousWriterTests' `PoolRents` listened beside it at that moment. The classes that count the pool's rents
+  run alone, and AllocationCountTests holds every class making an event listener to it (4b26901fa, #1985).
+- `IndentationTests`' `Indentation_line_breaks_and_a_saves_bytes_follow_the_files_editorconfig`, step 5, the same run
+  (Linux gate shard 1): "A search for the key an .editorconfig names found the pages Editor, XAML, GDScript". **The
+  test**: Editor's Default line length declares max_line_length (#3156), as the line length guide reads it, so the search
+  rightly finds Editor too; the step now holds the pages found to those whose rows declare the key (42078d569, #3156).
+- `WordsTests`' `Words_are_said_in_the_nearest_carried_language_of_their_chain_with_its_plurals_and_numbers`, its row "a
+  place's path is written by PlacePath alone", the same run (macOS and Linux gate): "3 words write a place's path by hand
+  … GuidesOff, GuidesPlain, GuidesLevels". **The words**: the Indentation guides choices' translator notes wrote
+  "Settings › Editor" by hand; they name it as every Settings note does (fd0d221e4, #3156).
+
 ## 2026-12-15
 
 - `ThemeBackgroundTests`' step of a key under a theme's picture, CI 49614365457 (Windows x64's report lane), at 51492606f:
