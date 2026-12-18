@@ -182,6 +182,15 @@ public interface IBraceMatcher
     /// <paramref name="far"/> (Move Caret to Matching Brace, asked once).</summary>
     BracePair? TagPairAt(TextSnapshot text, int caret, bool far = false) => null;
 
+    /// <summary>How many brackets are open before <paramref name="offset"/>, as the highlighter counts them to colour
+    /// each by its depth (<see cref="BraceLevels"/>), so a block's guide takes its opening bracket's colour; null where it
+    /// colours none so, has read nothing yet, or <paramref name="text"/> is not the text it reads.</summary>
+    int? DepthAt(TextSnapshot text, int offset) => null;
+
+    /// <summary>Whether a line begins inside a string that runs over lines, so what it holds is no code to read blocks
+    /// from; null where the highlighter cannot say (it reads no strings so, or has not read the lines above as they stand).</summary>
+    bool? BeginsInString(TextSnapshot text, int line) => null;
+
     /// <summary>Whether the closing bracket at <paramref name="offset"/> is the code's own for an opener before it, and every
     /// bracket of what holds them has its pair, so a closer typed before it types over it rather than leaving one more; false
     /// where it is not, <paramref name="text"/> is not the text this matcher reads, or the language can't tell.</summary>

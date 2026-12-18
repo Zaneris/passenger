@@ -66,6 +66,8 @@ public sealed partial class CodeEditor
     {
         public TextSnapshot? Text;
         public IReadOnlyList<FoldRegion>? Folds;
+        public IBraceMatcher? Code;
+        public bool Levels;
         public BlockReading Reading;
         public int Tab;
         public long Read;
@@ -83,6 +85,23 @@ public sealed partial class CodeEditor
                 Parts[Count] = (first, last, Parts[Count].Blocks);
             }
             Count++;
+        }
+
+        /// <summary>The text changed from an offset on, which every part's blocks found above their lines follow.</summary>
+        public void Edited(int offset)
+        {
+            foreach ((int First, int Last, CodeBlocks Blocks) part in Parts)
+            {
+                part.Blocks.Edited(offset);
+            }
+        }
+
+        /// <summary>The highlighter's colours moved from an offset on, and with them what it tells of the text there: the
+        /// blocks are read again, those found above their lines too where it reached them.</summary>
+        public void Recoloured(int offset)
+        {
+            Text = null;
+            Edited(offset);
         }
 
         public bool Covers(List<RowSpan> rows)
@@ -126,12 +145,20 @@ public sealed partial class CodeEditor
             page.Text = null;
             return;
         }
-        if (page.Text == text && page.Folds == FoldRegions && page.Reading == guideReading && page.Tab == tab && page.Covers(shown))
+        IBraceMatcher? code = highlighter as IBraceMatcher;
+        bool levels = guideStyle == GuideStyle.Levels;
+        if (page.Code != code)
+        {
+            page.Edited(0);
+        }
+        if (page.Text == text && page.Folds == FoldRegions && page.Code == code && page.Levels == levels && page.Reading == guideReading && page.Tab == tab && page.Covers(shown))
         {
             return;
         }
         page.Text = text;
         page.Folds = FoldRegions;
+        page.Code = code;
+        page.Levels = levels;
         page.Reading = guideReading;
         page.Tab = tab;
         page.Read++;
@@ -149,7 +176,7 @@ public sealed partial class CodeEditor
         for (int p = 0; p < page.Count; p++)
         {
             (int First, int Last, CodeBlocks Blocks) part = page.Parts[p];
-            part.Blocks.Read(text, page.Folds, page.Reading, part.First, part.Last, tab);
+            part.Blocks.Read(text, page.Folds, page.Reading, part.First, part.Last, tab, code, levels);
         }
     }
 
@@ -158,6 +185,25 @@ public sealed partial class CodeEditor
     private bool GuidePasses(CodeBlocks blocks, CodeBlock block, RowSpan span) =>
         block.Opening < span.Line && span.Line <= block.Last
         && (span.Row == 0 ? blocks.Width(span.Line) > block.Column : span.Indent > GuideOffset(block.Column) + 0.5);
+
+    /// <summary>The depth of the guide a line's first row draws at a column of indentation, as the frame last drawn has it;
+    /// null where none passes the line there.</summary>
+    public int? GuideDepthAt(int line, int column)
+    {
+        if (guides.PartOf(line) is not (int part and >= 0))
+        {
+            return null;
+        }
+        CodeBlocks blocks = guides.Parts[part].Blocks;
+        for (int i = blocks.Blocks.Count - 1; i >= 0; i--)
+        {
+            if (blocks.Blocks[i].Column == column && GuidePasses(blocks, blocks.Blocks[i], GuidedAbove(line)))
+            {
+                return blocks.Blocks[i].Depth;
+            }
+        }
+        return null;
+    }
 
     /// <summary>The guides a row draws, mixed into its key.</summary>
     private void AddGuides(ref RowKey key, RowSpan span)

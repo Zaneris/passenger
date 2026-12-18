@@ -1,4 +1,3 @@
-
 using Passenger.Editor;
 
 namespace Passenger.UnitTests.Languages;

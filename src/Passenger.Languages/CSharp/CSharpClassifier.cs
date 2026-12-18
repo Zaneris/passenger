@@ -98,6 +98,19 @@ internal static class CSharpClassifier
         return Math.Max(0, depth);
     }
 
+    /// <summary>How many brackets are open at an offset: those before the token there (<see cref="DepthBefore"/>), and that
+    /// token's own where it ends before the offset, which is then in the white space or a comment after it.</summary>
+    public static int DepthAt(SyntaxNode root, int offset)
+    {
+        if (root.FullSpan.IsEmpty)
+        {
+            return 0;
+        }
+        SyntaxToken token = root.FindToken(Math.Clamp(offset, 0, root.FullSpan.End - 1));
+        int depth = DepthBefore(token);
+        return token.Span.End <= offset && token.Parent is not { IsStructuredTrivia: true } ? Math.Max(0, depth + Bracket(token)) : depth;
+    }
+
     /// <summary>Past this many children a node's own brackets are found once and kept (<see cref="Brackets"/>) rather
     /// than its children read up to a token each time: a list of thousands of elements on screen.</summary>
     private const int ManyChildren = 32;
