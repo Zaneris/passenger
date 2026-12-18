@@ -1291,9 +1291,10 @@ public sealed partial class NuGetView : DockPanel
             Control? fixSlot = fixing.FirstOrDefault();
             if (fixing.Length > 1)
             {
-                StackPanel beside = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Tight };
-                beside.Children.AddRange(fixing);
-                fixSlot = beside;
+                // One under another: side by side, the fixes of a package that brings in several would not fit the pane.
+                StackPanel each = new() { Spacing = Gaps.Tight };
+                each.Children.AddRange(fixing);
+                fixSlot = each;
             }
             Button? moving = null;
             Button? removing = null;
