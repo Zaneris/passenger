@@ -323,7 +323,17 @@ Fai clic per {place}</target>
       <trans-unit id="OneTargetFramework">
         <source>{file} is compiled for one target framework only</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} è compilato per un solo framework di destinazione</target>
-        <note>Why Target Framework is greyed: the file shown is in one project of one target framework, so there is no other to analyse it as.</note>
+        <note>Why Target Framework is greyed: the file shown is in one project of one target framework, so there is no other to analyse it as; on a project's row in the Explorer, {file} is the project's file.</note>
+      </trans-unit>
+      <trans-unit id="OneFrameworkRuns">
+        <source>{file} has one target framework Passenger runs: the others are .NET Framework's</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ha un solo framework di destinazione che Passenger esegue: gli altri sono di .NET Framework</target>
+        <note>Why the Explorer's Target Framework on a project's row is greyed: the project targets several frameworks, but all but one are .NET Framework's, which Passenger never runs, so there is no other to choose.</note>
+      </trans-unit>
+      <trans-unit id="NoFrameworkRuns">
+        <source>{file} has no target framework Passenger runs: they are all .NET Framework's</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} non ha alcun framework di destinazione che Passenger esegua: sono tutti di .NET Framework</target>
+        <note>Why the Explorer's Target Framework on a project's row is greyed: the project targets several frameworks, all of them .NET Framework's, which Passenger never runs, so there is none to choose.</note>
       </trans-unit>
       <trans-unit id="Restore">
         <source>Restore</source>

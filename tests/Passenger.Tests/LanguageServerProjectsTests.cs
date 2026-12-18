@@ -6,6 +6,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.State;
 using Passenger.App.ToolWindows;
@@ -648,6 +649,22 @@ public sealed partial class LanguageServerProjectsTests : IClassFixture<Restored
         window.Close();
     }
 
+    /// <summary>A project's row in the Explorer's Solution view, shown, by the project's name (its folder's and file's).</summary>
+    private Passenger.App.Explorer.ExplorerNode ProjectRow(MainWindow window, string name)
+    {
+        string project = PathNames.Canonical(Path.Combine(folder, name, name + ".csproj"));
+        bool Is(Passenger.App.Explorer.ExplorerNode r) => r.Kind == Passenger.App.Explorer.NodeKind.Project && r.Path == project;
+        Ui.WaitFor(() => window.ExplorerView.Tree.Rows.Any(Is), () => $"the Solution view to show the project {name}: [{string.Join(", ", window.ExplorerView.Tree.Rows.Select(r => $"{r.Kind} {r.Name}"))}]");
+        return window.ExplorerView.Tree.Rows.First(Is);
+    }
+
+    /// <summary>Target Framework in the menu a right-click on a project's row in the Solution view opens, which it leaves open.</summary>
+    private MenuItem RowsTargetFramework(MainWindow window, string project)
+    {
+        Ui.RightClick(Ui.Row(window.ExplorerView, ProjectRow(window, project)));
+        return window.ExplorerView.OpenMenu!.Items.OfType<MenuItem>().Single(m => m.Header as string == ActionTitles.TargetFramework.Shown);
+    }
+
     /// <summary>A multi-targeted file's signposts, shown in the framework chosen first, count what App does with Lib's other
     /// framework, which App references: CatalogBase's use in Reporter.cs, IService's implementation in App, and the call
     /// through IService that App's implementation of Run takes (#3048).</summary>
@@ -695,6 +712,33 @@ public sealed partial class LanguageServerProjectsTests : IClassFixture<Restored
                 Ui.WaitFor(() => !ParsedDisabled(document, "Missing;"), "Newer, which only net11.0 compiles, parsed as code with net11.0 chosen");
                 Choose(window, $"Lib ({TestProjects.Framework})");
                 Ui.WaitFor(() => ParsedDisabled(document, "Missing;"), $"Newer, which {TestProjects.Framework} never compiles, parsed as disabled text with {TestProjects.Framework} chosen");
+            });
+            Flow.Step("the status bar's widget reads as a choice: a chevron after its words, and a tip naming Target Framework", () =>
+            {
+                Button widget = Avalonia.Controls.ControlExtensions.FindControl<Button>(window, "TargetFrameworkButton")!;
+                Assert.Contains(widget.GetVisualDescendants().OfType<Avalonia.Controls.PathIcon>(), i => i.Classes.Contains(StyleClasses.Chevron) && i.IsEffectivelyVisible);
+                string tip = ToolTip.GetTip(widget) as string ?? string.Empty;
+                Assert.True(tip.StartsWith(ActionTitles.TargetFramework.Shown, StringComparison.Ordinal) && tip.Contains($"Lib ({TestProjects.Framework})", StringComparison.Ordinal),
+                    $"The widget's tip names neither Target Framework nor the framework the file is analysed as: {tip}");
+            });
+            Flow.Step("the Solution view's menu on a multi-targeted project chooses its framework, the one chosen checked, and greys it on a project of one", () =>
+            {
+                OpenDocument document = window.EditorArea.Active!;
+                Ui.ChooseFromRowMenu(window, ProjectRow(window, "Lib"), ActionTitles.TargetFramework.Shown, "net11.0");
+                Ui.WaitFor(() => window.TargetFrameworkShown == "net11.0" && document.ProjectContext == "Lib (net11.0)",
+                    () => $"the file shown answered for in net11.0, chosen in Lib's menu (the status bar shows {window.TargetFrameworkShown ?? "nothing"})");
+                Ui.WaitFor(() => Missing(window, document), "the error on Missing, which only net11.0 compiles, after net11.0 was chosen in Lib's menu");
+
+                MenuItem frameworks = RowsTargetFramework(window, "Lib");
+                Assert.Equal(["net11.0"], frameworks.Items.OfType<MenuItem>().Where(i => i.IsChecked).Select(i => i.Header as string));
+                Ui.Choose(window.ExplorerView.OpenMenu, ActionTitles.TargetFramework.Shown, TestProjects.Framework);
+                Ui.WaitFor(() => window.TargetFrameworkShown == TestProjects.Framework && !Missing(window, document),
+                    () => $"the file shown answered for in {TestProjects.Framework} again, chosen in Lib's menu (the status bar shows {window.TargetFrameworkShown ?? "nothing"})");
+
+                MenuItem greyed = RowsTargetFramework(window, "App");
+                Assert.False(greyed.IsEffectivelyEnabled, "Target Framework is not greyed on App, a project of one framework");
+                Assert.Equal(WindowWords.OneTargetFramework("App.csproj").Shown, ToolTip.GetTip(greyed) as string);
+                window.ExplorerView.OpenMenu!.Close();
             });
             Flow.Step("Code Metrics can stop, counts linked source once, and opens a member from the sorted report",
                 () => Code_metrics_count_linked_source_and_open_a_member_from_the_sorted_report(window));

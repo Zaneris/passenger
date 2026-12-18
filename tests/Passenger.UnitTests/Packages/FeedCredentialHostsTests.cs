@@ -6,7 +6,7 @@ namespace Passenger.UnitTests.Packages;
 /// <summary>A feed's credentials go only to the host they were stored for, matched by the feed's URL, never by its name: a
 /// nuget.config nearer the folder pointing a feed of the person's at another server takes none of them, whether they are
 /// kept in the person's own file or NuGet's environment variable; one pointing it at the same host, or a file giving the feed
-/// its URL and credentials both, takes them.</summary>
+/// its URL and credentials both, takes them; and a credential provider's go only by the ways it gives them for.</summary>
 public sealed class FeedCredentialHostsTests : IDisposable
 {
     private const string Company = "https://pkgs.company.example/feed/v3/index.json";
@@ -98,6 +98,16 @@ public sealed class FeedCredentialHostsTests : IDisposable
             FeedSource kept = Assert.Single(sources.Feeds, f => f.Name == "passenger-unit-kept");
             Assert.True(kept.Credentials is { Username: "ada", Password: "kept-for-the-company" } && kept.Withheld is null,
                 $"The feed left where its credentials were kept for lost them: {kept.Withheld}");
+        }),
+        ("a credential provider's credentials go only by the ways it gives them for", () =>
+        {
+            using System.Text.Json.JsonDocument basic = System.Text.Json.JsonDocument.Parse("""{ "Username": "ada", "Password": "token", "AuthenticationTypes": ["basic"], "ResponseCode": "Success" }""");
+            FeedCredentials given = CredentialProviders.CredentialsOf(basic.RootElement)!;
+            Assert.True(given.For("Basic") && !given.For("Negotiate") && !given.For("NTLM"),
+                "A provider's credentials for Basic alone may be sent as an account, which a feed that offers Negotiate would be sent");
+            using System.Text.Json.JsonDocument any = System.Text.Json.JsonDocument.Parse("""{ "Username": "ada", "Password": "token", "AuthenticationTypes": null }""");
+            Assert.True(CredentialProviders.CredentialsOf(any.RootElement) is { } every && every.For("Basic") && every.For("NTLM"),
+                "A provider's credentials naming no ways are not given for every way, as NuGet gives them");
         }));
 
 }

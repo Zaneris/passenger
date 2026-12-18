@@ -352,6 +352,26 @@
         <target state="translated" state-qualifier="leveraged-mt">हर कुंजी वह करती है जो Vim मोड उससे करता है, या जो कीमैप करता है।</target>
         <note>Settings row note: VimKeysToKeymap.</note>
       </trans-unit>
+      <trans-unit id="VimrcLabel">
+        <source>Vim mode's mappings</source>
+        <target state="translated" state-qualifier="leveraged-mt">Vim मोड की मैपिंग</target>
+        <note>Settings row label: Vim mode's mappings file (vimrc), which maps keys as Vim's own vimrc does.</note>
+      </trans-unit>
+      <trans-unit id="VimrcOpen">
+        <source>Open</source>
+        <target state="translated" state-qualifier="leveraged-mt">खोलें</target>
+        <note>Settings | Typing | Vim mode's mappings: the button that opens the mappings file in an editor tab.</note>
+      </trans-unit>
+      <trans-unit id="VimrcNote">
+        <source>Vim mode reads its key mappings from {file}, again each time it is saved.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Vim मोड अपनी कुंजी मैपिंग {file} से पढ़ता है, हर बार सहेजे जाने पर फिर से।</target>
+        <note>Settings row note: Vim mode's mappings; {file} the mappings file's path (the vimrc beside settings.json).</note>
+      </trans-unit>
+      <trans-unit id="VimrcWords">
+        <source>vim vimrc mappings map keys file leader nnoremap</source>
+        <target state="translated" state-qualifier="leveraged-mt">vim vimrc मैपिंग कुंजी फ़ाइल leader nnoremap</target>
+        <note>Settings' search: the words that find the row “Vim mode's mappings”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
       <trans-unit id="CloseTagsLabel">
         <source>Close tags on '&gt;' and '&lt;/'</source>
         <target state="translated" state-qualifier="leveraged-mt">'&gt;' और '&lt;/' पर टैग बंद करें</target>

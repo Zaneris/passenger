@@ -280,9 +280,22 @@ public partial class MainWindow
     public SettingsDialog ShowSettings()
     {
         SettingsDialog dialog = new(settings, actions!, (from, to) => settingsStore.Apply(from, to), Mcp.AgentSetup.Here(Folder, settings.TerminalShell), settingsStore.BeginPreview(),
-            session.EditorConfigs, keepsWorkspace ? new TrustAnswers(Store().Trust.Value, ApplyTrust) : null, Questions, Connector);
+            session.EditorConfigs, keepsWorkspace ? new TrustAnswers(Store().Trust.Value, ApplyTrust) : null, Questions, Connector,
+            (VimMappingsPath, () => IdeErrors.Observe(OpenVimrcAsync())));
         IdeErrors.Observe(dialog.ShowDialog(this));
         return dialog;
+    }
+
+    /// <summary>Vim mode's mappings file in an editor tab, made empty first where there is none; Vim mode reads it again as
+    /// it is saved.</summary>
+    private async Task OpenVimrcAsync()
+    {
+        string path = VimMappingsPath;
+        if (!File.Exists(path))
+        {
+            await BackgroundWork.Run(() => Passenger.Text.FileText.SaveNewOnly(path, string.Empty));
+        }
+        OpenFile(path, null);
     }
 
     /// <summary>The window's code editors in it now that take the editor's settings, each with whether it takes them all.</summary>
