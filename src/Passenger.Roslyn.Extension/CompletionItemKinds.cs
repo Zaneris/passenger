@@ -7,7 +7,7 @@ using RoslynCompletionItem = Microsoft.CodeAnalysis.Completion.CompletionItem;
 namespace Passenger.Roslyn.Extension;
 
 /// <summary>What Roslyn's completion items name (<see cref="CompletionKind"/>) and the types they give, read from the items
-/// its completion made: their tags, and the symbols an item of a value or a method keeps the keys of, or, for one keeping
+/// its completion made: their tags and the symbols an item of a value or a method keeps the keys of, or, for one keeping
 /// only its symbols' name and kind, those of that name and kind recommended where the list was asked for, as the server
 /// finds them to describe one.</summary>
 internal static class CompletionItemKinds
@@ -28,28 +28,26 @@ internal static class CompletionItemKinds
         WellKnownTags.Event, WellKnownTags.Method, WellKnownTags.ExtensionMethod,
     ];
 
-    public static CompletionKind Of(RoslynCompletionItem item) =>
-        item.Tags.Contains(WellKnownTags.ExtensionMethod) ? CompletionKind.ExtensionMethod
-        : item.Tags.Contains(WellKnownTags.Parameter) ? (item.DisplayTextSuffix == ":" ? CompletionKind.NamedArgument : CompletionKind.Parameter)
-        : item.Tags.Contains(WellKnownTags.Local) || item.Tags.Contains(WellKnownTags.RangeVariable) ? CompletionKind.Local
-        : CompletionKind.AsListed;
-
-    /// <summary>The type each item of a value gives, and each item of methods every one of which returns the same, by its
-    /// place among <paramref name="items"/>; null for none. Read in the document's compilation, which its completion has
-    /// just made, the symbols recommended at a place found once for every item asked for there.</summary>
-    public static async Task<Dictionary<int, string>?> TypesAsync(Document document, IReadOnlyList<RoslynCompletionItem> items, CancellationToken cancellationToken)
+    /// <summary>What each of <paramref name="items"/> names (<see cref="CompletionItemNames"/>), by its overloads where it
+    /// names any, and the type each item of a value gives, and each item of methods every one of which returns the same, by
+    /// its place among them (null for none). Read in the document's compilation, which its completion has just made, the
+    /// symbols recommended at a place found once for every item asked for there.</summary>
+    public static async Task<(CompletionKind[] Kinds, Dictionary<int, string>? Types)> ReadAsync(Document document, IReadOnlyList<RoslynCompletionItem> items,
+        CancellationToken cancellationToken)
     {
         ItemSymbols read = new(document);
+        CompletionKind[] kinds = new CompletionKind[items.Count];
         Dictionary<int, string>? types = null;
         for (int i = 0; i < items.Count; i++)
         {
-            if (items[i].Tags.Any(Typed.Contains) && await read.OfAsync(items[i], cancellationToken).ConfigureAwait(false) is { } symbols
-                && Agreed(symbols) is { } type)
+            IReadOnlyList<ISymbol>? symbols = items[i].Tags.Any(Typed.Contains) ? await read.OfAsync(items[i], cancellationToken).ConfigureAwait(false) : null;
+            kinds[i] = CompletionItemNames.Of(items[i].Tags, items[i].DisplayTextSuffix, symbols);
+            if (symbols is not null && Agreed(symbols) is { } type)
             {
                 (types ??= [])[i] = type;
             }
         }
-        return types;
+        return (kinds, types);
     }
 
     /// <summary>The symbols Roslyn's completion items name, read again in a document's compilation: from the keys an item

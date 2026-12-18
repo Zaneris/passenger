@@ -984,6 +984,63 @@ public sealed partial class CSharpService : IAsyncDisposable
         }
     }
 
+    /// <summary>The sources whose pull after the first round has yet to analyse every document (<see cref="IsChecking"/>).</summary>
+    private readonly HashSet<string> checking = new(StringComparer.Ordinal);
+
+    /// <summary>Whether solution-wide analysis checks the solution again after its first round: a source's pull asked since
+    /// a change, or a change let one go, that has yet to analyse every document. Known only of a server with Passenger's
+    /// extension, which says when a pull has; without it a pull is held open with no such word.</summary>
+    public bool IsChecking => checking.Count > 0;
+
+    /// <summary><see cref="IsChecking"/> changed; raised on the UI thread.</summary>
+    public event EventHandler? CheckingChanged;
+
+    private void Checking(string? source, bool on)
+    {
+        bool was = IsChecking;
+        if (on)
+        {
+            checking.Add(source ?? string.Empty);
+        }
+        else
+        {
+            checking.Remove(source ?? string.Empty);
+        }
+        if (IsChecking != was)
+        {
+            CheckingChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>The reports of each source kept from before the analysis was asked anew (<see cref="AnalyseAnew"/>) that
+    /// its first round has not sent again, forgotten once that round has analysed every document.</summary>
+    private readonly Dictionary<string, HashSet<ReportKey>> unrenewed = new(StringComparer.Ordinal);
+
+    /// <summary>Has the solution analysed anew, every document's problems sent again whatever the server sent before:
+    /// the analysis starts over as at its first round (<see cref="IsAnalysing"/>), its old problems listed until each is
+    /// sent again or that round ends without it.</summary>
+    public void AnalyseAnew()
+    {
+        UiThread.Check();
+        if (!solutionWide || session is not { IsLoaded: true })
+        {
+            return;
+        }
+        unrenewed.Clear();
+        foreach ((ReportKey key, WorkspaceReport report) in solutionReports.ToList())
+        {
+            string source = key.Source ?? string.Empty;
+            if (!unrenewed.TryGetValue(source, out HashSet<ReportKey>? kept))
+            {
+                unrenewed[source] = kept = [];
+            }
+            kept.Add(key);
+            // No result to compare with: the server sends the document's problems whole.
+            solutionReports[key] = report with { Previous = null };
+        }
+        StartAnalysis();
+    }
+
     /// <summary>How long after a pull the server refused it is asked again, doubled while the server keeps refusing, up
     /// to <see cref="RefusedPullsAtMost"/>.</summary>
     private static readonly TimeSpan RefusedPull = TimeSpan.FromSeconds(1);
@@ -1172,6 +1229,7 @@ public sealed partial class CSharpService : IAsyncDisposable
         reportsOf.Clear();
         analysed.Clear();
         analysedAt.Clear();
+        unrenewed.Clear();
     }
 
     /// <summary>The reports a pull changed, each URI made a path once and each file with problems looked at as the server read
@@ -1320,6 +1378,10 @@ public sealed partial class CSharpService : IAsyncDisposable
         {
             while (!cancel.IsCancellationRequested)
             {
+                if (!first && running.Server.ExtensionProblem is null)
+                {
+                    Checking(source, on: true);
+                }
                 // Looked at again as it ends: a key may have begun another pull meanwhile.
                 while (!first && filesPulling > 0)
                 {
@@ -1369,6 +1431,7 @@ public sealed partial class CSharpService : IAsyncDisposable
                             Step(AnalysisStepKind.Analysed, source, first ? 1 : 0);
                             Answered();
                             Analysed(source, stood);
+                            Checking(source, on: false);
                             continue;
                         }
                         askedPulls[round] = false;
@@ -1415,6 +1478,7 @@ public sealed partial class CSharpService : IAsyncDisposable
                 pause = RefusedPull;
                 Answered();
                 Analysed(source, stood);
+                Checking(source, on: false);
                 // A source with nothing to hold a pull open on answers at once: it is asked again only now and then.
                 if (changed == 0 && Stopwatch.GetElapsedTime(asked) < TimeSpan.FromSeconds(1))
                 {
@@ -1434,6 +1498,7 @@ public sealed partial class CSharpService : IAsyncDisposable
         finally
         {
             waiting?.Dispose();
+            Checking(source, on: false);
             if (first)
             {
                 BackgroundWork.End();
@@ -1447,6 +1512,25 @@ public sealed partial class CSharpService : IAsyncDisposable
             if (!first)
             {
                 return;
+            }
+            // What the analysis asked anew kept from before and has not sent again is of documents gone.
+            if (unrenewed.Remove(source ?? string.Empty, out HashSet<ReportKey>? gone) && gone.Count > 0)
+            {
+                HashSet<string> files = new(PathNames.Comparer);
+                foreach (ReportKey key in gone)
+                {
+                    if (solutionReports.TryGetValue(key, out WorkspaceReport? kept))
+                    {
+                        files.Add(kept.Path);
+                        Forget(key, kept.Path);
+                    }
+                }
+                foreach (string path in files)
+                {
+                    Merge(path);
+                }
+                SolutionProblemsChanged?.Invoke(this, listed ? files : null);
+                listed = true;
             }
             if (!listed)
             {
@@ -1473,6 +1557,7 @@ public sealed partial class CSharpService : IAsyncDisposable
             foreach (WorkspaceReport report in placed)
             {
                 ReportKey key = new(source, report.Uri, report.Context?.Id);
+                unrenewed.GetValueOrDefault(source ?? string.Empty)?.Remove(key);
                 files.Add(report.Path);
                 if (solutionReports.TryGetValue(key, out WorkspaceReport? kept) && !PathNames.Same(kept.Path, report.Path))
                 {

@@ -1060,8 +1060,8 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
     }
 
     /// <summary>The code tools on a source generator's code copied, where usages led the agent, answer at once: its outline
-    /// from its own text, and what needs the language server, which never holds a copy, refused in the window's words,
-    /// naming the generator and the project.</summary>
+    /// from its own text, definition through the server's generated document, and symbol_info and diagnostics refused
+    /// in the window's words, naming the generator and the project.</summary>
     private async Task An_agent_asking_about_a_generators_code_where_usages_led_it_is_answered_from_its_text_or_refused_at_once()
     {
         await TakeFolderAsync();
@@ -1076,7 +1076,6 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         {
             (McpTools.SymbolInfo, new() { ["path"] = path, ["line"] = line, ["column"] = column }),
             (McpTools.Diagnostics, new() { ["path"] = path }),
-            (McpTools.Definition, new() { ["path"] = path, ["line"] = line, ["column"] = column }),
         })
         {
             System.Diagnostics.Stopwatch asked = System.Diagnostics.Stopwatch.StartNew();
@@ -1088,6 +1087,14 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         string outline = (await Call(client, McpTools.Outline, new() { ["path"] = path })).GetString()!;
         Assert.True(outline.StartsWith("Words (class, line ", StringComparison.Ordinal) && outline.Contains($"\n  Word() (method, line {line})\n", StringComparison.Ordinal),
             $"outline of the generator's code copied is not what its text declares, Word() on line {line}:\n{outline}");
+
+        string[] lines = File.ReadAllLines(path);
+        int type = Array.FindIndex(lines, l => l.Contains("partial class Words", StringComparison.Ordinal));
+        Assert.True(type >= 0, "The regex generator's code does not declare partial class Words");
+        int name = lines[type].IndexOf("Words", StringComparison.Ordinal);
+        JsonElement declared = Assert.Single((await Call(client, McpTools.Definition, new() { ["path"] = path, ["line"] = type + 1, ["column"] = name + 1 })).EnumerateArray());
+        Assert.True(declared.GetProperty("path").GetString() == "Words.cs" && declared.GetProperty("line").GetInt32() == 3,
+            $"definition from the generator's part of Words did not reach the person's declaration: {declared.GetRawText()}");
     }
 
     /// <summary>hierarchy at a place in a source generator's code copied, where usages and definition led the agent, answers

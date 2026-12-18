@@ -101,13 +101,16 @@ public sealed class ExplorerFilesTests : IDisposable
     }
 
     /// <summary>On Linux what the Explorer deletes on another drive than home's goes to that drive's own Trash, and Undo and
-    /// Redo find it there, as a file, a folder and several chosen together do in the home one (#3120).</summary>
+    /// Redo find it there, as a file, a folder and several chosen together do in the home one (#3120); where that drive
+    /// takes none, a folder is carried to the home one off the window's thread (#3125).</summary>
     [AvaloniaFact]
     public void On_Linux_a_file_a_folder_or_several_deleted_on_another_drive_go_to_its_own_Trash_and_back()
     {
         OtherDrive.Needed();
         Flow.StepApart("Delete of a file a folder or several on another drive is one command Undo brings back from its own Trash and Redo sends there again",
             () => new ExplorerFilesTests(OtherDrive.Create("files-")), t => t.Delete_of_a_file_a_folder_or_several_is_one_command_Undo_brings_back_from_the_Trash_and_Redo_sends_again());
+        Flow.StepApart("a folder carried to the home Trash goes off the windows thread, Stop leaving it whole, and Undo and Redo carry it the same way",
+            () => new ExplorerFilesTests(OtherDrive.Create("files-")), t => t.A_folder_carried_to_the_home_Trash_goes_off_the_windows_thread_Stop_leaving_it_whole_and_Undo_and_Redo_carry_it_the_same_way());
     }
 
     /// <summary>A folder moved, renamed or deleted waits for the design-time builds and the language server's watches
@@ -1390,6 +1393,95 @@ public sealed class ExplorerFilesTests : IDisposable
         static string Contents(string path) => File.Exists(path) ? File.ReadAllText(path)
             : string.Join("|", Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal)
                 .Select(file => $"{Path.GetRelativePath(path, file)}={File.ReadAllText(file)}"));
+    }
+
+    /// <summary>A folder of many files on a drive whose own Trash another user holds goes to the home Trash by a carry off
+    /// the window's thread: the status bar says so and a key typed meanwhile lands at once; Stop leaves the folder whole
+    /// where it was, with nothing for Undo and nothing in the Trash; let go, it goes, and Undo and Redo carry it back and
+    /// there again the same way (#3125).</summary>
+    private void A_folder_carried_to_the_home_Trash_goes_off_the_windows_thread_Stop_leaving_it_whole_and_Undo_and_Redo_carry_it_the_same_way()
+    {
+        Trash.Folder = null;
+        if (OperatingSystem.IsLinux())
+        {
+            FreedesktopTrash.Home = trash;
+        }
+        Directory.CreateDirectory(OtherDrive.Trash);
+        using IDisposable another = FoldersUp.HeldByAnother(OtherDrive.Trash);
+        string models = PathNames.Canonical(Path.Combine(folder, "Models"));
+        for (int i = 0; i < 2000; i++)
+        {
+            File.WriteAllText(Path.Combine(models, $"Part{i}.txt"), $"{i}\n");
+        }
+        string held = Contents(models);
+        File.WriteAllText(Path.Combine(folder, "Notes.txt"), "notes\n");
+        MainWindow window = Open();
+        Questions(window);
+        window.OpenFile(Path.Combine(folder, "Notes.txt"));
+        Ui.Settle();
+        TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        try
+        {
+            // Stopped partway, the folder stays whole where it was and nothing is kept to undo.
+            Task holding = MadeFolders.HoldNextCarry(release.Task);
+            Ui.ClickRow(window, Row(window, "Models"));
+            Ui.Press(window, "DELETE", settle: false);
+            Carried(holding, "the delete", "Moving Models to the Trash: copying it to another disk…", "a");
+            Ui.Run(window, AppActions.Stop, settle: false);
+            release.SetResult();
+            Ui.WaitFor(() => window.Status == "Stopped moving Models to the Trash: it stays where it was", () => $"Stop of the delete's carry; the status says '{window.Status}'");
+            Assert.True(Contents(models) == held, "Stop of the delete's carry left the folder otherwise than it was");
+            Assert.True(window.EditorArea.Commands.ToUndo(null) is null, $"A delete stopped left '{window.EditorArea.Commands.ToUndo(null)?.Name.English}' to undo");
+            Assert.True(!Directory.Exists(Path.Combine(trash, "info")) || !Directory.EnumerateFileSystemEntries(Path.Combine(trash, "info")).Any(),
+                "A delete stopped left its record in the home Trash");
+
+            // Let go, it goes; Undo carries it back and Redo there again, each the window's work as it goes.
+            Ui.ClickRow(window, Row(window, "Models"));
+            Ui.Press(window, "DELETE");
+            Ui.WaitFor(() => !Directory.Exists(models) || window.Status?.Contains("could not", StringComparison.Ordinal) == true, "Models to go to the home Trash");
+            CommandHistory.Command done = window.EditorArea.Commands.ToUndo(null) ?? throw new Xunit.Sdk.XunitException($"The delete left nothing to undo: {window.Status}");
+            Assert.True(done.Deleted is [{ Went: { } went }] && PathNames.IsUnder(went.At, trash), $"Models went to {done.Deleted.FirstOrDefault()?.Went?.At}, not the home Trash");
+            foreach ((string action, string stage, string key) in new[] { (EditorActions.Undo, "Putting Models back from the Trash: copying it from another disk…", "b"), (EditorActions.Redo, "Moving Models to the Trash: copying it to another disk…", "c") })
+            {
+                release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+                holding = MadeFolders.HoldNextCarry(release.Task);
+                Ui.ClickRow(window, Row(window, "Shop.csproj"));
+                Ui.Run(window, action, settle: false);
+                Carried(holding, action, stage, key);
+                release.SetResult();
+                bool back = action == EditorActions.Undo;
+                string said = back ? "Undone: Delete Models" : "Redone: Delete Models";
+                Ui.WaitFor(() => window.Status == said || window.Status?.StartsWith("Cannot", StringComparison.Ordinal) == true,
+                    () => $"{action} of the delete to carry Models {(back ? "back" : "to the Trash")}; the status says '{window.Status}'");
+                Assert.True(window.Status == said && Directory.Exists(models) == back, $"{action} of the delete left Models {(Directory.Exists(models) ? "there" : "gone")}: '{window.Status}'");
+                Assert.True(!back || Contents(models) == held, "Undo of the delete carried the folder back otherwise than it was");
+            }
+        }
+        finally
+        {
+            release.TrySetResult();
+            window.Close();
+        }
+
+        // A carry held on its way: the window says its stage and takes a key typed meanwhile at once.
+        void Carried(Task holding, string what, string stage, string key)
+        {
+            Ui.PumpUntil(() => holding.IsCompleted || window.Status?.Contains("could not", StringComparison.Ordinal) == true
+                || window.Status?.StartsWith("Cannot", StringComparison.Ordinal) == true, $"{what}'s carry of Models to be held");
+            Assert.True(holding.IsCompleted, $"{what} carried nothing: {window.Status}");
+            Assert.Equal(stage, window.Status);
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            string before = editor.Document.Snapshot.ToString();
+            editor.Focus();
+            editor.Selections = SelectionSet.Single(0);
+            window.KeyTextInput(key);
+            Assert.True(editor.Document.Snapshot.ToString() == key + before,
+                $"A key typed while {what} carried the folder did not reach the editor, so the window was not answering: '{editor.Document.Snapshot}'");
+        }
+
+        // A folder's files and their texts, as one string to compare.
+        static string Contents(string path) => string.Join("|", Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal)
+            .Select(file => $"{Path.GetRelativePath(path, file)}={File.ReadAllText(file)}"));
     }
 
     /// <summary>A folder chosen with a file inside it goes to the Trash once, the file with it: the question is of the

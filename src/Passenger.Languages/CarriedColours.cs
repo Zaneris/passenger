@@ -59,6 +59,12 @@ public abstract class CarriedColours : IHighlighter, IBraceMatcher, IDisposable
     /// <summary>The parser's tag pair, a Razor file's markup's.</summary>
     public BracePair? TagPairAt(TextSnapshot snapshot, int caret, bool far = false) => (syntax as IBraceMatcher)?.TagPairAt(snapshot, caret, far);
 
+    /// <summary>The parser's count of the brackets open before an offset (<see cref="IBraceMatcher.DepthAt"/>).</summary>
+    public int? DepthAt(TextSnapshot snapshot, int offset) => (syntax as IBraceMatcher)?.DepthAt(snapshot, offset);
+
+    /// <summary>The parser's word whether a line begins inside a string (<see cref="IBraceMatcher.BeginsInString"/>).</summary>
+    public bool? BeginsInString(TextSnapshot snapshot, int line) => (syntax as IBraceMatcher)?.BeginsInString(snapshot, line);
+
     /// <summary>The parser's word whether a closer is its code's own (<see cref="IBraceMatcher.ClosesWhole"/>).</summary>
     public bool ClosesWhole(TextSnapshot snapshot, int offset) => (syntax as IBraceMatcher)?.ClosesWhole(snapshot, offset) == true;
 

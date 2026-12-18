@@ -23,6 +23,23 @@ public static class FreedesktopTrash
     /// refuses is an IOException or UnauthorizedAccessException, nothing moved.</summary>
     public static Trashed Move(string path)
     {
+        Trashed claimed = Claimed(path);
+        try
+        {
+            Trash.MoveTo(claimed.From, claimed.At);
+        }
+        catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
+        {
+            File.Delete(claimed.Record!);
+            throw;
+        }
+        return claimed with { From = path };
+    }
+
+    /// <summary>Where an item goes in the Trash of the mount it lies on, else in the home Trash, its record written there:
+    /// the item by its own name in its folder as the disk names it, which is what moves.</summary>
+    public static Trashed Claimed(string path)
+    {
         string full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
         string home = Home ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Trash");
         string[] mounts = Environment.GetLogicalDrives();
@@ -42,16 +59,7 @@ public static class FreedesktopTrash
             }
         }
         (string target, string record) = claimed ?? Claimed(Make(home), Path.GetFileName(full), full);
-        try
-        {
-            Trash.MoveTo(item, target);
-        }
-        catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
-        {
-            File.Delete(record);
-            throw;
-        }
-        return new Trashed(path, target, record);
+        return new Trashed(item, target, record);
     }
 
     /// <summary>The top folder of the mount a folder lies on: the deepest mounted over it. A rename is refused between two

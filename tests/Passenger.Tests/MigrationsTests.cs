@@ -867,7 +867,7 @@ public sealed class MigrationsTests
             Assert.Equal([("Initial", (bool?)null)], Rows(window));
 
             Tool(window, AppActions.RemoveLastMigration);
-            ChoiceDialog remove = Asked<ChoiceDialog>(window, "Remove Last's question");
+            ConfirmDialog remove = Asked<ConfirmDialog>(window, "Remove Last's question, its buttons in the order of every other question");
             Assert.Contains("could not be read", string.Join(' ', remove.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text)), StringComparison.Ordinal);
             Ui.ClickButton(remove, "Remove");
             // Not settled: the build and model check after it are for Problems, which this does not read.
@@ -965,7 +965,7 @@ public sealed class MigrationsTests
                 "The folders kept were not the last each context was given: the next Add Migration would fill in another");
 
             Tool(window, AppActions.RemoveLastMigration);
-            Ui.ClickButton(Asked<ChoiceDialog>(window, "Remove Last's question"), "Remove");
+            Ui.ClickButton(Asked<ConfirmDialog>(window, "Remove Last's question"), "Remove");
             // Not settled: the build and model check after it are for Problems, which this does not read.
             Ui.PumpUntil(() => Rows(window) is [("Initial", false)], $"Second removed and the list read again ({window.Status})", Slow);
             string[] left = Files(data, "Migrations/Postgres");

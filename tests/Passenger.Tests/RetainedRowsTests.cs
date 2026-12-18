@@ -21,8 +21,9 @@ namespace Passenger.Tests;
 public sealed class RetainedRowsTests
 {
     /// <summary>The editor's retained rows show what rows drawn afresh show, scrolled by the wheel, where lines were
-    /// deleted, put back, pasted and worked on, and typed into after scrolling away, and a key draws again only the
-    /// rows it changed and those the caret left or entered, never a row above a line it did not change.</summary>
+    /// deleted, put back, pasted and worked on, and typed into after scrolling away, and with the guides of blocks a key
+    /// opened and closed; and a key draws again only the rows it changed and those the caret left or entered, never a row
+    /// above a line it did not change, the caret leaving a block for another none for the guides.</summary>
     [AvaloniaFact]
     public void Retained_rows_show_what_rows_drawn_afresh_show_and_a_key_draws_again_only_what_it_changed()
     {
@@ -32,7 +33,161 @@ public sealed class RetainedRowsTests
         Flow.StepApart<RetainedRowsTests>("rows where lines were deleted or put back show what an editor opened on the text shows", t => t.Rows_where_lines_were_deleted_or_put_back_show_what_an_editor_opened_on_the_text_shows());
         Flow.StepApart<RetainedRowsTests>("rows where lines were pasted and worked on show what an editor opened on the text shows", t => t.Rows_where_lines_were_pasted_and_worked_on_show_what_an_editor_opened_on_the_text_shows());
         Flow.StepApart<RetainedRowsTests>("a line typed into after rows scrolled away shows what was typed", t => t.A_line_typed_into_after_rows_scrolled_away_shows_what_was_typed());
+        Flow.StepApart<RetainedRowsTests>("the guides of blocks keys opened and closed show what guides drawn afresh show, the caret crossing blocks drawing no row for them", t => t.The_guides_of_blocks_keys_opened_and_closed_show_what_guides_drawn_afresh_show_the_caret_crossing_blocks_drawing_no_row_for_them());
+        Flow.StepApart<RetainedRowsTests>("deep in a long C# file each block's guide stands at its closing line's indent in its opening bracket's colour", t => t.Deep_in_a_long_file_each_blocks_guide_stands_at_its_closing_lines_indent_in_its_opening_brackets_colour());
+        Flow.StepApart<RetainedRowsTests>("below a Python docstring longer than a reading looks back over the blocks keep their guides", t => t.Below_a_docstring_longer_than_a_reading_looks_back_over_the_blocks_keep_their_guides());
     }
+
+    /// <summary>In a Python file, below a docstring of two hundred lines whose words end in colons, the code's blocks keep
+    /// their guides, the function's own begun above the docstring too: the reading that begins inside the docstring takes
+    /// its lines for the string's, as the grammar colours them, and looks up past it for the blocks that hold its lines.</summary>
+    private void Below_a_docstring_longer_than_a_reading_looks_back_over_the_blocks_keep_their_guides()
+    {
+        string source = "def first():\n    \"\"\"Says what it does.\n\n" + string.Concat(Enumerable.Repeat("    Args:\n        each: one of them\n", 100))
+            + "    \"\"\"\n    for each in range(3):\n        if each:\n            work(each)\n    return 0\n";
+        InWindow("long.py", source, editor =>
+        {
+            editor.GoTo(new TextRange(source.IndexOf("work(each)", StringComparison.Ordinal), 0));
+            Ui.Settle();
+            int work = editor.Document.Snapshot.GetLineFromOffset(source.IndexOf("work(each)", StringComparison.Ordinal));
+            (int Column, string Whose)[] guides = [(0, "its function's, begun above the docstring"), (4, "its loop's"), (8, "its if's")];
+            string[] missing = [.. guides.Where(guide => editor.GuideDepthAt(work, guide.Column) is null).Select(guide => guide.Whose)];
+            Assert.True(missing.Length == 0, $"Below the docstring, the line of work(each) lacks a guide: {string.Join(", ", missing)}; "
+                + "the reading began inside the docstring and took the code after it for the string's text, or looked no further up than the docstring for the blocks that hold it");
+        });
+    }
+
+    /// <summary>A file of the given text opened in a window's editor, guides by level and rainbow braces on as they are at
+    /// first, for <paramref name="check"/>; the settings put back and the window closed after it.</summary>
+    private static void InWindow(string name, string source, Action<CodeEditor> check)
+    {
+        string folder = TestFolders.Create("guides-");
+        File.WriteAllText(Path.Combine(folder, name), source);
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            window.ApplySettings(window.Settings with { IndentGuides = GuideStyle.Levels, RainbowBraces = true });
+            window.OpenFile(name);
+            Ui.Settle();
+            check(window.EditorArea.CodeEditor);
+        }
+        finally
+        {
+            window.ApplySettings(new Passenger.App.Settings.AppSettings());
+            window.Close();
+        }
+    }
+
+    /// <summary>Deep in a long C# file, past more blocks than a reading looks back over and a string of brackets over several
+    /// lines, each block's guide stands at its closing line's indent in the colour its opening bracket is drawn in: the
+    /// type's own, a method's under a heading of two lines, a lambda's in a call's brackets, an if's inside it, the second
+    /// of two lambdas given to one call, and a collection's.</summary>
+    private void Deep_in_a_long_file_each_blocks_guide_stands_at_its_closing_lines_indent_in_its_opening_brackets_colour()
+    {
+        StringBuilder written = new("namespace Demo;\n\npublic sealed class Long\n{\n");
+        for (int i = 0; i < 150; i++)
+        {
+            written.Append(CultureInfo.InvariantCulture, $"    private int M{i}(int value)\n    {{\n        if (value > {i})\n        {{\n            value++;\n        }}\n\n        return value;\n    }}\n\n");
+        }
+        written.Append("    private const string Raw = \"\"\"\n        {\n            \"open\": [\n        \"\"\";\n\n");
+        written.Append("    public void Deep(List<int> items,\n        int count)\n    {\n        items.ForEach(item =>\n        {\n            if (item > count)\n            {\n                Use(item);\n            }\n        });\n");
+        written.Append("        Run(first =>\n        {\n            Use(first);\n        }, second =>\n        {\n            Use(second);\n        });\n        int[] table =\n        [\n            1,\n            2,\n        ];\n    }\n}\n");
+        string source = written.ToString();
+        InWindow("Long.cs", source, editor =>
+        {
+            int At(string code) => source.IndexOf(code, StringComparison.Ordinal);
+            int After(string code) => At(code) + code.Length;
+            editor.GoTo(new TextRange(At("Use(second);"), 0));
+            Ui.Settle();
+            TextSnapshot text = editor.Document.Snapshot;
+            TokenKind? Bracket(int offset) => editor.Highlighter!.GetSpans(text, offset, 1).Where(s => s.Start <= offset && offset < s.End).Cast<SyntaxSpan?>().FirstOrDefault()?.Kind;
+            TokenKind? Guide(string on, int column) =>
+                editor.GuideDepthAt(text.GetLineFromOffset(At(on)), column) is int depth ? BraceLevels.Kinds[BraceLevels.Of(depth, BraceLevels.InForce)] : null;
+            Cases.Each(new (string Whose, string On, int Column, int Opening)[]
+            {
+                ("the type's, begun more blocks above than a reading looks back over", "Use(item);", 0, After("class Long\n")),
+                ("the method's under a heading of two lines", "Use(item);", 4, After("int count)\n    ")),
+                ("the lambda's in a call's brackets", "Use(item);", 8, After("item =>\n        ")),
+                ("the if's inside the lambda", "Use(item);", 12, After("> count)\n            ")),
+                ("the second lambda's of two given to one call", "Use(second);", 8, After("second =>\n        ")),
+                ("the collection's", "            1,", 8, After("table =\n        ")),
+            }, row =>
+            {
+                TokenKind? bracket = Bracket(row.Opening);
+                Assert.True(bracket is >= TokenKind.Brace1 and <= TokenKind.Brace6, $"The character at {row.Opening} ('{source[row.Opening]}') is coloured {bracket}, no bracket coloured by its depth");
+                Assert.True(Guide(row.On, row.Column) == bracket,
+                    $"The guide at column {row.Column} beside '{row.On.Trim()}' is {Guide(row.On, row.Column)?.ToString() ?? "not drawn"}, where its block's opening bracket is {bracket}: the block's line is missing, or in another level's colour than its brackets");
+            }, row => row.Whose);
+        });
+    }
+
+    /// <summary>The indentation guides, by level, and the line length guide at column 40, below the text too: drawn, each
+    /// level in its brackets' colour; the caret leaving the innermost block for another draws again only the two rows it
+    /// left and entered, its block's stronger line standing apart; a letter typed in a block only its row; and after keys
+    /// that open a block, undo it and join a block's last line to the one above, the view shows what an editor opened on
+    /// the text shows.</summary>
+    private void The_guides_of_blocks_keys_opened_and_closed_show_what_guides_drawn_afresh_show_the_caret_crossing_blocks_drawing_no_row_for_them()
+    {
+        EditorRig rig = Steady(string.Join('\n', Nested));
+        CodeEditor editor = rig.Editor;
+        Guided(editor);
+        int At(string code) => rig.Text.IndexOf(code, StringComparison.Ordinal);
+        rig.PlaceCaret(At("Work(i);"));
+        Ui.Settle();
+        byte[] levels = Pixels(rig, editor);
+        editor.SetGuides(GuideStyle.Plain, 40);
+        Ui.Settle();
+        byte[] plain = Pixels(rig, editor);
+        editor.SetGuides(GuideStyle.Off, -1);
+        Ui.Settle();
+        byte[] none = Pixels(rig, editor);
+        Assert.False(levels.AsSpan().SequenceEqual(none), "Guides by level drew nothing: the editor shows no guide down its blocks or at the line length");
+        Assert.False(levels.AsSpan().SequenceEqual(plain), "Guides by level look as guides in one colour do: no level takes its brackets' colour");
+        Guided(editor);
+        Ui.Settle();
+        long before = editor.RowsDrawn;
+        rig.PlaceCaret(At("Reset();"));
+        Ui.Settle();
+        Assert.True(editor.RowsDrawn - before == 2,
+            $"The caret leaving the innermost block for another drew {editor.RowsDrawn - before} rows, where only the two lines it left and entered changed: the guides drew rows again");
+        before = editor.RowsDrawn;
+        rig.Type("x");
+        Ui.Settle();
+        Assert.True(editor.RowsDrawn - before == 1, $"A letter typed in a block drew {editor.RowsDrawn - before} rows: rows whose guides it did not move were drawn again");
+        List<Seen> seen = [];
+        rig.PlaceCaret(At("Work(i);") + "Work(i);".Length);
+        rig.Press("enter");
+        rig.Type("if (i > 2)");
+        rig.Press("enter");
+        rig.Type("{");
+        rig.Press("enter");
+        rig.Type("Done(i);");
+        See(seen, rig, "A block opened under Work(i) and typed into");
+        rig.Press("meta Z");
+        See(seen, rig, "The last of it undone");
+        rig.PlaceCaret(rig.Document.Snapshot.GetLineStart(rig.Document.Snapshot.GetLineFromOffset(At("Reset();")) + 1));
+        rig.Press("BACK_SPACE");
+        See(seen, rig, "The brace closing Clear joined to its last line");
+        foreach (Seen one in seen)
+        {
+            AssertDrawnAsAfresh(one, Guided);
+        }
+    }
+
+    /// <summary>Guides by level down the blocks of C#, the line length guide at column 40.</summary>
+    private static void Guided(CodeEditor editor)
+    {
+        editor.SetGuideSource(BlockReading.Brackets, "40");
+        editor.SetGuides(GuideStyle.Levels, 0);
+    }
+
+    private static readonly string[] Nested =
+    [
+        "namespace Demo", "{", "    public class Shapes", "    {", "        public void Draw(int count)", "        {",
+        "            for (int i = 0; i < count; i++)", "            {", "                if (i % 2 == 0)", "                {",
+        "                    Work(i);", "                }", "", "                Next(i);", "            }", "        }", "",
+        "        public void Clear()", "        {", "            Reset();", "        }", "    }", "}",
+    ];
 
     /// <summary>A control the host stands in a column of the gutter (the mark of fixes at the caret's line) is laid out alone:
     /// put beside a line, moved to another and taken away, it has no row drawn again, and it goes with its line as the view
@@ -320,12 +475,14 @@ public sealed class RetainedRowsTests
     }
 
     /// <summary>Holds what an editor showed after a step to what a new editor opened on the same text, selections and scroll
-    /// shows, its rows each drawn once. The new editor takes the keys, so it is made only once every step is seen.</summary>
-    private static void AssertDrawnAsAfresh(Seen seen)
+    /// shows, set up <paramref name="like"/> it, its rows each drawn once. The new editor takes the keys, so it is made only
+    /// once every step is seen.</summary>
+    private static void AssertDrawnAsAfresh(Seen seen, Action<CodeEditor>? like = null)
     {
         EditorRig fresh = Steady(seen.Text);
         try
         {
+            like?.Invoke(fresh.Editor);
             fresh.Editor.Selections = seen.Selections;
             fresh.Editor.ScrollTo(seen.Scroll);
             Ui.Settle();

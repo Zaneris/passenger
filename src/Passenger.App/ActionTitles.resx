@@ -2072,6 +2072,10 @@
     <value>Commit Message History</value>
     <comment>The title of the action app.vcs.commitMessageHistory, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="RefreshProblems" xml:space="preserve">
+    <value>Refresh Problems</value>
+    <comment>The title of the action app.problems.refresh, as the menus, Find Action and its tips show it.</comment>
+  </data>
   <data name="NuGetRefresh" xml:space="preserve">
     <value>Refresh NuGet</value>
     <comment>The title of the action app.nuget.refresh, as the menus, Find Action and its tips show it.</comment>
