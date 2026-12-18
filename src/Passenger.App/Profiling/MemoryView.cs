@@ -221,7 +221,7 @@ public sealed class MemoryView : DockPanel
         });
         paths.ItemsSource = pathRows;
         TreeKeys.Attach<RetentionRow>(paths, Toggle);
-        pathsPage = pathTable.Across(new DockPanel { Children = { pathTable, paths } }, NameLeast);
+        pathsPage = pathTable.Across(paths, NameLeast);
 
         ColumnTitles keyTable = ColumnTitles.OfNumbers((ProfilingWords.KeyPathColumn, 0), (ProfilingWords.ObjectsColumn, NumberWidth), (ProfilingWords.RetainedBytesColumn, NumberWidth + 16));
         keyPaths = List(() =>
@@ -881,7 +881,7 @@ public sealed class MemoryView : DockPanel
     {
         EmptyState fits = new(none) { IsVisible = false, Margin = new Thickness(0, ListRow.Height, 0, 0) };
         noneFits[list] = fits;
-        return new Panel { Children = { titles.Across(new DockPanel { Children = { titles, list } }, NameLeast), fits } };
+        return new Panel { Children = { titles.Across(list, NameLeast), fits } };
     }
 
     /// <summary>A step of the paths for whichever row the list hands its container: its chevron, and what it is (a root's

@@ -70,7 +70,7 @@ internal sealed class CodeMetricsView : Panel
             ListMenus.Source(() => Open(chosen), chosen.Node.Source is null ? Refusals.MetricsRowUnplaced : null),
             ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Node.Name.Shown))),
         ]);
-        results = new DockPanel { Children = { context, titles.Across(new DockPanel { Children = { titles, list } }, NameWidth) } };
+        results = new DockPanel { Children = { context, titles.Across(list, NameWidth) } };
         DockPanel whole = new();
         whole.Children.Add(ToolBars.Side(ToolButtons.Of(AppActions.CalculateCodeMetrics, IconKeys.Rerun, ActionTitles.CalculateCodeMetrics,
             action => ActionRequested?.Invoke(this, action))));

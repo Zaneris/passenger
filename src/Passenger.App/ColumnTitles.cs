@@ -1,8 +1,10 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Templates;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 using Passenger.Core;
 using Passenger.Editor;
 
@@ -91,20 +93,84 @@ public sealed class ColumnTitles : Border
         return this;
     }
 
-    /// <summary>The table, these titles over its rows (<paramref name="table"/>), scrolled sideways as one where its place is
+    /// <summary>The table, these titles over its <paramref name="rows"/>, scrolled sideways as one where its place is
     /// narrower than its columns, the first keeping at least <paramref name="firstLeast"/>: a row's name stays the first
     /// thing it shows, and every column stays in reach. For a table whose columns after the first are of the widths given.</summary>
-    public ScrollViewer Across(Control table, double firstLeast)
+    public ScrollViewer Across(ListBox rows, double firstLeast) => new Sideways(this, rows, firstLeast);
+
+    /// <summary>The least the table's columns take, the first at <paramref name="firstLeast"/>, the rest as laid.</summary>
+    private double LeastWidth(double firstLeast) =>
+        firstLeast + grid.Margin.Left + grid.Margin.Right + grid.ColumnDefinitions.Skip(1).Sum(c => c.Width.IsAbsolute ? c.Width.Value : 0);
+
+    /// <summary>A table scrolled sideways as one (<see cref="Across"/>): as wide as its place, or as its columns' least where
+    /// that is more, whatever names its rows in view hold, so its columns stand still as the rows scroll; its rows' upright
+    /// bar kept at the place's right edge however far the table is scrolled sideways.</summary>
+    private sealed class Sideways : ScrollViewer
     {
-        table.MinWidth = firstLeast + grid.Margin.Left + grid.Margin.Right + grid.ColumnDefinitions.Skip(1).Sum(c => c.Width.IsAbsolute ? c.Width.Value : 0);
-        return new ScrollViewer
+        private readonly ColumnTitles titles;
+        private readonly ListBox rows;
+        private readonly double firstLeast;
+        private readonly DockPanel table;
+
+        /// <summary>Where the rows' upright bar stands from their right edge: at the place's.</summary>
+        private readonly TranslateTransform kept = new();
+
+        /// <summary>The rows' upright bar, as their scroller's template made it.</summary>
+        private ScrollBar? bar;
+
+        public Sideways(ColumnTitles titles, ListBox rows, double firstLeast)
         {
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
-            HorizontalContentAlignment = HorizontalAlignment.Stretch,
-            VerticalContentAlignment = VerticalAlignment.Stretch,
-            Content = table,
-        };
+            this.titles = titles;
+            this.rows = rows;
+            this.firstLeast = firstLeast;
+            table = new DockPanel { Children = { titles, rows } };
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto;
+            VerticalScrollBarVisibility = ScrollBarVisibility.Disabled;
+            HorizontalContentAlignment = HorizontalAlignment.Stretch;
+            VerticalContentAlignment = VerticalAlignment.Stretch;
+            Content = table;
+        }
+
+        protected override Type StyleKeyOverride => typeof(ScrollViewer);
+
+        protected override Size MeasureOverride(Size availableSize)
+        {
+            double least = titles.LeastWidth(firstLeast);
+            table.Width = double.IsFinite(availableSize.Width) ? Math.Max(availableSize.Width, least) : least;
+            return base.MeasureOverride(availableSize);
+        }
+
+        protected override Size ArrangeOverride(Size finalSize)
+        {
+            Size laid = base.ArrangeOverride(finalSize);
+            KeepBar();
+            return laid;
+        }
+
+        protected override void OnScrollChanged(ScrollChangedEventArgs e)
+        {
+            base.OnScrollChanged(e);
+            KeepBar();
+        }
+
+        private void KeepBar()
+        {
+            if (rows.Scroll is not ScrollViewer scroller)
+            {
+                return;
+            }
+            if (bar?.FindAncestorOfType<ScrollViewer>() != scroller)
+            {
+                bar = scroller.GetTemplateDescendants().OfType<ScrollBar>().FirstOrDefault(b => b.Orientation == Orientation.Vertical);
+            }
+            if (bar is null)
+            {
+                return;
+            }
+            double rowsRight = scroller.TranslatePoint(new Point(scroller.Bounds.Width, 0), table)?.X ?? table.Bounds.Width;
+            kept.X = Math.Min(0, Offset.X + Viewport.Width - rowsRight);
+            bar.RenderTransform = kept;
+        }
     }
 
     protected override Size MeasureOverride(Size availableSize)
