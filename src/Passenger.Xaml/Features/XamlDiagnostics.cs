@@ -359,12 +359,14 @@ public static class XamlDiagnostics
         }
     }
 
-    /// <summary>A value as its property's type reads it: an enum's members (flags joined by commas), a boolean, a colour, a
-    /// compiled binding's path.</summary>
+    /// <summary>A value as its property's type reads it: an enum's members (flags joined by commas), a boolean, a number or
+    /// another value written as text, a colour, a compiled binding's path; read after a <c>{}</c> escape, as its framework
+    /// reads it.</summary>
     private static void Value(XamlFile file, XmlAttribute attribute, XamlProperty property, List<XamlDiagnostic> found)
     {
         TypeRef type = file.Dialect.ValueTypeOf(property.ValueType);
-        string value = attribute.Value.Trim();
+        string written = MarkupExtension.Unescaped(attribute.Value);
+        string value = written.Trim();
         if (value.Length == 0)
         {
             return;
@@ -380,6 +382,11 @@ public static class XamlDiagnostics
             {
                 found.Add(new XamlDiagnostic(attribute.ValueRange, XamlSeverity.Error, XamlDiagnosticWords.NotTrueOrFalse(value)));
             }
+            return;
+        }
+        if (XamlValues.Refused(file.Dialect, type.Name, written, XamlValues.ConverterOf(property)) is { } refused)
+        {
+            found.Add(new XamlDiagnostic(attribute.ValueRange, XamlSeverity.Error, NotRead(refused, written)));
             return;
         }
         if (type.Name is "Avalonia.Media.IBrush" or "Avalonia.Media.Brush" or "Avalonia.Media.ISolidColorBrush" or "Avalonia.Media.SolidColorBrush" or "Avalonia.Media.Color"
@@ -406,6 +413,18 @@ public static class XamlDiagnostics
             }
         }
     }
+
+    private static Words NotRead(XamlTextKind kind, string value) => kind switch
+    {
+        XamlTextKind.Number => XamlDiagnosticWords.NotNumber(value),
+        XamlTextKind.WholeNumber => XamlDiagnosticWords.NotWholeNumber(value),
+        XamlTextKind.Thickness => XamlDiagnosticWords.NotThickness(value),
+        XamlTextKind.CornerRadius => XamlDiagnosticWords.NotCornerRadius(value),
+        XamlTextKind.GridLength => XamlDiagnosticWords.NotGridLength(value),
+        XamlTextKind.Point => XamlDiagnosticWords.NotPoint(value),
+        XamlTextKind.RelativePoint => XamlDiagnosticWords.NotRelativePoint(value),
+        _ => XamlDiagnosticWords.NotVector(value),
+    };
 
     private static void Extension(XamlFile file, XmlAttribute attribute, MarkupExtension extension, List<XamlDiagnostic> found, string? within = null)
     {

@@ -45,15 +45,17 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
     }
 
     /// <summary>XAML completed and checked as its compiler reads it: a resource's keys and a binding's path; Enter between
-    /// a property's empty quotes writing its element where an event's breaks the line; an x:Class no C# declares marked;
-    /// the compiler's error after a build at the editor's line below a lone carriage return; and markup nested past a
-    /// stack, a type its own base or a cycle, or half a surrogate pair leaving the XAML checked and the IDE running.</summary>
+    /// a property's empty quotes writing its element where an event's breaks the line; an x:Class no C# declares and a
+    /// value it can't parse marked; the compiler's error after a build at the editor's line below a lone carriage return;
+    /// and markup nested past a stack, a type its own base or a cycle, or half a surrogate pair leaving the XAML checked and
+    /// the IDE running.</summary>
     [AvaloniaFact]
     public void Xaml_is_completed_and_checked_as_its_compiler_reads_it_and_no_text_ends_the_ide()
     {
         Flow.StepApart("a resource reference offers the keys the app merges in, and a binding its data type's properties through a path", () => new XamlTests(app), t => t.A_resource_reference_offers_the_keys_the_app_merges_in_and_a_binding_its_data_types_properties_through_a_path());
         Flow.StepApart("Enter between a property's empty quotes writes its element, and between an event's, a directive's or an unknown element's breaks the line", () => new XamlTests(app), t => t.Enter_between_a_propertys_empty_quotes_writes_its_element_and_between_an_events_a_directives_or_an_unknown_elements_breaks_the_line());
         Flow.StepApart("an x:Class no C# declares is marked as Avalonia's compiler refuses it", () => new XamlTests(app), t => t.An_x_class_no_csharp_declares_is_marked_as_avalonias_compiler_refuses_it());
+        Flow.StepApart("a number, thickness or grid length Avalonia's compiler can't parse is marked, and what it parses is not", () => new XamlTests(app), t => t.A_number_thickness_or_grid_length_avalonias_compiler_cant_parse_is_marked_and_what_it_parses_is_not());
         Flow.StepApart("after a build, the XAML compiler's error below a lone carriage return is listed, marked and gone to at the editor's line", () => new XamlTests(app), t => t.After_a_build_the_xaml_compilers_error_below_a_lone_carriage_return_is_listed_marked_and_gone_to_at_the_editors_line());
         Flow.StepApart("a value of markup extensions nested a hundred thousand deep leaves the XAML checked and the IDE running", () => new XamlTests(app), t => t.A_value_of_markup_extensions_nested_a_hundred_thousand_deep_leaves_the_xaml_checked_and_the_ide_running());
         Flow.StepApart("an interface typed as its own base or in a cycle beside open XAML leaves the XAML checked and the IDE running", () => new XamlTests(app), t => t.An_interface_typed_as_its_own_base_or_in_a_cycle_beside_open_xaml_leaves_the_xaml_checked_and_the_ide_running());
@@ -808,6 +810,53 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         window.Close();
     }
 
+    /// <summary>A number, whole number, thickness, corner radius, grid length or relative point Avalonia's compiler can't
+    /// parse (AVLN1000, AVLN2005) is marked as it is typed, each value it parses as written beside them is not (one after
+    /// a {} escape too), and one put right is no longer marked (#3169).</summary>
+    private void A_number_thickness_or_grid_length_avalonias_compiler_cant_parse_is_marked_and_what_it_parses_is_not()
+    {
+        string sizes = app.Write("Sizes.axaml", """
+            <UserControl xmlns="https://github.com/avaloniaui"
+                         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                <Grid RowDefinitions="Auto,*,2*,100" ColumnDefinitions="Auto * 1.5*">
+                    <Border Width="12" Height="1e3" MinWidth="{}4" Margin="1 2" Padding="1,2,3,4" CornerRadius="4" Grid.Row="1" RenderTransformOrigin="50%,50%" />
+                    <TextBlock FontSize="NaN" Opacity="0.5" Grid.Column="-1" MaxLines="2" />
+                </Grid>
+            </UserControl>
+
+            """);
+        MainWindow window = app.Open(sizes);
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        OpenDocument document = window.EditorArea.Active!;
+        Ui.WaitFor(() => window.XamlService.For(document)?.IsLoaded == true, "Sizes.axaml read as XAML");
+        Ui.Settle();
+        Assert.True(document.Markers.Count == 0, $"A value Avalonia's compiler parses is marked: {string.Join("; ", document.Markers.Select(m => m.Message))}");
+
+        Replace(editor, "Width=\"12\"", "Width=\"abc\"");
+        Replace(editor, "Padding=\"1,2,3,4\"", "Padding=\"1,2,3\"");
+        Replace(editor, "CornerRadius=\"4\"", "CornerRadius=\"1,,2\"");
+        Replace(editor, "Grid.Row=\"1\"", "Grid.Row=\"x\"");
+        Replace(editor, "FontSize=\"NaN\"", "FontSize=\"big\"");
+        Replace(editor, "\"Auto,*,2*,100\"", "\"Auto,*,x\"");
+        Replace(editor, "RenderTransformOrigin=\"50%,50%\"", "RenderTransformOrigin=\"50%,0.5\"");
+        Ui.WaitFor(() => document.Markers.Count(m => m.Kind == MarkerKind.Error) == 7,
+            () => $"the seven values Avalonia's compiler can't parse marked as errors: {string.Join("; ", document.Markers.Select(m => m.Message))}");
+        Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotNumber("abc").English, MarkerOn(editor, document, "abc").Message);
+        Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotThickness("1,2,3").English, MarkerOn(editor, document, "1,2,3").Message);
+        Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotCornerRadius("1,,2").English, MarkerOn(editor, document, "1,,2").Message);
+        Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotWholeNumber("x").English, MarkerOn(editor, document, "x").Message);
+        Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotNumber("big").English, MarkerOn(editor, document, "big").Message);
+        Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotGridLength("Auto,*,x").English, MarkerOn(editor, document, "Auto,*,x").Message);
+        Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotRelativePoint("50%,0.5").English, MarkerOn(editor, document, "50%,0.5").Message);
+
+        Replace(editor, "Width=\"abc\"", "Width=\"12\"");
+        Ui.WaitFor(() => document.Markers.Count == 6, "the width put right no longer marked");
+        Assert.DoesNotContain(document.Markers, m => m.Message.Contains("abc", StringComparison.Ordinal));
+        window.Close();
+        // The values left wrong would fail the project's build, which a later step makes.
+        File.Delete(sizes);
+    }
+
     /// <summary>A view with no x:DataType in an Avalonia 12 project, which compiles its bindings: its {Binding} and its
     /// {CompiledBinding}, which Avalonia's compiler refuses (AVLN2100), are marked. The fix that gives the view the view
     /// model's x:DataType, its namespace declared, clears both as one step of Undo, and the project builds.</summary>
@@ -1093,9 +1142,12 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Problem built = Assert.Single(window.BottomPanel.Problems.Problems, p => p.Code == "AVLN1000");
         Assert.True(built.Position == width, $"The XAML compiler's error is listed at {built.Where}, not MainWindow.axaml:{width.Line + 1}:{width.Column + 1}");
         Assert.Contains($"Line {width.Line + 1}, position {width.Column + 1}", built.Message, StringComparison.Ordinal);
-        Marker marked = MarkerOn(editor, document, "Width");
+        Assert.Contains("'wide'", built.Message, StringComparison.Ordinal);
+        // The value is marked as it is typed (#3169), so the editor shows that mark at the line, the compiler's not again.
+        Marker marked = Assert.Single(document.Markers);
         Assert.Equal(MarkerKind.Error, marked.Kind);
-        Assert.StartsWith("AVLN1000: The input string 'wide' was not in a correct format.", marked.Message, StringComparison.Ordinal);
+        Assert.Equal(width.Line, editor.Document.Snapshot.GetPosition(marked.Range.Start).Line);
+        Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotNumber("wide").English, marked.Message);
 
         // The compiler's message in the Build window names its own line, one on; its link goes to the editor's.
         Passenger.App.ToolWindows.OutputView console = window.BottomPanel.Build;
