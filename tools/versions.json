@@ -622,12 +622,6 @@
       "line": "10.0"
     },
     {
-      "pin": "vim:VimTests' Vim",
-      "why": "published on the evening of 0.5.6's release, after its CI ran, and only VimTests uses it: it moves right after 0.5.6, to whichever 9.2 patch is newest then (#3095)",
-      "reasoned": "2026-12-15",
-      "below": "9.3.0"
-    },
-    {
       "pin": "android:platform",
       "why": "the platform .NET for Android 37 builds against (platforms;android-37.0)",
       "reasoned": "2026-12-12",
