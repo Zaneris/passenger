@@ -80,6 +80,30 @@
     <value>Rows {first, number, integer}–{last, number, integer} · more available</value>
     <comment>Over a table tab's rows: the page shown where the table has more rows after it, {first} and {last} its first and last rows' numbers.</comment>
   </data>
+  <data name="PageTotal" xml:space="preserve">
+    <value>of {pages, number, integer}</value>
+    <comment>Follows the editable page number in the SQL table toolbar after a count, as in 2 of 5.</comment>
+  </data>
+  <data name="CountRows" xml:space="preserve">
+    <value>Count rows</value>
+    <comment>The short label on the table tab for Count Matching Rows.</comment>
+  </data>
+  <data name="CountingRows" xml:space="preserve">
+    <value>Counting matching rows in {table}</value>
+    <comment>The stage while an SQL table tab asks for an exact count.</comment>
+  </data>
+  <data name="PageSize" xml:space="preserve">
+    <value>Rows per page</value>
+    <comment>The name of the table tab's page size selector.</comment>
+  </data>
+  <data name="PerPage" xml:space="preserve">
+    <value>{size, number, integer} per page</value>
+    <comment>A choice of how many rows to read at a time.</comment>
+  </data>
+  <data name="GoToPage" xml:space="preserve">
+    <value>Go to page</value>
+    <comment>The table tab's page number field. Enter goes to the requested page.</comment>
+  </data>
   <data name="TablePage" xml:space="preserve">
     <value>{table} · rows {first, number, integer}–{last, number, integer}</value>
     <comment>The status bar as a table tab's page is read: the page read, {first} and {last} its first and last rows' numbers.</comment>

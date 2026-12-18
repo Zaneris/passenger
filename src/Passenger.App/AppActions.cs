@@ -282,8 +282,11 @@ public static class AppActions
     // A table's page read again, the page before or after it, its read stopped, and its filter applied or cleared, as its
     // bar's buttons and its More menu run them: no key of Rider's for any.
     public const string DatabaseTableReadAgain = "app.database.tableReadAgain";
+    public const string DatabaseTableFirstPage = "app.database.tableFirstPage";
     public const string DatabaseTablePreviousPage = "app.database.tablePreviousPage";
     public const string DatabaseTableNextPage = "app.database.tableNextPage";
+    public const string DatabaseTableLastPage = "app.database.tableLastPage";
+    public const string DatabaseTableCount = "app.database.tableCount";
     public const string DatabaseTableStop = "app.database.tableStop";
     public const string DatabaseTableFilter = "app.database.tableFilter";
     public const string DatabaseTableClearFilter = "app.database.tableClearFilter";

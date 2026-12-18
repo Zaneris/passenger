@@ -221,7 +221,7 @@ public sealed class DatabaseRows(string[] columns, object?[][] rows, bool more =
     public bool More { get; } = more;
     public int Affected { get; } = affected;
     public DatabaseSchema? Schema { get; init; }
-    public int Offset { get; init; }
+    public long Offset { get; init; }
 
     /// <summary>Each column's type as its database names it, as the reader gave it.</summary>
     public string[] Types { get; init; } = [];
@@ -289,7 +289,7 @@ public sealed class DatabaseRows(string[] columns, object?[][] rows, bool more =
     public override int RowCount => Rows.Length;
     public override int ColumnCount => Columns.Length;
     public override string Header(int column) => ContainerSecrets.InSaid(Columns[column]);
-    public override int RowNumber(int row) => Offset + row + 1;
+    public override long RowNumber(int row) => Offset + row + 1;
     public override bool IsNumber(int row, int column) => Rows[row][column] is byte or short or int or long or float or double or decimal
         or System.Numerics.BigInteger or MongoDB.Bson.BsonDecimal128;
 

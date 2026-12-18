@@ -155,12 +155,24 @@ public sealed partial class DatabaseTests
                 GridPlace place = Tab<GridPlace>(window, "DatabaseTabPlace");
                 Ui.WaitFor(() => Data(window) is { Reading: false } failed && failed.Rows is null && place.Said is { Length: > 0 } said && said == failed.Said.Shown && !place.Grid.IsVisible,
                     () => $"the grid's place to say why Orders' first page could not be read: it says {place.Said ?? "nothing"}, the tab {Data(window)?.Said.English}");
-                // The trigger written again as it was, which SQLite's rename wrote with the table's name quoted.
-                Sql(folder, "ALTER TABLE OrdersMoved RENAME TO Orders; DROP TRIGGER Noted; "
-                    + "CREATE TRIGGER Noted AFTER INSERT ON Orders BEGIN UPDATE Products SET Note = 'ordered' WHERE Id = NEW.Product; END;");
+                // The first hundred rows are cheap, counting the whole product takes until Stop interrupts it.
+                Sql(folder, "CREATE VIEW Orders AS SELECT p.Id, q.Id AS Product FROM Products p CROSS JOIN Products q CROSS JOIN Products r CROSS JOIN Products s CROSS JOIN Products t");
                 Assert.True(window.Perform(AppActions.DatabaseTableReadAgain), "Read Again did not run on Orders");
                 Ui.WaitFor(() => Data(window)?.Rows is not null && place.Said is null && place.Grid.IsVisible, "Orders' first page in the grid read again");
+                DatabaseRows? uncounted = Data(window)!.Rows;
+                Ui.Click(Tab<Button>(window, "DatabaseCountRows"), settle: false);
+                Ui.PumpUntil(() => Data(window)!.Reading, "the count under way");
+                Ui.Click(Tab<Button>(window, "DatabaseTableCancel"), settle: false);
+                Ui.WaitFor(() => !Data(window)!.Reading, "Stop to end the count");
+                Assert.Equal(DatabaseWords.TableOperationCancelled, Data(window)!.Said);
+                Assert.Same(uncounted, Data(window)!.Rows);
+                Assert.False(Tab<Button>(window, "DatabaseLastPage").IsEnabled);
+                Tab<ComboBox>(window, "DatabasePageSize").SelectedIndex = 0;
+                Ui.WaitFor(() => Data(window)?.Rows?.RowCount == 50, "Orders' own page size");
                 Assert.True(window.EditorArea.CloseTab(window.EditorArea.ActiveGroup, Data(window)!.Document), "Orders' tab did not close");
+                // The trigger written again as it was, which SQLite's rename wrote with the table's name quoted.
+                Sql(folder, "DROP VIEW Orders; ALTER TABLE OrdersMoved RENAME TO Orders; DROP TRIGGER Noted; "
+                    + "CREATE TRIGGER Noted AFTER INSERT ON Orders BEGIN UPDATE Products SET Note = 'ordered' WHERE Id = NEW.Product; END;");
                 Ui.Settle();
                 Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Title == "Products"));
                 Assert.True(window.Perform(AppActions.DatabaseOpenTable), "Open Table Data did not run");
@@ -180,11 +192,79 @@ public sealed partial class DatabaseTests
                 Assert.True(window.Perform(AppActions.DatabaseOpenTable));
                 Ui.Settle();
                 Assert.Single(window.EditorArea.Groups.SelectMany(g => g.Tabs), t => t.Document.DatabaseTable is not null);
+                ComboBox size = Tab<ComboBox>(window, "DatabasePageSize");
+                Button last = Tab<Button>(window, "DatabaseLastPage");
+                Button count = Tab<Button>(window, "DatabaseCountRows");
+                TextBox page = Tab<TextBox>(window, "DatabasePageNumber");
+                TextBlock pages = Tab<TextBlock>(window, "DatabasePageCount");
+                string Showing() => $"{page.Text} {pages.Text} · {Ui.WordsOf(count)}";
+                Assert.False(Tab<TextBlock>(window, "DatabaseTabSummary").IsVisible, "The page was repeated below the toolbar");
+                Assert.Equal("2", page.Text);
+                Assert.False(pages.IsVisible);
+                Assert.False(last.IsEnabled, "Last Page was available before a count was requested");
+                size.SelectedIndex = 0;
+                Ui.WaitFor(() => page.Text == "3" && Data(window)?.Rows is { RowCount: 5, Offset: 100 }, Showing);
+                Ui.Click(Tab<Button>(window, "DatabaseFirstPage"));
+                Ui.WaitFor(() => Data(window)?.Rows is { RowCount: 50, Offset: 0, More: true }, Showing);
+                CellGrid products = Tab<CellGrid>(window, "DatabaseTabResults");
+                Ui.Click(products, products.SortArrow(0).Center);
+                Ui.Click(products, products.SortArrow(0).Center);
+                Ui.WaitFor(() => products.Table?.Cell(0, 0) == "105", "the highest id first");
+                Write(window, products, (0, 1), "Pending on page one");
+                void Jump(string number)
+                {
+                    page.Focus();
+                    page.SelectAll();
+                    window.KeyTextInput(number);
+                    Ui.Press(window, "ENTER");
+                }
+                Jump("2");
+                Ui.WaitFor(() => Data(window)?.Rows is { RowCount: 50, Offset: 50 } && products.Table?.Cell(0, 0) == "55", Showing);
+                Assert.False(last.IsEnabled, "Changing the page or its size asked for a count");
+                Jump("1");
+                Assert.Equal("Pending on page one", products.Table!.Cell(0, 1));
+                Assert.True(window.Perform(AppActions.DatabaseRevert), "Revert did not run");
+                Ui.Click(products, products.SortArrow(0).Center);
+                Jump("2");
+                Ui.Click(count);
+                Ui.WaitFor(() => last.IsEnabled, Showing);
+                Ui.Click(last);
+                Ui.WaitFor(() => Showing() == "3 of 3 · 105 rows" && Data(window)?.Rows is { RowCount: 5, Offset: 100 }, Showing);
+                Assert.False(Tab<Button>(window, "DatabaseNextPage").IsEnabled);
+                foreach (string invalid in (string[])["0", "4", "9999999999999999999"])
+                {
+                    Jump(invalid);
+                    Assert.Equal("3 of 3 · 105 rows", Showing());
+                }
+                Ui.Click(previous);
+                Ui.WaitFor(() => Showing() == "2 of 3 · 105 rows", Showing);
+                // Another writer removes the last page, leaving exactly two pages.
+                Ui.Click(last);
+                Sql(folder, "CREATE TABLE Tail AS SELECT * FROM Products WHERE Id > 100; DELETE FROM Products WHERE Id > 100");
+                Ui.Click(count);
+                Ui.WaitFor(() => Showing() == "1 of 2 · 100 rows", Showing);
+                Ui.Click(last);
+                Assert.Equal("2 of 2 · 100 rows", Showing());
+                Assert.False(Tab<Button>(window, "DatabaseNextPage").IsEnabled);
+                Sql(folder, "INSERT INTO Products SELECT * FROM Tail; DROP TABLE Tail");
+                Ui.Click(Tab<Button>(window, "DatabaseReadAgain"));
+                Ui.WaitFor(() => !last.IsEnabled && Data(window)?.Rows is { RowCount: 50, Offset: 50 }, Showing);
+                Ui.Click(count);
                 Tab<ComboBox>(window, "DatabaseFilterColumn").SelectedItem = "Name";
                 Filter(window, "product 10");
                 Ui.WaitFor(() => Data(window)?.Rows?.RowCount == 7, "Products whose names hold product 10");
+                Assert.False(pages.IsVisible);
+                Assert.Equal("Count rows", Ui.WordsOf(count));
+                Ui.Click(count);
+                Ui.WaitFor(() => Showing() == "1 of 1 · 7 rows", Showing);
                 Filter(window, "%");
                 Ui.WaitFor(() => Data(window)?.Rows?.RowCount == 0, "a filter's % taken as itself");
+                Ui.Click(count);
+                Assert.Equal("0 rows", Ui.WordsOf(count));
+                Assert.False(pages.IsVisible);
+                Assert.False(last.IsEnabled);
+                size.SelectedIndex = 1;
+                Ui.Settle();
                 Filter(window, string.Empty);
                 Ui.WaitFor(() => Data(window)?.Rows?.RowCount == 100, "Products unfiltered");
             });
@@ -211,11 +291,22 @@ public sealed partial class DatabaseTests
                 Assert.Equal("Added", data.Shown.Cell(100, 1));
                 Assert.True(data.Shown.IsNumber(100, 0), "An added row's Id does not stand where its column's numbers do");
                 ShrinkingRow bar = Tab<ShrinkingRow>(window, "DatabaseTableBar");
+                TextBlock changes = Tab<TextBlock>(window, "DatabaseTabSummary");
+                Assert.True(changes.IsEffectivelyVisible && changes.Text == data.EditsSaid.Shown, $"The pending edits read '{changes.Text}'");
+                void CheckToolbar()
+                {
+                    TextBox number = Tab<TextBox>(window, "DatabasePageNumber");
+                    Avalonia.Point at = Avalonia.VisualExtensions.TranslatePoint(number, default, bar)!.Value;
+                    Assert.True(number.IsEffectivelyVisible && number.Bounds.Width > 0 && at.X >= bar.Bounds.Width && at.Y >= 0 && at.Y + number.Bounds.Height <= bar.Bounds.Height,
+                        $"The page field at {at} should be level with and to the right of the table tools {bar.Bounds}");
+                }
                 window.Width = 1800;
                 Ui.Settle();
+                CheckToolbar();
                 Assert.DoesNotContain(bar.Children, ShrinkingRow.HasGone);
                 window.Width = MainWindow.SmallestWidth;
                 Ui.Settle();
+                CheckToolbar();
                 Assert.Contains(bar.Children, ShrinkingRow.HasGone);
                 Assert.True(bar.Bounds.Height < 2 * Tab<Button>(window, "DatabaseTableMore").Bounds.Height, $"The table's bar stands {bar.Bounds.Height} high, in rows, at the window's narrowest");
                 window.Width = 1200;
@@ -896,11 +987,7 @@ public sealed partial class DatabaseTests
                 grid.Choose((0, 1), (0, 1));
                 Assert.False(grid.BeginWriting(), "A cell of a read-only connection's table opened for writing");
                 Assert.Equal(Refusals.ReadOnlyConnection("Shop").Shown, window.Status);
-                // What the tab shows is said over its rows, never at its foot beside the status bar.
-                TextBlock summary = Tab<TextBlock>(window, "DatabaseTabSummary");
-                Assert.True(summary.Text?.StartsWith("Rows 1–100", StringComparison.Ordinal) == true && summary.IsEffectivelyVisible
-                    && Avalonia.VisualExtensions.TranslatePoint(summary, default, grid)!.Value.Y < 0,
-                    $"The table tab's summary says '{summary.Text}' {(Avalonia.VisualExtensions.TranslatePoint(summary, default, grid)!.Value.Y < 0 ? "over" : "under")} its rows, where it says the page shown over them");
+                Assert.False(Tab<TextBlock>(window, "DatabaseTabSummary").IsVisible, "A read-only table repeats its page above the grid");
                 Assert.Equal(Refusals.ReadOnlyConnection("Shop").Shown, window.Actions.Run(AppActions.DatabaseAddRow)?.Shown);
                 Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Shop"));
                 Assert.True(window.Perform(AppActions.DatabaseProduction), "Production Connection did not run");

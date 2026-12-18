@@ -87,6 +87,36 @@
         <target state="translated" state-qualifier="leveraged-mt">Lignes {first, number, integer}–{last, number, integer} · d’autres disponibles</target>
         <note>Over a table tab's rows: the page shown where the table has more rows after it, {first} and {last} its first and last rows' numbers.</note>
       </trans-unit>
+      <trans-unit id="PageTotal">
+        <source>of {pages, number, integer}</source>
+        <target state="translated" state-qualifier="leveraged-mt">sur {pages, number, integer}</target>
+        <note>Follows the editable page number in the SQL table toolbar after a count, as in 2 of 5.</note>
+      </trans-unit>
+      <trans-unit id="CountRows">
+        <source>Count rows</source>
+        <target state="translated" state-qualifier="leveraged-mt">Compter les lignes</target>
+        <note>The short label on the table tab for Count Matching Rows.</note>
+      </trans-unit>
+      <trans-unit id="CountingRows">
+        <source>Counting matching rows in {table}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Comptage des lignes correspondantes dans {table}</target>
+        <note>The stage while an SQL table tab asks for an exact count.</note>
+      </trans-unit>
+      <trans-unit id="PageSize">
+        <source>Rows per page</source>
+        <target state="translated" state-qualifier="leveraged-mt">Lignes par page</target>
+        <note>The name of the table tab's page size selector.</note>
+      </trans-unit>
+      <trans-unit id="PerPage">
+        <source>{size, number, integer} per page</source>
+        <target state="translated" state-qualifier="leveraged-mt">{size, number, integer} par page</target>
+        <note>A choice of how many rows to read at a time.</note>
+      </trans-unit>
+      <trans-unit id="GoToPage">
+        <source>Go to page</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aller à la page</target>
+        <note>The table tab's page number field. Enter goes to the requested page.</note>
+      </trans-unit>
       <trans-unit id="TablePage">
         <source>{table} · rows {first, number, integer}–{last, number, integer}</source>
         <target state="translated" state-qualifier="leveraged-mt">{table} · lignes {first, number, integer}–{last, number, integer}</target>

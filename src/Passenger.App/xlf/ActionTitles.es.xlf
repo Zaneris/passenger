@@ -632,6 +632,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Volver a leer los datos de la tabla</target>
         <note>The title of the action app.database.tableReadAgain, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="DatabaseTableFirstPage">
+        <source>First Page of Table Data</source>
+        <target state="translated" state-qualifier="leveraged-mt">Primera página de datos de la tabla</target>
+        <note>Opens the first page with the current filter and order.</note>
+      </trans-unit>
       <trans-unit id="DatabaseTablePreviousPage">
         <source>Previous Page of Table Data</source>
         <target state="translated" state-qualifier="leveraged-mt">Página anterior de los datos de la tabla</target>
@@ -641,6 +646,16 @@
         <source>Next Page of Table Data</source>
         <target state="translated" state-qualifier="leveraged-mt">Página siguiente de los datos de la tabla</target>
         <note>The title of the action app.database.tableNextPage, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseTableLastPage">
+        <source>Last Page of Table Data</source>
+        <target state="translated" state-qualifier="leveraged-mt">Última página de datos de la tabla</target>
+        <note>Opens the last page once the person has counted the matching rows.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseTableCount">
+        <source>Count Matching Rows</source>
+        <target state="translated" state-qualifier="leveraged-mt">Contar filas coincidentes</target>
+        <note>Asks the server for the exact number of rows matching the table tab's filter.</note>
       </trans-unit>
       <trans-unit id="DatabaseTableStop">
         <source>Stop Reading Table Data</source>
