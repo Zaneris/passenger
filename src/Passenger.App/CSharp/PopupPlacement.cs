@@ -388,6 +388,8 @@ internal sealed class PopupPlacement
         {
             popup.Opacity = hidden ? 0 : 1;
             popup.IsHitTestVisible = !hidden;
+            // A screen reader passes over it while unseen, as over one gone.
+            AutomationProperties.SetIsOffscreenBehavior(popup, hidden ? IsOffscreenBehavior.Offscreen : IsOffscreenBehavior.Default);
         }
         return y;
     }

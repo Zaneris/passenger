@@ -1,5 +1,6 @@
 using System.Text;
 using Avalonia;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -1341,6 +1342,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             else
             {
                 Assert.True(card.Opacity == 0 && !card.IsHitTestVisible, $"At {at} Parameter Info gives way to the completion list, yet shows over it");
+                Assert.True(ControlAutomationPeer.CreatePeerForElement(card).IsOffscreen(), $"At {at} Parameter Info waits unseen under the completion list, yet a screen reader is told it is on screen");
             }
             Ui.Press(window, "ESCAPE");
             Ui.WaitFor(() => !window.Assist.IsCompletionOpen, () => $"the completion list closed by Escape at {at}");
