@@ -2886,8 +2886,8 @@ public static class TestProjects
 
     /// <summary>Why a project of <see cref="Framework"/> can't restore in a test folder whose nuget.config names a feed and a
     /// package folder of its own, else null: the reference packs and the apphost this SDK takes for it come from the
-    /// installation's packs, where the .NET 10 SDK of their patch puts them, or else from a feed, and that folder's feed
-    /// holds none of them, so its restore fails NU1101.</summary>
+    /// installation's packs, where that .NET's SDK of their version puts them, or else from a feed, and that folder's
+    /// feed holds none of them, so its restore fails NU1101.</summary>
     public static string? OwnFeedWhyNot => ownFeedWhyNot.Value;
 
     /// <summary>Skips the test, saying why, where <see cref="OwnFeedWhyNot"/> says such a folder can't restore: called
@@ -2902,8 +2902,8 @@ public static class TestProjects
         string[] missing = [.. AvaloniaApp.Metadata("TestProjectsPacks").Replace("**RID**", AvaloniaApp.Metadata("TestProjectsRid"), StringComparison.Ordinal)
             .Split(';', StringSplitOptions.RemoveEmptyEntries).Where(pack => !Directory.Exists(Path.Combine(packs, pack))).Select(pack => pack.Replace('/', ' '))];
         return missing.Length == 0 ? null
-            : $"This machine's .NET has no {Plural.Listed(missing)} in {packs}, which the .NET 10 SDK of that patch installs and a restore for {Framework} "
-            + "takes: a test folder restoring from its own feed alone can't download them. Install the newest .NET 10 SDK, as Setting up asks";
+            : $"This machine's .NET has no {Plural.Listed(missing)} in {packs}, which a restore for {Framework} takes and a test folder restoring from "
+            + $"its own feed alone can't download: the .NET {FrameworkNames.Major(Framework)} SDK whose runtime is of that version installs them";
     });
 
     /// <summary>A class library, with the properties given ("&lt;Nullable&gt;enable&lt;/Nullable&gt;") after its framework.</summary>
