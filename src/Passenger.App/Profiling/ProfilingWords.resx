@@ -257,6 +257,30 @@
     <value>Remove Snapshot</value>
     <comment>The menu item that removes a memory snapshot from the Memory tab's list.</comment>
   </data>
+  <data name="FilterTypes" xml:space="preserve">
+    <value>Filter types</value>
+    <comment>The name of the Memory tab's filter over a snapshot's or a comparison's types.</comment>
+  </data>
+  <data name="FilterObjects" xml:space="preserve">
+    <value>Filter objects</value>
+    <comment>The name of the Memory tab's filter over an object set's objects.</comment>
+  </data>
+  <data name="FilterKeyPaths" xml:space="preserve">
+    <value>Filter key retention paths</value>
+    <comment>The name of the Memory tab's filter over an object set's Key Retention Paths.</comment>
+  </data>
+  <data name="NoTypeFits" xml:space="preserve">
+    <value>No type fits the filter</value>
+    <comment>The Memory tab's words where its filter hides every type of a snapshot or a comparison.</comment>
+  </data>
+  <data name="NoObjectFits" xml:space="preserve">
+    <value>No object fits the filter</value>
+    <comment>The Memory tab's words where its filter hides every object of an object set.</comment>
+  </data>
+  <data name="NoKeyPathFits" xml:space="preserve">
+    <value>No key retention path fits the filter</value>
+    <comment>The Memory tab's words where its filter hides every Key Retention Path of an object set.</comment>
+  </data>
   <data name="TypeColumn" xml:space="preserve">
     <value>Type</value>
     <comment>The Memory tab's column of types.</comment>

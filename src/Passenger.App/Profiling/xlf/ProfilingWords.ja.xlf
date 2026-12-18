@@ -309,6 +309,36 @@
         <target state="translated" state-qualifier="leveraged-mt">スナップショットの削除</target>
         <note>The menu item that removes a memory snapshot from the Memory tab's list.</note>
       </trans-unit>
+      <trans-unit id="FilterTypes">
+        <source>Filter types</source>
+        <target state="new">Filter types</target>
+        <note>The name of the Memory tab's filter over a snapshot's or a comparison's types.</note>
+      </trans-unit>
+      <trans-unit id="FilterObjects">
+        <source>Filter objects</source>
+        <target state="new">Filter objects</target>
+        <note>The name of the Memory tab's filter over an object set's objects.</note>
+      </trans-unit>
+      <trans-unit id="FilterKeyPaths">
+        <source>Filter key retention paths</source>
+        <target state="new">Filter key retention paths</target>
+        <note>The name of the Memory tab's filter over an object set's Key Retention Paths.</note>
+      </trans-unit>
+      <trans-unit id="NoTypeFits">
+        <source>No type fits the filter</source>
+        <target state="new">No type fits the filter</target>
+        <note>The Memory tab's words where its filter hides every type of a snapshot or a comparison.</note>
+      </trans-unit>
+      <trans-unit id="NoObjectFits">
+        <source>No object fits the filter</source>
+        <target state="new">No object fits the filter</target>
+        <note>The Memory tab's words where its filter hides every object of an object set.</note>
+      </trans-unit>
+      <trans-unit id="NoKeyPathFits">
+        <source>No key retention path fits the filter</source>
+        <target state="new">No key retention path fits the filter</target>
+        <note>The Memory tab's words where its filter hides every Key Retention Path of an object set.</note>
+      </trans-unit>
       <trans-unit id="TypeColumn">
         <source>Type</source>
         <target state="translated" state-qualifier="leveraged-mt">型</target>
