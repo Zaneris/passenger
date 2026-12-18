@@ -82,6 +82,7 @@ dbgshim's musl Linux natives are the container tools' (below), which the app nev
 | `Svg.Skia`, `Svg.Model`, `Svg.Animation`, `Svg.SceneGraph`, `ShimSkiaSharp` | an SVG file's picture beside its text, drawn with Skia | MIT | Copyright © Wiesław Šoltés 2026 |
 | `Svg.Custom` | Svg.Skia's model of an SVG document, a build of SVG.NET's (https://github.com/svg-net/SVG) | MS-PL | Copyright © Wiesław Šoltés 2026 |
 | `ExCSS` | Svg.Custom's reading of an SVG's CSS | MIT | no copyright line; its author: Tyler Brinks |
+| `Meziantou.Framework.Mermaid`, `Meziantou.Framework.Diagrams`, `Meziantou.Framework.Charts`, `Meziantou.Framework.VectorGraphics`, `Meziantou.Framework.Yaml`, `Meziantou.Framework.Fonts`, `Meziantou.Framework.Geo`, `Meziantou.Framework.Hashing`, `Meziantou.Framework.Unicode` | Mermaid diagrams in Markdown preview, parsed, laid out and drawn to SVG (carrying chart colors from Mermaid, MIT, Copyright (c) 2014 - 2022 Knut Sveidqvist; and treemap value formatting from d3-format, BSD-3-Clause, Copyright 2010-2026 Mike Bostock) | MIT | meziantou |
 | `NVorbis` | a Godot game's Ogg Vorbis sounds decoded to WAV for the system's player | MIT | Copyright © Andrew Ward 2021 (its LICENSE file: Copyright (c) 2020 Andrew Ward) |
 | `NLayer` | a Godot game's MP3 sounds decoded to WAV for the system's player | MIT | © Mark Heath 2026 |
 | `Microsoft.CodeAnalysis.CSharp`, `Microsoft.CodeAnalysis.Common` | Roslyn: colour before the server answers, and the debugger's expressions | MIT | © Microsoft Corporation. All rights reserved. |

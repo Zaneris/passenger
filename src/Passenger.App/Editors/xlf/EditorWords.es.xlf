@@ -396,6 +396,21 @@ Sigue al archivo elegido en la ventana Confirmación; ancle la pestaña o edite 
         <target state="translated" state-qualifier="leveraged-mt">Vista previa de SVG</target>
         <note>An SVG file's preview's name for a screen reader.</note>
       </trans-unit>
+      <trans-unit id="MermaidUnread">
+        <source>The Mermaid diagram does not read ({line, number}:{column, number}): {why}</source>
+        <target state="new">The Mermaid diagram does not read ({line, number}:{column, number}): {why}</target>
+        <note>Why a Mermaid diagram in Markdown preview shows its code instead; {line} and {column} are 1-based, {why} is the parser's words.</note>
+      </trans-unit>
+      <trans-unit id="MermaidUndrawn">
+        <source>The Mermaid diagram could not be drawn: {why}</source>
+        <target state="new">The Mermaid diagram could not be drawn: {why}</target>
+        <note>Why a Mermaid diagram in Markdown preview shows its code instead; {why} is the renderer's words.</note>
+      </trans-unit>
+      <trans-unit id="MermaidDiagramName">
+        <source>Mermaid diagram</source>
+        <target state="new">Mermaid diagram</target>
+        <note>A Mermaid diagram's name in Markdown preview, for a screen reader.</note>
+      </trans-unit>
       <trans-unit id="NavigationBar">
         <source>Navigation bar</source>
         <target state="translated" state-qualifier="leveraged-mt">Barra de navegación</target>
