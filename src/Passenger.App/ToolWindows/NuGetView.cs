@@ -70,6 +70,9 @@ public sealed record PackageRow(string Id, string Version, string Description, s
     /// audit is known. A fix of one is no newer version of this package.</summary>
     public IReadOnlyList<BroughtVulnerability> Brings { get; init; } = [];
 
+    /// <summary>Whether its row carries the vulnerability mark: vulnerable itself, or bringing a vulnerable package in.</summary>
+    public bool IsMarkedVulnerable => IsVulnerable || Brings.Count > 0;
+
     /// <summary>The version the Updates tab moves it to: its references' newest, else the newest of its fixes.</summary>
     public string? MovesTo => UpdateVersion ?? Fixes.Values.Select(f => f.Version).Max(VersionOrder.Instance);
 
@@ -1456,7 +1459,7 @@ public sealed partial class NuGetView : DockPanel
             ShownWords.Set(fix, ToolTip.TipProperty, row.Fixes.Count > 0 ? FixWords(row) : null);
             ShownWords.Set(line, ToolTip.TipProperty, row.IsTransitive ? ToolWindowWords.BroughtInBy(Words.Verbatim(BroughtBy(row.Transitive.Values.SelectMany(v => v))))
                 : row.Description.Length > 0 ? Words.Verbatim(row.Description) : null);
-            warning.IsVisible = row.IsVulnerable || row.Brings.Count > 0;
+            warning.IsVisible = row.IsMarkedVulnerable;
             ShownWords.Set(warning, ToolTip.TipProperty, RowWarning(row));
         });
     }

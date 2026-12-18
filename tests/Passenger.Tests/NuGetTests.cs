@@ -486,8 +486,9 @@ public sealed class NuGetTests : IDisposable
 
         Ui.Click(nuget.Filters.Button);
         Ui.Choose(nuget.Filters.OpenMenu, "Vulnerable Only");
-        Assert.Equal([Id], nuget.Rows.Select(r => r.Id));
-        Assert.Contains("1 of 3 shown: vulnerable", nuget.Status, StringComparison.Ordinal);
+        Assert.True(nuget.Rows.Select(r => r.Id).SequenceEqual([Charts, Id]),
+            $"Vulnerable Only lists [{string.Join(", ", nuget.Rows.Select(r => r.Id))}], not {Charts}, marked for the vulnerable {Id} it brings in, beside {Id}");
+        Assert.Contains("2 of 3 shown: vulnerable", nuget.Status, StringComparison.Ordinal);
         Ui.Click(nuget.Filters.Button);
         Ui.Choose(nuget.Filters.OpenMenu, "Vulnerable Only");
         Ui.Click(nuget.Filters.Button);
