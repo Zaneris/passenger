@@ -138,6 +138,7 @@ public sealed class ExplorerFilesTests : IDisposable
         Flow.StepApart<ExplorerFilesTests>("Add Existing Item copies a file in links one where it is and adds one in place each one command of Undo", t => t.Add_Existing_Item_copies_a_file_in_links_one_where_it_is_and_adds_one_in_place_each_one_command_of_Undo());
         Flow.StepApart<ExplorerFilesTests>("Add Existing Item gives a project listing its files an item for its copy and greys on a read only or shared project", t => t.Add_Existing_Item_gives_a_project_listing_its_files_an_item_for_its_copy_and_greys_on_a_read_only_or_shared_project());
         Flow.StepApart<ExplorerFilesTests>("a file made pasted or dropped in a project that names its files is given its item as one step of Undo", t => t.A_file_made_pasted_or_dropped_in_a_project_that_names_its_files_is_given_its_item_as_one_step_of_undo());
+        Flow.StepApart<ExplorerFilesTests>("a file made in an F# program goes before the file F# runs as the program and the program builds", t => t.A_file_made_in_an_FSharp_program_goes_before_the_file_FSharp_runs_as_the_program_and_the_program_builds());
     }
 
     private void New_class_rename_and_delete_change_the_disk_the_tabs_and_the_explorer()
@@ -1753,6 +1754,30 @@ public sealed class ExplorerFilesTests : IDisposable
         Ui.WaitFor(() => Holds(window, Path.Combine(Path.GetDirectoryName(form)!, "Order.cs")), "Wild to take the class its wildcard finds");
         Assert.Equal(wildText, File.ReadAllText(wild));
         window.Close();
+    }
+
+    /// <summary>A file made in an F# console program, whose project names its files in the order F# compiles them, is given its
+    /// item before Program.fs, the last file, whose code F# runs as the program and which uses the new one, so the program
+    /// builds; after it, F# would refuse Program.fs (#3267).</summary>
+    private void A_file_made_in_an_FSharp_program_goes_before_the_file_FSharp_runs_as_the_program_and_the_program_builds()
+    {
+        File.Delete(Path.Combine(folder, "Shop.csproj"));
+        string console = $"<Project Sdk=\"Microsoft.NET.Sdk\">\n\n  <PropertyGroup>\n    <OutputType>Exe</OutputType>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n  </PropertyGroup>\n\n"
+            + "  <ItemGroup>\n    <Compile Include=\"Program.fs\" />\n  </ItemGroup>\n\n</Project>\n";
+        string app = TestFolders.Write(folder, "App/App.fsproj", console);
+        string program = PathNames.Canonical(TestFolders.Write(folder, "App/Program.fs", "printfn \"%d\" Util.answer\n"));
+        File.WriteAllText(Path.Combine(folder, "Shop.slnx"), "<Solution>\n  <Project Path=\"App/App.fsproj\" />\n</Solution>\n");
+        MainWindow window = Open();
+        Questions(window);
+        Ui.WaitFor(() => Holds(window, program), "MSBuild to evaluate the F# program");
+        string into = PathNames.Canonical(Path.GetDirectoryName(app)!);
+
+        Assert.Null(window.CreateFile(into, "Util.fs", "module Util\n\nlet answer = 42\n"));
+        string util = Path.Combine(into, "Util.fs");
+        Ui.WaitFor(() => Holds(window, util), () => $"the F# program to compile the file made in it: {window.Status}\n{File.ReadAllText(app)}");
+        Assert.Equal(console.Replace("    <Compile Include=\"Program.fs\" />", "    <Compile Include=\"Util.fs\" />\n    <Compile Include=\"Program.fs\" />", StringComparison.Ordinal), File.ReadAllText(app));
+        window.Close();
+        Built(app, "once a file is made in it");
     }
 
     /// <summary>Add Existing Item's one question for the files picked from outside the folder.</summary>
