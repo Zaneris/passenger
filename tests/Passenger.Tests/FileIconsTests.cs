@@ -73,7 +73,8 @@ public sealed class FileIconsTests : IDisposable
     private void A_themes_own_icons_replace_those_it_names_and_leave_the_rest()
     {
         string name = $"Own icons {Guid.NewGuid():N}";
-        byte[] green = System.Text.Encoding.UTF8.GetBytes("""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16" fill="#00C000"/></svg>""");
+        // An editor's byte order mark kept before it, as a theme's file may have one.
+        byte[] green = [.. System.Text.Encoding.UTF8.Preamble, .. System.Text.Encoding.UTF8.GetBytes("""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16" fill="#00C000"/></svg>""")];
         byte[] inked = System.Text.Encoding.UTF8.GetBytes("""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" fill="currentColor"/></svg>""");
         string json = "{\"format\": 1, \"name\": \"" + name + "\", \"icons\": {\"FileIcon.CSharp\": \"icons/cs.svg\", \"FileIcon.Npm\": {\"dark\": \"icons/ink.svg\", \"light\": \"icons/ink.svg\"}}}";
         Assert.Null(KeptThemes.Keep(ThemeSource.Added, false, name, System.Text.Encoding.UTF8.GetBytes(json),

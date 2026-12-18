@@ -1,5 +1,4 @@
 using System.Reflection.Metadata;
-using System.Text;
 using Passenger.Core;
 
 namespace Passenger.Debugger;
@@ -9,7 +8,6 @@ namespace Passenger.Debugger;
 /// Source Link maps it to, and the hash of its text. Read from the symbols as they were loaded, each once.</summary>
 public partial class ModuleMetadataReader
 {
-    private static readonly Guid EmbeddedSourceKind = new("0E8A571B-6926-466E-B4AD-8AB04611F5FE");
     private static readonly Guid Sha256Kind = new("8829D00F-11B8-4213-878B-770E8597AC16");
     private static readonly Guid Sha1Kind = new("FF1816EC-AA5E-4D10-87F7-6F4963833460");
 
@@ -37,40 +35,15 @@ public partial class ModuleMetadataReader
     }
 
     /// <summary>Whether the symbols carry a document's text.</summary>
-    public bool EmbedsSource(string document) => EmbeddedBlob(document) is not null;
+    public bool EmbedsSource(string document) => Document(document) is { } at && PortablePdbs.EmbedsText(at.Reader, at.Handle);
 
-    /// <summary>A document's text as the symbols carry it, or null where they carry none Passenger reads (<see cref="PortablePdbs.EmbeddedBytes"/>).</summary>
-    public string? EmbeddedSource(string document)
-    {
-        if (EmbeddedBlob(document) is not { } blob)
-        {
-            return null;
-        }
-        BlobReader read = blob;
-        if (PortablePdbs.EmbeddedBytes(read.ReadInt32(), read.ReadBytes(read.RemainingBytes)) is not { } bytes)
-        {
-            return null;
-        }
-        using StreamReader text = new(new MemoryStream(bytes), Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
-        return text.ReadToEnd();
-    }
+    /// <summary>A document's text as the symbols carry it (<see cref="PortablePdbs.EmbeddedText"/>), or null where they carry
+    /// none Passenger reads.</summary>
+    public string? EmbeddedSource(string document) => Document(document) is { } at ? PortablePdbs.EmbeddedText(at.Reader, at.Handle) : null;
 
-    private BlobReader? EmbeddedBlob(string document)
-    {
-        if (Sources() is not { } sources || !sources.Documents.TryGetValue(document, out DocumentHandle handle) || _pdbMetadataReader is not { } reader)
-        {
-            return null;
-        }
-        foreach (CustomDebugInformationHandle custom in reader.GetCustomDebugInformation(handle))
-        {
-            CustomDebugInformation information = reader.GetCustomDebugInformation(custom);
-            if (reader.GetGuid(information.Kind) == EmbeddedSourceKind)
-            {
-                return reader.GetBlobReader(information.Value);
-            }
-        }
-        return null;
-    }
+    /// <summary>A document of the symbols by its name, with the reader of them it is of.</summary>
+    private (MetadataReader Reader, DocumentHandle Handle)? Document(string document) =>
+        Sources() is { } sources && sources.Documents.TryGetValue(document, out DocumentHandle handle) && _pdbMetadataReader is { } reader ? (reader, handle) : null;
 
     /// <summary>The address the symbols' Source Link maps a document to: an exact entry, else the longest pattern ending in *
     /// that it starts with, the rest put in the *'s place; null where none does.</summary>

@@ -81,13 +81,14 @@ public static partial class SystemCredentials
         }
     }
 
-    /// <summary>Forgets the secret kept under the service and account, where one is.</summary>
-    public static void Forget(string service, string account)
+    /// <summary>Forgets the secret kept under the service and account, where one is. False where the system's store
+    /// refused the deletion, so a caller that keeps cleanup metadata can try again.</summary>
+    public static bool Forget(string service, string account)
     {
         Held.TryRemove((service, account), out _);
         if (!Kept)
         {
-            return;
+            return true;
         }
         try
         {
@@ -103,10 +104,12 @@ public static partial class SystemCredentials
             {
                 LinuxSecrets.Forget(service, account);
             }
+            return true;
         }
         catch (Exception failed) when (failed is ExternalException or DllNotFoundException or EntryPointNotFoundException)
         {
             PassengerLog.Write($"Credentials: the system's store kept {service}: {failed.Message}");
+            return false;
         }
     }
 
@@ -122,9 +125,17 @@ public static partial class SystemCredentials
 
         public static bool Store(string service, string account, string secret)
         {
-            Forget(service, account);
             byte[] bytes = Encoding.UTF8.GetBytes(secret);
             using Owned data = new(CFDataCreate(0, bytes, bytes.Length));
+            using Owned existing = Query(service, account);
+            using Owned changes = Table([("kSecValueData", data.Handle)]);
+            // Changed in place, an item keeps who may read it, the person's Always Allow among them.
+            if (SecItemUpdate(existing.Handle, changes.Handle) == 0)
+            {
+                return true;
+            }
+            // None yet, or one this Passenger may not change: made anew, so no earlier secret outlives this one.
+            Forget(service, account);
             using Owned query = Query(service, account, ("kSecValueData", data.Handle));
             return Check(SecItemAdd(query.Handle, 0));
         }
@@ -160,13 +171,18 @@ public static partial class SystemCredentials
         {
             using Owned serviceText = Text(service);
             using Owned accountText = Text(account);
-            List<(string Key, nint Value)> pairs =
+            return Table(
             [
                 ("kSecClass", Constant(SecurityLibrary, "kSecClassGenericPassword")),
                 ("kSecAttrService", serviceText.Handle),
                 ("kSecAttrAccount", accountText.Handle),
                 .. more,
-            ];
+            ]);
+        }
+
+        /// <summary>A dictionary by Security's own keys, holding its values until it is let go.</summary>
+        private static Owned Table((string Key, nint Value)[] pairs)
+        {
             nint[] keys = [.. pairs.Select(p => Constant(SecurityLibrary, p.Key))];
             nint[] values = [.. pairs.Select(p => p.Value)];
             return new Owned(CFDictionaryCreate(0, keys, values, keys.Length,
@@ -215,6 +231,9 @@ public static partial class SystemCredentials
 
         [LibraryImport(Security)]
         private static partial int SecItemAdd(nint attributes, nint result);
+
+        [LibraryImport(Security)]
+        private static partial int SecItemUpdate(nint query, nint attributesToUpdate);
 
         [LibraryImport(Security)]
         private static partial int SecItemCopyMatching(nint query, out nint result);

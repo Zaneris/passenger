@@ -30,7 +30,7 @@ public sealed record PageClasses(IReadOnlyDictionary<string, IReadOnlyList<Defin
 /// (<see cref="RemoteStylesheets"/>); each <c>@import</c> is followed from its stylesheet's address. What is read from disk
 /// is kept until the folder's watcher says it was written; an open file is read as the editor has it. Asked on the UI
 /// thread; every read is made off it.</summary>
-public sealed class PageStylesheets
+public sealed partial class PageStylesheets
 {
     /// <summary>How deep <c>@import</c>s are followed.</summary>
     private const int ImportDepth = 8;
@@ -130,32 +130,67 @@ public sealed class PageStylesheets
     {
         Dictionary<string, List<DefinedClass>> classes = new(StringComparer.Ordinal);
         List<Words> unread = [];
-        HashSet<string> seen = new(StringComparer.Ordinal);
-        int count = 0;
         bool razor = RazorFiles.Is(path);
-        ProjectModel? project = projects.Where(p => !p.IsProgram && PathNames.Within(path, p.Folder)).MaxBy(p => p.Folder.Length);
         // Not counted: alone, it says nothing of the stylesheets of the pages that show the component.
-        if (razor && ScopedSheetOf(path) is { } own && File.Exists(own))
+        string? own = razor && ScopedSheetOf(path) is { } scoped && File.Exists(scoped) ? scoped : null;
+        if (own is not null && Read(own, texts, unread, cancel) is { } ownRules)
         {
-            if (Read(own, texts, unread) is { } scoped)
-            {
-                Take(own, Path.GetFileName(own), scoped, _ => true);
-            }
-            seen.Add(own);
+            Take(new StyledBy(own, Path.GetFileName(own), ownRules, null), _ => true);
         }
+        ProjectModel? project = ProjectOf(path, projects);
+        PageSheets linked = await LinkedAsync(Pages(path, razor, project, projects, root, files), projects, root, files, texts, cancel);
         // The components that render this one, whose scoped rules' ::deep classes reach it.
         HashSet<string>? parents = null;
-        foreach ((string page, ProjectModel? serving) in Pages(path, razor, project, projects, root, files))
+        foreach (StyledBy sheet in linked.Sheets.Where(s => own is null || !PathNames.Same(s.Path, own)))
+        {
+            Take(sheet, rule => sheet.Component is not { } component || (rule.Deep && razor && (parents ??= Parents(path, linked.Bundled, texts)).Contains(component)));
+        }
+        return new PageClasses(classes.ToDictionary(c => c.Key, c => (IReadOnlyList<DefinedClass>)c.Value, StringComparer.Ordinal), [.. unread, .. linked.Unread], linked.Count);
+
+        void Take(StyledBy from, Func<CssClassRule, bool> offered)
+        {
+            foreach (CssClassRule rule in from.Sheet.Rules)
+            {
+                if (!classes.TryGetValue(rule.Name, out List<DefinedClass>? defined))
+                {
+                    classes[rule.Name] = defined = [];
+                }
+                // Another component's scoped class is known, so never said to be missing, but offered only where ::deep takes it.
+                defined.Add(new DefinedClass(rule.Name, from.Name, from.Path, from.Sheet, rule, offered(rule)));
+            }
+        }
+    }
+
+    /// <summary>A stylesheet's file, its name as completion shows it and its rules; of a component's scoped one, the component's name.</summary>
+    private sealed record StyledBy(string Path, Words Name, CssSheet Sheet, string? Component);
+
+    /// <summary>The stylesheets a set of pages links, their style blocks among them and a bundle's scoped ones each by itself
+    /// (<paramref name="Bundled"/>: their files); why each that could not be read was not, and how many were linked.</summary>
+    private sealed record PageSheets(IReadOnlyList<StyledBy> Sheets, IReadOnlyList<string> Bundled, IReadOnlyList<Words> Unread, int Count);
+
+    /// <summary>The project a file is of, the deepest whose folder holds it.</summary>
+    private static ProjectModel? ProjectOf(string path, IReadOnlyList<ProjectModel> projects) =>
+        projects.Where(p => !p.IsProgram && PathNames.Within(path, p.Folder)).MaxBy(p => p.Folder.Length);
+
+    private async Task<PageSheets> LinkedAsync(IEnumerable<(string Page, ProjectModel? Serving)> styled, IReadOnlyList<ProjectModel> projects, string? root, IReadOnlyList<string> files,
+        OpenTexts texts, CancellationToken cancel)
+    {
+        List<StyledBy> found = [];
+        List<string> bundles = [];
+        List<Words> unread = [];
+        HashSet<string> seen = new(StringComparer.Ordinal);
+        int count = 0;
+        foreach ((string page, ProjectModel? serving) in styled)
         {
             cancel.ThrowIfCancellationRequested();
-            if (PageOf(page, serving, texts, unread) is not { } read)
+            if (PageOf(page, serving, texts, unread, cancel) is not { } read)
             {
                 continue;
             }
             if (read.Style is { } inline)
             {
                 count++;
-                Take(page, WebWords.StyleIn(Words.Verbatim(Path.GetFileName(page))), inline, _ => true);
+                found.Add(new StyledBy(page, WebWords.StyleIn(Words.Verbatim(Path.GetFileName(page))), inline, null));
             }
             foreach (LinkedSheet link in read.Links)
             {
@@ -168,7 +203,7 @@ public sealed class PageStylesheets
                 await FollowAsync(Followed(link, page, serving, projects, texts), link.Integrity, page, serving, 0);
             }
         }
-        return new PageClasses(classes.ToDictionary(c => c.Key, c => (IReadOnlyList<DefinedClass>)c.Value, StringComparer.Ordinal), unread, count);
+        return new PageSheets(found, bundles, unread, count);
 
         async Task FollowAsync(string href, string? integrity, string from, ProjectModel? serving, int depth)
         {
@@ -191,8 +226,8 @@ public sealed class PageStylesheets
                     return;
                 }
                 // A copy is fetched once for a folder: its rules are read once.
-                CssSheet sheet = sheets.GetOrAdd(copy, _ => CssRules.Read(text));
-                Take(copy, Path.GetFileName(address.AbsolutePath) is { Length: > 0 } name ? name : address.Host, sheet, _ => true);
+                CssSheet sheet = sheets.GetOrAdd(copy, _ => CssRules.Read(text, StyleSyntax.Css, new StyleReading(cancel)));
+                found.Add(new StyledBy(copy, Path.GetFileName(address.AbsolutePath) is { Length: > 0 } name ? name : address.Host, sheet, null));
                 foreach (string imported in sheet.Imports)
                 {
                     await FollowAsync(PageLinks.Imported(address.AbsoluteUri, imported), null, from, serving, depth + 1);
@@ -203,12 +238,12 @@ public sealed class PageStylesheets
             {
                 count++;
                 IReadOnlyList<string> bundled = Bundled(bundling, projects, root, files);
+                bundles.AddRange(bundled.Where(b => !seen.Contains(b)));
                 foreach (string scoped in bundled.Where(s => seen.Add(s)))
                 {
-                    string component = Path.GetFileNameWithoutExtension(scoped[..^4]);
-                    if (Read(scoped, texts, unread) is { } rules)
+                    if (Read(scoped, texts, unread, cancel) is { } rules)
                     {
-                        Take(scoped, Path.GetFileName(scoped), rules, rule => rule.Deep && razor && (parents ??= Parents(path, bundled, texts)).Contains(component));
+                        found.Add(new StyledBy(scoped, Path.GetFileName(scoped), rules, Path.GetFileNameWithoutExtension(scoped[..^4])));
                     }
                 }
                 return;
@@ -223,27 +258,14 @@ public sealed class PageStylesheets
             {
                 return;
             }
-            if (Read(file, texts, unread) is not { } local)
+            if (Read(file, texts, unread, cancel) is not { } local)
             {
                 return;
             }
-            Take(file, Path.GetFileName(file), local, _ => true);
+            found.Add(new StyledBy(file, Path.GetFileName(file), local, null));
             foreach (string imported in local.Imports)
             {
                 await FollowAsync(serving is null ? imported : PageLinks.Imported(href, imported), null, file, serving, depth + 1);
-            }
-        }
-
-        void Take(string file, Words name, CssSheet sheet, Func<CssClassRule, bool> offered)
-        {
-            foreach (CssClassRule rule in sheet.Rules)
-            {
-                if (!classes.TryGetValue(rule.Name, out List<DefinedClass>? defined))
-                {
-                    classes[rule.Name] = defined = [];
-                }
-                // Another component's scoped class is known, so never said to be missing, but offered only where ::deep takes it.
-                defined.Add(new DefinedClass(rule.Name, name, file, sheet, rule, offered(rule)));
             }
         }
     }
@@ -290,12 +312,12 @@ public sealed class PageStylesheets
 
     /// <summary>What a page gives its classes, as the editor has it, else as last read from disk: null for a page gone, and for
     /// one that could not be read, which <paramref name="unread"/> is told of and which is read again next time.</summary>
-    private PageText? PageOf(string page, ProjectModel? serving, OpenTexts texts, List<Words> unread)
+    private PageText? PageOf(string page, ProjectModel? serving, OpenTexts texts, List<Words> unread, CancellationToken cancel)
     {
         string? address = PageAddress(page, serving);
         if (texts.Open(page) is { } open)
         {
-            return PageText.Of(open.ToString(), RazorFiles.Is(page), address);
+            return PageText.Of(open.ToString(), RazorFiles.Is(page), address, cancel);
         }
         if (pages.TryGetValue(page, out PageText? kept))
         {
@@ -303,7 +325,7 @@ public sealed class PageStylesheets
         }
         try
         {
-            return pages[page] = PageText.Of(File.ReadAllText(page), RazorFiles.Is(page), address);
+            return pages[page] = PageText.Of(File.ReadAllText(page), RazorFiles.Is(page), address, cancel);
         }
         catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
         {
@@ -423,11 +445,11 @@ public sealed class PageStylesheets
 
     /// <summary>A stylesheet's rules, as the editor has it, else as last read from disk: null for one that could not be read,
     /// which <paramref name="unread"/> is told of and which is read again next time.</summary>
-    private CssSheet? Read(string file, OpenTexts texts, List<Words> unread)
+    private CssSheet? Read(string file, OpenTexts texts, List<Words> unread, CancellationToken cancel)
     {
         if (texts.Open(file) is { } open)
         {
-            return CssRules.Read(open.ToString());
+            return CssRules.Read(open.ToString(), StyleSyntax.Css, new StyleReading(cancel));
         }
         if (sheets.TryGetValue(file, out CssSheet? kept))
         {
@@ -435,7 +457,7 @@ public sealed class PageStylesheets
         }
         try
         {
-            return sheets[file] = CssRules.Read(File.ReadAllText(file));
+            return sheets[file] = CssRules.Read(File.ReadAllText(file), StyleSyntax.Css, new StyleReading(cancel));
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
@@ -621,12 +643,25 @@ public sealed class PageStylesheets
         });
     }
 
+    /// <summary>The scripts of the folder an HTML file runs by its <c>&lt;script&gt;</c>s; null where one is a module, which
+    /// may run any of them.</summary>
+    private IReadOnlySet<string>? ScriptsOf(string page, ProjectModel? project, IReadOnlyList<ProjectModel> projects, OpenTexts texts, CancellationToken cancel)
+    {
+        ProjectModel? serving = project is { IsWeb: true } && PathNames.IsUnder(page, Path.Combine(project.Folder, "wwwroot")) ? project : null;
+        (IReadOnlyList<string> scripts, bool module) = PageLinks.Scripts(texts.Text(page) ?? string.Empty, new StyleReading(cancel));
+        return module ? null : new HashSet<string>(scripts.Where(s => WebAddress(s) is null).Select(s => Local(PageLinks.Imported(PageAddress(page, serving) ?? string.Empty, s), page, serving, projects)).OfType<string>(), PathNames.Comparer);
+    }
+
     /// <summary>What a page gives its classes: the stylesheets it links, and its <c>&lt;style&gt;</c> blocks' rules, if any.</summary>
     private sealed record PageText(IReadOnlyList<LinkedSheet> Links, CssSheet? Style)
     {
         /// <summary>A page's text read, passed over where it says nothing of either, as most of a project's components do.</summary>
-        public static PageText Of(string text, bool razor, string? address) => new(
-            text.Contains("stylesheet", StringComparison.OrdinalIgnoreCase) || text.Contains("@import", StringComparison.OrdinalIgnoreCase) ? PageLinks.Stylesheets(text, razor, address) : [],
-            text.Contains("<style", StringComparison.OrdinalIgnoreCase) && PageLinks.StyleText(text, razor) is { } css ? CssRules.Read(css) : null);
+        public static PageText Of(string text, bool razor, string? address, CancellationToken cancel)
+        {
+            StyleReading reading = new(cancel);
+            return new(
+                text.Contains("stylesheet", StringComparison.OrdinalIgnoreCase) || text.Contains("@import", StringComparison.OrdinalIgnoreCase) ? PageLinks.Stylesheets(text, razor, address, reading) : [],
+                text.Contains("<style", StringComparison.OrdinalIgnoreCase) && PageLinks.StyleText(text, razor, reading) is { } css ? CssRules.Read(css, StyleSyntax.Css, reading) : null);
+        }
     }
 }

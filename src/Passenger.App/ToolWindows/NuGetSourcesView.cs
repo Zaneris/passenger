@@ -240,11 +240,42 @@ public sealed class NuGetSourcesView : Panel
         {
             return;
         }
-        ConfirmDialog confirm = new(ToolWindowWords.DeletingFeed, ToolWindowWords.DeleteFeedQuestion(feed.Name), ToolWindowWords.DeleteFeed);
+        (IReadOnlyList<string> Lost, IReadOnlyList<(string Pattern, IReadOnlyList<string> Feeds)> Reassigned) affected;
+        try
+        {
+            PackageSourceSet loaded = sources;
+            affected = await BackgroundWork.Run(() => loaded.PatternsLosingFeed(file.Path, feed.Name));
+        }
+        catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or XmlException or InvalidOperationException or NuGet.Configuration.NuGetConfigurationException)
+        {
+            ShowWriteProblem(failed);
+            return;
+        }
+        StackPanel moved = new() { Spacing = Gaps.Tight };
+        FormRows.Scope(moved);
+        if (affected.Lost.Count > 0)
+        {
+            moved.Children.Add(Row(ToolWindowWords.PackagesWithNoFeed, affected.Lost));
+        }
+        foreach (IGrouping<string, (string Pattern, IReadOnlyList<string> Feeds)> taken in affected.Reassigned.GroupBy(r => string.Join('\n', r.Feeds), StringComparer.Ordinal))
+        {
+            moved.Children.Add(Row(ToolWindowWords.PackagesNowFrom(Plural.Listed(Words.Names(taken.First().Feeds))), [.. taken.Select(r => r.Pattern)]));
+        }
+        ConfirmDialog confirm = new(ToolWindowWords.DeletingFeed, ToolWindowWords.DeleteFeedQuestion(feed.Name), ToolWindowWords.DeleteFeed,
+            detail: moved.Children.Count == 0 ? null : moved);
         if (await confirm.ShowDialog<bool>(window))
         {
-            await WriteAsync([file.Path], () => NuGetConfigEditor.Remove(file.Path, feed.Name));
+            await WriteAsync([file.Path], () => NuGetConfigEditor.Remove(file.Path, feed.Name), ToolWindowWords.DeleteFeed);
         }
+    }
+
+    /// <summary>A row of the delete question: what becomes of some packages, and the patterns naming them, the label at
+    /// their first line where they wrap.</summary>
+    private static Grid Row(Words label, IReadOnlyList<string> patterns)
+    {
+        Grid row = FormRows.Of(label, DialogFooter.Paragraph(FewNames.Of(patterns)), out TextBlock name);
+        name.VerticalAlignment = VerticalAlignment.Top;
+        return row;
     }
 
     private async Task<FeedEdit?> AskAsync(FeedDialog dialog) =>
@@ -253,7 +284,7 @@ public sealed class NuGetSourcesView : Panel
     /// <summary>Writes the change to <paramref name="paths"/> off the window's thread, then, once they have landed (saying
     /// meanwhile which another program holds), has the window take those open into its editors and reads the sources
     /// again; a file that will not take it says why under the tab.</summary>
-    private async Task WriteAsync(IReadOnlyList<string> paths, Action change)
+    private async Task WriteAsync(IReadOnlyList<string> paths, Action change, Words? undoName = null)
     {
         problem.IsVisible = false;
         try
@@ -261,6 +292,14 @@ public sealed class NuGetSourcesView : Panel
             if (owner.Packages.SaveFirst is { } save && await save(null, CancellationToken.None) is { } unsaved)
             {
                 throw new RefusedException(unsaved);
+            }
+            using Editors.CommandHistory.Recording? recording = undoName is null ? null : owner.Packages.Commands?.RecordWrites(undoName);
+            if (recording is not null)
+            {
+                foreach (string path in paths)
+                {
+                    recording.Watch(path);
+                }
             }
             await BackgroundWork.Run(change);
             if (await Editors.EditorArea.LandedAsync(paths, Waiting) is [(_, Exception unlanded), ..])
@@ -271,8 +310,7 @@ public sealed class NuGetSourcesView : Panel
         }
         catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or XmlException or InvalidOperationException)
         {
-            ShownWords.Set(problem, TextBlock.TextProperty, ToolWindowWords.ChangeNotWritten(RefusedException.Of(failed)));
-            problem.IsVisible = true;
+            ShowWriteProblem(failed);
         }
         owner.Packages.Wrote(paths);
         await owner.ReloadSourcesAsync();
@@ -282,6 +320,12 @@ public sealed class NuGetSourcesView : Panel
             ShownWords.Set(problem, TextBlock.TextProperty, said);
             problem.IsVisible = true;
         }
+    }
+
+    private void ShowWriteProblem(Exception failed)
+    {
+        ShownWords.Set(problem, TextBlock.TextProperty, ToolWindowWords.ChangeNotWritten(RefusedException.Of(failed)));
+        problem.IsVisible = true;
     }
 
     /// <summary>A row for whichever file the list hands its container: its icon, its name and folder, and where it

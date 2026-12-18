@@ -165,6 +165,55 @@ font_command() {
     done
 }
 
+# The loader Passenger's programs name, and where nix-ld finds the real one and the libraries it gives them, as it reads.
+case $(uname -m) in
+    aarch64) interpreter=/lib/ld-linux-aarch64.so.1 ;;
+    *) interpreter=/lib64/ld-linux-x86-64.so.2 ;;
+esac
+nix_ld_loader=${NIX_LD:-/run/current-system/sw/share/nix-ld/lib/ld.so}
+nix_ld_path=${NIX_LD_LIBRARY_PATH:-/run/current-system/sw/share/nix-ld/lib}
+
+# Whether nix-ld stands in for that loader, as NixOS runs a program built for any Linux only through it, giving it the
+# libraries its configuration lists: NixOS's own stub refuses the program otherwise.
+nix_ld_on() {
+    case $(readlink -f "$interpreter" 2> /dev/null) in
+        */nix-ld*) [ -e "$nix_ld_loader" ] ;;
+        *) return 1 ;;
+    esac
+}
+
+# The libraries a Passenger folder's list names (its libraries file, tools/linux/libraries), as "file package" lines,
+# each one Passenger loads: a package of "-" marks one it never does.
+listed_libraries() {
+    [ -f "$1/libraries" ] || return 0
+    sed 's/#.*//' "$1/libraries" | while read -r library package _; do
+        if [ -n "$library" ] && [ "$package" != - ]; then
+            echo "$library $package"
+        fi
+    done
+}
+
+# Those of the list nix-ld gives no program, a file of that name, or of a later version, in none of its folders.
+nix_ld_lacks() {
+    listed_libraries "$1" | while read -r library package; do
+        found=
+        old_ifs=$IFS
+        IFS=:
+        for folder in $nix_ld_path; do
+            for file in "$folder/$library" "$folder/$library".*; do
+                [ -e "$file" ] && found=1
+            done
+        done
+        IFS=$old_ifs
+        [ -n "$found" ] || echo "$library $package"
+    done
+}
+
+# The packages of "file package" lines, once each, as nix-ld's libraries take them in a NixOS configuration.
+nix_packages() {
+    printf 'with pkgs; [ %s]' "$(while read -r _ package; do echo "$package"; done | LC_ALL=C sort -u | tr '\n' ' ')"
+}
+
 # The desktop's caches of entries, file types and icons, where the system has the tools: a cache it has no tool for
 # is one it does not keep.
 refresh() {
@@ -240,6 +289,21 @@ if [ -n "$archive" ]; then
 fi
 
 is_passenger "$here" || fail "$here holds no Passenger: run the install.sh of an unpacked Passenger-linux-*.tar.gz"
+# Without nix-ld nothing of Passenger starts on NixOS: the setting is said before anything is installed.
+nixos=
+if [ -e /etc/NIXOS ]; then
+    nixos=1
+    if ! nix_ld_on; then
+        cat >&2 <<EOF
+install.sh: NixOS runs Passenger, which is built for any Linux, only through nix-ld, which is off. Add this to your
+NixOS configuration, run sudo nixos-rebuild switch, then run $0 again:
+
+  programs.nix-ld.enable = true;
+  programs.nix-ld.libraries = $(listed_libraries "$here" | nix_packages);
+EOF
+        exit 1
+    fi
+fi
 # The menu entry names the launcher in a quoted string, in which the desktop entry spec gives these characters meanings.
 case $dest in
     *[\"\`\$\\%]*) fail "$dest has a character a desktop entry cannot name (\" \` \$ \\ %)" ;;
@@ -322,7 +386,19 @@ esac
 # What Passenger needs and this system lacks, said now, not as a window that never opens (ldconfig may be in /sbin).
 missing=
 ldconfig=$(command -v ldconfig || echo /sbin/ldconfig)
-if [ -x "$ldconfig" ]; then
+if [ -n "$nixos" ]; then
+    # On NixOS, the libraries of its list that nix-ld gives no program, with the line that adds them.
+    lacking=$(nix_ld_lacks "$dest")
+    if [ -n "$lacking" ]; then
+        named=$(echo "$lacking" | { comma=; while read -r library _; do printf '%s%s' "$comma" "$library"; comma=", "; done; })
+        cat >&2 <<EOF
+nix-ld gives Passenger no $named. Add their packages to your NixOS configuration, run sudo nixos-rebuild switch,
+then start Passenger:
+
+  programs.nix-ld.libraries = $(echo "$lacking" | nix_packages);
+EOF
+    fi
+elif [ -x "$ldconfig" ]; then
     known=$("$ldconfig" -p 2> /dev/null || true)
     for library in libX11.so.6 libICE.so.6 libSM.so.6 libfontconfig.so.1; do
         case $known in

@@ -503,17 +503,39 @@ public sealed class DatabaseServersTests
                     Field<TextBox>("DatabaseSshKey").Text = keyFile;
                 }
                 Field<TextBox>("DatabaseSshPassword").Text = SshPassword;
-                Ui.ClickButton(dialog, "Connect");
+                Ui.ClickButton(dialog, "Test Connection");
                 Ui.WaitFor(() => dialog.OwnedWindows.OfType<ConfirmDialog>().Any(d => d.IsVisible) || !dialog.IsVisible,
                     () => Field<TextBlock>("DatabaseConnectionError").Text ?? "the host key's question", TimeSpan.FromMinutes(1));
                 ConfirmDialog trust = dialog.OwnedWindows.OfType<ConfirmDialog>().Single(d => d.IsVisible);
                 Assert.Contains("SHA256:", string.Join(" ", trust.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text)), StringComparison.Ordinal);
                 Ui.ClickButton(trust, "Trust");
+                Ui.WaitFor(() => Field<Button>("DatabaseConnectionTest").IsEnabled,
+                    () => Field<TextBlock>("DatabaseConnectionError").Text ?? "the connection test finished", TimeSpan.FromMinutes(1));
+                Assert.True(dialog.IsVisible, "Testing the new SSH password closed the connection dialog");
+                Assert.False(Field<TextBlock>("DatabaseConnectionError").IsVisible,
+                    Field<TextBlock>("DatabaseConnectionError").Text ?? "Testing the new SSH password failed");
+                Assert.Equal(DatabaseWords.ConnectedTo("Direct").Shown, Ui.WordsOf(Field<TextBlock>("DatabaseConnectionProgress")));
+                Assert.DoesNotContain(window.Database.Sources, source => source.Name == "Direct");
+                // The host key trusted for the test is not asked about again.
+                Ui.ClickButton(dialog, "Connect");
                 Ui.WaitFor(() => !dialog.IsVisible && window.Database.Sources.Any(s => s.Name == "Direct"), () => window.Database.Said.English);
                 DatabaseSource direct = window.Database.Sources.Single(s => s.Name == "Direct");
                 Assert.StartsWith("SHA256:", Assert.Single(direct.Tunnel!.HostKeys).Fingerprint, StringComparison.Ordinal);
                 Assert.Equal(SshPassword, SystemCredentials.Read(DatabaseController.CredentialService, direct.TunnelAccount));
                 window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Source.Id == direct.Id));
+
+                // Its settings opened again test it by the secrets kept, and by a password typed over the one kept.
+                Assert.True(window.Perform(AppActions.DatabaseConnectionEdit), "Edit Database Connection did not run");
+                Ui.WaitFor(() => window.OwnedWindows.OfType<DatabaseConnectionDialog>().Any(d => d.IsVisible), "Direct's settings");
+                dialog = window.OwnedWindows.OfType<DatabaseConnectionDialog>().Single(d => d.IsVisible);
+                Ui.ClickButton(dialog, "Test Connection");
+                Ui.WaitFor(() => Field<Button>("DatabaseConnectionTest").IsEnabled, "Direct tested as kept", TimeSpan.FromMinutes(1));
+                Assert.False(Field<TextBlock>("DatabaseConnectionError").IsVisible, $"Direct was not tested by the secrets kept: {Field<TextBlock>("DatabaseConnectionError").Text}");
+                Field<TextBox>("DatabasePassword").Text = "not the password";
+                Ui.ClickButton(dialog, "Test Connection");
+                Ui.WaitFor(() => Field<Button>("DatabaseConnectionTest").IsEnabled, "Direct tested by another password", TimeSpan.FromMinutes(1));
+                Assert.True(Field<TextBlock>("DatabaseConnectionError").IsVisible, "Direct was tested by the password kept, not the one typed");
+                Ui.ClickButton(dialog, "Cancel");
                 Assert.True(window.Perform(AppActions.DatabaseConsole), "Open Query Console did not run");
                 Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console is { } opened && opened != console, "a console of the connection through the bastion");
                 SqlConsole through = window.EditorArea.ActiveGroup.Console!.Console!;
@@ -822,6 +844,69 @@ public sealed class DatabaseServersTests
             File.Delete(agentSocket);
             Docker.Remove(name, ssh, inner, second);
             Docker.Ask(["network", "rm", name]);
+        }
+    }
+
+    /// <summary>Turkish distinguishes i from I even without case sensitivity, so opening a listed table needs the exact
+    /// names of SQL Server's catalog views and their columns.</summary>
+    [AvaloniaFact]
+    public void A_SQL_Server_table_under_Turkish_CI_AS_shows_its_keys_indexes_and_DDL_and_takes_an_edit()
+    {
+        Assert.SkipWhen(Docker.WhyNot is not null, Docker.WhyNot ?? string.Empty);
+        Assert.SkipWhen(Docker.Said("image", "inspect", SqlServerImage) is null, $"The engine lacks {SqlServerImage}, which this test never pulls: pull it to run the test");
+        const DatabaseKind Kind = DatabaseKind.SqlServer;
+        string name = $"ptest{Environment.ProcessId.ToString(CultureInfo.InvariantCulture)}dbturkish";
+        try
+        {
+            Docker.Run("run", "-d", "--pull=never", "--name", name, "--label", Docker.RunLabel, "-p", "127.0.0.1::1433",
+                "-e", "ACCEPT_EULA=Y", "-e", "MSSQL_SA_PASSWORD=" + Password, SqlServerImage);
+            string connection = $"Server=127.0.0.1,{Published(name, 1433)};Initial Catalog=shop;User ID=sa;Password={Password};TrustServerCertificate=True";
+            Ui.WaitFor(() => Made(Kind, connection, turkish: true), () => $"{SqlServerImage} to hold the shop, its log ending {Docker.Said("logs", "--tail", "5", name)}",
+                TimeSpan.FromMinutes(3));
+            Execute(Kind, connection, "CREATE INDEX products_name ON products (name)");
+            string folder = TestFolders.Create("database-turkish");
+            TestFolders.Write(folder, "Shop.csproj", TestProjects.Console());
+            TestFolders.Write(folder, "Program.cs", "System.Console.WriteLine(1);");
+            TestFolders.Write(folder, "appsettings.json", $$$"""{"ConnectionStrings":{"Shop":"{{{connection}}}"}}""");
+            MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+            try
+            {
+                window.ShowToolWindow(ToolWindowIds.Database);
+                Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy && window.Database.Sources.Any(s => s.Name == "Shop"), () => window.Database.Said.English);
+                foreach (string row in (string[])["Shop", "shop", "dbo", "Tables", "products", "Columns", "Keys", "Indexes"])
+                {
+                    DatabaseTests.Open(window, row);
+                }
+                DatabaseExplorer explorer = window.DatabaseExplorer;
+                Assert.Contains(explorer.Rows, r => r.Kind == DatabaseNodeKind.Column && r.Title == "id" && r.Detail.English.Contains("primary key", StringComparison.Ordinal));
+                Assert.Contains(explorer.Rows, r => r.Kind == DatabaseNodeKind.Key && r.Title.EndsWith("PRIMARY KEY · id", StringComparison.Ordinal));
+                Assert.Contains(explorer.Rows, r => r.Kind == DatabaseNodeKind.Index && r.Title == "products_name · name");
+                DatabaseNode products = explorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Table && r.Title == "products");
+                explorer.Choose(products);
+                Assert.True(window.Perform(AppActions.DatabaseShowDdl), "Show DDL did not run");
+                Ui.WaitFor(() => window.EditorArea.Active?.Name.EndsWith("products.sql", StringComparison.Ordinal) == true && !window.Database.Busy, () => window.Database.Said.English);
+                string ddl = window.EditorArea.Active!.Text.Snapshot.ToString();
+                Assert.Contains("PRIMARY KEY CLUSTERED ([id])", ddl, StringComparison.Ordinal);
+                Assert.Contains("INDEX [products_name] ON [dbo].[products] ([name])", ddl, StringComparison.Ordinal);
+
+                explorer.Choose(products);
+                Assert.True(window.Perform(AppActions.DatabaseOpenTable), "Open Table Data did not run");
+                Ui.WaitFor(() => window.EditorArea.Active?.DatabaseTable is { Reading: false, Rows.RowCount: 3 }, () => window.Database.Said.English);
+                DatabaseTableTab data = window.EditorArea.Active!.DatabaseTable!;
+                Assert.Equal("tea", data.Rows!.Cell(0, 1));
+                Write(window, Tab<CellGrid>(window, "DatabaseTabResults"), (0, 1), "green tea");
+                Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
+                Ui.WaitFor(() => data is { Reading: false, Edits.IsEmpty: true }, () => data.Said.English);
+                Assert.Equal(["green tea", "coffee", "milk"], Names(Kind, connection));
+            }
+            finally
+            {
+                window.Close();
+            }
+        }
+        finally
+        {
+            Docker.Remove(name);
         }
     }
 
@@ -2581,7 +2666,7 @@ public sealed class DatabaseServersTests
 
     /// <summary>PostgreSQL and MariaDB signed in to by Microsoft Entra ID tokens as Azure's servers take them, as the password
     /// of the account's own user, Entra and Resource Manager a stand-in (<see cref="StandInEntra"/>): a PostgreSQL connection
-    /// made before any account is signed in, refused until Sign In opens Entra's page and the person signs in there as ann;
+    /// made before any account is signed in, opening Entra's page and resuming once the person signs in there as ann;
     /// then a MariaDB connection whose dialog signs bob in, lists the servers his subscription holds and takes his, read as
     /// bob, by an agent too.</summary>
     private static void EntraSignIns()
@@ -2632,33 +2717,20 @@ public sealed class DatabaseServersTests
                     Ui.Await(Waiting.Apart(() => StandInEntra.ApproveAsync(page, account)), $"{account}'s sign-in on Entra's page", TimeSpan.FromMinutes(1));
                 }
 
-                // Made before any account is signed in: refused until Sign In.
+                // Connect itself opens the browser and resumes its original read, with no separate Sign In action.
                 DatabaseConnectionDialog first = Add(DatabaseKind.Postgres, "Shop on PostgreSQL");
                 Field<TextBox>(first, "DatabaseHost").Text = "127.0.0.1";
                 Field<NumericUpDown>(first, "DatabasePort").Value = postgresPort;
                 Field<TextBox>(first, "DatabaseName").Text = "postgres";
                 Assert.False(Field<TextBox>(first, "DatabasePassword").IsEffectivelyVisible, "The password stayed asked for with Entra ID's sign-in chosen");
-                Ui.ClickButton(first, "Connect");
+                SignInOnEntra("ann", () => Ui.Click(Field<Button>(first, "DatabaseConnectionConnect"), settle: false));
                 Ui.WaitFor(() => !first.IsVisible && window.Database.Sources.Any(s => s.Name == "Shop on PostgreSQL"),
                     () => $"the connection kept ({Field<TextBlock>(first, "DatabaseConnectionError").Text}, the dialog shown: {first.IsVisible}); the log ends:\n{string.Join('\n', Ui.IdeLog().Split('\n').TakeLast(15))}");
                 Ui.WaitFor(() => !window.Database.Busy, () => window.Database.Said.English);
                 DatabaseNode postgresRow = window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Shop on PostgreSQL");
-                if (!postgresRow.IsExpanded)
-                {
-                    window.DatabaseExplorer.Choose(postgresRow);
-                    Ui.Await(window.DatabaseExplorer.ToggleAsync(postgresRow), "the connection to be refused");
-                }
-                Assert.False(postgresRow.IsExpanded, "A connection by Entra ID opened with no account signed in");
-                Assert.Equal(Refusals.AzureSignInNeeded(null).Shown, window.Database.Said.English);
+                Assert.True(postgresRow.IsExpanded, "The original connection did not resume after browser authentication");
+                Assert.Contains((StandInEntra.AccountOf("ann"), StandInEntra.Tenant, "ossrdbms"), entra.Issued);
                 window.DatabaseExplorer.Choose(postgresRow);
-                List<(bool Succeeded, string Said)> told = [];
-                window.Actions.Work.Told += (_, outcome) => told.Add((outcome.Succeeded, outcome.Said.Shown));
-                SignInOnEntra("ann", () => Assert.True(window.Perform(AppActions.DatabaseSignIn), "Sign In did not run"));
-                Ui.WaitFor(() => window.Actions.Work.Of(AppActions.DatabaseSignIn) is null && told.Any(t => t.Said.Contains("Entra", StringComparison.Ordinal)),
-                    () => $"the sign-in told; Entra heard:\n{string.Join('\n', entra.Heard)}\nand the log says:\n{string.Join('\n', Ui.IdeLog().Split('\n').Where(l => l.Contains("Entra", StringComparison.Ordinal)))}",
-                    TimeSpan.FromMinutes(1));
-                Assert.Contains((true, $"Signed in to Microsoft Entra ID as {StandInEntra.AccountOf("ann")}"), told);
-                Ui.WaitFor(() => !window.Database.Busy, () => window.Database.Said.English);
                 foreach (string row in (string[])["Shop on PostgreSQL", "postgres", "public", "Tables"])
                 {
                     if (window.DatabaseExplorer.Rows.Any(r => r.Title == row && r.Expands && !r.IsExpanded))
@@ -2943,7 +3015,7 @@ public sealed class DatabaseServersTests
     }
 
     /// <summary>Whether the server takes a connection, making the shop's tables in it the first time it does.</summary>
-    private static bool Made(DatabaseKind kind, string connection)
+    private static bool Made(DatabaseKind kind, string connection, bool turkish = false)
     {
         string server = kind switch
         {
@@ -2955,7 +3027,7 @@ public sealed class DatabaseServersTests
         {
             if (kind == DatabaseKind.SqlServer)
             {
-                Execute(kind, server, "IF DB_ID('shop') IS NULL CREATE DATABASE shop");
+                Execute(kind, server, "IF DB_ID('shop') IS NULL CREATE DATABASE shop" + (turkish ? " COLLATE Turkish_CI_AS" : string.Empty));
             }
             Execute(kind, connection, """
                 CREATE TABLE products (id int PRIMARY KEY, name varchar(40) NOT NULL, price decimal(6,2));

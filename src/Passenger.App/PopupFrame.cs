@@ -102,12 +102,15 @@ public static class PopupFrame
     }
 
     /// <summary>What a card scrolls as it gives way in height (<see cref="CSharp.IGivesWayInHeight"/>): upright alone, its
-    /// words wrapping clear of its bar while that shows (Shell.axaml's <c>ScrollViewer.clearOfBar</c>), never under it.</summary>
+    /// words wrapping clear of its bar while that shows (Shell.axaml's <c>ScrollViewer.clearOfBar</c>), never under it, the
+    /// room of a focus ring past them kept in what it shows.</summary>
     public static ScrollViewer Scrolled(Control? content = null) => new()
     {
         Content = content,
         HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
         Classes = { StyleClasses.ClearOfBar },
+        Padding = new Thickness(FocusRing.RingWidth),
+        Margin = new Thickness(-FocusRing.RingWidth),
     };
 
     /// <summary>A popup as it shows, in the frame: itself where it is a frame or holds one as its content, else in a frame

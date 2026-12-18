@@ -393,6 +393,19 @@ public sealed partial class GodotShaderLanguage
     /// constant's values only where written as values.</summary>
     private bool Before48 => compileInfo.Godot is { } godot && godot < Godot48;
 
+    /// <summary>What the function of this name calls and uses, made as it's first asked for as Godot's map makes it, so
+    /// a use outside any function (a varying in a constant) is noted under the empty name in place of
+    /// throwing.</summary>
+    private CallInfo CallsOf(string name)
+    {
+        if (!callsInfo.TryGetValue(name, out CallInfo? calls))
+        {
+            calls = new CallInfo();
+            callsInfo[name] = calls;
+        }
+        return calls;
+    }
+
     /// <summary>Whether the Godot the compile follows has a table's entry only on the high end: a function that came to be so
     /// in a later version is refused only where that version or a newer one is known to run the shader.</summary>
     private bool OnlyOnHighEnd(BuiltinFuncDef entry) =>

@@ -36,6 +36,22 @@ public sealed record StepMatch(MatchStatus Status, IReadOnlyList<BoundStep> Bind
 {
     public static readonly StepMatch None = new(MatchStatus.Undefined, []);
 
+    /// <summary>One step's definitions for navigation and edits, after each project has matched it independently.
+    /// Two definitions that never compete in one project are not ambiguous.</summary>
+    public static StepMatch Across(IReadOnlyList<StepMatch> matches)
+    {
+        if (matches.Count == 1)
+        {
+            return matches[0];
+        }
+        BoundStep[] bindings = [.. matches
+            .SelectMany(m => m.Bindings)
+            .DistinctBy(b => StepLibrary.KeyOf(b.Binding))];
+        MatchStatus status = matches.Any(m => m.Status == MatchStatus.Ambiguous) ? MatchStatus.Ambiguous
+            : bindings.Length > 0 ? MatchStatus.Defined : MatchStatus.Undefined;
+        return new StepMatch(status, bindings);
+    }
+
     public IReadOnlyList<RefusedArgument> Refused { get; init; } = [];
 
     public Words? Miscounted { get; init; }

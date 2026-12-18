@@ -25,7 +25,12 @@ public partial class MainWindow
     /// only in shape, each a different action's, so kept apart.</summary>
     private void AddDatabase()
     {
-        DatabaseController controller = database = new DatabaseController(work, said => status.Text = said, why => Refuse(why)) { ByAgent = () => AgentActs, AskServer = AskSignInServerAsync };
+        DatabaseController controller = database = new DatabaseController(work, said => status.Text = said, why => Refuse(why))
+        {
+            ByAgent = () => AgentActs,
+            AskServer = AskSignInServerAsync,
+            SignInToEntra = AskForDatabaseTokenAsync,
+        };
         Docking.ToolWindow shown = new(ToolWindowIds.Database, ToolWindowTitles.Database, IconKeys.Database, () =>
         {
             DatabaseExplorer view = databaseExplorer = new DatabaseExplorer(controller, WhyNotOpened, WhyNotTrusted, id => RowMenuItem(id, DatabaseContext),
@@ -453,6 +458,24 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>A database's token asked of the person by the work opening it, which says so as its stage and whose Stop ends
+    /// the sign-in.</summary>
+    private async Task<string> AskForDatabaseTokenAsync(Working working, string? account, string? tenant, string scope, CancellationToken cancel)
+    {
+        try
+        {
+            return await AzureSignIn.SignInTokenAsync(account, tenant, scope, page =>
+            {
+                working.Say(DatabaseWords.SignInOnPage);
+                Browse(page);
+            }, code => SayCode(working, DatabaseWords.EnterEntraCode(code), code), cancel);
+        }
+        finally
+        {
+            UiThread.Post(() => databaseExplorer?.SayCode(null, null));
+        }
+    }
+
     /// <summary>Sign In for an Entra ID connection: Entra's page opened in the browser for the person to sign in there, a
     /// device's code said where that page cannot answer this machine; then the connections read again.</summary>
     private async Task SignInToEntraAsync()
@@ -465,8 +488,11 @@ public partial class MainWindow
         {
             try
             {
-                string account = await AzureSignIn.SignInAsync(page => UiThread.Post(() => Browse(page)),
-                    code => UiThread.Post(() => SayCode(work, DatabaseWords.EnterEntraCode(code), code)), work.Stopping);
+                DatabaseSource source = ChosenConnection()!;
+                CloudSignIn signIn = source.SignIn!;
+                // Not held: it waits on the person at Entra's page, for as long as they take.
+                string account = await BackgroundWork.Unheld(() => AzureSignIn.SignInAsync(signIn.Account, signIn.Tenant, AzureSignIn.ScopeOf(source.Kind), Browse,
+                    code => SayCode(work, DatabaseWords.EnterEntraCode(code), code), work.Stopping), work.Stopping);
                 work.Tell(true, DatabaseWords.SignedInToEntra(account));
             }
             catch (IOException failed)
@@ -474,7 +500,7 @@ public partial class MainWindow
                 work.Tell(false, RefusedException.Of(failed));
                 return;
             }
-            catch (OperationCanceledException) when (work.IsStopped)
+            catch (OperationCanceledException)
             {
                 work.Tell(false, DatabaseWords.StoppedEntraSignIn);
                 return;
@@ -502,7 +528,7 @@ public partial class MainWindow
         Words said;
         if (CloudSignIns.SignsInToEntra(source))
         {
-            IReadOnlyList<string> forgot = await AzureSignIn.SignOutAsync(source.SignIn?.Account);
+            IReadOnlyList<string> forgot = await BackgroundWork.Run(() => AzureSignIn.SignOutAsync(source.SignIn?.Account));
             said = forgot.Count == 0 ? DatabaseWords.NoEntraSignIn : DatabaseWords.SignedOutOfEntra(Plural.Listed([.. forgot.Select(Words.Verbatim)]));
         }
         else if (CloudSignIns.ProfileOf(source) is { } profile && AwsProfiles.IdentityCenterOf(profile) is { } session)
@@ -614,7 +640,7 @@ public partial class MainWindow
         {
             return;
         }
-        DatabaseConnectionDialog dialog = new(folder, original, page => UiThread.Post(() => Browse(page)));
+        DatabaseConnectionDialog dialog = new(folder, original, Browse, WhyNotOpened);
         if (await dialog.ShowDialog<DatabaseSource?>(this) is not { } source || session != current)
         {
             return;

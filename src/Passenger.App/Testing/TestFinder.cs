@@ -332,6 +332,12 @@ public sealed class TestFinder
     public IReadOnlySet<string> ProjectsOf(string path)
     {
         UiThread.Check();
+        if (Bdd.FeatureChecks.IsFeature(path))
+        {
+            return ProjectModel.CompilingFeature(Projects, path)
+                .Select(p => p.Path)
+                .ToHashSet(PathNames.Comparer);
+        }
         HashSet<string> holding = new(PathNames.Comparer);
         foreach (ProjectModel project in Projects)
         {

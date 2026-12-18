@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -19,9 +20,15 @@ public static class Tags
     /// <summary>A tag of words (transitive, a Git ref, a health, Not installed): muted, else in <paramref name="colour"/>'s
     /// token; on <paramref name="ground"/>'s token where it is given one. Its words end in an ellipsis where it is held
     /// narrower than they are.</summary>
-    public static Border Of(string? words, string? colour = null, string? ground = null)
+    public static Border Of(string? words, string? colour = null, string? ground = null) =>
+        Around(new TextBlock { Text = words, TextTrimming = TextTrimming.CharacterEllipsis }, colour, ground);
+
+    /// <summary>A tag of words that cut themselves their own way (a ref's, <see cref="Vcs.RefWords"/>), otherwise as
+    /// <see cref="Of"/> makes one.</summary>
+    public static Border Around(TextBlock text, string? colour = null, string? ground = null)
     {
-        TextBlock text = new() { Classes = { StyleClasses.Caption }, Text = words, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        text.Classes.Add(StyleClasses.Caption);
+        text.VerticalAlignment = VerticalAlignment.Center;
         if (colour is null)
         {
             text.Classes.Add(StyleClasses.Muted);
@@ -38,8 +45,8 @@ public static class Tags
         return tag;
     }
 
-    /// <summary>A tag of words said in the person's language, said again as the language changes, as <see cref="Of"/> makes
-    /// one.</summary>
+    /// <summary>A tag of words said in the person's language, said again as the language changes, as
+    /// <see cref="Of"/> makes one.</summary>
     public static Border Said(Passenger.Core.Words words, string? colour = null, string? ground = null)
     {
         Border tag = Of(null, colour, ground);
@@ -59,7 +66,28 @@ public static class Tags
     private const double MethodWidth = 52;
 
     /// <summary>The words a tag shows, for a row to change.</summary>
-    public static TextBlock WordsOf(Border tag) => (TextBlock)tag.Child!;
+    public static TextBlock WordsOf(Border tag) => tag.Child is DockPanel { Children: [RowIcon, TextBlock marked] } ? marked : (TextBlock)tag.Child!;
+
+    /// <summary>A tag of <see cref="Around"/>'s marked by an icon before its words, in <paramref name="colour"/>'s token (a
+    /// remote's branch in the Git log's label): the mark, hidden until the row that shows the tag shows it.</summary>
+    public static RowIcon Mark(Border tag, string icon, string colour)
+    {
+        TextBlock words = WordsOf(tag);
+        RowIcon mark = RowIcon.Glyph(icon);
+        mark.ForegroundKey = colour;
+        mark.Margin = new Thickness(0, 0, MarkGap, 0);
+        mark.VerticalAlignment = VerticalAlignment.Center;
+        mark.IsVisible = false;
+        DockPanel.SetDock(mark, Dock.Left);
+        tag.Child = null;
+        tag.Child = new DockPanel { Children = { mark, words } };
+        return mark;
+    }
+
+    /// <summary>The room a tag's mark takes before its words, its gap from them in it.</summary>
+    public const double MarkRoom = RowIcon.GlyphSize + MarkGap;
+
+    private const double MarkGap = Gaps.Hair;
 
     /// <summary>A symbol kind's badge (Go to Symbol, completion): its letter in the badges' text colour, on a ground the row
     /// gives by its kind.</summary>

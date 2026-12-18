@@ -79,7 +79,10 @@ public sealed class CloudSignInSslTests
             // Windows sends a certificate's authority only from its own store, which no run writes to.
             Cases.Each([.. Rows.Where(r => r.Server != Serves.SignedUnder || !OperatingSystem.IsWindows())], row =>
             {
-                using StandInSignIn server = new(row.Kind, row.Server switch { Serves.NoSsl => [], Serves.Signed => [signed], Serves.SignedUnder => [signedUnder, under], _ => [another] });
+                using StandInSignIn server = new(row.Kind, row.Server switch { Serves.NoSsl => [], Serves.Signed => [signed], Serves.SignedUnder => [signedUnder, under], _ => [another] })
+                {
+                    AsksForToken = row.SignIn == CloudSignInKind.AzureEntra && row.Kind == DatabaseKind.SqlServer,
+                };
                 Environment.SetEnvironmentVariable(CloudHosts.Variable, row.Cloud.Length > 0 ? row.Cloud : null);
                 string name = $"Row {(++made).ToString(CultureInfo.InvariantCulture)}";
                 // Windows' SQL Server client takes localhost for this machine's own name, at which no stand-in listens.
@@ -205,7 +208,7 @@ public sealed class CloudSignInSslTests
                     (DatabaseKind.SqlServer, true, true, true), (DatabaseKind.SqlServer, false, true, false), (DatabaseKind.SqlServer, true, false, false),
                 ], row =>
                 {
-                    using StandInSignIn server = new(row.Kind, row.Named ? signed : another);
+                    using StandInSignIn server = new(row.Kind, row.Named ? signed : another) { AsksForToken = row.Kind == DatabaseKind.SqlServer };
                     DatabaseConnectionDialog dialog = Ask(window, row.Kind, CloudSignInKind.AzureEntra, $"Far {(++made).ToString(CultureInfo.InvariantCulture)}", Host, server.Port);
                     if (row.Authority)
                     {
@@ -252,7 +255,7 @@ public sealed class CloudSignInSslTests
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         try
         {
-            Ui.Await(Waiting.Apart(() => AzureSignIn.SignInAsync(page => IdeErrors.Observe(Waiting.Apart(() => StandInEntra.ApproveAsync(page, "ann"))), _ => { },
+            Ui.Await(Waiting.Apart(() => AzureSignIn.SignInAsync(null, null, AzureSignIn.AzureSql, page => IdeErrors.Observe(Waiting.Apart(() => StandInEntra.ApproveAsync(page, "ann"))), _ => { },
                 TestContext.Current.CancellationToken)), "ann signed in");
             window.ShowToolWindow(ToolWindowIds.Database);
             steps(window);

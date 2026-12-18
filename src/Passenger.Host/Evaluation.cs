@@ -52,8 +52,10 @@ internal static class Evaluation
     private static (EvaluatedProject Project, IReadOnlyList<string> Frameworks) Outer(string path, ProjectCollection collection, EvaluationContext context, IReadOnlyDictionary<string, string> properties)
     {
         // Stamped before they are read: whatever changes once evaluation has begun changes the stamps too.
+        long began = DateTime.UtcNow.Ticks;
         Stamp file = Stamps.Project(path);
         IReadOnlyList<Stamp> folders = Walked(path);
+        IReadOnlyList<Stamp> above = [.. LookedFor(path, null)];
         if (file.Ticks == 0)
         {
             return (new EvaluatedProject { Path = path, Problem = $"{path} does not exist", Inputs = [file] }, []);
@@ -63,13 +65,13 @@ internal static class Evaluation
         {
             outer = Load(path, collection, context, properties, null);
             IReadOnlyList<string> inner = FrameworksOf(outer);
-            string single = outer.GetPropertyValue(MSBuildNames.TargetFramework);
+            string single = UsesSdk(outer) ? outer.GetPropertyValue(MSBuildNames.TargetFramework) : NoSdkFramework(outer) ?? string.Empty;
             IReadOnlyList<string> frameworks = inner.Count > 0 ? inner : single.Length > 0 ? [single] : [];
-            return (Read(path, [outer], frameworks, [null], file, folders) with { Complete = inner.Count == 0 }, frameworks);
+            return (Read(path, [outer], frameworks, [null], file, folders, above) with { Complete = inner.Count == 0 }, frameworks);
         }
         catch (Exception error) when (error is InvalidProjectFileException or IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
         {
-            return (new EvaluatedProject { Path = path, Problem = error.Message, Inputs = Failed(path, file, error), Folders = folders }, []);
+            return (new EvaluatedProject { Path = path, Problem = error.Message, Inputs = Failed(path, file, error, above, began), Folders = folders }, []);
         }
         finally
         {
@@ -90,7 +92,7 @@ internal static class Evaluation
             {
                 loaded.Add(Load(outer.Path, collection, context, properties, framework));
             }
-            EvaluatedProject inner = Read(outer.Path, loaded, frameworks, [.. frameworks], outer.Inputs[0], []);
+            EvaluatedProject inner = Read(outer.Path, loaded, frameworks, [.. frameworks], outer.Inputs[0], [], outer.Inputs);
             return inner with
             {
                 Inputs = [.. outer.Inputs.Concat(inner.Inputs).DistinctBy(s => s.Path, PathNames.Comparer)],
@@ -111,13 +113,23 @@ internal static class Evaluation
     }
 
     /// <summary>One project read from its evaluations (its outer one, or each framework's), with its inputs: the project
-    /// file stamped as it was read, the imports outside the SDK and package folders, and the folders its files come
-    /// from.</summary>
-    private static EvaluatedProject Read(string path, IReadOnlyList<Project> each, IReadOnlyList<string> frameworks, IReadOnlyList<string?> named, Stamp file, IReadOnlyList<Stamp> folders)
+    /// file stamped as it was read, the imports outside the SDK and package folders as each was read, what is looked for
+    /// above it as <paramref name="above"/> stamped it before the read, and the folders its files come from.</summary>
+    private static EvaluatedProject Read(string path, IReadOnlyList<Project> each, IReadOnlyList<string> frameworks, IReadOnlyList<string?> named, Stamp file, IReadOnlyList<Stamp> folders,
+        IReadOnlyList<Stamp> above)
     {
         Project first = each[0];
         HashSet<string> excluded = OutsideRoots(first);
         List<EvaluatedItem> items = Items(each);
+        // SpecFlow does not advertise its item type, and neither generator skips hidden items.
+        string[] features = [.. each
+            .SelectMany(p => p.GetItems(MSBuildNames.ReqnrollFeatureFile)
+                .Concat(p.GetItems(MSBuildNames.ReqnrollFeatureFiles))
+                .Concat(p.GetItems(MSBuildNames.SpecFlowFeatureFiles)))
+            .Select(i => i.GetMetadataValue(MSBuildNames.FullPath))
+            .Where(f => f.Length > 0)
+            .Select(PathNames.Canonical)
+            .Distinct(PathNames.Comparer)];
         bool unity = first.GetItems(MSBuildNames.ProjectCapability).Any(c => c.EvaluatedInclude.Equals(UnityArguments.Capability, StringComparison.OrdinalIgnoreCase));
         string? definition = unity ? UnityAssemblyDefinitions.Of(items) : null;
         return new EvaluatedProject
@@ -134,24 +146,30 @@ internal static class Evaluation
             Dependencies = [.. each.Select((p, i) => Dependencies(p, named[i], excluded))],
             Symbols = [.. each.Select(DefinedSymbols.Of).OfType<FrameworkSymbols>()],
             Items = items,
+            FeatureFiles = features,
             Properties = Carried(first, excluded),
-            Inputs = Inputs(file, each, excluded, [.. LookedFor(path, first), .. ConfigsLookedFor(each), .. IncludedHeads(path, items),
+            Inputs = Inputs(file, each, excluded, [.. Before(above, LookedFor(path, first)), .. ConfigsLookedFor(each), .. IncludedHeads(path, items),
                 .. definition is null ? [] : new[] { Stamps.File(definition) }]),
-            Folders = Folders(path, folders, items.Select(i => i.Path)),
+            Folders = Folders(path, folders, items.Select(i => i.Path).Concat(features)),
         };
     }
 
     /// <summary>The files evaluations of a project read, stamped, each once: the project file as it was read, the imports
-    /// outside the SDK and package folders (<see cref="OutsideRoots"/>), and <paramref name="also"/> (what else the caller
-    /// read, and what it looks for above the project, <see cref="LookedFor"/>).</summary>
+    /// outside the SDK and package folders (<see cref="OutsideRoots"/>) as MSBuild read each (<see cref="Stamps.AsRead"/>),
+    /// and <paramref name="also"/> (what else the caller read, and what it looks for above the project, <see cref="LookedFor"/>).</summary>
     internal static IReadOnlyList<Stamp> Inputs(Stamp file, IEnumerable<Project> evaluations, IReadOnlyCollection<string> outside, IEnumerable<Stamp> also) =>
         [file, .. evaluations
-            .SelectMany(p => p.Imports.Select(i => i.ImportedProject.FullPath))
-            .Distinct(PathNames.Comparer)
-            .Where(i => !outside.Any(root => PathNames.IsUnder(i, root)))
-            .Select(Stamps.File)
+            .SelectMany(p => p.Imports.Select(i => i.ImportedProject))
+            .DistinctBy(i => i.FullPath, PathNames.Comparer)
+            .Where(i => !outside.Any(root => PathNames.IsUnder(i.FullPath, root)))
+            .Select(i => Stamps.AsRead(i.FullPath, i.LastWriteTimeWhenRead))
             .Concat(also)
             .DistinctBy(s => s.Path, PathNames.Comparer)];
+
+    /// <summary>What is looked for above a project as an evaluation found it, each file as <paramref name="before"/> stamped
+    /// it before the read where it did: one that came, went or changed as the project was read stands no more.</summary>
+    internal static IEnumerable<Stamp> Before(IReadOnlyList<Stamp> before, IEnumerable<Stamp> found) =>
+        found.Select(stamp => before.FirstOrDefault(b => PathNames.Same(b.Path, stamp.Path)) ?? stamp);
 
     /// <summary>For a program, the heads of the C# files it includes, whose directives are its project's too; none for a
     /// project.</summary>
@@ -174,10 +192,20 @@ internal static class Evaluation
     }
 
     /// <summary>The frameworks a multi-targeted project's outer evaluation names (its TargetFrameworks, each once, letter case
-    /// ignored), each evaluated on its own; none for an evaluation of one framework (TargetFramework set) or of none.</summary>
-    internal static IReadOnlyList<string> FrameworksOf(Project project) => project.GetPropertyValue(MSBuildNames.TargetFramework).Length > 0 ? []
+    /// ignored), each evaluated on its own; none for an evaluation of one framework (TargetFramework set) or of none, and for a
+    /// project of no SDK, which reads neither (<see cref="UsesSdk"/>).</summary>
+    internal static IReadOnlyList<string> FrameworksOf(Project project) => project.GetPropertyValue(MSBuildNames.TargetFramework).Length > 0 || !UsesSdk(project) ? []
         : [.. project.GetPropertyValue(MSBuildNames.TargetFrameworks).Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Distinct(StringComparer.OrdinalIgnoreCase)];
+
+    /// <summary>Whether a project's file names an SDK (its Project's Sdk, an Sdk element or an Import of one), whose targets
+    /// read TargetFramework and TargetFrameworks; a project of none builds for its TargetFrameworkVersion alone.</summary>
+    internal static bool UsesSdk(Project project) =>
+        project.Xml.Sdk.Length > 0 || project.Xml.Children.OfType<Microsoft.Build.Construction.ProjectSdkElement>().Any() || project.Xml.Imports.Any(i => i.Sdk.Length > 0);
+
+    /// <summary>The one framework a project of no SDK builds for (<see cref="FrameworkNames.OfNoSdk"/>).</summary>
+    private static string? NoSdkFramework(Project project) => FrameworkNames.OfNoSdk(project.GetPropertyValue(MSBuildNames.TargetFrameworkIdentifier),
+        project.GetPropertyValue(MSBuildNames.TargetFrameworkVersion), project.GetPropertyValue(MSBuildNames.TargetFrameworkProfile));
 
     /// <summary>One evaluation of a project, of one framework when <paramref name="framework"/> is given.</summary>
     internal static Project Load(string path, ProjectCollection collection, EvaluationContext context, IReadOnlyDictionary<string, string> properties, string? framework)
@@ -452,15 +480,16 @@ internal static class Evaluation
     }
 
     /// <summary>What an evaluation that failed read, so a fix to it has the project evaluated again: the project file, the
-    /// file MSBuild names as broken, and what it looks for above the project.</summary>
-    internal static IReadOnlyList<Stamp> Failed(string path, Stamp file, Exception error)
+    /// file MSBuild names as broken (stamped since the read <paramref name="began"/>), and what it looks for above the project
+    /// as <paramref name="above"/> stamped it before the read.</summary>
+    internal static IReadOnlyList<Stamp> Failed(string path, Stamp file, Exception error, IReadOnlyList<Stamp> above, long began)
     {
         List<Stamp> read = [file];
         if (error is InvalidProjectFileException { ProjectFile: { Length: > 0 } broken } && !PathNames.Same(broken, path))
         {
-            read.Add(Stamps.File(broken));
+            read.Add(Stamps.Since(broken, began));
         }
-        return [.. read.Concat(LookedFor(path, null)).DistinctBy(s => s.Path, PathNames.Comparer)];
+        return [.. read.Concat(above).DistinctBy(s => s.Path, PathNames.Comparer)];
     }
 
     /// <summary>Every folder under a project's that a wildcard would enter, stamped: each once whatever links reach it, and

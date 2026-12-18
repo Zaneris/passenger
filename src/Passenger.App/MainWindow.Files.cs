@@ -89,15 +89,15 @@ public partial class MainWindow
     }
 
     /// <summary>Makes a file in a folder (folders in its name made too) and opens it; null when it worked, else why not. One
-    /// made in a shared project's folder goes into its items file too, and one made in a folder its project keeps empty
-    /// takes the folder's item out (<see cref="KeepFolders"/>), each with the file one command Undo takes back whole.</summary>
+    /// made in a project that names its files is given its item, a shared project's in its items file, and one made in a
+    /// folder its project keeps empty takes the folder's item out, each with the file one command Undo takes back whole.</summary>
     public Words? CreateFile(string into, string name, string text)
     {
         if (WhyNotMade(into, name, out string path) is { } problem)
         {
             return problem;
         }
-        using CommandHistory.Recording? recording = InShared([path]) || KeepsFolders([], [path], [])
+        using CommandHistory.Recording? recording = InShared([path]) || NeedsItems([path]) || KeepsFolders([], [path], [])
             ? Editors.Commands.Record(WindowWords.NewFileCommand(Path.GetFileName(path))) : null;
         recording?.Made(path);
         Words? unshared = null;
@@ -107,7 +107,7 @@ public partial class MainWindow
             {
                 FileText.SaveNew(path, text);
                 string made = PathNames.Canonical(path);
-                unshared = recording is null ? null : IntoShared([made], recording) ?? KeepFolders([], [made], [], recording);
+                unshared = recording is null ? null : IntoProjects([made], recording) ?? KeepFolders([], [made], [], recording);
             });
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
@@ -729,7 +729,7 @@ public partial class MainWindow
                 return Words.Verbatim(FileHolders.Itself);
             }
             List<string> under = [.. held.Paths.Where(p => !PathNames.Same(p, path)).Select(p => PathNames.Shown(p, path))];
-            Words? inside = under.Count == 0 ? null : under.Count <= 3 ? Plural.Listed(Words.Names(under)) : WindowWords.TwoAndMore(under[0], under[1], under.Count - 2);
+            Words? inside = under.Count == 0 ? null : FewNames.Of(under);
             string id = held.Process.ToString(System.Globalization.CultureInfo.InvariantCulture);
             return DotnetProcesses.Describe(held.Process) is { } process
                 ? inside is null ? WindowWords.HolderProgram(process.Program, id) : WindowWords.HolderProgramWithin(process.Program, id, inside)
@@ -837,6 +837,12 @@ public partial class MainWindow
         finally
         {
             refused = await recording.WriteAsync();
+            // A type moved to a file of its own, or an interface's, is in the project that held it.
+            List<string> made = [.. stood.Where(s => !s.Value && File.Exists(s.Key)).Select(s => s.Key).Except(moved, PathNames.Comparer)];
+            if (refused is null && IntoProjects(made, recording) is { } unlisted)
+            {
+                status.Text = unlisted;
+            }
             Followed(stood, moved, paths);
         }
         await WorkspaceEdits.WrittenAsync(recording, refused);

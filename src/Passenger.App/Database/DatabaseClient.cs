@@ -30,6 +30,20 @@ internal static partial class DatabaseClient
 {
     internal const int PageSize = 100;
 
+    /// <summary>Opens a connection and lets it go, running nothing on it; one whose client has no connection to open reads
+    /// the server's databases.</summary>
+    internal static async Task CheckAsync(DatabaseSource source, CancellationToken cancel)
+    {
+        if (DatabaseKinds.SpeaksSql(source.Kind))
+        {
+            await using DbConnection connection = await OpenAsync(source, cancel, transacted: false);
+        }
+        else
+        {
+            await DatabasesAsync(source, cancel);
+        }
+    }
+
     /// <summary>Opens a connection, whole (<see cref="Whole"/>), through its SSH tunnel where it has one (its certificate still checked
     /// against its server's own name), held to what it reaches of this machine (<see cref="DatabaseReach"/>, <see cref="NetezzaTransfers"/>).
     /// A read-only connection is one the server holds read-only too where it can: SQLite's file opened read-only, PostgreSQL's and
@@ -53,12 +67,11 @@ internal static partial class DatabaseClient
             }
         }
         string whole = Whole(source);
-        string? accessToken = null;
         bool held = false;
         if (source.SignIn is { } signIn)
         {
             held = DatabaseSsl.Holds(source.Kind, whole, signIn.Kind);
-            (whole, accessToken) = await CloudSignIns.SignedInAsync(source, whole, signIn, cancel);
+            whole = await CloudSignIns.SignedInAsync(source, whole, signIn, cancel);
         }
         string? through = null;
         if (source.Tunnel is { } tunnel && !DatabaseKinds.IsFile(source.Kind) && source.Kind != DatabaseKind.Snowflake)
@@ -89,10 +102,6 @@ internal static partial class DatabaseClient
             DatabaseKind.Netezza => transfers!.Connection(whole, through),
             _ => throw new UnreachableException($"Unknown database provider {source.Kind}"),
         };
-        if (accessToken is not null && connection is SqlConnection sql)
-        {
-            sql.AccessToken = accessToken;
-        }
         if (readOnly && connection is ClickHouse.Driver.ADO.ClickHouseConnection clickHouse)
         {
             // 2 refuses every change of data or schema and still takes the settings a query sends.
@@ -106,7 +115,8 @@ internal static partial class DatabaseClient
         {
             try
             {
-                await connection.OpenAsync(cancel);
+                await (connection is SqlConnection sql && source.SignIn is { Kind: CloudSignInKind.AzureEntra } entra ? SqlEntra.OpenAsync(sql, entra, cancel)
+                    : connection.OpenAsync(cancel));
             }
             catch (DbException) when (readOnly && connection is DuckDB.NET.Data.DuckDBConnection writable && DuckDbApart(writable.ConnectionString) is { } apart)
             {
@@ -270,7 +280,7 @@ internal static partial class DatabaseClient
     }
 
     /// <summary>Marks each part of a connection string's secret parts, so no message says them.</summary>
-    private static void MarkSecrets(string? secret)
+    internal static void MarkSecrets(string? secret)
     {
         if (secret is not { Length: > 0 })
         {
@@ -392,10 +402,14 @@ internal static partial class DatabaseClient
                 _ => "CASE WHEN COLUMNPROPERTY(OBJECT_ID(QUOTENAME(TABLE_SCHEMA)+'.'+QUOTENAME(TABLE_NAME)), COLUMN_NAME, 'IsComputed')=1 OR COLUMNPROPERTY(OBJECT_ID(QUOTENAME(TABLE_SCHEMA)+'.'+QUOTENAME(TABLE_NAME)), COLUMN_NAME, 'IsIdentity')=1 THEN 1 ELSE 0 END",
             };
             // Redshift's own view of its columns holds external tables' and late-binding views' too.
-            string columnsOf = source.Kind == DatabaseKind.Redshift ? "svv_columns" : "information_schema.columns";
-            DatabaseRows info = await ReadAsync(connection, $"SELECT column_name, {ColumnType(source.Kind)}, is_nullable, {generated} FROM {columnsOf} WHERE table_schema=@schema AND table_name=@table ORDER BY ordinal_position", parameters, cancel);
+            string columnsOf = source.Kind == DatabaseKind.Redshift ? "svv_columns" : "INFORMATION_SCHEMA.COLUMNS";
+            // SQL Server resolves even system names under the database collation, where i and I can differ.
+            DatabaseRows info = await ReadAsync(connection, $"SELECT COLUMN_NAME, {ColumnType(source.Kind)}, IS_NULLABLE, {generated} FROM {columnsOf} "
+                + "WHERE TABLE_SCHEMA=@schema AND TABLE_NAME=@table ORDER BY ORDINAL_POSITION", parameters, cancel);
             DatabaseRows constraints = await ReadAsync(connection,
-                "SELECT tc.constraint_type, kcu.column_name, tc.constraint_name FROM information_schema.table_constraints tc JOIN information_schema.key_column_usage kcu ON tc.constraint_name=kcu.constraint_name AND tc.table_schema=kcu.table_schema AND tc.table_name=kcu.table_name WHERE tc.table_schema=@schema AND tc.table_name=@table ORDER BY tc.constraint_name,kcu.ordinal_position", parameters, cancel);
+                "SELECT tc.CONSTRAINT_TYPE, kcu.COLUMN_NAME, tc.CONSTRAINT_NAME FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS tc "
+                + "JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu ON tc.CONSTRAINT_NAME=kcu.CONSTRAINT_NAME AND tc.TABLE_SCHEMA=kcu.TABLE_SCHEMA AND tc.TABLE_NAME=kcu.TABLE_NAME "
+                + "WHERE tc.TABLE_SCHEMA=@schema AND tc.TABLE_NAME=@table ORDER BY tc.CONSTRAINT_NAME,kcu.ORDINAL_POSITION", parameters, cancel);
             keys.AddRange(constraints.Rows.Select(r => $"{r[2]} · {r[0]} · {r[1]}"));
             Dictionary<(string Table, string Column), string> vectors = source.Kind == DatabaseKind.SqlServer
                 ? await DatabaseDdl.SqlServerVectorsAsync(connection, info.Rows.Select(r => (string)r[1]!), table.Schema, table.Name, cancel) : [];

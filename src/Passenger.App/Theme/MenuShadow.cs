@@ -13,7 +13,7 @@ namespace Passenger.App;
 /// owner placed it (<see cref="AsPlaced"/>). Every menu's popup is its frame and the room round it its shadow is drawn in
 /// (Shell.axaml's Passenger.MenuShadowRoom), the margin of what the popup holds, so the positioner places the frame, at
 /// the pointer, under a widget or a chosen row or beside an item, and the room comes with it on whichever side the menu
-/// opens.</summary>
+/// opens, where the window it opens in is see-through (<see cref="SeeThrough"/>).</summary>
 internal static class MenuShadow
 {
     public static void Install()
@@ -21,6 +21,21 @@ internal static class MenuShadow
         TemplatedControl.TemplateAppliedEvent.AddClassHandler<MenuItem>((item, e) => Beside(item, e.NameScope.Find<Popup>("PART_Popup")));
         Popup.ChildProperty.Changed.AddClassHandler<Popup>((popup, _) => AsPlaced(popup));
         Popup.PlacementProperty.Changed.AddClassHandler<Popup>((popup, _) => AsPlaced(popup));
+        TopLevel.ActualTransparencyLevelProperty.Changed.AddClassHandler<TopLevel>((top, _) => SeeThrough(top));
+        ContentControl.ContentProperty.Changed.AddClassHandler<TopLevel>((top, _) => SeeThrough(top));
+    }
+
+    /// <summary>A menu's frame that a window of its own holds (its popup's, where the desktop gives popups windows) keeps the
+    /// room round it and its shadow only while that window is see-through: where the desktop draws it on no see-through
+    /// ground (a remote session, a renderer without composition), the room would stand as a black box round the frame, so
+    /// the frame stands alone (Shell.axaml's solidGround). A menu in the window's own layer keeps both.</summary>
+    private static void SeeThrough(TopLevel top)
+    {
+        // A submenu's frame is its item's template's, which the item's class reaches.
+        if ((top.Content is Border { TemplatedParent: MenuItem item } ? item : top.Content as Control) is (ContextMenu or MenuFlyoutPresenter or MenuItem) and Control frame)
+        {
+            frame.Classes.Set(StyleClasses.SolidGround, top.ActualTransparencyLevel == WindowTransparencyLevel.None);
+        }
     }
 
     /// <summary>A context menu asked for with no pointer (the menu key's ContextRequested) stands where its own placement

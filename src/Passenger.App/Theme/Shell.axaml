@@ -144,6 +144,25 @@
         <Setter Property="Margin" Value="{DynamicResource Passenger.MenuShadowRoom}" />
         <Setter Property="BoxShadow" Value="{DynamicResource Passenger.PopupShadow}" />
     </Style>
+    <!-- A menu whose popup is a window of its own that the desktop draws on no see-through ground (MenuShadow.SeeThrough):
+         its frame alone, with no room round it and no shadow, which would stand there as a black box; a submenu's frame
+         by its item's class, as a class beside :not() on a template's part is matched without it. -->
+    <Style Selector="ContextMenu.solidGround">
+        <Setter Property="Margin" Value="0" />
+    </Style>
+    <Style Selector="ContextMenu.solidGround /template/ Border">
+        <Setter Property="BoxShadow" Value="0 0 0 0 #00000000" />
+    </Style>
+    <Style Selector="MenuFlyoutPresenter.solidGround">
+        <Setter Property="Margin" Value="0" />
+    </Style>
+    <Style Selector="MenuFlyoutPresenter.solidGround /template/ Border#LayoutRoot">
+        <Setter Property="BoxShadow" Value="0 0 0 0 #00000000" />
+    </Style>
+    <Style Selector="MenuItem.solidGround /template/ Border:not(#PART_LayoutRoot)">
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="BoxShadow" Value="0 0 0 0 #00000000" />
+    </Style>
     <!-- A submenu's first item in line with its item: its frame raised by its edge and its list's top margin. -->
     <Style Selector="MenuItem /template/ Popup#PART_Popup">
         <Setter Property="VerticalOffset" Value="-5" />
@@ -427,6 +446,7 @@
     </Style>
     <!-- A field of several lines starts its text at its top, not halfway down, and fills the room it is given. -->
     <Style Selector="TextBox[AcceptsReturn=True]">
+        <Setter Property="Padding" Value="{x:Static app:FieldInsets.Lines}" />
         <Setter Property="VerticalContentAlignment" Value="Top" />
         <Setter Property="VerticalAlignment" Value="Stretch" />
     </Style>
@@ -1220,7 +1240,7 @@
          while it has the keys. -->
     <Style Selector="TextBox.cell">
         <Setter Property="MinHeight" Value="28" />
-        <Setter Property="Padding" Value="8,4" />
+        <Setter Property="Padding" Value="8,0" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="CornerRadius" Value="0" />
         <Setter Property="VerticalContentAlignment" Value="Center" />

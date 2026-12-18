@@ -102,6 +102,19 @@
 {why}</value>
     <comment>A .feature file's step's mark: no step definition binds it; {why} why the definitions whose expression fits it do not, a line each.</comment>
   </data>
+  <data name="NoDefinitionInBinds" xml:space="preserve">
+    <value>No step definition in {project} binds this step</value>
+    <comment>The mark of a step in a .feature file several projects compile: no step definition of {project}, one of them, binds it.</comment>
+  </data>
+  <data name="NoDefinitionInBindsWhy" xml:space="preserve">
+    <value>No step definition in {project} binds this step
+{why}</value>
+    <comment>The mark of a step in a .feature file several projects compile: no step definition of {project}, one of them, binds it; {why} why the definitions whose expression fits it do not, a line each.</comment>
+  </data>
+  <data name="CompiledByNone" xml:space="preserve">
+    <value>No Reqnroll or SpecFlow project compiles this feature, so its steps are not checked against any step definition</value>
+    <comment>The banner over a .feature file no project's Reqnroll or SpecFlow generator takes (the names of the test frameworks), so no step of it is marked undefined.</comment>
+  </data>
   <data name="SeveralDefinitionsBind" xml:space="preserve">
     <value>Several step definitions bind this step: {definitions}</value>
     <comment>A .feature file's step's mark: it is ambiguous; {definitions} the definitions, apart by commas.</comment>

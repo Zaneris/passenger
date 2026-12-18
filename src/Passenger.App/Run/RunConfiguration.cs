@@ -393,7 +393,8 @@ public sealed record RunConfiguration
     {
         List<RunConfiguration> generated = [];
         List<ProjectModel> all = [.. projects];
-        foreach (ProjectModel project in all.Where(p => p.Exists).Concat(workspace?.ScriptGames(all).Select(ProjectModel.OfScriptGame) ?? []))
+        // Projects in the order their names read, each one's together in its own order, never the order they were read in.
+        foreach (ProjectModel project in all.Where(p => p.Exists).Concat(workspace?.ScriptGames(all).Select(ProjectModel.OfScriptGame) ?? []).OrderBy(p => NameOf(p), Collation.Shown))
         {
             bool godot = project.Godot() is not null;
             // A library runs only as its profiles start a program loading it.

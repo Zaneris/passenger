@@ -195,6 +195,10 @@ public static class CodeParts
 
     /// <summary>Whether the compact hover can show additional documentation for its symbol.</summary>
     public const string CanExpandDocumentation = "passengerCanExpandDocumentation";
+
+    /// <summary>A hover's member giving what its symbol says a trimmed, ahead-of-time compiled or single-file app may lack
+    /// (<see cref="HoverRequirement"/>); missing where it says nothing of it.</summary>
+    public const string Requires = "passengerRequires";
 }
 
 /// <summary>A symbol's documentation as Quick Documentation shows it whole, past what a hover says of it: each type
@@ -210,6 +214,23 @@ public sealed record WholeDocumentation(
     [property: JsonPropertyName("remarks")] string? Remarks,
     [property: JsonPropertyName("examples")] IReadOnlyList<string> Examples,
     [property: JsonPropertyName("seeAlso")] IReadOnlyList<string> SeeAlso);
+
+/// <summary>What a hover's symbol says it may need that a trimmed app (<see cref="RequirementKind.UnreferencedCode"/>), one
+/// compiled ahead of time (<see cref="RequirementKind.DynamicCode"/>) or a single-file one
+/// (<see cref="RequirementKind.AssemblyFiles"/>) lacks, in its attribute's own words as Markdown, which a card shows after
+/// its documentation rather than as an attribute over its signature.</summary>
+public sealed record HoverRequirement(
+    [property: JsonPropertyName("kind")] RequirementKind Kind,
+    [property: JsonPropertyName("message")] string Message);
+
+/// <summary>The attribute a <see cref="HoverRequirement"/> is read from: RequiresUnreferencedCode, RequiresDynamicCode or
+/// RequiresAssemblyFiles.</summary>
+public enum RequirementKind
+{
+    UnreferencedCode,
+    DynamicCode,
+    AssemblyFiles,
+}
 
 /// <summary>A link in a C# hover's words to a symbol they name, which the client follows to its declaration: the scheme, then
 /// the symbol's key and the words, each escaped, the words after a <c>#</c>.</summary>

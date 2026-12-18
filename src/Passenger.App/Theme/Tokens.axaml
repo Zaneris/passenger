@@ -35,11 +35,11 @@
     <Thickness x:Key="Passenger.ToolTitleMargin">14,0,0,0</Thickness>
     <Thickness x:Key="Passenger.DialogFooterPadding">16,10</Thickness>
 
-    <!-- What each colour is read on, said once on Dark's and holding Light's too: read:Text the grounds its words read on
-         at WCAG AA's 4.5:1, read:Mark those an icon, ring or caret reads on at 3:1, read:Edge those a control's edge stands
-         between at 3:1 in Passenger's own themes (a ground laid over another named Ground/Under, else over Panel), and
-         read:None why it needs none. UiRulesTests holds every theme to them and tools/themes.py writes its themes to them,
-         so a colour added here says what it is read on. -->
+    <!-- What each colour is read on, said once on Dark's for Light's too: read:Text its words' grounds at WCAG AA's 4.5:1,
+         read:Mark an icon's, ring's or caret's at 3:1, read:Edge the grounds a control's edge stands between at 3:1 (one
+         laid over another named Ground/Under, else Panel), read:Apart those a tag's own ground stands on, two steps of
+         CIELAB's L* apart, read:None why it needs none. UiRulesTests holds every theme to them and tools/themes.py writes
+         to them, so a colour added here says what it is read on. -->
     <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Dark">
             <!-- The window's grounds: the frame round the edges (the stripes, the editor tabs' strip, the status bar, a
@@ -83,13 +83,13 @@
             <SolidColorBrush x:Key="Passenger.TextMuted" Color="#9AA5BA" read:Text="Panel Frame Field Popup List Hover Hover/Frame Selected RowSelected Editor.Background Banner Banner.Past Button Welcome.Tile" />
             <SolidColorBrush x:Key="Passenger.TextDisabled" Color="#576178" read:None="what cannot be used now, which WCAG exempts" />
             <SolidColorBrush x:Key="Passenger.DisabledBorder" Color="#262E3E" read:None="what cannot be used now, which WCAG exempts" />
-            <SolidColorBrush x:Key="Passenger.Icon" Color="#B9C3D7" read:Mark="Panel Frame Popup Editor.Background Banner.Past RowSelected Selected" />
-            <SolidColorBrush x:Key="Passenger.Link" Color="#80A8FF" read:Text="Panel Frame Popup Editor.Background Banner.Past RowSelected" />
-            <SolidColorBrush x:Key="Passenger.LinkHover" Color="#A6C2FF" read:Text="Panel RowSelected" />
+            <SolidColorBrush x:Key="Passenger.Icon" Color="#B9C3D7" read:Mark="Panel Frame Popup Editor.Background Banner.Past RowSelected Hover Selected" />
+            <SolidColorBrush x:Key="Passenger.Link" Color="#80A8FF" read:Text="Panel Frame Popup Editor.Background Banner.Past RowSelected Hover" />
+            <SolidColorBrush x:Key="Passenger.LinkHover" Color="#A6C2FF" read:Text="Panel RowSelected Hover" />
             <SolidColorBrush x:Key="Passenger.AccentText" Color="#FFFFFF" read:Text="Accent AccentHover AccentPressed Welcome.Badge" />
             <SolidColorBrush x:Key="Passenger.BadgeText" Color="#0F131C" read:Text="TextMuted Editor.Error Editor.Warning Syntax.Keyword Syntax.Class Syntax.Interface Syntax.Struct Syntax.Enum Syntax.TypeParameter Syntax.Method Syntax.Property Syntax.Field Syntax.Constant Syntax.EnumMember Syntax.Event Syntax.Heading" />
-            <SolidColorBrush x:Key="Passenger.Error" Color="#FF7A87" read:Text="Panel Frame Popup Editor.Background RowSelected" />
-            <SolidColorBrush x:Key="Passenger.Warning" Color="#F2B84B" read:Text="Panel Frame Popup Editor.Background RowSelected" />
+            <SolidColorBrush x:Key="Passenger.Error" Color="#FF7A87" read:Text="Panel Frame Popup Editor.Background RowSelected Hover" />
+            <SolidColorBrush x:Key="Passenger.Warning" Color="#F2B84B" read:Text="Panel Frame Popup Editor.Background RowSelected Hover" />
             <!-- Text chosen in a text field. -->
             <SolidColorBrush x:Key="Passenger.TextSelection" Color="#22407F" />
 
@@ -144,7 +144,7 @@
             <SolidColorBrush x:Key="Passenger.Stripe.SelectedIcon" Color="#CFDDFF" read:Mark="Stripe.Selected" />
             <SolidColorBrush x:Key="Passenger.Tab.Active" Color="#22304D" />
             <SolidColorBrush x:Key="Passenger.Tab.ActiveText" Color="#F2F6FF" read:Text="Tab.Active" />
-            <SolidColorBrush x:Key="Passenger.Modified" Color="#FFB547" read:Mark="Frame Panel RowSelected" />
+            <SolidColorBrush x:Key="Passenger.Modified" Color="#FFB547" read:Mark="Frame Panel RowSelected Hover" />
 
             <!-- The start page: an action's tile, its edge, its icon's chip and the icon; a recent solution's badge. -->
             <SolidColorBrush x:Key="Passenger.Welcome.Tile" Color="#161C29" />
@@ -160,15 +160,15 @@
 
             <!-- Running and testing: run, debug and Hot Reload's icons; a test's mark by its outcome; what a debugged program
                  changed since its last stop, a value in Variables, a hover card and after a line, and a byte in Memory. -->
-            <SolidColorBrush x:Key="Passenger.Run" Color="#34D399" read:Mark="Panel Frame RowSelected" />
+            <SolidColorBrush x:Key="Passenger.Run" Color="#34D399" read:Mark="Panel Frame RowSelected Hover" />
             <SolidColorBrush x:Key="Passenger.HotReload" Color="#FF9D5C" read:Mark="Panel Frame" />
             <SolidColorBrush x:Key="Passenger.Debug" Color="#B69CFF" read:Mark="Panel Frame" />
-            <SolidColorBrush x:Key="Passenger.Test.Passed" Color="#34D399" read:Mark="Panel RowSelected" />
-            <SolidColorBrush x:Key="Passenger.Test.Failed" Color="#FF6B7A" read:Mark="Panel RowSelected" />
-            <SolidColorBrush x:Key="Passenger.Test.Skipped" Color="#8C97AC" read:Mark="Panel RowSelected" />
-            <SolidColorBrush x:Key="Passenger.Test.Running" Color="#80A8FF" read:Mark="Panel RowSelected" />
-            <SolidColorBrush x:Key="Passenger.Test.NotRun" Color="#75809A" read:Mark="Panel RowSelected" />
-            <SolidColorBrush x:Key="Passenger.Debug.Changed" Color="#FF9D5C" read:Text="Panel Popup Editor.Background Editor.ExecutionLine RowSelected" />
+            <SolidColorBrush x:Key="Passenger.Test.Passed" Color="#34D399" read:Mark="Panel RowSelected Hover" />
+            <SolidColorBrush x:Key="Passenger.Test.Failed" Color="#FF6B7A" read:Mark="Panel RowSelected Hover" />
+            <SolidColorBrush x:Key="Passenger.Test.Skipped" Color="#8C97AC" read:Mark="Panel RowSelected Hover" />
+            <SolidColorBrush x:Key="Passenger.Test.Running" Color="#80A8FF" read:Mark="Panel RowSelected Hover" />
+            <SolidColorBrush x:Key="Passenger.Test.NotRun" Color="#75809A" read:Mark="Panel RowSelected Hover" />
+            <SolidColorBrush x:Key="Passenger.Debug.Changed" Color="#FF9D5C" read:Text="Panel Popup Editor.Background Editor.ExecutionLine RowSelected Hover" />
 
             <!-- Version control: the gutter's change bars, a file's name by how it changed, the log's lanes, a ref's tag
                  and words, a favourite branch's star, a signed commit's mark by what its signature is worth. -->
@@ -176,24 +176,24 @@
             <SolidColorBrush x:Key="Passenger.Vcs.Modified" Color="#3A6FE0" read:Mark="Editor.Gutter" />
             <SolidColorBrush x:Key="Passenger.Vcs.Deleted" Color="#8C97AC" read:Mark="Editor.Gutter" />
             <SolidColorBrush x:Key="Passenger.Vcs.Conflict" Color="#E0566A" read:Mark="Editor.Gutter" />
-            <SolidColorBrush x:Key="Passenger.Vcs.File.Modified" Color="#80A8FF" read:Text="Panel RowSelected" />
-            <SolidColorBrush x:Key="Passenger.Vcs.File.Added" Color="#5CCB8F" read:Text="Panel RowSelected" />
-            <SolidColorBrush x:Key="Passenger.Vcs.File.Deleted" Color="#929EB6" read:Text="Panel RowSelected" />
-            <SolidColorBrush x:Key="Passenger.Vcs.File.Unversioned" Color="#F2937A" read:Text="Panel RowSelected" />
-            <SolidColorBrush x:Key="Passenger.Vcs.File.Conflicted" Color="#FF7A87" read:Text="Panel RowSelected" />
+            <SolidColorBrush x:Key="Passenger.Vcs.File.Modified" Color="#80A8FF" read:Text="Panel RowSelected Hover" />
+            <SolidColorBrush x:Key="Passenger.Vcs.File.Added" Color="#5CCB8F" read:Text="Panel RowSelected Hover" />
+            <SolidColorBrush x:Key="Passenger.Vcs.File.Deleted" Color="#929EB6" read:Text="Panel RowSelected Hover" />
+            <SolidColorBrush x:Key="Passenger.Vcs.File.Unversioned" Color="#F2937A" read:Text="Panel RowSelected Hover" />
+            <SolidColorBrush x:Key="Passenger.Vcs.File.Conflicted" Color="#FF7A87" read:Text="Panel RowSelected Hover" />
             <SolidColorBrush x:Key="Passenger.Graph.0" Color="#3D78F5" read:None="a branch's lane in the log, its commits' words telling them" />
             <SolidColorBrush x:Key="Passenger.Graph.1" Color="#34B87F" read:None="a branch's lane in the log, its commits' words telling them" />
             <SolidColorBrush x:Key="Passenger.Graph.2" Color="#F2A93B" read:None="a branch's lane in the log, its commits' words telling them" />
             <SolidColorBrush x:Key="Passenger.Graph.3" Color="#A57EE3" read:None="a branch's lane in the log, its commits' words telling them" />
             <SolidColorBrush x:Key="Passenger.Graph.4" Color="#E5566A" read:None="a branch's lane in the log, its commits' words telling them" />
             <SolidColorBrush x:Key="Passenger.Graph.5" Color="#1FB5A5" read:None="a branch's lane in the log, its commits' words telling them" />
-            <SolidColorBrush x:Key="Passenger.Vcs.Ref" Color="#263048" />
+            <SolidColorBrush x:Key="Passenger.Vcs.Ref" Color="#263048" read:Apart="Panel List Hover RowSelected" />
             <SolidColorBrush x:Key="Passenger.Vcs.RefText" Color="#C5CEE0" read:Text="Vcs.Ref" />
-            <SolidColorBrush x:Key="Passenger.Vcs.Favorite" Color="#FFB547" read:Mark="Panel RowSelected" />
-            <SolidColorBrush x:Key="Passenger.Vcs.Signature.Good" Color="#34D399" read:Mark="Panel RowSelected" />
-            <SolidColorBrush x:Key="Passenger.Vcs.Signature.Unverified" Color="#8C97AC" read:Mark="Panel RowSelected" />
-            <SolidColorBrush x:Key="Passenger.Vcs.Signature.Bad" Color="#FF6B7A" read:Mark="Panel RowSelected" />
-            <SolidColorBrush x:Key="Passenger.Vcs.Signature.Expired" Color="#FFB547" read:Mark="Panel RowSelected" />
+            <SolidColorBrush x:Key="Passenger.Vcs.Favorite" Color="#FFB547" read:Mark="Panel RowSelected Hover" />
+            <SolidColorBrush x:Key="Passenger.Vcs.Signature.Good" Color="#34D399" read:Mark="Panel RowSelected Hover" />
+            <SolidColorBrush x:Key="Passenger.Vcs.Signature.Unverified" Color="#8C97AC" read:Mark="Panel RowSelected Hover" />
+            <SolidColorBrush x:Key="Passenger.Vcs.Signature.Bad" Color="#FF6B7A" read:Mark="Panel RowSelected Hover" />
+            <SolidColorBrush x:Key="Passenger.Vcs.Signature.Expired" Color="#FFB547" read:Mark="Panel RowSelected Hover" />
 
             <!-- The colour picker's rings over the colour chosen, and the checkerboard behind what is clear: the same in
                  every theme, as they stand on the colours being chosen rather than the window's. -->
@@ -224,21 +224,21 @@
             <SolidColorBrush x:Key="Passenger.Terminal.Ansi15" Color="#FFFFFF" read:None="a colour a program in the terminal asks for" />
 
             <!-- A file's icon by its kind, in the Explorer, the tabs and the Go to popups. -->
-            <SolidColorBrush x:Key="Passenger.File.Folder" Color="#AEB4BF" read:Mark="Panel RowSelected" />
-            <SolidColorBrush x:Key="Passenger.File.SolutionFolder" Color="#9F92DB" read:Mark="Panel RowSelected" />
-            <SolidColorBrush x:Key="Passenger.File.Plain" Color="#AEB4BF" read:Mark="Panel RowSelected" />
+            <SolidColorBrush x:Key="Passenger.File.Folder" Color="#AEB4BF" read:Mark="Panel RowSelected Hover" />
+            <SolidColorBrush x:Key="Passenger.File.SolutionFolder" Color="#9F92DB" read:Mark="Panel RowSelected Hover" />
+            <SolidColorBrush x:Key="Passenger.File.Plain" Color="#AEB4BF" read:Mark="Panel RowSelected Hover" />
             <!-- The file icons' colours: this theme's own hues (its red the editor's error, its pink between its red and
                  purple) through tools/themes.py's file_icons(). -->
-            <SolidColorBrush x:Key="Passenger.FileIcon.Red" Color="#FF6B7A" read:Mark="Panel RowSelected" />
-            <SolidColorBrush x:Key="Passenger.FileIcon.Orange" Color="#E8975A" read:Mark="Panel RowSelected" />
-            <SolidColorBrush x:Key="Passenger.FileIcon.Yellow" Color="#D9BC5F" read:Mark="Panel RowSelected" />
-            <SolidColorBrush x:Key="Passenger.FileIcon.Green" Color="#6FBF73" read:Mark="Panel RowSelected" />
-            <SolidColorBrush x:Key="Passenger.FileIcon.Cyan" Color="#5FB7C2" read:Mark="Panel RowSelected" />
-            <SolidColorBrush x:Key="Passenger.FileIcon.Blue" Color="#6FA3EB" read:Mark="Panel RowSelected" />
-            <SolidColorBrush x:Key="Passenger.FileIcon.Purple" Color="#B48BFF" read:Mark="Panel RowSelected" />
-            <SolidColorBrush x:Key="Passenger.FileIcon.Pink" Color="#DB81BF" read:Mark="Panel RowSelected" />
-            <SolidColorBrush x:Key="Passenger.FileIcon.Maroon" Color="#D96855" read:Mark="Panel RowSelected" />
-            <SolidColorBrush x:Key="Passenger.FileIcon.Grey" Color="#A8B2C5" read:Mark="Panel RowSelected" />
+            <SolidColorBrush x:Key="Passenger.FileIcon.Red" Color="#FF6B7A" read:Mark="Panel RowSelected Hover" />
+            <SolidColorBrush x:Key="Passenger.FileIcon.Orange" Color="#E8975A" read:Mark="Panel RowSelected Hover" />
+            <SolidColorBrush x:Key="Passenger.FileIcon.Yellow" Color="#D9BC5F" read:Mark="Panel RowSelected Hover" />
+            <SolidColorBrush x:Key="Passenger.FileIcon.Green" Color="#6FBF73" read:Mark="Panel RowSelected Hover" />
+            <SolidColorBrush x:Key="Passenger.FileIcon.Cyan" Color="#5FB7C2" read:Mark="Panel RowSelected Hover" />
+            <SolidColorBrush x:Key="Passenger.FileIcon.Blue" Color="#6FA3EB" read:Mark="Panel RowSelected Hover" />
+            <SolidColorBrush x:Key="Passenger.FileIcon.Purple" Color="#B48BFF" read:Mark="Panel RowSelected Hover" />
+            <SolidColorBrush x:Key="Passenger.FileIcon.Pink" Color="#DB81BF" read:Mark="Panel RowSelected Hover" />
+            <SolidColorBrush x:Key="Passenger.FileIcon.Maroon" Color="#D96855" read:Mark="Panel RowSelected Hover" />
+            <SolidColorBrush x:Key="Passenger.FileIcon.Grey" Color="#A8B2C5" read:Mark="Panel RowSelected Hover" />
 
             <!-- The editor's page and gutter (the theme's whatever the colour scheme), and the edge of a card the editor
                  draws over its code (a folded region's preview). -->
@@ -262,7 +262,7 @@
             <SolidColorBrush x:Key="Passenger.Editor.Warning" Color="#F2B84B" read:Mark="Editor.Background" />
             <SolidColorBrush x:Key="Passenger.Editor.Info" Color="#8C97AC" read:Mark="Editor.Background" />
             <SolidColorBrush x:Key="Passenger.Editor.Fine" Color="#34D399" read:Mark="Editor.Background" />
-            <SolidColorBrush x:Key="Passenger.Editor.Breakpoint" Color="#F2506A" read:Mark="Editor.Gutter Panel RowSelected" />
+            <SolidColorBrush x:Key="Passenger.Editor.Breakpoint" Color="#F2506A" read:Mark="Editor.Gutter Panel RowSelected Hover" />
             <SolidColorBrush x:Key="Passenger.Editor.BreakpointLine" Color="#2D1A25" />
             <SolidColorBrush x:Key="Passenger.Editor.BreakpointMuted" Color="#B9C3D7" read:None="a breakpoint turned off, as what cannot be used now" />
             <SolidColorBrush x:Key="Passenger.Editor.Tracepoint" Color="#F2B84B" read:Mark="Editor.Gutter Popup" />
@@ -308,7 +308,7 @@
             <SolidColorBrush x:Key="Passenger.Syntax.DocCommentAttributeValue" Color="#D1A397" read:Text="Editor.Background Editor.CurrentLine" />
             <SolidColorBrush x:Key="Passenger.Syntax.String" Color="#F2AA8C" read:Text="Editor.Background Editor.CurrentLine" />
             <SolidColorBrush x:Key="Passenger.Syntax.StringEscape" Color="#FFD08A" read:Text="Editor.Background Editor.CurrentLine" />
-            <SolidColorBrush x:Key="Passenger.Syntax.Number" Color="#DDA5FF" read:Text="Editor.Background Editor.CurrentLine RowSelected" />
+            <SolidColorBrush x:Key="Passenger.Syntax.Number" Color="#DDA5FF" read:Text="Editor.Background Editor.CurrentLine RowSelected Hover" />
             <SolidColorBrush x:Key="Passenger.Syntax.Preprocessor" Color="#95A1B8" read:Text="Editor.Background Editor.CurrentLine" />
             <SolidColorBrush x:Key="Passenger.Syntax.Class" Color="#4FD8C5" read:Text="Editor.Background Editor.CurrentLine" />
             <SolidColorBrush x:Key="Passenger.Syntax.Interface" Color="#4FD8C5" read:Text="Editor.Background Editor.CurrentLine" />
@@ -316,11 +316,11 @@
             <SolidColorBrush x:Key="Passenger.Syntax.Enum" Color="#93ECDF" read:Text="Editor.Background Editor.CurrentLine" />
             <SolidColorBrush x:Key="Passenger.Syntax.Delegate" Color="#93ECDF" read:Text="Editor.Background Editor.CurrentLine" />
             <SolidColorBrush x:Key="Passenger.Syntax.TypeParameter" Color="#4FD8C5" read:Text="Editor.Background Editor.CurrentLine" />
-            <SolidColorBrush x:Key="Passenger.Syntax.Method" Color="#FFC56E" read:Text="Editor.Background Editor.CurrentLine RowSelected" />
+            <SolidColorBrush x:Key="Passenger.Syntax.Method" Color="#FFC56E" read:Text="Editor.Background Editor.CurrentLine RowSelected Hover" />
             <SolidColorBrush x:Key="Passenger.Syntax.Property" Color="#A1CDFF" read:Text="Editor.Background Editor.CurrentLine" />
             <SolidColorBrush x:Key="Passenger.Syntax.Event" Color="#FFA3C8" read:Text="Editor.Background Editor.CurrentLine" />
-            <SolidColorBrush x:Key="Passenger.Syntax.Field" Color="#A1CDFF" read:Text="Editor.Background Editor.CurrentLine RowSelected" />
-            <SolidColorBrush x:Key="Passenger.Syntax.Constant" Color="#A1CDFF" read:Text="Editor.Background Editor.CurrentLine RowSelected" />
+            <SolidColorBrush x:Key="Passenger.Syntax.Field" Color="#A1CDFF" read:Text="Editor.Background Editor.CurrentLine RowSelected Hover" />
+            <SolidColorBrush x:Key="Passenger.Syntax.Constant" Color="#A1CDFF" read:Text="Editor.Background Editor.CurrentLine RowSelected Hover" />
             <SolidColorBrush x:Key="Passenger.Syntax.EnumMember" Color="#A1CDFF" read:Text="Editor.Background Editor.CurrentLine" />
             <SolidColorBrush x:Key="Passenger.Syntax.Excluded" Color="#5B667C" read:None="code the build leaves out, greyed as what cannot be used now" />
             <SolidColorBrush x:Key="Passenger.Syntax.ErrorOutput" Color="#FF7A87" read:Text="Editor.Background Editor.CurrentLine" />
@@ -466,7 +466,7 @@
             <SolidColorBrush x:Key="Passenger.Graph.3" Color="#7F55C9" />
             <SolidColorBrush x:Key="Passenger.Graph.4" Color="#C8293F" />
             <SolidColorBrush x:Key="Passenger.Graph.5" Color="#0B7D72" />
-            <SolidColorBrush x:Key="Passenger.Vcs.Ref" Color="#E3E9F3" />
+            <SolidColorBrush x:Key="Passenger.Vcs.Ref" Color="#D9DFE9" />
             <SolidColorBrush x:Key="Passenger.Vcs.RefText" Color="#45506A" />
             <SolidColorBrush x:Key="Passenger.Vcs.Favorite" Color="#B87014" />
             <SolidColorBrush x:Key="Passenger.Vcs.Signature.Good" Color="#0E8A5A" />

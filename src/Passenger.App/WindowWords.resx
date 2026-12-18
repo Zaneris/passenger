@@ -1076,7 +1076,7 @@ Make them writable?</value>
   </data>
   <data name="TwoAndMore" xml:space="preserve">
     <value>{first}, {second} and {count, plural, other {#}} more</value>
-    <comment>Files a program holds, past three: the first two and how many more.</comment>
+    <comment>Names where there are more than three (the files a program holds, a stash's files, a feed's package patterns): the first two and how many more.</comment>
   </data>
   <data name="CouldNotFollowMoved" xml:space="preserve">
     <value>{file} could not follow the files moved: {why}</value>
