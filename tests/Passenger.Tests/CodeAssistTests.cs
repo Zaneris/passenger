@@ -1,5 +1,6 @@
 using System.Text;
 using Avalonia;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -124,6 +125,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Flow.StepApart("parameter info shows every overload, setting back those the arguments no longer fit", () => new CodeAssistTests(project), t => t.Parameter_info_shows_every_overload_setting_back_those_the_arguments_no_longer_fit());
         Flow.StepApart("parameter info typed mid-editor stands off the line typed, its parameter strong", () => new CodeAssistTests(project), t => t.Parameter_info_typed_mid_editor_stands_off_the_line_typed_its_parameter_strong());
         Flow.StepApart("parameter info of many overloads gives way clear of its line inside the window, its chosen overload in sight", () => new CodeAssistTests(project), t => t.Parameter_info_of_many_overloads_gives_way_clear_of_its_line_inside_the_window_its_chosen_overload_in_sight());
+        Flow.StepApart("parameter info and the completion list at one line never cover each other, a card at the editor's foot keeps the window's gap, and stepped overloads keep the card's left edge", () => new CodeAssistTests(project),
+            t => t.Parameter_info_and_the_completion_list_at_one_line_never_cover_each_other_a_card_at_the_editors_foot_keeps_the_windows_gap_and_stepped_overloads_keep_the_cards_left_edge());
         Flow.StepApart("Quick Documentation of a long description stands inside the editor, and pressed again gives its card the keys to read it and follow a link", () => new CodeAssistTests(project),
             t => t.Quick_documentation_of_a_long_description_stands_inside_the_editor_and_pressed_again_gives_its_card_the_keys_to_read_it_and_follow_a_link());
         Flow.StepApart("the peeks show an interface member's implementation, the caret line's problem, an expression's type and the file's folders", () => new CodeAssistTests(project), t => t.The_peeks_show_an_interface_members_implementation_the_caret_lines_problem_an_expressions_type_and_the_files_folders());
@@ -1296,6 +1299,124 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                     $"{what}: its signature at {shown} is cut short or scrolled in the card at {at}");
             }
         }
+    }
+
+    /// <summary>An argument's first letter typed opens the completion list at the line Parameter Info's card stands at: the
+    /// card takes the other side of the line, or waits unseen while the list shows and comes back as it closes, in a short
+    /// editor and in the lower rows of a 1400x880 one, so neither covers the other, the list's card or the line. A card at the
+    /// editor's foot, with no tool window under it, keeps the window's gap from the status bar; a call's overloads stepped
+    /// through keep the card's left edge where it is (#3097).</summary>
+    private void Parameter_info_and_the_completion_list_at_one_line_never_cover_each_other_a_card_at_the_editors_foot_keeps_the_windows_gap_and_stepped_overloads_keep_the_cards_left_edge()
+    {
+        foreach ((double width, double height, bool run, bool low) in new[] { (MainWindow.SmallestWidth, MainWindow.SmallestHeight, true, false), (1400.0, 880.0, false, true) })
+        {
+            string at = $"{width}x{height}{(run ? " with the Run window open" : "")}{(low ? " in its lower rows" : "")}";
+            MainWindow window = project.Open("Scenes.cs", width: width, height: height);
+            if (run)
+            {
+                window.DockHost.Show(ToolWindowIds.Run);
+            }
+            Ui.Settle();
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            Ui.PlaceAfter(editor, "// Typed here.");
+            double rows = low ? editor.Bounds.Height - (editor.LineHeight * 4) : editor.Bounds.Height / 2;
+            editor.ScrollTo(new Vector(0, editor.ScrollOffset.Y + editor.PointOf(editor.Selections.Primary.Caret).Y - rows));
+            editor.Focus();
+            Ui.Press(window, "ENTER");
+            window.KeyTextInput("child.AddChild(");
+            Ui.WaitFor(() => window.Assist.SignatureText?.Contains("Node node", StringComparison.Ordinal) == true, () => $"AddChild's card at {at}: {window.Assist.SignatureText}");
+            window.KeyTextInput("o");
+            Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("other"), () => $"other offered at {at}, where the list holds [{string.Join(", ", window.Assist.CompletionLabels.Take(10))}]");
+            Ui.Settle();
+            Rect list = window.Assist.CompletionPlace!.Value;
+            AssertOffTheLine(list, "the completion list");
+            AssertAboveTheFoot(list, "the completion list");
+            Border card = window.Assist.SignatureCard!;
+            if (!window.Assist.SignatureGivesWay)
+            {
+                Rect shown = Where(card);
+                Assert.False(shown.Intersects(list), $"At {at} Parameter Info at {shown} stands over the completion list at {list}, hiding one of them");
+                if (window.Assist.ItemCard is { IsVisible: true } item)
+                {
+                    Assert.False(shown.Intersects(Where(item)), $"At {at} Parameter Info at {shown} stands over the list's card at {Where(item)}");
+                }
+                AssertOffTheLine(shown, "Parameter Info");
+                AssertAboveTheFoot(shown, "Parameter Info");
+            }
+            else
+            {
+                Assert.True(card.Opacity == 0 && !card.IsHitTestVisible, $"At {at} Parameter Info gives way to the completion list, yet shows over it");
+                Assert.True(ControlAutomationPeer.CreatePeerForElement(card).IsOffscreen(), $"At {at} Parameter Info waits unseen under the completion list, yet a screen reader is told it is on screen");
+            }
+            Ui.Press(window, "ESCAPE");
+            Ui.WaitFor(() => !window.Assist.IsCompletionOpen, () => $"the completion list closed by Escape at {at}");
+            Ui.WaitFor(() => window.Assist.SignatureCard is { } back && !window.Assist.SignatureGivesWay && back.Opacity == 1,
+                () => $"Parameter Info back as the list closed at {at}, not {(window.Assist.SignatureCard is null ? "gone" : "waiting unseen")}");
+            Ui.Settle();
+            AssertOffTheLine(Where(window.Assist.SignatureCard!), "Parameter Info back");
+            AssertAboveTheFoot(Where(window.Assist.SignatureCard!), "Parameter Info back");
+            window.Close();
+
+            Rect Where(Control control) => new(control.TranslatePoint(default, window)!.Value, control.Bounds.Size);
+
+            void AssertOffTheLine(Rect shown, string what)
+            {
+                double top = editor.TranslatePoint(editor.PointOf(editor.Selections.Primary.Caret), window)!.Value.Y;
+                Assert.True(shown.Bottom <= top + 0.5 || shown.Top >= top + editor.LineHeight - 0.5,
+                    $"At {at} {what} at {shown} stands over the line typed, from {top:0.#} to {top + editor.LineHeight:0.#}");
+            }
+
+            void AssertAboveTheFoot(Rect shown, string what)
+            {
+                double status = Where(window.GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains(StyleClasses.StatusBar))).Top;
+                Assert.True(shown.Bottom <= status - Gaps.Normal + 0.5,
+                    $"At {at} {what} at {shown} reaches {status - shown.Bottom:0.#} from the status bar at {status:0.#}, closer than the window's gap of {Gaps.Normal}");
+            }
+        }
+
+        MainWindow foot = project.Open("Scenes.cs", width: MainWindow.SmallestWidth, height: MainWindow.SmallestHeight);
+        Ui.Settle();
+        CodeEditor footEditor = foot.EditorArea.CodeEditor;
+        Ui.PlaceAfter(footEditor, "// Typed here.");
+        footEditor.ScrollTo(new Vector(0, footEditor.ScrollOffset.Y + footEditor.PointOf(footEditor.Selections.Primary.Caret).Y - (footEditor.Bounds.Height / 3)));
+        footEditor.Focus();
+        Ui.Press(foot, "ENTER");
+        foot.KeyTextInput("Out.Print(\"a\", 1,");
+        Ui.WaitFor(() => foot.Assist.SignatureText?.Contains("in the order they were added", StringComparison.Ordinal) == true, () => $"Print's card with its params list's words: {foot.Assist.SignatureText}");
+        Ui.Settle();
+        Border tall = foot.Assist.SignatureCard!;
+        Rect lowered = new(tall.TranslatePoint(default, foot)!.Value, tall.Bounds.Size);
+        double statusTop = foot.GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains(StyleClasses.StatusBar)).TranslatePoint(default, foot)!.Value.Y;
+        double editorFoot = footEditor.TranslatePoint(new Point(0, footEditor.Bounds.Height), foot)!.Value.Y;
+        Assert.True(statusTop - editorFoot < Gaps.Normal, $"The editor's foot at {editorFoot:0.#} stands {statusTop - editorFoot:0.#} from the status bar at {statusTop:0.#}, so no card there was near it");
+        Assert.True(lowered.Bottom <= statusTop - Gaps.Normal + 0.5,
+            $"Print's card, lowered under its line to the editor's foot, at {lowered} reaches {statusTop - lowered.Bottom:0.#} from the status bar at {statusTop:0.#}, closer than the window's gap of {Gaps.Normal}");
+        foot.Close();
+
+        MainWindow wide = project.Open("Scenes.cs", width: 1400, height: 880);
+        CodeEditor code = wide.EditorArea.CodeEditor;
+        Ui.PlaceAfter(code, "// Typed here.");
+        code.ScrollTo(new Vector(0, code.ScrollOffset.Y + code.PointOf(code.Selections.Primary.Caret).Y - (code.Bounds.Height / 2)));
+        code.Focus();
+        Ui.Press(wide, "ENTER");
+        wide.KeyTextInput("System.Math.Max(");
+        Ui.WaitFor(() => wide.Assist.StepsOverloads, () => $"Math.Max's overloads to step through: {wide.Assist.SignatureText}");
+        Ui.Settle();
+        double left = wide.Assist.SignatureCard!.TranslatePoint(default, wide)!.Value.X;
+        double widest = wide.Assist.SignatureCard!.Bounds.Width;
+        for (int i = 0; i < 12; i++)
+        {
+            string before = wide.Assist.SignatureText!;
+            Ui.Press(wide, Keys(AppActions.NextOverload));
+            Ui.WaitFor(() => wide.Assist.SignatureText != before, () => $"another overload chosen at step {i + 1}: {wide.Assist.SignatureText}");
+            Ui.Settle();
+            Border stepped = wide.Assist.SignatureCard!;
+            double now = stepped.TranslatePoint(default, wide)!.Value.X;
+            Assert.True(Math.Abs(now - left) < 0.5 && stepped.Bounds.Width >= widest - 0.5,
+                $"Parameter Info stepped to its overload {i + 2} moved its left edge from {left:0.#} to {now:0.#}, or narrowed from {widest:0.#} to {stepped.Bounds.Width:0.#}");
+            widest = Math.Max(widest, stepped.Bounds.Width);
+        }
+        wide.Close();
     }
 
     /// <summary>Parameter Info of a call of forty overloads, taller than the room over or under its line, gives way: its

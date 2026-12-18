@@ -80,6 +80,10 @@ internal sealed class PopupPlacement
         // Keys lost while it is hidden were lost by its going, once the focus has settled nowhere.
         popup.PropertyChanged += (_, e) =>
         {
+            if (e.Property == Visual.IsVisibleProperty && e.NewValue is false && !givers.Contains(popup))
+            {
+                PlaceGivers(popup);
+            }
             if (e.Property == InputElement.IsKeyboardFocusWithinProperty && e.NewValue is false && !popup.IsVisible)
             {
                 UiThread.Post(() =>
@@ -177,6 +181,10 @@ internal sealed class PopupPlacement
             }
         });
         PlaceBesides(popup);
+        if (!givers.Contains(popup))
+        {
+            PlaceGivers(popup);
+        }
     }
 
     /// <summary>Scrolls the active editor up so a popup about to be placed under the line starting at <paramref name="start"/>
@@ -260,6 +268,10 @@ internal sealed class PopupPlacement
         {
             y = Math.Clamp(room.Bottom - below >= at.Y - room.Top ? below : over, room.Top, Math.Max(room.Top, room.Bottom - size.Height));
         }
+        if (givers.Contains(popup))
+        {
+            y = ClearOfOthers(popup, onto, at.Y, new Rect(x, y, size.Width, size.Height), y >= at.Y ? (fitsOver ? over : null) : (fitsUnder ? below : null));
+        }
         Canvas.SetLeft(popup, x);
         Canvas.SetTop(popup, y);
         lines.AddOrUpdate(popup, new StrongBox<(double Y, Rect Room)>((at.Y, room)));
@@ -319,7 +331,123 @@ internal sealed class PopupPlacement
             return whole;
         }
         double from = Math.Clamp(top.Y, 0, whole.Height);
-        return new Rect(0, from, whole.Width, Math.Clamp(top.Y + editor.Bounds.Height, from, whole.Height) - from);
+        double to = Math.Clamp(top.Y + editor.Bounds.Height, from, whole.Height);
+        if (TopLevel.GetTopLevel(onto) is MainWindow window && window.LineOverflow.TranslatePoint(default, onto) is { } origin)
+        {
+            Rect over = OverWindow(window);
+            from = Math.Clamp(Math.Max(from, origin.Y + over.Top), 0, whole.Height);
+            to = Math.Clamp(Math.Min(to, origin.Y + over.Bottom), from, whole.Height);
+        }
+        return new Rect(0, from, whole.Width, to - from);
+    }
+
+    /// <summary>The popups that give way at their line to every other placed there (<see cref="GivesWayAtLine"/>), and those
+    /// of them standing elsewhere than they would alone, moved off another or hidden under it.</summary>
+    private readonly HashSet<Control> givers = [];
+    private readonly HashSet<Control> moved = [];
+    private readonly HashSet<Control> gaveWay = [];
+
+    /// <summary>A popup placed at a line that gives way to the others at it (Parameter Info's card to the completion list
+    /// and its card): it takes the other side of its line from them where it shows whole there, else waits unseen while
+    /// they show, and comes back where it would stand alone as they go.</summary>
+    public void GivesWayAtLine(Control popup) => givers.Add(popup);
+
+    /// <summary>Whether a popup that gives way at its line (<see cref="GivesWayAtLine"/>) waits unseen under another.</summary>
+    public bool GivesWay(Control popup) => gaveWay.Contains(popup);
+
+    /// <summary>Where a popup that gives way at its line stands, from <paramref name="alone"/>, where it would alone: there
+    /// where it covers none of the others shown at its line (whose top is <paramref name="line"/>) or beside one there, else
+    /// on the other side of its line where it fits whole there (<paramref name="otherSide"/>, null where it does not) and
+    /// covers none, else there, unseen while they show.</summary>
+    private double ClearOfOthers(Control popup, Canvas onto, double line, Rect alone, double? otherSide)
+    {
+        List<Rect> taken = Taken(popup, onto, line);
+        bool Clear(double top) => !taken.Exists(t => t.Intersects(alone.WithY(top)));
+        double y = alone.Y;
+        bool hidden = false;
+        if (!Clear(y))
+        {
+            if (otherSide is { } other && Clear(other))
+            {
+                y = other;
+            }
+            else
+            {
+                hidden = true;
+            }
+        }
+        if (hidden || y != alone.Y)
+        {
+            moved.Add(popup);
+        }
+        else
+        {
+            moved.Remove(popup);
+        }
+        if (hidden ? gaveWay.Add(popup) : gaveWay.Remove(popup))
+        {
+            popup.Opacity = hidden ? 0 : 1;
+            popup.IsHitTestVisible = !hidden;
+            // A screen reader passes over it while unseen, as over one gone.
+            AutomationProperties.SetIsOffscreenBehavior(popup, hidden ? IsOffscreenBehavior.Offscreen : IsOffscreenBehavior.Default);
+        }
+        return y;
+    }
+
+    /// <summary>Where every other popup shown at the line whose top is <paramref name="line"/>, or beside one there, stands,
+    /// in <paramref name="onto"/>'s coordinates, whichever layer it is on; none that gives way itself.</summary>
+    private List<Rect> Taken(Control popup, Canvas onto, double line)
+    {
+        List<Rect> taken = [];
+        IEnumerable<Control> shown = layer.Children;
+        if (TopLevel.GetTopLevel(layer) is MainWindow window && window.LineOverflow != layer)
+        {
+            shown = shown.Concat(window.LineOverflow.Children);
+        }
+        foreach (Control other in shown)
+        {
+            Control atLine = besides.Find(b => b.Card == other)?.Popup ?? other;
+            if (other == popup || givers.Contains(other) || !other.IsVisible || other.Parent is not Visual on
+                || atLine.Parent is not Visual lineOn || !lines.TryGetValue(atLine, out StrongBox<(double Y, Rect Room)>? placed)
+                || Math.Abs((lineOn == onto ? placed.Value.Y : lineOn.TranslatePoint(new Point(0, placed.Value.Y), onto)?.Y ?? placed.Value.Y) - line) > 0.5)
+            {
+                continue;
+            }
+            Point from = new(Canvas.GetLeft(other), Canvas.GetTop(other));
+            Point at = on == onto ? from : on.TranslatePoint(from, onto) ?? from;
+            if (!double.IsNaN(at.X) && !double.IsNaN(at.Y))
+            {
+                taken.Add(new Rect(at, other.DesiredSize));
+            }
+        }
+        return taken;
+    }
+
+    /// <summary>The popups that give way at their line placed again where <paramref name="by"/>, just placed or gone, now
+    /// stands over them, or where they stood elsewhere for another (<see cref="GivesWayAtLine"/>).</summary>
+    private void PlaceGivers(Control by)
+    {
+        foreach (Control giver in givers)
+        {
+            if (giver.IsVisible && giver.Parent is not null && placings.TryGetValue(giver, out Placing? placed) && placed.Again is { } again
+                && (moved.Contains(giver) || (by.IsVisible && StandsOver(by, giver))))
+            {
+                again();
+            }
+        }
+    }
+
+    /// <summary>Whether one popup stands over another, whichever layers they are on.</summary>
+    private static bool StandsOver(Control one, Control other)
+    {
+        if (one.Parent is not Visual on || other.Parent is not Visual onto)
+        {
+            return false;
+        }
+        Point from = new(Canvas.GetLeft(one), Canvas.GetTop(one));
+        Point at = on == onto ? from : on.TranslatePoint(from, onto) ?? from;
+        return !double.IsNaN(at.X) && !double.IsNaN(at.Y) && new Rect(at, one.DesiredSize)
+            .Intersects(new Rect(Canvas.GetLeft(other), Canvas.GetTop(other), other.DesiredSize.Width, other.DesiredSize.Height));
     }
 
     /// <summary>The size a popup takes as it is now held, laid out again, which every placement reads: a popup on the
@@ -428,6 +556,10 @@ internal sealed class PopupPlacement
                 PlaceBeside(card, beside);
             }
         });
+        if (!givers.Contains(beside))
+        {
+            PlaceGivers(card);
+        }
     }
 
     /// <summary>Where a card would stand beside a popup: on which canvas, held to what width and height, how much of itself
