@@ -1,4 +1,6 @@
 using Passenger.Text;
+using Passenger.Xaml;
+using Passenger.Xaml.Dialects;
 using Passenger.Xaml.Features;
 using Passenger.Xaml.Syntax;
 
@@ -49,6 +51,21 @@ public class XmlFormatterTests
         Assert.Equal(row.Laid, laid);
         Assert.True(Laid(laid, row.Xaml, row.Xaml ? new XamlFormatSettings() : XmlFormatter.XmlDefaults) == laid, "A second Reformat changed the file again");
     }, row => row.Name);
+
+    [Fact]
+    public void A_controls_touching_children_stay_touching_where_its_type_says_the_white_space_between_them_shows()
+    {
+        const string Code = "namespace App;\n\n[System.Windows.Markup.WhitespaceSignificantCollection]\npublic class Lines : System.Collections.Generic.List<object> { }\n\n"
+            + "public class MoreLines : Lines { }\n\n[System.Windows.Markup.ContentProperty(\"Inlines\")]\npublic class Note { public MoreLines Inlines { get; set; } = new(); }\n\n"
+            + "public class RichNote : Note { }\n\n[System.Windows.Markup.ContentProperty(\"Children\")]\npublic class Board { public System.Collections.Generic.List<object> Children { get; set; } = new(); }\n";
+        const string Text = "<local:Board xmlns:local=\"clr-namespace:App\"><local:RichNote><Run Text=\"a\"/><Run Text=\"b\"/></local:RichNote>"
+            + "<local:Note><local:Note.Inlines><Run Text=\"c\"/><Run Text=\"d\"/></local:Note.Inlines></local:Note></local:Board>";
+        XamlFile file = XamlFiles.Read("Notes.xaml", Text, WpfDialect.Instance, ("Notes.cs", Code));
+        XmlFormatted laid = XmlFormatter.Format(Text, new XamlFormatSettings(), Tabs, "\n", keepsWhitespace: file.KeepingWhitespace());
+        Assert.True(laid.Problem is null, $"Reformat Code refused: {laid.Problem?.English}");
+        Assert.Equal("<local:Board xmlns:local=\"clr-namespace:App\">\n\t<local:RichNote>\n\t\t<Run Text=\"a\" /><Run Text=\"b\" />\n\t</local:RichNote>\n"
+            + "\t<local:Note>\n\t\t<local:Note.Inlines>\n\t\t\t<Run Text=\"c\" /><Run Text=\"d\" />\n\t\t</local:Note.Inlines>\n\t</local:Note>\n</local:Board>", TextEdit.Applied(Text, laid.Edits));
+    }
 
     [Fact]
     public void Xamls_own_rules_are_not_xmls() => Cases.All(

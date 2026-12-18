@@ -1370,8 +1370,10 @@ internal sealed partial class XamlAssist : LanguageAssist
 
     /// <summary>Reformat Code's edits for an open XAML or XML file as it stands, by its .editorconfig as last read over
     /// <paramref name="xaml"/> (XAML's code style; an XML file's are <see cref="XmlFormatter.XmlDefaults"/>), its own indent
-    /// and line breaks; only those in the lines of <paramref name="within"/> when given. Worked out off the UI thread.</summary>
-    public static Task<XmlFormatted> FormatMarkupAsync(OpenDocument document, XamlFormatSettings xaml, TextRange? within = null)
+    /// and line breaks; only those in the lines of <paramref name="within"/> when given. Where <paramref name="file"/>, a read
+    /// begun in the same turn, is of the same text, the elements whose type keeps the white space between their children
+    /// are left so (<see cref="XamlFile.KeepingWhitespace"/>). Worked out off the UI thread.</summary>
+    public static async Task<XmlFormatted> FormatMarkupAsync(OpenDocument document, XamlFormatSettings xaml, TextRange? within = null, Task<XamlFile?>? file = null)
     {
         TextSnapshot text = document.Text.Snapshot;
         bool isXaml = XamlService.IsXaml(document.Path);
@@ -1379,7 +1381,13 @@ internal sealed partial class XamlAssist : LanguageAssist
         XamlFormatSettings settings = (isXaml ? xaml : XmlFormatter.XmlDefaults).Over(key => config[key]);
         IndentOptions indent = document.Indentation.Options;
         string eol = document.Text.LineEnding;
-        return BackgroundWork.Run(() => XmlFormatter.Format(text.ToString(), settings, indent, eol, within, isXaml));
+        XamlFile? typed = isXaml && file is not null ? await file : null;
+        return await BackgroundWork.Run(() =>
+        {
+            string read = text.ToString();
+            IReadOnlySet<int>? keeps = typed is not null && typed.Text == read ? typed.KeepingWhitespace() : null;
+            return XmlFormatter.Format(read, settings, indent, eol, within, isXaml, keeps);
+        });
     }
 
     /// <summary>A XAML or XML file reformatted by Passenger's own layout, only <paramref name="within"/> when given, as one
@@ -1389,7 +1397,9 @@ internal sealed partial class XamlAssist : LanguageAssist
         UiThread.Check();
         document.ReadConventions();
         using ChangeTracker asked = new(document.Text);
-        XmlFormatted formatted = await FormatMarkupAsync(document, XamlFormat, within);
+        // Begun before anything is awaited, so the file is read from the text the edits are made for.
+        Task<XamlFile?>? file = context.XamlOf(document) is { IsLoaded: true } xaml ? xaml.FileAsync() : null;
+        XmlFormatted formatted = await FormatMarkupAsync(document, XamlFormat, within, file);
         return formatted.Problem is { } problem
             ? CodeActions.Reformatted.Refused(what, problem)
             : CodeActions.Reformatted.Apply(context.Editors, document, asked, formatted.Edits, what);
